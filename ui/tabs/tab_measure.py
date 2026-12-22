@@ -2110,6 +2110,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
 
     measure_finished   = pyqtSignal(Path)  # emits the .ti3 path on success
+    #: A verification's readings have reached their dated folder (measured by
+    #: hand, by a table, or imported). `measure_finished` is not emitted for a
+    #: verification, so the bar above went on saying "no measurement yet".
+    verification_filed = pyqtSignal()
     proceed_to_profile = pyqtSignal()      # emitted when user chooses to go straight to tab 4
     measurement_active = pyqtSignal(bool)  # True when chartread is running, False when done
     ti2_replaced       = pyqtSignal()      # emitted when the user manually loads a different .ti2 file
@@ -19983,6 +19987,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._replaced_chart = None
             _cp.carry(marked, before, dst)
             self._staged_verification_ti3 = None         # filed; nothing left beside the chart
+            self.verification_filed.emit()
         except OSError as exc:
             self._log.appendPlainText(f"\n[ERROR] Could not save verification file: {exc}")
             return
@@ -21433,6 +21438,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         # Filed: a stored chart set aside for this one stays in old/.
         self._replaced_chart = None
+        self.verification_filed.emit()
         self._log.appendPlainText(
             "\n" + tr("[OK] Measurement imported.") + f"\nSaved: {dst}\n\n"
             + tr("→ This file is for verification only: do not build a "
