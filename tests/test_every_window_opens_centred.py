@@ -58,7 +58,7 @@ def opened(tmp_path_factory):
     work = tmp_path_factory.mktemp("window-place")
     (work / "screens.json").write_text(json.dumps(SCREENS), encoding="utf-8")
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen:configfile=screens.json",
-               PYTHONIOENCODING="utf-8")
+               PYTHONIOENCODING="utf-8", CHROMIQ_SETTINGS_FILE=str(work / "settings.ini"))
     try:
         done = subprocess.run(
             [sys.executable, str(ROOT / "tests/helpers/window_place_probe.py"), str(work)],
