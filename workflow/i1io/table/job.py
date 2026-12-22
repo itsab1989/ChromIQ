@@ -4005,7 +4005,7 @@ class TableJob:
         rows = [[q["loc"] for q in st.get("patches") or [] if q["loc"] in wanted]
                 for st in self.sheet["pages"][page].get("strips") or []]
         if self.row_kind != "strip" or self.hexagonal():
-            return ra.too_much_to_read(sum(map(len, rows)), 0)
+            return ra.too_much_to_read(sum(map(len, rows)), 0, hexagons=self.hexagonal())
         if cand is None:
             return None
         try:

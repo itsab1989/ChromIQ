@@ -1,6 +1,7 @@
 """After 4.3.118: HOW MUCH MAY BE READ ON THE AIMING POINTS USED AGAIN (reuse_aims.too_much_to_read).
 
-"The sheet was not moved" is offered when at most 10 patches of the page are read one by one, or
+"The sheet was not moved" is offered when at most 10 patches of the page (9 on a chart of
+hexagons) are read one by one, or
 when exactly one whole strip is read as a strip (one pass) and nothing else. Every other list: no
 offer, and one line in the app log with the counts. Only the page the recorded aims belong to
 counts, because every further page is aimed at anew. Simulated table only."""
@@ -81,22 +82,23 @@ def _refine(tmp_path, ch, place, way, locs, chosen):
 
 @pytest.mark.parametrize("way", list(WAYS))
 @pytest.mark.parametrize("run_type", RUNS)
-def test_ten_single_patches_are_offered_and_eleven_are_not(tmp_path, charts, run_type, way):
+def test_the_most_single_patches_are_offered_and_one_more_is_not(tmp_path, charts, run_type, way):
     ch = charts(way)
+    most, rest = ((9, "9 patches on a chart of hexagons)") if way == "hexagons" else
+                  (10, "10 patches, or 1 single-pass strip and nothing else)"))
     place = HX._place(tmp_path, ch, run_type)
     SQ._first(tmp_path, ch, place, WAYS[way][0], dual=WAYS[way][1])
     kept = ra.peek()
-    job, _sim, _p = _refine(tmp_path / "11", ch, place, way, _inner(ch, 11), chosen=False)
-    assert _why(job) == ("too_many_patches_to_read_one_by_one (11 patches read one by one and 0 "
-                         "whole strips; at most 10 patches, or 1 single-pass strip and nothing "
-                         "else)")
+    job, _sim, _p = _refine(tmp_path / "more", ch, place, way, _inner(ch, most + 1), chosen=False)
+    assert _why(job) == (f"too_many_patches_to_read_one_by_one ({most + 1} patches read one by one "
+                         f"and 0 whole strips; at most {rest}")
     log = HX._log(job)
-    assert log.count("are not offered again (too_many_patches_to_read_one_by_one (11 ") == 1
+    assert log.count("are not offered again (too_many_patches_to_read_one_by_one (") == 1
     if way == "patch by patch":
         assert job.strip_calibration is None               # no strip white made for nothing
     job.close()
     ra.put(kept)
-    job, sim, p = _refine(tmp_path / "10", ch, place, way, _inner(ch, 10), chosen=True)
+    job, sim, p = _refine(tmp_path / "most", ch, place, way, _inner(ch, most), chosen=True)
     assert _why(job) is None
     done = read_page(job, p)
     assert job.aims_reused["checked"] and sim.violations == []
@@ -231,6 +233,10 @@ def test_the_rule_itself():
         said = ra.too_much_to_read(*x)
         assert said.startswith(f"{why} ({x[0]} patches read one by one and {x[1]} whole strips; "
                                "at most 10 patches"), said
+    assert ra.HEX_MAX_READ_SINGLY == 9
+    assert ra.too_much_to_read(9, 0, hexagons=True) is None
+    assert ra.too_much_to_read(10, 0, hexagons=True).endswith(
+        "(10 patches read one by one and 0 whole strips; at most 9 patches on a chart of hexagons)")
 
 
 def test_the_app_log_has_one_line_with_the_counts(caplog):

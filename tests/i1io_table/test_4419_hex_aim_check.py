@@ -593,7 +593,7 @@ def test_no_offer_names_the_real_reason_in_the_log(tmp_path, charts, monkeypatch
     rows = _page_rows(ch)
     share = ra._page_shares(rows)
     corner = {loc for loc, (x, y) in share.items() if x > 0.7 and y > 0.7}
-    monkeypatch.setattr(ra, "MAX_READ_SINGLY", len(corner))      # the limit is not what is tested
+    monkeypatch.setattr(ra, "HEX_MAX_READ_SINGLY", len(corner))      # the limit is not what is tested
     job, sim, _h, p = _again(tmp_path, ch, place, chosen=False, locs=corner)
     assert not _offered(p)
     why = _why_not_offered(job)

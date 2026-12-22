@@ -3759,9 +3759,10 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   misses change no patch of the page by more than 3.23) and 20 of 20 at 2.5 mm.
 * **How much may be read on them** (coordinator's decision of 2026-12-22;
   `reuse_aims.too_much_to_read`, `MAX_READ_SINGLY`, `TableJob._too_much_to_read`). The reuse is
-  offered when at most **10 patches** are read one by one (squares in any mode, hexagons), or when
+  offered when at most **10 patches** are read one by one on a chart of squares, at most
+  **9 patches** on a chart of hexagons (`HEX_MAX_READ_SINGLY`), or when
   exactly **one whole strip** is read as a strip, in a single pass, and nothing else. Not offered
-  for: a whole strip read patch by patch with more than 10 patches, two or more strips, a strip
+  for: a whole strip read patch by patch with more patches than that, two or more strips, a strip
   plus single patches, a whole dual strip (not simulated). A row counts as it would be read on the
   recorded aims: a strip the strip planner does not take counts as single patches.
   Only the page the recorded aims belong to counts; every further page is aimed at anew and is
@@ -3790,8 +3791,19 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   |---|---|---|---|---|---|
   | squares, 638 patches of 8 x 8 mm | 1.0 % | 2.3 % | (4.0 %) | 6.5 % | 10.2 % |
   | squares, 528 patches of 10 x 8 mm | 1.5 % | 3.5 % | (6.1 %) | 9.7 % | 15.4 % |
-  | hexagons of 5.67 mm, 1960 patches | 0.7 % | 1.8 % | 3.5 % | 6.4 % | 13.1 % |
-  | hexagons of 10 mm, 500 patches | 1.5 % | 3.5 % | 6.5 % | 11.1 % | 19.3 % |
+  | hexagons of 5.67 mm, 1960 patches | 0.7 % | 1.8 % | (3.5 %) | 6.4 % | 13.1 % |
+  | hexagons of 10 mm, 500 patches | 1.5 % | 3.5 % | (6.5 %) | 11.1 % | 19.3 % |
+
+  **Hexagons, run again more exactly** (section 14, 2 x 500 moves a line, single patches). The
+  limit for hexagons is 9, the largest number whose risk is at or below 5.5 % on both charts, as
+  the mean of the two runs (at the worst kind of move, a sheet 0 to 0.25 mm past the opening's
+  margin; the two runs of the 10 mm chart gave 5.31 % and 5.52 % for 9 patches, 5.80 % and
+  6.03 % for 10):
+
+  | patches re-read one by one | 2 | 5 | 8 | 9 | 10 |
+  |---|---|---|---|---|---|
+  | hexagons of 5.67 mm, 1960 patches | 0.7 % | 1.7 % | 2.7 % | 3.0 % | 3.3 % |
+  | hexagons of 10 mm, 500 patches | 1.4 % | 3.2 % | 4.9 % | 5.4 % | 5.9 % |
 * **The one strip, refused.** When the strip's readings are refused, the automatic patch try (or
   the person's "Read it patch by patch") reads its 24 to 29 patches one by one on the same reused
   aims; they are the flagged ones, so none is judged against its earlier reading. Simulated with
