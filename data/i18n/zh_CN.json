@@ -11386,5 +11386,7 @@
  "Does the sheet still lie exactly as it did when your last measurement ended at {clock}? Then you can press “Sheet not moved”. ChromIQ first reads part of the sheet (about {seconds} seconds) and asks you to aim if the colours do not match your earlier readings. If you are not sure, aim as usual.": "纸张是否仍与你上次测量在 {clock} 结束时的位置完全相同？如果是，你可以按「纸张未移动」。ChromIQ 会先读取纸张的一部分（大约 {seconds} 秒），如果颜色与你之前的读数不一致，就会请你对准。如果你不确定，请像平常一样对准。",
  "Does the piece still lie exactly as it did when your last measurement ended at {clock}? Then you can press “Piece not moved”. ChromIQ first reads part of the piece (about {seconds} seconds) and asks you to aim if the colours do not match your earlier readings. If you are not sure, aim as usual.": "裁片是否仍与你上次测量在 {clock} 结束时的位置完全相同？如果是，你可以按「裁片未移动」。ChromIQ 会先读取裁片的一部分（大约 {seconds} 秒），如果颜色与你之前的读数不一致，就会请你对准。如果你不确定，请像平常一样对准。",
  "Closing this window ends the measurement. If it holds readings by then, ChromIQ first asks what to do with them.": "关闭此窗口会结束测量。如果此时测量中已有读数，ChromIQ 会先询问如何处理它们。",
- "Closing the aiming window": "关闭对准窗口"
+ "Closing the aiming window": "关闭对准窗口",
+ "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "机械臂移到了你对准它的位置，扫描台松开了它。对准没有完成。",
+ "You chose not to go on with this step.": "你选择不继续这一步。"
 }

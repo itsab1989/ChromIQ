@@ -712,7 +712,8 @@ JOB_QUESTION_PAGES = frozenset({
 
 #: the job's refusals that are the person's own Stop taking effect
 STOP_REASONS = ("stopped_before_the_next_move", "stopped_between_patches",
-                "stopped_at_a_creep_pause")
+                "stopped_at_a_creep_pause", "stopped_before_the_strip",
+                "stopped_before_the_uv_pass")
 
 #: the choices the window offers (the job's ``CHOICES``, in the order shown; "skip" at the free
 #: arm is not offered: every answer but "free" ends the alignment the same way)
@@ -817,6 +818,11 @@ def step_done_text(step: str, detail: dict, page: "int | None" = None,
                 if pieces else
                 tr("The arm moved along row {row} of page {page} and read its "
                    "patches.")).format(row=row, page=pg)
+    if step == "align" and reason and detail.get("arm_at_rest"):
+        step = "park"                 # stopped after its homing, before the way out
+    elif step == "align" and reason and detail.get("aims_taken") is False:
+        return tr("The arm moved to the place where you aim it, and the table let go of it. The "
+                  "aiming was not finished.")
     if patches and step == "align":
         return tr("The arm moved to the place where you aim it, the table let go of it, and "
                   "you aimed it at patches {a}, {b} and {c}.").format(
@@ -1245,6 +1251,15 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         "strip_only_some_patches": tr("only some patches of the row are to be read"),
         "stopped_before_the_next_move": tr("You pressed Stop, so ChromIQ stopped before the "
                                            "next move."),
+        # the reader's consent page and the calibration's pages, answered No / End this step
+        "reader_not_started": tr("You chose not to go on with this step."),
+        "calibration_not_started": tr("You chose not to go on with this step."),
+        "stopped_before_the_strip": tr("You pressed Stop, so ChromIQ stopped before the "
+                                       "next move."),
+        "stopped_between_patches": tr("You pressed Stop, so ChromIQ stopped before the "
+                                      "next move."),
+        "stopped_at_a_creep_pause": tr("You pressed Stop, so ChromIQ stopped before the "
+                                       "next move."),
         "stopped_by_person": tr("You chose Send nothing more, so ChromIQ sends nothing more "
                                 "to the table in this measurement."),
         "only_the_homing_now": tr(

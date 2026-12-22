@@ -46,9 +46,14 @@ def test_a_stop_between_the_lamp_and_the_uv_pass_offers_no_homing(tmp_path):
     real = scm.run_row
 
     def stop_in_the_lamp_pass(table, *a, **k):
-        if not k.get("uv_pass"):
-            job.stop_at_next_pause()
-        return real(table, *a, **k)
+        # while the lamp pass's scan movement runs (a Stop before it ends the row before the
+        # scan: test_4419_a_stop_leaves_the_row_to_be_read.py)
+        sim.on_command = lambda _i: (sim.received[-1].startswith(";m2") and not k.get("uv_pass")
+                                     and job.stop_at_next_pause())
+        try:
+            return real(table, *a, **k)
+        finally:
+            sim.on_command = None
     scm.run_row = stop_in_the_lamp_pass
     try:
         r = p.drive(job.read_row())

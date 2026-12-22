@@ -23,7 +23,7 @@ try (test_4374), at every question (test_job_review8_fixes). The homing is never
 Stop: it is the way back a Stop leads to.
 
 S2-2: the stored white's scale on the eight check patches and the white's time for the check.
-S3-1: what a check row does not use of its allowance leaves the caps. Simulated table only."""
+S3-1 (of 6501d8e6b): what a check row does not use of its allowance leaves the caps. Simulated table only."""
 from __future__ import annotations
 
 import pytest
@@ -98,13 +98,14 @@ def _stop_when(job, sim, wanted):
 
 
 def _assert_nothing_kept_and_aims_given_up(job, sim, r, moves, place, earlier):
-    assert not r.ok and r.reason in ("stopped_between_patches", "problem_reported"), r.reason
+    assert not r.ok and r.reason in ("stopped_between_patches", "stopped_before_the_strip",
+                                     "stopped_before_the_uv_pass", "problem_reported"), r.reason
     assert len(_moves(sim)) == moves                       # nothing moved after it
     assert not job.aims_reused.get("checked") and not job._aims_check_due()
     assert job.aims_void and job._snapshot_tainted and job.needs_aims()
     assert not list(job.diag.folder.rglob("*.row.json"))
     assert place.measurement_ti3.read_bytes() == earlier and sim.violations == []
-    if r.reason == "stopped_between_patches":
+    if r.reason != "problem_reported":
         from ui import i1io_table_window as W
         said = W.step_done_text("read_row", r.detail, 1, r.reason)
         assert "the check was not finished, because you pressed Stop" in said and "?" not in said
@@ -162,13 +163,22 @@ def test_check_rows_a_stop_during_either(tmp_path, squares, run_type, way, which
     job, sim, _h, p = SQ._again(tmp_path, ch, place, args, dual=dual)
     row = job.aims_reused["check_rows"][which - 1] + 1
     last_pass = "uv" if dual else None
-    at = _stop_when(job, sim, lambda ev: ev.get("event") == "strip_move" and ev.get("check_row")
-                    and ev["row"] == row and ev.get("dual_pass") == last_pass)
+    at, near = [], []
+
+    def progress(ev):
+        if ev.get("event") == "strip_move" and ev.get("check_row") and ev["row"] == row \
+                and ev.get("dual_pass") == last_pass:
+            near.append(True)
+
+    def on_command(_i):
+        if near and not at and sim.received[-1].startswith(";m2"):
+            at.append(len(_moves(sim)))                    # the strip itself is on its way
+            job.stop_at_next_pause()
+    job.on_progress, sim.on_command = progress, on_command
     r = p.drive(job.read_row(_first_row(job)))
     assert [n["passed"] for n in _check_notes(job)] == [True] * which
-    # the strip on its way is read to its end (its own movements), and nothing after it
-    own = len([x for x in _moves(sim)[at[0]:] if x.startswith(";m2")])
-    assert own == 1
+    # the strip on its way is read to its end, and nothing moves after it
+    assert len(_moves(sim)) == at[0]
     _assert_nothing_kept_and_aims_given_up(job, sim, r, len(_moves(sim)), place, earlier)
     assert _moves(sim)[-1].startswith(";m2")               # the last movement is that strip
 
@@ -235,6 +245,11 @@ def test_the_row_ends_a_stop_during_either_careful_move(tmp_path, nth):
     assert len(seen) == 2 and r.reason == "stopped_before_the_strip"
     assert len(_moves(sim)) == seen[0] + nth
     assert sim.violations == []
+    # the Stop is used up: this row and every other one is read with no second Stop
+    sim.on_command, row = None, r.detail["row"]
+    assert not job._pause_stop and row in job.rows_left()
+    got = read_page(job, p)
+    assert got and all(x.ok for x in got), [(x.reason, x.detail) for x in got if not x.ok]
 
 
 # ---- the alignment and the creep -------------------------------------------------------------
@@ -255,6 +270,42 @@ def test_the_alignment_a_stop_during_its_homing_leaves_the_arm_at_rest(tmp_path)
     assert pressed and r.reason == J.STOPPED_BEFORE_THE_NEXT_MOVE, (r.reason, sim.received[n:])
     assert not [x for x in sim.received[n:] if x.startswith((";m", ";f1"))]
     assert job.parked() and p.drive(job.align()).ok       # used up: the next one runs
+    # S3-2 (review of 85d954bd3): only the homing ran, so nothing is said about the marks
+    from ui import i1io_table_window as W
+    for patches in (None, ["A1", "B1", "C1"]):
+        assert W.step_done_text("align", r.detail, 1, r.reason, patches) == \
+            "The arm made its recorded homing at its resting place."
+
+
+def test_the_alignment_a_problem_reported_during_its_homing(tmp_path):
+    """It ends as a problem report (only the homing is possible), never as a mere Stop."""
+    job, sim, _h, _run, p = job_for(tmp_path)
+    ready_to_read(job, p, steps=("open", "calibrate"))
+    pressed, moved = [], len(_moves(sim))
+
+    def on_command(_i):
+        if not pressed and len(_moves(sim)) == moved + 1:
+            pressed.append(True)
+            job.report_problem(J.PROBLEM_SOMETHING_WRONG)
+    sim.on_command = on_command
+    r = p.drive(job.align())
+    assert pressed and r.reason == "problem_reported" and job.only_home
+    assert len(_moves(sim)) == moved + 1
+
+
+@pytest.mark.parametrize("mark", [1, 3])
+def test_the_alignment_ended_while_aiming_says_the_aiming_was_not_finished(tmp_path, mark):
+    from ui import i1io_table_window as W
+    job, _sim, _h, _run, p = job_for(tmp_path)
+    ready_to_read(job, p, steps=("open", "calibrate"))
+    p.script[(C.AIMED, mark)] = "stop"
+    r = p.drive(job.align())
+    assert r.reason == "stopped_during_the_aims"
+    said = W.step_done_text("align", r.detail, 1, r.reason)
+    assert said.endswith("The aiming was not finished.") and "three marks" not in said
+    del p.script[(C.AIMED, mark)]
+    r = p.drive(job.align())
+    assert r.ok and "aimed it at the three marks" in W.step_done_text("align", r.detail, 1)
 
 
 def test_the_creep_a_stop_on_the_way_to_the_front_edge(tmp_path):
@@ -272,6 +323,8 @@ def test_the_creep_a_stop_on_the_way_to_the_front_edge(tmp_path):
     sim.on_command = on_command
     r = p.drive(job.creep())
     assert r.reason == "stopped_at_a_creep_pause" and len(_moves(sim)) == n + 1
+    sim.on_command = None
+    assert not job._pause_stop and p.drive(job.creep()).ok        # used up
 
 
 # ---- rows and pages (honoured before this branch as well) --------------------------------------

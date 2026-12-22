@@ -3892,11 +3892,14 @@ later rows) except the check row: a row of hexagons cannot be read as a strip.
   whatever the check says; only new aims are. The corner that is never aimed at (the first row's
   end) is the least certain place of the page.
 
-## ⏳ Awaiting confirmation: Stop is looked at before every movement (2026-12-22)
+## ⏳ Awaiting confirmation: where a Stop is looked at (2026-12-22)
 
 **Confirmed by:** *nobody yet.* From the independent review of 6501d8e6b (S2-1);
-`tests/i1io_table/test_4419_a_stop_is_looked_at_before_every_move.py` holds one test for each place.
-A Stop never cuts the movement on its way, and nothing is sent for the check.
+`tests/i1io_table/test_4419_a_stop_is_looked_at_before_every_move.py` holds one test for each place;
+from the independent review of 85d954bd3, `test_4419_a_stop_leaves_the_row_to_be_read.py`.
+A Stop never cuts the movement on its way, and nothing is sent for the check. A Stop is looked at
+before every movement except the few under "Not cut". A reported problem is looked at in the same
+places; after it only the homing is possible.
 
 * **The check of the aiming points used again:** a Stop during any check patch or check row, the
   last one included, ends the step there. The Refine's first patch is not moved to and the aims
@@ -3907,12 +3910,28 @@ A Stop never cuts the movement on its way, and nothing is sent for the check.
   on ground the table is not known to reach; between the homing and the way out to the place where
   the marks are aimed (the arm stays at rest); between the way to the front edge and the first
   5 mm step.
+* **A strip (also a check row, and either pass of a dual scan):** before the move to the row's
+  start, and again AT the row's start, once the arm's position there is read and before the
+  instrument is armed. There the arm is held at rest, every question to the table is answered and
+  nothing is pending, so the row ends there and the scan movement is not started. The reading
+  program is closed as after any strip that ended before its scan.
 * **As before:** between two patches, before a strip starts and after it has ended, between the
   lamp and the UV pass, between two 5 mm steps, before the automatic patch try, at every question,
   and between two rows or pages (the next movement asks for the hands-off answer first).
-* **Not cut:** the strip with its lamp trigger, the recorded way out to the aiming place (three or
-  four short moves that belong together; the next thing is a question, with the arm free), and the
-  homing, which is the way back a Stop leads to.
+* **Not cut:** a strip from the arming of its instrument on (about a tenth of a second before the
+  scan movement: an armed instrument waits for that movement, so the strip is read to its end and
+  the Stop is looked at then); the recorded way out to the aiming place (three or four short moves
+  that belong together; the next thing is a question, with the arm free); and the homing, which is
+  the way back a Stop leads to.
+* **The row stays to be read.** A Stop or a reported problem never sets a row aside, also not while
+  the row is read once more by itself, in the automatic patch try, or after "Read it again" or "Read
+  it patch by patch". "Next step" goes on with that row. Only "Skip it" and "End this step" at the
+  failed row's page set it aside.
+* **How it is shown.** A step the Stop button ended shows the page "Stopped" (M-I1IO-DRIVE-STOPPED-BY-YOU),
+  never a fault. While each step is confirmed, the text about the step names the row; after a Stop
+  in the check of the aiming points it says that the check was not finished; after a Stop in the
+  homing before the aiming it says that the arm made its homing; after an aiming that was ended
+  early it says that the aiming was not finished.
 
 ## ⏳ Awaiting confirmation: the small aiming window (issue #129, 2026-12-22)
 

@@ -459,17 +459,23 @@ def _near(p, q, d=ARRIVAL_UNITS) -> bool:
 
 
 def run_row(table: tbl.Table, inst, plan: RowPlan, log, outdir: str,
-            confirm_move=None, uv_pass: bool = False) -> RowResult:
+            confirm_move=None, uv_pass: bool = False, may_go_on=None) -> RowResult:
     """Scan one row. Before the scan move every failure is clean (nothing pending, the arm last
     read where it stands); after it, the ONE path to the fire. *confirm_move(a, b)* is asked
     before the travel to the row start (the first-visit rule); False ends the row cleanly.
+
+    *may_go_on()* is asked at the two places where the arm rests with nothing pending: before the
+    travel to the row start, and at the row start once its position is read, before the instrument
+    is armed. It raises to end the row there (a Stop, a problem report); the caller closes the
+    reader. Not later: an armed instrument waits for the scan move, so from the arming on the
+    scan runs to its end. The UV pass asks once, before its arming.
 
     *uv_pass* (the dual row's second pass, 2026-11-18): the arm stands at the end of the lamp
     pass just read; the recorded UV pass is sent instead of the lamp pass's beginning (no
     lights-off, a ZERO-LENGTH m0 to the position just read, c4, d1 210, p0, the instrument
     armed for its UV pass), and from the scan move on it is the SAME one path to the fire."""
     if uv_pass:
-        return _run_uv_pass(table, inst, plan, log, outdir)
+        return _run_uv_pass(table, inst, plan, log, outdir, may_go_on)
     res = RowResult("failed_clean", "", plan)
     try:
         at = table.position()
@@ -498,6 +504,8 @@ def run_row(table: tbl.Table, inst, plan: RowPlan, log, outdir: str,
         res.c4 = int(d.data, 16)
         _check_c4(res.c4)
         at = table.position()
+        if may_go_on is not None:
+            may_go_on()
         try:
             table.c_exchange(plan.m0, 0, window=geo.move_window(at, plan.start),
                              timeout=geo.move_window(at, plan.start)[1] + 4.0,
@@ -525,6 +533,8 @@ def run_row(table: tbl.Table, inst, plan: RowPlan, log, outdir: str,
         if not _near(got, plan.start):
             res.notes.append(f"the arm stands at {got} for the row start {plan.start}: within "
                              f"{ROW_START_UNITS} units, the held arm's own creep")
+        if may_go_on is not None:
+            may_go_on()
         armed = inst.arm(plan.N, 3000)
         res.armed = armed
         if armed.get("event") != "tscan_armed" or armed.get("ready") is not True:
@@ -536,7 +546,8 @@ def run_row(table: tbl.Table, inst, plan: RowPlan, log, outdir: str,
     return _one_path_to_the_fire(table, inst, plan, outdir, res)
 
 
-def _run_uv_pass(table: tbl.Table, inst, plan: RowPlan, log, outdir: str) -> RowResult:
+def _run_uv_pass(table: tbl.Table, inst, plan: RowPlan, log, outdir: str,
+                 may_go_on=None) -> RowResult:
     """The dual row's UV pass, before its scan move, exactly as recorded (B 49.889-50.160):
     p0 (the lamp pass's last reading, kept), m0 to that position (zero length), c4, d1 210, p0,
     then the instrument armed for the UV pass. Every failure here is clean (nothing pending)."""
@@ -591,6 +602,8 @@ def _run_uv_pass(table: tbl.Table, inst, plan: RowPlan, log, outdir: str) -> Row
                                 "pass)")
             raise table._doubt(f"the arm arrived at {got}, not at the UV pass's start "
                                f"{plan.start}")
+        if may_go_on is not None:
+            may_go_on()
         armed = inst.arm(plan.N, 3000)
         res.armed = armed
         if armed.get("event") != "tscan_armed" or armed.get("ready") is not True:

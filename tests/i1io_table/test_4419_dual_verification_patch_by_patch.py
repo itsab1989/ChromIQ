@@ -118,6 +118,36 @@ def test_a_dual_sheet_read_patch_by_patch_gives_all_three(tmp_path, chart, monke
     assert all(_rows(dest)[k] == first[k] for k in every - locs)
 
 
+@pytest.mark.parametrize("fault", ["of another reading", "missing"])
+def test_a_rows_m1_m2_must_hold_the_readings_of_the_row(tmp_path, chart, monkeypatch, fault):
+    """A row's M1 / M2 files count only when they are there AND in step with the row's own .ti3
+    (review of 85d954bd3, mutation 18): otherwise the row is not kept as a dual row."""
+    from tests.i1io_table import test_4419_turned_sheet_squares as SQ
+    place = HX._place(tmp_path, chart, "verification")
+    job, _sim, _h, p = SQ._start(tmp_path, chart, place, FIRST, ("-p",), dual=True,
+                                 script={C.ROW_FAILED: "stop"})
+    ready_to_read(job, p)
+    real = J.TableJob._finish_reader
+
+    def finish(self, reader):
+        ti3 = real(self, reader)
+        f = J._working_condition_file(ti3, "M1")
+        assert f.is_file()
+        if fault == "missing":
+            f.unlink()
+        else:
+            # the right name, but the file says it belongs to other readings
+            text, own = f.read_text(), ic.data_block_hash(ti3)
+            assert own in text
+            f.write_text(text.replace(own, "0" * len(own)))
+        return ti3
+    monkeypatch.setattr(J.TableJob, "_finish_reader", finish)
+    r = p.drive(job.read_row())
+    asked = [d for _s, c, d, *_ in p.asked if c == C.ROW_FAILED]
+    assert not r.ok and [d["why"] for d in asked] == ["dual_conditions_missing"]
+    job.close()
+
+
 def test_a_discarded_verification_leaves_no_m1_m2_behind(tmp_path, chart, monkeypatch):
     place = HX._place(tmp_path, chart, "verification")
     job, _sim, p = _sitting(tmp_path, chart, place, "patch by patch", monkeypatch, FIRST)

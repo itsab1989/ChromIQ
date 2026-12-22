@@ -214,6 +214,12 @@ BUTTON_WAIT_HOLDS = "button_wait_still_holds_the_instrument"
 #: for a stop); a stop pressed between steps or at a question ends them before their next move
 MOVING_STEPS = ("park", "align", "creep", "read_row", "start_up")
 STOPPED_BEFORE_THE_NEXT_MOVE = "stopped_before_the_next_move"
+
+#: review of 85d954bd3 (S2-1): how a row ends when the person only pressed Stop, reported a problem
+#: or did not agree to a first visit: nothing was decided about the row, so it is still to be read
+ROW_LEFT_TO_READ_AFTER = (STOPPED_BEFORE_THE_NEXT_MOVE, "stopped_between_patches",
+                          "stopped_before_the_strip", "stopped_before_the_uv_pass",
+                          "problem_reported", "first_visit_declined")
 #: review 8, B-1: the refusal of every step but the homing once the session has ended (saved,
 #: discarded, or "nothing read"); the detail names how it ended
 SESSION_ENDED = "session_ended"
@@ -1401,6 +1407,8 @@ class TableJob:
         self._blend_vouched_sitting: "set[tuple[int, int]]" = set()
         #: rows per page: {page: {row index: status}} (read, failed, skipped, stopped, ...)
         self.row_status: "dict[int, dict[int, str]]" = {}
+        self._reading_row: "int | None" = None       # the row (1..) the running step reads
+        self._row_failed_answer: "str | None" = None     # the last answer to its failed-row page
         #: per page, how many rows were read again (NEXT_STEPS 4d)
         self.rows_again: "dict[int, int]" = {}
         #: 4.3.48: the automatic second moves after an arrival beside the target (for the
@@ -1936,6 +1944,8 @@ class TableJob:
                 return self._result(step, Kind.REFUSED, why, asked=kind,
                                     rows_read_again=self.rows_again.get(self.page, 0),
                                     choices=["skip", "stop"])
+        if kind in (Confirm.ROW_FAILED, Confirm.ROW_FAILED_STRIP):
+            self._row_failed_answer = value
         self.notes.append((f"{step}: {kind}", value))
         self.diag.log("ANSWER", f"{step}: {kind} -> {value}{by}")
         if self._block is not None:
@@ -2110,6 +2120,16 @@ class TableJob:
 
     def _from_exception(self, step: str, exc: BaseException) -> StepResult:
         d = self._table
+        if isinstance(exc, (StageFailed, PersonStopped)):
+            if step == "read_row" and not exc.detail.get("check_patches"):
+                # review of 85d954bd3, S3-3: every text about the row can name it (a check row
+                # is not the row that was asked for: its texts name none)
+                exc.detail.setdefault("row", self._reading_row)
+            elif step == "align":
+                # S3-2: how far the step came, for the text about what the arm did
+                exc.detail.setdefault("arm_at_rest", bool(self.parked()))
+                exc.detail.setdefault("aims_taken", bool(
+                    ((self._block or {}).get("data") or {}).get("aims")))
         if isinstance(exc, StageFailed):
             res = self._result(step, Kind.REFUSED, exc.reason, **exc.detail)
         elif isinstance(exc, PersonStopped):
@@ -6133,9 +6153,32 @@ class TableJob:
         if plan.kind == "strip" and self.strip_calibration is None and \
                 not self.options_report.options.skip_initial_calibration:
             return self._result(step, Kind.REFUSED, "needs_strip_calibration", row=row)
+        self._reading_row = k + 1
         return self._stage(step, lambda: self._read_row(plan, again, fallback))
 
     def _read_row(self, plan: "sp.RowPlan", again: bool = False, fallback: "str | None" = None):
+        """A generator: one row (:meth:`_read_row_attempts`). A Stop in a later attempt (the row
+        read once more by itself, the automatic patch try, "Read it again" or "Read it patch by
+        patch") leaves the row to be read, as a Stop in its first attempt does: until 4.3.118 it
+        kept the "failed" of the attempt before and was never offered again (review of 85d954bd3,
+        S2-1). Only the person's own "Skip it" or "End this step" sets a row aside."""
+        self._row_failed_answer = None
+        try:
+            out = yield from self._read_row_attempts(plan, again, fallback)
+        except PersonStopped as exc:
+            page = self.row_status.get(self.page, {})
+            if exc.reason in ROW_LEFT_TO_READ_AFTER and page.get(plan.index) == "failed" \
+                    and self._row_failed_answer not in ("skip", "stop"):
+                page.pop(plan.index)
+                # how it is read next is decided then, not by the attempt that was stopped
+                self.strip_fallbacks.get(self.page, {}).pop(plan.index, None)
+                self.diag.log("DATA", f"row {plan.index + 1} of page {self.page + 1}: stopped "
+                                      f"({exc.reason}) before it was read; it is still to be read")
+            raise
+        return out
+
+    def _read_row_attempts(self, plan: "sp.RowPlan", again: bool = False,
+                           fallback: "str | None" = None):
         if again:
             # counted when the row really starts (after GO), never for a refused request
             self.rows_again[self.page] = self.rows_again.get(self.page, 0) + 1
@@ -6731,7 +6774,8 @@ class TableJob:
             try:
                 res = sc.run_row(d, scan, scan_plan, d.log, str(folder),
                                  confirm_move=lambda a, b, e=scan_plan.end: (
-                                     self._seg_visited(a, b) and self._seg_visited(b, e)))
+                                     self._seg_visited(a, b) and self._seg_visited(b, e)),
+                                 may_go_on=self._before_the_scan)
             finally:
                 if guard is not None:
                     try:
@@ -6877,7 +6921,8 @@ class TableJob:
                         d, dl.DualPass(scan, which), pplan, d.log, str(folder),
                         confirm_move=(lambda a, b, e=lamp.end: (self._seg_visited(a, b)
                                                                 and self._seg_visited(b, e))),
-                        uv_pass=(which == "uv"))
+                        uv_pass=(which == "uv"),
+                        may_go_on=lambda w=which: self._before_the_scan(w))
                 finally:
                     d.dual_phase = None
                     if guard is not None:
@@ -7631,7 +7676,8 @@ class TableJob:
             try:
                 res = sc.run_row(d, scan, scan_plan, d.log, str(folder),
                                  confirm_move=lambda a, b, e=scan_plan.end: (
-                                     self._seg_visited(a, b) and self._seg_visited(b, e)))
+                                     self._seg_visited(a, b) and self._seg_visited(b, e)),
+                                 may_go_on=self._before_the_scan)
             finally:
                 if guard is not None:
                     try:
@@ -7847,7 +7893,8 @@ class TableJob:
                         d, dl.DualPass(scan, which), pplan, d.log, str(folder),
                         confirm_move=(lambda a, b, e=lamp.end: (self._seg_visited(a, b)
                                                                 and self._seg_visited(b, e))),
-                        uv_pass=(which == "uv"))
+                        uv_pass=(which == "uv"),
+                        may_go_on=lambda w=which: self._before_the_scan(w))
                 finally:
                     d.dual_phase = None
                     if guard is not None:
@@ -8458,6 +8505,17 @@ class TableJob:
         self.diag.log("DATA", f"{name}: the second pass could not be used ({why}); the lamp "
                               f"pass is kept as M0 only ({len(rec['accepted'])} patches)")
         return True
+
+    def _before_the_scan(self, which: str = "strip") -> None:
+        """scan.run_row asks this where the arm rests and nothing is pending: before the move to
+        the row's start, and at the row's start before the instrument is armed. A Stop or a
+        problem reported since the step's last look ends the row there; the scan movement is not
+        started (review of 85d954bd3, S3-1)."""
+        self._soft_stop()
+        if self._pause_stop:
+            self._pause_stop = False
+            raise PersonStopped("stopped_before_the_uv_pass" if which == "uv"
+                                else "stopped_before_the_strip")
 
     def _before_the_first_auto_move(self) -> None:
         """Item 80b, safety review S-1: before the automatic patch try's first move (reads
