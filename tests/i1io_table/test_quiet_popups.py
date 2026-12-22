@@ -434,9 +434,15 @@ def test_every_pop_up_of_an_open_table_leads_to_the_ending(qtbot, monkeypatch, t
     pop = win.popup()
     ways = [b for b in pop.findChildren(QPushButton) if b.isVisible() and b.isEnabled()
             and b.text() in (W.tr("End measurement"),)]
-    assert ways, (page, [b.text() for b in pop.findChildren(QPushButton) if b.isVisible()])
     n = _moves(sim)
-    ways[0].click()
+    if page == "aimed":
+        # Basti, 2026-12-22 (4.3.119): an aiming page has no footer; its X does what the button
+        # did (Esc and "End this step": test_4419_small_aim_window.py)
+        assert not ways and pop.foot.isHidden()
+        pop.close()
+    else:
+        assert ways, (page, [b.text() for b in pop.findChildren(QPushButton) if b.isVisible()])
+        ways[0].click()
     p.idle()
     assert p.page() in ("end_of_session", "home_offered", "home_at_end", "done"), p.page()
     assert _moves(sim) == n
