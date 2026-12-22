@@ -2770,6 +2770,17 @@ class TableMeasureWindow(QFrame):
         finally:
             self._fitting_popup = False
 
+    def _place_offer_answer(self, alone) -> None:
+        """The aiming page's third answer at the left of the answers' row (Basti, 2026-12-22:
+        the one answer whose place is fixed and not the style's), or in the row above them where
+        the left column has no room for it."""
+        self._popup_row_need()                        # says whether it has room beside them
+        here, other = ((self._answer_line, self._offer_row) if self._offer_beside
+                       else (self._offer_row, self._answer_line))
+        other.removeWidget(alone)
+        if here.indexOf(alone) < 0:
+            here.insertWidget(0, alone)
+
     def _flow_popup_choices(self, made) -> None:
         """The answers into the pop-up's button box, each with its role (the platform's order,
         through the application's style); one above the other when they do not fit side by
@@ -2778,12 +2789,7 @@ class TableMeasureWindow(QFrame):
         roles = self._button_roles
         alone = self._offer_answer(made)
         if alone is not None:
-            self._popup_row_need()                    # says whether it has room beside them
-            here, other = ((self._answer_line, self._offer_row) if self._offer_beside
-                           else (self._offer_row, self._answer_line))
-            other.removeWidget(alone)
-            if here.indexOf(alone) < 0:
-                here.insertWidget(0, alone)
+            self._place_offer_answer(alone)
         made = [b for b in made if b is not alone]
         for b in made:
             if box.buttonRole(b) == QDialogButtonBox.ButtonRole.InvalidRole:

@@ -216,7 +216,9 @@ def test_the_offer_is_short_in_the_small_window_and_full_behind_the_i(qtbot, mon
     a2, end2 = win._buttons                     # the next page has no offer; nothing moved
     assert [a2.text(), end2.text()] == ["Aimed", "End this step"]
     assert right == win._popup.width() - end2.mapTo(win._popup, QPoint(0, 0)).x() - end2.width()
-    assert [x[0] for x in _forms(win, p, sim2)] == [True] * 2 and not win._aim_form.offer
+    assert win._aim_form.small and not win._aim_form.offer
+    p.answer_page()
+    assert p.page() == "aimed" and win._aim_form.small and not win._aim_form.offer
 
 
 @pytest.mark.parametrize("first", [True, False], ids=["full", "small"])
