@@ -119,6 +119,9 @@ POPUP_MIN_W, POPUP_MAX_W = 380, 560
 POPUP_WIDE_MAX_W = 1000
 #: 4.3.119 (issue 129): the small aiming window's width, before its buttons ask for more
 POPUP_AIM_W = 440
+#: the same with the offer of the last aiming points: more text, so wider and lower (at most as
+#: wide as the left column)
+POPUP_AIM_OFFER_W = 540
 #: the sound a pop-up plays as it opens (measurement_window_sounds.md, rule W-1: a warning or an
 #: error window sounds as it appears; a question that is part of the normal flow, like the
 #: hand path's "Calibrate the instrument" or the pause after a page, makes none): a row that
@@ -2622,6 +2625,8 @@ class TableMeasureWindow(QFrame):
         if self._aim_form is not None and self._aim_form.small:
             # 4.3.119: the small aiming window
             base = POPUP_AIM_W
+            if self._aim_form.offer:
+                base = max(base, min(POPUP_AIM_OFFER_W, r.width() if r else POPUP_AIM_OFFER_W))
         if need <= base:
             return base
         cap = POPUP_WIDE_MAX_W
@@ -4814,6 +4819,9 @@ class TableMeasureWindow(QFrame):
             self._aim_event(d.get("mark"), d.get("patch") if d.get("target") == "patch"
                             else None, d.get("page_mm") if corner_aim else None)
             if self._popups:
+                # 4.3.119: the page has no End measurement of its own, so its text says what its
+                # close box does
+                body += "\n\n" + M.M_I1IO_DRIVE_AIM_CLOSE.render()[1]
                 # 4.3.119 (issue 129): after the first page of its kind, the small window
                 body, self._aim_next = self._aim_form_for(res, title, body, short_offer)
                 if self._aim_next.small:

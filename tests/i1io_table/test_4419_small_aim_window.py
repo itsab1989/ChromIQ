@@ -209,6 +209,9 @@ def test_the_offer_is_short_in_the_small_window_and_full_behind_the_i(qtbot, mon
     assert at[1].x() + same.width() + 12 <= at[0].x() and at[0].x() + a.width() < at[2].x()
     right = win._popup.width() - at[2].x() - end.width()
     assert at[1].x() <= 30 and win._popup.width() <= win._area_rect().width()
+    # only Aimed is green and only Aimed is the default
+    assert [b.objectName() for b in (a, same, end)] == ["primary", "", ""]
+    assert not same.styleSheet() and a.styleSheet()
     assert W.filled_answer(win._answer_box) is a
     assert [b.text() for b in win._buttons if b.isDefault()] == ["Aimed"]
     p.answer_page()
@@ -264,13 +267,13 @@ def test_every_variant_of_the_offer_says_its_own_time(qtbot, monkeypatch, tmp_pa
     win._last.detail.update(reuse_offer=True, reuse_clock="10:20", **flags)
     win._ask(win._last)                 # the first of its kind: the full offer
     word = "piece" if pieces else "sheet"
-    assert not win._aim_form.small and f"about {seconds} seconds, to make sure the {word}" \
-        in win._text.text()
+    assert not win._aim_form.small and f"about {seconds} seconds. " in win._text.text()
+    assert f"A small move of the {word} can go unnoticed" in win._text.text()
     p.answer_page()
     win._last.detail.update(reuse_offer=True, reuse_clock="10:20", **flags)
     win._ask(win._last)
     text = win._text.text()
-    assert win._aim_form.small and f"in about {seconds} seconds. If you are not sure" in text
+    assert win._aim_form.small and f"reads part of the {word} (about {seconds} seconds)" in text
     assert f"Does the {word} still lie" in text and f"{word.capitalize()} not moved" in text
     assert "10:20" in text and f"{word.capitalize()} not moved" in p.labels()
     assert full.body.split("\n\n")[1].replace("sheet", word) in win._aim_info.dialog_body()
@@ -341,6 +344,66 @@ def test_after_end_this_step_the_next_page_offers_end_measurement(qtbot, monkeyp
      next(b for b in win._buttons if b.text() == "End measurement")).click()
     p.idle()
     p.drive_until("done")
+
+
+@pytest.mark.parametrize("how", ["x", "esc"])
+@pytest.mark.parametrize("which", ["profile", "refine", "verification", "calibration"])
+def test_closing_asks_what_to_do_with_what_was_read(qtbot, monkeypatch, tmp_path, settings,  # noqa: F811
+                                                    which, how):
+    """M-I1IO-DRIVE-AIM-CLOSE, for each run type: closed at the first aiming page (nothing read:
+    no question) and at the second page's aiming page, with the first page read."""
+    from tests.i1io_table import test_roundA_review11 as R11
+    sheet = small_sheet(pages=2)
+    for n, pg in enumerate(sheet["pages"]):
+        for r, st in enumerate(pg["strips"]):
+            for c, q in enumerate(st["patches"]):
+                q["loc"] = f"{chr(65 + r + n * len(pg['strips']))}{c + 1}"
+    monkeypatch.setattr(R11, "_locs", lambda s: s)         # its names repeat on the second page
+    kw = dict(sheet=sheet)
+    if which == "calibration":
+        kw["run"] = cal_chart(tmp_path, sheet)[1]
+    elif which == "verification":
+        kw["run"] = W.table_place(verify_chart(tmp_path, sheet)[2].chart_ti2)
+    elif which == "refine":
+        orig = W.TableMeasureWindow.__init__
+        locs = {q["loc"] for pg in sheet["pages"] for st in pg["strips"][1:]
+                for q in st["patches"]}
+
+        def init(self, *a, **k):
+            k["only_locs"] = locs
+            orig(self, *a, **k)
+        monkeypatch.setattr(W.TableMeasureWindow, "__init__", init)
+
+    def leave(win):
+        if how == "x":
+            win._popup.close()
+        else:
+            from PyQt6.QtCore import Qt
+            from PyQt6.QtTest import QTest
+            QTest.keyClick(win._popup, Qt.Key.Key_Escape)
+
+    # nothing read yet: no question about readings
+    win, sim, run, p, *_ = _open(qtbot, monkeypatch, tmp_path, settings, **kw)
+    p.drive_until("aimed")
+    said = M.M_I1IO_DRIVE_AIM_CLOSE.render()[1]
+    assert win._aim_form.body.endswith(said) and win._text.text().endswith(said)
+    leave(win)
+    p.idle()
+    assert "end_of_session" not in win.pages_shown
+    p.drive_until("done")
+    # the first page read: the second page's aiming page is closed
+    win, sim, run, p, *_ = _open(qtbot, monkeypatch, tmp_path, settings,
+                                 stamp="20261222-140000", **kw)
+    p.drive_until("next_page")
+    p.answer_page()
+    p.drive_until("aimed")
+    assert win.job.page == 1 and win.job.end_state()["read"] >= 1
+    assert win._aim_form.small and win._aim_info.dialog_body().endswith(said)
+    leave(win)
+    p.idle()
+    # (the question about the step that was left comes first, as after every such step)
+    assert p.drive_until(("end_of_session", "home_at_end", "done")) == "end_of_session"
+    assert set(p.labels()) == {"Save and stop", "Discard and stop", "Keep measuring"}
 
 
 def test_the_footer_is_back_on_the_page_after_the_aims(qtbot, monkeypatch, tmp_path,
@@ -614,6 +677,91 @@ def test_the_window_opens_beside_the_ring_and_a_dragged_one_stays(qtbot, monkeyp
 
 
 # ---- the texts ----------------------------------------------------------------------------------
+
+from tests.i1io_table.test_window_in_the_measure_tab import beta, tab  # noqa: E402,F401
+
+
+@pytest.mark.parametrize("size", [(1440, 900), (1000, 740)], ids=["normal", "small"])
+def test_the_real_tab_and_preview_give_the_window_its_place(tab, beta, tmp_path,  # noqa: F811
+                                                            monkeypatch, qtbot, size):
+    """Review of 2026-12-22, S2-2: the ring's place comes from the preview the person sees. It is
+    held here against the pixels: the preview is drawn with and without the ring, and what changed
+    is where `ring_on_screen` says the ring is; the window then stands clear of it."""
+    from PyQt6.QtGui import QImage
+    from PyQt6.QtWidgets import QApplication
+    from tests.i1io_table.test_window_in_the_measure_tab import start
+    from tests.i1io_table.window_person import WindowPerson
+    ch = B.build_chart(tmp_path, count=300)
+    monkeypatch.setattr(W, "presentation_for", lambda _s: W.PRESENTATION_POPUPS)
+    monkeypatch.setattr(WindowSim, "default_guided", False)
+    tab._settings.set(W.POPUP_POS_KEY, "")
+    tab.resize(*size)
+    tab.show()
+    qtbot.waitExposed(tab)
+    sim = start(tab, ch.run, monkeypatch, sim=B.bed_window_sim(ch, B.Bed(ch.laid(0))))
+    win = tab._table_window
+    p = WindowPerson(win, sim, lambda c: qtbot.waitUntil(c, timeout=20000))
+    pv = tab._preview
+
+    def picture():
+        QApplication.processEvents()
+        qtbot.wait(150)
+        return pv._img_label.grab().toImage().convertToFormat(QImage.Format.Format_RGB32)
+
+    p.drive_until("aimed")
+    rings = []
+    for n in range(3):
+        assert p.page() == "aimed"
+        qtbot.waitUntil(lambda: pv.ring_on_screen() is not None, timeout=5000)
+        with_ring = picture()
+        spot = tab._table_aim_spot()
+        assert spot is not None
+        ring, page, screen, free = spot
+        box, at = pv._active_patch_box, pv._active_patch_page
+        pv._active_patch_box = None
+        pv._schedule_refresh()
+        without = picture()
+        pv._active_patch_box, pv._active_patch_page = box, at
+        pv._schedule_refresh()
+        picture()
+        assert with_ring.size() == without.size()
+        k = with_ring.devicePixelRatio()
+        diff = [(x, y) for y in range(with_ring.height()) for x in range(with_ring.width())
+                if with_ring.pixel(x, y) != without.pixel(x, y)]
+        assert diff, "no ring was drawn"
+        xs, ys = [d[0] / k for d in diff], [d[1] / k for d in diff]
+        o = pv._img_label.mapToGlobal(QPoint(0, 0))
+        drawn = QRect(int(o.x() + min(xs)), int(o.y() + min(ys)),
+                      int(max(xs) - min(xs)) + 1, int(max(ys) - min(ys)) + 1)
+        assert abs(drawn.center().x() - ring.center().x()) <= 4, (n, drawn, ring)
+        assert abs(drawn.center().y() - ring.center().y()) <= 4, (n, drawn, ring)
+        assert page.contains(ring.center()) and len(free) == 2
+        # ...and the window stands where that ring asks for, clear of it
+        fg = win._popup.frameGeometry()
+        assert not fg.intersects(ring) and not fg.intersects(drawn), (n, fg, ring)
+        assert win._popup.placed_at == P.place_beside(ring, fg.size(), screen, page, free) \
+            or win._popup.placed_at == P.place_beside(
+                ring, QSize(win._popup.width(), win._popup.height() + 28), screen, page, free)
+        rings.append(ring.center())
+        p.answer_page()
+    # top left, bottom left, bottom right: the three really are three places
+    a, b, c = rings
+    assert abs(a.x() - b.x()) < 20 and b.y() - a.y() > 100 and c.x() - b.x() > 100
+
+
+def test_the_full_page_is_not_held_to_the_left_columns_height(qtbot, monkeypatch, tmp_path,
+                                                              settings):  # noqa: F811
+    """The first aiming page shows its whole text where the screen has the room, however low the
+    tab's left column is."""
+    win, sim, run, p, *_ = _open(qtbot, monkeypatch, tmp_path, settings)
+    monkeypatch.setattr(win, "_popup_area", lambda: QRect(0, 0, 580, 330))
+    p.drive_until("aimed")
+    qtbot.wait(250)
+    assert not win._aim_form.small
+    room = win._popup.screen().availableGeometry().height() - 60
+    assert win._popup.height() > 330
+    assert win._scroll.verticalScrollBar().maximum() == 0 or win._popup.height() >= room - 2
+
 
 @pytest.mark.parametrize("offer", [False, True], ids=["plain", "offer"])
 @pytest.mark.parametrize("code", CODES + ["en"])

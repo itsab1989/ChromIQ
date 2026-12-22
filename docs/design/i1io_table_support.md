@@ -3933,13 +3933,15 @@ not every time because it often covers the preview window"), approved to build b
   (M-I1IO-DRIVE-AIM-SMALL), the status line, the same buttons. The (i) opens the full page's text.
   The same question shown again keeps its form.
 * **The offer of the last aiming points** stands in the small window in four short sentences
-  (M-I1IO-DRIVE-AIM-REUSE-SMALL, or its piece form): when it may be pressed, that ChromIQ checks it
-  first, for about how long (20 seconds for strips, 40 with the dual scan, 30 for hexagons, as the
-  full offer says), and to aim as usual when in doubt. The full offer stands on the first page of
+  (M-I1IO-DRIVE-AIM-REUSE-SMALL, or its piece form): when it may be pressed, that ChromIQ
+  first reads part of the sheet (about 20 seconds for strips, 40 with the dual scan, 30 for
+  hexagons, as the full offer says) and asks for new aims when the colours do not match the earlier
+  readings, and to aim as usual when in doubt. No text promises that the sheet lies where it lay:
+  the check compares colours, and a small move can go unnoticed (review of 2026-12-22, S2-1). The full offer stands on the first page of
   its kind and behind the (i). Its answer, "Sheet not moved", stands at the left of
   the answers' row, on the full page as on the small one (Basti, 2026-12-22); "Aimed" and "End
   this step" stand at the right, where every aiming page has them, and "Aimed" stays the default. The window
-  gets as wide as the row needs, at most as wide as the tab's left column; where the row would
+  is 540 px wide or as wide as the row needs, at most as wide as the tab's left column; where the row would
   need more, the third answer has a row of its own above the other two. The label was "The sheet
   was not moved" in 4.3.118 and is the shorter one everywhere since 4.3.119.
 * **No footer on an aiming page.** Every aiming page (the full first one, the small ones, the one
@@ -3947,7 +3949,9 @@ not every time because it often covers the preview window"), approved to build b
   out, on Basti's word of 2026-12-22 (they were for the early betas). This differs from "Every
   pop-up of an open table offers End measurement" above for these pages only. Why it is safe:
   nothing moves while an aiming page is open; its X and its Esc end the measurement exactly as
-  that button did; and "End this step" leads to a page that offers End measurement. The footer is
+  that button did; and "End this step" leads to a page that offers End measurement. The full
+  text (the full page, and behind the (i)) says so: closing the window ends the measurement, and
+  ChromIQ first asks what to do with the readings it holds by then (M-I1IO-DRIVE-AIM-CLOSE; rows the page check had not yet vouched for are dropped, as always). The footer is
   back on every other page, the pages after a stop, a fault or a refused aim among them.
 * **What is never shortened away.** The instrument's button has
   its status line as before (getting ready, ready, cannot be used); when it is not listening for

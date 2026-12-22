@@ -839,6 +839,22 @@ the next page appears does not answer it); Space presses only a button the perso
 a withdrawal, as before, never an answer that leads to a move. The panel (guidance on) has no
 default button, as the Measure tab has none. Detail: `i1io_table_support.md`, condition 4.
 
+### ⏳ Awaiting confirmation: an aiming page of the i1iO table has no End measurement button (2026-12-22)
+
+**Confirmed by:** *nobody yet.* **Decided by Basti, 22 Dec 2026** (the footer's "End measurement"
+and "Report a problem" on the aiming pages were for the early betas). This is an exception, for
+the aiming pages only, to "End measurement is the footer's, where it is on every page of the
+window" above. Nothing moves while an aiming page is open. Every other page keeps its footer.
+Detail: `i1io_table_support.md`, "the small aiming window";
+`tests/i1io_table/test_4419_small_aim_window.py`.
+
+| On an aiming page | what it does |
+|---|---|
+| Aimed (also Return, Enter, the instrument's button) | the point is taken; the next question follows |
+| Sheet not moved / Piece not moved (only when it is offered) | the last measurement's aiming points are checked, then used |
+| End this step | the aims so far are given up; the next page offers End measurement |
+| The window's close box, Esc | what the footer's End measurement did: the question is withdrawn with its own "no", nothing is moved, the report about the step is asked as after every step that was left, then the ending: when the measurement holds readings (a row the page check has not vouched for is dropped, as before): Save and stop, Discard and stop or Keep measuring; when it holds none: no question, the way home is offered |
+
 ### ⏳ Awaiting confirmation: every table ending leaves a table the next START can take (2026-11-21)
 
 **Confirmed by:** *nobody yet.* The owner, 2026-11-21: *"remember that driving the table should

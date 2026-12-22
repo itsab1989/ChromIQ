@@ -17582,10 +17582,10 @@ M_I1IO_DRIVE_AIM_REUSE = _m(
     "at {clock})? Then you can press \u201cSheet not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
     "If you press it, ChromIQ first reads two rows of the sheet as strips, which takes about 20 "
-    "seconds, to make sure the sheet lies where it lay. It compares them with your earlier "
-    "readings of the same patches and does not keep them. If they do not match, ChromIQ reads "
-    "nothing on these aiming points and asks you to aim at the marks again. If you are not "
-    "sure, aim as usual.",
+    "seconds. It compares them with your earlier readings of the same patches and does not keep "
+    "them. If they do not match, ChromIQ reads nothing on these aiming points and asks you to aim "
+    "at the marks again. A small move of the sheet can go unnoticed, so if you are not sure, aim "
+    "as usual.",
     approved=False)
 
 #: 4.3.118 (Basti, "Widen first"): the same with the dual scan: the check row is a dual row
@@ -17597,10 +17597,10 @@ M_I1IO_DRIVE_AIM_REUSE_DUAL = _m(
     "at {clock})? Then you can press \u201cSheet not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
     "If you press it, ChromIQ first reads two rows of the sheet as strips, with the lamp and then "
-    "with the UV light as in every row of the dual scan, which takes about 40 seconds, to make "
-    "sure the sheet lies where it lay. It compares them with your earlier readings of the same "
-    "patches and does not keep them. If they do not match, ChromIQ reads nothing on these aiming "
-    "points and asks you to aim at the marks again. If you are not sure, aim as usual.",
+    "with the UV light as in every row of the dual scan, which takes about 40 seconds. It "
+    "compares them with your earlier readings of the same patches and does not keep them. If they "
+    "do not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks "
+    "again. A small move of the sheet can go unnoticed, so if you are not sure, aim as usual.",
     approved=False)
 
 #: 4.3.118: the failed-row page's reason (a clause) when the check of the reused aiming points
@@ -17621,8 +17621,7 @@ M_I1IO_DRIVE_REUSE_CHECK_FAILED = _m(
 M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED = _m(
     "M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED",
     "The check row does not match",
-    "ChromIQ read row {row} of page {page} only to make sure the sheet lies where it lay for "
-    "your last measurement. It does not match your earlier readings of the same patches, so the "
+    "ChromIQ read row {row} of page {page} only as a check. It does not match your earlier readings of the same patches, so the "
     "sheet may have moved. Nothing of this row is kept, and nothing is read until you have aimed "
     "at the marks again.\n\n"
     "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
@@ -17634,9 +17633,8 @@ M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED = _m(
 M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD = _m(
     "M-I1IO-DRIVE-REUSE-CHECK-ROW-UNREAD",
     "The check row could not be read",
-    "ChromIQ tried to read row {row} of page {page} only to make sure the sheet lies where it "
-    "lay for your last measurement, but the row could not be read, so ChromIQ cannot be sure the "
-    "sheet has not moved. Nothing of this row is kept, and nothing is read until you have aimed "
+    "ChromIQ tried to read row {row} of page {page} only as a check, but the row could not be "
+    "read, so the aiming points of your last measurement are not used again. Nothing of this row is kept, and nothing is read until you have aimed "
     "at the marks again.\n\n"
     "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
     "happens next.",
@@ -17664,18 +17662,17 @@ M_I1IO_DRIVE_AIM_REUSE_PATCHES = _m(
     "at {clock})? Then you can press \u201cSheet not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
     "If you press it, ChromIQ first reads eight patches spread over the sheet, one after the "
-    "other, which takes about 30 seconds, to make sure the sheet lies where it lay. You do not "
-    "have to aim for this. It compares them with your earlier readings of the same patches and "
+    "other, which takes about 30 seconds. You do not have to aim for this. It compares them with your earlier readings of the same patches and "
     "does not keep them. If they do not match, ChromIQ reads nothing on these aiming points and "
-    "asks you to aim at the marks again. If you are not sure, aim as usual.",
+    "asks you to aim at the marks again. A small move of the sheet can go unnoticed, so if you "
+    "are not sure, aim as usual.",
     approved=False)
 
 #: the page after the eight check patches when one of them did not match
 M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED = _m(
     "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED",
     "The check patches do not match",
-    "ChromIQ read eight patches of page {page} only to make sure the sheet lies where it lay for "
-    "your last measurement. At least one of them does not match your earlier reading of the same "
+    "ChromIQ read eight patches of page {page} only as a check. At least one of them does not match your earlier reading of the same "
     "patch, so the sheet may have moved. Nothing of them is kept, and nothing is read until you "
     "have aimed at the marks again.\n\n"
     "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
@@ -17686,9 +17683,8 @@ M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED = _m(
 M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD = _m(
     "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-UNREAD",
     "The check patches could not be read",
-    "ChromIQ tried to read eight patches of page {page} only to make sure the sheet lies where it "
-    "lay for your last measurement, but not all of them could be read, so ChromIQ cannot be sure "
-    "the sheet has not moved. Nothing of them is kept, and nothing is read until you have aimed "
+    "ChromIQ tried to read eight patches of page {page} only as a check, but not all of them could "
+    "be read, so the aiming points of your last measurement are not used again. Nothing of them is kept, and nothing is read until you have aimed "
     "at the marks again.\n\n"
     "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
     "happens next.",
@@ -19419,17 +19415,28 @@ M_I1IO_CHART_HAS_CROSSES = _m(
     approved=False)
 
 #: 4.3.119 (issue 129): the offer of the last aiming points in the SMALL aiming window: when it
-#: may be pressed, that ChromIQ checks it first and for how long, and the safe way when in doubt.
+#: may be pressed, what ChromIQ reads first and for how long (the check compares colours: it does
+#: not promise that the sheet lies where it lay; review of 2026-12-22, S2-1), and the safe way when in doubt.
 #: One text for every kind of check, {seconds} from `REUSE_CHECK_SECONDS`; the full offer (what is
 #: read, what is not kept) stands on the first page of its kind and behind the window's (i)
 M_I1IO_DRIVE_AIM_REUSE_SMALL = _m(
     "M-I1IO-DRIVE-AIM-REUSE-SMALL",
     "The aiming points of your last measurement",
     "Does the sheet still lie exactly as it did when your last measurement ended at {clock}? Then "
-    "you can press \u201cSheet not moved\u201d. ChromIQ first checks this, in about "
-    "{seconds} seconds. If you are not sure, aim as usual.",
+    "you can press \u201cSheet not moved\u201d. ChromIQ first reads part of the sheet (about "
+    "{seconds} seconds) and asks you to aim if the colours do not match your earlier readings. If "
+    "you are not sure, aim as usual.",
     approved=False)
 M_I1IO_DRIVE_AIM_REUSE_SMALL_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_AIM_REUSE_SMALL)
+
+#: 4.3.119 (review of 2026-12-22, S3-3): the last sentences of every aiming page's full text
+#: (the full page, and the small window's (i)), since the page has no End measurement of its own
+M_I1IO_DRIVE_AIM_CLOSE = _m(
+    "M-I1IO-DRIVE-AIM-CLOSE",
+    "Closing the aiming window",
+    "Closing this window ends the measurement. If it holds readings by then, ChromIQ first asks "
+    "what to do with them.",
+    approved=False)
 
 #: how long the check takes, by the full offer's id: the number that text itself says
 #: (tests/i1io_table/test_4419_small_aim_window.py holds the two together)
@@ -19438,7 +19445,7 @@ REUSE_CHECK_SECONDS = {M_I1IO_DRIVE_AIM_REUSE.id: 20, M_I1IO_DRIVE_AIM_REUSE_DUA
 
 HEX_MESSAGES = (M_I1IO_HEX_PATCH_BY_PATCH, M_I1IO_DRIVE_AIM_BRACKET, M_I1IO_AIM_BRACKETS,
                 M_I1IO_CHART_HAS_CROSSES, M_I1IO_DRIVE_AIM_SMALL, M_I1IO_DRIVE_AIM_SMALL_NOT_NOW,
-                M_I1IO_DRIVE_AIM_REUSE_SMALL)
+                M_I1IO_DRIVE_AIM_REUSE_SMALL, M_I1IO_DRIVE_AIM_CLOSE)
 
 AIM_AT_MESSAGES = (
     M_I1IO_DRIVE_AIM_CORNER, M_I1IO_DRIVE_AIM_BUTTON_CORNER, M_I1IO_DRIVE_AIMS_WERE_CENTRES,
