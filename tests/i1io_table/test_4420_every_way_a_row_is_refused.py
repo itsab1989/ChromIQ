@@ -45,24 +45,31 @@ C = J.Confirm
 PAGES = (C.ROW_FAILED, C.ROW_FAILED_STRIP)
 RUNS = ("profile", "calibration", "verification")
 STARTS = ("first", "refine", "continue")
-WAYS = {"strips": ((), False), "patch by patch": (("-p",), False), "dual scan": ((), True)}
+#: the way a row is read: (the options, the chart)
+WAYS = {"strips": ((), "squares"), "patch by patch": (("-p",), "squares"),
+        "hexagons": (("-p",), "hexagons"), "dual scan": ((), "long")}
+CHARTS = {"squares": dict(count=120, patch_w=8.0, patch_h=10.0, i1io_limits=2),
+          "long": dict(count=100, patch_w=8.0, patch_h=12.0, i1io_limits=2),
+          "hexagons": dict(count=125, patch_w=8.0, patch_h=8.0, i1io_hex=True,
+                           i1io_hex_turned=True)}
+BY_PATCH = ("patch by patch", "hexagons")
 #: the rows a sitting reads (0-based); the third of them is refused
 ROWS = {"first": (0, 1, 2, 3, 4), "refine": (0, 1, 2, 4), "continue": (1, 2, 3, 4)}
 
 #: name: (how it is made, the ways of reading it happens in, may it say where the sheet lies)
 REFUSALS = {
     "colours": ("identity:shifted", tuple(WAYS), True),
-    "page check": ("page:", tuple(WAYS), True),
+    "page check": ("page:", ("strips", "patch by patch", "dual scan"), True),
     "placement": ("cut:" + J.stp.PLACEMENT_REASON, ("strips", "dual scan"), True),
     "readings": ("cut:strip_patch_not_on_one_colour", ("strips", "dual scan"), True),
-    "implausible": ("patch:reading_implausible", ("patch by patch",), True),
+    "implausible": ("patch:reading_implausible", BY_PATCH, True),
     "instrument": ("early:strip_reader_did_not_open", tuple(WAYS), False),
-    "arm beside": ("patch:arrived_beside_the_target_again", ("patch by patch",), False),
+    "arm beside": ("patch:arrived_beside_the_target_again", BY_PATCH, False),
     "right sheet?": ("identity:ask", tuple(WAYS), None),
     # the second try nobody is asked about
     "placement, by itself": ("cut:" + J.stp.PLACEMENT_REASON, ("strips", "dual scan"), True),
-    "implausible, by itself": ("patch:reading_implausible", ("patch by patch",), True),
-    "failed, by itself": ("patch:reading_failed", ("patch by patch",), False),
+    "implausible, by itself": ("patch:reading_implausible", BY_PATCH, True),
+    "failed, by itself": ("patch:reading_failed", BY_PATCH, False),
 }
 
 AGAIN = ("again", "patch by patch")
@@ -123,7 +130,7 @@ def possible(refusal, what, way):
         return not how.startswith("early")            # (refused before anything of it was read)
     if refusal == "page check":
         return answer == "End this step" or answer in OVER
-    return not (answer == "patch by patch" and way == "patch by patch")
+    return not (answer == "patch by patch" and way in BY_PATCH)
 
 
 # ---- one sitting --------------------------------------------------------------------------------
@@ -139,22 +146,22 @@ class World:
     def __init__(self, tmp):
         self.tmp, self.charts, self.made, self.n = tmp, {}, {}, 0
 
-    def chart(self, dual):
-        if dual not in self.charts:
-            self.charts[dual] = B.build_chart(
-                self.tmp / f"c{int(dual)}", count=100 if dual else 120, patch_w=8.0,
-                patch_h=12.0 if dual else 10.0, i1io_limits=2)
-        return self.charts[dual]
+    def chart(self, kind):
+        if kind not in self.charts:
+            self.charts[kind] = B.build_chart(self.tmp / kind, **CHARTS[kind])
+        return self.charts[kind]
 
-    def _before(self, run_type, start, dual):
-        key = (run_type, start, dual)
+    def _before(self, run_type, start, kind):
+        key = (run_type, start, kind)
         if key not in self.made:
             base = self.tmp / f"before{len(self.made)}"
-            ch = self.chart(dual)
+            ch = self.chart(kind)
             place = HX._place(base, ch, run_type)
             if start != "first":
                 ra.put(None)
-                job, _sim, _h, p = SQ._start(base, ch, place, SQ.FIRST, (), dual=dual)
+                job, _sim, _h, p = SQ._start(
+                    base, ch, place, SQ.FIRST, ("-p",) if kind == "hexagons" else (),
+                    dual=kind == "long")
                 ready_to_read(job, p)
                 for row in range(1 if start == "continue" else len(rows_of(ch))):
                     assert p.drive(job.read_row(row + 1)).ok
@@ -163,12 +170,12 @@ class World:
             self.made[key] = base / "Hex-Target"
         return self.made[key]
 
-    def place(self, run_type, start, dual):
+    def place(self, run_type, start, kind):
         """A fresh copy of it."""
         self.n += 1
         root = self.tmp / f"s{self.n}"
         root.mkdir()
-        shutil.copytree(self._before(run_type, start, dual), root / "Hex-Target")
+        shutil.copytree(self._before(run_type, start, kind), root / "Hex-Target")
         proj = Project.load(root / "Hex-Target")
         run = proj.current_run()
         if run_type == "calibration":
@@ -346,15 +353,15 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False):
     *judged*: a passing page check has judged the rows before the refused one."""
     how = REFUSALS[refusal][0]
     moment, act, answer = INTERRUPTED[what]
-    args, dual = WAYS[way]
-    ch = world.chart(dual)
+    args, kind = WAYS[way]
+    ch = world.chart(kind)
     rows, wanted = rows_of(ch), list(ROWS[start])
     target, before = wanted[2], wanted[:2]
-    root, place = world.place(run_type, start, dual)
+    root, place = world.place(run_type, start, kind)
     locs = None if start == "first" else {q for k in wanted for q in rows[k]}
     ra.put(None)
     job, sim, _h, p = SQ._start(root, ch, place, SQ.AGAIN, tuple(args) + (("-r",) if locs else ()),
-                                locs=locs, dual=dual)
+                                locs=locs, dual=kind == "long")
     job.expected_lab, job.expected_why = {}, "no colours are known for this chart"
     job.auto_patch_fallback = "by itself" in refusal
     ready_to_read(job, p)
@@ -459,7 +466,7 @@ def finishes(what):
 
 
 def every_sitting():
-    """The full product: about 7,250 sittings, half an hour in four processes. Run whole for
+    """The full product: about 9,000 sittings, an hour in four processes. Run nearly whole for
     4.3.120; ``CHROMIQ_TABLE_ROWS=all`` runs it here."""
     return [(*case, run, start, finish) for case in every_case() for run in RUNS
             for start in STARTS for finish in finishes(case[1])]
