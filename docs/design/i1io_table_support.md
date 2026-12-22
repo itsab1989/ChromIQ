@@ -4340,6 +4340,15 @@ Tests: `tests/i1io_table/test_4422_rows_by_their_printed_name.py`.
   in an earlier version has to be chosen once more.
 * **"Keep measuring" is offered only where the measurement can go on.** After a lost USB connection, "Send
   nothing more" or a move that may still wait, the question at the ending has "Save and stop" and "Discard
-  and stop", and says why. Closing the question still leaves everything as it is.
+  and stop", and says why. The same after a reported problem and after a careful step towards the front
+  that did not arrive: from then on only the way home is taken, and the question says that the arm still
+  goes home (M-I1IO-DRIVE-END-ONLY-HOME). It stays where the sitting can go on: after a refused row, while
+  ChromIQ may bring the arm home itself after a stop or at the start, and with the instrument out of the
+  arm (a calibration on its own tile that failed is made again, then the instrument goes back).
+* **Closing the question leaves everything as it is.** Where the sitting cannot go on, the page then no
+  longer says "You can carry on": it says that the readings are still there and that "End measurement"
+  asks again.
+* **Several refused rows at once are named in the plural.** That happens when two rows were given up with
+  Stop, each at its own page.
 
 Tests: `tests/i1io_table/test_4422_the_popups_place_and_the_ending.py`.

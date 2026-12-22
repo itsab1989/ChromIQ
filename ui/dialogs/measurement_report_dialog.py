@@ -6276,8 +6276,8 @@ class MeasurementReportDialog(QDialog):
                                       "list_tick_dark")
         img = str(resource_path(f"assets/{tick}.svg")).replace("\\", "/")
         return (
+            # (12, not 14: two boxes under each other never touch)
             " QListWidget::indicator { width: 12px; height: 12px;"
-            " margin: 1px 0px;"      # two boxes under each other never touch
             f" border: 1px solid {edge}; border-radius: 3px;"
             f" background: {ground}; }}"
             " QListWidget::indicator:checked {"

@@ -58,7 +58,8 @@ from core.resource_path import resource_path
 from core.strip_utils import letter_to_idx, parse_passes_per_page
 from ui.cr30_calibration import Cr30CalibrationMixin
 from ui.fade_scroll import (OPTIONS_VIEW, FadeScrollArea, OptionsScroll,
-                            RoomWatch, YieldingGroup, banner_shown)
+                            RoomWatch, YieldingGroup, banner_shown,
+                            count_only_the_page_on_show)
 from ui.tab_header import TabHeader
 from ui.tooltip_button import TooltipButton
 from ui.widgets import TailFollowLog, log_can_give, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
@@ -3885,8 +3886,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         # Stacked panels
         self._stack = QStackedWidget(left_container)
-        # what the options may take from their neighbours follows its height
-        self._room_watch = RoomWatch(self._stack, self._share_the_column)
+        # what the options may take from their neighbours follows the column's
+        # height, and what the page on show asks for
+        self._room_watch = RoomWatch(left_container, self._share_the_column)
+        self._stack.currentChanged.connect(self._count_the_page_on_show)
         self._guided_panel = self._make_guided_panel()
         self._manual_panel = self._make_manual_panel()
         # Both option lists exist now, so Guided can name what it fixes.
@@ -3895,6 +3898,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._stack.addWidget(self._guided_panel)
         self._stack.addWidget(self._manual_panel)
         self._stack.addWidget(self._import_panel)
+        count_only_the_page_on_show(self._stack)
         lc_layout.addWidget(self._stack, stretch=1)
 
 
@@ -20291,6 +20295,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             insp.load_measurement(dst)
             insp.exec()
 
+    def _count_the_page_on_show(self, _index: int = 0) -> None:
+        count_only_the_page_on_show(self._stack)
+
     def _share_the_column(self) -> None:
         """A small window gives the options room before the decoration.
 
@@ -20298,16 +20305,27 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         frames that stood at their full height. Guided's "Keep calm!" banner
         goes first; in Manual "Presets" scrolls with the options instead of
         standing above them. Both questions are asked of the column's height
-        alone, so the answer cannot flip back and forth."""
+        alone, so the answer cannot flip back and forth: asked of the height
+        the options stood at, it did, with the log, which takes that height,
+        and the log then ended below the window (Manual, a tall window made
+        small in one step)."""
         def tall(w) -> int:
             return 0 if w is None or w.isHidden() else w.sizeHint().height()
+        log, calm = getattr(self, "_log", None), getattr(self, "_calm_outer", None)
+        if log is None or calm is None or getattr(self, "_m_view_grp", None) is None:
+            return                              # the tab is still being built
         page = self._stack.currentIndex()
-        # what the log has above its least two lines counts as room: it takes
-        # whatever the column's minimums leave (`_max_lines_for`)
-        have = self._stack.height() + log_can_give(self._log)
-        calm = getattr(self, "_calm_outer", None)
-        if page == 0 and calm is not None and not calm.isHidden():
-            banner_shown(calm, have + calm.height() - calm.sizeHint().height()
+        pane = self._stack.parentWidget()
+        # what everything but the options and the banner needs at the least; the
+        # log counts with its least two lines: it takes only what is left over
+        # (`_max_lines_for`)
+        others = (pane.layout().minimumSize().height()
+                  - self._stack.minimumSizeHint().height() - log_can_give(log))
+        if not calm.isHidden() and calm.maximumHeight() > 0:
+            others -= calm.minimumSizeHint().height()
+        have = pane.height() - others
+        if page == 0 and not calm.isHidden():
+            banner_shown(calm, have - calm.sizeHint().height()
                          - tall(getattr(self, "_g_view_wrap", None))
                          >= OPTIONS_VIEW)
         elif page == 1:

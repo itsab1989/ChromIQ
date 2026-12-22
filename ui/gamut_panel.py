@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import QSize, QTimer, QUrl, Qt
+from PyQt6.QtCore import QEvent, QSize, QTimer, QUrl, Qt
 from PyQt6.QtGui import QColor, QFont
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -28,7 +28,8 @@ from ui import neutral_styles
 from ui.fade_scroll import FadeScrollArea
 from ui.styles import SPEC_VIOLET, TEXT_DIM
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog
+from ui.widgets import (NoScrollComboBox, NoScrollDoubleSpinBox, fit_button_width,
+                        make_browse_button, open_file_dialog)
 from workflow.gamut_viewer import GamutViewer, GamutViewerParams
 from workflow.viewgam_runner import ViewgamResult, ViewgamRunner
 from core.i18n import tr
@@ -813,7 +814,7 @@ class GamutPanel(QWidget):
         root.addWidget(scroll)
 
         # ── Buttons (outside scroll — always visible at the bottom) ─────
-        btn_row = self._btn_row = QHBoxLayout()
+        btn_row = QHBoxLayout()
         # Bottom margin 15, not 12, so these buttons end 13 px above the window
         # edge — level with Check & Refine's left panel and with every log in
         # the app (Basti, measured with the real styling: here it was 10). The
@@ -821,7 +822,6 @@ class GamutPanel(QWidget):
         # because a QSS min-height renders these 36 px buttons at 42 and the
         # overflow eats into the margin by a different amount in each layout.
         # Measure the result, never the margin.
-        btn_row.setContentsMargins(12, 6, 12, 15)
         self._run_btn = QPushButton(tr("Run Gamut Analysis"), self)
         self._run_btn.setObjectName("primary")
         self._run_btn.setFixedHeight(36)
@@ -833,46 +833,72 @@ class GamutPanel(QWidget):
         self._save_btn = QPushButton(tr("Save as Defaults"), self)
         self._save_btn.setFixedHeight(36)
         self._save_btn.clicked.connect(self._on_save_defaults)
-        btn_row.addWidget(self._run_btn)
-        btn_row.addSpacing(8)
-        btn_row.addWidget(self._reset_view_btn)
-        btn_row.addStretch()
-        btn_row.addWidget(self._save_btn)
-        # A second line for the last two where the panel is too narrow for all
-        # three (`_arrange_buttons`); empty and without height otherwise.
-        self._btn_row2 = QHBoxLayout()
-        root.addLayout(self._btn_row2)
-        root.addLayout(btn_row)
+        # A line above it where the panel is too narrow for all three
+        # (`_arrange_buttons`); empty and without height otherwise.
+        self._btn_rows = [QHBoxLayout(), btn_row]
+        for row in self._btn_rows:
+            row.setSpacing(0)
+            root.addLayout(row)
+        self._btn_form = None
+        self._arrange_buttons()
+
+    #: least room between two buttons on one line, and what a button's sides
+    #: give up where two of them do not fit otherwise
+    _BTN_GAP = 6
+    _BTN_TIGHT = 10
 
     def _arrange_buttons(self) -> None:
-        """One line of buttons where they fit, else "Run" on a line above.
+        """One line of buttons where they fit, else "Run" on a line above, and
+        less air inside the other two where they do not fit even then.
 
         In the 1000 x 740 window the panel is narrower than the three labels:
         they were drawn over each other and "Save as Defaults" ran out of the
-        window (2026-12-22)."""
-        need = (12 + 12 + 8 + 2 * self._btn_row.spacing()
-                + sum(max(b.minimumSizeHint().width(), b.minimumWidth())
-                      for b in (self._run_btn, self._reset_view_btn,
-                                self._save_btn)))
-        two = self.width() < need
-        if two == (self._btn_row2.count() > 0):
-            return
-        if two:
-            self._btn_row.removeWidget(self._run_btn)
-            self._btn_row2.setContentsMargins(12, 6, 12, 0)
-            self._btn_row.setContentsMargins(4, 6, 12, 15)  # 8 px of gap follow
-            self._btn_row2.addWidget(self._run_btn)
-            self._btn_row2.addStretch()
-        else:
-            self._btn_row2.removeWidget(self._run_btn)
-            self._btn_row2.takeAt(0)
-            self._btn_row2.setContentsMargins(0, 0, 0, 0)
-            self._btn_row.setContentsMargins(12, 6, 12, 15)
-            self._btn_row.insertWidget(0, self._run_btn)
+        window (2026-12-22). In French and Dutch the last two labels alone are
+        wider than it: they touched."""
+        run, reset, save = self._run_btn, self._reset_view_btn, self._save_btn
+        was_tight = bool(self._btn_form) and self._btn_form[1]
 
-    def resizeEvent(self, ev) -> None:  # noqa: N802 (Qt override)
-        super().resizeEvent(ev)
-        self._arrange_buttons()
+        def wide(b) -> int:
+            return max(b.minimumSizeHint().width(), b.minimumWidth())
+        two = wide(reset) + wide(save) + (4 * self._BTN_TIGHT if was_tight else 0)
+        have = self.width() - 12 - 12 - self._BTN_GAP
+        form = (wide(run) + 8 + two <= have, two > have)
+        if form == self._btn_form:
+            return
+        self._btn_form = form
+        one_line, tight = form
+        if tight != was_tight:
+            side = 18 - self._BTN_TIGHT         # (18: the style sheets' own)
+            for b in (reset, save):
+                b.setStyleSheet(f"padding-left: {side}px; padding-right: {side}px;"
+                                if tight else "")
+                b.setMinimumWidth(0)            # a fitted width only ever grows
+                fit_button_width(b)
+        first, last = self._btn_rows
+        for row in self._btn_rows:
+            while row.count():
+                row.takeAt(0)
+        if one_line:
+            last.addWidget(run)
+            last.addSpacing(8)
+        else:
+            first.addWidget(run)
+            first.addStretch()
+        last.addWidget(reset)
+        last.addStretch()
+        last.addWidget(save)
+        first.setContentsMargins(*((0, 0, 0, 0) if one_line else (12, 6, 12, 0)))
+        last.setContentsMargins(12, 6, 12, 15)
+
+    def event(self, ev) -> bool:  # noqa: N802 (Qt override)
+        # (the buttons get the app's wider font when they are first shown,
+        # after the panel had its width)
+        done = super().event(ev)
+        if (ev.type() in (QEvent.Type.Resize, QEvent.Type.Show,
+                          QEvent.Type.LayoutRequest)
+                and getattr(self, "_btn_rows", None)):
+            self._arrange_buttons()
+        return done
 
     def _make_viewer_widget(self) -> QWidget:
         # The QWebEngineView's Chromium surface paints over the widget's own

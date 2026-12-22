@@ -63,6 +63,19 @@ def test_the_measure_options_get_their_room(tmp_path, qapp, mode):
         else:
             assert seen[0][2] and not seen[4][2], seen
             assert tab._m_presets_grp.isVisible()
+        # (only the module on show counts: with Manual's height Guided's log
+        # was four lines shorter)
+        assert (tab._stack.minimumSizeHint().height()
+                == tab._stack.currentWidget().minimumSizeHint().height())
+        # one jump from tall to small, at every height between: the log took a
+        # height the options needed, for good, and ended below the window
+        for high in (1000, 605, 1000, 640, 700, 605):
+            host.resize(1000, high)
+            tab.setGeometry(0, 0, 1000, high)
+            for _ in range(3):
+                _settle(qapp)
+            low = tab._log.mapTo(tab, tab._log.rect().bottomLeft()).y()
+            assert low < high, (high, low)
     finally:
         host.hide()
         tab.deleteLater()
@@ -81,7 +94,10 @@ def test_the_check_tabs_file_rows_are_whole(tmp_path, qapp):
         tab.setParent(host)
         host.show()
         tab.show()
-        for high, banner in ((1100, True), (545, None), (1100, True)):
+        # Guided is a 70 px page: the banner stays as long as that has its
+        # room (the Manual page, not on show, was counted: gone below 660)
+        for high, banner in ((1100, True), (640, True), (560, True),
+                             (455, False), (1100, True)):
             host.resize(1000, high)
             tab.setGeometry(0, 0, 1000, high)
             _settle(qapp)
@@ -89,7 +105,9 @@ def test_the_check_tabs_file_rows_are_whole(tmp_path, qapp):
                 assert e.height() >= e.minimumSizeHint().height(), high
                 assert (e.geometry().bottom()
                         <= e.parentWidget().rect().bottom()), high
-            assert banner is None or tab._nervous_box.height() > 60, high
+            assert (tab._nervous_box.height() > 60) is banner, high
+            page = tab._stack.currentWidget()
+            assert page.height() >= page.minimumSizeHint().height() >= 40
     finally:
         host.hide()
         tab.deleteLater()
@@ -124,6 +142,99 @@ def test_the_gamut_buttons_never_overlap(qapp, width):
         host.hide()
         p.deleteLater()
         host.deleteLater()
+
+
+@pytest.mark.parametrize("lang", ["en", "de", "fr", "es", "it", "pt", "nl",
+                                  "no", "sv", "pl", "ru", "uk", "ja", "zh_CN"])
+def test_two_gamut_buttons_never_touch(qapp, lang):
+    """In the app's own button font (capitals of one width), which is wider
+    than the one the test above draws: in French "Reset View" and "Save as
+    Defaults" touched in the 1000 x 740 window."""
+    from core.argyll_runner import ArgyllRunner
+    from core.settings import AppSettings
+    from ui.gamut_panel import GamutPanel
+    from ui.widgets import ButtonFontFilter
+    set_language(lang)
+    s = AppSettings()
+    host = QWidget()
+    p = GamutPanel(runner=ArgyllRunner(s), settings=s, parent=host)
+    try:
+        p.setStyleSheet(LIGHT_STYLESHEET)
+        p.setMinimumWidth(200)
+        host.show()
+        three = [p._run_btn, p._reset_view_btn, p._save_btn]
+        for w in (*range(408, 720, 8), 416):
+            host.resize(w, 500)
+            p.setGeometry(0, 0, w, 500)
+            for b in three:
+                ButtonFontFilter.fit(b)
+            _settle(qapp)
+            # never a third line: it took the results' last one
+            assert p._reset_view_btn.y() == p._save_btn.y(), w
+            for i, a in enumerate(three):
+                assert a.width() >= a.minimumSizeHint().width(), (w, a.text())
+                assert a.geometry().right() < w - 6, (w, a.text())
+                for b in three[i + 1:]:
+                    grown = a.geometry().adjusted(-6, -2, 6, 2)
+                    assert not grown.intersects(b.geometry()), (
+                        w, a.text(), b.text())
+    finally:
+        set_language("en")
+        host.hide()
+        p.deleteLater()
+        host.deleteLater()
+
+
+def test_the_gamut_lists_give_way(qapp):
+    """Their longest entries made the options wider than the panel."""
+    from core.argyll_runner import ArgyllRunner
+    from core.settings import AppSettings
+    from ui.gamut_panel import GamutPanel
+    s = AppSettings()
+    p = GamutPanel(runner=ArgyllRunner(s), settings=s)
+    try:
+        p.setStyleSheet(LIGHT_STYLESHEET)
+        for combo in (p._intent_combo, p._function_combo):
+            combo.addItem("a very long entry " * 6)
+            assert combo.minimumWidth() == 120
+            assert combo.minimumWidth() < combo.minimumSizeHint().width()
+    finally:
+        p.deleteLater()
+
+
+@pytest.mark.parametrize("mode", ["light", "dark", "neutral"])
+def test_two_tick_boxes_of_the_report_list_never_touch(qapp, mode):
+    """At 14 px the boxes of the rows were one bar."""
+    from types import SimpleNamespace as NS
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtWidgets import QListWidget, QListWidgetItem
+    from ui.dialogs.measurement_report_dialog import MeasurementReportDialog
+    lst = QListWidget()
+    try:
+        lst.setStyleSheet(
+            "QListWidget { background: #ff00ff; }"
+            + MeasurementReportDialog._list_tick_box_qss(
+                NS(_settings={"appearance": mode})))
+        for _ in range(3):
+            it = QListWidgetItem("run")
+            it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            it.setCheckState(Qt.CheckState.Checked)
+            lst.addItem(it)
+        lst.resize(200, 150)
+        lst.show()
+        _settle(qapp)
+        img = lst.viewport().grab().toImage()
+        k = img.devicePixelRatio()
+        end = int(lst.visualItemRect(lst.item(2)).bottom() * k)
+        # the column through the boxes that has the most ink
+        ink = max(("".join(
+            " " if img.pixelColor(x, y).name() == "#ff00ff" else "#"
+            for y in range(end)) for x in range(int(3 * k), int(10 * k))),
+            key=lambda c: c.count("#"))
+        assert len(ink.split()) == 3, ink
+    finally:
+        lst.hide()
+        lst.deleteLater()
 
 
 def test_two_frames_stand_side_by_side_only_where_both_can_be_read(qapp):

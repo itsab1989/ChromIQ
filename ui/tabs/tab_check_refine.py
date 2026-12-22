@@ -43,8 +43,8 @@ from core.preset_store import (
     tab_dir,
 )
 from core.resource_path import resource_path
-from ui.fade_scroll import (FadeScrollArea, OptionsScroll, RoomWatch,
-                            banner_shown)
+from ui.fade_scroll import (OptionsScroll, RoomWatch, banner_shown,
+                            count_only_the_page_on_show)
 from ui.gamut_panel import GamutPanel
 from ui.tab_header import TabHeader
 from ui.tooltip_button import InfoDialog, TooltipButton
@@ -439,6 +439,7 @@ class TabCheckRefine(QWidget):
             self._stack.setCurrentIndex(1)
             self._guided_btn.setChecked(False)
             self._manual_btn.setChecked(True)
+        count_only_the_page_on_show(self._stack)
         self._nervous_box.setVisible(mode == "guided")
         self._apply_instrument_constraints()
 
@@ -726,6 +727,7 @@ class TabCheckRefine(QWidget):
         self._manual_panel = self._make_manual_panel()
         self._stack.addWidget(self._guided_panel)
         self._stack.addWidget(self._manual_panel)
+        count_only_the_page_on_show(self._stack)
         left_layout.addWidget(self._stack, stretch=1)
 
         # Nervous block — guided mode only, sits directly above buttons
@@ -850,7 +852,7 @@ class TabCheckRefine(QWidget):
     # ------------------------------------------------------------------
 
     def _make_guided_panel(self) -> QWidget:
-        scroll = FadeScrollArea()
+        scroll = OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)

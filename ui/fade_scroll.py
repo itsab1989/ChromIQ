@@ -302,10 +302,28 @@ class OptionsScroll(FadeScrollArea):
     """The options' scroll area. Its least height is what it ASKS for, never a
     fixed minimum: in a window too short for everything (900 x 650 with a
     status line) the layout then cuts the views alike, where a fixed minimum
-    was drawn 9 px over the group below."""
+    was drawn 9 px over the group below. It never asks for more than its
+    contents are high."""
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
-        return QSize(super().minimumSizeHint().width(), OPTIONS_VIEW)
+        inner = self.widget()
+        high = (OPTIONS_VIEW if inner is None
+                else min(OPTIONS_VIEW, inner.sizeHint().height()))
+        return QSize(super().minimumSizeHint().width(), high)
+
+
+def count_only_the_page_on_show(stack) -> None:
+    """Make *stack* (a QStackedWidget) ask for the height of the page on show.
+    It asks for that of its highest page otherwise, and the column then has
+    less room than there is (the Check & Refine tab's Guided page is 70 px
+    high and was given the Manual page's 186). Call it after every change."""
+    for i in range(stack.count()):
+        page = stack.widget(i)
+        policy = page.sizePolicy()
+        policy.setVerticalPolicy(
+            QSizePolicy.Policy.Preferred if i == stack.currentIndex()
+            else QSizePolicy.Policy.Ignored)
+        page.setSizePolicy(policy)
 
 
 class RoomWatch(QObject):
