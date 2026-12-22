@@ -161,15 +161,15 @@ def test_end_this_step_does_the_same_after_a_stop(tmp_path, squares, way, run_ty
 
 @pytest.mark.parametrize("way", ["strips", "patch by patch", "dual scan"])
 def test_skip_it_after_a_stop_gives_refused_aims_up(tmp_path, squares, way):
-    """Whoever presses Stop there may reach for the sheet: the aims go, with the rows on them that
-    no check has judged; the row stays skipped. (The page check's refusal offers no "Skip it".)"""
+    """Whoever presses Stop there may reach for the sheet: the aims go. The rows read before stay, as
+    the page says of "Skip it" (4.3.120; 4.3.119 dropped them), and the row stays skipped. (The page
+    check's refusal offers no "Skip it".)"""
     got = _sitting(tmp_path, squares(SM_WAYS[way][1]), "profile", "first", way, "colours",
                    True, "skip", end=True)
     assert got["reason"] == J.STOPPED_BEFORE_THE_NEXT_MOVE and got["needs"] and got["tainted"]
-    assert got["status"][2] == "skipped" and got["left"][:2] == [1, 2]
-    # (4.3.120: named on the page that follows, and gone with the way home or Save)
-    assert got["unsure"] == [1, 2]
-    assert not got["saved"] and not got["pending"] and not got["moved"]
+    assert got["status"][2] == "skipped" and got["left"][:2] == [4, 5]
+    assert not got["unsure"] and got["accepted"] and got["saved"]
+    assert not got["pending"] and not got["moved"]
 
 
 def test_skip_it_does_the_same_after_a_stop(tmp_path, squares):

@@ -127,7 +127,9 @@ def test_the_package_exists_and_is_complete():
         "page_blend.py",
         # 4.3.118 (issue 129): the aims of the last clean sitting, kept in memory, and the
         # check of a row read on them (an offer and a veto; never sends)
-        "reuse_aims.py"}
+        "reuse_aims.py",
+        # 4.3.120: what each refusal of a row says about the rows before it (a table; never sends)
+        "refusals.py"}
 
 
 #: build step 9: the only app modules that may import the package, and only lazily
