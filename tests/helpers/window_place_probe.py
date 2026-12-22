@@ -18,7 +18,8 @@ from types import SimpleNamespace
 WORK = Path(sys.argv[1])
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-os.environ["CHROMIQ_SETTINGS_FILE"] = str(WORK / "settings.ini")
+if not os.environ.get("CHROMIQ_SETTINGS_FILE"):
+    raise SystemExit("the test that starts this gives it its own settings file; the real one is never used")
 
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QTimer  # noqa: E402
 from PyQt6.QtWidgets import (QApplication, QDialog, QMainWindow,  # noqa: E402
