@@ -53,7 +53,7 @@ HEX_PLACE_CHECK = True
 MIN_PATCHES = 40
 MIN_MOVED = 12
 EVIDENCE = 40.0
-RATIO = 2.0
+RATIO = 1.6
 VOUCH = 20.0
 DEGREE = 3
 OPENING_R_MM = 2.25
@@ -64,6 +64,23 @@ REACH_MM = 9.0
 TILTS = (-0.06, -0.045, -0.03, -0.015, 0.015, 0.03, 0.045, 0.06)
 SEGMENTS = 5
 LAST_ROWS = (1, 2, 4)
+#: how far apart the places tried lie, at most (mm)
+STEP_MM = 1.2
+#: which charts can carry the judgement (:func:`unfit`)
+LEAST_COLOURS = 40
+LEAST_MIXED = 0.5
+LEAST_SPREAD = 0.10
+LEAST_UNLIKE = 0.45
+MOST_ORDER = 0.25
+#: a row is confirmed only where no place that would show explains it even by this share as well as
+#: its own does (1: its own place exactly; -1: the other place exactly)
+CLEAR = 0.8
+#: rows kept before a slip: how much less likely the slip began there (evidence), and how many
+#: more rows are given up for safety
+KEEP_EVIDENCE = 20.0
+KEEP_MARGIN = 1
+#: why a page is judged no further (``job._doubt_the_page``)
+TWICE = "refused before, and again after the marks were aimed at again: the print may be the reason"
 #: a tiny amount on the diagonal: a chart of few colours still has one solution
 RIDGE = 1e-3
 
@@ -91,6 +108,40 @@ def _xyz(lab) -> "tuple[float, float, float]":
             t = (116.0 * f - 16.0) * 27.0 / 24389.0
         out.append(max(0.0, w * t))
     return tuple(out)
+
+
+def unfit(np, rgb, near) -> str:
+    """Why the patches of this page (*rgb*, on the lattice cells *near*) cannot say where they were
+    read, or "". Decided from the DESIGN alone, whatever the chart is called: what the check calls
+    a move is a misfit that looks like the next patch, and on a chart whose next patch is like this
+    one (ramps, greys, a chart in order, a few or similar colours) the printer's own tone curve
+    looks just like that."""
+    kinds = len(np.unique(np.round(rgb, 3), axis=0))
+    if kinds < LEAST_COLOURS:
+        return f"{kinds} different colours on the page, fewer than {LEAST_COLOURS}"
+    s = np.sort(rgb, 1)
+    mixed = float(((s[:, 1] < 0.98) & (s[:, 2] - s[:, 0] > 0.04)).mean())
+    if mixed < LEAST_MIXED:
+        return f"most patches are single inks or greys ({100 * mixed:.0f} % are mixed colours)"
+    spread = float(np.sqrt(max(0.0, np.linalg.eigvalsh(np.cov(rgb.T))[0])))
+    if spread < LEAST_SPREAD:
+        return f"the colours are too alike (spread {spread:.2f})"
+    cell = {(int(i), int(j)): n for n, (i, j) in enumerate(near)}
+    for di, dj in ((1, 0), (0, 1), (-1, 1)):
+        pairs = np.array([(n, cell[i + di, j + dj]) for (i, j), n in cell.items()
+                          if (i + di, j + dj) in cell])
+        if len(pairs) < 12:
+            continue
+        a, b = rgb[pairs[:, 0]], rgb[pairs[:, 1]]
+        apart = float(np.median(np.linalg.norm(a - b, axis=1)))
+        if apart < LEAST_UNLIKE:
+            return f"neighbouring patches are too alike ({apart:.2f} apart)"
+        x = np.c_[np.ones(len(a)), a]
+        rest = ((b - x @ np.linalg.lstsq(x, b, rcond=None)[0]) ** 2).sum() / max(len(a) - 4, 1)
+        order = 1.0 - float(rest / max(((b - b.mean(0)) ** 2).sum() / (len(a) - 1), 1e-9))
+        if order > MOST_ORDER:
+            return f"the patches are in order ({order:.2f})"
+    return ""
 
 
 class Page:
@@ -122,7 +173,7 @@ class Page:
         self.at = {loc: n for n, (loc, _x, _y) in enumerate(pts)}
         cell = {(int(i), int(j)): n for n, (i, j) in enumerate(near)}
         reach = max(REACH_MM, 1.1 * self.pitch)
-        step = min(max(self.pitch / 6.0, 0.9), 2.0)
+        step = min(max(self.pitch / 6.0, 0.9), STEP_MM)
         self.step = step
         m = int(math.ceil(reach / step))
         g = np.arange(-m, m + 1) * step
@@ -155,6 +206,8 @@ class Page:
         #: the unit vector along a row (zigzag rows: from its first patch to its last)
         self.along = (ax / d, ay / d)
         self.margin = self.pitch / 2.0 - OPENING_R_MM
+        #: why this page's design cannot carry the judgement, or ""
+        self.unfit = unfit(np, v[:-1], near)
         self._rows: dict = {}
 
     def forget(self) -> None:
@@ -219,12 +272,15 @@ def judge(page: "Page | None", readings: "list[tuple[int, dict]]", why: str = ""
     ``moved_mm``, ``along_mm``, ``across_mm``, ``from_row``. Never raises."""
     out = {"judged": False, "why": why, "share": None, "row": None, "rows": len(readings),
            "beside": False, "judged_rows": [], "evidence": None, "ratio": None, "moved_mm": None,
-           "along_mm": None, "across_mm": None, "from_row": None}
+           "along_mm": None, "across_mm": None, "from_row": None, "keep_rows": []}
     try:
         if not HEX_PLACE_CHECK:
             out["why"] = "switched off"
             return out
         if page is None:
+            return out
+        if page.unfit:
+            out["why"] = page.unfit
             return out
         np = page.np
         readings = [(r, {q: v for q, v in lab.items() if q in page.at
@@ -288,18 +344,15 @@ def judge(page: "Page | None", readings: "list[tuple[int, dict]]", why: str = ""
             out.update(judged=True, beside=True, row=readings[k][0], from_row=readings[k][0],
                        moved_mm=size, along_mm=abs(along),
                        across_mm=math.sqrt(max(0.0, size * size - along * along)))
+            try:
+                out["keep_rows"] = _keep(page, readings, parts, G0, H0, S, n, own, b1, solve,
+                                         misfit)
+            except Exception:      # noqa: BLE001 - then none of them stays
+                pass
             return out
-        far = np.hypot(*page.places.T) > max(page.margin, 0.0) + 1.0
         noise = float(own.sum()) / total
         for (r, _lab), part in zip(readings, parts):
-            A, w2, y, along = part[4:8]
-            # squared misfit of every reading at every place, then of each third of the row: a row
-            # of which one end fits another place better is not confirmed
-            e = ((np.einsum("dnp,cp->dnc", A, b0) - y) ** 2 * w2).sum(-1)
-            thirds = [e[:, q].sum(1) for q in np.array_split(np.argsort(along), 3) if len(q)]
-            gains = [float(t[far].min() - t[z]) / noise for t in thirds]
-            whole = float(e.sum(1)[far].min() - e[z].sum()) / noise
-            if whole >= VOUCH and min(gains) > 0:
+            if _at_home(page, part, b0, noise):
                 out["judged_rows"].append(r)
         out["judged"] = bool(out["judged_rows"])
         if not out["judged"]:
@@ -310,15 +363,58 @@ def judge(page: "Page | None", readings: "list[tuple[int, dict]]", why: str = ""
     return out
 
 
+def _at_home(page, part, b, noise: float) -> bool:
+    """Whether a row (*part*, its sums) was clearly read at its own place, the colours being those
+    of *b*. Against every place outside the opening's margin that would show (:data:`VOUCH`): the
+    row's readings lie nearer to its own patches than to the mix seen there, by :data:`CLEAR`; and
+    against every place more than 1 mm outside it, no third of the row fits it better."""
+    np, z = page.np, page.zero
+    A, w2, y, along = part[4:8]
+    seen = np.einsum("dnp,cp->dnc", A, b)
+    e = ((seen - y) ** 2 * w2).sum(-1)
+    size = np.hypot(*page.places.T)
+    far = size > max(page.margin, 0.0) + 1.0
+    whole = e.sum(1)
+    if float(whole[far].min() - whole[z]) / noise < VOUCH:
+        return False
+    shows = ((seen - seen[z]) ** 2 * w2).sum((1, 2))
+    near = (size > max(page.margin, 0.0) + 0.3) & (shows / noise >= VOUCH)
+    if ((whole - whole[z])[near] < CLEAR * shows[near]).any():
+        return False
+    thirds = [e[:, q].sum(1) for q in np.array_split(np.argsort(along), 3) if len(q)]
+    return min(float(t[far].min() - t[z]) for t in thirds) > 0
+
+
+def _keep(page, readings, parts, G0, H0, S, n, own, b, solve, misfit) -> "list[int]":
+    """The rows read before a slip that may stay: read before every row where it may have begun
+    (evidence within KEEP_EVIDENCE of the best, KEEP_MARGIN rows more given up), and each clearly
+    at home by the colours *b* (the slipped rows taken at their other place)."""
+    np, total = page.np, int(n.sum())
+    gains, gd, hd = {}, 0.0, 0.0
+    for k in range(len(readings) - 1, -1, -1):
+        gd, hd = gd + parts[k][0], hd + parts[k][1]
+        g, h = G0[:k].sum(0)[None] + gd, H0[:k].sum(0)[None] + hd
+        other = np.maximum(misfit(solve(g, h), g, h, S.sum(0)), 1e-9)
+        gains[k] = float((total * np.log(own / other).mean(-1)).max())
+    top = max(gains.values())
+    first = min(k for k, v in gains.items() if v >= top - KEEP_EVIDENCE) - KEEP_MARGIN
+    g, h = G0[:max(first, 0)].sum(0), H0[:max(first, 0)].sum(0)
+    noise = float(np.maximum(misfit(b, g, h, S[:max(first, 0)].sum(0)), 0).sum()) / max(
+        int(n[:max(first, 0)].sum()), 1)
+    noise = max(noise, 0.05)
+    return [readings[i][0] for i in range(max(first, 0)) if _at_home(page, parts[i], b, noise)]
+
+
 def summary(v: dict) -> str:
     """One line for the detailed table log and the app log."""
     if not v["judged"]:
         return f"page place check (hexagons): not judged: {v['why']}"
     nums = f"evidence {v['evidence']:.0f}, limit {EVIDENCE:.0f}; ratio {v['ratio']:.1f}, limit " \
-           f"{RATIO:.0f}; {v['rows']} rows"
+           f"{RATIO:.1f}; {v['rows']} rows"
     if v["beside"]:
         return (f"page place check (hexagons): THE PATCHES WERE READ BESIDE THEIR PLACE from row "
                 f"{v['from_row'] + 1} on, by about {v['moved_mm']:.0f} mm ({v['along_mm']:.0f} mm "
-                f"along, {v['across_mm']:.0f} mm across the rows; {nums})")
+                f"along, {v['across_mm']:.0f} mm across the rows; {nums}); rows before it clearly "
+                f"in their place: {', '.join(str(r + 1) for r in v['keep_rows']) or 'none'}")
     return (f"page place check (hexagons): in its place; {len(v['judged_rows'])} of {v['rows']} "
             f"rows confirmed ({nums})")

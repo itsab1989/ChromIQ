@@ -153,14 +153,38 @@ def test_an_unmoved_sheet_is_never_refused_and_is_confirmed(charts, turned, kind
         assert v["judged"] and len(v["judged_rows"]) >= len(got) - 1, v
 
 
-def test_a_ramp_chart_without_expected_colours_is_judged_too(charts):
-    """A calibration chart: single ink ramps, no profile, the expected colours play no part."""
-    ramp = [tuple(100.0 if i != k else 100.0 - 100.0 * n / 49 for i in range(3))
-            for k in range(3) for n in range(50)] + [(100.0 - 2 * n,) * 3 for n in range(50)]
-    chart = charts(count=200, colours=ramp, name="ramp")
+RAMPS = [tuple(100.0 if i != k else 100.0 - 100.0 * n / 49 for i in range(3))
+         for k in range(3) for n in range(50)]
+GREYS = [(100.0 - 100.0 * n / 199,) * 3 for n in range(200)]
+
+
+@pytest.mark.parametrize("colours, why", [
+    (RAMPS + [(100.0 - 2 * n,) * 3 for n in range(50)], "single inks or greys"),
+    (GREYS, "single inks or greys"),
+    ([(20.0 + n % 3 * 30, 90.0 - n % 2 * 60, 40.0 + n % 5 * 10) for n in range(200)], "different"),
+    ([(50.0 + n % 10, 40.0 + n // 10 % 10, 45.0 + n * 7 % 10) for n in range(200)], "too alike"),
+], ids=["ramps", "greys", "few colours", "similar colours"])
+def test_a_chart_that_cannot_say_where_it_was_read_is_not_judged(charts, colours, why):
+    """F1: a printer's own tone curve on such a chart looks like a sheet one patch off. Decided from
+    the design: neither refused nor confirmed, moved or not."""
+    chart = charts(colours=colours, name=why + str(len(set(colours))))
     page = _page(chart)
-    assert _first_refusal(page, _read(chart, _printer("odd")))[0] is None
-    assert _first_refusal(page, _read(chart, _printer("odd"), (5.0, 0.0), 3))[0] is not None
+    assert why in page.unfit
+    for slip in ((0.0, 0.0), (5.0, 0.0)):
+        row, v = _first_refusal(page, _read(chart, _printer("odd"), slip, 3))
+        assert row is None and not v["judged"] and not v["judged_rows"] and why in v["why"]
+    assert why in hp.summary(v)
+
+
+def test_a_chart_in_order_is_not_judged(charts):
+    steps = [(r * 20.0, g * 20.0, b * 20.0) for r in range(6) for g in range(6) for b in range(6)]
+    import numpy as np
+    n = 18                                  # neighbours in a row differ by one step of one ink
+    rgb = np.array(steps[:n * 12]) / 100.0
+    near = np.array([(i % n, i // n) for i in range(n * 12)])
+    assert hp.unfit(np, rgb, near)
+    mixed = np.random.default_rng(1).permutation(rgb)
+    assert hp.unfit(np, mixed, near) == ""
 
 
 def test_too_little_to_go_by_is_not_judged(charts):
@@ -227,7 +251,7 @@ def _walk(job, p, slip=None, at=3):
 
 @pytest.mark.parametrize("slip", [(4.0, 0.0), (-4.0, 0.0), (0.0, 4.0)],
                          ids=["along", "back along", "across"])
-def test_the_job_keeps_none_of_a_slipped_page_and_reads_it_again(tmp_path, charts, slip):
+def test_the_job_keeps_no_row_read_beside_its_place(tmp_path, charts, slip):
     chart = charts()
     job, sim, p = _job(tmp_path, chart)
     at, r = _walk(job, p, slip)
@@ -236,12 +260,17 @@ def test_the_job_keeps_none_of_a_slipped_page_and_reads_it_again(tmp_path, chart
     assert len(failed) == 1 and failed[0][1]["why"] == "page_not_where_aimed"
     assert failed[0][1]["only_end"] and failed[0][1]["aim_again"]
     recs = _records(job)
-    assert not [x["row"] for x in recs if x["accepted"]]
+    kept = sorted({x["row"] for x in recs if x["accepted"]})
+    # only rows from before the slip, and the one just before it never (the margin)
+    assert kept in ([], [1], [1, 2]), kept
+    assert {r for _pg, r in job._aim_vouched} >= {r - 1 for r in kept}
     last = [x for x in recs if x.get("page_place", {}).get("moved_mm")]
     assert last and last[-1]["page_place"]["evidence"] >= hp.EVIDENCE
     said = [e["what"] for e in p.events if e.get("event") == "row_page_blend" and e["beside"]]
     assert said and "READ BESIDE THEIR PLACE" in said[0]
-    assert job.rows_left()[0] == 1
+    assert job.rows_left()[0] == len(kept) + 1
+    dropped = set(range(1, at + 1)) - set(kept)
+    assert {m["row"] for m in job.rows_not_kept()} == dropped
     # the rule on the way on is the page blend check's: the aims are given up at the homing
     assert job._aims_refused == {0}
 
@@ -335,3 +364,211 @@ def test_the_page_says_it_in_the_honeycombs_words():
     assert say(win, "page_not_where_aimed") == M.M_I1IO_DRIVE_PAGE_BESIDE_HEX.render()[1]
     win.job.hexagonal = lambda: False
     assert say(win, "page_not_where_aimed") == M.M_I1IO_DRIVE_PAGE_BESIDE.render()[1]
+
+
+# ---- 4.3.121, the review's round ----------------------------------------------------------------
+
+def _kept(job):
+    return sorted({x["row"] for x in _records(job) if x["accepted"]})
+
+
+def _aim_again(job, p):
+    p.bed.shift_mm = (0.0, 0.0)
+    assert p.drive(job.home()).ok
+    ready_to_read(job, p, ("align",))
+
+
+def test_rows_clearly_before_a_late_slip_stay_and_are_not_read_again(tmp_path, charts):
+    """F2: a slip before the 7th row used to take all six good rows with it."""
+    job, sim, p = _job(tmp_path, charts())
+    at, r = _walk(job, p, (4.0, 0.0), at=6)
+    assert at is not None and 6 <= at <= 7
+    kept = _kept(job)
+    assert kept and kept == list(range(1, len(kept) + 1)) and 3 <= len(kept) <= 5, kept
+    _aim_again(job, p)
+    assert job.rows_left()[0] == len(kept) + 1
+    assert _walk(job, p)[0] is None and job.rows_left() == []
+    assert job.rows_not_kept() == [] and job.rows_kept_in_doubt() == []
+    assert job.rows_read_without_the_page_check() == []
+
+
+def test_a_page_is_refused_once_and_then_kept_and_named(tmp_path, charts):
+    """F1 b: aimed again and refused again: a slip is not the likely reason. The rows stay, the check
+    judges the page no further, and the ending names the rows and what to look at."""
+    from types import SimpleNamespace as NS
+
+    from ui import i1io_table_window as W
+    from workflow import measurement_messages as M
+    job, sim, p = _job(tmp_path, charts())
+    assert _walk(job, p, (4.0, 0.0))[0] is not None
+    assert job.rows_kept_in_doubt() == []
+    _aim_again(job, p)
+    n = len(p.asked)
+    at, r = _walk(job, p, (4.0, 0.0), at=4)
+    assert at is None, (at, r.reason)
+    assert not [c for _s, c, *_r in p.asked[n:] if c == J.Confirm.ROW_FAILED]
+    assert job.rows_left() == [] and len(_kept(job)) == len(charts().sheet["pages"][0]["strips"])
+    doubt = job.rows_kept_in_doubt()
+    assert doubt and all(m["page"] == 1 for m in doubt)
+    # none of them counts as confirmed, and none after them
+    assert not {(0, m["row"] - 1) for m in doubt} & job._aim_vouched
+    said = [e["what"] for e in p.events if e.get("event") == "row_page_blend"]
+    assert sum("NOT REFUSED AGAIN" in t for t in said) == 1 and hp.TWICE in said[-1]
+    win = NS(_sheet=job.sheet)
+    text = M.M_I1IO_DRIVE_ROWS_BESIDE_TWICE.render(
+        rows=W.TableMeasureWindow._rows_named(win, doubt))[1]
+    assert W.row_ranges([m["row"] for m in doubt]) in text and "slipped again" in text
+
+
+@pytest.mark.parametrize("where", ["summary", "judge", "record", "keep"])
+def test_an_error_in_the_check_never_ends_a_sitting(tmp_path, charts, monkeypatch, where):
+    """F6."""
+    def broken(*_a, **_k):
+        raise RuntimeError("provoked")
+    if where == "record":
+        monkeypatch.setattr(J.TableJob, "_note_page_verdict", broken)
+    else:
+        monkeypatch.setattr(hp, {"keep": "_keep"}.get(where, where), broken)
+    job, sim, p = _job(tmp_path, charts())
+    if where == "keep":
+        assert _walk(job, p, (4.0, 0.0), at=5)[0] is not None
+        assert _kept(job) == []               # none can be told apart: none stays
+        return
+    assert _walk(job, p)[0] is None
+    assert len(_kept(job)) == len(charts().sheet["pages"][0]["strips"])
+
+
+@pytest.mark.parametrize("then", ["Stop", "unplugged", "problem"])
+def test_what_interrupts_after_a_slip_brings_nothing_back(tmp_path, charts, then):
+    """At the refused row's page: the page offers "End this step" only, so "Skip it" cannot keep
+    a row; a Stop, a problem or an unplugged table leaves the same rows."""
+    job, sim, p = _job(tmp_path, charts())
+    seen = []
+
+    def on_ask(person, res):
+        if res.confirm != J.Confirm.ROW_FAILED:
+            return None
+        seen.append(res.detail)
+        if then == "Stop":
+            job.stop_at_next_pause()
+        elif then == "unplugged":
+            sim.unplugged = True
+        else:
+            job.report_problem(J.PROBLEM_SOMETHING_WRONG)
+        return None
+    p.on_ask = on_ask
+    _walk(job, p, (4.0, 0.0), at=6)
+    assert seen and seen[0]["only_end"]
+    kept = _kept(job)
+    assert kept == list(range(1, len(kept) + 1)) and len(kept) <= 5, kept
+    job.save()
+    assert _kept(job) == kept
+    job.close()
+
+
+def test_skip_it_answered_all_the_same_keeps_no_row_read_beside_its_place(tmp_path, charts):
+    """No page offers it; the job stays safe if it is answered."""
+    job, sim, p = _job(tmp_path, charts())
+    p.script[J.Confirm.ROW_FAILED] = "skip"
+    for i in range(9):
+        if i == 5:
+            p.bed.shift_mm = (4.0, 0.0)
+        if not job.rows_left() or not p.drive(job.read_row()).ok:
+            break
+    assert set(_kept(job)) <= {1, 2, 3, 4, 5}
+
+
+@pytest.mark.parametrize("size", [6.5, 8.0])
+@pytest.mark.parametrize("ink", [1.0, 1.5, 0.75])
+def test_a_calibration_chart_as_create_chart_makes_it_is_read_whole(tmp_path, monkeypatch, size, ink):
+    """F1: each ink's ramp in order on strips of its own, 50 steps, tone curves of other inks: the
+    unmoved sheet was refused again and again. Not judged now: 4.3.120's behaviour."""
+    plain = B.spectrum_of
+    ramps = [(100.0, 100.0, 100.0)] + [c for c in RAMPS if c != (100.0, 100.0, 100.0)]
+    chart = B.build_chart(tmp_path / "c", colours=ramps, i1io_hex=True, i1io_hex_turned=True,
+                          i1io_limits=2, patch_w=size, patch_h=size, randomize=False,
+                          ramps_per_strip=True)
+
+    def spectrum(lin):
+        v = [min(1.0, max(0.0, float(x))) for x in lin]
+        dev = [x * 12.92 if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055 for x in v]
+        return plain([10 ** -(1.5 * (1 - d) ** (ink * k)) for d, k in zip(dev, (1.0, .9, 1.1))])
+    monkeypatch.setattr(B, "spectrum_of", spectrum)
+    job, sim, p = _job(tmp_path, chart)
+    at, r = _walk(job, p)
+    assert at is None, (at, r.reason)
+    assert not job._aim_vouched and not job._place_refused
+    whys = [x["page_blend"]["why"] for x in _records(job) if x.get("page_blend")]
+    assert whys and all("single inks or greys" in w for w in whys)
+
+
+@pytest.mark.parametrize("run_type", ["verification", "profile"])
+@pytest.mark.parametrize("dual", [False, True], ids=["one lamp", "dual scan"])
+def test_a_verification_and_a_dual_scan_keep_the_rows_before_the_slip(tmp_path, run_type, dual):
+    from tests.i1io_table import test_4419_hex_aim_check as HX
+    from tests.i1io_table import test_4419_turned_sheet_squares as SQ
+    chart = B.build_chart(tmp_path / "chart", count=200, patch_w=8.0, patch_h=8.0, i1io_hex=True,
+                          i1io_hex_turned=True)
+    place = HX._place(tmp_path / "place", chart, run_type)
+    bed = B.Bed(chart.laid(0))
+    job, sim, _h, p = SQ._start(tmp_path / "place", chart, place, SQ.FIRST, ("-p",), bed=bed,
+                                dual=dual)
+    ready_to_read(job, p)
+    p.script[J.Confirm.ROW_FAILED] = "stop"
+    for i in range(len(job.rows_left())):
+        if i == 5:
+            bed.shift_mm = (4.0, 0.0)
+        r = p.drive(job.read_row())
+        if not r.ok:
+            break
+    failed = [d["why"] for _s, c, d, *_r in p.asked if c == J.Confirm.ROW_FAILED]
+    assert i in (5, 6) and failed == ["page_not_where_aimed"], (i, failed)
+    kept = _kept(job)
+    assert kept == list(range(1, len(kept) + 1)) and 1 <= len(kept) <= 4, kept
+    job.close()
+
+
+def test_the_table_log_names_every_row_that_is_missing(tmp_path, charts):
+    """F6: "Missing on this page: row 4", though rows 1 to 3 had gone with it."""
+    from types import SimpleNamespace as NS
+
+    from ui import i1io_table_window as W
+    job, sim, p = _job(tmp_path, charts())
+    at, _r = _walk(job, p, (4.0, 0.0))
+    n = len(charts().sheet["pages"][0]["strips"])
+    text = W.TableMeasureWindow.state_text(NS(job=job, _sheet=job.sheet,
+                                              _rows_on_page=lambda: n))
+    line = next(t for t in text.splitlines() if t.startswith("Missing on this page"))
+    want = sorted(({m["row"] for m in job.rows_not_kept()} | {at + 1}))
+    assert len(want) > 1 and line == f"Missing on this page: rows {', '.join(map(str, want))}."
+
+
+@pytest.mark.parametrize("creep", [((3.5, 0.0), (5.0, 0.0)), ((0.0, 6.0), (0.0, 6.0))],
+                         ids=["3.5 mm along, then 5", "a row pitch across"])
+def test_what_4395_could_not_see_is_found_earlier(tmp_path, charts, creep):
+    """The two sittings of test_4395 that end differently with this check on: a sheet that crept along
+    the rows (rows 3 to 5 passed their identity check there), and one the person calls the right one
+    though it lies a row off. Both are refused within two rows of the move."""
+    job, sim, p = _job(tmp_path, charts(count=300))
+    for i in range(7):
+        if i == 2:
+            p.bed.shift_mm = creep[0]
+        if i == 5:
+            p.bed.shift_mm = creep[1]
+        if not p.drive(job.read_row()).ok:
+            break
+    failed = [d for _s, c, d, *_r in p.asked if c == J.Confirm.ROW_FAILED]
+    assert i in (2, 3, 4) and failed[-1]["why"] == "page_not_where_aimed", (i, failed)
+    assert set(_kept(job)) <= {1, 2}
+
+
+@pytest.mark.parametrize("why", ["row_not_in_its_place", "strip_placement_not_confirmed",
+                                 "reading_implausible", "something_added_later", None])
+def test_whatever_refuses_a_later_row_the_confirmed_rows_stay(tmp_path, charts, why):
+    """test_4395 holds that nothing stays after these on a honeycomb NO check has judged."""
+    job, sim, p = _job(tmp_path, charts())
+    for _ in range(3):
+        assert p.drive(job.read_row()).ok
+    plan = type("Plan", (), {"page": 0, "index": 3})()
+    job._drop_unvouched_rows(plan, why=why, beside=False)
+    assert _kept(job) == [1, 2, 3]

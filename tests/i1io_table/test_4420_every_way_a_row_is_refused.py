@@ -96,11 +96,21 @@ OVER = ("problem", "send nothing", "closed", "unplugged")
 
 
 @pytest.fixture(autouse=True)
-def _no_page_check_has_confirmed_a_honeycombs_rows(monkeypatch):
-    """What is held here is what becomes of rows NO check has confirmed. Since 4.3.121 a honeycomb
-    has a page check of its own (hex_place.py) and confirms its rows as it goes; those then stay as
-    on a square chart, held in test_4421_a_slipped_honeycomb_is_found.py. Off in this file."""
-    monkeypatch.setattr(hex_place, "HEX_PLACE_CHECK", False)
+def _the_honeycombs_page_check(request, monkeypatch):
+    """What is held here first is what becomes of rows NO check has confirmed. Since 4.3.121 a
+    honeycomb has a page check of its own (hex_place.py) and confirms its rows as it goes, so it is
+    off, but for the tests marked ``honeycomb_check_on``: the same sittings, where the rows it has
+    confirmed (:func:`confirmed`) stay."""
+    if not request.node.get_closest_marker("honeycomb_check_on"):
+        monkeypatch.setattr(hex_place, "HEX_PLACE_CHECK", False)
+
+
+def confirmed(way, rows, before):
+    """Which of the rows *before* the honeycomb's page check has confirmed, from the numbers alone:
+    it judges from 40 readings on, and this sheet lies still. What was read of the refused row
+    itself before the patch it failed at is then confirmed too, as on a square chart."""
+    enough = sum(len(rows[k]) for k in before) >= 40
+    return list(before) if hex_place.HEX_PLACE_CHECK and way == "hexagons" and enough else []
 
 
 def _interruptions():
@@ -449,6 +459,8 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False, wh
     base = readings(saved)
     if start != "refine":
         rows = [[q for q in r if q not in base] for r in rows]
+    sure = confirmed(way, rows, before)
+    gone = [k for k in before if k not in sure]
     n = len(rows[target])
     at = {"first": 0, "middle": n // 2, "last": n - 1, None: 2}[where]
     by_patch = how.startswith("patch:")
@@ -517,18 +529,18 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False, wh
         # (or its lamp pass, which a dual strip keeps as M0 when only the second pass was refused)
         m0 = refusal == "readings" and way == "dual scan"
         own = [target] if by_patch and at or m0 else []
-        own_dropped = own if dropped and REFUSALS[refusal][2] else []
+        own_dropped = own if dropped and REFUSALS[refusal][2] and not sure else []
 
         def look(when):
             held = [k for k in on_disk(job, rows) if k in before]
-            if held != ([] if dropped else before):
+            if held != (sure if dropped else before):
                 bad.append(f"{when}: of the rows {before} before it {held} can be saved")
             if (by_patch or m0) and not (r.ok and r.detail.get("status") == "read"):
                 held = [k for k in on_disk(job, rows) if k == target]
                 if held != ([] if own_dropped else own):
                     bad.append(f"{when}: of what was read of the refused row {held} can be saved")
             said = sorted(r - 1 for r in named(says._not_kept_text()))
-            if said != (sorted(before + own_dropped) if dropped else []):
+            if said != (sorted(gone + own_dropped) if dropped else []):
                 bad.append(f"{when}: {said} are named as not kept")
 
         def earlier_readings_stay():
@@ -557,7 +569,7 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False, wh
             e = job.end()
             unsure = named(says._rows_unsure_text(ending=True))
             told |= unsure
-            if dropped and not unsure and not job.rows_not_kept():
+            if dropped and gone + own_dropped and not unsure and not job.rows_not_kept():
                 bad.append("the ending does not name the rows before it")
             if e.confirm == C.END and finish == "save":
                 job.answer(C.END, "save")
@@ -695,3 +707,17 @@ def test_the_everyday_part_leaves_no_kind_of_sitting_out():
     for moment in ("page", "go", "second", "during"):
         assert {c[3:5] for c in part if INTERRUPTED[c[1]][0] == moment} == starts, moment
     assert set(INTERRUPTED) == {c[1] for c in part}
+
+
+# ---- 4.3.121: the same with the honeycomb's page check on ----------------------------------------
+
+@pytest.mark.honeycomb_check_on
+@pytest.mark.parametrize("case", [c for c in SITTINGS if c[2] == "hexagons"], ids=" | ".join)
+def test_with_the_honeycombs_check_on_the_rows_it_confirmed_stay(world, case):
+    assert sitting(world, *case) == []
+
+
+@pytest.mark.honeycomb_check_on
+@pytest.mark.parametrize("case", [c for c in at_a_patch() if c[2] == "hexagons"], ids=" | ".join)
+def test_with_the_check_on_what_a_refused_row_had_read_is_confirmed_too(world, case):
+    assert sitting(world, *case[:6], where=case[6]) == []

@@ -3680,7 +3680,10 @@ class TableMeasureWindow(QFrame):
         status = j.row_status.get(j.page, {})
         read = sum(1 for v in status.values() if v == "read")
         lines.append(rows_read_line(j.page + 1, pages, read, rows, in_pieces(self._sheet)))
-        missing = sorted(k + 1 for k, v in status.items() if v in ("failed", "skipped"))
+        # (4.3.121: and the rows whose readings were dropped with a refused row, and that row)
+        gone = {n for r in j.rows_not_kept() if r["page"] == j.page + 1
+                for n in (r["row"], r["refused"]) if status.get(n - 1) != "read"}
+        missing = sorted({k + 1 for k, v in status.items() if v in ("failed", "skipped")} | gone)
         pc = in_pieces(self._sheet)
         if len(missing) == 1:
             lines.append((tr("Missing on this piece: row {row}.") if pc else
@@ -6177,6 +6180,11 @@ class TableMeasureWindow(QFrame):
                                         self._not_kept_text()) if t)
         if lost:
             body = lost + "\n\n" + body
+        doubt = self.job.rows_kept_in_doubt()
+        if doubt:
+            # 4.3.121: a honeycomb that looked read beside its place again after new aims
+            body = M.M_I1IO_DRIVE_ROWS_BESIDE_TWICE.render(
+                rows=self._rows_named(doubt))[1] + "\n\n" + body
         text = rows_not_judged_text(rows, len((self._sheet or {}).get("pages") or ()),
                                     in_pieces(self._sheet))
         if text:

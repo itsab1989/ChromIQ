@@ -1198,6 +1198,14 @@ class TableJob:
         #: safety review 81c, F2: the rows (page, row) a PASSING page check has judged on the
         #: present aims; emptied with _aim_readings
         self._aim_vouched: "set[tuple[int, int]]" = set()
+        #: 4.3.121 (honeycombs, ``hex_place.py``): the page check's refusals in this sitting:
+        #: {page: the rows it keeps, 0-based: read before the sheet moved and clearly in their place}
+        self._place_kept: "dict[int, set[int]]" = {}
+        #: the pages it refused once, and those it would have refused again after new aims: a sheet
+        #: that slipped is then not the likely reason, so their rows are kept, the check judges the
+        #: page no further, and the ending names them (:meth:`rows_kept_in_doubt`)
+        self._place_refused: "set[int]" = set()
+        self._place_doubt: "dict[int, list[int]]" = {}
         #: 4.3.121 (``hex_place.py``): {page: (its lattice and terms, or None, and why not)}
         self._hex_pages: dict = {}
         #: 4.3.95 (option A, Basti 2026-12-05): the rows (page, row) read on the present aims whose
@@ -3921,6 +3929,7 @@ class TableJob:
         self._aim_vouched = set()
         self._aim_identity_ok = set()
         self._aims_refused = set()
+        self._place_kept = {}
         self.aims_void = False
         self.front_need = None
         self.fit = None
@@ -4476,6 +4485,7 @@ class TableJob:
         self._aim_vouched = set()
         self._aim_identity_ok = set()
         self._aims_refused.discard(self.page)
+        self._place_kept.pop(self.page, None)
         self.colours_refused.discard(self.page)
         fit = page_fit(sheet, self.page, al)
         self.fit = fit
@@ -8489,14 +8499,17 @@ class TableJob:
         except Exception as exc:      # noqa: BLE001 - never in the place of the table's own error
             v = {"judged": False, "why": f"could not be judged ({type(exc).__name__})",
                  "share": None, "row": None, "rows": 0, "beside": False}
-        rec["page_blend"] = {k: (round(v[k], 3) if k == "share" and v[k] is not None else v[k])
-                             for k in ("judged", "why", "share", "row", "rows", "beside")}
-        if "evidence" in v:
-            rec["page_place"] = {k: (round(v[k], 2) if isinstance(v[k], float) else v[k])
-                                 for k in ("evidence", "ratio", "moved_mm", "along_mm",
-                                           "across_mm", "from_row")}
-            rec["page_place"]["confirmed_rows"] = [r + 1 for r in v["judged_rows"]]
-        text = hp.summary(v) if "evidence" in v else pb.summary(v)
+        try:
+            text = self._note_page_verdict(plan, rec, v)
+        except Exception as exc:      # noqa: BLE001 - a record only, never the reading's end
+            text = f"the page check's verdict could not be noted ({type(exc).__name__})"
+        if v["beside"] and self.hexagonal():
+            if plan.page in self._place_refused:
+                self._doubt_the_page(plan, rec, v)
+                text += f"; NOT REFUSED AGAIN: {hp.TWICE}; the rows are kept, unconfirmed"
+            else:
+                self._place_refused.add(plan.page)
+                self._place_kept[plan.page] = set(v.get("keep_rows") or ())
         self.diag.log("DATA", f"row {plan.index + 1} of page {plan.page + 1}: {text}")
         self._progress(event="row_page_blend", row=plan.index + 1, judged=v["judged"],
                        beside=v["beside"], share=v["share"], what=text)
@@ -8515,9 +8528,45 @@ class TableJob:
                 self._passed_a_check(plan)
         return None
 
+    def _note_page_verdict(self, plan, rec: dict, v: dict) -> str:
+        """The page check's verdict *v* into the row's record; its line for the logs."""
+        rec["page_blend"] = {k: (round(v[k], 3) if k == "share" and v[k] is not None else v[k])
+                             for k in ("judged", "why", "share", "row", "rows", "beside")}
+        if "evidence" not in v:
+            return pb.summary(v)
+        rec["page_place"] = {k: (round(v[k], 2) if isinstance(v[k], float) else v[k])
+                             for k in ("evidence", "ratio", "moved_mm", "along_mm",
+                                       "across_mm", "from_row")}
+        rec["page_place"]["confirmed_rows"] = [r + 1 for r in v["judged_rows"]]
+        rec["page_place"]["rows_before_the_move"] = [r + 1 for r in v["keep_rows"]]
+        return hp.summary(v)
+
+    def _doubt_the_page(self, plan, rec: dict, v: dict) -> None:
+        """4.3.121: the honeycomb's check would refuse a page again although its marks were aimed
+        at again after the first refusal (*v*). It refuses nobody twice: the rows are kept as
+        4.3.120 kept them (unconfirmed), the check judges this page no further in this sitting,
+        and the ending names what it noticed. *v* becomes "not judged"."""
+        order = [r for (pg, r) in self._aim_readings if pg == plan.page]
+        first = v.get("from_row")
+        rows = order[order.index(first):] if first in order else [plan.index]
+        self._place_doubt[plan.page] = rows
+        self._aim_vouched -= {(plan.page, r) for r in rows}
+        self._blend_vouched_sitting -= {(plan.page, r) for r in rows}
+        why = hp.TWICE
+        v.update(judged=False, beside=False, judged_rows=[], why=why)
+        rec.setdefault("page_blend", {}).update(judged=False, beside=False, why=why)
+
+    def rows_kept_in_doubt(self) -> "list[dict]":
+        """The rows whose colours looked read beside their place again after new aims and whose
+        readings are kept: ``[{page, row}]``, 1-based."""
+        return [{"page": pg + 1, "row": r + 1} for pg, rows in sorted(self._place_doubt.items())
+                for r in sorted(rows) if self.row_status.get(pg, {}).get(r) == "read"]
+
     def _judge_hexagons(self, page: int) -> dict:
         """4.3.121 (``hex_place.py``): the page check of a honeycomb over the rows of *page* read
         on the present aims, in the order they were read. Sends nothing, asks nothing."""
+        if page in self._place_doubt:
+            return hp.judge(None, [], hp.TWICE)
         kept = self._hex_pages.get(page)
         for other, (pg, _why) in self._hex_pages.items():
             if other != page and pg is not None:
@@ -8750,10 +8799,22 @@ class TableJob:
         Safety review 81, S1: the readings STAY in the page check while these aims stand (until
         the homing that gives them up), so every later row read on these aims, whatever the
         person answered (Read it again, patch by patch, Skip it), is judged with them, trips and
-        is dropped too: nothing is ever kept on aims the check has refused."""
+        is dropped too: nothing is ever kept on aims the check has refused.
+
+        4.3.121, a honeycomb: the rows its check found clearly in their place, read before the
+        sheet moved (``hex_place._keep``), stay and count as confirmed."""
         folder = getattr(self.diag, "folder", None)
+        stay = {r for r in self._place_kept.get(plan.page, ()) if r != plan.index
+                and (plan.page, r) not in self._aim_partial
+                and self.row_status.get(plan.page, {}).get(r) == "read"}
+        if stay:
+            self._aim_vouched |= {(plan.page, r) for r in stay}
+            self._blend_vouched_sitting |= {(plan.page, r) for r in stay}
+            self.diag.log("DATA", f"page {plan.page + 1}: read before the sheet moved and clearly in "
+                                  f"their place, so kept: rows "
+                                  f"{', '.join(str(r + 1) for r in sorted(stay))}")
         others = sorted({r for (pg, r) in self._aim_partial | set(self._aim_readings)
-                         if pg == plan.page and r != plan.index})
+                         if pg == plan.page and r != plan.index and r not in stay})
         for r in others:
             try:
                 kept = (empty_row_records(folder, plan.page + 1, r + 1, reason, self.diag.log)
@@ -8761,6 +8822,8 @@ class TableJob:
                 self.row_status.setdefault(plan.page, {}).pop(r, None)
                 self.row_speed_marks.pop((plan.page, r), None)
                 self._aim_partial.discard((plan.page, r))
+                if self.hexagonal():
+                    self._blend_vouched_sitting.discard((plan.page, r))
                 if kept:
                     self._not_kept[(plan.page, r)] = plan.index
                 self.diag.log("DATA", f"row {r + 1} of page {plan.page + 1}: {reason}: read on the "
