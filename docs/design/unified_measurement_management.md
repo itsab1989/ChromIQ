@@ -15305,7 +15305,7 @@ For one (n = 1):
 
 > **Rows that are not confirmed yet**
 >
-> Please note: if you end this step or the measurement now, what was read before row {row} on this page is not saved (rows: {rows}), and you read it again later. No check has confirmed yet that the paper lies where you aimed at it.
+> Please note: if you end this step or the measurement now, the readings of these rows are not saved: {rows}. You read them again later. No check has confirmed yet that the paper lies where you aimed at it.
 
 ### M-I1IO-DRIVE-ROWS-UNSURE · PROPOSED · the i1iO table panel, below the text of a page that may lead to the ending or the way home (Stopped, the refusals, after a problem, the ending closed)
 
@@ -15313,7 +15313,7 @@ For one (n = 1):
 
 > **Rows that are not confirmed yet**
 >
-> Please note: row {row} could not be read, and that may mean that the paper does not lie where you aimed at it. So what was read before it on this page is not confirmed yet (rows: {rows}). “Next step” reads row {row} again: if it fits, these rows are kept. If you end the measurement or bring the arm home now, they are not saved, and you read them again later.
+> Please note: row {row} could not be read, and that may mean that the paper does not lie where you aimed at it. So the readings of these rows are not confirmed yet: {rows}. “Next step” reads row {row} again: if it fits, they are kept. If you end the measurement or bring the arm home now, they are not saved, and you read them again later.
 
 ### M-I1IO-DRIVE-ROWS-UNSURE-LOST · PROPOSED · the same pages, the ending and the question before the way home
 
@@ -15321,7 +15321,7 @@ For one (n = 1):
 
 > **Rows that are not saved**
 >
-> Please note: row {row} could not be read, and that may mean that the paper does not lie where you aimed at it. What was read before it on this page can no longer be confirmed (rows: {rows}). So it is not saved, and these rows have to be read again.
+> Please note: row {row} could not be read, and that may mean that the paper does not lie where you aimed at it. The readings of these rows can no longer be confirmed: {rows}. So they are not saved, and these rows have to be read again.
 
 ### M-I1IO-DRIVE-ROWS-UNSURE-END · PROPOSED · the i1iO table panel, first on the question at the ending
 
@@ -15329,7 +15329,7 @@ For one (n = 1):
 
 > **Rows that are not confirmed yet**
 >
-> Please note: row {row} could not be read, and that may mean that the paper does not lie where you aimed at it. So “Save and stop” leaves out what was read before it on this page (rows: {rows}). “Keep measuring” reads row {row} again first: if it fits, these rows are kept.
+> Please note: row {row} could not be read, and that may mean that the paper does not lie where you aimed at it. So “Save and stop” leaves out the readings of these rows: {rows}. “Keep measuring” reads row {row} again first: if it fits, they are kept.
 
 ### M-I1IO-DRIVE-ROWS-NOT-KEPT · PROPOSED · the i1iO table panel: the question at the ending, the way home after it, the last page, and the next START after ChromIQ was ended by force
 
@@ -15337,7 +15337,7 @@ For one (n = 1):
 
 > **Rows that have to be read again**
 >
-> Some rows were read but not kept (rows: {rows}). Row {row} could not be read after them, so ChromIQ could not confirm that the paper lay where you aimed at it. Please read these rows again.
+> The readings of these rows were not kept: {rows}. Row {row} could not be read, so ChromIQ could not confirm that the paper lay where you aimed at it. Please read these rows again.
 
 ### M-I1IO-DRIVE-ROWS-NOT-JUDGED · PROPOSED · the i1iO table panel, the ending after End measurement at the question whether the right sheet lies there
 

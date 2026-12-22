@@ -3978,6 +3978,13 @@ what the person reads.
   them, as "End this step" does. Skipping the row by
   "Skip it" keeps them, as before. Readings no check has judged at an ordinary end, with no refused
   row, are saved as before.
+* **What was read of the refused row itself, patch by patch.** A row read patch by patch keeps the
+  patches before the one it was refused at. After a refusal that may say where the sheet lies they are
+  as doubtful as the rows before it and go the same way: kept while the row can be read again, named
+  with those rows, not saved at the ending, taken off the preview (the cross of the row stays), noted
+  for the next START; also when it is the first row of all. After a failure of the arm or the
+  instrument they stay, after "Skip it" too, and so do patches the page check has judged. The run's
+  earlier readings of these patches (a Refine, a Continue) are never touched: they count again.
 * **"Keep measuring"** at the ending offers the refused and skipped rows again in a Refine too, where the
   run's earlier readings of them exist and they are not counted as missing.
 * **No row is dropped without a word.** Before it can happen, the page that is open names the rows:
@@ -3990,7 +3997,7 @@ what the person reads.
   that were not kept (M-I1IO-DRIVE-ROWS-NOT-KEPT), in place of "Nothing was measured"; a row read
   again since is not named. After "Discard and stop" nothing is named.
 * **The preview** takes the measured colours and the mark of a read row off a row that is dropped. It
-  shows no cross: that row did not fail.
+  shows no cross: that row did not fail (the refused row itself keeps its own).
 * **ChromIQ ended by force while such a page is open.** The rows are noted in the sitting's folder
   (`rows_not_confirmed.json`) as long as they are unconfirmed. The next START treats them as the
   ending would have: they are emptied, the page that offers the interrupted measurement names them,

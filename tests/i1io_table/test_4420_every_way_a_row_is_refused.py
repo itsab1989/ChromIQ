@@ -12,6 +12,8 @@ measurement. Four things are checked:
 3. NOTHING "End this step" WOULD DROP CAN BE SAVED: the rows before the refused one, which no check
    has judged, are gone after Save or the job's end, unless the row was read (or skipped) after
    all; "Keep measuring" at the ending still reads it.
+   What a row read patch by patch had read before the patch it was refused at goes the same way
+   (after a refusal that may say where the sheet lies); the run's earlier readings stay untouched.
 4. NO ROW GOES WITHOUT A WORD: every row that is dropped was named before (at the refused row's own
    page, on the page after it, or in the question at the ending), and is named afterwards.
 
@@ -41,6 +43,7 @@ from tests.i1io_table import test_4419_hex_aim_check as HX
 from tests.i1io_table import test_4419_turned_sheet_squares as SQ
 from tests.i1io_table.test_job_reading import ready_to_read
 from workflow.i1io.table import job as J
+from workflow.i1io.table import measurement as ms
 from workflow.i1io.table import reuse_aims as ra
 
 C = J.Confirm
@@ -49,25 +52,31 @@ RUNS = ("profile", "calibration", "verification")
 STARTS = ("first", "refine", "continue")
 #: the way a row is read: (the options, the chart)
 WAYS = {"strips": ((), "squares"), "patch by patch": (("-p",), "squares"),
-        "hexagons": (("-p",), "hexagons"), "dual scan": ((), "long")}
+        "hexagons": (("-p",), "hexagons"), "dual scan": ((), "long"),
+        "dual scan, patch by patch": (("-p",), "long")}
 CHARTS = {"squares": dict(count=120, patch_w=8.0, patch_h=10.0, i1io_limits=2),
           "long": dict(count=100, patch_w=8.0, patch_h=12.0, i1io_limits=2),
           "hexagons": dict(count=125, patch_w=8.0, patch_h=8.0, i1io_hex=True,
                            i1io_hex_turned=True)}
-BY_PATCH = ("patch by patch", "hexagons")
+BY_PATCH = ("patch by patch", "hexagons", "dual scan, patch by patch")
+EVERY = ("strips", "patch by patch", "hexagons", "dual scan")
 #: the rows a sitting reads (0-based); the third of them is refused
-ROWS = {"first": (0, 1, 2, 3, 4), "refine": (0, 1, 2, 4), "continue": (1, 2, 3, 4)}
+ROWS = {"first": (0, 1, 2, 3, 4), "refine": (0, 1, 2, 4), "continue": (1, 2, 3, 4),
+        # the earlier measurement holds the first patches of the row that is refused now
+        "continue in the row": (1, 2, 3, 4)}
+#: the patch a row read patch by patch is refused at (None: its third)
+WHERE = ("first", "middle", "last")
 
 #: name: (how it is made, the ways of reading it happens in, may it say where the sheet lies)
 REFUSALS = {
-    "colours": ("identity:shifted", tuple(WAYS), True),
+    "colours": ("identity:shifted", EVERY, True),
     "page check": ("page:", ("strips", "patch by patch", "dual scan"), True),
     "placement": ("cut:" + J.stp.PLACEMENT_REASON, ("strips", "dual scan"), True),
     "readings": ("cut:strip_patch_not_on_one_colour", ("strips", "dual scan"), True),
     "implausible": ("patch:reading_implausible", BY_PATCH, True),
-    "instrument": ("early:strip_reader_did_not_open", tuple(WAYS), False),
+    "instrument": ("early:strip_reader_did_not_open", EVERY, False),
     "arm beside": ("patch:arrived_beside_the_target_again", BY_PATCH, False),
-    "right sheet?": ("identity:ask", tuple(WAYS), None),
+    "right sheet?": ("identity:ask", EVERY, None),
     # the second try nobody is asked about
     "placement, by itself": ("cut:" + J.stp.PLACEMENT_REASON, ("strips", "dual scan"), True),
     "implausible, by itself": ("patch:reading_implausible", BY_PATCH, True),
@@ -142,6 +151,38 @@ def rows_of(ch):
             if s.get("patches")]
 
 
+def readings(ti3):
+    """{patch: its row in the measurement file}, without the device columns' order mattering."""
+    if not ti3.is_file():
+        return {}
+    fields, got, _text = ms._rows_by_loc(ti3)
+    keep = [i for i, f in enumerate(fields) if f.startswith(("XYZ_", "SPEC_"))]
+    return {loc: [float(parts[i]) for i in keep] for loc, parts in got.items()}
+
+
+def mark(ti3, keep=None):
+    """The earlier measurement made different from anything the simulated instrument reads (every X
+    a little higher), and only the patches *keep* of it."""
+    fields, _rows, text = ms._rows_by_loc(ti3)
+    x, loc = fields.index("XYZ_X"), fields.index("SAMPLE_LOC")
+    out, inside, n = [], False, 0
+    for ln in text.splitlines():
+        if ln.strip() == "END_DATA":
+            inside = False
+        elif inside:
+            parts = ln.split()
+            if keep is not None and parts[loc].strip('"') not in keep:
+                continue
+            n += 1
+            parts[x] = f"{float(parts[x]) + 0.5:.6f}"
+            ln = " ".join(parts)
+        elif ln.strip() == "BEGIN_DATA":
+            inside = True
+        out.append(ln)
+    text = "\n".join(f"NUMBER_OF_SETS {n}" if ln.startswith("NUMBER_OF_SETS") else ln for ln in out)
+    ti3.write_text(text + "\n", encoding="utf-8")
+
+
 class World:
     """The charts and, per run type and start, a run with its earlier measurement (made once)."""
 
@@ -154,6 +195,7 @@ class World:
         return self.charts[kind]
 
     def _before(self, run_type, start, kind):
+        start = "refine" if start == "continue in the row" else start
         key = (run_type, start, kind)
         if key not in self.made:
             base = self.tmp / f"before{len(self.made)}"
@@ -192,8 +234,8 @@ class Fault:
 
     at = 2
 
-    def __init__(self, mp, how, row, times):
-        self.row, self.times, self.tries, self.on = row, times, 0, False
+    def __init__(self, mp, how, row, times, at=2):
+        self.row, self.times, self.tries, self.on, self.at = row, times, 0, False, at
         self.during = self.second = lambda: None
         kind, _colon, reason = how.partition(":")
         for name in ("_strip_attempt", "_row_attempt", "_dual_strip_attempt"):
@@ -354,9 +396,10 @@ def expected(refusal, what, was_read):
     return not settled, aside
 
 
-def sitting(world, refusal, what, way, run_type, start, finish, judged=False):
+def sitting(world, refusal, what, way, run_type, start, finish, judged=False, where=None):
     """One sitting; what was found wrong with it, as a list of sentences (empty: nothing).
-    *judged*: a passing page check has judged the rows before the refused one."""
+    *judged*: a passing page check has judged the rows before the refused one, and what was read of
+    that row. *where*: the patch it is refused at (:data:`WHERE`)."""
     how = REFUSALS[refusal][0]
     moment, act, answer = INTERRUPTED[what]
     args, kind = WAYS[way]
@@ -364,6 +407,15 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False):
     rows, wanted = rows_of(ch), list(ROWS[start])
     target, before = wanted[2], wanted[:2]
     root, place = world.place(run_type, start, kind)
+    saved = place.measurement_ti3
+    if start != "first" and kind != "long":           # (the M1 / M2 files name the file's hash)
+        mark(saved, {*rows[0], *rows[target][:2]} if start == "continue in the row" else None)
+    base = readings(saved)
+    if start != "refine":
+        rows = [[q for q in r if q not in base] for r in rows]
+    n = len(rows[target])
+    at = {"first": 0, "middle": n // 2, "last": n - 1, None: 2}[where]
+    by_patch = how.startswith("patch:")
     locs = None if start == "first" else {q for k in wanted for q in rows[k]}
     ra.put(None)
     job, sim, _h, p = SQ._start(root, ch, place, SQ.AGAIN, tuple(args) + (("-r",) if locs else ()),
@@ -403,7 +455,7 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False):
         return None
     with pytest.MonkeyPatch.context() as mp:
         # (an implausible reading is read once more by itself first)
-        fault = Fault(mp, how, target, 2 if refusal == "implausible" else 1)
+        fault = Fault(mp, how, target, 2 if refusal == "implausible" else 1, at)
         if moment == "during":
             fault.during = lambda: done or do(act)
         if moment == "second":
@@ -412,7 +464,7 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False):
         r = None
         for _ in rows:
             if judged:
-                job._aim_vouched.update((0, k) for k in before)
+                job._aim_vouched.update((0, k) for k in (*before, target))
             r = p.drive(job.read_row())
             if fault.tries:
                 break
@@ -424,13 +476,30 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False):
         dropped, aside = expected(refusal, what, r.ok and r.detail.get("status") == "read")
         dropped = dropped and (not judged or refusal == "page check")
 
+        # what was read of the refused row itself, patch by patch, before the patch it failed at
+        own = [target] if by_patch and at else []
+        own_dropped = own if dropped and REFUSALS[refusal][2] else []
+
         def look(when):
             held = [k for k in on_disk(job, rows) if k in before]
             if held != ([] if dropped else before):
                 bad.append(f"{when}: of the rows {before} before it {held} can be saved")
+            if by_patch and not (r.ok and r.detail.get("status") == "read"):
+                held = [k for k in on_disk(job, rows) if k == target]
+                if held != ([] if own_dropped else own):
+                    bad.append(f"{when}: of what was read of the refused row {held} can be saved")
             named = [m["row"] - 1 for m in job.rows_not_kept()]
-            if named != (before if dropped else []):
+            if named != (before + own_dropped if dropped else []):
                 bad.append(f"{when}: {named} are named as not kept")
+
+        def earlier_readings_stay():
+            job.save()
+            held = {a["loc"] for f in job.diag.folder.rglob("*.row.json")
+                    for a in json.loads(f.read_text(encoding="utf-8")).get("accepted") or []}
+            now = readings(saved)
+            lost = [q for q in base if q not in held and now.get(q) != base[q]]
+            if lost:
+                bad.append(f"the run's earlier readings of {lost[:5]} are not what they were")
 
         def all_read(but=()):
             missing = [k for k in wanted if k not in on_disk(job, rows, read=True)]
@@ -467,6 +536,7 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False):
         if job.phase != "closed":
             if job.ended is None:
                 job.save()
+            earlier_readings_stay()
             if not sim.unplugged and job._ready("home") is None and not p.drive(job.home()).ok:
                 bad.append("the arm did not come home")
             job.close()
@@ -510,10 +580,10 @@ def the_everyday_part():
                 if finish == "next" and n % 3 or \
                         len(finishes(what)) > 1 and finish == ("save", "end")[n % 2]:
                     continue
-                plain = [w for w in ways if w != "dual scan"] or ways
+                plain = [w for w in ways if not w.startswith("dual scan")] or ways
                 way = plain[len(out) % len(plain)]
-                if "dual scan" in ways and (refusal not in dual or len(out) % 12 == 0):
-                    way = "dual scan"
+                if ways[-1] not in plain and (refusal not in dual or len(out) % 12 == 0):
+                    way = ways[-1]
                     dual.add(refusal)
                 k = len(out)
                 out.append((refusal, what, way, RUNS[k % 3], STARTS[(k // 3) % 3], finish))
@@ -542,6 +612,40 @@ def test_rows_a_page_check_has_judged_are_kept(world, refusal):
     what = "by itself: Stop" if "by itself" in refusal else "while it is read: Stop"
     way = REFUSALS[refusal][1][0]
     assert sitting(world, refusal, what, way, "profile", "first", "end", judged=True) == []
+
+
+def at_a_patch():
+    """Refused at its first, a middle and its last patch: every way of reading patch by patch, run
+    type and start, with the ways to go on in turns."""
+    whats = ("page: End this step", "while it is read: Stop", "again, hands away?: Stop",
+             "page: send nothing", "page: Skip it")
+    out = []
+    for way in BY_PATCH:
+        for run in RUNS:
+            for start in (*STARTS, "continue in the row"):
+                for where in WHERE:
+                    k = len(out)
+                    if way.startswith("dual") and (k % 3 or start == "continue in the row"):
+                        out.append(None)             # (its rows take longest)
+                        continue
+                    what = whats[(k + k // 5) % len(whats)]
+                    fin = finishes(what)
+                    out.append((("implausible", "arm beside")[k % 7 == 0], what, way, run, start,
+                                fin[(k // 2) % len(fin)], where))
+    return [c for c in out if c]
+
+
+@pytest.mark.parametrize("case", at_a_patch(), ids=" | ".join)
+def test_what_a_refused_row_had_read_goes_with_the_rows_before_it(world, case):
+    assert sitting(world, *case[:6], where=case[6]) == []
+
+
+@pytest.mark.parametrize("start", ["refine", "continue in the row"])
+@pytest.mark.parametrize("how", ["page: End this step", "while it is read: Stop", "page: Skip it"])
+def test_the_earlier_readings_of_those_patches_come_back(world, start, how):
+    for where in ("middle", "last"):
+        assert sitting(world, "implausible", how, "hexagons", "profile", start, "save",
+                       where=where) == []
 
 
 def test_the_everyday_part_leaves_no_kind_of_sitting_out():

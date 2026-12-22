@@ -8828,7 +8828,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._table_highlight_row(int(ev.get("page") or 1) - 1,
                                   int(ev.get("row") or 0) - 1, [],
                                   status="unread" if ev.get("why") ==
-                                  "not_vouched_for_by_the_page_check" else "failed")
+                                  "not_vouched_for_by_the_page_check" and not ev.get("failed")
+                                  else "failed")
         if ev.get("why") in ("strip_row_not_in_its_place", "row_not_in_its_place"):
             self._log.appendPlainText(
                 M.strip_fallback_text(

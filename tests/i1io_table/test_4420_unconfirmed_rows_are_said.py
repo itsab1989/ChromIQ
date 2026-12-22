@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -18,18 +19,21 @@ from ui.tabs.tab_measure import TabMeasure
 from workflow.i1io.table import job as J
 from workflow.measurement_state import Ti3State, classify
 
-NOT_KEPT = "Some rows were read but not kept (rows: 1, 2)"
+NOT_KEPT = "The readings of these rows were not kept: 1, 2."
 MAY_LOSE = "they are not saved"
+THESE = "these rows"
 MEASURED_NOTHING = "Nothing was measured"
 
 
 @pytest.fixture
-def at_the_failed_row(qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
-    """The third of four rows was refused for a reason that may say where the sheet lies."""
+def at_the_failed_row(request, qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
+    """The third of four rows was refused for a reason that may say where the sheet lies: at its
+    first patch, or (indirectly) at the patch and the row the test names."""
+    at, row = getattr(request, "param", (0, 2))
     sheet = small_sheet([4, 4, 4, 4])
     _proj, run = project(tmp_path, sheet)
-    # (at its first patch, so nothing of it stays; it is read once more by itself first)
-    Fault(monkeypatch, "patch:reading_implausible", 2, 2).at = 0
+    # (it is read once more by itself first)
+    Fault(monkeypatch, "patch:reading_implausible", row, 2, at)
     win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, settings,
                                                     asking=False, sheet=sheet, run=run)
     assert p.drive_until("row_failed") == "row_failed"
@@ -51,7 +55,7 @@ def stopped(s):
 
 def test_the_page_of_the_failed_row_says_what_end_this_step_costs(at_the_failed_row):
     s = at_the_failed_row
-    assert "is not saved (rows: 1, 2)" in text(s)
+    assert "are not saved: 1, 2." in text(s)
     assert "the rows read before it are kept" not in text(s)
     s.p.press("End this step")
     assert NOT_KEPT in text(s)
@@ -66,12 +70,12 @@ def test_the_page_of_the_failed_row_says_what_end_this_step_costs(at_the_failed_
 def test_next_step_after_a_stop_keeps_the_rows(at_the_failed_row):
     s = at_the_failed_row
     stopped(s)
-    assert "(rows: 1, 2)" in text(s) and "reads row 3 again" in text(s) and MAY_LOSE in text(s)
+    assert "not confirmed yet: 1, 2." in text(s) and "reads row 3 again" in text(s) and MAY_LOSE in text(s)
     s.p.press("Next step")
     assert s.p.drive_until("end_of_session") == "end_of_session"
-    assert "rows: " not in text(s)
+    assert THESE not in text(s)
     s.p.press("Save and stop")
-    assert "rows: " not in text(s)
+    assert THESE not in text(s)
     assert classify(s.run.measurement_ti3, s.run.chart_ti2).state is Ti3State.COMPLETE
 
 
@@ -89,11 +93,11 @@ def test_the_ending_names_them_and_does_what_it_says(at_the_failed_row, how, ans
     # (no window of its own: the question that comes anyway)
     assert s.p.page() == "end_of_session"
     assert [x for x in s.win.pages_shown[pages:] if x != "working"] == ["end_of_session"]
-    assert "leaves out what was read before it on this page (rows: 1, 2)" in text(s)
+    assert "leaves out the readings of these rows: 1, 2." in text(s)
     s.p.press(answer)
     if answer == "Keep measuring":
         assert s.p.drive_until("end_of_session") == "end_of_session"
-        assert "rows: " not in text(s)
+        assert THESE not in text(s)
         s.p.press("Save and stop")
         assert classify(s.run.measurement_ti3, s.run.chart_ti2).state is Ti3State.COMPLETE
         return
@@ -106,7 +110,7 @@ def test_bringing_the_arm_home_says_it_before_it_moves(at_the_failed_row):
     s = at_the_failed_row
     stopped(s)
     s.p.press("Bring the arm home")
-    assert s.p.page() == "go" and "it is not saved" in text(s) and "(rows: 1, 2)" in text(s)
+    assert s.p.page() == "go" and "no longer be confirmed: 1, 2." in text(s)
     assert s.job.rows_not_kept() == []              # nothing is lost before the answer
     s.p.answer_page("go")
     assert [r["row"] for r in s.job.rows_not_kept()] == [1, 2]
@@ -133,7 +137,7 @@ def test_killed_at_such_a_page_the_next_start_does_not_offer_them(
         return open_window(qtbot, monkeypatch, tmp_path, settings, asking=False, sheet=s.sheet,
                            run=s.run, stamp=stamp)
     win, sim, _run, p, _saved, _finished = start("20261222-160000")
-    said = f"not kept (rows: {', '.join(map(str, lost))})"
+    said = f"not kept: {', '.join(map(str, lost))}."
     assert p.page() == ("earlier" if confirmed else "earlier_not_kept")
     assert said in win._text.text()
     if confirmed:
@@ -148,6 +152,62 @@ def test_killed_at_such_a_page_the_next_start_does_not_offer_them(
     win.close()
     win, *_rest = start("20261222-170000")
     assert "earlier_not_kept" not in win.pages_shown          # said once
+
+
+@pytest.mark.parametrize("at_the_failed_row, rows", [((2, 2), "1\u20133"), ((1, 0), "1")],
+                         indirect=["at_the_failed_row"], ids=["the third row", "the first row"])
+def test_what_was_read_of_the_refused_row_itself(at_the_failed_row, rows, qtbot, monkeypatch,
+                                                 tmp_path, settings):  # noqa: F811
+    """Read patch by patch up to the refused patch: named, noted and dropped with the rows before."""
+    s = at_the_failed_row
+    refused = int(rows[-1])
+    assert f"are not saved: {rows}." in text(s) and "the rows read before it are kept" not in text(s)
+    doc = json.loads((s.job.diag.folder / J.UNSURE_ROWS).read_text(encoding="utf-8"))
+    assert [r for _p, r in doc["rows"]] == list(range(1, refused + 1))
+    stopped(s)
+    assert f"not confirmed yet: {rows}." in text(s) and f"reads row {refused} again" in text(s)
+    s.win._end_btn.click()
+    s.p.idle()
+    assert f"leaves out the readings of these rows: {rows}." in text(s)
+    assert "Nothing was measured" not in text(s)
+    s.p.press("Save and stop")
+    assert f"were not kept: {rows}." in text(s)
+    assert s.saved == [] and not s.run.measurement_ti3.exists()
+    left = [json.loads(f.read_text(encoding="utf-8")) for f in s.job.diag.folder.rglob("*.row.json")]
+    assert left and not any(rec.get("accepted") for rec in left)
+
+
+@pytest.mark.parametrize("at_the_failed_row", [(2, 0)], indirect=True)
+def test_killed_with_only_part_of_the_first_row_read(at_the_failed_row, qtbot, monkeypatch,
+                                                     tmp_path, settings):  # noqa: F811
+    s = at_the_failed_row
+    s.win._finished = True                          # killed: no ending, no close()
+    s.win.close()
+    win, *_rest = open_window(qtbot, monkeypatch, tmp_path, settings, asking=False, sheet=s.sheet,
+                              run=s.run, stamp="20261222-160000")
+    assert win.pages_shown[-1] == "earlier_not_kept"
+    assert "were not kept: 1." in win._text.text() and "Row 1 could not be read" in win._text.text()
+
+
+@pytest.mark.parametrize("at_the_failed_row", [(2, 2)], indirect=True)
+def test_next_step_keeps_what_the_row_had_read(at_the_failed_row):
+    s = at_the_failed_row
+    stopped(s)
+    s.p.press("Next step")
+    assert s.p.drive_until("end_of_session") == "end_of_session" and THESE not in text(s)
+    s.p.press("Save and stop")
+    assert classify(s.run.measurement_ti3, s.run.chart_ti2).state is Ti3State.COMPLETE
+
+
+def test_the_refused_row_keeps_its_cross():
+    """Its measured colours go, its cross stays: it did fail; a read row that is dropped has none."""
+    marks = []
+    tab = MagicMock()
+    tab._table_highlight_row = lambda page, row, locs, status=None: marks.append((row, status))
+    for row, failed in ((1, False), (3, True)):
+        TabMeasure._table_row_dropped(tab, {"page": 1, "row": row, "locs": [], "failed": failed,
+                                            "why": "not_vouched_for_by_the_page_check"})
+    assert marks == [(0, "unread"), (2, "failed")]
 
 
 def test_the_preview_takes_the_mark_of_a_read_row_off():
@@ -167,4 +227,4 @@ def test_rows_in_short():
     assert W.row_ranges([2, 1]) == "1, 2" and W.row_ranges([4]) == "4"
     said = W.rows_not_kept_text([{"page": 1, "row": 1, "refused": 3},
                                  {"page": 2, "row": 4, "refused": 5}], pages=2)
-    assert "(rows: page 1: 1; page 2: 4)" in said and "Row 3, 5 " in said
+    assert "not kept: page 1: 1; page 2: 4." in said and "Row 3, 5 " in said
