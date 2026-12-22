@@ -19021,6 +19021,32 @@ M_I1IO_DRIVE_REFINE_PARTIAL_NONE_END = _m(
     "Every patch on your list of strips to refine already has a reading. ChromIQ reads such patches again only once the measurement of the whole chart is complete.",
     approved=False)
 
+#: 4.3.120: the short form of the message above, on the countdown before the arm's first
+#: movement and on the first aiming page (the START's own page is not shown)
+M_I1IO_DRIVE_REFINE_PARTIAL_NOTE = _m(
+    "M-I1IO-DRIVE-REFINE-PARTIAL-NOTE",
+    "Only the missing patches on your list are read",
+    "Your measurement is not complete yet, so only those patches of your list are read that have no reading yet. Patches to read now: {n}.",
+    approved=False)
+
+M_I1IO_DRIVE_REFINE_NOW_COMPLETE = _m(
+    "M-I1IO-DRIVE-REFINE-NOW-COMPLETE",
+    "Your measurement is complete now",
+    "Every patch of this chart has a reading now.\n\nPatches on your list of strips to refine: {n}\nRead for the first time: {first}\nRead again: {again}\nNot read this time: {kept}",
+    approved=False)
+
+M_I1IO_DRIVE_REFINE_NOW_COMPLETE_KEPT = _m(
+    "M-I1IO-DRIVE-REFINE-NOW-COMPLETE-KEPT",
+    "Why patches on your list were not read",
+    "The patches that were not read this time had a reading already, and they keep it: while a measurement is not complete, ChromIQ reads only the patches that have none. To read them again too, start the measurement once more with your list ticked.",
+    approved=False)
+
+M_I1IO_DRIVE_REFINE_LIST_LEFT = _m(
+    "M-I1IO-DRIVE-REFINE-LIST-LEFT",
+    "The measurement is not complete yet",
+    "Patches on your list of strips to refine that were read for the first time: {first}. Patches of this chart that still have no reading: {left}. ChromIQ can read the other patches on your list again once every patch of the chart has a reading.\n\nTo complete the measurement, untick “{list_box}” and press {cont}.",
+    approved=False)
+
 M_I1IO_DRIVE_REFINE_SOME_READ = _m(
     "M-I1IO-DRIVE-REFINE-SOME-READ",
     "Patches re-measured: {read} of {n}",
@@ -19104,6 +19130,10 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_REFINE_DONE_NEXT,
     M_I1IO_DRIVE_REFINE_NOT_ON_CHART,
     M_I1IO_DRIVE_REFINE_PARTIAL,
+    M_I1IO_DRIVE_REFINE_PARTIAL_NOTE,
+    M_I1IO_DRIVE_REFINE_NOW_COMPLETE,
+    M_I1IO_DRIVE_REFINE_NOW_COMPLETE_KEPT,
+    M_I1IO_DRIVE_REFINE_LIST_LEFT,
     M_I1IO_DRIVE_REFINE_PARTIAL_NONE,
     M_I1IO_DRIVE_REFINE_PARTIAL_NONE_END,
     M_I1IO_DRIVE_REFINE_SOME_READ,

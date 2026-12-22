@@ -11398,5 +11398,13 @@
  "Every patch on your list already has a reading": "リストのパッチにはすべて読み取り値があります",
  "This run's measurement is not complete yet. Until it is, ChromIQ reads only patches that have no reading yet, and every patch on your list of strips to refine already has one. So there is nothing to read in this measurement, and nothing is changed.\n\nTo read the patches on your list again, complete the measurement first: untick “{list_box}” and press {cont}. Then tick the list again.": "この実行の測定はまだ完了していません。完了するまで、ChromIQ はまだ読み取り値のないパッチだけを読み取りますが、改良するストリップのリストのパッチにはすべて読み取り値があります。そのため、この測定で読み取るものはなく、何も変更されません。\n\nリストのパッチを読み直すには、まず測定を完了してください。「{list_box}」のチェックを外して「{cont}」を押します。そのあとでリストにもう一度チェックを入れてください。",
  "Nothing was measured, so nothing was saved": "何も測定されなかったので、何も保存されていません",
- "Every patch on your list of strips to refine already has a reading. ChromIQ reads such patches again only once the measurement of the whole chart is complete.": "改良するストリップのリストのパッチには、すべて読み取り値があります。ChromIQ がそれらを読み直すのは、チャート全体の測定が完了してからです。"
+ "Every patch on your list of strips to refine already has a reading. ChromIQ reads such patches again only once the measurement of the whole chart is complete.": "改良するストリップのリストのパッチには、すべて読み取り値があります。ChromIQ がそれらを読み直すのは、チャート全体の測定が完了してからです。",
+ "Your measurement is not complete yet, so only those patches of your list are read that have no reading yet. Patches to read now: {n}.": "測定がまだ完了していないため、リストのうちまだ読み取り値のないパッチだけを読み取ります。今回読み取るパッチ: {n} 個。",
+ "Your measurement is complete now": "測定が完了しました",
+ "Every patch of this chart has a reading now.\n\nPatches on your list of strips to refine: {n}\nRead for the first time: {first}\nRead again: {again}\nNot read this time: {kept}": "このチャートのすべてのパッチに読み取り値がそろいました。\n\n改良するストリップのリストのパッチ: {n} 個\n初めて読み取ったパッチ: {first} 個\n読み直したパッチ: {again} 個\n今回読み取らなかったパッチ: {kept} 個",
+ "Why patches on your list were not read": "リストに読み取られなかったパッチがある理由",
+ "The patches that were not read this time had a reading already, and they keep it: while a measurement is not complete, ChromIQ reads only the patches that have none. To read them again too, start the measurement once more with your list ticked.": "今回読み取らなかったパッチにはすでに読み取り値があり、その値のままです。測定が完了するまで、ChromIQ は読み取り値のないパッチだけを読み取ります。それらも読み直すには、リストにチェックを入れたまま、もう一度測定を開始してください。",
+ "The measurement is not complete yet": "測定はまだ完了していません",
+ "Patches on your list of strips to refine that were read for the first time: {first}. Patches of this chart that still have no reading: {left}. ChromIQ can read the other patches on your list again once every patch of the chart has a reading.\n\nTo complete the measurement, untick “{list_box}” and press {cont}.": "改良するストリップのリストのうち、初めて読み取ったパッチ: {first} 個。このチャートでまだ読み取り値のないパッチ: {left} 個。リストのほかのパッチは、チャートのすべてのパッチに読み取り値がそろうと読み直せます。\n\n測定を完了するには、「{list_box}」のチェックを外して「{cont}」を押してください。",
+ "Not All Patches Re-measured": "一部のパッチは再測定されていません"
 }

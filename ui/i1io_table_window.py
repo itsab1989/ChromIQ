@@ -2475,7 +2475,8 @@ class TableMeasureWindow(QFrame):
         return self._popup
 
     # ---- the small aiming window (4.3.119, issue 129) ----------------------------------------
-    def _aim_form_for(self, res, title: str, body: str, offer_text: str) -> "tuple[str, _AimForm]":
+    def _aim_form_for(self, res, title: str, body: str, offer_text: str,
+                      note: str = "") -> "tuple[str, _AimForm]":
         """(the text to show, the form) of the aiming question *res*, whose full text is
         *body*: the full page the first time its kind of target is asked for in this ChromIQ,
         after that the small window (with *offer_text*, the short offer of the last aiming
@@ -2503,6 +2504,8 @@ class TableMeasureWindow(QFrame):
                 parts.append(M.M_I1IO_DRIVE_AIM_SMALL_NOT_NOW.render()[1])
             if offer_text:
                 parts.append(offer_text)
+            if note:
+                parts.append(note)         # what is read this time (4.3.120)
             text = "\n\n".join(parts)
         geo = P.aim_geometry(self._sheet, self.job.page, d) if self.job is not None else None
         try:
@@ -4111,6 +4114,10 @@ class TableMeasureWindow(QFrame):
         from workflow import measurement_messages as M
         self._reads_note = ""
         self._list_already_read = False
+        self._partial_note = ""
+        self._partial_note_at = None
+        self._unread_at_start = (self._unread_of_the_run()
+                                 if self._only_locs and self._chosen is None else None)
         d = res.detail or {}
         if d.get("refine"):
             self._reads_note = M.M_I1IO_DRIVE_REFINE.render(n=int(d["refine"]))[1]
@@ -4124,8 +4131,31 @@ class TableMeasureWindow(QFrame):
                                 M.M_I1IO_DRIVE_REFINE_PARTIAL_NONE).render(
                 n=n, cont=tr("Continue Measurement"),
                 list_box=tr("Use refinement strips file for guided re-measurement"))[1]
+            if n:
+                self._partial_note = M.M_I1IO_DRIVE_REFINE_PARTIAL_NOTE.render(n=n)[1]
         elif d.get("resume_unread"):
             self._reads_note = M.M_I1IO_DRIVE_RESUME.render(n=int(d["resume_unread"]))[1]
+
+    def _unread_of_the_run(self) -> "set[str] | None":
+        """The chart's patches the run's measurement holds no reading of, on disk now; None
+        when it cannot be told."""
+        try:
+            from workflow.measurement_state import unread_locations
+            return unread_locations(self._run.measurement_ti3,
+                                    getattr(self.job, "_chart_ti2", None))
+        except Exception:      # noqa: BLE001 - words only, never a blocker
+            log.debug("the unread patches were not counted", exc_info=True)
+            return None
+
+    def _partial_note_for(self, res) -> str:
+        """That only the unread patches of the list are read, in short, on the first aiming
+        page of the measurement (the first page that waits for the person); "" on every other
+        page. The same question shown again keeps it."""
+        note = getattr(self, "_partial_note", "")
+        if not note or (self._partial_note_at is not None and self._partial_note_at is not res):
+            return ""
+        self._partial_note_at = res
+        return note
 
     def _chosen_locs(self) -> "set[str] | None":
         return set(self._chosen.locs) if self._chosen is not None else None
@@ -4868,12 +4898,15 @@ class TableMeasureWindow(QFrame):
                     clock=clock, seconds=M.REUSE_CHECK_SECONDS[offer.id])[1]
             self._aim_event(d.get("mark"), d.get("patch") if d.get("target") == "patch"
                             else None, d.get("page_mm") if corner_aim else None)
+            note = self._partial_note_for(res)
+            if note:
+                body = note + "\n\n" + body
             if self._popups:
                 # 4.3.119: the page has no End measurement of its own, so its text says what its
                 # close box does
                 body += "\n\n" + M.M_I1IO_DRIVE_AIM_CLOSE.render()[1]
                 # 4.3.119 (issue 129): after the first page of its kind, the small window
-                body, self._aim_next = self._aim_form_for(res, title, body, short_offer)
+                body, self._aim_next = self._aim_form_for(res, title, body, short_offer, note)
                 if self._aim_next.small:
                     title = self._aim_next.line      # the title bar and the line say the same
         elif kind == "front_choice":
@@ -6083,8 +6116,21 @@ class TableMeasureWindow(QFrame):
 
     def _after_saved(self, res) -> None:
         if self._run is not None:
-            self.saved.emit(Path(self._run.measurement_ti3),
-                            dict(res.detail, read_locs=self._locs_read()))
+            read = self._locs_read()
+            detail = dict(res.detail, read_locs=read)
+            before = getattr(self, "_unread_at_start", None)
+            if before and read is not None:
+                first = sorted(set(read) & before & set(self._only_locs or ()))
+                left = self._unread_of_the_run()
+                detail["read_first"] = first
+                if first and left:
+                    from workflow import measurement_messages as M
+                    self._list_left = M.M_I1IO_DRIVE_REFINE_LIST_LEFT.render(
+                        first=len(first), left=len(left), cont=tr("Continue Measurement"),
+                        list_box=tr("Use refinement strips file for guided "
+                                    "re-measurement"))[1]
+                    detail["list_left_text"] = self._list_left
+            self.saved.emit(Path(self._run.measurement_ti3), detail)
         self._offer_home_or_close(res)
 
     def _offer_home_or_close(self, res, nothing_read: bool = False) -> None:
@@ -6180,6 +6226,8 @@ class TableMeasureWindow(QFrame):
         from workflow import measurement_messages as M
         j = self.job
         what = self._ended_what()
+        if getattr(self, "_list_left", ""):
+            what += "\n\n" + self._list_left      # 4.3.120: why the chart is not complete
         title, body = M.M_I1IO_DRIVE_DONE.render(what=what, log=self._log_name)
         wb = res.way_back
         front_rid = (getattr(j, "creep_doubt", None) or {}).get("creep_stop")
@@ -6479,6 +6527,9 @@ class TableMeasureWindow(QFrame):
                     title = M.M_I1IO_DRIVE_HOME_AT_START.render()[0]
                     body = M.M_I1IO_DRIVE_HOME_AT_START.render()[1].split("\n\n")[0] + \
                         "\n\n" + body
+                if getattr(self, "_partial_note", "") and self._partial_note_at is None:
+                    # 4.3.120: which patches are read, before the arm's first movement
+                    body += "\n\n" + self._partial_note
                 first = not getattr(self, "_counting", False)
                 self._counting = True
                 self.countdowns_seen.append(n)

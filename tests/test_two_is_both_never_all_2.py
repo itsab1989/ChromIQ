@@ -55,7 +55,7 @@ def test_both_windows_take_the_line_from_the_one_helper():
     # 4.3.49: the count is the strips the guide visited (_guided_strip_count:
     # the refinement list, or that list with the strips it completed)
     assert len(re.findall(
-        r"remeasured_opening\(\s*self\._guided_strip_count\(\)", src)) == 2
+        r"remeasured_opening\(\s*self\._guided_strip_count\(\)", src)) == 3
     # the old inline form, which had only one and many, is gone
     assert src.count('tr("<b>All {n} chart strips have been re-measured') == 1
 

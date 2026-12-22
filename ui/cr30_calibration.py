@@ -819,6 +819,8 @@ class Cr30CalibrationMixin:
             if grow > 0:
                 dlg.resize(dlg.width(),
                            min(dlg.height() + grow, max(320, room)))
+                from ui.window_place import open_centred
+                open_centred(dlg)       # it grew after Qt had placed it
 
         QTimer.singleShot(0, _fit_to_its_own_words)
 

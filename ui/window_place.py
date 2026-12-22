@@ -89,6 +89,17 @@ def centre_now(dlg: QWidget) -> None:
     dlg.move(at)
 
 
+def grow_about(dlg: QWidget, centre: QPoint) -> None:
+    """*dlg* has just changed its size while it was open: keep it centred on
+    *centre* (where its middle was before), moved in where it would leave the
+    screen it is on."""
+    screen = dlg.screen() or QGuiApplication.primaryScreen()
+    if screen is None:
+        return
+    size = dlg.frameGeometry().size()
+    dlg.move(spot(size, QRect(centre, QSize(1, 1)), screen.availableGeometry()))
+
+
 def open_centred(dlg: QWidget) -> None:
     """Give *dlg* its opening place. Call it from ``showEvent``, after the
     window has taken its size. ONCE PER WINDOW: a second call does nothing, so

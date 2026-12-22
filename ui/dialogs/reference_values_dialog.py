@@ -575,6 +575,8 @@ class ReferenceValuesDialog(QDialog):
                 if screen is not None else hidden)
         if room > 0:
             self.resize(self.width(), self.height() + min(hidden, room))
+            from ui.window_place import open_centred
+            open_centred(self)      # it grew after Qt had placed it
 
     # ------------------------------------------------------------------
     def _section(self, src: Source) -> QFrame:

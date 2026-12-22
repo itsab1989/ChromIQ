@@ -4365,10 +4365,11 @@ class _NewChartDialog(QDialog):
         self.resize(new_w, self.height())
         if was_visible:
             # Grow / shrink symmetrically about the pre-toggle centre so the
-            # dialog extends to both sides equally instead of only to the right.
-            fg = self.frameGeometry()
-            fg.moveCenter(center)
-            self.move(fg.topLeft())
+            # dialog extends to both sides equally instead of only to the right,
+            # and stays on the screen (230 px of the cube hung off its right
+            # edge beside a main window near it, 2026-12-22).
+            from ui.window_place import grow_about
+            grow_about(self, center)
         # (Not shown yet → construction; showEvent centres it over the parent.)
         if shown:
             self._do_push_live_preview()   # refresh after being hidden
@@ -4430,6 +4431,8 @@ class _NewChartDialog(QDialog):
         self.setMinimumHeight(need)
         if self.height() < need:
             self.resize(self.width(), need)
+            from ui.window_place import centre_now
+            centre_now(self)      # it is just opening: centred for this height
 
     def _push_live_preview(self) -> None:
         """Schedule a debounced rebuild — refreshes the exact total (and the cube
@@ -4685,16 +4688,10 @@ class _NewChartDialog(QDialog):
         # its size early because the cube's QWebEngineView forced a layout pass
         # in __init__; now that the cube is built lazily, exec() can drop the
         # window at the screen's top-left, so recentre once the size is known.
-        if getattr(self, "_centred_once", False):
-            return
-        self._centred_once = True
-        par = self.parentWidget()
-        ref = (par.window().frameGeometry()
-               if par is not None and par.window() is not None
-               else self.screen().availableGeometry())
-        fg = self.frameGeometry()
-        fg.moveCenter(ref.center())
-        self.move(fg.topLeft())
+        # On the screen too: beside a main window near its lower edge the
+        # Add / Cancel row was below it (2026-12-22).
+        from ui.window_place import open_centred
+        open_centred(self)
 
     def done(self, result: int) -> None:  # noqa: N802
         # done() is the chokepoint for accept (Create / Add), reject (Cancel)
@@ -9786,6 +9783,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         if want != self.height():
             self.resize(self.width(), want)
         self._keep_inside_the_work_area()
+        from ui.window_place import open_centred
+        open_centred(self)          # for the size it has now
 
     def dispose(self) -> None:
         """Free the window once its modal loop has ended (B8-1462).

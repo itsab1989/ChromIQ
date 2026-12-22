@@ -15,8 +15,9 @@ from __future__ import annotations
 
 from PyQt6.QtCore import QEvent, QObject, QSize, Qt
 from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPaintEvent
-from PyQt6.QtWidgets import (QAbstractScrollArea, QScrollArea, QSizePolicy,
-                             QWidget)
+from PyQt6.QtWidgets import (QAbstractScrollArea, QAbstractSpinBox,
+                             QApplication, QComboBox, QScrollArea,
+                             QSizePolicy, QWidget)
 
 from ui import neutral_styles
 
@@ -198,12 +199,16 @@ class FadeScrollArea(QScrollArea):
         self._refresh_fade()
 
     def _refresh_fade(self) -> None:
-        vw = self.viewport().width()
-        self._top_fade.setGeometry(0, 0, vw, self.FADE_H)
-        self._bot_fade.setGeometry(
-            0, self.viewport().height() - self.FADE_H, vw, self.FADE_H
-        )
+        # NEVER TALLER THAN WHAT IT STANDS FOR (2026-12-22): 24 px of fade over
+        # 5 hidden px veiled a row that was in view, and in a view of 30 or
+        # 40 px the two fades covered nearly all of it.
+        vw, vh = self.viewport().width(), self.viewport().height()
         sb = self.verticalScrollBar()
+        most = min(self.FADE_H, max(1, vh // 4))
+        top = min(most, max(1, sb.value() - sb.minimum()))
+        bot = min(most, max(1, sb.maximum() - sb.value()))
+        self._top_fade.setGeometry(0, 0, vw, top)
+        self._bot_fade.setGeometry(0, vh - bot, vw, bot)
         scrollable = sb.maximum() > sb.minimum()
         at_top = sb.value() <= sb.minimum()
         at_bot = sb.value() >= sb.maximum()
@@ -298,6 +303,11 @@ class YieldingGroup(FadeScrollArea):
     took them from the group, whose rows were drawn over each other
     (2026-12-22). The group itself keeps its size now; what is short is the
     view onto it.
+
+    THE WHEEL SCROLLS HERE AND CHANGES NOTHING. A combo box that has the focus
+    takes the wheel (`NoScrollComboBox`), and these groups are now something
+    people scroll: choose a preset, scroll on, and another preset was loaded.
+    Its open list keeps the wheel; that is a window of its own.
     """
 
     def __init__(self, group: QWidget, parent: "QWidget | None" = None) -> None:
@@ -311,6 +321,9 @@ class YieldingGroup(FadeScrollArea):
         self._group = group
         self.setWidget(group)
         group.installEventFilter(self)
+        for kind in (QComboBox, QAbstractSpinBox):
+            for box in group.findChildren(kind):
+                box.installEventFilter(self)
         self.setVisible(not group.isHidden())
 
     def sizeHint(self) -> QSize:  # noqa: N802 (Qt override)
@@ -339,4 +352,8 @@ class YieldingGroup(FadeScrollArea):
             elif t in (QEvent.Type.ShowToParent, QEvent.Type.HideToParent):
                 # hidden with the group: an empty view would leave a gap
                 self.setVisible(not self._group.isHidden())
+        elif (ev.type() == QEvent.Type.Wheel
+              and isinstance(obj, (QComboBox, QAbstractSpinBox))):
+            QApplication.sendEvent(self.verticalScrollBar(), ev)
+            return True
         return super().eventFilter(obj, ev)

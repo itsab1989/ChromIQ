@@ -204,7 +204,7 @@ _REFINE_FILE_HELP = (
 
 
 def remeasured_opening(strips: int, patches: int = 0,
-                       read: "int | None" = None) -> str:
+                       read: "int | None" = None, first: int = 0) -> str:
     """The first line of the "Re-measurement Complete" window.
 
     Counted in patches when the guide went patch by patch (#211), else in
@@ -214,7 +214,21 @@ def remeasured_opening(strips: int, patches: int = 0,
 
     *read*: how many of the *patches* were really read, when the i1iO table
     knows. Fewer than asked for (the person ended it early) is said as such;
-    it used to say "All 5 patches" after 3 (walkthrough of 4.3.119)."""
+    it used to say "All 5 patches" after 3 (walkthrough of 4.3.119).
+
+    *first*: how many of those had no reading before. Then the run's
+    measurement was partial and is complete now: nothing, or not everything,
+    was RE-measured, and the window says so and why (review of 4.3.120)."""
+    if first:
+        import html
+        from workflow import measurement_messages as M
+        kept = patches - (read or 0)
+        title, body = M.M_I1IO_DRIVE_REFINE_NOW_COMPLETE.render(
+            n=patches, first=first, again=(read or 0) - first, kept=kept)
+        if kept:
+            body += "\n\n" + M.M_I1IO_DRIVE_REFINE_NOW_COMPLETE_KEPT.render()[1]
+        return (f"<b>{html.escape(title)}</b><br><br>"
+                + html.escape(body).replace("\n", "<br>"))
     if patches and read is not None and read < patches:
         from workflow import measurement_messages as M
         title, body = M.M_I1IO_DRIVE_REFINE_SOME_READ.render(
@@ -2112,9 +2126,10 @@ def _aim_at(tab, name: str, *args, default=None):
 
 
 #: The least height of the scrolling options in a small window. Below Qt's own
-#: 44 px, so that the "Live preview" group under them is whole in the
-#: 1000 x 740 window in Guided mode (it was 9 px short, 2026-12-22).
-_OPTIONS_MIN_VIEW = 32
+#: 44 px, so that the "Live preview" group under them has more of the room in
+#: a small window, and tall enough for one whole row ("Strip recognition" is
+#: 36 px; at 32 it could not be scrolled into view whole, 2026-12-22).
+_OPTIONS_MIN_VIEW = 40
 
 
 class _ModeStack(QStackedWidget):
@@ -8268,6 +8283,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                                        "-r" in args)
             self._table_refine_locs = sorted(strips_locs)
         self._table_verify_ti3 = None
+        self._table_read_locs = None
+        self._table_read_first = 0
+        self._table_verify_opening = ""
         from ui.i1io_table_window import PRESENTATION_POPUPS, presentation_for
         presentation = presentation_for(self._settings)
         strips_note = (self._only_strips_start_lines(strips_choice, sheet, strips_builds_on)
@@ -9028,6 +9046,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         ti3 = Path(path)
         self._table_saved = True
         self._table_read_locs = detail.get("read_locs")
+        self._table_read_first = len(detail.get("read_first") or [])
         self._displaced_measurement = None
         self._say_row_speed_at_end(ti3)          # 4.3.54 (review M2)
         rtype = getattr(self, "_table_run_type", "profile")
@@ -9046,6 +9065,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # the earlier measurement kept, the report, its own window), once
             # the table has let go: never measure_finished, never Build Profile
             self._table_verify_ti3 = ti3
+            if getattr(self, "_table_refining", False):
+                self._table_verify_opening = self._table_refine_outcome()[1]
             return
         is_cal = self._table_is_cal()
         if detail.get("resume_next"):
@@ -9064,6 +9085,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 _t, body = M.M_I1IO_DRIVE_STRIPS_SAVED.render(strips=choice.text(),
                                                               n=len(left))
                 self._log.appendPlainText("\n" + body + f"\nSaved: {ti3}")
+            elif detail.get("list_left_text"):
+                # a list of strips to refine on a partial measurement: read as asked, never
+                # "interrupted" (4.3.120)
+                self._log.appendPlainText(
+                    "\n" + detail["list_left_text"] + f"\nSaved: {ti3}")
             else:
                 self._log.appendPlainText(
                     "\n" + tr("[INFO] Measurement was interrupted — partial readings saved.")
@@ -9089,7 +9115,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # THE USUAL WINDOW, a refinement's and a calibration's too (review
             # 11, opinion ii; round A): after the table has let go
             self._table_complete_ti3 = ti3
-        if getattr(self, "_table_refining", False) and (
+        if getattr(self, "_table_refining", False) and self._table_refine_outcome()[2] and (
                 choice is None or getattr(self, "_table_had_profile", False)):
             # open point a: a refinement's ending says the profile does not
             # update by itself, as the hand path's (M-REFINE-REBUILD); with Only these
@@ -9098,6 +9124,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._log.appendPlainText(f"\n[{title}]\n{body}")
         self._log.ensureCursorVisible()
         self.measure_finished.emit(ti3)
+
+    def _table_refine_outcome(self) -> "tuple[str, str, bool]":
+        """How a refinement read by the table ended, for the window after it: (its title, its
+        opening as HTML, whether anything was read AGAIN). The table can end before every
+        patch was read, and on a partial measurement it reads patches for the first time."""
+        asked = set(getattr(self, "_table_refine_locs", None) or [])
+        got = getattr(self, "_table_read_locs", None)
+        read = None if got is None else len(asked & set(got))
+        first = getattr(self, "_table_read_first", 0)
+        if first:
+            title = tr("All Patches Read")
+        elif asked and read is not None and read < len(asked):
+            title = tr("Not All Patches Re-measured")
+        else:
+            title = tr("Re-measurement Complete")
+        return (title,
+                remeasured_opening(self._guided_strip_count(), len(asked), read, first),
+                not first or (read or 0) > first)
 
     def _open_instrument_drivers(self) -> None:
         """The Instrument drivers window, as Preferences opens it (Windows only)."""
@@ -19499,16 +19543,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "to the <b>{tab}</b> tab, where the file path is already filled "
                 "in and ready to go.").format(tab=self._profile_tab_name()), dlg)
         elif refining:
-            dlg.setWindowTitle(tr("Re-measurement Complete"))
+            _outcome = self._table_refine_outcome() if table else None
+            dlg.setWindowTitle(_outcome[0] if _outcome
+                               else tr("Re-measurement Complete"))
             # The rest of the window is identical either way; only the opening
             # sentence counts, so only that varies (real plural, never "(s)").
             # #211: patch by patch, it counts the patches the guide visited.
             _pl = (getattr(self, "_table_refine_locs", None) or [] if table
                    else getattr(self, "_guided_patch_list", None) or [])
-            _read = getattr(self, "_table_read_locs", None) if table else None
-            _opening = remeasured_opening(
-                self._guided_strip_count(), len(_pl),
-                None if _read is None else len(set(_pl) & set(_read)))
+            _opening = (_outcome[1] if _outcome else
+                        remeasured_opening(self._guided_strip_count(), len(_pl)))
             import html as _html
             _rt, _rb = self._refine_rebuild_texts()
             _rebuild = ("<br><br><b>" + _html.escape(_rt) + "</b><br>"
@@ -19516,6 +19560,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if table and getattr(self, "_table_chosen_strips", None) is not None \
                     and not getattr(self, "_table_had_profile", False):
                 _rebuild = ""        # Only these strips: no profile yet, nothing to update
+            if _outcome and not _outcome[2]:
+                _rebuild = ""        # its words are about patches read AGAIN; none was
             # THE NEXT STEPS NAME THE THREE BUTTONS AS THEY READ (4.3.11):
             # the old text named a "Build Profile" button the window does not
             # have, said it would build the profile (it opens the tab), and
@@ -19957,6 +20003,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         *quiet* (the i1iO table, round A: the person quit ChromIQ during a
         table verification): filed, tagged and reported exactly the same, but
         no window asks or shows anything while ChromIQ closes."""
+        opening = getattr(self, "_table_verify_opening", "")
+        self._table_verify_opening = ""
         import shutil
 
         from core.file_manager import VERIFICATIONS_DIRNAME
@@ -20093,7 +20141,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         if quiet:
             return
-        self._show_verification_saved(dst)
+        if opening:
+            self._show_verification_saved(dst, opening)
+        else:
+            self._show_verification_saved(dst)
 
     def _ask_how_printed(self, ti3: Path) -> None:
         """One question, only when ChromIQ cannot know: a verification sheet
@@ -20163,13 +20214,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001 — never lose a measurement over it
             log.warning("Could not store the how-printed answer", exc_info=True)
 
-    def _show_verification_saved(self, dst: Path) -> None:
+    def _show_verification_saved(self, dst: Path, opening: str = "") -> None:
         """The verification-saved window, with BOTH doors — report and
         inspector — each explained. The **text** comes from
         ``workflow/measurement_messages.py`` (§M); this method only renders
         it. Proposed by Basti mid-hardware-session, 2026-08-10: the report is
         the analysis a verification exists for, and this window only offered
-        the inspector."""
+        the inspector. *opening* (HTML): what a refinement by the table read,
+        said first."""
         from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QPushButton,
                                      QVBoxLayout)
         from workflow import measurement_messages as M
@@ -20180,6 +20232,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         lay = QVBoxLayout(dlg)
         lay.setSpacing(16)
         lay.setContentsMargins(24, 20, 24, 20)
+        if opening:
+            import html as _html
+            body = opening + "<br><br>" + _html.escape(body).replace("\n", "<br>")
         msg = QLabel(body, dlg)
         msg.setWordWrap(True)
         msg.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
