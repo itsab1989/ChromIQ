@@ -6132,9 +6132,13 @@ class TableJob:
 
     # ---- a spot row ----------------------------------------------------------------------------
     def rows_left(self) -> "list[int]":
-        """The rows of this page not tried yet (1-based), in reading order."""
+        """The rows of this page not tried yet (1-based), in reading order; also those the way home
+        takes that comes next (:meth:`rows_unsure`, new aims or a new white first)."""
         done = self.row_status.get(self.page, {})
-        return [k + 1 for k in range(sp.rows_on_page(self.sheet, self.page)) if k not in done]
+        lost = (self._unsure_of(self._open_refusals.values())[0] if self._open_refusals and (
+            self.aims_void or self.calibration_due or self.problems) else ())
+        return [k + 1 for k in range(sp.rows_on_page(self.sheet, self.page))
+                if k not in done or k in lost]
 
     def rows_to_read(self) -> "list[int]":
         """The rows of :meth:`rows_left` with a patch this session reads: in a Refine, a Continue
@@ -6294,11 +6298,13 @@ class TableJob:
 
     def _leave_the_refusal_open(self, plan, beside: bool, why: "str | None") -> None:
         """A refused row is left to be read (:meth:`_read_row`). One dropped beside its place needs
-        new aims, and is read first after them."""
+        new aims, and is read first after them. Aims the way home takes next (those, a problem
+        reported, a new white due) are never kept for a later START."""
         self._row_refused = None
         self._open_refusals[(self.page, plan.index)] = (plan, beside, why)
-        if beside:
+        if beside or self.problems or self.calibration_due:
             self._taint_aims("the aims were given up")
+        if beside:
             self.row_status.setdefault(self.page, {}).pop(plan.index, None)
             self.rows_again[self.page] = self.rows_again.get(self.page, 0) + 1
             self._grant_for_row(plan)

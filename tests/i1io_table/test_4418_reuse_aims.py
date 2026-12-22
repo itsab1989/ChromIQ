@@ -1329,8 +1329,9 @@ def test_s6_the_failed_check_text_says_which_rows_go():
     assert "none of the rows read on the aiming points used again is kept" not in body
     assert "not yet confirmed by comparing the rows of the page" in body
     import inspect
-    src = inspect.getsource(J.TableJob._drop_unvouched_rows)
+    src = inspect.getsource(J.TableJob._unvouched_rows)
     assert "not in self._aim_vouched" in src
+    assert "self._unvouched_rows(" in inspect.getsource(J.TableJob._drop_unvouched_rows)
 
 
 def test_only_the_table_job_reaches_the_record():

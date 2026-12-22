@@ -195,23 +195,27 @@ def test_a_white_due_at_the_failed_row_question_sets_the_flag_and_drops_the_unvo
     assert r.detail.get("row") == 2
     assert job.calibration_due is True
     assert len(sim.received) == at_ask["n"]                   # nothing sent after the answer
+    # 4.3.120: named before the way home, which takes it
+    assert job.rows_unsure() == {"page": 1, "rows": [1], "refused": [2], "can_keep": False,
+                                 "readings": len(ch.sheet["pages"][0]["strips"][0]["patches"])}
+    assert job.rows_left()[:2] == [1, 2]
+    # the way on is the existing one: home, a new white, the aims, then the rows
+    assert p.drive(job.home()).ok
     recs = _records(job)
     assert [a for rec in recs if rec["row"] == 1 for a in rec["accepted"]] == []
     assert any(rec.get("dropped_later") == J.UNVOUCHED for rec in recs)
     assert 0 not in job.row_status.get(0, {})                 # row 1 is read again
     assert [e for e in p.events if e["event"] == "row_dropped"]
-    # the way on is the existing one: home, a new white, the aims, then the rows
-    for s in ("home", "calibrate", "align"):
+    for s in ("calibrate", "align"):
         assert p.drive(getattr(job, s)()).ok, s
     assert job.calibration_due is False
 
 
 def test_a_white_due_at_the_question_gives_up_a_row_read_beside_its_place_as_the_stop_does():
     """A row dropped by the row identity check (beside its place): its failed status is taken
-    off so it is read first after the new aims, it brings its allowance, and the unvouched rows
-    are dropped, exactly as on the stop path."""
+    off so it is read first after the new aims, it brings its allowance, and the refusal stays open
+    with its reason, so the way home drops the unvouched rows, exactly as on the stop path."""
     calls = []
-    seen = []
 
     class Plan:
         index, page = 4, 0
@@ -221,8 +225,8 @@ def test_a_white_due_at_the_question_gives_up_a_row_read_beside_its_place_as_the
         calibration_due = False
         row_status = {0: {4: "failed", 1: "read"}}
         rows_again = {}
-        _open_refusals = {}
-        _give_up_these_aims = J.TableJob._give_up_these_aims
+        _leave_the_refusal_open = J.TableJob._leave_the_refusal_open
+        problems = ()
 
         def _taint_aims(self, why):
             # 4.3.118: the given-up aims are never kept for a later START
@@ -231,23 +235,21 @@ def test_a_white_due_at_the_question_gives_up_a_row_read_beside_its_place_as_the
         def _grant_for_row(self, plan):
             calls.append(("grant", plan.index))
 
-        def _drop_unvouched_rows(self, plan, why=None, beside=False):
-            # (merged with KEEPROWS95: the reason and beside reach F2's drop unchanged)
-            calls.append(("drop", plan.index))
-            seen.append((why, beside))
-
     f = Fake()
+    f._open_refusals = {}
     J.TableJob._white_due_at_the_question(f, Plan(), True)
     assert f.calibration_due is True and f.row_status == {0: {1: "read"}}
     assert f.rows_again == {0: 1} and calls == [("taint", "the aims were given up"),
-                                                 ("grant", 4), ("drop", 4)]
-    assert seen == [(None, True)]
+                                                 ("grant", 4)]
+    # (merged with KEEPROWS95: the reason and beside reach F2's drop unchanged)
+    assert [v[1:] for v in f._open_refusals.values()] == [(True, None)]
     f2 = Fake()
+    f2._open_refusals = {}
     f2.row_status = {0: {4: "failed"}}
     calls.clear()
     J.TableJob._white_due_at_the_question(f2, Plan(), False)
     assert f2.row_status == {0: {4: "failed"}} and \
-        calls == [("taint", "the aims were given up"), ("drop", 4)]
+        calls == [("taint", "the aims were given up")] and list(f2._open_refusals) == [(0, 4)]
 
 
 def test_a_keep_measuring_row_refused_for_a_white_due_is_read_after_it(
