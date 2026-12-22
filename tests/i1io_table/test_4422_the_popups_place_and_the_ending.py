@@ -24,14 +24,21 @@ def at_go(qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
 
 
 def _by_the_system(qtbot, pop, at):
-    """The window server moves the window (macOS centres a window that becomes modal)."""
-    seen, was = [], pop.pos()
+    """The window server moves the window (macOS centres a window that becomes modal). Waits for
+    the MOVE, not for the place: the window's own refit (0 and 120 ms after a page) may have put
+    it back before the next look. Returns what the pop-up said of itself as it was moved."""
+    seen = []
     real = pop.moveEvent
-    pop.moveEvent = lambda e: (seen.append(e.spontaneous()), real(e))[1]
+
+    def moved(e):
+        real(e)
+        if e.spontaneous():
+            seen.append((pop.away(), pop.dragged()))
+    pop.moveEvent = moved
     pop.windowHandle().setPosition(at)
-    qtbot.waitUntil(lambda: pop.pos() != was, timeout=5000)
+    qtbot.waitUntil(lambda: bool(seen), timeout=5000)
     del pop.moveEvent
-    return seen
+    return seen[0]
 
 
 def test_a_pop_up_closed_where_the_system_put_it_is_not_remembered(qtbot, at_go, settings):  # noqa: F811
@@ -39,8 +46,8 @@ def test_a_pop_up_closed_where_the_system_put_it_is_not_remembered(qtbot, at_go,
     pop = win.popup()
     own = QPoint(pop.placed_at)
     pop._opened_at = W.time.monotonic()
-    assert _by_the_system(qtbot, pop, own + QPoint(200, 90)) == [True]
-    assert pop.away() and not pop.dragged()
+    assert _by_the_system(qtbot, pop, own + QPoint(200, 90)) == (True, False)
+    assert not pop.dragged()
     win._remember_popup_place()
     assert settings.get(W.POPUP_POS_KEY, "") == ""
     # still open: it goes back to its own place, and that is no drag either
@@ -56,7 +63,7 @@ def test_a_drag_after_that_is_remembered(qtbot, at_go, settings):  # noqa: F811
     _by_the_system(qtbot, pop, own + QPoint(200, 90))
     pop._opened_at -= 2 * W.POPUP_SETTLE_S
     # (a drag of the title bar comes that way too)
-    assert _by_the_system(qtbot, pop, own + QPoint(120, 60)) == [True]
+    assert _by_the_system(qtbot, pop, own + QPoint(120, 60)) == (True, True)
     to = pop.pos()
     assert pop.dragged()
     win._refit_popup()
