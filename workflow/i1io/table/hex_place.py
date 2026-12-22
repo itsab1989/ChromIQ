@@ -6,7 +6,7 @@ WHY. A sheet that slips by about half a patch is read on the border of two patch
 a mix of both. No check saw that on hexagons. The row identity check compares ranks, and half of the
 right colour and half of the next one resemble both equally (own 0.64, one patch off 0.64: refused
 only when the other place wins by 0.25). The page blend check (``page_blend.py``) knows square rows
-only. The eight check patches of "Sheet not moved" are read before the first row, not after it.
+only. The check patches of "Sheet not moved" are read before the first row, not after it.
 5 mm along the rows of a 10 mm honeycomb: 15 dE00 off in the median, saved as complete.
 
 WHAT. The readings themselves say where they were made, without any expected colour:

@@ -1071,6 +1071,15 @@ CHART_TABLE = "i1iO 2"
 CHART_HEAD = "i1Pro 2"
 
 
+def _with_stored_white(scale, spectra, wl) -> dict:
+    """{location: XYZ} of *spectra* ([(loc, spectrum 0..1)] on *wl*), scaled per band with the
+    table's stored white tile values as ``measurement._scaled`` does at assembly."""
+    wl = [float(w) for w in wl]
+    return {loc: tuple(stp._xyz([[float(x) * sp.factor_at(scale, w) for x, w in zip(v, wl)]],
+                                wl)[0])
+            for loc, v in spectra}
+
+
 class TableJob:
     """One START on the table. Steps are methods; each returns a StepResult. A step that needs
     a person's confirmation returns ``needs_confirmation``; :meth:`answer` continues it."""
@@ -4059,7 +4068,7 @@ class TableJob:
                                   "beside Aimed (the same table, run, chart, page and aiming "
                                   "way; the table was not switched off and on; that sitting "
                                   f"ended cleanly); if they are chosen, {c['patches']} single "
-                                  f"patches ({', '.join(c['locs'])}; none of them re-read by "
+                                  f"patches ({', '.join(c['way'])}; none of them re-read by "
                                   "this START) are read first to check them and are not kept; "
                                   "patches predicted to show a shift 0.25 mm past the opening's "
                                   "margin, in each of the six directions: "
@@ -4164,7 +4173,7 @@ class TableJob:
         planner takes on the alignment the recorded aims give. Nothing is sent.
 
         On hexagons (asked FIRST, so that the log names the real reason): eight single patches
-        instead of a row (:meth:`_find_check_patches`)."""
+        (ten on small hexagons) instead of a row (:meth:`_find_check_patches`)."""
         opts = self.options_report.options
         if self.hexagonal():
             return self._find_check_patches(aims, cand)
@@ -4229,7 +4238,7 @@ class TableJob:
         return rows, xyz, slipped
 
     def _find_check_patches(self, aims, cand: dict) -> "str | None":
-        """Hexagonal charts: the eight patches read first, one by one, when the recorded aims
+        """Hexagonal charts: the eight or ten patches read first, one by one, when the recorded aims
         are chosen (:attr:`_check_row`, with ``locs``), or why there are none (then no offer):
         reuse_aims.hex_check_patches, every one of them planned as a patch-by-patch row plans it
         on the alignment the recorded aims give. Nothing is sent."""
@@ -6756,7 +6765,7 @@ class TableJob:
         *plan*. One not passed, or any refusal of one: no further row is read, the aims are given
         up and the failed-row page (it names that row) offers End this step only (new aims).
 
-        On hexagons: the eight check patches instead of the rows (:meth:`_check_patches_read`),
+        On hexagons: the check patches instead of the rows (:meth:`_check_patches_read`),
         with the same consequences on every way out."""
         info = self.aims_reused
         hexed = bool(info.get("check_patches"))
@@ -6821,9 +6830,10 @@ class TableJob:
         raise PersonStopped("stopped_after_a_failed_row", row=k + 1)
 
     def _check_patches_read(self):
-        """A generator: the eight check patches of a hexagonal page (reuse_aims.py, EIGHT
-        PATCHES INSTEAD OF A ROW): planned again on the alignment in force, read, the verdict
-        logged and noted; returns it ({"passed": ...}). The caps get one row attempt of eight
+        """A generator: the check patches of a hexagonal page (reuse_aims.py, EIGHT PATCHES
+        INSTEAD OF A ROW; ten on small hexagons, THE CORNER WITHOUT A MARK), all in one run of the
+        reader: planned again on the alignment in force, read, the verdict
+        logged and noted; returns it ({"passed": ...}). The caps get one row attempt of that many
         patches (caps.spot_row_step) for this reading only: what it did not use is taken back
         whatever ends it, so nothing else can send on it. Any exception goes to
         :meth:`_aims_check`, which gives the aims up."""
@@ -6849,12 +6859,16 @@ class TableJob:
                                 max(0, mv - (d.motions_sent - moved)))
         info["check"] = dict(v)
         self.diag.log("DATA", ra.patches_summary(v, locs, self.page + 1))
+        each = ra.patches_each(v, locs) if v.get("each") or v.get("arrivals") else None
+        if each:
+            self.diag.log("DATA", f"the check patches one by one (in brackets how far the "
+                                  f"arm arrived beside the target, table x / y): {each}")
         self._reuse_note({"what": "check_patches", "page": self.page + 1, "row": None,
                           "from": info.get("stamp"), "compared": v.get("compared"),
                           "median": v.get("median"), "worst": v.get("worst"),
                           "worst_patch": v.get("worst_patch"), "limit": ra.MAX_DE00,
                           "passed": bool(v.get("passed")), "over": len(v.get("over") or ()),
-                          "why": v.get("refused")})
+                          "why": v.get("refused"), "reason": v.get("reason"), "each": each})
         return v
 
     def _check_patches_attempt(self, plan: "sp.RowPlan"):
@@ -6871,8 +6885,11 @@ class TableJob:
         name = "check_patches"
         folder = self.diag.folder / self._block["folder"] / AIMS_CHECK_DIR
         folder.mkdir(parents=True, exist_ok=True)
+        # mm beside the target, table x and y
+        arrivals: "dict[str, tuple[float, float]]" = {}
         rec = {"page": plan.page + 1, "row": None, "kind": "check_patches", "patches": n,
-               "locs": [p.loc for p in plan.patches], "failed": [], "status": "started"}
+               "locs": [p.loc for p in plan.patches], "failed": [], "status": "started",
+               "arrivals": arrivals}
         readings: "list[dict]" = []
         reader = None
         opened = False
@@ -6913,6 +6930,8 @@ class TableJob:
                     raise _RowFailed(exc.reason, p.loc) from None
                 self._arrival = (d.lines_sent, d.position_now)
                 last_t = self._patch(reader, p, rec, readings)["t"]
+                arrivals[p.loc] = tuple(round((self._arrival[1][k] - p.target[k]) / 10.0, 1)
+                                        for k in (0, 1))
             ti3 = self._finish_reader(reader)
             reader = None
             out = self._check_patches_compared(plan, ti3)
@@ -6933,11 +6952,12 @@ class TableJob:
             self.diag.write_json(f"{self._block['folder']}/{AIMS_CHECK_DIR}/{name}.check.json",
                                  rec)
             self._write_readings(folder, name, readings + rec["failed"])
-        return out
+        return dict(out, arrivals=arrivals)
 
     def _check_patches_compared(self, plan, ti3) -> dict:
         """The check patches' readings, from the reader's own file *ti3*, against the earlier
-        ones. Every patch must be there and have an earlier reading, else it is a refusal."""
+        ones (reuse_aims.judge_check_patches). Every patch must be there and have an earlier
+        reading, else it is a refusal."""
         locs = [p.loc for p in plan.patches]
         try:
             wl, data = rd.read_ti3_spectra(Path(ti3))
@@ -6949,13 +6969,13 @@ class TableJob:
             return {"refused": "check_patches_not_read", "passed": False}
         if self.white_scale and not wl:
             return {"refused": "stored_white_needs_spectral_values", "passed": False}
-        lab = self._check_row_lab([(loc, [v / 100.0 for v in spec])
-                                   for loc, (_s, _x, spec) in got.items()], wl,
-                                  {loc: stp.lab_d50(x) for loc, (_s, x, _v) in got.items()})
-        out = ra.compare(lab, self._earlier_lab() or {}, set(locs))
-        if out["compared"] < len(locs):
-            out = dict(out, passed=False, refused="patches_not_read")
-        return out
+        # like with like, as _check_row_lab does for a check row
+        xyz = (_with_stored_white(self.white_scale, [(loc, [v / 100.0 for v in spec])
+                                                     for loc, (_s, _x, spec) in got.items()], wl)
+               if self.white_scale else {loc: tuple(x) for loc, (_s, x, _v) in got.items()})
+        lab = self._earlier_lab() or {}
+        return ra.judge_check_patches(xyz, getattr(self, "_earlier_xyz_cache", None) or {},
+                                      self._check_row, stp.lab_d50, earlier_lab=lab)
 
     def _check_row_lab(self, spectra, wl, raw_lab: dict) -> dict:
         """Review of daf5bf2d9, S3: the check row's {location: Lab} as its patches would be
@@ -6963,15 +6983,10 @@ class TableJob:
         white tile values in use (Preferences > Beta), every reading of the session is scaled
         per band at assembly (``measurement._scaled``), and so is the check row here. Without
         them: *raw_lab* as read. *spectra*: [(loc, spectrum 0..1)] on *wl*."""
-        scale = self.white_scale
-        if not scale:
+        if not self.white_scale:
             return raw_lab
-        wl = [float(w) for w in wl]
-        out = {}
-        for loc, v in spectra:
-            vals = [float(x) * sp.factor_at(scale, w) for x, w in zip(v, wl)]
-            out[loc] = stp.lab_d50(stp._xyz([vals], wl)[0])
-        return out
+        return {loc: stp.lab_d50(x)
+                for loc, x in _with_stored_white(self.white_scale, spectra, wl).items()}
 
     def _aims_check_read(self, k: int):
         """A generator: plan and read the check row *k*, log and note the verdict; returns it

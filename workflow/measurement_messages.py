@@ -17697,36 +17697,39 @@ M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN = _m(
 
 
 #: 2026-12-21 (after 4.3.118): the same offer on a chart of HEXAGONAL patches, whose rows cannot
-#: be read as strips: eight single patches are read instead of a row (reuse_aims.py)
+#: be read as strips: single patches (eight, on small hexagons ten) are read instead of a row
+#: (reuse_aims.py)
 M_I1IO_DRIVE_AIM_REUSE_PATCHES = _m(
     "M-I1IO-DRIVE-AIM-REUSE-PATCHES",
     "The aiming points of your last measurement",
     "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
     "at {clock})? Then you can press \u201cSheet not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
-    "If you press it, ChromIQ first reads eight patches spread over the sheet, one after the "
-    "other, which takes about 30 seconds. You do not have to aim for this. It compares them with your earlier readings of the same patches and "
+    "If you press it, ChromIQ first reads several patches spread over the sheet, one after "
+    "the other, which takes about 30 seconds. You do not have to aim for this. It compares them with your earlier readings of the same patches and "
     "does not keep them. If they do not match, ChromIQ reads nothing on these aiming points and "
     "asks you to aim at the marks again. A small move of the sheet can go unnoticed, so if you "
     "are not sure, aim as usual.",
     approved=False)
 
-#: the page after the eight check patches when one of them did not match
+#: the page after the check patches when they did not match (the rule: reuse_aims.py). It says
+#: "may have moved" and that small patches can fail on a sheet that lay still: seen on a real one
+#: (issue 129, 2026-12-22)
 M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED = _m(
     "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED",
     "The check patches do not match",
-    "ChromIQ read eight patches of page {page} only as a check. At least one of them does not match your earlier reading of the same "
-    "patch, so the sheet may have moved. Nothing of them is kept, and nothing is read until you "
-    "have aimed at the marks again.\n\n"
+    "ChromIQ read several patches of page {page} only as a check. They do not match your earlier readings of the same "
+    "patches well enough, so the sheet may have moved. With small patches this can also happen "
+    "when nothing has moved. Nothing of them is kept, and nothing is read until you have aimed at the marks again.\n\n"
     "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
     "happens next.",
     approved=False)
 
-#: the same page when not all of the eight patches could be read
+#: the same page when not all of the check patches could be read
 M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD = _m(
     "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-UNREAD",
     "The check patches could not be read",
-    "ChromIQ tried to read eight patches of page {page} only as a check, but not all of them could "
+    "ChromIQ tried to read several patches of page {page} only as a check, but not all of them could "
     "be read, so the aiming points of your last measurement are not used again. Nothing of them is kept, and nothing is read until you have aimed "
     "at the marks again.\n\n"
     "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
@@ -17739,7 +17742,7 @@ M_I1IO_DRIVE_REUSE_CHECK_PATCHES_AIM_AGAIN = _m(
     "The check patches did not match: aim again",
     "Please choose \u201cEnd this step\u201d and then \u201cNext step\u201d: the arm goes to its "
     "resting place, and ChromIQ asks you to aim at the marks again. Then the patches you want to "
-    "measure are read on the new aiming points. The eight check patches are not read again: "
+    "measure are read on the new aiming points. The check patches are not read again: "
     "ChromIQ read them only as a check.",
     approved=False)
 

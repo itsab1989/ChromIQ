@@ -659,7 +659,8 @@ def test_the_window_speaks_of_eight_patches(qtbot, monkeypatch, tmp_path, pieces
     body = M.of_pieces(M.M_I1IO_DRIVE_AIM_REUSE_PATCHES, pieces).render(clock="10:42")[1]
     text = win._text.text()
     assert body in text and "one row" not in text
-    assert "eight patches" in body and "about 30 seconds" in body
+    assert "several patches" in body and "eight" not in body
+    assert "about 30 seconds" in body                 # eight, or ten on small hexagons
     assert "You do not have to aim for this" in body
     assert word in body and other not in body
     assert [b.text() for b in win._buttons][:2] == [
@@ -677,6 +678,8 @@ def test_the_window_speaks_of_eight_patches(qtbot, monkeypatch, tmp_path, pieces
         text = win._text.text()
         assert win._title.text() == title and body in text
         assert f"{'piece' if pieces else 'page'} 2" in body
+        assert ("With small patches this can also happen when nothing has moved" in body) \
+            == (refused is None)
         assert other not in body and "None" not in text and "Row " not in text
         assert M.M_I1IO_DRIVE_REUSE_CHECK_PATCHES_AIM_AGAIN.render()[1] in text
         assert [b.text() for b in win._buttons] == [W.tr("End this step")]

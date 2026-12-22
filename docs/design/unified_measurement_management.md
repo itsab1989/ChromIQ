@@ -15318,31 +15318,31 @@ For one (n = 1):
 
 ### M-I1IO-DRIVE-AIM-REUSE-PATCHES · PROPOSED · M-I1IO-DRIVE-AIM-REUSE on a chart of hexagonal patches
 
-*New 2026-12-21 (after 4.3.118, issue #129, approved to build by Basti if it is safe). A row of hexagons cannot be read as a strip, so eight single patches spread over the page are read as the check. About 30 seconds: worked out from the times of the owner's own patch-by-patch rows (about 26 seconds), not measured as one run.*
+*New 2026-12-21 (after 4.3.118, issue #129, approved to build by Basti if it is safe). A row of hexagons cannot be read as a strip, so single patches spread over the page are read as the check. About 30 seconds: eight patches took 21 seconds on the owner's table, ten are worked out at about 25. Changed 2026-12-23: "several patches" instead of "eight", since small hexagons get ten.*
 
 > **The aiming points of your last measurement**
 >
 > Has the sheet stayed exactly where it lay for your last measurement on this table (it ended at {clock})? Then you can press “Sheet not moved” instead of aiming. ChromIQ uses the three aiming points of that measurement again.
 >
-> If you press it, ChromIQ first reads eight patches spread over the sheet, one after the other, which takes about 30 seconds. You do not have to aim for this. It compares them with your earlier readings of the same patches and does not keep them. If they do not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. A small move of the sheet can go unnoticed, so if you are not sure, aim as usual.
+> If you press it, ChromIQ first reads several patches spread over the sheet, one after the other, which takes about 30 seconds. You do not have to aim for this. It compares them with your earlier readings of the same patches and does not keep them. If they do not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. A small move of the sheet can go unnoticed, so if you are not sure, aim as usual.
 
-### M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED · PROPOSED · the page after the eight check patches when one of them does not match its earlier reading
+### M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED · PROPOSED · the page after the check patches when they do not match the earlier readings
 
-*New 2026-12-21 (after 4.3.118, issue #129, approved to build by Basti if it is safe). One patch more than 2.0 dE00 from its earlier reading: nothing of the check patches is kept, the reused aiming points are given up; End this step is the only answer, and new aims follow.*
+*New 2026-12-21 (after 4.3.118, issue #129, approved to build by Basti if it is safe). Changed 2026-12-23: on the owner's unmoved sheet of small hexagons four of five checks failed, so the text no longer rests on one patch and says that small patches can fail on a sheet that has not moved. Nothing of the check patches is kept, the reused aiming points are given up; End this step is the only answer, and new aims follow.*
 
 > **The check patches do not match**
 >
-> ChromIQ read eight patches of page {page} only as a check. At least one of them does not match your earlier reading of the same patch, so the sheet may have moved. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
+> ChromIQ read several patches of page {page} only as a check. They do not match your earlier readings of the same patches well enough, so the sheet may have moved. With small patches this can also happen when nothing has moved. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
 >
 > •  End this step: nothing more is read now, and nothing moves until you choose what happens next.
 
-### M-I1IO-DRIVE-REUSE-CHECK-PATCHES-UNREAD · PROPOSED · the same page when not all of the eight check patches could be read
+### M-I1IO-DRIVE-REUSE-CHECK-PATCHES-UNREAD · PROPOSED · the same page when not all of the check patches could be read
 
 *New 2026-12-21 (after 4.3.118, issue #129, approved to build by Basti if it is safe). Any refusal of the check patches (the plan, the reader, a patch that could not be read).*
 
 > **The check patches could not be read**
 >
-> ChromIQ tried to read eight patches of page {page} only as a check, but not all of them could be read, so the aiming points of your last measurement are not used again. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
+> ChromIQ tried to read several patches of page {page} only as a check, but not all of them could be read, so the aiming points of your last measurement are not used again. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
 >
 > •  End this step: nothing more is read now, and nothing moves until you choose what happens next.
 
@@ -15352,7 +15352,7 @@ For one (n = 1):
 
 > **The check patches did not match: aim again**
 >
-> Please choose “End this step” and then “Next step”: the arm goes to its resting place, and ChromIQ asks you to aim at the marks again. Then the patches you want to measure are read on the new aiming points. The eight check patches are not read again: ChromIQ read them only as a check.
+> Please choose “End this step” and then “Next step”: the arm goes to its resting place, and ChromIQ asks you to aim at the marks again. Then the patches you want to measure are read on the new aiming points. The check patches are not read again: ChromIQ read them only as a check.
 
 ### M-I1IO-DRIVE-AIM-REUSE-PATCHES-PIECE · PROPOSED · M-I1IO-DRIVE-AIM-REUSE-PATCHES on a chart in pieces
 
@@ -15362,7 +15362,7 @@ For one (n = 1):
 >
 > Has the piece stayed exactly where it lay for your last measurement on this table (it ended at {clock})? Then you can press “Piece not moved” instead of aiming. ChromIQ uses the three aiming points of that measurement again.
 >
-> If you press it, ChromIQ first reads eight patches spread over the piece, one after the other, which takes about 30 seconds. You do not have to aim for this. It compares them with your earlier readings of the same patches and does not keep them. If they do not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. A small move of the piece can go unnoticed, so if you are not sure, aim as usual.
+> If you press it, ChromIQ first reads several patches spread over the piece, one after the other, which takes about 30 seconds. You do not have to aim for this. It compares them with your earlier readings of the same patches and does not keep them. If they do not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. A small move of the piece can go unnoticed, so if you are not sure, aim as usual.
 
 ### M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED-PIECE · PROPOSED · M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED on a chart in pieces
 
@@ -15370,7 +15370,7 @@ For one (n = 1):
 
 > **The check patches do not match**
 >
-> ChromIQ read eight patches of piece {page} only as a check. At least one of them does not match your earlier reading of the same patch, so the piece may have moved. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
+> ChromIQ read several patches of piece {page} only as a check. They do not match your earlier readings of the same patches well enough, so the piece may have moved. With small patches this can also happen when nothing has moved. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
 >
 > •  End this step: nothing more is read now, and nothing moves until you choose what happens next.
 
@@ -15380,7 +15380,7 @@ For one (n = 1):
 
 > **The check patches could not be read**
 >
-> ChromIQ tried to read eight patches of piece {page} only as a check, but not all of them could be read, so the aiming points of your last measurement are not used again. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
+> ChromIQ tried to read several patches of piece {page} only as a check, but not all of them could be read, so the aiming points of your last measurement are not used again. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
 >
 > •  End this step: nothing more is read now, and nothing moves until you choose what happens next.
 

@@ -3724,7 +3724,7 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   measured sheets, with 40 flagged patches 42 % and 30 % (one row: 100 % and 95 to 100 %). Lists that long are no longer offered
   the reuse at all (below, "How much may be read on them").
 * **The caps.** Each check row gets the allowance of one ordinary row when it is read; what it did
-  not use is taken back as soon as it ends, whatever ends it, as for the eight patches of a
+  not use is taken back as soon as it ends, whatever ends it, as for the check patches of a
   hexagonal chart.
 * **Along and across.** The strip is cut by position, so a sheet moved along the row is first
   seen by the row placement check (its bound is 61.2 ms, about 3.7 mm at the strip speed), and in
@@ -3886,20 +3886,43 @@ later rows) except the check row: a row of hexagons cannot be read as a strip.
   lies bare paper (the brightest earlier reading). Only patches this START does not re-read, from
   no slipped strip and with an earlier reading; the reading of a patch that is itself in doubt or
   missing is never used as a neighbour's colour either.
-* **Passed or not.** Every one of the eight is compared with its earlier reading (CIEDE2000), as the
+  **Small hexagons (2026-12-23):** when the opening keeps less than 0.7 mm to the patch edge
+  (hexagons narrower than 5.9 mm), TEN patches: the two next most contrasty trusted patches of the
+  zone at the first row's end, right after that zone's first one, in the same reader run. Fewer than
+  three trusted patches there: eight, and the rule without the exception below.
+* **Passed or not.** Every one of them is compared with its earlier reading (CIEDE2000), as the
   measurement holds readings (from the reader's own file; with the table's stored white in use,
   scaled per band as at assembly). ONE patch more than **2.0** apart, or one that could not be read
-  for any reason, fails the check.
+  for any reason, fails the check. **The one exception (small hexagons, 2026-12-23):** patches of the
+  corner without a mark (the first row's end) may be over the limit when every patch elsewhere is
+  within it and ONE displacement of at most 1.0 mm explains all three patches of that corner: with
+  the neighbours' colours mixed in that an opening displaced so far would see, each reading is its
+  earlier one within 1.5 dE00, or each earlier one is the present one (then the earlier sitting stood
+  beside them). A patch may lie 0.2 mm beside the common displacement. A displacement that would need
+  the colour of a neighbour whose earlier reading is missing or in doubt explains nothing.
+  `reuse_aims.judge_check_patches`. Why: crismi2's sheet of 2,000 hexagons of 5.66 mm lay still and
+  four of five checks failed, each on one patch near that corner. No mark is aimed at there, so the
+  errors of the three aims add up; the readings show the arm 0.5 to 0.95 mm beside the patches, with
+  0.58 mm of room. New aims are off there as much, in another direction. Study:
+  `ChromIQ-work/2026-12-22_crismi2_129d/REPORT.md`. Replayed, all five of those checks pass.
+* **What the exception costs** (simulated, pages of 5.5 to 5.7 mm, aims scattering 0.2 mm a mark, old
+  rule against new): a sheet that lies still fails 13 to 26 % of the checks, now 3 to 10 %. Shifts of
+  0.25 mm or more past the margin: missed 0.5 % at most, as before. Turns of 0.25 to 0.5 mm past it: 7
+  to 9 % missed, now 11 to 12 %; of 0.5 to 1 mm: 0.5 % at most, now 1.2 %. One lifted corner of 0.5 to
+  1 mm: 3 to 5.5 % missed, now 7 to 12 %; of 1 to 3 mm: none, now 0.5 % at most. Two more movements,
+  about 4 seconds. The 1.0 mm rests on one sheet on one table and was chosen knowing its numbers.
+* **The log** names every check patch with its dE00 and how far beside its target the arm arrived, and
+  the verdict with its reason (also in the app log).
 * **After it.** Exactly as after a check row: only a passed check counts. A failed one, and every
-  other way out (Stop, also during the last of the eight, a declined first-visit question, a refused reader or instrument, a lost
+  other way out (Stop, also during the last of them, a declined first-visit question, a refused reader or instrument, a lost
   link, a cap reached, any error), gives the aims up: nothing is read on them, they are never left
   for a later START, and the page is aimed at again. The failed page offers End this step only
   (M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED, or -UNREAD, with -AIM-AGAIN first; `-PIECE` on a chart
-  in pieces). Nothing of the eight patches is kept: their files are diagnostics in `aims_check/`,
+  in pieces). Nothing of the check patches is kept: their files are diagnostics in `aims_check/`,
   there is no row record, row status or row event.
-* **The caps.** The session's caps get the allowance of one patch-by-patch row of eight patches
-  (42 lines, 10 movements) for this reading only; what it did not use is taken back as soon as it
-  ends, whatever ends it.
+* **The caps.** The session's caps get the allowance of one patch-by-patch row of as many
+  patches as are read (eight: 42 lines, 10 movements; ten: 50 lines, 12 movements) for this reading
+  only; what it did not use is taken back as soon as it ends, whatever ends it.
 * **When it is not offered,** besides the reasons above (each named in the detailed log and the app
   log): the dual scan is on (`hexagons_dual_scan`); a zone holds no trusted patch
   (`hexagons_no_trusted_patch_in_a_zone`, with the zone); one of the six directions would show on
@@ -3911,8 +3934,8 @@ later rows) except the check row: a row of hexagons cannot be read as a strip.
   been read, is usually aimed at as before. The log used to give `patch_by_patch_mode` or
   `dual_scan_patch_by_patch` for every hexagonal chart, because the hexagons were asked about last.
 * **How long.** About 26 seconds, worked out from the times of crismi2's own patch-by-patch rows;
-  the offer says about 30. Aiming took 35 to 78 seconds on the same table. Not yet timed on a real
-  table.
+  the offer says about 30. Aiming took 35 to 78 seconds on the same table. Timed on that table: 21
+  seconds for eight, so about 25 for ten (worked out).
 * **How well it sees a move** (simulated on the real colours of a 1960-patch chart, hexagons of
   5.67 mm, 300 moves a line): every shift, turn or both that goes 0.5 mm or more past the patch
   margin is caught; 0.25 to 0.5 mm past it, 0 % of the harmful shifts, 7 % of the turns and 2 % of
