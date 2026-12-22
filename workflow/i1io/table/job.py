@@ -8557,10 +8557,11 @@ class TableJob:
         rec.setdefault("page_blend", {}).update(judged=False, beside=False, why=why)
 
     def rows_kept_in_doubt(self) -> "list[dict]":
-        """The rows whose colours looked read beside their place again after new aims and whose
-        readings are kept: ``[{page, row}]``, 1-based."""
-        return [{"page": pg + 1, "row": r + 1} for pg, rows in sorted(self._place_doubt.items())
-                for r in sorted(rows) if self.row_status.get(pg, {}).get(r) == "read"]
+        """From which row on (in the order they were read) the colours of a page looked read beside
+        their place again after new aims, its readings being kept: ``[{page, row}]``, 1-based."""
+        kept = [(pg, [r for r in rows if self.row_status.get(pg, {}).get(r) == "read"])
+                for pg, rows in sorted(self._place_doubt.items())]
+        return [{"page": pg + 1, "row": rows[0] + 1} for pg, rows in kept if rows]
 
     def _judge_hexagons(self, page: int) -> dict:
         """4.3.121 (``hex_place.py``): the page check of a honeycomb over the rows of *page* read

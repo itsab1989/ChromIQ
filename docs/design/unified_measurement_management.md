@@ -15118,7 +15118,7 @@ For one (n = 1):
 
 > **Rows with unusual colours**
 >
-> Please look at these rows on your sheet: {rows}. Their colours looked once more as if some readings had fallen partly on neighbouring patches, although you had aimed at the marks again. So the print itself may be the reason, for example a stain, a stripe or an ink that ran low. ChromIQ cannot tell for certain. It keeps these readings, and “Save and stop” saves them too. ChromIQ did not check the rows read after them for a slipped sheet. If the print looks clean in these rows, the sheet may have slipped again: then please measure the chart once more.
+> Please look at your sheet from this row on: {row}. The colours there looked once more as if some readings had fallen partly on neighbouring patches, although you had aimed at the marks again. So the print itself may be the reason, for example a stain, a stripe or an ink that ran low. ChromIQ cannot tell for certain. It keeps these readings, and “Save and stop” saves them too. ChromIQ did not check the rows read after this one for a slipped sheet. If the print looks clean there, the sheet may have slipped again: then please measure the chart once more.
 
 ### M-I1IO-DRIVE-AIM-SMALL · PROPOSED · the small aiming window of an i1iO table measurement: every aiming page after the first of its kind while ChromIQ runs
 

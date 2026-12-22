@@ -78,7 +78,7 @@ CLEAR = 0.8
 #: rows kept before a slip: how much less likely the slip began there (evidence), and how many
 #: more rows are given up for safety
 KEEP_EVIDENCE = 20.0
-KEEP_MARGIN = 1
+KEEP_MARGIN = 2
 #: why a page is judged no further (``job._doubt_the_page``)
 TWICE = "refused before, and again after the marks were aimed at again: the print may be the reason"
 #: a tiny amount on the diagonal: a chart of few colours still has one solution

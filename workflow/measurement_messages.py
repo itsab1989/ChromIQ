@@ -17586,16 +17586,16 @@ M_I1IO_DRIVE_PAGE_BESIDE_HEX = _m(
     "are kept. The others are read again after you have aimed at the marks once more",
     approved=False)
 #: ...and at the ending, when a page looked like that again after new aims: a slip is then not the
-#: likely reason, so its rows are kept and named here ({rows}, `TableJob.rows_kept_in_doubt`)
+#: likely reason, so its rows are kept and {row} says from where on (`TableJob.rows_kept_in_doubt`)
 M_I1IO_DRIVE_ROWS_BESIDE_TWICE = _m(
     "M-I1IO-DRIVE-ROWS-BESIDE-TWICE",
     "Rows with unusual colours",
-    "Please look at these rows on your sheet: {rows}. Their colours looked once more as if "
-    "some readings had fallen partly on neighbouring patches, although you had aimed at the "
-    "marks again. So the print itself may be the reason, for example a stain, a stripe or an "
-    "ink that ran low. ChromIQ cannot tell for certain. It keeps these readings, and “Save "
-    "and stop” saves them too. ChromIQ did not check the rows read after them for a slipped "
-    "sheet. If the print looks clean in these rows, the sheet may have slipped again: then "
+    "Please look at your sheet from this row on: {row}. The colours there looked once more as "
+    "if some readings had fallen partly on neighbouring patches, although you had aimed at "
+    "the marks again. So the print itself may be the reason, for example a stain, a stripe or "
+    "an ink that ran low. ChromIQ cannot tell for certain. It keeps these readings, and “Save "
+    "and stop” saves them too. ChromIQ did not check the rows read after this one for a "
+    "slipped sheet. If the print looks clean there, the sheet may have slipped again: then "
     "please measure the chart once more.",
     approved=False)
 

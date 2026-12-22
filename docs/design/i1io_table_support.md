@@ -4183,40 +4183,94 @@ not every time because it often covers the preview window"), approved to build b
   its patch is the average of that function over the patches the round opening then sees. The check
   asks whether the rows from some row on are explained better at one common other place (up to a patch
   away, at least 9 mm, in every direction; the last rows also turned a little) than at their own.
-  It needs no expected colours and no profile, so it judges a new paper and a calibration chart too.
+  It needs no expected colours and no profile, so it judges a new paper too.
+* **Which charts are judged.** Only a page whose DESIGN can carry the judgement (`hex_place.unfit`,
+  worked out from the chart's RGB and places, never from the run type's name). On ramps, greys, a chart
+  in order or one of few or similar colours, the next patch is like this one, and a printer's own tone
+  curve then looks like a sheet one patch off: unmoved calibration charts were refused on 4 of 72
+  simulated sittings, again after every new aim. Judged are pages with at least 40 different colours, at
+  least half of them mixed (neither a single ink's ramp nor a grey), a spread of at least 0.10 in every
+  direction of the RGB cube, neighbours at least 0.45 apart in the median in each of the three
+  directions, and at most 0.25 of the neighbour's colour told by the patch's own. Shuffled pages of
+  six real charts have 0.80, 0.16, 0.57 and 0.16 or better; the ramps, greys, few and similar colours miss at
+  least one limit by far. **Not judged is exactly 4.3.120's behaviour**: nothing refused, nothing
+  confirmed, and the log says why.
 * **Nothing is sent for it and nothing is asked.** It is a calculation on the readings that are there:
   no line, no movement, no extra time at the table.
 * **Refused** when all hold: at least 40 readings on these aims, 12 of them in the rows that seem to
   have moved, evidence of at least 40 (readings x the log of how much smaller the squared misfit
-  gets), and a squared misfit of those rows at least 2 times smaller at the other place. Then the page
-  blend check's own rules apply unchanged (`page_not_where_aimed`): every row of the page read on
-  these aims is dropped, "End this step" is the one answer, the arm goes home, the marks are aimed at
-  again and the rows are read again. The page says it in M-I1IO-DRIVE-PAGE-BESIDE-HEX.
+  gets), and a squared misfit of those rows at least 1.6 times smaller at the other place. Then
+  (`page_not_where_aimed`) "End this step" is the one answer, the arm goes home, the marks are aimed at
+  again and the dropped rows are read again. The page says it in M-I1IO-DRIVE-PAGE-BESIDE-HEX, which
+  also names a fault in the print as a possible reason.
+* **Which rows a refusal keeps.** The check works out before which row the slip may have begun
+  (every row where the evidence is within 20 of its best counts as possible), gives up two more
+  rows for safety, and keeps those before it that are clearly in their place (as "Confirmed" below, by the
+  colours of the rows before the slip and the slipped rows taken at their other place). They count as
+  confirmed and are not read again. All other rows of the page read on these aims go.
+* **A page is refused once.** Aimed at again and refused again in the same sitting, a slip is not the
+  likely reason. The page is not refused a second time: its rows are kept as 4.3.120 kept them,
+  unconfirmed, the check judges this page no further in this sitting, and the question at the ending
+  names the row it began at in M-I1IO-DRIVE-ROWS-BESIDE-TWICE (what was noticed, that it may be the
+  print, that they are saved, what to look at). A sheet that really slips a second time is therefore not refused
+  but only named there, with the advice to measure again when the print looks clean. A new START
+  counts from the beginning.
 * **Confirmed** (vouched for, the page blend check's own rule) is a row that fits its own place better
-  than every place more than 1 mm past the opening's margin, and of which no third fits such a place
-  better. A confirmed row stays when a LATER row is refused for its place, as on a square chart. Rows
+  than every place more than 1 mm past the opening's margin, of which no third fits such a place
+  better, and whose readings lie at least nine tenths of the way towards its own colours from the mix
+  seen at any place from 0.3 mm past that margin on that would show (`CLEAR` 0.8). On sheets that lie
+  still and were aimed at well, 95 % of the rows of 5.5 mm and 89 % of 8 mm patches are confirmed so;
+  with aiming errors of 0.16 to 0.25 mm at each mark and an uneven sheet it was 43 % (5.5 mm), 42 %
+  (8 mm, 640 patches) and 90 % (8 mm, 96 patches). A row not confirmed is kept all the same and named
+  at the ending, as 4.3.120 names every row of such a chart. A confirmed row stays when a LATER row is
+  refused for its place, as on a square chart. Rows
   the check could not judge go by the rules above for unconfirmed rows (4.3.95, 4.3.120).
 * **Not judged:** fewer than 40 readings on the same aims (the first row of a small chart, a list of a
   few patches to refine), neighbours too alike, a chart whose device values are not RGB.
 * **Measured** through the built code, with the opening, the arm's scatter, aiming errors and reading
-  noise added to the readings of three real printers' pages. Unmoved sheets: one alarm in 4950 pages,
-  and that one was right (5.5 mm patches aimed about 1.1 mm off by the simulated person: 65 % of those
-  readings were more than 2 dE00 wrong). Else the evidence alone reached 43 at most, with a
-  misfit 1.3 times smaller where 2 are needed. On six real pages as they were read, after every row,
-  the evidence was 10 at most. Slips along and across the rows, the pages on which they were found:
+  noise added to the readings of real printers' charts and to invented printers. The pages on which a
+  slip was found, by the row it began at (first or second / middle / last row of the page), with how
+  far off the readings were in the median (dE00):
 
-  | chart | 1 mm | 2 mm | 3 mm | 5 mm | 8 mm |
-  |---|---|---|---|---|---|
-  | 10 mm, 125 and 500 patches | no harm | no harm | little harm (median 0.7), 1 % found | 100 % | 100 % |
-  | 8 mm, 96 and 640 patches | no harm | little harm (median 0.8 at most), 0 % found | 100 % | 100 % | 100 % |
-  | 5.7 and 5.5 mm, 1948 and 960 patches | 25 to 58 % (median 1.6 to 2.2) | 100 % | 100 % | 100 % | 100 % |
+  | patches | slip | found | readings off |
+  |---|---|---|---|
+  | 10 mm | 3 mm | 0 / 0 / 0 % | 0.2 |
+  | 10 mm | 3.5 mm | 45 / 53 / 18 % | 2 |
+  | 10 mm | 4 mm | 93 / 93 / 85 % | 5 |
+  | 10 mm | 4.5, 5 and 8 mm | 100 % | 10, 14, 35 |
+  | 8 mm | 2 mm | 0 / 0 / 0 % | 0.3 |
+  | 8 mm | 2.5 mm | 48 / 70 / 38 % | 2.4 |
+  | 8 mm | 3 and 3.5 mm | 98 to 100 % | 6, 11 |
+  | 8 mm | 4 mm and more | 100 % | 15 and more |
+  | 5.5 mm | 1 mm | 23 / 30 / 23 % | 1.6 |
+  | 5.5 mm | 1.5 mm | 100 / 100 / 97 % | 6 |
+  | 5.5 mm | 2 mm and more | 100 % | 10 and more |
 
-  Mostly in the first row read after the slip, else in the second or third. A sheet that also turned,
-  by 8 mm or more at its far end, was found on 96 to 100 % of the pages. A turn of 3 to 5 mm at the far
-  end of an 8 or 10 mm honeycomb harms few patches and is found in part only.
-* **What it still does not see:** a small slip that changes few patches (up to about 2.5 mm on 10 mm
-  patches, 1 mm on 5.7 mm patches; the first harms nearly nothing); a slip in a Refine or on a page of
-  fewer than 40 readings on the same aims; a slip in the middle of the very last row when only its
-  last few patches are off.
+  Mostly in the first row read after the slip, else in the second or third. **So a slip of 3.5 mm on
+  10 mm patches, which puts readings about 2 dE00 off, is missed about every second time, and one of
+  4 mm (about 5 dE00) on about one page in ten, most often in the page's last row.** A row off by more
+  than 2 dE00 in the median was called confirmed on 5 % of the pages at 3.5 mm on 10 mm patches (15 %
+  when the slip began at the second row, none at the middle or last), and on none at 4 mm and more.
+  Counting also rows of which only every fifth reading is off by more than 2 dE00, it was 48 % at
+  3.5 mm in the first two rows, 8 % at the middle, 1 % in the last row, and 2 to 5 % at 4 mm in the
+  first two rows, none after. Of the rows kept before a slip none was a wrong one: 3,054 of 5,317
+  rows read rightly were kept, over 36 kinds of slip (10 mm: 3, 3.5, 4, 5, 8 mm; 8 mm: 3, 3.5, 4, 5,
+  8 mm; 5.5 mm: 1 and 3 mm; first, middle and last row).
+
+  A sheet turned about a point: with its far end up to 3 mm off on 10 mm patches nothing is found and
+  hardly any reading is harmed; 5 mm off 63 to 95 %, 8 and 12 mm off 100 % of the pages.
+
+  Unmoved sheets: no false alarm on 5,149 pages of the review's sets (greys 1,179, single-ink ramps
+  1,236, few colours 1,203, similar colours 1,188, full colour 343) and on 72 whole sittings on
+  calibration charts. On six further sets of full-colour charts, with larger aiming errors, 1 page
+  of 3,870 was refused (5.5 mm patches, of 250 such pages).
+* **What it still does not see:** the small slips of the table above; a slip in a Refine or on a page
+  with fewer than 40 readings on the same aims (a list of 45 patches: found on 63 % at 4 mm; from 60 on
+  88 %; a short list has nothing to judge by, and its new readings replace the earlier ones as in
+  4.3.120); any slip on a chart that is not judged, a calibration chart above all; a slip in the middle
+  of the very last row when only its last few patches are off; a second real slip of the same page,
+  which is named at the ending and not refused.
+* **A misprint can still be taken for a slip.** Rows printed over with other colours were on 4 of
+  about 60 such pages. The message says so, and the page is refused once only.
 
 Tests: `tests/i1io_table/test_4421_a_slipped_honeycomb_is_found.py`.

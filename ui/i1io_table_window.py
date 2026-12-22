@@ -6180,11 +6180,10 @@ class TableMeasureWindow(QFrame):
                                         self._not_kept_text()) if t)
         if lost:
             body = lost + "\n\n" + body
-        doubt = self.job.rows_kept_in_doubt()
-        if doubt:
+        for r in reversed(self.job.rows_kept_in_doubt()):
             # 4.3.121: a honeycomb that looked read beside its place again after new aims
             body = M.M_I1IO_DRIVE_ROWS_BESIDE_TWICE.render(
-                rows=self._rows_named(doubt))[1] + "\n\n" + body
+                row=self._rows_named([r]))[1] + "\n\n" + body
         text = rows_not_judged_text(rows, len((self._sheet or {}).get("pages") or ()),
                                     in_pieces(self._sheet))
         if text:

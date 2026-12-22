@@ -403,21 +403,21 @@ def test_a_page_is_refused_once_and_then_kept_and_named(tmp_path, charts):
     assert _walk(job, p, (4.0, 0.0))[0] is not None
     assert job.rows_kept_in_doubt() == []
     _aim_again(job, p)
-    n = len(p.asked)
+    n, slipped = len(p.asked), job.rows_left()[4]
     at, r = _walk(job, p, (4.0, 0.0), at=4)
     assert at is None, (at, r.reason)
     assert not [c for _s, c, *_r in p.asked[n:] if c == J.Confirm.ROW_FAILED]
     assert job.rows_left() == [] and len(_kept(job)) == len(charts().sheet["pages"][0]["strips"])
     doubt = job.rows_kept_in_doubt()
-    assert doubt and all(m["page"] == 1 for m in doubt)
+    assert len(doubt) == 1 and doubt[0]["page"] == 1 and abs(doubt[0]["row"] - slipped) <= 1, doubt
     # none of them counts as confirmed, and none after them
     assert not {(0, m["row"] - 1) for m in doubt} & job._aim_vouched
     said = [e["what"] for e in p.events if e.get("event") == "row_page_blend"]
     assert sum("NOT REFUSED AGAIN" in t for t in said) == 1 and hp.TWICE in said[-1]
     win = NS(_sheet=job.sheet)
     text = M.M_I1IO_DRIVE_ROWS_BESIDE_TWICE.render(
-        rows=W.TableMeasureWindow._rows_named(win, doubt))[1]
-    assert W.row_ranges([m["row"] for m in doubt]) in text and "slipped again" in text
+        row=W.TableMeasureWindow._rows_named(win, doubt))[1]
+    assert f"from this row on: {doubt[0]['row']}." in text and "slipped again" in text
 
 
 @pytest.mark.parametrize("where", ["summary", "judge", "record", "keep"])
