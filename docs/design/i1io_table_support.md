@@ -574,7 +574,7 @@ Go to the tab and Close; "Continue Measuring Manually" is left out (no reader wa
 A list of strips to refine that names no strip of the chart is refused at START with
 M-I1IO-DRIVE-REFINE-NOT-ON-CHART (proposed) in the log; nothing is opened.
 
-⏳ Awaiting confirmation (4.3.120; **Confirmed by:** *nobody yet*), what is SAID about such a
+⏳ Awaiting confirmation (4.3.120, **Confirmed by:** *nobody yet.*), what is SAID about such a
 list. Which patches are read is unchanged: on a complete measurement every listed patch is read
 again; on a partial one only the listed patches that have no reading yet.
 
