@@ -1628,7 +1628,8 @@ class _NewChartDialog(QDialog):
                               "(instrument, paper, margins, spacers…) is set in "
                               "the Create Chart tab."), self)
         _eng_note.setWordWrap(True)
-        _eng_note.setStyleSheet("color: palette(mid); font-size: 11px;")
+        from ui.theme import note_ink
+        _eng_note.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
         lay.addWidget(_eng_note)
 
         btns = QHBoxLayout()

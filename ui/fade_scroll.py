@@ -292,6 +292,51 @@ def attach_edge_fades(area: QAbstractScrollArea, *, surface: str = "dialog") -> 
     return EdgeFades(area, surface=surface)
 
 
+#: The height a tab's scrolling options ask for: two or three rows in view. It
+#: was one (40 px): the log, which takes whatever the column's minimums leave,
+#: and the groups around the options had the rest (4.3.122).
+OPTIONS_VIEW = 110
+
+
+class OptionsScroll(FadeScrollArea):
+    """The options' scroll area. Its least height is what it ASKS for, never a
+    fixed minimum: in a window too short for everything (900 x 650 with a
+    status line) the layout then cuts the views alike, where a fixed minimum
+    was drawn 9 px over the group below."""
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        return QSize(super().minimumSizeHint().width(), OPTIONS_VIEW)
+
+
+class RoomWatch(QObject):
+    """Calls *then* whenever *watched* gets another height or its contents ask
+    for one. For a column that gives its room to the controls first."""
+
+    def __init__(self, watched: QWidget, then) -> None:
+        super().__init__(watched)
+        self._then = then
+        self._busy = False
+        watched.installEventFilter(self)
+
+    def eventFilter(self, obj, ev) -> bool:  # noqa: N802 (Qt override)
+        if (ev.type() in (QEvent.Type.Resize, QEvent.Type.Show,
+                          QEvent.Type.LayoutRequest) and not self._busy):
+            self._busy = True
+            try:
+                self._then()
+            finally:
+                self._busy = False
+        return False
+
+
+def banner_shown(banner: QWidget, on: bool) -> None:
+    """Give a decorative banner its height, or none. Not ``setVisible``: which
+    module shows it is decided elsewhere, and this must not answer that."""
+    high = 16777215 if on else 0        # QWIDGETSIZE_MAX, "no limit"
+    if banner.maximumHeight() != high:
+        banner.setMaximumHeight(high)
+
+
 class YieldingGroup(FadeScrollArea):
     """A group of controls that stands at its full height where there is room,
     and scrolls where there is not.

@@ -49,7 +49,7 @@ from ui.dialogs.tools_dialogs import (
 )
 from ui.file_drop import FileDropTarget, with_drop_hint
 from ui.styles import SPEC_AMBER
-from ui.theme import accent_for, resolve_mode
+from ui.theme import accent_for, note_ink, resolve_mode
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (
     disabled_primary_qss,
@@ -197,7 +197,7 @@ class DeviceLinkApplyDialog(_ToolDialogBase):
 
         self._note = QLabel("", self)
         self._note.setWordWrap(True)
-        self._note.setStyleSheet("color: palette(mid); font-size: 12px;")
+        self._note.setStyleSheet(f"color: {note_ink()}; font-size: 12px;")
         form.addWidget(self._note)
 
         self._label_row(
@@ -239,7 +239,7 @@ class DeviceLinkApplyDialog(_ToolDialogBase):
             "suffix. Print it raw — the same way you print a test chart, with the "
             "printer's colour management off — or load it in your RIP."), self)
         out_note.setWordWrap(True)
-        out_note.setStyleSheet("color: palette(mid); font-size: 12px;")
+        out_note.setStyleSheet(f"color: {note_ink()}; font-size: 12px;")
         form.addWidget(out_note)
 
     def _refresh_note(self) -> None:

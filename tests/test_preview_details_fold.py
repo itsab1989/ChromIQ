@@ -120,9 +120,13 @@ _V4334 = {
     (1500, 1000): {"preview": [584, 177, 916, 603], "nav": [584, 765, 916, 15],
                    "page_centre_x": 1015 + 55 // 2,
                    "info_scroll": [584, 780, 916, 208]},
-    (900, 951): {"preview": [584, 209, 316, 326], "nav": [584, 520, 316, 15],
+    # 4.3.122: in a pane this narrow the two frames stand one above the other
+    # (side by side their labels were cut), which takes 380 px where the
+    # crushed pair took 404; the preview has the 24 px. Before: preview 326
+    # high, nav at 520, info_scroll at 535.
+    (900, 951): {"preview": [584, 209, 316, 350], "nav": [584, 544, 316, 15],
                  "page_centre_x": 715 + 55 // 2,
-                 "info_scroll": [584, 535, 316, 404]},
+                 "info_scroll": [584, 559, 316, 380]},
 }
 
 

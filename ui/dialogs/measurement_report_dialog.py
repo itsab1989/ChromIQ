@@ -1658,6 +1658,12 @@ def _outer_gamut_sentence(r: "dict | None") -> str:
                             k=OUTER_GAMUT_MIN, c=OUTER_GAMUT_MIN * 4)
 
 
+def _instrument_shown(name) -> str:
+    """An instrument's name as the report shows it. A measurement that names
+    none carries the English "Unknown instrument" in the report's data."""
+    return tr("Unknown instrument") if name == "Unknown instrument" else str(name)
+
+
 def _faint_label_css(mode: str) -> str:
     """The style for a window's secondary one-line label, per appearance.
 
@@ -6270,7 +6276,8 @@ class MeasurementReportDialog(QDialog):
                                       "list_tick_dark")
         img = str(resource_path(f"assets/{tick}.svg")).replace("\\", "/")
         return (
-            " QListWidget::indicator { width: 14px; height: 14px;"
+            " QListWidget::indicator { width: 12px; height: 12px;"
+            " margin: 1px 0px;"      # two boxes under each other never touch
             f" border: 1px solid {edge}; border-radius: 3px;"
             f" background: {ground}; }}"
             " QListWidget::indicator:checked {"
@@ -14317,7 +14324,8 @@ class MeasurementReportDialog(QDialog):
 
         items = "".join(
             "<li>" + html.escape(p["name"]) + ", "
-            + html.escape(tr("Instrument: {inst}").format(inst=p["instrument"]))
+            + html.escape(tr("Instrument: {inst}").format(
+                inst=_instrument_shown(p["instrument"])))
             + f" <span style='color:{_C['faint']}'>· "
             + html.escape(_count_label(p["n"]))
             + "</span></li>"
@@ -14906,7 +14914,8 @@ class MeasurementReportDialog(QDialog):
             if w["kind"] == "instrument":
                 lis = "".join(
                     "<li>" + html.escape(o["run"]) + " — "
-                    + html.escape(tr("uses {inst}").format(inst=o["instrument"]))
+                    + html.escape(tr("uses {inst}").format(
+                        inst=_instrument_shown(o["instrument"])))
                     + "</li>" for o in w["runs"])
                 blocks.append(
                     "<div><b>" + html.escape(tr("Warning — mixed instruments.")) + "</b> "
@@ -14914,7 +14923,8 @@ class MeasurementReportDialog(QDialog):
                         "Every measurement in a report should come from the same "
                         "instrument and the same printer; the report cannot tell "
                         "printers apart. These measurements use a different "
-                        "instrument from the majority ({dom}):").format(dom=w["dominant"]))
+                        "instrument from the majority ({dom}):").format(
+                            dom=_instrument_shown(w["dominant"])))
                     + "</div><ul>" + lis + "</ul>")
             elif w["kind"] == "printing":
                 # #130 feature A (Q3): the trend changes meaning where the

@@ -650,6 +650,9 @@ class GamutPanel(QWidget):
         self._intent_combo.setObjectName("compact_input")
         self._intent_combo.style().unpolish(self._intent_combo)
         self._intent_combo.style().polish(self._intent_combo)
+        # the lists give way in a narrow window: their longest entries made the
+        # options wider than the panel, and the frames were cut at the right
+        self._intent_combo.setMinimumWidth(120)
         intent_row.addWidget(self._intent_combo, stretch=1)
         intent_row.addWidget(TooltipButton(
             tr("Rendering Intent"),
@@ -730,6 +733,7 @@ class GamutPanel(QWidget):
         self._function_combo.setObjectName("compact_input")
         self._function_combo.style().unpolish(self._function_combo)
         self._function_combo.style().polish(self._function_combo)
+        self._function_combo.setMinimumWidth(120)
         func_row.addWidget(self._function_combo, stretch=1)
         func_row.addWidget(TooltipButton(
             tr("Mapping Direction"),
@@ -809,7 +813,7 @@ class GamutPanel(QWidget):
         root.addWidget(scroll)
 
         # ── Buttons (outside scroll — always visible at the bottom) ─────
-        btn_row = QHBoxLayout()
+        btn_row = self._btn_row = QHBoxLayout()
         # Bottom margin 15, not 12, so these buttons end 13 px above the window
         # edge — level with Check & Refine's left panel and with every log in
         # the app (Basti, measured with the real styling: here it was 10). The
@@ -834,7 +838,41 @@ class GamutPanel(QWidget):
         btn_row.addWidget(self._reset_view_btn)
         btn_row.addStretch()
         btn_row.addWidget(self._save_btn)
+        # A second line for the last two where the panel is too narrow for all
+        # three (`_arrange_buttons`); empty and without height otherwise.
+        self._btn_row2 = QHBoxLayout()
+        root.addLayout(self._btn_row2)
         root.addLayout(btn_row)
+
+    def _arrange_buttons(self) -> None:
+        """One line of buttons where they fit, else "Run" on a line above.
+
+        In the 1000 x 740 window the panel is narrower than the three labels:
+        they were drawn over each other and "Save as Defaults" ran out of the
+        window (2026-12-22)."""
+        need = (12 + 12 + 8 + 2 * self._btn_row.spacing()
+                + sum(max(b.minimumSizeHint().width(), b.minimumWidth())
+                      for b in (self._run_btn, self._reset_view_btn,
+                                self._save_btn)))
+        two = self.width() < need
+        if two == (self._btn_row2.count() > 0):
+            return
+        if two:
+            self._btn_row.removeWidget(self._run_btn)
+            self._btn_row2.setContentsMargins(12, 6, 12, 0)
+            self._btn_row.setContentsMargins(4, 6, 12, 15)  # 8 px of gap follow
+            self._btn_row2.addWidget(self._run_btn)
+            self._btn_row2.addStretch()
+        else:
+            self._btn_row2.removeWidget(self._run_btn)
+            self._btn_row2.takeAt(0)
+            self._btn_row2.setContentsMargins(0, 0, 0, 0)
+            self._btn_row.setContentsMargins(12, 6, 12, 15)
+            self._btn_row.insertWidget(0, self._run_btn)
+
+    def resizeEvent(self, ev) -> None:  # noqa: N802 (Qt override)
+        super().resizeEvent(ev)
+        self._arrange_buttons()
 
     def _make_viewer_widget(self) -> QWidget:
         # The QWebEngineView's Chromium surface paints over the widget's own

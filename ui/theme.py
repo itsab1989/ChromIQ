@@ -531,6 +531,21 @@ def by_mode(light, dark, neutral, mode: "str | None" = None):
             APPEARANCE_NEUTRAL: neutral}.get(mode or active_mode(), dark)
 
 
+def note_ink(mode: "str | None" = None) -> str:
+    """The ink of a secondary note under a control.
+
+    Never ``palette(mid)``: that role shades frames and is all but the ground's
+    own colour in every appearance (1.25:1 in Light), so a note written in it
+    cannot be read. Light takes its main ink on purpose: its dim one is under
+    4.5:1 on the window ground.
+    """
+    from ui import light_styles, neutral_styles, styles
+    return by_mode(light_styles.LM_TEXT_MAIN,   # 13.64:1 on #eeece8
+                   styles.TEXT_DIM,             #  5.14:1 on #181818
+                   neutral_styles.NM_TEXT_DIM,  # 12.13:1 on #e2e2e2
+                   mode)
+
+
 def info_colours(mode: "str | None" = None) -> "dict[str, str]":
     """``{"bg", "text", "border"}`` of the app's information note in ``mode``:
     the colours the style sheets give ``QLabel#info`` (the Create Chart note

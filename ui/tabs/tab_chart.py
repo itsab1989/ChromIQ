@@ -6757,8 +6757,44 @@ class _InfoRowScroll(FadeScrollArea):
     def eventFilter(self, obj, event):  # noqa: N802 - Qt's name
         from PyQt6.QtCore import QEvent
         if obj is self.widget() and event.type() == QEvent.Type.LayoutRequest:
+            self._arrange()
             self.updateGeometry()
         return super().eventFilter(obj, event)
+
+    def resizeEvent(self, event):  # noqa: N802 - Qt's name
+        super().resizeEvent(event)
+        self._arrange()
+
+    def _arrange(self) -> None:
+        """Side by side where both frames can be read, else one above the
+        other. In the 1000 x 740 window the pane is narrower than the two
+        need, and their labels and the last column were cut (2026-12-22)."""
+        row = self.widget().layout() if self.widget() is not None else None
+        if not isinstance(row, QHBoxLayout):
+            return
+        m = row.contentsMargins()
+        items = [row.itemAt(i) for i in range(row.count())]
+        need = [it.minimumSize().width() for it in items if not it.isEmpty()]
+        total = m.left() + m.right() + sum(need) + row.spacing() * (len(need) - 1)
+        # The width they would have SIDE BY SIDE, not the viewport's now: one
+        # above the other they need a scroll bar, and its width alone would
+        # then keep them so.
+        room = self.width()
+        if self._beside_height(row) > self.height():
+            room -= self.verticalScrollBar().sizeHint().width()
+        way = (QHBoxLayout.Direction.TopToBottom
+               if len(need) > 1 and room < total
+               else QHBoxLayout.Direction.LeftToRight)
+        if row.direction() != way:
+            row.setDirection(way)
+            self.updateGeometry()
+
+    @staticmethod
+    def _beside_height(row) -> int:
+        m = row.contentsMargins()
+        return m.top() + m.bottom() + max(
+            (row.itemAt(i).sizeHint().height() for i in range(row.count())),
+            default=0)
 
     def sizeHint(self):  # noqa: N802 - Qt's name
         hint = super().sizeHint()

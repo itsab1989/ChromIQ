@@ -57,10 +57,11 @@ from core.preset_store import (
 from core.resource_path import resource_path
 from core.strip_utils import letter_to_idx, parse_passes_per_page
 from ui.cr30_calibration import Cr30CalibrationMixin
-from ui.fade_scroll import FadeScrollArea, YieldingGroup
+from ui.fade_scroll import (OPTIONS_VIEW, FadeScrollArea, OptionsScroll,
+                            RoomWatch, YieldingGroup, banner_shown)
 from ui.tab_header import TabHeader
 from ui.tooltip_button import TooltipButton
-from ui.widgets import TailFollowLog, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
+from ui.widgets import TailFollowLog, log_can_give, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
 
 _TAB_COLOR = "#56d6a5"  # Measure tab accent
 from ui.styles import SPEC_GREEN, TAB_COLORS
@@ -2126,23 +2127,6 @@ def _aim_at(tab, name: str, *args, default=None):
     return f(*args)
 
 
-#: The least height of the scrolling options in a small window. Below Qt's own
-#: 44 px, so that the "Live preview" group under them has more of the room in
-#: a small window, and tall enough for one whole row ("Strip recognition" is
-#: 36 px; at 32 it could not be scrolled into view whole, 2026-12-22).
-_OPTIONS_MIN_VIEW = 40
-
-
-class _OptionsScroll(FadeScrollArea):
-    """The options' scroll area. Its least height is what it ASKS for, never a
-    fixed minimum: in a window too short for everything (900 x 650 with a
-    status line) the layout then cuts the views alike, where a fixed minimum
-    was drawn 9 px over the group below."""
-
-    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
-        return QSize(super().minimumSizeHint().width(), _OPTIONS_MIN_VIEW)
-
-
 class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                  Cr30CalibrationMixin, QWidget):
     """Step 3: interactive chart measurement with chartread."""
@@ -3901,6 +3885,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         # Stacked panels
         self._stack = QStackedWidget(left_container)
+        # what the options may take from their neighbours follows its height
+        self._room_watch = RoomWatch(self._stack, self._share_the_column)
         self._guided_panel = self._make_guided_panel()
         self._manual_panel = self._make_manual_panel()
         # Both option lists exist now, so Guided can name what it fixes.
@@ -4263,7 +4249,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     # ------------------------------------------------------------------
 
     def _make_guided_panel(self) -> QWidget:
-        scroll = _OptionsScroll()
+        scroll = OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
 
@@ -4567,6 +4553,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _vg_wl.setContentsMargins(16, 0, 16, 8)
         _vg_wl.addWidget(YieldingGroup(self._make_live_preview_group("g")))
         gcl.addWidget(_vg_wrap)
+        self._g_view_wrap = _vg_wrap
         self._g_view_grp.setVisible(self._engine_selected())
         return container
 
@@ -4882,10 +4869,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._m_preset_combo.currentIndexChanged.connect(self._on_m_preset_selected)
         self._m_preset_add_btn.clicked.connect(self._on_m_preset_save)
         self._m_preset_del_btn.clicked.connect(self._on_m_preset_delete)
-        cl.addWidget(YieldingGroup(presets_grp))
+        self._m_presets_view = YieldingGroup(presets_grp)
+        self._m_column = cl
+        cl.addWidget(self._m_presets_view)
         cl.addSpacing(8)
 
-        scroll = _OptionsScroll()
+        scroll = OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
 
@@ -20301,6 +20290,33 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             insp = Ti3InfoDialog(self._runner, self._settings, self)
             insp.load_measurement(dst)
             insp.exec()
+
+    def _share_the_column(self) -> None:
+        """A small window gives the options room before the decoration.
+
+        At 1000 x 740 the scrolling options had one row in view, between
+        frames that stood at their full height. Guided's "Keep calm!" banner
+        goes first; in Manual "Presets" scrolls with the options instead of
+        standing above them. Both questions are asked of the column's height
+        alone, so the answer cannot flip back and forth."""
+        def tall(w) -> int:
+            return 0 if w is None or w.isHidden() else w.sizeHint().height()
+        page = self._stack.currentIndex()
+        # what the log has above its least two lines counts as room: it takes
+        # whatever the column's minimums leave (`_max_lines_for`)
+        have = self._stack.height() + log_can_give(self._log)
+        calm = getattr(self, "_calm_outer", None)
+        if page == 0 and calm is not None and not calm.isHidden():
+            banner_shown(calm, have + calm.height() - calm.sizeHint().height()
+                         - tall(getattr(self, "_g_view_wrap", None))
+                         >= OPTIONS_VIEW)
+        elif page == 1:
+            view = self._m_presets_view
+            live = self._m_view_grp
+            fixed = (have - tall(view) - 8 - tall(live)) >= OPTIONS_VIEW
+            home = self._m_column if fixed else self._m_options.layout()
+            if home.indexOf(view) < 0:
+                home.insertWidget(0, view)
 
     # ------------------------------------------------------------------
     # IMPORT module (#133) — file a measurement made in i1Profiler
