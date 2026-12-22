@@ -58,7 +58,7 @@ def _refine(tmp_path, ch, place, args=("-p",), script=None, dies=()):
 
 def _read_locs(job):
     return {a["loc"] for f in job.diag.folder.rglob("*.row.json")
-            for a in (J.json.loads(f.read_text()).get("accepted") or [])}
+            for a in (J.json.loads(f.read_text(encoding="utf-8")).get("accepted") or [])}
 
 
 def _left_with_patches(job):

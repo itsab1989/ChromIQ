@@ -137,9 +137,9 @@ def test_a_rows_m1_m2_must_hold_the_readings_of_the_row(tmp_path, chart, monkeyp
             f.unlink()
         else:
             # the right name, but the file says it belongs to other readings
-            text, own = f.read_text(), ic.data_block_hash(ti3)
+            text, own = f.read_text(encoding="utf-8"), ic.data_block_hash(ti3)
             assert own in text
-            f.write_text(text.replace(own, "0" * len(own)))
+            f.write_text(text.replace(own, "0" * len(own)), encoding="utf-8")
         return ti3
     monkeypatch.setattr(J.TableJob, "_finish_reader", finish)
     r = p.drive(job.read_row())

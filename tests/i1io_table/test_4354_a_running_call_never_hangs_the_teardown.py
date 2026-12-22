@@ -31,8 +31,19 @@ def test_a_call_still_running_at_the_end_of_a_test_is_waited_for_not_deleted_und
     monkeypatch.setattr(QDialog, "exec", lambda dlg: QDialog.DialogCode.Rejected)
     sim = start(tab, run, monkeypatch, WindowSim(delay_s=0.4))
     win = tab._table_window
-    p = WindowPerson(win, sim, lambda c: qtbot.waitUntil(c, timeout=1500))
-    with pytest.raises(Exception):
+
+    def give_up_while_a_call_runs(cond):
+        # gives up after 1.5 s, but only while the call is still in the pool: on a loaded
+        # machine it could end between the give-up and the assert below (4.3.119's gate 1)
+        t = time.time()
+        while not cond():
+            assert time.time() - t < 60
+            if time.time() - t > 1.5 and W._pool().activeThreadCount() == 1:
+                raise TimeoutError("a call still runs")
+            qtbot.wait(10)
+
+    p = WindowPerson(win, sim, give_up_while_a_call_runs)
+    with pytest.raises(TimeoutError):
         p.drive_until("end_of_session")          # the short wait gives up: a call still runs
     assert win._busy and W._pool().activeThreadCount() == 1
     # what the tab fixture now does at teardown, timed: the call ends, nothing spins
