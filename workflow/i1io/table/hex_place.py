@@ -25,9 +25,13 @@ new paper is judged as well as a known one, and a calibration chart too.
 
 REFUSED only when ALL hold: at least MIN_PATCHES readings on these aims; at least MIN_MOVED of them
 in the rows that seem to have moved; the evidence (N x the log of how much smaller the squared
-misfit gets) at least EVIDENCE; and the squared misfit of those rows at least RATIO times smaller at
-the other place. A sheet that slipped is mostly turned a little too: the last rows are also tried
-turned (TILTS), so that one end of them lies further off than the other.
+misfit gets) at least EVIDENCE; the squared misfit of those rows at least RATIO times smaller at
+the other place; and the readings really explained there: at most MOST_LEFT of the page's colour
+differences left over the whole page, and MOST_LEFT_ROWS in those rows. Less badly than here is not
+enough: a few dozen readings that have nothing to do with the chart fit one of the many places tried
+much less badly than their own (evidence up to 50, ratio 2). They fit no place (NOWHERE): not judged.
+A sheet that slipped is mostly turned a little too: the last rows are also tried turned (TILTS), so
+that one end of them lies further off than the other.
 
 CONFIRMED (``judged_rows``: "vouched for", as the page blend check does it): a row that fits its own
 place better than EVERY place more than the opening's margin and 1 mm away, by VOUCH, and no third of it fits such a place better. A row that
@@ -54,6 +58,14 @@ MIN_PATCHES = 40
 MIN_MOVED = 12
 EVIDENCE = 40.0
 RATIO = 1.6
+#: how much of the page's colour differences may stay unexplained at the other place (:func:`_left`).
+#: True slips on sound prints: 0.04 in the median, 95 of 100 below 0.18; colours that have nothing to
+#: do with the chart: 0.73 and more (a slow colour gradient over the first two rows: now and then less)
+MOST_LEFT = 0.4
+#: the same for the rows that seem to have moved, taken alone: a sheet turned as well does not lie at
+#: one place (95 of 100 slips below 0.27, a few up to 0.6); rows of unrelated colours on a good
+#: page: 0.74 and more
+MOST_LEFT_ROWS = 0.6
 VOUCH = 20.0
 DEGREE = 3
 OPENING_R_MM = 2.25
@@ -81,6 +93,8 @@ KEEP_EVIDENCE = 20.0
 KEEP_MARGIN = 2
 #: why a page is judged no further (``job._doubt_the_page``)
 TWICE = "refused before, and again after the marks were aimed at again: the print may be the reason"
+#: why readings that follow neither their own place nor another are not judged
+NOWHERE = "the readings fit no place on this page"
 #: a tiny amount on the diagonal: a chart of few colours still has one solution
 RIDGE = 1e-3
 
@@ -269,10 +283,12 @@ def judge(page: "Page | None", readings: "list[tuple[int, dict]]", why: str = ""
     """The verdict on the rows read so far on the present aims. *readings*: ``[(row index,
     {location: Lab}), ...]`` in the order they were read; *page*: None: not judged, *why*. Returns
     what ``page_blend.judge`` returns (``share`` stays None) and ``evidence``, ``ratio``,
-    ``moved_mm``, ``along_mm``, ``across_mm``, ``from_row``. Never raises."""
+    ``left``, ``rows_left``, ``moved_mm``, ``along_mm``, ``across_mm``, ``from_row``. Never
+    raises."""
     out = {"judged": False, "why": why, "share": None, "row": None, "rows": len(readings),
-           "beside": False, "judged_rows": [], "evidence": None, "ratio": None, "moved_mm": None,
-           "along_mm": None, "across_mm": None, "from_row": None, "keep_rows": []}
+           "beside": False, "judged_rows": [], "evidence": None, "ratio": None, "left": None,
+           "rows_left": None, "moved_mm": None, "along_mm": None, "across_mm": None,
+           "from_row": None, "keep_rows": []}
     try:
         if not HEX_PLACE_CHECK:
             out["why"] = "switched off"
@@ -336,8 +352,15 @@ def judge(page: "Page | None", readings: "list[tuple[int, dict]]", why: str = ""
         here = float(misfit(b0, G0[k:].sum(0), H0[k:].sum(0), s).sum())
         there = float(misfit(b1, gd, hd, s).sum())
         ratio = here / max(there, 1e-9)
-        out.update(evidence=evidence, ratio=ratio)
-        if evidence >= EVIDENCE and ratio >= RATIO:
+        whole = float(misfit(b1, G0[:k].sum(0) + gd, H0[:k].sum(0) + hd, S.sum(0)).sum())
+        left = _left(np, parts, whole / total, len(b1[0]))
+        rows_left = _left(np, parts, there / int(n[k:].sum()), len(b1[0]))
+        out.update(evidence=evidence, ratio=ratio, left=left, rows_left=rows_left)
+        better = evidence >= EVIDENCE and ratio >= RATIO
+        if better and (left > MOST_LEFT or rows_left > MOST_LEFT_ROWS):
+            out["why"] = NOWHERE
+            return out
+        if better:
             dx, dy = (float(v) for v in page.places[d])
             along = dx * page.along[0] + dy * page.along[1]
             size = math.hypot(dx, dy)
@@ -356,11 +379,23 @@ def judge(page: "Page | None", readings: "list[tuple[int, dict]]", why: str = ""
                 out["judged_rows"].append(r)
         out["judged"] = bool(out["judged_rows"])
         if not out["judged"]:
-            out["why"] = "neighbouring patches too alike to say where they were read"
+            out["why"] = "neighbouring patches too alike to say where they were read" \
+                if min(left, _left(np, parts, noise, len(b0[0]))) <= MOST_LEFT else NOWHERE
     except Exception as exc:      # noqa: BLE001 - never a reason to lose a row
         out.update(judged=False, beside=False, judged_rows=[],
                    why=f"could not be judged ({type(exc).__name__})")
     return out
+
+
+def _left(np, parts, misfit: float, terms: int) -> float:
+    """How much of the colour differences of a page (*parts*: its rows) a squared *misfit* per
+    reading is: 0 none of it, 1 all of it. As if every reading had been told from the others
+    (generalised cross-validation): a few dozen readings of any colours at all follow 20 *terms*
+    halfway, and that is no explanation."""
+    w2, y = np.concatenate([p[5] for p in parts]), np.concatenate([p[6] for p in parts])
+    n = len(y)
+    differ = float((w2 * y * y).sum() - ((w2 * y).sum(0) ** 2 / w2.sum(0)).sum()) / n
+    return misfit / max(differ, 1e-9) * (n / max(n - terms, 1)) ** 2
 
 
 def _at_home(page, part, b, noise: float) -> bool:
@@ -405,12 +440,18 @@ def _keep(page, readings, parts, G0, H0, S, n, own, b, solve, misfit) -> "list[i
     return [readings[i][0] for i in range(max(first, 0)) if _at_home(page, parts[i], b, noise)]
 
 
+def _unexplained(v: dict) -> str:
+    return (f"unexplained at the best other place {v['left']:.2f}, limit {MOST_LEFT:.2f}, in the "
+            f"rows that seem to have moved {v['rows_left']:.2f}, limit {MOST_LEFT_ROWS:.2f}")
+
+
 def summary(v: dict) -> str:
     """One line for the detailed table log and the app log."""
     if not v["judged"]:
-        return f"page place check (hexagons): not judged: {v['why']}"
+        tail = f" ({_unexplained(v)})" if v["why"] == NOWHERE and v.get("left") is not None else ""
+        return f"page place check (hexagons): not judged: {v['why']}{tail}"
     nums = f"evidence {v['evidence']:.0f}, limit {EVIDENCE:.0f}; ratio {v['ratio']:.1f}, limit " \
-           f"{RATIO:.1f}; {v['rows']} rows"
+           f"{RATIO:.1f}; {_unexplained(v)}; {v['rows']} rows"
     if v["beside"]:
         return (f"page place check (hexagons): THE PATCHES WERE READ BESIDE THEIR PLACE from row "
                 f"{v['from_row'] + 1} on, by about {v['moved_mm']:.0f} mm ({v['along_mm']:.0f} mm "

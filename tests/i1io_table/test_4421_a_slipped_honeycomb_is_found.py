@@ -9,6 +9,8 @@ was saved as complete.
 |--------------------------------------------------------------------------|-------|
 | a slip in any direction is found, on both honeycombs, whatever the printer | test_a_slip_is_found_* |
 | an unmoved sheet never is, also with a printer unlike the expected colours | test_an_unmoved_sheet_* |
+| colours that have nothing to do with the chart are not called a slip     | test_colours_that_* |
+| rows of unrelated colours on a good page are not called a slip           | test_rows_of_* |
 | too little to go by: not judged, never refused                           | test_too_little_* |
 | the job: the page's rows go, End this step, aimed again, read whole      | test_the_job_* |
 | nothing new is sent                                                      | test_nothing_new_is_sent |
@@ -132,6 +134,49 @@ def test_a_slip_is_found_in_every_direction(charts, turned, kind, slip):
     assert v["along_mm"] == pytest.approx(abs(slip[0]), abs=1.8)
     assert v["across_mm"] == pytest.approx(abs(slip[1]), abs=1.8)
     assert not v["judged_rows"]
+    assert v["left"] < hp.MOST_LEFT / 2 and v["rows_left"] < hp.MOST_LEFT_ROWS / 2
+    assert "unexplained at the best other place 0." in hp.summary(v)
+
+
+def test_colours_that_have_nothing_to_do_with_the_chart_are_never_called_a_slip(charts):
+    """Gate 1 of 4.3.121: a simulated sheet with random colours was refused at row 3. A few dozen
+    readings of anything fit one of the many places tried much less badly than their own. A slip is
+    claimed only when the readings are explained there."""
+    chart = charts(size=10.0, count=125)
+    page, rows = _page(chart), _rows(chart)
+    assert not page.unfit
+    fooled = []
+    for seed in range(120, 140):
+        rnd = random.Random(seed)
+        got = [(i, {q: (rnd.uniform(20, 90), rnd.uniform(-40, 40), rnd.uniform(-40, 40))
+                    for q, _c in r}) for i, r in enumerate(rows)]
+        for n in range(2, len(got) + 1):
+            v = hp.judge(page, got[:n])
+            assert not v["beside"] and not v["judged"], (seed, n, v)
+            assert v["left"] > 1.4 * hp.MOST_LEFT, (seed, n, v)
+            assert v["why"] == hp.NOWHERE == "the readings fit no place on this page"
+            assert "fit no place on this page (unexplained at the best other place" in hp.summary(v)
+            if v["evidence"] >= hp.EVIDENCE and v["ratio"] >= hp.RATIO:
+                fooled.append(seed)
+        page.forget()
+    assert fooled, "no page here would have been refused without the limit: the test proves nothing"
+
+
+def test_rows_of_unrelated_colours_on_a_good_page_are_not_called_a_slip(charts):
+    """The page as a whole is explained well, those rows are not: they have a limit of their own."""
+    chart = charts()
+    page, fooled = _page(chart), []
+    good = _read(chart, _printer("bed"))
+    *before, (row, lab) = good
+    for seed in range(60):
+        colours = list(lab.values())
+        random.Random(seed).shuffle(colours)
+        v = hp.judge(page, before + [(row, dict(zip(lab, colours)))])
+        assert not v["beside"], (seed, v)
+        if v["evidence"] >= hp.EVIDENCE and v["ratio"] >= hp.RATIO:
+            assert v["why"] == hp.NOWHERE and v["rows_left"] > hp.MOST_LEFT_ROWS, (seed, v)
+            fooled.append((seed, v["left"] <= hp.MOST_LEFT))
+    assert any(f[1] for f in fooled), fooled
 
 
 def test_a_sheet_beside_its_aims_from_the_first_row_is_found_too(charts):
@@ -266,6 +311,8 @@ def test_the_job_keeps_no_row_read_beside_its_place(tmp_path, charts, slip):
     assert {r for _pg, r in job._aim_vouched} >= {r - 1 for r in kept}
     last = [x for x in recs if x.get("page_place", {}).get("moved_mm")]
     assert last and last[-1]["page_place"]["evidence"] >= hp.EVIDENCE
+    assert 0 <= last[-1]["page_place"]["left"] <= hp.MOST_LEFT
+    assert 0 <= last[-1]["page_place"]["rows_left"] <= hp.MOST_LEFT_ROWS
     said = [e["what"] for e in p.events if e.get("event") == "row_page_blend" and e["beside"]]
     assert said and "READ BESIDE THEIR PLACE" in said[0]
     assert job.rows_left()[0] == len(kept) + 1

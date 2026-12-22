@@ -4199,10 +4199,37 @@ not every time because it often covers the preview window"), approved to build b
   no line, no movement, no extra time at the table.
 * **Refused** when all hold: at least 40 readings on these aims, 12 of them in the rows that seem to
   have moved, evidence of at least 40 (readings x the log of how much smaller the squared misfit
-  gets), and a squared misfit of those rows at least 1.6 times smaller at the other place. Then
+  gets), a squared misfit of those rows at least 1.6 times smaller at the other place, and readings
+  that are really explained there: at most 0.4 of the page's colour differences may stay unexplained over
+  the whole page (`MOST_LEFT`) and at most 0.6 in the rows that seem to have moved (`MOST_LEFT_ROWS`: a
+  sheet that turned as well does not lie at one place). The number is the mean squared misfit by the
+  page's variance, as if each reading had been told from the others, which a few dozen readings need. Then
   (`page_not_where_aimed`) "End this step" is the one answer, the arm goes home, the marks are aimed at
   again and the dropped rows are read again. The page says it in M-I1IO-DRIVE-PAGE-BESIDE-HEX, which
   also names a fault in the print as a possible reason.
+* **Colours that fit no place.** Less badly than here is not enough. Readings that have nothing to do
+  with the chart fit one of the many places tried much less badly than their own by chance (evidence up to
+  50, ratio 2), and a simulated sheet with random colours was refused at its third row. When all other
+  limits are met and one of these two is not, the page is not judged, exactly as in 4.3.120, and the log
+  says "the readings fit no place on this page" with both numbers. Measured on 1,020 slipped pages (slips
+  of a third of a patch to a whole one, turned sheets, noise of up to 3 dE, bandings, stains,
+  misprints), 1,184 pages of unrelated colours and 600 good pages with rows of unrelated colours, each
+  checked while it was read:
+
+  | readings | unexplained at the best other place: page; those rows | refused |
+  |---|---|---|
+  | slipped, sound print (306 pages past the other limits) | median 0.04; 0.05. 95 % below 0.18; 0.27 | 303 |
+  | slipped, faulty print other than printed over (519) | median 0.05; 0.08. 95 % below 0.31; 0.38 | 506 |
+  | slipped, rows printed over with other colours (64) | median 0.23; 0.24, up to 0.8; 1.2 | 45 |
+  | unrelated: random, shuffled, pale, in the wrong order (977 pages, 282 of them with 40 to 80 readings) | page never below 0.73 | 0 |
+  | good page, its last rows of unrelated colours (600; 79 past the other limits) | rows never below 0.74 | 0 |
+  | unrelated: a smooth colour gradient or waves over the page (207) | page now and then 0.16 to 0.6 | 2 |
+
+  The two were slow gradients of which two rows (48 and 50 readings) had been read: so few readings
+  of so smooth a picture do follow the chart's colours at some place. The 3 slips on sound prints that
+  these limits leave unnoticed were on invented printers. On real printers' colours the 36 kinds of slip
+  under "Measured" came out the same with and without them; of sheets turned by 12 mm at the far end 3 of
+  240 pages are no longer found (of those turned by 3 to 8 mm as many as before).
 * **Which rows a refusal keeps.** The check works out before which row the slip may have begun
   (every row where the evidence is within 20 of its best counts as possible), gives up two more
   rows for safety, and keeps those before it that are clearly in their place (as "Confirmed" below, by the
@@ -4216,7 +4243,8 @@ not every time because it often covers the preview window"), approved to build b
   but only named there, with the advice to measure again when the print looks clean. A new START
   counts from the beginning.
   The row is named by the label printed beside it ("row D", "page 2, row D"), or by its number and
-  what that counts on a chart without row labels. The Measure tab's log says it at once
+  what that counts on a chart that does not print both its row labels and its patch numbers (the side
+  file says no more than that: `labels_printed`). The Measure tab's log says it at once
   (M-I1IO-DRIVE-ROWS-BESIDE-LOG). Where the measurement file already has readings of these rows, the
   ending also says that "Discard and stop" keeps them (M-I1IO-DRIVE-ROWS-BESIDE-EARLIER), and no
   button is highlighted, so Return does not save. "Save what was read and end", after a refused white

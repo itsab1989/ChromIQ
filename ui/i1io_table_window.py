@@ -6264,8 +6264,7 @@ class TableMeasureWindow(QFrame):
         several pages "page 2, row D"; its number, and what it counts, where none is printed."""
         sheet, pieces, label = self._sheet or {}, in_pieces(self._sheet), ""
         try:
-            if self._strip_of is not None and (sheet.get("labels_printed", True)
-                                               or sheet.get("row_labels_printed")):
+            if self._strip_of is not None and sheet.get("labels_printed", True):
                 label = str(self._strip_of(str(self.job._row_locs(page - 1, row - 1)[0])) or "")
         except Exception:      # noqa: BLE001 - a sentence, never the page
             log.debug("i1iO table: the row's label was not looked up", exc_info=True)

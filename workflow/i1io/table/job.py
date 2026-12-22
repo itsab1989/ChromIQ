@@ -8538,8 +8538,8 @@ class TableJob:
         if "evidence" not in v:
             return pb.summary(v)
         rec["page_place"] = {k: (round(v[k], 2) if isinstance(v[k], float) else v[k])
-                             for k in ("evidence", "ratio", "moved_mm", "along_mm",
-                                       "across_mm", "from_row")}
+                             for k in ("evidence", "ratio", "left", "rows_left",
+                                       "moved_mm", "along_mm", "across_mm", "from_row")}
         rec["page_place"]["confirmed_rows"] = [r + 1 for r in v["judged_rows"]]
         rec["page_place"]["rows_before_the_move"] = [r + 1 for r in v["keep_rows"]]
         return hp.summary(v)

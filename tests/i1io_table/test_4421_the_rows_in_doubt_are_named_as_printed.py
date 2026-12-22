@@ -24,7 +24,8 @@ def _named(sheet, page, row, strip_of=ChartLabels().strip_of):
 @pytest.mark.parametrize("kw, said", [
     ({}, "row D"),
     ({"strip_pattern": "1-999", "patch_pattern": "A-Z, A-Z"}, "row 4"),
-    ({"row_indicators": False}, "row D"),
+    # (the side file says only whether BOTH kinds of labels are printed: the counted name stays true)
+    ({"row_indicators": False}, "row 4 (counted from the first row of the page)"),
     ({"draw_indicators": False}, "row 4 (counted from the first row of the page)"),
     ({"draw_indicators": False, "row_indicators": False},
      "row 4 (counted from the first row of the page)"),
