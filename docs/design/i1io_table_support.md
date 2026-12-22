@@ -3943,10 +3943,11 @@ places; after it only the homing is possible.
   One difference is kept: Stop, then "Skip it", at a row whose colours say that the sheet lies
   elsewhere, gives the aims and those unjudged rows up too, because whoever presses Stop there may
   reach for the sheet. The row stays skipped.
-* **"Report a problem" at a row refused for its place, its colours or by the page check** (third review
-  of 4.3.119, S2-B), on its open page or while it was still being read: the rows on these aims that no
-  check has judged are dropped as "End this step" drops them, so they cannot be saved. Rows a check has
-  judged stay and can be saved; only the homing is possible, as after every problem report.
+* **"Report a problem" at a refused row** (third review of 4.3.119, S2-B; 4.3.120: for every reason that
+  may say where the sheet lies, see the next section), on its open page or while it was still being
+  read: the rows on these aims that no check has judged are dropped as "End this step" drops them, so
+  they cannot be saved. Rows a check has judged stay and can be saved; only the homing is possible, as
+  after every problem report.
 * **The check of the aiming points and a Stop.** The check keeps its own answer: "does not match" is
   said also when Stop was pressed.
 * **How it is shown.** A step the Stop button ended shows the page "Stopped" (M-I1IO-DRIVE-STOPPED-BY-YOU),
@@ -3954,6 +3955,30 @@ places; after it only the homing is possible.
   in the check of the aiming points it says that the check was not finished; after a Stop in the
   homing before the aiming it says that the arm made its homing; after an aiming that was ended
   early it says that the aiming was not finished.
+
+## ⏳ Awaiting confirmation: a refused row that was not read again (2026-12-22)
+
+**Confirmed by:** *nobody yet.* From the third review of 4.3.119 (S3);
+`tests/i1io_table/test_4420_every_way_a_row_is_refused.py` drives every way a row can be refused with
+every answer and every interruption.
+
+* **Only "Skip it" and "End this step" set a row aside.** Whatever else ends a refused row leaves it to
+  be read: a Stop, "Back", a white that falls due, a problem report, a lost connection, and an
+  instrument or reading program that cannot be started for the second try (after "Read it again",
+  "Read it patch by patch", or when the row is read once more by itself).
+* **"Is the right sheet on the table?", then "End measurement":** nothing of that row is kept, and the row
+  stays to be read ("Keep measuring", or the next START). The rows before it that no check has judged
+  stay and the ending names them, as its text says: nothing is deleted without the person.
+* **The rows before a refused row.** When the refusal may say where the sheet lies (its place, its
+  colours, the page check, or any reason that is not a failure of the arm or the instrument), the
+  rows on the same aims that no check has judged are kept only while the refused row can still be
+  read on these aims: "Next step" reads it again and keeps them, as "Read it again" does. The ending,
+  Save, the homing and leaving the window drop them, as "End this step" does. Skipping the row by
+  "Skip it" keeps them, as before. Readings no check has judged at an ordinary end, with no refused
+  row, are saved as before.
+* **"Keep measuring"** at the ending offers the refused and skipped rows again in a Refine too, where the
+  run's earlier readings of them exist and they are not counted as missing.
+* No movement and no command is added.
 
 ## ⏳ Awaiting confirmation: the movement a step's question announces (2026-12-22)
 
