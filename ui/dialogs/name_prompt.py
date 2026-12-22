@@ -150,30 +150,6 @@ def validate(text: str, *, on_disk: bool = False) -> str | None:
     return None
 
 
-
-def _centre_on_parent(dlg) -> None:
-    """Open over the window that asked, not in the corner of the screen.
-
-    A dialog is placed the moment it is shown, and both of these windows are
-    RESIZED after that -- to the height their own words need. Qt does not move
-    a window it has already placed, so the finished dialog sat wherever the
-    smaller one had been put: hard against the top-left of the display, half
-    off the app (Basti, screenshot, beta 5). Centring explicitly, after the
-    final size is known, is the only order that survives a resize.
-    """
-    from PyQt6.QtWidgets import QApplication
-    parent = dlg.parentWidget()
-    host = parent.window() if parent is not None else None
-    try:
-        area = (host.frameGeometry() if host is not None and host.isVisible()
-                else (dlg.screen() or QApplication.primaryScreen()).availableGeometry())
-        frame = dlg.frameGeometry()
-        frame.moveCenter(area.center())
-        dlg.move(frame.topLeft())
-    except Exception:          # noqa: BLE001 — never fail to open a window
-        pass
-
-
 def _wear_the_tab_accent(dlg, accent: str) -> None:
     """Focus ring and list selection in the accent of the tab that asked.
 
@@ -389,7 +365,6 @@ def ask_for_project_name(parent: QWidget | None, *, prefill: str = "",
     pin_min_height(dlg, min_width=_need_w,
                    wrap_labels=(heading, info, exists_lbl, folder_lbl, err),
                    inner_margins=lay.contentsMargins(), resize_width=True)
-    _centre_on_parent(dlg)
 
     if dlg.exec() != QDialog.DialogCode.Accepted:
         return None

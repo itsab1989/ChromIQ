@@ -65,6 +65,7 @@ from ui.widgets import (
     confirm, make_browse_button, NoScrollComboBox, NoScrollSpinBox, TailFollowLog,
     open_dir_dialog, open_file_dialog, open_files_dialog, WorkAreaClamped,
 )
+from ui.window_place import open_centred
 
 
 # What "Load from file…" offers for the expected values (its filter's first
@@ -570,6 +571,8 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         self._keep_inside_the_work_area()
         if self._scroll is not None and self.FIT_ROWS_ON_OPEN:
             self._fit_rows_on_open(target_w, floor.height(), cap_h)
+        # Qt placed the window for the size it had before all this
+        open_centred(self)
 
     def _fit_rows_on_open(self, width: int, floor_h: int, cap_h: int) -> None:
         """A SCROLLING WINDOW OPENS WITH ROOM FOR ITS ROWS where the screen has

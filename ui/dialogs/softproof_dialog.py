@@ -58,6 +58,7 @@ from ui.widgets import (
     NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog,
     save_file_dialog, tint_dialog_primary,
 )
+from ui.window_place import open_centred
 from workflow.icc_info import is_v4
 from workflow.softproof_runner import (
     SoftproofParams, SoftproofResult, SoftproofRunner, prepare_input_tiff,
@@ -778,6 +779,7 @@ class SoftproofDialog(QDialog):
             self, min_width=1180, min_height=600,
             wrap_labels=(self._body, self._banner, self._status),
             inner_margins=self._inner.contentsMargins(), resize_width=True)
+        open_centred(self)
 
     # ------------------------------------------------------------------
     # File pickers + v4 guard
