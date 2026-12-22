@@ -4709,6 +4709,10 @@ class TableMeasureWindow(QFrame):
 
     def _reason(self, rid: str, detail: "dict | None" = None) -> str:
         """`reason_text` in this chart's words."""
+        if rid == "page_not_where_aimed" and self.job.hexagonal():
+            # 4.3.121: a honeycomb's page check finds a sheet off in any direction
+            from workflow import measurement_messages as M
+            return M.M_I1IO_DRIVE_PAGE_BESIDE_HEX.render()[1]
         return reason_text(rid, detail, in_pieces(self._sheet))
 
     def _move_before_row(self, row: int) -> "str | None":

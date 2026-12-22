@@ -1,0 +1,290 @@
+"""4.3.121: A CHART OF HEXAGONAL PATCHES WHOSE SHEET SLIPS WHILE IT IS READ IS NOTICED
+(``workflow/i1io/table/hex_place.py``).
+
+The fault (walkthrough of 4.3.120): 10 mm hexagons, the sheet slips 5 mm along the rows after row 3:
+every reading is half its own patch and half the next one, no check said a word, and the measurement
+was saved as complete.
+
+| what                                                                     | where |
+|--------------------------------------------------------------------------|-------|
+| a slip in any direction is found, on both honeycombs, whatever the printer | test_a_slip_is_found_* |
+| an unmoved sheet never is, also with a printer unlike the expected colours | test_an_unmoved_sheet_* |
+| too little to go by: not judged, never refused                           | test_too_little_* |
+| the job: the page's rows go, End this step, aimed again, read whole      | test_the_job_* |
+| nothing new is sent                                                      | test_nothing_new_is_sent |
+| rows this check confirmed stay after a refusal for its place             | test_confirmed_rows_* |
+"""
+from __future__ import annotations
+
+import json
+import math
+import random
+
+import pytest
+
+from tests.i1io_table import bed_sim as B
+from tests.i1io_table import job_harness as H
+from tests.i1io_table.test_job_reading import ready_to_read
+from workflow.i1io.table import hex_place as hp
+from workflow.i1io.table import job as J
+from workflow.i1io.table.strip import lab_d50
+
+SPOT = ["-v", "-c", "1", "-p", "chart"]
+
+
+@pytest.fixture(scope="module")
+def charts(tmp_path_factory):
+    made = {}
+
+    def chart(turned=True, size=8.0, count=200, colours=None, name=""):
+        key = (turned, size, count, name)
+        if key not in made:
+            made[key] = B.build_chart(
+                tmp_path_factory.mktemp("hex"), count=count, colours=colours, i1io_hex=True,
+                i1io_hex_turned=turned, patch_w=size, patch_h=size, i1io_limits=2)
+        return made[key]
+    return chart
+
+
+# ---- the check itself, on a real chart's places and a printer nobody has characterised --------
+
+def _printer(kind: str):
+    """RGB 0..100 -> XYZ: "bed" as the bed prints; "odd": other inks and tone curves (a new paper
+    whose colours are nothing like the expected ones)."""
+    if kind == "bed":
+        return lambda c: B.expected_xyz(c)
+
+    def odd(c):
+        r, g, b = (v / 100.0 for v in c)
+        r, g, b = r ** 1.3, g ** 2.4, (0.15 + 0.85 * b) ** 1.8
+        return (6 + 40 * r + 28 * g + 6 * b + 9 * r * g, 5 + 24 * r + 52 * g + 3 * b + 8 * g * b,
+                4 + 3 * r + 9 * g + 50 * b + 6 * b * g)
+    return odd
+
+
+def _rows(chart):
+    return [[(q["loc"], tuple(q["centre_mm"])) for q in s["patches"]]
+            for s in chart.sheet["pages"][0]["strips"] if s["patches"]]
+
+
+def _read(chart, printer, slip=(0.0, 0.0), from_row=0, seed=1, only=None):
+    """[(row index, {loc: Lab})]: every patch read through the round opening, the sheet moved by
+    *slip* = (along, across) mm from row *from_row* on, 0.15 mm of the arm's own scatter."""
+    rng, rows = random.Random(seed), _rows(chart)
+    rgb = {q: tuple(100 * v for v in c) for q, c in hp.device_rgb(chart.run.chart_ti2).items()}
+    colour = {q: printer(c) for q, c in rgb.items()}
+    paper = printer((100, 100, 100))
+    pts = [(x, y, q) for r in rows for q, (x, y) in r]
+    (x0, y0), (x1, y1) = rows[0][0][1], rows[0][1][1]
+    pitch = math.hypot(x1 - x0, y1 - y0)
+    (ax, ay), (bx, by) = rows[0][0][1], rows[0][-1][1]
+    n = math.hypot(bx - ax, by - ay)
+    ux, uy = (bx - ax) / n, (by - ay) / n
+    disc = [(a * 0.45, b * 0.45) for a in range(-5, 6) for b in range(-5, 6)
+            if math.hypot(a, b) <= 5]
+    out = []
+    for i, r in enumerate(rows):
+        lab = {}
+        al, ac = slip if i >= from_row else (0.0, 0.0)
+        for q, (x, y) in r:
+            if only is not None and q not in only:
+                continue
+            cx = x + al * ux - ac * uy + rng.gauss(0, 0.15)
+            cy = y + al * uy + ac * ux + rng.gauss(0, 0.15)
+            near = [p for p in pts if abs(p[0] - cx) < 2 * pitch and abs(p[1] - cy) < 2 * pitch]
+            s = [0.0, 0.0, 0.0]
+            for dx, dy in disc:
+                d, w = min((((p[0] - cx - dx) ** 2 + (p[1] - cy - dy) ** 2, p[2]) for p in near),
+                           default=(9e9, None))
+                c = colour[w] if d <= (pitch / math.sqrt(3)) ** 2 else paper
+                s = [a + b for a, b in zip(s, c)]
+            g = 1.0 + rng.gauss(0, 0.002)
+            lab[q] = lab_d50([g * v / len(disc) for v in s])
+        if lab:
+            out.append((i, lab))
+    return out
+
+
+def _page(chart):
+    return hp.Page(_rows(chart), hp.device_rgb(chart.run.chart_ti2))
+
+
+def _first_refusal(page, readings):
+    for n in range(1, len(readings) + 1):
+        v = hp.judge(page, readings[:n])
+        if v["beside"]:
+            return readings[n - 1][0], v
+    return None, v
+
+
+@pytest.mark.parametrize("turned", [True, False], ids=["turned", "standing"])
+@pytest.mark.parametrize("kind", ["bed", "odd"])
+@pytest.mark.parametrize("slip", [(5.0, 0.0), (-5.0, 0.0), (0.0, 5.0), (3.5, -3.5), (4.0, 0.0)])
+def test_a_slip_is_found_in_every_direction(charts, turned, kind, slip):
+    chart = charts(turned)
+    page = _page(chart)
+    row, v = _first_refusal(page, _read(chart, _printer(kind), slip, from_row=3))
+    assert row is not None and 3 <= row <= 5, (row, v)
+    assert v["from_row"] >= 2 and v["moved_mm"] == pytest.approx(math.hypot(*slip), abs=1.6)
+    # said in the rows' own directions
+    assert v["along_mm"] == pytest.approx(abs(slip[0]), abs=1.8)
+    assert v["across_mm"] == pytest.approx(abs(slip[1]), abs=1.8)
+    assert not v["judged_rows"]
+
+
+def test_a_sheet_beside_its_aims_from_the_first_row_is_found_too(charts):
+    row, v = _first_refusal(_page(charts()), _read(charts(), _printer("odd"), (5.0, 0.0)))
+    assert row is not None and row <= 5, v
+
+
+@pytest.mark.parametrize("turned", [True, False], ids=["turned", "standing"])
+@pytest.mark.parametrize("kind", ["bed", "odd"])
+@pytest.mark.parametrize("slip", [(0.0, 0.0), (0.8, 0.0), (0.0, -0.8)])
+def test_an_unmoved_sheet_is_never_refused_and_is_confirmed(charts, turned, kind, slip):
+    """Also one a little beside its aims: the opening still sees its own patch only."""
+    chart = charts(turned)
+    page = _page(chart)
+    for seed in (1, 2):
+        got = _read(chart, _printer(kind), slip, seed=seed)
+        row, v = _first_refusal(page, got)
+        assert row is None, (row, v)
+        assert v["judged"] and len(v["judged_rows"]) >= len(got) - 1, v
+
+
+def test_a_ramp_chart_without_expected_colours_is_judged_too(charts):
+    """A calibration chart: single ink ramps, no profile, the expected colours play no part."""
+    ramp = [tuple(100.0 if i != k else 100.0 - 100.0 * n / 49 for i in range(3))
+            for k in range(3) for n in range(50)] + [(100.0 - 2 * n,) * 3 for n in range(50)]
+    chart = charts(count=200, colours=ramp, name="ramp")
+    page = _page(chart)
+    assert _first_refusal(page, _read(chart, _printer("odd")))[0] is None
+    assert _first_refusal(page, _read(chart, _printer("odd"), (5.0, 0.0), 3))[0] is not None
+
+
+def test_too_little_to_go_by_is_not_judged(charts):
+    chart = charts()
+    page = _page(chart)
+    locs = [q for r in _rows(chart) for q, _c in r]
+    few = set(random.Random(3).sample(locs, hp.MIN_PATCHES - 1))
+    got = _read(chart, _printer("bed"), (5.0, 0.0), only=few)
+    for n in range(1, len(got) + 1):
+        v = hp.judge(page, got[:n])
+        assert not v["judged"] and not v["beside"] and not v["judged_rows"]
+    assert "fewer than" in v["why"] and "not judged" in hp.summary(v)
+    # a page of one colour says nothing about where it was read
+    flat = [(i, {q: (60.0, 1.0, 2.0) for q in lab}) for i, lab in _read(chart, _printer("bed"))]
+    page = hp.Page(_rows(chart), {q: (0.5, 0.5, 0.5) for q in locs})
+    v = hp.judge(page, flat)
+    assert not v["judged"] and not v["beside"]
+    assert hp.judge(None, flat, "the chart names no RGB values")["why"] == \
+        "the chart names no RGB values"
+    # readings that are no numbers never raise
+    assert not hp.judge(page, [(0, {locs[0]: (float("nan"), 0.0, 0.0)})])["judged"]
+
+
+def test_the_refine_of_scattered_patches_is_judged_when_there_are_enough(charts):
+    chart = charts()
+    locs = [q for r in _rows(chart) for q, _c in r]
+    some = set(random.Random(5).sample(locs, 90))
+    page = _page(chart)
+    assert _first_refusal(page, _read(chart, _printer("odd"), only=some))[0] is None
+    assert _first_refusal(page, _read(chart, _printer("odd"), (5.0, 0.0), 3, only=some))[0]
+
+
+# ---- in the job --------------------------------------------------------------------------------
+
+def _job(tmp_path, chart, **kw):
+    bed = B.Bed(chart.laid())
+    job, sim, helper, run = B.bed_job(tmp_path, chart, bed, ask_after_each_step=False,
+                                      aims=B.Bed(chart.laid()).aims(chart.sheet), **kw)
+    sim.jitter = False
+    assert job.set_options(SPOT).ok and job.hexagonal()
+    p = H.Person(job, sim, {J.Confirm.ROW_FAILED: "stop", J.Confirm.ROW_IDENTITY: "right"})
+    p.events, p.bed = [], bed
+    job.on_progress = p.events.append
+    ready_to_read(job, p)
+    return job, sim, p
+
+
+def _records(job):
+    return [json.loads(f.read_text(encoding="utf-8"))
+            for f in sorted(job.diag.folder.rglob("*.row.json"))]
+
+
+def _walk(job, p, slip=None, at=3):
+    rows = job.rows_left()
+    for i in range(len(rows)):
+        if slip and i == at:
+            p.bed.shift_mm = slip
+        r = p.drive(job.read_row())
+        if not r.ok:
+            return i, r
+    return None, r
+
+
+@pytest.mark.parametrize("slip", [(4.0, 0.0), (-4.0, 0.0), (0.0, 4.0)],
+                         ids=["along", "back along", "across"])
+def test_the_job_keeps_none_of_a_slipped_page_and_reads_it_again(tmp_path, charts, slip):
+    chart = charts()
+    job, sim, p = _job(tmp_path, chart)
+    at, r = _walk(job, p, slip)
+    assert at is not None and 3 <= at <= 5 and r.reason == "stopped_after_a_failed_row"
+    failed = [(c, d) for _s, c, d, *_r in p.asked if c == J.Confirm.ROW_FAILED]
+    assert len(failed) == 1 and failed[0][1]["why"] == "page_not_where_aimed"
+    assert failed[0][1]["only_end"] and failed[0][1]["aim_again"]
+    recs = _records(job)
+    assert not [x["row"] for x in recs if x["accepted"]]
+    last = [x for x in recs if x.get("page_place", {}).get("moved_mm")]
+    assert last and last[-1]["page_place"]["evidence"] >= hp.EVIDENCE
+    said = [e["what"] for e in p.events if e.get("event") == "row_page_blend" and e["beside"]]
+    assert said and "READ BESIDE THEIR PLACE" in said[0]
+    assert job.rows_left()[0] == 1
+    # the rule on the way on is the page blend check's: the aims are given up at the homing
+    assert job._aims_refused == {0}
+
+
+def test_the_job_confirms_the_rows_of_a_sheet_that_lies_still(tmp_path, charts):
+    job, sim, p = _job(tmp_path, charts())
+    at, r = _walk(job, p)
+    assert at is None, (at, r.reason)
+    n = len(charts().sheet["pages"][0]["strips"])
+    assert {row for _pg, row in job._aim_vouched} == set(range(n))
+    assert job.rows_read_without_the_page_check() == []
+
+
+def test_nothing_new_is_sent(tmp_path, charts, monkeypatch):
+    """The whole page, with the check and with it switched off: the same lines."""
+    wires = []
+    for on in (True, False):
+        monkeypatch.setattr(hp, "HEX_PLACE_CHECK", on)
+        job, sim, p = _job(tmp_path / str(on), charts(count=60))
+        assert _walk(job, p)[0] is None
+        assert bool(job._aim_vouched) is on
+        assert p.drive(job.home()).ok
+        wires.append(list(sim.received))
+    assert wires[0] == wires[1] and len(wires[0]) > 100
+
+
+def test_confirmed_rows_stay_after_a_refusal_for_its_place(tmp_path, charts):
+    """The existing rule (F2, 4.3.120): rows a passing page check has judged stay when a LATER row
+    is refused for a reason about the sheet's place. A honeycomb had no such check before."""
+    job, sim, p = _job(tmp_path, charts())
+    for _ in range(4):
+        assert p.drive(job.read_row()).ok
+    vouched = {r for _pg, r in job._aim_vouched}
+    assert {0, 1, 2} <= vouched
+    plan = type("Plan", (), {"page": 0, "index": 4})()
+    dropped, kept, _why = job._unvouched_rows(plan, "reading_implausible")
+    assert not set(dropped) & vouched
+
+
+def test_the_page_says_it_in_the_honeycombs_words():
+    from types import SimpleNamespace as NS
+
+    from ui import i1io_table_window as W
+    from workflow import measurement_messages as M
+    say = W.TableMeasureWindow._reason
+    win = NS(job=NS(hexagonal=lambda: True), _sheet={})
+    assert say(win, "page_not_where_aimed") == M.M_I1IO_DRIVE_PAGE_BESIDE_HEX.render()[1]
+    win.job.hexagonal = lambda: False
+    assert say(win, "page_not_where_aimed") == M.M_I1IO_DRIVE_PAGE_BESIDE.render()[1]

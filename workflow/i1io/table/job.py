@@ -67,6 +67,7 @@ from . import geometry as geo
 from . import identity as idn
 from . import lines as cl
 from . import measurement as ms
+from . import hex_place as hp
 from . import page_blend as pb
 from . import placement as pl
 from . import reach as rc
@@ -1197,6 +1198,8 @@ class TableJob:
         #: safety review 81c, F2: the rows (page, row) a PASSING page check has judged on the
         #: present aims; emptied with _aim_readings
         self._aim_vouched: "set[tuple[int, int]]" = set()
+        #: 4.3.121 (``hex_place.py``): {page: (its lattice and terms, or None, and why not)}
+        self._hex_pages: dict = {}
         #: 4.3.95 (option A, Basti 2026-12-05): the rows (page, row) read on the present aims whose
         #: row identity check JUDGED them and said "ok" (not a row the person confirmed at the
         #: identity question); emptied with _aim_readings. Read only by _drop_unvouched_rows, and
@@ -8471,6 +8474,9 @@ class TableJob:
         the app log (the row_page_blend event); never raises."""
         try:
             if lab:
+                if self.hexagonal():
+                    # 4.3.121: the honeycomb's check goes by the order the rows were READ in
+                    self._aim_readings.pop((plan.page, plan.index), None)
                 self._aim_readings[(plan.page, plan.index)] = dict(lab)
             rows = {r: self._row_locs(plan.page, r) for (pg, r) in self._aim_readings
                     if pg == plan.page}
@@ -8478,14 +8484,19 @@ class TableJob:
             for (pg, _r), m in self._aim_readings.items():
                 if pg == plan.page:
                     measured.update(m)
-            v = pb.judge(rows, measured, expected,
-                         hexagonal=self.hexagonal())      # item 80d
+            v = (self._judge_hexagons(plan.page) if self.hexagonal() else
+                 pb.judge(rows, measured, expected))      # item 80d; 4.3.121
         except Exception as exc:      # noqa: BLE001 - never in the place of the table's own error
             v = {"judged": False, "why": f"could not be judged ({type(exc).__name__})",
                  "share": None, "row": None, "rows": 0, "beside": False}
         rec["page_blend"] = {k: (round(v[k], 3) if k == "share" and v[k] is not None else v[k])
                              for k in ("judged", "why", "share", "row", "rows", "beside")}
-        text = pb.summary(v)
+        if "evidence" in v:
+            rec["page_place"] = {k: (round(v[k], 2) if isinstance(v[k], float) else v[k])
+                                 for k in ("evidence", "ratio", "moved_mm", "along_mm",
+                                           "across_mm", "from_row")}
+            rec["page_place"]["confirmed_rows"] = [r + 1 for r in v["judged_rows"]]
+        text = hp.summary(v) if "evidence" in v else pb.summary(v)
         self.diag.log("DATA", f"row {plan.index + 1} of page {plan.page + 1}: {text}")
         self._progress(event="row_page_blend", row=plan.index + 1, judged=v["judged"],
                        beside=v["beside"], share=v["share"], what=text)
@@ -8503,6 +8514,29 @@ class TableJob:
             if (plan.page, plan.index) in judged:
                 self._passed_a_check(plan)
         return None
+
+    def _judge_hexagons(self, page: int) -> dict:
+        """4.3.121 (``hex_place.py``): the page check of a honeycomb over the rows of *page* read
+        on the present aims, in the order they were read. Sends nothing, asks nothing."""
+        kept = self._hex_pages.get(page)
+        for other, (pg, _why) in self._hex_pages.items():
+            if other != page and pg is not None:
+                pg.forget()          # a page that is done: its sums are not needed again
+        if kept is None:
+            why, pg = "", None
+            rgb = hp.device_rgb(self._chart_ti2) if self._chart_ti2 is not None else {}
+            if not rgb:
+                why = "the chart names no RGB values"
+            else:
+                try:
+                    pg = hp.Page([[(q["loc"], tuple(q["centre_mm"])) for q in st["patches"]]
+                                  for st in self.sheet["pages"][page]["strips"]
+                                  if st.get("patches")], rgb)
+                except (ValueError, KeyError, IndexError, TypeError) as exc:
+                    why = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+            kept = self._hex_pages[page] = (pg, why)
+        return hp.judge(kept[0], [(r, m) for (pg, r), m in self._aim_readings.items()
+                                  if pg == page], kept[1])
 
     def _ask_row_identity(self, plan, rec: dict):
         """A generator: the question whether the right sheet lies on the table (at most once per
@@ -8612,7 +8646,9 @@ class TableJob:
 
     def _page_check_cannot_judge(self) -> "str | None":
         """4.3.95 (option A, Basti 2026-12-05): why the page blend check can NEVER judge a row of
-        this chart, whatever is read: hexagonal patches (item 80d), else None. Not "too few rows
+        this chart, whatever is read: hexagonal patches (item 80d), else None. (4.3.121: a
+        honeycomb has a check of its own, ``hex_place.py``, and the rows it confirmed are vouched
+        for as on a square chart; this rule stays for the rows it could not judge.) Not "too few rows
         yet" and not "neighbours too alike": those are a page's state, not the chart's, and F2
         stays as it was for them. Not the check "switched off" either (KEEPROWS95 safety review,
         S2): that is a ship constant (``page_blend.PAGE_BLEND_CHECK``) no person can change, and

@@ -17573,6 +17573,17 @@ M_I1IO_DRIVE_PAGE_BESIDE = _m(
     "you have aimed at the marks again",
     approved=False)
 
+#: 4.3.121 (workflow/i1io/table/hex_place.py): the same reason on a chart of hexagonal patches,
+#: where the sheet may lie off in any direction (a clause)
+M_I1IO_DRIVE_PAGE_BESIDE_HEX = _m(
+    "M-I1IO-DRIVE-PAGE-BESIDE-HEX",
+    "Hexagonal patches read beside their place",
+    "the colours of this row and of the rows read before it since you aimed at the marks show that "
+    "patches were partly read on their neighbours, because the paper lies a few millimetres off "
+    "from where you aimed at its marks, perhaps because it has slipped; none of these rows is kept, "
+    "and no row is kept until you have aimed at the marks again",
+    approved=False)
+
 #: 4.3.118 (issue 129, workflow/i1io/table/reuse_aims.py): the first aiming page of a START offers
 #: the aiming points of the last measurement on the same sheet beside Aimed ({clock}: when it ended)
 M_I1IO_DRIVE_AIM_REUSE = _m(
@@ -19871,7 +19882,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_DRIVE_OTHER_PIECE, M_I1IO_DRIVE_OTHER_SHEET,
     M_I1IO_DRIVE_ROWS_NOT_JUDGED,
     M_I1IO_DRIVE_ROW_NOT_IN_PLACE, M_I1IO_DRIVE_ROW_NOT_IN_PLACE_SPOT,
-    M_I1IO_DRIVE_PAGE_BESIDE,
+    M_I1IO_DRIVE_PAGE_BESIDE, M_I1IO_DRIVE_PAGE_BESIDE_HEX,
     M_I1IO_DRIVE_AIM_REUSE, M_I1IO_DRIVE_REUSE_CHECK_FAILED,
     M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_AIM_REUSE_DUAL,
     M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD,
