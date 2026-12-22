@@ -116,6 +116,7 @@ def _sitting(tmp_path, ch, run_type, start, way, refusal, pressed, answer, end=F
     out = {"reason": r.reason, "row": r.detail.get("row"), "status": dict(job.row_status[0]),
            "left": job.rows_left(), "void": job.aims_void, "needs": job.needs_aims(),
            "tainted": job._snapshot_tainted, "again": dict(job.rows_again),
+           "unsure": (job.rows_unsure() or {}).get("rows"),
            "moved": len(SM._moves(sim)) - at[0], "pending": job._pause_stop,
            "accepted": {a["loc"] for f in job.diag.folder.rglob("*.row.json") for a in (
                J.json.loads(f.read_text(encoding="utf-8")).get("accepted") or [])}}
@@ -165,8 +166,10 @@ def test_skip_it_after_a_stop_gives_refused_aims_up(tmp_path, squares, way):
     got = _sitting(tmp_path, squares(SM_WAYS[way][1]), "profile", "first", way, "colours",
                    True, "skip", end=True)
     assert got["reason"] == J.STOPPED_BEFORE_THE_NEXT_MOVE and got["needs"] and got["tainted"]
-    assert got["status"] == {2: "skipped"} and got["left"][:2] == [1, 2]
-    assert not got["accepted"] and not got["saved"] and not got["pending"] and not got["moved"]
+    assert got["status"][2] == "skipped" and got["left"][:2] == [1, 2]
+    # (4.3.120: named on the page that follows, and gone with the way home or Save)
+    assert got["unsure"] == [1, 2]
+    assert not got["saved"] and not got["pending"] and not got["moved"]
 
 
 def test_skip_it_does_the_same_after_a_stop(tmp_path, squares):
@@ -198,10 +201,12 @@ def test_a_stop_during_a_row_beside_its_place_gives_the_aims_up(tmp_path, square
         rs = [p.drive(job.read_row()) for _ in range(3)]
     assert rs[0].ok and rs[1].ok and rs[2].reason == "stopped_between_patches"
     assert not [x for x in p.asked if x[1] in FAILED]
-    assert job.needs_aims() and job.row_status[0] == {} and job.rows_left()[:3] == [1, 2, 3]
+    assert job.needs_aims() and job.rows_left()[:3] == [1, 2, 3]
+    assert job.rows_unsure()["rows"] == [1, 2] and not job.rows_unsure()["can_keep"]
+    assert p.drive(job.home()).ok and job.row_status[0] == {}
     assert not [f for f in job.diag.folder.rglob("*.row.json")
                 if J.json.loads(f.read_text(encoding="utf-8")).get("accepted")]
-    assert p.drive(job.home()).ok and sim.violations == []
+    assert sim.violations == []
     job.close()
 
 
