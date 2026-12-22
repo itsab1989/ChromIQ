@@ -3680,7 +3680,10 @@ class TableMeasureWindow(QFrame):
         status = j.row_status.get(j.page, {})
         read = sum(1 for v in status.values() if v == "read")
         lines.append(rows_read_line(j.page + 1, pages, read, rows, in_pieces(self._sheet)))
-        missing = sorted(k + 1 for k, v in status.items() if v in ("failed", "skipped"))
+        # (4.3.121: and the rows whose readings were dropped with a refused row, and that row)
+        gone = {n for r in j.rows_not_kept() if r["page"] == j.page + 1
+                for n in (r["row"], r["refused"]) if status.get(n - 1) != "read"}
+        missing = sorted({k + 1 for k, v in status.items() if v in ("failed", "skipped")} | gone)
         pc = in_pieces(self._sheet)
         if len(missing) == 1:
             lines.append((tr("Missing on this piece: row {row}.") if pc else
@@ -4709,6 +4712,10 @@ class TableMeasureWindow(QFrame):
 
     def _reason(self, rid: str, detail: "dict | None" = None) -> str:
         """`reason_text` in this chart's words."""
+        if rid == "page_not_where_aimed" and self.job.hexagonal():
+            # 4.3.121: a honeycomb's page check finds a sheet off in any direction
+            from workflow import measurement_messages as M
+            return M.M_I1IO_DRIVE_PAGE_BESIDE_HEX.render()[1]
         return reason_text(rid, detail, in_pieces(self._sheet))
 
     def _move_before_row(self, row: int) -> "str | None":
@@ -6118,9 +6125,11 @@ class TableMeasureWindow(QFrame):
 
     def _ask_end(self, res) -> None:
         from workflow import measurement_messages as M
-        if getattr(self, "_save_at_ending", False):
+        doubts = self.job.rows_kept_in_doubt()
+        save, self._save_at_ending = getattr(self, "_save_at_ending", False), False
+        if save and not doubts:
             # review 14, M-2: "Save what was read and end" was pressed: that IS the answer
-            self._save_at_ending = False
+            # (4.3.121: not while a page is in doubt, which only this question says)
             self._pending_kind = "end_of_session"
             self.answer("save")
             return
@@ -6173,6 +6182,15 @@ class TableMeasureWindow(QFrame):
                                         self._not_kept_text()) if t)
         if lost:
             body = lost + "\n\n" + body
+        # 4.3.121: Save would put rows in doubt in the place of earlier readings
+        replaces = self._had_readings([{"page": m["page"], "row": r}
+                                       for m in doubts for r in m["rows"]])
+        if replaces:
+            body = M.M_I1IO_DRIVE_ROWS_BESIDE_EARLIER.render()[1] + "\n\n" + body
+        for m in reversed(doubts):
+            # 4.3.121: a honeycomb that looked read beside its place again after new aims
+            body = M.M_I1IO_DRIVE_ROWS_BESIDE_TWICE.render(
+                row=self._row_on_the_sheet(m["page"], m["row"]))[1] + "\n\n" + body
         text = rows_not_judged_text(rows, len((self._sheet or {}).get("pages") or ()),
                                     in_pieces(self._sheet))
         if text:
@@ -6198,9 +6216,11 @@ class TableMeasureWindow(QFrame):
                     (choice_label("end_of_session", "discard"), self._answer_slot("discard")),
                     (choice_label("end_of_session", "keep measuring"),
                      self._answer_slot("keep measuring"))],
-                   # 4.3.120: while rows can still be kept, the answer that keeps them
-                   main=choice_label("end_of_session", "keep measuring" if unsure
-                                     and unsure["can_keep"] else "save"))
+                   # 4.3.120: while rows can still be kept, the answer that keeps them; 4.3.121:
+                   # none is filled (and Return presses none) where Save replaces earlier readings
+                   main=choice_label("end_of_session", "keep measuring") if unsure
+                   and unsure["can_keep"] else "" if replaces
+                   else choice_label("end_of_session", "save"))
 
     def _rows_unsure_text(self, ending: bool = False, home: bool = False) -> str:
         """4.3.120: which rows are saved only when a refused row is read after all, before they
@@ -6238,6 +6258,35 @@ class TableMeasureWindow(QFrame):
         """:func:`rows_named` for this chart."""
         return rows_named(list(rows), len((self._sheet or {}).get("pages") or ()),
                           in_pieces(self._sheet))
+
+    def _row_on_the_sheet(self, page: int, row: int) -> str:
+        """A row (*page*, *row*: from 1) by the label printed beside it: "row D", on a chart of
+        several pages "page 2, row D"; its number, and what it counts, where none is printed."""
+        sheet, pieces, label = self._sheet or {}, in_pieces(self._sheet), ""
+        try:
+            if self._strip_of is not None and sheet.get("labels_printed", True):
+                label = str(self._strip_of(str(self.job._row_locs(page - 1, row - 1)[0])) or "")
+        except Exception:      # noqa: BLE001 - a sentence, never the page
+            log.debug("i1iO table: the row's label was not looked up", exc_info=True)
+        text = (tr("row {row}").format(row=label) if label else
+                (tr("row {row} (counted from the first row of the piece)") if pieces else
+                 tr("row {row} (counted from the first row of the page)")).format(row=row))
+        if len(sheet.get("pages") or ()) <= 1:
+            return text
+        return (tr("piece {page}, {row}") if pieces else tr("page {page}, {row}")).format(
+            page=page, row=text)
+
+    def _page_in_doubt_event(self, ev: dict) -> None:
+        """4.3.121: a page looks read beside its place again after new aims: one line in the tab's
+        log now, the rest at the ending. Display only; never raises."""
+        try:
+            if ev.get("event") != "page_in_doubt":
+                return
+            from workflow import measurement_messages as M
+            row = self._row_on_the_sheet(int(ev["page"]), int(ev["row"]))
+            self._say(M.M_I1IO_DRIVE_ROWS_BESIDE_LOG.render(row=row[:1].upper() + row[1:])[1])
+        except Exception:      # noqa: BLE001 - a line, never in the way
+            log.debug("i1iO table: the page in doubt was not said", exc_info=True)
 
     def _unsure_named(self, u: dict) -> str:
         return self._rows_named({"page": u["page"], "row": r} for r in u["rows"])
@@ -6664,6 +6713,7 @@ class TableMeasureWindow(QFrame):
         self._live_event(ev)
         self._auto_patch_event(ev)
         self._turned_guided_event(ev)
+        self._page_in_doubt_event(ev)
         self._countdown_event(ev)
         self.progress.emit(dict(ev))
         _applog_table_row(self, ev)

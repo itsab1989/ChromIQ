@@ -1,5 +1,18 @@
 # Changelog
 
+## v4.3.121
+
+**The i1iO table notices when a sheet with hexagonal patches slips during the reading, and the "Profile Quality Assessment" window no longer keeps the processor busy.**
+
+### Fixed
+
+- **i1iO table (Beta): a slipped sheet with hexagonal patches is noticed.** If the sheet slipped along the rows during the reading, by about half a patch, ChromIQ noticed nothing and saved the rows after that with wrong values. Now it compares the readings after every row and says when they fit a place beside their own better. Rows that clearly lay in their place are kept, the others are read again after you have aimed at the marks once more. The table makes no extra movement for this.
+  - What it finds depends on the patch size: with 10 mm patches a slip of 4.5 mm or more, with 8 mm patches 3 mm or more, with patches of about 5.5 mm 1.5 mm or more, each in nearly every case. Smaller slips are found only sometimes or not at all.
+  - It needs at least 40 readings of a chart with many different, shuffled colours. Short lists of strips to refine and calibration charts are not checked.
+  - A fault in the print can look like a slip. That is why a page is refused only once. If it looks the same after you have aimed again, the readings are kept, and the window at the end says from which row on you should look at your sheet. On a sheet with print faults, a slip is sometimes not noticed.
+  - All of this was tested on a simulated table only.
+- **"Profile Quality Assessment" no longer uses a whole processor core** for as long as it is open. It looks the same as before.
+
 ## v4.3.120
 
 **Windows open centred on the ChromIQ window, and the i1iO table says beforehand which readings would not be kept.**

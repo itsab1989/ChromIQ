@@ -125,6 +125,8 @@ def test_the_package_exists_and_is_complete():
         "identity.py",
         # 4.3.69 (item 76): the page blend check (a veto on the rows of a page; never sends)
         "page_blend.py",
+        # 4.3.121: the page place check of a honeycomb (a veto on the rows of a page; never sends)
+        "hex_place.py",
         # 4.3.118 (issue 129): the aims of the last clean sitting, kept in memory, and the
         # check of a row read on them (an offer and a veto; never sends)
         "reuse_aims.py",

@@ -28,6 +28,18 @@ from tests.i1io_table.test_job_reading import ready_to_read
 from workflow.i1io.table import job as J
 
 SPOT = ["-v", "-c", "1", "-p", "chart"]
+
+
+@pytest.fixture(autouse=True)
+def _a_honeycomb_no_page_check_has_judged(monkeypatch):
+    """Since 4.3.121 a honeycomb has a page check of its own (hex_place.py), and the rows it has
+    confirmed stay as on a square chart (test_4421_a_slipped_honeycomb_is_found.py). What is held
+    here is the rule for the honeycombs and pages it cannot judge (other inks than RGB, too few
+    readings), so it is switched off in this file."""
+    from workflow.i1io.table import hex_place
+    monkeypatch.setattr(hex_place, "HEX_PLACE_CHECK", False)
+
+
 HEX = dict(i1io_hex=True, i1io_hex_turned=True, patch_w=8.0, patch_h=8.0, i1io_limits=2)
 
 

@@ -26,11 +26,22 @@ from tests.i1io_table.test_job_reading import ready_to_read
 from workflow.i1io.table import job as J
 from workflow.i1io.table import refusals
 from workflow.i1io.table import reuse_aims as ra
+from workflow.i1io.table import hex_place
 
 C = J.Confirm
 named = T.named
 ROW = 2                                          # the third row is refused
 IMPLAUSIBLE, ARM = "reading_implausible", "arrived_beside_the_target_again"
+
+
+@pytest.fixture(autouse=True)
+def _the_honeycombs_page_check(request, monkeypatch):
+    """What is held here first is what becomes of rows NO check has confirmed. Since 4.3.121 a
+    honeycomb has a page check of its own (hex_place.py) and confirms its rows as it goes, so it is
+    off, but for the tests marked ``honeycomb_check_on``: the same sittings, where the rows it has
+    confirmed (:func:`T.confirmed`) stay."""
+    if not request.node.get_closest_marker("honeycomb_check_on"):
+        monkeypatch.setattr(hex_place, "HEX_PLACE_CHECK", False)
 
 
 class Tries:
@@ -196,22 +207,24 @@ def two_refusals(world, way, first, second, end, start="first", run="profile"):
         if len(pages) == 1:                    # (the second was read again by itself)
             raise AssertionError(pages)
         before = [k + 1 for k in T.ROWS[start] if k < ROW]
+        sure = {k + 1 for k in T.confirmed(way, rows, [k - 1 for k in before])}
         doubted = first in ("place", "colours") or second in ("place", "colours")
         # what the refused row itself has: the patches before the patch of its last try that kept any
         own = by_patch and second != "colours"
+        own_goes = own and doubted and not sure        # (confirmed with them: it stays)
         goes = {"End this step": True, "Skip it": False}.get(end, doubted)
-        lost = set(before) if goes else set()
-        lost |= {ROW + 1} if own and doubted and goes else set()
+        lost = set(before) - sure if goes else set()
+        lost |= {ROW + 1} if own_goes and goes else set()
         # the page of the second try names what "End this step" would drop
-        assert pages[-1][1] == set(before) | ({ROW + 1} if own and doubted else set()), pages
-        assert "“Skip it” keeps them" in pages[-1][3]
+        assert pages[-1][1] == set(before) - sure | ({ROW + 1} if own_goes else set()), pages
+        assert "“Skip it” keeps them" in pages[-1][3] or not pages[-1][1]
         gone_before = {m["row"] for m in job.rows_not_kept()}
         assert (note(job) == lost) if end == "Stop, again" else not note(job)
         said, after = finish(job, sim, p, "save", told)
         assert (said | gone_before) == lost and after == lost, (said, gone_before, after)
         left = held(job, rows)
         assert {k for k in left if k != ROW + 1} == set(before) - lost
-        assert (ROW + 1 in left) is (own and not (doubted and goes))
+        assert (ROW + 1 in left) is (own and not (own_goes and goes))
         assert not note(job)
         away(job, sim, p)
 
@@ -221,6 +234,13 @@ def test_a_second_refusal_never_makes_the_first_one_forgotten(world, n):
     first, second, end = PAIRS[n]
     k = n + n // 12
     two_refusals(world, FOUR[k % 4], first, second, end, T.STARTS[(k // 4) % 3], T.RUNS[(k // 2) % 3])
+
+
+@pytest.mark.honeycomb_check_on
+@pytest.mark.parametrize("n", range(0, len(PAIRS), 2), ids=[" | ".join(x) for x in PAIRS[::2]])
+def test_with_the_honeycombs_check_on_the_rows_it_confirmed_stay(world, n):
+    first, second, end = PAIRS[n]
+    two_refusals(world, "hexagons", first, second, end, T.STARTS[n % 3], T.RUNS[(n // 2) % 3])
 
 
 @pytest.mark.parametrize("way", ["hexagons", "patch by patch"])

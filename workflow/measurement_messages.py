@@ -17573,6 +17573,49 @@ M_I1IO_DRIVE_PAGE_BESIDE = _m(
     "you have aimed at the marks again",
     approved=False)
 
+#: 4.3.121 (workflow/i1io/table/hex_place.py): the same reason on a chart of hexagonal patches,
+#: where the sheet may lie off in any direction (a clause)
+M_I1IO_DRIVE_PAGE_BESIDE_HEX = _m(
+    "M-I1IO-DRIVE-PAGE-BESIDE-HEX",
+    "Hexagonal patches read beside their place",
+    "the colours of this row, and of the rows read before it since you aimed at the marks, "
+    "look as if some readings fell partly on neighbouring patches. The paper probably lies a "
+    "few millimetres off from where you aimed at its marks, perhaps because it has slipped. A "
+    "fault in the print, for example a stain or an ink that ran low, can look the same. This "
+    "row is not kept. Of the rows read before it, only those that clearly lay in their place "
+    "are kept. The others are read again after you have aimed at the marks once more",
+    approved=False)
+#: ...and at the ending, when a page looked like that again after new aims: a slip is then not the
+#: likely reason, so its rows are kept and {row} says from where on (`TableJob.rows_kept_in_doubt`)
+M_I1IO_DRIVE_ROWS_BESIDE_TWICE = _m(
+    "M-I1IO-DRIVE-ROWS-BESIDE-TWICE",
+    "Rows with unusual colours",
+    "Please look at your sheet from here on: {row}. The colours there looked once more as if "
+    "some readings had fallen partly on neighbouring patches, although you had aimed at the "
+    "marks again. So the print itself may be the reason, for example a stain, a stripe or an "
+    "ink that ran low. ChromIQ cannot tell for certain. It keeps these readings, and “Save "
+    "and stop” saves them too. ChromIQ did not check whether the sheet had slipped during the "
+    "rows read after this one. If the print looks clean there, the sheet may have slipped "
+    "again: then please measure the chart once more.",
+    approved=False)
+#: ...after it, when the measurement file already has readings of these rows (a Refine, a Continue)
+M_I1IO_DRIVE_ROWS_BESIDE_EARLIER = _m(
+    "M-I1IO-DRIVE-ROWS-BESIDE-EARLIER",
+    "Your earlier readings of these rows",
+    "Your measurement file already holds earlier readings of these rows. “Save and stop” "
+    "replaces them with the new ones. “Discard and stop” keeps the earlier readings and "
+    "writes nothing from this session.",
+    approved=False)
+#: ...and in the Measure tab's log at the moment it is noticed
+M_I1IO_DRIVE_ROWS_BESIDE_LOG = _m(
+    "M-I1IO-DRIVE-ROWS-BESIDE-LOG",
+    "Rows with unusual colours",
+    "{row}: from here on, the colours look once more as if some readings had fallen partly on "
+    "neighbouring patches, although you had aimed at the marks again. ChromIQ keeps these "
+    "readings and goes on with the measurement. At the end it names this place once more and "
+    "says what you can do.",
+    approved=False)
+
 #: 4.3.118 (issue 129, workflow/i1io/table/reuse_aims.py): the first aiming page of a START offers
 #: the aiming points of the last measurement on the same sheet beside Aimed ({clock}: when it ended)
 M_I1IO_DRIVE_AIM_REUSE = _m(
@@ -19871,7 +19914,9 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_DRIVE_OTHER_PIECE, M_I1IO_DRIVE_OTHER_SHEET,
     M_I1IO_DRIVE_ROWS_NOT_JUDGED,
     M_I1IO_DRIVE_ROW_NOT_IN_PLACE, M_I1IO_DRIVE_ROW_NOT_IN_PLACE_SPOT,
-    M_I1IO_DRIVE_PAGE_BESIDE,
+    M_I1IO_DRIVE_PAGE_BESIDE, M_I1IO_DRIVE_PAGE_BESIDE_HEX,
+    M_I1IO_DRIVE_ROWS_BESIDE_TWICE, M_I1IO_DRIVE_ROWS_BESIDE_EARLIER,
+    M_I1IO_DRIVE_ROWS_BESIDE_LOG,
     M_I1IO_DRIVE_AIM_REUSE, M_I1IO_DRIVE_REUSE_CHECK_FAILED,
     M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_AIM_REUSE_DUAL,
     M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD,
