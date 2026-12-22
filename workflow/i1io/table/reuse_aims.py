@@ -86,6 +86,16 @@ small as an aiming error. A patch at the page's edge that was misread because th
 little off is read a little off again on the same aims: a re-read on reused aims is no
 independent proof that such a patch was right. Only new aims are.
 
+HOW MUCH MAY BE READ ON THEM (:func:`too_much_to_read`). Each reading made on the recorded aims is
+one more that may lie where a move slipped through the check, so the risk grows with the list. The
+reuse is offered when at most MAX_READ_SINGLY patches of the page are read one by one
+(HEX_MAX_READ_SINGLY on a chart of hexagons, whose check of 8 single patches sees a move less well
+than the squares' two rows), or when exactly one whole strip is read as a strip (one pass) and
+nothing else. Simulated, given that the sheet did move, at the worst kind of move: 10 single
+patches 5.4 % and 4.4 % on the two measured layouts, one strip read as a strip 3.1 % and 2.5 %, two such strips 5.5 % and 4.8 %, one strip read
+patch by patch 10.1 % and 7.6 % (REPORT.md, section 12). Hexagons of 10 mm: 9 patches 5.4 %, 10
+patches 5.9 % (section 14). A whole dual strip was not simulated.
+
 Standard library only; nothing here is sent to the table.
 """
 from __future__ import annotations
@@ -101,6 +111,11 @@ REUSE_AIMS = True
 
 #: dE00 a patch read on reused aims may differ from its earlier reading (THE THRESHOLD above)
 MAX_DE00 = 2.0
+
+#: patches that may be read one by one on the recorded aims (HOW MUCH MAY BE READ above)
+MAX_READ_SINGLY = 10
+#: the same on a chart of hexagons: the largest number whose simulated risk is at most 5.5 %
+HEX_MAX_READ_SINGLY = 9
 
 #: the share of the 4.5 mm opening's area past a patch edge when the sheet lies 0.25 mm beyond
 #: the opening's margin (a circle segment 0.25 mm deep of a 2.25 mm radius): WHICH ROW above
@@ -249,6 +264,27 @@ def why_not(rec: "dict | None", *, ident, place, chart, page: int, aimed_way: st
     locs = list(to_read or ())
     if not locs:
         return "nothing_to_read_on_this_page"
+    return None
+
+
+def too_much_to_read(singly: int, strips: int, dual: bool = False,
+                     hexagons: bool = False) -> "str | None":
+    """Why the recorded aims are not offered for this much to read on the page, or None (HOW MUCH
+    MAY BE READ ON THEM above). *singly*: patches read one by one; *strips*: whole strips read as
+    strips; *dual*: those strips are read with the dual scan's two passes; *hexagons*: the chart's
+    patches are hexagons, which are only ever read one by one."""
+    most = HEX_MAX_READ_SINGLY if hexagons else MAX_READ_SINGLY
+    counts = (f"({singly} patches read one by one and {strips} whole strips; at most "
+              + (f"{most} patches on a chart of hexagons)" if hexagons else
+                 f"{most} patches, or 1 single-pass strip and nothing else)"))
+    if strips and dual:
+        return f"a_whole_dual_strip_to_read {counts}"
+    if strips > 1:
+        return f"more_than_one_strip_to_read {counts}"
+    if strips and singly:
+        return f"a_strip_and_single_patches_to_read {counts}"
+    if singly > most:
+        return f"too_many_patches_to_read_one_by_one {counts}"
     return None
 
 

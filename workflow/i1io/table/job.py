@@ -3945,7 +3945,8 @@ class TableJob:
         self._check_row = None
         if why is None:
             try:
-                why = self._find_check_row(aims, cand)
+                why = self._too_much_to_read(self.page, aims, cand) \
+                    or self._find_check_row(aims, cand)
             except Exception as exc:      # noqa: BLE001 - in doubt: no offer
                 why = f"no_check_row ({type(exc).__name__})"
         if why is not None:
@@ -3992,6 +3993,44 @@ class TableJob:
                           "limit": ra.MAX_DE00})
         return cand
 
+    def _too_much_to_read(self, page: int, aims=None, cand: "dict | None" = None) -> "str | None":
+        """After 4.3.118: why the recorded aims are not offered for what this START reads on
+        *page*, or None (reuse_aims.too_much_to_read). Only this page counts: the recorded aims
+        serve no other one, each further page is aimed at anew. A row is counted as read_row
+        would plan it on the alignment the recorded aims give: a whole wanted row the strip
+        planner takes is a strip, everything else is read one by one. Without *cand*, or when
+        its aims do not fit: every patch counts as read one by one in a sitting read that way,
+        and None in a strip sitting. Nothing is sent."""
+        wanted = set(self._to_read_on_page(page))
+        rows = [[q["loc"] for q in st.get("patches") or [] if q["loc"] in wanted]
+                for st in self.sheet["pages"][page].get("strips") or []]
+        if self.row_kind != "strip" or self.hexagonal():
+            return ra.too_much_to_read(sum(map(len, rows)), 0, hexagons=self.hexagonal())
+        if cand is None:
+            return None
+        try:
+            al = geo.fit_alignment(
+                [tuple(sc.sheet_table_mm(self.sheet, a["page_mm"])) for a in aims],
+                [tuple(p) for p in cand["readings"]], geo.ROTATION_TOL_DEG)
+        except geo.AlignmentRefused:
+            return None                  # _find_check_row names it
+        singly = strips = 0
+        for k, locs in enumerate(rows):
+            if not locs:
+                continue
+            try:
+                plan = sp.plan_row(self.sheet, page, k, al, self._table.front_y,
+                                   cap_y=geo.table_cap(al.aimed_front_y()), kind="strip",
+                                   only_locs=self.only_locs, **self._check_row_speed())
+                as_strip = plan.kind == "strip"
+            except (sp.RowRefused, geo.AreaRefused):
+                as_strip = False
+            if as_strip:
+                strips += 1
+            else:
+                singly += len(locs)
+        return ra.too_much_to_read(singly, strips, self.dual is not None)
+
     def _check_row_speed(self) -> dict:
         """How the check row is planned, as every row of this sitting: a dual row at the dual
         scan's recorded speed, else at the sitting's row speed."""
@@ -4016,7 +4055,8 @@ class TableJob:
                 a0=getattr(d, "a0_answer", None),
                 to_read=self._to_read_on_page(int(cand.get("page", self.page))),
                 earlier=self._earlier_lab())
-            return why is None
+            # more to read than the recorded aims are offered for: no white for nothing
+            return why is None and self._too_much_to_read(int(cand.get("page", self.page))) is None
         except Exception:      # noqa: BLE001 - in doubt: no extra white
             return False
 
@@ -7275,11 +7315,10 @@ class TableJob:
         its readings), as names relative to the row folder; None when either is missing."""
         if ti3 is None or not Path(ti3).is_file():
             return None
-        import workflow.i1pro3_conditions as ic
         out = {}
         for cond in dl.CONDITIONS:
-            f = ic.condition_file(ti3, cond)
-            if f is None or not Path(f).is_file() or Path(f) == Path(ti3):
+            f = _working_condition_file(ti3, cond, in_step=True)
+            if f is None:
                 return None
             out[cond] = Path(f).relative_to(Path(folder)).as_posix()
         return out
@@ -8575,7 +8614,6 @@ class TableJob:
         names and rule: only the patches that have all three, in the main file's order), which
         Build Profile never offers and Continue Measurement completes. When none has: no pair
         (a dual measurement whose read patches are all M0 only)."""
-        from core.file_manager import Run
         import workflow.i1pro3_conditions as ic
         from workflow.measurement_condition import record_condition
         main = Path(a.path)
@@ -8605,7 +8643,7 @@ class TableJob:
         if have:
             partial = bool(self._dual_m0_only)
             for cond, tmp in made.items():
-                full = Run.for_dir(main.parent).condition_ti3(cond, measurement=main)
+                full = _working_condition_file(main, cond)
                 dest = (full.with_name(full.name[:-len(".ti3")] + ic.PARTIAL_SUFFIX)
                         if partial else full)
                 dest.parent.mkdir(parents=True, exist_ok=True)
@@ -9619,6 +9657,22 @@ class _RowFailed(Exception):
     def __init__(self, reason: str, loc: str):
         super().__init__(reason)
         self.reason, self.loc = reason, loc
+
+
+def _working_condition_file(ti3, cond: str, in_step: bool = False) -> "Path | None":
+    """The M1 / M2 file of a WORKING file of a sitting (a row's own .ti3, or the measurement put
+    together in the sitting's folder): always in ``conditions/`` beside that very file, where the
+    reading program writes a row's. Never by ``Run.condition_dir_of``: that is the rule for
+    MEASUREMENTS, and it sends everything under ``verifications/`` to the run's one
+    ``verifications/conditions/``, so until 4.3.118 no row of a verification read patch by patch
+    with the dual scan found its files. *in_step*: only when the file is there and holds the
+    very readings of *ti3*, else None."""
+    import workflow.i1pro3_conditions as ic
+    key = ic.data_block_hash(ti3)
+    if key is None:
+        return None
+    f = Path(ti3).parent / ic.CONDITION_DIRNAME / f"{key}-{cond}.ti3"
+    return f if not in_step or ic.sibling_in_step(ti3, f) else None
 
 
 #: a dual row read patch by patch whose reading program could not write its M1 / M2 (reading it
