@@ -589,6 +589,13 @@ simulation; not yet confirmed in use.
   refused, stopped, unplugged, discarded or killed, the run's measurement holds the old one.
 * An interrupted sitting completed at the next START, with the list still ticked, goes on with the
   listed patches that sitting had not read.
+  With the dual scan on, a listed patch of which it had only the
+  lamp's reading (M0) is read again.
+* The page of a refused row says that the readings the measurement already has of that row stay
+  (M-I1IO-DRIVE-ROW-OLD-READINGS). Rows read but not kept, whose old readings are still there: the
+  last page says so, and that starting again with the same list reads them again
+  (M-I1IO-DRIVE-ROWS-OLD-READINGS). The question at the ending says that the next START with the
+  list reads all of it (M-I1IO-DRIVE-END-CHOICES-LIST).
 * The Measure tab's log says at START how many are read for the first time and how many again
   (M-I1IO-DRIVE-REFINE-PARTIAL).
 * Complete afterwards: "All Patches Read" with M-I1IO-DRIVE-REFINE-NOW-COMPLETE, which counts

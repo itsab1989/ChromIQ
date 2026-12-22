@@ -5022,6 +5022,12 @@ class TableMeasureWindow(QFrame):
                 lead = (M.M_I1IO_DRIVE_ROW_AIM_AGAIN_PIECE if in_pieces(self._sheet)
                         else M.M_I1IO_DRIVE_ROW_AIM_AGAIN)
             body = lead.render()[1] + "\n\n" + body
+        if (kind in ("row_failed", "row_failed_strip") and not d.get("m0_kept")
+                and not d.get("aims_check_row") and d.get("why") != "dual_conditions_not_written"
+                and self._had_readings([d])):
+            # 4.3.120: a refused row that has readings already keeps them (not a dual row whose
+            # lamp pass is kept: that replaces them)
+            body += "\n\n" + M.M_I1IO_DRIVE_ROW_OLD_READINGS.render()[1]
         if kind in ("row_failed", "row_failed_strip") and d.get("unsure_rows"):
             body += "\n\n" + M.M_I1IO_DRIVE_ROWS_UNSURE_FAILED.render(
                 row=d.get("row", "?"), rows=row_ranges(d["unsure_rows"]))[1]
@@ -6075,9 +6081,13 @@ class TableMeasureWindow(QFrame):
         # review 10, S-6: the table's own variant of M-END's choices (§M-PROPOSED): no
         # "window" to close, and no em dash
         # what Keep measuring does depends on the aims: never both wordings on one page
-        body = read_line + " " + (M.M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN
-                                  if getattr(self.job, "aims_void", False)
-                                  else M.M_I1IO_DRIVE_END_CHOICES).render()[1]
+        void = getattr(self.job, "aims_void", False)
+        # 4.3.120: started again with a list of strips to refine, the table reads all of it
+        body = read_line + " " + (
+            (M.M_I1IO_DRIVE_END_CHOICES_LIST_AIM_AGAIN if void
+             else M.M_I1IO_DRIVE_END_CHOICES_LIST) if self._reads_a_list()
+            else M.M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN if void
+            else M.M_I1IO_DRIVE_END_CHOICES).render()[1]
         # the person ended because the sheet looked wrong: rows read before that and never
         # judged stay (nothing is deleted without the person), and are named here, first
         try:
@@ -6141,6 +6151,34 @@ class TableMeasureWindow(QFrame):
             rows = self.job.rows_not_kept() if self.job is not None else []
         return rows_not_kept_text(rows, len((self._sheet or {}).get("pages") or ()),
                                   in_pieces(self._sheet))
+
+    def _reads_a_list(self) -> bool:
+        """This sitting reads a list of strips to refine (the job's own word for it)."""
+        return bool(getattr(self.job, "_refine_list", False))
+
+    def _had_readings(self, rows: "list[dict]") -> bool:
+        """The measurement this sitting builds on has a reading of one of *rows* ("page" and
+        "row", from 1); False when it builds on none or it cannot be told."""
+        try:
+            if self.job._resume_base is None:
+                return False
+            unread = self._unread_of_the_run()
+            return unread is not None and any(
+                q not in unread for r in rows
+                for q in self.job._row_locs(int(r.get("page") or self.job.page + 1) - 1,
+                                            int(r["row"]) - 1))
+        except Exception:      # noqa: BLE001 - a sentence, never the page
+            log.debug("i1iO table: the earlier readings were not looked up", exc_info=True)
+            return False
+
+    def _not_kept_at_the_end(self) -> str:
+        """`_not_kept_text` once the measurement has ended; with a list of strips to refine also
+        that the rows' earlier readings are still there, and what reads the rows again."""
+        text = self._not_kept_text()
+        if text and self._reads_a_list() and self._had_readings(self.job.rows_not_kept()):
+            from workflow import measurement_messages as M
+            text += "\n\n" + M.M_I1IO_DRIVE_ROWS_OLD_READINGS.render()[1]
+        return text
 
     def _strips_unchecked_text(self, rows) -> str:
         """"These strips were read without the page check: A, C, E." ("" for none)."""
@@ -6247,7 +6285,7 @@ class TableMeasureWindow(QFrame):
             return None
 
     def _nothing_read_text(self) -> str:
-        lost = self._not_kept_text()
+        lost = self._not_kept_at_the_end()
         if lost:
             return tr("Nothing was saved.") + " " + lost
         if getattr(self, "_unfiled", False):
@@ -6258,7 +6296,7 @@ class TableMeasureWindow(QFrame):
     def _ended_what(self) -> str:
         """How the measurement ended, in the done page's own sentence."""
         j = self.job
-        lost = self._not_kept_text() if j is not None and j.ended == "saved" else ""
+        lost = self._not_kept_at_the_end() if j is not None and j.ended == "saved" else ""
         return {"saved": tr("The measurement was saved into the run.")
                 + ("\n\n" + lost if lost else ""),
                 "discarded": tr("The readings of this measurement were discarded; nothing was "

@@ -105,23 +105,27 @@ def test_a_partial_measurement_that_becomes_complete_says_so(
     assert REBUILD in text and f"[{REBUILD}]" in log
 
 
-@pytest.mark.parametrize("unread", [True, False], ids=["one_unread", "all_read_already"])
+@pytest.mark.parametrize("unread, dead", [(True, ()), (False, ()), (True, ("A3",))],
+                         ids=["one_unread", "all_read_already", "one_refused"])
 def test_a_measurement_still_partial_says_what_is_left(
-        tab, beta, tmp_path, monkeypatch, qtbot, unread):  # noqa: F811
+        tab, beta, tmp_path, monkeypatch, qtbot, unread, dead):  # noqa: F811
     seen = _answer_windows(monkeypatch)
     run, _s = table_run(tmp_path, SHEET)
     _measure(tab, run, monkeypatch, qtbot, dead=("B2", "C3"))
     missing = _unread(run)
-    assert len(missing) > 1 and not {"A1", "A2"} & set(missing)
+    assert len(missing) > 1 and not {"A1", "A2", "A3", "A4"} & set(missing)
     seen.clear()
     tab._log.clear()
     first = missing[:1] if unread else []
-    last = _measure(tab, run, monkeypatch, qtbot, ["A1", "A2", *first])
+    last = _measure(tab, run, monkeypatch, qtbot,
+                    ["A3", "A4", *first] if dead else ["A1", "A2", *first], dead)
+    again = 1 if dead else 2                              # A4 is read before A3 fails
     assert _unread(run) == missing[len(first):]
     assert [t for t, *_ in seen if "Complete" in t or "Read" in t] == []
     log = tab._log.toPlainText()
     for said in (f"list of strips to refine: {2 + len(first)}",
-                 f"Read for the first time: {len(first)}", "Read again: 2", "Not read this time: 0",
+                 f"Read for the first time: {len(first)}", f"Read again: {again}",
+                 f"Not read this time: {2 - again}",
                  f"still have no reading: {len(missing) - len(first)}. To complete"):
         assert said in last and said in log, said         # the table's own last page, the log
     # the chart comes first: nothing about the profile yet, and nothing was interrupted

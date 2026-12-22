@@ -299,6 +299,10 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-DRIVE-ROWS-UNSURE-LOST",                 # rows read before a refused row, 2026-12-22
     "M-I1IO-DRIVE-ROWS-UNSURE-END",                 # rows read before a refused row, 2026-12-22
     "M-I1IO-DRIVE-ROWS-NOT-KEPT",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROW-OLD-READINGS",              # what a row keeps, with a refine list, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-OLD-READINGS",
+    "M-I1IO-DRIVE-END-CHOICES-LIST",
+    "M-I1IO-DRIVE-END-CHOICES-LIST-AIM-AGAIN",
     "M-I1IO-DRIVE-ROWS-NOT-JUDGED",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-SPOT-PATCH",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-ROW-SPEED-NOT-USED",                 # the new i1iO chart layout, 2026-11-25

@@ -45,7 +45,7 @@ def project(tmp_path, sheet, name="Table-Target"):
 def open_window(qtbot, monkeypatch, tmp_path, settings, *, asking=True, sheet=None,
                 consent=True, sim=None, args=None, stamp=RS.STAMP, run=None,
                 replace_agreed=False, archive=None, presentation=None, guided=None,
-                aim_at=None):
+                aim_at=None, only_locs=None):
     """*asking* False with *guided* None: the quiet mode as it was before 4.3.52 (every
     question asked, in pop-ups, no report after each step; see WindowSim.report_switch).
     *guided* False: an unguided sitting, as the app builds every one since 2026-12-01.
@@ -74,7 +74,8 @@ def open_window(qtbot, monkeypatch, tmp_path, settings, *, asking=True, sheet=No
         settings.set(W.CONSENT_KEY, W.CONSENT_VERSION)
     win = W.TableMeasureWindow(None, settings, sheet, run, args or ARGS, stamp=stamp,
                                replace_agreed=replace_agreed, archive=archive,
-                               presentation=presentation, aim_at=aim_at)
+                               presentation=presentation, aim_at=aim_at,
+                               only_locs=only_locs)
     qtbot.addWidget(win)
     saved, finished = [], []
     win.saved.connect(lambda p, d: saved.append((p, d)))

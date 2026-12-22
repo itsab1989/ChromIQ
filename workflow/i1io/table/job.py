@@ -5357,7 +5357,9 @@ class TableJob:
             if self._refine_list and locs is not None:
                 # a refine list is read whole: only what the adopted sessions read of it is done
                 src = ms.m0_sources(self._earlier_dirs, abase)
-                locs = {q for q in locs if src.get(q, ("",))[0] != "row"}
+                # (with the dual scan: not a row of which they have the lamp's reading only)
+                locs = {q for q in locs if (s := src.get(q, ("",)))[0] != "row"
+                        or (self.dual is not None and not s[2].get("conditions"))}
             elif self.chosen_strips is None or self.options_report.options.resume:
                 locs = set(alocs) if locs is None else locs & set(alocs)
             # ONLY THESE STRIPS without -r: the named strips are read whole on top of the

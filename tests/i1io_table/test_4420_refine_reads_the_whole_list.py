@@ -128,6 +128,36 @@ def test_the_dual_top_up_and_the_list_together(tmp_path):
     assert ic.m0_only_locs(main) == [] and _unread(run) == set()
 
 
+def test_a_killed_dual_list_reads_a_row_with_its_lamp_pass_only_again(tmp_path):
+    """Both rows are listed; of row 1 the killed sitting got the lamp's reading only."""
+    from tests.i1io_table import reader_sim as RS
+    from tests.i1io_table.test_dual_table import dual_setup
+    job, _s, _h, run, p, _r = _dual_job(tmp_path)
+    row1, row2 = _row_locs(job, 1), _row_locs(job, 2)
+    _ready(job, p)
+    assert p.drive(job.read_row()).ok and job.save().ok             # row 2 stays unread
+    main, sheet, listed = Path(run.measurement_ti3), job.sheet, {*row1, *row2}
+    assert ic.m0_only_locs(main) == []
+
+    def again(stamp, script=None, **kw):
+        job, sim, _h, _run = RS.make_reading_job(
+            tmp_path, sheet=sheet, aims=H.demo_aims(sheet), ask_after_each_step=False,
+            stamp=stamp, **kw)
+        job.dual = dual_setup("M2")
+        return job, H.Person(job, sim, script)
+    job, p = again(SECOND, {C.ROW_FAILED_STRIP: "skip"}, faults=UV_FAILS_ON_ROW_1)
+    assert job.set_options(STRIP + ["-r"], only_locs=set(listed)).ok
+    _ready(job, p)
+    assert all(r.ok for r in _read_all(job, p))                     # killed: no Save
+    job, p = again(THIRD)
+    assert job.adopt_earlier(SECOND).ok
+    assert job.set_options(STRIP + ["-r"], only_locs=set(listed)).ok
+    assert job.only_locs == set(row1)
+    _ready(job, p)
+    assert all(r.ok for r in _read_all(job, p)) and job.save().ok
+    assert ic.m0_only_locs(main) == []
+
+
 def test_two_pages(tmp_path):
     sheet = _two_pages()
     pages = [[q["loc"] for st in pg["strips"] for q in st["patches"]] for pg in sheet["pages"]]

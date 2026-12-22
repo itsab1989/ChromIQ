@@ -17149,8 +17149,8 @@ M_I1IO_DRIVE_EARLIER = _m(
     "or Discard, for example because the computer went to sleep, the power "
     "went off or ChromIQ was closed. Its {read} readings are still kept in "
     "the run's folder.\n\n"
-    "•  Complete it: ChromIQ keeps those readings and reads only the "
-    "patches that are still missing.\n"
+    "•  Complete it: ChromIQ keeps those readings and goes on without "
+    "reading them again.\n"
     "•  Discard it: those readings are not used, and this measurement "
     "starts from the beginning.\n\n"
     "Either way the folder with those readings stays on your disk; nothing "
@@ -17160,8 +17160,8 @@ M_I1IO_DRIVE_EARLIER = _m(
         "Save or Discard, for example because the computer went to sleep, "
         "the power went off or ChromIQ was closed. Its one reading is still "
         "kept in the run's folder.\n\n"
-        "•  Complete it: ChromIQ keeps that reading and reads only the "
-        "patches that are still missing.\n"
+        "•  Complete it: ChromIQ keeps that reading and goes on without "
+        "reading it again.\n"
         "•  Discard it: that reading is not used, and this measurement "
         "starts from the beginning.\n\n"
         "Either way the folder with that reading stays on your disk; nothing "
@@ -17789,7 +17789,7 @@ M_I1IO_DRIVE_ROW_FAILED_STRIP = _m(
     "this row's values, because it never guesses a value. What would you like to do?\n"
     "  •  Read it again as a strip.\n"
     "  •  Read it patch by patch: slower, and the careful way.\n"
-    "  •  Skip it: the measurement is saved without this row, and you can read it later.\n"
+    "  •  Skip it: ChromIQ goes on without this row, and you can read it later.\n"
     "  •  End this step.",
     approved=False)
 
@@ -17805,7 +17805,7 @@ M_I1IO_DRIVE_ROW_FAILED_STRIP_NOT_MOVED = _m(
     "  •  Read it again as a strip. If the reason above says what to do, please do that first. "
     "If the same reason comes again, choose another answer.\n"
     "  •  Read it patch by patch: slower, but without the strip move.\n"
-    "  •  Skip it: the measurement is saved without this row, and you can read it later.\n"
+    "  •  Skip it: ChromIQ goes on without this row, and you can read it later.\n"
     "  •  End this step.",
     approved=False)
 
@@ -17824,10 +17824,9 @@ M_I1IO_DRIVE_ROW_PLACEMENT_REST = _m(
     "would you like to do?\n  •  Read it again as a strip.\n  •  Rest patch by "
     "patch: this row and every row after it on this page, each patch on its own, so "
     "this does not matter. The rows read so far keep their values.\n  •  Skip it: "
-    "the measurement is saved without this row, and you can read it later.\n  •  End "
+    "ChromIQ goes on without this row, and you can read it later.\n  •  End "
     "this step. If the sheet may have moved, end the measurement and start it again: "
-    "you aim again, and Continue Measurement reads only the rows that are still "
-    "missing.",
+    "you aim again then.",
     approved=False)
 
 #: 4.3.50 (Basti's rule of 19 Nov 2026, as by hand): a dual row whose first pass (the lamp) was
@@ -18112,13 +18111,12 @@ M_I1IO_DRIVE_CAL_RESEAT = _m(
 M_I1IO_DRIVE_ROW_FAILED = _m(
     "M-I1IO-DRIVE-ROW-FAILED",
     "Row {row} could not be read",
-    "Row {row} of page {page} could not be read: {why}. The row counts as "
-    "missing until it has been read completely; the rows read before it are "
-    "kept.\n\n"
+    "Row {row} of page {page} could not be read: {why}. The rows read "
+    "before it are kept.\n\n"
     "\u2022  Read it again: ChromIQ first asks you to take your hands away, "
     "then reads the row again. You can read it again as often as you like.\n"
-    "\u2022  Skip it: the row stays missing; a later measurement with "
-    "\u201cRefine / resume existing measurement (-r)\u201d reads it.\n"
+    "\u2022  Skip it: ChromIQ goes on without this row, and you can read it later with "
+    "\u201cRefine / resume existing measurement (-r)\u201d.\n"
     "\u2022  End this step: nothing more is read now, and nothing moves until "
     "you choose what happens next.",
     approved=False)
@@ -18131,7 +18129,7 @@ M_I1IO_DRIVE_ROW_FAILED = _m(
 M_I1IO_DRIVE_ROW_FAILED_UNSURE = _m(
     "M-I1IO-DRIVE-ROW-FAILED-UNSURE",
     "Row {row} could not be read",
-    M_I1IO_DRIVE_ROW_FAILED.body.replace("; the rows read before it are kept.", "."),
+    M_I1IO_DRIVE_ROW_FAILED.body.replace(" The rows read before it are kept.", ""),
     approved=False)
 M_I1IO_DRIVE_ROWS_UNSURE_FAILED = _m(
     "M-I1IO-DRIVE-ROWS-UNSURE-FAILED",
@@ -18167,6 +18165,20 @@ M_I1IO_DRIVE_ROWS_NOT_KEPT = _m(
     "Rows that have to be read again",
     "The readings of these rows were not kept: {rows}. Row {row} could not be read, so ChromIQ "
     "could not confirm that the paper lay where you aimed at it. Please read these rows again.",
+    approved=False)
+#: 4.3.120: below the page of a refused row, and below the text above at the ending of a sitting that
+#: read a list of strips to refine, when the run's measurement already has readings of those rows
+M_I1IO_DRIVE_ROW_OLD_READINGS = _m(
+    "M-I1IO-DRIVE-ROW-OLD-READINGS",
+    "The earlier readings are still there",
+    "Your measurement already has readings of this row. They stay for every patch that is not read "
+    "again.",
+    approved=False)
+M_I1IO_DRIVE_ROWS_OLD_READINGS = _m(
+    "M-I1IO-DRIVE-ROWS-OLD-READINGS",
+    "The earlier readings are still there",
+    "The readings that your measurement already had of these rows are still there. To read these "
+    "rows again, start again with the same list of strips to refine.",
     approved=False)
 
 #: safety review 81, S2: the same page when the page blend check refused the row: the rows read
@@ -19029,6 +19041,26 @@ M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN = _m(
     M_I1IO_DRIVE_END_CHOICES.body.replace(I1IO_END_GOES_ON, I1IO_END_AIMS_AGAIN),
     approved=False)
 
+#: 4.3.120: the two above in a sitting that reads a list of strips to refine: started again with it,
+#: the table reads the whole list, not only what is missing
+I1IO_END_MISSING = (
+    "If patches are still missing, you can read them later: tick “Refine / resume existing "
+    "measurement (-r)” and press START MEASUREMENT, and the table reads only the patches that are "
+    "still missing.")
+I1IO_END_LIST = (
+    "Patches on your list of strips to refine that were not read this time keep the readings they "
+    "had. To read them later, start again with the same list: the table then reads the whole list.")
+M_I1IO_DRIVE_END_CHOICES_LIST = _m(
+    "M-I1IO-DRIVE-END-CHOICES-LIST",
+    "What each button does",
+    M_I1IO_DRIVE_END_CHOICES.body.replace(I1IO_END_MISSING, I1IO_END_LIST),
+    approved=False)
+M_I1IO_DRIVE_END_CHOICES_LIST_AIM_AGAIN = _m(
+    "M-I1IO-DRIVE-END-CHOICES-LIST-AIM-AGAIN",
+    "What each button does",
+    M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN.body.replace(I1IO_END_MISSING, I1IO_END_LIST),
+    approved=False)
+
 M_I1IO_DRIVE_MARKER_APP_ENDED = _m(
     "M-I1IO-DRIVE-MARKER-APP-ENDED",
     "Please switch the table off first",
@@ -19115,6 +19147,8 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_ROW_FAILED_UNSURE, M_I1IO_DRIVE_ROWS_UNSURE_FAILED,
     M_I1IO_DRIVE_ROWS_UNSURE, M_I1IO_DRIVE_ROWS_UNSURE_LOST,
     M_I1IO_DRIVE_ROWS_UNSURE_END, M_I1IO_DRIVE_ROWS_NOT_KEPT,
+    M_I1IO_DRIVE_ROW_OLD_READINGS, M_I1IO_DRIVE_ROWS_OLD_READINGS,
+    M_I1IO_DRIVE_END_CHOICES_LIST, M_I1IO_DRIVE_END_CHOICES_LIST_AIM_AGAIN,
     M_I1IO_DRIVE_ROW_NOT_AGAIN, M_I1IO_DRIVE_REPORT, M_I1IO_DRIVE_PROBLEM,
     M_I1IO_DRIVE_NOTE, M_I1IO_DRIVE_NEXT_PAGE, M_I1IO_DRIVE_STOPPED_BY_YOU,
     M_I1IO_DRIVE_REFUSED, M_I1IO_DRIVE_FRONT_END, M_I1IO_DRIVE_FRONT_STOPPED,

@@ -13,6 +13,7 @@ import pytest
 
 from tests.i1io_table.test_4420_every_way_a_row_is_refused import Fault
 from tests.i1io_table.test_job_reading import small_sheet
+from tests.i1io_table.test_only_strips_job import _partial, _read_and_save, _session
 from tests.i1io_table.test_window import open_window, project, settings  # noqa: F401
 from ui import i1io_table_window as W
 from ui.tabs.tab_measure import TabMeasure
@@ -23,6 +24,8 @@ NOT_KEPT = "The readings of these rows were not kept: 1, 2."
 MAY_LOSE = "they are not saved"
 THESE = "these rows"
 MEASURED_NOTHING = "Nothing was measured"
+HAS_OLD = "already has readings of this row"
+STILL_THERE = "already had of these rows are still there"
 
 
 @pytest.fixture
@@ -56,7 +59,7 @@ def stopped(s):
 def test_the_page_of_the_failed_row_says_what_end_this_step_costs(at_the_failed_row):
     s = at_the_failed_row
     assert "are not saved: 1, 2." in text(s)
-    assert "the rows read before it are kept" not in text(s)
+    assert "rows read before it are kept" not in text(s) and HAS_OLD not in text(s)
     s.p.press("End this step")
     assert NOT_KEPT in text(s)
     s.win._end_btn.click()
@@ -161,7 +164,7 @@ def test_what_was_read_of_the_refused_row_itself(at_the_failed_row, rows, qtbot,
     """Read patch by patch up to the refused patch: named, noted and dropped with the rows before."""
     s = at_the_failed_row
     refused = int(rows[-1])
-    assert f"are not saved: {rows}." in text(s) and "the rows read before it are kept" not in text(s)
+    assert f"are not saved: {rows}." in text(s) and "rows read before it are kept" not in text(s)
     doc = json.loads((s.job.diag.folder / J.UNSURE_ROWS).read_text(encoding="utf-8"))
     assert [r for _p, r in doc["rows"]] == list(range(1, refused + 1))
     stopped(s)
@@ -228,3 +231,47 @@ def test_rows_in_short():
     said = W.rows_not_kept_text([{"page": 1, "row": 1, "refused": 3},
                                  {"page": 2, "row": 4, "refused": 5}], pages=2)
     assert "not kept: page 1: 1; page 2: 4." in said and "Row 3, 5 " in said
+
+
+@pytest.mark.parametrize("before, row_1_confirmed, still_there", [
+    ("partial", False, True), ("partial", True, False), ("complete", True, True)])
+def test_a_list_to_refine_says_what_the_rows_keep(
+        qtbot, monkeypatch, tmp_path, settings, before, row_1_confirmed,  # noqa: F811
+        still_there):
+    """Row 3 of the list is refused. The run's measurement has rows 1 and 3 ("partial": not 2):
+    what the refused row, the question at the ending and the last page say of the old readings."""
+    sheet = small_sheet([4, 4, 4])
+    _proj, run = project(tmp_path, sheet)
+    if before == "partial":
+        _partial(run, tmp_path, sheet)
+    else:
+        job, _s, _h, p, r = _session(run, tmp_path / "all", sheet, ["-p"], "20261117-120000")
+        assert r.ok and _read_and_save(job, p)[0].ok
+        job.close()
+    old = run.measurement_ti3.read_bytes()
+    every = {q["loc"] for st in sheet["pages"][0]["strips"] for q in st["patches"]}
+    Fault(monkeypatch, "patch:reading_implausible", 2, 2, 0)
+    settings.set(W.STORED_WHITE_KEY, False)            # as those readings were made
+    win, sim, run, p, saved, finished = open_window(
+        qtbot, monkeypatch, tmp_path, settings, asking=False, sheet=sheet, run=run,
+        args=["-p", "-r"], only_locs=every, stamp="20261222-160000")
+    s = SimpleNamespace(win=win, p=p)
+    assert p.drive_until("row_failed") == "row_failed"
+    assert HAS_OLD in text(s) and "missing" not in text(s)
+    if row_1_confirmed:
+        sim.jobs[0]._aim_vouched.add((0, 0))
+    p.press("End this step")
+    # still in the sitting: these rows are read again here, nothing has to be started again
+    assert "were not kept" in text(s) and STILL_THERE not in text(s)
+    win._end_btn.click()
+    p.idle()
+    if row_1_confirmed:
+        assert p.page() == "end_of_session"
+        assert "then reads the whole list" in text(s) and "only the patches" not in text(s)
+        p.press("Save and stop")
+    else:
+        assert run.measurement_ti3.read_bytes() == old
+    p.leave_it_there()
+    assert p.page() == "done" and "were not kept" in text(s)
+    assert (STILL_THERE in text(s)) is still_there
+    assert text(s).count("same list") == int(still_there)

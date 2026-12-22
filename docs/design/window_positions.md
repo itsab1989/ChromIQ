@@ -33,6 +33,7 @@ Exceptions:
 | window | where | why |
 |---|---|---|
 | the i1iO table's pop-ups (`TablePopup`) | beside the chart preview, over the left column; where the person last dragged one | the person looks at the preview while answering |
+| …of these, the aiming pages (since 4.3.119, issue 129) | where the ringed target stays free, then the least of the sheet is covered, nearest to the target (`_place_aim_popup`; `i1io_table_support.md`, "Where it opens"); where the person last dragged one | the person aims at the target the preview shows |
 
 No other window remembers where it was dragged.
 
