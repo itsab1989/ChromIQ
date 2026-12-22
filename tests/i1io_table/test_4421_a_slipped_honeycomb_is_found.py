@@ -395,10 +395,6 @@ def test_rows_clearly_before_a_late_slip_stay_and_are_not_read_again(tmp_path, c
 def test_a_page_is_refused_once_and_then_kept_and_named(tmp_path, charts):
     """F1 b: aimed again and refused again: a slip is not the likely reason. The rows stay, the check
     judges the page no further, and the ending names the rows and what to look at."""
-    from types import SimpleNamespace as NS
-
-    from ui import i1io_table_window as W
-    from workflow import measurement_messages as M
     job, sim, p = _job(tmp_path, charts())
     assert _walk(job, p, (4.0, 0.0))[0] is not None
     assert job.rows_kept_in_doubt() == []
@@ -414,10 +410,13 @@ def test_a_page_is_refused_once_and_then_kept_and_named(tmp_path, charts):
     assert not {(0, m["row"] - 1) for m in doubt} & job._aim_vouched
     said = [e["what"] for e in p.events if e.get("event") == "row_page_blend"]
     assert sum("NOT REFUSED AGAIN" in t for t in said) == 1 and hp.TWICE in said[-1]
-    win = NS(_sheet=job.sheet)
-    text = M.M_I1IO_DRIVE_ROWS_BESIDE_TWICE.render(
-        row=W.TableMeasureWindow._rows_named(win, doubt))[1]
-    assert f"from this row on: {doubt[0]['row']}." in text and "slipped again" in text
+    # that row and every row read after it, said once at that moment (what the person reads:
+    # test_4421_the_rows_in_doubt_are_named_as_printed.py)
+    strips = len(charts().sheet["pages"][0]["strips"])
+    assert doubt[0]["rows"][0] == doubt[0]["row"] and doubt[0]["rows"][-1] == strips
+    assert doubt[0]["rows"] == sorted(set(doubt[0]["rows"]))
+    [now] = [e for e in p.events if e.get("event") == "page_in_doubt"]
+    assert (now["page"], now["row"]) == (1, doubt[0]["row"])
 
 
 @pytest.mark.parametrize("where", ["summary", "judge", "record", "keep"])

@@ -128,7 +128,7 @@ def _helper_events() -> "set[str]":
 #: not sent by the helper: made by the reader itself when the process ends
 #: (2026-12-01: "first_sitting_guided" is the job's own progress event, read by the window: the
 #: first sitting on a table not known was made guided at the opening)
-OWN_EVENTS = {"helper_gone", "first_sitting_guided"}
+OWN_EVENTS = {"helper_gone", "first_sitting_guided", "page_in_doubt"}
 
 
 def test_the_helper_sources_are_read():

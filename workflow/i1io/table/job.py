@@ -8483,6 +8483,9 @@ class TableJob:
         on these aims), else None. Its verdict into the row's record, the detailed table log and
         the app log (the row_page_blend event); never raises."""
         try:
+            doubt = self._place_doubt.get(plan.page)
+            if doubt and plan.index not in doubt:
+                doubt.append(plan.index)            # read after it: not checked any more
             if lab:
                 if self.hexagonal():
                     # 4.3.121: the honeycomb's check goes by the order the rows were READ in
@@ -8555,13 +8558,16 @@ class TableJob:
         why = hp.TWICE
         v.update(judged=False, beside=False, judged_rows=[], why=why)
         rec.setdefault("page_blend", {}).update(judged=False, beside=False, why=why)
+        self._progress(event="page_in_doubt", page=plan.page + 1, row=rows[0] + 1)
 
     def rows_kept_in_doubt(self) -> "list[dict]":
         """From which row on (in the order they were read) the colours of a page looked read beside
-        their place again after new aims, its readings being kept: ``[{page, row}]``, 1-based."""
+        their place again after new aims, its readings being kept: ``[{page, row, rows}]``, 1-based
+        (*rows*: that row and every row of the page read after it)."""
         kept = [(pg, [r for r in rows if self.row_status.get(pg, {}).get(r) == "read"])
                 for pg, rows in sorted(self._place_doubt.items())]
-        return [{"page": pg + 1, "row": rows[0] + 1} for pg, rows in kept if rows]
+        return [{"page": pg + 1, "row": rows[0] + 1, "rows": [r + 1 for r in rows]}
+                for pg, rows in kept if rows]
 
     def _judge_hexagons(self, page: int) -> dict:
         """4.3.121 (``hex_place.py``): the page check of a honeycomb over the rows of *page* read

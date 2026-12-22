@@ -5317,6 +5317,9 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
                     "narrow or runs too long)",
         "labels_printed": bool(labels is None or (labels.rows
                                                   and labels.columns)),
+        # (4.3.121: the rows' labels alone, so that a message can name what is printed)
+        **({"row_labels_printed": True}
+           if labels is not None and labels.rows and not labels.columns else {}),
         "table_mm_note": "table_mm: from the sheet's top left corner as it "
                          "lies on the table, x to the right, y down",
         # the numbered crosses of 4.3.79 and earlier; empty since the

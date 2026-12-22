@@ -4215,6 +4215,12 @@ not every time because it often covers the preview window"), approved to build b
   print, that they are saved, what to look at). A sheet that really slips a second time is therefore not refused
   but only named there, with the advice to measure again when the print looks clean. A new START
   counts from the beginning.
+  The row is named by the label printed beside it ("row D", "page 2, row D"), or by its number and
+  what that counts on a chart without row labels. The Measure tab's log says it at once
+  (M-I1IO-DRIVE-ROWS-BESIDE-LOG). Where the measurement file already has readings of these rows, the
+  ending also says that "Discard and stop" keeps them (M-I1IO-DRIVE-ROWS-BESIDE-EARLIER), and no
+  button is highlighted, so Return does not save. "Save what was read and end", after a refused white
+  reference, asks this question too while a page is in doubt.
 * **Confirmed** (vouched for, the page blend check's own rule) is a row that fits its own place better
   than every place more than 1 mm past the opening's margin, of which no third fits such a place
   better, and whose readings lie at least nine tenths of the way towards its own colours from the mix
