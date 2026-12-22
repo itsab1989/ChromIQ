@@ -221,6 +221,7 @@ def test_a_white_due_at_the_question_gives_up_a_row_read_beside_its_place_as_the
         calibration_due = False
         row_status = {0: {4: "failed", 1: "read"}}
         rows_again = {}
+        _open_refusals = {}
         _give_up_these_aims = J.TableJob._give_up_these_aims
 
         def _taint_aims(self, why):
