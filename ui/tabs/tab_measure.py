@@ -2142,16 +2142,6 @@ class _OptionsScroll(FadeScrollArea):
         return QSize(super().minimumSizeHint().width(), _OPTIONS_MIN_VIEW)
 
 
-class _ModeStack(QStackedWidget):
-    """The Guided / Manual / Import panels, whose options scroll. Qt would ask
-    for the options' full height at the column's width, as if they could not
-    scroll; in a small window the column was then "too short" by hundreds of
-    px, and the layout took them from the controls that do not scroll."""
-
-    def hasHeightForWidth(self) -> bool:  # noqa: N802 (Qt override)
-        return False
-
-
 class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                  Cr30CalibrationMixin, QWidget):
     """Step 3: interactive chart measurement with chartread."""
@@ -3909,7 +3899,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         lc_layout.addWidget(file_outer)
 
         # Stacked panels
-        self._stack = _ModeStack(left_container)
+        self._stack = QStackedWidget(left_container)
         self._guided_panel = self._make_guided_panel()
         self._manual_panel = self._make_manual_panel()
         # Both option lists exist now, so Guided can name what it fixes.

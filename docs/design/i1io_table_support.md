@@ -574,6 +574,21 @@ Go to the tab and Close; "Continue Measuring Manually" is left out (no reader wa
 A list of strips to refine that names no strip of the chart is refused at START with
 M-I1IO-DRIVE-REFINE-NOT-ON-CHART (proposed) in the log; nothing is opened.
 
+⏳ Awaiting confirmation (4.3.120; **Confirmed by:** *nobody yet*), what is SAID about such a
+list. Which patches are read is unchanged: on a complete measurement every listed patch is read
+again; on a partial one only the listed patches that have no reading yet.
+
+* Partial: M-I1IO-DRIVE-REFINE-PARTIAL-NOTE says so on the countdown before the arm's first
+  movement and on the first aiming page (START shows no page of its own); the long form is in the
+  log.
+* The window after it counts patches read for the first time and patches read again apart. When
+  the measurement has become complete it is "All Patches Read" with
+  M-I1IO-DRIVE-REFINE-NOW-COMPLETE and the reason for the patches not read; the sentence about
+  the unchanged profile comes only when something was read again. When not every listed patch was
+  read again its title is "Not All Patches Re-measured".
+* Still partial: M-I1IO-DRIVE-REFINE-LIST-LEFT on the table's last page and in the log.
+* A verification's own saved window starts with the same opening.
+
 **Review 11's other answers:** a quit while a step runs (also while the USB is being opened)
 never closes the panel under its worker: the step ends at its next pause and its result
 decides; a quit while the arm is brought home after Save asks nothing more and closes once the

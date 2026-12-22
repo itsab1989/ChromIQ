@@ -21,7 +21,10 @@ Requested by Basti, 2026-12-22, for 4.3.120: *"yes fix the window positions in
 3. The place is worked out for the size the window really has. A window that
    takes its size while it is being shown is centred again after that.
 4. This happens once, when it opens. A window the person has moved stays where
-   it was put, also when it grows.
+   it was put, also when it grows. A window that grows later, at the press of a
+   button in it, stays completely on its screen: "Show 3D preview" in "Add
+   patches" and "New patch set" widens the window about its middle and moves it
+   in at the edge; others grow where they stand.
 5. No window is raised or given the keyboard in order to place it.
 6. File dialogs and the sheets of macOS are placed by the system.
 
@@ -33,15 +36,39 @@ Exceptions:
 
 No other window remembers where it was dragged.
 
-**In code:** `ui/window_place.py` (`open_centred`, for windows that size
-themselves in `showEvent`); every other window is centred by Qt. Nothing may
-move a window before it is shown: Qt then takes it for placed by the person and
-does not centre it at all.
+**In code:** `ui/window_place.py`: `open_centred`, for windows that size
+themselves in `showEvent`; `grow_about` and `keep_on_screen`, for windows that
+grow while they are open. Every other window is centred by Qt. Nothing may move
+a window before it is shown: Qt then takes it for placed by the person and does
+not centre it at all.
 
-**Test:** `tests/test_every_window_opens_centred.py` opens every window class of
-`ui/` over a main window that is not in the middle of the screen. A new window
-that breaks the rule turns it red; the ones it does not open are listed with
-their reasons in `tests/helpers/window_place_exceptions.py`.
+**Test:** `tests/test_every_window_opens_centred.py`.
+
+* Every window CLASS of `ui/` is opened over a main window that is not in the
+  middle of the screen, on a simulated second screen, and partly off a corner.
+  A new class that breaks the rule turns the test red; the ones it does not
+  open are listed with their reasons in
+  `tests/helpers/window_place_exceptions.py`.
+* Of the windows built INSIDE A METHOD (about 200) the test opens a sample of
+  nine from the Measure, Build and Check tabs. For all of them, new ones
+  included, it checks the source: no function moves the window it builds, and
+  one that resizes it while it is open places it again.
+* Not caught: a place set by a helper the window is handed to. Watching every
+  window the whole suite shows was looked at and not built: the suite's screen
+  is 800 x 800 and most of its tests have no main window, so there is no
+  place to compare with.
+
+## ⏳ Awaiting confirmation: the two groups of the Measure tab that scroll in a small window
+
+**Confirmed by:** *nobody yet.*
+
+"Presets" and "Live preview" stand at their full height where there is room and
+scroll where there is not (4.3.120; before, their rows were drawn over each
+other). There the mouse wheel scrolls and never changes a selection box or a
+number field; an open list keeps the wheel. The fade at an edge is never taller
+than what is hidden behind it. In code: `YieldingGroup` and `FadeScrollArea` in
+`ui/fade_scroll.py`. Test:
+`tests/test_the_live_preview_group_keeps_its_rows.py`.
 
 ## ⏳ Awaiting confirmation: open question, the windows of a measurement by hand
 

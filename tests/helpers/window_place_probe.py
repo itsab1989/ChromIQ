@@ -152,6 +152,16 @@ def built_in_a_method() -> dict:
     m._another_window_is_open = lambda _why: False
     m._verification_preflight_html = lambda row, short=False: (
         "Before you measure", "A sentence of the pre-flight that makes it tall.<br>" * 25)
+    # On macOS this box is 144 px taller once it is shown than Qt thought when it chose the
+    # place (683 and 827 px); here it is not. So it is put where macOS leaves it.
+    import ui.tabs.tab_measure as TM
+    fits = TM._preflight_fits
+
+    def grown(box) -> bool:
+        if box.isVisible():
+            box.move(box.x(), box.y() + 72)
+        return fits(box)
+    TM._preflight_fits = grown
     icc = WORK / "My-Paper.icc"
     strips = [StripAdvice(f"A{x}", OUTLIER, f"A{x}27", 6.5, 9) for x in "ABCDEFGHIJKLMNOP"]
     plan = RefinePlan(1.0, 1944, 615, 3.0, False, "dE00", first=strips, rest=[])
