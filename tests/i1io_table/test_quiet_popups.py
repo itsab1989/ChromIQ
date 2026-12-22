@@ -558,7 +558,10 @@ def test_every_question_of_the_panel_is_a_pop_up_with_the_same_words(qtbot, monk
                                                                     tmp_path, settings):
     """One definition: the same walk in both presentations shows the same pages with the same
     titles, texts and answers. 4.3.119 (issue 129): the pop-ups' second and third aiming pages
-    are the small window, whose (i) holds that same title and text."""
+    are the small window, whose (i) holds that same title and text; and a pop-up's aiming page
+    says at its end what its close box does (the panel has none, and keeps End measurement)."""
+    from workflow import measurement_messages as M
+    closing = "\n\n" + M.M_I1IO_DRIVE_AIM_CLOSE.render()[1]
     walks = {}
     for pres in (W.PRESENTATION_PANEL, W.PRESENTATION_POPUPS):
         win, sim, run, p, saved, finished = open_window(
@@ -578,7 +581,8 @@ def test_every_question_of_the_panel_is_a_pop_up_with_the_same_words(qtbot, monk
     a, b = walks[W.PRESENTATION_PANEL], walks[W.PRESENTATION_POPUPS]
     assert [x[0] for x in a] == [x[0] for x in b]
     for x, y in zip(a, b):
-        assert x[0] == y[0] and x[1] == y[1] and x[2] == y[2], x[0]
+        said = x[2] + (closing if x[0] == "aimed" else "")
+        assert x[0] == y[0] and x[1] == y[1] and said == y[2], x[0]
         assert sorted(x[3]) == sorted(y[3]), x[0]
 
 
