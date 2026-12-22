@@ -208,7 +208,8 @@ def test_the_reason_stands_in_all_three_places_of_the_placement_reason():
     uses = [x for x in ast.walk(cls) if isinstance(x, ast.Attribute)
             and x.attr == "PLACEMENT_REASON"]
     assert uses == []                                # every use is PLACE_REASONS
-    assert sum(isinstance(x, ast.Name) and x.id == "PLACE_REASONS" for x in ast.walk(cls)) == 4
+    # (the fifth: a problem report at a refused row, third review of 4.3.119, S2-B)
+    assert sum(isinstance(x, ast.Name) and x.id == "PLACE_REASONS" for x in ast.walk(cls)) == 5
 
 
 def test_a_row_read_at_another_speed_is_read_again_at_chromiqs_own(tmp_path):

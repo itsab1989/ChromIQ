@@ -3943,6 +3943,10 @@ places; after it only the homing is possible.
   One difference is kept: Stop, then "Skip it", at a row whose colours say that the sheet lies
   elsewhere, gives the aims and those unjudged rows up too, because whoever presses Stop there may
   reach for the sheet. The row stays skipped.
+* **"Report a problem" at a row refused for its place, its colours or by the page check** (third review
+  of 4.3.119, S2-B), on its open page or while it was still being read: the rows on these aims that no
+  check has judged are dropped as "End this step" drops them, so they cannot be saved. Rows a check has
+  judged stay and can be saved; only the homing is possible, as after every problem report.
 * **The check of the aiming points and a Stop.** The check keeps its own answer: "does not match" is
   said also when Stop was pressed.
 * **How it is shown.** A step the Stop button ended shows the page "Stopped" (M-I1IO-DRIVE-STOPPED-BY-YOU),

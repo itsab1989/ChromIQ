@@ -271,6 +271,120 @@ def test_an_arm_that_does_not_move_freely_is_heard_after_a_stop(tmp_path, felt):
                                                 felt, felt)
 
 
+# ---- third review, S2-B: a problem report ends a refused row ---------------------------------------
+
+def _problem(tmp_path, ch, run_type, start, way, refusal, moment, judged=False,
+             kind=J.PROBLEM_SOMETHING_WRONG):
+    """Three rows, the third refused, a problem reported; the patches saved then, by row."""
+    args, dual = SM_WAYS[way]
+    place = HX._place(tmp_path, ch, run_type)
+    locs, earlier, rows = None, {}, [0, 1, 2]
+    strips = [s["patches"] for s in ch.sheet["pages"][0]["strips"] if s.get("patches")]
+    if start == "refine":
+        SQ._first(tmp_path, ch, place, args, dual=dual)
+        ra.put(None)
+        earlier, rows = J._xyz_by_loc(place.measurement_ti3), [1, 2, 4]
+        locs = {q["loc"] for k in (1, 2, 4, 6) for q in strips[k]}
+    job, sim, _h, p = SQ._start(tmp_path, ch, place, SQ.AGAIN,
+                                tuple(args) + (("-r",) if locs else ()), locs=locs, dual=dual,
+                                script=dict.fromkeys(FAILED, "stop"))
+    _unjudged(job)
+    ready_to_read(job, p)
+    at = []
+
+    def report():
+        if not at:
+            at.append(len(SM._moves(sim)))
+            job.report_problem(kind)
+    with pytest.MonkeyPatch.context() as mp:
+        _refuse_attempt(mp, 3, refusal)
+        for name in ("_strip_attempt", "_row_attempt", "_dual_strip_attempt"):
+            def wrap(real=getattr(J.TableJob, name)):
+                def attempt(self, plan, n, **kw):
+                    rec = yield from real(self, plan, n, **kw)
+                    if rec["status"] == "failed" and moment == "while it is read":
+                        report()                       # (its movement done, nobody asked yet)
+                    return rec
+                return attempt
+            mp.setattr(J.TableJob, name, wrap())
+        p.on_ask = lambda _person, res: res if res.confirm in FAILED else None    # left open
+        r = None
+        while not at and (r is None or r.confirm not in FAILED):
+            if judged:
+                job._aim_vouched.update((0, k) for k in rows[:2])
+            r = p.drive(job.read_row())
+        if moment == "at its page":
+            assert r.confirm in FAILED
+            report()
+    assert at and len(SM._moves(sim)) == at[0] and job._gen is None and job._snapshot_tainted
+    if kind == J.PROBLEM_SOMETHING_WRONG:
+        assert job.only_home and job.read_row().reason and job.align().reason
+        assert len(SM._moves(sim)) == at[0]
+    assert job.needs_aims() or refusal == "placement"
+    job.save()
+    now = J._xyz_by_loc(place.measurement_ti3) if place.measurement_ti3.is_file() else {}
+    saved = {k for k, v in now.items() if v != earlier.get(k)}
+    if kind == J.PROBLEM_SOMETHING_WRONG:
+        assert p.drive(job.home()).ok
+    assert sim.violations == []
+    job.close()
+    return [k for k in rows if {q["loc"] for q in strips[k]} & saved], rows
+
+
+PROBLEM_CASES = [("strips", run, start) for run in SM.RUNS for start in STARTS] + [
+    ("patch by patch", "profile", "first"), ("dual scan", "verification", "first")]
+
+
+@pytest.mark.parametrize("moment", ["at its page", "while it is read"])
+@pytest.mark.parametrize("refusal", REFUSALS)
+@pytest.mark.parametrize("way,run_type,start", PROBLEM_CASES,
+                         ids=[", ".join(c) for c in PROBLEM_CASES])
+def test_a_problem_at_a_refused_row_saves_nothing_unjudged(tmp_path, squares, way, run_type,
+                                                           start, refusal, moment):
+    saved, _rows = _problem(tmp_path, squares(SM_WAYS[way][1]), run_type, start, way, refusal,
+                            moment)
+    assert saved == []
+
+
+@pytest.mark.parametrize("refusal", ["colours", "placement"])
+def test_send_nothing_more_at_a_refused_row_saves_nothing_unjudged(tmp_path, squares, refusal):
+    saved, _rows = _problem(tmp_path, squares(False), "profile", "first", "strips", refusal,
+                            "at its page", kind=J.PROBLEM_STOP_NOW)
+    assert saved == []
+
+
+@pytest.mark.parametrize("moment", ["at its page", "while it is read"])
+@pytest.mark.parametrize("refusal", ["colours", "placement"])
+def test_rows_a_check_has_judged_stay_after_a_problem(tmp_path, squares, refusal, moment):
+    saved, rows = _problem(tmp_path, squares(False), "profile", "first", "strips", refusal,
+                           moment, judged=True)
+    assert saved == rows[:2]
+
+
+@pytest.mark.parametrize("refusal", ["colours", "placement"])
+def test_a_problem_at_the_failed_rows_page_in_the_window(qtbot, monkeypatch, tmp_path,
+                                                         settings, charts, refusal):  # noqa: F811
+    ch = charts("squares")
+    place = HX._place(tmp_path, ch)
+    with pytest.MonkeyPatch.context() as mp:
+        _refuse_attempt(mp, 3, refusal)
+        win, sim, p = NM._open(qtbot, mp, tmp_path, settings, ch, place, "20261222-100000")
+        p.drive_until("rows")
+        _unjudged(win.job)
+        win.job.auto_patch_fallback = False
+        p.drive_until("row_failed_strip")
+    n = len(sim.sim.received)
+    win._on_problem()
+    p.press("Something looks or sounds wrong")
+    assert p.page() == "after_problem" and not NM._moves(sim, n)
+    win._on_end_pressed()
+    p.idle()
+    if p.page() == "end_of_session":
+        p.press("Save and stop")
+        p.idle()
+    assert not place.measurement_ti3.is_file() and sim.sim.violations == []
+
+
 # ---- in the window -------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("refusal", ["colours", "placement"])

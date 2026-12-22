@@ -1419,6 +1419,9 @@ class TableJob:
         self.rows_by_patch: "set[tuple[int, int]]" = set()    # (page, row) chosen patch by patch
         self._reading_row: "int | None" = None       # the row (1..) the running step reads
         self._row_failed_answer: "str | None" = None     # the last answer to its failed-row page
+        #: (beside, why) of the present row's refusal for its place, its colours or by the page
+        #: check, until the aims are given up for it
+        self._row_refused: "tuple | None" = None
         #: per page, how many rows were read again (NEXT_STEPS 4d)
         self.rows_again: "dict[int, int]" = {}
         #: 4.3.48: the automatic second moves after an arrival beside the target (for the
@@ -6214,10 +6217,20 @@ class TableJob:
         kept the "failed" of the attempt before and was never offered again (review of 85d954bd3,
         S2-1). So does "Back" at the hands-off question after those answers, and a white that
         fell due while the question was open (second review, S3-A). Only the person's own "Skip
-        it" or "End this step" sets a row aside."""
-        self._row_failed_answer = None
+        it" or "End this step" sets a row aside.
+
+        A problem report that ends a refused row (at its page, which closes this generator, or
+        while it was read) drops what "End this step" drops: the rows on these aims that no check
+        has judged are never saved (third review, S2-B)."""
+        self._row_failed_answer = self._row_refused = None
         try:
-            out = yield from self._read_row_attempts(plan, again, fallback)
+            try:
+                out = yield from self._read_row_attempts(plan, again, fallback)
+            except BaseException:
+                if self.problems and self._row_refused is not None:
+                    beside, why = self._row_refused
+                    self._give_up_these_aims(plan, beside, why=why)
+                raise
         except (PersonStopped, StageFailed) as exc:
             page = self.row_status.get(self.page, {})
             asked_again = self._row_failed_answer not in (None, "skip", "stop")
@@ -6287,6 +6300,8 @@ class TableJob:
                     self._auto_patch_ended(auto_try, plan, "read", "")
                 break
             self.row_status.setdefault(self.page, {})[plan.index] = "failed"
+            if rec.get("identity_dropped") or rec["why"] in PLACE_REASONS:
+                self._row_refused = (bool(rec.get("identity_dropped")), rec["why"])
             # 4.3.52: a row that could not be read keeps the detailed lines before it
             self.diag.trip(f"row {plan.index + 1} of page {self.page + 1} failed: {rec['why']}")
             plan, own_speed_line = self._own_speed_plan(plan, rec)
@@ -6503,6 +6518,7 @@ class TableJob:
         clears them): a row dropped beside its place (B1 / S4) is read first after the new aims,
         and the rows on these aims that no passing page check has judged go too (safety review
         81c, F2). The stop path and the white-due path (4.3.95) both come here."""
+        self._row_refused = None
         self._taint_aims("the aims were given up")
         if beside:
             # B1 / S4: new aims, then this row first
