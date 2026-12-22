@@ -11392,5 +11392,11 @@
  "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "机械臂在第 {page} 页上移动到 ChromIQ 用来检查对准点的色块",
  "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "机械臂在裁片 {page} 上移动到 ChromIQ 用来检查对准点的色块",
  "Patches re-measured: {read} of {n}": "已重新测量的色块：{read} / {n}",
- "The patches that were not read again stay as they were.": "没有重新读取的色块保持原样。"
+ "The patches that were not read again stay as they were.": "没有重新读取的色块保持原样。",
+ "Only the missing patches on your list are read": "只读取列表中缺少的色块",
+ "This run's measurement is not complete yet. Until it is, ChromIQ reads only those patches of your list of strips to refine that have no reading yet. Patches to read now: {n}. The other patches on your list keep the readings they have.\n\nTo read those again too, complete the measurement first: untick “{list_box}” and press {cont}. Then tick the list again.": "这次运行的测量还不完整。在完整之前，ChromIQ 只读取待优化色条列表中还没有读数的色块。现在要读取的色块：{n} 个。列表中的其他色块保留现有读数。\n\n如果也想重新读取那些色块，请先完成测量：取消勾选「{list_box}」，然后按「{cont}」。之后再重新勾选列表。",
+ "Every patch on your list already has a reading": "列表中的每个色块都已有读数",
+ "This run's measurement is not complete yet. Until it is, ChromIQ reads only patches that have no reading yet, and every patch on your list of strips to refine already has one. So there is nothing to read in this measurement, and nothing is changed.\n\nTo read the patches on your list again, complete the measurement first: untick “{list_box}” and press {cont}. Then tick the list again.": "这次运行的测量还不完整。在完整之前，ChromIQ 只读取还没有读数的色块，而待优化色条列表中的每个色块都已有读数。因此这次测量没有可读取的内容，也不会更改任何内容。\n\n如果想重新读取列表中的色块，请先完成测量：取消勾选「{list_box}」，然后按「{cont}」。之后再重新勾选列表。",
+ "Nothing was measured, so nothing was saved": "没有测量到任何内容，所以什么也没有保存",
+ "Every patch on your list of strips to refine already has a reading. ChromIQ reads such patches again only once the measurement of the whole chart is complete.": "待优化色条列表中的每个色块都已有读数。只有整张色卡的测量完整之后，ChromIQ 才会重新读取这些色块。"
 }

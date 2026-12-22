@@ -4110,9 +4110,20 @@ class TableMeasureWindow(QFrame):
         patches, or the patches a resume completes)."""
         from workflow import measurement_messages as M
         self._reads_note = ""
+        self._list_already_read = False
         d = res.detail or {}
         if d.get("refine"):
             self._reads_note = M.M_I1IO_DRIVE_REFINE.render(n=int(d["refine"]))[1]
+        elif ("resume_unread" in d and self._only_locs and self._chosen is None
+              and not d.get("fill_m0_only")):
+            # a list of strips to refine on a PARTIAL measurement: only its unread patches are
+            # read, which nothing said (walkthrough of 4.3.119, fault 6)
+            n = int(d["resume_unread"])
+            self._list_already_read = n == 0
+            self._reads_note = (M.M_I1IO_DRIVE_REFINE_PARTIAL if n else
+                                M.M_I1IO_DRIVE_REFINE_PARTIAL_NONE).render(
+                n=n, cont=tr("Continue Measurement"),
+                list_box=tr("Use refinement strips file for guided re-measurement"))[1]
         elif d.get("resume_unread"):
             self._reads_note = M.M_I1IO_DRIVE_RESUME.render(n=int(d["resume_unread"]))[1]
 
@@ -6116,7 +6127,11 @@ class TableMeasureWindow(QFrame):
         if getattr(self, "_unfiled", False):
             return tr("The readings taken in this measurement cannot be kept: the row they "
                       "belong to failed before they were saved. So nothing was saved.")
-        return tr("Nothing was measured, so nothing was saved.")
+        said = tr("Nothing was measured, so nothing was saved.")
+        if getattr(self, "_list_already_read", False):
+            from workflow import measurement_messages as M
+            said += " " + M.M_I1IO_DRIVE_REFINE_PARTIAL_NONE_END.render()[1]
+        return said
 
     def _ended_what(self) -> str:
         """How the measurement ended, in the done page's own sentence."""

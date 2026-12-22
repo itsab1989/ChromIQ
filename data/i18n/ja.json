@@ -11392,5 +11392,11 @@
  "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "アームがページ {page} の上を、照準点を確かめるために ChromIQ が読み取るパッチまで移動します",
  "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "アームがピース {page} の上を、照準点を確かめるために ChromIQ が読み取るパッチまで移動します",
  "Patches re-measured: {read} of {n}": "再測定したパッチ: {n} 個中 {read} 個",
- "The patches that were not read again stay as they were.": "読み直さなかったパッチは元のままです。"
+ "The patches that were not read again stay as they were.": "読み直さなかったパッチは元のままです。",
+ "Only the missing patches on your list are read": "リストのうち足りないパッチだけを読み取ります",
+ "This run's measurement is not complete yet. Until it is, ChromIQ reads only those patches of your list of strips to refine that have no reading yet. Patches to read now: {n}. The other patches on your list keep the readings they have.\n\nTo read those again too, complete the measurement first: untick “{list_box}” and press {cont}. Then tick the list again.": "この実行の測定はまだ完了していません。完了するまで、ChromIQ は改良するストリップのリストのうち、まだ読み取り値のないパッチだけを読み取ります。今回読み取るパッチ: {n} 個。リストのほかのパッチは、いまの読み取り値のままです。\n\nそれらも読み直すには、まず測定を完了してください。「{list_box}」のチェックを外して「{cont}」を押します。そのあとでリストにもう一度チェックを入れてください。",
+ "Every patch on your list already has a reading": "リストのパッチにはすべて読み取り値があります",
+ "This run's measurement is not complete yet. Until it is, ChromIQ reads only patches that have no reading yet, and every patch on your list of strips to refine already has one. So there is nothing to read in this measurement, and nothing is changed.\n\nTo read the patches on your list again, complete the measurement first: untick “{list_box}” and press {cont}. Then tick the list again.": "この実行の測定はまだ完了していません。完了するまで、ChromIQ はまだ読み取り値のないパッチだけを読み取りますが、改良するストリップのリストのパッチにはすべて読み取り値があります。そのため、この測定で読み取るものはなく、何も変更されません。\n\nリストのパッチを読み直すには、まず測定を完了してください。「{list_box}」のチェックを外して「{cont}」を押します。そのあとでリストにもう一度チェックを入れてください。",
+ "Nothing was measured, so nothing was saved": "何も測定されなかったので、何も保存されていません",
+ "Every patch on your list of strips to refine already has a reading. ChromIQ reads such patches again only once the measurement of the whole chart is complete.": "改良するストリップのリストのパッチには、すべて読み取り値があります。ChromIQ がそれらを読み直すのは、チャート全体の測定が完了してからです。"
 }

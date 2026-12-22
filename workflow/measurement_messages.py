@@ -19003,6 +19003,24 @@ M_I1IO_DRIVE_RESUME = _m(
     body_one="This run's measurement is still missing one patch. This measurement reads only that one, and when you press Save and stop it is added to the readings the run already has.", count_key="n",
     approved=False)
 
+M_I1IO_DRIVE_REFINE_PARTIAL = _m(
+    "M-I1IO-DRIVE-REFINE-PARTIAL",
+    "Only the missing patches on your list are read",
+    "This run's measurement is not complete yet. Until it is, ChromIQ reads only those patches of your list of strips to refine that have no reading yet. Patches to read now: {n}. The other patches on your list keep the readings they have.\n\nTo read those again too, complete the measurement first: untick “{list_box}” and press {cont}. Then tick the list again.",
+    approved=False)
+
+M_I1IO_DRIVE_REFINE_PARTIAL_NONE = _m(
+    "M-I1IO-DRIVE-REFINE-PARTIAL-NONE",
+    "Every patch on your list already has a reading",
+    "This run's measurement is not complete yet. Until it is, ChromIQ reads only patches that have no reading yet, and every patch on your list of strips to refine already has one. So there is nothing to read in this measurement, and nothing is changed.\n\nTo read the patches on your list again, complete the measurement first: untick “{list_box}” and press {cont}. Then tick the list again.",
+    approved=False)
+
+M_I1IO_DRIVE_REFINE_PARTIAL_NONE_END = _m(
+    "M-I1IO-DRIVE-REFINE-PARTIAL-NONE-END",
+    "Nothing was measured, so nothing was saved",
+    "Every patch on your list of strips to refine already has a reading. ChromIQ reads such patches again only once the measurement of the whole chart is complete.",
+    approved=False)
+
 M_I1IO_DRIVE_REFINE_SOME_READ = _m(
     "M-I1IO-DRIVE-REFINE-SOME-READ",
     "Patches re-measured: {read} of {n}",
@@ -19085,6 +19103,9 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_WHITE_BASE_OWN,
     M_I1IO_DRIVE_REFINE_DONE_NEXT,
     M_I1IO_DRIVE_REFINE_NOT_ON_CHART,
+    M_I1IO_DRIVE_REFINE_PARTIAL,
+    M_I1IO_DRIVE_REFINE_PARTIAL_NONE,
+    M_I1IO_DRIVE_REFINE_PARTIAL_NONE_END,
     M_I1IO_DRIVE_REFINE_SOME_READ,
     M_I1IO_DRIVE_RESUME,
     M_I1IO_DRIVE_REFINE,
