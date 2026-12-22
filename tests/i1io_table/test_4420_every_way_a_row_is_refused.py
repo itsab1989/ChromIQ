@@ -505,14 +505,16 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False, wh
         dropped = dropped and (not judged or refusal == "page check")
 
         # what was read of the refused row itself, patch by patch, before the patch it failed at
-        own = [target] if by_patch and at else []
+        # (or its lamp pass, which a dual strip keeps as M0 when only the second pass was refused)
+        m0 = refusal == "readings" and way == "dual scan"
+        own = [target] if by_patch and at or m0 else []
         own_dropped = own if dropped and REFUSALS[refusal][2] else []
 
         def look(when):
             held = [k for k in on_disk(job, rows) if k in before]
             if held != ([] if dropped else before):
                 bad.append(f"{when}: of the rows {before} before it {held} can be saved")
-            if by_patch and not (r.ok and r.detail.get("status") == "read"):
+            if (by_patch or m0) and not (r.ok and r.detail.get("status") == "read"):
                 held = [k for k in on_disk(job, rows) if k == target]
                 if held != ([] if own_dropped else own):
                     bad.append(f"{when}: of what was read of the refused row {held} can be saved")

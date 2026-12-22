@@ -268,7 +268,9 @@ def test_unplugged_names_the_rows(at_the_failed_row, when):
         s.p.press("Go")
     s.p.idle()
     assert s.p.page() == "stopped"
-    assert "these rows" in text(s) and "1, 2." in text(s), text(s)
+    # in the page's own sentence about the readings, and why, in the note below it
+    assert "kept, except those of these rows: 1, 2." in text(s), text(s)
+    assert "no longer be confirmed: 1, 2." in text(s) or NOT_KEPT in text(s), text(s)
     assert "Your readings so far are kept." not in text(s)
     assert "Your readings so far are kept:" not in text(s)
 

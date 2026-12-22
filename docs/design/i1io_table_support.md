@@ -3995,7 +3995,9 @@ places; after it only the homing is possible.
 **Confirmed by:** *nobody yet.* From the third review of 4.3.119 (S3);
 `tests/i1io_table/test_4420_every_way_a_row_is_refused.py` drives every way a row can be refused with
 every answer and every interruption; `tests/i1io_table/test_4420_unconfirmed_rows_are_said.py` drives
-what the person reads.
+what the person reads; `tests/i1io_table/test_4420_a_refusal_counts_until_the_row_fits.py` two
+refusals of one row, every reason, and the way to keep the rows;
+`tests/i1io_table/test_4420_every_refusal_is_decided.py` that no reason is left undecided.
 
 * **Only "Skip it" and "End this step" set a row aside.** Whatever else ends a refused row leaves it to
   be read: a Stop, "Back", a white that falls due, a problem report, a lost connection, and an
@@ -4014,6 +4016,10 @@ what the person reads.
 * **A refusal for its place counts until that row has been read, or has passed a check of its colours or
   of the page**, whatever its later tries end with. The page of a later try, the notes and the
   ending go by it.
+* **Not decided, on hexagonal charts:** no page check exists there, so a place refusal late on a page
+  doubts every row before it, also those that passed their own colour check. Simulated with three real
+  printers' readings (2026-12-22): a complete row on a sheet lying a whole patch off never passes that
+  check, on a sheet lying about half a patch off it mostly does. "Skip it" is the way to keep the rows.
 * **A dual row that kept only its lamp pass (M0)** counts as a row read in part: after a refusal for its
   place, its own or a later row's, its M0 goes with the others and is named.
 * **The rows before a refused row.** When the refusal may say where the sheet lies ("place"), the

@@ -6331,7 +6331,8 @@ class TableJob:
     def _leave_the_refusal_open(self, plan, beside: bool, why: "str | None",
                                 new: bool = True) -> None:
         """A refused row is left to be read (:meth:`_read_row`). One dropped beside its place needs
-        new aims, and is read first after them (granted once, when it is *new*). Aims the way home takes next (those, a problem
+        new aims, and is read first after them (granted once, when it is *new*). Aims the way home
+        takes next (those, a problem
         reported, a new white due) are never kept for a later START."""
         self._row_refused = None
         self._open_refusals[(self.page, plan.index)] = (plan, beside, why)
@@ -6402,7 +6403,8 @@ class TableJob:
 
     def rows_not_kept(self) -> "list[dict]":
         """The rows read in this sitting whose readings were dropped with a refused row (no check
-        had confirmed them, or the page check refused them), and that were not read again since: ``[{page, row, refused}]``, 1-based."""
+        had confirmed them, or the page check refused them), and that were not read again since:
+        ``[{page, row, refused}]``, 1-based."""
         return [{"page": pg + 1, "row": r + 1, "refused": why + 1}
                 for (pg, r), why in sorted(self._not_kept.items())
                 if self.row_status.get(pg, {}).get(r) != "read"]
@@ -9395,8 +9397,8 @@ class TableJob:
 
     def _refused_rows_not_missing(self, listed) -> "list[dict]":
         """4.3.120: "Keep measuring" offers again the rows this sitting should read and did not
-        (refused, or skipped, or refused and left to be read). In a Refine the run holds their earlier readings, so they are not
-        among the missing ones (*listed*) and were passed over without a word."""
+        (refused, or skipped, or refused and left to be read). In a Refine the run holds their
+        earlier readings, so they are not among the missing ones (*listed*) and were passed over without a word."""
         have = {(r["page"], r["row"]) for r in listed}
         out = []
         rows = {(pg, k) for pg, st in self.row_status.items() for k, status in st.items()
