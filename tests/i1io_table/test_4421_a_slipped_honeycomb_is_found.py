@@ -29,6 +29,8 @@ from workflow.i1io.table import hex_place as hp
 from workflow.i1io.table import job as J
 from workflow.i1io.table.strip import lab_d50
 
+#: the charts are shared: every sitting has a folder of its own
+STAMPS = iter(range(100000, 200000))
 SPOT = ["-v", "-c", "1", "-p", "chart"]
 
 
@@ -196,6 +198,7 @@ def test_the_refine_of_scattered_patches_is_judged_when_there_are_enough(charts)
 def _job(tmp_path, chart, **kw):
     bed = B.Bed(chart.laid())
     job, sim, helper, run = B.bed_job(tmp_path, chart, bed, ask_after_each_step=False,
+                                      stamp=f"20261222-{next(STAMPS)}",
                                       aims=B.Bed(chart.laid()).aims(chart.sheet), **kw)
     sim.jitter = False
     assert job.set_options(SPOT).ok and job.hexagonal()
@@ -276,6 +279,50 @@ def test_confirmed_rows_stay_after_a_refusal_for_its_place(tmp_path, charts):
     plan = type("Plan", (), {"page": 0, "index": 4})()
     dropped, kept, _why = job._unvouched_rows(plan, "reading_implausible")
     assert not set(dropped) & vouched
+
+
+def test_rows_confirmed_before_a_whole_patchs_slip_are_kept_and_nothing_else(tmp_path, charts):
+    """The sheet slips a whole patch: the row identity check refuses the row, End this step. The
+    rows this check had confirmed before are kept, the refused one is not."""
+    job, sim, p = _job(tmp_path, charts())
+    at, r = _walk(job, p, (8.0, 0.0))
+    assert at == 3 and r.reason == "stopped_after_a_failed_row"
+    failed = [d for _s, c, d, *_r in p.asked if c == J.Confirm.ROW_FAILED]
+    assert failed[-1]["why"] == "row_not_in_its_place"
+    assert sorted({x["row"] for x in _records(job) if x["accepted"]}) == [1, 2, 3]
+    assert job.rows_left()[0] == 4
+
+
+@pytest.mark.parametrize("kind", ["dual scan", "refine", "second page"])
+def test_every_kind_of_sitting_finds_it(tmp_path, charts, kind):
+    chart = charts(count=900) if kind == "second page" else charts()
+    page = 1 if kind == "second page" else 0
+    only = None
+    if kind == "refine":
+        locs = [q for r in _rows(chart) for q, _c in r]
+        only = set(random.Random(2).sample(locs, 80))
+    bed = B.Bed(chart.laid(page))
+    for slip in (None, (4.0, 0.0)):
+        bed.shift_mm = (0.0, 0.0)
+        job, sim, helper, run = B.bed_job(
+            tmp_path / str(slip), chart, bed, ask_after_each_step=False,
+            aims=B.Bed(chart.laid(page)).aims(chart.sheet, page),
+            stamp=f"20261222-{next(STAMPS)}")
+        if kind == "dual scan":
+            from tests.i1io_table.test_dual_table import dual_setup
+            job.dual = dual_setup("M1")
+        assert job.set_options(SPOT, only_locs=only).ok
+        job.page = page
+        p = H.Person(job, sim, {J.Confirm.ROW_FAILED: "stop"})
+        p.events, p.bed = [], bed
+        job.on_progress = p.events.append
+        ready_to_read(job, p)
+        at, r = _walk(job, p, slip, at=2)
+        failed = [d["why"] for _s, c, d, *_r in p.asked if c == J.Confirm.ROW_FAILED]
+        if slip is None:
+            assert at is None and not failed and job._aim_vouched
+        else:
+            assert at in (2, 3, 4) and failed == ["page_not_where_aimed"]
 
 
 def test_the_page_says_it_in_the_honeycombs_words():

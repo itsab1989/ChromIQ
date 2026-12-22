@@ -26,11 +26,20 @@ from tests.i1io_table.test_job_reading import ready_to_read
 from workflow.i1io.table import job as J
 from workflow.i1io.table import refusals
 from workflow.i1io.table import reuse_aims as ra
+from workflow.i1io.table import hex_place
 
 C = J.Confirm
 named = T.named
 ROW = 2                                          # the third row is refused
 IMPLAUSIBLE, ARM = "reading_implausible", "arrived_beside_the_target_again"
+
+
+@pytest.fixture(autouse=True)
+def _no_page_check_has_confirmed_a_honeycombs_rows(monkeypatch):
+    """What is held here is what becomes of rows NO check has confirmed. Since 4.3.121 a honeycomb
+    has a page check of its own (hex_place.py) and confirms its rows as it goes; those then stay as
+    on a square chart, held in test_4421_a_slipped_honeycomb_is_found.py. Off in this file."""
+    monkeypatch.setattr(hex_place, "HEX_PLACE_CHECK", False)
 
 
 class Tries:

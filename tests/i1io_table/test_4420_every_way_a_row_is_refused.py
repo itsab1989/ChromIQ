@@ -47,6 +47,7 @@ from ui import i1io_table_window as W
 from workflow.i1io.table import job as J
 from workflow.i1io.table import measurement as ms
 from workflow.i1io.table import reuse_aims as ra
+from workflow.i1io.table import hex_place
 
 C = J.Confirm
 PAGES = (C.ROW_FAILED, C.ROW_FAILED_STRIP)
@@ -92,6 +93,14 @@ SECOND = ("Stop", "problem", "send nothing", "closed", "unplugged", "reader does
 DURING = ("Stop", "problem", "send nothing", "closed", "unplugged")
 #: after these the sitting reads nothing more
 OVER = ("problem", "send nothing", "closed", "unplugged")
+
+
+@pytest.fixture(autouse=True)
+def _no_page_check_has_confirmed_a_honeycombs_rows(monkeypatch):
+    """What is held here is what becomes of rows NO check has confirmed. Since 4.3.121 a honeycomb
+    has a page check of its own (hex_place.py) and confirms its rows as it goes; those then stay as
+    on a square chart, held in test_4421_a_slipped_honeycomb_is_found.py. Off in this file."""
+    monkeypatch.setattr(hex_place, "HEX_PLACE_CHECK", False)
 
 
 def _interruptions():
