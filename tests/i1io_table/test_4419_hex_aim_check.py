@@ -584,7 +584,7 @@ def test_no_offer_with_the_dual_scan(tmp_path, charts):
     assert find(NS(dual=object()), [], {}) == "hexagons_dual_scan"
 
 
-def test_no_offer_names_the_real_reason_in_the_log(tmp_path, charts):
+def test_no_offer_names_the_real_reason_in_the_log(tmp_path, charts, monkeypatch):
     """It read "patch_by_patch_mode" for every hexagon chart: the hexagons were asked last."""
     ch = charts("straight")
     place = _place(tmp_path, ch)
@@ -593,6 +593,7 @@ def test_no_offer_names_the_real_reason_in_the_log(tmp_path, charts):
     rows = _page_rows(ch)
     share = ra._page_shares(rows)
     corner = {loc for loc, (x, y) in share.items() if x > 0.7 and y > 0.7}
+    monkeypatch.setattr(ra, "MAX_READ_SINGLY", len(corner))      # the limit is not what is tested
     job, sim, _h, p = _again(tmp_path, ch, place, chosen=False, locs=corner)
     assert not _offered(p)
     why = _why_not_offered(job)

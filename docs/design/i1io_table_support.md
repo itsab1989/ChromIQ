@@ -3683,7 +3683,8 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   `no_row_without_refined_patches`, `no_row_shows_a_shift_in_every_direction`,
   `no_check_row_reads_as_a_strip`). So the offer is a little rarer than with one row: with 20
   flagged patches spread over the page 98 % and 73 % of the lists still have both rows on the two
-  measured sheets, with 40 flagged patches 42 % and 30 % (one row: 100 % and 95 to 100 %).
+  measured sheets, with 40 flagged patches 42 % and 30 % (one row: 100 % and 95 to 100 %). Lists that long are no longer offered
+  the reuse at all (below, "How much may be read on them").
 * **The caps.** Each check row gets the allowance of one ordinary row when it is read; what it did
   not use is taken back as soon as it ends, whatever ends it, as for the eight patches of a
   hexagonal chart.
@@ -3756,21 +3757,49 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   20, 20 of 20), the median row 10 of 12, 18 of 20, 20 of 20. On the other sheet (lighter
   colours) 8 rows qualify; the best sees 8 of 10 at 2.0 mm, 16 of 18 at 2.25 mm (the two it
   misses change no patch of the page by more than 3.23) and 20 of 20 at 2.5 mm.
-* **Longer lists of flagged patches** (`REPORT.md` section 11; 200 moves a line, aims exact; the
-  chance that the check passes AND at least one re-read patch is wrong by more than 2.0, for
-  patches spread over the page, at the worst of 16 kinds and sizes of move). The check itself does
-  not get weaker; each re-read patch is one more that may lie in the part that slipped through:
+* **How much may be read on them** (coordinator's decision of 2026-12-22;
+  `reuse_aims.too_much_to_read`, `MAX_READ_SINGLY`, `TableJob._too_much_to_read`). The reuse is
+  offered when at most **10 patches** are read one by one (squares in any mode, hexagons), or when
+  exactly **one whole strip** is read as a strip, in a single pass, and nothing else. Not offered
+  for: a whole strip read patch by patch with more than 10 patches, two or more strips, a strip
+  plus single patches, a whole dual strip (not simulated). A row counts as it would be read on the
+  recorded aims: a strip the strip planner does not take counts as single patches.
+  Only the page the recorded aims belong to counts; every further page is aimed at anew and is
+  never offered the reuse. The app log has one line with both counts and the reason
+  (`too_many_patches_to_read_one_by_one`, `more_than_one_strip_to_read`,
+  `a_strip_and_single_patches_to_read`, `a_whole_dual_strip_to_read`), and a patch by patch START
+  that is not offered it for this reason makes no strip white for it.
+* **Why.** The check does not get weaker with a longer list, but each reading made on the aims is
+  one more that may lie where a move slipped through. The chance that the check passes AND at
+  least one reading kept is wrong by more than 2.0, simulated (`REPORT.md` section 12, squares,
+  2 x 500 moves a line, aims exact), GIVEN that the sheet did move although the person said it did
+  not, at the worst kind of move:
 
-  | patches re-read | 2 | 5 | 10 | 20 | 50 |
+  | read on the reused aims | 638 patches of 8 x 8 mm, 29 a strip | 528 patches of 10 x 8 mm, 24 a strip | offered |
+  |---|---|---|---|
+  | 10 single patches, spread over the page | 5.4 % | 4.4 % | yes |
+  | 1 whole strip, read as a strip | 3.1 % | 2.5 % | yes |
+  | 2 whole strips, read as strips | 5.5 % | 4.8 % | no |
+  | 1 whole strip, read patch by patch | 10.1 % | 7.6 % | no |
+
+  An earlier, LESS EXACT run (section 11, 200 moves a line; its figures for 10 patches on squares,
+  4.0 % and 6.1 %, are replaced by the ones above) shows how it grows with the list, single
+  patches only:
+
+  | patches re-read one by one | 2 | 5 | 10 | 20 | 50 |
   |---|---|---|---|---|---|
-  | squares, 638 patches of 8 x 8 mm, two rows | 1.0 % | 2.3 % | 4.0 % | 6.5 % | 10.2 % |
-  | squares, 528 patches of 10 x 8 mm, two rows | 1.5 % | 3.5 % | 6.1 % | 9.7 % | 15.4 % |
-  | hexagons of 5.67 mm, 1960 patches, eight patches | 0.7 % | 1.8 % | 3.5 % | 6.4 % | 13.1 % |
-  | hexagons of 10 mm, 500 patches, eight patches | 1.5 % | 3.5 % | 6.5 % | 11.1 % | 19.3 % |
-
-  These are chances GIVEN a sheet that did move by that much although the person said it did not.
-  The offer is made for a list of any length today, as long as the check rows or patches exist;
-  whether to limit it is not decided.
+  | squares, 638 patches of 8 x 8 mm | 1.0 % | 2.3 % | (4.0 %) | 6.5 % | 10.2 % |
+  | squares, 528 patches of 10 x 8 mm | 1.5 % | 3.5 % | (6.1 %) | 9.7 % | 15.4 % |
+  | hexagons of 5.67 mm, 1960 patches | 0.7 % | 1.8 % | 3.5 % | 6.4 % | 13.1 % |
+  | hexagons of 10 mm, 500 patches | 1.5 % | 3.5 % | 6.5 % | 11.1 % | 19.3 % |
+* **The one strip, refused.** When the strip's readings are refused, the automatic patch try (or
+  the person's "Read it patch by patch") reads its 24 to 29 patches one by one on the same reused
+  aims; they are the flagged ones, so none is judged against its earlier reading. Simulated with
+  that second reading included (section 13, a refusal by the row placement check): at the worst
+  kind of move 3.7 % and 2.8 % in all, below the 10 single patches, because a strip is seldom
+  refused after a passed check. But GIVEN a sheet that moved and a strip that was refused, about
+  one in four of these second readings held a wrong patch at the worst kind of move on the
+  638-patch sheet. Other reasons for a refused strip are not modelled.
 * **A START that ends before its first aiming page**, having moved and read nothing (no fault,
   no problem report, the table not just switched on, the same table), leaves the kept aims for
   the next START, which judges them again from the start.
