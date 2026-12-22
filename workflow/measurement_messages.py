@@ -17776,6 +17776,14 @@ M_I1IO_DRIVE_ROWS_NOT_JUDGED = _m(
     "they are kept: {strips}. They were read before ChromIQ asked you, and they could be from "
     "the wrong sheet. Nothing is deleted without you. If you are not sure, choose “Discard and "
     "stop” and measure the chart again.",
+    body_one=(
+        "You ended the measurement because the wrong sheet may have been on the table. ChromIQ did "
+        "not keep the row it asked you about. It could not judge the colours of this strip, so "
+        "its readings are kept: {strips}. They were read before ChromIQ asked you, and they could "
+        "be from the wrong sheet. Nothing is deleted without you. If you are not sure, choose "
+        "“Discard and stop” and measure the chart again."),
+    title_one="A row ChromIQ could not judge",
+    count_key="count",
     approved=False)
 
 #: 4.3.53: the message of each reason a row is read patch by patch in a strip session (the
@@ -18178,6 +18186,12 @@ M_I1IO_DRIVE_ROWS_UNSURE_FAILED = _m(
     "Please note: if you end this step or the measurement now, the readings of these rows are "
     "not saved: {rows}. You read them again later. No check has confirmed yet that the paper "
     "lies where you aimed at it. “Skip it” keeps them, although nothing has confirmed them.",
+    body_one=(
+        "Please note: if you end this step or the measurement now, the readings of this row are "
+        "not saved: {rows}. You read it again later. No check has confirmed yet that the paper "
+        "lies where you aimed at it. “Skip it” keeps the readings, although nothing has confirmed "
+        "them."),
+    count_key="count",
     approved=False)
 M_I1IO_DRIVE_ROWS_UNSURE = _m(
     "M-I1IO-DRIVE-ROWS-UNSURE",
@@ -18187,6 +18201,13 @@ M_I1IO_DRIVE_ROWS_UNSURE = _m(
     "step” reads row {row} again: if it fits, they are kept. If it does not fit again, “Skip it” "
     "keeps them too, although nothing has confirmed them. If you end the measurement or bring "
     "the arm home now, they are not saved, and you read them again later.",
+    body_one=(
+        "Please note: row {row} could not be read, and that may mean that the paper does not lie "
+        "where you aimed at it. So the readings of this row are not confirmed yet: {rows}. “Next "
+        "step” reads row {row} again: if it fits, they are kept. If it does not fit again, “Skip "
+        "it” keeps them too, although nothing has confirmed them. If you end the measurement or "
+        "bring the arm home now, they are not saved, and you read them again later."),
+    count_key="count",
     approved=False)
 M_I1IO_DRIVE_ROWS_UNSURE_LOST = _m(
     "M-I1IO-DRIVE-ROWS-UNSURE-LOST",
@@ -18194,6 +18215,11 @@ M_I1IO_DRIVE_ROWS_UNSURE_LOST = _m(
     "Please note: row {row} could not be read, and no check has confirmed yet that the paper "
     "lies where you aimed at it. The readings of these rows can no longer be confirmed: {rows}. So "
     "they are not saved, and these rows have to be read again.",
+    body_one=(
+        "Please note: row {row} could not be read, and no check has confirmed yet that the paper "
+        "lies where you aimed at it. The readings of this row can no longer be confirmed: {rows}. "
+        "So they are not saved, and this row has to be read again."),
+    count_key="count",
     approved=False)
 M_I1IO_DRIVE_ROWS_UNSURE_END = _m(
     "M-I1IO-DRIVE-ROWS-UNSURE-END",
@@ -18202,6 +18228,12 @@ M_I1IO_DRIVE_ROWS_UNSURE_END = _m(
     "where you aimed at it. So “Save and stop” leaves out the readings of these rows: {rows}. "
     "“Keep measuring” reads row {row} again first: if it fits, they are kept. If it does not fit "
     "again, “Skip it” keeps them too, although nothing has confirmed them.",
+    body_one=(
+        "Please note: row {row} could not be read, and that may mean that the paper does not lie "
+        "where you aimed at it. So “Save and stop” leaves out the readings of this row: {rows}. "
+        "“Keep measuring” reads row {row} again first: if it fits, they are kept. If it does not "
+        "fit again, “Skip it” keeps them too, although nothing has confirmed them."),
+    count_key="count",
     approved=False)
 M_I1IO_DRIVE_ROWS_UNSURE_HOME = _m(
     "M-I1IO-DRIVE-ROWS-UNSURE-HOME",
@@ -18209,6 +18241,11 @@ M_I1IO_DRIVE_ROWS_UNSURE_HOME = _m(
     "Please note: if the arm goes home now, the readings of these rows are not saved: {rows}. "
     "“Back” keeps the chance to confirm them: “Next step” then reads row {row} again. If it does "
     "not fit again, “Skip it” keeps them too, although nothing has confirmed them.",
+    body_one=(
+        "Please note: if the arm goes home now, the readings of this row are not saved: {rows}. "
+        "“Back” keeps the chance to confirm them: “Next step” then reads row {row} again. If it "
+        "does not fit again, “Skip it” keeps them too, although nothing has confirmed them."),
+    count_key="count",
     approved=False)
 #: ...and below the offer to complete an earlier sitting whose note of them cannot be read
 M_I1IO_DRIVE_ROWS_UNSURE_UNKNOWN = _m(
@@ -18222,6 +18259,11 @@ M_I1IO_DRIVE_ROWS_NOT_KEPT = _m(
     "Rows that have to be read again",
     "The readings of these rows were not kept: {rows}. Row {row} could not be read, so ChromIQ "
     "could not confirm that the paper lay where you aimed at it. Please read these rows again.",
+    body_one=(
+        "Please read this row again: {rows}. Its readings were not kept: row {row} could not be "
+        "read, so ChromIQ could not confirm that the paper lay where you aimed at it."),
+    title_one="A row that has to be read again",
+    count_key="count",
     approved=False)
 #: 4.3.120: below the page of a refused row, and below the text above at the ending of a sitting that
 #: read a list of strips to refine, when the run's measurement already has readings of those rows
@@ -18236,6 +18278,10 @@ M_I1IO_DRIVE_ROWS_OLD_READINGS = _m(
     "The earlier readings are still there",
     "The readings that your measurement already had of these rows are still there. To read these "
     "rows again, start again with the same list of strips to refine.",
+    body_one=(
+        "The readings that your measurement already had of this row are still there. To read this "
+        "row again, start again with the same list of strips to refine."),
+    count_key="count",
     approved=False)
 
 #: safety review 81, S2: the same page when the page blend check refused the row: the rows read
@@ -18288,6 +18334,11 @@ M_I1IO_DRIVE_PROBLEM_UNSURE = _m(
         "Either way your readings so far are kept",
         "Either way the readings of these rows are not saved: {rows}. Your other readings so far "
         "are kept"),
+    body_one=M_I1IO_DRIVE_PROBLEM.body.replace(
+        "Either way your readings so far are kept",
+        "Either way the readings of this row are not saved: {rows}. Your other readings so far "
+        "are kept"),
+    count_key="count",
     approved=False)
 #: ...and when no other reading was taken in this session
 M_I1IO_DRIVE_PROBLEM_NONE_KEPT = _m(
@@ -18297,6 +18348,11 @@ M_I1IO_DRIVE_PROBLEM_NONE_KEPT = _m(
         "Either way your readings so far are kept, and you can tell us",
         "Either way none of the readings from this session can be kept. Please read these rows "
         "again later: {rows}. You can also tell us"),
+    body_one=M_I1IO_DRIVE_PROBLEM.body.replace(
+        "Either way your readings so far are kept, and you can tell us",
+        "Either way none of the readings from this session can be kept. Please read this row "
+        "again later: {rows}. You can also tell us"),
+    count_key="count",
     approved=False)
 
 M_I1IO_DRIVE_NOTE = _m(
@@ -18445,41 +18501,62 @@ M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF = _m(
 #: underscores: no text of its own for scripts/i18n_extract.py)
 __KEPT, __KEPT_BUT = ("Your readings so far are kept",
                       "Your readings so far are kept, except those of these rows: {rows}")
+#: (4.3.122: one row has its own words, here and below)
+__KEPT_BUT_1 = "Your readings so far are kept, except those of this row: {rows}"
 M_I1IO_DRIVE_SWITCH_OFF_UNSURE = _m(
     "M-I1IO-DRIVE-SWITCH-OFF-UNSURE", M_I1IO_DRIVE_SWITCH_OFF.title,
     M_I1IO_DRIVE_SWITCH_OFF.body.replace(__KEPT, __KEPT_BUT),
+    body_one=M_I1IO_DRIVE_SWITCH_OFF.body.replace(__KEPT, __KEPT_BUT_1),
+    count_key="count",
     approved=False, needs_old_i1profiler=False)
 M_I1IO_DRIVE_STOPPED_UNSURE = _m(
     "M-I1IO-DRIVE-STOPPED-UNSURE", M_I1IO_DRIVE_STOPPED.title,
     M_I1IO_DRIVE_STOPPED.body.replace(
         __KEPT + ", and you can still save them", __KEPT_BUT + ". You can still save the others"),
+    body_one=M_I1IO_DRIVE_STOPPED.body.replace(
+        __KEPT + ", and you can still save them", __KEPT_BUT_1 + ". You can still save the others"),
+    count_key="count",
     approved=False, needs_old_i1profiler=False)
 M_I1IO_DRIVE_LINK_LOST_UNSURE = _m(
     "M-I1IO-DRIVE-LINK-LOST-UNSURE", M_I1IO_DRIVE_LINK_LOST.title,
     M_I1IO_DRIVE_LINK_LOST.body.replace(__KEPT, __KEPT_BUT),
+    body_one=M_I1IO_DRIVE_LINK_LOST.body.replace(__KEPT, __KEPT_BUT_1),
+    count_key="count",
     approved=False, needs_old_i1profiler=False)
 M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_UNSURE = _m(
     "M-I1IO-DRIVE-LINK-LOST-SWITCH-OFF-UNSURE", M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.title,
     M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.body.replace(__KEPT, __KEPT_BUT),
+    body_one=M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.body.replace(__KEPT, __KEPT_BUT_1),
+    count_key="count",
     approved=False, needs_old_i1profiler=False)
 #: 4.3.120: the same four when this session holds no other reading
 __NONE_KEPT = ("None of the readings from this session can be kept. Please read these rows again "
                "later: {rows}")
+__NONE_KEPT_1 = ("None of the readings from this session can be kept. Please read this row again "
+                 "later: {rows}")
 M_I1IO_DRIVE_SWITCH_OFF_NONE_KEPT = _m(
     "M-I1IO-DRIVE-SWITCH-OFF-NONE-KEPT", M_I1IO_DRIVE_SWITCH_OFF.title,
     M_I1IO_DRIVE_SWITCH_OFF.body.replace(__KEPT, __NONE_KEPT),
+    body_one=M_I1IO_DRIVE_SWITCH_OFF.body.replace(__KEPT, __NONE_KEPT_1),
+    count_key="count",
     approved=False, needs_old_i1profiler=False)
 M_I1IO_DRIVE_STOPPED_NONE_KEPT = _m(
     "M-I1IO-DRIVE-STOPPED-NONE-KEPT", M_I1IO_DRIVE_STOPPED.title,
     M_I1IO_DRIVE_STOPPED.body.replace(__KEPT + ", and you can still save them", __NONE_KEPT),
+    body_one=M_I1IO_DRIVE_STOPPED.body.replace(__KEPT + ", and you can still save them", __NONE_KEPT_1),
+    count_key="count",
     approved=False, needs_old_i1profiler=False)
 M_I1IO_DRIVE_LINK_LOST_NONE_KEPT = _m(
     "M-I1IO-DRIVE-LINK-LOST-NONE-KEPT", M_I1IO_DRIVE_LINK_LOST.title,
     M_I1IO_DRIVE_LINK_LOST.body.replace(__KEPT, __NONE_KEPT),
+    body_one=M_I1IO_DRIVE_LINK_LOST.body.replace(__KEPT, __NONE_KEPT_1),
+    count_key="count",
     approved=False, needs_old_i1profiler=False)
 M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_NONE_KEPT = _m(
     "M-I1IO-DRIVE-LINK-LOST-SWITCH-OFF-NONE-KEPT", M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.title,
     M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.body.replace(__KEPT, __NONE_KEPT),
+    body_one=M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.body.replace(__KEPT, __NONE_KEPT_1),
+    count_key="count",
     approved=False, needs_old_i1profiler=False)
 #: {the page: its twin when some rows are not kept}
 I1IO_ROWS_NOT_KEPT_TWINS = {

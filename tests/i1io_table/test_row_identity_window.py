@@ -9,6 +9,7 @@ from tests.i1io_table.test_window import open_window, settings  # noqa: F401  (a
 from tests.i1io_table.test_window_in_the_measure_tab import beta, start, tab  # noqa: F401
 from tests.i1io_table.window_person import WindowPerson
 from ui import i1io_table_window as W
+from workflow.layout_engine.labels import ChartLabels
 from workflow import measurement_messages as M
 from workflow.i1io.table import identity as idn
 
@@ -196,12 +197,13 @@ def test_the_ending_names_the_rows_nobody_could_judge(qtbot, monkeypatch, tmp_pa
     lines = _lines(monkeypatch)
     win, sim, run, p, saved, finished = _window(qtbot, monkeypatch, tmp_path, settings, ch,
                                                 B.Bed(other.laid()))
+    win._strip_of = ChartLabels().strip_of             # (its rows are lettered)
     assert p.drive_until("row_identity") == "row_identity"
     win._on_end_pressed()
     p.idle()
     assert p.page() == "end_of_session"
     text = win._text.text()
-    assert M.M_I1IO_DRIVE_ROWS_NOT_JUDGED.render(strips="A")[1] in text
+    assert M.M_I1IO_DRIVE_ROWS_NOT_JUDGED.render(count=1, strips="A")[1] in text
     assert "could be from the wrong sheet" in text and "Nothing is deleted without you" in text
     logged = [k for w, k in lines if w == "table rows not judged before the question"]
     assert len(logged) == 1 and logged[0]["rows"] == 1

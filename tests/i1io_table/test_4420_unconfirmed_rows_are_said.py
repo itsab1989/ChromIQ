@@ -6,6 +6,7 @@ refused.py; here: what the person reads, on the simulated table.)"""
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -24,12 +25,12 @@ from workflow import measurement_messages as M
 from workflow.i1io.table import job as J
 from workflow.measurement_state import Ti3State, classify
 
-NOT_KEPT = "The readings of these rows were not kept: 1, 2."
+NOT_KEPT = "The readings of these rows were not kept: 1 and 2."
 MAY_LOSE = "they are not saved"
 THESE = "these rows"
 MEASURED_NOTHING = "Nothing was measured"
 HAS_OLD = "already has readings of this row"
-STILL_THERE = "already had of these rows are still there"
+STILL_THERE = re.compile("already had of th(is|ese) rows? are still there")
 
 
 @pytest.fixture
@@ -67,7 +68,7 @@ def stopped(s):
 
 def test_the_page_of_the_failed_row_says_what_end_this_step_costs(at_the_failed_row):
     s = at_the_failed_row
-    assert "are not saved: 1, 2." in text(s)
+    assert "are not saved: 1 and 2." in text(s)
     assert "rows read before it are kept" not in text(s) and HAS_OLD not in text(s)
     s.p.press("End this step")
     assert NOT_KEPT in text(s)
@@ -82,7 +83,7 @@ def test_the_page_of_the_failed_row_says_what_end_this_step_costs(at_the_failed_
 def test_next_step_after_a_stop_keeps_the_rows(at_the_failed_row):
     s = at_the_failed_row
     stopped(s)
-    assert "not confirmed yet: 1, 2." in text(s) and "reads row 3 again" in text(s) and MAY_LOSE in text(s)
+    assert "not confirmed yet: 1 and 2." in text(s) and "reads row 3 again" in text(s) and MAY_LOSE in text(s)
     s.p.press("Next step")
     assert s.p.drive_until("end_of_session") == "end_of_session"
     assert THESE not in text(s)
@@ -127,7 +128,7 @@ def test_the_ending_names_them_and_does_what_it_says(at_the_failed_row, how, ans
     # (no window of its own: the question that comes anyway)
     assert s.p.page() == "end_of_session"
     assert [x for x in s.win.pages_shown[pages:] if x != "working"] == ["end_of_session"]
-    assert "leaves out the readings of these rows: 1, 2." in text(s)
+    assert "leaves out the readings of these rows: 1 and 2." in text(s)
     s.p.press(answer)
     if answer == "Keep measuring":
         assert s.p.drive_until("end_of_session") == "end_of_session"
@@ -145,7 +146,7 @@ def test_bringing_the_arm_home_says_it_before_it_moves(at_the_failed_row):
     stopped(s)
     s.p.press("Bring the arm home")
     assert s.p.page() == "go" and "if the arm goes home now" in text(s)
-    assert "are not saved: 1, 2." in text(s) and "“Back” keeps the chance" in text(s)
+    assert "are not saved: 1 and 2." in text(s) and "“Back” keeps the chance" in text(s)
     assert s.job.rows_not_kept() == []              # nothing is lost before the answer
     s.p.answer_page("go")
     assert [r["row"] for r in s.job.rows_not_kept()] == [1, 2]
@@ -172,7 +173,8 @@ def test_killed_at_such_a_page_the_next_start_does_not_offer_them(
         return open_window(qtbot, monkeypatch, tmp_path, settings, asking=False, sheet=s.sheet,
                            run=s.run, stamp=stamp)
     win, sim, _run, p, _saved, _finished = start("20261222-160000")
-    said = f"not kept: {', '.join(map(str, lost))}."
+    said = (f"Please read this row again: {lost[0]}. Its readings were not kept" if len(lost) == 1 else
+            f"The readings of these rows were not kept: {' and '.join(map(str, lost))}.")
     assert p.page() == ("earlier" if confirmed else "earlier_not_kept")
     assert said in win._text.text()
     if confirmed:
@@ -203,10 +205,10 @@ def test_what_was_read_of_the_refused_row_itself(at_the_failed_row, rows, qtbot,
     assert f"not confirmed yet: {rows}." in text(s) and f"reads row {refused} again" in text(s)
     s.win._end_btn.click()
     s.p.idle()
-    assert f"leaves out the readings of these rows: {rows}." in text(s)
+    assert f"leaves out the readings of {'this row' if rows == '1' else 'these rows'}: {rows}." in text(s)
     assert "Nothing was measured" not in text(s)
     s.p.press("Save and stop")
-    assert f"were not kept: {rows}." in text(s)
+    assert (f"read this row again: {rows}." if rows == "1" else f"were not kept: {rows}.") in text(s)
     assert s.saved == [] and not s.run.measurement_ti3.exists()
     left = [json.loads(f.read_text(encoding="utf-8")) for f in s.job.diag.folder.rglob("*.row.json")]
     assert left and not any(rec.get("accepted") for rec in left)
@@ -221,7 +223,7 @@ def test_killed_with_only_part_of_the_first_row_read(at_the_failed_row, qtbot, m
     win, *_rest = open_window(qtbot, monkeypatch, tmp_path, settings, asking=False, sheet=s.sheet,
                               run=s.run, stamp="20261222-160000")
     assert win.pages_shown[-1] == "earlier_not_kept"
-    assert "were not kept: 1." in win._text.text() and "Row 1 could not be read" in win._text.text()
+    assert "read this row again: 1." in win._text.text() and "not kept: row 1 could not be read" in win._text.text()
 
 
 @pytest.mark.parametrize("at_the_failed_row", [(2, 2)], indirect=True)
@@ -258,6 +260,8 @@ def test_the_preview_takes_the_mark_of_a_read_row_off():
 
 
 NONE = "one of the readings from this session can be kept. Please read these rows again later: "
+#: one row has its own words (4.3.122)
+ROWS = {False: "these rows", True: "this row"}
 
 
 @pytest.mark.parametrize("others", [False, True], ids=["no other reading", "row 1 is confirmed"])
@@ -265,23 +269,24 @@ NONE = "one of the readings from this session can be kept. Please read these row
 @pytest.mark.parametrize("when", ["at the failed row", "at Stopped"])
 def test_a_problem_report_names_the_rows_it_costs(at_the_failed_row, answer, when, others):
     s = at_the_failed_row
-    lost = "2." if others else "1, 2."
+    lost = "2." if others else "1 and 2."
     if others:
         s.job._aim_vouched.add((0, 0))
     if when == "at Stopped":
         stopped(s)
     s.win._problem_btn.click()
     assert s.p.page() == "problem"
-    assert ("Either way the readings of these rows are not saved: 2. Your other readings" if others
+    assert ("Either way the readings of this row are not saved: 2. Your other readings" if others
             else "Either way n" + NONE + lost) in text(s)
     assert ("other readings" in text(s)) is others
-    assert "The readings of these rows can still be kept there." in text(s)
+    assert f"The readings of {ROWS[others]} can still be kept there." in text(s)
     s.p.press("Cancel")
     assert s.p.page() == ("row_failed" if when == "at the failed row" else "stopped_by_you")
     s.win._problem_btn.click()
     s.p.press(answer)
     s.p.idle()
-    assert "these rows" in text(s) and lost in text(s), text(s)
+    assert ROWS[others] in text(s) and lost in text(s), text(s)
+    assert ROWS[not others] not in text(s), text(s)
     assert others or not any(x in text(s) for x in (
         "Your readings so far are kept", "save the others", "whether to save your readings")), text(s)
     assert "Your readings so far are kept." not in text(s)
@@ -295,7 +300,7 @@ def test_a_problem_report_names_the_rows_it_costs(at_the_failed_row, answer, whe
 @pytest.mark.parametrize("when", ["at the failed row", "at Stopped"])
 def test_unplugged_names_the_rows(at_the_failed_row, when, others):
     s = at_the_failed_row
-    lost = "2." if others else "1, 2."
+    lost = "2." if others else "1 and 2."
     if others:
         s.job._aim_vouched.add((0, 0))
     if when == "at Stopped":
@@ -307,10 +312,11 @@ def test_unplugged_names_the_rows(at_the_failed_row, when, others):
     s.p.idle()
     assert s.p.page() == "stopped"
     # in the page's own sentence about the readings, and why, in the note below it
-    assert ("Your readings so far are kept, except those of these rows: 2." if others
+    assert ("Your readings so far are kept, except those of this row: 2." if others
             else "N" + NONE + lost) in text(s), text(s)
     assert others or "so far are kept" not in text(s) and "the others" not in text(s), text(s)
-    assert f"no longer be confirmed: {lost}" in text(s) or f"were not kept: {lost}" in text(s), text(s)
+    assert f"no longer be confirmed: {lost}" in text(s) or f"were not kept: {lost}" in text(s) \
+        or f"read this row again: {lost} Its readings were not kept" in text(s), text(s)
     assert "Your readings so far are kept." not in text(s)
     assert "Your readings so far are kept:" not in text(s)
 
@@ -323,7 +329,7 @@ def test_the_closed_question_at_the_ending_still_names_them(at_the_failed_row):
     assert s.p.page() == "end_of_session"
     s.win._dismiss_end()
     s.p.idle()
-    assert s.p.page() == "ending_closed" and "not confirmed yet: 1, 2." in text(s)
+    assert s.p.page() == "ending_closed" and "not confirmed yet: 1 and 2." in text(s)
     assert s.job.rows_not_kept() == [] and s.saved == []
 
 
@@ -335,7 +341,7 @@ def test_a_saved_measurement_names_the_rows_left_out(at_the_failed_row):
     s.p.idle()
     s.p.press("Save and stop")
     s.p.leave_it_there()
-    assert s.p.page() == "done" and "were not kept: 2." in text(s), text(s)
+    assert s.p.page() == "done" and "Please read this row again: 2." in text(s), text(s)
     assert s.saved
 
 
@@ -357,7 +363,7 @@ def test_a_completed_measurement_counts_what_save_writes(at_the_failed_row, qtbo
     stopped(again)
     win._end_btn.click()
     p.idle()
-    assert "holds 4 patches" in text(again) and "of these rows: 2." in text(again), text(again)
+    assert "holds 4 patches" in text(again) and "of this row: 2." in text(again), text(again)
 
 
 @pytest.mark.parametrize("at_the_failed_row", [(2, 2)], indirect=True)
@@ -388,7 +394,7 @@ def test_when_nothing_can_be_kept_save_and_stop_is_filled(at_the_failed_row):
     s.win._end_btn.click()
     s.p.idle()
     assert s.p.page() == "end_of_session" and filled(s) == ["Save and stop"]
-    assert "were not kept: 2." in text(s)
+    assert "read this row again: 2." in text(s)
 
 
 def test_escape_at_the_ending_loses_nothing(at_the_failed_row):
@@ -462,12 +468,12 @@ def test_every_page_about_the_readings_has_both_twins(twins, none):
 
 
 def test_rows_in_short():
-    assert W.row_ranges([3, 1, 2, 5]) == "1\u20133, 5"
-    assert W.row_ranges([2, 1]) == "1, 2" and W.row_ranges([4]) == "4"
+    assert W.row_ranges([3, 1, 2, 5]) == "1\u20133 and 5"
+    assert W.row_ranges([2, 1]) == "1 and 2" and W.row_ranges([4]) == "4"
     said = W.rows_not_kept_text([{"page": 1, "row": 1, "refused": 3},
                                  {"page": 2, "row": 4, "refused": 5}], pages=2)
-    assert "not kept: page 1: 1. Row 3 could not be read" in said
-    assert "not kept: page 2: 4. Row 5 could not be read" in said
+    assert "Please read this row again: page 1: 1. Its readings were not kept: row 3 could not" in said
+    assert "Please read this row again: page 2: 4. Its readings were not kept: row 5 could not" in said
 
 
 @pytest.mark.parametrize("before, row_1_confirmed, still_there", [
@@ -499,7 +505,7 @@ def test_a_list_to_refine_says_what_the_rows_keep(
         sim.jobs[0]._aim_vouched.add((0, 0))
     p.press("End this step")
     # still in the sitting: these rows are read again here, nothing has to be started again
-    assert "were not kept" in text(s) and STILL_THERE not in text(s)
+    assert "were not kept" in text(s) and not STILL_THERE.search(text(s))
     win._end_btn.click()
     p.idle()
     if row_1_confirmed:
@@ -510,5 +516,5 @@ def test_a_list_to_refine_says_what_the_rows_keep(
         assert run.measurement_ti3.read_bytes() == old
     p.leave_it_there()
     assert p.page() == "done" and "were not kept" in text(s)
-    assert (STILL_THERE in text(s)) is still_there
+    assert bool(STILL_THERE.search(text(s))) is still_there
     assert text(s).count("same list") == int(still_there)

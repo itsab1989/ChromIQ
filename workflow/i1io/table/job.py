@@ -489,10 +489,11 @@ def remove_unjudged_leftovers(session_dirs) -> "list[str]":
 
 def _strip_of(loc: str) -> str:
     """The strip's own label in a patch location ("C7" is in strip C; a chart whose patches have
-    the letters and its strips the numbers names them the other way round: "7C")."""
+    the letters and its strips the numbers names them the other way round: "7C" is in strip 7)."""
     loc = str(loc)
-    head = loc.rstrip("0123456789")
-    return head or loc.rstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") or loc
+    if re.fullmatch(r"[0-9]+[A-Za-z]+", loc):
+        return loc.rstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+    return loc.rstrip("0123456789") or loc
 
 
 #: 4.3.118: the folder (inside a step's block folder) of the check rows of the aiming points used

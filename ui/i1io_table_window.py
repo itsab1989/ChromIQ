@@ -746,29 +746,61 @@ def strips_named(rows: "list[dict]", pages: int = 1, pieces: bool = False) -> st
 UNSURE_PAGES = frozenset({"stopped_by_you", "refused", "stopped", "after_problem", "ending_closed"})
 
 
-def row_ranges(rows) -> str:
-    """Row numbers in short: "1\u20133, 5"."""
+def one_of(msg, n: int, **kw) -> "tuple[str, str]":
+    """*msg* rendered for *n* rows: one row has its own words (`Message.body_one`)."""
+    return msg.render(**{msg.count_key or "count": int(n)}, **kw)
+
+
+def names_joined(names: "list[str]") -> str:
+    """"A", "A and B", "A, B and D"."""
+    return names[0] if len(names) == 1 else tr("{first} and {last}").format(
+        first=", ".join(names[:-1]), last=names[-1]) if names else ""
+
+
+def row_ranges(rows, label=None) -> str:
+    """Rows of one page in short: "1\u20133 and 5", or by *label* (a row's number: its printed
+    name): "A\u2013C and E"."""
+    name = label or str
     out: "list[list[int]]" = []
     for r in sorted({int(x) for x in rows}):
         if out and r == out[-1][-1] + 1:
             out[-1].append(r)
         else:
             out.append([r])
-    return ", ".join(str(g[0]) if len(g) == 1 else
-                     f"{g[0]}, {g[1]}" if len(g) == 2 else f"{g[0]}\u2013{g[-1]}" for g in out)
+    parts: "list[str]" = []
+    for g in out:
+        parts += [name(g[0]), name(g[1])] if len(g) == 2 else [
+            name(g[0]) if len(g) == 1 else f"{name(g[0])}\u2013{name(g[-1])}"]
+    return names_joined(parts)
 
 
-def rows_named(rows: "list[dict]", pages: int = 1, pieces: bool = False) -> str:
+def _counted(text: str, pieces: bool = False, several: bool = False) -> str:
+    """Rows named by their number, where no label is printed beside them: what the number counts."""
+    if several:
+        return (tr("{rows} (counted from the first row of the piece)") if pieces else
+                tr("{rows} (counted from the first row of the page)")).format(rows=text)
+    return (tr("{row} (counted from the first row of the piece)") if pieces else
+            tr("{row} (counted from the first row of the page)")).format(row=text)
+
+
+def rows_named(rows: "list[dict]", pages: int = 1, pieces: bool = False, label=None) -> str:
     """Rows ("page" and "row", from 1) in short, with their page on a chart of several: "page 1:
-    1\u20133; page 2: 5"."""
+    A\u2013C; page 2: H". *label*(page, row): the name printed beside a row, "" where none is."""
     by: "dict[int, list[int]]" = {}
     for r in rows:
         by.setdefault(int(r["page"]), []).append(int(r["row"]))
-    return strips_named([{"page": p, "strip": row_ranges(v)} for p, v in sorted(by.items())],
-                        pages, pieces)
+    out = []
+    for p, v in sorted(by.items()):
+        names = {r: str(label(p, r) or "") for r in v} if label is not None else {}
+        text = row_ranges(v, names.get if names and all(names.values()) else None)
+        if label is not None and not all(names.values()):
+            text = _counted(text, pieces, len(set(v)) > 1)
+        out.append({"page": p, "strip": text})
+    return strips_named(out, pages, pieces)
 
 
-def rows_not_kept_text(rows: "list[dict]", pages: int = 1, pieces: bool = False) -> str:
+def rows_not_kept_text(rows: "list[dict]", pages: int = 1, pieces: bool = False,
+                       label=None) -> str:
     """Which rows were read but not kept (`TableJob.rows_not_kept`); "" without any."""
     if not rows:
         return ""
@@ -777,30 +809,42 @@ def rows_not_kept_text(rows: "list[dict]", pages: int = 1, pieces: bool = False)
     by: "dict[tuple, list[dict]]" = {}
     for r in rows:
         by.setdefault((r["page"], r["refused"]), []).append(r)
-    return "\n\n".join(M.M_I1IO_DRIVE_ROWS_NOT_KEPT.render(
-        rows=rows_named(some, pages, pieces), row=refused)[1]
-        for (_page, refused), some in sorted(by.items()))
+    return "\n\n".join(one_of(
+        M.M_I1IO_DRIVE_ROWS_NOT_KEPT, len({r["row"] for r in some}),
+        rows=rows_named(some, pages, pieces, label),
+        row=row_text(page, refused, pieces, label))[1]
+        for (page, refused), some in sorted(by.items()))
 
 
-def rows_not_judged_text(rows: "list[dict]", pages: int = 1, pieces: bool = False) -> str:
+def row_text(page, row, pieces: bool = False, label=None) -> str:
+    """One row for a sentence that says "row {row}": its printed label ("D"), its number and what it
+    counts where none is printed, its number alone without *label* (`rows_named`)."""
+    if label is None or not isinstance(row, int) or not isinstance(page, int):
+        return str(row)
+    return str(label(page, row) or "") or _counted(str(row), pieces)
+
+
+def rows_not_judged_text(rows: "list[dict]", pages: int = 1, pieces: bool = False,
+                         label=None) -> str:
     """What the ending says about rows read before the question that could not be judged
     (`TableJob.rows_not_judged`); "" without any."""
     if not rows:
         return ""
     from workflow import measurement_messages as M
-    return M.M_I1IO_DRIVE_ROWS_NOT_JUDGED.render(
-        strips=strips_named(rows, pages, pieces))[1]
+    return one_of(M.M_I1IO_DRIVE_ROWS_NOT_JUDGED, len(rows), strips=strips_named(
+        rows, pages, pieces) if label is None else rows_named(rows, pages, pieces, label))[1]
 
 
-def row_identity_page(d: dict, pieces: bool = False) -> "tuple[str, str]":
+def row_identity_page(d: dict, pieces: bool = False, label=None) -> "tuple[str, str]":
     """The title and text of the question whether the right sheet lies on the table (the row
     identity check). *d*: the job's detail (row, page, pages, other). *pieces*: the chart's pages
-    are pieces of a larger sheet."""
+    are pieces of a larger sheet. *label*: `row_text`."""
     from workflow import measurement_messages as M
     other = str(d.get("other") or "").split()
     tail = ""
     if len(other) == 2 and other[0] == "row":
-        tail = tr("; they look like row {n}").format(n=other[1])
+        tail = tr("; they look like row {n}").format(n=row_text(
+            d.get("page"), int(other[1]) if other[1].isdigit() else other[1], pieces, label))
     elif len(other) == 2 and other[0] == "page":
         tail = (tr("; they look like piece {n}") if pieces else
                 tr("; they look like page {n}")).format(n=other[1])
@@ -813,15 +857,15 @@ def row_identity_page(d: dict, pieces: bool = False) -> "tuple[str, str]":
 
 def step_done_text(step: str, detail: dict, page: "int | None" = None,
                    reason: str = "", patches: "list | None" = None,
-                   pieces: bool = False) -> str:
+                   pieces: bool = False, label=None) -> str:
     """What the step that just ran did, for M-I1IO-DRIVE-REPORT's first paragraph. *page*
     (1-based) when the step's own result does not name it (a row that failed and was ended:
     found on screen, the text said "page ?"). *reason*: the step's refusal, when it ended
     without reading its row (review 11, S-4: a failed row was reported as read). *pieces*: the
-    chart's pages are pieces of a larger sheet."""
+    chart's pages are pieces of a larger sheet. *label*: `row_text`."""
     if step == "read_row":
-        row = detail.get("row", "?")
         pg = detail.get("page") or page or "?"
+        row = row_text(pg, detail.get("row", "?"), pieces, label)
         status = detail.get("status", "")
         if detail.get("check_patches") and (reason in STOP_REASONS
                                             or reason == "stopped_by_person"):
@@ -3687,11 +3731,13 @@ class TableMeasureWindow(QFrame):
         pc = in_pieces(self._sheet)
         if len(missing) == 1:
             lines.append((tr("Missing on this piece: row {row}.") if pc else
-                          tr("Missing on this page: row {row}.")).format(row=missing[0]))
+                          tr("Missing on this page: row {row}.")).format(
+                row=self._row_name(j.page + 1, missing[0])))
         elif missing:
             lines.append((tr("Missing on this piece: rows {rows}.") if pc else
                           tr("Missing on this page: rows {rows}.")).format(
-                rows=", ".join(str(m) for m in missing)))
+                rows=rows_named([{"page": 1, "row": r} for r in missing], 1, pc,
+                                self._labels_of(j.page + 1))))
         n = j.accepted_in_this_session()
         lines.append(tr("Readings taken in this measurement: 1.") if n == 1 else
                      tr("Readings taken in this measurement: {n} (a patch read again counts "
@@ -3803,14 +3849,16 @@ class TableMeasureWindow(QFrame):
         elif kind == "strip_move":
             live["patch_row"] = False
         pc = in_pieces(self._sheet)
+        # 4.3.122: the row as the sheet prints it
+        row = self._row_name(ev.get("page") or live.get("page"), ev.get("row", "?"))
         if kind == "row_start":
             live["now"] = (tr("Now: moving to row {row} of piece {page}.") if pc else
                            tr("Now: moving to row {row} of page {page}.")).format(
-                row=ev.get("row", "?"), page=ev.get("page", "?"))
+                row=row, page=ev.get("page", "?"))
         elif kind == "patch_next":
             live["now"] = (tr("Now: reading row {row} of piece {page}, patch {loc}.") if pc else
                            tr("Now: reading row {row} of page {page}, patch {loc}.")).format(
-                row=ev.get("row", "?"), page=ev.get("page", "?"), loc=ev.get("loc", "?"))
+                row=row, page=ev.get("page", "?"), loc=ev.get("loc", "?"))
         elif kind == "aims_check_patch":
             # the check patches of the aiming points used again (hexagons); never a row's
             live["patch_row"] = True
@@ -3823,10 +3871,10 @@ class TableMeasureWindow(QFrame):
             if ev.get("status") == "read":
                 live["rows_read"].add(int(ev.get("row") or 0))
                 live["now"] = tr("Now: row {row} has been read.").format(
-                    row=ev.get("row", "?"))
+                    row=row)
             else:
                 live["now"] = tr("Now: row {row} could not be read.").format(
-                    row=ev.get("row", "?"))
+                    row=row)
         elif kind == "aim":
             live["now"] = (tr("Now: aiming at patch {patch}.").format(patch=ev["patch"])
                            if ev.get("patch") else
@@ -3838,30 +3886,30 @@ class TableMeasureWindow(QFrame):
             from workflow import measurement_messages as M
             why = ev.get("why")
             # 4.3.53: every reason in its own true words (M.strip_fallback_text)
-            live["now"] = (M.strip_fallback_text(why, ev.get("row", "?"), pc)
+            live["now"] = (M.strip_fallback_text(why, row, pc)
                            or tr("Now: row {row} is read patch by patch, because only some of "
-                                 "its patches are to be read.").format(row=ev.get("row", "?")))
+                                 "its patches are to be read.").format(row=row))
         elif kind == "strip_move" and ev.get("dual_pass") == "lamp":
             live["now"] = (
                 tr("Now: the arm drives along row {row} of piece {page} while the instrument "
                    "reads it with its lamp (the first of two passes).") if pc else
                 tr("Now: the arm drives along row {row} of page {page} while the "
                    "instrument reads it with its lamp (the first of two passes).")).format(
-                row=ev.get("row", "?"), page=ev.get("page", "?"))
+                row=row, page=ev.get("page", "?"))
         elif kind == "strip_move" and ev.get("dual_pass") == "uv":
             live["now"] = (
                 tr("Now: the arm drives straight back along row {row} of piece {page} while "
                    "the instrument reads it with its UV light (the second pass).") if pc else
                 tr("Now: the arm drives straight back along row {row} of page {page} "
                    "while the instrument reads it with its UV light (the second "
-                   "pass).")).format(row=ev.get("row", "?"), page=ev.get("page", "?"))
+                   "pass).")).format(row=row, page=ev.get("page", "?"))
         elif kind == "strip_move":
             live["now"] = (
                 tr("Now: the arm drives along row {row} of piece {page} while the instrument "
                    "reads it as a strip.") if pc else
                 tr("Now: the arm drives along row {row} of page {page} while the "
                    "instrument reads it as a strip.")).format(
-                row=ev.get("row", "?"), page=ev.get("page", "?"))
+                row=row, page=ev.get("page", "?"))
         if self._busy and self._state.isVisible():
             self._state.setText(self.live_state_text())
         if self._popups and live.get("now") and live["now"] != getattr(self, "_said_now", ""):
@@ -4099,6 +4147,7 @@ class TableMeasureWindow(QFrame):
         except Exception:      # noqa: BLE001
             self._log_name = ""
         _applog_table_opened(self)
+        _applog_row_names(self)
         from workflow.i1io.table import session_end as _se
         found = self.job.earlier_sessions()
         # 4.3.120: a sitting ChromIQ did not end, of which nothing is left to complete
@@ -4155,7 +4204,9 @@ class TableMeasureWindow(QFrame):
         sitting depended on it: said once, before anything is opened on the table."""
         from workflow import measurement_messages as M
         rows = [r for e in self._lost_rows for r in e["not_kept"]]
-        self._show("earlier_not_kept", M.M_I1IO_DRIVE_ROWS_NOT_KEPT.render(rows="", row="")[0],
+        self._show("earlier_not_kept", one_of(
+            M.M_I1IO_DRIVE_ROWS_NOT_KEPT, len({(r["page"], r["row"]) for r in rows}),
+            rows="", row="")[0],
                    self._not_kept_text(rows),
                    [(tr("Continue"), self._lost_rows_read),
                     (tr("Cancel"), self._finish_not_started)])
@@ -4736,7 +4787,7 @@ class TableMeasureWindow(QFrame):
         return (tr("the arm moves to row {row} of piece {page} and reads it")
                 if in_pieces(self._sheet) else
                 tr("the arm moves to row {row} of page {page} and reads it")).format(
-            row=row, page=self.job.page + 1)
+            row=self._row_name(self.job.page + 1, row), page=self.job.page + 1)
 
     def _report_next_text(self, res) -> str:
         """Final fix round, M-1: the paragraph of the report question that makes its "As
@@ -4811,6 +4862,13 @@ class TableMeasureWindow(QFrame):
             log.debug("the table's log could not be opened", exc_info=True)
 
     def _row_status(self, row: int) -> str:
+        label = self._row_label(self.job.page + 1, row)
+        if label:
+            # 4.3.122: a printed label is no number of so many
+            return (tr("Reading row {row} on piece {page} of {pages}...")
+                    if in_pieces(self._sheet) else
+                    tr("Reading row {row} on page {page} of {pages}...")).format(
+                row=label, page=self.job.page + 1, pages=self.job.pages_in_chart())
         return (tr("Reading row {row} of {rows} on piece {page} of {pages}...")
                 if in_pieces(self._sheet) else
                 tr("Reading row {row} of {rows} on page {page} of {pages}...")).format(
@@ -4822,6 +4880,7 @@ class TableMeasureWindow(QFrame):
         from workflow import measurement_messages as M
         kind, d = res.confirm, res.detail
         page = (d.get("page") or self.job.page + 1)
+        row = self._row_name(page, d.get("row", "?"))      # 4.3.122: as the sheet prints it
         if kind == "ready_to_open":
             title, body = M.M_I1IO_DRIVE_READY.render()
             # 4.3.48: an arm left out by an earlier stop is said so, never ticked falsely
@@ -4998,12 +5057,12 @@ class TableMeasureWindow(QFrame):
                 msg = (M.M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD if d.get("check_refused")
                        else M.M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED)
             title, body = M.of_pieces(msg, in_pieces(self._sheet)).render(
-                row=d.get("row", "?"), page=d.get("page", page))
+                row=row, page=d.get("page", page))
         elif kind == "row_failed_strip" and d.get("only_end"):
             # safety review 81b: the page blend check refused the aims: End this step only
             title, body = M.of_pieces(M.M_I1IO_DRIVE_ROW_FAILED_BESIDE,
                                       in_pieces(self._sheet)).render(
-                row=d.get("row", "?"), page=d.get("page", page),
+                row=row, page=d.get("page", page),
                 why=as_clause(self._failed_row_why(d)))
         elif kind == "row_failed_strip":
             # 4.3.50: a dual row that keeps its lamp pass as M0 only has its own words
@@ -5014,7 +5073,7 @@ class TableMeasureWindow(QFrame):
                    # nothing moved: no "held where the strip move ended", and no loop
                    else M.M_I1IO_DRIVE_ROW_FAILED_STRIP_NOT_MOVED)
             title, body = M.of_pieces(msg, in_pieces(self._sheet)).render(
-                row=d.get("row", "?"), page=d.get("page", page),
+                row=row, page=d.get("page", page),
                 why=as_clause(self._failed_row_why(d)))
             if not d.get("again_allowed", True):
                 why = self._not_again_why(d)
@@ -5031,7 +5090,7 @@ class TableMeasureWindow(QFrame):
                    else M.M_I1IO_DRIVE_ROW_FAILED_UNSURE if d.get("unsure_rows")
                    else M.M_I1IO_DRIVE_ROW_FAILED)
             title, body = M.of_pieces(msg, in_pieces(self._sheet)).render(
-                row=d.get("row", "?"), page=d.get("page", page),
+                row=row, page=d.get("page", page),
                 why=as_clause(self._failed_row_why(d)))
             if d.get("after_auto") and msg in (M.M_I1IO_DRIVE_ROW_FAILED,
                                                M.M_I1IO_DRIVE_ROW_FAILED_UNSURE):
@@ -5039,14 +5098,14 @@ class TableMeasureWindow(QFrame):
                 # the plain failed-row page only (review item 1: the M0-only, the M1 / M2 not
                 # written and the page-beside pages keep their own titles and words)
                 title, first = M.M_I1IO_DRIVE_ROW_FAILED_AFTER_AUTO.render(
-                    row=d.get("row", "?"),
+                    row=row,
                     strip_why=as_clause(self._reason(str(d.get("strip_why") or ""))))
                 body = first + "\n\n" + body
             if not d.get("again_allowed", True) and not not_written:
                 why = self._not_again_why(d)
                 body += "\n\n" + M.M_I1IO_DRIVE_ROW_NOT_AGAIN.render(why=why)[1]
         elif kind == "row_identity":
-            title, body = row_identity_page(d, in_pieces(self._sheet))
+            title, body = row_identity_page(d, in_pieces(self._sheet), self._row_label)
         elif kind == "end_of_session":
             self._ask_end(res)
             return
@@ -5249,7 +5308,8 @@ class TableMeasureWindow(QFrame):
         title, body = M.M_I1IO_DRIVE_REPORT.render(step=step_done_text(
             step, res.detail, page=self.job.page + 1,
             reason=res.reason if res.kind != OK else "",
-            patches=self._aim_patches(), pieces=in_pieces(self._sheet)),
+            patches=self._aim_patches(), pieces=in_pieces(self._sheet),
+            label=self._row_label),
             next=self._report_next_text(res))
         self._report_res = res
         buttons = [(choice_label(REPORT, v), _Report(self, v).fire)
@@ -5718,7 +5778,7 @@ class TableMeasureWindow(QFrame):
                         else "")
             msg, out = self._not_all_kept(msg)
             title, body = msg.render(**_fill(msg, where=where, log=self._log_name,
-                                             free_arm=free_arm, rows=out,
+                                             free_arm=free_arm, **out,
                                              instead=tr("press End measurement, then")))
             if msg is M.M_I1IO_DRIVE_STOPPED_END_FIRST:
                 body += self._stopped_extras()
@@ -5778,12 +5838,18 @@ class TableMeasureWindow(QFrame):
         else:
             lines.append(tr("If you hear the motor keep running, switch the table off at its "
                             "power switch at once."))
-        out = "" if ending else self._rows_out()
+        lost = [] if ending else self._rows_out_list()
+        out = self._rows_named(lost) if lost else ""
         if out and self._none_kept():
             lines.append(tr("Press End measurement. None of the readings from this session can be "
+                            "kept. Please read this row again later: {rows}.").format(rows=out)
+                         if len(lost) == 1 else tr("Press End measurement. None of the readings from this session can be "
                             "kept. Please read these rows again later: {rows}.").format(rows=out))
         elif out:
             lines.append(tr("Press End measurement. ChromIQ then asks whether to save your "
+                            "readings. Those of this row are not kept: {rows}.").format(rows=out)
+                         if len(lost) == 1 else
+                         tr("Press End measurement. ChromIQ then asks whether to save your "
                             "readings. Those of these rows are not kept: {rows}.").format(rows=out))
         elif not ending:
             lines.append(tr("Press End measurement. Your readings so far are kept, and ChromIQ "
@@ -5820,11 +5886,15 @@ class TableMeasureWindow(QFrame):
         arm, M-I1IO-DRIVE-FREE-LEFT, now stands inside it, before the steps: SHOULD-1)."""
         out = ""
         n = self.job.accepted_in_this_session() if self.job is not None else 0
-        rows = self._rows_out()
+        lost = self._rows_out_list()
+        rows = self._rows_named(lost) if lost else ""
         if rows and not self._none_kept():
-            out += "\n\n" + tr("Your readings so far are kept, except those of these rows: {rows}. "
-                                "When you press End measurement, ChromIQ asks whether to save the "
-                                "others.").format(rows=rows)
+            out += "\n\n" + (
+                tr("Your readings so far are kept, except those of this row: {rows}. When you press "
+                   "End measurement, ChromIQ asks whether to save the others.") if len(lost) == 1
+                else tr("Your readings so far are kept, except those of these rows: {rows}. "
+                        "When you press End measurement, ChromIQ asks whether to save the "
+                        "others.")).format(rows=rows)
         elif rows:
             pass                    # (the page names these rows, and nothing else was read)
         elif n:
@@ -5892,11 +5962,14 @@ class TableMeasureWindow(QFrame):
             # 4.3.120: both answers end the reading on these aims
             title, body = (M.M_I1IO_DRIVE_PROBLEM_NONE_KEPT if self._none_kept()
                            else M.M_I1IO_DRIVE_PROBLEM_UNSURE).render(
-                               rows=self._unsure_named(unsure))
+                               rows=self._unsure_named(unsure), count=len(unsure["rows"]))
             if unsure["can_keep"] or getattr(self, "_page_id", "") in ("row_failed",
                                                                         "row_failed_strip"):
-                body += "\n\n" + tr("“Cancel” takes you back. The readings of "
-                                   "these rows can still be kept there.")
+                body += "\n\n" + (
+                    tr("“Cancel” takes you back. The readings of this row can still be kept there.")
+                    if len(unsure["rows"]) == 1 else
+                    tr("“Cancel” takes you back. The readings of "
+                       "these rows can still be kept there."))
         self._problem_back = getattr(self, "_page_id", "")
         self._aim_token = None              # round B: no press is taken while this is open
         self._troubled = True
@@ -5972,7 +6045,7 @@ class TableMeasureWindow(QFrame):
                    "cold_way_out": M.M_I1IO_DRIVE_COLD_WAY_OUT}.get(wb, M.M_I1IO_DRIVE_SWITCH_OFF)
             msg, out = self._not_all_kept(msg)
             title, body = msg.render(**_fill(msg, where=self._where(), log=self._log_name,
-                                             rows=out))
+                                             **out))
             self._says_switch_off = True
             self._show("after_problem", title, body, self._way_on_buttons())
             self._after_stop_controls()
@@ -6192,7 +6265,7 @@ class TableMeasureWindow(QFrame):
             body = M.M_I1IO_DRIVE_ROWS_BESIDE_TWICE.render(
                 row=self._row_on_the_sheet(m["page"], m["row"]))[1] + "\n\n" + body
         text = rows_not_judged_text(rows, len((self._sheet or {}).get("pages") or ()),
-                                    in_pieces(self._sheet))
+                                    in_pieces(self._sheet), self._row_label)
         if text:
             body = text + "\n\n" + body
             from core.app_log import line
@@ -6233,15 +6306,16 @@ class TableMeasureWindow(QFrame):
         msg = (M.M_I1IO_DRIVE_ROWS_UNSURE_LOST if not u["can_keep"]
                else M.M_I1IO_DRIVE_ROWS_UNSURE_HOME if home
                else M.M_I1IO_DRIVE_ROWS_UNSURE_END if ending else M.M_I1IO_DRIVE_ROWS_UNSURE)
-        return msg.render(**_fill(msg, row=row_ranges(u["refused"]),
-                                  rows=self._unsure_named(u)))[1]
+        return msg.render(**_fill(msg, row=rows_named(
+            [{"page": 1, "row": r} for r in u["refused"]], 1, in_pieces(self._sheet),
+            self._labels_of(u["page"])), rows=self._unsure_named(u), count=len(u["rows"])))[1]
 
     def _unsure_failed_text(self, d: dict) -> str:
         """What "End this step" at the refused row's page (*d*, its question) does not keep."""
         from workflow import measurement_messages as M
         rows = [{"page": d["page"], "row": r} for r in d.get("unsure_rows") or ()]
-        return "" if not rows else M.M_I1IO_DRIVE_ROWS_UNSURE_FAILED.render(
-            row=d["row"], rows=self._rows_named(rows))[1]
+        return "" if not rows else one_of(M.M_I1IO_DRIVE_ROWS_UNSURE_FAILED, len(rows),
+                                          rows=self._rows_named(rows))[1]
 
     def _unsure_now(self, asked: bool = False) -> "dict | None":
         """`TableJob.rows_unsure`, never in the way of the page; None once the measurement ended."""
@@ -6257,17 +6331,29 @@ class TableMeasureWindow(QFrame):
     def _rows_named(self, rows) -> str:
         """:func:`rows_named` for this chart."""
         return rows_named(list(rows), len((self._sheet or {}).get("pages") or ()),
-                          in_pieces(self._sheet))
+                          in_pieces(self._sheet), self._row_label)
+
+    def _row_label(self, page: int, row: int) -> str:
+        """The label the sheet prints beside a row (*page*, *row*: from 1); "" where none is."""
+        try:
+            if self._strip_of is not None and (self._sheet or {}).get("labels_printed", True):
+                return str(self._strip_of(str(self.job._row_locs(page - 1, row - 1)[0])) or "")
+        except Exception:      # noqa: BLE001 - a sentence, never the page
+            log.debug("i1iO table: the row's label was not looked up", exc_info=True)
+        return ""
+
+    def _row_name(self, page, row) -> str:
+        """A row for a sentence that says "row {row}" (`row_text`)."""
+        return row_text(page, row, in_pieces(self._sheet), self._row_label)
+
+    def _labels_of(self, page: int):
+        """`_row_label` for a list of rows that are all of *page* and named without it."""
+        return lambda _one, row: self._row_label(page, row)
 
     def _row_on_the_sheet(self, page: int, row: int) -> str:
         """A row (*page*, *row*: from 1) by the label printed beside it: "row D", on a chart of
         several pages "page 2, row D"; its number, and what it counts, where none is printed."""
-        sheet, pieces, label = self._sheet or {}, in_pieces(self._sheet), ""
-        try:
-            if self._strip_of is not None and sheet.get("labels_printed", True):
-                label = str(self._strip_of(str(self.job._row_locs(page - 1, row - 1)[0])) or "")
-        except Exception:      # noqa: BLE001 - a sentence, never the page
-            log.debug("i1iO table: the row's label was not looked up", exc_info=True)
+        sheet, pieces, label = self._sheet or {}, in_pieces(self._sheet), self._row_label(page, row)
         text = (tr("row {row}").format(row=label) if label else
                 (tr("row {row} (counted from the first row of the piece)") if pieces else
                  tr("row {row} (counted from the first row of the page)")).format(row=row))
@@ -6292,19 +6378,25 @@ class TableMeasureWindow(QFrame):
         return self._rows_named({"page": u["page"], "row": r} for r in u["rows"])
 
     def _rows_out(self) -> str:
-        """The rows whose readings are not kept, or will not be as things stand; "" without any."""
+        """`_rows_out_list` in words; "" without any."""
+        rows = self._rows_out_list()
+        return self._rows_named(rows) if rows else ""
+
+    def _rows_out_list(self) -> "list[dict]":
+        """The rows whose readings are not kept, or will not be as things stand."""
         u = self._unsure_now(asked=True) or {}
         rows = [{"page": u["page"], "row": r} for r in u.get("rows", ())]
         rows += self.job.rows_not_kept() if self.job is not None else []
-        return self._rows_named(rows) if rows else ""
+        return [dict(page=p, row=r) for p, r in sorted({(q["page"], q["row"]) for q in rows})]
 
     def _not_all_kept(self, msg) -> tuple:
         """(*msg*, or the one that says which rows are not kept where *msg* says that the readings
-        are kept, those rows)."""
+        are kept; what it says of those rows, for `_fill`)."""
         from workflow import measurement_messages as M
-        out = self._rows_out()
+        out = self._rows_out_list()
         twins = M.I1IO_NO_ROWS_KEPT_TWINS if self._none_kept() else M.I1IO_ROWS_NOT_KEPT_TWINS
-        return (twins.get(msg.id, msg) if out else msg), out
+        return (twins.get(msg.id, msg) if out else msg), {
+            "rows": self._rows_named(out) if out else "", "count": len(out)}
 
     def _none_kept(self) -> bool:
         """Rows are not kept (`_rows_out`), and this measurement holds no other reading: neither of
@@ -6320,7 +6412,7 @@ class TableMeasureWindow(QFrame):
         if rows is None:
             rows = self.job.rows_not_kept() if self.job is not None else []
         return rows_not_kept_text(rows, len((self._sheet or {}).get("pages") or ()),
-                                  in_pieces(self._sheet))
+                                  in_pieces(self._sheet), self._row_label)
 
     def _reads_a_list(self) -> bool:
         """This sitting reads a list of strips to refine (the job's own word for it)."""
@@ -6347,7 +6439,8 @@ class TableMeasureWindow(QFrame):
         text = self._not_kept_text()
         if text and self._reads_a_list() and self._had_readings(self.job.rows_not_kept()):
             from workflow import measurement_messages as M
-            text += "\n\n" + M.M_I1IO_DRIVE_ROWS_OLD_READINGS.render()[1]
+            text += "\n\n" + one_of(M.M_I1IO_DRIVE_ROWS_OLD_READINGS,
+                                    len(self.job.rows_not_kept()))[1]
         return text
 
     def _strips_unchecked_text(self, rows) -> str:
@@ -6365,9 +6458,7 @@ class TableMeasureWindow(QFrame):
         if not names:
             return ""
         names.sort(key=lambda s: pos.get(s, len(pos)))
-        text = names[0] if len(names) == 1 else tr("{first} and {last}").format(
-            first=", ".join(names[:-1]), last=names[-1])
-        return M.M_I1IO_DRIVE_STRIPS_UNCHECKED.render(strips=text, n=len(names))[1]
+        return M.M_I1IO_DRIVE_STRIPS_UNCHECKED.render(strips=names_joined(names), n=len(names))[1]
 
     def _after_end(self, res) -> None:
         self._ending_open = False
@@ -6548,7 +6639,7 @@ class TableMeasureWindow(QFrame):
                     "cold_way_out": M.M_I1IO_DRIVE_COLD_WAY_OUT}
             msg, out = self._not_all_kept(msgs.get(wb, M.M_I1IO_DRIVE_STOPPED))
             body = msg.render(**_fill(msg, where=self._where(), log=self._log_name,
-                                      rows=out))[1] + \
+                                      **out))[1] + \
                 "\n\n" + body
             self._says_switch_off = wb in SWITCH_OFF_WAYS
         if self._quit_wanted and wb in ("none", "home_offered"):
@@ -6722,7 +6813,7 @@ class TableMeasureWindow(QFrame):
     def auto_patch_text(self, ev: dict) -> str:
         from workflow import measurement_messages as M
         return M.M_I1IO_DRIVE_STRIP_AUTO_PATCH.render(
-            row=ev.get("row", "?"),
+            row=self._row_name(ev.get("page") or self.job.page + 1, ev.get("row", "?")),
             why=as_clause(self._reason(str(ev.get("strip_why") or ""))))[1]
 
     def _auto_patch_event(self, ev: dict) -> None:
@@ -6751,7 +6842,8 @@ class TableMeasureWindow(QFrame):
                 # stop page or the ending speaks). Only this notice, no other.
                 if ev.get("result") == "read":
                     from workflow import measurement_messages as M
-                    done = M.M_I1IO_DRIVE_AUTO_PATCH_DONE.render(row=ev.get("row", "?"))[1]
+                    done = M.M_I1IO_DRIVE_AUTO_PATCH_DONE.render(row=self._row_name(
+                        ev.get("page") or self.job.page + 1, ev.get("row", "?")))[1]
                     self.notice.emit(done)
                     self._say(done)
                 else:
@@ -7089,6 +7181,7 @@ def _fill(msg, **kw) -> dict:
     """Only the placeholders *msg* has (a message never gets a key it does not name)."""
     import re
     names = set(re.findall(r"\{(\w+)\}", msg.body + msg.title + (msg.body_one or "")))
+    names.add(msg.count_key)            # (one row has its own words)
     return {k: v for k, v in kw.items() if k in names}
 
 
@@ -7118,6 +7211,19 @@ def _table_state_pairs(st) -> dict:
                 "stopped_by_person": st.stopped_by_person or None}
     except Exception:      # noqa: BLE001
         return {}
+
+
+def _applog_row_names(win) -> None:
+    """The printed name of the rows this log and the table's own log number: one line a page."""
+    try:
+        from core.app_log import line
+        for p, page in enumerate((win._sheet or {}).get("pages") or (), 1):
+            n = len(page.get("strips") or ())
+            first, last = win._row_label(p, 1), win._row_label(p, n)
+            line("table row names", page=p, rows=n, first=first or "not printed",
+                 last=last or "not printed")
+    except Exception:      # noqa: BLE001 - a log line only
+        pass
 
 
 def _applog_table_opened(win) -> None:

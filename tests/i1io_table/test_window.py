@@ -42,10 +42,19 @@ def project(tmp_path, sheet, name="Table-Target"):
     return proj, run
 
 
+def printed_numbers(sheet):
+    """The label rule of a chart whose rows are NUMBERED (loc -> the number printed beside its row),
+    as the Measure tab hands it over. Charts with letters: test_4422_rows_by_their_printed_name.py."""
+    names = {str(q["loc"]): str(n) for pg in sheet["pages"]
+             for n, row in enumerate(pg["strips"], 1) for q in row["patches"]}
+    return lambda loc: names.get(str(loc), "")
+
+
 def open_window(qtbot, monkeypatch, tmp_path, settings, *, asking=True, sheet=None,
                 consent=True, sim=None, args=None, stamp=RS.STAMP, run=None,
                 replace_agreed=False, archive=None, presentation=None, guided=None,
-                aim_at=None, only_locs=None):
+                aim_at=None, only_locs=None,
+                strip_of="numbers"):
     """*asking* False with *guided* None: the quiet mode as it was before 4.3.52 (every
     question asked, in pop-ups, no report after each step; see WindowSim.report_switch).
     *guided* False: an unguided sitting, as the app builds every one since 2026-12-01.
@@ -75,7 +84,8 @@ def open_window(qtbot, monkeypatch, tmp_path, settings, *, asking=True, sheet=No
     win = W.TableMeasureWindow(None, settings, sheet, run, args or ARGS, stamp=stamp,
                                replace_agreed=replace_agreed, archive=archive,
                                presentation=presentation, aim_at=aim_at,
-                               only_locs=only_locs)
+                               only_locs=only_locs,
+                               strip_of=printed_numbers(sheet) if strip_of == "numbers" else strip_of)
     qtbot.addWidget(win)
     saved, finished = [], []
     win.saved.connect(lambda p, d: saved.append((p, d)))

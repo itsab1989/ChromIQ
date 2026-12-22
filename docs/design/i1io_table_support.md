@@ -4308,3 +4308,21 @@ not every time because it often covers the preview window"), approved to build b
   about 60 such pages. The message says so, and the page is refused once only.
 
 Tests: `tests/i1io_table/test_4421_a_slipped_honeycomb_is_found.py`.
+
+## ⏳ Awaiting confirmation: a row is named as the sheet prints it, everywhere (4.3.122, 2026-12-22)
+
+**Confirmed by:** *nobody yet.*
+
+* Every page of the table measurement, its state line, its countdown, the Measure tab's log and the
+  notice area name a row by the label printed beside it ("Row D", on a chart whose rows are numbered
+  "Row 4"), with the page's or the piece's number as before. Until 4.3.121 they said the row's number,
+  while most sheets print letters there and the numbers beside the columns.
+* Where the chart prints no labels (or not both kinds) the number is said with what it counts: "Row 4
+  (counted from the first row of the page)".
+* Several rows: "A–C and E", "A and B". One row has its own words ("this row"), never "these rows: B".
+* "Row 3 of 8" in the state line and the log stays where no label is printed; with labels it is "Reading
+  row C on page 1 of 2...".
+* The app log and the detailed table log keep the numbers; "table row names" in the app log says once
+  per page which labels the first and the last row have.
+
+Tests: `tests/i1io_table/test_4422_rows_by_their_printed_name.py`.
