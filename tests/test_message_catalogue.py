@@ -293,6 +293,28 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-PRINT-PIECES",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-PIECES-RECORD",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-PIECES-INFO",                 # the new i1iO chart layout, 2026-11-25
+    "M-I1IO-DRIVE-ROW-FAILED-UNSURE",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-UNSURE-FAILED",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-UNSURE",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-UNSURE-LOST",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-UNSURE-END",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-NOT-KEPT",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-UNSURE-HOME",
+    "M-I1IO-DRIVE-ROWS-UNSURE-UNKNOWN",
+    "M-I1IO-DRIVE-PROBLEM-UNSURE",
+    "M-I1IO-DRIVE-SWITCH-OFF-UNSURE",
+    "M-I1IO-DRIVE-STOPPED-UNSURE",
+    "M-I1IO-DRIVE-LINK-LOST-UNSURE",
+    "M-I1IO-DRIVE-LINK-LOST-SWITCH-OFF-UNSURE",
+    "M-I1IO-DRIVE-PROBLEM-NONE-KEPT",
+    "M-I1IO-DRIVE-SWITCH-OFF-NONE-KEPT",
+    "M-I1IO-DRIVE-STOPPED-NONE-KEPT",
+    "M-I1IO-DRIVE-LINK-LOST-NONE-KEPT",
+    "M-I1IO-DRIVE-LINK-LOST-SWITCH-OFF-NONE-KEPT",
+    "M-I1IO-DRIVE-ROW-OLD-READINGS",              # what a row keeps, with a refine list, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-OLD-READINGS",
+    "M-I1IO-DRIVE-END-CHOICES-LIST",
+    "M-I1IO-DRIVE-END-CHOICES-LIST-AIM-AGAIN",
     "M-I1IO-DRIVE-ROWS-NOT-JUDGED",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-SPOT-PATCH",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-ROW-SPEED-NOT-USED",                 # the new i1iO chart layout, 2026-11-25
@@ -476,6 +498,9 @@ AWAITING_APPROVAL: "set[str]" = {
     # refused
     "M-I1IO-DRIVE-ROW-PLACEMENT-REST",
     "M-I1IO-DRIVE-REFINE-NOT-ON-CHART",
+    # 4.3.120: a list of strips to refine says what is, and was, really read
+    "M-I1IO-DRIVE-REFINE-PARTIAL", "M-I1IO-DRIVE-REFINE-SOME-READ",
+    "M-I1IO-DRIVE-REFINE-NOW-COMPLETE", "M-I1IO-DRIVE-REFINE-LIST-LEFT",
     "M-I1IO-DRIVE-EARLIER-ELSEWHERE",  # review 12 of the i1iO table drive (2026-11-17)
     "M-I1IO-DRIVE-RESUME",
     "M-I1IO-DRIVE-REFINE",

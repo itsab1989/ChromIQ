@@ -99,30 +99,6 @@ NEW_PROJECT = "\x00new"
 IN_PLACE = "\x00in-place"
 
 
-
-def _centre_on_parent(dlg) -> None:
-    """Open over the window that asked, not in the corner of the screen.
-
-    A dialog is placed the moment it is shown, and both of these windows are
-    RESIZED after that -- to the height their own words need. Qt does not move
-    a window it has already placed, so the finished dialog sat wherever the
-    smaller one had been put: hard against the top-left of the display, half
-    off the app (Basti, screenshot, beta 5). Centring explicitly, after the
-    final size is known, is the only order that survives a resize.
-    """
-    from PyQt6.QtWidgets import QApplication
-    parent = dlg.parentWidget()
-    host = parent.window() if parent is not None else None
-    try:
-        area = (host.frameGeometry() if host is not None and host.isVisible()
-                else (dlg.screen() or QApplication.primaryScreen()).availableGeometry())
-        frame = dlg.frameGeometry()
-        frame.moveCenter(area.center())
-        dlg.move(frame.topLeft())
-    except Exception:          # noqa: BLE001 — never fail to open a window
-        pass
-
-
 #: The narrowest the space between the doing buttons and Cancel may become.
 #: Cancel ends a journey and the others continue it, so they must never read as
 #: one group of three.
@@ -369,7 +345,6 @@ def choose_project(parent: "QWidget | None", working_dir: "Path | str", *,
     pin_min_height(dlg, min_width=_need_w,
                    wrap_labels=tuple(w for w in (heading, info) if w is not None),
                    inner_margins=lay.contentsMargins(), resize_width=True)
-    _centre_on_parent(dlg)
 
     if accent:
         from ui.widgets import tint_dialog_primary

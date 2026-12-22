@@ -338,8 +338,8 @@ def test_s2_the_spot_page_does_not_say_the_rows_before_are_kept():
     from ui import i1io_table_window as W
     from workflow import measurement_messages as M
     besides = M.M_I1IO_DRIVE_ROW_FAILED_BESIDE.render(row=3, page=1, why="x")[1]
-    assert "the rows read before it are kept" not in besides
-    assert "the rows read before it are kept" in M.M_I1IO_DRIVE_ROW_FAILED.render(
+    assert "rows read before it are kept" not in besides
+    assert "rows read before it are kept" in M.M_I1IO_DRIVE_ROW_FAILED.render(
         row=3, page=1, why="x")[1]
     assert M.of_pieces(M.M_I1IO_DRIVE_ROW_FAILED_BESIDE, True).id.endswith("-PIECE")
     import inspect
@@ -368,7 +368,7 @@ def test_s2_the_window_shows_the_variant(qtbot, monkeypatch, tmp_path):
         # the page says how to aim again (M-I1IO-DRIVE-ROW-AIM-AGAIN), first
         from workflow import measurement_messages as M
         assert text.startswith(M.M_I1IO_DRIVE_ROW_AIM_AGAIN.render()[1])
-        assert "the rows read before it are kept" not in text
+        assert "rows read before it are kept" not in text
         assert "as often as you like" not in text and "Read it patch by patch" not in text
         # 81b: End this step is the one answer offered
         assert [b.text() for b in win._buttons] == [W.tr("End this step")], confirm

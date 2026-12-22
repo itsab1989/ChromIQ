@@ -1464,6 +1464,11 @@ class WorkAreaClamped:
         after every resize the window performs. It only ever moves a window
         that is hanging off an edge; one that already fits is left where the
         user put it.
+
+        A window that is NOT ON SCREEN YET is not moved: Qt places it when it
+        is shown, inside the work area, but only if nothing has moved it
+        before. "Show which presets fit" called this while it was being built
+        and opened in the top-left corner of the screen (2026-12-22).
         """
         from PyQt6.QtGui import QGuiApplication
         screen = self.screen() or QGuiApplication.primaryScreen()
@@ -1493,7 +1498,7 @@ class WorkAreaClamped:
         # than the work area cannot be shown whole, and the end with the title
         # bar and the first row on it is the end to keep.
         x, y = max(x, work.x()), max(y, work.y())
-        if (x, y) != (frame.x(), frame.y()):
+        if (x, y) != (frame.x(), frame.y()) and self.isVisible():
             self.move(x, y)
 
 
@@ -1840,6 +1845,12 @@ def keep_message_box_inside_the_work_area(
                 x, y = max(x, w.x()), max(y, w.y())
                 if (x, y) != (frame.x(), frame.y()):
                     box.move(x, y)
+                # …and over the window it belongs to: Qt chose the place for
+                # the size the box had before its text was wrapped, and puts
+                # a box without a parent in the middle of the SCREEN.
+                from ui.window_place import open_centred
+                if box.isVisible():
+                    open_centred(box)
             except Exception:      # noqa: BLE001
                 pass
 
@@ -2237,10 +2248,8 @@ def _widen_now(dlg, max_share: float) -> None:
         h = min(room, lay.totalHeightForWidth(w))
         dlg.setMinimumSize(w, h)
         dlg.resize(w, h)
-        frame = dlg.frameGeometry()
-        x = min(max(frame.x(), work.x()), work.x() + work.width() - frame.width())
-        y = min(max(frame.y(), work.y()), work.y() + work.height() - frame.height())
-        dlg.move(max(x, work.x()), max(y, work.y()))
+        from ui.window_place import centre_now
+        centre_now(dlg)        # it has just opened; wider now, so centred anew
     except Exception:      # noqa: BLE001 — sizing must never raise
         _log.debug("could not widen the dialog to the work area", exc_info=True)
 

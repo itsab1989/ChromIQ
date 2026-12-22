@@ -79,9 +79,11 @@ MODEL_HINTS = re.compile(
 #: quietly absolves a tool is the failure this script exists to prevent, so
 #: these are detected explicitly and counted as writers. The two Inspect tools
 #: save through `ui.inspection_save.save_inspection` (#182 B1/B2), which puts
-#: the file into the owner's reports folder.
+#: the file into the owner's reports folder; the Measurement report saves
+#: through `save_report` / `rewrite_report`.
 DELEGATED = re.compile(r"_OutputRow\(|\boutput\s*=|\bout_path\b|\bout\s*=\s*"
-                       r"[\w.]*\s*/|_initial_dir\(|\bsave_inspection\(")
+                       r"[\w.]*\s*/|_initial_dir\(|\bsave_inspection\("
+                       r"|\b(?:save|rewrite)_report\(")
 
 
 def tool_keys_and_classes() -> "dict[str, tuple[str, str]]":
@@ -127,6 +129,12 @@ def _is_write(node: ast.Call) -> "str | None":
             recv = f.value.id if isinstance(f.value, ast.Name) else ""
             base = recv.lstrip("_").lower()
             return "write" if base in IMAGE_SAVERS else None
+        if f.attr == "move":
+            # `dialog.move(x, y)` puts a window somewhere, not a file. The
+            # Measurement report counted as a writer for that alone until
+            # 4.3.120, while how it really saves was never seen.
+            return ("write" if isinstance(f.value, ast.Name)
+                    and f.value.id == "shutil" else None)
         if f.attr in WRITE_ATTRS:
             return "write"
     if isinstance(f, ast.Name):

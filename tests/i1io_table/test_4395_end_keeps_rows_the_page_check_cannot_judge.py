@@ -289,15 +289,10 @@ def test_a_failure_about_the_sheet_keeps_nothing(tmp_path, why, beside):
 
 
 def test_the_allow_list_names_no_reason_about_the_sheet():
-    """KEEP_ROWS_AFTER never holds a position reason, and every name on it is a reason the table
-    code can really give (no typo that would quietly turn option A off)."""
-    import pathlib
+    """KEEP_ROWS_AFTER never holds a position reason. (4.3.120: it is made from the table in
+    refusals.py; that the code really gives every name on it: test_4420_every_refusal_is_decided)"""
     from workflow.i1io.table import identity as idn
     from workflow.i1io.table import strip as stp
     assert not J.KEEP_ROWS_AFTER & {*idn.REASONS, *J.PLACE_REASONS, stp.PLACEMENT_REASON,
                                     "reading_implausible"}
     assert "arrived_beside_the_target_again" in J.KEEP_ROWS_AFTER
-    src = "\n".join(f.read_text(encoding="utf-8")
-                    for f in pathlib.Path(J.__file__).parent.glob("*.py"))
-    for name in J.KEEP_ROWS_AFTER:
-        assert src.count(f'"{name}"') >= 2, name     # on the list, and where it is given

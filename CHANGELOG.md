@@ -1,5 +1,23 @@
 # Changelog
 
+## v4.3.120
+
+**Windows open centred on the ChromIQ window, and the i1iO table says beforehand which readings would not be kept.**
+
+### Changed
+
+- **Every window opens centred on the ChromIQ window** and stays completely on its screen. About fifteen windows opened too low, too far to the left, or in the middle of the screen instead, among them Average, Merge, the Verify windows, the Measurement report, the scanner and camera window and the project name question. The i1iO table's windows still open beside the chart preview where there is room.
+- **The i1iO table (Beta) reads your whole list of strips to refine, even when the chart is not completely measured yet.** Until now it read only the patches on the list that had no reading. A patch that already has a reading keeps it until the new one is saved. The window at the end says how many patches were read for the first time, how many were read again and how many patches of the chart still have no reading.
+
+### Fixed
+
+- **i1iO table: readings that may be wrong are no longer saved without a word.** When a row cannot be read and the reason may be that the paper lies differently, ChromIQ now says which rows before it are not confirmed yet, that reading the row again keeps them if it fits, and that they are not saved if you end the measurement. Until now "End this step" could leave such rows out without saying so, and readings of the row that failed could be saved unnoticed, also after a Stop.
+- **i1iO table: a row that could not be read stays on the list** unless you press "Skip it". After "End this step" it is read again as soon as you go on. It could be left out without a word, for example when the instrument did not start at the second try.
+- **The bar at the top no longer says "no measurement yet"** after a verification has been measured or imported.
+- **Measure tab: the rows of "Live preview" and "Presets" no longer overlap in a small window.** They scroll when there is not enough room, and the mouse wheel does not change a setting there by accident.
+- **"Add patches" and its 3D preview no longer open partly outside the screen.**
+- **"All 5 patches have been re-measured successfully" no longer appears when only some of them were read again** on the i1iO table.
+
 ## v4.3.119
 
 **The i1iO table: a smaller aiming window, "Sheet not moved" also for hexagonal charts, and a Stop that is honoured before every movement (issue 129).**

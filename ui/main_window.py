@@ -401,6 +401,7 @@ class MainWindow(QMainWindow):
         self._tab_chart.target_started.connect(self._tab_profile.clear_files)
         self._tab_chart.target_started.connect(self._tab_check.clear_files)
         self._tab_measure.measure_finished.connect(self._on_measure_done)
+        self._tab_measure.verification_filed.connect(self._refresh_target_bar)
         self._tab_profile.cal_file_created.connect(self._on_cal_file_created)
         self._tab_profile.cal_chart_requested.connect(self._on_cal_chart_requested)
         self._tab_profile.measure_requested.connect(self._on_measure_requested)

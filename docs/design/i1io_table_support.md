@@ -574,6 +574,40 @@ Go to the tab and Close; "Continue Measuring Manually" is left out (no reader wa
 A list of strips to refine that names no strip of the chart is refused at START with
 M-I1IO-DRIVE-REFINE-NOT-ON-CHART (proposed) in the log; nothing is opened.
 
+⏳ Awaiting confirmation (4.3.120, **Confirmed by:** *nobody yet.*), such a list on a PARTIAL
+measurement. Basti was asked on 2026-12-22 whether the table should then read every patch on the
+list in one go, those without a reading and those that already have one (the example given: 11 on
+the list, 7 never read, 4 suspicious: all 11), and answered *"i agree"*. Built and tested in the
+simulation; not yet confirmed in use.
+
+* Every patch on the list is read, whatever the run type, the chart and the way it is read. With
+  Only these strips ticked too: every patch on the list that lies in those strips.
+* Patches of the chart that are not on the list and have no reading stay unread. Without the list,
+  Continue Measurement reads only what is missing, as before. On a complete measurement nothing
+  changed: every listed patch is read again.
+* A patch that has a reading keeps it until its new one is accepted AND saved. Ended early,
+  refused, stopped, unplugged, discarded or killed, the run's measurement holds the old one.
+* An interrupted sitting completed at the next START, with the list still ticked, goes on with the
+  listed patches that sitting had not read.
+  With the dual scan on, a listed patch of which it had only the
+  lamp's reading (M0) is read again.
+* The page of a refused row says that the readings the measurement already has of that row stay
+  (M-I1IO-DRIVE-ROW-OLD-READINGS). Rows read but not kept, whose old readings are still there: the
+  last page says so, and that starting again with the same list reads them again
+  (M-I1IO-DRIVE-ROWS-OLD-READINGS). The question at the ending says that the next START with the
+  list reads all of it (M-I1IO-DRIVE-END-CHOICES-LIST).
+* The Measure tab's log says at START how many are read for the first time and how many again
+  (M-I1IO-DRIVE-REFINE-PARTIAL).
+* Complete afterwards: "All Patches Read" with M-I1IO-DRIVE-REFINE-NOW-COMPLETE, which counts
+  read for the first time, read again and not read this time apart. The sentence about the
+  unchanged profile comes only when something was read again.
+* Still partial: M-I1IO-DRIVE-REFINE-LIST-LEFT, with the same counts, how many patches of the chart
+  are left and how to complete them, on the table's last page and in the log; nothing about the
+  profile yet.
+* A complete measurement of which not every listed patch was read again: "Not All Patches
+  Re-measured".
+* A verification's own saved window starts with the same opening.
+
 **Review 11's other answers:** a quit while a step runs (also while the USB is being opened)
 never closes the panel under its worker: the step ends at its next pause and its result
 decides; a quit while the arm is brought home after Save asks nothing more and closes once the
@@ -3943,10 +3977,11 @@ places; after it only the homing is possible.
   One difference is kept: Stop, then "Skip it", at a row whose colours say that the sheet lies
   elsewhere, gives the aims and those unjudged rows up too, because whoever presses Stop there may
   reach for the sheet. The row stays skipped.
-* **"Report a problem" at a row refused for its place, its colours or by the page check** (third review
-  of 4.3.119, S2-B), on its open page or while it was still being read: the rows on these aims that no
-  check has judged are dropped as "End this step" drops them, so they cannot be saved. Rows a check has
-  judged stay and can be saved; only the homing is possible, as after every problem report.
+* **"Report a problem" at a refused row** (third review of 4.3.119, S2-B; 4.3.120: for every reason that
+  may say where the sheet lies, see the next section), on its open page or while it was still being
+  read: the rows on these aims that no check has judged are dropped as "End this step" drops them, so
+  they cannot be saved. Rows a check has judged stay and can be saved; only the homing is possible, as
+  after every problem report.
 * **The check of the aiming points and a Stop.** The check keeps its own answer: "does not match" is
   said also when Stop was pressed.
 * **How it is shown.** A step the Stop button ended shows the page "Stopped" (M-I1IO-DRIVE-STOPPED-BY-YOU),
@@ -3954,6 +3989,102 @@ places; after it only the homing is possible.
   in the check of the aiming points it says that the check was not finished; after a Stop in the
   homing before the aiming it says that the arm made its homing; after an aiming that was ended
   early it says that the aiming was not finished.
+
+## ⏳ Awaiting confirmation: a refused row that was not read again (2026-12-22)
+
+**Confirmed by:** *nobody yet.* From the third review of 4.3.119 (S3);
+`tests/i1io_table/test_4420_every_way_a_row_is_refused.py` drives every way a row can be refused with
+every answer and every interruption; `tests/i1io_table/test_4420_unconfirmed_rows_are_said.py` drives
+what the person reads; `tests/i1io_table/test_4420_a_refusal_counts_until_the_row_fits.py` two
+refusals of one row, every reason, and the way to keep the rows;
+`tests/i1io_table/test_4420_every_refusal_is_decided.py` that no reason is left undecided.
+
+* **Only "Skip it" and "End this step" set a row aside.** Whatever else ends a refused row leaves it to
+  be read: a Stop, "Back", a white that falls due, a problem report, a lost connection, and an
+  instrument or reading program that cannot be started for the second try (after "Read it again",
+  "Read it patch by patch", or when the row is read once more by itself).
+* **"Is the right sheet on the table?", then "End measurement":** nothing of that row is kept, and the row
+  stays to be read ("Keep measuring", or the next START). The rows before it that no check has judged
+  stay and the ending names them, as its text says: nothing is deleted without the person.
+* **One table decides every reason** a row can be refused for (`workflow/i1io/table/refusals.py`, with
+  why). "Place" (the edges or colours are not where they should be, a reading no printed patch can
+  give, the page check): the rows before it are doubted, as below. "Other" (the arm, the instrument,
+  its reading program, the disk): nothing is doubted. "Doubt" (a pass of the dual scan that lay 0.7
+  or 1.2 mm off, two passes that do not match, a free arm that moved, a failure without a name): as in
+  4.3.119, the rows stay after a Stop and Save and go at "End this step". A reason nobody decided
+  makes a test fail and counts as "doubt".
+* **A refusal for its place counts until that row has been read, or has passed a check of its colours or
+  of the page**, whatever its later tries end with. The page of a later try, the notes and the
+  ending go by it.
+* **Not decided, on hexagonal charts:** no page check exists there, so a place refusal late on a page
+  doubts every row before it, also those that passed their own colour check. Simulated with three real
+  printers' readings (2026-12-22): a complete row on a sheet lying a whole patch off never passes that
+  check, on a sheet lying about half a patch off it mostly does. "Skip it" is the way to keep the rows.
+* **A dual row that kept only its lamp pass (M0)** counts as a row read in part: after a refusal for its
+  place, its own or a later row's, its M0 goes with the others and is named.
+* **The rows before a refused row.** When the refusal may say where the sheet lies ("place"), the
+  rows on the same aims that no check has judged are kept only while the refused row can still be
+  read on these aims: "Next step", and "Keep measuring" at the ending, read it again and keep them, as
+  "Read it again" does. Save, the homing (also the one new aims need) and leaving the window drop
+  them, as "End this step" does. Skipping the row by
+  "Skip it" keeps them, as before, and every text that announces the loss names that way while it is
+  still open: from the page "Stopped" and from the ending the refused row is read again ("Next step",
+  "Keep measuring"), and its page offers "Skip it" if it does not fit again. A Stop pressed at that page
+  before "Skip it", or right after it, changes nothing about the rows: they stay, and the Stop is
+  honoured before anything moves (when the colours lay beside the row's place, new aims come before
+  anything more is read). Only a Stop pressed while such a row is being read, whose colours then lie
+  beside its place, leaves no way to keep them: its page is not shown, and "Stopped" says so. A later row that is
+  refused for its place puts them in doubt once more. Readings no check has judged at an ordinary end, with no refused
+  row, are saved as before.
+* **What was read of the refused row itself, patch by patch.** A row read patch by patch keeps the
+  patches before the one it was refused at. After a refusal that may say where the sheet lies they are
+  as doubtful as the rows before it and go the same way: kept while the row can be read again, named
+  with those rows, not saved at the ending, taken off the preview (the cross of the row stays), noted
+  for the next START; also when it is the first row of all. After a failure of the arm or the
+  instrument they stay, after "Skip it" too, and so do patches the page check has judged. The run's
+  earlier readings of these patches (a Refine, a Continue) are never touched: they count again.
+* **The question at the ending** says how many of the readings Save writes. While the rows can still be
+  kept, "Keep measuring" is the filled answer that Return presses; otherwise "Save and stop" is.
+  Closing the window or Esc saves, discards and moves nothing, as before.
+* **The refused row is read first**, at "Keep measuring" and at "Next step", also when an earlier row was
+  skipped, because it decides about the others.
+* **"Your readings so far are kept"** is never said without the exception: Report a problem, a lost
+  connection, "stopped" and "switch the table off" name the rows that are not kept, and say that none
+  of the readings from this session can be kept when there are no others.
+* **"Row 3 could not be read"** is said of one row: when rows were dropped with two refused rows, each
+  has its own sentence.
+* **"Keep measuring"** at the ending offers the refused and skipped rows again in a Refine too, where the
+  run's earlier readings of them exist and they are not counted as missing.
+* **No row is dropped without a word.** Before it can happen, the page that is open names the rows:
+  the refused row's own page (M-I1IO-DRIVE-ROWS-UNSURE-FAILED, and M-I1IO-DRIVE-ROW-FAILED-UNSURE
+  without the words that the rows before it are kept), every page that leads to the ending or the
+  way home (M-I1IO-DRIVE-ROWS-UNSURE, M-I1IO-DRIVE-ROWS-UNSURE-HOME before the way home, or M-I1IO-DRIVE-ROWS-UNSURE-LOST when the refused row can no
+  longer be read on these aims), the question before the way home, and the question at the ending
+  (M-I1IO-DRIVE-ROWS-UNSURE-END). Quitting ChromIQ and closing the window lead to that question; no
+  window is added. Afterwards the question at the ending, the way home and the last page name the rows
+  that were not kept (M-I1IO-DRIVE-ROWS-NOT-KEPT), in place of "Nothing was measured"; a row read
+  again since is not named. After "Discard and stop" nothing is named.
+* **The preview** takes the measured colours and the mark of a read row off a row that is dropped. It
+  shows no cross: that row did not fail (the refused row itself keeps its own).
+* **ChromIQ ended by force while such a page is open.** The rows are noted in the sitting's folder
+  (`rows_not_confirmed.json`) as long as they are unconfirmed. The next START treats them as the
+  ending would have: they are emptied, the page that offers the interrupted measurement names them,
+  and when nothing else is left of it one page says so before the table is opened, until "Continue" was
+  pressed there. Rows of another chart or another verification are not named. A note that cannot be
+  read is said on the page that offers the measurement: "Discard it" reads everything again. On a
+  chart of several pages every text names the page of the rows.
+* **A failure of the arm or the instrument is different, on purpose.** Such a refusal says nothing about
+  where the sheet lies. After a Stop or a problem report the rows before it stay as they are, also
+  through the ending. "End this step" does drop them on a chart of squares (on hexagons those whose
+  colours were judged right stay), and so does a new white that falls due at the row's page: these two
+  give the aims up, and the page check that could still have judged those rows never comes. The page
+  names the rows here too.
+* **A row ended early (Stop, a lost connection) whose colours look wrong counts as refused.** The colours
+  are judged from 12 patches on, never below. Simulated with 29 patches a row from three real
+  measurements (2,772 patches, two printers), noise 0.25 Lab, a Stop after every number of patches: no
+  correct row of 67,658 judged was called wrong; with 15 % of the neighbouring patch in every reading 3
+  of 33,815 (0.01 %).
+* No movement and no command is added.
 
 ## ⏳ Awaiting confirmation: the movement a step's question announces (2026-12-22)
 

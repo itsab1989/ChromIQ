@@ -55,6 +55,7 @@ from ui.widgets import (
     open_files_dialog,
     save_file_dialog,
 )
+from ui.window_place import open_centred
 from workflow.ti3_analysis import (
     AccuracyResult,
     Ti3Analysis,
@@ -448,6 +449,7 @@ class Ti3InfoDialog(QDialog):
         pin_min_height(
             self, min_width=720, wrap_labels=(self._body, self._banner),
             inner_margins=self._inner.contentsMargins(), resize_width=True)
+        open_centred(self)
 
     def _fit_details_floor(self) -> None:
         """The details' height floor: as much of 720 px as this screen

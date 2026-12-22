@@ -13,9 +13,11 @@ Typical use:
 """
 from __future__ import annotations
 
-from PyQt6.QtCore import QEvent, QObject, Qt
+from PyQt6.QtCore import QEvent, QObject, QSize, Qt
 from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPaintEvent
-from PyQt6.QtWidgets import QAbstractScrollArea, QScrollArea, QWidget
+from PyQt6.QtWidgets import (QAbstractScrollArea, QAbstractSpinBox,
+                             QApplication, QComboBox, QScrollArea,
+                             QSizePolicy, QWidget)
 
 from ui import neutral_styles
 
@@ -197,12 +199,16 @@ class FadeScrollArea(QScrollArea):
         self._refresh_fade()
 
     def _refresh_fade(self) -> None:
-        vw = self.viewport().width()
-        self._top_fade.setGeometry(0, 0, vw, self.FADE_H)
-        self._bot_fade.setGeometry(
-            0, self.viewport().height() - self.FADE_H, vw, self.FADE_H
-        )
+        # NEVER TALLER THAN WHAT IT STANDS FOR (2026-12-22): 24 px of fade over
+        # 5 hidden px veiled a row that was in view, and in a view of 30 or
+        # 40 px the two fades covered nearly all of it.
+        vw, vh = self.viewport().width(), self.viewport().height()
         sb = self.verticalScrollBar()
+        most = min(self.FADE_H, max(1, vh // 4))
+        top = min(most, max(1, sb.value() - sb.minimum()))
+        bot = min(most, max(1, sb.maximum() - sb.value()))
+        self._top_fade.setGeometry(0, 0, vw, top)
+        self._bot_fade.setGeometry(0, vh - bot, vw, bot)
         scrollable = sb.maximum() > sb.minimum()
         at_top = sb.value() <= sb.minimum()
         at_bot = sb.value() >= sb.maximum()
@@ -284,3 +290,70 @@ class EdgeFades(QObject):
 def attach_edge_fades(area: QAbstractScrollArea, *, surface: str = "dialog") -> EdgeFades:
     """Convenience wrapper around :class:`EdgeFades`."""
     return EdgeFades(area, surface=surface)
+
+
+class YieldingGroup(FadeScrollArea):
+    """A group of controls that stands at its full height where there is room,
+    and scrolls where there is not.
+
+    For a group that stands OUTSIDE a panel's scrolling options so that it is
+    always in reach (the Measure tab's "Live preview"). A plain widget there
+    cannot give way: in the 1000 x 740 window, once the status line under the
+    log was showing, the column needed 22 px more than it had and the layout
+    took them from the group, whose rows were drawn over each other
+    (2026-12-22). The group itself keeps its size now; what is short is the
+    view onto it.
+
+    THE WHEEL SCROLLS HERE AND CHANGES NOTHING. A combo box that has the focus
+    takes the wheel (`NoScrollComboBox`), and these groups are now something
+    people scroll: choose a preset, scroll on, and another preset was loaded.
+    Its open list keeps the wheel; that is a window of its own.
+    """
+
+    def __init__(self, group: QWidget, parent: "QWidget | None" = None) -> None:
+        super().__init__(parent)
+        self.setWidgetResizable(True)
+        self.setFrameShape(self.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred,
+                           QSizePolicy.Policy.Maximum)
+        self._group = group
+        self.setWidget(group)
+        group.installEventFilter(self)
+        for kind in (QComboBox, QAbstractSpinBox):
+            for box in group.findChildren(kind):
+                box.installEventFilter(self)
+        self.setVisible(not group.isHidden())
+
+    def sizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        g = self._group
+        hint = g.sizeHint()
+        rows = g.heightForWidth(self.width()) if g.hasHeightForWidth() else -1
+        return QSize(hint.width(), max(hint.height(), rows))    # rows may wrap
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        # The full height, not a smaller one: the log panel takes whatever
+        # the column says it can spare. It is only a view, so when the column
+        # is short all the same the layout may cut it without harm.
+        return QSize(self._group.minimumSizeHint().width(),
+                     self.sizeHint().height())
+
+    def resizeEvent(self, ev) -> None:  # noqa: N802 (Qt override)
+        super().resizeEvent(ev)
+        if ev.size().width() != ev.oldSize().width():
+            self.updateGeometry()       # another width may wrap differently
+
+    def eventFilter(self, obj, ev) -> bool:  # noqa: N802 (Qt override)
+        if obj is self._group:
+            t = ev.type()
+            if t == QEvent.Type.LayoutRequest:
+                self.updateGeometry()
+            elif t in (QEvent.Type.ShowToParent, QEvent.Type.HideToParent):
+                # hidden with the group: an empty view would leave a gap
+                self.setVisible(not self._group.isHidden())
+        elif (ev.type() == QEvent.Type.Wheel
+              and isinstance(obj, (QComboBox, QAbstractSpinBox))):
+            QApplication.sendEvent(self.verticalScrollBar(), ev)
+            return True
+        return super().eventFilter(obj, ev)

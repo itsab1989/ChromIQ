@@ -161,6 +161,8 @@ class SlowChartDialog(QDialog):
             if need > self.width():
                 self.setMinimumWidth(need)
                 self.resize(need, self.height())
+                from ui.window_place import open_centred
+                open_centred(self)
         except Exception:      # noqa: BLE001 — sizing must never raise
             pass
 

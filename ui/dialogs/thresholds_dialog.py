@@ -57,6 +57,7 @@ from ui.tab_header import dialog_masthead
 from ui.tooltip_button import TooltipButton
 from ui.theme import resolve_mode
 from ui.widgets import NoScrollDoubleSpinBox, WorkAreaClamped
+from ui.window_place import open_centred
 from workflow.compliance_sets import (GROUP_LABELS, GROUP_ORDER, ROWS, SET_BY_ID,
                                       SETS, Limit, effective_limits,
                                       factory_limits, limit_text, rows_in_group,
@@ -1833,6 +1834,7 @@ class ThresholdsDialog(WorkAreaClamped, QDialog):
         h = min(self.sizeHint().height() + 400, self._work_area_cap(area.height() - 40))
         self.resize(w, h)
         self._keep_inside_the_work_area()
+        open_centred(self)
 
     def _run_column_really_moved(self) -> bool:
         """Whether the run's column ends this visit different from how it

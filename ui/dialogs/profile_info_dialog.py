@@ -44,6 +44,7 @@ from ui.styles import SPEC_AMBER, SPEC_VIOLET, TEXT_DIM, TEXT_MAIN
 from ui.tab_header import dialog_masthead
 from ui.widgets import (banner_qss, make_browse_button, open_file_dialog,
                         save_file_dialog)
+from ui.window_place import open_centred
 from workflow.icc_info import IccInfo, IccParseError, read_icc
 
 if TYPE_CHECKING:
@@ -210,6 +211,7 @@ class ProfileInfoDialog(QDialog):
         pin_min_height(
             self, min_width=620, wrap_labels=(self._body, self._banner),
             inner_margins=self._inner.contentsMargins(), resize_width=True)
+        open_centred(self)
 
     # ------------------------------------------------------------------
     def _on_browse(self) -> None:

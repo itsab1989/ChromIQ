@@ -4310,6 +4310,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # 1084. The window then lets itself be dragged to half its own content.
         self._refresh_min_width()
         self._refit_height()
+        from ui.window_place import centre_now
+        centre_now(self)       # placed by the base class for the size before
         # …and, on the first show only, the one-time note about the white-point
         # default having moved. Here rather than in `__init__` because the log
         # widget has to exist and be on screen for anybody to read it.

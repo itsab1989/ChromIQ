@@ -40,11 +40,22 @@ def test_the_opening_line_counts_one_two_and_many():
     assert o(1, 7) == "<b>All 7 patches have been re-measured successfully.</b>"
 
 
+def test_an_early_end_is_not_called_all():
+    """The table was ended after 3 of 5 patches (walkthrough of 4.3.119)."""
+    from ui.tabs.tab_measure import remeasured_opening as o
+    said = o(2, 5, 3)
+    assert "3 of 5" in said and "All" not in said
+    assert "stay as they were" in said
+    assert o(1, 7, 7) == o(1, 7) == o(1, 7, None)
+    assert o(1, 1, 0) != o(1, 1)
+
+
 def test_both_windows_take_the_line_from_the_one_helper():
     src = (ROOT / "ui" / "tabs" / "tab_measure.py").read_text(encoding="utf-8")
     # 4.3.49: the count is the strips the guide visited (_guided_strip_count:
     # the refinement list, or that list with the strips it completed)
-    assert src.count("remeasured_opening(self._guided_strip_count()") == 2
+    assert len(re.findall(
+        r"remeasured_opening\(\s*self\._guided_strip_count\(\)", src)) == 3
     # the old inline form, which had only one and many, is gone
     assert src.count('tr("<b>All {n} chart strips have been re-measured') == 1
 

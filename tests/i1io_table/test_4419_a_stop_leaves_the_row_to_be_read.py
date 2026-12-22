@@ -167,7 +167,7 @@ def test_a_stop_after_read_it_again(tmp_path, squares, monkeypatch, when):
     r = None
     while not asked:
         r = p.drive(job.read_row())
-    assert r.reason in J.ROW_LEFT_TO_READ_AFTER and r.detail["row"] == 5, r.reason
+    assert r.reason in (J.STOPPED_BEFORE_THE_NEXT_MOVE, "stopped_between_patches") and r.detail["row"] == 5, r.reason
     assert _left_with_patches(job) == [5, 9]
     monkeypatch.undo()
     job.__dict__.pop("_check_row_wavelength", None)

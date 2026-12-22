@@ -43,7 +43,8 @@ def test_nothing_is_held_before_start_and_everything_during_it(
 @pytest.mark.parametrize("home", [True, False])
 def test_every_ending_releases_it(qtbot, monkeypatch, tmp_path, settings, awake,  # noqa: F811
                                   how, home):
-    win, sim, run, p, saved, finished = _open(qtbot, monkeypatch, tmp_path, settings, "row_failed")
+    win, sim, run, p, saved, finished = _open(qtbot, monkeypatch, tmp_path, settings,
+                                              "row_failed, kept")
     assert awake.held
     _to_the_ending(win, p, (how, how))
     p.press("Discard and stop")

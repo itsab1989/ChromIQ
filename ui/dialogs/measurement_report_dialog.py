@@ -4190,10 +4190,12 @@ class MeasurementReportDialog(QDialog):
         # display — resize() never moves a window, and Qt's own initial
         # placement is not guaranteed to fit a size chosen only afterwards.
         # Clamp the height to what the screen can actually hold (leaving a
-        # margin so window-manager chrome never eats into it) and then
-        # centre the whole window inside the available area, so both very
-        # tall and very short screens end up with the full window — Close
-        # button included — on screen (2026-08-10).
+        # margin so window-manager chrome never eats into it) and then place
+        # the whole window inside the available area, so both very tall and
+        # very short screens end up with the full window — Close button
+        # included — on screen (2026-08-10). Centred on the ChromIQ window
+        # like every other window since 4.3.120; it was centred on the SCREEN
+        # until then, which put it 280 px beside a main window off centre.
         w = max(self.width(), 940)      # +20 px default width (Sebastian, 2026-08-13)
         cap = max(1, area.height() - 40)          # never claim the whole screen
         h = min(int(area.height() * 0.88), cap)
@@ -4282,9 +4284,8 @@ class MeasurementReportDialog(QDialog):
         # does not leave an old screen's ceiling behind.
         self.setMaximumHeight(cap)
         self.resize(w, h)
-        x = area.left() + max(0, (area.width() - w) // 2)
-        y = area.top() + max(0, (area.height() - h) // 2)
-        self.move(x, y)
+        from ui.window_place import open_centred
+        open_centred(self)
 
     # ---- sources (one per profile) ----------------------------------------
     def _argyll_bin(self) -> str:
