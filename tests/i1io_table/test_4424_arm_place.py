@@ -102,6 +102,14 @@ def test_one_corner_is_found_and_no_other(corner):
     assert line.startswith(ap.PLACES[corner]) and "stood beside the patches by X -" in line
 
 
+def test_a_part_of_the_page_that_was_not_read_is_said_so():
+    at, rgb, ix, xyz, beside, hexagonal = _page(NONE)
+    k = ix[:340]                                     # the back third of the page
+    lines = ap.words(ap.Fit(at, rgb, k, xyz[k], beside[k], hexagonal).result())
+    assert lines[2] == "front left (mark 2): cannot tell; nothing was read there"
+    assert "none seen" in lines[1]
+
+
 def test_a_bad_print_is_not_called_a_displacement():
     """A clogged nozzle: every fifth row of the print without one of its inks."""
     at, rgb, ix, xyz, beside, hexagonal = _page(NONE)

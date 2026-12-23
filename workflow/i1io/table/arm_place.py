@@ -365,6 +365,8 @@ def words(res: dict) -> "list[str]":
         elif p["state"] == "none":
             out.append(f"{p['name']}: none seen (about {p['limit']:.1f} mm or more would show); "
                        f"{rests}")
+        elif not p["readings"]:
+            out.append(f"{p['name']}: cannot tell; nothing was read there")
         else:
             out.append(f"{p['name']}: cannot tell; {p['readings']} readings there, "
                        f"{p['telling']} of them beside a clearly other colour")
