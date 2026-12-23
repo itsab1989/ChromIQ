@@ -3506,6 +3506,8 @@ class TableMeasureWindow(QFrame):
         "home_at_start",
         # 2026-11-21: the table found in its aiming mode: the arm home and the mode ended
         "repair_at_start",
+        # 4.3.122: a first i1Pro in the arm, and readings in another colour standard
+        "first_i1pro", "another_standard",
     )
     #: the pages whose answers stand in one row when they fit (review 12, S-3: the ending)
     ONE_ROW_ANSWER_PAGES = ("end_of_session",)
@@ -5956,8 +5958,7 @@ class TableMeasureWindow(QFrame):
                     body += "\n\n" + tr(
                         "This was a whole row with an i1Pro of the first generation. Its lamp "
                         "was lit, but it did not start the arm. After the next START, ChromIQ "
-                        "reads patch by patch. A page then lets you try whole rows again, if you "
-                        "want to.")
+                        "reads patch by patch, unless you then press “Try whole rows again”.")
                 elif why_off == "rows_trial_odd":
                     body += "\n\n" + tr(
                         "This was a whole row with an i1Pro of the first generation. After the "

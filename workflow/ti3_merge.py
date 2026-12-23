@@ -22,6 +22,7 @@ and read back by profcheck.
 from __future__ import annotations
 
 import functools
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -301,20 +302,22 @@ def not_alike(paths) -> "list[tuple[str, str, str]]":
     different instruments (``TARGET_INSTRUMENT``) or declare different standards
     (``DEVCALSTD``), "" for one not recorded; an empty list when they do not. What is not
     recorded is not known and starts no question. Never raises."""
-    from workflow.i1io.table.instrument import of_model
-    from workflow.i1io.table.measurement import instrument_of_text, standard_of_file
+    from workflow.average_runner import FIRST_I1PRO_NAMES
+
+    def word(head, key):
+        m = re.search(rf'^{key}\s+"([^"]*)"', head, re.M)
+        return m.group(1).strip() if m else ""
     out, keys, stds = [], set(), set()
     for p in paths:
         try:
             head = read_text(Path(p)).split("BEGIN_DATA_FORMAT")[0]
         except (OSError, UnicodeDecodeError):
             continue
-        name, std = instrument_of_text(head) or "", standard_of_file(p) or ""
-        known = of_model(name)
-        if name:
-            keys.add(known.key if known else name.casefold())
+        name, std = word(head, "TARGET_INSTRUMENT"), word(head, "DEVCALSTD")
+        if name:                    # (ArgyllCMS wrote the first i1Pro's name in three ways)
+            keys.add(FIRST_I1PRO_NAMES[0] if name in FIRST_I1PRO_NAMES else name)
         if std:
-            stds.add(std.upper())
+            stds.add(std)
         out.append((Path(p).name, name, std))
     return out if len(keys) > 1 or len(stds) > 1 else []
 
