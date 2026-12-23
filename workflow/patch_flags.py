@@ -676,6 +676,12 @@ def _pair_ok(test: str, a: _Reading, b: _Reading, radius: float,
 _KEEP = object()
 
 
+#: How far (ΔE*ab) the colour a file holds may be from the one just read for the
+#: card's "read again on the same aims" (4.3.124): the reading program rounds its
+#: values, and a spectrum's colour is worked out again when it is saved.
+SAME_AIMS_FILE_DE = 0.5
+
+
 class FlagJudge:
     """Remembers one measurement session's readings and decides each outline.
 
@@ -713,6 +719,11 @@ class FlagJudge:
         #: after the sitting, and the card is read then.
         self._same_aims_red: "dict[str, tuple]" = {}
         self.reset(white, device_ranges=device_ranges)
+
+    def forget_same_aims(self) -> None:
+        """Another measurement is shown: what was read again on the same aims
+        (4.3.124) is not said of its patches."""
+        self._same_aims_red.clear()
 
     def set_same_reading_de(self, value: float) -> None:
         """Take the user's Same-reading tolerance (Preferences ▸
@@ -1281,7 +1292,7 @@ class FlagJudge:
         v = self._verdict_of(loc, rd)
         was = self._same_aims_red.get(loc)
         if (was is not None and v.flag is FLAG_RED and not v.unsettled
-                and _norm(_sub(rd.meas_lab, was)) <= 0.1):
+                and _norm(_sub(rd.meas_lab, was)) <= SAME_AIMS_FILE_DE):
             v = replace(v, same_aims=True)
         return v
 

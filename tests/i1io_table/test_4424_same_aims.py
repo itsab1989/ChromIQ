@@ -226,6 +226,17 @@ def test_in_the_tab_it_stays_red_is_not_kept_and_the_card_says_why(tmp_path, on_
     assert cp.read_raw(ti3)["patches"]["A17"]["kind"] == "confirmed"
 
 
+def test_the_card_says_it_of_no_other_measurement(tmp_path, on_the_table):
+    import os
+    tab = on_the_table
+    _table_reads(tab, False)
+    _table_reads(tab, True, 1.004)
+    older = K4._write_ti3(tmp_path, scale=1.004)
+    os.utime(older, (1_700_000_000, 1_700_000_000))
+    K4._end_session(tab, older)
+    assert K4._flags(tab)["A17"] is True and not K4._info(tab, "A17")["same_aims"]
+
+
 def test_a_reading_without_the_mark_confirms_as_ever(tmp_path, on_the_table):
     """By hand, and every other instrument: nothing marks a reading."""
     _table_reads(on_the_table, False)

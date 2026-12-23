@@ -26333,6 +26333,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001
             pass
         judge = self._reset_flag_judge()
+        # 4.3.124: the red card's "read again on the same aiming points" goes on
+        # after the sitting, for the file that sitting wrote and no other.
+        try:
+            if ti3 is None or (Path(ti3).stat().st_mtime
+                               < getattr(self, "_same_aims_at", 0.0)):
+                judge.forget_same_aims()
+        except OSError:
+            judge.forget_same_aims()
         self._memory_written = None
         #: How many times a memory was read back (refresh_patch_flags asks).
         self._memory_loads = getattr(self, "_memory_loads", 0) + 1
@@ -26531,6 +26539,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             standout=None,
             live=True, same_aims=bool(ev.get("same_aims")))
         self._last_patch_flag = (loc, flag)
+        if extra.get("same_aims"):
+            import time as _time
+            self._same_aims_at = _time.time()
         item = (box, _QC(*exp_rgb), _QC(*meas_rgb), flag)
         info = (box, {
             "loc": loc,

@@ -4506,3 +4506,13 @@ kept for a later START (`reuse_aims.record`), and marks a reading of such a patc
 The red card says why the patch stays red (M-PATCH-SAME-AIMS, a proposed text).
 
 Tests: `tests/i1io_table/test_4424_same_aims.py`.
+
+## ⏳ Awaiting confirmation: a yellow outline of a table sitting is not kept (found 2026-12-23, not changed)
+
+**Confirmed by:** *nobody yet.*
+
+A table sitting has never written `<name>.confirmed.json` (the tab writes it only in a sitting by hand). So a
+patch that turns yellow after new aims is yellow until the table's sitting is over; then the preview shows the
+file and the patch is red again. #182 K4 keeps the yellow with the measurement, so this is a gap in the table's
+part. It was so before 4.3.124. Closing it would also give the "Sheet not moved" check more patches it may
+trust, and so could change which rows it reads for the check: that is why it is left for a decision.
