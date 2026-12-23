@@ -1355,6 +1355,18 @@ class MergeMeasurementsDialog(_ToolDialogBase):
                     "records its measurement condition."))
                 self._finish(False)
                 return
+        from workflow.ti3_merge import not_alike
+        differ = not_alike(inputs) if check.clash is None else []
+        if differ:
+            from ui.widgets import ask_condition_question
+            from workflow import measurement_messages as MM
+            if not ask_condition_question(self, *MM.merge_not_alike_ask("merge", differ),
+                                          "merge_not_alike_question"):
+                self._log.appendPlainText("[INFO] " + tr(
+                    "Nothing was merged, as chosen: the measurements come from different "
+                    "instruments or are in different colour standards."))
+                self._finish(False)
+                return
         try:
             total = merge_measurements(inputs, out, bin_dir=bin_dir,
                                        merge_unrecorded=merge_unrecorded)

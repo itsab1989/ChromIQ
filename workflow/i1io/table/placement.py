@@ -242,12 +242,12 @@ def _fit(plan, n, depth, first_s, motion_s):
     tau = np.array([sc.time_at(plan, c) for c in cen], float)     # model time of each centre
     # reading k sits at model time (first_s + k R - motion_s - dt) (1 + eps); the reading
     # nearest each centre in PLACE is one of the two around tau / (1 + eps)
-    kf = ((tau[None, :] / (1.0 + E[:, None])) + motion_s + D[:, None] - first_s) / sc.READING_S
+    kf = ((tau[None, :] / (1.0 + E[:, None])) + motion_s + D[:, None] - first_s) / plan.reading_s
     k0 = np.clip(np.floor(kf).astype(int), 0, n - 1)
     k1 = np.clip(k0 + 1, 0, n - 1)
 
     def pos(k):
-        return _positions(plan, (first_s + k * sc.READING_S - motion_s - D[:, None])
+        return _positions(plan, (first_s + k * plan.reading_s - motion_s - D[:, None])
                           * (1.0 + E[:, None]))
     d0 = np.abs(pos(k0) - cen[None, :])
     d1 = np.abs(pos(k1) - cen[None, :])
@@ -350,8 +350,8 @@ def _off(reason, **kv) -> dict:
 
 
 def check_row(plan, spec_rows, windows, wavelengths=None,
-              first_reading_s: float = sc.FIRST_READING_AFTER_LAMP_S,
-              motion_start_s: float = sc.MOTION_START_AFTER_LAMP_S,
+              first_reading_s: "float | None" = None,
+              motion_start_s: "float | None" = None,
               enabled: "bool | None" = None, uniform_reference: bool = False) -> dict:
     """The row placement check of one lamp pass (see the module's text). *windows*: the
     released cut's per-patch readings [(i0, i1)] in the plan's patch order. Returns a record:
@@ -364,6 +364,8 @@ def check_row(plan, spec_rows, windows, wavelengths=None,
     if not on:
         return {"confirmed": True, "reason": "check_off", "says": "the check is switched off",
                 "on": False, "ms": 0.0}
+    first_reading_s = plan.first_reading_s if first_reading_s is None else first_reading_s
+    motion_start_s = plan.motion_start_s if motion_start_s is None else motion_start_s
     try:
         out = _check(plan, spec_rows, windows, wavelengths, first_reading_s, motion_start_s,
                      uniform_reference=bool(uniform_reference))
@@ -417,7 +419,7 @@ def _check(plan, spec_rows, windows, wavelengths, first_s, motion_s,
         return _off("edges_disagree_with_timing", fit=fit, patch=plan.patches[k].loc,
                     off_mm=round(float(moved[k]), 2))
     k = np.arange(n)
-    pos = _positions(plan, (first_s + k * sc.READING_S - motion_s - gdt) * (1.0 + ge))
+    pos = _positions(plan, (first_s + k * plan.reading_s - motion_s - gdt) * (1.0 + ge))
     per = []
     worst = None                       # (reason, patch record) of the first failing patch
     for q, (i0, i1) in zip(plan.patches, windows):

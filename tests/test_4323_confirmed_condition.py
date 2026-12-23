@@ -170,6 +170,7 @@ def test_measure_tab_average_them_records_the_known_condition(
     t = _measure_stand_in(run, True)
     t._avg_runner = _CopyingRunner()
     t.proceed_to_profile = _Sig()
+    t._next_step_profile_text = lambda: "next step"
     TabMeasure._run_average_and_proceed(t, run.measurement_ti3, reads, "mean")
     assert len(t.asked) == 1 and len(t._avg_runner.ran) == 1
     assert t.measure_finished.sent == [(run.measurement_ti3,)]

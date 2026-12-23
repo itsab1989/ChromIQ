@@ -606,8 +606,8 @@ from tests.i1io_table.test_window import open_window, settings  # noqa: E402,F40
      "Install the driver for the table now"),
     ("vendor_driver", "libusb0", "The table does not have the driver ChromIQ uses on Windows",
      "Install the driver for the table now"),
-    ("libusb0", "none", "The i1Pro 2 does not have the driver ChromIQ uses on Windows",
-     "Install the driver for the i1Pro 2 now"),
+    ("libusb0", "none", "The i1Pro does not have the driver ChromIQ uses on Windows",
+     "Install the driver for the i1Pro now"),
 ])
 def test_start_offers_the_driver_and_the_install_answer_opens_the_window(
         qtbot, monkeypatch, tmp_path, settings, table, pro, title, install):  # noqa: F811
@@ -809,7 +809,7 @@ def test_the_way_back_is_quoted_from_argyllcms_own_guide():
 def test_the_texts_are_proposed_complete_and_say_the_way_back():
     from workflow import measurement_messages as M
     for msg, what in ((M.M_I1IO_DRIVE_TABLE_DRIVER, "the table"),
-                      (M.M_I1IO_DRIVE_I1PRO2_DRIVER, "the i1Pro 2")):
+                      (M.M_I1IO_DRIVE_I1PRO2_DRIVER, "the i1Pro")):
         assert not msg.approved and msg.id in M.PROPOSED
         title, body = msg.render(install="Install it", window="Instrument drivers",
                                  button="Its button")
@@ -839,5 +839,5 @@ def test_the_german_texts_exist():
                          .read_text(encoding="utf-8"))
     for msg in (M.M_I1IO_DRIVE_TABLE_DRIVER, M.M_I1IO_DRIVE_I1PRO2_DRIVER):
         assert msg.title in cat and msg.body in cat
-    for s in ("Install the driver for the table now", "Install the driver for the i1Pro 2 now"):
+    for s in ("Install the driver for the table now", "Install the driver for the i1Pro now"):
         assert s in cat

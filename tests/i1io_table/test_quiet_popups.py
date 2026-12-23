@@ -656,23 +656,83 @@ def test_quiet_mode_keeps_the_tabs_own_layout(tab, beta, tmp_path, monkeypatch, 
     assert tab._start_btn.isEnabled() and not tab._stop_btn.isEnabled()
 
 
-def test_the_tabs_stop_is_the_tables_stop(tab, beta, tmp_path, monkeypatch, qtbot):
+@pytest.mark.parametrize("when", ["before the answer is taken", "the arm is being read",
+                                  "at the first-visit question", "a move is on its way"])
+def test_the_tabs_stop_is_the_tables_stop(tab, beta, tmp_path, monkeypatch, qtbot, when):
+    """Stop, pressed at each moment of a row's start, always ends at "stopped by you", and no
+    movement is sent after it. The job's thread is held at that moment, so the order is never
+    left to chance (until 4.3.121 it was: the Stop came sometimes before the job took "Go" and
+    sometimes while the arm was being read, and then the first-visit question is shown first,
+    with nothing moving; the Stop is honoured at its answer)."""
+    import threading
+
     from tests.i1io_table.window_person import WindowPerson
     run, sim = _tab_quiet(tab, tmp_path, monkeypatch, size=(1440, 900))
-    win = tab._table_window
+    win, job = tab._table_window, sim.jobs[-1]
     p = WindowPerson(win, sim, lambda c: qtbot.waitUntil(c, timeout=15000))
     p.drive_until("rows")
-    sim.transport.delay_s = 0.02
-    [b for b in win._buttons if b.text() == "Go"][0].click()
-    qtbot.waitUntil(lambda: win._busy, timeout=5000)
-    assert tab._stop_btn.isEnabled() and not win.popup_open()
-    tab._stop_btn.click()
-    qtbot.waitUntil(lambda: not win._busy, timeout=30000)
-    sim.transport.delay_s = 0.0
+    move_on = "Make this move, my hands are away"
+    said = "Stop pressed: ChromIQ stops before the next move."
+    hold, held, go_on = {"at": ""}, threading.Event(), threading.Event()
+    real_write, real_answer = sim.transport.write, job.answer
+
+    def pause():
+        hold["at"] = ""
+        held.set()
+        assert go_on.wait(30), "the test never let the job go on"
+
+    def write(data, *a, **k):
+        moves = bytes(data).decode("ascii")[1:3] in MOVES
+        if hold["at"] == ("move" if moves else "query"):
+            pause()
+        return real_write(data, *a, **k)
+
+    def answer(*a, **k):
+        if hold["at"] == "answer":
+            pause()
+        return real_answer(*a, **k)
+
+    monkeypatch.setattr(sim.transport, "write", write)
+    monkeypatch.setattr(job, "answer", answer)
+
+    def press_and_stop_at(label, at):
+        """Press *label*; press the tab's Stop while the job's thread is held at *at*."""
+        hold["at"] = at
+        [b for b in win._buttons if b.text() == label][0].click()
+        try:
+            qtbot.waitUntil(held.is_set, timeout=15000)
+            assert win._busy and tab._stop_btn.isEnabled() and not win.popup_open()
+            tab._stop_btn.click()
+        finally:
+            go_on.set()
+
+    before, allowed = _moves(sim), 0
+    if when == "before the answer is taken":
+        press_and_stop_at("Go", "answer")
+    elif when == "the arm is being read":
+        press_and_stop_at("Go", "query")
+        assert p.page() == "first_visit" and _moves(sim) == before
+        p.press(move_on)
+    elif when == "at the first-visit question":
+        p.press("Go")
+        assert p.page() == "first_visit" and _moves(sim) == before
+        tab._stop_btn.click()
+        # the pop-up that is open says so itself (the log only when no pop-up shows it)
+        assert p.page() == "first_visit" and win.popup_open()
+        assert win._status.isVisible() and win._status.text().startswith(said)
+        p.press(move_on)
+    else:
+        p.press("Go")
+        assert p.page() == "first_visit" and _moves(sim) == before
+        press_and_stop_at(move_on, "move")
+        allowed = 1                  # the move that had started finishes; nothing follows it
     assert p.page() == "stopped_by_you" and win.popup_open()
+    assert _moves(sim) == before + allowed and not sim.sim.moving
+    assert sim.sim.violations == []
     labels = [b.text() for b in win.popup().findChildren(QPushButton) if b.isVisible()]
     assert "Next step" in labels and "End measurement" in labels
-    assert "Stop pressed: ChromIQ stops before the next move." in tab._log.toPlainText()
+    if when != "at the first-visit question":
+        assert said in tab._log.toPlainText()
 
 
 @pytest.mark.parametrize("size", [(1440, 900), (900, 540)])

@@ -43,6 +43,7 @@ from tests.i1io_table import bed_sim as B
 from tests.i1io_table import test_4419_hex_aim_check as HX
 from tests.i1io_table import test_4419_turned_sheet_squares as SQ
 from tests.i1io_table.test_job_reading import ready_to_read
+from tests.i1io_table.test_window import printed_numbers
 from ui import i1io_table_window as W
 from workflow.i1io.table import job as J
 from workflow.i1io.table import measurement as ms
@@ -331,22 +332,24 @@ class Told:
     """The window's own texts over a job, without the window."""
 
     for _name in ("_rows_unsure_text", "_unsure_now", "_unsure_named", "_rows_named", "_rows_out",
-                  "_not_kept_text", "_unsure_failed_text"):
+                  "_not_kept_text", "_unsure_failed_text", "_rows_out_list", "_row_label",
+                  "_row_name", "_labels_of"):
         locals()[_name] = getattr(W.TableMeasureWindow, _name)
 
     def __init__(self, job):
         self.job, self._sheet = job, job.sheet
+        self._strip_of = printed_numbers(job.sheet)
 
 
 def named(text, page=None):
     """The rows (1..) a text names after "these rows"; with *page* it must name that page."""
     out = set()
-    for part in re.findall(r"these rows[^:]*: ([^.]+)\.", text):
+    for part in re.findall(r"(?:these rows|this row)[^:.]*: ([^.]+)\.", text):
         for bit in part.split("; "):
-            m = re.fullmatch(r"(?:(?:page|piece) (\d+): )?([\d, \u2013]+)", bit)
+            m = re.fullmatch(r"(?:(?:page|piece) (\d+): )?((?:[\d, \u2013]|and)+)", bit)
             assert m, (bit, text)
             assert (m.group(1) or None) == (str(page) if page else None), text
-            for g in m.group(2).split(", "):
+            for g in m.group(2).replace(" and ", ", ").split(", "):
                 a, _dash, b = g.partition("\u2013")
                 out |= set(range(int(a), int(b or a) + 1))
     return out

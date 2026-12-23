@@ -649,7 +649,7 @@ lost: the panel's Aimed always works.
 * The helper's new mode `--i1io-press-wait` (build 2026-11-17b) opens the i1Pro 2 as every
   reading does, takes no reading, sets no mode, never opens the table, and only reports presses
   while the job has armed it. It is started only after the reader consent, after the same
-  instrument check as every reader (exactly one i1Pro 2, nothing else), and it has let go of the
+  instrument check as every reader (exactly one i1Pro, nothing else), and it has let go of the
   i1Pro 2 before any reader opens it. With an older helper (no `+i1io-press-wait` in its build
   string) the button is not offered and nothing else changes. No setting.
 * Text: M-I1IO-DRIVE-AIM-BUTTON (§M-PROPOSED), added under M-I1IO-DRIVE-AIM when the button is
@@ -931,7 +931,7 @@ in-app drive has still not run on a real table.
   the hand path's measurement windows, never a macOS sheet (never `WindowModal` on a child of the
   main window). It opens over the tab's left column, beside the chart preview, never over it at
   the default window size or the smallest; where the person moves it is kept as a setting
-  (`i1io_table_popup_pos`) for the session and later ones.
+  (`i1io_table_popup_place`) for the session and later ones.
 * **Condition 2, only for an answer.** It is open only while an answer is needed; before every
   job call (and so before every move) it is closed.
 * **Condition 3, nothing moves while one is open.** The job waits for the answer. Report a problem
@@ -2630,7 +2630,7 @@ and helper. Nothing new is sent to the table or the instrument.
   M-I1IO-DRIVE-CONSENT-GUIDANCE keeps what version 5 already said of a measurement with the
   guidance off, which is now every measurement:
 
-  > ChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without asking. The arm
+  > ChromIQ does not ask before the arm moves, and it opens the i1Pro without asking. The arm
   > also goes into parts of the table it has not visited before, and towards the front in small
   > steps, without asking. {countdown}Please stay beside the table while it measures, and watch
   > it.
@@ -3890,6 +3890,9 @@ later rows) except the check row: a row of hexagons cannot be read as a strip.
   measurement holds readings (from the reader's own file; with the table's stored white in use,
   scaled per band as at assembly). ONE patch more than **2.0** apart, or one that could not be read
   for any reason, fails the check.
+* **The log** (2026-12-23) names every check patch with its dE00 and how far beside its target the arm
+  arrived (mm, table x and y), and the verdict with its reason; the app log has both as `each` and
+  `reason`. For the logs only: nothing more is sent, read or decided.
 * **After it.** Exactly as after a check row: only a passed check counts. A failed one, and every
   other way out (Stop, also during the last of the eight, a declined first-visit question, a refused reader or instrument, a lost
   link, a cap reached, any error), gives the aims up: nothing is read on them, they are never left
@@ -3925,6 +3928,9 @@ later rows) except the check row: a row of hexagons cannot be read as a strip.
   the earlier readings were made on OTHER aims than the ones used again, 17 to 29 % of the checks
   failed in the simulation on hexagons of 5.5 to 5.7 mm (none at 10 mm): their margin is as small
   as an aiming error. A false alarm costs what happened before: aim again.
+  Seen on a real table (issue 129, 2026-12-22): on an owner's sheet of 2,000 hexagons of 5.66 mm that
+  had not moved, four of five checks failed. So the failed page says that with small patches this can
+  also happen when nothing has moved.
 * **What it cannot say.** A re-read on reused aims repeats the same aiming error. For a small
   hexagon at the edge of the page it is NO independent proof that the earlier reading was right,
   whatever the check says; only new aims are. The corner that is never aimed at (the first row's
@@ -4308,3 +4314,126 @@ not every time because it often covers the preview window"), approved to build b
   about 60 such pages. The message says so, and the page is refused once only.
 
 Tests: `tests/i1io_table/test_4421_a_slipped_honeycomb_is_found.py`.
+
+## ⏳ Awaiting confirmation: a row is named as the sheet prints it, everywhere (4.3.122, 2026-12-22)
+
+**Confirmed by:** *nobody yet.*
+
+* Every page of the table measurement, its state line, its countdown, the Measure tab's log and the
+  notice area name a row by the label printed beside it ("Row D", on a chart whose rows are numbered
+  "Row 4"), with the page's or the piece's number as before. Until 4.3.121 they said the row's number,
+  while most sheets print letters there and the numbers beside the columns.
+* Where the chart prints no labels (or not both kinds) the number is said with what it counts: "Row 4
+  (counted from the first row of the page)".
+* Several rows: "A–C and E", "A and B". One row has its own words ("this row"), never "these rows: B".
+* "Row 3 of 8" in the state line and the log stays where no label is printed; with labels it is "Reading
+  row C on page 1 of 2...".
+* The app log and the detailed table log keep the numbers; "table row names" in the app log says once
+  per page which labels the first and the last row have.
+
+Tests: `tests/i1io_table/test_4422_rows_by_their_printed_name.py`.
+
+## ⏳ Awaiting confirmation: the place of a pop-up, and an ending with nothing to go on with (4.3.122, 2026-12-22)
+
+**Confirmed by:** *nobody yet.*
+
+* **Only a drag is remembered.** macOS moves a window that becomes modal to the middle of the screen and
+  Qt moves it back, 6 to 100 ms later. A pop-up closed in between (the countdown before the arm moves) had
+  that middle remembered as if the person had dragged it there, and every later pop-up opened over the chart
+  preview. A move the system makes in the first second is no longer taken for a drag, and a pop-up that is
+  still where the system put it goes back to its own place. The setting has a new name
+  (`i1io_table_popup_place`): a wrong place stored before cannot be told from a real one, so a place chosen
+  in an earlier version has to be chosen once more.
+* **"Keep measuring" is offered only where the measurement can go on.** After a lost USB connection, "Send
+  nothing more" or a move that may still wait, the question at the ending has "Save and stop" and "Discard
+  and stop", and says why. The same after a reported problem and after a careful step towards the front
+  that did not arrive: from then on only the way home is taken, and the question says that the arm still
+  goes home (M-I1IO-DRIVE-END-ONLY-HOME). It stays where the sitting can go on: after a refused row, while
+  ChromIQ may bring the arm home itself after a stop or at the start, and with the instrument out of the
+  arm (a calibration on its own tile that failed is made again, then the instrument goes back).
+* **Closing the question leaves everything as it is.** Where the sitting cannot go on, the page then no
+  longer says "You can carry on": it says that the readings are still there and that "End measurement"
+  asks again.
+* **Several refused rows at once are named in the plural.** That happens when two rows were given up with
+  Stop, each at its own page.
+
+Tests: `tests/i1io_table/test_4422_the_popups_place_and_the_ending.py`.
+
+## ⏳ Awaiting confirmation: an i1Pro of the first generation in the arm (4.3.122, 2026-12-23)
+
+**Confirmed by:** *nobody yet.* Built from ArgyllCMS's source and the recordings of an i1Pro 2; never
+tried with a real first i1Pro on a real table.
+
+* **Which instruments.** The i1Pro 2 and the first i1Pro (Rev A to D), by the exact names ArgyllCMS gives
+  them. Any other model, or none, is refused as before, with the arm at rest. The first reader of a sitting
+  (the calibration's) decides; another instrument later in the same sitting is refused.
+* **How it reads.** M0 only; the dual scan is switched off for the sitting. Patch by patch the table gets
+  exactly the lines of a patch by patch sitting with an i1Pro 2. A notice after the first calibration says
+  how this sitting is read (M-I1IO-DRIVE-FIRST-I1PRO), once per sitting, and the pages of that sitting say
+  "i1Pro" instead of "i1Pro 2".
+* **Whole rows are on trial.** Nobody has recorded one with this instrument. The table's scan move waits for
+  the instrument's lamp; whether this lamp starts it, and when the arm then sets off, is not known. So, when
+  whole rows were chosen:
+  1. The first row is read patch by patch: it shows that the arm meets the patches.
+  2. Then ONE whole row, the one nearest the middle of the page, at the slowest recorded speed (54 mm/s)
+     that leaves every patch enough readings. The moves and lines are the recorded ones of an i1Pro 2.
+  3. The row counts only when the row placement check confirms it AND the table's own end of the move agrees
+     with where the readings say the row lies. The table's end of the move tells two places apart only when
+     they are at least 0.18 s apart (about 9.7 mm at 54 mm/s); on narrower patches only the chart's colours
+     can confirm a row. A row whose colours clearly fit half a patch or more away is never placed by timing.
+     Where the chart's colours are known they show the start of the
+     movement by themselves; it is then used instead of the i1Pro 2's (0.372 s), when both agree. On a chart
+     without known colours (a calibration chart) only the i1Pro 2's start can be confirmed.
+  4. Confirmed: the other rows are read the same way, each with the same checks. Not confirmed: the row is
+     read again patch by patch by itself; after two such rows in a row the rest is read patch by patch.
+     The next START tries again. A row whose dark reading was missing or doubtful is not used either.
+  5. The scan move does not end, or ends otherwise than recorded: the sitting ends as with every instrument,
+     with the page that says to switch the table off, and nothing is sent any more. What the next START does
+     depends on why:
+     * The instrument reported its lamp as lit, the table had taken the move and kept answering, and the arm
+       did not set off: remembered on this computer. The next START reads patch by patch, and the page after
+       the calibration has the answer "Try whole rows again" (the white for whole rows is made at that
+       calibration for it; when it cannot be made, the answer is not there).
+     * Anything else (a lost connection, a reading program that ended, a lamp that was not lit, an end outside
+       what was recorded): the next START tries whole rows again, one step at a time, and says so before
+       anything is aimed. The same after ChromIQ or the computer stopped in the middle: that a move is about
+       to be sent is written down before it is sent.
+     * The second such end since the last confirmed row: remembered as after the lamp, with the same answer
+       "Try whole rows again". The text then says that ChromIQ cannot tell whether the reason was the
+       connection, the table or the instrument. A whole row that was read but not confirmed neither counts
+       nor resets; a confirmed row sets the count back to none. After "Try whole rows again" one more such
+       end is enough to stop trying.
+     What is remembered stays until a scan move is about to be sent, also after "Try whole rows again" was
+     pressed. When the calibration is skipped (-N, still valid) there is no white for whole rows, and the
+     answer is not there.
+     The page to switch the table off says which of these it was, and that no whole row has worked on this
+     computer yet, as long as that is true. "Patch-by-patch mode (-p)" ends the trying at any time.
+  Whole rows are read only when the instrument reports one of the two reading times ArgyllCMS knows for it
+  (4.716 or 8.84 ms); otherwise patch by patch.
+* **The log of a whole row.** Each one leaves its complete report in the session's log and in the app log
+  (`row_report.py`): times, speed, the arm's places, the checks' numbers and the readings as Lab, enough to
+  cut it again from the log alone. No serial number.
+* **The colour standard.** A Rev A to D measures in GMDI, an i1Pro 2 in XRGA (ArgyllCMS, `i1pro_imp.c`,
+  `native_calstd`); the option -A asks ArgyllCMS for another one. The file declares what the reading program
+  says (`DEVCALSTD`), as by hand. The white tile values stored in the table are XRGA. They are applied as a
+  factor per band, stored / tile as just read, so for this instrument the stored values are first brought
+  into the readings' standard with ArgyllCMS's own equations (`xrga.c`); the readings are not converted
+  again. When the reading program names no standard, the stored values are not used, and the page about the
+  instrument's own white says why. For an i1Pro 2 nothing changed.
+* **Never mixed.** Continue, Refine, Only these strips and an interrupted sitting go on only with the
+  instrument the earlier readings were made with, when one of the two is a first i1Pro (a file that names no
+  instrument counts as another one). Refused at the calibration, before anything moves; once more when the
+  file is made; and an average that contains a table measurement is not made of both.
+* **Merging a refinement with its pre-conditioning data** has always been possible by hand with readings of
+  two instruments, and stays possible. Before it is done, ChromIQ asks (M-MERGE-NOT-ALIKE-ASK) when the two
+  files name different instruments or declare different colour standards; the same before Tools > Merge
+  measurements. Nothing is converted. What a file does not record starts no question.
+* **Continued in another colour standard** (the option -A given one time and not the other): allowed as before,
+  the file then names no standard, and a page says so before anything is aimed
+  (M-I1IO-DRIVE-ANOTHER-STANDARD), with either instrument.
+* **The aiming points of the last sitting** are not offered again when the other instrument read it: nobody
+  has measured whether the two openings stand at the same place in the arm's holder.
+* **Time.** The lamp wait of the first i1Pro is 1.5 s (its own setting in Preferences > Beta). A row is
+  begun before the next calibration only when 3 s per patch still fit.
+
+Tests: `tests/i1io_table/test_4422_first_i1pro.py`, `tests/i1io_table/test_4422_first_i1pro_rows.py`.

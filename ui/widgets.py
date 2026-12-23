@@ -1104,6 +1104,15 @@ def log_height_for_lines(log, lines: int) -> int:
     return fm.lineSpacing() * lines + doc_margin + frame
 
 
+def log_can_give(log) -> int:
+    """The pixels *log* stands above its least height (`LOG_MIN_LINES`), 0
+    while it is hidden: what a column may count as room, however large the
+    log happens to be."""
+    if not log.isVisible():
+        return 0
+    return max(0, log.height() - log_height_for_lines(log, LOG_MIN_LINES))
+
+
 class LogResizeGrip(QObject):
     """Lets a log panel be resized by dragging its top edge.
 

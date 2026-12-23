@@ -43,11 +43,12 @@ from core.preset_store import (
     tab_dir,
 )
 from core.resource_path import resource_path
-from ui.fade_scroll import FadeScrollArea
+from ui.fade_scroll import (OptionsScroll, RoomWatch, banner_shown,
+                            count_only_the_page_on_show)
 from ui.gamut_panel import GamutPanel
 from ui.tab_header import TabHeader
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import TailFollowLog, add_log_row, fit_log_height, GatedOption, NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
+from ui.widgets import TailFollowLog, add_log_row, fit_log_height, log_can_give, GatedOption, NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
 from ui.ti2_loader import (has_spectral_data,
                           instrument_label, is_colormunki,
                           read_target_instrument, spectral_options_unavailable)
@@ -438,6 +439,7 @@ class TabCheckRefine(QWidget):
             self._stack.setCurrentIndex(1)
             self._guided_btn.setChecked(False)
             self._manual_btn.setChecked(True)
+        count_only_the_page_on_show(self._stack)
         self._nervous_box.setVisible(mode == "guided")
         self._apply_instrument_constraints()
 
@@ -725,6 +727,7 @@ class TabCheckRefine(QWidget):
         self._manual_panel = self._make_manual_panel()
         self._stack.addWidget(self._guided_panel)
         self._stack.addWidget(self._manual_panel)
+        count_only_the_page_on_show(self._stack)
         left_layout.addWidget(self._stack, stretch=1)
 
         # Nervous block — guided mode only, sits directly above buttons
@@ -769,6 +772,10 @@ class TabCheckRefine(QWidget):
         nervous_layout.addLayout(bar_row)
         self._nervous_box = nervous_box
         left_layout.addWidget(nervous_box)
+        self._left_column = left_layout
+        self._file_grp = file_grp
+        self._left_pane = left
+        self._room_watch = RoomWatch(left, self._share_the_column)
 
         # ── Action buttons (outside stack) ──────────────────────────────
         btn_row = QHBoxLayout()
@@ -825,12 +832,27 @@ class TabCheckRefine(QWidget):
 
         root.addWidget(splitter)
 
+    def _share_the_column(self) -> None:
+        """In a window too low for everything the banner goes first. It used
+        to stand, and the two file rows were cut in half (2026-12-22)."""
+        box = self._nervous_box
+        if box.isHidden():
+            return
+        grp = self._file_grp
+        need = (self._left_column.minimumSize().height()
+                + max(0, grp.sizeHint().height()
+                      - grp.minimumSizeHint().height()))
+        if box.maximumHeight() == 0:
+            need += box.minimumSizeHint().height()
+        need -= log_can_give(self._log)
+        banner_shown(box, self._left_pane.height() >= need)
+
     # ------------------------------------------------------------------
     # Guided panel
     # ------------------------------------------------------------------
 
     def _make_guided_panel(self) -> QWidget:
-        scroll = FadeScrollArea()
+        scroll = OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -1158,7 +1180,7 @@ class TabCheckRefine(QWidget):
         cl.addWidget(presets_grp)
         cl.addSpacing(8)
 
-        scroll = FadeScrollArea()
+        scroll = OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)

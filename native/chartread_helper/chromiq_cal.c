@@ -69,6 +69,18 @@ void cq_emit_wavelength(inst *it, const char *when) {
 	cq_emit_raw("{\"event\":\"wavelength\",\"when\":\"%s\",%s}", when, frag);
 }
 
+/* CHROMIQ_EXT (4.3.122): the first i1Pro (Rev A to D) as the driver opened it:
+ * {"event":"first_i1pro","firmware":..,"cpld":..,"filter":..,"shortest_ms":..,
+ * "native":..,"standard":..}. The driver's state only; nothing is sent. */
+void cq_emit_first_i1pro(inst *it) {
+	char frag[256];
+	if (it == NULL || cq_replay_path != NULL || it->get_itype(it) != instI1Pro)
+		return;
+	if (i1pro_cq_first_report((void *)it, frag, (int)sizeof(frag)) != 0)
+		return;
+	cq_emit_raw("{\"event\":\"first_i1pro\",%s}", frag);
+}
+
 /* CHROMIQ_EXT: the i1Pro 2 dual scan (step 2): the tile's UV reading right
  * after a successful calibration, while the instrument is still on the tile
  * (chromiq_dualdev.c sets it only for a real i1Pro 2 dual session). */

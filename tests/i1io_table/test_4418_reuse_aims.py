@@ -1255,6 +1255,7 @@ def test_the_window_shows_the_new_button_only_where_it_is_offered(qtbot, monkeyp
     st = AppSettings()
     st._qs = QSettings(str(tmp_path / "w.ini"), QSettings.Format.IniFormat)
     win, *_rest = open_window(qtbot, monkeypatch, tmp_path, st)
+    win._row_label = lambda _page, row: str(row)       # (rows this small sheet does not have)
     win._ask(_aimed_res())
     plain = [b.text() for b in win._buttons]
     assert W.tr("Sheet not moved") not in plain
@@ -1299,6 +1300,7 @@ def test_s5_on_a_chart_in_pieces_the_offer_speaks_of_the_piece(qtbot, monkeypatc
     st = AppSettings()
     st._qs = QSettings(str(tmp_path / "w.ini"), QSettings.Format.IniFormat)
     win, *_rest = open_window(qtbot, monkeypatch, tmp_path, st)
+    win._row_label = lambda _page, row: str(row)       # (rows this small sheet does not have)
     win._sheet = dict(win._sheet, sheet={"pieces": 2})
     assert W.in_pieces(win._sheet)
     for dual, msg in ((False, M.M_I1IO_DRIVE_AIM_REUSE_PIECE),
@@ -1372,6 +1374,7 @@ def test_walk_the_failed_check_row_page_says_what_happened(qtbot, monkeypatch, t
     st = AppSettings()
     st._qs = QSettings(str(tmp_path / "w.ini"), QSettings.Format.IniFormat)
     win, *_rest = open_window(qtbot, monkeypatch, tmp_path, st)
+    win._row_label = lambda _page, row: str(row)       # (rows this small sheet does not have)
     if pieces:
         win._sheet = dict(win._sheet, sheet={"pieces": 2})
     msg = (M.M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD if refused

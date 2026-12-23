@@ -146,7 +146,9 @@ def test_the_help_and_the_consent_say_what_this_step_is():
         assert "sends nothing at all" not in text
         assert "whose meaning is known" not in text
         assert "not available yet" not in text
-        assert "i1iO 2 with an i1Pro 2" in text
+        # 4.3.122: and, for M0, a first i1Pro (Rev A to D)
+        assert ("The i1iO 2 is supported with an i1Pro 2 and, for M0, with an i1Pro of the "
+                "first generation (Rev A to D).") in text
         assert "—" not in text
     assert "3.8.7" in i1io_support_help()
     assert "GitHub" in i1io_support_help()

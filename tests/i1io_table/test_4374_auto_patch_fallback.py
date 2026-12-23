@@ -973,6 +973,7 @@ def test_the_after_auto_paragraph_only_on_the_plain_failed_row_page(qtbot, monke
     st = AppSettings()
     st._qs = QSettings(str(tmp_path / "w.ini"), QSettings.Format.IniFormat)
     win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, st)
+    win._row_label = lambda _page, row: str(row)       # (rows this small sheet does not have)
     detail = {"row": 3, "page": 1, "why": "patch_reading_failed", "again_allowed": True,
               "after_auto": True, "strip_why": stp.PLACEMENT_REASON, "read": 0,
               "patches": 10, "kind": "spot"}
@@ -1006,6 +1007,7 @@ def test_the_try_notice_is_replaced_when_the_try_ends(qtbot, monkeypatch, tmp_pa
     st = AppSettings()
     st._qs = QSettings(str(tmp_path / "w.ini"), QSettings.Format.IniFormat)
     win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, st)
+    win._row_label = lambda _page, row: str(row)       # (rows this small sheet does not have)
     notices: list = []
     win.notice.connect(notices.append)
     win._auto_patch_event({"event": "strip_fallback", "auto": True, "page": 1, "row": 4,

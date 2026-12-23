@@ -554,7 +554,7 @@ def hex_check_patches(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[dict 
 
 
 def patches_summary(v: dict, locs, page: int) -> str:
-    """The eight check patches' line for the logs (which, the numbers, the verdict)."""
+    """The eight check patches' line for the logs (which, the numbers, the verdict, its reason)."""
     head = (f"the check patches of the aiming points used again ({', '.join(locs)} of page "
             f"{page}): ")
     if v.get("refused"):
@@ -564,7 +564,31 @@ def patches_summary(v: dict, locs, page: int) -> str:
             f"dE00 (patch {v.get('worst_patch')}), limit {MAX_DE00:.1f}: "
             + ("passed" if v.get("passed") else
                f"NOT passed ({len(v.get('over') or ())} patches above the limit)")
-            + "; their readings are not kept")
+            + "; their readings are not kept"
+            + (f". Because: {v['reason']}" if v.get("reason") else ""))
+
+
+def patches_reason(v: dict) -> str:
+    """The verdict of :func:`compare` on the check patches in words, for the logs only."""
+    if v.get("refused"):
+        return "not every check patch has both readings"
+    if v.get("passed"):
+        return "every check patch is within the limit"
+    return f"above the limit: {', '.join(v.get('over') or ())}"
+
+
+def patches_each(v: dict, locs) -> str:
+    """Every check patch in the order it was read: its dE00 and (in brackets) how far the arm
+    arrived beside its target, mm, table x and y. Short: all of them must fit one value of the app
+    log (core.app_log.MAX_VALUE; found on screen, the last ones were cut off)."""
+    each, at = v.get("each") or {}, v.get("arrivals") or {}
+    out = []
+    for loc in locs:
+        t = f"{loc} " + (f"{each[loc]:.2f} dE00" if loc in each else "not compared")
+        if loc in at:
+            t += " ({:+.1f}/{:+.1f} mm)".format(*at[loc])
+        out.append(t)
+    return "; ".join(out)
 
 
 def check_summary(v: dict, row: int, page: int) -> str:

@@ -75,6 +75,11 @@ def lab_d50(xyz):
     return (116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz))
 
 
+def not_confirmed(cut: "Cut") -> "Cut":
+    """4.3.122: *cut*, refused for its place (a row on trial that nothing else confirms)."""
+    return Cut(False, PLACEMENT_REASON, info=cut.info)
+
+
 def cut_row(plan, outdir: str, fired: "dict | None", uniform_row: bool = False) -> Cut:
     """The patches of one scanned row, or the reason it cannot be cut (nothing guessed).
     *uniform_row* (4.3.54): the chart says every patch of this row has the same device values
@@ -133,8 +138,10 @@ def _recogniser(plan, outdir, fired) -> dict:
     return out
 
 
-def write_row_file(path: str, cut: Cut, options: "sp.ReadOptions") -> None:
-    """The row's file, with the fields a spot row's file has for these options."""
+def write_row_file(path: str, cut: Cut, options: "sp.ReadOptions",
+                   instrument: str = sp.I1PRO2_MODEL, standard: str = DEVCALSTD) -> None:
+    """The row's file, with the fields a spot row's file has for these options. *instrument*,
+    *standard*: who read it and in which colour standard (4.3.122: a first i1Pro, GMDI)."""
     fields = ["SAMPLE_ID", "SAMPLE_LOC"]
     xyz = not options.save_lab
     lab = options.save_lab or options.save_lab_and_xyz
@@ -149,8 +156,8 @@ def write_row_file(path: str, cut: Cut, options: "sp.ReadOptions") -> None:
             'ORIGINATOR "ChromIQ i1iO table, strip reading (first try)"',
             f'CREATED "{created_stamp()}"',
             'KEYWORD "DEVICE_CLASS"', 'DEVICE_CLASS "OUTPUT"',
-            'KEYWORD "TARGET_INSTRUMENT"', 'TARGET_INSTRUMENT "X-Rite i1 Pro 2"',
-            f'DEVCALSTD "{DEVCALSTD}"',
+            'KEYWORD "TARGET_INSTRUMENT"', f'TARGET_INSTRUMENT "{instrument}"',
+            f'DEVCALSTD "{standard}"',
             'KEYWORD "INSTRUMENT_TYPE_REFLECTIVE"', 'INSTRUMENT_TYPE_REFLECTIVE "YES"',
             'KEYWORD "CUT_BY"', f'CUT_BY "{CUT_BY}"']
     if spec and cut.wavelengths:

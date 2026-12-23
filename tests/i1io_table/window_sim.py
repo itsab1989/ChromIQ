@@ -85,6 +85,8 @@ class WindowSim:
         #: for the tests and drivers that show every page from the START (a job built without
         #: the window is guided by default, as the rest of a sitting turned guided is)
         self.guided = type(self).default_guided
+        #: 4.3.122: the instrument in the arm (reader_sim.HelperSim.instrument)
+        self.instrument = simkw.pop("instrument", "i1pro2")
         self.sim = None
         self.helper = None
 
@@ -96,6 +98,7 @@ class WindowSim:
         for kind, cid in self.table_faults:
             self.sim.inject(kind, cid)
         self.helper = RS.HelperSim(self.sim, self.faults)
+        self.helper.instrument = self.instrument
         transport = self.transport = SlowTransport(self.sim, self.delay_s)
         cls = J.TableJob if self.reads_the_sheet else _NoExpectedColours.of(J.TableJob)
         job = cls(sheet, page, run=run, stamp=stamp,

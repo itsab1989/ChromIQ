@@ -106,3 +106,29 @@ int i1pro2_cq_wl_report(void *pp, char *buf, int len) {
 	         age);
 	return 0;
 }
+
+/* 4.3.122: the FIRST i1Pro (Rev A to D) as this driver opened it, for the log:
+ * 0 and in *buf a JSON fragment (no braces): "firmware", "cpld" (the maker's
+ * revision numbers; no serial number, no date), "filter" ("none", "uvcut",
+ * "other"), "shortest_ms" (the shortest reading the driver uses; it decides
+ * how fast a row could be read), "native" and "standard" (the calibration
+ * standard of the instrument, and of the readings it gives now). Anything
+ * else: -1, *buf untouched. READS ONLY the driver's state, like the reports
+ * above; nothing is sent to the instrument. */
+int i1pro_cq_first_report(void *pp, char *buf, int len);
+int i1pro_cq_first_report(void *pp, char *buf, int len) {
+	i1pro *p = (i1pro *)pp;
+	i1proimp *m;
+	xcalstd now;
+
+	if (p == NULL || buf == NULL || len <= 0 || p->dtype != instI1Pro || p->m == NULL)
+		return -1;
+	m = (i1proimp *)p->m;
+	now = m->target_calstd == xcalstd_native ? m->native_calstd : m->target_calstd;
+	snprintf(buf, len, "\"firmware\":%d,\"cpld\":%d,\"filter\":\"%s\",\"shortest_ms\":%.3f,"
+	         "\"native\":\"%s\",\"standard\":\"%s\"",
+	         m->fwrev, m->cpldrev,
+	         m->physfilt == 0x82 ? "uvcut" : m->physfilt == 0x80 ? "none" : "other",
+	         1000.0 * m->min_int_time, xcalstd2str(m->native_calstd), xcalstd2str(now));
+	return 0;
+}

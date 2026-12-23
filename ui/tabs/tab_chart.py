@@ -4453,10 +4453,12 @@ def i1io_instrument_bullet_rest() -> str:
         "Because "
         "the table reads every sheet by itself, Guided always fills whole "
         "sheets, and each extra page adds a full sheet of patches at no extra "
-        "effort for you. The layout may still change once an i1iO owner has "
-        "tested it. This version can make these charts but cannot measure "
-        "with the table yet; the Measure tab tells you what you can do today. "
-        "Only the i1iO 2 with an i1Pro 2 is supported: other i1iO tables and "
+        "effort for you. The layout may still change once more i1iO owners "
+        "have tested it. To measure such a chart, press START MEASUREMENT on "
+        "the Measure tab: ChromIQ then drives the table. So far this has been "
+        "tried on very few real tables. "
+        "The i1iO 2 is supported with an i1Pro 2 and, for M0, with an i1Pro of "
+        "the first generation (Rev A to D). Other i1iO tables and "
         "other instruments on the arm are not supported yet. If you own one, "
         "please tell us in the project's GitHub issues. i1iO support is a "
         "beta (Preferences → Beta).")
@@ -6757,8 +6759,44 @@ class _InfoRowScroll(FadeScrollArea):
     def eventFilter(self, obj, event):  # noqa: N802 - Qt's name
         from PyQt6.QtCore import QEvent
         if obj is self.widget() and event.type() == QEvent.Type.LayoutRequest:
+            self._arrange()
             self.updateGeometry()
         return super().eventFilter(obj, event)
+
+    def resizeEvent(self, event):  # noqa: N802 - Qt's name
+        super().resizeEvent(event)
+        self._arrange()
+
+    def _arrange(self) -> None:
+        """Side by side where both frames can be read, else one above the
+        other. In the 1000 x 740 window the pane is narrower than the two
+        need, and their labels and the last column were cut (2026-12-22)."""
+        row = self.widget().layout() if self.widget() is not None else None
+        if not isinstance(row, QHBoxLayout):
+            return
+        m = row.contentsMargins()
+        items = [row.itemAt(i) for i in range(row.count())]
+        need = [it.minimumSize().width() for it in items if not it.isEmpty()]
+        total = m.left() + m.right() + sum(need) + row.spacing() * (len(need) - 1)
+        # The width they would have SIDE BY SIDE, not the viewport's now: one
+        # above the other they need a scroll bar, and its width alone would
+        # then keep them so.
+        room = self.width()
+        if self._beside_height(row) > self.height():
+            room -= self.verticalScrollBar().sizeHint().width()
+        way = (QHBoxLayout.Direction.TopToBottom
+               if len(need) > 1 and room < total
+               else QHBoxLayout.Direction.LeftToRight)
+        if row.direction() != way:
+            row.setDirection(way)
+            self.updateGeometry()
+
+    @staticmethod
+    def _beside_height(row) -> int:
+        m = row.contentsMargins()
+        return m.top() + m.bottom() + max(
+            (row.itemAt(i).sizeHint().height() for i in range(row.count())),
+            default=0)
 
     def sizeHint(self):  # noqa: N802 - Qt's name
         hint = super().sizeHint()
@@ -19671,7 +19709,7 @@ class TabChart(QWidget):
         heading.setWordWrap(True)
         heading.setStyleSheet("font-weight: 600; font-size: 14px;")
         lay.addWidget(heading)
-        body = QLabel(
+        text = (
             tr("Create Chart is showing the copied chart — “{name}” — and the "
                "Print and Measure tabs are on it too, so every tab is working "
                "on the new run.\n\n"
@@ -19688,7 +19726,14 @@ class TabChart(QWidget):
                "type” to “Verification” first, then create the chart — the "
                "copy deliberately starts with none, which is why duplicating "
                "is the way to change one.").format(name=ti2_path.name,
-                                                  source=source_label), dlg)
+                                                  source=source_label))
+        from core.file_manager import Run
+        if not Run.for_dir(Path(ti2_path).parent).measurement_ti3.is_file():
+            # 4.3.122: the run it was copied from has no measurement yet
+            from workflow import measurement_messages as M
+            text = M.M_RUN_DUPLICATED_CHART_ONLY.render(name=ti2_path.name,
+                                                        source=source_label)[1]
+        body = QLabel(text, dlg)
         body.setWordWrap(True)
         lay.addWidget(body)
         hide_cb = QCheckBox(tr("Don't show this again"), dlg)

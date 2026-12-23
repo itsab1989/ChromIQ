@@ -1135,12 +1135,8 @@ class LayoutOptionsPanel(QWidget):
         app and is the light theme's own decision, not this panel's — so the
         panel takes the light ink that does read and the token is left alone.
         """
-        from ui import light_styles, neutral_styles, styles
-        from ui.theme import by_mode
-        return by_mode(light_styles.LM_TEXT_MAIN,   # 13.64:1 on #eeece8
-                       styles.TEXT_DIM,             #  5.14:1 on #181818
-                       neutral_styles.NM_TEXT_DIM,  # 12.13:1 on #e2e2e2
-                       mode)
+        from ui.theme import note_ink
+        return note_ink(mode)
 
     def _paint_notes(self, mode: "str | None" = None) -> None:
         """Write :data:`_NOTE_LABELS` in :meth:`_note_ink`."""

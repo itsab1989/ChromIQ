@@ -379,4 +379,5 @@ def test_what_comes_before_the_row_is_named(first, words):
     win = W.TableMeasureWindow.__new__(W.TableMeasureWindow)
     win.job = SimpleNamespace(page=0, before_the_row=lambda row: first)
     win._sheet = {"pages": [{"strips": []}]}
+    win._row_label = lambda _page, row: str(row)
     assert win._move_before_row(3) == words

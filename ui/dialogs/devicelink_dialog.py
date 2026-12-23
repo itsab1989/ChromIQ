@@ -204,6 +204,29 @@ class DeviceLinkDialog(_ToolDialogBase):
             f"QPushButton:hover {{ background: {hover}; border-color: {hover}; }}"
             + disabled_primary_qss(c, mode))
 
+    def _keep_the_form_whole(self) -> None:
+        """The window is as wide as the longest row of its form needs. The
+        German, French, Spanish and Russian rows are wider than 700 px allow:
+        the folder buttons were cut at the right, over a horizontal scroll bar
+        (2026-12-22)."""
+        host = self._scroll.widget()
+        for w in host.findChildren(QWidget):
+            w.ensurePolished()
+        bar = self._scroll.verticalScrollBar().sizeHint().width()
+        self._scroll.setMinimumWidth(host.minimumSizeHint().width() + bar)
+        self.layout().activate()
+        need = max(self.MIN_WIDTH, self.layout().minimumSize().width())
+        self.setMinimumWidth(min(need, self._work_area_width_cap(need)))
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        self._keep_the_form_whole()
+        super().showEvent(event)
+
+    def _refit_height(self) -> None:
+        # Expert folded out: its rows count now, and may be the longer ones
+        self._keep_the_form_whole()
+        super()._refit_height()
+
     # ------------------------------------------------------------------ UI
     def _file_row(self, layout: QVBoxLayout, placeholder: str, on_pick,
                   drop=None):

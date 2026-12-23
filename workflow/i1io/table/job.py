@@ -61,10 +61,12 @@ import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from . import calstd as cs
 from . import caps as cp
 from . import dual_rows as dl
 from . import geometry as geo
 from . import identity as idn
+from . import instrument as ins
 from . import lines as cl
 from . import measurement as ms
 from . import hex_place as hp
@@ -74,6 +76,8 @@ from . import reach as rc
 from . import reader as rd
 from . import refusals as rf
 from . import reuse_aims as ra
+from . import row_report as rr
+from . import row_start as rs
 from . import scan as sc
 from . import session_table as tbl
 from . import session_end as se
@@ -284,6 +288,22 @@ AUTO_PATCH_REASONS = frozenset((
 # "uv_pass_no_uv_light" either (the coordinator, 29 Nov, after the safety review L-1): it can
 # point at the instrument's UV LED, so it asks as in 4.3.73. A dual row whose readings FILE is
 # missing (also "strip_readings_unreadable") asks too: see ``_strip_readings_missing``
+#: 4.3.122: why a row is read patch by patch with an instrument whose whole rows are on trial
+#: (TableJob._row_on_trial): the first row of a sitting; two whole rows in a row that could not be
+#: used; its lamp did not start the scan move once; no whole rows prepared for its clock
+ROWS_FIRST_ROW = "rows_trial_first_row"
+ROWS_NOT_CONFIRMED = "rows_trial_not_confirmed"
+ROWS_LAMP = "rows_trial_lamp"
+ROWS_NOT_PREPARED = "rows_trial_not_prepared"
+ROWS_ODD = "rows_trial_odd"             # a whole row did not end as recorded, not for the lamp
+#: more than one scan move since the last confirmed row did not come to its end as recorded, for
+#: whatever reason: remembered like the lamp, with the same way back
+ROWS_TWICE = "rows_trial_twice"
+ROW_TRIAL_MISSES = 2
+ROW_TRIAL_ENDS = 2
+#: raised when a build tries whole rows in another way: what an older build remembered then no
+#: longer counts
+ROW_TRIAL_WAY = 1
 #: the mark of a row read patch by patch by itself in ``strip_fallbacks`` (then its reason)
 AUTO_PATCH_MARK = "strip_refused:"
 #: safety review 81c, F2: the reason a row read on the present aims is emptied when the step ends
@@ -489,10 +509,11 @@ def remove_unjudged_leftovers(session_dirs) -> "list[str]":
 
 def _strip_of(loc: str) -> str:
     """The strip's own label in a patch location ("C7" is in strip C; a chart whose patches have
-    the letters and its strips the numbers names them the other way round: "7C")."""
+    the letters and its strips the numbers names them the other way round: "7C" is in strip 7)."""
     loc = str(loc)
-    head = loc.rstrip("0123456789")
-    return head or loc.rstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") or loc
+    if re.fullmatch(r"[0-9]+[A-Za-z]+", loc):
+        return loc.rstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+    return loc.rstrip("0123456789") or loc
 
 
 #: 4.3.118: the folder (inside a step's block folder) of the check rows of the aiming points used
@@ -1508,6 +1529,32 @@ class TableJob:
         self.tile_readings: "list[dict]" = []
         #: 4.3.53: with -N, whether this START has asked the instrument already if a
         #: calibration of it is still valid (TableJob.calibrate(if_needed=True))
+        #: 4.3.122: which of the two instruments sits in the arm (spot.I1PRO2 / I1PRO) and its
+        #: name, from the first reader this sitting opened (None before); and what the reading
+        #: program says of a first i1Pro ("first_i1pro": revisions, colour standard)
+        self.instrument_key: "str | None" = None
+        self.instrument_model: "str | None" = None
+        self.first_i1pro_facts: "dict | None" = None
+        #: what START asked for and a first i1Pro cannot do ("strips", "dual")
+        self.first_i1pro_dropped: "tuple[str, ...]" = ()
+        #: whole rows with it are on trial (_row_on_trial): None (not wanted, or an i1Pro 2),
+        #: "place" (the first row patch by patch), "first" (the first whole row), "on", "off"
+        #: (patch by patch from here on, with the reason's id beside)
+        self.row_trial: "str | None" = None
+        self.row_trial_why: "str | None" = None
+        #: the last START's whole row did not come to its end, for another reason than the lamp:
+        #: tried again, and the person is told; and whether one was ever confirmed here
+        self.row_trial_again = False
+        self.rows_worked = False
+        self._rows_before: "dict | None" = None      # what was remembered before the scan move
+        self._rows_told = False                      # and "trying" was written for it
+        self._rows_offer = False
+        #: (the standards of the readings this sitting builds on, the one it reads in) when they
+        #: differ, else None
+        self.standards_differ: "tuple[tuple[str, ...], str] | None" = None
+        self.row_int_ms: "float | None" = None
+        self._row_misses = 0
+        self._tile_standard: "str | None" = None
         self.minus_n_checked = False
         self._tile_spectrum: "list[float] | None" = None
         self.ended: "str | None" = None          # "saved" / "discarded" / "nothing_read"
@@ -4034,6 +4081,10 @@ class TableJob:
                 trusted=self._trusted_locs())
         except Exception as exc:      # noqa: BLE001 - in doubt: no offer
             why = f"not_known ({type(exc).__name__})"
+        if why is None and self.instrument_key is not None \
+                and cand.get("instrument", sp.I1PRO2) != self.instrument_key:
+            # 4.3.122: the opening of another instrument may sit elsewhere in the holder
+            why = "another_instrument"
         if why is None and len(cand.get("readings") or ()) != len(aims):
             why = "another_number_of_aims"
         self._check_row = None
@@ -4141,6 +4192,8 @@ class TableJob:
             cand = self._reuse_candidate
             if self._reuse_considered or not cand or self.dual is not None or self.hexagonal():
                 return False
+            if self.first_i1pro:
+                return False             # 4.3.122: it reads no strips, so no check row either
             d = self._table
             why = ra.why_not(
                 cand, ident=ra.ident_hash(getattr(d, "memory_ident", None)),
@@ -4167,6 +4220,8 @@ class TableJob:
         opts = self.options_report.options
         if self.hexagonal():
             return self._find_check_patches(aims, cand)
+        if getattr(self, "first_i1pro", False):
+            return "rows_on_trial"       # 4.3.122: its whole rows are not proven, so none checks
         if getattr(self, "_check_white_failed", None) and not opts.strip:
             return "check_row_white_failed"
         if self.dual is not None and not opts.strip:
@@ -5411,7 +5466,14 @@ class TableJob:
         if self.calibration_due:
             return True
         left = self.calibration_left_s()
-        return left is not None and left < sp.row_seconds(n) + sp.CAL_MARGIN_S
+        if left is None:
+            return False
+        if self.instrument.patch_s is not None:
+            # 4.3.122: its lamp wait is longer; a longer one set in Preferences comes on top
+            each = self.instrument.patch_s + max(0.0, (self.lamp_off_ms or 0) / 1000.0
+                                                 - self.instrument.lamp_wait_s)
+            return left < sp.row_seconds(n, each) + sp.CAL_MARGIN_S
+        return left < sp.row_seconds(n) + sp.CAL_MARGIN_S
 
     def _again_refused(self) -> "str | None":
         """4.3.53 fix round (inventory D7): None. Until 4.3.52 a third row read again on one
@@ -5555,10 +5617,376 @@ class TableJob:
                 self.calibration_due = True
             raise StageFailed(rid, **det) from None
         model = sp.reported_model(self._events(r))
-        if model != sp.I1PRO2_MODEL:
+        key = sp.instrument_key(model)
+        if key is None:
             self._close_reader(r)
             raise StageFailed("wrong_instrument" if model else "instrument_not_reported",
                               model=model)
+        try:
+            self._instrument_seen(key, model, self._events(r))
+        except StageFailed:
+            self._close_reader(r)
+            raise
+
+    # ---- the first i1Pro (Rev A to D) in the arm, 4.3.122 ----------------------------------
+    @property
+    def instrument(self) -> "ins.Instrument":
+        """What the instrument in the arm is and can do (an i1Pro 2 until a reader said more)."""
+        return ins.of_key(self.instrument_key) or ins.I1PRO2
+
+    @property
+    def first_i1pro(self) -> bool:
+        return self.instrument_key == sp.I1PRO
+
+    @property
+    def _arm_name(self) -> str:
+        """The instrument in the arm, for the session's log."""
+        return self.instrument.label
+
+    def _right_instrument(self, model) -> bool:
+        """A row reader's instrument is the one of this sitting."""
+        if self.instrument_key is None or self.instrument_key == sp.I1PRO2:
+            return _is_i1pro2(model)
+        return sp.instrument_key(model) == self.instrument_key
+
+    def _instrument_seen(self, key: str, model: str, events) -> None:
+        """The instrument the reader just opened reported. The first one decides for the whole
+        sitting (it is opened for the calibration, with the arm at rest and nothing aimed);
+        another one later is refused, and so are readings to build on that another instrument
+        made. With a first i1Pro the sitting is M0 only, and whole rows are on trial."""
+        if self.instrument_key is not None:
+            if key != self.instrument_key:
+                raise StageFailed("instrument_changed", model=model, was=self.instrument_model)
+            return
+        built_on = ms.instruments_read(self._earlier_dirs, self._resume_base)
+        if built_on and ms.instruments_do_not_mix([model, *built_on]):
+            raise StageFailed("built_on_another_instrument", model=model,
+                              built_on=[str(m or "not named") for m in built_on])
+        self.instrument_key, self.instrument_model = key, model
+        self._look_at_the_standards()
+        if not self.first_i1pro:
+            return
+        facts = next((dict(e) for e in events if e.get("event") == "first_i1pro"), {})
+        facts.pop("event", None)
+        self.first_i1pro_facts = facts
+        dropped = []
+        opts = self.options_report.options
+        if opts.strip:
+            self._start_the_row_trial(facts)
+            if self.row_trial == "off":
+                self.options_report = replace(self.options_report,
+                                              options=replace(opts, strip=False))
+                dropped.append("strips")
+        if self.dual is not None and not self.instrument.dual_scan:
+            self.dual = None
+            dropped.append("dual")
+        self.first_i1pro_dropped = tuple(dropped)
+        how = ("whole rows are tried, one step at a time" if self.row_trial == "place"
+               else "every row is read patch by patch"
+                    + (f" ({self.row_trial_why})" if self.row_trial_why else ""))
+        self.diag.log("STEP", f"the instrument in the arm is a first i1Pro ({model}): {how}, and "
+                              "M0 only"
+                              + (f"; not used with it: {', '.join(dropped)}" if dropped else "")
+                              + "; what the reading program says of it: "
+                              + (json.dumps(facts) if facts else "nothing (an older program)"))
+        self._progress(event="first_i1pro", model=model, dropped=list(dropped), facts=facts,
+                       rows=self.row_trial, rows_why=self.row_trial_why)
+
+    def _look_at_the_standards(self) -> None:
+        """4.3.122: the readings this sitting builds on declare another colour standard than its
+        own will have (-A given one time and not the other). Nothing is converted and the file
+        then names none (measurement._with_calstd); the person is told. Never raises."""
+        try:
+            opts = self.options_report.options
+            now = {"A": "XRGA", "X": "XRDI", "G": "GMDI"}.get(opts.xrga, self.instrument.standard)
+            had = tuple(sorted(ms.standards_read(self._earlier_dirs, self._resume_base) - {now}))
+        except Exception:      # noqa: BLE001 - a notice only
+            return
+        if had:
+            self.standards_differ = (had, now)
+            self.diag.log("STEP", "the colour standard differs: the readings this measurement "
+                                  f"builds on are in {' and '.join(had)}, the new ones will be in "
+                                  f"{now}; nothing is converted, and the file names no standard")
+
+    # ---- 4.3.122: whole rows on trial ------------------------------------------------------
+    # Nobody has recorded a whole row with this instrument on the table. The scan move waits for
+    # the instrument's lamp; whether this one's lamp starts it, and when the arm then sets off,
+    # is not known. So: the first row patch by patch (it shows that the aims are right), then ONE
+    # whole row near the middle of the page, and the others only when that one was confirmed.
+    # Two whole rows in a row that are not: the rest patch by patch. A lamp that does not start
+    # the move ends the sitting (as with every instrument), and whole rows are not tried again by
+    # themselves: the page after the calibration offers it (try_whole_rows_again). A scan move
+    # that did not come to its end for another reason (a lost connection, ChromIQ closed) says
+    # nothing about the lamp: the next START tries again, and says so.
+
+    def _start_the_row_trial(self, facts: dict) -> None:
+        self.row_int_ms = ins.row_int_ms(self.instrument, facts.get("shortest_ms"))
+        kept = self._reach_store.rows_state(self.instrument.key)
+        if self.row_int_ms is None:
+            self._no_more_rows(ROWS_NOT_PREPARED, f"it reports {facts.get('shortest_ms')} ms as "
+                               "its shortest reading; whole rows are prepared for "
+                               f"{' and '.join(str(v) for v in self.instrument.row_int_ms)} ms")
+        elif kept is not None and kept.get("way") == ROW_TRIAL_WAY:
+            self.rows_worked = kept["worked"]
+            if kept["state"] is not None and kept["ended"] >= ROW_TRIAL_ENDS:
+                self._rows_offer = True
+                if kept["state"] != "off":       # ChromIQ was closed in the middle once more
+                    self._reach_store.set_rows_state(self.instrument.key, "off", ROW_TRIAL_WAY,
+                                                     ended=kept["ended"])
+                self._no_more_rows(ROWS_TWICE, "remembered on this computer: "
+                                   f"{kept['ended']} whole rows since the last confirmed one did "
+                                   "not come to their end as recorded; the page after the "
+                                   "calibration offers to try again")
+                return
+            if kept["state"] == "off":
+                self._rows_offer = True
+                self._no_more_rows(ROWS_LAMP, "remembered on this computer: the lamp did not "
+                                   "start the arm; the page after the calibration offers to try "
+                                   "again")
+                return
+            self.row_trial, self.row_trial_again = "place", kept["state"] is not None
+            if self.row_trial_again:
+                self.diag.log("STEP", "the last whole row did not come to its end ("
+                                      + ("ChromIQ was closed while the arm was to read it"
+                                         if kept["state"] == "trying" else
+                                         "not for its lamp") + "): whole rows are tried again")
+        else:
+            self.row_trial = "place"
+
+    @property
+    def rows_can_be_tried_again(self) -> bool:
+        """Whether the page after the calibration may offer whole rows again."""
+        return self._rows_offer and self.row_trial_why in (ROWS_LAMP, ROWS_TWICE)
+
+    def try_whole_rows_again(self) -> bool:
+        """The person's answer on the page after the calibration: although the lamp did not start
+        the arm at an earlier START, or whole rows did not come to their end twice, try them once
+        more, one step at a time. What is remembered stays until the scan move is about to be sent.
+        Only then, with nothing running; False otherwise."""
+        if not self.rows_can_be_tried_again or self._gen is not None:
+            return False
+        self._rows_offer = False
+        self.row_trial, self.row_trial_why = "place", None
+        self.options_report = replace(
+            self.options_report, options=replace(self.options_report.options, strip=True))
+        self.first_i1pro_dropped = tuple(d for d in self.first_i1pro_dropped if d != "strips")
+        self.diag.log("STEP", "whole rows are tried again with this instrument, as the person chose")
+        return True
+
+    def _no_more_rows(self, why: str, log: str) -> None:
+        self.row_trial, self.row_trial_why = "off", why
+        self.diag.log("STEP", f"whole rows are not tried with this {self._arm_name}: {log}")
+
+    def _row_on_trial(self) -> "str | None":
+        """Why the next row is read patch by patch although whole rows were chosen, or None."""
+        if self.row_trial == "place":
+            return ROWS_FIRST_ROW
+        return self.row_trial_why if self.row_trial == "off" else None
+
+    def _trial_order(self, left: "list[int]") -> "list[int]":
+        """The first whole row on trial: the one nearest the middle of the page that is wanted
+        whole; the others in their order."""
+        if self.row_trial != "first":
+            return left
+        strips = self.sheet["pages"][self.page]["strips"]
+        whole = [r for r in left if self.only_locs is None
+                 or all(q.get("loc") in self.only_locs for q in strips[r - 1]["patches"])]
+        if not whole:
+            return left
+        mid = min(whole, key=lambda r: (abs(r - (len(strips) + 1) / 2.0), r))
+        return [mid] + [r for r in left if r != mid]
+
+    def _trial_row_ended(self, plan, rec: dict) -> None:
+        """What a row that was read, or could not be, means for the rows after it."""
+        if self.row_trial in (None, "off"):
+            return
+        if plan.kind != "strip":
+            if self.row_trial == "place" and rec["status"] == "read":
+                self.row_trial = "first"
+                self.diag.log("STEP", f"row {plan.index + 1} was read patch by patch; the next "
+                                      "row is the first whole one")
+            return
+        if rec["status"] == "read":
+            if self.row_trial != "on":
+                self.diag.log("STEP", f"row {plan.index + 1} was read as a whole row and is "
+                                      "confirmed; the others are read the same way")
+            self.row_trial, self._row_misses = "on", 0
+            if not self.rows_worked or self._rows_ended():
+                self.rows_worked = True
+                try:
+                    self._reach_store.set_rows_state(self.instrument.key, None, ROW_TRIAL_WAY,
+                                                     worked=True)
+                except Exception:      # noqa: BLE001 - a record only
+                    pass
+            return
+        self._row_misses += 1
+        self.diag.log("STEP", f"row {plan.index + 1} was not usable as a whole row "
+                              f"({rec['why']}); {self._row_misses} in a row")
+        if self._row_misses >= ROW_TRIAL_MISSES:
+            self._no_more_rows(ROWS_NOT_CONFIRMED, f"{self._row_misses} in a row could not be used")
+
+    def _before_the_trial_move(self) -> None:
+        """Right before a scan move that waits for this instrument's lamp: written on the disk
+        first, so that the next START knows of it when this computer stops now. It counts as one
+        that did not come to its end until it has."""
+        try:
+            self._rows_told = True
+            self._reach_store.set_rows_state(self.instrument.key, "trying", ROW_TRIAL_WAY,
+                                             ended=self._rows_ended() + 1)
+        except Exception:      # noqa: BLE001 - a record; the move goes on
+            pass
+
+    def _rows_ended(self) -> int:
+        """How many scan moves since the last confirmed row did not come to their end."""
+        kept = self._reach_store.rows_state(self.instrument.key)
+        return kept["ended"] if kept is not None and kept["way"] == ROW_TRIAL_WAY else 0
+
+    def _after_the_trial_move(self, res) -> None:
+        """*res*: how the scan move ended, None when it was never sent (then what was remembered
+        before stands). The lamp did not start it: remembered. It did not end as recorded for
+        another reason: this sitting is over for whole rows (and for everything else); the next
+        START tries again and says so, the first time. The second time since the last confirmed row
+        it is remembered too: a fault that lasts is not tried again at every START."""
+        odd = res is not None and res.kind in ("pending", "after_doubt")
+        lamp = odd and res.lamp_started_nothing()
+        before, never = self._rows_before or {}, res is None or not self._rows_told
+        ended = before.get("ended", 0) if before.get("way") == ROW_TRIAL_WAY else 0
+        twice = odd and not lamp and ended + 1 >= ROW_TRIAL_ENDS
+        state = ("off" if lamp or twice else "odd" if odd else
+                 before.get("state") if never and before.get("way") == ROW_TRIAL_WAY else None)
+        try:
+            self._reach_store.set_rows_state(
+                self.instrument.key, state, ROW_TRIAL_WAY,
+                ended=0 if lamp else ended + 1 if odd else ended)
+        except Exception:      # noqa: BLE001
+            pass
+        if lamp:
+            self._no_more_rows(ROWS_LAMP, "the instrument's lamp was lit and the arm did not set "
+                               "off; remembered, also for the next START")
+        elif twice:
+            self._no_more_rows(ROWS_TWICE, "the scan move did not end as recorded, and not for the "
+                               f"lamp, {ended + 1} times since the last confirmed row; remembered, "
+                               "also for the next START")
+        elif odd:
+            self._no_more_rows(ROWS_ODD, "the scan move did not end as recorded, and not for the "
+                               "lamp; the next START tries again")
+
+    @staticmethod
+    def _dark_unsure(fired: "dict | None") -> str:
+        """"" when the dark readings right before the pass are good, else what is wrong with
+        them: every reading of the row has them taken off."""
+        f = fired or {}
+        if f.get("dark_sent") != 1:
+            return "the dark reading was not started"
+        if f.get("dark_ev") != 0:
+            return f"the dark reading failed ({f.get('dark_ev')})"
+        if f.get("dark_check") != 0:
+            return f"the dark readings differ among themselves or are too bright ({f.get('dark_check')})"
+        return ""
+
+    def _place_the_trial_row(self, scan_plan, res, folder: Path) -> "tuple[stp.Cut, dict]":
+        """The readings of a whole row with an instrument whose rows are on trial, and what says
+        where they lie (row_start.py). The place by timing is taken when the row placement check
+        confirms it, the table's own answer agrees and the colours do not say otherwise (a chart
+        without known colours, as a calibration chart, has only the first two); else the place
+        the row's own colours show, when the table's answer agrees with it and the check
+        confirms it there. Nothing else."""
+        assumed = scan_plan.motion_start_s
+        said: dict = {"assumed_s": assumed, "used_s": None, "by": None}
+        first = rs.first_reading_s(res.fired, scan_plan.N, scan_plan.reading_s)
+        said["first_reading_s"] = first
+        if first is not None:
+            scan_plan.first_reading_s = first
+        said["from_done_s"] = done = rs.start_from_done(res)
+        seen: dict = {"found": False, "why": "no readings"}
+        try:
+            wl, rows = sc.read_spec_csv(str(folder / f"{scan_plan.name}.spec.csv"))
+            seen = rs.from_colours(scan_plan, pl._lab(rows, wl), self.expected_lab)
+        except (OSError, ValueError, IndexError):
+            pass
+        except Exception as exc:      # noqa: BLE001 - then nothing is claimed from the colours
+            seen = {"found": False, "why": f"could not be worked out ({type(exc).__name__})"}
+        said["from_colours"] = seen
+        uniform = self._uniform_row(scan_plan)
+
+        def cut():
+            return stp.cut_row(scan_plan, str(folder), res.fired, uniform_row=uniform)
+        got = cut()
+        said["timing"] = rs.timing_holds(scan_plan, assumed, done, seen)
+        if got.ok and not said["timing"]:
+            said.update(used_s=assumed, by="timing")
+        elif seen["found"] and done is not None \
+                and abs(done - seen["start_s"]) <= rs.DONE_TOL_S:
+            scan_plan.own_motion_start_s = seen["start_s"]
+            got = cut()
+            if got.ok:
+                said.update(used_s=seen["start_s"], by="colours")
+        elif got.ok:
+            got = stp.not_confirmed(got)
+        said["why_not"] = None if got.ok else got.reason
+        return got, said
+
+    def _report_the_trial_row(self, plan, scan_plan, res, folder: Path, attempt: int, was,
+                              said: "dict | None", check) -> None:
+        """This row in the table's log and the app log, complete enough to cut it again from the
+        log alone (row_report.py). Never raises."""
+        try:
+            f = res.fired or {}
+            facts = self.first_i1pro_facts or {}
+
+            def ms_after(t):
+                return None if t is None or res.t_m2 is None else round(1000.0 * (t - res.t_m2), 1)
+            near = {}
+            speeds = sorted(self.instrument.row_speeds or ())
+            k = speeds.index(scan_plan.speed) if scan_plan.speed in speeds else 0
+            for v in speeds[max(0, k - 1):k + 2]:
+                near[str(v)] = sp.strip_windows_ok(sc.plan_row(
+                    "x", scan_plan.start, scan_plan.end, v, scan_plan.patches,
+                    reading_s=scan_plan.reading_s, extra_s=self.instrument.row_extra_s))
+            lab = self.expected_lab or {}
+            out = {"v": 1, "page": plan.page + 1, "row": plan.index + 1, "try": attempt,
+                   "instrument": self.instrument_model, "firmware": facts.get("firmware"),
+                   "cpld": facts.get("cpld"), "filter": facts.get("filter"),
+                   "standard": facts.get("standard"),
+                   "result": res.kind, "why": res.why, "trial": self.row_trial,
+                   "reading_ms": round(1000.0 * scan_plan.reading_s, 4),
+                   "said_ms": (res.armed or {}).get("int_ms"),
+                   "lamp_before_ms": (res.armed or {}).get("lamp_ms"),
+                   "asked": scan_plan.N, "got": f.get("got"),
+                   "speed": scan_plan.speed, "T": scan_plan.T, "A": scan_plan.A,
+                   "dist": round(scan_plan.dist, 1),
+                   "speed_why": "the slowest recorded speed that leaves every patch enough "
+                                "readings", "fewest_per_patch_at": near,
+                   "table_said": list(res.a3) if res.a3 else None,
+                   # ms after the scan move was sent; the instrument's own ms after its fire
+                   "fire_sent": ms_after(res.t_fire_sent), "table_done": ms_after(res.t_done),
+                   "after_fire": {n: f.get(n) for n in (
+                       "since_lamp_off_ms", "ms_dark_trig", "ms_dark_data", "ms_lit_trig",
+                       "ms_lit_data", "ms_misc", "dark_sent", "lit_sent", "dark_ev", "dark_check",
+                       "lit_ev",
+                       "saturated", "maxraw") if n in f},
+                   "arm": {"before": was, "start": res.at_start, "end": res.end_xy,
+                           "planned": [list(scan_plan.start), list(scan_plan.end)]},
+                   "done_after_lamp_s": rs.done_after_lamp_s(res),
+                   "place": said, "check": {n: check.get(n) for n in (
+                       "confirmed", "reason", "patch", "off_mm", "fit")} if check else None,
+                   "notes": [str(n)[:160] for n in res.notes][:8],
+                   "patches": [[q.loc, round(q.along_mm, 2), round(q.half_mm, 2)]
+                               for q in scan_plan.patches],
+                   "chart_lab": [[round(float(v), 1) for v in lab[q.loc]] if q.loc in lab
+                                 else None for q in scan_plan.patches]}
+            try:
+                wl, rows = sc.read_spec_csv(str(folder / f"{scan_plan.name}.spec.csv"))
+                out["lab"] = rr.pack_lab(pl._lab(rows, wl))
+            except (OSError, ValueError, IndexError):
+                out["lab"] = None
+            text = rr.lines(plan.page + 1, plan.index + 1, attempt, out)
+            for ln in text:
+                self.diag.log("DATA", ln)
+            self._progress(event="row_report", row=plan.index + 1, lines=text)
+        except Exception as exc:      # noqa: BLE001 - a record only
+            self.diag.log("DATA", f"row {plan.index + 1}: its report could not be written "
+                                  f"({type(exc).__name__}: {exc})")
 
     def _close_reader(self, r) -> None:
         try:
@@ -5873,6 +6301,10 @@ class TableJob:
                                       "(it did not ask for one): no calibration is made, as "
                                       "in a hand measurement with -N")
                 self._block["data"]["calibration"] = {"skipped": "still_valid"}
+                if self.strip_calibration is None and self._rows_offer:
+                    self._rows_offer = False         # no white for whole rows: nothing to offer
+                    self.diag.log("STEP", "the calibration was skipped, so there is no white for "
+                                          "whole rows: they are not offered again in this sitting")
                 return {"place": None, "skipped": "still_valid"}
             self.minus_n_checked = True
         # tester C1: the reader first (its checks and the consent), then the place, asked once
@@ -5933,10 +6365,22 @@ class TableJob:
         strip_white = False
         # review of daf5bf2d9, S2: a later white of the same sitting while the check row is
         # still due (a white run out before the first row) is made for it too
-        for_check = not self.options_report.options.strip and (
+        for_check = not self.options_report.options.strip and not self.first_i1pro and (
             self._check_row_white_wanted()
             or (self._aims_check_due() and not self.hexagonal()))
-        if self.options_report.options.strip or for_check:
+        if self._rows_offer and self.calibration is None and not self.options_report.options.strip:
+            # 4.3.122: the page after this calibration offers whole rows again: their white is
+            # made now, with the arm at rest; the sitting does not need it, so it may never fail
+            self.diag.log("STEP", "the strip white is made as well: the next page offers to try "
+                                  "whole rows again (nothing is sent to the table)")
+            try:
+                self._strip_white(folder)
+                strip_white = True
+            except StageFailed as exc:
+                self._rows_offer = False
+                self.diag.log("STEP", f"the strip white could not be made ({exc.reason}): whole "
+                                      "rows are not offered again in this sitting")
+        elif self.options_report.options.strip or for_check:
             # round B (tester C1): the strip white as well, on the same tile, while the
             # instrument is where it is; the helper's table-scan mode needs its own.
             # 4.3.118 (Basti, "Widen first"): in a patch by patch sitting too when the aims of
@@ -6016,11 +6460,11 @@ class TableJob:
             # D-4b: the log always says which white reference this session uses
             self.white_scale = None
             if self.stored_tile_white:
-                self.diag.log("STEP", "white reference: the i1Pro 2's own, kept for the whole "
+                self.diag.log("STEP", f"white reference: the {self._arm_name}'s own, kept for the whole "
                                       "session (decided at its first calibration, or by the "
                                       "readings it completes)")
             else:
-                self.diag.log("STEP", "white reference: the i1Pro 2's own (the table's stored "
+                self.diag.log("STEP", f"white reference: the {self._arm_name}'s own (the table's stored "
                                       "white tile values are switched off in Preferences > Beta)")
         if self.session_white is None:
             self.session_white = "stored" if self.white_scale else "own"
@@ -6081,13 +6525,18 @@ class TableJob:
                     self.diag.log("STEP", f"the tile reading for the stored white failed "
                                           f"({exc.reason})")
                     why = "stored_white_no_tile_reading"
+            stored = d.stored_tile
+            if not why and self.first_i1pro:
+                # 4.3.122 (calstd.py, THE RULE): the stored values are XRGA; the factor is
+                # formed in the standard this instrument's readings are in
+                stored, why = self._stored_tile_in(self._tile_standard)
             if not why:
-                factors, why = sp.stored_white_factors(d.stored_tile, self._tile_spectrum)
+                factors, why = sp.stored_white_factors(stored, self._tile_spectrum)
                 if factors is not None:
                     self.white_scale = tuple(round(f, 6) for f in factors)
         if self.white_scale is None:
             self.white_scale_refused = why
-            self.diag.log("STEP", f"white reference: the i1Pro 2's own (the table's stored "
+            self.diag.log("STEP", f"white reference: the {self._arm_name}'s own (the table's stored "
                                   f"white tile values not used: {why})")
             self.diag.write_json("white_scale.json", {"used": False, "why": why})
             return {"used": False, "why": why}
@@ -6095,10 +6544,25 @@ class TableJob:
         lo, hi = min(self.white_scale), max(self.white_scale)
         self.diag.log("STEP", f"white reference: the table's stored white tile values (as "
                               f"i1Profiler does); per-band factors from {lo:.3f} to {hi:.3f}")
+        more = {"standard": self._tile_standard} if self.first_i1pro else {}
         self.diag.write_json("white_scale.json", {"used": True, "wavelengths":
                                                   list(sp.STORED_TILE_WL),
-                                                  "factors": list(self.white_scale)})
+                                                  "factors": list(self.white_scale), **more})
         return {"used": True, "factor_range": [round(lo, 4), round(hi, 4)]}
+
+    def _stored_tile_in(self, standard: "str | None"):
+        """(the table's stored tile values in *standard*, "") or (None, why): first i1Pro only."""
+        stored = self._table.stored_tile
+        if standard not in cs.STANDARDS:
+            return None, "stored_white_standard_not_known"
+        try:
+            out = cs.convert(stored, cs.STORED_TILE_STANDARD, standard)
+        except (TypeError, ValueError):
+            return None, "stored_white_not_readable"
+        self.diag.log("STEP", f"the stored white tile values brought from "
+                              f"{cs.STORED_TILE_STANDARD} to {standard}, the standard of this "
+                              "instrument's readings (the readings are not changed)")
+        return out, ""
 
     # ---- the table's white tile (part C's C2) -------------------------------------------------
     def read_tile(self) -> StepResult:
@@ -6127,6 +6591,7 @@ class TableJob:
         else:
             name, own = "c1_tile", False
         rows = []
+        self._tile_standard = None
         try:
             if own:
                 self._cal_refused = None
@@ -6140,8 +6605,10 @@ class TableJob:
                 raise StageFailed(f.reason, **f.detail) from None
             rows.append(rec)
         finally:
-            self._finish_reader(reader)
+            tile_ti3 = self._finish_reader(reader)
             self._write_readings(folder, name, rows)
+            if self.first_i1pro:
+                self._tile_standard = ms.standard_of_file(tile_ti3)
         try:
             got = reader.readings.get("A1")
             self._tile_spectrum = list(got.spectrum) if got and got.spectrum else None
@@ -6162,8 +6629,8 @@ class TableJob:
         done = self.row_status.get(self.page, {})
         lost = (self._unsure_of(self._open_refusals.values())[0] if self._open_refusals and (
             self.aims_void or self.calibration_due or self.problems) else ())
-        return [k + 1 for k in range(sp.rows_on_page(self.sheet, self.page))
-                if k not in done or k in lost and done[k] == "read"]
+        return self._trial_order([k + 1 for k in range(sp.rows_on_page(self.sheet, self.page))
+                                  if k not in done or k in lost and done[k] == "read"])
 
     def rows_to_read(self) -> "list[int]":
         """The rows of :meth:`rows_left` with a patch this session reads: in a Refine, a Continue
@@ -6197,6 +6664,12 @@ class TableJob:
         """How this session reads its rows: "spot" (patch by patch, the default), or "strip"
         (round B: "Patch-by-patch mode (-p)" off, a first try)."""
         return "strip" if self.options_report.options.strip else "spot"
+
+    def _row_clock(self) -> dict:
+        """How spot.plan_row plans a whole row with this instrument: nothing said for an i1Pro
+        2."""
+        return ({"instrument": self.instrument, "int_ms": self.row_int_ms}
+                if self.row_int_ms is not None else {})
 
     def read_row(self, row: "int | None" = None, kind: "str | None" = None) -> StepResult:
         """One row of this page (1-based *row*; None: the next row not tried yet). A row tried
@@ -6236,6 +6709,9 @@ class TableJob:
             # second row the row placement check refused
             kind, fallback = "spot", "chosen_by_you"
             self._fallback_detail = {}
+        if kind == "strip" and self._row_on_trial() is not None:
+            kind, fallback = "spot", self._row_on_trial()
+            self._fallback_detail = {}
         try:
             try:
                 plan = (sp.plan_row(self.sheet, self.page, k, self.alignment,
@@ -6243,7 +6719,7 @@ class TableJob:
                                     dual=True) if self.dual is not None else
                         sp.plan_row(self.sheet, self.page, k, self.alignment,
                                     self._table.front_y, cap_y=self._cap(), kind=kind, only_locs=self.only_locs,
-                                    speed_factor=self.row_speed_factor))
+                                    speed_factor=self.row_speed_factor, **self._row_clock()))
             except sp.RowRefused as exc:
                 if kind != "strip" or exc.reason not in sp.STRIP_FALLBACK_REASONS:
                     raise
@@ -6477,6 +6953,7 @@ class TableJob:
                     self._auto_patch_ended(auto_try, plan, "ended",
                                            str(getattr(exc, "reason", type(exc).__name__)))
                 raise
+            self._trial_row_ended(plan, rec)
             if rec["status"] == "read":
                 self.row_status.setdefault(self.page, {})[plan.index] = "read"
                 self._aim_partial.discard((self.page, plan.index))
@@ -6848,12 +7325,16 @@ class TableJob:
                                 max(0, mv - (d.motions_sent - moved)))
         info["check"] = dict(v)
         self.diag.log("DATA", ra.patches_summary(v, locs, self.page + 1))
+        each = ra.patches_each(v, locs) if v.get("each") or v.get("arrivals") else None
+        if each:
+            self.diag.log("DATA", f"the check patches one by one (in brackets how far the "
+                                  f"arm arrived beside the target, table x / y): {each}")
         self._reuse_note({"what": "check_patches", "page": self.page + 1, "row": None,
                           "from": info.get("stamp"), "compared": v.get("compared"),
                           "median": v.get("median"), "worst": v.get("worst"),
                           "worst_patch": v.get("worst_patch"), "limit": ra.MAX_DE00,
                           "passed": bool(v.get("passed")), "over": len(v.get("over") or ()),
-                          "why": v.get("refused")})
+                          "why": v.get("refused"), "reason": v.get("reason"), "each": each})
         return v
 
     def _check_patches_attempt(self, plan: "sp.RowPlan"):
@@ -6870,8 +7351,11 @@ class TableJob:
         name = "check_patches"
         folder = self.diag.folder / self._block["folder"] / AIMS_CHECK_DIR
         folder.mkdir(parents=True, exist_ok=True)
+        # mm beside the target, table x and y (for the logs only)
+        arrivals: "dict[str, tuple[float, float]]" = {}
         rec = {"page": plan.page + 1, "row": None, "kind": "check_patches", "patches": n,
-               "locs": [p.loc for p in plan.patches], "failed": [], "status": "started"}
+               "locs": [p.loc for p in plan.patches], "failed": [], "status": "started",
+               "arrivals": arrivals}
         readings: "list[dict]" = []
         reader = None
         opened = False
@@ -6912,6 +7396,8 @@ class TableJob:
                     raise _RowFailed(exc.reason, p.loc) from None
                 self._arrival = (d.lines_sent, d.position_now)
                 last_t = self._patch(reader, p, rec, readings)["t"]
+                arrivals[p.loc] = tuple(round((self._arrival[1][k] - p.target[k]) / 10.0, 1)
+                                        for k in (0, 1))
             ti3 = self._finish_reader(reader)
             reader = None
             out = self._check_patches_compared(plan, ti3)
@@ -6932,7 +7418,7 @@ class TableJob:
             self.diag.write_json(f"{self._block['folder']}/{AIMS_CHECK_DIR}/{name}.check.json",
                                  rec)
             self._write_readings(folder, name, readings + rec["failed"])
-        return out
+        return dict(out, arrivals=arrivals)
 
     def _check_patches_compared(self, plan, ti3) -> dict:
         """The check patches' readings, from the reader's own file *ti3*, against the earlier
@@ -6951,10 +7437,14 @@ class TableJob:
         lab = self._check_row_lab([(loc, [v / 100.0 for v in spec])
                                    for loc, (_s, _x, spec) in got.items()], wl,
                                   {loc: stp.lab_d50(x) for loc, (_s, x, _v) in got.items()})
-        out = ra.compare(lab, self._earlier_lab() or {}, set(locs))
+        earlier = self._earlier_lab() or {}
+        out = ra.compare(lab, earlier, set(locs))
         if out["compared"] < len(locs):
             out = dict(out, passed=False, refused="patches_not_read")
-        return out
+        # for the logs only
+        return dict(out, reason=ra.patches_reason(out),
+                    each={loc: round(ra.de00(earlier[loc], lab[loc]), 2) for loc in locs
+                          if loc in lab and earlier.get(loc) is not None})
 
     def _check_row_lab(self, spectra, wl, raw_lab: dict) -> dict:
         """Review of daf5bf2d9, S3: the check row's {location: Lab} as its patches would be
@@ -7582,7 +8072,7 @@ class TableJob:
         self._open_readers.append(scan)
         try:
             ev = scan.opened(timeout=sp.OPEN_TIMEOUT_S)
-            if not _is_i1pro2(ev.get("model")):
+            if not self._right_instrument(ev.get("model")):
                 raise StageFailed("wrong_instrument", model=ev.get("model"))
             scan.calibrate(self._cal_place_ok)
             if self.dual is not None:
@@ -7850,6 +8340,8 @@ class TableJob:
         """Before anything of the row moves: a row whose reader reads with the i1Pro 2's
         FACTORY wavelength scale (its calibration could not be restored) is refused. Never
         refused for anything else, and never when the reader said nothing about it."""
+        if not self.instrument.wavelength_check:      # (it has no wavelength calibration)
+            return
         ev = self._wavelength_of(reader, wait_s)
         if ev is None:
             self._wavelength_decided(plan, rec, "not_reported", None)
@@ -7898,7 +8390,8 @@ class TableJob:
             _edge, _note = scan_plan.edge_mm, getattr(scan_plan, "speed_note", None)
             scan_plan = sc.plan_row(name, scan_plan.start, scan_plan.end, scan_plan.speed,
                                     [sc.Patch(q.sample_id, q.loc, q.xy, q.along_mm, q.half_mm)
-                                     for q in scan_plan.patches])
+                                     for q in scan_plan.patches], reading_s=scan_plan.reading_s,
+                                    extra_s=self.instrument.row_extra_s)
             scan_plan.edge_mm = _edge          # 4.3.54: the same border at a read again
             if _note is not None:
                 scan_plan.speed_note = _note
@@ -7940,11 +8433,12 @@ class TableJob:
                 ev = scan.opened(timeout=sp.OPEN_TIMEOUT_S)
             except rd.ReaderFailed as exc:
                 raise _RowFailed("strip_reader_did_not_open", "") from exc
-            if not _is_i1pro2(ev.get("model")):
+            if not self._right_instrument(ev.get("model")):
                 raise _RowFailed("wrong_instrument", "")
             # 2026-11-29: never with the instrument's factory wavelength scale (nothing moved)
-            self._check_row_wavelength(scan, plan, rec, WL_EVENT_WAIT_S)
-            self._wavelength_settled()
+            if self.instrument.wavelength_check:
+                self._check_row_wavelength(scan, plan, rec, WL_EVENT_WAIT_S)
+                self._wavelength_settled()
             self._soft_stop()
             if self._pause_stop:
                 self._pause_stop = False
@@ -7984,11 +8478,23 @@ class TableJob:
             guard = self._latency_guard() if self._latency_guard is not None else None
             if guard is not None:
                 guard.__enter__()
+            trial = self.instrument.rows_on_trial
+            was = d.position_now
+            if trial:
+                self._rows_before = self._reach_store.rows_state(self.instrument.key)
+                self._rows_told = False
             try:
                 res = sc.run_row(d, scan, scan_plan, d.log, str(folder),
                                  confirm_move=lambda a, b, e=scan_plan.end: (
                                      self._seg_visited(a, b) and self._seg_visited(b, e)),
-                                 may_go_on=self._before_the_scan)
+                                 may_go_on=self._before_the_scan,
+                                 before_move=self._before_the_trial_move if trial else None)
+                if trial:
+                    self._after_the_trial_move(res)
+            except Stopped:
+                if trial:                # (before the scan move was sent: nothing waits)
+                    self._after_the_trial_move(None)
+                raise
             finally:
                 if guard is not None:
                     try:
@@ -8007,6 +8513,8 @@ class TableJob:
                     self._progress(event="speed_answer", row=plan.index + 1,
                                    a3=list(res.a3) if res.a3 else None,
                                    sent=[scan_plan.A, scan_plan.T, scan_plan.speed], note=note)
+            if trial and res.kind != "done":
+                self._report_the_trial_row(plan, scan_plan, res, folder, attempt, was, None, None)
             if res.kind == "pending":
                 raise Doubt("a scan move may be pending", sc.PENDING_TEXT)
             if res.kind == "after_doubt":
@@ -8022,8 +8530,19 @@ class TableJob:
             # 4.3.53: both ends are places this table's motors brought the opening to
             self._learn_strip_ends(res, scan_plan)
             judging = self._judging(folder, name)
-            cut = stp.cut_row(scan_plan, str(folder), res.fired,
-                              uniform_row=self._uniform_row(scan_plan))
+            if trial:
+                dark = self._dark_unsure(res.fired)
+                if dark:
+                    self._report_the_trial_row(plan, scan_plan, res, folder, attempt, was,
+                                               {"why_not": "strip_dark_unsure", "timing": dark},
+                                               None)
+                    raise _RowFailed("strip_dark_unsure", "")
+                cut, rec["row_place"] = self._place_the_trial_row(scan_plan, res, folder)
+                self._report_the_trial_row(plan, scan_plan, res, folder, attempt, was,
+                                           rec["row_place"], cut.info.get("placement"))
+            else:
+                cut = stp.cut_row(scan_plan, str(folder), res.fired,
+                                  uniform_row=self._uniform_row(scan_plan))
             stp.save_cut_info(str(folder), name, cut)
             rec["cut"] = {"ok": cut.ok, "reason": cut.reason,
                           "readings_per_patch": cut.info.get("readings_per_patch"),
@@ -8050,7 +8569,9 @@ class TableJob:
                 _bring_back(aside)
             drop = None
             row_file = f"{name}.strip{stp.ROW_FILE_SUFFIX}"
-            stp.write_row_file(str(folder / row_file), cut, self.options_report.options)
+            stp.write_row_file(str(folder / row_file), cut, self.options_report.options,
+                               **({"instrument": self.instrument_model,
+                                   "standard": self.instrument.standard} if trial else {}))
             rec["reader_ti3"] = row_file
             rec["accepted"] = stp.accepted_entries(cut, row_file)
             for a in rec["accepted"]:
@@ -9346,6 +9867,15 @@ class TableJob:
         return sum(len(rec.get("accepted") or []) for _f, rec in
                    ms.row_records([self.run.i1io_table_session_dir(self.stamp)]))
 
+    def readings_to_save(self) -> int:
+        """4.3.122: how many patches Save would write now (this sitting's and those of an earlier one
+        it completes, never the run's own): a reading whose reader saved nothing is not one.
+        Reads files only."""
+        if self.run is None or self.stamp is None or self.ended is not None:
+            return 0
+        return sum(1 for s in ms.m0_sources(self._session_dirs(), self._base()).values()
+                   if s[0] == "row")
+
     def end_state(self) -> dict:
         """What the session would leave if it ended now (nothing is sent, nothing filed), in
         the binding specs' terms: ``complete`` (every patch of every page, §3a by location),
@@ -9971,10 +10501,13 @@ class TableJob:
             elif not ra.ident_hash(getattr(d, "memory_ident", None)):
                 why = "the_table_is_not_known"
             if why is None:
-                ra.put(ra.record(ident=ra.ident_hash(d.memory_ident), place=ra.place_id(self.run),
+                kept = ra.record(ident=ra.ident_hash(d.memory_ident), place=ra.place_id(self.run),
                                  chart=ra.chart_sha(self._chart_ti2), page=snap["page"],
                                  aimed_way=snap["aimed_way"], readings=snap["readings"],
-                                 stamp=self.stamp, aims_mm=snap["aims_mm"]))
+                                 stamp=self.stamp, aims_mm=snap["aims_mm"])
+                if self.first_i1pro:
+                    kept = dict(kept, instrument=self.instrument_key)
+                ra.put(kept)
                 self.diag.log("INFO", f"the aiming points of page {snap['page'] + 1} are kept in "
                                       "this ChromIQ (not on disk) for a later START on the same "
                                       "sheet")
@@ -10356,6 +10889,7 @@ _STRIP_CLEAN_IDS = (
     ("the move to the row start took", "movement_late_but_arrived"),
     ("the arm stands beside the row start", "arrived_beside_the_target"),
     ("the instrument is not ready to fire", "strip_instrument_not_ready"),
+    ("the instrument reads with", "strip_instrument_not_ready"),
     ("the scan move was refused by the program's own checks", "strip_move_refused_here"),
     ("scan move refused", "strip_move_refused_by_the_table"),
     # 4.3.54 (review M1): the a3 answer named another speed than the scan move sent

@@ -808,7 +808,7 @@ def usb_table_text(devices, tables_not_offered=(), button: "str | None" = None,
             "will appear when you press it. Click Yes to continue.").format(
                 button=button or _label_install_driver()))
         parts.append(tr(
-            "The i1Pro 2 in the table's arm is a USB device of its own. When it is connected, it "
+            "The i1Pro in the table's arm is a USB device of its own. When it is connected, it "
             "is listed under \u201c{instruments}\u201d above, and you can give it the driver "
             "whether or not the table has it.").format(
                 instruments=tr("Instruments that ArgyllCMS reads over USB")))
@@ -12292,13 +12292,13 @@ def i1io_support_help() -> str:
            "sheets. A sheet larger than the table, for example A3, A2, Tabloid "
            "or 13 × 19 inches, is printed whole and cut into pieces: the table "
            "measures one piece after the other, and the number on each piece "
-           "says which one it is. The layout may still change once an i1iO "
-           "owner has tested it.\n"
+           "says which one it is. The layout may still change once more "
+           "i1iO owners have tested it.\n"
            "  •  Measure: when you press START MEASUREMENT with such a chart, "
            "ChromIQ drives the table. With IMPORT you can still bring back a "
            "measurement of the chart made in i1Profiler."),
-        tr("Only the i1iO 2 with an i1Pro 2 is supported, because that is the "
-           "only combination we have information about. Other i1iO tables "
+        tr("The i1iO 2 is supported with an i1Pro 2 and, for M0, with an i1Pro "
+           "of the first generation (Rev A to D). Other i1iO tables "
            "(the first i1iO and the i1iO 3) and other instruments on the arm "
            "are not supported yet. If you own one and would like to help, "
            "please tell us in the project's GitHub issues, so that support "
@@ -12442,7 +12442,8 @@ def i1io_consent_text() -> str:
            "documentation.\n\n"
            "•  Nobody on the ChromIQ team owns a table, so everything that "
            "involves the table is tested by users who own one, not by us.\n\n"
-           "•  Only the i1iO 2 with an i1Pro 2 is supported. Other i1iO tables "
+           "•  The i1iO 2 is supported with an i1Pro 2 and, for M0, with an "
+           "i1Pro of the first generation (Rev A to D). Other i1iO tables "
            "and other instruments on the arm are not supported yet.\n\n"
            "•  You can switch this off again at any time, and ChromIQ then "
            "works exactly as before."),

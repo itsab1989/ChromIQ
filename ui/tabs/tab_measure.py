@@ -57,10 +57,12 @@ from core.preset_store import (
 from core.resource_path import resource_path
 from core.strip_utils import letter_to_idx, parse_passes_per_page
 from ui.cr30_calibration import Cr30CalibrationMixin
-from ui.fade_scroll import FadeScrollArea, YieldingGroup
+from ui.fade_scroll import (OPTIONS_VIEW, FadeScrollArea, OptionsScroll,
+                            RoomWatch, YieldingGroup, banner_shown,
+                            count_only_the_page_on_show)
 from ui.tab_header import TabHeader
 from ui.tooltip_button import TooltipButton
-from ui.widgets import TailFollowLog, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
+from ui.widgets import TailFollowLog, log_can_give, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
 
 _TAB_COLOR = "#56d6a5"  # Measure tab accent
 from ui.styles import SPEC_GREEN, TAB_COLORS
@@ -2126,23 +2128,6 @@ def _aim_at(tab, name: str, *args, default=None):
     return f(*args)
 
 
-#: The least height of the scrolling options in a small window. Below Qt's own
-#: 44 px, so that the "Live preview" group under them has more of the room in
-#: a small window, and tall enough for one whole row ("Strip recognition" is
-#: 36 px; at 32 it could not be scrolled into view whole, 2026-12-22).
-_OPTIONS_MIN_VIEW = 40
-
-
-class _OptionsScroll(FadeScrollArea):
-    """The options' scroll area. Its least height is what it ASKS for, never a
-    fixed minimum: in a window too short for everything (900 x 650 with a
-    status line) the layout then cuts the views alike, where a fixed minimum
-    was drawn 9 px over the group below."""
-
-    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
-        return QSize(super().minimumSizeHint().width(), _OPTIONS_MIN_VIEW)
-
-
 class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                  Cr30CalibrationMixin, QWidget):
     """Step 3: interactive chart measurement with chartread."""
@@ -3208,7 +3193,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         grey only what has no meaning, never as a precaution). Every other
         option works and reaches the job as the tab's own arguments."""
         port = tr(
-            "The i1iO table reads with the i1Pro 2 in its arm, and ChromIQ "
+            "The i1iO table reads with the i1Pro in its arm, and ChromIQ "
             "finds that instrument by itself before the table moves, so there "
             "is no port to choose for this chart. Your choice is remembered "
             "for other charts.")
@@ -3901,6 +3886,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         # Stacked panels
         self._stack = QStackedWidget(left_container)
+        # what the options may take from their neighbours follows the column's
+        # height, and what the page on show asks for
+        self._room_watch = RoomWatch(left_container, self._share_the_column)
+        self._stack.currentChanged.connect(self._count_the_page_on_show)
         self._guided_panel = self._make_guided_panel()
         self._manual_panel = self._make_manual_panel()
         # Both option lists exist now, so Guided can name what it fixes.
@@ -3909,6 +3898,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._stack.addWidget(self._guided_panel)
         self._stack.addWidget(self._manual_panel)
         self._stack.addWidget(self._import_panel)
+        count_only_the_page_on_show(self._stack)
         lc_layout.addWidget(self._stack, stretch=1)
 
 
@@ -4263,7 +4253,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     # ------------------------------------------------------------------
 
     def _make_guided_panel(self) -> QWidget:
-        scroll = _OptionsScroll()
+        scroll = OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
 
@@ -4567,6 +4557,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _vg_wl.setContentsMargins(16, 0, 16, 8)
         _vg_wl.addWidget(YieldingGroup(self._make_live_preview_group("g")))
         gcl.addWidget(_vg_wrap)
+        self._g_view_wrap = _vg_wrap
         self._g_view_grp.setVisible(self._engine_selected())
         return container
 
@@ -4882,10 +4873,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._m_preset_combo.currentIndexChanged.connect(self._on_m_preset_selected)
         self._m_preset_add_btn.clicked.connect(self._on_m_preset_save)
         self._m_preset_del_btn.clicked.connect(self._on_m_preset_delete)
-        cl.addWidget(YieldingGroup(presets_grp))
+        self._m_presets_view = YieldingGroup(presets_grp)
+        self._m_column = cl
+        cl.addWidget(self._m_presets_view)
         cl.addSpacing(8)
 
-        scroll = _OptionsScroll()
+        scroll = OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
 
@@ -9119,7 +9112,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "\n" + tr("[OK] Measurement complete.") + f"\nSaved: {ti3}\n\n"
                 + (tr("→ Next step: go to the '4. Calibration & Profiling' tab to create your calibration file.")
                    if is_cal else
-                   tr("→ Next step: go to the '4. Build Profile' tab to create your ICC profile.")))
+                   self._next_step_profile_text()))
             # THE USUAL WINDOW, a refinement's and a calibration's too (review
             # 11, opinion ii; round A): after the table has let go
             self._table_complete_ti3 = ti3
@@ -19363,6 +19356,25 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         return name or (tr("Calibration & Profiling") if on
                         else tr("Build Profile"))
 
+    def _profile_tab_label(self) -> str:
+        """Tab 4 as the tab strip shows it now, number and all (for the log's lines)."""
+        return (tr("4. Calibration & Profiling") if self._calibration_options_on()
+                else tr("4. Build Profile"))
+
+    def _next_step_profile_text(self) -> str:
+        return tr("→ Next step: go to the '{tab}' tab to create your ICC profile.").format(
+            tab=self._profile_tab_label())
+
+    def _saved_go_on_text(self, is_cal: bool) -> str:
+        """The log's line after Close. 4.3.122: a calibration run's names its own next step; both
+        name the tab by what it is called now."""
+        if is_cal:
+            return tr("→ Your measurement is saved. When you want the calibration file, go to the "
+                      "“{tab}” tab and press “Create Calibration File”.").format(
+                tab=self._profile_tab_label())
+        return tr("→ Your measurement is saved. When you want the profile, go to the “{tab}” tab "
+                  "and press “Build Profile”.").format(tab=self._profile_tab_label())
+
     def _profile_tab_name_btn(self) -> str:
         """The same name, safe to put on a QPushButton.
 
@@ -19780,9 +19792,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # back; the choice is the hand path's own (auto-proceed or Close)
             if not accepted:
                 self._log.appendPlainText(
-                    "\n" + tr("→ Your measurement is saved. When you want the "
-                              "profile, go to the “4. Build Profile” tab and "
-                              "press “Build Profile”."))
+                    "\n" + self._saved_go_on_text(is_cal))
             else:
                 self.proceed_to_profile.emit()
             self._log.ensureCursorVisible()
@@ -19793,9 +19803,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._auto_proceed = accepted
             if closed["chosen"]:
                 self._log.appendPlainText(
-                    "\n" + tr("→ Your measurement is saved. When you want the "
-                              "profile, go to the “4. Build Profile” tab and "
-                              "press “Build Profile”."))
+                    "\n" + self._saved_go_on_text(is_cal))
             self._manager.send_key("d")
             self._arm_key_watchdog()
             # Event filter stays off — chartread will finish momentarily.
@@ -20286,6 +20294,47 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             insp = Ti3InfoDialog(self._runner, self._settings, self)
             insp.load_measurement(dst)
             insp.exec()
+
+    def _count_the_page_on_show(self, _index: int = 0) -> None:
+        count_only_the_page_on_show(self._stack)
+
+    def _share_the_column(self) -> None:
+        """A small window gives the options room before the decoration.
+
+        At 1000 x 740 the scrolling options had one row in view, between
+        frames that stood at their full height. Guided's "Keep calm!" banner
+        goes first; in Manual "Presets" scrolls with the options instead of
+        standing above them. Both questions are asked of the column's height
+        alone, so the answer cannot flip back and forth: asked of the height
+        the options stood at, it did, with the log, which takes that height,
+        and the log then ended below the window (Manual, a tall window made
+        small in one step)."""
+        def tall(w) -> int:
+            return 0 if w is None or w.isHidden() else w.sizeHint().height()
+        log, calm = getattr(self, "_log", None), getattr(self, "_calm_outer", None)
+        if log is None or calm is None or getattr(self, "_m_view_grp", None) is None:
+            return                              # the tab is still being built
+        page = self._stack.currentIndex()
+        pane = self._stack.parentWidget()
+        # what everything but the options and the banner needs at the least; the
+        # log counts with its least two lines: it takes only what is left over
+        # (`_max_lines_for`)
+        others = (pane.layout().minimumSize().height()
+                  - self._stack.minimumSizeHint().height() - log_can_give(log))
+        if not calm.isHidden() and calm.maximumHeight() > 0:
+            others -= calm.minimumSizeHint().height()
+        have = pane.height() - others
+        if page == 0 and not calm.isHidden():
+            banner_shown(calm, have - calm.sizeHint().height()
+                         - tall(getattr(self, "_g_view_wrap", None))
+                         >= OPTIONS_VIEW)
+        elif page == 1:
+            view = self._m_presets_view
+            live = self._m_view_grp
+            fixed = (have - tall(view) - 8 - tall(live)) >= OPTIONS_VIEW
+            home = self._m_column if fixed else self._m_options.layout()
+            if home.indexOf(view) < 0:
+                home.insertWidget(0, view)
 
     # ------------------------------------------------------------------
     # IMPORT module (#133) — file a measurement made in i1Profiler
@@ -23083,7 +23132,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if is_cal:
                 next_step = tr("→ Next step: go to the '4. Calibration & Profiling' tab to create your calibration file.")
             else:
-                next_step = tr("→ Next step: go to the '4. Build Profile' tab to create your ICC profile.")
+                next_step = self._next_step_profile_text()
             self._log.appendPlainText(
                 "\n" + tr("[OK] Measurement complete.")
                 + f"\nSaved: {ti3}\n\n"
@@ -23113,7 +23162,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._log.appendPlainText(
                 "\n" + tr("[OK] Measurement complete.")
                 + f"\nSaved: {ti3}\n\n"
-                + tr("→ Next step: go to the '4. Build Profile' tab to create your ICC profile.")
+                + self._next_step_profile_text()
             )
             self.measure_finished.emit(ti3)
             if self._auto_proceed:
@@ -23257,9 +23306,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # Knut (#131): keep the measurement, go nowhere. The profile can be
             # built whenever the user likes.
             self._log.appendPlainText(
-                "\n" + tr("→ Your measurement is saved. When you want the "
-                          "profile, go to the “4. Build Profile” tab and press "
-                          "“Build Profile”."))
+                "\n" + self._saved_go_on_text(False))
             return
         self.proceed_to_profile.emit()
 
@@ -23596,7 +23643,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return
             self._log.appendPlainText(
                 tr("[OK] Averaged measurement saved: {name}").format(name=result.name)
-                + "\n" + tr("→ Next step: go to the '4. Build Profile' tab to create your ICC profile.")
+                + "\n" + self._next_step_profile_text()
             )
             # Its condition, before the yellow memory takes its checksum:
             # the reads' common one; after "Average them" (the only way

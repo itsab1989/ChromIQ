@@ -114,6 +114,11 @@ _PINNED_QAPP = None
 # `QInputDialog`), and only 8 lines in the whole suite touch any of them.
 MODAL_GRACE_MS = 4000
 MODAL_SWEEP_TICK_MS = 250
+# The i1iO table's window shows one pop-up after the other. A test of it takes about 0.3 s, but late
+# in a full gate (23 Dec 2026, 12 workers) one sitting stood still three times for about 3 s each,
+# and its last pop-up was ended before the test could press its button. Its pop-ups get twice the
+# 9.7 s that sitting took; one that nobody answers is still ended and named.
+TABLE_MODAL_GRACE_MS = 20000
 _MODAL_TOKEN = "_chromiq_modal_sweep_token"
 
 
@@ -173,7 +178,8 @@ def _no_modal_may_hang_the_suite(request):
     the test. Yields the sweep, so a test of the sweep can drive it."""
     from PyQt6.QtCore import QTimer
 
-    sweep = _ModalSweep()
+    sweep = _ModalSweep(grace_ms=TABLE_MODAL_GRACE_MS if request.node.nodeid.startswith(
+        "tests/i1io_table/") else None)
     timer = QTimer()
     timer.setInterval(MODAL_SWEEP_TICK_MS)
     timer.timeout.connect(sweep.tick)
@@ -2825,6 +2831,33 @@ def _publish_demo_cache(staging: Path, cached: Path, ready: Path) -> bool:
     return ready.is_file()
 
 
+def _list_demo_files(tree: Path) -> None:
+    """Write down every file of a finished build, for :func:`_demo_cache_is_whole`."""
+    names = sorted(f.relative_to(tree).as_posix() for f in tree.rglob("*") if f.is_file())
+    (tree / ".files").write_text("\n".join(names), encoding="utf-8")
+
+
+def _demo_cache_is_whole(cached: Path) -> bool:
+    """True while the stored tree has its marker AND every file it was stored with.
+
+    macOS deletes files in the temp folder that nobody has used for three days, every night at
+    03:35 (com.apple.bsd.dirhelper), one by one. The demo profiles are dated back on purpose, so
+    they looked old on their first night: on 23 Dec 2026 three .icc files were gone, the marker
+    was still there, and five tests of a release gate failed. A tree with a gap loses its marker
+    and is built again."""
+    marker = cached / ".complete"
+    if not marker.is_file():
+        return False
+    try:
+        names = (cached / ".files").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        names = []
+    if names and all((cached / n).is_file() for n in names):
+        return True
+    marker.unlink(missing_ok=True)
+    return False
+
+
 @pytest.fixture(scope="session")
 def demo_projects_root(tmp_path_factory):
     """Every demo project, built once and then reused.
@@ -2855,7 +2888,7 @@ def demo_projects_root(tmp_path_factory):
     """
     cached = _DEMO_CACHE_HOME / _demo_cache_key()
     ready = cached / ".complete"
-    if ready.is_file():
+    if _demo_cache_is_whole(cached):
         return cached
 
     # Build into a private folder and move it into place atomically, so a
@@ -2865,6 +2898,7 @@ def demo_projects_root(tmp_path_factory):
     staging = Path(tempfile.mkdtemp(prefix="chromiq-demo-build-", dir=str(cached.parent)))
     try:
         _build_demo_projects(staging)
+        _list_demo_files(staging)
         (staging / ".complete").write_text(_demo_cache_key(), encoding="utf-8")
         _publish_demo_cache(staging, cached, ready)
     except Exception:

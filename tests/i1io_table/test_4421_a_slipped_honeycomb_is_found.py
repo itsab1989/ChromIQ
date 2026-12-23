@@ -583,10 +583,11 @@ def test_the_table_log_names_every_row_that_is_missing(tmp_path, charts):
     at, _r = _walk(job, p, (4.0, 0.0))
     n = len(charts().sheet["pages"][0]["strips"])
     text = W.TableMeasureWindow.state_text(NS(job=job, _sheet=job.sheet,
-                                              _rows_on_page=lambda: n))
+                                              _rows_on_page=lambda: n,
+                                              _labels_of=lambda _p: lambda _one, row: "ABCDEFGHIJ"[row - 1]))
     line = next(t for t in text.splitlines() if t.startswith("Missing on this page"))
     want = sorted(({m["row"] for m in job.rows_not_kept()} | {at + 1}))
-    assert len(want) > 1 and line == f"Missing on this page: rows {', '.join(map(str, want))}."
+    assert len(want) > 1 and line == f"Missing on this page: rows {W.row_ranges(want, lambda r: 'ABCDEFGHIJ'[r - 1])}."
 
 
 @pytest.mark.parametrize("creep", [((3.5, 0.0), (5.0, 0.0)), ((0.0, 6.0), (0.0, 6.0))],

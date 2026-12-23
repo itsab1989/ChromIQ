@@ -676,7 +676,8 @@ class ReferenceValuesDialog(QDialog):
                 sub = QLabel(it.detail, parent)
                 sub.setWordWrap(False)
                 sub.setIndent(16)
-                sub.setStyleSheet("color: palette(mid);")
+                from ui.theme import note_ink
+                sub.setStyleSheet(f"color: {note_ink()};")
                 sub.setTextInteractionFlags(
                     Qt.TextInteractionFlag.TextSelectableByMouse)
                 box.addWidget(sub)

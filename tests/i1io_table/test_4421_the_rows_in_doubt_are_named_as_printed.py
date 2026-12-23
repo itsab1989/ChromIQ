@@ -18,6 +18,7 @@ from workflow.layout_engine.labels import ChartLabels, labels_for_chart
 def _named(sheet, page, row, strip_of=ChartLabels().strip_of):
     job = NS(_row_locs=lambda p, r: [q["loc"] for q in sheet["pages"][p]["strips"][r]["patches"]])
     win = NS(_sheet=sheet, _strip_of=strip_of, job=job)
+    win._row_label = lambda p, r: W.TableMeasureWindow._row_label(win, p, r)
     return W.TableMeasureWindow._row_on_the_sheet(win, page, row)
 
 

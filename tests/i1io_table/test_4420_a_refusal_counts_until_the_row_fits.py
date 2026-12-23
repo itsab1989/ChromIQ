@@ -217,7 +217,7 @@ def two_refusals(world, way, first, second, end, start="first", run="profile"):
         lost |= {ROW + 1} if own_goes and goes else set()
         # the page of the second try names what "End this step" would drop
         assert pages[-1][1] == set(before) - sure | ({ROW + 1} if own_goes else set()), pages
-        assert "“Skip it” keeps them" in pages[-1][3] or not pages[-1][1]
+        assert "“Skip it” keeps the" in pages[-1][3] or not pages[-1][1]
         gone_before = {m["row"] for m in job.rows_not_kept()}
         assert (note(job) == lost) if end == "Stop, again" else not note(job)
         said, after = finish(job, sim, p, "save", told)
@@ -413,7 +413,7 @@ def test_a_stop_in_any_position_leaves_what_skip_it_keeps(world, way, start):
                     world, mp, way, [why] * 9,
                     ["Stop, Skip it" if stop == "before" else "Skip it"], start=start,
                     run=T.RUNS[k % 3])
-                assert before <= pages[-1][1] and "“Skip it” keeps them" in pages[-1][3], said
+                assert before <= pages[-1][1] and "“Skip it” keeps the" in pages[-1][3], said
                 if stop == "after":
                     job.stop_at_next_pause()
                 sent = job._table.motions_sent
@@ -479,8 +479,8 @@ def test_the_ways_back_and_the_note(world):
         assert job.rows_unsure()["can_keep"] and note(job) == {1, 2}
         T.happens(job, sim, p, "white")
         assert not job.calibration_due and job.rows_unsure()["can_keep"] is False
-        assert "no longer be confirmed: 1, 2." in told._rows_unsure_text()
-        assert "no longer be confirmed: 1, 2." in told._rows_unsure_text(home=True)
+        assert "no longer be confirmed: 1 and 2." in told._rows_unsure_text()
+        assert "no longer be confirmed: 1 and 2." in told._rows_unsure_text(home=True)
         assert T.go_on(job, p) == ""
         assert sorted(held(job, rows)) == [k + 1 for k in range(len(rows))]
         assert job.rows_not_kept() == [] and told._not_kept_text() == "" and not note(job)

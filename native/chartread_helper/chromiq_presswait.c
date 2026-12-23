@@ -6,7 +6,7 @@
  * Without --i1io-press-wait nothing in this file runs, and the helper's other
  * modes are unchanged (tests/test_i1io_press_wait.py).
  *
- * WHAT IT DOES: it opens the i1Pro 2 exactly as every reading does (new_inst,
+ * WHAT IT DOES: it opens the i1Pro 2 (since 4.3.122 also a first i1Pro) exactly as every reading does (new_inst,
  * init_coms, init_inst; with the replay instrument in tests), takes nothing
  * from it but its button, and tells the app when the button was pressed while
  * the app had ARMED it. It takes NO reading, sets no measuring mode, switches
@@ -177,6 +177,13 @@ static void pw_token(const char *line, char *out, int outlen) {
 	out[o] = '\0';
 }
 
+/* The instruments that sit in the table's arm: the i1Pro 2 and, since 4.3.122,
+ * the first i1Pro (Rev A to D). Both have the same button and the same switch
+ * thread in the driver. */
+static int pw_takes(instType t) {
+	return t == instI1Pro2 || t == instI1Pro;
+}
+
 int cq_run_press_wait(int comport, flow_control fc, void (*guard)(inst *it)) {
 	icompaths *icmps = NULL;
 	icompath *ipath = NULL;
@@ -208,10 +215,10 @@ int cq_run_press_wait(int comport, flow_control fc, void (*guard)(inst *it)) {
 	} else {
 		if ((icmps = new_icompaths(g_log)) != NULL) {
 			if (comport > 0 && (ipath = icmps->get_path(icmps, comport)) != NULL
-			 && ipath->dtype != instI1Pro2)
+			 && !pw_takes(ipath->dtype))
 				ipath = NULL;
 			for (i = 0; ipath == NULL && i < icmps->npaths; i++)
-				if (icmps->paths[i] != NULL && icmps->paths[i]->dtype == instI1Pro2)
+				if (icmps->paths[i] != NULL && pw_takes(icmps->paths[i]->dtype))
 					ipath = icmps->paths[i];
 		}
 		if (ipath != NULL) {
@@ -221,7 +228,7 @@ int cq_run_press_wait(int comport, flow_control fc, void (*guard)(inst *it)) {
 	}
 	if (it == NULL) {
 		cq_presswait_line_hook = NULL;
-		cq_emit_error("no_instrument", "no X-Rite i1Pro 2 found");
+		cq_emit_error("no_instrument", "no i1Pro found");
 		if (icmps != NULL)
 			icmps->del(icmps);
 		return 1;
@@ -239,9 +246,9 @@ int cq_run_press_wait(int comport, flow_control fc, void (*guard)(inst *it)) {
 		return 1;
 	}
 	cq_exit_guard_signals();
-	if (it->get_itype(it) != instI1Pro2) {
+	if (!pw_takes(it->get_itype(it))) {
 		cq_presswait_line_hook = NULL;
-		cq_emit_error("press_instrument", "not an i1Pro 2");
+		cq_emit_error("press_instrument", "neither an i1Pro 2 nor a first i1Pro");
 		it->del(it);
 		if (icmps != NULL)
 			icmps->del(icmps);

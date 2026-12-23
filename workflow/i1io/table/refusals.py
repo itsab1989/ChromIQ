@@ -70,6 +70,7 @@ REASONS: "dict[str, tuple[str, str]]" = {
     "strip_lights_off_failed": (OTHER, "the instrument"),
     "strip_instrument_not_ready": (OTHER, "the instrument, before the strip move"),
     "strip_instrument_delivered_nothing": (OTHER, "no readings"),
+    "strip_dark_unsure": (OTHER, "the dark reading before the strip"),
     "strip_readings_unreadable": (OTHER, "the file of the readings"),
     "strip_fewer_readings_than_planned": (OTHER, "the instrument stopped early"),
     "strip_patches_outside_the_readings": (OTHER, "the number of readings, not their colours"),
