@@ -533,6 +533,21 @@ assert QDesktopServices.openUrl(QUrl("https://example.invalid/x")) is True
 assert webbrowser.open("https://example.invalid/y") is True
 assert os.system("open /nonexistent/path/for/chromiq/test") == 0
 assert os.system("true") == 0                      # anything else still runs
+# 4.3.123: "Show the log file" and "Reveal" start the file manager as a subprocess
+import subprocess
+from pathlib import Path
+from core.reveal_file import reveal_command, reveal_file
+from ui import licences
+assert reveal_file({log!r}) is True
+licences.reveal_file(Path({log!r}))
+for plat in ("darwin", "win32", "linux"):          # every system's own command
+    assert subprocess.run(reveal_command(Path({log!r}), plat)).returncode == 0
+assert subprocess.run("open /by/shell", shell=True).returncode == 0
+r = subprocess.run([sys.executable, "-c", "print('a tool still runs')"],
+                   capture_output=True, text=True)
+assert r.stdout.strip() == "a tool still runs"
+assert oc.unblock_external_apps() is True
+assert not hasattr(subprocess.Popen.__init__, "_chromiq_blocked")
 print("OPENS", oc.EXTERNAL_OPENS)
 """
 
@@ -552,6 +567,35 @@ def test_nothing_is_handed_to_another_application(tmp_path):
     assert "https://example.invalid/y" in text
     assert "open /nonexistent/path/for/chromiq/test" in text
     assert "true" not in text.split()
+    subs = [ln for ln in text.splitlines() if " subprocess " in ln]
+    assert len(subs) == 6 and "a tool still runs" not in text, subs
+    if sys.platform == "darwin":
+        assert "open -R" in subs[0] and "open -R" in subs[1]
+    assert "explorer /select" in subs[3] and "xdg-open" in subs[4]
+
+
+@pytest.mark.parametrize("cmd,name", [
+    (["open", "-R", "/x"], "open"), (["/usr/bin/open", "/x"], "open"),
+    ("open '/a b'", "open"), ('explorer /select,"C:\\a b\\x.log"', "explorer"),
+    (["C:\\Windows\\explorer.exe", "/select,", "x"], "explorer"),
+    (["xdg-open", "/x"], "xdg-open"), (["C:\\app\\assets\\zadig.exe"], "zadig"),
+    (["/Applications/Argyll/bin/targen", "-v", "open"], ""),
+    (["/x/chromiq-chartread"], ""), (["osascript", "-e", "get volume settings"], ""),
+    (Path("/a folder/open"), "open"), (Path("/a folder/openicc"), ""), ("", ""), (None, "")])
+def test_only_the_openers_are_openers(cmd, name):
+    assert onscreen_capture.opener_program(cmd) == name
+
+
+def test_the_app_starts_programs_only_in_ways_the_driver_blocks():
+    """A new way of starting a program (``startDetached``, ``os.spawn``) would
+    pass the block unseen: add it to `block_external_apps` first."""
+    import re
+    bad = re.compile(r"startDetached\(|os\.spawn|posix_spawn\(|os\.exec[lv]|os\.popen\(")
+    found = [f"{f.relative_to(ROOT)}:{n}" for top in ("core", "ui", "workflow")
+             for f in (ROOT / top).rglob("*.py")
+             for n, ln in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
+             if bad.search(ln.split("#")[0])]
+    assert found == []
 
 
 def test_build_app_blocks_them_and_installs_the_excepthook():

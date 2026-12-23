@@ -26,7 +26,9 @@ the locked session that produced the wallpaper.
 from __future__ import annotations
 
 import ctypes
+import functools
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -755,6 +757,34 @@ def _record_external(what: str) -> None:
             pass
 
 
+#: The programs that only bring another application (or a folder window) to
+#: the screen. `core/reveal_file.py` and `ui/licences.py` start them as a
+#: subprocess, `core/preset_store.py` through ``os.system``; Zadig is the
+#: Windows driver tool `core/usb_driver_installer.py` starts. ArgyllCMS and
+#: ChromIQ's helpers are never in this list.
+OPENER_PROGRAMS = frozenset({"open", "xdg-open", "explorer", "zadig"})
+
+
+def opener_program(cmd) -> str:
+    """The name of the opener *cmd* (a list or a command line) starts, or ""."""
+    if isinstance(cmd, (list, tuple)):
+        first = str(cmd[0]) if cmd else ""
+    elif isinstance(cmd, bytes):
+        first = cmd.decode("utf-8", "replace")
+    else:
+        first = str(cmd or "")
+    if not isinstance(cmd, (list, tuple, Path)):
+        first = first.lstrip()              # a command line: its first word
+        if first[:1] in ("'", '"'):
+            first = first[1:].split(first[0], 1)[0]
+        else:
+            first = first.split(None, 1)[0] if first else ""
+    name = first.replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if name.endswith(".exe"):
+        name = name[:-4]
+    return name if name in OPENER_PROGRAMS else ""
+
+
 #: What `block_external_apps` replaced, for `unblock_external_apps`.
 _REAL_OPENERS: dict = {}
 
@@ -779,6 +809,7 @@ def unblock_external_apps() -> bool:
     webbrowser.open_new = real["open_new"]
     webbrowser.open_new_tab = real["open_new_tab"]
     _os.system = real["system"]
+    subprocess.Popen.__init__ = real["popen_init"]
     if real["startfile"] is not None:
         _os.startfile = real["startfile"]
     return True
@@ -792,8 +823,11 @@ def block_external_apps(log_file: "Path | None" = None) -> bool:
     comes up on Basti's screen, takes his keyboard and stays behind after the
     drive (agent 22, 2026-10-22, patched it per script). Every opener the app
     uses is replaced by a recorder: ``QDesktopServices.openUrl``,
-    ``webbrowser.open``/``open_new``/``open_new_tab``, ``os.startfile`` and an
-    ``os.system`` that starts ``open``/``xdg-open``. The URL or path is kept in
+    ``webbrowser.open``/``open_new``/``open_new_tab``, ``os.startfile``, and
+    ``os.system`` and ``subprocess`` where they start one of
+    :data:`OPENER_PROGRAMS` (4.3.123: "Show the log file" runs ``open -R`` as a
+    subprocess and put Finder windows on his screen). Every other program,
+    ArgyllCMS included, starts as before. The URL or path is kept in
     :data:`EXTERNAL_OPENS`, written to the log and, with *log_file*, to that
     file; the call answers "done", as the real one would. Idempotent; returns
     True when it installed the block this time."""
@@ -821,8 +855,7 @@ def block_external_apps(log_file: "Path | None" = None) -> bool:
     real_system = _os.system
 
     def _system(cmd):
-        head = str(cmd).lstrip().split(" ", 1)[0]
-        if head in ("open", "/usr/bin/open", "xdg-open"):
+        if opener_program(cmd):
             _record_external(f"os.system {cmd}")
             return 0
         return real_system(cmd)
@@ -830,7 +863,25 @@ def block_external_apps(log_file: "Path | None" = None) -> bool:
     def _startfile(path, *a, **k):
         _record_external(f"os.startfile {path}")
 
-    for fn in (_open_url, _web, _system, _startfile):
+    real_init = subprocess.Popen.__init__
+
+    # The class's own __init__, not a subclass in its place: it also covers
+    # `subprocess.run` and a module that imported `Popen` by name.
+    @functools.wraps(real_init)
+    def _popen_init(self, args, *a, **k):
+        if opener_program(args) or opener_program(k.get("executable")):
+            _record_external("subprocess " + (
+                args if isinstance(args, str) else
+                " ".join(str(x) for x in args)
+                if isinstance(args, (list, tuple)) else str(args)))
+            # a program that ends at once and well stands in for it, so the
+            # caller gets a real process object
+            args = [sys.executable, "-I", "-S", "-c", ""]
+            k.pop("shell", None)
+            k.pop("executable", None)
+        return real_init(self, args, *a, **k)
+
+    for fn in (_open_url, _web, _system, _startfile, _popen_init):
         fn._chromiq_blocked = True
     _REAL_OPENERS.update(
         # the raw class attribute, not `QDesktopServices.openUrl`: that is
@@ -839,10 +890,12 @@ def block_external_apps(log_file: "Path | None" = None) -> bool:
         openUrl=QDesktopServices.__dict__.get("openUrl"),
         open=webbrowser.open,
         open_new=webbrowser.open_new, open_new_tab=webbrowser.open_new_tab,
-        system=_os.system, startfile=getattr(_os, "startfile", None))
+        system=_os.system, startfile=getattr(_os, "startfile", None),
+        popen_init=real_init)
     QDesktopServices.openUrl = _open_url
     webbrowser.open = webbrowser.open_new = webbrowser.open_new_tab = _web
     _os.system = _system
+    subprocess.Popen.__init__ = _popen_init
     if hasattr(_os, "startfile"):          # Windows only
         _os.startfile = _startfile
     return True
