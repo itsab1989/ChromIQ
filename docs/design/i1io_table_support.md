@@ -3890,6 +3890,9 @@ later rows) except the check row: a row of hexagons cannot be read as a strip.
   measurement holds readings (from the reader's own file; with the table's stored white in use,
   scaled per band as at assembly). ONE patch more than **2.0** apart, or one that could not be read
   for any reason, fails the check.
+* **The log** (2026-12-23) names every check patch with its dE00 and how far beside its target the arm
+  arrived (mm, table x and y), and the verdict with its reason; the app log has both as `each` and
+  `reason`. For the logs only: nothing more is sent, read or decided.
 * **After it.** Exactly as after a check row: only a passed check counts. A failed one, and every
   other way out (Stop, also during the last of the eight, a declined first-visit question, a refused reader or instrument, a lost
   link, a cap reached, any error), gives the aims up: nothing is read on them, they are never left
@@ -3925,6 +3928,9 @@ later rows) except the check row: a row of hexagons cannot be read as a strip.
   the earlier readings were made on OTHER aims than the ones used again, 17 to 29 % of the checks
   failed in the simulation on hexagons of 5.5 to 5.7 mm (none at 10 mm): their margin is as small
   as an aiming error. A false alarm costs what happened before: aim again.
+  Seen on a real table (issue 129, 2026-12-22): on an owner's sheet of 2,000 hexagons of 5.66 mm that
+  had not moved, four of five checks failed. So the failed page says that with small patches this can
+  also happen when nothing has moved.
 * **What it cannot say.** A re-read on reused aims repeats the same aiming error. For a small
   hexagon at the edge of the page it is NO independent proof that the earlier reading was right,
   whatever the check says; only new aims are. The corner that is never aimed at (the first row's

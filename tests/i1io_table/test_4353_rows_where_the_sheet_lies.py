@@ -563,6 +563,7 @@ def test_the_window_asks_the_instrument_first_with_minus_n(qtbot, monkeypatch, t
         calibration_due = False
         calibration = None
         minus_n_checked = False
+        instrument_out = False
         options_report = _Rep()
 
         def out_known(self):

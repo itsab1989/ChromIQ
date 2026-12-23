@@ -15352,11 +15352,11 @@ For one (n = 1):
 
 ### M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED · PROPOSED · the page after the eight check patches when one of them does not match its earlier reading
 
-*New 2026-12-21 (after 4.3.118, issue #129, approved to build by Basti if it is safe). One patch more than 2.0 dE00 from its earlier reading: nothing of the check patches is kept, the reused aiming points are given up; End this step is the only answer, and new aims follow.*
+*New 2026-12-21 (after 4.3.118, issue #129, approved to build by Basti if it is safe). One patch more than 2.0 dE00 from its earlier reading: nothing of the check patches is kept, the reused aiming points are given up; End this step is the only answer, and new aims follow. Changed 2026-12-23: the sentence about small patches is new, because four of five checks failed on an owner's sheet of small hexagons that had not moved.*
 
 > **The check patches do not match**
 >
-> ChromIQ read eight patches of page {page} only as a check. At least one of them does not match your earlier reading of the same patch, so the sheet may have moved. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
+> ChromIQ read eight patches of page {page} only as a check. At least one of them does not match your earlier reading of the same patch, so the sheet may have moved. With small patches this can also happen when nothing has moved. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
 >
 > •  End this step: nothing more is read now, and nothing moves until you choose what happens next.
 
@@ -15394,7 +15394,7 @@ For one (n = 1):
 
 > **The check patches do not match**
 >
-> ChromIQ read eight patches of piece {page} only as a check. At least one of them does not match your earlier reading of the same patch, so the piece may have moved. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
+> ChromIQ read eight patches of piece {page} only as a check. At least one of them does not match your earlier reading of the same patch, so the piece may have moved. With small patches this can also happen when nothing has moved. Nothing of them is kept, and nothing is read until you have aimed at the marks again.
 >
 > •  End this step: nothing more is read now, and nothing moves until you choose what happens next.
 
