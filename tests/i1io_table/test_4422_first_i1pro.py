@@ -350,7 +350,7 @@ def test_the_button_wait_takes_a_first_i1pro_in_the_real_helper(tmp_path):
         try:
             r = subprocess.run([str(exe), "--json", "--replay", "r.txt", "--i1io-press-wait",
                                 "-c", "1"], input='{"cmd":"press_quit"}\n', cwd=tmp_path,
-                               capture_output=True, text=True, timeout=120,
+                               capture_output=True, text=True, encoding="utf-8", timeout=120,
                                env=dict(os.environ, CHROMIQ_REPLAY_INSTRUMENT=name))
         except OSError:
             pytest.skip("the helper does not run here")

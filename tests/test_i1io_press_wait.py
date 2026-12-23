@@ -186,8 +186,9 @@ def test_the_wait_ends_on_quit_and_on_the_end_of_stdin(tmp_path):
 
 
 @needs_helper
-def test_only_an_i1pro2_is_opened_for_it(tmp_path):
-    h = _Helper(tmp_path, model=None)               # the replay instrument is an i1Pro
+def test_only_an_i1pro_is_opened_for_it(tmp_path):
+    """4.3.122: an i1Pro 2 or a first i1Pro (test_4422_first_i1pro.py); nothing else."""
+    h = _Helper(tmp_path, model="colormunki")
     assert h.p.wait(timeout=10) == 1
     ev = h.wait("error")
     assert ev["kind"] == "press_instrument"
