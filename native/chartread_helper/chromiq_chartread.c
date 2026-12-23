@@ -3713,6 +3713,7 @@ a1log *log			/* verb, debug & error log */
 		/* 4.3.59: which wavelength offset an i1Pro 2 reads with as it was opened (the
 		 * restored calibration file or the factory filters); the log only, nothing sent */
 		cq_emit_wavelength(it, "open");
+		cq_emit_first_i1pro(it);	/* 4.3.122: the same for a first i1Pro */
 
 		{
 			int ccssset = 0;

@@ -122,6 +122,11 @@ class HelperSim:
         self.rd = reader_module
         self.sim = sim
         self.faults = dict(faults or {})
+        #: 4.3.122: the instrument in the simulated arm: "i1pro2", or "i1pro" (Rev A to D: its
+        #: own name, GMDI, a "first_i1pro" event, no wavelength event)
+        self.instrument = "i1pro2"
+        #: a changed instrument: {reader number: "i1pro" / "i1pro2"} from that reader on
+        self.instrument_from: "dict[int, str]" = {}
         self.started: "list[list[str]]" = []
         self.charts: "list[str]" = []
         self.calibrated = False
@@ -152,6 +157,14 @@ class HelperSim:
         #: 4.3.46: the chart names of the spot readers that were still running when the reader
         #: gave up on them and ended them by force (the real _Proc.stop's kill)
         self.killed: "list[str]" = []
+
+    def kind_at(self, index: int) -> str:
+        """The instrument the reader number *index* finds."""
+        kind = self.instrument
+        for at in sorted(self.instrument_from):
+            if index >= at:
+                kind = self.instrument_from[at]
+        return kind
 
     def proc_class(self):
         helper = self
@@ -332,10 +345,11 @@ class FakePressProc:
             self._die()
             return
         if fault == "wrong_model":
-            self._emit({"event": "error", "kind": "press_instrument", "detail": "not an i1Pro 2"})
+            self._emit({"event": "error", "kind": "press_instrument", "detail": "neither an i1Pro 2 nor a first i1Pro"})
             self._die()
             return
-        self._emit({"event": "press_wait_ready", "t": 0, "model": "X-Rite i1 Pro 2"})
+        self._emit({"event": "press_wait_ready", "t": 0, "model": "GretagMacbeth i1 Pro"
+                    if h.kind_at(len(h.started)) == "i1pro" else "X-Rite i1 Pro 2"})
 
     def _now(self) -> float:
         return float(self.helper.sim.clock)
@@ -453,7 +467,9 @@ class FakeHelperProc:
         self.no_cal = "-N" in argv
         #: the dual scan patch by patch on the table (--dual-table with the hand dual
         #: scan's --dual-scale ... and --condition-dir)
-        self.dual = "--dual-table" in argv and "--dual-scale" in argv
+        #: (a first i1Pro has no UV light: the helper says "conditions", active false, goes on)
+        self.dual = "--dual-table" in argv and "--dual-scale" in argv \
+            and h.kind_at(len(h.started)) != "i1pro"
         self.conditions_lost = False
         self.dual_args = {k: argv[argv.index(k) + 1] for k in
                           ("--dual-scale", "--dual-scale-source", "--dual-white",
@@ -463,7 +479,13 @@ class FakeHelperProc:
         self.lab_too = "-L" in argv
         # chartread -A: N (none set) and A keep the i1Pro 2's native XRGA
         a_val = argv[argv.index("-A") + 1] if "-A" in argv else "A"
-        self.calstd = {"X": "XRDI", "G": "GMDI"}.get(a_val[:1], "XRGA")
+        self.kind = h.kind_at(self.index)
+        self.first = self.kind == "i1pro"
+        a_val = "N" if self.first and "-A" not in argv else a_val
+        self.calstd = {"X": "XRDI", "G": "GMDI", "N": "GMDI" if self.first else "XRGA"}.get(
+            a_val[:1], "XRGA")
+        if h.faults.get("no_calstd"):
+            self.calstd = None
         self.read: "dict[str, list]" = {}
         self.at = 0
         self.state = "open"
@@ -498,13 +520,20 @@ class FakeHelperProc:
             self._die()
             return
         if fault != "no_model":
-            self._emit({"event": "instrument", "model": "X-Rite i1 Pro" if fault ==
-                        "wrong_model" else "X-Rite i1 Pro 2", "chart_model": "X-Rite i1 Pro 2"})
+            # (4.3.122: the other model is an i1Pro 3; "X-Rite i1 Pro" is one of the names
+            # of the first i1Pro, which the table takes since then)
+            self._emit({"event": "instrument", "model": "X-Rite i1 Pro 3" if fault ==
+                        "wrong_model" else "GretagMacbeth i1 Pro" if self.first
+                        else "X-Rite i1 Pro 2", "chart_model": "X-Rite i1 Pro 2"})
+            if self.first and fault != "wrong_model" and not h.faults.get("old_helper"):
+                self._emit({"event": "first_i1pro", "firmware": 316, "cpld": 301,
+                            "filter": "none", "shortest_ms": 4.716, "native": "GMDI",
+                            "standard": self.calstd or "GMDI"})
             # 2026-11-29: the helper's "wavelength" event right after it (an i1Pro 2): the scale
             # the calibration saved, restored from the file, as on the owner's real rows.
             # Faults: "wl_spot_source" ("factory", or None: not said), for the readers of
             # "wl_spot_at" (indexes; default every row's reader, -N)
-            if fault != "wrong_model":
+            if fault != "wrong_model" and not self.first:
                 at = h.faults.get("wl_spot_at")
                 src = "file"
                 if self.no_cal and (at is None or self.index in at):
@@ -778,10 +807,11 @@ class FakeHelperProc:
             lines = ["CTI3   ", "", 'DESCRIPTOR "Argyll Calibration Target chart information 3"',
                      'ORIGINATOR "Argyll chartread"', 'CREATED "simulated"',
                      'DEVICE_CLASS "OUTPUT"', 'COLOR_REP "RGB_XYZ"',
-                     'TARGET_INSTRUMENT "X-Rite i1 Pro 2"',
+                     'TARGET_INSTRUMENT "%s"' % ("GretagMacbeth i1 Pro" if self.first
+                                                 else "X-Rite i1 Pro 2"),
                      # 4.3.88: as the real helper's chartread writer (save_ti3) does for an
                      # i1Pro 2 reading reflectively: its native XRGA, or the standard -A asks
-                     f'DEVCALSTD "{self.calstd}"']
+                     *([f'DEVCALSTD "{self.calstd}"'] if self.calstd else [])]
             if not self.no_spectral:
                 lines += ['SPECTRAL_BANDS "36"', 'SPECTRAL_START_NM "380.000000"',
                           'SPECTRAL_END_NM "730.000000"']

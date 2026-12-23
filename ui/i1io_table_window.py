@@ -494,6 +494,9 @@ def stored_white_reason(why: str) -> str:
         "stored_white_needs_spectral_values": tr(
             "this measurement keeps no spectral values (the option -n is on), and the values "
             "can only be applied to a spectrum"),
+        # 4.3.122, a first i1Pro only
+        "stored_white_standard_not_known": tr(
+            "ChromIQ could not tell in which colour standard this i1Pro measures"),
     }
     return words.get(why, tr("ChromIQ could not use them"))
 
@@ -1370,7 +1373,21 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
                              "installation."),
         "helper_not_runnable": tr("ChromIQ's reading program for the i1Pro 2 cannot be "
                                   "started on this computer."),
-        "wrong_instrument": tr("The instrument in the arm is not an i1Pro 2."),
+        # 4.3.122: the first i1Pro (Rev A to D) is taken as well
+        "wrong_instrument": tr("The instrument in the arm is neither an i1Pro 2 nor an i1Pro of "
+                               "the first generation (Rev A to D)."),
+        "instrument_changed": tr(
+            "The instrument in the arm is not the one this measurement was started with. Please "
+            "put the first one back, or end this measurement and start a new one."),
+        "built_on_another_instrument": tr(
+            "The readings this measurement would complete were made with another instrument. An "
+            "i1Pro of the first generation (Rev A to D) and an i1Pro 2 measure colours in "
+            "slightly different ways, so ChromIQ never puts their readings into one "
+            "measurement. Please use the same instrument as before, or start a new measurement."),
+        "readings_of_two_instruments": tr(
+            "Some of the readings were made with an i1Pro of the first generation (Rev A to D) "
+            "and some with another instrument, so they cannot go into one file. They stay in "
+            "this measurement's folder."),
         "instrument_not_reported": tr("The instrument did not say which model it is."),
         "reader_died": tr("ChromIQ's reading program for the i1Pro 2 stopped unexpectedly."),
         "reading_timed_out": tr("The instrument did not answer in time."),
@@ -2289,6 +2306,8 @@ class TableMeasureWindow(QFrame):
         #: the X-Rite i1Pro 2 dual scan on the table (Preferences > Beta, 2026-11-18, a first
         #: try): workflow.i1io.table.dual_rows.DualSetup, or None (the table as always)
         self._dual = dual
+        #: 4.3.122: whether the notice about a first i1Pro (Rev A to D) was shown
+        self._first_i1pro_said = False
         #: "panel" (the first measurement, asking after each step) or "popups" (quiet mode),
         #: decided at START and kept for the whole session
         self.presentation = presentation or presentation_for(settings)
@@ -2719,7 +2738,16 @@ class TableMeasureWindow(QFrame):
     def _say(self, text: str) -> None:
         """A line for the Measure tab's log (pop-up presentation only)."""
         if self._popups and text:
-            self.log_line.emit(str(text))
+            self.log_line.emit(self._for_the_instrument(str(text)))
+
+    def _for_the_instrument(self, text: str) -> str:
+        """4.3.122: the pages and log lines name the i1Pro 2 as the instrument in the arm. With
+        a first i1Pro there they say i1Pro, in every language (the name is never translated). A
+        text that tells the two apart (it names "Rev A") stays as it is."""
+        if text and self.job is not None and getattr(self.job, "first_i1pro", False) \
+                and "Rev A" not in text:
+            return text.replace("i1Pro 2", "i1Pro")
+        return text
 
     def _status_said(self, text: str) -> None:
         # a status line said while no pop-up shows it (a Stop pressed while a step runs, a quit)
@@ -3624,6 +3652,7 @@ class TableMeasureWindow(QFrame):
             # most recent i1profiler anymore so we should not rely on it". The parts' own flag
             # decides (needs_old_i1profiler), never the wording (re-review S1, S2)
             text = text + "\n\n" + _M.M_I1IO_DRIVE_I1PROFILER_LIMIT.render()[1]
+        title, text = self._for_the_instrument(title), self._for_the_instrument(text)
         self._title.setText(title)
         if self._popups:
             self._dress_popup(self._aim_form)
@@ -3848,6 +3877,18 @@ class TableMeasureWindow(QFrame):
                      limit=ev.get("limit"), verdict=verdict, over=ev.get("over"),
                      not_judged=ev.get("not_judged"),
                      _level=logging.WARNING if passed is False else logging.INFO)
+            except Exception:      # noqa: BLE001 - a log line never stops a row
+                pass
+        if _kind == "first_i1pro":
+            # 4.3.122: a first i1Pro in the arm: what it says of itself (no serial number)
+            try:
+                from core.app_log import line
+                facts = ev.get("facts") or {}
+                line("table instrument", model=ev.get("model"), generation="first i1Pro",
+                     firmware=facts.get("firmware"), cpld=facts.get("cpld"),
+                     filter=facts.get("filter"), shortest_ms=facts.get("shortest_ms"),
+                     standard=facts.get("standard"), native=facts.get("native"),
+                     not_used="+".join(ev.get("dropped") or ()) or None, reads="patch by patch, M0")
             except Exception:      # noqa: BLE001 - a log line never stops a row
                 pass
         if _kind in ("row_identity", "row_dropped"):
@@ -4641,8 +4682,15 @@ class TableMeasureWindow(QFrame):
             else:
                 self._say(tr("White reference: the i1Pro 2's own, as when you measure by hand "
                              "(Preferences > Beta)."))
-        if isinstance(sw, dict) and not sw.get("used"):
-            self._show_stored_white_refused(str(sw.get("why", "")))
+        self._white_refused_why = (str(sw.get("why", "")) if isinstance(sw, dict)
+                                   and not sw.get("used") else None)
+        if step == "calibrate" and self.job.first_i1pro and not self._first_i1pro_said:
+            # 4.3.122: once per sitting, with the arm at home and before anything is aimed
+            self._first_i1pro_said = True
+            self._show_first_i1pro()
+            return
+        if self._white_refused_why is not None:
+            self._show_stored_white_refused(self._white_refused_why)
             return
         if step == "next_page":
             self._show_next_page(res)
@@ -4670,6 +4718,21 @@ class TableMeasureWindow(QFrame):
             self._show_stopped_by_you(None)
             return
         self._next()
+
+    def _show_first_i1pro(self) -> None:
+        """4.3.122: a first i1Pro (Rev A to D) sits in the arm: what to expect of it."""
+        from workflow import measurement_messages as M
+        title, body = M.M_I1IO_DRIVE_FIRST_I1PRO.render(rows=tr(
+            "ChromIQ reads the chart patch by patch with it, also when you chose to read whole "
+            "rows. That takes longer, and it is the safest way to begin."))
+        self._show("first_i1pro", title, body, [(tr("Go on"), self._after_first_i1pro)])
+
+    def _after_first_i1pro(self) -> None:
+        why = getattr(self, "_white_refused_why", None)
+        if why is not None:
+            self._show_stored_white_refused(why)
+        else:
+            self._next()
 
     def _show_stored_white_refused(self, why: str) -> None:
         """D-4b: the stored white tile values cannot be used this time; said in the panel
@@ -5503,6 +5566,8 @@ class TableMeasureWindow(QFrame):
             title, body = M.M_I1IO_DRIVE_USB_LINUX_KERNEL_DRIVER.render(log=logname)
         else:
             title, body = M.M_I1IO_DRIVE_NOT_I1PRO2.render(seen=seen_text(d))
+            body += "\n\n" + tr("An i1Pro of the first generation (Rev A to D) in the arm works "
+                                "as well.")
         self._moving_controls(False)
         self._end_btn.setVisible(False)
         self._show("open_refused", title, body, [(tr("Close"), self._close_job_then_finish)])

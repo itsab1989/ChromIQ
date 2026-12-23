@@ -318,6 +318,13 @@ def table_note() -> "Optional[tuple[str, str]]":
     """The X-Rite i1iO table, driven by ChromIQ."""
     if not beta_on("i1io"):
         return None
+    # 4.3.122: a paragraph of its own, so that the long text's translations stay
+    first = tr("An i1Pro of the first generation (Rev A to D) works in the arm "
+               "too, since 4.3.122, with the same charts. It gives M0; M1 and M2 "
+               "need an i1Pro 2. "
+               "Readings of the two instruments never go into one "
+               "measurement. Nobody has tried this pair on a real table "
+               "yet, so please begin with a small chart.")
     return (tr("X-Rite i1iO table (Beta): the table reads the chart"),
             tr("With “{i1io}” switched on in {where}, ChromIQ drives an i1iO "
                "2 table with an i1Pro 2, in every run type. Make the chart "
@@ -359,7 +366,7 @@ def table_note() -> "Optional[tuple[str, str]]":
                 where=_ui("Preferences > Beta"),
                 label="i1iO 2 + i1Pro 2",
                 start=_ui("Start Measurement"),
-                pbp=_ui("Patch-by-patch mode (-p)")))
+                pbp=_ui("Patch-by-patch mode (-p)")) + "\n\n" + first)
 
 
 def isis_note() -> "Optional[tuple[str, str]]":

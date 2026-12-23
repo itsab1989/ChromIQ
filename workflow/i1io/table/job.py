@@ -61,6 +61,7 @@ import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from . import calstd as cs
 from . import caps as cp
 from . import dual_rows as dl
 from . import geometry as geo
@@ -1509,6 +1510,15 @@ class TableJob:
         self.tile_readings: "list[dict]" = []
         #: 4.3.53: with -N, whether this START has asked the instrument already if a
         #: calibration of it is still valid (TableJob.calibrate(if_needed=True))
+        #: 4.3.122: which of the two instruments sits in the arm (spot.I1PRO2 / I1PRO) and its
+        #: name, from the first reader this sitting opened (None before); and what the reading
+        #: program says of a first i1Pro ("first_i1pro": revisions, colour standard)
+        self.instrument_key: "str | None" = None
+        self.instrument_model: "str | None" = None
+        self.first_i1pro_facts: "dict | None" = None
+        #: what START asked for and a first i1Pro cannot do ("strips", "dual")
+        self.first_i1pro_dropped: "tuple[str, ...]" = ()
+        self._tile_standard: "str | None" = None
         self.minus_n_checked = False
         self._tile_spectrum: "list[float] | None" = None
         self.ended: "str | None" = None          # "saved" / "discarded" / "nothing_read"
@@ -4035,6 +4045,10 @@ class TableJob:
                 trusted=self._trusted_locs())
         except Exception as exc:      # noqa: BLE001 - in doubt: no offer
             why = f"not_known ({type(exc).__name__})"
+        if why is None and self.instrument_key is not None \
+                and cand.get("instrument", sp.I1PRO2) != self.instrument_key:
+            # 4.3.122: the opening of another instrument may sit elsewhere in the holder
+            why = "another_instrument"
         if why is None and len(cand.get("readings") or ()) != len(aims):
             why = "another_number_of_aims"
         self._check_row = None
@@ -4142,6 +4156,8 @@ class TableJob:
             cand = self._reuse_candidate
             if self._reuse_considered or not cand or self.dual is not None or self.hexagonal():
                 return False
+            if self.first_i1pro:
+                return False             # 4.3.122: it reads no strips, so no check row either
             d = self._table
             why = ra.why_not(
                 cand, ident=ra.ident_hash(getattr(d, "memory_ident", None)),
@@ -5412,7 +5428,13 @@ class TableJob:
         if self.calibration_due:
             return True
         left = self.calibration_left_s()
-        return left is not None and left < sp.row_seconds(n) + sp.CAL_MARGIN_S
+        if left is None:
+            return False
+        if self.first_i1pro:
+            # 4.3.122: its lamp wait is longer; a longer one set in Preferences comes on top
+            each = sp.I1PRO_PATCH_S_ESTIMATE + max(0.0, (self.lamp_off_ms or 0) / 1000.0 - 1.5)
+            return left < sp.row_seconds(n, each) + sp.CAL_MARGIN_S
+        return left < sp.row_seconds(n) + sp.CAL_MARGIN_S
 
     def _again_refused(self) -> "str | None":
         """4.3.53 fix round (inventory D7): None. Until 4.3.52 a third row read again on one
@@ -5556,10 +5578,61 @@ class TableJob:
                 self.calibration_due = True
             raise StageFailed(rid, **det) from None
         model = sp.reported_model(self._events(r))
-        if model != sp.I1PRO2_MODEL:
+        key = sp.instrument_key(model)
+        if key is None:
             self._close_reader(r)
             raise StageFailed("wrong_instrument" if model else "instrument_not_reported",
                               model=model)
+        try:
+            self._instrument_seen(key, model, self._events(r))
+        except StageFailed:
+            self._close_reader(r)
+            raise
+
+    # ---- the first i1Pro (Rev A to D) in the arm, 4.3.122 ----------------------------------
+    @property
+    def first_i1pro(self) -> bool:
+        return self.instrument_key == sp.I1PRO
+
+    @property
+    def _arm_name(self) -> str:
+        """The instrument in the arm, for the session's log."""
+        return "i1Pro" if self.first_i1pro else "i1Pro 2"
+
+    def _instrument_seen(self, key: str, model: str, events) -> None:
+        """The instrument the reader just opened reported. The first one decides for the whole
+        sitting (it is opened for the calibration, with the arm at rest and nothing aimed);
+        another one later is refused, and so are readings to build on that another instrument
+        made. With a first i1Pro the sitting is read patch by patch and M0 only."""
+        if self.instrument_key is not None:
+            if key != self.instrument_key:
+                raise StageFailed("instrument_changed", model=model, was=self.instrument_model)
+            return
+        built_on = ms.instruments_read(self._earlier_dirs, self._resume_base)
+        if built_on and ms.instruments_do_not_mix([model, *built_on]):
+            raise StageFailed("built_on_another_instrument", model=model,
+                              built_on=[str(m or "not named") for m in built_on])
+        self.instrument_key, self.instrument_model = key, model
+        if key != sp.I1PRO:
+            return
+        facts = next((dict(e) for e in events if e.get("event") == "first_i1pro"), {})
+        facts.pop("event", None)
+        self.first_i1pro_facts = facts
+        dropped = []
+        opts = self.options_report.options
+        if opts.strip:
+            self.options_report = replace(self.options_report, options=replace(opts, strip=False))
+            dropped.append("strips")
+        if self.dual is not None:
+            self.dual = None
+            dropped.append("dual")
+        self.first_i1pro_dropped = tuple(dropped)
+        self.diag.log("STEP", f"the instrument in the arm is a first i1Pro ({model}): every row "
+                              "is read patch by patch and M0 only"
+                              + (f"; not used with it: {', '.join(dropped)}" if dropped else "")
+                              + "; what the reading program says of it: "
+                              + (json.dumps(facts) if facts else "nothing (an older program)"))
+        self._progress(event="first_i1pro", model=model, dropped=list(dropped), facts=facts)
 
     def _close_reader(self, r) -> None:
         try:
@@ -5934,7 +6007,7 @@ class TableJob:
         strip_white = False
         # review of daf5bf2d9, S2: a later white of the same sitting while the check row is
         # still due (a white run out before the first row) is made for it too
-        for_check = not self.options_report.options.strip and (
+        for_check = not self.options_report.options.strip and not self.first_i1pro and (
             self._check_row_white_wanted()
             or (self._aims_check_due() and not self.hexagonal()))
         if self.options_report.options.strip or for_check:
@@ -6017,11 +6090,11 @@ class TableJob:
             # D-4b: the log always says which white reference this session uses
             self.white_scale = None
             if self.stored_tile_white:
-                self.diag.log("STEP", "white reference: the i1Pro 2's own, kept for the whole "
+                self.diag.log("STEP", f"white reference: the {self._arm_name}'s own, kept for the whole "
                                       "session (decided at its first calibration, or by the "
                                       "readings it completes)")
             else:
-                self.diag.log("STEP", "white reference: the i1Pro 2's own (the table's stored "
+                self.diag.log("STEP", f"white reference: the {self._arm_name}'s own (the table's stored "
                                       "white tile values are switched off in Preferences > Beta)")
         if self.session_white is None:
             self.session_white = "stored" if self.white_scale else "own"
@@ -6082,13 +6155,18 @@ class TableJob:
                     self.diag.log("STEP", f"the tile reading for the stored white failed "
                                           f"({exc.reason})")
                     why = "stored_white_no_tile_reading"
+            stored = d.stored_tile
+            if not why and self.first_i1pro:
+                # 4.3.122 (calstd.py, THE RULE): the stored values are XRGA; the factor is
+                # formed in the standard this instrument's readings are in
+                stored, why = self._stored_tile_in(self._tile_standard)
             if not why:
-                factors, why = sp.stored_white_factors(d.stored_tile, self._tile_spectrum)
+                factors, why = sp.stored_white_factors(stored, self._tile_spectrum)
                 if factors is not None:
                     self.white_scale = tuple(round(f, 6) for f in factors)
         if self.white_scale is None:
             self.white_scale_refused = why
-            self.diag.log("STEP", f"white reference: the i1Pro 2's own (the table's stored "
+            self.diag.log("STEP", f"white reference: the {self._arm_name}'s own (the table's stored "
                                   f"white tile values not used: {why})")
             self.diag.write_json("white_scale.json", {"used": False, "why": why})
             return {"used": False, "why": why}
@@ -6096,10 +6174,25 @@ class TableJob:
         lo, hi = min(self.white_scale), max(self.white_scale)
         self.diag.log("STEP", f"white reference: the table's stored white tile values (as "
                               f"i1Profiler does); per-band factors from {lo:.3f} to {hi:.3f}")
+        more = {"standard": self._tile_standard} if self.first_i1pro else {}
         self.diag.write_json("white_scale.json", {"used": True, "wavelengths":
                                                   list(sp.STORED_TILE_WL),
-                                                  "factors": list(self.white_scale)})
+                                                  "factors": list(self.white_scale), **more})
         return {"used": True, "factor_range": [round(lo, 4), round(hi, 4)]}
+
+    def _stored_tile_in(self, standard: "str | None"):
+        """(the table's stored tile values in *standard*, "") or (None, why): first i1Pro only."""
+        stored = self._table.stored_tile
+        if standard not in cs.STANDARDS:
+            return None, "stored_white_standard_not_known"
+        try:
+            out = cs.convert(stored, cs.STORED_TILE_STANDARD, standard)
+        except (TypeError, ValueError):
+            return None, "stored_white_not_readable"
+        self.diag.log("STEP", f"the stored white tile values brought from "
+                              f"{cs.STORED_TILE_STANDARD} to {standard}, the standard of this "
+                              "instrument's readings (the readings are not changed)")
+        return out, ""
 
     # ---- the table's white tile (part C's C2) -------------------------------------------------
     def read_tile(self) -> StepResult:
@@ -6128,6 +6221,7 @@ class TableJob:
         else:
             name, own = "c1_tile", False
         rows = []
+        self._tile_standard = None
         try:
             if own:
                 self._cal_refused = None
@@ -6141,8 +6235,10 @@ class TableJob:
                 raise StageFailed(f.reason, **f.detail) from None
             rows.append(rec)
         finally:
-            self._finish_reader(reader)
+            tile_ti3 = self._finish_reader(reader)
             self._write_readings(folder, name, rows)
+            if self.first_i1pro:
+                self._tile_standard = ms.standard_of_file(tile_ti3)
         try:
             got = reader.readings.get("A1")
             self._tile_spectrum = list(got.spectrum) if got and got.spectrum else None
@@ -9972,10 +10068,13 @@ class TableJob:
             elif not ra.ident_hash(getattr(d, "memory_ident", None)):
                 why = "the_table_is_not_known"
             if why is None:
-                ra.put(ra.record(ident=ra.ident_hash(d.memory_ident), place=ra.place_id(self.run),
+                kept = ra.record(ident=ra.ident_hash(d.memory_ident), place=ra.place_id(self.run),
                                  chart=ra.chart_sha(self._chart_ti2), page=snap["page"],
                                  aimed_way=snap["aimed_way"], readings=snap["readings"],
-                                 stamp=self.stamp, aims_mm=snap["aims_mm"]))
+                                 stamp=self.stamp, aims_mm=snap["aims_mm"])
+                if self.first_i1pro:
+                    kept = dict(kept, instrument=self.instrument_key)
+                ra.put(kept)
                 self.diag.log("INFO", f"the aiming points of page {snap['page'] + 1} are kept in "
                                       "this ChromIQ (not on disk) for a later START on the same "
                                       "sheet")

@@ -131,7 +131,9 @@ def test_the_package_exists_and_is_complete():
         # check of a row read on them (an offer and a veto; never sends)
         "reuse_aims.py",
         # 4.3.120: what each refusal of a row says about the rows before it (a table; never sends)
-        "refusals.py"}
+        "refusals.py",
+        # 4.3.122: the stored white tile values in a first i1Pro's colour standard (never sends)
+        "calstd.py"}
 
 
 #: build step 9: the only app modules that may import the package, and only lazily

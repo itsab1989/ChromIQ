@@ -47,6 +47,8 @@ def _src(path) -> str:
 STEP6_MODULES = {"job.py", "caps.py", "usb_system.py", "diagnostics.py",
                  # build step 7: reading (spot rows, the measurement)
                  "spot.py", "measurement.py",
+                 # 4.3.122: the stored white tile values in a first i1Pro's colour standard
+                 "calstd.py",
                  # build step 8: the end of a session, what the next START finds
                  "session_end.py",
                  # round B (build step 10): a strip row's readings into patches, its row file

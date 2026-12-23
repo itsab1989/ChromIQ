@@ -4352,3 +4352,33 @@ Tests: `tests/i1io_table/test_4422_rows_by_their_printed_name.py`.
   Stop, each at its own page.
 
 Tests: `tests/i1io_table/test_4422_the_popups_place_and_the_ending.py`.
+
+## ⏳ Awaiting confirmation: an i1Pro of the first generation in the arm (4.3.122, 2026-12-23)
+
+**Confirmed by:** *nobody yet.* Built from ArgyllCMS's source and the recordings of an i1Pro 2; never
+tried with a real first i1Pro on a real table.
+
+* **Which instruments.** The i1Pro 2 and the first i1Pro (Rev A to D), by the exact names ArgyllCMS gives
+  them. Any other model, or none, is refused as before, with the arm at rest. The first reader of a sitting
+  (the calibration's) decides; another instrument later in the same sitting is refused.
+* **How it reads.** Patch by patch and M0 only, whatever START was asked for: whole rows and the dual scan
+  are switched off for the sitting before anything is aimed. The table gets exactly the lines of a patch by
+  patch sitting with an i1Pro 2. A notice after the first calibration says so (M-I1IO-DRIVE-FIRST-I1PRO),
+  once per sitting, and the pages of that sitting say "i1Pro" instead of "i1Pro 2".
+* **The colour standard.** A Rev A to D measures in GMDI, an i1Pro 2 in XRGA (ArgyllCMS, `i1pro_imp.c`,
+  `native_calstd`); the option -A asks ArgyllCMS for another one. The file declares what the reading program
+  says (`DEVCALSTD`), as by hand. The white tile values stored in the table are XRGA. They are applied as a
+  factor per band, stored / tile as just read, so for this instrument the stored values are first brought
+  into the readings' standard with ArgyllCMS's own equations (`xrga.c`); the readings are not converted
+  again. When the reading program names no standard, the stored values are not used, and the page about the
+  instrument's own white says why. For an i1Pro 2 nothing changed.
+* **Never mixed.** Continue, Refine, Only these strips and an interrupted sitting go on only with the
+  instrument the earlier readings were made with, when one of the two is a first i1Pro (a file that names no
+  instrument counts as another one). Refused at the calibration, before anything moves; once more when the
+  file is made; and an average that contains a table measurement is not made of both.
+* **The aiming points of the last sitting** are not offered again when the other instrument read it: nobody
+  has measured whether the two openings stand at the same place in the arm's holder.
+* **Time.** The lamp wait of the first i1Pro is 1.5 s (its own setting in Preferences > Beta). A row is
+  begun before the next calibration only when 3 s per patch still fit.
+
+Tests: `tests/i1io_table/test_4422_first_i1pro.py`.

@@ -50,6 +50,15 @@ READ_TIMEOUT_S = 15.0
 #: the model name the helper reports for an i1Pro 2 (ArgyllCMS's inst_name(instI1Pro2),
 #: native/instlib/insttypes.c)
 I1PRO2_MODEL = "X-Rite i1 Pro 2"
+#: 4.3.122: the first i1Pro (Rev A to D) as ArgyllCMS names it (insttypes.c inst_name, and the
+#: other spellings its own inst_enum takes for the same instrument). In the table's arm it is
+#: read patch by patch and M0 only. An i1Pro Rev E is an i1Pro 2; an i1Pro 3 is neither.
+I1PRO_MODELS = ("GretagMacbeth i1 Pro", "Xrite i1 Pro", "X-Rite i1 Pro")
+I1PRO2, I1PRO = "i1pro2", "i1pro"
+#: seconds one patch may take with the first i1Pro, for the question whether a row still fits
+#: before the next calibration. An estimate on the long side, never measured on a table: the
+#: driver's own steps are 1.85 s (lamp off 1.5, dark, lamp on, reading) and the move about 0.4.
+I1PRO_PATCH_S_ESTIMATE = 3.0
 #: one reader chart of one patch for a calibration and the tile reading (tester C1, C2)
 CAL_PATCHES = (("1", "A1"),)
 
@@ -650,8 +659,16 @@ def plausible(xyz) -> "str | None":
     return None
 
 
-def row_seconds(n: int) -> float:
-    return n * PATCH_S_ESTIMATE + 10.0
+def instrument_key(model) -> "str | None":
+    """Which of the two instruments for the arm *model* (ArgyllCMS's name) is: :data:`I1PRO2`,
+    :data:`I1PRO`, or None (another instrument, or no name). Exact names only."""
+    if model == I1PRO2_MODEL:
+        return I1PRO2
+    return I1PRO if model in I1PRO_MODELS else None
+
+
+def row_seconds(n: int, per_patch: float = PATCH_S_ESTIMATE) -> float:
+    return n * per_patch + 10.0
 
 
 # ---- the reader's failures as ids ------------------------------------------------------------

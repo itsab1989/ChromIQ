@@ -249,7 +249,8 @@ measuring it in i1Profiler instead, and **IMPORT** brings the measurement back.
 - **Margins of 4 mm on an i1iO chart (as in Example 3) have been checked only against
   the simulated table**, not on a real one. The i1iO drive itself has read complete
   pages on a real table, patch by patch.
-- Only the i1iO 2 with an i1Pro 2 is supported on the table. X-Rite neither made nor
+- The i1iO 2 is supported with an i1Pro 2 and, since 4.3.122 and for M0 only, with an
+  i1Pro of the first generation (Rev A to D). X-Rite neither made nor
   approved any of this, and using a Beta is at your own risk.
 
 If something does not work, or works differently from what is described here, please

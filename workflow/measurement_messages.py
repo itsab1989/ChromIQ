@@ -18140,6 +18140,20 @@ M_I1IO_DRIVE_STORED_WHITE_REFUSED = _m(
     "written into the table.",
     approved=False)
 
+# 4.3.122: the first i1Pro (Rev A to D) in the arm; {rows} is a sentence of the window
+M_I1IO_DRIVE_FIRST_I1PRO = _m(
+    "M-I1IO-DRIVE-FIRST-I1PRO",
+    "Your i1Pro of the first generation is ready",
+    "The instrument in the arm is an i1Pro of the first generation (Rev A to D). "
+    "ChromIQ has measured with it by hand for a long time, but nobody has tried "
+    "it in the arm of a real i1iO table with ChromIQ yet, and you may be the "
+    "first. Please watch the first rows, and stop if anything looks odd.\n\n"
+    "{rows}\n\n"
+    "The readings are M0. M1 and M2 need an i1Pro 2.\n\n"
+    "If something goes wrong, please send us the app log. Thank you for "
+    "helping!",
+    approved=False)
+
 M_I1IO_DRIVE_CAL_OWN_TILE = _m(
     "M-I1IO-DRIVE-CAL-OWN-TILE",
     "Put the i1Pro 2 on its own white tile",
@@ -19440,6 +19454,7 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_READER_CONSENT_MAC, M_I1IO_DRIVE_COUNTDOWN, M_I1IO_DRIVE_START_UP_ARM,
     M_I1IO_DRIVE_CONSENT_GUIDANCE, M_I1IO_LOG_HELP,
     M_I1IO_DRIVE_CAL_PLACE, M_I1IO_WAVELENGTH_HELP, M_I1IO_DRIVE_STORED_WHITE_REFUSED,
+    M_I1IO_DRIVE_FIRST_I1PRO,
     M_I1IO_DRIVE_CAL_OWN_TILE, M_I1IO_DRIVE_CAL_RESEAT,
     M_I1IO_DRIVE_ROW_FAILED, M_I1IO_DRIVE_ROW_FAILED_BESIDE,
     M_I1IO_DRIVE_ROW_FAILED_UNSURE, M_I1IO_DRIVE_ROWS_UNSURE_FAILED,
