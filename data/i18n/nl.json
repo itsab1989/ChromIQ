@@ -11559,5 +11559,7 @@
  "the measurement being continued was taken at another spectral resolution (High resolution spectral mode, -H)": "de meting die wordt voortgezet, is met een andere spectrale resolutie gedaan (Hoge-resolutie spectrum, -H)",
  "the patch locations do not fit the chart's patterns": "de posities van de meetvelden passen niet bij de patronen van de kaart",
  "unknown error": "onbekende fout",
- "{tool} reported: {line}": "{tool} meldde: {line}"
+ "{tool} reported: {line}": "{tool} meldde: {line}",
+ "Red outline: read again on the same aiming points": "Rode rand: opnieuw gelezen op dezelfde richtpunten",
+ "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "Meetveld {loc} is opnieuw gelezen en gaf dezelfde kleur, maar op dezelfde richtpunten. Dat bevestigt de kleur niet: stond de arm iets naast het meetveld, dan stond hij daar weer. Richt opnieuw op de drie markeringen en lees meetveld {loc} daarna nog een keer. Is de kleur dan nog steeds hetzelfde, dan wordt de rand geel."
 }

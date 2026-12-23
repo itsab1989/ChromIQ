@@ -11559,5 +11559,7 @@
  "the measurement being continued was taken at another spectral resolution (High resolution spectral mode, -H)": "la misura che si continua è stata fatta con un'altra risoluzione spettrale (Spettro ad alta risoluzione, -H)",
  "the patch locations do not fit the chart's patterns": "le posizioni dei tasselli non corrispondono agli schemi del grafico",
  "unknown error": "errore sconosciuto",
- "{tool} reported: {line}": "{tool} ha segnalato: {line}"
+ "{tool} reported: {line}": "{tool} ha segnalato: {line}",
+ "Red outline: read again on the same aiming points": "Bordo rosso: riletto con gli stessi punti di puntamento",
+ "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "Il tassello {loc} è stato riletto e ha dato lo stesso colore, ma con gli stessi punti di puntamento. Questo non lo conferma: se il braccio stava un po' accanto al tassello, stava di nuovo lì. Punta di nuovo i tre segni, poi rileggi il tassello {loc} ancora una volta. Se il colore è ancora lo stesso, il bordo diventa giallo."
 }

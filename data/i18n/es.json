@@ -11559,5 +11559,7 @@
  "the measurement being continued was taken at another spectral resolution (High resolution spectral mode, -H)": "la medición que se continúa se hizo con otra resolución espectral (Modo espectral de alta resolución, -H)",
  "the patch locations do not fit the chart's patterns": "las posiciones de los parches no encajan con los patrones de la carta",
  "unknown error": "error desconocido",
- "{tool} reported: {line}": "{tool} informó: {line}"
+ "{tool} reported: {line}": "{tool} informó: {line}",
+ "Red outline: read again on the same aiming points": "Borde rojo: releído con los mismos puntos de puntería",
+ "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "El parche {loc} se ha vuelto a leer y ha dado el mismo color, pero con los mismos puntos de puntería. Eso no lo confirma: si el brazo estaba un poco al lado del parche, ha vuelto a estar ahí. Apunta otra vez a las tres marcas y luego lee el parche {loc} una vez más. Si entonces el color sigue siendo el mismo, el borde se vuelve amarillo."
 }

@@ -11559,5 +11559,7 @@
  "the measurement being continued was taken at another spectral resolution (High resolution spectral mode, -H)": "要继续的测量是以另一种光谱分辨率进行的（高分辨率光谱模式，-H）",
  "the patch locations do not fit the chart's patterns": "色块的位置与色卡的排列模式不符",
  "unknown error": "未知错误",
- "{tool} reported: {line}": "{tool} 报告：{line}"
+ "{tool} reported: {line}": "{tool} 报告：{line}",
+ "Red outline: read again on the same aiming points": "红框：在相同的对准点上重新读取",
+ "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "色块 {loc} 已重新读取，颜色相同，但用的是相同的对准点。这不能算确认：如果机械臂当时停在色块旁边一点，这次它又停在了那里。请重新对准三个标记，然后再读取一次色块 {loc}。如果颜色仍然相同，边框就会变成黄色。"
 }

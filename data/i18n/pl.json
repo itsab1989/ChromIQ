@@ -12599,5 +12599,7 @@
  "the measurement being continued was taken at another spectral resolution (High resolution spectral mode, -H)": "kontynuowany pomiar wykonano z inną rozdzielczością spektralną (Tryb spektralny wysokiej rozdz., -H)",
  "the patch locations do not fit the chart's patterns": "położenia pól nie pasują do układu wzorca",
  "unknown error": "nieznany błąd",
- "{tool} reported: {line}": "{tool} zgłosił: {line}"
+ "{tool} reported: {line}": "{tool} zgłosił: {line}",
+ "Red outline: read again on the same aiming points": "Czerwona ramka: odczytano ponownie na tych samych punktach celowania",
+ "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "Pole {loc} odczytano ponownie i dało ten sam kolor, ale na tych samych punktach celowania. To go nie potwierdza: jeśli ramię stało trochę obok pola, stanęło tam znowu. Wyceluj ponownie w trzy znaczniki, a potem odczytaj pole {loc} jeszcze raz. Jeśli kolor nadal będzie taki sam, ramka zmieni się na żółtą."
 }

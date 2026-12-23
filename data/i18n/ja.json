@@ -11559,5 +11559,7 @@
  "the measurement being continued was taken at another spectral resolution (High resolution spectral mode, -H)": "続けようとしている測定は、別のスペクトル解像度で行われています（高解像度スペクトルモード、-H）",
  "the patch locations do not fit the chart's patterns": "パッチの位置がチャートのパターンと合いません",
  "unknown error": "不明なエラー",
- "{tool} reported: {line}": "{tool} の報告: {line}"
+ "{tool} reported: {line}": "{tool} の報告: {line}",
+ "Red outline: read again on the same aiming points": "赤枠：同じ照準点で読み直しました",
+ "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "パッチ {loc} は読み直して同じ色になりましたが、同じ照準点での読み取りでした。これでは確認になりません。アームがパッチから少しずれていた場合、今回も同じ場所にあったからです。3 つのマークにもう一度照準を合わせてから、パッチ {loc} をもう一度読み取ってください。それでも同じ色なら、枠は黄色になります。"
 }

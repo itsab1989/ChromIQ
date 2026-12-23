@@ -12629,5 +12629,7 @@
  "the measurement being continued was taken at another spectral resolution (High resolution spectral mode, -H)": "вимірювання, яке продовжується, зроблено з іншою спектральною роздільною здатністю (Спектральний режим високої роздільної здатності, -H)",
  "the patch locations do not fit the chart's patterns": "розташування патчів не відповідає схемі діаграми",
  "unknown error": "невідома помилка",
- "{tool} reported: {line}": "{tool} повідомив: {line}"
+ "{tool} reported: {line}": "{tool} повідомив: {line}",
+ "Red outline: read again on the same aiming points": "Червона рамка: зчитано повторно за тими самими точками наведення",
+ "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "Патч {loc} зчитано повторно, і він дав той самий колір, але за тими самими точками наведення. Це його не підтверджує: якщо важіль стояв трохи осторонь патча, він знову стояв там само. Наведіть знову на три мітки, а потім зчитайте патч {loc} ще раз. Якщо колір і тоді залишиться тим самим, рамка стане жовтою."
 }

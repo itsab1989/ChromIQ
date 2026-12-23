@@ -11559,5 +11559,7 @@
  "the measurement being continued was taken at another spectral resolution (High resolution spectral mode, -H)": "mätningen som fortsätts gjordes med en annan spektral upplösning (Högupplöst spektrum, -H)",
  "the patch locations do not fit the chart's patterns": "fältens positioner stämmer inte med diagrammets mönster",
  "unknown error": "okänt fel",
- "{tool} reported: {line}": "{tool} meddelade: {line}"
+ "{tool} reported: {line}": "{tool} meddelade: {line}",
+ "Red outline: read again on the same aiming points": "Röd ram: läst igen på samma siktpunkter",
+ "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "Fält {loc} lästes igen och gav samma färg, men på samma siktpunkter. Det bekräftar den inte: stod armen lite bredvid fältet, stod den där igen. Sikta på de tre märkena igen och läs sedan fält {loc} en gång till. Är färgen fortfarande densamma då blir ramen gul."
 }

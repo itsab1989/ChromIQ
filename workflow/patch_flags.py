@@ -160,7 +160,7 @@ from __future__ import annotations
 import functools
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from workflow.icc_info import xyz_to_lab
@@ -626,6 +626,9 @@ class Verdict:
     #: neighbour check still flags it (a green waiting, 10.10): the card says
     #: so on a patch yellow by similar patches (N8).
     pe_corrected: bool = False
+    #: RED, read again on the same aiming points of the i1iO table with the
+    #: same colour (4.3.124): that confirmed nothing, and the card says so.
+    same_aims: bool = False
 
 
 def _sub(a, b):
@@ -704,6 +707,11 @@ class FlagJudge:
         #: The Colour-neighbour radius of the chart type: how close two
         #: similar patches' expected colours must be (6196599132).
         self.peer_radius = float(peer_radius)
+        #: {loc: measured L*a*b*} of the patches whose latest live re-read gave
+        #: the same colour on the SAME AIMS (4.3.124), for the card only. Kept
+        #: over a reset: the measurement is shown again from its file straight
+        #: after the sitting, and the card is read then.
+        self._same_aims_red: "dict[str, tuple]" = {}
         self.reset(white, device_ranges=device_ranges)
 
     def set_same_reading_de(self, value: float) -> None:
@@ -1267,6 +1275,17 @@ class FlagJudge:
         return tuple(out)
 
     def _verdict(self, loc: str, rd: _Reading) -> Verdict:
+        """:meth:`_verdict_of`, and on a red one whether its latest re-read was
+        made on the same aims (4.3.124), also when it is painted from the
+        file afterwards."""
+        v = self._verdict_of(loc, rd)
+        was = self._same_aims_red.get(loc)
+        if (was is not None and v.flag is FLAG_RED and not v.unsettled
+                and _norm(_sub(rd.meas_lab, was)) <= 0.1):
+            v = replace(v, same_aims=True)
+        return v
+
+    def _verdict_of(self, loc: str, rd: _Reading) -> Verdict:
         """The verdict for a FLAGGED reading, as the references stand now.
 
         Each test is judged on its own (Knut, #182 6196599132, confirming
@@ -1357,7 +1376,8 @@ class FlagJudge:
               reread_only: bool = False,
               limit: "float | None" = None,
               warn: "bool | None" = None,
-              slipped: bool = False) -> Verdict:
+              slipped: bool = False,
+              same_aims: bool = False) -> Verdict:
         """The outline for this reading of *loc*, as things stand now.
 
         *flagged* is the red rule's answer (past the limit and, reading strips
@@ -1387,6 +1407,12 @@ class FlagJudge:
         it teaches no colour range, it turns nothing green, and it is red
         whenever it is flagged. Identical re-reads of strips the net did
         not flag still confirm.
+        *same_aims* (the i1iO table, 4.3.124; Sebastian, 2026-12-23): this
+        live reading was made on the very aiming points an earlier reading of
+        the patch was made on. If the arm stood beside the patch then, it
+        stands beside it again and reads the same wrong colour, so the same
+        colour does not confirm it: it stays red. Everything else holds as
+        usual, and what was confirmed before stays confirmed.
 
         THE RE-READ RULES (Knut, #182 6045500910, for a patch red by the
         limit). A live re-read is compared with EVERY earlier reading of the
@@ -1563,6 +1589,11 @@ class FlagJudge:
                 if r.flagged and same(meas_lab, r.meas_lab):
                     match = r
                     break
+        if live:
+            self._same_aims_red.pop(loc, None)
+            if (same_aims and match is not None
+                    and not (own is not None and same(meas_lab, own.meas_lab))):
+                self._same_aims_red[loc] = meas_lab
         if reread:
             # Flagged again by a live reading: no longer corrected.
             self._corrected.pop(loc, None)
@@ -1589,7 +1620,7 @@ class FlagJudge:
         if own is not None and same(meas_lab, own.meas_lab):
             pass                          # the same colour once more: confirmed
         else:
-            if match is not None:
+            if match is not None and not same_aims:
                 self._refs[loc] = _Reference(
                     loc=loc, exp_lab=exp_lab, meas_lab=meas_lab,
                     shift=_sub(meas_lab, exp_lab), de=de, prev_de=match.de,

@@ -76,7 +76,9 @@ STEP6_MODULES = {"job.py", "caps.py", "usb_system.py", "diagnostics.py",
                  "refusals.py",
                  # 4.3.121: the page check of a honeycomb (a veto on the rows of a page read on the
                  # present aims; never sends)
-                 "hex_place.py"}
+                 "hex_place.py",
+                 # 4.3.124: where the arm stood over a page, for the app log only (never sends)
+                 "arm_place.py"}
 
 
 def test_the_package_holds_the_five_moved_modules_and_the_job():
@@ -109,6 +111,8 @@ STEP7_APP_IMPORTS = {
     # (measure_chart.blend_share, its limit), unchanged; numpy comes with it
     "page_blend.py": {"workflow.i1io.measure_chart", "numpy"},
     "hex_place.py": {"numpy"},
+    # 4.3.124: where the arm stood over a page, for the app log only (numpy, imported lazily)
+    "arm_place.py": {"numpy"},
     # round B: a strip row's XYZ from its spectrum, by the app's own ArgyllCMS method
     "strip.py": {"workflow.argyll_colorimetry", "core.cgats_date"},
     # round B: the helper's build string through the app's own --caps question

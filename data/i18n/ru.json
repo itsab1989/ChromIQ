@@ -12593,5 +12593,7 @@
  "the measurement being continued was taken at another spectral resolution (High resolution spectral mode, -H)": "продолжаемое измерение сделано с другим спектральным разрешением (Спектр. режим выс. разрешения, -H)",
  "the patch locations do not fit the chart's patterns": "положения патчей не соответствуют разметке мишени",
  "unknown error": "неизвестная ошибка",
- "{tool} reported: {line}": "{tool} сообщил: {line}"
+ "{tool} reported: {line}": "{tool} сообщил: {line}",
+ "Red outline: read again on the same aiming points": "Красная рамка: прочитано повторно по тем же точкам наведения",
+ "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "Патч {loc} прочитан повторно и дал тот же цвет, но по тем же точкам наведения. Это его не подтверждает: если рычаг стоял немного в стороне от патча, он снова стоял там же. Наведите заново на три метки, а затем прочитайте патч {loc} ещё раз. Если цвет и тогда останется тем же, рамка станет жёлтой."
 }

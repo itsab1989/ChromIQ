@@ -1230,6 +1230,9 @@ class TableJob:
         #: 4.3.124 (``arm_place.py``): what is told about the page's readings, for one block in the
         #: app log; set by the window. None: nothing is worked out. Nothing in this job reads it
         self.arm_log = None
+        #: 4.3.124: the patches read on the present aims, in this sitting and in those whose aims it
+        #: took over ("Sheet not moved")
+        self._read_on_aims: "set[str]" = set()
         #: 4.3.121 (``hex_place.py``): {page: (its lattice and terms, or None, and why not)}
         self._hex_pages: dict = {}
         #: 4.3.95 (option A, Basti 2026-12-05): the rows (page, row) read on the present aims whose
@@ -1889,6 +1892,12 @@ class TableJob:
         return WayBack.END_THEN_START_AGAIN
 
     def _progress(self, **event) -> None:
+        if event.get("event") == "patch_read":
+            # 4.3.124: read again on the aims an earlier reading was made on: it confirms nothing
+            loc = event.get("loc")
+            if loc in self._read_on_aims:
+                event["same_aims"] = True
+            self._read_on_aims.add(loc)
         cb = self.on_progress
         if cb is None:
             return
@@ -4546,6 +4555,7 @@ class TableJob:
                                "aims_mm": [tuple(p) for p in aims_mm]}
         self._snapshot_tainted = False
         self.aims_void = False
+        self._read_on_aims = set((reused or {}).get("read_on") or ())
         self._aim_readings = {}
         self._aim_partial = set()
         self._aim_vouched = set()
@@ -10520,7 +10530,8 @@ class TableJob:
                 kept = ra.record(ident=ra.ident_hash(d.memory_ident), place=ra.place_id(self.run),
                                  chart=ra.chart_sha(self._chart_ti2), page=snap["page"],
                                  aimed_way=snap["aimed_way"], readings=snap["readings"],
-                                 stamp=self.stamp, aims_mm=snap["aims_mm"])
+                                 stamp=self.stamp, aims_mm=snap["aims_mm"],
+                                 read_on=self._read_on_aims)
                 if self.first_i1pro:
                     kept = dict(kept, instrument=self.instrument_key)
                 ra.put(kept)

@@ -279,7 +279,8 @@ def test_t5_logging_off_keeps_a_move_line_and_no_wire_line(qtbot, monkeypatch, t
             assert sends
         else:
             assert sends == [] and "the detailed table log is switched off" in text
-        lines[on] = _app_table_lines(caplog)
+        # 4.3.124: where the arm stood is worked out in its own thread, so its line has no fixed place
+        lines[on] = [ln for ln in _app_table_lines(caplog) if "table arm place" not in ln]
     settings.set(W.EXTRA_LOG_KEY, True)
     assert lines[True] == lines[False]
 

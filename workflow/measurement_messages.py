@@ -6069,6 +6069,21 @@ M_PATCH_CARD_PLAIN = _m(
                *_CARDP_UNITS)),
     approved=True)
 
+#: 4.3.124 (Sebastian, 2026-12-23): on the i1iO table a flagged patch read again
+#: on the same aiming points confirms nothing. In place of "Read patch {loc}
+#: again to find out." and "Same value after a re-read: ..." on its red card.
+_CARD_SAME_AIMS = (
+    "Patch {loc} was read again and gave the same colour, but on the same "
+    "aiming points. That does not confirm it: if the arm stood a little beside "
+    "the patch, it stood there again. Aim at the three marks again, then read "
+    "patch {loc} once more. If the colour is still the same then, the outline "
+    "turns yellow.")
+M_PATCH_SAME_AIMS = _m(
+    "M-PATCH-SAME-AIMS",
+    "Red outline: read again on the same aiming points",
+    _CARD_SAME_AIMS,
+    approved=False)
+
 M_PATCH_UNSETTLED = _m(
     "M-PATCH-UNSETTLED",
     _CARD_UNSETTLED_HEAD,
@@ -20399,6 +20414,7 @@ CATALOGUE = {m.id: m for m in (
     M_CAL_DONE_BEEP_COLORMUNKI,
     M_HELP_PS_NOTE_PROJECT,
     M_PATCH_CORRECTED, M_PATCH_CORRECTED_VARIANTS, M_PATCH_UNSETTLED,
+    M_PATCH_SAME_AIMS,
     M_PATCH_CARD_PLAIN,
     M_VERIFY_CREATE_NO_PROFILE, M_GAMUT_NO_PROFILE,
     M_IMPORT_MISMATCH, M_IMPORT_DATE_TAKEN, M_IMPORT_DONE,

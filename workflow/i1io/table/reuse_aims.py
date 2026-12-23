@@ -212,10 +212,14 @@ def switched_on_again(a0) -> bool:
     return str(a0 or "").upper().endswith("1800")
 
 
-def record(*, ident, place, chart, page: int, aimed_way: str, readings, stamp, aims_mm) -> dict:
+def record(*, ident, place, chart, page: int, aimed_way: str, readings, stamp, aims_mm,
+           read_on=()) -> dict:
+    """*read_on*: the patches read on these aims so far (4.3.124: read there once more, they
+    confirm nothing)."""
     return {"ident": ident, "place": place, "chart": chart, "page": int(page),
             "aimed_way": aimed_way, "readings": [tuple(int(v) for v in p) for p in readings],
             "aims_mm": [tuple(float(v) for v in p) for p in aims_mm],
+            "read_on": tuple(sorted(read_on)),
             "stamp": stamp, "clock": time.strftime("%H:%M")}
 
 

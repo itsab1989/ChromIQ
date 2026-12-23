@@ -3663,7 +3663,8 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
 * **Trusted patches.** A refinement re-reads patches because a check flagged them, so their
   earlier readings are the ones in doubt and are not judged: a refinement that corrects a misread
   by any amount keeps it. Trusted are the earlier readings of patches the refinement does not
-  re-read for a flag, or that a re-read confirmed in the measurement's own record (#182 K4,
+  re-read for a flag, or that a re-read confirmed in the measurement's own record (#182 K4; since
+  4.3.124 only by a re-read on new aims, see "Read again on the same aims" at the end,
   `<stem>.confirmed.json`, "confirmed" entries, valid for that very `.ti3`), never a reading from
   a slipped strip. A patch without an earlier reading is read and not judged. (Before the check
   row, 25 trusted patches read on the page were needed; a Refine_Strips file re-reads only its
@@ -4481,3 +4482,27 @@ person because of it, and nothing in the job reads it.
   good ones gave nothing.
 
 Tests: `tests/i1io_table/test_4424_arm_place.py`.
+
+## Confirmed behaviour: read again on the same aims (4.3.124)
+
+**Confirmed by:** Sebastian, 2026-12-23.
+
+This narrows #182 K4 for the i1iO table only.
+
+* A flagged patch that is read again on the SAME aims confirms nothing: within the sitting, or in a new START
+  with "Sheet not moved". If the arm stood beside the patch, it stands there again and reads the same wrong
+  colour. The patch stays red, it is not written into `<name>.confirmed.json` as confirmed, and so the
+  "Sheet not moved" check does not trust it.
+* After new aims everything is as before: the same colour again turns the patch yellow.
+* Every run type, rows and patch by patch, squares and hexagons, single and dual scan.
+* What was confirmed before stays confirmed, also when the patch is read again on the same aims with the same
+  colour.
+* Everything else of the outlines is unchanged: green when a re-read fits, yellow by similar patches or by a
+  learned colour range. Measuring by hand and every other instrument are unchanged.
+
+How: the job keeps the patches read on the present aims (`TableJob._read_on_aims`), hands them on with the aims
+kept for a later START (`reuse_aims.record`), and marks a reading of such a patch (`same_aims` in the event
+`patch_read`); `FlagJudge.judge` then takes no confirmation from it. Nothing sent to the table changes.
+The red card says why the patch stays red (M-PATCH-SAME-AIMS, a proposed text).
+
+Tests: `tests/i1io_table/test_4424_same_aims.py`.
