@@ -158,6 +158,35 @@ def test_the_gamut_options_fit_the_smallest_window(qapp, language, lang):
         p.deleteLater()
 
 
+@pytest.mark.parametrize("lang", ["en", "de", "fr", "ru", "nl", "uk"])
+def test_a_third_button_line_costs_the_window_no_height(qapp, language, lang):
+    """The smallest window has no height to spare: with one more line of
+    buttons the results lay over the 3D view."""
+    from core.argyll_runner import ArgyllRunner
+    from core.settings import AppSettings
+    from ui.gamut_panel import GamutPanel
+    language(lang)
+    s = AppSettings()
+    p = GamutPanel(runner=ArgyllRunner(s), settings=s)
+    try:
+        p.setStyleSheet(LIGHT_STYLESHEET)
+        p.setMinimumWidth(200)
+        p.show()
+        need = {}
+        for width in (420, 317, 420, 317):
+            p.resize(width, 700)
+            _settle(qapp)
+            p.layout().activate()
+            for b in (p._reset_view_btn, p._save_btn):
+                assert b.width() >= b.minimumSizeHint().width(), (width, b.text())
+            need.setdefault(width, set()).add(p.layout().minimumSize().height())
+        assert len(need[420]) == 1 and len(need[317]) == 1, need
+        assert max(need[317]) <= max(need[420]), need
+    finally:
+        p.hide()
+        p.deleteLater()
+
+
 def test_a_list_that_does_not_fit_ends_in_an_ellipsis(qapp, language):
     """French, 1000 x 740: "Direct ... (par defaut)" was cut in the middle of a
     word, and the whole text was nowhere to be read."""

@@ -434,7 +434,7 @@ class GamutPanel(QWidget):
 
         # 3D viewer
         self._viewer_widget = self._make_viewer_widget()
-        self._viewer_widget.setMinimumHeight(280)
+        self._viewer_widget.setMinimumHeight(self._VIEW_LEAST)
         self._viewer_widget.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
@@ -908,6 +908,10 @@ class GamutPanel(QWidget):
             last.addStretch()
         first.setContentsMargins(*((0, 0, 0, 0) if one_line else (12, 6, 12, 0)))
         middle.setContentsMargins(*((12, 6, 12, 0) if alone else (0, 0, 0, 0)))
+        # The 3D view pays for that line: the smallest window has no height to
+        # spare, and the results were drawn over the view.
+        self._viewer_widget.setMinimumHeight(
+            self._VIEW_LEAST - (6 + reset.sizeHint().height() if alone else 0))
         last.setContentsMargins(12, 6, 12, 15)
 
     def event(self, ev) -> bool:  # noqa: N802 (Qt override)
@@ -919,6 +923,9 @@ class GamutPanel(QWidget):
                 and getattr(self, "_btn_rows", None)):
             self._arrange_buttons()
         return done
+
+    #: Least height of the 3D view.
+    _VIEW_LEAST = 280
 
     def _make_viewer_widget(self) -> QWidget:
         # The QWebEngineView's Chromium surface paints over the widget's own
