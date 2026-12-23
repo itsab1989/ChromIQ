@@ -579,7 +579,7 @@ def test_nothing_is_handed_to_another_application(tmp_path):
     ("open '/a b'", "open"), ('explorer /select,"C:\\a b\\x.log"', "explorer"),
     (["C:\\Windows\\explorer.exe", "/select,", "x"], "explorer"),
     (["xdg-open", "/x"], "xdg-open"), (["C:\\app\\assets\\zadig.exe"], "zadig"),
-    (["/Applications/Argyll/bin/targen", "-v", "open"], ""),
+    (["/a/bin/targen", "-v", "open"], ""),
     (["/x/chromiq-chartread"], ""), (["osascript", "-e", "get volume settings"], ""),
     (Path("/a folder/open"), "open"), (Path("/a folder/openicc"), ""), ("", ""), (None, "")])
 def test_only_the_openers_are_openers(cmd, name):

@@ -187,6 +187,17 @@ def test_a_third_button_line_costs_the_window_no_height(qapp, language, lang):
         p.deleteLater()
 
 
+def _hovered(qapp, box) -> str:
+    """The tooltip a person gets who holds the pointer over *box*."""
+    from PyQt6.QtCore import QEvent, QPoint
+    from PyQt6.QtGui import QHelpEvent
+    from PyQt6.QtWidgets import QToolTip
+    at = QPoint(5, 5)
+    qapp.sendEvent(box, QHelpEvent(QEvent.Type.ToolTip, at, box.mapToGlobal(at)))
+    QToolTip.hideText()
+    return box.toolTip()
+
+
 def test_a_list_that_does_not_fit_ends_in_an_ellipsis(qapp, language):
     """French, 1000 x 740: "Direct ... (par defaut)" was cut in the middle of a
     word, and the whole text was nowhere to be read."""
@@ -205,9 +216,15 @@ def test_a_list_that_does_not_fit_ends_in_an_ellipsis(qapp, language):
         box.resize(200, box.sizeHint().height())
         box.show()
         qapp.processEvents()
-        assert box.toolTip() == box.currentText()
-        box.setCurrentIndex(1)              # another entry, another tooltip
-        assert box.toolTip() in ("", box.currentText())
+        assert _hovered(qapp, box) == box.currentText()
+        # another entry, another tooltip, also where the signals are blocked: it is worked out
+        # when it is about to be shown
+        box.blockSignals(True)
+        for i in range(box.count()):
+            box.setCurrentIndex(i)
+            long = box.fontMetrics().horizontalAdvance(box.currentText()) > box.width()
+            assert _hovered(qapp, box) in ((box.currentText(),) if long else ("", box.currentText()))
+        box.blockSignals(False)
     finally:
         p.deleteLater()
 

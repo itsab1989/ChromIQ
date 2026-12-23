@@ -2647,8 +2647,6 @@ class ElidingComboBox(NoScrollComboBox):
     def __init__(self, *args, **kwargs):
         self._explicit_tooltip = ""
         super().__init__(*args, **kwargs)
-        # the tooltip is the entry's whole text: another entry, another text
-        self.currentTextChanged.connect(self._refresh_elide_tooltip)
 
     # -- geometry ------------------------------------------------------
     def _widest_item(self) -> int:
@@ -2722,7 +2720,7 @@ class ElidingComboBox(NoScrollComboBox):
         self._explicit_tooltip = text or ""
         super().setToolTip(self._explicit_tooltip)
 
-    def _refresh_elide_tooltip(self, _text: str = "") -> None:
+    def _refresh_elide_tooltip(self) -> None:
         from PyQt6.QtWidgets import QStyleOptionComboBox
         opt = QStyleOptionComboBox()
         self.initStyleOption(opt)
@@ -2732,6 +2730,14 @@ class ElidingComboBox(NoScrollComboBox):
                    and self.fontMetrics().horizontalAdvance(full) > avail)
         super().setToolTip(full if clipped and not self._explicit_tooltip
                            else self._explicit_tooltip)
+
+    def event(self, event) -> bool:  # noqa: N802 (Qt override)
+        # Worked out when it is about to be shown: the entry may have changed since the last
+        # resize, also with the signals blocked, and a box that was never laid out has no width
+        # to judge by (4.3.123).
+        if event.type() == QEvent.Type.ToolTip:
+            self._refresh_elide_tooltip()
+        return super().event(event)
 
     def resizeEvent(self, event) -> None:  # noqa: N802 (Qt override)
         super().resizeEvent(event)
