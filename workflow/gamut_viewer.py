@@ -334,7 +334,7 @@ class GamutViewer(QObject):
         for pattern, key, fmt in _ICCGAMUT_ERROR_PATTERNS:
             m = pattern.search(line)
             if m:
-                self._matched_errors.append((key, fmt.format(*m.groups())))
+                self._matched_errors.append((key, tr(fmt).format(*m.groups())))
 
     def primary_failure(self) -> tuple[str, str] | None:
         return self._matched_errors[0] if self._matched_errors else None
@@ -371,7 +371,8 @@ class GamutViewer(QObject):
                      if "Error" in l or "error" in l),
                     "",
                 )
-                suffix = f"\niccgamut reported: {tool_err}" if tool_err else ""
+                suffix = ("\n" + tr("{tool} reported: {line}").format(
+                    tool="iccgamut", line=tool_err)) if tool_err else ""
                 self.error.emit(f"tool_error:{code}{suffix}")
         else:
             self.error.emit(tr("Could not parse gamut volume from iccgamut output — try running with -v flag."))

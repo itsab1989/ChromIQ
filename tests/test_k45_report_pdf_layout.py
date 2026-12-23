@@ -423,8 +423,7 @@ def test_the_window_key_takes_nothing_from_the_graphs(qapp, tmp_path):
     with it shown as without. Measured on screen before this held: at
     1400 x 980 the Colour accuracy graph went from 110 px to 60 px.
 
-    MUTATION, proven red: `_layout_need` without the key's ``spare`` taken
-    off; or `_TrendKey` without its zero `minimumSizeHint`."""
+    MUTATION, proven red: count the key in `_KeyOverReport`'s hints."""
     dlg = _open(tmp_path, qapp, effective_limits("chromiq_default", {}))
     try:
         if not dlg._trend_de.has_trend():
@@ -439,5 +438,43 @@ def test_the_window_key_takes_nothing_from_the_graphs(qapp, tmp_path):
         key.setVisible(False)
         without = dlg._layout_need()
         assert with_key == without, (with_key, without)
+    finally:
+        dlg.deleteLater()
+
+
+@pytest.mark.parametrize("width", [760, 940, 1400])
+def test_the_window_key_is_whole_in_a_window_without_spare_height(
+        qapp, tmp_path, width):
+    """4.3.123: of the key's three lines only the first was in view whenever
+    the window had no height to spare; the report text under it, which
+    scrolls, stood at its least height."""
+    dlg = _open(tmp_path, qapp, effective_limits("chromiq_default", {}))
+    try:
+        if not dlg._trend_de.has_trend():
+            pytest.skip("no trend on this fixture")
+        tabs, key = dlg._trend_tabs, dlg._trend_key
+        tabs.setCurrentIndex(tabs.indexOf(dlg._trend_de))
+        dlg.show()
+        for _ in range(4):
+            qapp.processEvents()
+        graph = dlg._trend_de.height()
+        dlg.resize(width, dlg.minimumHeight())
+        for _ in range(4):
+            qapp.processEvents()
+        assert not key.isHidden() and key.sizeHint().height() > 20
+        whole = key.sizeHint().height()
+        if width > 760:
+            assert key.height() == whole, (key.height(), whole)
+        # (this screen is 800 px high: at the least width not even the report
+        # has room for more, and the tooltip has the rest)
+        assert (key.toolTip() == "") is (key.height() == whole)
+        assert dlg._view.height() >= 60
+        assert dlg._view.y() >= key.geometry().bottom()
+        assert dlg._trend_de.height() >= min(graph, 100)
+        # and without a key the text has the whole room
+        key.setVisible(False)
+        for _ in range(4):
+            qapp.processEvents()
+        assert dlg._view.height() == dlg._report_room.height()
     finally:
         dlg.deleteLater()

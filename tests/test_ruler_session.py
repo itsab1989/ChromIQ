@@ -301,9 +301,9 @@ def test_strip_read_ok_waits_for_the_answer(qapp, tmp_path, monkeypatch):
         lambda ev: m.ruler_answer(ev["strip"], "reread")
         if (ev.get("ruler") or {}).get("ask") else None)
     m._handle_engine_line(json.dumps(_strip_read("E")), lines.append)
-    assert not any("Strip read OK — E " in ln for ln in lines)
+    assert not any("Strip read OK: E " in ln for ln in lines)
     assert any("Strip E: you chose to read it again" in ln for ln in lines)
-    assert any("Strip read OK — D" in ln for ln in lines)
+    assert any("Strip read OK: D" in ln for ln in lines)
 
 
 # ---- combined review of 4.3.35: the log line and the question agree -------

@@ -501,8 +501,9 @@ def _strip_failed_advice_html(reason: str) -> str:
     own cause and remedy per error (B1/M1, M-STRIP-FAILED-*)."""
     from core.measure_pace import misread_kind
     from workflow import measurement_messages as M
+    from workflow.measure_manager import shown_reason
     msg = M.STRIP_FAILED_ADVICE[misread_kind(reason)]
-    return _catalogue_html(*msg.render(reason=reason or "misread"))
+    return _catalogue_html(*msg.render(reason=shown_reason(reason or "misread")))
 
 
 def _coms_detail_html(detail: str) -> str:
@@ -11367,7 +11368,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         ended, and no fallback was made. The log and the status line, as
         `_on_engine_fallback_refused` does."""
         from workflow import measurement_messages as M
-        title, body = M.M_CHART_LEGACY_ENDED.render(reason=reason)
+        from workflow.measure_manager import shown_reason
+        title, body = M.M_CHART_LEGACY_ENDED.render(reason=shown_reason(reason))
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
         self._flash_status(title, duration_ms=8000)
@@ -11379,8 +11381,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         `_on_legacy_chart_read_ended` does: the run's own ending raises any
         window, and the readings already taken stay on disk."""
         from workflow import measurement_messages as M
+        from workflow.measure_manager import shown_reason
         title, body = M.M_CHART_NAMES_SPACED_ENDED.render(
-            name=name, reason=reason)
+            name=name, reason=shown_reason(reason))
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
         self._flash_status(title, duration_ms=8000)
@@ -11388,7 +11391,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _chart_unreadable_window(self, detail: str) -> None:
         """M-CHART-LOCATIONS-UNREADABLE, in the log and in one window."""
         from workflow import measurement_messages as M
-        title, body = M.M_CHART_LOCATIONS_UNREADABLE.render(detail=detail)
+        from workflow.measure_manager import shown_reason
+        title, body = M.M_CHART_LOCATIONS_UNREADABLE.render(detail=shown_reason(detail))
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
         self._say_on_screen(title, body)
@@ -11400,7 +11404,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         The log and the status line, as `_on_engine_fallback_refused` does: the
         run is ending, and its own ending is what raises any window."""
         from workflow import measurement_messages as M
-        title, body = M.M_CHART_LOCATIONS_UNREADABLE.render(detail=detail)
+        from workflow.measure_manager import shown_reason
+        title, body = M.M_CHART_LOCATIONS_UNREADABLE.render(detail=shown_reason(detail))
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
         self._flash_status(title, duration_ms=8000)
@@ -14035,6 +14040,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setSpacing(16)
         layout.setContentsMargins(24, 20, 24, 20)
 
+        from workflow.measure_manager import shown_reason
+        friendly = shown_reason(friendly)
         # Show the friendly message first, with the technical detail as a smaller line.
         msg = QLabel(
             tr("<b>{friendly}</b><br><span style='color:#888;'>({technical})</span><br><br>&nbsp;&nbsp;<b>{retry}</b>: try the operation again.<br><br>&nbsp;&nbsp;<b>{give_up}</b>: end the measurement. If anything was measured, ChromIQ then asks whether to keep it.").format(friendly=friendly, technical=technical,
@@ -15475,8 +15482,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_lamp_refused = None
         if not _dual_cal_unusable(self) and again and str(again[0]) == str(strip_id):
             # 4.3.58 (item 17): pass 1 of the same strip again, after a refused one
+            from workflow.measure_manager import shown_reason
             title, body = M.M_DUAL_PASS_ONE_AGAIN.render(
-                strip=name, reason=again[1] or "misread")
+                strip=name, reason=shown_reason(again[1] or "misread"))
             self._dual_prompt(title, body)
             self._log.appendPlainText(f"[{title}]\n{body}")
             return
@@ -16189,12 +16197,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         live preview and its outlines, ...): M-ENGINE-FELL-BACK (Knut, #148),
         in a window, shown while it waits in §M-PROPOSED (#182 6166519230)."""
         self._silence_for_stock_chartread()
+        from workflow.measure_manager import shown_reason
         self._log.appendPlainText(tr(
             "[Engine] Switched to ArgyllCMS chartread because ChromIQ's own "
             "measuring engine could not use your instrument ({reason}). "
             "Measuring continues as normal; you can turn the ChromIQ engine off "
             "for good in Preferences if this keeps happening."
-        ).format(reason=reason))
+        ).format(reason=shown_reason(reason)))
         self._log.ensureCursorVisible()
         self._fell_back_reason = reason
         # #225 review: the engine's "no instrument" belongs to the engine's
@@ -16232,7 +16241,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         from PyQt6.QtWidgets import QMessageBox
         from workflow import measurement_messages as M
-        title, body = M.M_ENGINE_FELL_BACK.render(reason=reason)
+        from workflow.measure_manager import shown_reason
+        title, body = M.M_ENGINE_FELL_BACK.render(reason=shown_reason(reason))
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.NoIcon)
         box.setWindowTitle(title)
@@ -16858,7 +16868,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         wrong (`MeasureManager._engine_failure_reason`).
         """
         from workflow import measurement_messages as M
-        title, body = M.M_CR30_READ_ENDED.render(reason=reason)
+        from workflow.measure_manager import shown_reason
+        title, body = M.M_CR30_READ_ENDED.render(reason=shown_reason(reason))
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
         self._flash_status(title, duration_ms=8000)
@@ -17283,13 +17294,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # Reading one patch at a time there is no swipe, so swipe advice is
             # not merely unhelpful — it describes an action the user is not
             # performing (Knut, #131 2026-07-27).
+            from workflow.measure_manager import shown_reason
             advice = tr(
                 "<b>The patch could not be read:</b> {reason}<br><br>"
                 "Place the instrument flat on the patch, covering it fully, and "
                 "read again. If the error keeps happening, check that the "
                 "instrument is on the patch the arrow points to and that the "
                 "sheet is lying flat."
-            ).format(reason=reason) + "<br><br>"
+            ).format(reason=shown_reason(reason)) + "<br><br>"
         else:
             # B1/M1 (Basti, 2026-10-21): each error its own cause and remedy,
             # from the §M catalogue (M-STRIP-FAILED-*), instead of one text

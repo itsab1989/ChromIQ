@@ -1,13 +1,13 @@
 """Right-side Gamut Volume panel for the Check & Refine tab."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QEvent, QSize, QTimer, QUrl, Qt
 from PyQt6.QtGui import QColor, QFont
 from PyQt6.QtWidgets import (
-    QCheckBox,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -28,7 +28,8 @@ from ui import neutral_styles
 from ui.fade_scroll import FadeScrollArea
 from ui.styles import SPEC_VIOLET, TEXT_DIM
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import (NoScrollComboBox, NoScrollDoubleSpinBox, fit_button_width,
+from ui.widgets import (ElidingComboBox, NoScrollDoubleSpinBox,
+                        WrappingCheckBox, fit_button_width,
                         make_browse_button, open_file_dialog)
 from workflow.gamut_viewer import GamutViewer, GamutViewerParams
 from workflow.viewgam_runner import ViewgamResult, ViewgamRunner
@@ -90,6 +91,11 @@ _PALETTES = {
     "dark":    _PALETTE_DARK,
     "neutral": _PALETTE_NEUTRAL,
 }
+
+
+#: Least width of the panel's lists, in pixels. In the smallest window (900 px)
+#: the option rows were wider than the panel and their (i) lay outside it.
+_LIST_LEAST = 90
 
 
 class GamutPanel(QWidget):
@@ -428,7 +434,7 @@ class GamutPanel(QWidget):
 
         # 3D viewer
         self._viewer_widget = self._make_viewer_widget()
-        self._viewer_widget.setMinimumHeight(280)
+        self._viewer_widget.setMinimumHeight(self._VIEW_LEAST)
         self._viewer_widget.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
@@ -643,7 +649,7 @@ class GamutPanel(QWidget):
 
         intent_row = QHBoxLayout()
         intent_row.addWidget(QLabel(tr("Rendering intent:"), opts_grp))
-        self._intent_combo = NoScrollComboBox(opts_grp)
+        self._intent_combo = ElidingComboBox(opts_grp)
         self._intent_combo.addItem(tr("Absolute colorimetric (default)"), "a")
         self._intent_combo.addItem(tr("Relative colorimetric"), "r")
         self._intent_combo.addItem(tr("Perceptual"), "p")
@@ -652,8 +658,9 @@ class GamutPanel(QWidget):
         self._intent_combo.style().unpolish(self._intent_combo)
         self._intent_combo.style().polish(self._intent_combo)
         # the lists give way in a narrow window: their longest entries made the
-        # options wider than the panel, and the frames were cut at the right
-        self._intent_combo.setMinimumWidth(120)
+        # options wider than the panel, and the frames were cut at the right.
+        # An entry that does not fit ends in "…", whole in its tooltip.
+        self._intent_combo.setMinimumWidth(_LIST_LEAST)
         intent_row.addWidget(self._intent_combo, stretch=1)
         intent_row.addWidget(TooltipButton(
             tr("Rendering Intent"),
@@ -677,12 +684,13 @@ class GamutPanel(QWidget):
 
         pcs_row = QHBoxLayout()
         pcs_row.addWidget(QLabel(tr("Colour space:"), opts_grp))
-        self._pcs_combo = NoScrollComboBox(opts_grp)
+        self._pcs_combo = ElidingComboBox(opts_grp)
         self._pcs_combo.addItem(tr("Lab (default)"), "l")
         self._pcs_combo.addItem(tr("CIECAM02 Jab"), "j")
         self._pcs_combo.setObjectName("compact_input")
         self._pcs_combo.style().unpolish(self._pcs_combo)
         self._pcs_combo.style().polish(self._pcs_combo)
+        self._pcs_combo.setMinimumWidth(_LIST_LEAST)
         pcs_row.addWidget(self._pcs_combo, stretch=1)
         pcs_row.addWidget(TooltipButton(
             tr("Profile Connection Space"),
@@ -728,13 +736,13 @@ class GamutPanel(QWidget):
 
         func_row = QHBoxLayout()
         func_row.addWidget(QLabel(tr("Mapping:"), opts_grp))
-        self._function_combo = NoScrollComboBox(opts_grp)
+        self._function_combo = ElidingComboBox(opts_grp)
         self._function_combo.addItem(tr("Forward — output gamut (default)"), "f")
         self._function_combo.addItem(tr("Backward — input gamut"), "b")
         self._function_combo.setObjectName("compact_input")
         self._function_combo.style().unpolish(self._function_combo)
         self._function_combo.style().polish(self._function_combo)
-        self._function_combo.setMinimumWidth(120)
+        self._function_combo.setMinimumWidth(_LIST_LEAST)
         func_row.addWidget(self._function_combo, stretch=1)
         func_row.addWidget(TooltipButton(
             tr("Mapping Direction"),
@@ -752,9 +760,10 @@ class GamutPanel(QWidget):
         ))
         og.addLayout(func_row)
 
-        self._axes_cb  = QCheckBox(tr("Show axes && white/black point"), opts_grp)
-        self._cusps_cb = QCheckBox(tr("Mark cusp points"), opts_grp)
-        self._edges_cb = QCheckBox(tr("Show edge plot"), opts_grp)
+        # (these wrap where the panel is narrower than their labels)
+        self._axes_cb  = WrappingCheckBox(tr("Show axes && white/black point"), opts_grp)
+        self._cusps_cb = WrappingCheckBox(tr("Mark cusp points"), opts_grp)
+        self._edges_cb = WrappingCheckBox(tr("Show edge plot"), opts_grp)
         self._axes_cb.setChecked(True)
 
         _cb_rows = [
@@ -835,7 +844,8 @@ class GamutPanel(QWidget):
         self._save_btn.clicked.connect(self._on_save_defaults)
         # A line above it where the panel is too narrow for all three
         # (`_arrange_buttons`); empty and without height otherwise.
-        self._btn_rows = [QHBoxLayout(), btn_row]
+        # The middle line is for "Reset View" where even the two do not fit.
+        self._btn_rows = [QHBoxLayout(), QHBoxLayout(), btn_row]
         for row in self._btn_rows:
             row.setSpacing(0)
             root.addLayout(row)
@@ -854,7 +864,9 @@ class GamutPanel(QWidget):
         In the 1000 x 740 window the panel is narrower than the three labels:
         they were drawn over each other and "Save as Defaults" ran out of the
         window (2026-12-22). In French and Dutch the last two labels alone are
-        wider than it: they touched."""
+        wider than it: they touched. In the smallest window (900 px) not even
+        the tight two fit, and both labels lost their ends: each button has a
+        line of its own there (4.3.123)."""
         run, reset, save = self._run_btn, self._reset_view_btn, self._save_btn
         was_tight = bool(self._btn_form) and self._btn_form[1]
 
@@ -862,11 +874,13 @@ class GamutPanel(QWidget):
             return max(b.minimumSizeHint().width(), b.minimumWidth())
         two = wide(reset) + wide(save) + (4 * self._BTN_TIGHT if was_tight else 0)
         have = self.width() - 12 - 12 - self._BTN_GAP
-        form = (wide(run) + 8 + two <= have, two > have)
+        # (without the air: also what they need while they are not tight)
+        alone = two - 4 * self._BTN_TIGHT > have
+        form = (wide(run) + 8 + two <= have, two > have and not alone, alone)
         if form == self._btn_form:
             return
         self._btn_form = form
-        one_line, tight = form
+        one_line, tight, alone = form
         if tight != was_tight:
             side = 18 - self._BTN_TIGHT         # (18: the style sheets' own)
             for b in (reset, save):
@@ -874,7 +888,7 @@ class GamutPanel(QWidget):
                                 if tight else "")
                 b.setMinimumWidth(0)            # a fitted width only ever grows
                 fit_button_width(b)
-        first, last = self._btn_rows
+        first, middle, last = self._btn_rows
         for row in self._btn_rows:
             while row.count():
                 row.takeAt(0)
@@ -884,10 +898,20 @@ class GamutPanel(QWidget):
         else:
             first.addWidget(run)
             first.addStretch()
-        last.addWidget(reset)
-        last.addStretch()
+        (middle if alone else last).addWidget(reset)
+        if alone:
+            middle.addStretch()
+        if not alone:
+            last.addStretch()
         last.addWidget(save)
+        if alone:
+            last.addStretch()
         first.setContentsMargins(*((0, 0, 0, 0) if one_line else (12, 6, 12, 0)))
+        middle.setContentsMargins(*((12, 6, 12, 0) if alone else (0, 0, 0, 0)))
+        # The 3D view pays for that line: the smallest window has no height to
+        # spare, and the results were drawn over the view.
+        self._viewer_widget.setMinimumHeight(
+            self._VIEW_LEAST - (6 + reset.sizeHint().height() if alone else 0))
         last.setContentsMargins(12, 6, 12, 15)
 
     def event(self, ev) -> bool:  # noqa: N802 (Qt override)
@@ -899,6 +923,9 @@ class GamutPanel(QWidget):
                 and getattr(self, "_btn_rows", None)):
             self._arrange_buttons()
         return done
+
+    #: Least height of the 3D view.
+    _VIEW_LEAST = 280
 
     def _make_viewer_widget(self) -> QWidget:
         # The QWebEngineView's Chromium surface paints over the widget's own
@@ -1287,43 +1314,54 @@ class GamutPanel(QWidget):
 
     def _show_gamut_error_dialog(self, msg: str) -> None:
         if msg.startswith("empty:"):
-            path = msg[len("empty:"):]
-            body = (
-                f"The ICC profile file could not be analysed because it is empty (0 bytes):\n\n"
-                f"{path}\n\n"
-                "Why this happens:\n"
-                "An empty ICC profile is usually left behind when a profiling run was\n"
-                "interrupted, aborted, or failed before colprof could finish writing the\n"
-                "output file. The file exists on disk but contains no data.\n\n"
-                "What to do:\n"
-                "• Go to the Build Profile tab and run the profiling workflow again for\n"
-                "  this printer/paper combination to generate a valid ICC profile.\n"
-                "• If the file was created by a different application, re-export or\n"
-                "  re-create it from your profiling software."
-            )
-            InfoDialog("Gamut Analysis Failed — Empty Profile File", body, self, min_width=520).exec()
+            body = tr(
+                "The ICC profile file could not be analysed because it is "
+                "empty (0 bytes):\n\n{path}\n\n"
+                "**Why this happens:**\n"
+                "An empty ICC profile is usually left behind when building a "
+                "profile was interrupted or failed before colprof could write "
+                "the file. The file is there, but there is nothing in it.\n\n"
+                "**What to do:**\n"
+                "• Go to the “{tab}” tab and build the profile for this "
+                "printer and paper again.\n"
+                "• If the file comes from another application, export it or "
+                "create it there again."
+            ).format(path=msg[len("empty:"):], tab=tr("Build Profile"))
+            InfoDialog(tr("Gamut Analysis Failed: Empty Profile File"), body,
+                       self, min_width=520).exec()
         elif msg.startswith("tool_error:"):
-            details = msg[len("tool_error:"):]
-            body = (
-                "iccgamut was not able to analyse the ICC profile and exited with an error.\n\n"
-                f"Technical detail:\n{details}\n\n"
-                "Common causes:\n"
-                "• The ICC profile file is corrupt or was not written correctly.\n"
-                "• The profile was created by an application using a non-standard ICC\n"
-                "  structure that this version of Argyll cannot parse.\n"
-                "• The file was modified or truncated after it was created.\n\n"
-                "What to do:\n"
-                "• Try rebuilding the profile via the Build Profile tab.\n"
-                "• If the file came from a different application, check whether it opens\n"
-                "  correctly in ColorSync Utility (macOS) or ICC Profile Inspector.\n"
-                "• Check the log file at ~/Library/Logs/ChromIQ/chromiq.log for the\n"
-                "  full iccgamut output."
-            )
-            InfoDialog("Gamut Analysis Failed", body, self, min_width=540).exec()
-        elif "Another process is already running" not in msg:
+            from core.platform_paths import log_dir
+            where = str(log_dir() / "chromiq.log")
+            home = str(Path.home())
+            if where.startswith(home + os.sep):
+                where = "~" + where[len(home):]
+            body = tr(
+                "iccgamut could not analyse the ICC profile and ended with an "
+                "error.\n\n"
+                "**Technical detail:**\n{details}\n\n"
+                "**Common causes:**\n"
+                "• The ICC profile file is damaged or was not written "
+                "completely.\n"
+                "• The profile was made by an application that uses an unusual "
+                "ICC structure, which this version of ArgyllCMS cannot read.\n"
+                "• The file was changed or cut short after it was made.\n\n"
+                "**What to do:**\n"
+                "• Build the profile again in the “{tab}” tab.\n"
+                "• If the file comes from another application, check whether "
+                "another program can open it, for example the ColorSync "
+                "Utility on a Mac.\n"
+                "• The log file has everything iccgamut said: {log}"
+            ).format(details=msg[len("tool_error:"):], tab=tr("Build Profile"),
+                     log=where)
+            InfoDialog(tr("Gamut Analysis Failed"), body, self,
+                       min_width=540).exec()
+        elif tr("Another process is already running.") not in msg:
+            # (the runners send that one in the app's language: with the
+            # English words it opened a window in every other language)
             InfoDialog(
-                "Gamut Analysis Failed",
-                f"The gamut analysis could not complete:\n\n{msg}",
+                tr("Gamut Analysis Failed"),
+                tr("The gamut analysis could not be completed:\n\n{msg}").format(
+                    msg=msg),
                 self,
                 min_width=480,
             ).exec()
@@ -1446,7 +1484,7 @@ class GamutPanel(QWidget):
 
 # ---------------------------------------------------------------------------
 
-def _set_combo(combo: NoScrollComboBox, value: str) -> None:
+def _set_combo(combo: ElidingComboBox, value: str) -> None:
     for i in range(combo.count()):
         if combo.itemData(i) == value:
             combo.setCurrentIndex(i)

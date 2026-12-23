@@ -1,5 +1,27 @@
 # Changelog
 
+## v4.3.123
+
+**Small faults fixed: cut-off texts in the Measurement Report and in small windows, wrong words after a lost connection to the i1iO table (Beta), and messages that were always in English.**
+
+### Fixed
+
+- **Measurement Report:** the explanation of the limit lines under the graph is shown in full. Before, only its first line could be read, in some languages not even that. In a very small window it is still shortened, and its tooltip shows the full text.
+- **i1iO table (Beta), when a measurement ends early:**
+  - After a lost connection, or when ChromIQ has stopped and let go of the table, the page no longer says that your readings are kept when there are none or when you have just discarded them. It says what really happened to them.
+  - The amber line above the page number goes when it no longer applies. If a movement of the arm may still be waiting, it now asks you to switch the table off.
+- **Small windows:**
+  - The bar with "Profile run" and "Run type" makes room again when you change the run type.
+  - In Check & Refine, the rows are no longer cut off in a low window.
+  - Long entries in the lists under the gamut view end in "…" instead of in the middle of a letter, and the tooltip shows the full text.
+- **Other languages than English:**
+  - 32 messages about reading a chart and about the gamut view were always in English. They are now translated.
+  - When another ArgyllCMS tool was already running, the gamut view could open an error window that was not needed. It no longer does.
+
+### For contributors
+
+- Driven runs of the app no longer open Finder, Explorer or file manager windows: `open`, `explorer` and `xdg-open` started as a subprocess are recorded instead.
+
 ## v4.3.122
 
 **An i1Pro of the first generation (Rev A to D) can now measure in the arm of the i1iO 2 (Beta), and many small faults in the i1iO table's windows and in small app windows are fixed.**

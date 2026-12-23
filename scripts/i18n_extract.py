@@ -67,6 +67,7 @@ def extract_keys() -> set[str]:
     keys |= _message_catalogue_keys()
     keys |= _compliance_set_keys()
     keys |= _dual_scan_reason_keys()
+    keys |= _gamut_tool_reason_keys()
     keys |= _report_type_keys()
     keys |= _reference_set_keys()
     keys |= _parameter_file_filter_keys()
@@ -125,6 +126,20 @@ def _reference_set_keys() -> set[str]:
         if s.blurb:
             out.add(s.blurb)
     return out
+
+
+def _gamut_tool_reason_keys() -> set[str]:
+    """What iccgamut and viewgam said, in plain words (4.3.123): the texts of
+    their two pattern tables, shown through `tr(fmt)`, which the AST walk
+    cannot see. (viewgam's warnings are its own words, "{0}", and stay.)"""
+    try:
+        from workflow.gamut_viewer import _ICCGAMUT_ERROR_PATTERNS as a
+        from workflow.viewgam_runner import _VIEWGAM_ERROR_PATTERNS as b
+    except Exception as exc:  # noqa: BLE001
+        print(f"warning: could not import the gamut runners ({exc})",
+              file=sys.stderr)
+        return set()
+    return {fmt for _pattern, _key, fmt in (*a, *b)}
 
 
 def _dual_scan_reason_keys() -> set[str]:

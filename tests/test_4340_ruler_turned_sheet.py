@@ -653,7 +653,7 @@ def test_option_off_runs_none_of_this_at_the_measure_level(qapp, tmp_path,
                                       "patches": ev["patches"]}), lines.append)
     m.note_question_answer("A", "read_twice", "keep")
     assert not any("Ruler" in ln for ln in lines), lines
-    assert any(ln.strip() == "Strip read OK — A (worst patch ΔE 1.2)"
+    assert any(ln.strip() == "Strip read OK: A (worst patch ΔE 1.2)"
                for ln in lines), lines
 
 

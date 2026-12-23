@@ -69,6 +69,30 @@ _CALIBRATION_PROMPT_RE = re.compile(r"Set\s+instrument\s+sensor\s+to\s+calibrati
 NO_DEVICE_ERROR = "No device error"
 
 
+def shown_reason(reason: str) -> str:
+    """Why a reading or the engine failed, as the person reads it.
+
+    ChromIQ's own words are kept in English while they travel (they are
+    compared, logged and classified) and are put into the app's language only
+    here, where a text shows them. What the reader or the instrument's driver
+    said itself is not in the list and stays as it is."""
+    ours = {
+        "the measurement being continued was taken at another spectral "
+        "resolution (High resolution spectral mode, -H)":
+            tr("the measurement being continued was taken at another spectral "
+               "resolution (High resolution spectral mode, -H)"),
+        "the patch locations do not fit the chart's patterns":
+            tr("the patch locations do not fit the chart's patterns"),
+        "communication problem": tr("communication problem"),
+        "no instrument detected": tr("no instrument detected"),
+        "calibration failed": tr("calibration failed"),
+        "read error": tr("read error"),
+        "misread": tr("misread"),
+        "unknown error": tr("unknown error"),
+    }
+    return ours.get(str(reason or "").strip(), reason)
+
+
 def without_no_device_error(text: str) -> str:
     """*text* without ArgyllCMS's "(No device error)" (or the bare phrase,
     when it is the whole detail)."""
@@ -1357,7 +1381,7 @@ class MeasureManager(QObject):
                         "measuring the remaining strips as usual. If this keeps "
                         "happening, you can turn the ChromIQ engine off for good "
                         "in Preferences."
-                    ).format(reason=reason))
+                    ).format(reason=shown_reason(reason)))
                     self.engine_fell_back_resumed.emit(reason)
                     self._launch_stock(resume_args, cwd, on_line, _on_finish)
                     return
@@ -1384,7 +1408,7 @@ class MeasureManager(QObject):
                     "[Engine] ChromIQ's own measuring engine could not use your "
                     "instrument ({reason}). Starting again with ArgyllCMS's "
                     "chartread instead — just carry on measuring as usual."
-                ).format(reason=reason))
+                ).format(reason=shown_reason(reason)))
                 self.engine_fell_back.emit(reason)
                 # This is the path Knut's log took at 19:09 (#148): the engine
                 # refused the missing resume file, and the fallback re-launched
@@ -5328,8 +5352,10 @@ class MeasureManager(QObject):
                                  "so this reading will be replaced.").format(
                                      strip=_s or "?"))
             else:
-                on_line(f" Strip read OK — {ev.get('strip', '?')} "
-                        f"(worst patch ΔE {ev.get('worst_de', 0):.1f})")
+                on_line(" " + tr(
+                    "Strip read OK: {strip} (worst patch ΔE {de})").format(
+                        strip=ev.get("strip", "?"),
+                        de=decimal_text(ev.get("worst_de", 0), 1)))
             if self._guided_state == "waiting":
                 self._advance_guided_strip(on_line)
 
@@ -5877,7 +5903,7 @@ class MeasureManager(QObject):
                 # uses it: measurement_state.recover_engine_autosave).
                 self._on_autosave_failed(ev, on_line)
             elif ekind == "needs_cal":
-                on_line("[Engine] Instrument needs calibration…")
+                on_line(tr("[Engine] The instrument needs a calibration…"))
             elif ekind == "no_instrument":
                 self._engine_fatal = "no instrument detected"
                 self.no_instrument.emit()
@@ -5949,7 +5975,8 @@ class MeasureManager(QObject):
                 self.calibration_done.emit()
 
         elif kind == "done":
-            on_line("[Engine] Measurement session complete — file saved.")
+            on_line(tr("[Engine] The measurement session is complete and the "
+                       "file is saved."))
 
         # "aborted" needs no handling: the process exit drives on_finish.
 
@@ -6033,7 +6060,9 @@ class MeasureManager(QObject):
         if m:
             self.info_message.emit(
                 "chart_instrument_mismatch",
-                f"Note: chart was generated for {m.group(1)}; reading with {m.group(2)} anyway.",
+                tr("Note: chart was generated for {chart}; reading with "
+                   "{instrument} anyway.").format(
+                       chart=m.group(1), instrument=m.group(2)),
             )
         m = _INFO_BATTERY_RE.search(line)
         if m:
@@ -6045,22 +6074,26 @@ class MeasureManager(QObject):
         if _INFO_NO_SPECTRAL_RE.search(line):
             self.info_message.emit(
                 "no_spectral",
-                "Spectral measurement not available on this instrument — colorimetric only.",
+                tr("This instrument cannot measure spectra, so the readings "
+                   "are colorimetric only."),
             )
         if _INFO_HIGHRES_IGNORED_RE.search(line):
             self.info_message.emit(
                 "highres_ignored",
-                "High-resolution mode requested but not supported — using normal resolution.",
+                tr("High resolution was asked for, but this instrument does "
+                   "not support it. ChromIQ uses the normal resolution."),
             )
         if _INFO_UV_IGNORED_RE.search(line):
             self.info_message.emit(
                 "uv_ignored",
-                "UV mode requested but not supported on this instrument.",
+                tr("UV mode was asked for, but this instrument does not "
+                   "support it."),
             )
         if _INFO_SCAN_TOL_IGNORED_RE.search(line):
             self.info_message.emit(
                 "scan_tol_ignored",
-                "Patch consistency tolerance setting ignored — instrument doesn't support it.",
+                tr("The patch consistency tolerance is not used, because this "
+                   "instrument does not support it."),
             )
         m = _PATCH_NOT_FOUND_RE.search(line)
         if m:
@@ -6294,7 +6327,8 @@ class MeasureManager(QObject):
         if m:
             self.info_message.emit(
                 "xy_sheet_ok",
-                f"Sheet {m.group(1)} of {m.group(2)} read successfully.",
+                tr("Sheet {n} of {total} read successfully.").format(
+                    n=m.group(1), total=m.group(2)),
             )
         m = _SPOT_READY_RE.search(line)
         if m:

@@ -42,6 +42,8 @@ def _widgets_in_layout_tree(root) -> set:
     layouts of the widgets it contains."""
     from PyQt6.QtWidgets import QLayout, QWidget
 
+    from ui.dialogs.measurement_report_dialog import _KeyOverReport
+
     seen_w: set = set()
     seen_l: set = set()
 
@@ -93,6 +95,9 @@ def _widgets_in_layout_tree(root) -> set:
         elif isinstance(w, QSplitter):
             for i in range(w.count()):
                 walk_widget(w.widget(i))
+        elif isinstance(w, _KeyOverReport):     # 4.3.123: places its two itself
+            for child in w.shows():
+                walk_widget(child)
 
     walk_widget(root)
     return seen_w

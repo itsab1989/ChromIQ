@@ -5970,7 +5970,7 @@ class TableMeasureWindow(QFrame):
                                              instead=tr("press End measurement, then")))
             if msg is M.M_I1IO_DRIVE_STOPPED_END_FIRST:
                 body += self._stopped_extras()
-            elif msg is M.M_I1IO_DRIVE_SWITCH_OFF:
+            elif msg in self._no_word_of_readings():
                 body += self._readings_now()
             if wb in SWITCH_OFF_WAYS:
                 # review 14, M-1: "Switch the table off now" first, then why
@@ -6146,6 +6146,22 @@ class TableMeasureWindow(QFrame):
         can_move = (j is not None and j.state().table is not None
                     and not j.state().sending_closed)
         self._moving_controls(can_move)
+        if not can_move:
+            self._notice_after_the_table_part()
+
+    def _notice_after_the_table_part(self) -> None:
+        """4.3.123: "asks every question again ... also before the arm moves" stood on after a lost
+        connection, when nothing is asked before a movement and nothing moves any more. But
+        "ChromIQ sends nothing more" is not "nothing moves": a move the table holds may still run,
+        unasked (the line then says so, instead of promising a question), and after a stop at a
+        place check ChromIQ still offers to bring the arm home, and asks first. So the line goes
+        only where the way back says that nothing waits; in every other case it stays."""
+        j = self.job
+        if self._switch_off_needed():
+            if getattr(j, "turned_guided", None):
+                self.notice.emit(self._switch_off_first())
+        elif j is None or j.way_back() in ("none", "link_lost_replug", "cold_not_started"):
+            self.notice.emit("")
 
     def _where(self) -> str:
         j = self.job
@@ -6283,7 +6299,7 @@ class TableMeasureWindow(QFrame):
             msg, out = self._not_all_kept(msg)
             title, body = msg.render(**_fill(msg, where=self._where(), log=self._log_name,
                                              **out))
-            if msg is M.M_I1IO_DRIVE_SWITCH_OFF:
+            if msg in self._no_word_of_readings():
                 body += self._readings_now()
             self._says_switch_off = True
             self._show("after_problem", title, body, self._way_on_buttons())
@@ -6660,12 +6676,23 @@ class TableMeasureWindow(QFrame):
         rows += self.job.rows_not_kept() if self.job is not None else []
         return [dict(page=p, row=r) for p, r in sorted({(q["page"], q["row"]) for q in rows})]
 
+    @staticmethod
+    def _no_word_of_readings() -> tuple:
+        """The pages that say nothing of the readings themselves, because they are shown also where
+        there are none and after they were saved or discarded: "Switch the table off now" and
+        (4.3.123) the two after a lost connection and "ChromIQ has stopped and let go of the
+        table". `_readings_now` says what is true."""
+        from workflow import measurement_messages as M
+        return (M.M_I1IO_DRIVE_SWITCH_OFF, M.M_I1IO_DRIVE_LINK_LOST,
+                M.M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF, M.M_I1IO_DRIVE_STOPPED)
+
     def _not_all_kept(self, msg) -> tuple:
         """(*msg*, or the one that says which rows are not kept where *msg* says that the readings
         are kept; what it says of those rows, for `_fill`)."""
         from workflow import measurement_messages as M
         out = self._rows_out_list()
-        if msg is M.M_I1IO_DRIVE_SWITCH_OFF and self.job is not None and self.job.ended is not None:
+        if msg in self._no_word_of_readings() and self.job is not None \
+                and self.job.ended is not None:
             # 4.3.122: saved or discarded already: this page promises nothing about readings then,
             # and the last page names the rows left out
             return msg, {}

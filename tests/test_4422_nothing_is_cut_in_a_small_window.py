@@ -163,14 +163,19 @@ def test_two_gamut_buttons_never_touch(qapp, lang):
         p.setMinimumWidth(200)
         host.show()
         three = [p._run_btn, p._reset_view_btn, p._save_btn]
-        for w in (*range(408, 720, 8), 416):
+        for w in (*range(408, 720, 8), 320, 416):
             host.resize(w, 500)
             p.setGeometry(0, 0, w, 500)
             for b in three:
                 ButtonFontFilter.fit(b)
             _settle(qapp)
-            # never a third line: it took the results' last one
-            assert p._reset_view_btn.y() == p._save_btn.y(), w
+            # never a third line: it took the results' last one. Only the
+            # smallest window (900 px, a panel of 320) has one, in the
+            # languages where the two labels lost their ends (4.3.123)
+            if w > 320:
+                assert p._reset_view_btn.y() == p._save_btn.y(), w
+            elif lang in ("en", "zh_CN"):
+                assert p._reset_view_btn.y() == p._save_btn.y(), w
             for i, a in enumerate(three):
                 assert a.width() >= a.minimumSizeHint().width(), (w, a.text())
                 assert a.geometry().right() < w - 6, (w, a.text())
@@ -194,9 +199,9 @@ def test_the_gamut_lists_give_way(qapp):
     p = GamutPanel(runner=ArgyllRunner(s), settings=s)
     try:
         p.setStyleSheet(LIGHT_STYLESHEET)
-        for combo in (p._intent_combo, p._function_combo):
+        for combo in (p._intent_combo, p._pcs_combo, p._function_combo):
             combo.addItem("a very long entry " * 6)
-            assert combo.minimumWidth() == 120
+            assert combo.minimumWidth() == 90
             assert combo.minimumWidth() < combo.minimumSizeHint().width()
     finally:
         p.deleteLater()

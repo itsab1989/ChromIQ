@@ -43,7 +43,8 @@ from core.preset_store import (
     tab_dir,
 )
 from core.resource_path import resource_path
-from ui.fade_scroll import (OptionsScroll, RoomWatch, banner_shown,
+from ui.fade_scroll import (OPTIONS_VIEW, OptionsScroll, RoomWatch,
+                            YieldingGroup, banner_shown,
                             count_only_the_page_on_show)
 from ui.gamut_panel import GamutPanel
 from ui.tab_header import TabHeader
@@ -835,6 +836,9 @@ class TabCheckRefine(QWidget):
     def _share_the_column(self) -> None:
         """In a window too low for everything the banner goes first. It used
         to stand, and the two file rows were cut in half (2026-12-22)."""
+        if self._current_mode() == "manual":
+            self._share_the_manual_column()
+            return
         box = self._nervous_box
         if box.isHidden():
             return
@@ -846,6 +850,28 @@ class TabCheckRefine(QWidget):
             need += box.minimumSizeHint().height()
         need -= log_can_give(self._log)
         banner_shown(box, self._left_pane.height() >= need)
+
+    def _share_the_manual_column(self) -> None:
+        """Manual has no banner to give: in a low window "Presets" scrolls with
+        the options, as on the Measure tab, and the options take what is left.
+        At 900 x 650 the file rows and the preset row were cut in half
+        (4.3.123). Asked of the pane's height alone, so it cannot flip."""
+        view, scroll, grp = self._m_presets_view, self._m_scroll, self._file_grp
+        presets = view.sizeHint().height()
+        in_column = self._m_column.indexOf(view) >= 0
+        # everything of the column but the scrolling options and the presets
+        rest = (self._left_column.minimumSize().height()
+                - scroll.minimumSizeHint().height()
+                - (presets if in_column else 0)
+                + max(0, grp.sizeHint().height()
+                      - grp.minimumSizeHint().height())
+                - log_can_give(self._log))
+        have = self._left_pane.height() - rest
+        fixed = have - presets >= OPTIONS_VIEW
+        home = self._m_column if fixed else self._m_options.layout()
+        if home.indexOf(view) < 0:
+            home.insertWidget(0, view)
+        scroll.set_least(OPTIONS_VIEW if fixed else have)
 
     # ------------------------------------------------------------------
     # Guided panel
@@ -1177,7 +1203,9 @@ class TabCheckRefine(QWidget):
         self._m_preset_combo.currentIndexChanged.connect(self._on_m_preset_selected)
         self._m_preset_add_btn.clicked.connect(self._on_m_preset_save)
         self._m_preset_del_btn.clicked.connect(self._on_m_preset_delete)
-        cl.addWidget(presets_grp)
+        self._m_presets_view = YieldingGroup(presets_grp)
+        self._m_column = cl
+        cl.addWidget(self._m_presets_view)
         cl.addSpacing(8)
 
         scroll = OptionsScroll()
@@ -1429,6 +1457,8 @@ class TabCheckRefine(QWidget):
         layout.addStretch()
 
         scroll.setWidget(inner)
+        self._m_scroll = scroll
+        self._m_options = inner
         cl.addWidget(scroll, stretch=1)
         return container
 

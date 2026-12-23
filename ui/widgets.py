@@ -2731,6 +2731,14 @@ class ElidingComboBox(NoScrollComboBox):
         super().setToolTip(full if clipped and not self._explicit_tooltip
                            else self._explicit_tooltip)
 
+    def event(self, event) -> bool:  # noqa: N802 (Qt override)
+        # Worked out when it is about to be shown: the entry may have changed since the last
+        # resize, also with the signals blocked, and a box that was never laid out has no width
+        # to judge by (4.3.123).
+        if event.type() == QEvent.Type.ToolTip:
+            self._refresh_elide_tooltip()
+        return super().event(event)
+
     def resizeEvent(self, event) -> None:  # noqa: N802 (Qt override)
         super().resizeEvent(event)
         self._refresh_elide_tooltip()
