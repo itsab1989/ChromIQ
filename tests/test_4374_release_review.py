@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests._release_notes import changelog_section
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -16,6 +18,5 @@ def test_the_4374_changelog_names_both_halves_and_no_placeholder():
     assert "PLACEHOLDER" not in section
     assert "read it patch by patch automatically" in section
     assert "Hexagonal (patch by patch only)" in section
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    line = readme.split("New in 4.3.74:", 1)[1].split("New in 4.3.73:", 1)[0]
+    line = changelog_section("4.3.74")
     assert "hexagonal" in line and "patch by patch" in line

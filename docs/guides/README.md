@@ -9,6 +9,7 @@ the guide says where.
 
 | Guide | What it covers |
 |---|---|
+| [Everything ChromIQ can do](features.md) | All features, a little more in detail than the README: presets, printing, measuring, the Measurement Report, your own charts, tools |
 | [Camera profiles](camera-profiles.md) | A camera profile from a chart you make and measure yourself: the frame and centre cross, printing, photographing, the light check, light fall-off and lens corrections, building an ICC profile and a DCP |
 | [Capture One](capture-one.md) | An ICC profile that fits Capture One: the export settings, several pages, building in ChromIQ, installing, the restart, and the ready-made style and export recipe |
 | [Lightroom and Camera Raw](lightroom-camera-raw.md) | Installing the DCP camera profile and finding it in the Profile browser |

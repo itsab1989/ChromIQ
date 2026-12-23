@@ -1,7 +1,8 @@
 # The X-Rite i1iO table in ChromIQ: quick start (Beta)
 
 This page is for owners of an X-Rite i1iO scanning table who would like to try
-ChromIQ with it. It describes ChromIQ **4.3.86** (December 2026). The table
+ChromIQ with it. The pictures are from ChromIQ 4.3.86; what has been tried on
+real tables was last updated for 4.3.124 (December 2026). The table
 support is a **Beta**: it works, but it has been tried on very few real
 tables, so please read the "What has been tried" part before you start.
 
@@ -14,10 +15,10 @@ this, but it must be closed while ChromIQ uses the table.
 
 ## 1. Which tables are supported
 
-| Table | Instrument in the arm | In ChromIQ 4.3.86 |
+| Table | Instrument in the arm | In ChromIQ |
 |---|---|---|
 | **i1iO 2** (USB id 0971:2004) | **i1Pro 2** | **Supported (Beta)** |
-| i1iO 2 | original i1Pro (first generation, Rev A to D) | **Supported from 4.3.122 (Beta), M0 only.** Tried on one real table so far (528 patches, mostly in whole rows). See below |
+| i1iO 2 | original i1Pro (first generation, Rev A to D) | **Supported from 4.3.122 (Beta), M0 only.** Tried on one real table so far: 528 patches, mostly in whole rows, and 2,000 small hexagons patch by patch. See below |
 | **i1iO 3** | i1Pro 3 | Not supported yet |
 | The first **i1iO** | original i1Pro | Not supported yet |
 
@@ -90,16 +91,14 @@ Here is plainly what has run where, on real hardware:
 
 | System | What has run with a real table |
 |---|---|
-| **macOS** | The most. One table owner has measured full pages with ChromIQ on a Mac: patch by patch and as strips, the hexagonal charts, the automatic patch-by-patch reading of a refused row, a second page, the dual scan. |
-| **Windows 11 (Intel or AMD)** | A second owner's table was found and answered its first questions on Windows 11 x64, and ChromIQ was changed (4.3.82 to 4.3.84) so that it is accepted. A full measurement on Windows has not been reported yet. |
+| **macOS** | The most. One table owner has measured full pages with ChromIQ on a Mac: patch by patch and as strips, hexagonal charts of up to 2,000 patches, the automatic patch-by-patch reading of a refused row, a second page, the dual scan, and an i1Pro of the first generation. |
+| **Windows 11 (Intel or AMD)** | A second owner has measured full pages of 528 patches with an i1Pro 2, patch by patch and in rows. |
 | **Windows on ARM** | Tried only in a virtual machine without a table. Use the ARM64 download; the x64 download refuses to drive the table on an ARM PC. |
 | **Linux** | Not tried at all. |
 
-Everything in the latest versions (4.3.80 onwards: the corner brackets on
-square charts, the measurement without step questions, the firmware and
-self-description changes, and 4.3.86's new chart layout) has run on our
-**simulated table** only. Your test
-is what tells us whether it works on a real one.
+New changes run on our **simulated table** first, and some of them have not met
+a real one yet. The [changelog](../CHANGELOG.md) says so where that is the case.
+Your test is what tells us whether they work.
 
 **What the computer needs:**
 
@@ -297,8 +296,9 @@ not post in public, say so in the issue and we will find another way.
 ## 9. In short: this is a Beta
 
 - It has run on very few real tables: most of it on one i1iO 2 on a Mac, and
-  the start on a second one on Windows.
-- The newest changes have run on our simulated table only.
+  full pages on a second one on Windows.
+- Large sheets cut into pieces, Linux and Windows on ARM have not been tried on
+  a real table.
 - With the option off, ChromIQ works exactly as before, and nothing of the
   table is offered anywhere.
 - With **IMPORT** on the Measure tab you can still bring back a measurement of

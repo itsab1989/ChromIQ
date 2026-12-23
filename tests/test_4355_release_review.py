@@ -22,6 +22,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from tests.test_4347_release_review import _entry  # noqa: E402
 
+from tests._release_notes import changelog_section
+
 
 def _flat(lines) -> str:
     return " ".join(" ".join(lines).split())
@@ -100,9 +102,8 @@ def test_the_entry_names_things_as_the_app_shows_them():
 # The version pin moved to tests/test_4356_release_review.py with the 4.3.56 bump.
 
 
-def test_readme_and_site_say_what_4355_changes_and_that_it_ran_only_replayed():
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").replace(">", " ").split())
-    # The site (docs/index.html) is a feature overview since 2026-11-24 and
-    # carries no "New in" history; tests/test_the_site_is_a_feature_overview.py pins that.
-    assert "New in 4.3.55: the second pass is lined up with the first" in readme
-    assert "tested by replaying recorded passes, not yet on a real instrument" in readme
+def test_the_notes_say_what_4355_changes_and_that_it_ran_only_replayed():
+    notes = changelog_section("4.3.55")
+    assert "the second pass is first lined up with the first pass" in notes
+    assert "tested by replaying recorded passes" in notes
+    assert "have not run on a real instrument in this form." in notes

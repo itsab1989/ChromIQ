@@ -63,8 +63,13 @@ def test_no_em_dash_and_the_simulation_is_said():
     text = _text()
     assert "—" not in text
     assert "simulated instrument" in text
-    # 4.3.50: a tester's two real dual scans by hand; M1 and M2 not yet checked against a reference
-    assert "m1 and m2 have not yet been checked against a reference" in text.lower()
+    # what has been tried is said in the introduction and in "Honest limits", with the numbers
+    # (2026-12-23: M1 was compared with i1Profiler's on one print; the old sentence said it was not)
+    limits = " ".join(text.split("## Honest limits", 1)[1].split("\n## ", 1)[0].split())
+    assert "Several testers have used the dual scan by hand" in limits
+    assert "On one print read by ChromIQ and by X-Rite's i1Profiler" in limits
+    assert "standard factor" in limits
+    assert "not yet been checked against a reference" not in " ".join(text.lower().split())
     assert "no part of it has run on a real" not in text.lower()
 
 
