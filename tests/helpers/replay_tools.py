@@ -196,7 +196,13 @@ class ReplaySession:
     def __enter__(self) -> "ReplaySession":
         return self
 
-    def __exit__(self, *_exc) -> None:
+    def __exit__(self, exc_type, *_exc) -> None:
+        if exc_type is not None:
+            # The body failed, so nobody told the helper to finish: end it and
+            # let THAT error be the one reported, not "did not exit" 10 s
+            # later. The session stays in _LIVE, which closes its pipes.
+            self.proc.kill()
+            return
         self.finish()
 
     def _read(self) -> None:

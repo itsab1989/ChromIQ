@@ -27,8 +27,11 @@ DONE_AFTER_START_S = 0.46 - sc.MOTION_START_AFTER_LAMP_S
 #: how far the table's own answer and a start may lie apart (its recorded spread is 0.04 s; the
 #: serial line and the polling add a little)
 DONE_TOL_S = 0.10
-#: ... that recorded spread itself, with the fits' own steps
-DONE_SPREAD_S = 0.045
+#: ... so the table's answer alone tells two places apart only when they are this far apart in
+#: time: the tolerance, its recorded spread with the fits' own steps (0.045) and the shift the
+#: placement check itself forgives (0.03). The review of 23 Dec 2026: with 0.145, patches of 8 mm
+#: without spacers (0.148 s apart at 54 mm/s) could be saved one patch off
+TOLD_APART_S = 0.18
 #: a measured first reading outside this is no measurement (a late USB transfer, a clock fault)
 FIRST_READING_BELIEVED_S = (0.05, 1.0)
 #: the starts tried, after the lamp trigger
@@ -41,6 +44,9 @@ STEP_S = 0.002
 MIN_FIT = 0.80
 #: ... and this much better than at any place half a patch or more away
 MIN_MARGIN = 0.25
+#: a good fit that is this much better than any other place does not FIND a start, but it speaks
+#: against a place half a patch or more away from it
+AGAINST_MARGIN = 0.05
 MIN_PATCHES = 5
 
 
@@ -80,9 +86,13 @@ def timing_holds(plan, start_s: float, done_s: "float | None", seen: dict) -> st
         return "the colours lie at another place" if beside else ""
     if seen.get("fit") is not None and seen["fit"] < MIN_FIT:
         return "the readings do not follow the chart's colours"
+    if seen.get("fit") is not None and seen.get("next_fit") is not None \
+            and seen["fit"] - seen["next_fit"] >= AGAINST_MARGIN \
+            and abs(seen["start_s"] - start_s) * plan.speed >= pitch / 2.0:
+        return "the colours fit another place better"
     # the colours are not known, or fit two places: the table's answer has to tell this place
     # from the one a patch further
-    if done_s is None or pitch / plan.speed < DONE_TOL_S + DONE_SPREAD_S:
+    if done_s is None or pitch / plan.speed < TOLD_APART_S:
         return "nothing tells this place from the one a patch further"
     return ""
 

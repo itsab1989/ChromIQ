@@ -88,6 +88,8 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 	return ICOM_OK;
 }
 
+static int lit_word = -1;
+
 static int fake_write(icoms *p, usb_cancelt *c, int ep, unsigned char *wbuf,
                       int wsize, int *bwritten, double tout) {
 	(void)p; (void)c; (void)tout;
@@ -137,6 +139,10 @@ static int fake_read(icoms *p, usb_cancelt *c, int ep, unsigned char *buf,
 		memset(buf, 0, bsize);
 		for (i = 0; i < bsize; i += 2)
 			buf[i] = 0x10;
+		if (lit_word >= 0 && bsize > 5 * 268) {	/* one value of the lit readings */
+			buf[2 * 268 + 80] = (lit_word >> 8) & 0xff;
+			buf[2 * 268 + 81] = lit_word & 0xff;
+		}
 		*bread = bsize;
 		printf("%s RD 82 %d -> %d +%u\n", scn, bsize, bsize, msec_time() - t0);
 		fflush(stdout);
@@ -259,6 +265,10 @@ static void fire1(i1pro *p, int n) {
 	rc = i1pro_cq_tscan_fire(p, n, 0, &r);
 	printf("%s FIRE rc=%d got=%d dark_ev=0x%x lit_ev=0x%x misc_ev=0x%x dark_sent=%d lit_sent=%d\n",
 	       scn, rc, r.ngot, r.dark_ev, r.lit_ev, r.misc_ev, r.dark_sent, r.lit_sent);
+	if (lit_word >= 0) {
+		cq_tscan_level(p, &r, 0);
+		printf("%s RAW saturated=%d maxraw=%d\n", scn, r.saturated, r.maxraw);
+	}
 	fflush(stdout);
 	cq_tscan_rec_clear(&r);
 }
@@ -291,6 +301,19 @@ static void first_i1pro(void) {
 	p = make1(302, 131 * 36e-6);
 	((i1proimp *)p->m)->ms[0].gainmode = 1;
 	ready1(p, 520); fire1(p, 520);
+	end(p);
+
+	/* a first i1Pro's values from maxpve on are slightly negative, not saturated */
+	scn = "a_negative";
+	p = make1(302, 131 * 36e-6);
+	((i1proimp *)p->m)->maxpve = 0xff00;
+	((i1proimp *)p->m)->sens_sat0 = 45000;
+	lit_word = 0xfffe;
+	ready1(p, 520); fire1(p, 520);
+	scn = "a_saturated";
+	lit_word = 0xc000;
+	ready1(p, 520); fire1(p, 520);
+	lit_word = -1;
 	end(p);
 
 	scn = "a_darkfail";

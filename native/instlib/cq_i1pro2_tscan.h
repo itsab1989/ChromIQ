@@ -123,6 +123,25 @@ void cq_tscan_rec_clear(cq_tscan_rec *r) {
 	memset(r, 0, sizeof(*r));
 }
 
+/* The highest raw value of the pass, and whether it is a saturated one. */
+void cq_tscan_level(void *pp, cq_tscan_rec *r, int gain) {
+	i1pro *p = (i1pro *)pp;
+	i1proimp *m = (i1proimp *)p->m;
+	int nsb = m->nsen * 2, i, j;
+	for (i = 0; i < r->ngot; i++) {
+		for (j = 0; j < m->nsen; j++) {
+			int v = (r->raw_lit[i * nsb + 2 * j] << 8) | r->raw_lit[i * nsb + 2 * j + 1];
+			/* a first i1Pro's values from maxpve on are slightly NEGATIVE ones
+			 * (i1pro_sens_to_absraw), not saturated ones */
+			if (p->dtype == instI1Pro && v >= m->maxpve)
+				v -= 0x10000;
+			if (v > r->maxraw)
+				r->maxraw = v;
+		}
+	}
+	r->saturated = r->maxraw >= (gain ? m->sens_sat1 : m->sens_sat0);
+}
+
 /* The processing of one pass: ArgyllCMS's own steps, as a strip read makes them
  * (shared by the i1Pro 2 and, since 4.3.122, the first i1Pro). *gain*: the gain
  * mode the pass was made with (always 0 for an i1Pro 2). */
@@ -130,16 +149,9 @@ static int cq_tscan_process(i1pro *p, cq_tscan_rec *r, double inttime, int gain,
 	i1proimp *m = (i1proimp *)p->m;
 	i1pro_state *s = &m->ms[m->mmode];
 	i1pro_code ev;
-	int nsb = m->nsen * 2, i, j;
+	int i, j;
 
-	for (i = 0; i < r->ngot; i++) {
-		for (j = 0; j < m->nsen; j++) {
-			int v = (r->raw_lit[i * nsb + 2 * j] << 8) | r->raw_lit[i * nsb + 2 * j + 1];
-			if (v > r->maxraw)
-				r->maxraw = v;
-		}
-	}
-	r->saturated = r->maxraw >= (gain ? m->sens_sat1 : m->sens_sat0);
+	cq_tscan_level(p, r, gain);
 	{
 		double *dark = dvectorz(-1, m->nraw - 1);
 		double **mm = dmatrix(0, r->ngot - 1, -1, m->nraw - 1);

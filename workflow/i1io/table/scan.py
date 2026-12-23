@@ -456,6 +456,14 @@ class RowResult:
     end_xy: "tuple[int, int] | None" = None
     notes: "list[str]" = field(default_factory=list)
 
+    def lamp_started_nothing(self) -> bool:
+        """4.3.122: the instrument said that its lamp was lit, the table took the scan move and
+        kept answering, and the move never ended: the lamp did not start the arm. A lost
+        connection, a reader that died and a lamp that was not lit are something else."""
+        return (self.kind == "pending" and (self.fired or {}).get("lit_sent") == 1
+                and not any(n.startswith(("reading the table:", "scan move:", "a3/c3:",
+                                          "a3 answered", "c3 answered")) for n in self.notes))
+
     def as_dict(self) -> dict:
         return {"kind": self.kind, "why": self.why, "plan": self.plan.as_dict(),
                 "fired": self.fired, "armed": self.armed, "t_m2": self.t_m2,

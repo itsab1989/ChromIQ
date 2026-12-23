@@ -277,6 +277,24 @@ def test_continue_and_refine_only_with_the_same_instrument(tmp_path, first, then
     assert _word(text, "DEVCALSTD") == ("GMDI" if first == "i1pro" else "XRGA")
 
 
+@pytest.mark.parametrize("instrument,extra,differs", [
+    ("i1pro", ["-A", "A"], (("GMDI",), "XRGA")), ("i1pro", [], None),
+    ("i1pro2", ["-A", "G"], (("XRGA",), "GMDI")), ("i1pro2", [], None)])
+def test_a_measurement_continued_in_another_colour_standard_says_so(tmp_path, instrument, extra,
+                                                                    differs):
+    """Nothing is converted, and the file then declares no standard; the readings go on."""
+    run = _first_sitting(tmp_path, instrument)
+    job, sim, helper, p = job_on(run, tmp_path / "b", stamp=SECOND)
+    helper.instrument = instrument
+    sim.stored_tile = TILE
+    job.stored_tile_white = True
+    assert job.set_options(["-v", "-p", "-r", *extra, "chart"]).ok
+    ready_to_read(job, p)
+    assert job.standards_differ == differs
+    read_page(job, p)
+    assert (_word(_saved(job, run), "DEVCALSTD") is None) is (differs is not None)
+
+
 def test_a_base_that_names_no_instrument_is_not_completed_with_a_first_i1pro():
     old, new = "GretagMacbeth i1 Pro", "X-Rite i1 Pro 2"
     assert ms.instruments_do_not_mix([old, None]) and ms.instruments_do_not_mix([old, new])

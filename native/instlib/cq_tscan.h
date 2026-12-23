@@ -90,11 +90,17 @@ int i1pro2_cq_tscan_ready(void *pp, int nread, int *wait_ms, char *why, int whyl
  * patches (a cross-check only). Returns 0 when both readings arrived. */
 int i1pro2_cq_tscan_fire(void *pp, int nread, int npatch, cq_tscan_rec *r);
 void cq_tscan_rec_clear(cq_tscan_rec *r);
+/* maxraw and saturated of a pass (part of a fire; apart for the tests) */
+void cq_tscan_level(void *pp, cq_tscan_rec *r, int gain);
 
 /* 4.3.122: the same pass with a FIRST i1Pro (Rev A to D; never recorded on a
  * table, see cq_i1pro2_tscan.h). ready also sets the clock mode and says the
  * integration time and the lamp's time before the first reading (ms). */
-#define CQ_TSCAN1_LAMP_S 0.2007		/* the i1Pro 2's recorded lamp time before its readings */
+/* The i1Pro 2's recorded lamp time before its readings. ArgyllCMS's own strip mode gives this
+ * instrument 0.5 s; not used here: the arm sets off while the lamp warms up, and at the slowest
+ * speed the first patch's readings begin about 0.37 s after that. A lamp time of 0.5 s would leave
+ * 0.07 s to spare, less than the start of the arm is uncertain by (0.10 s). */
+#define CQ_TSCAN1_LAMP_S 0.2007
 int i1pro_cq_tscan_ready(void *pp, int nread, int *wait_ms, double *int_ms, double *lamp_ms,
                          char *why, int whylen);
 void i1pro_cq_tscan_reset(void);

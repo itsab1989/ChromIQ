@@ -245,6 +245,14 @@ def test_a_first_i1pro_whose_dark_failed_still_gets_the_lamp_trigger(first, scn)
     assert "rc=1" in fire and "lit_sent=1" in fire and "dark_ev=0x0" not in fire
 
 
+def test_a_first_i1pros_slightly_negative_values_are_not_saturated_ones(first):
+    """Its raw values from 0xff00 on are signed (ArgyllCMS: i1pro_sens_to_absraw)."""
+    raw = {k: next(ln for ln in _scn(first, k) if ln.startswith("RAW"))
+           for k in ("a_negative", "a_saturated")}
+    assert raw == {"a_negative": "RAW saturated=0 maxraw=4096",
+                   "a_saturated": "RAW saturated=1 maxraw=49152"}
+
+
 def test_a_first_i1pros_failed_lit_reading(first):
     fire = next(ln for ln in _scn(first, "a_litfail") if ln.startswith("FIRE"))
     assert "rc=1" in fire and "lit_ev=0x0" not in fire
@@ -411,10 +419,11 @@ def test_the_build_string():
     # 2026-12-20b = 20a + a patch is judged only with 2 inner readings (else the flatness);
     # 2026-12-21a = 20b + the inner window checks its cells against the lamp readings;
     # 2026-12-23b = 23a + a row scan with a first i1Pro (4.3.122; an i1Pro 2 gets the same bytes);
+    # 2026-12-23c = 23b + whether a first i1Pro's row is saturated (its raw values are signed);
     # 2026-12-18a = 05a + a hand dual strip after a calibration whose reason a new calibration
     # cannot mend is kept as M0 at once, and the dual_calibration event names the rule that
     # refused and the factory tables (4.3.115, issue 226; nothing sent changes), last
-    assert "chromiq-chartread 2026-12-23b " in h
+    assert "chromiq-chartread 2026-12-23c " in h
     assert ("+i1io-table-scan+i1io-press-wait+i1pro2-dual-conditions+i1pro2-dual-resume-rule"
             "+i1pro2-dual-device+i1pro2-dual-safety+i1io-table-dual+i1io-table-dual-fix2"
             "+i1io-table-dual-calreset+i1pro2-dual-gaps+conditions-kept+lights-quiet"

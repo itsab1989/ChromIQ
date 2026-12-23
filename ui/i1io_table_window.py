@@ -1287,6 +1287,9 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         "strip_instrument_delivered_nothing": tr(
             "the instrument did not deliver its readings of the strip"),
         "strip_readings_unreadable": tr("the readings of the strip could not be read back"),
+        "strip_dark_unsure": tr(
+            "the dark reading right before the strip was missing or doubtful, so ChromIQ did not "
+            "use the strip"),
         "strip_fewer_readings_than_planned": tr(
             "the instrument delivered fewer readings than the strip needs"),
         "strip_patches_outside_the_readings": tr(
@@ -2308,6 +2311,7 @@ class TableMeasureWindow(QFrame):
         self._dual = dual
         #: 4.3.122: whether the notice about a first i1Pro (Rev A to D) was shown
         self._first_i1pro_said = False
+        self._standard_said = False
         #: "panel" (the first measurement, asking after each step) or "popups" (quiet mode),
         #: decided at START and kept for the whole session
         self.presentation = presentation or presentation_for(settings)
@@ -4692,6 +4696,11 @@ class TableMeasureWindow(QFrame):
                              "(Preferences > Beta)."))
         self._white_refused_why = (str(sw.get("why", "")) if isinstance(sw, dict)
                                    and not sw.get("used") else None)
+        if step == "calibrate" and not self._standard_said \
+                and getattr(self.job, "standards_differ", None):
+            self._standard_said = True
+            self._show_another_standard()
+            return
         if step == "calibrate" and self.job.first_i1pro and not self._first_i1pro_said:
             # 4.3.122: once per sitting, with the arm at home and before anything is aimed
             self._first_i1pro_said = True
@@ -4731,28 +4740,61 @@ class TableMeasureWindow(QFrame):
         """4.3.122: a first i1Pro (Rev A to D) sits in the arm: what to expect of it."""
         from workflow import measurement_messages as M
         title, body = M.M_I1IO_DRIVE_FIRST_I1PRO.render(rows=self._first_i1pro_rows())
-        self._show("first_i1pro", title, body, [(tr("Go on"), self._after_first_i1pro)])
+        buttons = [(tr("Go on"), self._after_first_i1pro)]
+        if self.job.rows_can_be_tried_again:
+            buttons.append((tr("Try whole rows again"), self._try_whole_rows_again))
+        self._show("first_i1pro", title, body, buttons)
+
+    def _try_whole_rows_again(self) -> None:
+        """The way back after a lamp that did not start the arm at an earlier START."""
+        self.job.try_whole_rows_again()
+        self._after_first_i1pro()
 
     def _first_i1pro_rows(self) -> str:
         """How this sitting's rows are read with a first i1Pro."""
         from workflow.i1io.table import job as J
         if self.job.row_trial == "place":
-            return tr("You chose to read whole rows. ChromIQ tries that one step at a time: it "
+            text = tr("You chose to read whole rows. ChromIQ tries that one step at a time: it "
                       "reads the first row patch by patch, then one whole row near the middle. "
                       "If that row is fine, the others are read the same way. If "
-                      "not, ChromIQ reads the rest patch by patch. Should the arm "
+                      "two whole rows one after the other cannot be used, ChromIQ reads the rest "
+                      "patch by patch. Should the arm "
                       "stay still at a whole row, ChromIQ asks you to switch the table off. Your "
                       "readings up to then are kept.")
+            if self.job.row_trial_again:
+                text += "\n\n" + tr(
+                    "The last whole row with this instrument did not come to its end, for example "
+                    "because the connection was lost or ChromIQ was closed. That says nothing "
+                    "about the instrument, so ChromIQ tries again. If you would rather not, press "
+                    "End measurement, tick “Patch-by-patch mode (-p)” and press START again.")
+            return text
         if self.job.row_trial_why == J.ROWS_LAMP:
-            return tr("ChromIQ reads the chart patch by patch with it. An earlier whole row with "
-                      "an i1Pro of the first generation did not end as it should, so ChromIQ does "
-                      "not try whole rows again. It takes longer, but the readings are just as "
-                      "good.")
+            text = tr("ChromIQ reads the chart patch by patch with it. At an earlier whole row "
+                      "the lamp of this instrument did not start the arm, so ChromIQ does not try "
+                      "whole rows by itself. It takes longer, but the readings are just as good.")
+            if self.job.rows_can_be_tried_again:
+                text += " " + tr("If you want ChromIQ to try once more, press “Try whole rows "
+                                 "again”.")
+            return text
         if self.job.row_trial_why == J.ROWS_NOT_PREPARED:
             return tr("ChromIQ reads the chart patch by patch with it, because it does not know "
                       "the reading speed this instrument reports. It takes longer than whole "
                       "rows, but the readings are just as good.")
         return tr("ChromIQ reads the chart patch by patch with it, as you chose.")
+
+    def _show_another_standard(self) -> None:
+        """4.3.122: the readings this measurement builds on are in another colour standard."""
+        from workflow import measurement_messages as M
+        had, now = self.job.standards_differ
+        title, body = M.M_I1IO_DRIVE_ANOTHER_STANDARD.render(earlier=", ".join(had), now=now)
+        self._show("another_standard", title, body, [(tr("Go on"), self._after_the_standard)])
+
+    def _after_the_standard(self) -> None:
+        if self.job.first_i1pro and not self._first_i1pro_said:
+            self._first_i1pro_said = True
+            self._show_first_i1pro()
+        else:
+            self._after_first_i1pro()
 
     def _after_first_i1pro(self) -> None:
         why = getattr(self, "_white_refused_why", None)
@@ -5908,12 +5950,22 @@ class TableMeasureWindow(QFrame):
             if wb in SWITCH_OFF_WAYS:
                 # review 14, M-1: "Switch the table off now" first, then why
                 body = body + "\n\n" + self._reason(res.reason, res.detail)
-                if j is not None and getattr(j, "row_trial_why", None) == "rows_trial_lamp":
+                why_off = getattr(j, "row_trial_why", None)
+                if why_off == "rows_trial_lamp":
                     # 4.3.122: the whole row was a try with a first i1Pro
                     body += "\n\n" + tr(
-                        "This was a whole row with an i1Pro of the first generation, which "
-                        "nobody had tried before. ChromIQ does not try whole rows with it "
-                        "again: after the next START it reads patch by patch.")
+                        "This was a whole row with an i1Pro of the first generation. Its lamp "
+                        "was lit, but it did not start the arm. After the next START, ChromIQ "
+                        "reads patch by patch. A page then lets you try whole rows again, if you "
+                        "want to.")
+                elif why_off == "rows_trial_odd":
+                    body += "\n\n" + tr(
+                        "This was a whole row with an i1Pro of the first generation. After the "
+                        "next START, ChromIQ tries whole rows again, one step at a time. If you "
+                        "would rather not, tick “Patch-by-patch mode (-p)” before you press "
+                        "START.")
+                if why_off in ("rows_trial_lamp", "rows_trial_odd") and not j.rows_worked:
+                    body += " " + tr("On this computer, no whole row with it has worked yet.")
             elif wb == "home_after_stop":
                 # 4.3.52: the page itself says where the arm is and what ChromIQ can do (short)
                 pass

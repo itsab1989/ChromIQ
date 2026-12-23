@@ -4372,16 +4372,28 @@ tried with a real first i1Pro on a real table.
   2. Then ONE whole row, the one nearest the middle of the page, at the slowest recorded speed (54 mm/s)
      that leaves every patch enough readings. The moves and lines are the recorded ones of an i1Pro 2.
   3. The row counts only when the row placement check confirms it AND the table's own end of the move agrees
-     with where the readings say the row lies. Where the chart's colours are known they show the start of the
+     with where the readings say the row lies. The table's end of the move tells two places apart only when
+     they are at least 0.18 s apart (about 9.7 mm at 54 mm/s); on narrower patches only the chart's colours
+     can confirm a row. A row whose colours clearly fit half a patch or more away is never placed by timing.
+     Where the chart's colours are known they show the start of the
      movement by themselves; it is then used instead of the i1Pro 2's (0.372 s), when both agree. On a chart
      without known colours (a calibration chart) only the i1Pro 2's start can be confirmed.
   4. Confirmed: the other rows are read the same way, each with the same checks. Not confirmed: the row is
      read again patch by patch by itself; after two such rows in a row the rest is read patch by patch.
-     The next START tries again.
-  5. The scan move does not end (the lamp did not start it), or ends otherwise than recorded: the sitting
-     ends as with every instrument, with the page that says to switch the table off, and nothing is sent any
-     more. It is remembered on this computer, so this instrument's rows are read patch by patch from the next
-     START on. It is written before the move is sent, so a computer that stops in the middle counts too.
+     The next START tries again. A row whose dark reading was missing or doubtful is not used either.
+  5. The scan move does not end, or ends otherwise than recorded: the sitting ends as with every instrument,
+     with the page that says to switch the table off, and nothing is sent any more. What the next START does
+     depends on why:
+     * The instrument reported its lamp as lit, the table had taken the move and kept answering, and the arm
+       did not set off: remembered on this computer. The next START reads patch by patch, and the page after
+       the calibration has the answer "Try whole rows again" (the white for whole rows is made at that
+       calibration for it; when it cannot be made, the answer is not there).
+     * Anything else (a lost connection, a reading program that ended, a lamp that was not lit, an end outside
+       what was recorded): the next START tries whole rows again, one step at a time, and says so before
+       anything is aimed. The same after ChromIQ or the computer stopped in the middle: that a move is about
+       to be sent is written down before it is sent.
+     The page to switch the table off says which of the two it was, and that no whole row has worked on this
+     computer yet, as long as that is true. "Patch-by-patch mode (-p)" ends the trying at any time.
   Whole rows are read only when the instrument reports one of the two reading times ArgyllCMS knows for it
   (4.716 or 8.84 ms); otherwise patch by patch.
 * **The log of a whole row.** Each one leaves its complete report in the session's log and in the app log
@@ -4398,6 +4410,13 @@ tried with a real first i1Pro on a real table.
   instrument the earlier readings were made with, when one of the two is a first i1Pro (a file that names no
   instrument counts as another one). Refused at the calibration, before anything moves; once more when the
   file is made; and an average that contains a table measurement is not made of both.
+* **Merging a refinement with its pre-conditioning data** has always been possible by hand with readings of
+  two instruments, and stays possible. Before it is done, ChromIQ asks (M-MERGE-NOT-ALIKE-ASK) when the two
+  files name different instruments or declare different colour standards; the same before Tools > Merge
+  measurements. Nothing is converted. What a file does not record starts no question.
+* **Continued in another colour standard** (the option -A given one time and not the other): allowed as before,
+  the file then names no standard, and a page says so before anything is aimed
+  (M-I1IO-DRIVE-ANOTHER-STANDARD), with either instrument.
 * **The aiming points of the last sitting** are not offered again when the other instrument read it: nobody
   has measured whether the two openings stand at the same place in the arm's holder.
 * **Time.** The lamp wait of the first i1Pro is 1.5 s (its own setting in Preferences > Beta). A row is

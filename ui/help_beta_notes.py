@@ -322,8 +322,10 @@ def table_note() -> "Optional[tuple[str, str]]":
     first = tr("An i1Pro of the first generation (Rev A to D) works in the arm "
                "too, since 4.3.122, with the same charts. It gives M0; M1 and M2 "
                "need an i1Pro 2. "
-               "Readings of the two instruments never go into one "
-               "measurement. Nobody has tried this pair on a real table "
+               "A measurement begun with one of them is continued or refined "
+               "only with the same one. When you build a profile and merge "
+               "in pre-conditioning data the other one read, ChromIQ asks "
+               "first. Nobody has tried this pair on a real table "
                "yet, so please begin with a small chart.")
     return (tr("X-Rite i1iO table (Beta): the table reads the chart"),
             tr("With “{i1io}” switched on in {where}, ChromIQ drives an i1iO "

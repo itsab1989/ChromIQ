@@ -1228,6 +1228,8 @@ class TabProfile(QWidget):
             plan = None
         from workflow.ti3_merge import merge_asks
         asks = plan is not None and merge_asks(plan[0], plan[1]) is not None
+        from workflow.ti3_merge import not_alike
+        differ = plan is not None and bool(not_alike([plan[1], plan[0]]))
         merge_line = (command_line("average", average_merge_args(*plan), (ph,))
                       if plan is not None else "")
         if engine == "engine":
@@ -1269,6 +1271,11 @@ class TabProfile(QWidget):
                 "measurement condition, so Build Profile asks before it "
                 "merges them. If you answer \u201cDon't merge\u201d, the "
                 "profile is built from the new measurement only."))
+        if differ:
+            lines.append(tr(
+                "The two measurements come from different instruments or are in different "
+                "colour standards, so Build Profile asks before it merges them. If you answer "
+                "“Don't merge”, the profile is built from the new measurement only."))
         if self._ti3_path is None:
             lines.append(_placeholder_note())
         return "\n".join(lines)
@@ -6568,6 +6575,16 @@ class TabProfile(QWidget):
                             "its measurement condition."))
                     _note_patches_used(self, fresh, None)
                     return params
+            # 4.3.122: of two instruments, or in two colour standards: possible, as it always
+            # was, but never without saying so
+            from workflow.ti3_merge import not_alike
+            differ = not_alike([src, fresh])
+            if differ and not self._ask_merge_not_alike(differ):
+                self._log.appendPlainText("[INFO] " + tr(
+                    "Pre-conditioning data not merged, as chosen: the two measurements come from "
+                    "different instruments or are in different colour standards."))
+                _note_patches_used(self, fresh, None)
+                return params
         try:
             total = merge_preconditioning(fresh, src, merged, bin_dir=bin_dir,
                                           merge_unrecorded=merge_unrecorded)
@@ -6615,6 +6632,17 @@ class TabProfile(QWidget):
                                        "merge_condition_question")
         log.info("pre-conditioning merge with an unrecorded condition "
                  "(%s): %s", check.recorded, "merge" if merge else "not merged")
+        return merge
+
+    def _ask_merge_not_alike(self, lines) -> bool:
+        """M-MERGE-NOT-ALIKE-ASK for the pre-conditioning merge: True for "Merge them"."""
+        from ui.widgets import ask_condition_question
+        from workflow import measurement_messages as MM
+        merge = ask_condition_question(self, *MM.merge_not_alike_ask("build", lines),
+                                       "merge_not_alike_question")
+        log.info("pre-conditioning merge of measurements not made alike (%s): %s",
+                 "; ".join(f"{i or '-'} {s or '-'}" for _n, i, s in lines),
+                 "merge" if merge else "not merged")
         return merge
 
     def _preconditioning_merge_plan(self, params: ProfileParams

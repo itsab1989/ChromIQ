@@ -40,16 +40,23 @@ this, but it must be closed while ChromIQ uses the table.
     longer rest before each patch.
   - Whole rows are a first try. ChromIQ reads the first row patch by patch,
     then one whole row near the middle of the page, and goes on with whole
-    rows only when that one is confirmed. If the arm does not move at a whole
-    row, ChromIQ asks you to switch the table off, and reads patch by patch
-    from the next START on.
+    rows only when that one is confirmed. After two whole rows in a row that
+    cannot be used, it reads the rest of the measurement patch by patch. With
+    patches shorter than about 10 mm many whole rows cannot be confirmed.
+    If the arm does not move at a whole row, ChromIQ asks you to switch the
+    table off. When the lamp of the instrument did not start the arm, it reads
+    patch by patch from the next START on; the page after the calibration then
+    has a button "Try whole rows again". After any other end, such as a lost
+    connection, the next START tries whole rows again by itself.
   - It gives M0. The dual scan (M1 and M2) needs an i1Pro 2.
   - Its measurements are saved in GMDI, X-Rite's older colour standard, exactly
     as when you measure with it by hand. An i1Pro 2 uses XRGA. The file says
     which one it is. If you want XRGA from the older instrument too, choose it
     with ArgyllCMS's option `-A A`, as for a measurement by hand.
-  - Readings of the two instruments never go into one measurement: a
-    measurement begun with one is only continued or refined with the same one.
+  - A measurement begun with one of the two instruments is only continued or
+    refined with the same one. When you build a profile from a refined
+    measurement and merge in its pre-conditioning data, and the other
+    instrument read that, ChromIQ asks first. It converts nothing.
 - **Why only this table:** everything ChromIQ knows about driving the table
   was learned from USB recordings of an i1iO 2 with an i1Pro 2. The first
   i1Pro uses the same recorded movements. X-Rite has

@@ -303,7 +303,8 @@ def _first_i1pro_scan_reader():
         (4.716 ms), its longer lamp wait, no wavelength event, no lights. What nobody knows of
         the real one are its faults: "starts_later_s" (the arm sets off that much after where an
         i1Pro 2's lamp starts it), "runs_at" (the arm runs that share of the speed the table
-        says), "lamp_starts_nothing" (it lights and reads, the table waits on), "int_ms"."""
+        says), "lamp_starts_nothing" (it lights and reads, the table waits on), "int_ms", "cable_out" (the
+        table's cable comes out right after the lamp), "fired_without" (a key its report lacks)."""
         model = "GretagMacbeth i1 Pro"
 
         def _reading_s(self):
@@ -356,6 +357,9 @@ def _first_i1pro_scan_reader():
                 self.fired_event["ms_lit_data"] = 47 + int(round(1000 * (
                     0.370 + n * self._reading_s())))
                 self.fired_event["since_lamp_off_ms"] = 1500
+                self.fired_event.pop(self.faults.get("fired_without"), None)
+            if self.faults.get("cable_out"):
+                self.sim.unplugged = True
             return sent
     return FirstI1ProScanReader
 

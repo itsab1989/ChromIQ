@@ -84,6 +84,23 @@ def test_an_instrument_that_is_neither_is_named_as_such(qtbot, monkeypatch, tmp_
     assert "neither an i1Pro 2 nor an i1Pro of the first" in seen[-1], (page, seen[-1])
 
 
+@pytest.mark.parametrize("instrument", ["i1pro", "i1pro2"])
+def test_the_window_says_that_the_colour_standard_is_another_one(
+        qtbot, monkeypatch, tmp_path, settings, instrument):  # noqa: F811
+    from workflow.i1io.table import job as J
+    monkeypatch.setattr(J.TableJob, "_look_at_the_standards",
+                        lambda self: setattr(self, "standards_differ", (("XRGA",), "GMDI")))
+    win, sim, run, p, saved, _f = open_window(qtbot, monkeypatch, tmp_path, settings,
+                                              asking=False, sim=WindowSim(instrument=instrument))
+    p.script.update(another_standard="Go on", first_i1pro="Go on")
+    assert p.drive_until("another_standard") == "another_standard"
+    assert "are in XRGA. The new ones will be in GMDI." in win._text.text()
+    p.drive_until("end_of_session")
+    assert p.seen.count("another_standard") == 1
+    assert ("first_i1pro" in p.seen) is (instrument == "i1pro")
+    p.press("Save and stop")
+
+
 # ---- every kind of run ---------------------------------------------------------------------
 
 @pytest.mark.parametrize("kind", ["profiling", "calibration", "verification"])
@@ -165,13 +182,13 @@ def test_the_first_two_pieces_of_a_cut_sheet(tmp_path, four):  # noqa: F811
 
 # ---- whole rows, in the window ------------------------------------------------------------------
 
-def _rows_window(qtbot, monkeypatch, tmp_path, settings, scan=None):  # noqa: F811
+def _rows_window(qtbot, monkeypatch, tmp_path, settings, scan=None, answer="Go on"):  # noqa: F811
     ch = B.build_chart(tmp_path / "chart", count=110)
     sim = B.bed_window_sim(ch, B.Bed(ch.laid(0)), instrument="i1pro",
                            faults={"scan": scan} if scan else None)
     got = open_window(qtbot, monkeypatch, tmp_path, settings, asking=False, sim=sim, args=STRIP,
                       sheet=ch.sheet, run=ch.run)
-    got[3].script["first_i1pro"] = "Go on"
+    got[3].script["first_i1pro"] = answer
     return got
 
 
@@ -193,13 +210,53 @@ def test_whole_rows_say_what_happens_and_leave_their_report_in_the_app_log(
     assert _word(text, "DEVCALSTD") == "GMDI"
 
 
-def test_the_page_to_switch_off_says_that_rows_are_not_tried_again(
-        qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
-    win, sim, run, p, saved, _f = _rows_window(qtbot, monkeypatch, tmp_path, settings,
-                                               scan={"lamp_starts_nothing": True})
+@pytest.mark.parametrize("scan,part,worked", [
+    ({"lamp_starts_nothing": True}, "it did not start the arm", False),
+    ({"cable_out": True}, "ChromIQ tries whole rows again, one step at a time", False),
+    ({"cable_out": True}, "ChromIQ tries whole rows again, one step at a time", True)])
+def test_the_page_to_switch_off_says_how_it_goes_on(
+        qtbot, monkeypatch, tmp_path, settings, scan, part, worked):  # noqa: F811
+    if worked:
+        _remember(monkeypatch, None, True)
+    win, sim, run, p, saved, _f = _rows_window(qtbot, monkeypatch, tmp_path, settings, scan=scan)
     assert p.drive_until("stopped") == "stopped"
-    assert "witch the table off" in win._text.text()
-    assert "nobody had tried before" in win._text.text()
+    text = win._text.text()
+    assert "witch the table off" in text and part in text
+    # only while it is true
+    assert ("On this computer, no whole row with it has worked yet." in text) is not worked
+
+
+def _remember(monkeypatch, state, worked=False):
+    """What the store of this computer says of whole rows when the window's job asks first."""
+    from workflow.i1io.table import job as J
+    from workflow.i1io.table import reach as rc
+    real = rc.ReachStore.rows_state
+    kept = {"i1pro": {"state": state, "way": J.ROW_TRIAL_WAY, "worked": worked}}
+    monkeypatch.setattr(rc.ReachStore, "rows_state",
+                        lambda self, k: kept.pop(k, None) or real(self, k))
+
+
+@pytest.mark.parametrize("answer,whole", [("Try whole rows again", True), ("Go on", False)])
+def test_after_a_lamp_that_did_not_start_the_arm_the_page_offers_the_way_back(
+        qtbot, monkeypatch, tmp_path, settings, answer, whole):  # noqa: F811
+    _remember(monkeypatch, "off")
+    win, sim, run, p, saved, _f = _rows_window(qtbot, monkeypatch, tmp_path, settings,
+                                               answer=answer)
+    assert p.drive_until("first_i1pro") == "first_i1pro"
+    assert "press “Try whole rows again”" in win._text.text()
+    p.drive_until("end_of_session")
+    assert win.job.row_trial == ("on" if whole else "off")
+    assert any(ln[1:3] == "m2" for ln in sim.sim.received) is whole
+    p.press("Save and stop")
+
+
+def test_after_a_row_that_did_not_come_to_its_end_the_page_says_that_it_tries_again(
+        qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
+    _remember(monkeypatch, "trying")
+    win, sim, run, p, saved, _f = _rows_window(qtbot, monkeypatch, tmp_path, settings)
+    assert p.drive_until("first_i1pro") == "first_i1pro"
+    assert "says nothing about the instrument" in win._text.text()
+    assert "Patch-by-patch mode (-p)" in win._text.text()
 
 
 @pytest.mark.parametrize("why,part", [

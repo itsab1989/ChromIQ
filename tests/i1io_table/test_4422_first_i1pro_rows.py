@@ -2,13 +2,14 @@
 
 Nobody has recorded one, so they are on trial: the first row patch by patch, then ONE whole row near
 the middle of the page, the others only when it was confirmed; two in a row that were not, or a lamp
-that did not start the arm once, and everything is read patch by patch. Every test reads a real
+that did not start the arm once, and everything is read patch by patch (with a way back). Every test reads a real
 chart of the layout engine as an image that lies on the simulated bed (bed_sim.py)."""
 from __future__ import annotations
 
 import math
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -26,6 +27,11 @@ from workflow.i1io.table import strip as stp
 
 STRIP = ["-v", "-c", "1", "chart"]
 SPOT = ["-v", "-c", "1", "-p", "chart"]
+WORKED = {"state": None, "way": J.ROW_TRIAL_WAY, "worked": True}
+
+
+def remembered(state, worked=False):
+    return {"state": state, "way": J.ROW_TRIAL_WAY, "worked": worked}
 
 
 def sitting(tmp_path, chart, args=STRIP, scan=None, scan_at=None, store=None, instrument="i1pro",
@@ -98,7 +104,7 @@ def test_a_page_one_step_at_a_time(tmp_path, chart):
     assert how[0] == (1, "spot") and how[1] == (mid, "strip")
     assert [r for r, _k in how[2:]] == [r for r in range(2, n + 1) if r != mid]
     assert all(k == "strip" for _r, k in how[1:]) and len(scans(sim)) == n - 1
-    assert job.row_trial == "on" and job._reach_store.rows_state("i1pro") is None
+    assert job.row_trial == "on" and job._reach_store.rows_state("i1pro") == WORKED
     # only the slowest recorded speed, and only recorded ones
     assert {e["speed"] for e in job.heard if e["event"] == "strip_move"} == {54}
     text = saved(job, chart)
@@ -168,7 +174,8 @@ def test_a_lamp_that_does_not_start_the_arm_once_is_remembered(tmp_path, chart):
     assert list(folder.rglob(sc.PENDING_MARKER))
     sent = len(sim.received)
     assert not job.read_row().ok and not job.home().ok and len(sim.received) == sent
-    assert store.rows_state("i1pro") == {"state": "off", "way": J.ROW_TRIAL_WAY}
+    assert store.rows_state("i1pro") == remembered("off") and job.row_trial_why == J.ROWS_LAMP
+    assert not job.try_whole_rows_again()             # not in this sitting
     rep = reports(job)
     assert len(rep) == 1 and rep[0]["result"] == "pending" and rep[0]["table_done"] is None
     # the log shows that the lamp was lit and that the arm stood still
@@ -181,22 +188,76 @@ def test_a_lamp_that_does_not_start_the_arm_once_is_remembered(tmp_path, chart):
     job2, sim2, helper2, p2 = sitting(tmp_path / "s2", chart2, store=again)
     ready_to_read(job2, p2)
     assert job2.row_trial == "off" and job2.row_trial_why == J.ROWS_LAMP
-    assert all(x.ok for x in read_page(job2, p2)) and not scans(sim2) and not helper2.scans
+    assert all(x.ok for x in read_page(job2, p2)) and not scans(sim2)
+    # (one white for whole rows is made, for the offer to try them again; no row)
+    assert len(helper2.scans) == 1 and not [r.fires for r in helper2.scan_readers if r.fires]
 
 
-def test_a_move_that_ends_too_early_ends_the_sitting_and_is_remembered(tmp_path, chart):
-    """An answer outside what was recorded is a doubt: nothing more is sent, and no second try."""
+def test_the_way_back_to_whole_rows_after_a_lamp_that_did_not_start_the_arm(tmp_path, chart):
+    store = rc.MemoryReachStore()
+    store.set_rows_state("i1pro", "off", J.ROW_TRIAL_WAY)
+    job, sim, helper, p = sitting(tmp_path / "s", chart, store=store)
+    ready_to_read(job, p)
+    assert job.row_trial == "off" and not job.options_report.options.strip
+    assert job.rows_can_be_tried_again and job.strip_calibration is not None
+    assert job.try_whole_rows_again() and not job.try_whole_rows_again()
+    assert job.row_trial == "place" and "strips" not in job.first_i1pro_dropped
+    assert store.rows_state("i1pro") is None
+    assert all(r.ok for r in read_page(job, p))
+    assert len(scans(sim)) == sp.rows_on_page(job.sheet, 0) - 1
+    assert store.rows_state("i1pro") == WORKED
+
+
+def test_a_white_for_whole_rows_that_fails_takes_only_the_offer_away(tmp_path, chart):
+    store = rc.MemoryReachStore()
+    store.set_rows_state("i1pro", "off", J.ROW_TRIAL_WAY)
+    job, sim, helper, p = sitting(tmp_path / "s", chart, store=store, scan={"cal_fails": True})
+    ready_to_read(job, p)
+    assert not job.rows_can_be_tried_again and not job.try_whole_rows_again()
+    assert all(r.ok for r in read_page(job, p)) and not scans(sim)
+
+
+@pytest.mark.parametrize("after", [False, True], ids=("the first one", "after a confirmed row"))
+@pytest.mark.parametrize("fault", ["cable_out", "dies_at_fire", "no_lamp"])
+def test_what_says_nothing_about_the_lamp_switches_nothing_off(tmp_path, chart, fault, after):
+    """A lost connection, a reading program that died, a lamp that was not lit: the sitting ends
+    as ever (the table switched off), and the next START tries whole rows again."""
+    store = rc.MemoryReachStore()
+    job, sim, helper, p = sitting(tmp_path / "s", chart, store=store,
+                                  scan=None if after else {fault: True})
+    ready_to_read(job, p)
+    assert p.drive(job.read_row()).ok
+    if after:
+        assert p.drive(job.read_row()).ok and store.rows_state("i1pro") == WORKED
+        helper.faults["scan"] = {fault: True}
+    r = p.drive(job.read_row())
+    assert r.kind == J.Kind.STOPPED and "switch_off" in str(r.way_back), (r.kind, r.reason)
+    assert list(Path(job.diag.folder).rglob(sc.PENDING_MARKER))
+    assert job.row_trial_why == J.ROWS_ODD
+    assert store.rows_state("i1pro") == remembered("odd", after)
+    chart2 = B.build_chart(tmp_path / "chart2", count=110)
+    again = rc.MemoryReachStore(store.text)
+    job2, sim2, helper2, p2 = sitting(tmp_path / "s2", chart2, store=again)
+    ready_to_read(job2, p2)
+    assert job2.row_trial == "place" and job2.row_trial_again and job2.rows_worked is after
+    assert all(x.ok for x in read_page(job2, p2)) and job2.row_trial == "on"
+    assert again.rows_state("i1pro") == WORKED
+
+
+def test_a_move_that_ends_too_early_ends_the_sitting_and_is_tried_again(tmp_path, chart):
+    """An answer outside what was recorded is a doubt: nothing more is sent. The lamp did its
+    part, so the next START tries again."""
     store = rc.MemoryReachStore()
     job, sim, helper, p = sitting(tmp_path / "s", chart, scan={"runs_at": 1.06}, store=store)
     ready_to_read(job, p)
     assert p.drive(job.read_row()).ok
     r = p.drive(job.read_row())
     assert r.kind == J.Kind.STOPPED and r.reason == "table_answer_unexpected"
-    assert store.rows_state("i1pro") == {"state": "off", "way": J.ROW_TRIAL_WAY}
+    assert store.rows_state("i1pro") == remembered("odd")
     assert reports(job)[0]["result"] == "after_doubt"
 
 
-def test_a_computer_that_stopped_in_the_middle_counts_as_the_lamp(tmp_path, chart):
+def test_after_a_computer_that_stopped_in_the_middle_it_is_tried_again(tmp_path, chart):
     """It is written before the scan move goes out."""
     store = rc.MemoryReachStore()
     seen = []
@@ -210,13 +271,13 @@ def test_a_computer_that_stopped_in_the_middle_counts_as_the_lamp(tmp_path, char
     sim._command_c = command
     ready_to_read(job, p)
     assert p.drive(job.read_row()).ok and p.drive(job.read_row()).ok
-    assert seen == [{"state": "trying", "way": J.ROW_TRIAL_WAY}]
-    assert store.rows_state("i1pro") is None
+    assert seen == [remembered("trying")]
+    assert store.rows_state("i1pro") == WORKED
     store.set_rows_state("i1pro", "trying", J.ROW_TRIAL_WAY)
     chart2 = B.build_chart(tmp_path / "chart2", count=60)
     job2, sim2, helper2, p2 = sitting(tmp_path / "s2", chart2, store=store)
     ready_to_read(job2, p2)
-    assert job2.row_trial_why == J.ROWS_LAMP
+    assert job2.row_trial == "place" and job2.row_trial_again and job2.rows_worked
 
 
 def test_what_an_older_way_remembered_does_not_count(tmp_path, chart):
@@ -235,6 +296,27 @@ def test_the_store_is_byte_for_byte_the_old_one_without_a_trial():
     assert st.text != before
     st.set_rows_state("i1pro", None)
     assert st.text == before and "rows" not in before
+
+
+# ---- the dark readings right before the row ------------------------------------------------------
+
+@pytest.mark.parametrize("fault", [{"dark_fail": True}, {"dark_check": 0x5a},
+                                   {"fired_without": "dark_check"}])
+def test_a_row_with_a_doubtful_dark_is_read_patch_by_patch(tmp_path, chart, fault):
+    job, sim, helper, p = sitting(tmp_path / "s", chart, scan=fault)
+    ready_to_read(job, p)
+    assert all(r.ok for r in read_page(job, p))
+    assert len(scans(sim)) == 2 and job.row_trial_why == J.ROWS_NOT_CONFIRMED
+    for r in reports(job):
+        if "dark_fail" in fault:                 # (the helper then delivers no readings at all)
+            assert r["place"] is None and r["after_fire"]["dark_ev"]
+        else:
+            assert r["place"]["why_not"] == "strip_dark_unsure" and r["place"]["timing"]
+        assert r["after_fire"]["dark_sent"] == 1 and r["after_fire"]["lit_sent"] == 1
+    want = B.values_of(chart)
+    got = labs(saved(job, chart))
+    assert set(got) == set(want)
+    assert max(math.dist(v, stp.lab_d50(B.xyz_of(want[k]))) for k, v in got.items()) < 2.5
 
 
 # ---- nothing is sent for a row that cannot be read ---------------------------------------------
@@ -356,6 +438,30 @@ def test_the_instruments_own_first_reading():
     assert abs(rs.first_reading_s(fired, n, r) - 0.370) < 0.0011
     assert rs.first_reading_s({"ms_lit_trig": 47, "ms_lit_data": 9999999}, n, r) is None
     assert rs.first_reading_s({}, n, r) is None and rs.first_reading_s(None, n, r) is None
+
+
+def _plan(pitch_mm):
+    return SimpleNamespace(speed=54, patches=[SimpleNamespace(along_mm=pitch_mm * k)
+                                              for k in range(12)])
+
+
+@pytest.mark.parametrize("pitch_mm,done,holds", [(8.0, True, False), (9.6, True, False),
+                                                 (9.8, True, True), (10.0, True, True),
+                                                 (10.0, False, False)])
+def test_the_tables_answer_tells_places_apart_only_from_a_distance_on(pitch_mm, done, holds):
+    """0.18 s at 54 mm/s: 9.7 mm. Narrower patches need the chart's own colours."""
+    said = rs.timing_holds(_plan(pitch_mm), 0.372, 0.372 if done else None, {})
+    assert said == ("" if holds else "nothing tells this place from the one a patch further")
+
+
+@pytest.mark.parametrize("start,fit,next_fit,why", [
+    (0.52, 0.97, 0.80, "the colours fit another place better"),   # clearly, but not FOUND (0.25)
+    (0.52, 0.97, 0.93, ""),                                       # two places alike: no evidence
+    (0.40, 0.97, 0.80, ""),                                       # the same place
+    (0.52, 0.70, 0.40, "the readings do not follow the chart's colours")])
+def test_colours_that_fit_another_place_better_are_never_overruled(start, fit, next_fit, why):
+    seen = {"found": False, "start_s": start, "fit": fit, "next_fit": next_fit}
+    assert rs.timing_holds(_plan(10.0), 0.372, 0.372, seen) == why
 
 
 def test_no_app_text_or_wire_word_changes_for_an_i1pro2_plan():

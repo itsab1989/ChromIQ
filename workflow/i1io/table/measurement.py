@@ -540,20 +540,29 @@ def instruments_read(session_dirs, base_ti3=None) -> "list[str | None]":
     the adopted sessions' accepted rows. A file that cannot be read is left out (the assembly
     refuses it by itself)."""
     out: "list[str | None]" = []
-
-    def add(path):
-        try:
-            name = instrument_of_text(Path(path).read_text(encoding="utf-8", errors="replace"))
-        except OSError:
-            return
+    for text in _built_on(session_dirs, base_ti3):
+        name = instrument_of_text(text)
         if name not in out:
             out.append(name)
-    if base_ti3 is not None and Path(base_ti3).is_file():
-        add(base_ti3)
-    for f, rec in row_records(session_dirs or ()):
-        if rec.get("reader_ti3") and rec.get("accepted"):
-            add(f.parent / rec["reader_ti3"])
     return out
+
+
+def standards_read(session_dirs, base_ti3=None) -> "set[str]":
+    """4.3.122: the colour standards those same readings declare; one that is not known is left
+    out."""
+    return {s for s in map(_source_calstd, _built_on(session_dirs, base_ti3)) if s}
+
+
+def _built_on(session_dirs, base_ti3):
+    """The text of every reading file a session builds on (:func:`instruments_read`)."""
+    paths = [base_ti3] if base_ti3 is not None and Path(base_ti3).is_file() else []
+    paths += [f.parent / rec["reader_ti3"] for f, rec in row_records(session_dirs or ())
+              if rec.get("reader_ti3") and rec.get("accepted")]
+    for path in paths:
+        try:
+            yield Path(path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
 
 
 def _source_calstd(text) -> "str | None":
