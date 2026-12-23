@@ -303,3 +303,21 @@ def test_with_the_stored_white_a_strict_tolerance_loses_no_confirmed_patch(
     chart.mp.setattr(kind, "_on_table_progress_event", twice)
     chart.measure(again=ROW)
     assert chart.confirmed() == set(ROW)
+
+
+def test_preferences_closed_during_a_sitting_leave_its_confirmed_patches(profile):
+    """The outlines are judged again from the file when Preferences closes or the tab is shown;
+    during a table sitting the file does not hold its readings yet, so that would forget them."""
+    profile.measure()
+    kind = type(profile.tab)
+    real = kind._on_table_progress_event
+
+    def then_preferences(self, ev):
+        real(self, ev)
+        if ev.get("event") == "patch_read":
+            self._overlay_painted_key = None
+            self.refresh_patch_flags()
+    profile.mp.setattr(kind, "_on_table_progress_event", then_preferences)
+    profile.mp.setattr(profile.tab, "_existing_ti3_for_chart", lambda *_a, **_k: profile.ti3)
+    profile.measure(again=ROW)
+    assert profile.confirmed() == set(ROW)
