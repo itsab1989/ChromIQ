@@ -2331,6 +2331,10 @@ class _KeyOverReport(QWidget):
         key.setParent(self)
         view.setParent(self)
 
+    def shows(self) -> "tuple[QWidget, QWidget]":
+        """What `_place` puts on screen (there is no layout to ask)."""
+        return self._key, self._view
+
     def sizeHint(self):  # noqa: N802
         return self._view.sizeHint()
 
