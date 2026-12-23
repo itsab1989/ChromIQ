@@ -13982,7 +13982,7 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 **Confirmed by:** *nobody yet.*
 
-### M-I1IO-DRIVE-READINGS-SAFE · PROPOSED · the paragraph after M-I1IO-DRIVE-SWITCH-OFF (its title is not shown), Measure (the i1iO table window)
+### M-I1IO-DRIVE-READINGS-SAFE · PROPOSED · the paragraph after M-I1IO-DRIVE-SWITCH-OFF and the two LINK-LOST pages (its title is not shown), Measure (the i1iO table window)
 
 *New 2026-12-23 (4.3.122). Only while the measurement is open and Save would write readings. With none read: "Nothing was measured yet, so there is nothing to save."; with readings the reader never saved, and once the measurement was saved or discarded: nothing. Shown as a proposed text; approved afterwards.*
 
@@ -14177,6 +14177,8 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 *New 2026-11-17 (build step 9 of the i1iO table drive, inside the Beta "X-Rite i1iO support"; drafts of STEP4_PROPOSAL section 3 and the job's confirmations). Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.*
 
+*Reworded 2026-12-23 (4.3.123): "Your readings so far are kept." is gone from this page too, which is shown also with nothing read and after the measurement was saved or discarded; M-I1IO-DRIVE-READINGS-SAFE follows where it is true, and with nothing read "Nothing was measured yet, so there is nothing to save."*
+
 *Reworded 2026-12-23 (4.3.122): what ChromIQ has done stands before the list; the list holds only the steps of the person, and their order is unchanged.*
 
 *Revised 2026-11-21 (the owner: "driving the table should work without involving i1profiler"): no way out through i1Profiler any more; START MEASUREMENT brings the arm home and ends an aiming mode left on (ChromIQ's own repair, as i1Profiler does with such a table), and the table's start-up after the power switch brings the arm home.*
@@ -14189,13 +14191,15 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 > 2. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
 > 3. If ChromIQ does not find the table, restart the computer.
 >
-> Your readings so far are kept. The diagnostics file is {log}.
+> The diagnostics file is {log}.
 
 *Revised 2026-11-18 (final fix round of the i1iO table drive, the translation challenger's English doubts: the power switch is the way back everywhere, plainer words).*
 
 ### M-I1IO-DRIVE-LINK-LOST-SWITCH-OFF · PROPOSED · way back link_lost_switch_off_first, Measure (the i1iO table window)
 
 *New 2026-11-17 (build step 9 of the i1iO table drive, inside the Beta "X-Rite i1iO support"; drafts of STEP4_PROPOSAL section 3 and the job's confirmations). Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.*
+
+*Reworded 2026-12-23 (4.3.123): "Your readings so far are kept." is gone from this page too, which is shown also with nothing read and after the measurement was saved or discarded; M-I1IO-DRIVE-READINGS-SAFE follows where it is true, and with nothing read "Nothing was measured yet, so there is nothing to save."*
 
 *Reworded 2026-12-23 (4.3.122): what ChromIQ has done stands before the first instruction; the list holds only the steps of the person, and their order is unchanged.*
 
@@ -14209,7 +14213,7 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 > 2. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
 > 3. If ChromIQ does not find the table, restart the computer.
 >
-> Your readings so far are kept. The diagnostics file is {log}.
+> The diagnostics file is {log}.
 
 ### M-I1IO-DRIVE-COLD · PROPOSED · way back cold_not_started (the start-up left to i1Profiler), Measure (the i1iO table window)
 

@@ -1525,6 +1525,8 @@ nothing of it has run on a real table.
   The wire is the guided run's, up to the Stop and after it. The notice area and the Measure
   tab's log say: "The measurement was stopped, or something did not go as expected. So ChromIQ
   now asks every question again until this measurement ends, also before the arm moves." The
+  notice area's line goes when the table part of the measurement has ended and nothing moves
+  any more, a lost connection for example (4.3.123, awaiting confirmation). The
   app log has a "table guidance: now=guided was=off why=..." line. Found by the review on the
   simulator and on screen: the arm drove out over the bed again by itself (5 movements).
 * **The countdown.** DECIDED BY US, NOT BY THE OWNER (he said "without interruptions"):
