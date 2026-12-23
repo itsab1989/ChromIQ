@@ -4727,7 +4727,10 @@ class TableMeasureWindow(QFrame):
                 return (j.home, tr("Bringing the arm home before the new calibration..."),
                         home_txt)
             return (j.calibrate, tr("Calibrating the instrument..."), None)
-        if j.calibration is None and not j.options_report.options.skip_initial_calibration:
+        if j.calibration is None and (not j.options_report.options.skip_initial_calibration
+                                      or j.instrument_out):
+            # (with -N too while the instrument is out of the arm after an own-tile calibration
+            # that did not finish: the job refuses every other step until it is made again)
             if out:
                 return (j.home, tr("Bringing the arm home first."), home_txt)
             return (j.calibrate, tr("Calibrating the instrument..."), None)
