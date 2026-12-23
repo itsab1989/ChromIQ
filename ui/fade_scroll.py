@@ -303,12 +303,22 @@ class OptionsScroll(FadeScrollArea):
     fixed minimum: in a window too short for everything (900 x 650 with a
     status line) the layout then cuts the views alike, where a fixed minimum
     was drawn 9 px over the group below. It never asks for more than its
-    contents are high."""
+    contents are high, and for less where the tab has less to give
+    (:meth:`set_least`)."""
+
+    _least = OPTIONS_VIEW
+
+    def set_least(self, px: int) -> None:
+        """Ask for *px*, never for less than one row or more than usual."""
+        px = max(40, min(OPTIONS_VIEW, int(px)))
+        if px != self._least:
+            self._least = px
+            self.updateGeometry()
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
         inner = self.widget()
-        high = (OPTIONS_VIEW if inner is None
-                else min(OPTIONS_VIEW, inner.sizeHint().height()))
+        high = (self._least if inner is None
+                else min(self._least, inner.sizeHint().height()))
         return QSize(super().minimumSizeHint().width(), high)
 
 

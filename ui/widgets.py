@@ -2647,6 +2647,8 @@ class ElidingComboBox(NoScrollComboBox):
     def __init__(self, *args, **kwargs):
         self._explicit_tooltip = ""
         super().__init__(*args, **kwargs)
+        # the tooltip is the entry's whole text: another entry, another text
+        self.currentTextChanged.connect(self._refresh_elide_tooltip)
 
     # -- geometry ------------------------------------------------------
     def _widest_item(self) -> int:
@@ -2720,7 +2722,7 @@ class ElidingComboBox(NoScrollComboBox):
         self._explicit_tooltip = text or ""
         super().setToolTip(self._explicit_tooltip)
 
-    def _refresh_elide_tooltip(self) -> None:
+    def _refresh_elide_tooltip(self, _text: str = "") -> None:
         from PyQt6.QtWidgets import QStyleOptionComboBox
         opt = QStyleOptionComboBox()
         self.initStyleOption(opt)

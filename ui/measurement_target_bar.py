@@ -1958,16 +1958,25 @@ class MeasurementTargetBar(QWidget):
         if px <= 0 or px == getattr(self, "_avail", 0):
             return
         self._avail = px
+        self._share_the_row(getattr(self, "_last_labels", ()))
+        self._pin_row_when_alone()
+
+    def _share_the_row(self, verify_labels) -> None:
+        """Decide what stands in the row, then size the boxes for that.
+
+        For a new width AND for a new run type: Verification adds a label and
+        a box, and the labels used to be asked only when the width changed. At
+        1000 px they stayed, and all three boxes were squeezed to three
+        characters each beside them (4.3.123)."""
         # ORDER MATTERS. The boxes are sized for the layout they will be in,
         # not the one they were in: placing after fitting meant the squeeze was
         # computed against the PREVIOUS placement, which is half of the
         # beside/below flip-flop (a 6-rung oscillation, measured 1200-1140 px).
         self._place_labels()     # rung 1 — a label is the cheapest thing to lose
         self._place_hint()       # rung 2 — decide where the sentence lives …
-        self._fit_widths(getattr(self, "_last_labels", ()))   # … then size the boxes
+        self._fit_widths(verify_labels)   # … then size the boxes
         self._place_hint()       # … and confirm, now the widths are known
         self.layout().activate()
-        self._pin_row_when_alone()
 
     #: The narrowest the hint sentence may be beside the boxes. Below this it
     #: wraps into a column one or two words wide and the bar grows absurdly tall
@@ -3133,7 +3142,8 @@ class MeasurementTargetBar(QWidget):
             # Verification dropdown (only for verification + when allowed here).
             is_verif = t.is_verification()
             show = self._show_verification and is_verif
-            self._verify_label.setVisible(show)
+            self._verify_label.setVisible(
+                show and getattr(self, "_labels_on", True))
             self._verify_combo.setVisible(show)
             # The date box belongs to Verification, but the chart a run was
             # measured with can be restored for EITHER run type (#130, Knut
@@ -3203,7 +3213,7 @@ class MeasurementTargetBar(QWidget):
                 self._verify_combo.addItem(tr("New verification"), _NEW)
                 every_label.append(tr("New verification"))
                 self._select_data(self._verify_combo, t.verification_id or _NEW)
-            self._fit_widths(every_label)
+            self._share_the_row(every_label)
         finally:
             self._syncing = False
 
