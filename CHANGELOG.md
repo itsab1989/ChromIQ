@@ -1,5 +1,26 @@
 # Changelog
 
+## v4.3.124
+
+**i1iO table (Beta): a measurement no longer stops because of an unusual answer from the table, and a patch only counts as confirmed after you have aimed again.**
+
+### Changed
+
+- **i1iO table (Beta), reading a flagged patch again:** the patch now counts as confirmed (yellow) only when you have aimed at the marks again before it is read. Read again on the same aiming points, it stays red, because a small error in the aiming would simply be measured twice. The note on the patch says why it is still red and what to do. Measuring by hand and with all other instruments is unchanged.
+
+### Fixed
+
+- **i1iO table (Beta):**
+  - A row could stop before the arm moved, because ChromIQ only accepted the range of answers it had seen from tables so far. An unusual answer is now written to the log and the row goes on.
+  - A patch confirmed on the table stays yellow after the measurement and when you open the project again, as it does when you measure by hand.
+  - After Discard, the progress bar goes back to 0 and the log says that the readings were discarded.
+  - The page for reporting a problem no longer speaks of saved readings when nothing was measured yet, and the last page after a lost connection names the diagnostics file only once.
+  - With `-A` set to GMDI or XRDI, the white tile values stored in the table are converted to that standard for an i1Pro 2 too.
+
+### For contributors
+
+- i1iO table (Beta): after each page read patch by patch, the app log says where the arm stood over the patches, worked out from the page's own readings. It is only written down; nothing is corrected with it.
+
 ## v4.3.123
 
 **Small faults fixed: cut-off texts in the Measurement Report and in small windows, wrong words after a lost connection to the i1iO table (Beta), and messages that were always in English.**
