@@ -3881,7 +3881,8 @@ class TableMeasureWindow(QFrame):
                      compared=ev.get("compared"), median=ev.get("median"),
                      worst=ev.get("worst"), worst_patch=ev.get("worst_patch"),
                      limit=ev.get("limit"), verdict=verdict, over=ev.get("over"),
-                     not_judged=ev.get("not_judged"),
+                     not_judged=ev.get("not_judged"), reason=ev.get("reason"),
+                     each=ev.get("each"),
                      _level=logging.WARNING if passed is False else logging.INFO)
             except Exception:      # noqa: BLE001 - a log line never stops a row
                 pass
@@ -4768,7 +4769,8 @@ class TableMeasureWindow(QFrame):
                     "The last whole row with this instrument did not come to its end, for example "
                     "because the connection was lost or ChromIQ was closed. That says nothing "
                     "about the instrument, so ChromIQ tries again. If you would rather not, press "
-                    "End measurement, tick “Patch-by-patch mode (-p)” and press START again.")
+                    "End measurement, tick “Patch-by-patch mode (-p)” and press START "
+                    "MEASUREMENT again.")
             return text
         if self.job.row_trial_why in (J.ROWS_LAMP, J.ROWS_TWICE):
             if self.job.row_trial_why == J.ROWS_LAMP:
@@ -4869,7 +4871,10 @@ class TableMeasureWindow(QFrame):
                 return (j.home, tr("Bringing the arm home before the new calibration..."),
                         home_txt)
             return (j.calibrate, tr("Calibrating the instrument..."), None)
-        if j.calibration is None and not j.options_report.options.skip_initial_calibration:
+        if j.calibration is None and (not j.options_report.options.skip_initial_calibration
+                                      or j.instrument_out):
+            # (with -N too while the instrument is out of the arm after an own-tile calibration
+            # that did not finish: the job refuses every other step until it is made again)
             if out:
                 return (j.home, tr("Bringing the arm home first."), home_txt)
             return (j.calibrate, tr("Calibrating the instrument..."), None)
@@ -5965,21 +5970,23 @@ class TableMeasureWindow(QFrame):
                     # 4.3.122: the whole row was a try with a first i1Pro
                     body += "\n\n" + tr(
                         "This was a whole row with an i1Pro of the first generation. Its lamp "
-                        "was lit, but it did not start the arm. After the next START, ChromIQ "
-                        "reads patch by patch, unless you then press “Try whole rows again”.")
+                        "was lit, but it did not start the arm. The next time you press START "
+                        "MEASUREMENT, ChromIQ reads patch by patch, unless you then press “Try "
+                        "whole rows again”.")
                 elif why_off == "rows_trial_twice":
                     body += "\n\n" + tr(
                         "This was a whole row with an i1Pro of the first generation, and not the "
                         "first one that did not end as expected. ChromIQ cannot tell whether the "
-                        "reason was the connection, the table or the instrument. After the next "
-                        "START, ChromIQ reads patch by patch, unless you then press “Try whole "
-                        "rows again”.")
+                        "reason was the connection, the table or the instrument. The next "
+                        "time you press START MEASUREMENT, ChromIQ reads patch by patch, unless "
+                        "you then press “Try whole rows again”.")
                 elif why_off == "rows_trial_odd":
                     body += "\n\n" + tr(
-                        "This was a whole row with an i1Pro of the first generation. After the "
-                        "next START, ChromIQ tries whole rows again, one step at a time. If you "
+                        "This was a whole row with an i1Pro of the first generation. The next "
+                        "time you press START MEASUREMENT, ChromIQ tries whole rows again, one "
+                        "step at a time. If you "
                         "would rather not, tick “Patch-by-patch mode (-p)” before you press "
-                        "START.")
+                        "START MEASUREMENT.")
                 if why_off in ("rows_trial_lamp", "rows_trial_odd", "rows_trial_twice") \
                         and not j.rows_worked:
                     body += " " + tr("On this computer, no whole row with it has worked yet.")

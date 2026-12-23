@@ -17482,7 +17482,7 @@ M_I1IO_DRIVE_FIRST_I1PRO_NO_ROWS = _m(
     "This row is read patch by patch",
     "Row {row} is read patch by patch. ChromIQ tried two whole rows with your i1Pro of the first "
     "generation and could not be sure of their readings, so it reads the rest patch by patch. "
-    "After the next START it tries whole rows again.",
+    "The next time you press START MEASUREMENT, it tries whole rows again.",
     approved=False)
 
 M_I1IO_DRIVE_STRIP_OUTSIDE_AREA = _m(
@@ -17758,13 +17758,14 @@ M_I1IO_DRIVE_AIM_REUSE_PATCHES = _m(
     "are not sure, aim as usual.",
     approved=False)
 
-#: the page after the eight check patches when one of them did not match
+#: the page after the eight check patches when one of them did not match. Small patches can fail on
+#: a sheet that lay still: seen on a real one (issue 129, 2026-12-22)
 M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED = _m(
     "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED",
     "The check patches do not match",
     "ChromIQ read eight patches of page {page} only as a check. At least one of them does not match your earlier reading of the same "
-    "patch, so the sheet may have moved. Nothing of them is kept, and nothing is read until you "
-    "have aimed at the marks again.\n\n"
+    "patch, so the sheet may have moved. With small patches this can also happen when nothing has "
+    "moved. Nothing of them is kept, and nothing is read until you have aimed at the marks again.\n\n"
     "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
     "happens next.",
     approved=False)

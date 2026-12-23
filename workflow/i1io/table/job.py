@@ -7325,12 +7325,16 @@ class TableJob:
                                 max(0, mv - (d.motions_sent - moved)))
         info["check"] = dict(v)
         self.diag.log("DATA", ra.patches_summary(v, locs, self.page + 1))
+        each = ra.patches_each(v, locs) if v.get("each") or v.get("arrivals") else None
+        if each:
+            self.diag.log("DATA", f"the check patches one by one (in brackets how far the "
+                                  f"arm arrived beside the target, table x / y): {each}")
         self._reuse_note({"what": "check_patches", "page": self.page + 1, "row": None,
                           "from": info.get("stamp"), "compared": v.get("compared"),
                           "median": v.get("median"), "worst": v.get("worst"),
                           "worst_patch": v.get("worst_patch"), "limit": ra.MAX_DE00,
                           "passed": bool(v.get("passed")), "over": len(v.get("over") or ()),
-                          "why": v.get("refused")})
+                          "why": v.get("refused"), "reason": v.get("reason"), "each": each})
         return v
 
     def _check_patches_attempt(self, plan: "sp.RowPlan"):
@@ -7347,8 +7351,11 @@ class TableJob:
         name = "check_patches"
         folder = self.diag.folder / self._block["folder"] / AIMS_CHECK_DIR
         folder.mkdir(parents=True, exist_ok=True)
+        # mm beside the target, table x and y (for the logs only)
+        arrivals: "dict[str, tuple[float, float]]" = {}
         rec = {"page": plan.page + 1, "row": None, "kind": "check_patches", "patches": n,
-               "locs": [p.loc for p in plan.patches], "failed": [], "status": "started"}
+               "locs": [p.loc for p in plan.patches], "failed": [], "status": "started",
+               "arrivals": arrivals}
         readings: "list[dict]" = []
         reader = None
         opened = False
@@ -7389,6 +7396,8 @@ class TableJob:
                     raise _RowFailed(exc.reason, p.loc) from None
                 self._arrival = (d.lines_sent, d.position_now)
                 last_t = self._patch(reader, p, rec, readings)["t"]
+                arrivals[p.loc] = tuple(round((self._arrival[1][k] - p.target[k]) / 10.0, 1)
+                                        for k in (0, 1))
             ti3 = self._finish_reader(reader)
             reader = None
             out = self._check_patches_compared(plan, ti3)
@@ -7409,7 +7418,7 @@ class TableJob:
             self.diag.write_json(f"{self._block['folder']}/{AIMS_CHECK_DIR}/{name}.check.json",
                                  rec)
             self._write_readings(folder, name, readings + rec["failed"])
-        return out
+        return dict(out, arrivals=arrivals)
 
     def _check_patches_compared(self, plan, ti3) -> dict:
         """The check patches' readings, from the reader's own file *ti3*, against the earlier
@@ -7428,10 +7437,14 @@ class TableJob:
         lab = self._check_row_lab([(loc, [v / 100.0 for v in spec])
                                    for loc, (_s, _x, spec) in got.items()], wl,
                                   {loc: stp.lab_d50(x) for loc, (_s, x, _v) in got.items()})
-        out = ra.compare(lab, self._earlier_lab() or {}, set(locs))
+        earlier = self._earlier_lab() or {}
+        out = ra.compare(lab, earlier, set(locs))
         if out["compared"] < len(locs):
             out = dict(out, passed=False, refused="patches_not_read")
-        return out
+        # for the logs only
+        return dict(out, reason=ra.patches_reason(out),
+                    each={loc: round(ra.de00(earlier[loc], lab[loc]), 2) for loc in locs
+                          if loc in lab and earlier.get(loc) is not None})
 
     def _check_row_lab(self, spectra, wl, raw_lab: dict) -> dict:
         """Review of daf5bf2d9, S3: the check row's {location: Lab} as its patches would be
