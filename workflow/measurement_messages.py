@@ -18587,7 +18587,7 @@ M_I1IO_DRIVE_SWITCH_OFF = _m(
 #: 4.3.122: the paragraph after M-I1IO-DRIVE-SWITCH-OFF while the measurement is open and holds
 #: readings that can be saved (the title is not shown). The page itself says nothing about readings:
 #: it is shown also where there are none, and after the measurement was saved or discarded.
-#: 4.3.123: the same after the two pages of a lost connection
+#: 4.3.123: the same after the two pages of a lost connection and M-I1IO-DRIVE-STOPPED
 M_I1IO_DRIVE_READINGS_SAFE = _m(
     "M-I1IO-DRIVE-READINGS-SAFE",
     "Your readings so far are safe",
@@ -18600,8 +18600,6 @@ M_I1IO_DRIVE_STOPPED = _m(
     "ChromIQ has stopped and let go of the table",
     "ChromIQ has stopped and let go of the table, and sends nothing more in this measurement. "
     "The arm last reported {where}.\n"
-    "\n"
-    "Your readings so far are kept, and you can still save them.\n"
     "\n"
     "To bring the arm home, press START MEASUREMENT for your next measurement: ChromIQ asks "
     "you to take your hands away, then brings the arm home before anything else, and ends the "
@@ -18660,6 +18658,8 @@ __KEPT_BUT_1 = "Your readings so far are kept, except those of this row: {rows}"
 __LOG = "The diagnostics file of this measurement is"
 #: (4.3.123: the same for the two pages of a lost connection)
 __LOG_LINK = "The diagnostics file is"
+#: (4.3.123: and for "ChromIQ has stopped and let go of the table")
+__HOME = "To bring the arm home, press START MEASUREMENT for your next"
 M_I1IO_DRIVE_SWITCH_OFF_UNSURE = _m(
     "M-I1IO-DRIVE-SWITCH-OFF-UNSURE", M_I1IO_DRIVE_SWITCH_OFF.title,
     M_I1IO_DRIVE_SWITCH_OFF.body.replace(__LOG, __KEPT_BUT + ". " + __LOG),
@@ -18669,9 +18669,11 @@ M_I1IO_DRIVE_SWITCH_OFF_UNSURE = _m(
 M_I1IO_DRIVE_STOPPED_UNSURE = _m(
     "M-I1IO-DRIVE-STOPPED-UNSURE", M_I1IO_DRIVE_STOPPED.title,
     M_I1IO_DRIVE_STOPPED.body.replace(
-        __KEPT + ", and you can still save them", __KEPT_BUT + ". You can still save the others"),
+        __HOME, __KEPT_BUT + ". You can still save the others"
+        + ".\n\n" + __HOME),
     body_one=M_I1IO_DRIVE_STOPPED.body.replace(
-        __KEPT + ", and you can still save them", __KEPT_BUT_1 + ". You can still save the others"),
+        __HOME, __KEPT_BUT_1 + ". You can still save the others"
+        + ".\n\n" + __HOME),
     count_key="count",
     approved=False, needs_old_i1profiler=False)
 M_I1IO_DRIVE_LINK_LOST_UNSURE = _m(
@@ -18703,8 +18705,8 @@ M_I1IO_DRIVE_SWITCH_OFF_NONE_KEPT = _m(
     approved=False, needs_old_i1profiler=False)
 M_I1IO_DRIVE_STOPPED_NONE_KEPT = _m(
     "M-I1IO-DRIVE-STOPPED-NONE-KEPT", M_I1IO_DRIVE_STOPPED.title,
-    M_I1IO_DRIVE_STOPPED.body.replace(__KEPT + ", and you can still save them", __NONE_KEPT),
-    body_one=M_I1IO_DRIVE_STOPPED.body.replace(__KEPT + ", and you can still save them", __NONE_KEPT_1),
+    M_I1IO_DRIVE_STOPPED.body.replace(__HOME, __NONE_KEPT + ".\n\n" + __HOME),
+    body_one=M_I1IO_DRIVE_STOPPED.body.replace(__HOME, __NONE_KEPT_1 + ".\n\n" + __HOME),
     count_key="count",
     approved=False, needs_old_i1profiler=False)
 M_I1IO_DRIVE_LINK_LOST_NONE_KEPT = _m(

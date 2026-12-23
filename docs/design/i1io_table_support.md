@@ -1526,7 +1526,10 @@ nothing of it has run on a real table.
   tab's log say: "The measurement was stopped, or something did not go as expected. So ChromIQ
   now asks every question again until this measurement ends, also before the arm moves." The
   notice area's line goes when the table part of the measurement has ended and nothing moves
-  any more, a lost connection for example (4.3.123, awaiting confirmation). The
+  any more, a lost connection for example (4.3.123, awaiting confirmation). While a move may
+  still be waiting in the table it says instead: "Switch the table off now with its power
+  switch: a move may still be waiting, or a movement was not reported as finished."; where the
+  arm stands out over the bed, or ChromIQ still offers to bring it home, it stays. The
   app log has a "table guidance: now=guided was=off why=..." line. Found by the review on the
   simulator and on screen: the arm drove out over the bed again by itself (5 movements).
 * **The countdown.** DECIDED BY US, NOT BY THE OWNER (he said "without interruptions"):

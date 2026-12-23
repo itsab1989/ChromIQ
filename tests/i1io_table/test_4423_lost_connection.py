@@ -81,14 +81,64 @@ def test_a_problem_reported_afterwards_says_the_same(qtbot, monkeypatch, tmp_pat
 
 def test_the_amber_line_goes_when_nothing_moves_any_more(qtbot, monkeypatch, tmp_path,
                                                          settings):  # noqa: F811
-    win, p, _s, notices = _lost(qtbot, monkeypatch, tmp_path, settings, 2, guided=False)
+    """Unplugged at the first aim: nothing waits in the table."""
+    win, p, _s, notices = _lost(qtbot, monkeypatch, tmp_path, settings, 0, guided=False)
+    assert win.job.way_back() == "link_lost_replug"
     assert win.turned_guided_text() in notices          # it was shown …
     assert notices[-1] == ""                            # … and taken away
+
+
+def test_with_a_move_waiting_the_amber_line_says_so(qtbot, monkeypatch, tmp_path,
+                                                    settings):  # noqa: F811
+    """Unplugged right after a move was sent: the table may still run it, and asks nobody. The
+    line does not promise a question then, and it does not go either, until the window closes."""
+    from tests.i1io_table import test_4352_fix_round as F
+    sheet = small_sheet([4, 4, 4, 4])
+    _proj, run = project(tmp_path, sheet)
+    sim = F.WindowSim()
+    seen = []
+
+    def third_row_moves(job, data):
+        if F._row_move(job, data) and job.accepted_in_this_session() >= 8:
+            sim.sim.unplugged = True
+            seen.append(1)
+    F._stop_on_write(monkeypatch, sim, third_row_moves)
+    win, _sim, _run, p, _saved, _f = open_window(
+        qtbot, monkeypatch, tmp_path, settings, asking=False, guided=False, sheet=sheet, run=run,
+        sim=sim)
+    notices = []
+    win.notice.connect(notices.append)
+    assert p.drive_until("stopped") == "stopped" and seen
+    assert win.job.way_back() == "link_lost_switch_off_first"
+    assert win.turned_guided_text() in notices
+    assert notices[-1] == win._switch_off_first()
     win._end_btn.click()
     p.idle()
     p.press("Save and stop")
     p.idle()
+    assert p.page() == "done" and notices[-1] == win._switch_off_first()
+    p.press("Close")
     assert notices[-1] == ""
+
+
+def test_guided_no_new_line_appears(qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
+    _w, _p, _s, notices = _lost(qtbot, monkeypatch, tmp_path, settings, 2)
+    assert not any(notices)
+
+
+@pytest.mark.parametrize("way,goes", [
+    ("none", True), ("link_lost_replug", True), ("cold_not_started", True),
+    ("home_after_stop", False), ("repair_at_start", False), ("home_offered", False),
+    ("end_then_start_again", False)])
+def test_the_amber_line_stays_where_the_arm_is_out_or_can_be_brought_home(
+        qtbot, monkeypatch, tmp_path, settings, way, goes):  # noqa: F811
+    """After a stop at a place check ChromIQ sends nothing more, but the page still has "Bring the
+    arm home", and ChromIQ asks before it moves the arm: the line is true."""
+    win, _p, _s, notices = _lost(qtbot, monkeypatch, tmp_path, settings, 0, guided=False)
+    monkeypatch.setattr(win.job, "way_back", lambda: way)
+    del notices[:]
+    win._after_stop_controls()
+    assert notices == ([""] if goes else [])
 
 
 def test_the_amber_line_stays_while_the_arm_can_move(qtbot, monkeypatch, tmp_path,
@@ -119,3 +169,37 @@ def test_the_two_pages_themselves_promise_nothing(page):
         for body in (twin.body, twin.body_one):
             assert body.count("readings") == 1 and body.count("{rows}") == 1
             assert body.endswith("{rows}. The diagnostics file is {log}.")
+
+
+# ---- "ChromIQ has stopped and let go of the table" (review of 4.3.123) ----------------------------
+def test_the_stopped_page_promises_no_readings_after_a_discard(qtbot, monkeypatch, tmp_path,
+                                                               settings):  # noqa: F811
+    """The homing of the ending fails after "Discard and stop": the page said "Your readings so far
+    are kept, and you can still save them"."""
+    sheet = small_sheet([4, 4])
+    _proj, run = project(tmp_path, sheet)
+    win, sim, run, p, saved, _f = open_window(qtbot, monkeypatch, tmp_path, settings,
+                                              asking=False, sheet=sheet, run=run)
+    assert p.drive_until("end_of_session") == "end_of_session"
+    sim.sim.inject("status", "i1", 3)
+    p.press("Discard and stop")
+    p.idle()
+    p.press("Bring the arm home, my hands are away")
+    p.idle()
+    assert p.page() == "stopped" and win.job.ended == "discarded" and saved == []
+    text = win._text.text()
+    assert M.M_I1IO_DRIVE_STOPPED.body.split("\n\n")[1] in text
+    assert "are kept" not in text and "save" not in text.lower()
+
+
+def test_the_stopped_page_with_nothing_read_says_so(qtbot, monkeypatch, tmp_path,
+                                                    settings):  # noqa: F811
+    win, sim, _run, p, _s, _f = open_window(qtbot, monkeypatch, tmp_path, settings, asking=False)
+    for _ in range(20):
+        if sim.sim is not None:
+            break
+        p.answer_page(p.page())
+    sim.sim.inject("refuse", "p0")
+    assert p.drive_until("stopped") == "stopped"
+    assert win._title.text() == M.M_I1IO_DRIVE_STOPPED.title
+    assert "are kept" not in win._text.text() and NOTHING in win._text.text()

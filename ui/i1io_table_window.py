@@ -6147,8 +6147,20 @@ class TableMeasureWindow(QFrame):
                     and not j.state().sending_closed)
         self._moving_controls(can_move)
         if not can_move:
-            # 4.3.123: "asks every question again … also before the arm moves" stood on after a
-            # lost connection, when nothing is asked before a movement and nothing moves any more
+            self._notice_after_the_table_part()
+
+    def _notice_after_the_table_part(self) -> None:
+        """4.3.123: "asks every question again ... also before the arm moves" stood on after a lost
+        connection, when nothing is asked before a movement and nothing moves any more. But
+        "ChromIQ sends nothing more" is not "nothing moves": a move the table holds may still run,
+        unasked (the line then says so, instead of promising a question), and after a stop at a
+        place check ChromIQ still offers to bring the arm home, and asks first. So the line goes
+        only where the way back says that nothing waits; in every other case it stays."""
+        j = self.job
+        if self._switch_off_needed():
+            if getattr(j, "turned_guided", None):
+                self.notice.emit(self._switch_off_first())
+        elif j is None or j.way_back() in ("none", "link_lost_replug", "cold_not_started"):
             self.notice.emit("")
 
     def _where(self) -> str:
@@ -6668,10 +6680,11 @@ class TableMeasureWindow(QFrame):
     def _no_word_of_readings() -> tuple:
         """The pages that say nothing of the readings themselves, because they are shown also where
         there are none and after they were saved or discarded: "Switch the table off now" and
-        (4.3.123) the two after a lost connection. `_readings_now` says what is true."""
+        (4.3.123) the two after a lost connection and "ChromIQ has stopped and let go of the
+        table". `_readings_now` says what is true."""
         from workflow import measurement_messages as M
         return (M.M_I1IO_DRIVE_SWITCH_OFF, M.M_I1IO_DRIVE_LINK_LOST,
-                M.M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF)
+                M.M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF, M.M_I1IO_DRIVE_STOPPED)
 
     def _not_all_kept(self, msg) -> tuple:
         """(*msg*, or the one that says which rows are not kept where *msg* says that the readings

@@ -13982,7 +13982,7 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 **Confirmed by:** *nobody yet.*
 
-### M-I1IO-DRIVE-READINGS-SAFE · PROPOSED · the paragraph after M-I1IO-DRIVE-SWITCH-OFF and the two LINK-LOST pages (its title is not shown), Measure (the i1iO table window)
+### M-I1IO-DRIVE-READINGS-SAFE · PROPOSED · the paragraph after M-I1IO-DRIVE-SWITCH-OFF, the two LINK-LOST pages and M-I1IO-DRIVE-STOPPED (its title is not shown), Measure (the i1iO table window)
 
 *New 2026-12-23 (4.3.122). Only while the measurement is open and Save would write readings. With none read: "Nothing was measured yet, so there is nothing to save."; with readings the reader never saved, and once the measurement was saved or discarded: nothing. Shown as a proposed text; approved afterwards.*
 
@@ -14159,13 +14159,13 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 *New 2026-11-17 (build step 9 of the i1iO table drive, inside the Beta "X-Rite i1iO support"; drafts of STEP4_PROPOSAL section 3 and the job's confirmations). Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.*
 
+*Reworded 2026-12-23 (4.3.123): "Your readings so far are kept, and you can still save them." is gone: the page is shown also with nothing read, and after "Discard and stop" or "Save and stop" when the homing of the ending fails. M-I1IO-DRIVE-READINGS-SAFE follows where it is true, and with nothing read "Nothing was measured yet, so there is nothing to save."*
+
 *Revised 2026-11-21 (the owner: "driving the table should work without involving i1profiler"): no way out through i1Profiler any more; START MEASUREMENT brings the arm home and ends an aiming mode left on (ChromIQ's own repair, as i1Profiler does with such a table), and the table's start-up after the power switch brings the arm home.*
 
 > **ChromIQ has stopped and let go of the table**
 >
 > ChromIQ has stopped and let go of the table, and sends nothing more in this measurement. The arm last reported {where}.
->
-> Your readings so far are kept, and you can still save them.
 >
 > To bring the arm home, press START MEASUREMENT for your next measurement: ChromIQ asks you to take your hands away, then brings the arm home before anything else, and ends the table's aiming mode if it is still on. If the table does not answer then, switch it off at its power switch, leave it off for ten seconds, switch it on again and press START MEASUREMENT: the table's start-up brings the arm home.
 >
