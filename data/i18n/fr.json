@@ -11391,7 +11391,6 @@
  "The check patches could not be read": "Les plages de contrôle n'ont pas pu être lues",
  "The check patches did not match: aim again": "Les plages de contrôle ne correspondaient pas : vise de nouveau",
  "Now: reading check patch {number} of {count}, patch {loc}.": "En cours : lecture de la plage de contrôle {number} sur {count}, plage {loc}.",
- "Now: ChromIQ has corrected one corner slightly and checks it, patch {loc} ({number} of {count}).": "En cours : ChromIQ a légèrement corrigé un coin et le vérifie, plage {loc} ({number} sur {count}).",
  "You chose to end this step after the check of the aiming points did not pass.": "Tu as choisi de terminer cette étape après l'échec du contrôle des points de visée.",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Le bras s'est déplacé sur la page {page} jusqu'aux plages que ChromIQ lit pour contrôler les points de visée ; le contrôle a échoué.",
  "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Le bras s'est déplacé sur le morceau {page} jusqu'aux plages que ChromIQ lit pour contrôler les points de visée ; le contrôle a échoué.",

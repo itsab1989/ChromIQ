@@ -11391,7 +11391,6 @@
  "The check patches could not be read": "Não foi possível ler as amostras de verificação",
  "The check patches did not match: aim again": "As amostras de verificação não coincidiram: é preciso apontar de novo",
  "Now: reading check patch {number} of {count}, patch {loc}.": "Agora: a ler a amostra de verificação {number} de {count}, amostra {loc}.",
- "Now: ChromIQ has corrected one corner slightly and checks it, patch {loc} ({number} of {count}).": "Agora: o ChromIQ corrigiu ligeiramente um canto e está a verificá-lo, amostra {loc} ({number} de {count}).",
  "You chose to end this step after the check of the aiming points did not pass.": "Escolheu terminar este passo depois de a verificação dos pontos de pontaria não ter sido aprovada.",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "O braço deslocou-se sobre a página {page} até às amostras que o ChromIQ lê para verificar os pontos de pontaria; a verificação não foi aprovada.",
  "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "O braço deslocou-se sobre o pedaço {page} até às amostras que o ChromIQ lê para verificar os pontos de pontaria; a verificação não foi aprovada.",

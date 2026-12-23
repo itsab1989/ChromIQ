@@ -11391,7 +11391,6 @@
  "The check patches could not be read": "Non è stato possibile leggere i tasselli di controllo",
  "The check patches did not match: aim again": "I tasselli di controllo non corrispondevano: punta di nuovo",
  "Now: reading check patch {number} of {count}, patch {loc}.": "Ora: lettura del tassello di controllo {number} di {count}, tassello {loc}.",
- "Now: ChromIQ has corrected one corner slightly and checks it, patch {loc} ({number} of {count}).": "Ora: ChromIQ ha corretto leggermente un angolo e lo verifica, tassello {loc} ({number} di {count}).",
  "You chose to end this step after the check of the aiming points did not pass.": "Hai scelto di terminare questo passo dopo che il controllo dei punti di puntamento non è stato superato.",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Il braccio si è spostato sulla pagina {page} fino ai tasselli che ChromIQ legge per controllare i punti di puntamento; il controllo non è stato superato.",
  "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Il braccio si è spostato sul pezzo {page} fino ai tasselli che ChromIQ legge per controllare i punti di puntamento; il controllo non è stato superato.",

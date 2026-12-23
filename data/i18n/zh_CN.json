@@ -11391,7 +11391,6 @@
  "The check patches could not be read": "无法读取检查色块",
  "The check patches did not match: aim again": "检查色块不一致：请重新对准",
  "Now: reading check patch {number} of {count}, patch {loc}.": "当前：正在读取第 {number} 个检查色块（共 {count} 个），色块 {loc}。",
- "Now: ChromIQ has corrected one corner slightly and checks it, patch {loc} ({number} of {count}).": "当前：ChromIQ 已对一个角的位置稍作修正，正在检查，色块 {loc}（第 {number} 个，共 {count} 个）。",
  "You chose to end this step after the check of the aiming points did not pass.": "在对准点检查未通过之后，你选择了结束这一步。",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "机械臂已在第 {page} 页上移动到 ChromIQ 用来检查对准点的色块；检查未通过。",
  "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "机械臂已在裁片 {page} 上移动到 ChromIQ 用来检查对准点的色块；检查未通过。",

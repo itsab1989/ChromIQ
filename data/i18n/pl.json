@@ -12431,7 +12431,6 @@
  "The check patches could not be read": "Nie udało się odczytać pól kontrolnych",
  "The check patches did not match: aim again": "Pola kontrolne się nie zgadzały: wyceluj ponownie",
  "Now: reading check patch {number} of {count}, patch {loc}.": "Teraz: odczyt pola kontrolnego {number} z {count}, pole {loc}.",
- "Now: ChromIQ has corrected one corner slightly and checks it, patch {loc} ({number} of {count}).": "Teraz: ChromIQ nieznacznie skorygował jeden narożnik i sprawdza go, pole {loc} ({number} z {count}).",
  "You chose to end this step after the check of the aiming points did not pass.": "Wybrano zakończenie tego kroku po niepomyślnym sprawdzeniu punktów celowania.",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Ramię przejechało nad stroną {page} do pól, które ChromIQ odczytuje, aby sprawdzić punkty celowania; sprawdzenie się nie powiodło.",
  "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Ramię przejechało nad częścią {page} do pól, które ChromIQ odczytuje, aby sprawdzić punkty celowania; sprawdzenie się nie powiodło.",

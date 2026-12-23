@@ -87,36 +87,38 @@ SMALL HEXAGONS: THE CORNER WITHOUT A MARK (after 4.3.121, issue 129; study:
 5.66 mm lay still, and four of five checks failed, each on the one patch near the first row's end.
 That corner is the one no mark is aimed at: its place is worked out from the three aims, so their
 errors add up there, and the arm really stood beside that patch (0.5 to 0.8 mm as worked out from
-its readings), while the margin of such a hexagon is 0.58 mm. So on hexagons whose margin is below
-CORNER_MARGIN_MM the TWO next most contrasty trusted patches of that zone are read as well (ten in
-all, right after the zone's first). All ten within MAX_DE00: passed. A patch elsewhere above it: not
-passed. Only patches of that corner above it: one displacement of at most CORNER_OFF_MM must explain
-all three (:func:`_corner_explained`), in one of two ways:
+its readings), while the margin of such a hexagon is 0.58 mm. So such a failure says little about
+the sheet, but it is right about that corner. Hence, on hexagons whose margin is below
+CORNER_MARGIN_MM:
 
-* THESE READINGS stand beside: each is, within CORNER_TOL, the earlier one with the neighbours'
-  colours mixed in that an opening displaced so far would see. Then the place of that corner is
-  CORRECTED by the opposite (``geometry.Alignment.corner_shift``: nothing at the three marks, in
-  between in proportion) and the corner's three patches are read once more. Passed only when all
-  three are now within MAX_DE00: the corrected place is proved by readings, never assumed. One
-  attempt. The correction then holds for this START's readings on that page.
-* only THE EARLIER READINGS stood beside (each of them is the present one so mixed): there is nothing
-  to correct against. Passed when no patch this START reads lies in that corner's quarter of the
-  page (``quarter``), else not passed.
+* THIS START READS A PATCH OF THAT CORNER'S QUARTER of the page (CORNER_QUARTER): nothing is
+  excepted. Eight patches, one limit. Readings there would be kept while the arm may stand beside
+  the patches. (This was that owner's case: his checks would be refused as before.)
+* IT READS NONE THERE: the TWO next most contrasty trusted patches of that zone are read as well (ten
+  in all, right after the zone's first), and the check passes when every patch elsewhere is within
+  MAX_DE00 and the three of that corner are too, or ONE displacement of at most CORNER_OFF_MM explains
+  all three (:func:`_corner_explained`): each reading is, within CORNER_TOL, the earlier one with the
+  neighbours' colours mixed in that an opening displaced so far would see, or the earlier one is the
+  present one so mixed (then the earlier sitting stood beside the patch). Each patch may lie
+  CORNER_SPREAD_MM beside the common displacement (the arm's own arrival error), CORNER_PATCH_MM in all.
 
-Each patch may lie CORNER_SPREAD_MM beside the common displacement (the arm's own arrival error),
-CORNER_PATCH_MM in all. Colours no such displacement explains (another sheet, a larger move, a slip)
-fail the check, and so does an explanation that would need a neighbour whose earlier reading is
-missing or in doubt. A zone with fewer than three trusted patches keeps the rule of eight patches
-and one limit. Hexagons with a wider margin and square charts are checked as before.
+A patch over the limit there is never ignored: colours that no small common displacement explains
+(another sheet, a larger move, a slip) fail the check, and so does an explanation that would need
+a neighbour whose earlier reading is missing or in doubt. A zone with fewer than three trusted
+patches keeps the rule of eight patches and one limit. Hexagons with a wider margin and square
+charts are checked as before.
 
-What it does, simulated (the study's section "Round 2"; six runs on five pages of 5.5 to 5.7 mm, a patch to be
-re-read is wrong when it is more than MAX_DE00 off): on a sheet that lies still, 2.1 % of the patches
-re-read in that corner after a passed check were wrong with the rule of 4.3.121, now 1.4 %; after new
-aims it is 5.7 %. With that corner lifted by 0.5 to 1 mm past the margin 15.6 %, now 1.7 %. Refused though
-nothing moved: 15 %, now 8 % when nothing of that corner is re-read, and 21 %, now 20 %, when
-something is. CORNER_OFF_MM rests on ONE sheet on ONE table and was chosen knowing its numbers; the
-proof reading does not depend on it. It costs two more movements, about 4 seconds, and three more
-with a new start of the reader when the corner is corrected.
+What it costs: two more movements, about 4 seconds, and some protection. Simulated with this code on
+eight pages of 5.5 to 5.7 mm (300 tries a line and page, 900 for a still sheet; nine patches re-read
+outside that quarter), before and now: a still sheet fails 25 and 15 % of the checks; a sheet turned
+0.25 to 0.5 mm past the margin passes 8 and 11 %, turned 0.5 to 1 mm 0.9 and 1.3 %; the corner without
+a mark alone lifted by 0.25 to 0.5 mm 33 and 58 %, by 0.5 to 1 mm 13 and 36 %, by 1 to 3 mm 0.3 and
+2.4 %. Of the patches re-read after a passed check 0.4 to 4.5 % are then wrong by more than MAX_DE00
+(before: 0.3 to 7.4 %). CORNER_OFF_MM rests on ONE sheet on ONE table and was chosen knowing its numbers.
+
+NOT BUILT: correcting that corner's place by the displacement found and proving it by reading its
+patches again (commit 4203cedf0). It lowered the wrong patches there from 2.4 to 1.5 % but not the
+refusals (78.5 % of the still sheets passed before and after, eight pages).
 
 WHAT THE CHECK CANNOT SAY. The margin of a small hexagon (0.5 mm at 5.5 mm across the flats) is as
 small as an aiming error. A patch at the page's edge that was misread because the aims were a
@@ -126,12 +128,15 @@ independent proof that such a patch was right. Only new aims are.
 HOW MUCH MAY BE READ ON THEM (:func:`too_much_to_read`). Each reading made on the recorded aims is
 one more that may lie where a move slipped through the check, so the risk grows with the list. The
 reuse is offered when at most MAX_READ_SINGLY patches of the page are read one by one
-(HEX_MAX_READ_SINGLY on a chart of hexagons, whose check of 8 single patches sees a move less well
-than the squares' two rows), or when exactly one whole strip is read as a strip (one pass) and
+(HEX_MAX_READ_SINGLY on a chart of hexagons, whose check of single patches sees a move less well
+than the squares' two rows; on small hexagons at most CORNER_MAX_READ of them in the quarter of the
+corner without a mark), or when exactly one whole strip is read as a strip (one pass) and
 nothing else. Simulated, given that the sheet did move, at the worst kind of move: 10 single
 patches 5.4 % and 4.4 % on the two measured layouts, one strip read as a strip 3.1 % and 2.5 %, two such strips 5.5 % and 4.8 %, one strip read
 patch by patch 10.1 % and 7.6 % (REPORT.md, section 12). Hexagons of 10 mm: 9 patches 5.4 %, 10
-patches 5.9 % (section 14). A whole dual strip was not simulated.
+patches 5.9 % (section 14). Small hexagons with the exception above: 9 patches outside that quarter
+4.5 and 4.8 % (two runs, mean of eight pages, the worst kind of move). Patches IN that quarter: 3
+give 4.3 %, 4 give 5.5 %, 9 give 7 to 9 % (with no exception, so in 4.3.121 too). A whole dual strip was not simulated.
 
 Standard library only; nothing here is sent to the table.
 """
@@ -192,6 +197,8 @@ HEX_MIN_AT_CORNER = 3
 CORNER_MARGIN_MM = 0.7
 #: that corner's quarter of the page: at least this share along the rows, at most the rest across
 CORNER_QUARTER = 0.75
+#: patches of that quarter that may be read on the recorded aims (HOW MUCH MAY BE READ above)
+CORNER_MAX_READ = 3
 #: the zone no mark is aimed at (index of
 #: HEX_ZONES), how many of its patches are read, how far (mm) the aims may put the arm beside them,
 #: how far each patch may lie beside the common displacement, and how well (dE00) it must explain
@@ -576,9 +583,9 @@ def hex_check_patches(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[dict 
     (how many directions each corner patch would show). On hexagons whose margin is below
     CORNER_MARGIN_MM also ``corner``, the CORNER_PATCHES patches of the corner without a mark (the
     first one is that zone's of ``locs``, the others are only in ``way``), and ``beside``, what
-    :func:`_corner_explained` needs; else, or when the zone has too few trusted patches, both are
-    None and the rule is one limit for all eight. ``quarter``: the *refined* patches (what this
-    START reads) that lie in that corner's quarter of the page."""
+    :func:`_corner_explained` needs; else, when the zone has too few trusted patches, or when a
+    *refined* patch lies in that corner's quarter of the page, both are None and the rule is one
+    limit for all eight."""
     doubtful = set(refined or ()) | set(slipped or ())
     nbs, steps = _honeycomb(rows)
     share = _page_shares(rows)
@@ -631,7 +638,14 @@ def hex_check_patches(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[dict 
                       + ", ".join(str(n) for n in corners) + " of 6 directions)")
     way = [picks[k] for k in HEX_WAY]
     corner = beside = None
-    if math.hypot(*steps[0]) / 2.0 - OPENING_R_MM < CORNER_MARGIN_MM:
+    small = math.hypot(*steps[0]) / 2.0 - OPENING_R_MM < CORNER_MARGIN_MM
+    # what this START reads of that corner's quarter of the page: then no exception
+    there = sum(loc in share and share[loc][0] >= CORNER_QUARTER
+                and share[loc][1] <= 1.0 - CORNER_QUARTER for loc in set(refined or ()))
+    if small and there > CORNER_MAX_READ:
+        return None, ("hexagons_too_many_patches_to_read_at_the_corner_without_a_mark "
+                      f"({there}, at most {CORNER_MAX_READ})")
+    if small and not there:
         corner = [picks[HEX_OPEN_CORNER]]
         while len(corner) < CORNER_PATCHES:
             best = best_of(*HEX_ZONES[HEX_OPEN_CORNER][0], picks + corner)
@@ -645,9 +659,7 @@ def hex_check_patches(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[dict 
         beside = {"steps": steps, "colours": {
             loc: tuple(paper if o is None else good.get(o) for o in nbs[loc]) for loc in corner}}
     return {"locs": picks, "way": way, "counts": counts, "corners": corners,
-            "corner": corner, "beside": beside,
-            "quarter": [loc for loc, (sx, sy) in share.items() if loc in set(refined or ())
-                        and sx >= CORNER_QUARTER and sy <= 1.0 - CORNER_QUARTER]}, ""
+            "corner": corner, "beside": beside}, ""
 
 
 def _edge_share(depth_from_centre: float) -> float:
@@ -658,29 +670,30 @@ def _edge_share(depth_from_centre: float) -> float:
 
 
 def _corner_explained(corner, now, earlier, beside, to_lab) -> "dict | None":
-    """The displacement (THE CORNER WITHOUT A MARK above) that explains the readings of all the
-    *corner*'s patches best, {"mm", "x", "y" (mm on the page), "in" ("these readings", asked
-    first, or "the earlier readings")}, or None. *now*, *earlier*: {loc: XYZ}; *beside* as
+    """The smallest displacement (THE CORNER WITHOUT A MARK above) that explains the readings of
+    all the *corner*'s patches, {"mm", "degrees" (on the page), "in" ("these readings" or "the
+    earlier readings")}, or None. *now*, *earlier*: {loc: XYZ}; *beside* as
     :func:`hex_check_patches` gives it."""
     steps = beside["steps"]
     pitch = math.hypot(*steps[0])
     ways = [(dx / math.hypot(dx, dy), dy / math.hypot(dx, dy)) for dx, dy in steps]
-    spots = [(0.0, 0.0, 0.0)]
+    spots = [(0.0, 0.0, 0.0, 0.0)]
     for i in range(1, int(round(max(CORNER_OFF_MM, CORNER_PATCH_MM) / CORNER_STEP_MM)) + 1):
         r = i * CORNER_STEP_MM
         for k in range(CORNER_ANGLES):
             a = 2.0 * math.pi * k / CORNER_ANGLES
-            spots.append((r, r * math.cos(a), r * math.sin(a)))
+            spots.append((r, math.degrees(a), r * math.cos(a), r * math.sin(a)))
     shares = [[_edge_share(pitch / 2.0 - x * ex - y * ey) for ex, ey in ways]
-              for _r, x, y in spots]
+              for _r, _a, x, y in spots]
+    found = None
     for what, seen, true in (("these readings", now, earlier),
                              ("the earlier readings", earlier, now)):
-        off = []                                  # per patch: {spot number: dE00 left there}
+        fits = []
         for loc in corner:
             own, want = true[loc], to_lab(seen[loc])
             cols = beside["colours"][loc]
-            left_over = {}
-            for n, (spot, sh) in enumerate(zip(spots, shares)):
+            ok = []
+            for spot, sh in zip(spots, shares):
                 if spot[0] > CORNER_PATCH_MM + 1e-6:
                     break
                 if any(v > 0.0 and c is None for v, c in zip(sh, cols)):
@@ -688,32 +701,27 @@ def _corner_explained(corner, now, earlier, beside, to_lab) -> "dict | None":
                 left = 1.0 - sum(sh)
                 mix = tuple(left * own[j] + sum(v * c[j] for v, c in zip(sh, cols) if v > 0.0)
                             for j in range(3))
-                left_over[n] = de00(want, to_lab(mix))
-            off.append(left_over)
-        fits = [[spots[n] for n, v in d.items() if v <= CORNER_TOL] for d in off]
+                if de00(want, to_lab(mix)) <= CORNER_TOL:
+                    ok.append(spot)
+            fits.append(ok)
         if not all(fits):
             continue
-        best = None
-        for n, (r, x, y) in enumerate(spots):
-            if r > CORNER_OFF_MM + 1e-6:
+        for r, a, x, y in spots:                  # the smallest first
+            if r > CORNER_OFF_MM + 1e-6 or (found is not None and r >= found["mm"]):
                 break
-            if all(any(math.hypot(q[1] - x, q[2] - y) <= CORNER_SPREAD_MM + 1e-6 for q in ok)
+            if all(any(math.hypot(q[2] - x, q[3] - y) <= CORNER_SPREAD_MM + 1e-6 for q in ok)
                    for ok in fits):
-                rest = sum(min(d.get(n, HEX_CAP), HEX_CAP) ** 2 for d in off)
-                if best is None or rest < best[0]:
-                    best = (rest, r, x, y)
-        if best is not None:
-            return {"mm": round(best[1], 2), "x": best[2], "y": best[3], "in": what}
-    return None
+                found = {"mm": round(r, 2), "degrees": round(a), "in": what}
+                break
+    return found
 
 
 def judge_check_patches(now, earlier, chosen, to_lab, earlier_lab=None) -> dict:
     """The check patches' readings *now* ({loc: XYZ}) against the *earlier* ones of the page
     ({loc: XYZ}; *earlier_lab* the same as Lab when known), by the rule above. *chosen*: what
     :func:`hex_check_patches` gave. :func:`compare`'s answer with ``each`` ({loc: dE00}),
-    ``reason`` (the verdict in words), ``corner`` (the displacement that explains the corner
-    without a mark) and ``correct``: True when that place is to be corrected and proved
-    (:func:`judge_corrected`); until then it is not passed. In doubt: not passed."""
+    ``reason`` (the verdict in words) and ``corner`` (the displacement that explains the corner
+    without a mark, when it decided). In doubt: not passed."""
     way = list(chosen["way"])
     if earlier_lab is None:
         earlier_lab = {loc: to_lab(earlier[loc]) for loc in way if earlier.get(loc) is not None}
@@ -721,7 +729,7 @@ def judge_check_patches(now, earlier, chosen, to_lab, earlier_lab=None) -> dict:
     v = compare(lab, earlier_lab, set(way))
     v["each"] = {loc: round(de00(earlier_lab[loc], lab[loc]), 2) for loc in way
                  if loc in lab and earlier_lab.get(loc) is not None}
-    v.update(corner=None, correct=False)
+    v["corner"] = None
     if v["compared"] < len(way):
         return dict(v, passed=False, refused="patches_not_read",
                     reason="not every check patch has both readings")
@@ -729,52 +737,20 @@ def judge_check_patches(now, earlier, chosen, to_lab, earlier_lab=None) -> dict:
         return dict(v, reason="every check patch is within the limit")
     corner = list(chosen.get("corner") or ())
     away = [loc for loc in v["over"] if loc not in corner]
-    if away or not corner:
-        return dict(v, reason=f"above the limit: {', '.join(away)}"
-                    + (" (not at the corner without a mark)" if corner else ""))
+    if away:
+        return dict(v, reason=(f"above the limit where no exception is made: {', '.join(away)}"
+                               if corner else f"above the limit: {', '.join(away)}"))
     hit = _corner_explained(corner, now, earlier, chosen["beside"], to_lab)
-    said = f"above the limit only at the corner without a mark: {', '.join(v['over'])}; "
     if hit is None:
-        return dict(v, reason=said + f"no common displacement of at most {CORNER_OFF_MM:.1f} mm "
-                                     f"explains its patches {', '.join(corner)}")
-    v["corner"] = hit
-    if hit["in"] == "these readings":
-        return dict(v, correct=True, reason=said + "these readings stand "
-                    f"{hit['mm']:.2f} mm beside its patches {', '.join(corner)}")
-    said += f"the earlier readings stood {hit['mm']:.2f} mm beside its patches, "
-    here = list(chosen.get("quarter") or ())
-    if here:
-        return dict(v, reason=said + "so nothing there proves the place, and patches of that "
-                                     f"corner are to be read ({', '.join(here[:9])})")
-    return dict(v, passed=True,
-                reason=said + "these do not, and nothing of that corner is to be read")
-
-
-def judge_corrected(first: dict, now, chosen, earlier_lab, to_lab) -> dict:
-    """The proof: the corner's patches read again at the corrected place, *now* ({loc: XYZ}), after
-    *first* (:func:`judge_check_patches`, ``correct``). Its answer with ``again`` ({loc: dE00} at the
-    corrected place); passed only when every one of them is within the normal limit."""
-    corner = list(chosen["corner"])
-    lab = {loc: to_lab(now[loc]) for loc in corner if loc in now}
-    w = compare(lab, earlier_lab, set(corner))
-    again = {loc: round(de00(earlier_lab[loc], lab[loc]), 2) for loc in corner
-             if loc in lab and earlier_lab.get(loc) is not None}
-    out = dict(first, correct=False, again=again, passed=False)
-    if w["compared"] < len(corner):
-        return dict(out, refused="patches_not_read",
-                    reason="not every patch of the corrected corner has both readings")
-    said = first["reason"] + "; that corner corrected and read again: "
-    if not w["passed"]:
-        return dict(out, reason=said + f"still above the limit: {', '.join(w['over'])}")
-    return dict(out, passed=True, reason=said + "all within the limit")
-
-
-def corrected_text(v: dict) -> "str | None":
-    """The corner's patches before and after the correction, for the logs."""
-    if not v.get("again"):
-        return None
-    return "; ".join(f"{loc} {v['each'].get(loc, 0.0):.2f} to {de:.2f} dE00"
-                     for loc, de in v["again"].items())
+        return dict(v, reason=(f"above the limit at the corner without a mark: "
+                               f"{', '.join(v['over'])}, and no common displacement of at most "
+                               f"{CORNER_OFF_MM:.1f} mm explains its patches {', '.join(corner)}"))
+    return dict(v, passed=True, corner=hit,
+                reason=(f"above the limit only at the corner without a mark: "
+                        f"{', '.join(v['over'])}; one displacement of {hit['mm']:.2f} mm in "
+                        f"{hit['in']} explains its patches {', '.join(corner)} (at most "
+                        f"{CORNER_OFF_MM:.1f} mm is allowed there), every patch elsewhere is "
+                        "within the limit"))
 
 
 def patches_summary(v: dict, locs, page: int) -> str:
@@ -787,8 +763,7 @@ def patches_summary(v: dict, locs, page: int) -> str:
             f"median {(v.get('median') or 0.0):.2f} dE00, worst {(v.get('worst') or 0.0):.2f} "
             f"dE00 (patch {v.get('worst_patch')}), limit {MAX_DE00:.1f}: "
             + ("passed" if v.get("passed") else
-               f"NOT passed ({len(v.get('over') or ())} patches above the limit)"
-               + (" as aimed" if v.get("correct") else ""))
+               f"NOT passed ({len(v.get('over') or ())} patches above the limit)")
             + "; their readings are not kept"
             + (f". Because: {v['reason']}" if v.get("reason") else ""))
 

@@ -11391,7 +11391,6 @@
  "The check patches could not be read": "Los parches de comprobación no se han podido leer",
  "The check patches did not match: aim again": "Los parches de comprobación no coincidieron: apunta otra vez",
  "Now: reading check patch {number} of {count}, patch {loc}.": "Ahora: leyendo el parche de comprobación {number} de {count}, parche {loc}.",
- "Now: ChromIQ has corrected one corner slightly and checks it, patch {loc} ({number} of {count}).": "Ahora: ChromIQ ha corregido ligeramente una esquina y la comprueba, parche {loc} ({number} de {count}).",
  "You chose to end this step after the check of the aiming points did not pass.": "Elegiste terminar este paso después de que no se superara la comprobación de los puntos de puntería.",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "El brazo se movió por la página {page} hasta los parches que ChromIQ lee para comprobar los puntos de puntería; la comprobación no se superó.",
  "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "El brazo se movió por el trozo {page} hasta los parches que ChromIQ lee para comprobar los puntos de puntería; la comprobación no se superó.",

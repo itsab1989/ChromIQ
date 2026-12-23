@@ -632,35 +632,12 @@ class Alignment:
     readings: tuple         # the three p1 readings, table units
     M: tuple                # 2x2: table units per sheet mm
     checks: dict
-    #: after 4.3.121 (reuse_aims.py, THE CORNER WITHOUT A MARK): how far (table units) the place
-    #: worked out for the corner no mark is aimed at is moved; nothing at the three marks and in
-    #: between in proportion (:meth:`open_corner_share`). (0, 0): the map as aimed
-    corner_shift: tuple = (0.0, 0.0)
 
     def to_table(self, u) -> "tuple[int, int]":
-        x, y = self._as_aimed(u)
-        if any(self.corner_shift):
-            w = self.open_corner_share(u)
-            x, y = x + w * self.corner_shift[0], y + w * self.corner_shift[1]
-        return int(round(x)), int(round(y))
-
-    def _as_aimed(self, u) -> "tuple[float, float]":
         dx, dy = u[0] - self.aims_mm[0][0], u[1] - self.aims_mm[0][1]
         P = self.readings[0]
-        return (P[0] + self.M[0][0] * dx + self.M[0][1] * dy,
-                P[1] + self.M[1][0] * dx + self.M[1][1] * dy)
-
-    def open_corner_share(self, u) -> float:
-        """0 at each of the three marks (and along the two sides between them), 1 at the fourth
-        corner, in between the product of the shares of the way along the two sides; never below
-        0 or above 1, so no place is ever moved further than :attr:`corner_shift`."""
-        a1, a2, a3 = self.aims_mm
-        w = 1.0
-        for end in (a1, a3):
-            ex, ey = end[0] - a2[0], end[1] - a2[1]
-            t = ((u[0] - a2[0]) * ex + (u[1] - a2[1]) * ey) / (ex * ex + ey * ey)
-            w *= min(1.0, max(0.0, t))
-        return w
+        return (int(round(P[0] + self.M[0][0] * dx + self.M[0][1] * dy)),
+                int(round(P[1] + self.M[1][0] * dx + self.M[1][1] * dy)))
 
     def on_sheet(self, u, run_out_mm: float = RUN_OUT_MM, across_mm: float = ACROSS_MM) -> bool:
         """Inside the parallelogram of the three aims (sheet x between TL and BR, y between TL and
@@ -696,8 +673,7 @@ class Alignment:
         ys = [a[1] for a in self.aims_mm]
         corners = [(x, y) for x in (min(xs) - RUN_OUT_MM, max(xs) + RUN_OUT_MM)
                    for y in (min(ys) - ACROSS_MM, max(ys) + ACROSS_MM)]
-        # (as aimed: a corrected corner never widens the area the targets are checked against)
-        return max(int(round(self._as_aimed(c)[1])) for c in corners)
+        return max(self.to_table(c)[1] for c in corners)
 
 
 def _shift_back(points, area: Area) -> str:

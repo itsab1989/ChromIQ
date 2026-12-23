@@ -3847,7 +3847,7 @@ class TableMeasureWindow(QFrame):
                      worst=ev.get("worst"), worst_patch=ev.get("worst_patch"),
                      limit=ev.get("limit"), verdict=verdict, over=ev.get("over"),
                      not_judged=ev.get("not_judged"), reason=ev.get("reason"),
-                     each=ev.get("each"), corrected=ev.get("corrected"),
+                     each=ev.get("each"),
                      _level=logging.WARNING if passed is False else logging.INFO)
             except Exception:      # noqa: BLE001 - a log line never stops a row
                 pass
@@ -3894,10 +3894,7 @@ class TableMeasureWindow(QFrame):
         elif kind == "aims_check_patch":
             # the check patches of the aiming points used again (hexagons); never a row's
             live["patch_row"] = True
-            live["now"] = (
-                tr("Now: ChromIQ has corrected one corner slightly and checks it, patch {loc} "
-                   "({number} of {count}).") if ev.get("again") else
-                tr("Now: reading check patch {number} of {count}, patch {loc}.")).format(
+            live["now"] = tr("Now: reading check patch {number} of {count}, patch {loc}.").format(
                 number=ev.get("number", "?"), count=ev.get("count", "?"),
                 loc=ev.get("loc", "?"))
         elif kind == "patch_read":

@@ -3842,6 +3842,10 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   |---|---|---|---|---|---|
   | hexagons of 5.67 mm, 1960 patches | 0.7 % | 1.7 % | 2.7 % | 3.0 % | 3.3 % |
   | hexagons of 10 mm, 500 patches | 1.4 % | 3.2 % | 4.9 % | 5.4 % | 5.9 % |
+
+  These two charts are read by the rule of eight patches without an exception. For small hexagons the
+  9 was worked out again with the exception of 2026-12-23 (next section): 4.5 and 4.8 % in two runs, so
+  9 stays, but at most 3 of them in the quarter of the corner without a mark.
 * **The one strip, refused.** When the strip's readings are refused, the automatic patch try (or
   the person's "Read it patch by patch") reads its 24 to 29 patches one by one on the same reused
   aims; they are the flagged ones, so none is judged against its earlier reading. Simulated with
@@ -3864,7 +3868,7 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   and two check rows on 638 squares of 8 mm, gave up to 4.9 after a passed check (independent
   review of 6501d8e6b, S3-2).
 
-## ⏳ Awaiting confirmation: the aiming points used again on hexagonal charts, eight check patches (2026-12-21)
+## ⏳ Awaiting confirmation: the aiming points used again on hexagonal charts, eight or ten check patches (2026-12-21)
 
 **Confirmed by:** *nobody yet.* Approved to build by Basti "if it is safe" (2026-12-21), after a
 study (`ChromIQ-work/2026-12-21_hex_aim_check/REPORT.md`). Everything of the section above holds
@@ -3873,7 +3877,7 @@ later rows) except the check row: a row of hexagons cannot be read as a strip.
 `reuse_aims.hex_check_patches`, `TableJob._find_check_patches`, `_check_patches_read`,
 `_check_patches_attempt`.
 
-* **What is read.** Eight single patches spread over the page, before the first patch of the START,
+* **What is read.** Eight single patches (ten on some charts of small hexagons, below) spread over the page, before the first patch of the START,
   in one run of the reading program, each moved to and read as every patch of a patch-by-patch row
   is: the same two table lines (m0, p0), the same target from the same alignment, the same area,
   first-visit, time and arrival checks, the same pace. No new command and no new reach. New is
@@ -3887,30 +3891,49 @@ later rows) except the check row: a row of hexagons cannot be read as a strip.
   no slipped strip and with an earlier reading; the reading of a patch that is itself in doubt or
   missing is never used as a neighbour's colour either.
   **Small hexagons (2026-12-23):** when the opening keeps less than 0.7 mm to the patch edge
-  (hexagons narrower than 5.9 mm), TEN patches: the two next most contrasty trusted patches of the
-  zone at the first row's end, right after that zone's first one, in the same reader run. Fewer than
-  three trusted patches there: eight, and the rule without the exception below.
+  (hexagons narrower than 5.9 mm) AND this START reads no patch in the quarter of the page at the
+  corner without a mark (the first row's end: the last quarter of the rows' length, the first quarter
+  of the rows), TEN patches: the two next most contrasty trusted patches of the zone at that corner,
+  right after that zone's first one, in the same reader run. Fewer than three trusted patches there,
+  or a patch to be read in that quarter: eight, and the rule without the exception below.
 * **Passed or not.** Every one of them is compared with its earlier reading (CIEDE2000), as the
   measurement holds readings (from the reader's own file; with the table's stored white in use,
   scaled per band as at assembly). ONE patch more than **2.0** apart, or one that could not be read
-  for any reason, fails the check. **The one exception (small hexagons, 2026-12-23):** patches of the
-  corner without a mark (the first row's end) may be over the limit when every patch elsewhere is
+  for any reason, fails the check. **The one exception (small hexagons read with ten check patches, 2026-12-23):** patches of the
+  corner without a mark may be over the limit when every patch elsewhere is
   within it and ONE displacement of at most 1.0 mm explains all three patches of that corner: with
   the neighbours' colours mixed in that an opening displaced so far would see, each reading is its
   earlier one within 1.5 dE00, or each earlier one is the present one (then the earlier sitting stood
   beside them). A patch may lie 0.2 mm beside the common displacement. A displacement that would need
   the colour of a neighbour whose earlier reading is missing or in doubt explains nothing.
-  `reuse_aims.judge_check_patches`. Why: crismi2's sheet of 2,000 hexagons of 5.66 mm lay still and
-  four of five checks failed, each on one patch near that corner. No mark is aimed at there, so the
-  errors of the three aims add up; the readings show the arm 0.5 to 0.95 mm beside the patches, with
-  0.58 mm of room. New aims are off there as much, in another direction. Study:
-  `ChromIQ-work/2026-12-22_crismi2_129d/REPORT.md`. Replayed, all five of those checks pass.
-* **What the exception costs** (simulated, pages of 5.5 to 5.7 mm, aims scattering 0.2 mm a mark, old
-  rule against new): a sheet that lies still fails 13 to 26 % of the checks, now 3 to 10 %. Shifts of
-  0.25 mm or more past the margin: missed 0.5 % at most, as before. Turns of 0.25 to 0.5 mm past it: 7
-  to 9 % missed, now 11 to 12 %; of 0.5 to 1 mm: 0.5 % at most, now 1.2 %. One lifted corner of 0.5 to
-  1 mm: 3 to 5.5 % missed, now 7 to 12 %; of 1 to 3 mm: none, now 0.5 % at most. Two more movements,
-  about 4 seconds. The 1.0 mm rests on one sheet on one table and was chosen knowing its numbers.
+  `reuse_aims.judge_check_patches`. Why: no mark is aimed at there, so the errors of the three aims
+  add up. crismi2's sheet of 2,000 hexagons of 5.66 mm lay still and four of five checks failed, each
+  on patch 6 48 near that corner; its readings show the arm 0.5 to 0.8 mm beside it, with 0.58 mm of
+  room. Such a failure says little about the sheet, but it is right about that corner. So nothing is
+  excepted while patches of that corner are read: they would be kept although the arm may stand
+  beside them. **That was crismi2's own case: by this rule his checks are refused as before.**
+  Study: `ChromIQ-work/2026-12-22_crismi2_129d/REPORT.md`, "Round 2".
+* **What the exception costs** (simulated with the built code, eight pages of 5.5 to 5.7 mm, aims
+  scattering 0.15 to 0.3 mm a mark, nine patches re-read outside that quarter; before and now): a
+  sheet that lies still fails 25 and 15 % of the checks. It passes 8 and 11 % of the time when turned
+  0.25 to 0.5 mm past the margin, 0.9 and 1.3 % at 0.5 to 1 mm. The corner without a mark alone lifted
+  by 0.25 to 0.5 mm: 33 and 58 %; by 0.5 to 1 mm: 13 and 36 %; by 1 to 3 mm: 0.3 and 2.4 %. A check
+  passed and one of the nine patches wrong by more than 2.0: at most 2.4 % and 4.8 % (the mean of the
+  pages at the worst kind of move; single pages up to 7 %). Two more movements, about 4 seconds. The
+  1.0 mm rests on one sheet on one table and was chosen knowing its numbers.
+* **At most three patches in that quarter** (`reuse_aims.CORNER_MAX_READ`, small hexagons only). The
+  chance that the check passes and one of them is wrong: 3 patches 4.3 %, 4 patches 5.5 %, 9 patches
+  7 to 9 %, by the rule that was there before as well. More of them: no offer
+  (`hexagons_too_many_patches_to_read_at_the_corner_without_a_mark`), the page is aimed at.
+* **Not built** (2026-12-23): correcting that corner's place by the displacement found and proving it
+  by reading its three patches once more. Simulated, it lowered the wrong patches there from 2.4 to
+  1.5 %, but not the refusals: 78.5 % of the still sheets passed before and after.
+* **A second reading on the same aims confirms nothing** (2026-12-23; every patch shape, every run
+  type). A flagged patch that is read again and gives the same colour is otherwise shown as confirmed
+  (yellow, #182 K4). On the aims its earlier reading was made on, an arm that stood beside the patch
+  stands there again and reads the same wrong colour: the patch stays red. Which patches were read on
+  the kept aims is kept with them (`read_on`), the reading carries `same_aims`, and
+  `patch_flags.FlagJudge.judge` does not confirm it. Aimed anew, a second reading confirms as before.
 * **The log** names every check patch with its dE00 and how far beside its target the arm arrived, and
   the verdict with its reason (also in the app log).
 * **After it.** Exactly as after a check row: only a passed check counts. A failed one, and every
