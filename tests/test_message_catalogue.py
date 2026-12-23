@@ -389,6 +389,8 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-DRIVE-FIRST-I1PRO-NO-ROWS",
     "M-I1IO-DRIVE-ANOTHER-STANDARD", "M-MERGE-NOT-ALIKE-ASK", "M-MERGE-NOT-ALIKE-LINE",
     "M-RUN-DUPLICATED-CHART-ONLY", "M-I1IO-DRIVE-CAL-NOT-SEATED", "M-I1IO-DRIVE-READINGS-SAFE",
+    # 4.3.124: Report a problem with no reading to keep; the last page below the text of a stop
+    "M-I1IO-DRIVE-PROBLEM-NO-READINGS", "M-I1IO-DRIVE-DONE-AFTER-A-STOP",
     # review 14 (the last fix round before 4.3.45): M-1, then M-2
     "M-I1IO-DRIVE-AFTER-PROBLEM-OUT",
     "M-I1IO-DRIVE-WHITE-LATER-REFUSED",

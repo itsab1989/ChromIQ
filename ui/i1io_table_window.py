@@ -3814,6 +3814,11 @@ class TableMeasureWindow(QFrame):
                           tr("Missing on this page: rows {rows}.")).format(
                 rows=rows_named([{"page": 1, "row": r} for r in missing], 1, pc,
                                 self._labels_of(j.page + 1))))
+        if j.ended == "discarded":
+            # 4.3.124: not "0 readings taken": they were taken, and then discarded
+            lines.append(tr("The readings of this measurement were discarded; nothing was "
+                            "written into the run's measurement."))
+            return "\n".join(lines)
         n = j.accepted_in_this_session()
         lines.append(tr("Readings taken in this measurement: 1.") if n == 1 else
                      tr("Readings taken in this measurement: {n} (a patch read again counts "
@@ -6141,6 +6146,16 @@ class TableMeasureWindow(QFrame):
             return ""
         return "\n\n" + tr("Nothing was measured yet, so there is nothing to save.")
 
+    def _no_readings_to_keep(self) -> bool:
+        """4.3.124: nothing was read in this measurement, or it was saved or discarded already."""
+        j = self.job
+        try:
+            return j is None or j.ended is not None or not (
+                j.accepted_in_this_session() or j.readings_to_save())
+        except Exception:      # noqa: BLE001 - a sentence, never the page
+            log.debug("i1iO table: the readings were not counted", exc_info=True)
+            return False
+
     def _after_stop_controls(self) -> None:
         j = self.job
         can_move = (j is not None and j.state().table is not None
@@ -6210,6 +6225,10 @@ class TableMeasureWindow(QFrame):
                          "move that has started finishes first) and then asks what is wrong."))
             return
         title, body = M.M_I1IO_DRIVE_PROBLEM.render()
+        if self._no_readings_to_keep():
+            # 4.3.124: the page promises nothing about readings there are none of
+            title, body = M.M_I1IO_DRIVE_PROBLEM_NO_READINGS.render()
+            body += self._readings_now()
         unsure = self._unsure_now(asked=True)
         if unsure:
             # 4.3.120: both answers end the reading on these aims
@@ -6790,6 +6809,8 @@ class TableMeasureWindow(QFrame):
             self._after_saved(res)
             return
         # discarded, or nothing read
+        if ending == "discarded":
+            self.progress.emit({"event": "discarded"})      # 4.3.124: the progress bar goes back
         self._unfiled = bool((res.detail.get("end_state") or {}).get("unfiled"))
         self._offer_home_or_close(res, nothing_read=(ending == "nothing_read"))
 
@@ -6945,9 +6966,12 @@ class TableMeasureWindow(QFrame):
                     "cold_not_started": M.M_I1IO_DRIVE_COLD,
                     "cold_way_out": M.M_I1IO_DRIVE_COLD_WAY_OUT}
             msg, out = self._not_all_kept(msgs.get(wb, M.M_I1IO_DRIVE_STOPPED))
-            body = msg.render(**_fill(msg, where=self._where(), log=self._log_name,
-                                      **out))[1] + \
-                "\n\n" + body
+            above = msg.render(**_fill(msg, where=self._where(), log=self._log_name,
+                                       **out))[1]
+            if self._log_name and self._log_name in above:
+                # 4.3.124: the diagnostics file is named once
+                body = M.M_I1IO_DRIVE_DONE_AFTER_A_STOP.render(what=what)[1]
+            body = above + "\n\n" + body
             self._says_switch_off = wb in SWITCH_OFF_WAYS
         if self._quit_wanted and wb in ("none", "home_offered"):
             # review 10, B-1: the person quit ChromIQ; the job has let go of the table and

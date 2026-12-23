@@ -8808,6 +8808,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         reading["de"] = round(float(engine_patch_de(exyz, xyz[:3])), 2)
                     self._on_patch_measured(reading)
                 self._count_patch_progress({"loc": str(ev.get("loc", ""))})
+            elif kind == "discarded":
+                # 4.3.124: only what the run's own measurement holds is measured now
+                self._reset_progress(from_files=True)
             elif kind == "end":
                 self._preview.highlight_patch(-1, None)
                 self._preview.set_table_rows(-1, None)
