@@ -8302,6 +8302,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._table_window = win
         self._table_sheet = sheet
         self._table_patch_by_patch = "-p" in args
+        # 4.3.124: the yellow memory starts as for a hand measurement (#182 K4)
+        self._table_touched = set()
+        self._take_session_memory(bool(only_locs) or "-r" in args or strips_builds_on)
+        self._table_memory_before = self._flag_judge().export()
+        self._table_slipped_before = set(getattr(self, "_slipped_locs", ()) or ())
+        if bool(only_locs) or "-r" in args or strips_builds_on:
+            self._repaint_overlay_from_disk()
         self._table_stack_before = self._stack.currentIndex()
         self._table_quiet = presentation == PRESENTATION_POPUPS
         if self._table_quiet:
@@ -8794,10 +8801,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                             self._preview.show_page(page)
                         self._preview.highlight_patch(page, box)
             elif kind == "patch_read":
+                getattr(self, "_table_touched", set()).add(str(ev.get("loc", "")))
                 xyz = ev.get("xyz") or []
                 if len(xyz) >= 3:
                     loc = str(ev.get("loc", ""))
-                    reading = {"loc": loc, "xyz": list(xyz[:3])}
+                    reading = {"loc": loc, "xyz": list(xyz[:3]),
+                               "same_aims": bool(ev.get("same_aims"))}
                     # review 10, S-7: the chart's own expected colour, as
                     # the hand path's engine sends it (exyz, and ΔE*ab
                     # CIE76 against it); without it the split was black
@@ -8808,6 +8817,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         reading["de"] = round(float(engine_patch_de(exyz, xyz[:3])), 2)
                     self._on_patch_measured(reading)
                 self._count_patch_progress({"loc": str(ev.get("loc", ""))})
+            elif kind == "discarded":
+                # 4.3.124: only what the run's own measurement holds is measured now
+                self._reset_progress(from_files=True)
             elif kind == "end":
                 self._preview.highlight_patch(-1, None)
                 self._preview.set_table_rows(-1, None)
@@ -9046,6 +9058,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         measurement (STEP8_NOTES §2)."""
         ti3 = Path(path)
         self._table_saved = True
+        self._save_table_memory(ti3, detail)     # #182 K4, before anything paints from it
         self._table_read_locs = detail.get("read_locs")
         self._table_read_first = len(detail.get("read_first") or [])
         self._displaced_measurement = None
@@ -9128,6 +9141,41 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._log.ensureCursorVisible()
         self.measure_finished.emit(ti3)
 
+    def _save_table_memory(self, ti3: Path, detail: dict) -> None:
+        """The yellow memory of a table sitting, kept with its measurement as a
+        hand measurement's is (#182 K4; 4.3.124): the same record, written by
+        the same routine. Only for readings the saved file really holds: a row
+        the table's checks refused, or a reading that was not kept, takes back
+        what it had decided."""
+        try:
+            if "file_xyz" not in detail:
+                return
+            from workflow.icc_info import xyz_to_lab
+
+            def labs(by_loc) -> dict:
+                return {loc: xyz_to_lab(tuple(float(v) / 100.0 for v in xyz))
+                        for loc, xyz in by_loc.items()}
+            held = labs(detail["file_xyz"])
+            # what was judged is the reading as it was shown: with the table's
+            # stored white the file holds the same reading scaled, 1 to 2 ΔE off
+            shown = {loc: lab for loc, lab in
+                     labs(detail.get("read_xyz") or {}).items() if loc in held}
+            judge = self._flag_judge()
+            lost = (set(getattr(self, "_table_touched", ()))
+                    - set(detail.get("read_here") or ()))
+            if lost:
+                judge.take_back(lost, getattr(self, "_table_memory_before", {}))
+                self._slipped_locs = (set(getattr(self, "_slipped_locs", ()) or ())
+                                      | (lost & self._table_slipped_before))
+            judge.take_back(judge.not_held({**held, **shown}), {})
+            judge.same_aims_in_the_file(shown, held)
+            self._save_confirmed_memory(
+                ti3, "patch" if getattr(self, "_table_patch_by_patch", False)
+                else "strip")
+        except Exception:      # noqa: BLE001 - never break a measurement
+            log.warning("could not save the confirmed patches of the table "
+                        "measurement", exc_info=True)
+
     def _table_refine_outcome(self) -> "tuple[str, str, bool]":
         """How a refinement read by the table ended, for the window after it: (its title, its
         opening as HTML, whether anything was read AGAIN). The table can end before every
@@ -9161,6 +9209,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if getattr(self, "_table_quiet", False):
             self._table_quiet = False
             self._table_quiet_room(False)
+        if not getattr(self, "_table_saved", False):
+            # nothing was saved: what was read is not the file's, so the next
+            # painting takes the file and its own record again (4.3.124)
+            self._overlay_painted_key = None
+            self._reset_flag_judge()
         self._stack.setCurrentIndex(getattr(self, "_table_stack_before", 0))
         self._set_settings_enabled(True)
         self._start_btn.setEnabled(True)
@@ -24297,6 +24350,28 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 break
         return letters or None
 
+    def _take_session_memory(self, resumes: bool) -> None:
+        """What the yellow memory starts with (a hand measurement and the i1iO
+        table): the stored one of the measurement it builds on, else none."""
+        # A FRESH READ LEARNS AFRESH, A RESUMED ONE REMEMBERS (#182 B2 and K4,
+        # Knut 5956831467 and 5959352118, Sebastian 5959447807). A fresh read
+        # replaces the readings the yellow references were confirmed against,
+        # so it starts with none. A read that resumes or refines a measurement
+        # builds on those readings, so it takes their stored memory back (for
+        # a resumed verification, from the dated file it was staged from).
+        # The repaint below then seeds every patch's previous reading from the
+        # file, judged as it was judged live, so re-reading a strip measured
+        # in an earlier session can still confirm it.
+        src = None
+        if resumes and self._ti1_path is not None:
+            staged = getattr(self, "_staged_verification_ti3", None)
+            src = (getattr(self, "_staged_from", None) if staged is not None
+                   else None) or Path(self._ti1_path).with_suffix(".ti3")
+        self._memory_mode = self._load_confirmed_memory(src)
+        if self._ti1_path is not None:
+            # From here on the memory is the session's, for the file it writes.
+            self._memory_for = Path(self._ti1_path).with_suffix(".ti3")
+
     def _on_session_map(self, strips: list) -> None:
         self._engine_strips = list(strips)
         self._engine_read = {s.get("strip", ""): bool(s.get("read"))
@@ -24315,24 +24390,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # immediately re-drawn from the file, and this session's strips add to
         # it as they are read.
         self._preview.clear_patch_overlay()
-        # A FRESH READ LEARNS AFRESH, A RESUMED ONE REMEMBERS (#182 B2 and K4,
-        # Knut 5956831467 and 5959352118, Sebastian 5959447807). A fresh read
-        # replaces the readings the yellow references were confirmed against,
-        # so it starts with none. A read that resumes or refines a measurement
-        # builds on those readings, so it takes their stored memory back (for
-        # a resumed verification, from the dated file it was staged from).
-        # The repaint below then seeds every patch's previous reading from the
-        # file, judged as it was judged live, so re-reading a strip measured
-        # in an earlier session can still confirm it.
-        src = None
-        if getattr(self, "_session_resumes", False) and self._ti1_path is not None:
-            staged = getattr(self, "_staged_verification_ti3", None)
-            src = (getattr(self, "_staged_from", None) if staged is not None
-                   else None) or Path(self._ti1_path).with_suffix(".ti3")
-        self._memory_mode = self._load_confirmed_memory(src)
-        if self._ti1_path is not None:
-            # From here on the memory is the session's, for the file it writes.
-            self._memory_for = Path(self._ti1_path).with_suffix(".ti3")
+        self._take_session_memory(getattr(self, "_session_resumes", False))
         # …AND THE PATCHES THE OVERLAY IS MADE OF (B8-385). The set is what
         # decides which strips a whole-chart or spot read has finished, so it
         # is cleared with the overlay and re-filled by the same repaint: the
@@ -25231,7 +25289,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if _sw is not None:
             _sw()
         if getattr(self, "_session_live", False) or getattr(
-                self, "_loading_measure_settings", False):
+                self, "_loading_measure_settings", False) or getattr(
+                self, "_table_window", None) is not None:
             return
         try:
             if self._existing_ti3_for_chart() is None:
@@ -25760,7 +25819,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _judge_patch(self, loc, exp_lab, meas_lab, de, flagged, *,
                      standout=None, live=True,
                      reread_only=False, warn=None,
-                     slipped=False) -> "tuple[object, dict]":
+                     slipped=False, same_aims=False) -> "tuple[object, dict]":
         """The outline for one patch and the hover card's extra facts.
 
         Returns ``(flag, extra)``: *flag* is what the preview draws (no
@@ -25817,7 +25876,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                          limit=limit,
                                          warn=None if warn is None
                                          else bool(warn),
-                                         slipped=bool(slipped))
+                                         slipped=bool(slipped),
+                                         same_aims=bool(same_aims))
         except Exception:          # noqa: BLE001 — never lose the red outline
             log.debug("could not judge patch %s", loc, exc_info=True)
             return bool(flagged), extra
@@ -25851,6 +25911,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "nb_state": str(getattr(v, "nb_state", "") or ""),
                 "nb_peer_locs": list(getattr(v, "nb_peer_locs", ()) or ()),
                 "pe_corrected": bool(getattr(v, "pe_corrected", False)),
+                # Read again on the table's same aiming points (4.3.124)
+                "same_aims": bool(getattr(v, "same_aims", False)),
                 "colour_range": v.colour_range, "range_k": int(v.range_k),
                 "range_locs": list(v.range_locs),
                 # Learned only by the size test's waiver (Knut 5982600086).
@@ -26180,7 +26242,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return False
 
     def _judge_with_neighbours(self, loc, exp_lab, meas_lab, de, warn, *,
-                               standout=None, live=True, slipped=False):
+                               standout=None, live=True, slipped=False,
+                               same_aims=False):
         """:meth:`_judge_patch`, with the neighbour check's verdict added to
         the red rule's *warn*, and remembered so the patch can be judged
         again when a later reading changes its neighbours.
@@ -26207,7 +26270,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                         bool(warn) or f is not None,
                                         standout=standout, live=live,
                                         reread_only=f is not None,
-                                        warn=bool(warn), slipped=slipped)
+                                        warn=bool(warn), slipped=slipped,
+                                        same_aims=same_aims)
         extra.update(self._neighbour_extra(f))
         return flag, extra
 
@@ -26324,6 +26388,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001
             pass
         judge = self._reset_flag_judge()
+        # 4.3.124: the red card's "read again on the same aiming points" goes on
+        # after the sitting, for the file that sitting wrote and no other.
+        try:
+            if ti3 is None or (Path(ti3).stat().st_mtime
+                               < getattr(self, "_same_aims_at", 0.0)):
+                judge.forget_same_aims()
+        except OSError:
+            judge.forget_same_aims()
         self._memory_written = None
         #: How many times a memory was read back (refresh_patch_flags asks).
         self._memory_loads = getattr(self, "_memory_loads", 0) + 1
@@ -26520,8 +26592,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         flag, extra = self._judge_with_neighbours(
             loc, exp_lab, meas_lab, de_p, _past_limit(de_p, warn_de),
             standout=None,
-            live=True)
+            live=True, same_aims=bool(ev.get("same_aims")))
         self._last_patch_flag = (loc, flag)
+        if extra.get("same_aims"):
+            import time as _time
+            self._same_aims_at = _time.time()
         item = (box, _QC(*exp_rgb), _QC(*meas_rgb), flag)
         info = (box, {
             "loc": loc,
@@ -27862,6 +27937,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # resumes from, see _on_session_map.
         if getattr(self, "_session_live", False):
             mode = getattr(self, "_memory_mode", None) or self._session_memory_mode()
+        elif getattr(self, "_table_window", None) is not None:   # a table sitting
+            mode = getattr(self, "_memory_mode", None) or self._selected_memory_mode()
         else:
             mode = self._load_confirmed_memory(ti3) or self._selected_memory_mode()
             self._memory_mode = mode

@@ -120,6 +120,19 @@ def test_a_page_one_step_at_a_time(tmp_path, chart):
     assert max(math.dist(got[k], want[k]) for k in want) < 1.5
 
 
+@pytest.mark.parametrize("byte", [0xB1, 0xC7, 0x20])
+def test_no_answer_to_c4_stops_its_rows(tmp_path, chart, byte):
+    """4.3.124: whatever the table answers before a strip pass, but 00 and FF."""
+    sent = []
+    for b in (0xBA, byte):
+        job, sim, _helper, p = sitting(tmp_path / f"{b:02X}", chart)
+        sim.c_faults["c4_byte"] = b
+        ready_to_read(job, p)
+        assert all(r.ok for r in read_page(job, p)) and scans(sim)
+        sent.append(list(sim.received))
+    assert sent[0] == sent[1]
+
+
 @pytest.mark.parametrize("later,by", [(0.01, "timing"), (0.12, "colours"), (0.35, "colours"),
                                       (-0.2, "colours")])
 def test_the_arm_sets_off_at_another_time(tmp_path, chart, later, by):

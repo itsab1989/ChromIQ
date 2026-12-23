@@ -1227,6 +1227,12 @@ class TableJob:
         #: page no further, and the ending names them (:meth:`rows_kept_in_doubt`)
         self._place_refused: "set[int]" = set()
         self._place_doubt: "dict[int, list[int]]" = {}
+        #: 4.3.124 (``arm_place.py``): what is told about the page's readings, for one block in the
+        #: app log; set by the window. None: nothing is worked out. Nothing in this job reads it
+        self.arm_log = None
+        #: 4.3.124: the patches read on the present aims, in this sitting and in those whose aims it
+        #: took over ("Sheet not moved")
+        self._read_on_aims: "set[str]" = set()
         #: 4.3.121 (``hex_place.py``): {page: (its lattice and terms, or None, and why not)}
         self._hex_pages: dict = {}
         #: 4.3.95 (option A, Basti 2026-12-05): the rows (page, row) read on the present aims whose
@@ -1379,7 +1385,7 @@ class TableJob:
         #: how the check judged this sitting's rows, every judgement counted: "ok", "ask",
         #: "confirmed" (asked before on this page), "shifted", "not judged: <why>"
         self.identity_tally: "dict[str, int]" = {}
-        #: c4 answers outside scan.C4_USUAL already written to the logs in this session
+        #: c4 answers outside scan.C4_KNOWN already written to the logs in this session
         self._c4_noted: "set[int]" = set()
         self.rest_by_patch: "set[int]" = set()
         self._press_factory = press_factory or None
@@ -1886,6 +1892,12 @@ class TableJob:
         return WayBack.END_THEN_START_AGAIN
 
     def _progress(self, **event) -> None:
+        if event.get("event") == "patch_read":
+            # 4.3.124: read again on the aims an earlier reading was made on: it confirms nothing
+            loc = event.get("loc")
+            if loc in self._read_on_aims:
+                event["same_aims"] = True
+            self._read_on_aims.add(loc)
         cb = self.on_progress
         if cb is None:
             return
@@ -3374,6 +3386,7 @@ class TableJob:
         if not later:
             return self._result("next_page", Kind.REFUSED, "no_more_pages")
         skipped = [pg + 1 for pg in range(self.page + 1, later[0])]
+        self._say_where_the_arm_stood()
         self.page = later[0]
         self.alignment = self.fit = None
         # 4.3.118: the next sheet is laid now: the last page's aims are not left for later
@@ -3382,6 +3395,13 @@ class TableJob:
         self.aims_void = False
         self.front_need = None
         return self._result("next_page", Kind.OK, page=self.page + 1, passed_over=skipped)
+
+    def _say_where_the_arm_stood(self) -> None:
+        """4.3.124 (``arm_place.py``): this page is done and the arm at rest (or the table let go
+        of): one block in the app log, from a thread of its own. Changes nothing."""
+        if self.arm_log is not None:
+            self.arm_log.page_done(self.page, sum(
+                v == "read" for v in self.row_status.get(self.page, {}).values()))
 
     def pages_in_chart(self) -> int:
         return len(self.sheet.get("pages", []))
@@ -4535,6 +4555,7 @@ class TableJob:
                                "aims_mm": [tuple(p) for p in aims_mm]}
         self._snapshot_tainted = False
         self.aims_void = False
+        self._read_on_aims = set((reused or {}).get("read_on") or ())
         self._aim_readings = {}
         self._aim_partial = set()
         self._aim_vouched = set()
@@ -6511,7 +6532,7 @@ class TableJob:
         the white's level check has read the tile already (that reading is used)."""
         d = self._table
         self.white_scale = None
-        why = ""
+        why, converted = "", False
         if self.options_report.options.no_spectral:
             why = "stored_white_needs_spectral_values"
         elif d.stored_tile is None:
@@ -6530,6 +6551,11 @@ class TableJob:
                 # 4.3.122 (calstd.py, THE RULE): the stored values are XRGA; the factor is
                 # formed in the standard this instrument's readings are in
                 stored, why = self._stored_tile_in(self._tile_standard)
+            elif not why and self._tile_standard in (cs.XRDI, cs.GMDI):
+                # 4.3.124: an i1Pro 2 with -A reads in that standard, its tile reading too: the
+                # same rule. In XRGA (without -A) the stored values are taken as they are
+                stored, why = self._stored_tile_in(self._tile_standard)
+                converted = True
             if not why:
                 factors, why = sp.stored_white_factors(stored, self._tile_spectrum)
                 if factors is not None:
@@ -6544,14 +6570,15 @@ class TableJob:
         lo, hi = min(self.white_scale), max(self.white_scale)
         self.diag.log("STEP", f"white reference: the table's stored white tile values (as "
                               f"i1Profiler does); per-band factors from {lo:.3f} to {hi:.3f}")
-        more = {"standard": self._tile_standard} if self.first_i1pro else {}
+        more = {"standard": self._tile_standard} if self.first_i1pro or converted else {}
         self.diag.write_json("white_scale.json", {"used": True, "wavelengths":
                                                   list(sp.STORED_TILE_WL),
                                                   "factors": list(self.white_scale), **more})
         return {"used": True, "factor_range": [round(lo, 4), round(hi, 4)]}
 
     def _stored_tile_in(self, standard: "str | None"):
-        """(the table's stored tile values in *standard*, "") or (None, why): first i1Pro only."""
+        """(the table's stored tile values in *standard*, "") or (None, why): a first i1Pro, and an
+        i1Pro 2 read with -A in another standard than XRGA."""
         stored = self._table.stored_tile
         if standard not in cs.STANDARDS:
             return None, "stored_white_standard_not_known"
@@ -6607,8 +6634,7 @@ class TableJob:
         finally:
             tile_ti3 = self._finish_reader(reader)
             self._write_readings(folder, name, rows)
-            if self.first_i1pro:
-                self._tile_standard = ms.standard_of_file(tile_ti3)
+            self._tile_standard = ms.standard_of_file(tile_ti3)
         try:
             got = reader.readings.get("A1")
             self._tile_spectrum = list(got.spectrum) if got and got.spectrum else None
@@ -8031,6 +8057,8 @@ class TableJob:
                 rec["accepted"] = [
                     {"sample_id": r["sample_id"], "loc": r["loc"], "xyz": r["xyz"]}
                     for r in readings if r.get("plausible")]
+                if self.arm_log is not None:
+                    self.arm_log.row(plan.page, self.alignment, readings)
                 if rec["accepted"] and rec["status"] != "read":
                     self._aim_partial.add((plan.page, plan.index))
             if self.dual is not None and opened and drop is None:
@@ -8170,19 +8198,18 @@ class TableJob:
         return out
 
     def _note_c4(self, name: str, plan, value) -> None:
-        """A c4 answer outside the range ChromIQ knew until 4.3.66 (scan.C4_USUAL): said in plain
-        words in the session log and (through the progress signal) the app log, once per session
-        and value. Nothing depends on it; never raises."""
+        """A c4 answer outside the ones known until 4.3.123 (scan.C4_KNOWN): said in plain words
+        in the session log and (through the progress signal) the app log, once per session and
+        value. Nothing depends on it; never raises."""
         if not sc.c4_unusual(value) or value in self._c4_noted:
             return
         self._c4_noted.add(value)
-        lo, hi = sc.C4_RANGE
         note = (f"the table answered its question before the strip (c4) with {value:02X}; "
-                f"ChromIQ knew {sc.C4_USUAL[0]:02X} to {sc.C4_USUAL[1]:02X} until 4.3.66. "
-                + (f"It is inside what ChromIQ accepts ({lo:02X} to {hi:02X}), so the row goes on."
-                   if lo <= value <= hi else
-                   f"It is outside what ChromIQ accepts ({lo:02X} to {hi:02X}), so the pass was "
-                   "not started."))
+                f"the answers known until 4.3.123 were {sc.C4_KNOWN[0]:02X} to "
+                f"{sc.C4_KNOWN[1]:02X}. "
+                + ("It could mean that the table has no value, so this pass stops before anything "
+                   "moves." if value in sc.C4_NO_VALUE else
+                   "What it means is not known and nothing depends on it, so the pass goes on."))
         self.diag.log("DATA", f"{name}: {note} (Said once per session and value.)")
         self._progress(event="c4_answer", row=plan.index + 1, value=f"{value:02X}", note=note)
 
@@ -9188,6 +9215,9 @@ class TableJob:
         EARLIER ATTEMPTS of this row in this sitting go with it (`_drop_earlier_attempts`).
         Never raises."""
         n = len(readings) if readings is not None else len(plan.patches)
+        if self.arm_log is not None:
+            self.arm_log.dropped(plan.page, [p.loc for p in plan.patches],
+                                 reason == idn.REASON_PAGE)
         _unlink(_value_files(folder, rec["name"], rec) + [Path(c) for c in conditions])
         for r in readings or []:
             r["plausible"], r["why"] = False, reason
@@ -10504,7 +10534,8 @@ class TableJob:
                 kept = ra.record(ident=ra.ident_hash(d.memory_ident), place=ra.place_id(self.run),
                                  chart=ra.chart_sha(self._chart_ti2), page=snap["page"],
                                  aimed_way=snap["aimed_way"], readings=snap["readings"],
-                                 stamp=self.stamp, aims_mm=snap["aims_mm"])
+                                 stamp=self.stamp, aims_mm=snap["aims_mm"],
+                                 read_on=self._read_on_aims)
                 if self.first_i1pro:
                     kept = dict(kept, instrument=self.instrument_key)
                 ra.put(kept)
@@ -10617,6 +10648,7 @@ class TableJob:
             self._reach_save()
             self._write_reach_diag()
         self.diag.finish()
+        self._say_where_the_arm_stood()
         return StepResult("close", Kind.OK, "", st, wb, detail=detail)
 
 

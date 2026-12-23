@@ -325,8 +325,7 @@ def table_note() -> "Optional[tuple[str, str]]":
                "A measurement begun with one of them is continued or refined "
                "only with the same one. When you build a profile and merge "
                "in pre-conditioning data the other one read, ChromIQ asks "
-               "first. Nobody has tried this pair on a real table "
-               "yet, so please begin with a small chart.")
+               "first.")
     return (tr("X-Rite i1iO table (Beta): the table reads the chart"),
             tr("With “{i1io}” switched on in {where}, ChromIQ drives an i1iO "
                "2 table with an i1Pro 2, in every run type. Make the chart "

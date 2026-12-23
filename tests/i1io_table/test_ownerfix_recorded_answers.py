@@ -19,29 +19,32 @@ from workflow.i1io.table import scan as sc
 from workflow.i1io.table import session_table as tbl
 
 
-# ---- (2) c4: every answer seen on real tables passes; nonsense still stops the row -------------
-# Until 4.3.66 the range was B7..BC and BD stopped the row. A real table then answered BD and BE
-# on every try, before anything moved, so no row could be read as a strip for a byte nothing
-# depends on (item 68). The range is now the seen B7..BE widened by about as much on each side.
+# ---- (2) c4: no value of a well-formed answer stops a row, but 00 and FF ------------------------
+# A range guessed from the answers seen stopped real tables twice, before anything moved: B7..BC
+# (to 4.3.66; BD and BE came) and B0..C6 (to 4.3.123; C7 came). Nothing depends on the value.
 
 @pytest.mark.parametrize("line,byte", [(":$c40BC56", 0xBC), (":$c40BA58", 0xBA),
-                                       (":$c40BD55", 0xBD), (":$c40BE54", 0xBE)])
-def test_the_recorded_c4_answers_decode_and_are_inside_the_range(line, byte):
+                                       (":$c40BD55", 0xBD), (":$c40BE54", 0xBE),
+                                       (":$c40C761", 0xC7)])
+def test_the_recorded_c4_answers_decode_and_go_on(line, byte):
     rep = tbl.parse_done_c(line, "c4", cl.C_DATA_LEN["scan_c4"])
     assert int(rep.data, 16) == byte
-    assert sc.C4_RANGE[0] <= byte <= sc.C4_RANGE[1]
+    sc._check_c4(byte)
 
 
-def test_the_c4_range_is_the_seen_one_with_room_on_each_side():
-    assert sc.C4_RANGE == (0xB0, 0xC6) and sc.C4_USUAL == (0xB7, 0xBC)
-    seen = range(0xB7, 0xBF)                       # B7..BE, 115 answers
-    assert all(sc.C4_RANGE[0] + 7 <= v <= sc.C4_RANGE[1] - 8 for v in seen)
-    assert "BC" in cl.C_RECORDED_AT["scan_c4"] and "17 Nov 2026" in cl.C_RECORDED_AT["scan_c4"]
-    assert "BE" in cl.C_RECORDED_AT["scan_c4"]
+def test_only_no_value_stops_a_row():
+    for v in range(256):
+        if v in (0x00, 0xFF):
+            with pytest.raises(sc.CleanFail):
+                sc._check_c4(v)
+        else:
+            sc._check_c4(v)
+        assert sc.c4_unusual(v) is not (0xB0 <= v <= 0xC6)
+    assert "C7" in cl.C_RECORDED_AT["scan_c4"] and "17 Nov 2026" in cl.C_RECORDED_AT["scan_c4"]
 
 
-@pytest.mark.parametrize("byte", [0xB0, 0xB7, 0xBC, 0xBD, 0xBE, 0xC6])
-def test_a_strip_row_with_a_plausible_c4_is_read(tmp_path, byte):
+@pytest.mark.parametrize("byte", [0x01, 0x20, 0x7F, 0xAF, 0xB0, 0xB7, 0xBE, 0xC6, 0xC7, 0xFE])
+def test_a_strip_row_is_read_whatever_c4_answers(tmp_path, byte):
     job, sim, helper, run, p = _job(tmp_path, sheet=small_sheet())
     sim.c_faults["c4_byte"] = byte
     _ready(job, p)
@@ -49,8 +52,48 @@ def test_a_strip_row_with_a_plausible_c4_is_read(tmp_path, byte):
     assert rows and all(r.ok and r.detail["row_kind"] == "strip" for r in rows)
 
 
-@pytest.mark.parametrize("byte", [0x00, 0x7F, 0xAF, 0xC7, 0xFF])
-def test_a_strip_row_whose_c4_is_not_plausible_stops_cleanly(tmp_path, byte):
+@pytest.mark.parametrize("byte", [0x01, 0xAF, 0xC7, 0xFE])
+def test_an_unknown_c4_changes_no_line_in_a_whole_page(tmp_path, byte):
+    sent = []
+    for b in (0xBA, byte):
+        job, sim, helper, run, p = _job(tmp_path / f"{b:02X}", sheet=small_sheet())
+        sim.c_faults["c4_byte"] = b
+        _ready(job, p)
+        assert all(r.ok for r in read_page(job, p))
+        sent.append(list(sim.received))
+    assert sent[0] == sent[1]
+
+
+@pytest.mark.parametrize("answers", [(0xC7, 0xC7), (0xBC, 0x20), (0x20, 0xBC)])
+def test_both_passes_of_a_dual_row_go_on(tmp_path, answers):
+    from tests.i1io_table import test_dual_table as DT
+    job, sim, helper, run, p = DT._job(tmp_path)
+    given = iter(answers * 50)
+    sim.c_faults["c4_byte"] = lambda: next(given)
+    DT._ready(job, p)
+    r = p.drive(job.read_row())
+    assert r.ok and r.detail["row_kind"] == "strip", (r.reason, r.detail)
+    rec = json.loads(next(job.diag.folder.glob("row-*/p1_row1.row.json")).read_text("utf-8"))
+    assert [rec["scan"][w]["c4"] for w in ("lamp", "uv")] == list(answers)
+    assert rec["status"] == "read" and rec["conditions"]
+
+
+@pytest.mark.parametrize("byte", [0x00, 0xFF])
+def test_no_value_before_the_uv_pass_keeps_the_lamp_pass_and_starts_no_uv_scan(tmp_path, byte):
+    from tests.i1io_table import test_dual_table as DT
+    job, sim, helper, run, p = DT._job(tmp_path)
+    given = iter([0xBC, byte])
+    sim.c_faults["c4_byte"] = lambda: next(given)
+    DT._ready(job, p)
+    n = len(sim.received)
+    p.drive(job.read_row())
+    assert len([ln for ln in sim.received[n:] if ln.startswith(";m2")]) == 1
+    rec = json.loads(next(job.diag.folder.glob("row-*/p1_row1.row.json")).read_text("utf-8"))
+    assert not rec["conditions"]
+
+
+@pytest.mark.parametrize("byte", [0x00, 0xFF])
+def test_a_strip_row_whose_c4_could_mean_no_value_stops_cleanly(tmp_path, byte):
     job, sim, helper, run, p = _job(tmp_path, sheet=small_sheet(),
                                     script={J.Confirm.ROW_FAILED_STRIP: "stop"})
     sim.c_faults["c4_byte"] = byte
@@ -60,12 +103,18 @@ def test_a_strip_row_whose_c4_is_not_plausible_stops_cleanly(tmp_path, byte):
     assert r.kind == J.Kind.REFUSED and r.reason == "stopped_after_a_failed_row"
     asked = [a for a in p.asked if a[1] == J.Confirm.ROW_FAILED_STRIP]
     assert len(asked) == 1 and asked[0][2]["why"] == "strip_c4_not_recorded"
-    # no movement at all after the implausible answer, nothing pending
+    # no movement at all after that answer, nothing pending
     assert not any(ln.startswith((";m", ";i")) for ln in sim.received[n:])
     assert not r.state.strip_move_may_be_pending
 
 
-@pytest.mark.parametrize("data", ["B", "BAB", "", "00BA"])
+@pytest.mark.parametrize("line", [":$c40C700", ":$c41C760", ":$c40c761", ":$d10C762", ":$c40G761"])
+def test_a_malformed_c4_answer_is_no_answer(line):
+    with pytest.raises((tbl.ProtocolError, tbl.TableRefused)):
+        tbl.parse_done_c(line, "c4", cl.C_DATA_LEN["scan_c4"])
+
+
+@pytest.mark.parametrize("data", ["B", "BAB", "", "00BA", "G7"])
 def test_a_c4_answer_of_another_length_is_still_a_doubt(tmp_path, data):
     """Unchanged: another length is no answer this table ever gave; nothing more is sent."""
     job, sim, helper, run, p = _job(tmp_path, sheet=small_sheet())
@@ -92,35 +141,35 @@ def test_two_passes_of_one_row_may_answer_differently(tmp_path):
     assert rec["status"] == "read" and rec["conditions"]
 
 
-def test_an_answer_outside_the_old_range_is_logged_once_per_session_and_value(tmp_path):
+def test_an_answer_outside_the_known_ones_is_logged_once_per_session_and_value(tmp_path):
     job, sim, helper, run, p = _job(tmp_path, sheet=small_sheet())
     told = []
     job.on_progress = lambda ev: told.append(ev) if ev.get("event") == "c4_answer" else None
-    answers = iter([0xBE, 0xBC, 0xBE, 0xBD] + [0xBE] * 50)
+    answers = iter([0xC7, 0xBC, 0xC7, 0x20] + [0xC7] * 50)
     sim.c_faults["c4_byte"] = lambda: next(answers)
     _ready(job, p)
     rows = read_page(job, p) + [p.drive(job.read_row(1)), p.drive(job.read_row(2))]
     assert len(rows) == 4 and all(r.ok for r in rows)
     lines = [ln for ln in job.diag.lines if "question before the strip (c4)" in ln]
-    assert len(lines) == 2 and "BE" in lines[0] and "BD" in lines[1]
-    assert [ev["value"] for ev in told] == ["BE", "BD"]
-    assert all("so the row goes on" in ev["note"] for ev in told)
+    assert len(lines) == 2 and "with C7" in lines[0] and "with 20" in lines[1]
+    assert [ev["value"] for ev in told] == ["C7", "20"]
+    assert all("so the pass goes on" in ev["note"] for ev in told)
 
 
-def test_no_usual_answer_is_logged_and_a_refused_one_says_so(tmp_path):
+def test_no_known_answer_is_logged_and_no_value_says_so(tmp_path):
     job, sim, helper, run, p = _job(tmp_path / "a", sheet=small_sheet())
-    answers = iter([0xB7, 0xBC] * 50)
+    answers = iter([0xB0, 0xC6] * 50)
     sim.c_faults["c4_byte"] = lambda: next(answers)
     _ready(job, p)
     assert p.drive(job.read_row()).ok and p.drive(job.read_row()).ok
     assert not [ln for ln in job.diag.lines if "question before the strip" in ln]
     job, sim, helper, run, p = _job(tmp_path / "b", sheet=small_sheet(),
                                     script={J.Confirm.ROW_FAILED_STRIP: "stop"})
-    sim.c_faults["c4_byte"] = 0xC7
+    sim.c_faults["c4_byte"] = 0xFF
     _ready(job, p)
     p.drive(job.read_row())
     lines = [ln for ln in job.diag.lines if "question before the strip (c4)" in ln]
-    assert len(lines) == 1 and "the pass was not started" in lines[0]
+    assert len(lines) == 1 and "stops before anything moves" in lines[0]
 
 
 # ---- (6) the calibration: a long wait at a question, and S-1 ------------------------------------
@@ -406,7 +455,7 @@ def test_a2_4_rec2s_rows_are_rebuilt_byte_for_byte(m0, m2, start, end):
     assert (A, V) == (plan.A, 168) and T == 1477
     for line, byte in ((":$c40BB57", 0xBB), (":$c40B861", 0xB8)):
         got = int(tbl.parse_done_c(line, "c4", 2).data, 16)
-        assert got == byte and sc.C4_RANGE[0] <= got <= sc.C4_RANGE[1]
+        assert got == byte and not sc.c4_unusual(got)
 
 
 def test_a2_5_m1_from_far_away_is_a_plain_move_to_the_alignment_start():

@@ -2320,14 +2320,15 @@ changes are tested against the simulated table and helper only. Nothing new is s
 or the instrument: no line, form, speed or order; the homing, the aiming, the hands-off rules and
 the calibration rules are untouched.
 
-* **The table's answer to c4 (the line before every strip pass).** What it means is NOT known, and
+* **The table's answer to c4 (the line before every strip pass).** *(Since 4.3.124 no range stops a
+  row any more: see "the answer to c4 no longer stops a row" at the end.)* What it means is NOT known, and
   nothing is worked out from it. All 115 answers recorded or logged so far on real tables lie in
   B7..BE (B7 1, B8 16, B9 40, BA 20, BB 14, BC 19, BD 3, BE 2). It wanders by single counts: the
   same place asked again within seconds gives the same value or one beside it; consecutive answers
   differ by at most 3, the two passes of one dual row included; the first row of a sitting is
   often the highest; no trend with time, row or place holds through all of them (a temperature or
   a voltage would fit, neither is shown). The range until 4.3.66 (B7..BC) refused BD and BE before
-  anything moved, so no row could be read as a strip. Accepted now: **B0..C6** (`scan.C4_RANGE`),
+  anything moved, so no row could be read as a strip. Accepted from 4.3.67 to 4.3.123: **B0..C6**,
   the 8 values seen and about as much again on each side. Outside it the pass stops cleanly as
   before (nothing moved in it); an answer of another form or length stays a doubt. The two passes of
   a row are not compared, because recorded rows differ. Every value outside B7..BC is written to
@@ -3663,7 +3664,8 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
 * **Trusted patches.** A refinement re-reads patches because a check flagged them, so their
   earlier readings are the ones in doubt and are not judged: a refinement that corrects a misread
   by any amount keeps it. Trusted are the earlier readings of patches the refinement does not
-  re-read for a flag, or that a re-read confirmed in the measurement's own record (#182 K4,
+  re-read for a flag, or that a re-read confirmed in the measurement's own record (#182 K4; since
+  4.3.124 only by a re-read on new aims, see "Read again on the same aims" at the end,
   `<stem>.confirmed.json`, "confirmed" entries, valid for that very `.ti3`), never a reading from
   a slipped strip. A patch without an earlier reading is read and not judged. (Before the check
   row, 25 trusted patches read on the page were needed; a Refine_Strips file re-reads only its
@@ -4366,8 +4368,10 @@ Tests: `tests/i1io_table/test_4422_the_popups_place_and_the_ending.py`.
 
 ## ⏳ Awaiting confirmation: an i1Pro of the first generation in the arm (4.3.122, 2026-12-23)
 
-**Confirmed by:** *nobody yet.* Built from ArgyllCMS's source and the recordings of an i1Pro 2; never
-tried with a real first i1Pro on a real table.
+**Confirmed by:** *nobody yet.* Built from ArgyllCMS's source and the recordings of an i1Pro 2.
+First measurement on a real table: crismi2, 2026-12-23 (#129), 4.3.123, a Rev A, 528 patches, the first row patch
+by patch and 21 whole rows, none read twice. Against an i1Pro 2 on the same sheet, as saved: median 0.21,
+largest 0.49 dE00. Open: the file says GMDI, but its values fit the i1Pro 2's better without a conversion.
 
 * **Which instruments.** The i1Pro 2 and the first i1Pro (Rev A to D), by the exact names ArgyllCMS gives
   them. Any other model, or none, is refused as before, with the arm at rest. The first reader of a sitting
@@ -4442,3 +4446,118 @@ tried with a real first i1Pro on a real table.
   begun before the next calibration only when 3 s per patch still fit.
 
 Tests: `tests/i1io_table/test_4422_first_i1pro.py`, `tests/i1io_table/test_4422_first_i1pro_rows.py`.
+
+## ⏳ Awaiting confirmation: where the arm stood over a page, in the app log (4.3.124)
+
+**Confirmed by:** *nobody yet.*
+
+`workflow/i1io/table/arm_place.py`. For the log only: nothing is moved, read again, refused or said to the
+person because of it, and nothing in the job reads it.
+
+* **Why.** The place of the back right corner is calculated from the three aimed marks, so three aiming errors
+  add up there. On hexagons of 5.5 to 6 mm the round opening (4.5 mm) has 0.5 to 0.75 mm of room in a patch.
+* **What is written.** Tag `table arm place`, in English like the rest of the log. One line about the page,
+  then one each for back left, front left, front right, back right (calculated) and the middle: the
+  displacement in mm in the table's X and Y with its uncertainty, on how many patches it rests, how much of
+  the misfit there it explains; or "none seen" with the displacement from which on it would show; or "cannot
+  tell". A page that cannot tell gets one line with the reason: read in whole rows, large patches, fewer than
+  250 readings on these aims, something printed between the patches, a chart of ramps or in order, a chart
+  without RGB values, or a sheet the page check found elsewhere.
+* **From what.** The page's own readings and the chart's RGB values, with a smooth function of RGB fitted to
+  them. The expected colours are not used, so a print far from them makes no difference. A print that does not
+  follow its RGB values smoothly (a clogged nozzle, stains) makes the result less certain.
+* **When.** After the page: when the next page is chosen, and when the table has been let go of. In a thread of
+  its own (up to a second), never while anything is read or moves. An error in it is one line. When ChromIQ is
+  quit within that second, the block is missing.
+* **How far to trust it.** To about 0.2 mm where it says "seen". Simulated pages, two printers' colours,
+  0 / 0.3 / 0.6 / 0.8 / 1.0 mm planted at the back right corner or over the whole page:
+
+  | patches | one corner is seen from | the whole page is seen from | falsely seen |
+  |---|---|---|---|
+  | hexagons 5.5 mm | about 0.8 to 1.0 mm | about 0.6 to 1.0 mm | never |
+  | hexagons 5.66 mm | about 1.0 mm | about 0.6 to 1.0 mm | never |
+  | hexagons 6 mm | more than 1.0 mm | about 1.0 mm | never |
+  | squares 6 mm | more than 1.0 mm | about 1.0 mm, to 0.4 mm only | never |
+  | 8 mm, both shapes | nothing is worked out (1.7 mm of room) | | |
+
+  Less than that is "none seen" with its limit. Of the real pages (5.66 mm), the one with the fault gave
+  1.3 mm at the back right corner, where a longer study found 1.1 to 1.2 mm, and nothing elsewhere; the three
+  good ones gave nothing.
+
+Tests: `tests/i1io_table/test_4424_arm_place.py`.
+
+## Confirmed behaviour: read again on the same aims (4.3.124)
+
+**Confirmed by:** Sebastian, 2026-12-23.
+
+This narrows #182 K4 for the i1iO table only.
+
+* A flagged patch that is read again on the SAME aims confirms nothing: within the sitting, or in a new START
+  with "Sheet not moved". If the arm stood beside the patch, it stands there again and reads the same wrong
+  colour. The patch stays red, it is not written into `<name>.confirmed.json` as confirmed, and so the
+  "Sheet not moved" check does not trust it.
+* After new aims everything is as before: the same colour again turns the patch yellow.
+* Every run type, rows and patch by patch, squares and hexagons, single and dual scan.
+* What was confirmed before stays confirmed, also when the patch is read again on the same aims with the same
+  colour.
+* Everything else of the outlines is unchanged: green when a re-read fits, yellow by similar patches or by a
+  learned colour range. Measuring by hand and every other instrument are unchanged.
+
+How: the job keeps the patches read on the present aims (`TableJob._read_on_aims`), hands them on with the aims
+kept for a later START (`reuse_aims.record`), and marks a reading of such a patch (`same_aims` in the event
+`patch_read`); `FlagJudge.judge` then takes no confirmation from it. Nothing sent to the table changes.
+The red card says why the patch stays red (M-PATCH-SAME-AIMS, a proposed text).
+
+Tests: `tests/i1io_table/test_4424_same_aims.py`.
+
+## ⏳ Awaiting confirmation: a patch confirmed in a table sitting stays confirmed (4.3.124)
+
+**Confirmed by:** *nobody yet.*
+
+The rule itself is #182 K4 (confirmed by Knut, 5959352118): a patch that a re-read confirmed is remembered with
+its measurement. Until 4.3.124 the table did not follow it: the yellow was gone when the sitting was over.
+What waits for confirmation is how it is carried over to the table:
+
+* When the table's Save has written the measurement, the confirmed patches are written to
+  `<name>.confirmed.json` beside it, by the routine a measurement by hand uses (`_save_confirmed_memory`):
+  valid only for the `.ti3` whose hash it holds, in `cal/` for a calibration, filed with the dated file for a
+  verification. With the dual scan it belongs to the main (M0) file, as by hand.
+* A sitting that completes or refines a measurement starts from what that measurement's record holds; a
+  measurement that replaces another one starts with nothing.
+* Only readings the saved file holds count. What a reading decided is taken back when the reading was not kept
+  (a row dropped by one of the table's checks, for example); the patch then has what the record said of it at START.
+* Discard, a Save that failed and a sitting that read nothing write nothing.
+* A re-read on the same aims confirms nothing (the section above), so it is not written either.
+* "Sheet not moved": which rows or patches are read for the check does NOT change by it, because a patch this START
+  re-reads is never one of them, confirmed or not. A confirmed patch that is re-read is now compared with its
+  earlier reading as every trusted patch is (limit 2.0). Nothing sent to the table changes.
+
+Tests: `tests/i1io_table/test_4424_yellow_is_kept.py`.
+
+## ⏳ Awaiting confirmation: "-A" and the table's stored white with an i1Pro 2 (4.3.124)
+
+**Confirmed by:** *nobody yet.*
+
+With "-A" G or X the reading program gives an i1Pro 2's readings in GMDI or XRDI (patch by patch only; "-A" is
+refused for strip rows). The table's stored white tile values are XRGA. As for a first i1Pro, they are brought into
+the readings' standard before the factor per band is formed. Without "-A", and with "-A" A, nothing changes.
+
+## ⏳ Awaiting confirmation: the answer to c4 no longer stops a row (4.3.124)
+
+**Confirmed by:** *nobody yet.*
+
+On 23 December 2026 a real table (4.3.123) answered c4 with C7 before its second row. That is one past the
+range B0..C6 that ChromIQ accepted since 4.3.67, so the row and the sitting ended, although nothing was wrong:
+started again 20 minutes later the same table read the whole page. The range was our own guess, made from the
+answers seen until then, and it was too narrow for the second time.
+
+* 160 answers are counted now: B1 1, B2 9, B3 9, B4 2, B7 1, B8 16, B9 40, BA 20, BB 15, BC 35, BD 8, BE 2,
+  C6 1, C7 1. They change slowly within a sitting and jump between sittings (C6 and C7; then BB to BD; then, with
+  a first i1Pro, B1 to B4, all on one day). What the answer means is still not known, and nothing is worked out
+  from it.
+* An answer of the right form, length and check sum lets the pass go on, whatever its value (`scan._check_c4`).
+* 00 and FF could mean "no value": they still stop the pass cleanly, before anything moves in it. An answer of
+  another form or length, or with a wrong check sum, still ends the sending, as before.
+* A value outside B0..C6 is written to the session log and the app log in plain words, once per session and value.
+* The commands, their order, limits and timing are unchanged. Single scan, both passes of the dual scan and the
+  first i1Pro follow the same rule.

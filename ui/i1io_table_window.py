@@ -3814,6 +3814,11 @@ class TableMeasureWindow(QFrame):
                           tr("Missing on this page: rows {rows}.")).format(
                 rows=rows_named([{"page": 1, "row": r} for r in missing], 1, pc,
                                 self._labels_of(j.page + 1))))
+        if j.ended == "discarded":
+            # 4.3.124: not "0 readings taken": they were taken, and then discarded
+            lines.append(tr("The readings of this measurement were discarded; nothing was "
+                            "written into the run's measurement."))
+            return "\n".join(lines)
         n = j.accepted_in_this_session()
         lines.append(tr("Readings taken in this measurement: 1.") if n == 1 else
                      tr("Readings taken in this measurement: {n} (a patch read again counts "
@@ -4233,6 +4238,13 @@ class TableMeasureWindow(QFrame):
         self.job.calibration_place_preference = calibration_place(self._settings)
         # the i1Pro 2 dual scan (Preferences > Beta): decided at START, None = off
         self.job.dual = self._dual
+        # 4.3.124: where the arm stood over a page, worked out for the app log only
+        try:
+            from workflow.i1io.table.arm_place import Record
+            self.job.arm_log = Record(self._sheet, getattr(self.job, "_chart_ti2", None),
+                                      _applog_arm_place)
+        except Exception:      # noqa: BLE001 - then the log does not say it
+            log.debug("where the arm stood is not worked out", exc_info=True)
         # the preview follows the job (display only; emitted from the job's thread)
         # review 2, M-1: a plain callable of the relay, never a stored bound emit
         self.job.on_progress = self._relay.progress
@@ -6141,6 +6153,16 @@ class TableMeasureWindow(QFrame):
             return ""
         return "\n\n" + tr("Nothing was measured yet, so there is nothing to save.")
 
+    def _no_readings_to_keep(self) -> bool:
+        """4.3.124: nothing was read in this measurement, or it was saved or discarded already."""
+        j = self.job
+        try:
+            return j is None or j.ended is not None or not (
+                j.accepted_in_this_session() or j.readings_to_save())
+        except Exception:      # noqa: BLE001 - a sentence, never the page
+            log.debug("i1iO table: the readings were not counted", exc_info=True)
+            return False
+
     def _after_stop_controls(self) -> None:
         j = self.job
         can_move = (j is not None and j.state().table is not None
@@ -6210,6 +6232,10 @@ class TableMeasureWindow(QFrame):
                          "move that has started finishes first) and then asks what is wrong."))
             return
         title, body = M.M_I1IO_DRIVE_PROBLEM.render()
+        if self._no_readings_to_keep():
+            # 4.3.124: the page promises nothing about readings there are none of
+            title, body = M.M_I1IO_DRIVE_PROBLEM_NO_READINGS.render()
+            body += self._readings_now()
         unsure = self._unsure_now(asked=True)
         if unsure:
             # 4.3.120: both answers end the reading on these aims
@@ -6790,13 +6816,15 @@ class TableMeasureWindow(QFrame):
             self._after_saved(res)
             return
         # discarded, or nothing read
+        if ending == "discarded":
+            self.progress.emit({"event": "discarded"})      # 4.3.124: the progress bar goes back
         self._unfiled = bool((res.detail.get("end_state") or {}).get("unfiled"))
         self._offer_home_or_close(res, nothing_read=(ending == "nothing_read"))
 
     def _after_saved(self, res) -> None:
         if self._run is not None:
             read = self._locs_read()
-            detail = dict(res.detail, read_locs=read)
+            detail = dict(res.detail, read_locs=read, **self._what_the_file_holds())
             before = getattr(self, "_unread_at_start", None)
             if before and read is not None:
                 asked = set(self._only_locs or ())
@@ -6838,6 +6866,23 @@ class TableMeasureWindow(QFrame):
             self._on_home()
             return
         self._close_job()
+
+    def _what_the_file_holds(self) -> dict:
+        """4.3.124, for the record of the confirmed patches: ``read_here``, the patches whose
+        reading of THIS sitting is kept, ``read_xyz``, those readings as they were shown (the file
+        holds them scaled when the table's stored white is used), and ``file_xyz``, every colour
+        of the saved file. Empty when it cannot be told (the record is then not written)."""
+        try:
+            from workflow.i1io.table import measurement as ms
+            from workflow.i1io.table.job import _xyz_by_loc
+            here = {str(a["loc"]): a.get("xyz") for _f, rec in ms.row_records(
+                [self._run.i1io_table_session_dir(self.job.stamp)])
+                for a in rec.get("accepted") or []}
+            return {"read_here": set(here), "read_xyz": {q: x for q, x in here.items() if x},
+                    "file_xyz": _xyz_by_loc(self._run.measurement_ti3)}
+        except Exception:      # noqa: BLE001 - never breaks a save that has worked
+            log.debug("what the saved file holds was not read", exc_info=True)
+            return {}
 
     def _locs_read(self) -> "list[str] | None":
         """The patches this measurement has readings of (this sitting's and the adopted
@@ -6945,9 +6990,12 @@ class TableMeasureWindow(QFrame):
                     "cold_not_started": M.M_I1IO_DRIVE_COLD,
                     "cold_way_out": M.M_I1IO_DRIVE_COLD_WAY_OUT}
             msg, out = self._not_all_kept(msgs.get(wb, M.M_I1IO_DRIVE_STOPPED))
-            body = msg.render(**_fill(msg, where=self._where(), log=self._log_name,
-                                      **out))[1] + \
-                "\n\n" + body
+            above = msg.render(**_fill(msg, where=self._where(), log=self._log_name,
+                                       **out))[1]
+            if self._log_name and self._log_name in above:
+                # 4.3.124: the diagnostics file is named once
+                body = M.M_I1IO_DRIVE_DONE_AFTER_A_STOP.render(what=what)[1]
+            body = above + "\n\n" + body
             self._says_switch_off = wb in SWITCH_OFF_WAYS
         if self._quit_wanted and wb in ("none", "home_offered"):
             # review 10, B-1: the person quit ChromIQ; the job has let go of the table and
@@ -7853,7 +7901,7 @@ def _applog_table_row(win, ev) -> None:
                  tile=ev.get("tile"), tile_detail=ev.get("tile_detail"))
             return
         if kind == "c4_answer":
-            # an answer outside the range ChromIQ knew until 4.3.66, once per session and value
+            # an answer outside the ones known until 4.3.123, once per session and value
             from core.app_log import line
             line("table c4 answer", page=(win.job.page + 1) if win.job is not None else None,
                  row=ev.get("row"), value=ev.get("value"), what=ev.get("note"))
@@ -7881,6 +7929,13 @@ def _applog_table_row(win, ev) -> None:
             win._applog_row_why = None
     except Exception:      # noqa: BLE001
         pass
+
+
+def _applog_arm_place(page: int, lines) -> None:
+    """4.3.124: the block of ``arm_place.py``; called from its own thread, touches no widget."""
+    from core.app_log import text_line
+    for text in lines:
+        text_line("table arm place", text, page=page)
 
 
 def _applog_table_page(win, page_id, title, buttons) -> None:

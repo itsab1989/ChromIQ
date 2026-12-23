@@ -104,7 +104,7 @@ def test_a_logged_c4_answer_sends_no_line(tmp_path):
     """Safety review NOTE 5: a row whose c4 is written to the logs sends exactly the lines of a
     row whose c4 is not."""
     lines = []
-    for byte in (0xBA, 0xBE):
+    for byte in (0xBA, 0xC7):
         job, sim, helper, p = _strip(tmp_path / f"{byte:02X}")
         sim.c_faults["c4_byte"] = byte
         n = len(sim.received)

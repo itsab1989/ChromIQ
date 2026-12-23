@@ -1327,6 +1327,10 @@ class _PatchInfoTile(QWidget):
         nb = info.get("neighbour") or None
         limit_hit = bool(info.get("warn"))
         flagged = limit_hit or bool(nb)
+        # 4.3.124, the i1iO table: read again on the same aiming points with
+        # the same colour, which confirms nothing (Sebastian, 2026-12-23).
+        # Said in place of "Read it again" and "Same value after a re-read".
+        same_aims = bool(info.get("same_aims"))
 
         def peers_text(one: str, many: str, locs) -> str:
             """A similar-patch sentence for one patch or for more."""
@@ -1571,7 +1575,9 @@ class _PatchInfoTile(QWidget):
                         k=range_k)))
                     add_confirmed_list()
             rows.append((None, ""))   # a blank line between sentences (Knut, #182 5960405382)
-            if later:
+            if same_aims:
+                add_text(tr(_mm._CARD_SAME_AIMS).format(loc=loc))
+            elif later:
                 # Knut's own sentence, approved in 5983480953; it ends with
                 # its own "read it again".
                 for t in (_mm._CARD_LATER_PROFILE_1, _mm._CARD_LATER_PROFILE_2,
@@ -1586,11 +1592,14 @@ class _PatchInfoTile(QWidget):
             else:
                 rows.append((None, tr("Either a misread, or a colour")))
                 rows.append((None, tr("this printer and paper cannot reach.")))
-            if not later:
+            if not later and not same_aims:
                 rows.append((None, tr(_mm._CARD_RED_READ_AGAIN).format(loc=loc)))   # Knut 5980576263
             rows.append((None, ""))   # a blank line between sentences (Knut, #182 5960405382)
-            rows.append((None, tr("Same value after a re-read:")))
-            if later:
+            if not same_aims:
+                rows.append((None, tr("Same value after a re-read:")))
+            if same_aims:
+                pass
+            elif later:
                 rows.append((None, tr(_mm._CARD_LATER_PROFILE_SAME_1)))
                 rows.append((None, tr(_mm._CARD_LATER_PROFILE_SAME_2)))
             elif verify:
@@ -1617,7 +1626,8 @@ class _PatchInfoTile(QWidget):
             # 6084176226).
             rows.append((None, "─" * 30))
             add_text(nb_fmt(_mm._CARDP_NB_RED))
-            add_text(tr(_mm._CARD_NB_MISREAD_S).format(loc=loc))
+            if not same_aims:
+                add_text(tr(_mm._CARD_NB_MISREAD_S).format(loc=loc))
             if later:
                 # WHY A VERIFICATION NAMES ANOTHER CHART TYPE'S LIMIT (Knut,
                 # #182 6154440320: the card of his verification named "the
@@ -1634,10 +1644,13 @@ class _PatchInfoTile(QWidget):
             rows.append((None, ""))
             # N2 (Knut, #182 6196599132): its own re-read, or similar
             # patches of other strips that stand out alike, can confirm it.
-            nb_reread()
+            nb_reread(whole=not same_aims)
             rows.append((None, ""))
-            rows.append((None, tr("Same value after a re-read:")))
-            if verify:
+            if not same_aims:
+                rows.append((None, tr("Same value after a re-read:")))
+            if same_aims:
+                add_text(tr(_mm._CARD_SAME_AIMS).format(loc=loc))
+            elif verify:
                 rows.append((None, tr(_mm._CARD_VERIFY_SAME_1)))
                 rows.append((None, tr(_mm._CARD_VERIFY_SAME_2)))
             elif later:

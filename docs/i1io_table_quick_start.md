@@ -17,7 +17,7 @@ this, but it must be closed while ChromIQ uses the table.
 | Table | Instrument in the arm | In ChromIQ 4.3.86 |
 |---|---|---|
 | **i1iO 2** (USB id 0971:2004) | **i1Pro 2** | **Supported (Beta)** |
-| i1iO 2 | original i1Pro (first generation, Rev A to D) | **Supported from 4.3.122 (Beta), M0 only.** Nobody has tried this pair on a real table yet. See below |
+| i1iO 2 | original i1Pro (first generation, Rev A to D) | **Supported from 4.3.122 (Beta), M0 only.** Tried on one real table so far (528 patches, mostly in whole rows). See below |
 | **i1iO 3** | i1Pro 3 | Not supported yet |
 | The first **i1iO** | original i1Pro | Not supported yet |
 

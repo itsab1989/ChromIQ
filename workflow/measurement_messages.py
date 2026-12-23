@@ -6069,6 +6069,21 @@ M_PATCH_CARD_PLAIN = _m(
                *_CARDP_UNITS)),
     approved=True)
 
+#: 4.3.124 (Sebastian, 2026-12-23): on the i1iO table a flagged patch read again
+#: on the same aiming points confirms nothing. In place of "Read patch {loc}
+#: again to find out." and "Same value after a re-read: ..." on its red card.
+_CARD_SAME_AIMS = (
+    "Patch {loc} was read again and gave the same colour, but on the same "
+    "aiming points. That does not confirm it: if the arm stood a little beside "
+    "the patch, it stood there again. Aim at the three marks again, then read "
+    "patch {loc} once more. If the colour is still the same then, the outline "
+    "turns yellow.")
+M_PATCH_SAME_AIMS = _m(
+    "M-PATCH-SAME-AIMS",
+    "Red outline: read again on the same aiming points",
+    _CARD_SAME_AIMS,
+    approved=False)
+
 M_PATCH_UNSETTLED = _m(
     "M-PATCH-UNSETTLED",
     _CARD_UNSETTLED_HEAD,
@@ -18497,6 +18512,16 @@ M_I1IO_DRIVE_PROBLEM_NONE_KEPT = _m(
     count_key="count",
     approved=False)
 
+#: 4.3.124: ...and while there is no reading to keep (nothing read yet, or the measurement was saved or
+#: discarded already): the page promises nothing, and the window adds what is true
+M_I1IO_DRIVE_PROBLEM_NO_READINGS = _m(
+    "M-I1IO-DRIVE-PROBLEM-NO-READINGS",
+    M_I1IO_DRIVE_PROBLEM.title,
+    M_I1IO_DRIVE_PROBLEM.body.replace(
+        "Either way your readings so far are kept, and you can tell us",
+        "Either way, you can tell us"),
+    approved=False)
+
 M_I1IO_DRIVE_NOTE = _m(
     "M-I1IO-DRIVE-NOTE",
     "What went wrong? (optional)",
@@ -19117,6 +19142,16 @@ M_I1IO_DRIVE_DONE = _m(
     "GitHub.",
     approved=False)
 
+#: 4.3.124: the same below the text of a stop, which names the diagnostics file already (after a lost
+#: connection the page named it twice)
+M_I1IO_DRIVE_DONE_AFTER_A_STOP = _m(
+    "M-I1IO-DRIVE-DONE-AFTER-A-STOP",
+    M_I1IO_DRIVE_DONE.title,
+    "ChromIQ has let go of the table's USB connection. {what}\n\n"
+    "Please send us the diagnostics file named above on GitHub, so that we can see what "
+    "happened.",
+    approved=False)
+
 M_I1IO_DRIVE_NOT_I1IO2 = _m(
     "M-I1IO-DRIVE-NOT-I1IO2",
     "This table cannot be driven yet",
@@ -19582,6 +19617,7 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_PROBLEM_UNSURE, M_I1IO_DRIVE_SWITCH_OFF_UNSURE,
     M_I1IO_DRIVE_STOPPED_UNSURE, M_I1IO_DRIVE_LINK_LOST_UNSURE,
     M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_UNSURE, M_I1IO_DRIVE_PROBLEM_NONE_KEPT,
+    M_I1IO_DRIVE_PROBLEM_NO_READINGS, M_I1IO_DRIVE_DONE_AFTER_A_STOP,
     M_I1IO_DRIVE_SWITCH_OFF_NONE_KEPT, M_I1IO_DRIVE_STOPPED_NONE_KEPT,
     M_I1IO_DRIVE_LINK_LOST_NONE_KEPT, M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_NONE_KEPT,
     M_I1IO_DRIVE_ROW_OLD_READINGS, M_I1IO_DRIVE_ROWS_OLD_READINGS,
@@ -20378,6 +20414,7 @@ CATALOGUE = {m.id: m for m in (
     M_CAL_DONE_BEEP_COLORMUNKI,
     M_HELP_PS_NOTE_PROJECT,
     M_PATCH_CORRECTED, M_PATCH_CORRECTED_VARIANTS, M_PATCH_UNSETTLED,
+    M_PATCH_SAME_AIMS,
     M_PATCH_CARD_PLAIN,
     M_VERIFY_CREATE_NO_PROFILE, M_GAMUT_NO_PROFILE,
     M_IMPORT_MISMATCH, M_IMPORT_DATE_TAKEN, M_IMPORT_DONE,
