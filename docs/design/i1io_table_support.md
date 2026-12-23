@@ -2320,14 +2320,15 @@ changes are tested against the simulated table and helper only. Nothing new is s
 or the instrument: no line, form, speed or order; the homing, the aiming, the hands-off rules and
 the calibration rules are untouched.
 
-* **The table's answer to c4 (the line before every strip pass).** What it means is NOT known, and
+* **The table's answer to c4 (the line before every strip pass).** *(Since 4.3.124 no range stops a
+  row any more: see "the answer to c4 no longer stops a row" at the end.)* What it means is NOT known, and
   nothing is worked out from it. All 115 answers recorded or logged so far on real tables lie in
   B7..BE (B7 1, B8 16, B9 40, BA 20, BB 14, BC 19, BD 3, BE 2). It wanders by single counts: the
   same place asked again within seconds gives the same value or one beside it; consecutive answers
   differ by at most 3, the two passes of one dual row included; the first row of a sitting is
   often the highest; no trend with time, row or place holds through all of them (a temperature or
   a voltage would fit, neither is shown). The range until 4.3.66 (B7..BC) refused BD and BE before
-  anything moved, so no row could be read as a strip. Accepted now: **B0..C6** (`scan.C4_RANGE`),
+  anything moved, so no row could be read as a strip. Accepted from 4.3.67 to 4.3.123: **B0..C6**,
   the 8 values seen and about as much again on each side. Outside it the pass stops cleanly as
   before (nothing moved in it); an answer of another form or length stays a doubt. The two passes of
   a row are not compared, because recorded rows differ. Every value outside B7..BC is written to
@@ -4538,3 +4539,23 @@ Tests: `tests/i1io_table/test_4424_yellow_is_kept.py`.
 With "-A" G or X the reading program gives an i1Pro 2's readings in GMDI or XRDI (patch by patch only; "-A" is
 refused for strip rows). The table's stored white tile values are XRGA. As for a first i1Pro, they are brought into
 the readings' standard before the factor per band is formed. Without "-A", and with "-A" A, nothing changes.
+
+## ⏳ Awaiting confirmation: the answer to c4 no longer stops a row (4.3.124)
+
+**Confirmed by:** *nobody yet.*
+
+On 23 December 2026 a real table (4.3.123) answered c4 with C7 before its second row. That is one past the
+range B0..C6 that ChromIQ accepted since 4.3.67, so the row and the sitting ended, although nothing was wrong:
+started again 20 minutes later the same table read the whole page. The range was our own guess, made from the
+answers seen until then, and it was too narrow for the second time.
+
+* 160 answers are counted now: B1 1, B2 9, B3 9, B4 2, B7 1, B8 16, B9 40, BA 20, BB 15, BC 35, BD 8, BE 2,
+  C6 1, C7 1. They change slowly within a sitting and jump between sittings (C6 and C7; then BB to BD; then, with
+  a first i1Pro, B1 to B4, all on one day). What the answer means is still not known, and nothing is worked out
+  from it.
+* An answer of the right form, length and check sum lets the pass go on, whatever its value (`scan._check_c4`).
+* 00 and FF could mean "no value": they still stop the pass cleanly, before anything moves in it. An answer of
+  another form or length, or with a wrong check sum, still ends the sending, as before.
+* A value outside B0..C6 is written to the session log and the app log in plain words, once per session and value.
+* The commands, their order, limits and timing are unchanged. Single scan, both passes of the dual scan and the
+  first i1Pro follow the same rule.

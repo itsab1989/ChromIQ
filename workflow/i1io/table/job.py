@@ -1385,7 +1385,7 @@ class TableJob:
         #: how the check judged this sitting's rows, every judgement counted: "ok", "ask",
         #: "confirmed" (asked before on this page), "shifted", "not judged: <why>"
         self.identity_tally: "dict[str, int]" = {}
-        #: c4 answers outside scan.C4_USUAL already written to the logs in this session
+        #: c4 answers outside scan.C4_KNOWN already written to the logs in this session
         self._c4_noted: "set[int]" = set()
         self.rest_by_patch: "set[int]" = set()
         self._press_factory = press_factory or None
@@ -8198,19 +8198,18 @@ class TableJob:
         return out
 
     def _note_c4(self, name: str, plan, value) -> None:
-        """A c4 answer outside the range ChromIQ knew until 4.3.66 (scan.C4_USUAL): said in plain
-        words in the session log and (through the progress signal) the app log, once per session
-        and value. Nothing depends on it; never raises."""
+        """A c4 answer outside the ones known until 4.3.123 (scan.C4_KNOWN): said in plain words
+        in the session log and (through the progress signal) the app log, once per session and
+        value. Nothing depends on it; never raises."""
         if not sc.c4_unusual(value) or value in self._c4_noted:
             return
         self._c4_noted.add(value)
-        lo, hi = sc.C4_RANGE
         note = (f"the table answered its question before the strip (c4) with {value:02X}; "
-                f"ChromIQ knew {sc.C4_USUAL[0]:02X} to {sc.C4_USUAL[1]:02X} until 4.3.66. "
-                + (f"It is inside what ChromIQ accepts ({lo:02X} to {hi:02X}), so the row goes on."
-                   if lo <= value <= hi else
-                   f"It is outside what ChromIQ accepts ({lo:02X} to {hi:02X}), so the pass was "
-                   "not started."))
+                f"the answers known until 4.3.123 were {sc.C4_KNOWN[0]:02X} to "
+                f"{sc.C4_KNOWN[1]:02X}. "
+                + ("It could mean that the table has no value, so this pass stops before anything "
+                   "moves." if value in sc.C4_NO_VALUE else
+                   "What it means is not known and nothing depends on it, so the pass goes on."))
         self.diag.log("DATA", f"{name}: {note} (Said once per session and value.)")
         self._progress(event="c4_answer", row=plan.index + 1, value=f"{value:02X}", note=note)
 

@@ -10,7 +10,7 @@ One row, in the order i1Profiler 3.8.6 did it on every one of the 44 recorded pa
 
     table  p0                         where the arm is
     instr  lights off                 (the recorded 18 bytes)
-    table  c4                         answer one byte (B7..BE so far; C4_RANGE)
+    table  c4                         answer one byte (B1..C7 so far; C4_NO_VALUE)
     table  p0
     table  m0 row start @300          travel
     table  d1 365                     echo 016D
@@ -40,31 +40,30 @@ from . import session_table as tbl
 TRAVEL_SPEED = 300
 DEFAULT_SPEED = 54                      # recorded (R1, R2); 15-16 readings per 10 mm patch
 #: c4's one-byte answer. What it means is NOT known; no move, speed or value is worked out from
-#: it, and nothing but the two checks below looks at it. Every answer recorded or logged so far on
-#: real tables (115, i1Profiler's rows and ChromIQ's): B7 1, B8 16, B9 40, BA 20, BB 14, BC 19,
-#: BD 3, BE 2. It wanders by single counts: the same place asked again within seconds gives the
-#: same value or one beside it, the two passes of one dual row differ by up to 3, the first row of
-#: a sitting is often the highest, and no trend with time, row or place holds through all of them.
-#: Rows whose c4 answered B7..BC were read normally; BD and BE were only ever refused, by the old
-#: range (B7..BC, 4.3.45 to 4.3.66), before that pass moved anything.
-#: The range now is the 8 values seen, widened by about as much again on each side (7 below, 8
-#: above). Outside it, or with any other form or length (session_table.parse_done_c), the row
-#: still stops cleanly. The two passes of a row are NOT compared: recorded rows differ.
-C4_RANGE = (0xB0, 0xC6)
-#: the old range: an answer outside it is written to the logs, once per session and value
-C4_USUAL = (0xB7, 0xBC)
+#: it. The answers counted so far on real tables (160, i1Profiler's rows and ChromIQ's, to
+#: 23 Dec 2026): B1 1, B2 9, B3 9, B4 2, B7 1, B8 16, B9 40, BA 20, BB 15, BC 35, BD 8, BE 2, C6 1,
+#: C7 1. It changes slowly within a sitting (by single counts, the two passes of one dual row by up
+#: to 3) and jumps between sittings: one table on one day answered C6 and C7, 20 minutes later BB
+#: to BD, and an hour after that, with a first i1Pro, B1 to B4.
+#: Until 4.3.123 an answer outside a range guessed from the ones seen stopped the row, before
+#: anything moved in that pass (B7..BC to 4.3.66, then B0..C6). Both guesses stopped a real table
+#: that was well, so NO range decides any more: any answer of the right form, length and check sum
+#: (session_table.parse_done_c) lets the pass go on. Only 00 and FF, which could mean "no value",
+#: still stop it cleanly. The two passes of a row are NOT compared: recorded rows differ.
+C4_NO_VALUE = (0x00, 0xFF)
+#: the answers known until 4.3.123: one outside is written to the logs, once per session and value
+C4_KNOWN = (0xB0, 0xC6)
 
 
 def _check_c4(value: int) -> None:
-    """A clean failure (nothing moved yet in this pass) when c4's answer is not a plausible one."""
-    if not C4_RANGE[0] <= value <= C4_RANGE[1]:
-        raise CleanFail(f"c4 answered {value:02X}, not plausible (accepted "
-                        f"{C4_RANGE[0]:02X}..{C4_RANGE[1]:02X})")
+    """A clean failure (nothing moved yet in this pass) when c4's answer could mean "no value"."""
+    if value in C4_NO_VALUE:
+        raise CleanFail(f"c4 answered {value:02X}, which could mean that the table has no value")
 
 
 def c4_unusual(value) -> bool:
-    """True for a c4 answer outside the range 4.3.66 knew (it belongs in the logs)."""
-    return value is not None and not C4_USUAL[0] <= value <= C4_USUAL[1]
+    """True for a c4 answer outside the known ones (it belongs in the logs)."""
+    return value is not None and not C4_KNOWN[0] <= value <= C4_KNOWN[1]
 
 
 READING_S = 0.005004
