@@ -325,28 +325,34 @@ class ReachStore:
     # ---- 4.3.122: whole rows with an instrument whose rows are on trial (job.py) ----------
     def rows_state(self, instrument: str) -> "dict | None":
         """What is remembered of whole rows with *instrument* on this computer: None, or
-        ``{"state": .., "way": n, "worked": bool}``. *state*: "trying" (a scan move was about to
-        be sent and never came back), "odd" (it did not end as recorded), "off" (the lamp did not
-        start it), or None (nothing is wrong); *worked*: a row was confirmed once. Never raises."""
+        ``{"state": .., "way": n, "worked": bool, "ended": n}``. *state*: "trying" (a scan move was about to
+        be sent and never came back), "odd" (it did not end as recorded), "off" (not tried
+        by itself any more: the lamp did not start it, or it ended otherwise twice), or None
+        (nothing is wrong); *worked*: a row was confirmed once; *ended*: how many scan moves since
+        the last confirmed row did not come to their end as recorded. Never raises."""
         rows = self._all().get("rows")
         got = rows.get(instrument) if isinstance(rows, dict) else None
         if not isinstance(got, dict) or got.get("state") not in ("trying", "odd", "off", None):
             return None
+        ended = got.get("ended")
         out = {"state": got.get("state"), "way": got.get("way"),
-               "worked": got.get("worked") is True}
-        return out if out["state"] or out["worked"] else None
+               "worked": got.get("worked") is True,
+               "ended": ended if type(ended) is int and ended > 0 else 0}
+        return out if out["state"] or out["worked"] or out["ended"] else None
 
     def set_rows_state(self, instrument: str, state: "str | None", way: int = 0,
-                       worked: bool = False) -> bool:
-        """Remember it (with None: nothing is wrong). *worked* once told stays. True when
-        written."""
+                       worked: bool = False, ended: int = 0) -> bool:
+        """Remember it (with None: nothing is wrong). *worked* once told stays; *ended* is what
+        counts from now on. True when written."""
         data = self._all()
         was = self.rows_state(instrument) or {}
         worked = bool(worked or was.get("worked"))
         rows = data.get("rows") if isinstance(data.get("rows"), dict) else {}
         rows = {k: v for k, v in rows.items() if k != instrument}
-        if state is not None or worked:
+        if state is not None or worked or ended:
             rows[instrument] = {"state": state, "way": int(way), "worked": worked}
+            if ended:
+                rows[instrument]["ended"] = int(ended)
         data["rows"] = rows
         return self._store_text(data)
 

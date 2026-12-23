@@ -296,7 +296,11 @@ ROWS_NOT_CONFIRMED = "rows_trial_not_confirmed"
 ROWS_LAMP = "rows_trial_lamp"
 ROWS_NOT_PREPARED = "rows_trial_not_prepared"
 ROWS_ODD = "rows_trial_odd"             # a whole row did not end as recorded, not for the lamp
+#: more than one scan move since the last confirmed row did not come to its end as recorded, for
+#: whatever reason: remembered like the lamp, with the same way back
+ROWS_TWICE = "rows_trial_twice"
 ROW_TRIAL_MISSES = 2
+ROW_TRIAL_ENDS = 2
 #: raised when a build tries whole rows in another way: what an older build remembered then no
 #: longer counts
 ROW_TRIAL_WAY = 1
@@ -1542,6 +1546,8 @@ class TableJob:
         #: tried again, and the person is told; and whether one was ever confirmed here
         self.row_trial_again = False
         self.rows_worked = False
+        self._rows_before: "dict | None" = None      # what was remembered before the scan move
+        self._rows_told = False                      # and "trying" was written for it
         self._rows_offer = False
         #: (the standards of the readings this sitting builds on, the one it reads in) when they
         #: differ, else None
@@ -5722,6 +5728,16 @@ class TableJob:
                                f"{' and '.join(str(v) for v in self.instrument.row_int_ms)} ms")
         elif kept is not None and kept.get("way") == ROW_TRIAL_WAY:
             self.rows_worked = kept["worked"]
+            if kept["state"] is not None and kept["ended"] >= ROW_TRIAL_ENDS:
+                self._rows_offer = True
+                if kept["state"] != "off":       # ChromIQ was closed in the middle once more
+                    self._reach_store.set_rows_state(self.instrument.key, "off", ROW_TRIAL_WAY,
+                                                     ended=kept["ended"])
+                self._no_more_rows(ROWS_TWICE, "remembered on this computer: "
+                                   f"{kept['ended']} whole rows since the last confirmed one did "
+                                   "not come to their end as recorded; the page after the "
+                                   "calibration offers to try again")
+                return
             if kept["state"] == "off":
                 self._rows_offer = True
                 self._no_more_rows(ROWS_LAMP, "remembered on this computer: the lamp did not "
@@ -5740,16 +5756,16 @@ class TableJob:
     @property
     def rows_can_be_tried_again(self) -> bool:
         """Whether the page after the calibration may offer whole rows again."""
-        return self._rows_offer and self.row_trial_why == ROWS_LAMP
+        return self._rows_offer and self.row_trial_why in (ROWS_LAMP, ROWS_TWICE)
 
     def try_whole_rows_again(self) -> bool:
         """The person's answer on the page after the calibration: although the lamp did not start
-        the arm at an earlier START, try whole rows once more, one step at a time. Only then, with
-        nothing running; False otherwise."""
+        the arm at an earlier START, or whole rows did not come to their end twice, try them once
+        more, one step at a time. What is remembered stays until the scan move is about to be sent.
+        Only then, with nothing running; False otherwise."""
         if not self.rows_can_be_tried_again or self._gen is not None:
             return False
         self._rows_offer = False
-        self._reach_store.set_rows_state(self.instrument.key, None, ROW_TRIAL_WAY)
         self.row_trial, self.row_trial_why = "place", None
         self.options_report = replace(
             self.options_report, options=replace(self.options_report.options, strip=True))
@@ -5795,7 +5811,7 @@ class TableJob:
                 self.diag.log("STEP", f"row {plan.index + 1} was read as a whole row and is "
                                       "confirmed; the others are read the same way")
             self.row_trial, self._row_misses = "on", 0
-            if not self.rows_worked:
+            if not self.rows_worked or self._rows_ended():
                 self.rows_worked = True
                 try:
                     self._reach_store.set_rows_state(self.instrument.key, None, ROW_TRIAL_WAY,
@@ -5811,26 +5827,46 @@ class TableJob:
 
     def _before_the_trial_move(self) -> None:
         """Right before a scan move that waits for this instrument's lamp: written on the disk
-        first, so that the next START knows of it when this computer stops now."""
+        first, so that the next START knows of it when this computer stops now. It counts as one
+        that did not come to its end until it has."""
         try:
-            self._reach_store.set_rows_state(self.instrument.key, "trying", ROW_TRIAL_WAY)
+            self._rows_told = True
+            self._reach_store.set_rows_state(self.instrument.key, "trying", ROW_TRIAL_WAY,
+                                             ended=self._rows_ended() + 1)
         except Exception:      # noqa: BLE001 - a record; the move goes on
             pass
 
+    def _rows_ended(self) -> int:
+        """How many scan moves since the last confirmed row did not come to their end."""
+        kept = self._reach_store.rows_state(self.instrument.key)
+        return kept["ended"] if kept is not None and kept["way"] == ROW_TRIAL_WAY else 0
+
     def _after_the_trial_move(self, res) -> None:
-        """*res*: how the scan move ended, None when it was never sent. The lamp did not start it:
-        remembered. It did not end as recorded for another reason: only this sitting is over for
-        whole rows (and for everything else), the next START tries again and says so."""
+        """*res*: how the scan move ended, None when it was never sent (then what was remembered
+        before stands). The lamp did not start it: remembered. It did not end as recorded for
+        another reason: this sitting is over for whole rows (and for everything else); the next
+        START tries again and says so, the first time. The second time since the last confirmed row
+        it is remembered too: a fault that lasts is not tried again at every START."""
         odd = res is not None and res.kind in ("pending", "after_doubt")
         lamp = odd and res.lamp_started_nothing()
+        before, never = self._rows_before or {}, res is None or not self._rows_told
+        ended = before.get("ended", 0) if before.get("way") == ROW_TRIAL_WAY else 0
+        twice = odd and not lamp and ended + 1 >= ROW_TRIAL_ENDS
+        state = ("off" if lamp or twice else "odd" if odd else
+                 before.get("state") if never and before.get("way") == ROW_TRIAL_WAY else None)
         try:
-            self._reach_store.set_rows_state(self.instrument.key, "off" if lamp else
-                                             "odd" if odd else None, ROW_TRIAL_WAY)
+            self._reach_store.set_rows_state(
+                self.instrument.key, state, ROW_TRIAL_WAY,
+                ended=0 if lamp else ended + 1 if odd else ended)
         except Exception:      # noqa: BLE001
             pass
         if lamp:
             self._no_more_rows(ROWS_LAMP, "the instrument's lamp was lit and the arm did not set "
                                "off; remembered, also for the next START")
+        elif twice:
+            self._no_more_rows(ROWS_TWICE, "the scan move did not end as recorded, and not for the "
+                               f"lamp, {ended + 1} times since the last confirmed row; remembered, "
+                               "also for the next START")
         elif odd:
             self._no_more_rows(ROWS_ODD, "the scan move did not end as recorded, and not for the "
                                "lamp; the next START tries again")
@@ -6265,6 +6301,10 @@ class TableJob:
                                       "(it did not ask for one): no calibration is made, as "
                                       "in a hand measurement with -N")
                 self._block["data"]["calibration"] = {"skipped": "still_valid"}
+                if self.strip_calibration is None and self._rows_offer:
+                    self._rows_offer = False         # no white for whole rows: nothing to offer
+                    self.diag.log("STEP", "the calibration was skipped, so there is no white for "
+                                          "whole rows: they are not offered again in this sitting")
                 return {"place": None, "skipped": "still_valid"}
             self.minus_n_checked = True
         # tester C1: the reader first (its checks and the consent), then the place, asked once
@@ -8440,6 +8480,9 @@ class TableJob:
                 guard.__enter__()
             trial = self.instrument.rows_on_trial
             was = d.position_now
+            if trial:
+                self._rows_before = self._reach_store.rows_state(self.instrument.key)
+                self._rows_told = False
             try:
                 res = sc.run_row(d, scan, scan_plan, d.log, str(folder),
                                  confirm_move=lambda a, b, e=scan_plan.end: (

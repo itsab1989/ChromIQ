@@ -14022,7 +14022,7 @@ M_MERGE_NOT_ALIKE_ASK = _m(
     "standards:\n\n"
     "{measurements}\n\n"
     "Two instruments never read a colour exactly alike, and the standards (XRGA, GMDI, XRDI) "
-    "differ a little too, by up to about 2 dE for strong colours. ChromIQ converts nothing: it "
+    "differ a little too, by up to about 2 ΔE00 for strong colours. ChromIQ converts nothing: it "
     "merges the readings as they are, and the difference between them goes into the profile. "
     "You can merge them if that is small enough for you.\n\n"
     "{if_not}",
@@ -17052,7 +17052,7 @@ M_I1IO_DRIVE_CONSENT = _m(
     "M-I1IO-DRIVE-CONSENT",
     "ChromIQ is about to drive your i1iO table",
     "This is part of the beta “X-Rite i1iO support”. Please read it once, completely.\n\n"
-    "What ChromIQ will do. It connects to your i1iO 2 table and to the i1Pro 2 in its arm over "
+    "What ChromIQ will do. It connects to your i1iO 2 table and to the i1Pro in its arm over "
     "USB. If the table has just been switched on, ChromIQ first starts it, the way i1Profiler "
     "does (the arm may move to its resting place). Then you aim the arm at three marks on your "
     "sheet, and ChromIQ moves the arm over the sheet and reads each patch with the instrument. "
@@ -17482,7 +17482,7 @@ M_I1IO_DRIVE_FIRST_I1PRO_NO_ROWS = _m(
     "This row is read patch by patch",
     "Row {row} is read patch by patch. ChromIQ tried two whole rows with your i1Pro of the first "
     "generation and could not be sure of their readings, so it reads the rest patch by patch. "
-    "After the next START it tries whole rows again.",
+    "The next time you press START MEASUREMENT, it tries whole rows again.",
     approved=False)
 
 M_I1IO_DRIVE_STRIP_OUTSIDE_AREA = _m(
@@ -18212,8 +18212,8 @@ M_I1IO_DRIVE_ANOTHER_STANDARD = _m(
     "The earlier readings of this measurement are in {earlier}. The new ones will be in {now}. "
     "ChromIQ converts nothing, so the finished measurement holds both, and its file names no "
     "standard. For greys and pale colours the difference is very small, for strong colours it "
-    "can reach about 2 dE.\n\n"
-    "If you want one standard only, press End measurement and start again with the same setting "
+    "can reach about 2 ΔE00.\n\n"
+    "If you want one standard only, press “End measurement” and start again with the same setting "
     "of ArgyllCMS's option -A as for the earlier readings.",
     approved=False)
 

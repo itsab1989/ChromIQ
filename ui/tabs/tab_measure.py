@@ -3193,7 +3193,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         grey only what has no meaning, never as a precaution). Every other
         option works and reaches the job as the tab's own arguments."""
         port = tr(
-            "The i1iO table reads with the i1Pro 2 in its arm, and ChromIQ "
+            "The i1iO table reads with the i1Pro in its arm, and ChromIQ "
             "finds that instrument by itself before the table moves, so there "
             "is no port to choose for this chart. Your choice is remembered "
             "for other charts.")

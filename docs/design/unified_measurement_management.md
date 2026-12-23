@@ -13136,11 +13136,13 @@ With one attempt (no automatic retries) the first paragraph reads:
 
 *New 2026-11-17 (build step 9 of the i1iO table drive, inside the Beta "X-Rite i1iO support"; drafts of STEP4_PROPOSAL section 3 and the job's confirmations). Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.* *The text the owner approved in the step-4 proposal, section 1, with its "[UPDATE BEFORE RELEASE]" bracket written out as the plain sentence it holds.*
 
+*Reworded 2026-12-23 (4.3.122): "the i1Pro in its arm" instead of "the i1Pro 2 in its arm", because an i1Pro of the first generation works too. What the person agrees to is unchanged, so the version of the consent stays 5.*
+
 > **ChromIQ is about to drive your i1iO table**
 >
 > This is part of the beta “X-Rite i1iO support”. Please read it once, completely.
 >
-> What ChromIQ will do. It connects to your i1iO 2 table and to the i1Pro 2 in its arm over USB. If the table has just been switched on, ChromIQ first starts it, the way i1Profiler does (the arm may move to its resting place). Then you aim the arm at three marks on your sheet, and ChromIQ moves the arm over the sheet and reads each patch with the instrument. Afterwards the arm goes back to its resting place.
+> What ChromIQ will do. It connects to your i1iO 2 table and to the i1Pro in its arm over USB. If the table has just been switched on, ChromIQ first starts it, the way i1Profiler does (the arm may move to its resting place). Then you aim the arm at three marks on your sheet, and ChromIQ moves the arm over the sheet and reads each patch with the instrument. Afterwards the arm goes back to its resting place.
 >
 > This is unofficial. X-Rite did not make or approve it, and removed the i1iO 2 and the i1Pro 2 from i1Profiler in version 3.8.7 (X-Rite's own release notes); 3.8.6 is the last version that works with them. ChromIQ's commands and timings were taken from USB recordings that one table owner made of i1Profiler, not from X-Rite's documentation. Some steps go beyond what was recorded and are first tries.
 >
@@ -13908,7 +13910,7 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 > **This row is read patch by patch**
 >
-> Row {row} is read patch by patch. ChromIQ tried two whole rows with your i1Pro of the first generation and could not be sure of their readings, so it reads the rest patch by patch. After the next START it tries whole rows again.
+> Row {row} is read patch by patch. ChromIQ tried two whole rows with your i1Pro of the first generation and could not be sure of their readings, so it reads the rest patch by patch. The next time you press START MEASUREMENT, it tries whole rows again.
 
 **Confirmed by:** *nobody yet.*
 
@@ -13918,9 +13920,9 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 > **Another colour standard than before**
 >
-> The earlier readings of this measurement are in {earlier}. The new ones will be in {now}. ChromIQ converts nothing, so the finished measurement holds both, and its file names no standard. For greys and pale colours the difference is very small, for strong colours it can reach about 2 dE.
+> The earlier readings of this measurement are in {earlier}. The new ones will be in {now}. ChromIQ converts nothing, so the finished measurement holds both, and its file names no standard. For greys and pale colours the difference is very small, for strong colours it can reach about 2 ΔE00.
 >
-> If you want one standard only, press End measurement and start again with the same setting of ArgyllCMS's option -A as for the earlier readings.
+> If you want one standard only, press “End measurement” and start again with the same setting of ArgyllCMS's option -A as for the earlier readings.
 
 **Confirmed by:** *nobody yet.*
 
@@ -13934,7 +13936,7 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 >
 > {measurements}
 >
-> Two instruments never read a colour exactly alike, and the standards (XRGA, GMDI, XRDI) differ a little too, by up to about 2 dE for strong colours. ChromIQ converts nothing: it merges the readings as they are, and the difference between them goes into the profile. You can merge them if that is small enough for you.
+> Two instruments never read a colour exactly alike, and the standards (XRGA, GMDI, XRDI) differ a little too, by up to about 2 ΔE00 for strong colours. ChromIQ converts nothing: it merges the readings as they are, and the difference between them goes into the profile. You can merge them if that is small enough for you.
 >
 > {if_not}
 
