@@ -303,6 +303,7 @@ def not_alike(paths) -> "list[tuple[str, str, str]]":
     (``DEVCALSTD``), "" for one not recorded; an empty list when they do not. What is not
     recorded is not known and starts no question. Never raises."""
     from workflow.average_runner import FIRST_I1PRO_NAMES
+    from workflow.reference_convert import argyll_instrument_name
 
     def word(head, key):
         m = re.search(rf'^{key}\s+"([^"]*)"', head, re.M)
@@ -314,8 +315,9 @@ def not_alike(paths) -> "list[tuple[str, str, str]]":
         except (OSError, UnicodeDecodeError):
             continue
         name, std = word(head, "TARGET_INSTRUMENT"), word(head, "DEVCALSTD")
-        if name:                    # (ArgyllCMS wrote the first i1Pro's name in three ways)
-            keys.add(FIRST_I1PRO_NAMES[0] if name in FIRST_I1PRO_NAMES else name)
+        if name:                    # (one instrument has several names: "Xrite i1 Pro 2")
+            keys.add(FIRST_I1PRO_NAMES[0] if name in FIRST_I1PRO_NAMES
+                     else argyll_instrument_name(name))
         if std:
             stds.add(std)
         out.append((Path(p).name, name, std))

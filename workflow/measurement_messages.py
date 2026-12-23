@@ -14022,7 +14022,7 @@ M_MERGE_NOT_ALIKE_ASK = _m(
     "standards:\n\n"
     "{measurements}\n\n"
     "Two instruments never read a colour exactly alike, and the standards (XRGA, GMDI, XRDI) "
-    "differ a little too, by up to about 2 dE for strong colours. ChromIQ converts nothing: it "
+    "differ a little too, by up to about 2 ΔE00 for strong colours. ChromIQ converts nothing: it "
     "merges the readings as they are, and the difference between them goes into the profile. "
     "You can merge them if that is small enough for you.\n\n"
     "{if_not}",
@@ -18211,7 +18211,7 @@ M_I1IO_DRIVE_ANOTHER_STANDARD = _m(
     "The earlier readings of this measurement are in {earlier}. The new ones will be in {now}. "
     "ChromIQ converts nothing, so the finished measurement holds both, and its file names no "
     "standard. For greys and pale colours the difference is very small, for strong colours it "
-    "can reach about 2 dE.\n\n"
+    "can reach about 2 ΔE00.\n\n"
     "If you want one standard only, press End measurement and start again with the same setting "
     "of ArgyllCMS's option -A as for the earlier readings.",
     approved=False)

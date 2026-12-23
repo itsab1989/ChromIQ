@@ -4392,7 +4392,15 @@ tried with a real first i1Pro on a real table.
        what was recorded): the next START tries whole rows again, one step at a time, and says so before
        anything is aimed. The same after ChromIQ or the computer stopped in the middle: that a move is about
        to be sent is written down before it is sent.
-     The page to switch the table off says which of the two it was, and that no whole row has worked on this
+     * The second such end since the last confirmed row: remembered as after the lamp, with the same answer
+       "Try whole rows again". The text then says that ChromIQ cannot tell whether the reason was the
+       connection, the table or the instrument. A whole row that was read but not confirmed neither counts
+       nor resets; a confirmed row sets the count back to none. After "Try whole rows again" one more such
+       end is enough to stop trying.
+     What is remembered stays until a scan move is about to be sent, also after "Try whole rows again" was
+     pressed. When the calibration is skipped (-N, still valid) there is no white for whole rows, and the
+     answer is not there.
+     The page to switch the table off says which of these it was, and that no whole row has worked on this
      computer yet, as long as that is true. "Patch-by-patch mode (-p)" ends the trying at any time.
   Whole rows are read only when the instrument reports one of the two reading times ArgyllCMS knows for it
   (4.716 or 8.84 ms); otherwise patch by patch.

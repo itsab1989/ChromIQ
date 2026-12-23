@@ -13918,7 +13918,7 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 > **Another colour standard than before**
 >
-> The earlier readings of this measurement are in {earlier}. The new ones will be in {now}. ChromIQ converts nothing, so the finished measurement holds both, and its file names no standard. For greys and pale colours the difference is very small, for strong colours it can reach about 2 dE.
+> The earlier readings of this measurement are in {earlier}. The new ones will be in {now}. ChromIQ converts nothing, so the finished measurement holds both, and its file names no standard. For greys and pale colours the difference is very small, for strong colours it can reach about 2 ΔE00.
 >
 > If you want one standard only, press End measurement and start again with the same setting of ArgyllCMS's option -A as for the earlier readings.
 
@@ -13934,7 +13934,7 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 >
 > {measurements}
 >
-> Two instruments never read a colour exactly alike, and the standards (XRGA, GMDI, XRDI) differ a little too, by up to about 2 dE for strong colours. ChromIQ converts nothing: it merges the readings as they are, and the difference between them goes into the profile. You can merge them if that is small enough for you.
+> Two instruments never read a colour exactly alike, and the standards (XRGA, GMDI, XRDI) differ a little too, by up to about 2 ΔE00 for strong colours. ChromIQ converts nothing: it merges the readings as they are, and the difference between them goes into the profile. You can merge them if that is small enough for you.
 >
 > {if_not}
 

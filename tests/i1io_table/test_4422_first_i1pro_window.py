@@ -213,37 +213,49 @@ def test_whole_rows_say_what_happens_and_leave_their_report_in_the_app_log(
 @pytest.mark.parametrize("scan,part,worked", [
     ({"lamp_starts_nothing": True}, "it did not start the arm", False),
     ({"cable_out": True}, "ChromIQ tries whole rows again, one step at a time", False),
+    ({"cable_out": True}, "not the first one that did not end as expected", None),
     ({"cable_out": True}, "ChromIQ tries whole rows again, one step at a time", True)])
 def test_the_page_to_switch_off_says_how_it_goes_on(
         qtbot, monkeypatch, tmp_path, settings, scan, part, worked):  # noqa: F811
     if worked:
         _remember(monkeypatch, None, True)
+    elif worked is None:                    # the second one: no more by itself
+        from workflow.i1io.table import reach as rc
+        real = rc.ReachStore.rows_state
+        one = {"state": "odd", "way": 1, "worked": False, "ended": 1}
+        monkeypatch.setattr(rc.ReachStore, "rows_state", lambda self, k: real(self, k) or dict(one))
     win, sim, run, p, saved, _f = _rows_window(qtbot, monkeypatch, tmp_path, settings, scan=scan)
     assert p.drive_until("stopped") == "stopped"
     text = win._text.text()
     assert "witch the table off" in text and part in text
+    assert ("tries whole rows again" in text) is ("tries whole rows again" in part)
     # only while it is true
     assert ("On this computer, no whole row with it has worked yet." in text) is not worked
 
 
-def _remember(monkeypatch, state, worked=False):
+def _remember(monkeypatch, state, worked=False, ended=0):
     """What the store of this computer says of whole rows when the window's job asks first."""
     from workflow.i1io.table import job as J
     from workflow.i1io.table import reach as rc
     real = rc.ReachStore.rows_state
-    kept = {"i1pro": {"state": state, "way": J.ROW_TRIAL_WAY, "worked": worked}}
+    kept = {"i1pro": {"state": state, "way": J.ROW_TRIAL_WAY, "worked": worked,
+                      "ended": ended}}
     monkeypatch.setattr(rc.ReachStore, "rows_state",
                         lambda self, k: kept.pop(k, None) or real(self, k))
 
 
+@pytest.mark.parametrize("ended", [0, 2], ids=("the lamp", "twice"))
 @pytest.mark.parametrize("answer,whole", [("Try whole rows again", True), ("Go on", False)])
 def test_after_a_lamp_that_did_not_start_the_arm_the_page_offers_the_way_back(
-        qtbot, monkeypatch, tmp_path, settings, answer, whole):  # noqa: F811
-    _remember(monkeypatch, "off")
+        qtbot, monkeypatch, tmp_path, settings, answer, whole, ended):  # noqa: F811
+    _remember(monkeypatch, "off", ended=ended)
     win, sim, run, p, saved, _f = _rows_window(qtbot, monkeypatch, tmp_path, settings,
                                                answer=answer)
     assert p.drive_until("first_i1pro") == "first_i1pro"
-    assert "press “Try whole rows again”" in win._text.text()
+    text = win._text.text()
+    assert "press “Try whole rows again”" in text and "says nothing about" not in text
+    assert ("lamp of this instrument did not start" in text) is (ended == 0)
+    assert ("cannot tell whether the reason was" in text) is (ended == 2)
     p.drive_until("end_of_session")
     assert win.job.row_trial == ("on" if whole else "off")
     assert any(ln[1:3] == "m2" for ln in sim.sim.received) is whole

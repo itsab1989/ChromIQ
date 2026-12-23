@@ -30,6 +30,12 @@ def made(path, instrument, standard=None) -> Path:
     ((FIRST, "GMDI"), (SECOND, "XRGA"), True), ((FIRST, None), (SECOND, None), True),
     ((SECOND, "GMDI"), (SECOND, "XRGA"), True), ((SECOND, "XRGA"), (SECOND, "XRGA"), False),
     ((FIRST, "GMDI"), ("X-Rite i1 Pro", "GMDI"), False),        # another name of the same one
+    # the same instrument in another spelling, or as i1Profiler names it (imports up to 4.3.22)
+    (("Xrite i1 Pro 2", "XRGA"), (SECOND, "XRGA"), False),
+    (("Xrite i1 Pro 2", None), (FIRST, None), True),
+    (("i1Pro 3", None), ("X-Rite i1 Pro 3", None), False),
+    (("Xrite i1 Pro 3", None), ("i1Pro 3", None), False),
+    ((None, None), (None, None), False), ((None, "XRGA"), ("Xrite i1 Pro 2", "XRGA"), False),
     ((SECOND, "XRGA"), (SECOND, None), False), ((None, None), (SECOND, "XRGA"), False)])
 def test_what_is_not_alike(tmp_path, a, b, differ):
     from workflow.ti3_merge import not_alike

@@ -4748,7 +4748,7 @@ class TableMeasureWindow(QFrame):
         self._show("first_i1pro", title, body, buttons)
 
     def _try_whole_rows_again(self) -> None:
-        """The way back after a lamp that did not start the arm at an earlier START."""
+        """The way back when whole rows are not tried by themselves any more."""
         self.job.try_whole_rows_again()
         self._after_first_i1pro()
 
@@ -4770,10 +4770,18 @@ class TableMeasureWindow(QFrame):
                     "about the instrument, so ChromIQ tries again. If you would rather not, press "
                     "End measurement, tick “Patch-by-patch mode (-p)” and press START again.")
             return text
-        if self.job.row_trial_why == J.ROWS_LAMP:
-            text = tr("ChromIQ reads the chart patch by patch with it. At an earlier whole row "
-                      "the lamp of this instrument did not start the arm, so ChromIQ does not try "
-                      "whole rows by itself. It takes longer, but the readings are just as good.")
+        if self.job.row_trial_why in (J.ROWS_LAMP, J.ROWS_TWICE):
+            if self.job.row_trial_why == J.ROWS_LAMP:
+                text = tr("ChromIQ reads the chart patch by patch with it. At an earlier whole row "
+                          "the lamp of this instrument did not start the arm, so ChromIQ does not "
+                          "try whole rows by itself. It takes longer, but the readings are just "
+                          "as good.")
+            else:
+                text = tr("ChromIQ reads the chart patch by patch with it. More than one whole row "
+                          "with this instrument did not end as expected, so ChromIQ does not try "
+                          "whole rows by itself any more. It cannot tell whether the reason was the "
+                          "connection, the table or the instrument. Patch by patch takes longer, "
+                          "but the readings are just as good.")
             if self.job.rows_can_be_tried_again:
                 text += " " + tr("If you want ChromIQ to try once more, press “Try whole rows "
                                  "again”.")
@@ -5959,13 +5967,21 @@ class TableMeasureWindow(QFrame):
                         "This was a whole row with an i1Pro of the first generation. Its lamp "
                         "was lit, but it did not start the arm. After the next START, ChromIQ "
                         "reads patch by patch, unless you then press “Try whole rows again”.")
+                elif why_off == "rows_trial_twice":
+                    body += "\n\n" + tr(
+                        "This was a whole row with an i1Pro of the first generation, and not the "
+                        "first one that did not end as expected. ChromIQ cannot tell whether the "
+                        "reason was the connection, the table or the instrument. After the next "
+                        "START, ChromIQ reads patch by patch, unless you then press “Try whole "
+                        "rows again”.")
                 elif why_off == "rows_trial_odd":
                     body += "\n\n" + tr(
                         "This was a whole row with an i1Pro of the first generation. After the "
                         "next START, ChromIQ tries whole rows again, one step at a time. If you "
                         "would rather not, tick “Patch-by-patch mode (-p)” before you press "
                         "START.")
-                if why_off in ("rows_trial_lamp", "rows_trial_odd") and not j.rows_worked:
+                if why_off in ("rows_trial_lamp", "rows_trial_odd", "rows_trial_twice") \
+                        and not j.rows_worked:
                     body += " " + tr("On this computer, no whole row with it has worked yet.")
             elif wb == "home_after_stop":
                 # 4.3.52: the page itself says where the arm is and what ChromIQ can do (short)

@@ -27,11 +27,11 @@ from workflow.i1io.table import strip as stp
 
 STRIP = ["-v", "-c", "1", "chart"]
 SPOT = ["-v", "-c", "1", "-p", "chart"]
-WORKED = {"state": None, "way": J.ROW_TRIAL_WAY, "worked": True}
+WORKED = {"state": None, "way": J.ROW_TRIAL_WAY, "worked": True, "ended": 0}
 
 
-def remembered(state, worked=False):
-    return {"state": state, "way": J.ROW_TRIAL_WAY, "worked": worked}
+def remembered(state, worked=False, ended=0):
+    return {"state": state, "way": J.ROW_TRIAL_WAY, "worked": worked, "ended": ended}
 
 
 def sitting(tmp_path, chart, args=STRIP, scan=None, scan_at=None, store=None, instrument="i1pro",
@@ -202,7 +202,7 @@ def test_the_way_back_to_whole_rows_after_a_lamp_that_did_not_start_the_arm(tmp_
     assert job.rows_can_be_tried_again and job.strip_calibration is not None
     assert job.try_whole_rows_again() and not job.try_whole_rows_again()
     assert job.row_trial == "place" and "strips" not in job.first_i1pro_dropped
-    assert store.rows_state("i1pro") is None
+    assert store.rows_state("i1pro") == remembered("off")     # until the scan move is sent
     assert all(r.ok for r in read_page(job, p))
     assert len(scans(sim)) == sp.rows_on_page(job.sheet, 0) - 1
     assert store.rows_state("i1pro") == WORKED
@@ -234,7 +234,7 @@ def test_what_says_nothing_about_the_lamp_switches_nothing_off(tmp_path, chart, 
     assert r.kind == J.Kind.STOPPED and "switch_off" in str(r.way_back), (r.kind, r.reason)
     assert list(Path(job.diag.folder).rglob(sc.PENDING_MARKER))
     assert job.row_trial_why == J.ROWS_ODD
-    assert store.rows_state("i1pro") == remembered("odd", after)
+    assert store.rows_state("i1pro") == remembered("odd", after, 1)
     chart2 = B.build_chart(tmp_path / "chart2", count=110)
     again = rc.MemoryReachStore(store.text)
     job2, sim2, helper2, p2 = sitting(tmp_path / "s2", chart2, store=again)
@@ -253,7 +253,7 @@ def test_a_move_that_ends_too_early_ends_the_sitting_and_is_tried_again(tmp_path
     assert p.drive(job.read_row()).ok
     r = p.drive(job.read_row())
     assert r.kind == J.Kind.STOPPED and r.reason == "table_answer_unexpected"
-    assert store.rows_state("i1pro") == remembered("odd")
+    assert store.rows_state("i1pro") == remembered("odd", ended=1)
     assert reports(job)[0]["result"] == "after_doubt"
 
 
@@ -271,13 +271,133 @@ def test_after_a_computer_that_stopped_in_the_middle_it_is_tried_again(tmp_path,
     sim._command_c = command
     ready_to_read(job, p)
     assert p.drive(job.read_row()).ok and p.drive(job.read_row()).ok
-    assert seen == [remembered("trying")]
+    assert seen == [remembered("trying", ended=1)]
     assert store.rows_state("i1pro") == WORKED
     store.set_rows_state("i1pro", "trying", J.ROW_TRIAL_WAY)
     chart2 = B.build_chart(tmp_path / "chart2", count=60)
     job2, sim2, helper2, p2 = sitting(tmp_path / "s2", chart2, store=store)
     ready_to_read(job2, p2)
     assert job2.row_trial == "place" and job2.row_trial_again and job2.rows_worked
+
+
+# ---- a fault that lasts (4.3.122, R1) ---------------------------------------------------------------
+
+class _Killed(BaseException):
+    """ChromIQ was closed in the middle: nothing after it runs."""
+
+
+def start(d, text, scan=None, off_after=None, kill=False, again=False):
+    """One START in a process of its own (only the stored *text* is left of the ones before): reads
+    until something ends it. *off_after*: seconds after the scan move at which the table is
+    switched off, or, with *kill*, ChromIQ is closed."""
+    store = rc.MemoryReachStore(text) if text else rc.MemoryReachStore()
+    chart = B.build_chart(d / "chart", count=110)
+    job, sim, helper, p = sitting(d / "s", chart, scan=dict(scan) if scan else None, store=store)
+    ready_to_read(job, p)
+    began = SimpleNamespace(trial=job.row_trial, why=job.row_trial_why, again=job.row_trial_again,
+                            offer=job.rows_can_be_tried_again)
+    if again:
+        assert job.try_whole_rows_again()
+    at, command, pending = [], sim._command_c, sim.pending
+
+    def on_command(line):
+        if line[1:3] == "m2":
+            at.append(sim.clock)
+        return command(line)
+
+    def on_pending(now):
+        if off_after is not None and at and now - at[0] > off_after:
+            if kill:
+                raise _Killed
+            sim.unplugged = True
+        return pending(now)
+    sim._command_c, sim.pending = on_command, on_pending
+    try:
+        while job.rows_left():
+            if not p.drive(job.read_row()).ok:
+                break
+    except _Killed:
+        pass
+    return SimpleNamespace(job=job, scans=len(scans(sim)), began=began, text=store.text,
+                           state=store.rows_state("i1pro"))
+
+
+LASTING = [pytest.param({"lamp_starts_nothing": True}, 3, False, id="switched off before the page"),
+           pytest.param({"lamp_starts_nothing": True}, 9, True, id="ChromIQ closed while waiting"),
+           pytest.param({"no_lamp": True}, None, False, id="the trigger is refused"),
+           pytest.param({"dies_at_fire": True}, None, False, id="the reading program dies"),
+           pytest.param({"runs_at": 1.06}, None, False, id="ends outside the accepted time")]
+
+
+@pytest.mark.parametrize("scan,off_after,kill", LASTING)
+def test_a_fault_that_lasts_is_tried_twice_and_not_at_every_start(tmp_path, scan, off_after, kill):
+    kw = dict(scan=scan, off_after=off_after, kill=kill)
+    one = start(tmp_path / "1", "", **kw)
+    assert one.scans == 1 and one.state == remembered("trying" if kill else "odd", ended=1)
+    two = start(tmp_path / "2", one.text, **kw)
+    assert (two.began.trial, two.began.again, two.began.offer) == ("place", True, False)
+    assert two.scans == 1 and two.state == remembered("trying" if kill else "off", ended=2)
+    assert kill or two.job.row_trial_why == J.ROWS_TWICE
+    # the third START sends no scan move, reads everything and offers the way back
+    three = start(tmp_path / "3", two.text, **kw)
+    assert (three.began.trial, three.began.why, three.began.offer) == ("off", J.ROWS_TWICE, True)
+    assert three.scans == 0 and not three.job.rows_left()
+    assert three.state == remembered("off", ended=2)
+    # pressed: exactly one more, and it stays off when that one ends the same way
+    four = start(tmp_path / "4", three.text, again=True, **kw)
+    assert four.scans == 1 and four.state["ended"] == 3
+    five = start(tmp_path / "5", four.text, **kw)
+    assert five.began.why == J.ROWS_TWICE and five.scans == 0
+    # pressed with the fault gone: whole rows are confirmed, and the count begins again
+    six = start(tmp_path / "6", five.text, again=True)
+    assert six.job.row_trial == "on" and six.state == WORKED
+    seven = start(tmp_path / "7", six.text, **kw)
+    assert seven.scans == 1 and seven.state["ended"] == 1
+
+
+def test_a_confirmed_row_between_two_faults_resets_the_count(tmp_path):
+    one = start(tmp_path / "1", "", scan={"cable_out": True})
+    two = start(tmp_path / "2", one.text)
+    assert two.job.row_trial == "on" and two.state == WORKED
+    three = start(tmp_path / "3", two.text, scan={"cable_out": True})
+    assert three.state == remembered("odd", True, 1) and three.job.row_trial_why == J.ROWS_ODD
+
+
+def test_a_row_that_ended_but_was_not_confirmed_neither_counts_nor_resets(tmp_path):
+    one = start(tmp_path / "1", "", scan={"cable_out": True})
+    two = start(tmp_path / "2", one.text, scan={"runs_at": 0.97})
+    assert two.job.row_trial_why == J.ROWS_NOT_CONFIRMED and two.state == remembered(None, ended=1)
+    three = start(tmp_path / "3", two.text, scan={"cable_out": True})
+    assert three.began.trial == "place" and not three.began.again
+    assert three.state == remembered("off", ended=2)
+
+
+def test_a_scan_move_that_was_never_sent_changes_nothing_remembered():
+    store = rc.MemoryReachStore()
+    job = SimpleNamespace(instrument=SimpleNamespace(key="i1pro"), _reach_store=store,
+                          diag=SimpleNamespace(log=lambda *a: None))
+    job._rows_ended = lambda: J.TableJob._rows_ended(job)
+    for told in (False, True):
+        store.set_rows_state("i1pro", "off", J.ROW_TRIAL_WAY, ended=2)
+        job._rows_before, job._rows_told = store.rows_state("i1pro"), False
+        if told:
+            J.TableJob._before_the_trial_move(job)
+            assert store.rows_state("i1pro") == remembered("trying", ended=3)
+        J.TableJob._after_the_trial_move(job, None)
+        assert store.rows_state("i1pro") == remembered("off", ended=2)
+
+
+def test_without_a_new_calibration_there_is_nothing_to_offer(tmp_path, chart):
+    """-N while the last calibration is still valid: no white for whole rows is made."""
+    store = rc.MemoryReachStore()
+    store.set_rows_state("i1pro", "off", J.ROW_TRIAL_WAY)
+    job, sim, helper, p = sitting(tmp_path / "s", chart, args=STRIP + ["-N"], store=store)
+    assert p.drive(job.open()).ok
+    helper.calibrated = True
+    r = p.drive(job.calibrate(if_needed=True))
+    assert r.ok and job.strip_calibration is None
+    assert not job.rows_can_be_tried_again and not job.try_whole_rows_again()
+    assert store.rows_state("i1pro") == remembered("off")
 
 
 def test_what_an_older_way_remembered_does_not_count(tmp_path, chart):

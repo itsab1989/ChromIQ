@@ -47,7 +47,9 @@ this, but it must be closed while ChromIQ uses the table.
     table off. When the lamp of the instrument did not start the arm, it reads
     patch by patch from the next START on; the page after the calibration then
     has a button "Try whole rows again". After any other end, such as a lost
-    connection, the next START tries whole rows again by itself.
+    connection, the next START tries whole rows again by itself. When that
+    happens a second time before a whole row was confirmed, it reads patch by
+    patch from then on, with the same button to try again.
   - It gives M0. The dual scan (M1 and M2) needs an i1Pro 2.
   - Its measurements are saved in GMDI, X-Rite's older colour standard, exactly
     as when you measure with it by hand. An i1Pro 2 uses XRGA. The file says
