@@ -4238,6 +4238,13 @@ class TableMeasureWindow(QFrame):
         self.job.calibration_place_preference = calibration_place(self._settings)
         # the i1Pro 2 dual scan (Preferences > Beta): decided at START, None = off
         self.job.dual = self._dual
+        # 4.3.124: where the arm stood over a page, worked out for the app log only
+        try:
+            from workflow.i1io.table.arm_place import Record
+            self.job.arm_log = Record(self._sheet, getattr(self.job, "_chart_ti2", None),
+                                      _applog_arm_place)
+        except Exception:      # noqa: BLE001 - then the log does not say it
+            log.debug("where the arm stood is not worked out", exc_info=True)
         # the preview follows the job (display only; emitted from the job's thread)
         # review 2, M-1: a plain callable of the relay, never a stored bound emit
         self.job.on_progress = self._relay.progress
@@ -7905,6 +7912,13 @@ def _applog_table_row(win, ev) -> None:
             win._applog_row_why = None
     except Exception:      # noqa: BLE001
         pass
+
+
+def _applog_arm_place(page: int, lines) -> None:
+    """4.3.124: the block of ``arm_place.py``; called from its own thread, touches no widget."""
+    from core.app_log import text_line
+    for text in lines:
+        text_line("table arm place", text, page=page)
 
 
 def _applog_table_page(win, page_id, title, buttons) -> None:

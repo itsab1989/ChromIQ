@@ -4442,3 +4442,42 @@ tried with a real first i1Pro on a real table.
   begun before the next calibration only when 3 s per patch still fit.
 
 Tests: `tests/i1io_table/test_4422_first_i1pro.py`, `tests/i1io_table/test_4422_first_i1pro_rows.py`.
+
+## ⏳ Awaiting confirmation: where the arm stood over a page, in the app log (4.3.124)
+
+**Confirmed by:** *nobody yet.*
+
+`workflow/i1io/table/arm_place.py`. For the log only: nothing is moved, read again, refused or said to the
+person because of it, and nothing in the job reads it.
+
+* **Why.** The place of the back right corner is calculated from the three aimed marks, so three aiming errors
+  add up there. On hexagons of 5.5 to 6 mm the round opening (4.5 mm) has 0.5 to 0.75 mm of room in a patch.
+* **What is written.** Tag `table arm place`, in English like the rest of the log. One line about the page,
+  then one each for back left, front left, front right, back right (calculated) and the middle: the
+  displacement in mm in the table's X and Y with its uncertainty, on how many patches it rests, how much of
+  the misfit there it explains; or "none seen" with the displacement from which on it would show; or "cannot
+  tell". A page that cannot tell gets one line with the reason: read in whole rows, large patches, fewer than
+  250 readings on these aims, something printed between the patches, a chart of ramps or in order, a chart
+  without RGB values, or a sheet the page check found elsewhere.
+* **From what.** The page's own readings and the chart's RGB values, with a smooth function of RGB fitted to
+  them. The expected colours are not used, so a print far from them makes no difference. A print that does not
+  follow its RGB values smoothly (a clogged nozzle, stains) makes the result less certain.
+* **When.** After the page: when the next page is chosen, and when the table has been let go of. In a thread of
+  its own (up to a second), never while anything is read or moves. An error in it is one line. When ChromIQ is
+  quit within that second, the block is missing.
+* **How far to trust it.** To about 0.2 mm where it says "seen". Simulated pages, two printers' colours,
+  0 / 0.3 / 0.6 / 0.8 / 1.0 mm planted at the back right corner or over the whole page:
+
+  | patches | one corner is seen from | the whole page is seen from | falsely seen |
+  |---|---|---|---|
+  | hexagons 5.5 mm | about 0.8 to 1.0 mm | about 0.6 to 1.0 mm | never |
+  | hexagons 5.66 mm | about 1.0 mm | about 0.6 to 1.0 mm | never |
+  | hexagons 6 mm | more than 1.0 mm | about 1.0 mm | never |
+  | squares 6 mm | more than 1.0 mm | about 1.0 mm, to 0.4 mm only | never |
+  | 8 mm, both shapes | nothing is worked out (1.7 mm of room) | | |
+
+  Less than that is "none seen" with its limit. Of the real pages (5.66 mm), the one with the fault gave
+  1.3 mm at the back right corner, where a longer study found 1.1 to 1.2 mm, and nothing elsewhere; the three
+  good ones gave nothing.
+
+Tests: `tests/i1io_table/test_4424_arm_place.py`.

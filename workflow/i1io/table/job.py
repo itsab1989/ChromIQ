@@ -1227,6 +1227,9 @@ class TableJob:
         #: page no further, and the ending names them (:meth:`rows_kept_in_doubt`)
         self._place_refused: "set[int]" = set()
         self._place_doubt: "dict[int, list[int]]" = {}
+        #: 4.3.124 (``arm_place.py``): what is told about the page's readings, for one block in the
+        #: app log; set by the window. None: nothing is worked out. Nothing in this job reads it
+        self.arm_log = None
         #: 4.3.121 (``hex_place.py``): {page: (its lattice and terms, or None, and why not)}
         self._hex_pages: dict = {}
         #: 4.3.95 (option A, Basti 2026-12-05): the rows (page, row) read on the present aims whose
@@ -3374,6 +3377,7 @@ class TableJob:
         if not later:
             return self._result("next_page", Kind.REFUSED, "no_more_pages")
         skipped = [pg + 1 for pg in range(self.page + 1, later[0])]
+        self._say_where_the_arm_stood()
         self.page = later[0]
         self.alignment = self.fit = None
         # 4.3.118: the next sheet is laid now: the last page's aims are not left for later
@@ -3382,6 +3386,13 @@ class TableJob:
         self.aims_void = False
         self.front_need = None
         return self._result("next_page", Kind.OK, page=self.page + 1, passed_over=skipped)
+
+    def _say_where_the_arm_stood(self) -> None:
+        """4.3.124 (``arm_place.py``): this page is done and the arm at rest (or the table let go
+        of): one block in the app log, from a thread of its own. Changes nothing."""
+        if self.arm_log is not None:
+            self.arm_log.page_done(self.page, sum(
+                v == "read" for v in self.row_status.get(self.page, {}).values()))
 
     def pages_in_chart(self) -> int:
         return len(self.sheet.get("pages", []))
@@ -8031,6 +8042,8 @@ class TableJob:
                 rec["accepted"] = [
                     {"sample_id": r["sample_id"], "loc": r["loc"], "xyz": r["xyz"]}
                     for r in readings if r.get("plausible")]
+                if self.arm_log is not None:
+                    self.arm_log.row(plan.page, self.alignment, readings)
                 if rec["accepted"] and rec["status"] != "read":
                     self._aim_partial.add((plan.page, plan.index))
             if self.dual is not None and opened and drop is None:
@@ -9188,6 +9201,9 @@ class TableJob:
         EARLIER ATTEMPTS of this row in this sitting go with it (`_drop_earlier_attempts`).
         Never raises."""
         n = len(readings) if readings is not None else len(plan.patches)
+        if self.arm_log is not None:
+            self.arm_log.dropped(plan.page, [p.loc for p in plan.patches],
+                                 reason == idn.REASON_PAGE)
         _unlink(_value_files(folder, rec["name"], rec) + [Path(c) for c in conditions])
         for r in readings or []:
             r["plausible"], r["why"] = False, reason
@@ -10617,6 +10633,7 @@ class TableJob:
             self._reach_save()
             self._write_reach_diag()
         self.diag.finish()
+        self._say_where_the_arm_stood()
         return StepResult("close", Kind.OK, "", st, wb, detail=detail)
 
 
