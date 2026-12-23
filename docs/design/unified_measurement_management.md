@@ -13136,7 +13136,7 @@ With one attempt (no automatic retries) the first paragraph reads:
 
 *New 2026-11-17 (build step 9 of the i1iO table drive, inside the Beta "X-Rite i1iO support"; drafts of STEP4_PROPOSAL section 3 and the job's confirmations). Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.* *The text the owner approved in the step-4 proposal, section 1, with its "[UPDATE BEFORE RELEASE]" bracket written out as the plain sentence it holds.*
 
-*Reworded 2026-12-23 (4.3.122): "the i1Pro in its arm" instead of "the i1Pro 2 in its arm", because an i1Pro of the first generation works too. What the person agrees to is unchanged, so the version of the consent stays 5.*
+*Reworded 2026-12-23 (4.3.122): "the i1Pro in its arm" instead of "the i1Pro 2 in its arm", because an i1Pro of the first generation works too. The paragraph on X-Rite's helper on a Mac says "the i1Pro" too (ArgyllCMS stops the helper for both), and that it was tried with an i1Pro 2. What the person agrees to is unchanged, so the version of the consent stays 5.*
 
 > **ChromIQ is about to drive your i1iO table**
 >
@@ -13154,7 +13154,7 @@ With one attempt (no automatic retries) the first paragraph reads:
 >
 > Nothing is written into the memory of the table or of the instrument. The instrument's calibration is kept on this computer, as when you measure by hand.
 >
-> i1Profiler (3.8.6 or older) must be closed while ChromIQ drives the table, and i1Profiler cannot find the table while ChromIQ is using it. ChromIQ does not close it for you. On a Mac, opening the i1Pro 2 stops X-Rite's small background helper for the instrument (as measuring by hand in ChromIQ always has). ArgyllCMS's notes say the helper starts again by itself. If i1Profiler then does not find the instrument or the table, quit ChromIQ, unplug the table's USB cable from the computer and plug it in again; if that does not help, restart the computer. On the one Mac where this has been tried, i1Profiler worked normally afterwards; we do not know yet how often it does not.
+> i1Profiler (3.8.6 or older) must be closed while ChromIQ drives the table, and i1Profiler cannot find the table while ChromIQ is using it. ChromIQ does not close it for you. On a Mac, opening the i1Pro stops X-Rite's small background helper for the instrument (as measuring by hand in ChromIQ always has). ArgyllCMS's notes say the helper starts again by itself. If i1Profiler then does not find the instrument or the table, quit ChromIQ, unplug the table's USB cable from the computer and plug it in again; if that does not help, restart the computer. On the one Mac where this has been tried (with an i1Pro 2), i1Profiler worked normally afterwards; we do not know yet how often it does not.
 >
 > What we ask of you. ChromIQ writes a diagnostics file of every session: what was sent, what came back, the times and the readings, the versions of your system and of ChromIQ, but no serial numbers, no names and no folder paths. If anything goes wrong, or even if everything works, please send it to us on GitHub. It is how this gets better for everybody.
 
@@ -13733,11 +13733,13 @@ With one attempt (no automatic retries) the first paragraph reads:
 
 ### M-I1IO-DRIVE-READER-CONSENT · PROPOSED · the job asks reader_consent before the first reader of a session, Measure (the i1iO table window)
 
+*Reworded 2026-12-23 (4.3.122): asked before the reader has named the model, so it says "the i1Pro".*
+
 *New 2026-11-17 (build step 9 of the i1iO table drive, inside the Beta "X-Rite i1iO support"; drafts of STEP4_PROPOSAL section 3 and the job's confirmations). Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.*
 
-> **ChromIQ now opens the i1Pro 2**
+> **ChromIQ now opens the i1Pro**
 >
-> To read the patches, ChromIQ opens the i1Pro 2 in the table's arm with the ArgyllCMS library, as when you measure by hand.{mac}
+> To read the patches, ChromIQ opens the i1Pro in the table's arm with the ArgyllCMS library, as when you measure by hand.{mac}
 >
 > If you say No, nothing is read, and the arm stays where it is.
 
@@ -13785,15 +13787,17 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 ### M-I1IO-DRIVE-CONSENT-GUIDANCE · PROPOSED · the part of the consent page that version 4 adds (its title is not shown), Measure (the i1iO table window)
 
+*Reworded 2026-12-23 (4.3.122): it says "the i1Pro" instead of "the i1Pro 2"; nothing new to consent to, the version stays 5.*
+
 *Revised 2026-12-01 (Basti: "i dont want this option anymore at all"): "Guided, step by step measurement" and the rule that the first measurement on a table is guided are removed, and with them the page's guidance tick. The second paragraph keeps only what it already said of a measurement with the guidance off, which is now every measurement, plus one sentence from the removed help (safety review: "The arm also goes into parts of the table it has not visited before, and towards the front in small steps, without asking."), added without asking for consent again; the title (not shown) is "How the table measures". CONSENT_VERSION stays 5: removing sentences gives nothing new to consent to, and the table owner has just confirmed version 5. The notes below are history.*
 
 *Revised 2026-11-30 for CONSENT_VERSION 5 (Basti, after the table owner's three clean real sittings without guidance): "Guided, step by step measurement" is OFF by default. The page's tick shows the person's own stored value, or off when nothing was ever stored; a value stored under a consent older than 4 (the old, smaller meaning) still shows ON (MUST-2). Its second paragraph now says so ("It is now off by default. The box below shows your own setting ..."; reworded 2026-12-01 after the translation challenger and the safety review: the first wording, "This is now off unless you switch it on. The box below shows how it is set for you", contradicted a ticked box for a person with a stored ON), with one sentence for the first-sitting rule ("If ChromIQ has no record of a completed measurement on a table, the first measurement on it is always guided."; reworded 2026-12-01 in the second fix round: the record starts empty with this version, so "has not yet measured to the end" could be false for an owner who finished sittings before), and "If you switch it off" became "While it is off". Version 5 shows the page once more to everybody who gave consent 4 (DECIDED BY US, NOT BY THE OWNER). Revised 2026-11-20 (fix round, safety review MUST-2): the page shows the guidance switched on, with its own tick, whatever was stored before (the old "Don't ask after each step" meant much less), and says so; "or below" is that tick. New 2026-11-20 for 4.3.52: CONSENT_VERSION 4, so every user of the table Beta sees the consent page once more before the next table START (DECIDED BY US, NOT BY THE OWNER). {mac} is M-I1IO-DRIVE-READER-CONSENT-MAC's paragraph (on a Mac), {countdown} the countdown sentence, {alarm} one of two sentences: "When ChromIQ asks you to switch the table off, it plays the “Instrument error” sound, if “Play sounds during measurement” is ticked on the Measure tab." (the default) or "When ChromIQ asks you to switch the table off, it plays a warning sound, even when sounds are switched off in ChromIQ. Please check that the sound of your computer is on." (ui.i1io_table_window.ALARM_IGNORES_SOUND_SETTING). With the guidance off, the reader consent is answered by this page (version 4 or later only). Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.*
 
 > **How the table measures**
 >
-> Opening the i1Pro 2. To read the patches, ChromIQ opens the i1Pro 2 in the table's arm with the ArgyllCMS library, as when you measure by hand.{mac}
+> Opening the i1Pro. To read the patches, ChromIQ opens the i1Pro in the table's arm with the ArgyllCMS library, as when you measure by hand.{mac}
 >
-> ChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without asking. The arm also goes into parts of the table it has not visited before, and towards the front in small steps, without asking. {countdown}Please stay beside the table while it measures, and watch it.
+> ChromIQ does not ask before the arm moves, and it opens the i1Pro without asking. The arm also goes into parts of the table it has not visited before, and towards the front in small steps, without asking. {countdown}Please stay beside the table while it measures, and watch it.
 >
 > {alarm}
 
@@ -14520,19 +14524,23 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 ### M-I1IO-DRIVE-NOT-I1IO2 · PROPOSED · the table answers as another model, Measure (the i1iO table window)
 
+*Reworded 2026-12-23 (4.3.122): it no longer says "with an i1Pro 2", because the page is about the table.*
+
 *New 2026-11-17 (build step 9 of the i1iO table drive, inside the Beta "X-Rite i1iO support"; drafts of STEP4_PROPOSAL section 3 and the job's confirmations). Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.*
 
 > **This table cannot be driven yet**
 >
-> ChromIQ can drive only an i1iO 2 with an i1Pro 2 so far, and the table connected here answers differently. Nothing was sent to it, and ChromIQ has let go of it. You can still measure in i1Profiler 3.8.6 or older and bring the file back with IMPORT.
+> ChromIQ can drive only an i1iO 2 so far, and the table connected here answers differently. Nothing was sent to it, and ChromIQ has let go of it. You can still measure in i1Profiler 3.8.6 or older and bring the file back with IMPORT.
 
-### M-I1IO-DRIVE-NOT-I1PRO2 · PROPOSED · the instrument check: not exactly one i1Pro 2, Measure (the i1iO table window)
+### M-I1IO-DRIVE-NOT-I1PRO2 · PROPOSED · the instrument check: not exactly one i1Pro, Measure (the i1iO table window)
+
+*Reworded 2026-12-23 (4.3.122): an i1Pro of the first generation works too, and both share one USB id, so before the reader opens it ChromIQ cannot tell them apart: the page asks for exactly one i1Pro and for the second one to be unplugged. The sentence that was added below the page ("... in the arm works as well") is gone.*
 
 *New 2026-11-17 (build step 9 of the i1iO table drive, inside the Beta "X-Rite i1iO support"; drafts of STEP4_PROPOSAL section 3 and the job's confirmations). Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.*
 
-> **ChromIQ needs exactly one i1Pro 2**
+> **ChromIQ needs exactly one i1Pro**
 >
-> ChromIQ needs exactly one i1Pro 2 in the table's arm and no other measuring instrument connected to this computer. It found: {seen}. Please connect only the i1Pro 2 of the table and press START MEASUREMENT again. Nothing was sent to the table.
+> ChromIQ needs exactly one i1Pro in the table's arm, either an i1Pro 2 or an i1Pro of the first generation (Rev A to D), and no other measuring instrument connected to this computer. It found: {seen}. Please connect the i1Pro in the arm and unplug every other measuring instrument, also a second i1Pro. Then press START MEASUREMENT again. Nothing was sent to the table.
 
 ### M-I1IO-DRIVE-BUSY · PROPOSED · another program holds the table, Measure (the i1iO table window)
 
@@ -14602,19 +14610,23 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 >
 > “Not now” installs nothing. Nothing was sent to the table. You can also measure in i1Profiler 3.8.6 or older and use IMPORT.
 
-### M-I1IO-DRIVE-I1PRO2-DRIVER · PROPOSED · Windows, the i1Pro 2 in the table's arm lacks the libusb-win32 driver (UNTESTED), Measure (the i1iO table window)
+### M-I1IO-DRIVE-I1PRO2-DRIVER · PROPOSED · Windows, the i1Pro in the table's arm lacks the libusb-win32 driver (UNTESTED), Measure (the i1iO table window)
 
-*New 2026-11-18 for the release after 4.3.45 (the owner's ruling of the same day: the table and its instrument are helped to the driver like every instrument). Buttons: "Not now" and "Install the driver for the i1Pro 2 now" (opens the Instrument drivers window). Not offered on a Windows for ARM computer. Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.*
+*Reworded 2026-12-23 (4.3.122): shown as soon as any connected i1Pro (USB 0971:2000, the same for the i1Pro 2 and the first generation) lacks the driver, before the model is known: it names the i1Pro, says that the driver is the same for both, and asks to unplug a second i1Pro first, which may be the one without it.*
+
+*New 2026-11-18 for the release after 4.3.45 (the owner's ruling of the same day: the table and its instrument are helped to the driver like every instrument). Buttons: "Not now" and "Install the driver for the i1Pro now" (opens the Instrument drivers window). Not offered on a Windows for ARM computer. Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.*
 
 *Revised 2026-11-18 after review 446 (W-M2, W-S1): the way back as ArgyllCMS's installation guide documents it for instruments, menu names quoted exactly; {button} is the instruments' "Install Driver", which never includes the table.*
 
-> **The i1Pro 2 does not have the driver ChromIQ uses on Windows**
+> **The i1Pro does not have the driver ChromIQ uses on Windows**
 >
-> The i1Pro 2 in the table's arm is a USB device of its own. On Windows, ChromIQ reads it through the same driver as your other measuring instruments (libusb-win32), the driver ArgyllCMS reads instruments through, and the i1Pro 2 does not have it yet.
+> The i1Pro in the table's arm is a USB device of its own. On Windows, ChromIQ reads it through the same driver as your other measuring instruments (libusb-win32), the driver ArgyllCMS reads instruments through, and the i1Pro does not have it yet. It is the same driver for an i1Pro 2 and for an i1Pro of the first generation.
 >
-> “{install}” opens the window “{window}”, where the i1Pro 2 is listed among your instruments. Nothing is installed until you press “{button}” there and allow it when Windows asks for your permission. That button installs the driver for the instruments marked “driver not installed” and never for the table, which has a button of its own. When the driver is installed, press START MEASUREMENT again.
+> If a second i1Pro is connected to this computer, please unplug the one that is not in the arm first, and press START MEASUREMENT again: it may be the one without the driver.
 >
-> As with any X-Rite instrument that has this driver: while the i1Pro 2 has it, i1Profiler cannot use the i1Pro 2. ArgyllCMS's installation guide describes the way back for instruments: in Device Manager, right-click the i1Pro 2, choose “Update Driver Software...”, then “let me pick from a list of device drivers on my computer”, and choose X-Rite's driver from the list. The window “{window}” describes these steps in full.
+> “{install}” opens the window “{window}”, where the i1Pro is listed among your instruments. Nothing is installed until you press “{button}” there and allow it when Windows asks for your permission. That button installs the driver for the instruments marked “driver not installed” and never for the table, which has a button of its own. When the driver is installed, press START MEASUREMENT again.
+>
+> As with any X-Rite instrument that has this driver: while the i1Pro has it, i1Profiler cannot use the i1Pro. ArgyllCMS's installation guide describes the way back for instruments: in Device Manager, right-click the i1Pro, choose “Update Driver Software...”, then “let me pick from a list of device drivers on my computer”, and choose X-Rite's driver from the list. The window “{window}” describes these steps in full.
 >
 > “Not now” installs nothing. Nothing was sent to the table.
 

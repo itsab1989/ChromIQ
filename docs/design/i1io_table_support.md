@@ -649,7 +649,7 @@ lost: the panel's Aimed always works.
 * The helper's new mode `--i1io-press-wait` (build 2026-11-17b) opens the i1Pro 2 as every
   reading does, takes no reading, sets no mode, never opens the table, and only reports presses
   while the job has armed it. It is started only after the reader consent, after the same
-  instrument check as every reader (exactly one i1Pro 2, nothing else), and it has let go of the
+  instrument check as every reader (exactly one i1Pro, nothing else), and it has let go of the
   i1Pro 2 before any reader opens it. With an older helper (no `+i1io-press-wait` in its build
   string) the button is not offered and nothing else changes. No setting.
 * Text: M-I1IO-DRIVE-AIM-BUTTON (§M-PROPOSED), added under M-I1IO-DRIVE-AIM when the button is
@@ -2630,7 +2630,7 @@ and helper. Nothing new is sent to the table or the instrument.
   M-I1IO-DRIVE-CONSENT-GUIDANCE keeps what version 5 already said of a measurement with the
   guidance off, which is now every measurement:
 
-  > ChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without asking. The arm
+  > ChromIQ does not ask before the arm moves, and it opens the i1Pro without asking. The arm
   > also goes into parts of the table it has not visited before, and towards the front in small
   > steps, without asking. {countdown}Please stay beside the table while it measures, and watch
   > it.

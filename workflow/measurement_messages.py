@@ -17083,11 +17083,12 @@ M_I1IO_DRIVE_CONSENT = _m(
     "calibration is kept on this computer, as when you measure by hand.\n\n"
     "i1Profiler (3.8.6 or older) must be closed while ChromIQ drives the table, and i1Profiler "
     "cannot find the table while ChromIQ is using it. ChromIQ does not close it for you. On a "
-    "Mac, opening the i1Pro 2 stops X-Rite's small background helper for the instrument (as "
+    "Mac, opening the i1Pro stops X-Rite's small background helper for the instrument (as "
     "measuring by hand in ChromIQ always has). ArgyllCMS's notes say the helper starts again "
     "by itself. If i1Profiler then does not find the instrument or the table, quit ChromIQ, "
     "unplug the table's USB cable from the computer and plug it in again; if that does not "
-    "help, restart the computer. On the one Mac where this has been tried, i1Profiler worked "
+    "help, restart the computer. On the one Mac where this has been tried (with an i1Pro 2), "
+    "i1Profiler worked "
     "normally afterwards; we do not know yet how often it does not.\n\n"
     "What we ask of you. ChromIQ writes a diagnostics file of every session: what was sent, "
     "what came back, the times and the readings, the versions of your system and of ChromIQ, "
@@ -18023,8 +18024,8 @@ M_I1IO_DRIVE_FIRST_VISIT = _m(
 
 M_I1IO_DRIVE_READER_CONSENT = _m(
     "M-I1IO-DRIVE-READER-CONSENT",
-    "ChromIQ now opens the i1Pro 2",
-    "To read the patches, ChromIQ opens the i1Pro 2 in the table's arm with "
+    "ChromIQ now opens the i1Pro",
+    "To read the patches, ChromIQ opens the i1Pro in the table's arm with "
     "the ArgyllCMS library, as when you measure by hand.{mac}\n\n"
     "If you say No, nothing is read, and the arm stays where it is.",
     approved=False)
@@ -18088,9 +18089,9 @@ M_I1IO_DRIVE_START_UP_ARM = _m(
 M_I1IO_DRIVE_CONSENT_GUIDANCE = _m(
     "M-I1IO-DRIVE-CONSENT-GUIDANCE",
     "How the table measures",
-    "Opening the i1Pro 2. To read the patches, ChromIQ opens the i1Pro 2 in the table's "
+    "Opening the i1Pro. To read the patches, ChromIQ opens the i1Pro in the table's "
     "arm with the ArgyllCMS library, as when you measure by hand.{mac}\n\n"
-    "ChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without asking. "
+    "ChromIQ does not ask before the arm moves, and it opens the i1Pro without asking. "
     "The arm also goes into parts of the table it has not visited before, and towards the "
     "front in small steps, without asking. "
     "{countdown}Please stay beside the table while it measures, and watch it.\n\n"
@@ -19071,19 +19072,19 @@ M_I1IO_DRIVE_DONE = _m(
 M_I1IO_DRIVE_NOT_I1IO2 = _m(
     "M-I1IO-DRIVE-NOT-I1IO2",
     "This table cannot be driven yet",
-    "ChromIQ can drive only an i1iO 2 with an i1Pro 2 so far, and the table "
-    "connected here answers differently. Nothing was sent to it, and ChromIQ "
-    "has let go of it. You can still measure in i1Profiler 3.8.6 or older "
-    "and bring the file back with IMPORT.",
+    "ChromIQ can drive only an i1iO 2 so far, and the table connected here answers "
+    "differently. Nothing was sent to it, and ChromIQ has let go of it. You can still measure"
+    " in i1Profiler 3.8.6 or older and bring the file back with IMPORT.",
     approved=False)
 
 M_I1IO_DRIVE_NOT_I1PRO2 = _m(
     "M-I1IO-DRIVE-NOT-I1PRO2",
-    "ChromIQ needs exactly one i1Pro 2",
-    "ChromIQ needs exactly one i1Pro 2 in the table's arm and no other "
-    "measuring instrument connected to this computer. It found: {seen}. "
-    "Please connect only the i1Pro 2 of the table and press START "
-    "MEASUREMENT again. Nothing was sent to the table.",
+    "ChromIQ needs exactly one i1Pro",
+    "ChromIQ needs exactly one i1Pro in the table's arm, either an i1Pro 2 or an i1Pro of the"
+    " first generation (Rev A to D), and no other measuring instrument connected to this "
+    "computer. It found: {seen}. Please connect the i1Pro in the arm and unplug every other "
+    "measuring instrument, also a second i1Pro. Then press START MEASUREMENT again. Nothing "
+    "was sent to the table.",
     approved=False)
 
 M_I1IO_DRIVE_BUSY = _m(
@@ -19175,27 +19176,30 @@ M_I1IO_DRIVE_TABLE_DRIVER = _m(
     approved=False,
     needs_old_i1profiler=True)
 
-# 4.3.46: the i1Pro 2 in the table's arm is its own USB device and needs the same driver
+# 4.3.46: the i1Pro in the table's arm (either generation, one USB id) is its own USB device and
+# needs the same driver
 M_I1IO_DRIVE_I1PRO2_DRIVER = _m(
     "M-I1IO-DRIVE-I1PRO2-DRIVER",
-    "The i1Pro 2 does not have the driver ChromIQ uses on Windows",
-    "The i1Pro 2 in the table's arm is a USB device of its own. On Windows, ChromIQ reads it "
+    "The i1Pro does not have the driver ChromIQ uses on Windows",
+    "The i1Pro in the table's arm is a USB device of its own. On Windows, ChromIQ reads it "
     "through the same driver as your other measuring instruments (libusb-win32), the driver "
-    "ArgyllCMS reads instruments through, and the i1Pro 2 does not have it yet.\n\n"
-    "\u201c{install}\u201d opens the window \u201c{window}\u201d, where the i1Pro 2 is "
-    "listed among your instruments. Nothing is installed until you press \u201c{button}\u201d "
-    "there and allow it when Windows asks for your permission. That button installs the driver "
-    "for the instruments marked \u201cdriver not installed\u201d and never for the table, "
-    "which has a button of its own. When the driver is installed, press START MEASUREMENT "
-    "again.\n\n"
+    "ArgyllCMS reads instruments through, and the i1Pro does not have it yet. It is the same "
+    "driver for an i1Pro 2 and for an i1Pro of the first generation.\n\n"
+    "If a second i1Pro is connected to this computer, please unplug the one that is not in "
+    "the arm first, and press START MEASUREMENT again: it may be the one without the driver.\n\n"
+    "“{install}” opens the window “{window}”, where the i1Pro is listed among your "
+    "instruments. Nothing is installed until you press “{button}” there and allow it when "
+    "Windows asks for your permission. That button installs the driver for the instruments "
+    "marked “driver not installed” and never for the table, which has a button of its own. "
+    "When the driver is installed, press START MEASUREMENT again.\n\n"
     # review 446, W-M2: the way back as ArgyllCMS's guide documents it for instruments
-    "As with any X-Rite instrument that has this driver: while the i1Pro 2 has it, i1Profiler "
-    "cannot use the i1Pro 2. ArgyllCMS's installation guide describes the way back for "
-    "instruments: in Device Manager, right-click the i1Pro 2, choose \u201cUpdate Driver "
-    "Software...\u201d, then \u201clet me pick from a list of device drivers on my "
-    "computer\u201d, and choose X-Rite's driver from the list. The window \u201c{window}\u201d "
-    "describes these steps in full.\n\n"
-    "\u201cNot now\u201d installs nothing. Nothing was sent to the table.",
+    "As with any X-Rite instrument that has this driver: while the i1Pro has it, i1Profiler "
+    "cannot use the i1Pro. ArgyllCMS's installation guide describes the way back for "
+    "instruments: in Device Manager, right-click the i1Pro, choose “Update Driver "
+    "Software...”, then “let me pick from a list of device drivers on my computer”, and "
+    "choose X-Rite's driver from the list. The window “{window}” describes these steps in "
+    "full.\n\n"
+    "“Not now” installs nothing. Nothing was sent to the table.",
     approved=False)
 
 # review 446, W-S3: Windows lists the table with libusb-win32, but the opening found the driver's

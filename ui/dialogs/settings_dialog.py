@@ -808,7 +808,7 @@ def usb_table_text(devices, tables_not_offered=(), button: "str | None" = None,
             "will appear when you press it. Click Yes to continue.").format(
                 button=button or _label_install_driver()))
         parts.append(tr(
-            "The i1Pro 2 in the table's arm is a USB device of its own. When it is connected, it "
+            "The i1Pro in the table's arm is a USB device of its own. When it is connected, it "
             "is listed under \u201c{instruments}\u201d above, and you can give it the driver "
             "whether or not the table has it.").format(
                 instruments=tr("Instruments that ArgyllCMS reads over USB")))

@@ -104,7 +104,7 @@ is what tells us whether it works on a real one.
 **What the computer needs:**
 
 - **macOS:** ChromIQ needs macOS 13 or newer. Nothing else to install: the app
-  brings its own USB library for the table. On a Mac, opening the i1Pro 2
+  brings its own USB library for the table. On a Mac, opening the i1Pro
   stops X-Rite's small background helper for the instrument, as measuring by
   hand in ChromIQ always has. If i1Profiler later does not find the table or
   the instrument, quit ChromIQ and unplug and replug the table's USB cable.
@@ -264,7 +264,9 @@ is there for anything that looks or sounds wrong.
 - Keep your hands away from the arm while it moves, and keep the bed free of
   anything but your sheet.
 - ChromIQ writes nothing into the memory of the table or of the instrument.
-- Never unplug the table or the i1Pro 2 while ChromIQ is using them.
+- Connect exactly one i1Pro. If you own an i1Pro 2 and one of the first
+  generation, unplug the one that is not in the arm before you start.
+- Never unplug the table or the i1Pro in its arm while ChromIQ is using them.
 
 ---
 

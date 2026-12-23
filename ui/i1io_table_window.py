@@ -991,7 +991,8 @@ def option_text(flag: str, why: str) -> str:
             "the instrument's lights are not used for readings on the table"),
         "the_button_is_not_used_on_the_table": tr(
             "the instrument's button is not used on the table"),
-        "only_an_i1pro2_is_driven": tr("the table measures with an i1Pro 2 only"),
+        "only_an_i1pro2_is_driven": tr(
+            "the table measures only with an i1Pro 2 or an i1Pro of the first generation"),
         "a_second_pass_is_filed_by_step_8": tr(
             "a second pass is not read by the table yet"),
         # round B's strip reasons (integration for 4.3.45: each with a sentence, review 12 S-2)
@@ -1757,8 +1758,9 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         return tr("The slow steps towards the front stopped at a step where the arm did not reach "
                   "the exact place.")
     if rid.startswith("instrument_"):
-        return tr("ChromIQ needs exactly one i1Pro 2 in the table's arm and no other measuring "
-                  "instrument connected.")
+        return tr("ChromIQ needs exactly one i1Pro in the table's arm (an i1Pro 2 or one of the first "
+                  "generation, Rev A to D) and no other measuring instrument connected. Please unplug every"
+                  " other one, also a second i1Pro.")
     if rid.startswith("session_") or rid == "step_cap":
         return tr("The measurement reached the number of commands ChromIQ allows for it.")
     if rid == "mode_flag_unexpected":
@@ -5650,8 +5652,6 @@ class TableMeasureWindow(QFrame):
             title, body = M.M_I1IO_DRIVE_USB_LINUX_KERNEL_DRIVER.render(log=logname)
         else:
             title, body = M.M_I1IO_DRIVE_NOT_I1PRO2.render(seen=seen_text(d))
-            body += "\n\n" + tr("An i1Pro of the first generation (Rev A to D) in the arm works "
-                                "as well.")
         self._moving_controls(False)
         self._end_btn.setVisible(False)
         self._show("open_refused", title, body, [(tr("Close"), self._close_job_then_finish)])
@@ -5693,7 +5693,7 @@ class TableMeasureWindow(QFrame):
             button = tr("Install Driver for the Table")
         else:
             msg, install = (M.M_I1IO_DRIVE_I1PRO2_DRIVER,
-                            tr("Install the driver for the i1Pro 2 now"))
+                            tr("Install the driver for the i1Pro now"))
             button = _label_install_driver()
         title, body = msg.render(**_fill(msg, install=install, window=tr("Instrument drivers"),
                                          button=button))

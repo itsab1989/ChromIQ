@@ -22,7 +22,7 @@ from tests.i1io_table.window_sim import WindowSim
 from ui import i1io_table_window as W
 from workflow import measurement_messages as M
 
-KEPT = ("ChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without asking.")
+KEPT = ("ChromIQ does not ask before the arm moves, and it opens the i1Pro without asking.")
 GONE = ("Guided, step by step measurement", "It is now off by default",
         "This is switched on now, also if you had switched off the earlier question",
         "first measurement on it is always guided", "The box below")
