@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from . import instrument as ins
 from . import scan as sc
 
 # ---- constants (each pinned by a test) -------------------------------------------------------
@@ -49,7 +50,11 @@ OPEN_TIMEOUT_S = 45.0
 READ_TIMEOUT_S = 15.0
 #: the model name the helper reports for an i1Pro 2 (ArgyllCMS's inst_name(instI1Pro2),
 #: native/instlib/insttypes.c)
-I1PRO2_MODEL = "X-Rite i1 Pro 2"
+I1PRO2_MODEL = ins.I1PRO2.names[0]
+#: 4.3.122: the two instruments the table's arm takes (instrument.py says what each one is and
+#: can do). An i1Pro Rev E is an i1Pro 2; an i1Pro 3 is neither.
+I1PRO_MODELS = ins.I1PRO.names
+I1PRO2, I1PRO = ins.I1PRO2.key, ins.I1PRO.key
 #: one reader chart of one patch for a calibration and the tile reading (tester C1, C2)
 CAL_PATCHES = (("1", "A1"),)
 
@@ -251,7 +256,7 @@ class RowPlan:
 
 def plan_row(sheet: dict, page: int, index: int, alignment, front_y=None, kind: str = "spot",
              only_locs=None, dual: bool = False, cap_y=None,
-             speed_factor: float = 1.0) -> RowPlan:
+             speed_factor: float = 1.0, instrument=None, int_ms=None) -> RowPlan:
     """The row's plan. Spot (step 7): part C's ``sheet_spot_rows`` for this row: every patch's
     centre through the alignment (``Alignment.target``: on the aimed sheet, inside the area,
     not beyond the confirmed front), every row from column 0 (the end of marks 1 and 2, the
@@ -269,7 +274,7 @@ def plan_row(sheet: dict, page: int, index: int, alignment, front_y=None, kind: 
         if dual:
             return plan_dual_row(sheet, page, index, alignment, front_y, only_locs, cap_y=cap_y)
         return plan_strip_row(sheet, page, index, alignment, front_y, only_locs, cap_y=cap_y,
-                              speed_factor=speed_factor)
+                              speed_factor=speed_factor, instrument=instrument, int_ms=int_ms)
     try:
         st = sheet["pages"][page]["strips"][index]
     except (KeyError, IndexError, TypeError):
@@ -294,7 +299,7 @@ def strip_windows_ok(plan) -> "int | None":
     """The fewest readings any patch of a scan plan gets in its clean middle, or None when a
     window lies outside the reading stream (scan.windows on the plan's own profile)."""
     # 4.3.53 fix round 2: the same clean border the cut uses (scan.strip_edge_mm)
-    w = sc.windows(plan, sc.MOTION_START_AFTER_LAMP_S, plan.N,
+    w = sc.windows(plan, plan.motion_start_s, plan.N,
                    edge_mm=sc.plan_edge_mm(plan))
     if any(i1 - i0 < 1 for i0, i1 in w):
         return None
@@ -332,7 +337,8 @@ def strip_refusal_id(exc: Exception) -> "tuple[str, dict]":
 
 
 def plan_strip_row(sheet: dict, page: int, index: int, alignment, front_y=None,
-                   only_locs=None, cap_y=None, speed_factor: float = 1.0) -> RowPlan:
+                   only_locs=None, cap_y=None, speed_factor: float = 1.0, instrument=None,
+                   int_ms=None) -> RowPlan:
     """One row as a STRIP (tester 0.6.0 part C's E2/E3, ``scan.sheet_rows`` for this row): the
     run from just beyond one end of the row to just beyond the other, serpentine as the spot
     rows, at the slowest speed of :data:`STRIP_SPEEDS` that keeps the row within
@@ -344,7 +350,11 @@ def plan_strip_row(sheet: dict, page: int, index: int, alignment, front_y=None,
     * ``strip_row_patches_too_short``: no recorded speed leaves every patch enough of them;
     * 4.3.53: ``strip_row_outside_area`` (the run-up or run-out leaves the target area: the
       same area every patch-by-patch target is judged by), ``strip_row_too_short``,
-      ``strip_row_not_on_a_line`` (:func:`strip_refusal_id`)."""
+      ``strip_row_not_on_a_line`` (:func:`strip_refusal_id`).
+
+    *instrument* (4.3.122, instrument.py), *int_ms*: another instrument than the i1Pro 2, whose
+    own speeds and integration time plan the row (then no *speed_factor*: only the recorded
+    speeds it names)."""
     refuse_rows_of_hexagons(sheet, page, index)          # item 80d
     try:
         st = sheet["pages"][page]["strips"][index]
@@ -356,9 +366,14 @@ def plan_strip_row(sheet: dict, page: int, index: int, alignment, front_y=None,
     last = None
     readable = False           # some speed leaves every patch its readings
     # 4.3.53 fix round (C3): the vendor's own first-pass speed for this row's patch pitch first
-    for speed in speeds_to_try(row_pitch_mm(st)):
+    own = instrument is not None and instrument.row_speeds is not None
+    clock = dict(reading_s=float(int_ms) / 1000.0, extra_s=instrument.row_extra_s) if own else {}
+    speeds = instrument.row_speeds if own else speeds_to_try(row_pitch_mm(st))
+    if own:
+        speed_factor = 1.0
+    for speed in speeds:
         try:
-            plans = _one_strip(sheet, page, index, alignment, speed, front_y, cap_y=cap_y)
+            plans = _one_strip(sheet, page, index, alignment, speed, front_y, cap_y=cap_y, **clock)
         except (geo.AreaRefused, sc.PlanRefused) as exc:
             rid, det = strip_refusal_id(exc)
             raise RowRefused(rid, page=page + 1, row=index + 1, log_reason=str(exc),
@@ -607,7 +622,8 @@ def dual_rows_too_short(sheet: dict, only_locs=None) -> int:
     return n
 
 
-def _one_strip(sheet, page, index, alignment, speed, front_y, dual: bool = False, cap_y=None):
+def _one_strip(sheet, page, index, alignment, speed, front_y, dual: bool = False, cap_y=None,
+               **clock):
     """scan.sheet_rows for one row (the same targets, ends and serpentine order). *dual*: every
     row from its -X end (a dual row's UV pass brings the arm back there), at the dual speed."""
     along = float(sheet["patch_mm"][1])
@@ -626,7 +642,7 @@ def _one_strip(sheet, page, index, alignment, speed, front_y, dual: bool = False
                                 alignment.target(u, f"patch {q['loc']}", run_out_mm=0.5,
                                                  front_y=front_y, cap_y=cap_y),
                                 half_mm=along / 2))
-    return sc.plan_row(f"p{page + 1}_row{index + 1}", a, b, speed, patches, dual=dual)
+    return sc.plan_row(f"p{page + 1}_row{index + 1}", a, b, speed, patches, dual=dual, **clock)
 
 
 def rows_on_page(sheet: dict, page: int) -> int:
@@ -650,8 +666,15 @@ def plausible(xyz) -> "str | None":
     return None
 
 
-def row_seconds(n: int) -> float:
-    return n * PATCH_S_ESTIMATE + 10.0
+def instrument_key(model) -> "str | None":
+    """Which of the two instruments for the arm *model* (ArgyllCMS's name) is: :data:`I1PRO2`,
+    :data:`I1PRO`, or None (another instrument, or no name). Exact names only."""
+    known = ins.of_model(model)
+    return known.key if known else None
+
+
+def row_seconds(n: int, per_patch: float = PATCH_S_ESTIMATE) -> float:
+    return n * per_patch + 10.0
 
 
 # ---- the reader's failures as ids ------------------------------------------------------------

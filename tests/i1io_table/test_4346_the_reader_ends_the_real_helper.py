@@ -369,6 +369,8 @@ def test_the_table_scan_model_is_the_helpers_own_routing():
     # (a new white needs a new one); nothing else may come before the calibration itself
     assert re.search(re.escape('strstr(line, "\\"tscan_calibrate\\"") != NULL) {')
                      + r"\s*(?:if \(cq_tscan_dual\) \{[^{}]*\}\s*)?"
+                     # 4.3.122: a first i1Pro's next pass chooses its clocks again (sends nothing)
+                     + r"(?:if \(first\)\s*i1pro_cq_tscan_reset\(\);[^\n]*\n\s*)?"
                      + r"rv = cq_handle_calibrate", ts)
     cal = _src("chromiq_cal.c")
     # after cal_failed and at a placement request: ONE key; Esc gives up

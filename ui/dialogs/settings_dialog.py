@@ -12297,8 +12297,8 @@ def i1io_support_help() -> str:
            "  •  Measure: when you press START MEASUREMENT with such a chart, "
            "ChromIQ drives the table. With IMPORT you can still bring back a "
            "measurement of the chart made in i1Profiler."),
-        tr("Only the i1iO 2 with an i1Pro 2 is supported, because that is the "
-           "only combination we have information about. Other i1iO tables "
+        tr("The i1iO 2 is supported with an i1Pro 2 and, for M0, with an i1Pro "
+           "of the first generation (Rev A to D). Other i1iO tables "
            "(the first i1iO and the i1iO 3) and other instruments on the arm "
            "are not supported yet. If you own one and would like to help, "
            "please tell us in the project's GitHub issues, so that support "
@@ -12442,7 +12442,8 @@ def i1io_consent_text() -> str:
            "documentation.\n\n"
            "•  Nobody on the ChromIQ team owns a table, so everything that "
            "involves the table is tested by users who own one, not by us.\n\n"
-           "•  Only the i1iO 2 with an i1Pro 2 is supported. Other i1iO tables "
+           "•  The i1iO 2 is supported with an i1Pro 2 and, for M0, with an "
+           "i1Pro of the first generation (Rev A to D). Other i1iO tables "
            "and other instruments on the arm are not supported yet.\n\n"
            "•  You can switch this off again at any time, and ChromIQ then "
            "works exactly as before."),

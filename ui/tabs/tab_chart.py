@@ -4456,7 +4456,8 @@ def i1io_instrument_bullet_rest() -> str:
         "effort for you. The layout may still change once an i1iO owner has "
         "tested it. This version can make these charts but cannot measure "
         "with the table yet; the Measure tab tells you what you can do today. "
-        "Only the i1iO 2 with an i1Pro 2 is supported: other i1iO tables and "
+        "The i1iO 2 is supported with an i1Pro 2 and, for M0, with an i1Pro of "
+        "the first generation (Rev A to D). Other i1iO tables and "
         "other instruments on the arm are not supported yet. If you own one, "
         "please tell us in the project's GitHub issues. i1iO support is a "
         "beta (Preferences → Beta).")

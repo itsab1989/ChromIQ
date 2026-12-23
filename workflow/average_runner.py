@@ -52,6 +52,12 @@ _AVERAGE_ERROR_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
 ]
 
 
+#: 4.3.122: the same as workflow/i1io/table's (measurement.TABLE_KEYWORD, spot.I1PRO_MODELS), which
+#: is loaded only by the table's own window; pinned equal by a test
+TABLE_KEYWORD = "MEASUREMENT_TABLE"
+FIRST_I1PRO_NAMES = ("GretagMacbeth i1 Pro", "Xrite i1 Pro", "X-Rite i1 Pro")
+
+
 @dataclass
 class AverageParams:
     inputs: list[Path]          # two or more .ti3 reads of the same chart
@@ -89,6 +95,13 @@ class AverageRunner:
             on_finish(None)
             return
 
+        mixed = self._two_instruments(params.inputs)
+        if mixed:
+            log.error("average refused: readings of two instruments")
+            self._matched_errors.append(("two_instruments", mixed))
+            on_finish(None)
+            return
+
         from workflow.cal_repair import repair_all
         repair_all(params.inputs)
         cwd = params.output.parent
@@ -106,6 +119,25 @@ class AverageRunner:
             on_line=_scan,
             on_finish=lambda code: self._done(code, on_finish),
         )
+
+    @staticmethod
+    def _two_instruments(inputs) -> "str | None":
+        """4.3.122: why these reads are not averaged, or None. Only when the i1iO table made one
+        of them, and a first i1Pro (Rev A to D, another colour standard) made some but not all:
+        the table keeps the readings of the two instruments apart everywhere else too."""
+        try:
+            texts = [Path(p).read_text(encoding="utf-8", errors="replace") for p in inputs]
+        except OSError:
+            return None                 # `average` itself says what cannot be read
+        def first(text) -> bool:
+            m = re.search(r'^TARGET_INSTRUMENT\s+"([^"]*)"', text, re.M)
+            return bool(m) and m.group(1).strip() in FIRST_I1PRO_NAMES
+        if not any(TABLE_KEYWORD in t for t in texts) or len({first(t) for t in texts}) < 2:
+            return None
+        from core.i18n import tr
+        return tr("Some of these reads were made with an i1Pro of the first generation (Rev A to "
+                  "D) and some with another instrument. The two measure colours in slightly "
+                  "different ways, so ChromIQ does not average them.")
 
     def primary_failure(self) -> tuple[str, str] | None:
         return self._matched_errors[0] if self._matched_errors else None

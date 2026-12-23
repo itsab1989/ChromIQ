@@ -114,6 +114,11 @@ _PINNED_QAPP = None
 # `QInputDialog`), and only 8 lines in the whole suite touch any of them.
 MODAL_GRACE_MS = 4000
 MODAL_SWEEP_TICK_MS = 250
+# The i1iO table's window shows one pop-up after the other. A test of it takes about 0.3 s, but late
+# in a full gate (23 Dec 2026, 12 workers) one sitting stood still three times for about 3 s each,
+# and its last pop-up was ended before the test could press its button. Its pop-ups get twice the
+# 9.7 s that sitting took; one that nobody answers is still ended and named.
+TABLE_MODAL_GRACE_MS = 20000
 _MODAL_TOKEN = "_chromiq_modal_sweep_token"
 
 
@@ -173,7 +178,8 @@ def _no_modal_may_hang_the_suite(request):
     the test. Yields the sweep, so a test of the sweep can drive it."""
     from PyQt6.QtCore import QTimer
 
-    sweep = _ModalSweep()
+    sweep = _ModalSweep(grace_ms=TABLE_MODAL_GRACE_MS if request.node.nodeid.startswith(
+        "tests/i1io_table/") else None)
     timer = QTimer()
     timer.setInterval(MODAL_SWEEP_TICK_MS)
     timer.timeout.connect(sweep.tick)

@@ -834,7 +834,9 @@ class FakeScanReader:
         self.fired_event = {"event": "tscan_fired", "name": name,
                             "ok": lit and not self.faults.get("dark_fail"), "n": n,
                             "got": n if lit else 0, "lit_sent": 1 if lit else 0, "dark_sent": 1,
-                            "ms_dark_trig": 1, "ms_lit_trig": 47, "files": files}
+                            "dark_ev": 0x36 if self.faults.get("dark_fail") else 0,
+                            "dark_check": int(self.faults.get("dark_check", 0)),
+                            "lit_ev": 0 if lit else 0x36, "ms_dark_trig": 1, "ms_lit_trig": 47, "files": files}
         self.fired_due = t_end + 0.006
         return True
 

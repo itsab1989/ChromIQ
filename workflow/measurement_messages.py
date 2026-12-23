@@ -14008,6 +14008,37 @@ M_MERGE_CONDITION_ASK = _m(
     "under {condition} too, merge them. If you are not sure, don't.\n\n"
     "{if_not}",
     approved=False)
+#: 4.3.122: before readings of two instruments, or in two colour standards, are merged. By hand
+#: that has always been possible, so it is a question and not a refusal; nothing is converted.
+M_MERGE_NOT_ALIKE_LINE = _m(
+    "M-MERGE-NOT-ALIKE-LINE",
+    "Merge: one measurement of the question",
+    "{name}: {instrument}, colour standard {standard}",
+    approved=False)
+M_MERGE_NOT_ALIKE_ASK = _m(
+    "M-MERGE-NOT-ALIKE-ASK",
+    "Merge these measurements?",
+    "These measurements come from different instruments, or they are in different colour "
+    "standards:\n\n"
+    "{measurements}\n\n"
+    "Two instruments never read a colour exactly alike, and the standards (XRGA, GMDI, XRDI) "
+    "differ a little too, by up to about 2 dE for strong colours. ChromIQ converts nothing: it "
+    "merges the readings as they are, and the difference between them goes into the profile. "
+    "You can merge them if that is small enough for you.\n\n"
+    "{if_not}",
+    approved=False)
+
+
+def merge_not_alike_ask(kind: str, lines) -> "tuple[str, str, str, str]":
+    """``(title, body, yes, no)`` of M-MERGE-NOT-ALIKE-ASK. *kind*: as in :func:`condition_ask`
+    ("build" or "merge"); *lines*: ``(name, instrument or "", standard or "")``."""
+    said = "\n".join(M_MERGE_NOT_ALIKE_LINE.render(
+        name=n, instrument=i or tr("not recorded"), standard=s or tr("not recorded"))[1]
+        for n, i, s in lines)
+    title, body = M_MERGE_NOT_ALIKE_ASK.render(measurements=said, if_not=tr(_COND_IF_NOT[kind]))
+    return title, body, tr(_COND_YES_MERGE), tr(_COND_NO_MERGE)
+
+
 M_AVERAGE_CONDITION_ASK = _m(
     "M-AVERAGE-CONDITION-ASK",
     "Average these measurements?",
@@ -17438,6 +17469,22 @@ M_I1IO_DRIVE_STRIP_PATCHES_SHORT = _m(
     "changes.",
     approved=False)
 
+# 4.3.122: whole rows with an i1Pro of the first generation are tried one step at a time
+M_I1IO_DRIVE_FIRST_I1PRO_FIRST_ROW = _m(
+    "M-I1IO-DRIVE-FIRST-I1PRO-FIRST-ROW",
+    "This row is read patch by patch",
+    "Row {row} is read patch by patch, to make sure that the arm meets the patches. After it, "
+    "ChromIQ tries a whole row with your i1Pro of the first generation.",
+    approved=False)
+
+M_I1IO_DRIVE_FIRST_I1PRO_NO_ROWS = _m(
+    "M-I1IO-DRIVE-FIRST-I1PRO-NO-ROWS",
+    "This row is read patch by patch",
+    "Row {row} is read patch by patch. ChromIQ tried two whole rows with your i1Pro of the first "
+    "generation and could not be sure of their readings, so it reads the rest patch by patch. "
+    "After the next START it tries whole rows again.",
+    approved=False)
+
 M_I1IO_DRIVE_STRIP_OUTSIDE_AREA = _m(
     "M-I1IO-DRIVE-STRIP-OUTSIDE-AREA",
     "This row is read patch by patch",
@@ -17797,6 +17844,8 @@ STRIP_FALLBACK_MESSAGE = {
     "strip_row_too_short": "M_I1IO_DRIVE_STRIP_NOT_POSSIBLE",
     "strip_row_not_on_a_line": "M_I1IO_DRIVE_STRIP_NOT_POSSIBLE",
     "dual_row_patches_too_short": "M_I1IO_DRIVE_DUAL_PATCHES_TOO_SHORT",
+    "rows_trial_first_row": "M_I1IO_DRIVE_FIRST_I1PRO_FIRST_ROW",
+    "rows_trial_not_confirmed": "M_I1IO_DRIVE_FIRST_I1PRO_NO_ROWS",
     "strip_row_not_in_its_place": "M_I1IO_DRIVE_ROW_NOT_IN_PLACE",
     "row_not_in_its_place": "M_I1IO_DRIVE_ROW_NOT_IN_PLACE_SPOT",
 }
@@ -18139,6 +18188,33 @@ M_I1IO_DRIVE_STORED_WHITE_REFUSED = _m(
     "So this measurement uses the i1Pro 2's own white reference, as when you "
     "measure by hand, and everything else goes on as usual. Nothing was "
     "written into the table.",
+    approved=False)
+
+# 4.3.122: the first i1Pro (Rev A to D) in the arm; {rows} is a sentence of the window
+M_I1IO_DRIVE_FIRST_I1PRO = _m(
+    "M-I1IO-DRIVE-FIRST-I1PRO",
+    "Your i1Pro of the first generation is ready",
+    "The instrument in the arm is an i1Pro of the first generation (Rev A to D). "
+    "ChromIQ has measured with it by hand for a long time, but nobody has tried "
+    "it in the arm of a real i1iO table with ChromIQ yet, and you may be the "
+    "first. Please watch the first rows, and stop if anything looks odd.\n\n"
+    "{rows}\n\n"
+    "The readings are M0. M1 and M2 need an i1Pro 2.\n\n"
+    "If something goes wrong, please send us the app log. Thank you for "
+    "helping!",
+    approved=False)
+
+#: 4.3.122: a measurement continued or refined in another colour standard than its earlier
+#: readings (-A given one time and not the other); {earlier} and {now}: XRGA, GMDI or XRDI
+M_I1IO_DRIVE_ANOTHER_STANDARD = _m(
+    "M-I1IO-DRIVE-ANOTHER-STANDARD",
+    "Another colour standard than before",
+    "The earlier readings of this measurement are in {earlier}. The new ones will be in {now}. "
+    "ChromIQ converts nothing, so the finished measurement holds both, and its file names no "
+    "standard. For greys and pale colours the difference is very small, for strong colours it "
+    "can reach about 2 dE.\n\n"
+    "If you want one standard only, press End measurement and start again with the same setting "
+    "of ArgyllCMS's option -A as for the earlier readings.",
     approved=False)
 
 M_I1IO_DRIVE_CAL_OWN_TILE = _m(
@@ -19441,6 +19517,10 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_READER_CONSENT_MAC, M_I1IO_DRIVE_COUNTDOWN, M_I1IO_DRIVE_START_UP_ARM,
     M_I1IO_DRIVE_CONSENT_GUIDANCE, M_I1IO_LOG_HELP,
     M_I1IO_DRIVE_CAL_PLACE, M_I1IO_WAVELENGTH_HELP, M_I1IO_DRIVE_STORED_WHITE_REFUSED,
+    M_I1IO_DRIVE_FIRST_I1PRO,
+    M_I1IO_DRIVE_FIRST_I1PRO_FIRST_ROW,
+    M_I1IO_DRIVE_FIRST_I1PRO_NO_ROWS,
+    M_I1IO_DRIVE_ANOTHER_STANDARD,
     M_I1IO_DRIVE_CAL_OWN_TILE, M_I1IO_DRIVE_CAL_RESEAT,
     M_I1IO_DRIVE_ROW_FAILED, M_I1IO_DRIVE_ROW_FAILED_BESIDE,
     M_I1IO_DRIVE_ROW_FAILED_UNSURE, M_I1IO_DRIVE_ROWS_UNSURE_FAILED,
@@ -20155,6 +20235,7 @@ CATALOGUE = {m.id: m for m in (
     M_CONVERT_CXF_TOO_FEW_BANDS,
     M_MERGE_CONDITION, M_MERGE_CONDITION_TOOLS, M_AVERAGE_CONDITION,
     M_MERGE_CONDITION_ASK, M_AVERAGE_CONDITION_ASK, M_CONDITION_ASK_PARTS,
+    M_MERGE_NOT_ALIKE_ASK, M_MERGE_NOT_ALIKE_LINE,
     M_CONDITION_NOT_ASKED, M_RESUME_CONDITION, M_RESUME_CONDITION_PARTS,
     M_GESTURE_STATUS,
     M_PAGE_PAUSE, M_PAGE_PAUSE_END, M_PAGE_PAUSE_OTHER_PAGES,

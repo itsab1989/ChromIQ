@@ -17,7 +17,7 @@ this, but it must be closed while ChromIQ uses the table.
 | Table | Instrument in the arm | In ChromIQ 4.3.86 |
 |---|---|---|
 | **i1iO 2** (USB id 0971:2004) | **i1Pro 2** | **Supported (Beta)** |
-| i1iO 2 | original i1Pro (first generation) | Not supported. ChromIQ stops before it reads anything, with "The instrument in the arm is not an i1Pro 2." |
+| i1iO 2 | original i1Pro (first generation, Rev A to D) | **Supported from 4.3.122 (Beta), M0 only.** Nobody has tried this pair on a real table yet. See below |
 | **i1iO 3** | i1Pro 3 | Not supported yet |
 | The first **i1iO** | original i1Pro | Not supported yet |
 
@@ -30,11 +30,36 @@ this, but it must be closed while ChromIQ uses the table.
   not a table ChromIQ knows: it sends nothing more, and the arm does not move.
   A second question the table answers about itself is only written into the
   log (since 4.3.84).
-- **How ChromIQ checks the instrument.** Exactly one i1Pro 2 must be connected
-  (USB 0971:2000), and no other measuring instrument. Before it reads, the
-  instrument must report itself as an i1Pro 2.
-- **Why only this pair:** everything ChromIQ knows about driving the table
-  was learned from USB recordings of an i1iO 2 with an i1Pro 2. X-Rite has
+- **How ChromIQ checks the instrument.** Exactly one i1Pro must be connected
+  (USB 0971:2000; both generations have this number), and no other measuring
+  instrument. Before it reads, the instrument must report itself as an i1Pro 2
+  or, from 4.3.122, as an i1Pro of the first generation.
+- **With an i1Pro of the first generation (Rev A to D, from 4.3.122).**
+  ChromIQ notices it by itself; there is nothing to set.
+  - Patch by patch works as with an i1Pro 2, only slower: its lamp needs a
+    longer rest before each patch.
+  - Whole rows are a first try. ChromIQ reads the first row patch by patch,
+    then one whole row near the middle of the page, and goes on with whole
+    rows only when that one is confirmed. After two whole rows in a row that
+    cannot be used, it reads the rest of the measurement patch by patch. With
+    patches shorter than about 10 mm many whole rows cannot be confirmed.
+    If the arm does not move at a whole row, ChromIQ asks you to switch the
+    table off. When the lamp of the instrument did not start the arm, it reads
+    patch by patch from the next START on; the page after the calibration then
+    has a button "Try whole rows again". After any other end, such as a lost
+    connection, the next START tries whole rows again by itself.
+  - It gives M0. The dual scan (M1 and M2) needs an i1Pro 2.
+  - Its measurements are saved in GMDI, X-Rite's older colour standard, exactly
+    as when you measure with it by hand. An i1Pro 2 uses XRGA. The file says
+    which one it is. If you want XRGA from the older instrument too, choose it
+    with ArgyllCMS's option `-A A`, as for a measurement by hand.
+  - A measurement begun with one of the two instruments is only continued or
+    refined with the same one. When you build a profile from a refined
+    measurement and merge in its pre-conditioning data, and the other
+    instrument read that, ChromIQ asks first. It converts nothing.
+- **Why only this table:** everything ChromIQ knows about driving the table
+  was learned from USB recordings of an i1iO 2 with an i1Pro 2. The first
+  i1Pro uses the same recorded movements. X-Rite has
   never published how the table is controlled. If you own a first i1iO or an
   i1iO 3 and would like to help, please say so in
   [issue 129](https://github.com/itsab1989/ChromIQ/issues/129).

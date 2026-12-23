@@ -4358,3 +4358,74 @@ Tests: `tests/i1io_table/test_4422_rows_by_their_printed_name.py`.
   Stop, each at its own page.
 
 Tests: `tests/i1io_table/test_4422_the_popups_place_and_the_ending.py`.
+
+## ⏳ Awaiting confirmation: an i1Pro of the first generation in the arm (4.3.122, 2026-12-23)
+
+**Confirmed by:** *nobody yet.* Built from ArgyllCMS's source and the recordings of an i1Pro 2; never
+tried with a real first i1Pro on a real table.
+
+* **Which instruments.** The i1Pro 2 and the first i1Pro (Rev A to D), by the exact names ArgyllCMS gives
+  them. Any other model, or none, is refused as before, with the arm at rest. The first reader of a sitting
+  (the calibration's) decides; another instrument later in the same sitting is refused.
+* **How it reads.** M0 only; the dual scan is switched off for the sitting. Patch by patch the table gets
+  exactly the lines of a patch by patch sitting with an i1Pro 2. A notice after the first calibration says
+  how this sitting is read (M-I1IO-DRIVE-FIRST-I1PRO), once per sitting, and the pages of that sitting say
+  "i1Pro" instead of "i1Pro 2".
+* **Whole rows are on trial.** Nobody has recorded one with this instrument. The table's scan move waits for
+  the instrument's lamp; whether this lamp starts it, and when the arm then sets off, is not known. So, when
+  whole rows were chosen:
+  1. The first row is read patch by patch: it shows that the arm meets the patches.
+  2. Then ONE whole row, the one nearest the middle of the page, at the slowest recorded speed (54 mm/s)
+     that leaves every patch enough readings. The moves and lines are the recorded ones of an i1Pro 2.
+  3. The row counts only when the row placement check confirms it AND the table's own end of the move agrees
+     with where the readings say the row lies. The table's end of the move tells two places apart only when
+     they are at least 0.18 s apart (about 9.7 mm at 54 mm/s); on narrower patches only the chart's colours
+     can confirm a row. A row whose colours clearly fit half a patch or more away is never placed by timing.
+     Where the chart's colours are known they show the start of the
+     movement by themselves; it is then used instead of the i1Pro 2's (0.372 s), when both agree. On a chart
+     without known colours (a calibration chart) only the i1Pro 2's start can be confirmed.
+  4. Confirmed: the other rows are read the same way, each with the same checks. Not confirmed: the row is
+     read again patch by patch by itself; after two such rows in a row the rest is read patch by patch.
+     The next START tries again. A row whose dark reading was missing or doubtful is not used either.
+  5. The scan move does not end, or ends otherwise than recorded: the sitting ends as with every instrument,
+     with the page that says to switch the table off, and nothing is sent any more. What the next START does
+     depends on why:
+     * The instrument reported its lamp as lit, the table had taken the move and kept answering, and the arm
+       did not set off: remembered on this computer. The next START reads patch by patch, and the page after
+       the calibration has the answer "Try whole rows again" (the white for whole rows is made at that
+       calibration for it; when it cannot be made, the answer is not there).
+     * Anything else (a lost connection, a reading program that ended, a lamp that was not lit, an end outside
+       what was recorded): the next START tries whole rows again, one step at a time, and says so before
+       anything is aimed. The same after ChromIQ or the computer stopped in the middle: that a move is about
+       to be sent is written down before it is sent.
+     The page to switch the table off says which of the two it was, and that no whole row has worked on this
+     computer yet, as long as that is true. "Patch-by-patch mode (-p)" ends the trying at any time.
+  Whole rows are read only when the instrument reports one of the two reading times ArgyllCMS knows for it
+  (4.716 or 8.84 ms); otherwise patch by patch.
+* **The log of a whole row.** Each one leaves its complete report in the session's log and in the app log
+  (`row_report.py`): times, speed, the arm's places, the checks' numbers and the readings as Lab, enough to
+  cut it again from the log alone. No serial number.
+* **The colour standard.** A Rev A to D measures in GMDI, an i1Pro 2 in XRGA (ArgyllCMS, `i1pro_imp.c`,
+  `native_calstd`); the option -A asks ArgyllCMS for another one. The file declares what the reading program
+  says (`DEVCALSTD`), as by hand. The white tile values stored in the table are XRGA. They are applied as a
+  factor per band, stored / tile as just read, so for this instrument the stored values are first brought
+  into the readings' standard with ArgyllCMS's own equations (`xrga.c`); the readings are not converted
+  again. When the reading program names no standard, the stored values are not used, and the page about the
+  instrument's own white says why. For an i1Pro 2 nothing changed.
+* **Never mixed.** Continue, Refine, Only these strips and an interrupted sitting go on only with the
+  instrument the earlier readings were made with, when one of the two is a first i1Pro (a file that names no
+  instrument counts as another one). Refused at the calibration, before anything moves; once more when the
+  file is made; and an average that contains a table measurement is not made of both.
+* **Merging a refinement with its pre-conditioning data** has always been possible by hand with readings of
+  two instruments, and stays possible. Before it is done, ChromIQ asks (M-MERGE-NOT-ALIKE-ASK) when the two
+  files name different instruments or declare different colour standards; the same before Tools > Merge
+  measurements. Nothing is converted. What a file does not record starts no question.
+* **Continued in another colour standard** (the option -A given one time and not the other): allowed as before,
+  the file then names no standard, and a page says so before anything is aimed
+  (M-I1IO-DRIVE-ANOTHER-STANDARD), with either instrument.
+* **The aiming points of the last sitting** are not offered again when the other instrument read it: nobody
+  has measured whether the two openings stand at the same place in the arm's holder.
+* **Time.** The lamp wait of the first i1Pro is 1.5 s (its own setting in Preferences > Beta). A row is
+  begun before the next calibration only when 3 s per patch still fit.
+
+Tests: `tests/i1io_table/test_4422_first_i1pro.py`, `tests/i1io_table/test_4422_first_i1pro_rows.py`.

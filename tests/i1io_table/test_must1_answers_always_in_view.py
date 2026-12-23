@@ -97,7 +97,7 @@ def _one_answer_in_view(win) -> "tuple[bool, str]":
 def _all_page_ids() -> "set[str]":
     """Every page the panel can show: its own ``_show("…")`` pages and the job's questions."""
     src = (ROOT / "ui" / "i1io_table_window.py").read_text(encoding="utf-8")
-    own = set(re.findall(r'self\._show\(\s*"([a-z_]+)"', src))
+    own = set(re.findall(r'self\._show\(\s*"([a-z0-9_]+)"', src))
     return own | set(W.JOB_QUESTION_PAGES)
 
 

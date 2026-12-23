@@ -322,10 +322,40 @@ class ReachStore:
             reach.dirty = False
         return ok
 
+    # ---- 4.3.122: whole rows with an instrument whose rows are on trial (job.py) ----------
+    def rows_state(self, instrument: str) -> "dict | None":
+        """What is remembered of whole rows with *instrument* on this computer: None, or
+        ``{"state": .., "way": n, "worked": bool}``. *state*: "trying" (a scan move was about to
+        be sent and never came back), "odd" (it did not end as recorded), "off" (the lamp did not
+        start it), or None (nothing is wrong); *worked*: a row was confirmed once. Never raises."""
+        rows = self._all().get("rows")
+        got = rows.get(instrument) if isinstance(rows, dict) else None
+        if not isinstance(got, dict) or got.get("state") not in ("trying", "odd", "off", None):
+            return None
+        out = {"state": got.get("state"), "way": got.get("way"),
+               "worked": got.get("worked") is True}
+        return out if out["state"] or out["worked"] else None
+
+    def set_rows_state(self, instrument: str, state: "str | None", way: int = 0,
+                       worked: bool = False) -> bool:
+        """Remember it (with None: nothing is wrong). *worked* once told stays. True when
+        written."""
+        data = self._all()
+        was = self.rows_state(instrument) or {}
+        worked = bool(worked or was.get("worked"))
+        rows = data.get("rows") if isinstance(data.get("rows"), dict) else {}
+        rows = {k: v for k, v in rows.items() if k != instrument}
+        if state is not None or worked:
+            rows[instrument] = {"state": state, "way": int(way), "worked": worked}
+        data["rows"] = rows
+        return self._store_text(data)
+
     def _store_text(self, data: dict) -> bool:
         try:
-            self._save(json.dumps({"salt": data["salt"], "tables": data["tables"]},
-                                  sort_keys=True))
+            out = {"salt": data["salt"], "tables": data["tables"]}
+            if isinstance(data.get("rows"), dict) and data["rows"]:
+                out["rows"] = data["rows"]
+            self._save(json.dumps(out, sort_keys=True))
             return True
         except Exception:      # noqa: BLE001 - never in the way of the measurement
             return False

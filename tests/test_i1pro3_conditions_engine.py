@@ -160,10 +160,15 @@ def test_turn_and_file_as_keep_the_three_in_step(tmp_path, monkeypatch):
         i = s.event_index()
         s.send(cmd="turn", strip=a)
         s.wait_event("strip_turned", after=i)
+        # and the strip_ready that follows, or the next swipe takes it for its
+        # own, "done" is sent while that swipe still waits, and overtakes it
+        # (4.3.122, gate 2: the helper then asks about the unread strip)
+        s.wait_event("strip_ready", after=i)
         _swipe(s, **{"as": a})                  # strip A read again, on B
         i = s.event_index()
         s.send(cmd="file_as", strip=b, **{"as": a})
         s.wait_event("strip_filed_as", after=i)
+        s.wait_event("strip_ready", after=i)    # as above
         _swipe(s)                               # and B itself
         _done(s)
     _check_in_step(base, cdir)

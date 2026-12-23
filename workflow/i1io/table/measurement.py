@@ -213,6 +213,7 @@ def assemble(session_dirs, chart_ti2, out_ti3, base_ti3=None, cond: "str | None"
     rejected = []
     white = None                     # "own" / "stored": every row of a measurement alike
     calstds: "dict[str, str | None]" = {}   # 4.3.88: each kept row's standard (by location)
+    models: "set[str | None]" = set()       # 4.3.122: the instruments of the readings
     try:
         if base_ti3 is not None and Path(base_ti3).is_file():
             bf, brows, btext = _rows_by_loc(Path(base_ti3))
@@ -221,6 +222,7 @@ def assemble(session_dirs, chart_ti2, out_ti3, base_ti3=None, cond: "str | None"
             fields = [bf[i] for i in keep]
             head = btext
             bstd = _source_calstd(btext)
+            models.add(instrument_of_text(btext))
             for loc, parts in brows.items():
                 rows[loc] = [parts[i] for i in keep]
                 calstds[loc] = bstd
@@ -243,6 +245,10 @@ def assemble(session_dirs, chart_ti2, out_ti3, base_ti3=None, cond: "str | None"
                 fields, head = flds, rtext
             elif flds != fields:
                 raise Refused("readings_with_different_fields", file=name)
+            models.add(instrument_of_text(rtext))
+            if instruments_do_not_mix(models):
+                # 4.3.122, the last net (the job refuses it before anything moves)
+                raise Refused("readings_of_two_instruments", file=name)
             scale = rec.get("white_scale")
             kind = "stored" if scale else "own"
             if white is None:
@@ -504,6 +510,59 @@ def _calstd_of(text) -> "str | None":
     """4.3.88: the ``DEVCALSTD`` value a reading file declares (chartread's line), or None."""
     m = _CALSTD_RE.search(text or "")
     return m.group(1) if m else None
+
+
+def instrument_of_text(text) -> "str | None":
+    """4.3.122: the instrument a measurement names (``TARGET_INSTRUMENT``), None when none."""
+    m = re.search(r'^TARGET_INSTRUMENT\s+"([^"]*)"', text or "", re.M)
+    return (m.group(1).strip() or None) if m else None
+
+
+def standard_of_file(path) -> "str | None":
+    """4.3.122: the calibration standard a reader's file declares (``DEVCALSTD``), else None."""
+    try:
+        return _calstd_of(Path(path).read_text(encoding="utf-8", errors="replace"))
+    except (OSError, TypeError):
+        return None
+
+
+def instruments_do_not_mix(models) -> bool:
+    """4.3.122: whether readings of these instruments (names or None) may NOT go into one
+    measurement: a first i1Pro (Rev A to D, GMDI, its own optics) beside anything that is not
+    one, an unknown instrument included. Without a first i1Pro nothing changes: False."""
+    from .spot import I1PRO, instrument_key
+    keys = {instrument_key(m) for m in models}
+    return I1PRO in keys and len(keys) > 1
+
+
+def instruments_read(session_dirs, base_ti3=None) -> "list[str | None]":
+    """The instruments of every reading a session builds on: its base measurement's and those of
+    the adopted sessions' accepted rows. A file that cannot be read is left out (the assembly
+    refuses it by itself)."""
+    out: "list[str | None]" = []
+    for text in _built_on(session_dirs, base_ti3):
+        name = instrument_of_text(text)
+        if name not in out:
+            out.append(name)
+    return out
+
+
+def standards_read(session_dirs, base_ti3=None) -> "set[str]":
+    """4.3.122: the colour standards those same readings declare; one that is not known is left
+    out."""
+    return {s for s in map(_source_calstd, _built_on(session_dirs, base_ti3)) if s}
+
+
+def _built_on(session_dirs, base_ti3):
+    """The text of every reading file a session builds on (:func:`instruments_read`)."""
+    paths = [base_ti3] if base_ti3 is not None and Path(base_ti3).is_file() else []
+    paths += [f.parent / rec["reader_ti3"] for f, rec in row_records(session_dirs or ())
+              if rec.get("reader_ti3") and rec.get("accepted")]
+    for path in paths:
+        try:
+            yield Path(path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
 
 
 def _source_calstd(text) -> "str | None":
