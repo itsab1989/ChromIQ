@@ -17438,6 +17438,22 @@ M_I1IO_DRIVE_STRIP_PATCHES_SHORT = _m(
     "changes.",
     approved=False)
 
+# 4.3.122: whole rows with an i1Pro of the first generation are tried one step at a time
+M_I1IO_DRIVE_FIRST_I1PRO_FIRST_ROW = _m(
+    "M-I1IO-DRIVE-FIRST-I1PRO-FIRST-ROW",
+    "This row is read patch by patch",
+    "Row {row} is read patch by patch, to make sure that the arm meets the patches. After it, "
+    "ChromIQ tries a whole row with your i1Pro of the first generation.",
+    approved=False)
+
+M_I1IO_DRIVE_FIRST_I1PRO_NO_ROWS = _m(
+    "M-I1IO-DRIVE-FIRST-I1PRO-NO-ROWS",
+    "This row is read patch by patch",
+    "Row {row} is read patch by patch. ChromIQ tried two whole rows with your i1Pro of the first "
+    "generation and could not be sure of their readings, so it reads the rest patch by patch. "
+    "Nothing else changes.",
+    approved=False)
+
 M_I1IO_DRIVE_STRIP_OUTSIDE_AREA = _m(
     "M-I1IO-DRIVE-STRIP-OUTSIDE-AREA",
     "This row is read patch by patch",
@@ -17796,6 +17812,8 @@ STRIP_FALLBACK_MESSAGE = {
     "strip_row_too_short": "M_I1IO_DRIVE_STRIP_NOT_POSSIBLE",
     "strip_row_not_on_a_line": "M_I1IO_DRIVE_STRIP_NOT_POSSIBLE",
     "dual_row_patches_too_short": "M_I1IO_DRIVE_DUAL_PATCHES_TOO_SHORT",
+    "rows_trial_first_row": "M_I1IO_DRIVE_FIRST_I1PRO_FIRST_ROW",
+    "rows_trial_not_confirmed": "M_I1IO_DRIVE_FIRST_I1PRO_NO_ROWS",
     "strip_row_not_in_its_place": "M_I1IO_DRIVE_ROW_NOT_IN_PLACE",
     "row_not_in_its_place": "M_I1IO_DRIVE_ROW_NOT_IN_PLACE_SPOT",
 }
@@ -19455,6 +19473,8 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_CONSENT_GUIDANCE, M_I1IO_LOG_HELP,
     M_I1IO_DRIVE_CAL_PLACE, M_I1IO_WAVELENGTH_HELP, M_I1IO_DRIVE_STORED_WHITE_REFUSED,
     M_I1IO_DRIVE_FIRST_I1PRO,
+    M_I1IO_DRIVE_FIRST_I1PRO_FIRST_ROW,
+    M_I1IO_DRIVE_FIRST_I1PRO_NO_ROWS,
     M_I1IO_DRIVE_CAL_OWN_TILE, M_I1IO_DRIVE_CAL_RESEAT,
     M_I1IO_DRIVE_ROW_FAILED, M_I1IO_DRIVE_ROW_FAILED_BESIDE,
     M_I1IO_DRIVE_ROW_FAILED_UNSURE, M_I1IO_DRIVE_ROWS_UNSURE_FAILED,

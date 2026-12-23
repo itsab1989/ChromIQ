@@ -133,7 +133,10 @@ def test_the_package_exists_and_is_complete():
         # 4.3.120: what each refusal of a row says about the rows before it (a table; never sends)
         "refusals.py",
         # 4.3.122: the stored white tile values in a first i1Pro's colour standard (never sends)
-        "calstd.py"}
+        "calstd.py",
+        # ... what belongs to the instrument in the arm; where its first whole rows lie in their
+        # readings; and their report in the log (none of them sends)
+        "instrument.py", "row_start.py", "row_report.py"}
 
 
 #: build step 9: the only app modules that may import the package, and only lazily

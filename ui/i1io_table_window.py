@@ -3888,9 +3888,17 @@ class TableMeasureWindow(QFrame):
                      firmware=facts.get("firmware"), cpld=facts.get("cpld"),
                      filter=facts.get("filter"), shortest_ms=facts.get("shortest_ms"),
                      standard=facts.get("standard"), native=facts.get("native"),
-                     not_used="+".join(ev.get("dropped") or ()) or None, reads="patch by patch, M0")
+                     not_used="+".join(ev.get("dropped") or ()) or None,
+                     reads="whole rows on trial, M0" if ev.get("rows") == "place"
+                     else "patch by patch, M0", why=ev.get("rows_why"))
             except Exception:      # noqa: BLE001 - a log line never stops a row
                 pass
+        if _kind == "row_report":
+            # 4.3.122: a whole row with an instrument whose rows are on trial, complete enough to
+            # cut it again from this log alone (row_report.py: numbers only, already in short
+            # lines; app_log.line would cut them)
+            for ln in ev.get("lines") or ():
+                logging.getLogger("chromiq.events").info("%s", ln)
         if _kind in ("row_identity", "row_dropped"):
             # the row identity check: one line per row, judged or not, and every row dropped
             try:
@@ -4722,10 +4730,29 @@ class TableMeasureWindow(QFrame):
     def _show_first_i1pro(self) -> None:
         """4.3.122: a first i1Pro (Rev A to D) sits in the arm: what to expect of it."""
         from workflow import measurement_messages as M
-        title, body = M.M_I1IO_DRIVE_FIRST_I1PRO.render(rows=tr(
-            "ChromIQ reads the chart patch by patch with it, also when you chose to read whole "
-            "rows. That takes longer, and it is the safest way to begin."))
+        title, body = M.M_I1IO_DRIVE_FIRST_I1PRO.render(rows=self._first_i1pro_rows())
         self._show("first_i1pro", title, body, [(tr("Go on"), self._after_first_i1pro)])
+
+    def _first_i1pro_rows(self) -> str:
+        """How this sitting's rows are read with a first i1Pro."""
+        from workflow.i1io.table import job as J
+        if self.job.row_trial == "place":
+            return tr("You chose to read whole rows. ChromIQ tries that one step at a time: it "
+                      "reads the first row patch by patch, then one whole row near the middle. "
+                      "If that row is fine, the others are read the same way. If "
+                      "not, ChromIQ reads the rest patch by patch. Should the arm "
+                      "stay still at a whole row, ChromIQ asks you to switch the table off. Your "
+                      "readings up to then are kept.")
+        if self.job.row_trial_why == J.ROWS_LAMP:
+            return tr("ChromIQ reads the chart patch by patch with it. An earlier whole row with "
+                      "an i1Pro of the first generation did not end as it should, so ChromIQ does "
+                      "not try whole rows again. It takes longer, but the readings are just as "
+                      "good.")
+        if self.job.row_trial_why == J.ROWS_NOT_PREPARED:
+            return tr("ChromIQ reads the chart patch by patch with it, because it does not know "
+                      "the reading speed this instrument reports. It takes longer than whole "
+                      "rows, but the readings are just as good.")
+        return tr("ChromIQ reads the chart patch by patch with it, as you chose.")
 
     def _after_first_i1pro(self) -> None:
         why = getattr(self, "_white_refused_why", None)
@@ -5881,6 +5908,12 @@ class TableMeasureWindow(QFrame):
             if wb in SWITCH_OFF_WAYS:
                 # review 14, M-1: "Switch the table off now" first, then why
                 body = body + "\n\n" + self._reason(res.reason, res.detail)
+                if j is not None and getattr(j, "row_trial_why", None) == "rows_trial_lamp":
+                    # 4.3.122: the whole row was a try with a first i1Pro
+                    body += "\n\n" + tr(
+                        "This was a whole row with an i1Pro of the first generation, which "
+                        "nobody had tried before. ChromIQ does not try whole rows with it "
+                        "again: after the next START it reads patch by patch.")
             elif wb == "home_after_stop":
                 # 4.3.52: the page itself says where the arm is and what ChromIQ can do (short)
                 pass

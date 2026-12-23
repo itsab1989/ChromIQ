@@ -119,7 +119,7 @@ def shrunk_edge_mm(plan, need: int, step_mm: float = 0.01) -> "float | None":
     every patch *need* clean readings at this plan's speed; None when even no border does."""
     e = strip_edge_mm(plan.speed)
     while e >= -1e-9:
-        w = windows(plan, MOTION_START_AFTER_LAMP_S, plan.N, edge_mm=max(0.0, e))
+        w = windows(plan, plan.motion_start_s, plan.N, edge_mm=max(0.0, e))
         if w and all(i1 - i0 >= need for i0, i1 in w):
             return round(max(0.0, e), 2)
         e -= step_mm
@@ -234,6 +234,17 @@ class RowPlan:
     #: 4.3.54 ("Row speed"): the clean border this row is cut with when the person's factor made
     #: it faster than strip_edge_mm allows for its patches (None: the rule's border)
     edge_mm: "float | None" = None
+    #: 4.3.122: the instrument's own clock (instrument.py): seconds per reading, and where the
+    #: first reading and the arm's start lie after the lamp trigger. The defaults: the i1Pro 2's
+    reading_s: float = READING_S
+    first_reading_s: float = FIRST_READING_AFTER_LAMP_S
+    #: ... None: MOTION_START_AFTER_LAMP_S, measured with an i1Pro 2
+    own_motion_start_s: "float | None" = None
+
+    @property
+    def motion_start_s(self) -> float:
+        own = self.own_motion_start_s
+        return MOTION_START_AFTER_LAMP_S if own is None else own
 
     @property
     def m0(self) -> bytes:
@@ -248,7 +259,11 @@ class RowPlan:
         return (self.T + self.A) / 1000.0
 
     def as_dict(self) -> dict:
-        return {"name": self.name, "start": self.start, "end": self.end, "speed": self.speed,
+        own = {} if self.reading_s == READING_S else {
+            "reading_ms": round(self.reading_s * 1000.0, 4),
+            "first_reading_s": self.first_reading_s, "motion_start_s": self.motion_start_s}
+        return {**own,
+                "name": self.name, "start": self.start, "end": self.end, "speed": self.speed,
                 "dist_units": round(self.dist, 1), "T_ms": self.T, "A_ms": self.A,
                 "readings": self.N, "m0": self.m0.decode().rstrip("\r"),
                 "m2": self.m2.decode().rstrip("\r"),
@@ -256,19 +271,22 @@ class RowPlan:
                              "along_mm": round(q.along_mm, 2)} for q in self.patches]}
 
 
-def reading_count(T: int, A: int) -> int:
-    """i1Profiler's count on all 44 recorded passes: (T + A) / 5.004 ms, up to a multiple of 10."""
-    return int(math.ceil((T + A) / (READING_S * 1000.0) / 10.0) * 10)
+def reading_count(T: int, A: int, reading_s: float = READING_S, extra_s: float = 0.0) -> int:
+    """i1Profiler's count on all 44 recorded passes: (T + A) / 5.004 ms, up to a multiple of 10.
+    *extra_s*: readings beyond the move (instrument.Instrument.row_extra_s)."""
+    return int(math.ceil((T + A + extra_s * 1000.0) / (reading_s * 1000.0) / 10.0) * 10)
 
 
-def plan_row(name, start, end, speed, patches=None, aperture_mm=4.5, dual: bool = False) -> RowPlan:
+def plan_row(name, start, end, speed, patches=None, aperture_mm=4.5, dual: bool = False,
+             reading_s: float = READING_S, extra_s: float = 0.0) -> RowPlan:
     start = (int(round(start[0])), int(round(start[1])))
     end = (int(round(end[0])), int(round(end[1])))
-    p = RowPlan(name, start, end, int(speed), list(patches or []), aperture_mm, dual=bool(dual))
+    p = RowPlan(name, start, end, int(speed), list(patches or []), aperture_mm, dual=bool(dual),
+                reading_s=float(reading_s))
     p.dist = math.hypot(end[0] - start[0], end[1] - start[1])
     p.T = int(p.dist * 100 / p.speed)
     p.A = 5 * p.speed
-    p.N = reading_count(p.T, p.A)
+    p.N = reading_count(p.T, p.A, p.reading_s, extra_s)
     ux, uy = (end[0] - start[0]) / (p.dist or 1), (end[1] - start[1]) / (p.dist or 1)
     for q in p.patches:
         q.along_mm = ((q.xy[0] - start[0]) * ux + (q.xy[1] - start[1]) * uy) / 10.0
@@ -459,7 +477,8 @@ def _near(p, q, d=ARRIVAL_UNITS) -> bool:
 
 
 def run_row(table: tbl.Table, inst, plan: RowPlan, log, outdir: str,
-            confirm_move=None, uv_pass: bool = False, may_go_on=None) -> RowResult:
+            confirm_move=None, uv_pass: bool = False, may_go_on=None,
+            before_move=None) -> RowResult:
     """Scan one row. Before the scan move every failure is clean (nothing pending, the arm last
     read where it stands); after it, the ONE path to the fire. *confirm_move(a, b)* is asked
     before the travel to the row start (the first-visit rule); False ends the row cleanly.
@@ -469,6 +488,9 @@ def run_row(table: tbl.Table, inst, plan: RowPlan, log, outdir: str,
     is armed. It raises to end the row there (a Stop, a problem report); the caller closes the
     reader. Not later: an armed instrument waits for the scan move, so from the arming on the
     scan runs to its end. The UV pass asks once, before its arming.
+
+    *before_move()* (4.3.122) is told right before the scan move, with everything ready: the
+    move that waits for the instrument's lamp comes next. It answers nothing.
 
     *uv_pass* (the dual row's second pass, 2026-11-18): the arm stands at the end of the lamp
     pass just read; the recorded UV pass is sent instead of the lamp pass's beginning (no
@@ -539,6 +561,16 @@ def run_row(table: tbl.Table, inst, plan: RowPlan, log, outdir: str,
         res.armed = armed
         if armed.get("event") != "tscan_armed" or armed.get("ready") is not True:
             raise CleanFail(f"the instrument is not ready to fire at once ({armed})")
+        # 4.3.122: only a first i1Pro says its integration time here; the row was planned for
+        # one, and readings of another length cannot be placed
+        said = armed.get("int_ms")
+        if (said is not None or plan.reading_s != READING_S) and not (
+                isinstance(said, (int, float))
+                and abs(said - plan.reading_s * 1000.0) <= 0.002 * plan.reading_s * 1000.0):
+            raise CleanFail(f"the instrument reads with {said} ms, the row was planned for "
+                            f"{plan.reading_s * 1000.0:.3f} ms")
+        if before_move is not None:
+            before_move()
     except CleanFail as exc:
         res.kind, res.why = "failed_clean", str(exc)
         log("SCAN", f"{plan.name}: {res.why}")
@@ -723,6 +755,7 @@ def _one_path_to_the_fire(table: tbl.Table, inst, plan: RowPlan, outdir: str,
             if line is not None:
                 if line.startswith(":$m2"):
                     done = line
+                    done_at = table.t.now()
                 else:
                     res.notes.append(f"while the scan move ran: {line!r}")
             if res.fired is None:
@@ -738,7 +771,9 @@ def _one_path_to_the_fire(table: tbl.Table, inst, plan: RowPlan, outdir: str,
             table.close_for_sending("a scan move may be pending")
             return res
         table.motion_unconfirmed = False
-        res.t_done = table.t.now()
+        # 4.3.122: a first i1Pro is asked for more readings than the move lasts, so its data come
+        # after the table's answer: the answer's own time counts (an i1Pro 2's come before it)
+        res.t_done = table.t.now() if plan.reading_s == READING_S else done_at
         table.timings.append(("m2/scan", res.t_done - res.t_m2))
         doubts = []
         # a3, c3 or the acceptance not answered as recorded: logged during the path (the fire
@@ -856,11 +891,13 @@ def time_at(plan: RowPlan, along_mm: float) -> float:
 
 
 def windows(plan: RowPlan, motion_start_s: float, nread: int, edge_mm: float = 0.5,
-            first_reading_s: float = FIRST_READING_AFTER_LAMP_S):
+            first_reading_s: "float | None" = None):
     """Per patch, the readings [i0, i1) that lie in its clean middle. *motion_start_s* and
     *first_reading_s*: after the pass's trigger (the lamp pass's defaults; a dual row's UV pass
     passes its own)."""
     out = []
+    if first_reading_s is None:
+        first_reading_s = plan.first_reading_s
     for q in plan.patches:
         half_clean = q.half_mm - plan.aperture_mm / 2 - edge_mm
         if half_clean <= 0:
@@ -868,8 +905,8 @@ def windows(plan: RowPlan, motion_start_s: float, nread: int, edge_mm: float = 0
             continue
         t0 = motion_start_s + time_at(plan, q.along_mm - half_clean) - first_reading_s
         t1 = motion_start_s + time_at(plan, q.along_mm + half_clean) - first_reading_s
-        i0 = int(math.ceil(t0 / READING_S))
-        i1 = int(math.floor(t1 / READING_S))
+        i0 = int(math.ceil(t0 / plan.reading_s))
+        i1 = int(math.floor(t1 / plan.reading_s))
         out.append((max(0, i0), min(nread, max(i0, i1))))
     return out
 
@@ -893,7 +930,7 @@ def cut_by_position(plan: RowPlan, spec_rows, refine_readings: int = CUT_REFINE_
     edge = plan_edge_mm(plan) if edge_mm is None else float(edge_mm)
     best = None
     for k in range(-refine_readings, refine_readings + 1):
-        ms = MOTION_START_AFTER_LAMP_S + k * READING_S
+        ms = plan.motion_start_s + k * plan.reading_s
         w = windows(plan, ms, n, edge_mm=edge)
         if any(i1 - i0 < 1 for i0, i1 in w):
             continue

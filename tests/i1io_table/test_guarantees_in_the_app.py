@@ -49,6 +49,9 @@ STEP6_MODULES = {"job.py", "caps.py", "usb_system.py", "diagnostics.py",
                  "spot.py", "measurement.py",
                  # 4.3.122: the stored white tile values in a first i1Pro's colour standard
                  "calstd.py",
+                 # what each instrument in the arm is, and a whole row on trial: where it lies
+                 # in its readings, and its report for the log (nothing is sent)
+                 "instrument.py", "row_start.py", "row_report.py",
                  # build step 8: the end of a session, what the next START finds
                  "session_end.py",
                  # round B (build step 10): a strip row's readings into patches, its row file
@@ -81,7 +84,8 @@ def test_the_package_holds_the_five_moved_modules_and_the_job():
                      "reader.py"} | STEP6_MODULES
 
 
-STDLIB = {"__future__", "csv", "json", "os", "time", "dataclasses", "pathlib", "math", "random",
+STDLIB = {"__future__", "base64", "zlib",      # row_report.py: a row's readings in a log line
+          "csv", "json", "os", "time", "dataclasses", "pathlib", "math", "random",
           "re", "queue", "subprocess", "sys", "threading", "plistlib", "signal", "ctypes",
           "usb",          # pyusb: imported only inside open_table, when a real table is opened
           "copy",         # job.py: its own copy of the chart (review of step 6)
@@ -138,6 +142,8 @@ STEP7_APP_IMPORTS = {
     # the check, so loading the package stays standard library only
     "placement.py": {"numpy", "workflow.dual_scan.colour", "workflow.argyll_colorimetry",
                      "workflow.profile_engine.metrics"},
+    # 4.3.122: when a whole row with a first i1Pro began to move (numpy, imported lazily)
+    "row_start.py": {"numpy"},
 }
 
 

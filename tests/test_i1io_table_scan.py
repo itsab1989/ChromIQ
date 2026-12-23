@@ -181,6 +181,98 @@ def test_a_refused_fire_sends_nothing(trace, scn):
 # ---------------------------------------------------------------------------
 # Without the switch: 4.3.44
 # ---------------------------------------------------------------------------
+
+# ---- 4.3.122: the same pass with a first i1Pro (Rev A to D) --------------------------------------
+
+@pytest.fixture(scope="module")
+def first(tmp_path_factory) -> str:
+    return _build_and_run(tmp_path_factory, "i1io_table_scan_test", ["--first-i1pro"])
+
+
+def _reqs(lines):
+    """(request, payload) of what is sent, and ("RD", ep) of what is read."""
+    out = []
+    for ln in lines:
+        p = ln.split(" ")
+        if p[0] == "CTL":
+            out.append((p[1], p[2]))
+        elif p[0] in ("WR", "RD"):
+            out.append((p[0], p[1]))
+    return out
+
+
+def _params(clocks: int, lamp: int, n: int, flags: int) -> str:
+    return f"{clocks:04x}{lamp:04x}{n:04x}{flags:02x}00"
+
+
+#: I1PRO_MMF_NOLAMP 0x02 and I1PRO_MMF_LOWGAIN 0x04 of ArgyllCMS's 0xC1; the scan flag (0x01)
+#: is never set
+CLOCK = [("cf", "01"), ("d1", "in6"), ("cf", "02"), ("d1", "in6")]
+
+
+def _pass(clocks, lamp, n, gain=0):
+    low = 0 if gain else 4
+    return [("c1", _params(clocks, 0, 5, 2 | low)), ("c0", ""), ("RD", "82"),
+            ("c1", _params(clocks, lamp, n, low)), ("c0", ""), ("RD", "82"), ("c9", "in8")]
+
+
+def test_a_first_i1pros_pass(first):
+    w = _reqs(_scn(first, "a_pass"))
+    # 131 x 36 us = 4.716 ms; 43 lamp clocks x 131 x 36 us = 202.8 ms (an i1Pro 2: 200.7)
+    assert w == CLOCK + _pass(131, 43, 520)
+    r = [ln for ln in _scn(first, "a_pass") if ln.startswith("READY")]
+    assert r == ["READY 0 wait=pos int=4.7160 lamp=202.79 why=-"] * 2 + [
+        "READY 1 wait=0 int=4.7160 lamp=202.79 why=-"]
+
+
+def test_a_first_i1pro_before_firmware_301(first):
+    lines = _scn(first, "a_old")
+    assert _reqs(lines) == _pass(130, 23, 520)      # no clock mode; the second fire: nothing
+    assert "int=8.8400" in next(ln for ln in lines if ln.startswith("READY"))
+    assert [ln.split()[1] for ln in lines if ln.startswith("FIRE")] == ["rc=0", "rc=-1"]
+
+
+def test_a_first_i1pro_in_high_gain(first):
+    assert _reqs(_scn(first, "a_highgain")) == CLOCK + _pass(131, 43, 520, gain=1)
+
+
+@pytest.mark.parametrize("scn", ["a_darkfail", "a_darktrigfail"])
+def test_a_first_i1pro_whose_dark_failed_still_gets_the_lamp_trigger(first, scn):
+    w = _reqs(_scn(first, scn))
+    assert ("c1", _params(131, 43, 520, 4)) in w and w[-1] == ("c9", "in8")
+    assert w[w.index(("c1", _params(131, 43, 520, 4))) + 1] == ("c0", "")
+    fire = next(ln for ln in _scn(first, scn) if ln.startswith("FIRE"))
+    assert "rc=1" in fire and "lit_sent=1" in fire and "dark_ev=0x0" not in fire
+
+
+def test_a_first_i1pros_failed_lit_reading(first):
+    fire = next(ln for ln in _scn(first, "a_litfail") if ln.startswith("FIRE"))
+    assert "rc=1" in fire and "lit_ev=0x0" not in fire
+    assert _reqs(_scn(first, "a_litfail"))[-1] == ("c9", "in8")
+
+
+@pytest.mark.parametrize("scn,why", [
+    ("a_noclock", "the clock mode could not be set"), ("a_range", "reading count out of range"),
+    ("a_notcal", "not calibrated"), ("a_spotmode", "not in reflective strip mode"),
+    ("a_longint", "the integration time is not the strip mode's"),
+    ("a_i1pro2", "not an open first i1Pro"), ("a_notready", "")])
+def test_a_first_i1pro_refused_fires_nothing(first, scn, why):
+    lines = _scn(first, scn)
+    if why:
+        assert any(ln.startswith("READY -1") and why in ln for ln in lines)
+    assert not [r for r in _reqs(lines) if r[0] not in ("cf", "d1")]
+    assert all("rc=-1" in ln for ln in lines if ln.startswith("FIRE"))
+
+
+def test_a_first_i1pro_gets_nothing_else(first):
+    """No lights (0xD6), no i1Pro 2 trigger (0xD4), no EEPROM, never the scan flag."""
+    sent = {r[0] for ln in first.splitlines() if " " in ln
+            for r in _reqs([ln.split(" ", 1)[1]])}
+    assert sent <= {"cf", "d1", "c1", "c0", "c9", "RD"}
+    assert all(int(r[1][12:14], 16) & 0x01 == 0 for ln in first.splitlines() if " CTL c1 " in ln
+               for r in _reqs([ln.split(" ", 1)[1]]))
+
+
 def _have_base() -> bool:
     return subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{BASE}^{{commit}}"],
                           capture_output=True).returncode == 0
@@ -317,17 +409,18 @@ def test_the_build_string():
     # 2026-12-20a = 18a + the UV windows and a failed UV read in the log, and the window judged
     # by its harm (4.3.118, issue 226; nothing sent changes);
     # 2026-12-20b = 20a + a patch is judged only with 2 inner readings (else the flatness);
-    # 2026-12-23a = 20b + the inner window checks its cells against the lamp readings;
+    # 2026-12-21a = 20b + the inner window checks its cells against the lamp readings;
+    # 2026-12-23b = 23a + a row scan with a first i1Pro (4.3.122; an i1Pro 2 gets the same bytes);
     # 2026-12-18a = 05a + a hand dual strip after a calibration whose reason a new calibration
     # cannot mend is kept as M0 at once, and the dual_calibration event names the rule that
     # refused and the factory tables (4.3.115, issue 226; nothing sent changes), last
-    assert "chromiq-chartread 2026-12-23a " in h
+    assert "chromiq-chartread 2026-12-23b " in h
     assert ("+i1io-table-scan+i1io-press-wait+i1pro2-dual-conditions+i1pro2-dual-resume-rule"
             "+i1pro2-dual-device+i1pro2-dual-safety+i1io-table-dual+i1io-table-dual-fix2"
             "+i1io-table-dual-calreset+i1pro2-dual-gaps+conditions-kept+lights-quiet"
             "+i1pro2-dual-blue+blue-own-quiet+blue-quiet-return-only+instrument-waits"
             "+blue-side+i1pro2-dual-fresh-start+uv-whole-middle+i1pro2-dual-pace+uv-window-gate+lamp-off-i1pro2+uv-aligned+uv-fallback-window+lamp-refused-no-blue+dual-startup-wavelength+wavelength-report"
-            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm+dual-window-min-inner+dual-inner-bounds+first-i1pro-table\"") in h
+            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm+dual-window-min-inner+dual-inner-bounds+first-i1pro-table+first-i1pro-rows\"") in h
 
 
 def _base_tree(tmp: Path) -> Path:

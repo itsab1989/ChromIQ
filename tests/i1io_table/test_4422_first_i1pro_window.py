@@ -142,7 +142,7 @@ def test_a_real_chart_on_the_bed(tmp_path, what):
     p = H.Person(job, sim)
     assert job.set_options(SPOT if what == "hexagons" else STRIP).ok
     ready_to_read(job, p)
-    assert all(r.ok for r in read_page(job, p)) and not helper.scans
+    assert all(r.ok for r in read_page(job, p)) and bool(helper.scans) is (what == "squares")
     assert _word(_saved(job, ch.run), "DEVCALSTD") == "GMDI"
 
 
@@ -154,6 +154,56 @@ def test_the_first_two_pieces_of_a_cut_sheet(tmp_path, four):  # noqa: F811
     assert job.set_options(STRIP).ok
     ready_to_read(job, p)
     assert all(r.ok for r in read_page(job, p))
+    assert job.row_trial == "on"
     _on_to(job, p, bed, four, 1)
-    assert all(r.ok for r in read_page(job, p)) and not helper.scans
+    before = len(helper.scans)
+    assert all(r.ok for r in read_page(job, p))
+    # the second piece needs no trial of its own: every row whole
+    assert len(helper.scans) - before == len(job.sheet["pages"][1]["strips"])
     assert _word(_saved(job, four.run), "DEVCALSTD") == "GMDI"
+
+
+# ---- whole rows, in the window ------------------------------------------------------------------
+
+def _rows_window(qtbot, monkeypatch, tmp_path, settings, scan=None):  # noqa: F811
+    ch = B.build_chart(tmp_path / "chart", count=110)
+    sim = B.bed_window_sim(ch, B.Bed(ch.laid(0)), instrument="i1pro",
+                           faults={"scan": scan} if scan else None)
+    got = open_window(qtbot, monkeypatch, tmp_path, settings, asking=False, sim=sim, args=STRIP,
+                      sheet=ch.sheet, run=ch.run)
+    got[3].script["first_i1pro"] = "Go on"
+    return got
+
+
+def test_whole_rows_say_what_happens_and_leave_their_report_in_the_app_log(
+        qtbot, monkeypatch, tmp_path, settings, caplog):  # noqa: F811
+    from workflow.i1io.table import row_report as rr
+    caplog.set_level(logging.INFO)
+    win, sim, run, p, saved, _f = _rows_window(qtbot, monkeypatch, tmp_path, settings)
+    assert p.drive_until("first_i1pro") == "first_i1pro"
+    assert "one whole row near the middle" in win._text.text()
+    p.drive_until("end_of_session")
+    said = [r.getMessage() for r in caplog.records]
+    assert win.job.row_trial == "on"
+    reports = rr.read("\n".join(said))
+    assert reports and all(r["place"]["used_s"] for r in reports)
+    assert any("table instrument" in m and "whole rows on trial" in m for m in said)
+    p.press("Save and stop")
+    text = Path(run.measurement_ti3).read_text(encoding="utf-8")
+    assert _word(text, "DEVCALSTD") == "GMDI"
+
+
+def test_the_page_to_switch_off_says_that_rows_are_not_tried_again(
+        qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
+    win, sim, run, p, saved, _f = _rows_window(qtbot, monkeypatch, tmp_path, settings,
+                                               scan={"lamp_starts_nothing": True})
+    assert p.drive_until("stopped") == "stopped"
+    assert "witch the table off" in win._text.text()
+    assert "nobody had tried before" in win._text.text()
+
+
+@pytest.mark.parametrize("why,part", [
+    ("rows_trial_first_row", "make sure that the arm meets"),
+    ("rows_trial_not_confirmed", "could not be sure of their readings")])
+def test_every_row_read_patch_by_patch_says_why(why, part):
+    assert part in M.strip_fallback_text(why, 4)

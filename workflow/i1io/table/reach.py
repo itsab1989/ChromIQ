@@ -322,10 +322,30 @@ class ReachStore:
             reach.dirty = False
         return ok
 
+    # ---- 4.3.122: whole rows with an instrument whose rows are on trial (job.py) ----------
+    def rows_state(self, instrument: str) -> "dict | None":
+        """What is remembered of whole rows with *instrument* on this computer: None, or
+        ``{"state": "trying" / "off", "way": n}``. Never raises."""
+        rows = self._all().get("rows")
+        got = rows.get(instrument) if isinstance(rows, dict) else None
+        return got if isinstance(got, dict) and got.get("state") in ("trying", "off") else None
+
+    def set_rows_state(self, instrument: str, state: "str | None", way: int = 0) -> bool:
+        """Remember (or with None forget) it. True when written."""
+        data = self._all()
+        rows = data.get("rows") if isinstance(data.get("rows"), dict) else {}
+        rows = {k: v for k, v in rows.items() if k != instrument}
+        if state is not None:
+            rows[instrument] = {"state": state, "way": int(way)}
+        data["rows"] = rows
+        return self._store_text(data)
+
     def _store_text(self, data: dict) -> bool:
         try:
-            self._save(json.dumps({"salt": data["salt"], "tables": data["tables"]},
-                                  sort_keys=True))
+            out = {"salt": data["salt"], "tables": data["tables"]}
+            if isinstance(data.get("rows"), dict) and data["rows"]:
+                out["rows"] = data["rows"]
+            self._save(json.dumps(out, sort_keys=True))
             return True
         except Exception:      # noqa: BLE001 - never in the way of the measurement
             return False

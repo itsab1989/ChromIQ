@@ -439,18 +439,24 @@ static void ts_dual_compute(const char *line, const char *name) {
 	            why == NULL ? "true" : "false", why != NULL ? why : "", n, pairing, pe.usable);
 }
 
-/* The instrument path: the first i1Pro 2 in the list (or the -c port, if it is
- * one). The table itself is never opened here. */
+/* 4.3.122: the first i1Pro (Rev A to D) is taken too, for M0 rows (never with
+ * --i1io-table-dual: it has no UV light). */
+static int ts_takes(instType t) {
+	return t == instI1Pro2 || (t == instI1Pro && !cq_tscan_dual);
+}
+
+/* The instrument path: the first i1Pro 2 (or first i1Pro) in the list (or the
+ * -c port, if it is one). The table itself is never opened here. */
 static icompath *ts_path(icompaths *icmps, int comport) {
 	icompath *ip;
 	int i;
 	if (icmps == NULL)
 		return NULL;
 	if (comport > 0 && (ip = icmps->get_path(icmps, comport)) != NULL
-	 && ip->dtype == instI1Pro2)
+	 && ts_takes(ip->dtype))
 		return ip;
 	for (i = 0; i < icmps->npaths; i++)
-		if (icmps->paths[i] != NULL && icmps->paths[i]->dtype == instI1Pro2)
+		if (icmps->paths[i] != NULL && ts_takes(icmps->paths[i]->dtype))
 			return icmps->paths[i];
 	return NULL;
 }
@@ -463,6 +469,7 @@ int cq_run_table_scan(int comport, flow_control fc, const char *outdir,
 	inst_code rv;
 	char line[256], name[64];
 	int calibrated = 0;
+	int first = 0;				/* 4.3.122: a first i1Pro */
 
 	if (!cq_json) {
 		fprintf(stderr, "--i1io-table-scan needs --json\n");
@@ -505,7 +512,8 @@ int cq_run_table_scan(int comport, flow_control fc, const char *outdir,
 		return 1;
 	}
 	cq_exit_guard_signals();
-	if (it->get_itype(it) != instI1Pro2) {
+	first = it->get_itype(it) == instI1Pro;
+	if (!ts_takes(it->get_itype(it))) {
 		cq_emit_error("tscan_instrument", "not an i1Pro 2");
 		it->del(it);
 		icmps->del(icmps);
@@ -522,6 +530,7 @@ int cq_run_table_scan(int comport, flow_control fc, const char *outdir,
 	/* 4.3.59: the wavelength offset this row process reads with (restored file or factory
 	 * filters; a "tscan_calibrate" reports its own); the log only, nothing sent */
 	cq_emit_wavelength(it, "open");
+	cq_emit_first_i1pro(it);
 	if (cq_tscan_dual)
 		ts_dual_start(it);
 
@@ -545,7 +554,8 @@ int cq_run_table_scan(int comport, flow_control fc, const char *outdir,
 				if (rc == -2)
 					continue;		/* refused before anything was sent, said */
 			} else {
-				rc = i1pro2_cq_tscan_fire((void *)it, n, np, &r);
+				rc = first ? i1pro_cq_tscan_fire((void *)it, n, np, &r)
+				           : i1pro2_cq_tscan_fire((void *)it, n, np, &r);
 				ts_emit_fired(name, &r, rc, "");
 			}
 			cq_tscan_rec_clear(&r);
@@ -553,7 +563,8 @@ int cq_run_table_scan(int comport, flow_control fc, const char *outdir,
 			int n = ts_get_int(line, "n", 0);
 			int wmax = ts_get_int(line, "wait_ms", 3000);
 			int w = 0, rdy, waited = 0, pass = 0;
-			char why[96], pw[16];
+			char why[96], pw[16], own[80];
+			double int_ms = 0.0, lamp_ms = 0.0;
 			unsigned int t0 = msec_time();
 			if (wmax < 0) wmax = 0;
 			if (wmax > 10000) wmax = 10000;
@@ -565,7 +576,10 @@ int cq_run_table_scan(int comport, flow_control fc, const char *outdir,
 			}
 			for (;;) {
 				why[0] = '\0';
-				if (!cq_tscan_dual)
+				if (first)
+					rdy = i1pro_cq_tscan_ready((void *)it, n, &w, &int_ms, &lamp_ms, why,
+					                           sizeof(why));
+				else if (!cq_tscan_dual)
 					rdy = i1pro2_cq_tscan_ready((void *)it, n, &w, why, sizeof(why));
 				else if (pass == 0) {
 					rdy = -1;
@@ -580,13 +594,17 @@ int cq_run_table_scan(int comport, flow_control fc, const char *outdir,
 			}
 			if (cq_tscan_dual && rdy == 1)
 				ts_dd.pass = pass;
+			own[0] = '\0';
+			if (first)
+				snprintf(own, sizeof(own), ",\"int_ms\":%.4f,\"lamp_ms\":%.1f", int_ms, lamp_ms);
 			cq_emit_raw("{\"event\":\"tscan_armed\",\"t\":%u,\"n\":%d,\"ready\":%s,"
-			            "\"waited_ms\":%u,\"still_ms\":%d,\"why\":\"%s\"}", msec_time(), n,
+			            "\"waited_ms\":%u,\"still_ms\":%d,\"why\":\"%s\"%s}", msec_time(), n,
 			            rdy == 1 ? "true" : "false", msec_time() - t0,
-			            rdy == 1 ? 0 : w, rdy == -1 ? why : (rdy == 0 ? "timing" : ""));
+			            rdy == 1 ? 0 : w, rdy == -1 ? why : (rdy == 0 ? "timing" : ""), own);
 			(void)waited;
 		} else if (strstr(line, "\"tscan_lights_off\"") != NULL) {
-			int e = i1pro2_cq_tscan_lights_off((void *)it);
+			/* 4.3.122: a first i1Pro has no lights: nothing is sent, and that is fine */
+			int e = first ? 0 : i1pro2_cq_tscan_lights_off((void *)it);
 			cq_emit_raw("{\"event\":\"tscan_lights_off\",\"t\":%u,\"err\":%d}", msec_time(), e);
 		} else if (strstr(line, "\"tscan_calibrate\"") != NULL) {
 			if (cq_tscan_dual) {	/* a new white needs a new dual tile */
@@ -594,6 +612,8 @@ int cq_run_table_scan(int comport, flow_control fc, const char *outdir,
 				ts_dd.cal.have_uv_tile = 0;
 				ts_dual_disarm();	/* NOTE-B: nothing armed before fires after */
 			}
+			if (first)
+				i1pro_cq_tscan_reset();	/* the next pass chooses its clocks again */
 			rv = cq_handle_calibrate(it, inst_calt_needed, inst_calc_none, 0);
 			calibrated = (rv & inst_mask) == inst_ok;
 			if (cq_tscan_dual && calibrated)

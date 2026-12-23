@@ -4361,10 +4361,32 @@ tried with a real first i1Pro on a real table.
 * **Which instruments.** The i1Pro 2 and the first i1Pro (Rev A to D), by the exact names ArgyllCMS gives
   them. Any other model, or none, is refused as before, with the arm at rest. The first reader of a sitting
   (the calibration's) decides; another instrument later in the same sitting is refused.
-* **How it reads.** Patch by patch and M0 only, whatever START was asked for: whole rows and the dual scan
-  are switched off for the sitting before anything is aimed. The table gets exactly the lines of a patch by
-  patch sitting with an i1Pro 2. A notice after the first calibration says so (M-I1IO-DRIVE-FIRST-I1PRO),
-  once per sitting, and the pages of that sitting say "i1Pro" instead of "i1Pro 2".
+* **How it reads.** M0 only; the dual scan is switched off for the sitting. Patch by patch the table gets
+  exactly the lines of a patch by patch sitting with an i1Pro 2. A notice after the first calibration says
+  how this sitting is read (M-I1IO-DRIVE-FIRST-I1PRO), once per sitting, and the pages of that sitting say
+  "i1Pro" instead of "i1Pro 2".
+* **Whole rows are on trial.** Nobody has recorded one with this instrument. The table's scan move waits for
+  the instrument's lamp; whether this lamp starts it, and when the arm then sets off, is not known. So, when
+  whole rows were chosen:
+  1. The first row is read patch by patch: it shows that the arm meets the patches.
+  2. Then ONE whole row, the one nearest the middle of the page, at the slowest recorded speed (54 mm/s)
+     that leaves every patch enough readings. The moves and lines are the recorded ones of an i1Pro 2.
+  3. The row counts only when the row placement check confirms it AND the table's own end of the move agrees
+     with where the readings say the row lies. Where the chart's colours are known they show the start of the
+     movement by themselves; it is then used instead of the i1Pro 2's (0.372 s), when both agree. On a chart
+     without known colours (a calibration chart) only the i1Pro 2's start can be confirmed.
+  4. Confirmed: the other rows are read the same way, each with the same checks. Not confirmed: the row is
+     read again patch by patch by itself; after two such rows in a row the rest is read patch by patch.
+     The next START tries again.
+  5. The scan move does not end (the lamp did not start it), or ends otherwise than recorded: the sitting
+     ends as with every instrument, with the page that says to switch the table off, and nothing is sent any
+     more. It is remembered on this computer, so this instrument's rows are read patch by patch from the next
+     START on. It is written before the move is sent, so a computer that stops in the middle counts too.
+  Whole rows are read only when the instrument reports one of the two reading times ArgyllCMS knows for it
+  (4.716 or 8.84 ms); otherwise patch by patch.
+* **The log of a whole row.** Each one leaves its complete report in the session's log and in the app log
+  (`row_report.py`): times, speed, the arm's places, the checks' numbers and the readings as Lab, enough to
+  cut it again from the log alone. No serial number.
 * **The colour standard.** A Rev A to D measures in GMDI, an i1Pro 2 in XRGA (ArgyllCMS, `i1pro_imp.c`,
   `native_calstd`); the option -A asks ArgyllCMS for another one. The file declares what the reading program
   says (`DEVCALSTD`), as by hand. The white tile values stored in the table are XRGA. They are applied as a
@@ -4381,4 +4403,4 @@ tried with a real first i1Pro on a real table.
 * **Time.** The lamp wait of the first i1Pro is 1.5 s (its own setting in Preferences > Beta). A row is
   begun before the next calibration only when 3 s per patch still fit.
 
-Tests: `tests/i1io_table/test_4422_first_i1pro.py`.
+Tests: `tests/i1io_table/test_4422_first_i1pro.py`, `tests/i1io_table/test_4422_first_i1pro_rows.py`.

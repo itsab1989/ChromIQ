@@ -91,6 +91,15 @@ int i1pro2_cq_tscan_ready(void *pp, int nread, int *wait_ms, char *why, int whyl
 int i1pro2_cq_tscan_fire(void *pp, int nread, int npatch, cq_tscan_rec *r);
 void cq_tscan_rec_clear(cq_tscan_rec *r);
 
+/* 4.3.122: the same pass with a FIRST i1Pro (Rev A to D; never recorded on a
+ * table, see cq_i1pro2_tscan.h). ready also sets the clock mode and says the
+ * integration time and the lamp's time before the first reading (ms). */
+#define CQ_TSCAN1_LAMP_S 0.2007		/* the i1Pro 2's recorded lamp time before its readings */
+int i1pro_cq_tscan_ready(void *pp, int nread, int *wait_ms, double *int_ms, double *lamp_ms,
+                         char *why, int whylen);
+void i1pro_cq_tscan_reset(void);
+int i1pro_cq_tscan_fire(void *pp, int nread, int npatch, cq_tscan_rec *r);
+
 /* Tests only (fake USB): shorter ready waits, 0 = the real ones. */
 extern int i1pro2_cq_tscan_lampoff_ms_for_test;
 extern int i1pro2_cq_tscan_lightsoff_ms_for_test;

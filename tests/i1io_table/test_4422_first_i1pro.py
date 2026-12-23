@@ -21,6 +21,7 @@ from tests.i1io_table.test_job_ending import job_on, project, small_sheet
 from tests.i1io_table.test_job_reading import read_page, ready_to_read
 from tests.i1io_table.test_job_safety import shaped_sheet
 from workflow.i1io.table import calstd as cs
+from workflow.i1io.table import instrument as ins
 from workflow.i1io.table import job as J
 from workflow.i1io.table import measurement as ms
 from workflow.i1io.table import reuse_aims as ra
@@ -89,20 +90,21 @@ def test_the_names_are_argyllcms_own():
 # ---- a sitting ---------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("args,dual,dropped", [
-    (SPOT, False, ()), (STRIP, False, ("strips",)), (SPOT, True, ("dual",)),
-    (STRIP, True, ("strips", "dual"))])
-def test_every_start_is_read_patch_by_patch_and_m0_only(tmp_path, args, dual, dropped):
+    (SPOT, False, ()), (STRIP, False, ()), (SPOT, True, ("dual",)), (STRIP, True, ("dual",))])
+def test_every_start_is_m0_only(tmp_path, args, dual, dropped):
     sheet = shaped_sheet([6, 6], along=10.6, across=10.0, w=210.0, h=297.0)
     seen = []
     job, sim, helper, run, p = _job(tmp_path, args=args, dual=dual, sheet=sheet)
     job.on_progress = seen.append
     ready_to_read(job, p)
-    assert job.first_i1pro and job.row_kind == "spot" and job.dual is None
+    assert job.first_i1pro and job.dual is None
+    assert job.row_trial == ("place" if args == STRIP else None)
     assert job.first_i1pro_dropped == dropped
     assert [e["dropped"] for e in seen if e["event"] == "first_i1pro"] == [list(dropped)]
     assert all(r.ok for r in read_page(job, p))
-    assert not helper.scans                     # no strip reader was ever started
-    assert not any(ln[1:3] == "m2" for ln in sim.received)
+    # patch by patch chosen: no strip reader was ever started
+    assert bool(helper.scans) is (args == STRIP)
+    assert any(ln[1:3] == "m2" for ln in sim.received) is (args == STRIP)
     text = _saved(job, run)
     assert _word(text, "TARGET_INSTRUMENT") == "GretagMacbeth i1 Pro"
     assert _word(text, "DEVCALSTD") == "GMDI"
@@ -111,9 +113,13 @@ def test_every_start_is_read_patch_by_patch_and_m0_only(tmp_path, args, dual, dr
 
 def test_the_table_gets_the_lines_of_a_patch_by_patch_sitting(tmp_path):
     lines = {}
-    for kind, args in (("i1pro2", SPOT), ("i1pro", SPOT), ("i1pro", STRIP)):
+    from workflow.i1io.table.reach import MemoryReachStore
+    off = MemoryReachStore(H.REACH_LIKE_4348)   # whole rows chosen, but they did not work earlier
+    off.set_rows_state("i1pro", "off", J.ROW_TRIAL_WAY)
+    for kind, args, store in (("i1pro2", SPOT, None), ("i1pro", SPOT, None),
+                              ("i1pro", STRIP, off)):
         job, sim, helper, run, p = _job(tmp_path / f"{kind}{len(args)}", instrument=kind,
-                                        args=args)
+                                        args=args, reach_store=store)
         ready_to_read(job, p)
         read_page(job, p)
         p.drive(job.home())
@@ -310,7 +316,7 @@ def test_the_white_is_renewed_earlier_for_the_slower_instrument(tmp_path):
     job, sim, helper, run, p = _job(tmp_path)
     ready_to_read(job, p)
     n = 40
-    left = sp.row_seconds(n, sp.I1PRO_PATCH_S_ESTIMATE) + sp.CAL_MARGIN_S
+    left = sp.row_seconds(n, ins.I1PRO.patch_s) + sp.CAL_MARGIN_S
     job.calibration_left_s = lambda: left - 1
     assert job._calibration_due_for(n)
     job.calibration_left_s = lambda: left + 1

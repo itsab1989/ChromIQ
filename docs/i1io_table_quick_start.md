@@ -36,7 +36,13 @@ this, but it must be closed while ChromIQ uses the table.
   or, from 4.3.122, as an i1Pro of the first generation.
 - **With an i1Pro of the first generation (Rev A to D, from 4.3.122).**
   ChromIQ notices it by itself; there is nothing to set.
-  - It reads patch by patch, also when you chose whole rows.
+  - Patch by patch works as with an i1Pro 2, only slower: its lamp needs a
+    longer rest before each patch.
+  - Whole rows are a first try. ChromIQ reads the first row patch by patch,
+    then one whole row near the middle of the page, and goes on with whole
+    rows only when that one is confirmed. If the arm does not move at a whole
+    row, ChromIQ asks you to switch the table off, and reads patch by patch
+    from the next START on.
   - It gives M0. The dual scan (M1 and M2) needs an i1Pro 2.
   - Its measurements are saved in GMDI, X-Rite's older colour standard, exactly
     as when you measure with it by hand. An i1Pro 2 uses XRGA. The file says

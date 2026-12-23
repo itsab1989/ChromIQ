@@ -156,6 +156,8 @@ class HelperSim:
         self.strip_dual_kept = False
         #: 4.3.46: the chart names of the spot readers that were still running when the reader
         #: gave up on them and ended them by force (the real _Proc.stop's kill)
+        #: what a first i1Pro says of itself (before firmware 301: 8.84 ms)
+        self.first_firmware, self.first_shortest_ms = 316, 4.716
         self.killed: "list[str]" = []
 
     def kind_at(self, index: int) -> str:
@@ -201,7 +203,10 @@ class HelperSim:
             dual = "--i1io-table-dual" in tuple(extra_args)
             if helper.strip_dual_kept:
                 faults["dual_kept"] = True
-            r = _ChartScanReader(helper.sim, str(folder), log, faults, dual=dual)
+            if helper.kind_at(len(helper.started) + 1) == "i1pro":
+                r = _FirstI1ProScanReader(helper.sim, str(folder), log, faults, dual=dual)
+            else:
+                r = _ChartScanReader(helper.sim, str(folder), log, faults, dual=dual)
             r.extra_args = tuple(extra_args)
             r.colour_at = helper.colour_at
             real_cal = r.calibrate
@@ -288,6 +293,75 @@ def _chart_scan_reader():
             finally:
                 csim._spectrum_at = orig
     return ChartScanReader
+
+
+def _first_i1pro_scan_reader():
+    from tests.i1io_table import part_c_sim as csim
+
+    class FirstI1ProScanReader(_chart_scan_reader()):
+        """4.3.122: the same with a first i1Pro (Rev A to D): its name, its integration time
+        (4.716 ms), its longer lamp wait, no wavelength event, no lights. What nobody knows of
+        the real one are its faults: "starts_later_s" (the arm sets off that much after where an
+        i1Pro 2's lamp starts it), "runs_at" (the arm runs that share of the speed the table
+        says), "lamp_starts_nothing" (it lights and reads, the table waits on), "int_ms"."""
+        model = "GretagMacbeth i1 Pro"
+
+        def _reading_s(self):
+            return float(self.faults.get("int_ms", 4.716)) / 1000.0
+
+        def opened(self, timeout=45.0):
+            super().opened(timeout)
+            return {"event": "tscan_instrument", "model": self.model}
+
+        def wavelength(self, timeout=0.0):
+            return None
+
+        def arm(self, n, wait_ms=3000, pass_=None):
+            late = self.last_lamp_off + 1.5 - self.sim.clock
+            if late > 0:
+                self.sim.clock += late
+            ev = super().arm(n, wait_ms, pass_)
+            if ev.get("ready"):
+                ev.update(int_ms=round(1000.0 * self._reading_s(), 4), lamp_ms=202.8)
+            return ev
+
+        def _stream(self, name, n, p, which=None):
+            slow = float(self.faults.get("runs_at", 1.0))
+            if slow != 1.0:
+                p = dict(p, v=p["v"] * slow, T=p["T"] / slow, A=p["A"] / slow)
+            if self.faults.get("lamp_starts_nothing"):
+                p = dict(p, to=(p["from"][0] + 0.001, p["from"][1]))
+            return super()._stream(name, n, p, which)
+
+        def fire(self, n, patches, name):
+            keep = csim.READING_S, csim.TABLE_MOTION_START_AFTER_LAMP_S
+            later = float(self.faults.get("starts_later_s", 0.0))
+            slow = float(self.faults.get("runs_at", 1.0))
+            p = self.sim.m2_pending or {}
+            longer = (p.get("T", 0) + p.get("A", 0)) / 1000.0 * (1.0 / slow - 1.0)
+            csim.READING_S = self._reading_s()
+            csim.TABLE_MOTION_START_AFTER_LAMP_S = keep[1] + later
+            lamp = self.sim.lamp
+            if self.faults.get("lamp_starts_nothing"):
+                self.sim.c_faults["lamp_ignored"] = True
+            self.sim.lamp = lambda t, **k: lamp(t + later + longer, **k)
+            try:
+                sent = super().fire(n, patches, name)
+            finally:
+                csim.READING_S, csim.TABLE_MOTION_START_AFTER_LAMP_S = keep
+                del self.sim.lamp
+            if self.faults.get("lamp_starts_nothing") and self.fired_event is not None:
+                self.fired_event["files"] = self._stream(name, n, self.sim.m2_pending)
+            if self.fired_event is not None:
+                self.fired_event["ms_lit_data"] = 47 + int(round(1000 * (
+                    0.370 + n * self._reading_s())))
+                self.fired_event["since_lamp_off_ms"] = 1500
+            return sent
+    return FirstI1ProScanReader
+
+
+def _FirstI1ProScanReader(*a, **k):
+    return _first_i1pro_scan_reader()(*a, **k)
 
 
 def _ChartScanReader(*a, **k):
@@ -526,8 +600,9 @@ class FakeHelperProc:
                         "wrong_model" else "GretagMacbeth i1 Pro" if self.first
                         else "X-Rite i1 Pro 2", "chart_model": "X-Rite i1 Pro 2"})
             if self.first and fault != "wrong_model" and not h.faults.get("old_helper"):
-                self._emit({"event": "first_i1pro", "firmware": 316, "cpld": 301,
-                            "filter": "none", "shortest_ms": 4.716, "native": "GMDI",
+                self._emit({"event": "first_i1pro", "firmware": self.helper.first_firmware,
+                            "cpld": 301, "filter": "none",
+                            "shortest_ms": self.helper.first_shortest_ms, "native": "GMDI",
                             "standard": self.calstd or "GMDI"})
             # 2026-11-29: the helper's "wavelength" event right after it (an i1Pro 2): the scale
             # the calibration saved, restored from the file, as on the owner's real rows.

@@ -40,6 +40,7 @@ static unsigned int t0 = 0;
 static volatile int trig_sent = 0;
 static int fail_rd_at = 0, n_rd82 = 0;	/* fail the Nth 0x82 read (1-based) */
 static int fail_d4_at = 0, n_d4 = 0;	/* fail the Nth 0xD4 */
+static int fake_mode = 0, fake_modes = 2;	/* 4.3.122, a first i1Pro's clock modes */
 static int d4_failed = 0;			/* ...then no data comes: the read times out */
 
 static void hex(const unsigned char *b, int n) {
@@ -66,8 +67,17 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 		memset(rwbuf, 0, rwsize);
 		if ((request & 0xff) == 0xC9 && rwsize == 8)
 			memcpy(rwbuf, misc, 8);		/* as recorded: fw 634 */
+		if ((request & 0xff) == 0xD1 && rwsize == 6) {
+			/* the slow mode 1 (130 x 68 us), the quick mode 2 (131 x 36 us) */
+			rwbuf[0] = fake_modes;
+			rwbuf[1] = fake_mode;
+			rwbuf[3] = fake_mode < 2 ? 130 : 131;
+			rwbuf[4] = fake_mode < 2 ? 68 : 36;
+		}
 	}
-	if ((request & 0xff) == 0xD4) {
+	if ((request & 0xff) == 0xCF && rwbuf != NULL)
+		fake_mode = rwbuf[0];
+	if ((request & 0xff) == 0xD4 || (request & 0xff) == 0xC0) {
 		n_d4++;
 		trig_sent = 1;
 		if (fail_d4_at == n_d4) {
@@ -218,6 +228,133 @@ static void lights(i1pro *p) {
 	printf("%s LIGHTS %d\n", scn, i1pro2_cq_tscan_lights_off(p));
 }
 
+/* ---- 4.3.122: the same pass with a FIRST i1Pro (Rev A to D) ---- */
+
+static i1pro *make1(int fwrev, double min_int) {
+	i1pro *p = make(instI1Pro);
+	i1proimp *m = (i1proimp *)p->m;
+	m->fwrev = fwrev;
+	m->min_int_time = min_int;
+	m->ms[0].inttime = min_int;
+	m->ms[0].gainmode = 0;
+	fake_mode = 0;
+	return p;
+}
+
+static void ready1(i1pro *p, int n) {
+	char why[96] = "";
+	double it = 0.0, lt = 0.0;
+	int w = -1, rc = i1pro_cq_tscan_ready(p, n, &w, &it, &lt, why, sizeof(why));
+	printf("%s READY %d wait=%s int=%.4f lamp=%.2f why=%s\n", scn, rc,
+	       rc == 0 ? (w > 0 ? "pos" : "zero") : (w == 0 ? "0" : "x"), it, lt, why[0] ? why : "-");
+	fflush(stdout);
+}
+
+static void fire1(i1pro *p, int n) {
+	cq_tscan_rec r;
+	int rc;
+	trig_sent = 0;
+	t0 = msec_time();
+	printf("%s STEP fire %d\n", scn, n);
+	rc = i1pro_cq_tscan_fire(p, n, 0, &r);
+	printf("%s FIRE rc=%d got=%d dark_ev=0x%x lit_ev=0x%x misc_ev=0x%x dark_sent=%d lit_sent=%d\n",
+	       scn, rc, r.ngot, r.dark_ev, r.lit_ev, r.misc_ev, r.dark_sent, r.lit_sent);
+	fflush(stdout);
+	cq_tscan_rec_clear(&r);
+}
+
+static void end(i1pro *p);
+
+static void first_i1pro(void) {
+	i1pro *p;
+
+	(void)msec_time();
+	msec_sleep(20);				/* (the clock starts at 0, which means "never on") */
+	scn = "a_pass";				/* firmware 301 on: 4.716 ms */
+	p = make1(302, 131 * 36e-6);
+	((i1proimp *)p->m)->llamponoff = msec_time();
+	ready1(p, 520);				/* the lamp was on just now: the full wait of 1.5 s */
+	msec_sleep(1200);
+	ready1(p, 520);				/* after 1.2 s (enough for an i1Pro 2): not yet */
+	msec_sleep(320);
+	ready1(p, 520);
+	fire1(p, 520);
+	end(p);
+
+	i1pro2_cq_tscan_lampoff_ms_for_test = 5;
+	scn = "a_old";				/* before firmware 301: 8.84 ms, no clock mode */
+	p = make1(200, 130 * 68e-6);
+	ready1(p, 520); fire1(p, 520); fire1(p, 520);
+	end(p);
+
+	scn = "a_highgain";
+	p = make1(302, 131 * 36e-6);
+	((i1proimp *)p->m)->ms[0].gainmode = 1;
+	ready1(p, 520); fire1(p, 520);
+	end(p);
+
+	scn = "a_darkfail";
+	p = make1(302, 131 * 36e-6);
+	n_rd82 = 0; fail_rd_at = 1;
+	ready1(p, 520); fire1(p, 520);
+	fail_rd_at = 0;
+	end(p);
+
+	scn = "a_darktrigfail";
+	p = make1(302, 131 * 36e-6);
+	n_d4 = 0; fail_d4_at = 1;
+	ready1(p, 520); fire1(p, 520);
+	fail_d4_at = 0;
+	end(p);
+
+	scn = "a_litfail";
+	p = make1(302, 131 * 36e-6);
+	n_rd82 = 0; fail_rd_at = 2;
+	ready1(p, 520); fire1(p, 520);
+	fail_rd_at = 0;
+	end(p);
+
+	scn = "a_notready";			/* a fire without its ready sends nothing */
+	p = make1(302, 131 * 36e-6);
+	fire1(p, 520);
+	end(p);
+
+	scn = "a_noclock";			/* no mode is quick enough: refused, nothing fired */
+	p = make1(302, 131 * 36e-6);
+	fake_modes = 1;
+	ready1(p, 520); fire1(p, 520);
+	fake_modes = 2;
+	end(p);
+
+	scn = "a_range";
+	p = make1(302, 131 * 36e-6);
+	ready1(p, 5); ready1(p, 5000);
+	end(p);
+
+	scn = "a_notcal";
+	p = make1(302, 131 * 36e-6);
+	((i1proimp *)p->m)->ms[0].cal_valid = 0;
+	ready1(p, 520);
+	end(p);
+
+	scn = "a_spotmode";
+	p = make1(302, 131 * 36e-6);
+	((i1proimp *)p->m)->ms[0].scan = 0;
+	ready1(p, 520);
+	end(p);
+
+	scn = "a_longint";			/* not the strip mode's own integration time */
+	p = make1(302, 131 * 36e-6);
+	((i1proimp *)p->m)->ms[0].inttime = 0.02;
+	ready1(p, 520);
+	end(p);
+
+	scn = "a_i1pro2";			/* an i1Pro 2 is not taken by these */
+	p = make(instI1Pro2);
+	ready1(p, 520); fire1(p, 520);
+	end(p);
+}
+
 static void end(i1pro *p) {
 	free(p->icom);
 	p->icom = NULL;
@@ -246,6 +383,12 @@ int main(int argc, char **argv) {
 			fire(p, atoi(argv[k]), 0);
 			end(p);
 		}
+		printf("ALL DONE\n");
+		return 0;
+	}
+
+	if (argc > 1 && strcmp(argv[1], "--first-i1pro") == 0) {
+		first_i1pro();
 		printf("ALL DONE\n");
 		return 0;
 	}
