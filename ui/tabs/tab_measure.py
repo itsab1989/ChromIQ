@@ -9151,8 +9151,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if "file_xyz" not in detail:
                 return
             from workflow.icc_info import xyz_to_lab
-            held = {loc: xyz_to_lab(tuple(float(v) / 100.0 for v in xyz))
-                    for loc, xyz in detail["file_xyz"].items()}
+
+            def labs(by_loc) -> dict:
+                return {loc: xyz_to_lab(tuple(float(v) / 100.0 for v in xyz))
+                        for loc, xyz in by_loc.items()}
+            held = labs(detail["file_xyz"])
+            # what was judged is the reading as it was shown: with the table's
+            # stored white the file holds the same reading scaled, 1 to 2 ΔE off
+            shown = {loc: lab for loc, lab in
+                     labs(detail.get("read_xyz") or {}).items() if loc in held}
             judge = self._flag_judge()
             lost = (set(getattr(self, "_table_touched", ()))
                     - set(detail.get("read_here") or ()))
@@ -9160,7 +9167,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 judge.take_back(lost, getattr(self, "_table_memory_before", {}))
                 self._slipped_locs = (set(getattr(self, "_slipped_locs", ()) or ())
                                       | (lost & self._table_slipped_before))
-            judge.take_back(judge.not_held(held), {})
+            judge.take_back(judge.not_held({**held, **shown}), {})
+            judge.same_aims_in_the_file(shown, held)
             self._save_confirmed_memory(
                 ti3, "patch" if getattr(self, "_table_patch_by_patch", False)
                 else "strip")

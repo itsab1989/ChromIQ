@@ -6869,15 +6869,17 @@ class TableMeasureWindow(QFrame):
 
     def _what_the_file_holds(self) -> dict:
         """4.3.124, for the record of the confirmed patches: ``read_here``, the patches whose
-        reading of THIS sitting is kept, and ``file_xyz``, every colour of the saved file. Empty
-        when it cannot be told (the record is then not written)."""
+        reading of THIS sitting is kept, ``read_xyz``, those readings as they were shown (the file
+        holds them scaled when the table's stored white is used), and ``file_xyz``, every colour
+        of the saved file. Empty when it cannot be told (the record is then not written)."""
         try:
             from workflow.i1io.table import measurement as ms
             from workflow.i1io.table.job import _xyz_by_loc
-            here = {str(a["loc"]) for _f, rec in ms.row_records(
+            here = {str(a["loc"]): a.get("xyz") for _f, rec in ms.row_records(
                 [self._run.i1io_table_session_dir(self.job.stamp)])
                 for a in rec.get("accepted") or []}
-            return {"read_here": here, "file_xyz": _xyz_by_loc(self._run.measurement_ti3)}
+            return {"read_here": set(here), "read_xyz": {q: x for q, x in here.items() if x},
+                    "file_xyz": _xyz_by_loc(self._run.measurement_ti3)}
         except Exception:      # noqa: BLE001 - never breaks a save that has worked
             log.debug("what the saved file holds was not read", exc_info=True)
             return {}

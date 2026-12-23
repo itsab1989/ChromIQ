@@ -748,6 +748,14 @@ class FlagJudge:
                 if loc not in labs or _norm(_sub(ref.meas_lab, labs[loc]))
                 > self.same_reading_de}
 
+    def same_aims_in_the_file(self, shown: dict, held: dict) -> None:
+        """The measurement is saved: what was read again on the same aims is
+        found in it by the colour it has THERE (*held*), where the reading kept
+        is the one that was judged (*shown*; both {loc: L*a*b*})."""
+        for loc, was in list(self._same_aims_red.items()):
+            if loc in shown and _norm(_sub(shown[loc], was)) <= SAME_AIMS_FILE_DE:
+                self._same_aims_red[loc] = tuple(held[loc])
+
     def forget_same_aims(self) -> None:
         """Another measurement is shown: what was read again on the same aims
         (4.3.124) is not said of its patches."""

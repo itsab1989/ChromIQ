@@ -249,3 +249,57 @@ def test_read_again_on_the_same_aims_nothing_is_kept_as_confirmed(chart):
         self, dict(ev, same_aims=True) if ev.get("event") == "patch_read" else ev))
     chart.measure(again=ROW)
     assert chart.confirmed() == set() == chart.outlined()
+
+
+@pytest.fixture
+def stored_white(monkeypatch):
+    """The table's stored white tile values in use (the default): the file holds every reading
+    scaled per band, by what a real table's log said (0.937 to 0.978)."""
+    from workflow.i1io.table import job as J, spot as sp
+    n = len(sp.STORED_TILE_WL)
+
+    def stored(self, tile_read=False):
+        yield from ()
+        self.white_scale = tuple(0.937 + 0.041 * k / (n - 1) for k in range(n))
+        return {"used": True}
+    monkeypatch.setattr(J.TableJob, "_stored_white", stored)
+    monkeypatch.setattr(J.TableJob, "white_asked", lambda self: "stored")
+
+
+def _same_aims_events(chart):
+    kind = type(chart.tab)
+    real = kind._on_table_progress_event
+    chart.mp.setattr(kind, "_on_table_progress_event", lambda self, ev: real(
+        self, dict(ev, same_aims=True) if ev.get("event") == "patch_read" else ev))
+
+
+def test_with_the_stored_white_the_red_card_keeps_its_reason_after_the_sitting(
+        chart, stored_white):
+    chart.measure()
+    _same_aims_events(chart)
+    chart.measure(again=ROW)
+    chart.tab._overlay_painted_key = None
+    chart.mp.setattr(chart.tab, "_existing_ti3_for_chart", lambda *_a, **_k: chart.ti3)
+    chart.tab._show_overlay_from_existing_ti3()
+    judge = chart.tab._flag_judge()
+    assert {q for q in ROW if judge._verdicts[q].same_aims} == set(ROW)
+    assert not judge._verdicts["C1"].same_aims
+
+
+def test_with_the_stored_white_a_strict_tolerance_loses_no_confirmed_patch(
+        chart, stored_white):
+    """Preferences > Measurement, Same-reading tolerance 0.5: a row read twice in one sitting (on
+    new aims) agrees with itself; only the file's scale lies between what was shown and what the
+    file holds."""
+    chart.tab._settings.set("patch_same_reading_de", 0.5)
+    chart.measure()
+    kind = type(chart.tab)
+    real = kind._on_table_progress_event
+
+    def twice(self, ev):
+        real(self, ev)
+        if ev.get("event") == "patch_read":
+            real(self, ev)
+    chart.mp.setattr(kind, "_on_table_progress_event", twice)
+    chart.measure(again=ROW)
+    assert chart.confirmed() == set(ROW)
