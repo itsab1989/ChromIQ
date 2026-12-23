@@ -44,8 +44,10 @@ def old_chart(tmp_path):
 
 
 def _files(ch):
+    """The chart's own files (the record of the confirmed patches belongs to the measurement)."""
     return {p.name: p.read_bytes() for p in ch.run.dir.iterdir() if p.is_file()
-            and p.suffix in (".ti1", ".ti2", ".json", ".tif") and p.name != "meta.json"}
+            and p.suffix in (".ti1", ".ti2", ".json", ".tif") and p.name != "meta.json"
+            and not p.name.endswith(".confirmed.json")}
 
 
 def _half_read(tmp_path, ch, n, opts):
