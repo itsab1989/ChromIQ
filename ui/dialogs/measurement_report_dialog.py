@@ -2282,9 +2282,8 @@ class _TrendKey(QLabel):
     `_fit_to_screen` then took its lines out of the graphs: measured on
     screen at 1400 x 980, the Grey balance graph went from 110 px to 61 px
     with its axis numbers printed over each other. So this label asks for
-    its lines only as its PREFERRED height and has no minimum: where the
-    window has room (the report view under it takes the surplus) it gets all
-    of them, and where it has none it is the first thing to give way."""
+    its lines only as its PREFERRED height and has no minimum; it is given
+    them out of the report's room (:class:`_KeyOverReport`)."""
 
     def hasHeightForWidth(self) -> bool:  # noqa: D401
         return False
@@ -2310,6 +2309,53 @@ class _TrendKey(QLabel):
         super().resizeEvent(ev)
         if ev.oldSize().width() != ev.size().width():
             self.updateGeometry()
+
+
+class _KeyOverReport(QWidget):
+    """The report text with the limit-line key above it, sharing ONE room.
+
+    The key is meant to take its lines from the report, which scrolls, and
+    never from the graphs (K45-2). As two rows of the window's own layout that
+    failed in any window without spare height: the report stood at its least
+    height, the key has none, and only the first of its three lines was in
+    view (4.3.123). So the window counts this room alone, and the key's lines
+    come out of it: whole, as long as the report keeps :data:`REPORT_LEAST`
+    (on a very low screen the rest of the key is in its tooltip)."""
+
+    GAP = 12                # what stood between the two before
+    REPORT_LEAST = 60       # three lines of text, the height ladder's last rung
+
+    def __init__(self, key: "_TrendKey", view: QWidget, parent: QWidget) -> None:
+        super().__init__(parent)
+        self._key, self._view = key, view
+        key.setParent(self)
+        view.setParent(self)
+
+    def sizeHint(self):  # noqa: N802
+        return self._view.sizeHint()
+
+    def minimumSizeHint(self):  # noqa: N802
+        return self._view.minimumSizeHint()
+
+    def event(self, ev) -> bool:
+        from PyQt6.QtCore import QEvent
+        done = super().event(ev)
+        if ev.type() in (QEvent.Type.Resize, QEvent.Type.Show,
+                         QEvent.Type.LayoutRequest):
+            self._place()
+        return done
+
+    def _place(self) -> None:
+        w, h = self.width(), self.height()
+        top = 0
+        if not self._key.isHidden():
+            self._key.resize(w, self._key.height())     # its hint follows it
+            whole = self._key.sizeHint().height()
+            lines = min(whole, max(0, h - self.GAP - self.REPORT_LEAST))
+            self._key.setToolTip(self._key.text() if lines < whole else "")
+            self._key.setGeometry(0, 0, w, lines)
+            top = lines + self.GAP if lines else 0
+        self._view.setGeometry(0, top, w, h - top)
 
 
 class _TrendChart(QWidget):
@@ -4092,8 +4138,6 @@ class MeasurementReportDialog(QDialog):
         self._trend_key.setTextFormat(Qt.TextFormat.RichText)
         self._trend_key.setStyleSheet("font-size:11px;padding:2px 6px 0 6px")
         self._trend_key.setVisible(False)
-        v.addWidget(self._trend_key)
-        self._trend_key_box = v
         self._trend_tabs.currentChanged.connect(self._refresh_trend_key)
 
         self._view = QTextBrowser(self)
@@ -4106,8 +4150,9 @@ class MeasurementReportDialog(QDialog):
         # any information out of it"). 240, not more: every hard minimum here
         # adds to the window's unshrinkable floor, and that floor must stay
         # inside a laptop screen.
-        self._view.setMinimumHeight(240)
-        v.addWidget(self._view, 1)
+        self._report_room = _KeyOverReport(self._trend_key, self._view, self)
+        self._report_room.setMinimumHeight(240)
+        v.addWidget(self._report_room, 1)
         # The report view scrolls internally — give it the same fade-to-surface
         # gradient the Tools dialogs use on their scroll areas.
         self._view_fades = attach_edge_fades(self._view, surface="dialog")
@@ -4246,13 +4291,13 @@ class MeasurementReportDialog(QDialog):
             if _over() > 0:
                 self._compact_the_settings_frame()
             if _over() > 0:
-                self._view.setMinimumHeight(max(150, 240 - _over()))
+                self._report_room.setMinimumHeight(max(150, 240 - _over()))
             if _over() > 0:
                 for c in charts:
                     c.setMinimumHeight(max(100, 150 - _over()))
             if _over() > 0:
-                self._view.setMinimumHeight(
-                    max(120, self._view.minimumHeight() - _over()))
+                self._report_room.setMinimumHeight(
+                    max(120, self._report_room.minimumHeight() - _over()))
             if _over() > 0:
                 for c in charts:
                     c.setMinimumHeight(
@@ -4265,8 +4310,8 @@ class MeasurementReportDialog(QDialog):
                 # of 760 before, 780 after, and 17 px short once a report
                 # with wrapped notes is picked). The report view scrolls, so
                 # it gives them up, down to 60 px (three lines of text).
-                self._view.setMinimumHeight(
-                    max(60, self._view.minimumHeight() - _over()))
+                self._report_room.setMinimumHeight(
+                    max(60, self._report_room.minimumHeight() - _over()))
             if _over() > 0:
                 # the last thing left: the list at two rows, as when even the
                 # plain minimum did not fit
@@ -5558,23 +5603,9 @@ class MeasurementReportDialog(QDialog):
         need = layout.minimumSize().height()
         if layout.hasHeightForWidth():
             narrowest = max(self.minimumWidth(), layout.minimumSize().width())
-            # THE LIMIT-LINE KEY IS NOT A NEED (K45-2). The height-for-width
-            # total counts every item at its PREFERRED height, the key's lines
-            # included, and a need that holds them sent the ladder below into
-            # the graphs: measured on screen at 1400 x 980, Colour accuracy
-            # went from 110 px to 60 px for two lines of key. The key has no
-            # minimum (`_TrendKey`); it is given its lines out of the report
-            # view's room, the part of the window that scrolls anyway.
-            # Read from the LAYOUT'S item, whose cached hint is the one the
-            # total was made of, with the spacing the item brings along.
-            key = getattr(self, "_trend_key", None)
-            box = getattr(self, "_trend_key_box", None)
-            spare = 0
-            if key is not None and box is not None and not key.isHidden():
-                item = box.itemAt(box.indexOf(key))
-                if item is not None and item.sizeHint().height() > 0:
-                    spare = item.sizeHint().height() + max(0, box.spacing())
-            need = max(need, layout.totalHeightForWidth(narrowest) - spare)
+            # The limit-line key is not a need (K45-2): it stands inside the
+            # report's room, which the total counts as one thing.
+            need = max(need, layout.totalHeightForWidth(narrowest))
         return need
 
     def event(self, ev) -> bool:  # noqa: D401
@@ -5637,7 +5668,7 @@ class MeasurementReportDialog(QDialog):
         # set once, which keeps this from answering its own relayout
         base = self._layout_need() - self._profile_list.maximumHeight()
         over = base + self._list_box_height(wanted) - cap
-        view = getattr(self, "_view", None)
+        view = getattr(self, "_report_room", None)
         if over > 0 and view is not None and view.minimumHeight() > 150:
             # the report view scrolls, so it yields first, down to the
             # ladder's first floor; the list's rows go only after that
