@@ -140,7 +140,8 @@ class TiffgamutRunner(QObject):
         else:
             tool_err = next(
                 (l for l in reversed(self._log_lines) if "Error" in l or "error" in l), "")
-            suffix = f"\ntiffgamut reported: {tool_err}" if tool_err else ""
+            suffix = ("\n" + tr("{tool} reported: {line}").format(
+                tool="tiffgamut", line=tool_err)) if tool_err else ""
             self.error.emit(tr("tiffgamut could not build the image gamut.{s}").format(s=suffix))
 
         if on_finish:

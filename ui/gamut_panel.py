@@ -1,6 +1,7 @@
 """Right-side Gamut Volume panel for the Check & Refine tab."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -1306,43 +1307,54 @@ class GamutPanel(QWidget):
 
     def _show_gamut_error_dialog(self, msg: str) -> None:
         if msg.startswith("empty:"):
-            path = msg[len("empty:"):]
-            body = (
-                f"The ICC profile file could not be analysed because it is empty (0 bytes):\n\n"
-                f"{path}\n\n"
-                "Why this happens:\n"
-                "An empty ICC profile is usually left behind when a profiling run was\n"
-                "interrupted, aborted, or failed before colprof could finish writing the\n"
-                "output file. The file exists on disk but contains no data.\n\n"
-                "What to do:\n"
-                "• Go to the Build Profile tab and run the profiling workflow again for\n"
-                "  this printer/paper combination to generate a valid ICC profile.\n"
-                "• If the file was created by a different application, re-export or\n"
-                "  re-create it from your profiling software."
-            )
-            InfoDialog("Gamut Analysis Failed — Empty Profile File", body, self, min_width=520).exec()
+            body = tr(
+                "The ICC profile file could not be analysed because it is "
+                "empty (0 bytes):\n\n{path}\n\n"
+                "**Why this happens:**\n"
+                "An empty ICC profile is usually left behind when building a "
+                "profile was interrupted or failed before colprof could write "
+                "the file. The file is there, but there is nothing in it.\n\n"
+                "**What to do:**\n"
+                "• Go to the “{tab}” tab and build the profile for this "
+                "printer and paper again.\n"
+                "• If the file comes from another application, export it or "
+                "create it there again."
+            ).format(path=msg[len("empty:"):], tab=tr("Build Profile"))
+            InfoDialog(tr("Gamut Analysis Failed: Empty Profile File"), body,
+                       self, min_width=520).exec()
         elif msg.startswith("tool_error:"):
-            details = msg[len("tool_error:"):]
-            body = (
-                "iccgamut was not able to analyse the ICC profile and exited with an error.\n\n"
-                f"Technical detail:\n{details}\n\n"
-                "Common causes:\n"
-                "• The ICC profile file is corrupt or was not written correctly.\n"
-                "• The profile was created by an application using a non-standard ICC\n"
-                "  structure that this version of Argyll cannot parse.\n"
-                "• The file was modified or truncated after it was created.\n\n"
-                "What to do:\n"
-                "• Try rebuilding the profile via the Build Profile tab.\n"
-                "• If the file came from a different application, check whether it opens\n"
-                "  correctly in ColorSync Utility (macOS) or ICC Profile Inspector.\n"
-                "• Check the log file at ~/Library/Logs/ChromIQ/chromiq.log for the\n"
-                "  full iccgamut output."
-            )
-            InfoDialog("Gamut Analysis Failed", body, self, min_width=540).exec()
-        elif "Another process is already running" not in msg:
+            from core.platform_paths import log_dir
+            where = str(log_dir() / "chromiq.log")
+            home = str(Path.home())
+            if where.startswith(home + os.sep):
+                where = "~" + where[len(home):]
+            body = tr(
+                "iccgamut could not analyse the ICC profile and ended with an "
+                "error.\n\n"
+                "**Technical detail:**\n{details}\n\n"
+                "**Common causes:**\n"
+                "• The ICC profile file is damaged or was not written "
+                "completely.\n"
+                "• The profile was made by an application that uses an unusual "
+                "ICC structure, which this version of ArgyllCMS cannot read.\n"
+                "• The file was changed or cut short after it was made.\n\n"
+                "**What to do:**\n"
+                "• Build the profile again in the “{tab}” tab.\n"
+                "• If the file comes from another application, check whether "
+                "another program can open it, for example the ColorSync "
+                "Utility on a Mac.\n"
+                "• The log file has everything iccgamut said: {log}"
+            ).format(details=msg[len("tool_error:"):], tab=tr("Build Profile"),
+                     log=where)
+            InfoDialog(tr("Gamut Analysis Failed"), body, self,
+                       min_width=540).exec()
+        elif tr("Another process is already running.") not in msg:
+            # (the runners send that one in the app's language: with the
+            # English words it opened a window in every other language)
             InfoDialog(
-                "Gamut Analysis Failed",
-                f"The gamut analysis could not complete:\n\n{msg}",
+                tr("Gamut Analysis Failed"),
+                tr("The gamut analysis could not be completed:\n\n{msg}").format(
+                    msg=msg),
                 self,
                 min_width=480,
             ).exec()

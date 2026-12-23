@@ -26,9 +26,10 @@ _VIEWGAM_ERROR_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
     # L523 — most common: the two gamuts can't be compared
     (re.compile(r"Gamuts are not compatible!"),
      "gamuts_incompatible",
-     "The two gamut files use different colour spaces or have incompatible "
-     "centres — viewgam can't combine them. Make sure both gamuts were built "
-     "from profiles in the same colour space (e.g. both RGB or both CMYK)."),
+     "The two gamut files use different colour spaces or have different "
+     "centres, so viewgam cannot combine them. Make sure that both gamuts were "
+     "made from profiles of the same colour space (for example both RGB or "
+     "both CMYK)."),
     # L364 — input file read error
     (re.compile(r"Input file '([^']+)' error\s*:\s*(.+)$"),
      "gam_read",
@@ -36,25 +37,25 @@ _VIEWGAM_ERROR_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
     # L514 / L517 — gamut load failure with no Argyll message
     (re.compile(r"Input file '([^']+)' read failed"),
      "gam_read_generic",
-     "Could not load the gamut file '{0}'. The file may be corrupt or in an "
-     "older format — re-export the gamut from the source ICC profile."),
+     "Could not load the gamut file '{0}'. It may be damaged or in an older "
+     "format. Please export the gamut from the ICC profile again."),
     # L367 — wrong file type
     (re.compile(r"Input file isn't a GAMUT format file"),
      "wrong_filetype",
-     "One of the selected files isn't a .gam file. Pick a gamut (.gam) file "
-     "exported by iccgamut."),
+     "One of the selected files is not a gamut file. Please choose a .gam "
+     "file made by iccgamut."),
     # L369 / L372 / L374 / L377-414 — corrupt / wrong-version .gam files
     (re.compile(r"Input file doesn't contain (?:exactly two tables|field \w+)|"
                 r"No (?:vertices|triangles)|"
                 r"Field \w+ is wrong type"),
      "gam_corrupt",
-     "The gamut file is missing required data or has an unexpected format — "
-     "regenerate it from the ICC profile."),
+     "The gamut file lacks data it needs or has an unexpected format. Please "
+     "make it again from the ICC profile."),
     # L347 / L497 — output file failures
     (re.compile(r"(?:Error creating|Closing) (?:.+) object '([^']+)'"),
      "output_write",
-     "Could not write the combined gamut output to '{0}'. Check temp-folder "
-     "writability."),
+     "Could not write the combined gamut to '{0}'. Please check that ChromIQ "
+     "can write to the temporary folder."),
 ]
 
 _VIEWGAM_WARNING_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
@@ -519,7 +520,7 @@ class ViewgamRunner(QObject):
         for pattern, key, fmt in _VIEWGAM_ERROR_PATTERNS:
             m = pattern.search(line)
             if m:
-                self._matched_errors.append((key, fmt.format(*m.groups())))
+                self._matched_errors.append((key, tr(fmt).format(*m.groups())))
         for pattern, key, fmt in _VIEWGAM_WARNING_PATTERNS:
             m = pattern.search(line)
             if m:

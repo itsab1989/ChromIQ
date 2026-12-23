@@ -181,3 +181,115 @@ def test_a_list_that_does_not_fit_ends_in_an_ellipsis(qapp, language):
         assert box.toolTip() in ("", box.currentText())
     finally:
         p.deleteLater()
+
+
+# ---- English-only notes ---------------------------------------------------------
+def _reasons():
+    """What `shown_reason` knows, read from its source: the English words."""
+    from workflow import measure_manager as mm
+    return ("the measurement being continued was taken at another spectral "
+            "resolution (High resolution spectral mode, -H)",
+            "the patch locations do not fit the chart's patterns",
+            "communication problem", "no instrument detected",
+            "calibration failed", "read error", "misread",
+            "unknown error"), mm.shown_reason
+
+
+def test_a_reason_is_shown_in_the_apps_language(language):
+    ours, shown = _reasons()
+    assert [shown(r) for r in ours] == list(ours)            # English: as before
+    language("de")
+    for r in ours:
+        assert shown(r) != r and shown(r) == tr(r), r
+    # the reader's own words, and nothing at all, stay as they are
+    for r in ("Strip misread, sensor saturated", "", None):
+        assert shown(r) == r
+
+
+def test_the_failure_windows_translate_the_reason(language):
+    """The Strip Read Failed window sorts by the English word and shows the
+    translated one."""
+    from ui.tabs.tab_measure import _strip_failed_advice_html
+    language("fr")
+    text = _strip_failed_advice_html("")
+    assert "misread" not in text
+    assert "lecture erronée" in text
+
+
+@pytest.mark.parametrize("line,category", [
+    ("Warning: chart is for i1pro2, using instrument i1pro3",
+     "chart_instrument_mismatch")])
+def test_the_readers_notes_are_in_the_apps_language(language, line, category):
+    from types import SimpleNamespace as NS
+    from workflow.measure_manager import MeasureManager
+    said = {}
+    me = NS(info_message=NS(emit=lambda c, t: said.__setitem__(c, t)))
+    MeasureManager._check_informational(me, line)
+    assert said == {category: "Note: chart was generated for i1pro2; "
+                              "reading with i1pro3 anyway."}
+    language("de")
+    MeasureManager._check_informational(me, line)
+    assert said[category].startswith("Hinweis: ")
+    assert "i1pro2" in said[category] and "i1pro3" in said[category]
+
+
+def test_measure_manager_says_nothing_untranslated():
+    """No literal goes straight into the log panel or an information line."""
+    import ast
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "workflow"
+           / "measure_manager.py").read_text(encoding="utf-8")
+    bad = []
+    for node in ast.walk(ast.parse(src)):
+        if not isinstance(node, ast.Call):
+            continue
+        f = node.func
+        name = (f.id if isinstance(f, ast.Name) else
+                f"{getattr(f.value, 'attr', '')}.{f.attr}"
+                if isinstance(f, ast.Attribute) else "")
+        if name not in ("on_line", "info_message.emit"):
+            continue
+        for arg in node.args[1 if name != "on_line" else 0:]:
+            if isinstance(arg, (ast.Constant, ast.JoinedStr)):
+                bad.append((node.lineno, ast.unparse(arg)[:80]))
+    assert bad == []
+
+
+@pytest.mark.parametrize("msg,parts", [
+    ("empty:/x/Paper.icc", ("/x/Paper.icc", "0 Byte", "Profil erstellen")),
+    ("tool_error:1\nxyz", ("xyz", "chromiq.log", "Profil erstellen")),
+    ("anything else", ("anything else", "nicht abgeschlossen"))])
+def test_the_gamut_error_windows_are_translated(monkeypatch, language, msg, parts):
+    from ui import gamut_panel as G
+    shown = []
+
+    class Dialog:
+        def __init__(self, title, body, *a, **k):
+            shown.append((title, body))
+
+        def exec(self):
+            return 0
+    monkeypatch.setattr(G, "InfoDialog", Dialog)
+    language("de")
+    G.GamutPanel._show_gamut_error_dialog(None, msg)
+    (title, body), = shown
+    assert title.startswith("Gamut-Analyse fehlgeschlagen")
+    for part in parts:
+        assert part in body, body
+    assert "{" not in body and "\u2014" not in title + body
+    # a second start while a tool runs is no failure, in no language
+    G.GamutPanel._show_gamut_error_dialog(
+        None, tr("Another process is already running."))
+    assert len(shown) == 1
+
+
+def test_what_the_gamut_tools_said_is_translated(language):
+    from tests.test_profile_runner_errors import (_make_gamut_viewer,
+                                                  _make_viewgam)
+    language("de")
+    gv = _make_gamut_viewer()
+    gv._scan_line("Error: Profile signature wrong")
+    assert "Argyll meldete: Profile signature wrong" in gv.primary_failure()[1]
+    vr = _make_viewgam()
+    vr._scan_line("Input file isn't a GAMUT format file")
+    assert vr.primary_failure()[1].startswith("Eine der ")
