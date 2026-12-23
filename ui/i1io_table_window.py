@@ -1550,7 +1550,6 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
                                                  "check of the aiming points did not pass."),
         "measurement_refused": tr("The readings could not be put together into a "
                                   "measurement file."),
-        "instrument_not_seated_again": tr("The i1Pro 2 is not back in the arm yet."),
         "reading_failed": tr("The instrument could not take a reading there."),
         "reading_implausible": tr("A reading came back with values no printed patch can "
                                   "have, so ChromIQ did not keep it."),
@@ -1757,7 +1756,11 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
     if rid.startswith("creep_"):
         return tr("The slow steps towards the front stopped at a step where the arm did not reach "
                   "the exact place.")
-    if rid.startswith("instrument_"):
+    if rid == "instrument_not_seated_again":
+        # 4.3.122: "End this step" before the instrument was back in the arm
+        return M.M_I1IO_DRIVE_CAL_NOT_SEATED.render()[1]
+    if rid.startswith("instrument_") and rid not in texts:
+        # the check of what is connected (instrument_<state>); the others have their own sentence
         return tr("ChromIQ needs exactly one i1Pro in the table's arm (an i1Pro 2 or one of the first "
                   "generation, Rev A to D) and no other measuring instrument connected. Please unplug every"
                   " other one, also a second i1Pro.")
@@ -1832,6 +1835,11 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
     # never the id itself on screen (review 11, M-1): it is in the log and in the
     # measurement's diagnostics file
     log.info("i1iO table: a step ended with %r (no sentence of its own)", rid)
+    return no_sentence_of_its_own()
+
+
+def no_sentence_of_its_own() -> str:
+    """:func:`reason_text` for a reason ChromIQ has no words for."""
     return tr("ChromIQ could not do this step. The diagnostics file of this measurement "
               "has the details.")
 
@@ -5962,9 +5970,15 @@ class TableMeasureWindow(QFrame):
                                              instead=tr("press End measurement, then")))
             if msg is M.M_I1IO_DRIVE_STOPPED_END_FIRST:
                 body += self._stopped_extras()
+            elif msg is M.M_I1IO_DRIVE_SWITCH_OFF:
+                body += self._readings_now()
             if wb in SWITCH_OFF_WAYS:
                 # review 14, M-1: "Switch the table off now" first, then why
-                body = body + "\n\n" + self._reason(res.reason, res.detail)
+                why = self._reason(res.reason, res.detail)
+                if wb not in ("switch_off_pending", "switch_off_unfinished") \
+                        or why != no_sentence_of_its_own():
+                    # 4.3.122: "could not do this step" says nothing beside "Switch it off now"
+                    body = body + "\n\n" + why
                 why_off = getattr(j, "row_trial_why", None)
                 if why_off == "rows_trial_lamp":
                     # 4.3.122: the whole row was a try with a first i1Pro
@@ -6109,6 +6123,24 @@ class TableMeasureWindow(QFrame):
             out += "\n\n" + tr("Nothing was measured yet, so there is nothing to save.")
         return out
 
+    def _readings_now(self) -> str:
+        """4.3.122: after M-I1IO-DRIVE-SWITCH-OFF, what is true of the readings: safe, and asked
+        about at the end, only while the measurement is open and Save would write some; nothing
+        once it has ended (the last page says what became of them)."""
+        j = self.job
+        if j is None or j.ended is not None or j.phase != "open":
+            return ""
+        try:
+            if j.readings_to_save():
+                from workflow import measurement_messages as M
+                return "\n\n" + M.M_I1IO_DRIVE_READINGS_SAFE.render()[1]
+            if j.accepted_in_this_session():
+                return ""             # read, but never saved by the reader: no promise
+        except Exception:      # noqa: BLE001 - a sentence, never the page
+            log.debug("i1iO table: the readings to save were not counted", exc_info=True)
+            return ""
+        return "\n\n" + tr("Nothing was measured yet, so there is nothing to save.")
+
     def _after_stop_controls(self) -> None:
         j = self.job
         can_move = (j is not None and j.state().table is not None
@@ -6251,6 +6283,8 @@ class TableMeasureWindow(QFrame):
             msg, out = self._not_all_kept(msg)
             title, body = msg.render(**_fill(msg, where=self._where(), log=self._log_name,
                                              **out))
+            if msg is M.M_I1IO_DRIVE_SWITCH_OFF:
+                body += self._readings_now()
             self._says_switch_off = True
             self._show("after_problem", title, body, self._way_on_buttons())
             self._after_stop_controls()
@@ -6631,6 +6665,10 @@ class TableMeasureWindow(QFrame):
         are kept; what it says of those rows, for `_fill`)."""
         from workflow import measurement_messages as M
         out = self._rows_out_list()
+        if msg is M.M_I1IO_DRIVE_SWITCH_OFF and self.job is not None and self.job.ended is not None:
+            # 4.3.122: saved or discarded already: this page promises nothing about readings then,
+            # and the last page names the rows left out
+            return msg, {}
         twins = M.I1IO_NO_ROWS_KEPT_TWINS if self._none_kept() else M.I1IO_ROWS_NOT_KEPT_TWINS
         return (twins.get(msg.id, msg) if out else msg), {
             "rows": self._rows_named(out) if out else "", "count": len(out)}

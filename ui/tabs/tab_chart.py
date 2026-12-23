@@ -19709,7 +19709,7 @@ class TabChart(QWidget):
         heading.setWordWrap(True)
         heading.setStyleSheet("font-weight: 600; font-size: 14px;")
         lay.addWidget(heading)
-        body = QLabel(
+        text = (
             tr("Create Chart is showing the copied chart — “{name}” — and the "
                "Print and Measure tabs are on it too, so every tab is working "
                "on the new run.\n\n"
@@ -19726,7 +19726,14 @@ class TabChart(QWidget):
                "type” to “Verification” first, then create the chart — the "
                "copy deliberately starts with none, which is why duplicating "
                "is the way to change one.").format(name=ti2_path.name,
-                                                  source=source_label), dlg)
+                                                  source=source_label))
+        from core.file_manager import Run
+        if not Run.for_dir(Path(ti2_path).parent).measurement_ti3.is_file():
+            # 4.3.122: the run it was copied from has no measurement yet
+            from workflow import measurement_messages as M
+            text = M.M_RUN_DUPLICATED_CHART_ONLY.render(name=ti2_path.name,
+                                                        source=source_label)[1]
+        body = QLabel(text, dlg)
         body.setWordWrap(True)
         lay.addWidget(body)
         hide_cb = QCheckBox(tr("Don't show this again"), dlg)

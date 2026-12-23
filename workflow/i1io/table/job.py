@@ -9867,6 +9867,15 @@ class TableJob:
         return sum(len(rec.get("accepted") or []) for _f, rec in
                    ms.row_records([self.run.i1io_table_session_dir(self.stamp)]))
 
+    def readings_to_save(self) -> int:
+        """4.3.122: how many patches Save would write now (this sitting's and those of an earlier one
+        it completes, never the run's own): a reading whose reader saved nothing is not one.
+        Reads files only."""
+        if self.run is None or self.stamp is None or self.ended is not None:
+            return 0
+        return sum(1 for s in ms.m0_sources(self._session_dirs(), self._base()).values()
+                   if s[0] == "row")
+
     def end_state(self) -> dict:
         """What the session would leave if it ended now (nothing is sent, nothing filed), in
         the binding specs' terms: ``complete`` (every patch of every page, §3a by location),

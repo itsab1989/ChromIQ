@@ -14010,6 +14010,19 @@ M_MERGE_CONDITION_ASK = _m(
     approved=False)
 #: 4.3.122: before readings of two instruments, or in two colour standards, are merged. By hand
 #: that has always been possible, so it is a question and not a refusal; nothing is converted.
+# 4.3.122: Duplicate of a run that has no measurement yet (ui/tabs/tab_chart.py)
+M_RUN_DUPLICATED_CHART_ONLY = _m(
+    "M-RUN-DUPLICATED-CHART-ONLY",
+    "Your duplicated run is ready",
+    "Create Chart is showing the copied chart, “{name}”, and the Print and Measure tabs are "
+    "on it too, so every tab is working on the new run.\n\n"
+    "There was no measurement to copy, so this run holds the chart only. Nothing has changed "
+    "in {source}, and you can go back to it at any time from the “Profile run” box.\n\n"
+    "WHAT YOU CAN DO NOW\n"
+    "•  Print this chart, if you have not printed it yet, and measure it.\n"
+    "•  Make a different chart for this run, on the Create Chart tab.",
+    approved=False)
+
 M_MERGE_NOT_ALIKE_LINE = _m(
     "M-MERGE-NOT-ALIKE-LINE",
     "Merge: one measurement of the question",
@@ -17470,6 +17483,16 @@ M_I1IO_DRIVE_STRIP_PATCHES_SHORT = _m(
     "changes.",
     approved=False)
 
+# 4.3.122: "End this step" where the instrument goes back into the arm after a calibration on its own
+# tile (the reason in M-I1IO-DRIVE-REFUSED; the title is not shown)
+M_I1IO_DRIVE_CAL_NOT_SEATED = _m(
+    "M-I1IO-DRIVE-CAL-NOT-SEATED",
+    "The calibration is still needed",
+    "You ended this step before the i1Pro was back in the arm, so the calibration does not "
+    "count. It is still needed before anything is read: press “Next step” to calibrate again,"
+    " on the i1Pro's own white tile.",
+    approved=False)
+
 # 4.3.122: whole rows with an i1Pro of the first generation are tried one step at a time
 M_I1IO_DRIVE_FIRST_I1PRO_FIRST_ROW = _m(
     "M-I1IO-DRIVE-FIRST-I1PRO-FIRST-ROW",
@@ -18556,10 +18579,20 @@ M_I1IO_DRIVE_SWITCH_OFF = _m(
     "Leave it off for ten seconds and switch it on again. When this measurement has ended, "
     "press START MEASUREMENT again: ChromIQ starts the table, and the table brings the arm "
     "home. If the table is still in its aiming mode, ChromIQ ends that mode too. Please keep "
-    "your hands away from the table and the arm while it moves. Your readings so far are kept. "
-    "The diagnostics file of this measurement is {log}.",
+    "your hands away from the table and the arm while it moves. The diagnostics file of this "
+    "measurement is {log}.",
     approved=False,
     needs_old_i1profiler=False)
+
+#: 4.3.122: the paragraph after M-I1IO-DRIVE-SWITCH-OFF while the measurement is open and holds
+#: readings that can be saved (the title is not shown). The page itself says nothing about readings:
+#: it is shown also where there are none, and after the measurement was saved or discarded
+M_I1IO_DRIVE_READINGS_SAFE = _m(
+    "M-I1IO-DRIVE-READINGS-SAFE",
+    "Your readings so far are safe",
+    "Your readings so far are safe in ChromIQ, but they are not in your measurement file yet."
+    " When you press “End measurement”, ChromIQ asks whether to save them.",
+    approved=False)
 
 M_I1IO_DRIVE_STOPPED = _m(
     "M-I1IO-DRIVE-STOPPED",
@@ -18622,10 +18655,12 @@ __KEPT, __KEPT_BUT = ("Your readings so far are kept",
                       "Your readings so far are kept, except those of these rows: {rows}")
 #: (4.3.122: one row has its own words, here and below)
 __KEPT_BUT_1 = "Your readings so far are kept, except those of this row: {rows}"
+#: (4.3.122: the page itself no longer speaks of the readings; its twins do, where they always did)
+__LOG = "The diagnostics file of this measurement is"
 M_I1IO_DRIVE_SWITCH_OFF_UNSURE = _m(
     "M-I1IO-DRIVE-SWITCH-OFF-UNSURE", M_I1IO_DRIVE_SWITCH_OFF.title,
-    M_I1IO_DRIVE_SWITCH_OFF.body.replace(__KEPT, __KEPT_BUT),
-    body_one=M_I1IO_DRIVE_SWITCH_OFF.body.replace(__KEPT, __KEPT_BUT_1),
+    M_I1IO_DRIVE_SWITCH_OFF.body.replace(__LOG, __KEPT_BUT + ". " + __LOG),
+    body_one=M_I1IO_DRIVE_SWITCH_OFF.body.replace(__LOG, __KEPT_BUT_1 + ". " + __LOG),
     count_key="count",
     approved=False, needs_old_i1profiler=False)
 M_I1IO_DRIVE_STOPPED_UNSURE = _m(
@@ -18655,8 +18690,8 @@ __NONE_KEPT_1 = ("None of the readings from this session can be kept. Please rea
                  "later: {rows}")
 M_I1IO_DRIVE_SWITCH_OFF_NONE_KEPT = _m(
     "M-I1IO-DRIVE-SWITCH-OFF-NONE-KEPT", M_I1IO_DRIVE_SWITCH_OFF.title,
-    M_I1IO_DRIVE_SWITCH_OFF.body.replace(__KEPT, __NONE_KEPT),
-    body_one=M_I1IO_DRIVE_SWITCH_OFF.body.replace(__KEPT, __NONE_KEPT_1),
+    M_I1IO_DRIVE_SWITCH_OFF.body.replace(__LOG, __NONE_KEPT + ". " + __LOG),
+    body_one=M_I1IO_DRIVE_SWITCH_OFF.body.replace(__LOG, __NONE_KEPT_1 + ". " + __LOG),
     count_key="count",
     approved=False, needs_old_i1profiler=False)
 M_I1IO_DRIVE_STOPPED_NONE_KEPT = _m(
@@ -19524,7 +19559,7 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_FIRST_I1PRO,
     M_I1IO_DRIVE_FIRST_I1PRO_FIRST_ROW,
     M_I1IO_DRIVE_FIRST_I1PRO_NO_ROWS,
-    M_I1IO_DRIVE_ANOTHER_STANDARD,
+    M_I1IO_DRIVE_ANOTHER_STANDARD, M_I1IO_DRIVE_CAL_NOT_SEATED, M_I1IO_DRIVE_READINGS_SAFE,
     M_I1IO_DRIVE_CAL_OWN_TILE, M_I1IO_DRIVE_CAL_RESEAT,
     M_I1IO_DRIVE_ROW_FAILED, M_I1IO_DRIVE_ROW_FAILED_BESIDE,
     M_I1IO_DRIVE_ROW_FAILED_UNSURE, M_I1IO_DRIVE_ROWS_UNSURE_FAILED,
@@ -20239,7 +20274,7 @@ CATALOGUE = {m.id: m for m in (
     M_CONVERT_CXF_TOO_FEW_BANDS,
     M_MERGE_CONDITION, M_MERGE_CONDITION_TOOLS, M_AVERAGE_CONDITION,
     M_MERGE_CONDITION_ASK, M_AVERAGE_CONDITION_ASK, M_CONDITION_ASK_PARTS,
-    M_MERGE_NOT_ALIKE_ASK, M_MERGE_NOT_ALIKE_LINE,
+    M_MERGE_NOT_ALIKE_ASK, M_MERGE_NOT_ALIKE_LINE, M_RUN_DUPLICATED_CHART_ONLY,
     M_CONDITION_NOT_ASKED, M_RESUME_CONDITION, M_RESUME_CONDITION_PARTS,
     M_GESTURE_STATUS,
     M_PAGE_PAUSE, M_PAGE_PAUSE_END, M_PAGE_PAUSE_OTHER_PAGES,

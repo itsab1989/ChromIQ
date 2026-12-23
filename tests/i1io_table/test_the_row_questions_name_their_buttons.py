@@ -89,7 +89,8 @@ def test_the_table_never_says_carry_on():
     # 14 since 2026-12-22 (4.3.120): M-I1IO-DRIVE-ROWS-UNSURE
     # 15 since 2026-12-22 (4.3.120): M-I1IO-DRIVE-ROWS-UNSURE-HOME
     # 17 since 2026-12-23 (4.3.122): ROWS-UNSURE and ROWS-UNSURE-HOME for several refused rows
-    assert len(quoting) == 17
+    # 18 since 2026-12-23 (4.3.122): M-I1IO-DRIVE-CAL-NOT-SEATED
+    assert len(quoting) == 18
     for text in quoting:
         assert text.count("“Next step”") == text.count("Next step") == 1, text
 
