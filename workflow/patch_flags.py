@@ -720,6 +720,34 @@ class FlagJudge:
         self._same_aims_red: "dict[str, tuple]" = {}
         self.reset(white, device_ranges=device_ranges)
 
+    def take_back(self, locs, kept: dict) -> None:
+        """The live readings of *locs* were not kept (4.3.124, the i1iO table):
+        what they decided about these patches is undone. *kept*: what the
+        measurement's own record said of them before
+        (``workflow/confirmed_patches.py``), taken back as it was."""
+        locs = set(locs)
+        if not locs:
+            return
+        for loc in locs:
+            self._unlink(loc)
+            for held in (self._last, self._refs, self._verdicts, self._ranges,
+                         self._corrected, self._pending, self._history,
+                         self._unsettled, self._same_aims_red):
+                held.pop(loc, None)
+            self._flagged.discard(loc)
+            self._unsettled_loaded.discard(loc)
+        self._range_index = None
+        self._indexed_as = {}
+        self.load({loc: e for loc, e in (kept or {}).items() if loc in locs})
+        self.rejudge()
+
+    def not_held(self, labs: dict) -> "set[str]":
+        """The confirmed patches whose colour is not the one the measurement
+        holds (*labs*, {loc: L*a*b*}): another reading of them was kept."""
+        return {loc for loc, ref in self._refs.items()
+                if loc not in labs or _norm(_sub(ref.meas_lab, labs[loc]))
+                > self.same_reading_de}
+
     def forget_same_aims(self) -> None:
         """Another measurement is shown: what was read again on the same aims
         (4.3.124) is not said of its patches."""

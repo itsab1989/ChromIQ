@@ -6824,7 +6824,7 @@ class TableMeasureWindow(QFrame):
     def _after_saved(self, res) -> None:
         if self._run is not None:
             read = self._locs_read()
-            detail = dict(res.detail, read_locs=read)
+            detail = dict(res.detail, read_locs=read, **self._what_the_file_holds())
             before = getattr(self, "_unread_at_start", None)
             if before and read is not None:
                 asked = set(self._only_locs or ())
@@ -6866,6 +6866,21 @@ class TableMeasureWindow(QFrame):
             self._on_home()
             return
         self._close_job()
+
+    def _what_the_file_holds(self) -> dict:
+        """4.3.124, for the record of the confirmed patches: ``read_here``, the patches whose
+        reading of THIS sitting is kept, and ``file_xyz``, every colour of the saved file. Empty
+        when it cannot be told (the record is then not written)."""
+        try:
+            from workflow.i1io.table import measurement as ms
+            from workflow.i1io.table.job import _xyz_by_loc
+            here = {str(a["loc"]) for _f, rec in ms.row_records(
+                [self._run.i1io_table_session_dir(self.job.stamp)])
+                for a in rec.get("accepted") or []}
+            return {"read_here": here, "file_xyz": _xyz_by_loc(self._run.measurement_ti3)}
+        except Exception:      # noqa: BLE001 - never breaks a save that has worked
+            log.debug("what the saved file holds was not read", exc_info=True)
+            return {}
 
     def _locs_read(self) -> "list[str] | None":
         """The patches this measurement has readings of (this sitting's and the adopted

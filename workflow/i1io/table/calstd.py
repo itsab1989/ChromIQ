@@ -15,7 +15,9 @@ THE RULE. The table's white is applied as a factor per band, ``stored / tile as 
 two sides must be in ONE standard, the readings' own (what the reading program declares in
 ``DEVCALSTD``). So for the first i1Pro the stored values are brought into that standard first;
 the readings themselves are never touched here. The result is ``raw / raw(tile) x stored``, all in
-the readings' standard, and ``DEVCALSTD`` stays true. For an i1Pro 2 nothing is converted.
+the readings' standard, and ``DEVCALSTD`` stays true. An i1Pro 2 reads in XRGA, so nothing is
+converted for it, unless "-A" makes the reading program give its readings in GMDI or XRDI
+(4.3.124): then the same rule holds.
 
 Standard library only."""
 from __future__ import annotations

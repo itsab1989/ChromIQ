@@ -4507,12 +4507,34 @@ The red card says why the patch stays red (M-PATCH-SAME-AIMS, a proposed text).
 
 Tests: `tests/i1io_table/test_4424_same_aims.py`.
 
-## ⏳ Awaiting confirmation: a yellow outline of a table sitting is not kept (found 2026-12-23, not changed)
+## ⏳ Awaiting confirmation: a patch confirmed in a table sitting stays confirmed (4.3.124)
 
 **Confirmed by:** *nobody yet.*
 
-A table sitting has never written `<name>.confirmed.json` (the tab writes it only in a sitting by hand). So a
-patch that turns yellow after new aims is yellow until the table's sitting is over; then the preview shows the
-file and the patch is red again. #182 K4 keeps the yellow with the measurement, so this is a gap in the table's
-part. It was so before 4.3.124. Closing it would also give the "Sheet not moved" check more patches it may
-trust, and so could change which rows it reads for the check: that is why it is left for a decision.
+The rule itself is #182 K4 (confirmed by Knut, 5959352118): a patch that a re-read confirmed is remembered with
+its measurement. Until 4.3.124 the table did not follow it: the yellow was gone when the sitting was over.
+What waits for confirmation is how it is carried over to the table:
+
+* When the table's Save has written the measurement, the confirmed patches are written to
+  `<name>.confirmed.json` beside it, by the routine a measurement by hand uses (`_save_confirmed_memory`):
+  valid only for the `.ti3` whose hash it holds, in `cal/` for a calibration, filed with the dated file for a
+  verification. With the dual scan it belongs to the main (M0) file, as by hand.
+* A sitting that completes or refines a measurement starts from what that measurement's record holds; a
+  measurement that replaces another one starts with nothing.
+* Only readings the saved file holds count. What a reading decided is taken back when the reading was not kept
+  (a row dropped by one of the table's checks, for example); the patch then has what the record said of it at START.
+* Discard, a Save that failed and a sitting that read nothing write nothing.
+* A re-read on the same aims confirms nothing (the section above), so it is not written either.
+* "Sheet not moved": which rows or patches are read for the check does NOT change by it, because a patch this START
+  re-reads is never one of them, confirmed or not. A confirmed patch that is re-read is now compared with its
+  earlier reading as every trusted patch is (limit 2.0). Nothing sent to the table changes.
+
+Tests: `tests/i1io_table/test_4424_yellow_is_kept.py`.
+
+## ⏳ Awaiting confirmation: "-A" and the table's stored white with an i1Pro 2 (4.3.124)
+
+**Confirmed by:** *nobody yet.*
+
+With "-A" G or X the reading program gives an i1Pro 2's readings in GMDI or XRDI (patch by patch only; "-A" is
+refused for strip rows). The table's stored white tile values are XRGA. As for a first i1Pro, they are brought into
+the readings' standard before the factor per band is formed. Without "-A", and with "-A" A, nothing changes.

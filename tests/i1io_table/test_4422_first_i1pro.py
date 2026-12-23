@@ -181,10 +181,12 @@ def test_a_conversion_there_and_back_is_the_same_spectrum():
         cs.convert(TILE, "XRGA", None)
 
 
-@pytest.mark.parametrize("standard,extra", [("GMDI", []), ("XRGA", ["-A", "A"]),
-                                            ("XRDI", ["-A", "X"])])
-def test_the_saved_values_are_in_the_standard_the_file_declares(tmp_path, monkeypatch, standard,
-                                                                extra):
+@pytest.mark.parametrize("instrument,standard,extra", [
+    ("i1pro", "GMDI", []), ("i1pro", "XRGA", ["-A", "A"]), ("i1pro", "XRDI", ["-A", "X"]),
+    # 4.3.124: an i1Pro 2 read with -A
+    ("i1pro2", "GMDI", ["-A", "G"]), ("i1pro2", "XRDI", ["-A", "X"])])
+def test_the_saved_values_are_in_the_standard_the_file_declares(tmp_path, monkeypatch, instrument,
+                                                                standard, extra):
     """A physical truth goes in (XRGA), read by an instrument in *standard* whose own white is
     off by its own error per band; what is saved must be the truth in *standard*."""
     from workflow.i1io.table import measurement as M
@@ -195,7 +197,7 @@ def test_the_saved_values_are_in_the_standard_the_file_declares(tmp_path, monkey
         true = TILE if y < 300 else truth
         return [v * e for v, e in zip(cs.convert(true, "XRGA", standard), error)]
     monkeypatch.setattr(RS, "spectrum_at", seen)
-    job, sim, helper, run, p = _job(tmp_path, args=SPOT[:-1] + extra + ["chart"])
+    job, sim, helper, run, p = _job(tmp_path, instrument, args=SPOT[:-1] + extra + ["chart"])
     ready_to_read(job, p)
     assert job.white_scale is not None
     assert all(r.ok for r in read_page(job, p))
@@ -227,8 +229,9 @@ def test_without_a_declared_standard_the_instruments_own_white_is_used(tmp_path)
     assert _word(text, "DEVCALSTD") is None and ms.WHITE_KEYWORD not in text
 
 
-def test_the_i1pro2s_factors_are_the_stored_values_as_they_are(tmp_path):
-    job, sim, helper, run, p = _job(tmp_path, instrument="i1pro2")
+@pytest.mark.parametrize("extra", [[], ["-A", "A"], ["-A", "N"]])
+def test_the_i1pro2s_factors_are_the_stored_values_as_they_are(tmp_path, extra):
+    job, sim, helper, run, p = _job(tmp_path, "i1pro2", args=SPOT[:-1] + extra + ["chart"])
     ready_to_read(job, p)
     want, _w = sp.stored_white_factors(TILE, job._tile_spectrum)
     assert job.white_scale == pytest.approx(want, abs=1e-6)

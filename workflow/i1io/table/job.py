@@ -6532,7 +6532,7 @@ class TableJob:
         the white's level check has read the tile already (that reading is used)."""
         d = self._table
         self.white_scale = None
-        why = ""
+        why, converted = "", False
         if self.options_report.options.no_spectral:
             why = "stored_white_needs_spectral_values"
         elif d.stored_tile is None:
@@ -6551,6 +6551,11 @@ class TableJob:
                 # 4.3.122 (calstd.py, THE RULE): the stored values are XRGA; the factor is
                 # formed in the standard this instrument's readings are in
                 stored, why = self._stored_tile_in(self._tile_standard)
+            elif not why and self._tile_standard in (cs.XRDI, cs.GMDI):
+                # 4.3.124: an i1Pro 2 with -A reads in that standard, its tile reading too: the
+                # same rule. In XRGA (without -A) the stored values are taken as they are
+                stored, why = self._stored_tile_in(self._tile_standard)
+                converted = True
             if not why:
                 factors, why = sp.stored_white_factors(stored, self._tile_spectrum)
                 if factors is not None:
@@ -6565,14 +6570,15 @@ class TableJob:
         lo, hi = min(self.white_scale), max(self.white_scale)
         self.diag.log("STEP", f"white reference: the table's stored white tile values (as "
                               f"i1Profiler does); per-band factors from {lo:.3f} to {hi:.3f}")
-        more = {"standard": self._tile_standard} if self.first_i1pro else {}
+        more = {"standard": self._tile_standard} if self.first_i1pro or converted else {}
         self.diag.write_json("white_scale.json", {"used": True, "wavelengths":
                                                   list(sp.STORED_TILE_WL),
                                                   "factors": list(self.white_scale), **more})
         return {"used": True, "factor_range": [round(lo, 4), round(hi, 4)]}
 
     def _stored_tile_in(self, standard: "str | None"):
-        """(the table's stored tile values in *standard*, "") or (None, why): first i1Pro only."""
+        """(the table's stored tile values in *standard*, "") or (None, why): a first i1Pro, and an
+        i1Pro 2 read with -A in another standard than XRGA."""
         stored = self._table.stored_tile
         if standard not in cs.STANDARDS:
             return None, "stored_white_standard_not_known"
@@ -6628,8 +6634,7 @@ class TableJob:
         finally:
             tile_ti3 = self._finish_reader(reader)
             self._write_readings(folder, name, rows)
-            if self.first_i1pro:
-                self._tile_standard = ms.standard_of_file(tile_ti3)
+            self._tile_standard = ms.standard_of_file(tile_ti3)
         try:
             got = reader.readings.get("A1")
             self._tile_spectrum = list(got.spectrum) if got and got.spectrum else None
