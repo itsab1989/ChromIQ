@@ -1357,7 +1357,8 @@ class FlagJudge:
               reread_only: bool = False,
               limit: "float | None" = None,
               warn: "bool | None" = None,
-              slipped: bool = False) -> Verdict:
+              slipped: bool = False,
+              same_aims: bool = False) -> Verdict:
         """The outline for this reading of *loc*, as things stand now.
 
         *flagged* is the red rule's answer (past the limit and, reading strips
@@ -1387,6 +1388,11 @@ class FlagJudge:
         it teaches no colour range, it turns nothing green, and it is red
         whenever it is flagged. Identical re-reads of strips the net did
         not flag still confirm.
+        *same_aims* (the i1iO table's "Sheet not moved"): this live reading was
+        made on the very aiming points an earlier reading of the patch was
+        made on. If the arm stood beside the patch then, it stands beside it
+        again and reads the same wrong colour, so the same colour does not
+        confirm it: it stays red. Everything else holds as usual.
 
         THE RE-READ RULES (Knut, #182 6045500910, for a patch red by the
         limit). A live re-read is compared with EVERY earlier reading of the
@@ -1558,7 +1564,7 @@ class FlagJudge:
         # The same colour as ANY earlier flagged reading (Knut 6045500910);
         # the latest such reading is the one it agrees with.
         match = None
-        if flagged:
+        if flagged and not same_aims:
             for r in reversed(earlier):
                 if r.flagged and same(meas_lab, r.meas_lab):
                     match = r

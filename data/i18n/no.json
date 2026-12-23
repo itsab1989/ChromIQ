@@ -11391,6 +11391,7 @@
  "The check patches could not be read": "Kontrollfeltene kunne ikke leses",
  "The check patches did not match: aim again": "Kontrollfeltene stemte ikke: sikt på nytt",
  "Now: reading check patch {number} of {count}, patch {loc}.": "Nå: leser kontrollfelt {number} av {count}, felt {loc}.",
+ "Now: ChromIQ has corrected one corner slightly and checks it, patch {loc} ({number} of {count}).": "Nå: ChromIQ har korrigert ett hjørne litt og kontrollerer det, felt {loc} ({number} av {count}).",
  "You chose to end this step after the check of the aiming points did not pass.": "Du valgte å avslutte dette steget etter at kontrollen av siktepunktene ikke ble bestått.",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Armen kjørte over side {page} til feltene ChromIQ leser for å kontrollere siktepunktene; kontrollen ble ikke bestått.",
  "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Armen kjørte over stykke {page} til feltene ChromIQ leser for å kontrollere siktepunktene; kontrollen ble ikke bestått.",

@@ -11391,6 +11391,7 @@
  "The check patches could not be read": "確認用のパッチを読み取れませんでした",
  "The check patches did not match: aim again": "確認用のパッチが一致しませんでした。もう一度照準を合わせてください",
  "Now: reading check patch {number} of {count}, patch {loc}.": "現在: 確認用パッチ {number} / {count}（パッチ {loc}）を読み取っています。",
+ "Now: ChromIQ has corrected one corner slightly and checks it, patch {loc} ({number} of {count}).": "現在: ChromIQ が角の 1 つの位置をわずかに補正し、確認しています。パッチ {loc}（{number} / {count}）。",
  "You chose to end this step after the check of the aiming points did not pass.": "照準点の確認に合格しなかったあと、このステップを終了することを選びました。",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "アームは、照準点を確かめるために ChromIQ が読み取るパッチまで、ページ {page} の上を移動しました。確認には合格しませんでした。",
  "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "アームは、照準点を確かめるために ChromIQ が読み取るパッチまで、ピース {page} の上を移動しました。確認には合格しませんでした。",

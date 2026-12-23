@@ -3,21 +3,25 @@
 An owner's sheet of 2,000 hexagons of 5.66 mm lay still, and four of five checks of the reused aiming
 points failed, each on one patch near the first row's end: that corner's place is worked out from the
 three aims, whose errors add up there. The check now reads ten patches on such a page, three of them
-in that corner, and passes when one small common displacement explains those three and everything else
-is within the limit (``reuse_aims.py``, "THE CORNER WITHOUT A MARK").
+in that corner. When only those are over the limit and one small common displacement of the readings
+explains them, the place of that corner is corrected and its patches are read again: only within the
+NORMAL limit there does the check pass (``reuse_aims.py``, "THE CORNER WITHOUT A MARK").
 
 EARLIER, BESIDE and ATTEMPTS are the owner's real readings (XYZ, rounded; numbers only). In the
-attempts themselves the old eight were read; the corner's two other patches come from the sitting
-before each one, ON THE SAME AIMS. Two attempts have only one of the two; the rule is asked with the
-patches there are.
+attempts themselves the old eight were read, so of that corner only "6 48" is real evidence. The
+two other patches come from the sitting before each one, on the same aims; the program would NOT have
+chosen them (the owner re-read one of them), and no attempt was ever read at a corrected place. So
+these tests pin the arithmetic on real colours, not what would have happened.
 
 | what                                                           | tests                       |
 |----------------------------------------------------------------|-----------------------------|
-| the owner's five attempts, by the old rule and by this one     | test_real_*                 |
+| the owner's readings: which displacement explains them         | test_real_*                 |
 | what is still refused                                          | test_refused_*              |
 | ten patches on small hexagons, eight on wide ones, the order   | test_pick_*                 |
 | the whole way on the simulated table: every run type, two      | test_table_*                |
 | pages, pieces, a moved sheet, a Stop, the caps, the logs       |                             |
+| the corrected map itself                                       | test_map_*                  |
+| read again on the same aims: no confirmation                   | test_same_aims_*            |
 """
 from __future__ import annotations
 
@@ -84,9 +88,9 @@ def _no_record_before_or_after():
     ra.put(None)
 
 
-def _judge(now, earlier=EARLIER, colours=BESIDE):
+def _judge(now, earlier=EARLIER, colours=BESIDE, quarter=()):
     chosen = {"way": [loc for loc in WAY if loc in now], "corner": [c for c in CORNER if c in now],
-              "beside": {"steps": STEPS, "colours": colours}}
+              "beside": {"steps": STEPS, "colours": colours}, "quarter": list(quarter)}
     return ra.judge_check_patches(now, earlier, chosen, stp.lab_d50)
 
 
@@ -103,9 +107,11 @@ def _displaced(mm, degrees, locs=CORNER):
 
 # ---- the owner's real readings ---------------------------------------------------------------
 
+@pytest.mark.parametrize("corner", [CORNER, CORNER[:1]], ids=["reconstructed", "6 48 alone"])
 @pytest.mark.parametrize("name", list(ATTEMPTS))
-def test_real_attempts_on_the_unmoved_sheet_pass(name):
-    now, old_passed, mm = ATTEMPTS[name]
+def test_real_readings_there_are_explained_by_these_readings_standing_beside(name, corner):
+    now, old_passed, _mm = ATTEMPTS[name]
+    now = {k: v for k, v in now.items() if k in OLD or k in corner}
     lab = {k: stp.lab_d50(v) for k, v in now.items()}
     was = {k: stp.lab_d50(v) for k, v in EARLIER.items()}
     old = ra.compare({k: lab[k] for k in OLD}, was)
@@ -113,32 +119,42 @@ def test_real_attempts_on_the_unmoved_sheet_pass(name):
     if not old_passed:
         assert old["over"] == ["6 48"]                 # always the same patch
     v = _judge(now)
-    assert v["passed"] is True, v["reason"]
-    assert v["corner"]["mm"] == pytest.approx(mm, abs=0.051) and v["corner"]["mm"] <= 1.0
-    assert v["corner"]["in"] == "these readings" and "one displacement of" in v["reason"]
+    if v["passed"]:                                    # the attempt that passed, 6 48 alone
+        assert old_passed and len(corner) == 1
+        return
+    assert v["correct"] is True, v["reason"]           # to be corrected and PROVED, not passed
+    assert v["corner"]["in"] == "these readings" and 0.4 <= v["corner"]["mm"] <= 1.0
     assert set(v["over"]) <= set(CORNER) and len(v["each"]) == len(now)
 
 
 # ---- what is still refused -------------------------------------------------------------------
 
+def _refused(v):
+    return v["passed"] is False and v["correct"] is False
+
+
 def test_refused_one_patch_elsewhere_over_the_limit():
     now = dict(ATTEMPTS["fourth"][0])
     now["16 2"] = tuple(v * 1.5 for v in now["16 2"])
     v = _judge(now)
-    assert v["passed"] is False and "where no exception is made: 16 2" in v["reason"]
+    assert _refused(v) and v["reason"].startswith("above the limit: 16 2 (not at the corner")
 
 
 @pytest.mark.parametrize("degrees", range(0, 360, 45))
 def test_refused_a_displacement_past_the_allowed_one(degrees):
-    assert _judge(_displaced(0.9, degrees))["passed"] is True
+    v = _judge(_displaced(0.9, degrees))
+    assert v["correct"] is True and v["passed"] is False
+    # it points where the opening stood (the correction goes the opposite way)
+    a = math.radians(degrees)
+    assert v["corner"]["x"] * math.cos(a) + v["corner"]["y"] * math.sin(a) > 0.6
     v = _judge(_displaced(1.6, degrees))
-    assert v["passed"] is False and "no common displacement of at most 1.0 mm" in v["reason"]
+    assert _refused(v) and "no common displacement of at most 1.0 mm" in v["reason"]
 
 
 @pytest.mark.parametrize("loc", CORNER)
 def test_refused_a_colour_no_neighbour_explains(loc):
     """A single patch over the limit there is not ignored: its two companions do not vote."""
-    assert _judge(dict(EARLIER, **{loc: (20.0, 5.0, 60.0)}))["passed"] is False
+    assert _refused(_judge(dict(EARLIER, **{loc: (20.0, 5.0, 60.0)})))
 
 
 def test_refused_patches_displaced_in_different_directions():
@@ -146,20 +162,24 @@ def test_refused_patches_displaced_in_different_directions():
     for loc, degrees in zip(CORNER, (180, 0, 90)):
         now[loc] = _displaced(0.95, degrees)[loc]
     v = _judge(now)
-    assert len(v["over"]) >= 2 and v["passed"] is False
+    assert len(v["over"]) >= 2 and _refused(v)
 
 
 def test_refused_when_only_a_doubtful_neighbour_would_explain_it():
     now = _displaced(0.8, 180)
-    assert _judge(now)["passed"] is True
+    assert _judge(now)["correct"] is True
     unknown = {loc: tuple(None if k in (2, 3, 4) else c for k, c in enumerate(cols))
                for loc, cols in BESIDE.items()}
-    assert _judge(now, colours=unknown)["passed"] is False
+    assert _refused(_judge(now, colours=unknown))
 
 
-def test_an_earlier_sitting_beside_the_corner_is_explained_the_other_way():
-    v = _judge(EARLIER, earlier=_displaced(0.8, 180))
-    assert v["passed"] is True and v["corner"]["in"] == "the earlier readings"
+@pytest.mark.parametrize("quarter", [[], ["3 47"]])
+def test_an_earlier_sitting_beside_the_corner(quarter):
+    """Nothing to correct against: passed only when nothing of that corner is to be read."""
+    v = _judge(EARLIER, earlier=_displaced(0.8, 180), quarter=quarter)
+    assert v["corner"]["in"] == "the earlier readings" and v["correct"] is False
+    assert v["passed"] is (not quarter)
+    assert not quarter or "3 47" in v["reason"]
 
 
 def test_refused_a_missing_reading():
@@ -167,7 +187,24 @@ def test_refused_a_missing_reading():
     chosen = {"way": list(WAY), "corner": list(CORNER),
               "beside": {"steps": STEPS, "colours": BESIDE}}
     v = ra.judge_check_patches(now, EARLIER, chosen, stp.lab_d50)
-    assert v["passed"] is False and v["refused"] == "patches_not_read"
+    assert v["passed"] is False and v["correct"] is False and v["refused"] == "patches_not_read"
+
+
+def test_the_corrected_corner_passes_only_within_the_normal_limit():
+    first = _judge(_displaced(0.9, 180))
+    was = {k: stp.lab_d50(v) for k, v in EARLIER.items()}
+    chosen = {"corner": list(CORNER)}
+
+    def again(now):
+        return ra.judge_corrected(first, now, chosen, was, stp.lab_d50)
+    v = again({loc: EARLIER[loc] for loc in CORNER})
+    assert v["passed"] is True and v["again"] == dict.fromkeys(CORNER, 0.0)
+    assert ra.corrected_text(v).startswith("6 48 ") and " to 0.00 dE00" in ra.corrected_text(v)
+    # explained by a displacement is not enough the second time
+    v = again({loc: _displaced(0.8, 180)[loc] for loc in CORNER})
+    assert _refused(v) and "still above the limit" in v["reason"]
+    v = again({loc: EARLIER[loc] for loc in CORNER[:2]})
+    assert _refused(v) and v["refused"] == "patches_not_read"
 
 
 # ---- which patches ---------------------------------------------------------------------------
@@ -282,7 +319,13 @@ def test_table_an_unmoved_sheet_passes_with_aims_that_put_the_corner_beside(
     assert all(r.ok for r in read_page(job, p)), HX._note(job)
     n = HX._note(job)
     assert n["passed"] is True and n["compared"] == 10 and n["over"] >= 1, n
-    assert n["worst_patch"] in corner and "one displacement of" in n["reason"]
+    assert n["worst_patch"] in corner and "corrected and read again: all within" in n["reason"]
+    assert n["corrected"].count(" to ") == 3 and len(n["corrected"]) <= 400
+    # the arm stood 1.05 mm to the back there: the correction goes to the front, 1 mm at most
+    x, y = (v / 10.0 for v in job.alignment.corner_shift)
+    assert 0.4 <= y <= 1.01 and math.hypot(x, y) <= 1.01
+    grants = [g for g in job.caps_granted if "check patches" in g[0]]
+    assert [g[1:] for g in grants][::2] == [cp.spot_row_step(10), cp.spot_row_step(3)]
     assert job.aims_reused["checked"] is True and job.aims_void is False
     log = HX._log(job)
     line = next(x for x in log.splitlines() if "the check patches one by one" in x)
@@ -295,11 +338,118 @@ def test_table_an_unmoved_sheet_passes_with_aims_that_put_the_corner_beside(
     assert len(ra.patches_each({"each": long, "arrivals": dict.fromkeys(long, (-0.4, 0.4))},
                                list(long))) <= MAX_VALUE
     assert "Because: above the limit only at the corner without a mark" in log
+    assert "passed; the correction holds for what this START reads on this page" in log
     assert not list(job.diag.folder.rglob("check_patches*.row.json"))
     assert job.save().ok
     assert p.drive(job.home()).ok
     job.close()
     assert sim.violations == []
+
+
+def _corner_flags(ch):
+    """Two patches of the corner without a mark, next to its outermost one."""
+    rows = [st["patches"] for st in ch.sheet["pages"][0]["strips"] if st.get("patches")]
+    return {rows[0][-3]["loc"], rows[1][-2]["loc"]}
+
+
+def test_table_what_is_read_in_that_corner_after_the_correction_is_right(tmp_path, monkeypatch,
+                                                                         charts):
+    """The review's finding A1: the owner re-reads patches of that very corner."""
+    ch = charts("straight")
+    place = HX._place(tmp_path, ch)
+    flags = _corner_flags(ch)
+    truth = {loc: stp.lab_d50(v) for loc, v in HX._readings(ch).items()}
+    job, sim, _h, p = _sittings(tmp_path, monkeypatch, ch, place, locs=flags)
+    from workflow.i1io.table.job import _xyz_by_loc
+
+    assert set(job._check_row["quarter"]) == flags
+    seen = []
+    job.on_progress = seen.append
+    assert all(r.ok for r in read_page(job, p)), HX._note(job)
+    assert HX._note(job)["corrected"]
+    checks = [e["again"] for e in seen if e["event"] == "aims_check_patch"]
+    assert checks == [False] * 10 + [True] * 3
+    assert job.save().ok
+    got = _xyz_by_loc(place.measurement_ti3)
+    off = {loc: ra.de00(truth[loc], stp.lab_d50(got[loc])) for loc in flags}
+    assert max(off.values()) <= ra.MAX_DE00, off
+    assert p.drive(job.home()).ok
+    job.close()
+    assert sim.violations == []
+    # a later START takes the aims as they were aimed, not the corrected place
+    assert "corner_shift" not in ra.peek()
+
+
+def test_table_a_correction_the_readings_do_not_prove_is_dropped(tmp_path, monkeypatch, charts):
+    ch = charts("straight")
+    place = HX._place(tmp_path, ch)
+    job, sim, _h, p = _sittings(tmp_path, monkeypatch, ch, place)
+    real = ra._corner_explained
+
+    def wrong_way(*a):
+        hit = real(*a)
+        return dict(hit, x=-hit["x"], y=-hit["y"])
+    monkeypatch.setattr(ra, "_corner_explained", wrong_way)
+    aimed = job.alignment
+    assert read_page(job, p)[-1].reason == "stopped_after_failed_check_patches"
+    n = HX._note(job)
+    assert n["passed"] is False and "still above the limit" in n["reason"]
+    assert job.alignment is aimed and not any(aimed.corner_shift)
+    moves = [x for x in sim.received if x.startswith(";m")]
+    HX._assert_given_up(job, sim, moves)
+    assert "NOT passed; the correction is dropped" in HX._log(job)
+
+
+@pytest.mark.parametrize("number", [1, 2, 3])
+def test_table_a_stop_at_the_corrected_corner(tmp_path, monkeypatch, charts, number):
+    ch = charts("straight")
+    place = HX._place(tmp_path, ch)
+    job, sim, _h, p = _sittings(tmp_path, monkeypatch, ch, place)
+    seen = []
+
+    def progress(ev):
+        if ev.get("event") == "aims_check_patch" and ev["again"] and ev["number"] == number:
+            seen.append(len([x for x in sim.received if x.startswith(";m")]))
+            job.stop_at_next_pause()
+    job.on_progress = progress
+    assert read_page(job, p)[-1].reason == "stopped_between_patches"
+    moves = [x for x in sim.received if x.startswith(";m")]
+    assert len(moves) == seen[0] + 1                       # that patch's own move, none after it
+    HX._assert_given_up(job, sim, moves)
+
+
+def test_table_the_corrected_corner_out_of_reach(tmp_path, monkeypatch, charts):
+    ch = charts("straight")
+    place = HX._place(tmp_path, ch)
+    job, sim, _h, p = _sittings(tmp_path, monkeypatch, ch, place)
+    real = job._check_patches_plan
+
+    def plan(locs, al, cap):
+        if any(al.corner_shift):
+            raise J.geo.AreaRefused("outside")
+        return real(locs, al, cap)
+    monkeypatch.setattr(job, "_check_patches_plan", plan)
+    assert not read_page(job, p)[-1].ok
+    assert "is not where the arm may go" in HX._note(job)["reason"]
+    moves = [x for x in sim.received if x.startswith(";m")]
+    HX._assert_given_up(job, sim, moves)
+
+
+@pytest.mark.parametrize("fault", ["error", "implausible"])
+def test_table_a_reader_fault_at_the_corrected_corner(tmp_path, monkeypatch, charts, fault):
+    ch = charts("straight")
+    place = HX._place(tmp_path, ch)
+    job, sim, helper, p = _sittings(tmp_path, monkeypatch, ch, place)
+    real = job._check_corner_corrected
+
+    def then_fail(first):
+        helper.faults = {"read_loc": {job._check_row["corner"][1]: fault}}
+        return (yield from real(first))
+    monkeypatch.setattr(job, "_check_corner_corrected", then_fail)
+    assert not read_page(job, p)[-1].ok
+    n = HX._note(job)
+    assert n["passed"] is False and n["why"] and "not read to the end" in n["reason"]
+    HX._assert_given_up(job, sim, [x for x in sim.received if x.startswith(";m")])
 
 
 @pytest.mark.parametrize("how", ["2.5 mm along the table", "2.5 mm to the front",
@@ -398,12 +548,79 @@ def test_table_the_last_page_or_piece(tmp_path, charts, what):
     assert sim.violations == []
 
 
+def test_the_status_line_says_that_a_corner_was_corrected(qtbot, monkeypatch, tmp_path):
+    win = HX._window(qtbot, monkeypatch, tmp_path, False)
+    ev = {"event": "aims_check_patch", "loc": "A7", "number": 2, "count": 3, "page": 1}
+    win._live_event(dict(ev, again=True))
+    assert win._live["now"] == ("Now: ChromIQ has corrected one corner slightly and checks it, "
+                                "patch A7 (2 of 3).")
+    win._live_event(dict(ev, again=False))
+    assert win._live["now"] == "Now: reading check patch 2 of 3, patch A7."
+
+
+# ---- the corrected map -----------------------------------------------------------------------
+
+def test_map_the_correction_leaves_the_marks_and_fades_towards_them():
+    from dataclasses import replace
+
+    from workflow.i1io.table import geometry as geo
+    aims = ((10.0, 20.0), (10.0, 220.0), (290.0, 220.0))
+    al = geo.fit_model(aims, [(3000, 300), (3010, 2300), (210, 2310)])
+    new = replace(al, corner_shift=(6.0, -8.0))
+    for a in aims:
+        assert new.to_table(a) == al.to_table(a)
+    far = (290.0, 20.0)
+    assert al.open_corner_share(far) == 1.0
+    assert new.to_table(far) == tuple(a + b for a, b in zip(al.to_table(far), (6, -8)))
+    assert al.open_corner_share((150.0, 120.0)) == pytest.approx(0.25)
+    for u in ((400.0, -80.0), (-50.0, 20.0), (290.0, 400.0), (330.0, 0.0)):   # past the marks
+        assert 0.0 <= al.open_corner_share(u) <= 1.0
+    assert new.aimed_front_y() == al.aimed_front_y()           # the area stays the one aimed at
+
+
+# ---- read again on the same aims -------------------------------------------------------------
+
+def test_same_aims_a_second_reading_there_confirms_nothing():
+    from workflow.patch_flags import FLAG_CONFIRMED, FlagJudge
+    lab, exp = (30.0, 10.0, 5.0), (50.0, 0.0, 0.0)
+
+    def flag(**kw):
+        j = FlagJudge()
+        j.judge("A1", exp, lab, 22.0, True, live=False, limit=10.0)
+        return j.judge("A1", exp, lab, 22.0, True, limit=10.0, **kw).flag, j.confirmed()
+    assert flag() == (FLAG_CONFIRMED, ["A1"])
+    got, confirmed = flag(same_aims=True)
+    assert got != FLAG_CONFIRMED and got and confirmed == []
+
+
+def test_same_aims_the_table_says_which_patches(tmp_path, monkeypatch, charts):
+    ch = charts("straight")
+    place = HX._place(tmp_path, ch)
+    HX._first(tmp_path, ch, place)
+    every = {q["loc"] for st in ch.sheet["pages"][0]["strips"] for q in st["patches"]}
+    assert set(ra.peek()["read_on"]) == every
+    read = {}
+    for stamp, chosen in (("20261221-103000", False), ("20261221-104000", True)):
+        job, _sim, _h, p = HX._again(tmp_path, ch, place, chosen=chosen, stamp=stamp)
+        seen = []
+        job.on_progress = seen.append
+        assert all(r.ok for r in read_page(job, p)) and job.save().ok
+        assert p.drive(job.home()).ok
+        job.close()
+        assert set(ra.peek()["read_on"]) == HX._flags(ch)
+        read[chosen] = [bool(e.get("same_aims")) for e in seen if e["event"] == "patch_read"]
+    # aimed anew: another place, so it can confirm; on the aims used again: it cannot
+    assert read == {False: [False, False], True: [True, True]}
+
+
 def test_the_app_logs_line_names_the_reason_and_every_patch(qtbot, monkeypatch, tmp_path):
     import core.app_log as al
     said = []
     win = HX._window(qtbot, monkeypatch, tmp_path, False)
     monkeypatch.setattr(al, "line", lambda name, **kw: said.append((name, kw)))
     win._live_event({"event": "aims_reuse", "what": "check_patches", "passed": True,
-                     "reason": "every check patch is within the limit", "each": "C7: 0.12 dE00"})
+                     "reason": "every check patch is within the limit", "each": "C7: 0.12 dE00",
+                     "corrected": "C7 3.10 to 0.20 dE00"})
     kw = next(k for n, k in said if n == "table aims reuse")
     assert kw["reason"].startswith("every check patch") and kw["each"] == "C7: 0.12 dE00"
+    assert kw["corrected"] == "C7 3.10 to 0.20 dE00"

@@ -1849,6 +1849,12 @@ class TableJob:
         return WayBack.END_THEN_START_AGAIN
 
     def _progress(self, **event) -> None:
+        if event.get("event") == "patch_read":
+            # read again on the very aims its earlier reading was made on: it confirms nothing
+            loc = event.get("loc")
+            if loc in getattr(self, "_same_aims", ()):
+                event["same_aims"] = True
+            self.__dict__.setdefault("_read_on_aims", set()).add(loc)
         cb = self.on_progress
         if cb is None:
             return
@@ -4489,6 +4495,8 @@ class TableJob:
                                "readings": [tuple(p) for p in readings],
                                "aims_mm": [tuple(p) for p in aims_mm]}
         self._snapshot_tainted = False
+        self._same_aims = set((reused or {}).get("read_on") or ())
+        self._read_on_aims = set(self._same_aims)
         self.aims_void = False
         self._aim_readings = {}
         self._aim_partial = set()
@@ -6756,7 +6764,9 @@ class TableJob:
         (0 when none is due)."""
         if not self._aims_check_due():
             return 0
-        return int((self._check_row or {}).get("patches") or 0)
+        c = self._check_row or {}
+        # (small hexagons: the corner without a mark may be corrected and read once more)
+        return int(c.get("patches") or 0) + len(c.get("corner") or ())
 
     def _aims_check(self, plan):
         """A generator: the two check rows (Basti, 2026-12-20, "Extra check row"; 2026-12-22, a
@@ -6847,31 +6857,83 @@ class TableJob:
         except geo.AreaRefused as exc:
             v = {"refused": area_id(str(exc)), "passed": False}
         if v is None:
-            d = self._table
-            ln, mv = cp.spot_row_step(len(plan.patches))
-            sent, moved = d.lines_sent, d.motions_sent
-            what = f"the check patches (page {self.page + 1}) of the aiming points used again"
-            self._grant(what, ln, mv)
-            try:
-                v = yield from self._check_patches_attempt(plan)
-            finally:
-                self._take_back(what, max(0, ln - (d.lines_sent - sent)),
-                                max(0, mv - (d.motions_sent - moved)))
-        info["check"] = dict(v)
+            v = yield from self._check_patches_granted(plan)
         self.diag.log("DATA", ra.patches_summary(v, locs, self.page + 1))
         each = ra.patches_each(v, locs) if v.get("each") or v.get("arrivals") else None
         if each:
             self.diag.log("DATA", f"the check patches one by one (in brackets how far the "
                                   f"arm arrived beside the target, table x / y): {each}")
+        if v.get("correct"):
+            v = yield from self._check_corner_corrected(v)
+        info["check"] = dict(v)
         self._reuse_note({"what": "check_patches", "page": self.page + 1, "row": None,
                           "from": info.get("stamp"), "compared": v.get("compared"),
                           "median": v.get("median"), "worst": v.get("worst"),
                           "worst_patch": v.get("worst_patch"), "limit": ra.MAX_DE00,
                           "passed": bool(v.get("passed")), "over": len(v.get("over") or ()),
-                          "why": v.get("refused"), "reason": v.get("reason"), "each": each})
+                          "why": v.get("refused"), "reason": v.get("reason"), "each": each,
+                          "corrected": ra.corrected_text(v)})
         return v
 
-    def _check_patches_attempt(self, plan: "sp.RowPlan"):
+    def _check_patches_granted(self, plan: "sp.RowPlan", first: "dict | None" = None):
+        """A generator: :meth:`_check_patches_attempt` with its own exact allowance (one row
+        attempt of that many patches); what it did not use is taken back, whatever ends it."""
+        d = self._table
+        ln, mv = cp.spot_row_step(len(plan.patches))
+        sent, moved = d.lines_sent, d.motions_sent
+        what = (f"the check patches (page {self.page + 1}) of the aiming points used again"
+                + (", at the corrected corner" if first else ""))
+        self._grant(what, ln, mv)
+        try:
+            v = yield from self._check_patches_attempt(plan, first)
+        finally:
+            self._take_back(what, max(0, ln - (d.lines_sent - sent)),
+                            max(0, mv - (d.motions_sent - moved)))
+        return v
+
+    def _check_corner_corrected(self, first: dict):
+        """A generator (reuse_aims.py, THE CORNER WITHOUT A MARK): the place of that corner moved
+        by the opposite of the displacement *first* found, and its patches read once more there.
+        Within the limit: the corrected alignment is the page's from now on. Every target of it,
+        these and the ones this START reads, must be plannable within the same area first. Any
+        other way out: the alignment stays as aimed, and the check did not pass."""
+        c, old = self._check_row, self.alignment
+        o, p = (sc.sheet_table_mm(self.sheet, q)
+                for q in ((0.0, 0.0), (first["corner"]["x"], first["corner"]["y"])))
+        u = (o[0] - p[0], o[1] - p[1])            # the opposite, on the sheet as it lies
+        shift = tuple(old.M[k][0] * u[0] + old.M[k][1] * u[1] for k in (0, 1))
+        new = replace(old, corner_shift=shift)
+        self.diag.log("DATA", f"page {self.page + 1}: the place worked out for the corner "
+                              f"without a mark is corrected by {first['corner']['mm']:.2f} mm "
+                              f"(table x {shift[0] / 10:+.2f}, y {shift[1] / 10:+.2f} mm; "
+                              "nothing at the three aimed marks, in between in proportion), and "
+                              f"its patches {', '.join(c['corner'])} are read again there")
+        try:
+            plan = self._check_patches_plan(c["corner"], new, self._cap())
+            wanted = self._to_read_on_page(self.page)
+            if wanted:
+                self._check_patches_plan(wanted, new, self._cap())
+        except (sp.RowRefused, geo.AreaRefused) as exc:
+            why = getattr(exc, "reason", None) or area_id(str(exc))
+            return dict(first, correct=False, passed=False,
+                        reason=f"the corrected corner is not where the arm may go ({why})")
+        self._between_patches()
+        v = yield from self._check_patches_granted(plan, first)
+        if v.get("refused"):
+            v = dict(first, correct=False, passed=False, refused=v["refused"],
+                     reason="the corrected corner was not read to the end")
+        self.diag.log("DATA", "the corner without a mark, before and after the correction: "
+                              f"{ra.corrected_text(v) or 'not read'}: "
+                              + ("passed; the correction holds for what this START reads on "
+                                 "this page" if v["passed"] else
+                                 "NOT passed; the correction is dropped")
+                              + f". Because: {v['reason']}")
+        if v["passed"]:
+            self.alignment = self._plan_front_for = new      # (the area stays the one aimed at)
+            self.aims_reused["corner_shift_mm"] = [round(s / 10.0, 2) for s in shift]
+        return v
+
+    def _check_patches_attempt(self, plan: "sp.RowPlan", first: "dict | None" = None):
         """The check patches, moved to and read as :meth:`_row_attempt` moves to and reads the
         patches of a row (where the arm is, the first-visit rule for the whole way, one reader,
         then per patch the pace, the move with its checks and the reading), but NOTHING of them
@@ -6879,10 +6941,10 @@ class TableJob:
         block's AIMS_CHECK_DIR (diagnostics only, never assembled). Compared as the measurement
         holds readings: from the reader's own file, with the table's stored white where it is in
         use. Returns the comparison, or {"refused": why, "passed": False}; a patch that could
-        not be read is a refusal."""
+        not be read is a refusal. *first*: the verdict that asked for the corrected corner."""
         d = self._table
         n = len(plan.patches)
-        name = "check_patches"
+        name = "check_patches" + ("_corrected" if first else "")
         folder = self.diag.folder / self._block["folder"] / AIMS_CHECK_DIR
         folder.mkdir(parents=True, exist_ok=True)
         # mm beside the target, table x and y
@@ -6899,8 +6961,8 @@ class TableJob:
             self._beside_retries_left = cp.BESIDE_RETRIES_PER_ROW
             here = d.position()
             self._free_arm_inside(here)
-            first = plan.patches[0]
-            geo.check_move_from_reading(here, first.target, f"the way to patch {first.loc}",
+            start = plan.patches[0]
+            geo.check_move_from_reading(here, start.target, f"the way to patch {start.loc}",
                                         d.front_y, self._cap())
             ok = yield from self._confirm_new_part(here, *[p.target for p in plan.patches],
                                                    what="the check patches")
@@ -6922,7 +6984,8 @@ class TableJob:
                     d.c_wait(max(0.0, sp.PACE_FLOOR_S - last_t))
                 elif d.arm_free:
                     self._still(here)
-                self._progress(event="aims_check_patch", loc=p.loc, number=i + 1, count=n)
+                self._progress(event="aims_check_patch", loc=p.loc, number=i + 1, count=n,
+                               again=bool(first))
                 try:
                     yield from self._move_to(p.target, f"the move to patch {p.loc}",
                                              retry_beside=True)
@@ -6934,7 +6997,7 @@ class TableJob:
                                         for k in (0, 1))
             ti3 = self._finish_reader(reader)
             reader = None
-            out = self._check_patches_compared(plan, ti3)
+            out = self._check_patches_compared(plan, ti3, first)
             rec["status"] = "read"
         except _RowFailed as f:
             out = {"refused": f.reason, "passed": False}
@@ -6954,7 +7017,7 @@ class TableJob:
             self._write_readings(folder, name, readings + rec["failed"])
         return dict(out, arrivals=arrivals)
 
-    def _check_patches_compared(self, plan, ti3) -> dict:
+    def _check_patches_compared(self, plan, ti3, first: "dict | None" = None) -> dict:
         """The check patches' readings, from the reader's own file *ti3*, against the earlier
         ones (reuse_aims.judge_check_patches). Every patch must be there and have an earlier
         reading, else it is a refusal."""
@@ -6974,6 +7037,8 @@ class TableJob:
                                                      for loc, (_s, _x, spec) in got.items()], wl)
                if self.white_scale else {loc: tuple(x) for loc, (_s, x, _v) in got.items()})
         lab = self._earlier_lab() or {}
+        if first:
+            return ra.judge_corrected(first, xyz, self._check_row, lab, stp.lab_d50)
         return ra.judge_check_patches(xyz, getattr(self, "_earlier_xyz_cache", None) or {},
                                       self._check_row, stp.lab_d50, earlier_lab=lab)
 
@@ -9990,7 +10055,8 @@ class TableJob:
                 ra.put(ra.record(ident=ra.ident_hash(d.memory_ident), place=ra.place_id(self.run),
                                  chart=ra.chart_sha(self._chart_ti2), page=snap["page"],
                                  aimed_way=snap["aimed_way"], readings=snap["readings"],
-                                 stamp=self.stamp, aims_mm=snap["aims_mm"]))
+                                 stamp=self.stamp, aims_mm=snap["aims_mm"],
+                                 read_on=getattr(self, "_read_on_aims", ())))
                 self.diag.log("INFO", f"the aiming points of page {snap['page'] + 1} are kept in "
                                       "this ChromIQ (not on disk) for a later START on the same "
                                       "sheet")

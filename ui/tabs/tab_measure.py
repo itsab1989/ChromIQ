@@ -8796,7 +8796,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 xyz = ev.get("xyz") or []
                 if len(xyz) >= 3:
                     loc = str(ev.get("loc", ""))
-                    reading = {"loc": loc, "xyz": list(xyz[:3])}
+                    reading = {"loc": loc, "xyz": list(xyz[:3]),
+                               "same_aims": bool(ev.get("same_aims"))}
                     # review 10, S-7: the chart's own expected colour, as
                     # the hand path's engine sends it (exyz, and ΔE*ab
                     # CIE76 against it); without it the split was black
@@ -25748,7 +25749,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _judge_patch(self, loc, exp_lab, meas_lab, de, flagged, *,
                      standout=None, live=True,
                      reread_only=False, warn=None,
-                     slipped=False) -> "tuple[object, dict]":
+                     slipped=False, same_aims=False) -> "tuple[object, dict]":
         """The outline for one patch and the hover card's extra facts.
 
         Returns ``(flag, extra)``: *flag* is what the preview draws (no
@@ -25805,7 +25806,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                          limit=limit,
                                          warn=None if warn is None
                                          else bool(warn),
-                                         slipped=bool(slipped))
+                                         slipped=bool(slipped),
+                                         same_aims=bool(same_aims))
         except Exception:          # noqa: BLE001 — never lose the red outline
             log.debug("could not judge patch %s", loc, exc_info=True)
             return bool(flagged), extra
@@ -26168,7 +26170,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return False
 
     def _judge_with_neighbours(self, loc, exp_lab, meas_lab, de, warn, *,
-                               standout=None, live=True, slipped=False):
+                               standout=None, live=True, slipped=False,
+                               same_aims=False):
         """:meth:`_judge_patch`, with the neighbour check's verdict added to
         the red rule's *warn*, and remembered so the patch can be judged
         again when a later reading changes its neighbours.
@@ -26195,7 +26198,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                         bool(warn) or f is not None,
                                         standout=standout, live=live,
                                         reread_only=f is not None,
-                                        warn=bool(warn), slipped=slipped)
+                                        warn=bool(warn), slipped=slipped,
+                                        same_aims=same_aims)
         extra.update(self._neighbour_extra(f))
         return flag, extra
 
@@ -26508,7 +26512,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         flag, extra = self._judge_with_neighbours(
             loc, exp_lab, meas_lab, de_p, _past_limit(de_p, warn_de),
             standout=None,
-            live=True)
+            live=True, same_aims=bool(ev.get("same_aims")))
         self._last_patch_flag = (loc, flag)
         item = (box, _QC(*exp_rgb), _QC(*meas_rgb), flag)
         info = (box, {

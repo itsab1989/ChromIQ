@@ -12461,6 +12461,7 @@
  "The check patches could not be read": "Контрольні патчі не вдалося зчитати",
  "The check patches did not match: aim again": "Контрольні патчі не збіглися: наведіть знову",
  "Now: reading check patch {number} of {count}, patch {loc}.": "Зараз: вимірюється контрольний патч {number} з {count}, патч {loc}.",
+ "Now: ChromIQ has corrected one corner slightly and checks it, patch {loc} ({number} of {count}).": "Зараз: ChromIQ трохи скоригував один кут і перевіряє його, патч {loc} ({number} з {count}).",
  "You chose to end this step after the check of the aiming points did not pass.": "Ви вирішили завершити цей крок після того, як перевірку точок наведення не було пройдено.",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Важіль пройшов над сторінкою {page} до патчів, які ChromIQ зчитує для перевірки точок наведення; перевірку не пройдено.",
  "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Важіль пройшов над частиною {page} до патчів, які ChromIQ зчитує для перевірки точок наведення; перевірку не пройдено.",

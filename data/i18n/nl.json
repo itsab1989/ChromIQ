@@ -11391,6 +11391,7 @@
  "The check patches could not be read": "De controlevelden konden niet worden gelezen",
  "The check patches did not match: aim again": "De controlevelden kwamen niet overeen: richt opnieuw",
  "Now: reading check patch {number} of {count}, patch {loc}.": "Nu: controleveld {number} van {count} wordt gelezen, meetveld {loc}.",
+ "Now: ChromIQ has corrected one corner slightly and checks it, patch {loc} ({number} of {count}).": "Nu: ChromIQ heeft één hoek licht gecorrigeerd en controleert die, meetveld {loc} ({number} van {count}).",
  "You chose to end this step after the check of the aiming points did not pass.": "Je koos ervoor deze stap te beëindigen nadat de controle van de richtpunten niet was geslaagd.",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "De arm is over pagina {page} naar de meetvelden gegaan die ChromIQ leest om de richtpunten te controleren; de controle is niet geslaagd.",
  "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "De arm is over stuk {page} naar de meetvelden gegaan die ChromIQ leest om de richtpunten te controleren; de controle is niet geslaagd.",
