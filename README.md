@@ -358,15 +358,15 @@ measurements in them are simulated.</sub>
 <p align="center">
   <img src="docs/readme/3-measure-neutral.png" alt="The Measure tab in the Neutral appearance: the whole window in light greys, with the chart as the only colour in it" width="760">
   <br>
-  <sub><strong>Neutral</strong>, for a calmer and more sober workplace. The only colours are the ones you came for. The rest is grey: not quite fifty of them, but we did count ten.</sub>
+  <sub><strong>Neutral</strong>, for a calm and sober workplace. The only colours are your own. The rest is grey: not quite fifty of them, but we did count ten.</sub>
 </p>
 
 All of this in detail: **[Everything ChromIQ can do](docs/guides/features.md)**.
 
 ### Ready-made charts
 
-You don't want to decide how many patches, how large, and how much margin? Let
-somebody else have done it. ChromIQ comes with **191 finished charts** (called
+You don't want to decide how many patches, how large, and how much margin?
+Somebody has already done it for you. ChromIQ comes with **191 finished charts** (called
 presets), and many of them were worked out by
 [Knut](https://github.com/soul-traveller), who has tried a great many.
 

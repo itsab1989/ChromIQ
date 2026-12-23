@@ -21,4 +21,4 @@ def test_the_4422_changelog_names_the_change():
                            "### Known issues"), heading
     assert "\u2014" not in section
     line = changelog_section("4.3.122")
-    assert "first generation" in line and "not yet tried" in line and "\u2014" not in line
+    assert "first generation" in line and "Nobody has tried this on a real table yet" in line and "\u2014" not in line

@@ -213,11 +213,21 @@ def add_checks() -> None:
                     profile=icc, printed=f"{day}T09:00:00")
 
 
+def _rounded(size, radius):
+    """See-through window corners, so that no dark or light dots show on GitHub's page."""
+    from PIL import Image, ImageDraw
+    big = Image.new("L", (size[0] * 4, size[1] * 4), 0)
+    ImageDraw.Draw(big).rounded_rectangle((2, 2, big.width - 3, big.height - 3), radius * 4, fill=255)
+    return big.resize(size, Image.LANCZOS)
+
+
 def save_smaller(path: Path) -> None:
     from PIL import Image
     im = Image.open(path).convert("RGB")
     if im.width > WIDTH:
         im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
+    if not path.name.startswith("5-"):          # the open list is no window: square corners
+        im.putalpha(_rounded(im.size, round(18 * im.width / 1600)))
     im.save(path, optimize=True)     # full colour: a palette of 256 merges patches of a chart
 
 
@@ -524,7 +534,7 @@ def wait_until_idle(seconds: float, limit_s: float = 3 * 3600) -> bool:
         return True
     end = time.monotonic() + limit_s
     while time.monotonic() < end:
-        text = subprocess.run(["ioreg", "-c", "IOHIDSystem"], capture_output=True, text=True,
+        text = subprocess.run(["ioreg", "-c", "IOHIDSystem"], capture_output=True, encoding="utf-8", errors="replace",
                               timeout=30).stdout
         found = re.search(r'"HIDIdleTime" = (\d+)', text)
         if found and int(found.group(1)) / 1e9 >= seconds:
