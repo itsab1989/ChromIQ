@@ -18250,6 +18250,47 @@ M_I1IO_DRIVE_ROWS_UNSURE_HOME = _m(
         "does not fit again, “Skip it” keeps them too, although nothing has confirmed them."),
     count_key="count",
     approved=False)
+#: 4.3.122: the four above when SEVERAL refused rows are open at once (two rows given up at their page,
+#: read again after "Keep measuring", refused again, Stop at each). Worded so that one row and several
+#: fit the second list: "by row: C", "by row: A\u2013C".
+M_I1IO_DRIVE_ROWS_UNSURE_SEVERAL = _m(
+    "M-I1IO-DRIVE-ROWS-UNSURE-SEVERAL",
+    "Rows that are not confirmed yet",
+    "Please note: rows {row} could not be read, and that may mean that the paper does not lie "
+    "where you aimed at it. Readings that are not confirmed yet, by row: {rows}. “Next step” reads "
+    "rows {row} again, one after the other: if they fit, these readings are kept. If a row does not "
+    "fit again, “Skip it” keeps these readings too, although nothing has confirmed them. If you end "
+    "the measurement or bring the arm home now, these readings are not saved, and you take them "
+    "again later.",
+    approved=False)
+M_I1IO_DRIVE_ROWS_UNSURE_LOST_SEVERAL = _m(
+    "M-I1IO-DRIVE-ROWS-UNSURE-LOST-SEVERAL",
+    "Rows that are not saved",
+    "Please note: rows {row} could not be read, and no check has confirmed yet that the paper "
+    "lies where you aimed at it. Readings that can no longer be confirmed, by row: {rows}. They are "
+    "not saved and have to be taken again.",
+    approved=False)
+M_I1IO_DRIVE_ROWS_UNSURE_END_SEVERAL = _m(
+    "M-I1IO-DRIVE-ROWS-UNSURE-END-SEVERAL",
+    "Rows that are not confirmed yet",
+    "Please note: rows {row} could not be read, and that may mean that the paper does not lie "
+    "where you aimed at it. Readings that “Save and stop” leaves out, by row: {rows}. “Keep "
+    "measuring” reads rows {row} again first: if they fit, these readings are kept. If a row does "
+    "not fit again, “Skip it” keeps these readings too, although nothing has confirmed them.",
+    approved=False)
+M_I1IO_DRIVE_ROWS_UNSURE_HOME_SEVERAL = _m(
+    "M-I1IO-DRIVE-ROWS-UNSURE-HOME-SEVERAL",
+    "Rows that are not confirmed yet",
+    "Please note: if the arm goes home now, some readings are not saved, by row: {rows}. “Back” "
+    "keeps the chance to confirm them: “Next step” then reads rows {row} again. If a row does not "
+    "fit again, “Skip it” keeps these readings too, although nothing has confirmed them.",
+    approved=False)
+I1IO_SEVERAL_REFUSED = {
+    one.id: several for one, several in (
+        (M_I1IO_DRIVE_ROWS_UNSURE, M_I1IO_DRIVE_ROWS_UNSURE_SEVERAL),
+        (M_I1IO_DRIVE_ROWS_UNSURE_LOST, M_I1IO_DRIVE_ROWS_UNSURE_LOST_SEVERAL),
+        (M_I1IO_DRIVE_ROWS_UNSURE_END, M_I1IO_DRIVE_ROWS_UNSURE_END_SEVERAL),
+        (M_I1IO_DRIVE_ROWS_UNSURE_HOME, M_I1IO_DRIVE_ROWS_UNSURE_HOME_SEVERAL))}
 #: ...and below the offer to complete an earlier sitting whose note of them cannot be read
 M_I1IO_DRIVE_ROWS_UNSURE_UNKNOWN = _m(
     "M-I1IO-DRIVE-ROWS-UNSURE-UNKNOWN",
@@ -19233,6 +19274,22 @@ M_I1IO_DRIVE_ENDING_CLOSED = _m(
     "saved, nothing was discarded and nothing moved. You can carry on, bring "
     "the arm home, or press End measurement to be asked again.",
     approved=False)
+#: 4.3.122: the same where the measurement cannot go on here (no "Keep measuring" at the ending): there
+#: is nothing to carry on with. The second one where the page has a button that brings the arm home.
+M_I1IO_DRIVE_ENDING_CLOSED_OVER = _m(
+    "M-I1IO-DRIVE-ENDING-CLOSED-OVER",
+    "Nothing was saved or discarded",
+    "You closed the question about keeping your readings, so nothing was "
+    "saved, nothing was discarded and nothing moved. Your readings are still there. This "
+    "measurement cannot go on here, so please press “End measurement” to be asked again: there "
+    "you save your readings or discard them.",
+    approved=False)
+M_I1IO_DRIVE_ENDING_CLOSED_OVER_HOME = _m(
+    "M-I1IO-DRIVE-ENDING-CLOSED-OVER-HOME",
+    "Nothing was saved or discarded",
+    M_I1IO_DRIVE_ENDING_CLOSED_OVER.body + " You can also press “Bring the arm home” first. That "
+    "does not change what can be saved.",
+    approved=False)
 
 M_I1IO_DRIVE_END_CHOICES = _m(
     "M-I1IO-DRIVE-END-CHOICES",
@@ -19292,6 +19349,17 @@ M_I1IO_DRIVE_END_OVER = _m(
     "This measurement cannot go on here",
     "This measurement cannot go on here, because ChromIQ sends nothing more to the table in it. "
     "So there is no “Keep measuring” this time.",
+    approved=False)
+#: ...and after a reported problem, or a careful step towards the front that did not arrive: nothing
+#: more is read either, but ChromIQ still brings the arm home
+M_I1IO_DRIVE_END_ONLY_HOME = _m(
+    "M-I1IO-DRIVE-END-ONLY-HOME",
+    "This measurement cannot go on here",
+    "This measurement cannot go on here: after what happened, ChromIQ reads nothing more in it, "
+    "and the only movement it still makes is to bring the arm home. So there is no “Keep "
+    "measuring” this time. The arm stays where it is while you choose. After Save and stop or "
+    "Discard and stop, ChromIQ brings it home, if it is not there already and if it can, and asks "
+    "you to take your hands away first.",
     approved=False)
 
 M_I1IO_DRIVE_MARKER_APP_ENDED = _m(
@@ -19389,6 +19457,8 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_ROW_OLD_READINGS, M_I1IO_DRIVE_ROWS_OLD_READINGS,
     M_I1IO_DRIVE_END_CHOICES_LIST, M_I1IO_DRIVE_END_CHOICES_LIST_AIM_AGAIN,
     M_I1IO_DRIVE_END_CHOICES_OVER, M_I1IO_DRIVE_END_CHOICES_LIST_OVER, M_I1IO_DRIVE_END_OVER,
+    M_I1IO_DRIVE_END_ONLY_HOME, M_I1IO_DRIVE_ENDING_CLOSED_OVER,
+    M_I1IO_DRIVE_ENDING_CLOSED_OVER_HOME, *I1IO_SEVERAL_REFUSED.values(),
     M_I1IO_DRIVE_ROW_NOT_AGAIN, M_I1IO_DRIVE_REPORT, M_I1IO_DRIVE_PROBLEM,
     M_I1IO_DRIVE_NOTE, M_I1IO_DRIVE_NEXT_PAGE, M_I1IO_DRIVE_STOPPED_BY_YOU,
     M_I1IO_DRIVE_REFUSED, M_I1IO_DRIVE_FRONT_END, M_I1IO_DRIVE_FRONT_STOPPED,

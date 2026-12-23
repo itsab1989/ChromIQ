@@ -6314,7 +6314,8 @@ class TableMeasureWindow(QFrame):
             if unchecked:
                 body = unchecked + "\n\n" + body
         if over:
-            body += "\n\n" + M.M_I1IO_DRIVE_END_OVER.render()[1]
+            body += "\n\n" + (M.M_I1IO_DRIVE_END_ONLY_HOME if self._only_the_way_home_is_left()
+                              else M.M_I1IO_DRIVE_END_OVER).render()[1]
         elif not self._switch_off_needed():
             # (review 14, M-1: while a move may still wait, the switch-off line is first and
             # nothing here says ChromIQ brings the arm home)
@@ -6334,15 +6335,27 @@ class TableMeasureWindow(QFrame):
 
     def _nothing_more_can_be_sent(self) -> bool:
         """4.3.122: this sitting is over for the table, so nothing can be read on in it: its
-        connection was lost, "Send nothing more", a move that may still wait. False while ChromIQ
-        may still bring the arm home itself after a stop: the sitting goes on after that."""
+        connection was lost, "Send nothing more", a move that may still wait; or only the way
+        home is left (a reported problem, a careful step that did not arrive: ``only_home``,
+        which nothing takes back). False while ChromIQ may still bring the arm home itself after
+        a stop: the sitting goes on after that. False also with the instrument out of the arm
+        (a calibration on its own tile that failed): the next step makes that calibration again
+        and asks for the instrument back in the arm, and the reading goes on."""
         j = self.job
         try:
-            return j is not None and j.phase == "open" and j._sending_ready() is not None \
-                and j.way_back() not in ("home_after_stop", "repair_at_start")
+            return j is not None and j.phase == "open" and (bool(j.only_home) or (
+                j._sending_ready() is not None
+                and j.way_back() not in ("home_after_stop", "repair_at_start")))
         except Exception:      # noqa: BLE001 - offered then, as before
             log.debug("i1iO table: whether the sitting can go on is not known", exc_info=True)
             return False
+
+    def _only_the_way_home_is_left(self) -> bool:
+        """Nothing more is read, but ChromIQ may still bring the arm home (after the ending, or on
+        a page before it). False where nothing at all is sent any more."""
+        j = self.job
+        return bool(j.only_home) and not self._switch_off_needed() and (
+            j._sending_ready() is None or j.way_back() == "home_after_stop")
 
     def _rows_unsure_text(self, ending: bool = False, home: bool = False) -> str:
         """4.3.120: which rows are saved only when a refused row is read after all, before they
@@ -6355,6 +6368,8 @@ class TableMeasureWindow(QFrame):
         msg = (M.M_I1IO_DRIVE_ROWS_UNSURE_LOST if not u["can_keep"]
                else M.M_I1IO_DRIVE_ROWS_UNSURE_HOME if home
                else M.M_I1IO_DRIVE_ROWS_UNSURE_END if ending else M.M_I1IO_DRIVE_ROWS_UNSURE)
+        if len(u["refused"]) > 1:
+            msg = M.I1IO_SEVERAL_REFUSED[msg.id]
         return msg.render(**_fill(msg, row=rows_named(
             [{"page": 1, "row": r} for r in u["refused"]], 1, in_pieces(self._sheet),
             self._labels_of(u["page"])), rows=self._unsure_named(u), count=len(u["rows"])))[1]
@@ -6524,8 +6539,13 @@ class TableMeasureWindow(QFrame):
             return
         if ending == "dismissed":
             from workflow import measurement_messages as M
-            title, body = M.M_I1IO_DRIVE_ENDING_CLOSED.render()
-            self._show("ending_closed", title, body, self._way_on_buttons())
+            buttons = self._way_on_buttons()
+            title, body = (
+                M.M_I1IO_DRIVE_ENDING_CLOSED if not self._nothing_more_can_be_sent()
+                else M.M_I1IO_DRIVE_ENDING_CLOSED_OVER_HOME
+                if any(b[0] == tr("Bring the arm home") for b in buttons)
+                else M.M_I1IO_DRIVE_ENDING_CLOSED_OVER).render()
+            self._show("ending_closed", title, body, buttons)
             self._status.setText(tr("ChromIQ stays open."))
             return
         if ending == "saved":
