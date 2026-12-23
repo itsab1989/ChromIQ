@@ -4368,8 +4368,10 @@ Tests: `tests/i1io_table/test_4422_the_popups_place_and_the_ending.py`.
 
 ## ⏳ Awaiting confirmation: an i1Pro of the first generation in the arm (4.3.122, 2026-12-23)
 
-**Confirmed by:** *nobody yet.* Built from ArgyllCMS's source and the recordings of an i1Pro 2; never
-tried with a real first i1Pro on a real table.
+**Confirmed by:** *nobody yet.* Built from ArgyllCMS's source and the recordings of an i1Pro 2.
+First measurement on a real table: crismi2, 2026-12-23 (#129), 4.3.123, a Rev A, 528 patches, the first row patch
+by patch and 21 whole rows, none read twice. Against an i1Pro 2 on the same sheet, as saved: median 0.21,
+largest 0.49 dE00. Open: the file says GMDI, but its values fit the i1Pro 2's better without a conversion.
 
 * **Which instruments.** The i1Pro 2 and the first i1Pro (Rev A to D), by the exact names ArgyllCMS gives
   them. Any other model, or none, is refused as before, with the arm at rest. The first reader of a sitting
