@@ -127,8 +127,8 @@ def test_one_row_has_its_own_words():
     for m in ONE_ROW:
         kw = dict(rows="D", strips="D", row="E", where="w", log="l")
         one, more = m.render(count=1, **kw)[1], m.render(count=2, **kw)[1]
-        assert "these rows" not in one and "these strips" not in one and one != more, m.id
-        assert "this row" in one or "this strip" in one, m.id
+        assert "these rows" not in one and "these strips" not in one and "these other strips" not in one and one != more, m.id
+        assert "this row" in one or "this strip" in one or "another strip" in one, m.id
         assert set(re.findall(r"{\w+}", m.body_one)) == set(re.findall(r"{\w+}", m.body)), m.id
 
 

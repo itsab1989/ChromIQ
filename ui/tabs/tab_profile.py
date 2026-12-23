@@ -1274,7 +1274,7 @@ class TabProfile(QWidget):
         if differ:
             lines.append(tr(
                 "The two measurements come from different instruments or are in different "
-                "colour standards, so Build Profile asks before it merges them. If you answer "
+                "colour standards, so “Build Profile” asks before it merges them. If you answer "
                 "“Don't merge”, the profile is built from the new measurement only."))
         if self._ti3_path is None:
             lines.append(_placeholder_note())

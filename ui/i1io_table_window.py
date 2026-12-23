@@ -6027,12 +6027,12 @@ class TableMeasureWindow(QFrame):
         lost = [] if ending else self._rows_out_list()
         out = self._rows_named(lost) if lost else ""
         if out and self._none_kept():
-            lines.append(tr("Press End measurement. None of the readings from this session can be "
+            lines.append(tr("Press “End measurement”. None of the readings from this session can be "
                             "kept. Please read this row again later: {rows}.").format(rows=out)
                          if len(lost) == 1 else tr("Press End measurement. None of the readings from this session can be "
                             "kept. Please read these rows again later: {rows}.").format(rows=out))
         elif out:
-            lines.append(tr("Press End measurement. ChromIQ then asks whether to save your "
+            lines.append(tr("Press “End measurement”. ChromIQ then asks whether to save your "
                             "readings. Those of this row are not kept: {rows}.").format(rows=out)
                          if len(lost) == 1 else
                          tr("Press End measurement. ChromIQ then asks whether to save your "
@@ -6077,7 +6077,7 @@ class TableMeasureWindow(QFrame):
         if rows and not self._none_kept():
             out += "\n\n" + (
                 tr("Your readings so far are kept, except those of this row: {rows}. When you press "
-                   "End measurement, ChromIQ asks whether to save the others.") if len(lost) == 1
+                   "“End measurement”, ChromIQ asks whether to save the others.") if len(lost) == 1
                 else tr("Your readings so far are kept, except those of these rows: {rows}. "
                         "When you press End measurement, ChromIQ asks whether to save the "
                         "others.")).format(rows=rows)

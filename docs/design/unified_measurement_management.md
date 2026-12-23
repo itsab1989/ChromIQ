@@ -14133,16 +14133,17 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 *New 2026-11-17 (build step 9 of the i1iO table drive, inside the Beta "X-Rite i1iO support"; drafts of STEP4_PROPOSAL section 3 and the job's confirmations). Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.*
 
+*Reworded 2026-12-23 (4.3.122): what ChromIQ has done stands before the list; the list holds only the steps of the person, and their order is unchanged.*
+
 *Revised 2026-11-21 (the owner: "driving the table should work without involving i1profiler"): no way out through i1Profiler any more; START MEASUREMENT brings the arm home and ends an aiming mode left on (ChromIQ's own repair, as i1Profiler does with such a table), and the table's start-up after the power switch brings the arm home.*
 
 > **The table's USB connection was lost**
 >
-> The table's USB connection was lost. The arm last reported {where}; what the table did after that, ChromIQ cannot know. The safe way back, in this order:
+> The table's USB connection was lost. The arm last reported {where}; what the table did after that, ChromIQ cannot know. ChromIQ has stopped and let go of the table. The safe way back, in this order:
 >
-> 1. ChromIQ has stopped and let go of the table.
-> 2. Switch the table off with its power switch, wait ten seconds and switch it on again. Unplugging its USB cable is not enough, because that does not switch the table off.
-> 3. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
-> 4. If ChromIQ does not find the table, restart the computer.
+> 1. Switch the table off with its power switch, wait ten seconds and switch it on again. Unplugging its USB cable is not enough, because that does not switch the table off.
+> 2. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
+> 3. If ChromIQ does not find the table, restart the computer.
 >
 > Your readings so far are kept. The diagnostics file is {log}.
 
@@ -14152,16 +14153,17 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 *New 2026-11-17 (build step 9 of the i1iO table drive, inside the Beta "X-Rite i1iO support"; drafts of STEP4_PROPOSAL section 3 and the job's confirmations). Shown in betas as a proposed text (Knut, 2026-10-14); approved afterwards.*
 
+*Reworded 2026-12-23 (4.3.122): what ChromIQ has done stands before the first instruction; the list holds only the steps of the person, and their order is unchanged.*
+
 *Revised 2026-11-21 (the owner: "driving the table should work without involving i1profiler"): no way out through i1Profiler any more; START MEASUREMENT brings the arm home and ends an aiming mode left on (ChromIQ's own repair, as i1Profiler does with such a table), and the table's start-up after the power switch brings the arm home.*
 
 > **Switch the table off: its USB connection was lost**
 >
-> The table's USB connection was lost while a move may still be waiting. First switch the table off with its power switch, if you have not already, and leave it off for ten seconds. Please do not unplug its USB cable instead: that does not switch the table off, so a move that is waiting would still be waiting. Then, in this order:
+> The table's USB connection was lost while a move may still be waiting. ChromIQ has stopped and let go of the table. First switch the table off with its power switch, if you have not already, and leave it off for ten seconds. Please do not unplug its USB cable instead: that does not switch the table off, so a move that is waiting would still be waiting. Then, in this order:
 >
-> 1. ChromIQ has stopped and let go of the table.
-> 2. Switch the table on again.
-> 3. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
-> 4. If ChromIQ does not find the table, restart the computer.
+> 1. Switch the table on again.
+> 2. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
+> 3. If ChromIQ does not find the table, restart the computer.
 >
 > Your readings so far are kept. The diagnostics file is {log}.
 
@@ -14832,7 +14834,7 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 > **This measurement cannot go on here**
 >
-> This measurement cannot go on here: after what happened, ChromIQ reads nothing more in it, and the only movement it still makes is to bring the arm home. So there is no “Keep measuring” this time. The arm stays where it is while you choose. After Save and stop or Discard and stop, ChromIQ brings it home, if it is not there already and if it can, and asks you to take your hands away first.
+> This measurement cannot go on here: after what happened, ChromIQ reads nothing more in it, and the only movement it still makes is to bring the arm home. So there is no “Keep measuring” this time. The arm stays where it is while you choose. After “Save and stop” or “Discard and stop”, ChromIQ brings it home, if it is not there already and if it can, and asks you to take your hands away first.
 
 ### M-I1IO-DRIVE-MARKER-APP-ENDED · PROPOSED · the first question at START after ChromIQ ended while it was driving the table (a crash, a forced quit, a power cut), Measure (the i1iO table panel)
 
@@ -15693,12 +15695,11 @@ For one (n = 1):
 
 > **The table's USB connection was lost**
 >
-> The table's USB connection was lost. The arm last reported {where}; what the table did after that, ChromIQ cannot know. The safe way back, in this order:
+> The table's USB connection was lost. The arm last reported {where}; what the table did after that, ChromIQ cannot know. ChromIQ has stopped and let go of the table. The safe way back, in this order:
 >
-> 1. ChromIQ has stopped and let go of the table.
-> 2. Switch the table off with its power switch, wait ten seconds and switch it on again. Unplugging its USB cable is not enough, because that does not switch the table off.
-> 3. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
-> 4. If ChromIQ does not find the table, restart the computer.
+> 1. Switch the table off with its power switch, wait ten seconds and switch it on again. Unplugging its USB cable is not enough, because that does not switch the table off.
+> 2. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
+> 3. If ChromIQ does not find the table, restart the computer.
 >
 > Your readings so far are kept, except those of these rows: {rows}. The diagnostics file is {log}.
 
@@ -15710,12 +15711,11 @@ For one (n = 1):
 
 > **Switch the table off: its USB connection was lost**
 >
-> The table's USB connection was lost while a move may still be waiting. First switch the table off with its power switch, if you have not already, and leave it off for ten seconds. Please do not unplug its USB cable instead: that does not switch the table off, so a move that is waiting would still be waiting. Then, in this order:
+> The table's USB connection was lost while a move may still be waiting. ChromIQ has stopped and let go of the table. First switch the table off with its power switch, if you have not already, and leave it off for ten seconds. Please do not unplug its USB cable instead: that does not switch the table off, so a move that is waiting would still be waiting. Then, in this order:
 >
-> 1. ChromIQ has stopped and let go of the table.
-> 2. Switch the table on again.
-> 3. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
-> 4. If ChromIQ does not find the table, restart the computer.
+> 1. Switch the table on again.
+> 2. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
+> 3. If ChromIQ does not find the table, restart the computer.
 >
 > Your readings so far are kept, except those of these rows: {rows}. The diagnostics file is {log}.
 
@@ -15768,12 +15768,11 @@ For one (n = 1):
 
 > **The table's USB connection was lost**
 >
-> The table's USB connection was lost. The arm last reported {where}; what the table did after that, ChromIQ cannot know. The safe way back, in this order:
+> The table's USB connection was lost. The arm last reported {where}; what the table did after that, ChromIQ cannot know. ChromIQ has stopped and let go of the table. The safe way back, in this order:
 >
-> 1. ChromIQ has stopped and let go of the table.
-> 2. Switch the table off with its power switch, wait ten seconds and switch it on again. Unplugging its USB cable is not enough, because that does not switch the table off.
-> 3. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
-> 4. If ChromIQ does not find the table, restart the computer.
+> 1. Switch the table off with its power switch, wait ten seconds and switch it on again. Unplugging its USB cable is not enough, because that does not switch the table off.
+> 2. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
+> 3. If ChromIQ does not find the table, restart the computer.
 >
 > None of the readings from this session can be kept. Please read these rows again later: {rows}. The diagnostics file is {log}.
 
@@ -15785,12 +15784,11 @@ For one (n = 1):
 
 > **Switch the table off: its USB connection was lost**
 >
-> The table's USB connection was lost while a move may still be waiting. First switch the table off with its power switch, if you have not already, and leave it off for ten seconds. Please do not unplug its USB cable instead: that does not switch the table off, so a move that is waiting would still be waiting. Then, in this order:
+> The table's USB connection was lost while a move may still be waiting. ChromIQ has stopped and let go of the table. First switch the table off with its power switch, if you have not already, and leave it off for ten seconds. Please do not unplug its USB cable instead: that does not switch the table off, so a move that is waiting would still be waiting. Then, in this order:
 >
-> 1. ChromIQ has stopped and let go of the table.
-> 2. Switch the table on again.
-> 3. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
-> 4. If ChromIQ does not find the table, restart the computer.
+> 1. Switch the table on again.
+> 2. Check that the USB cable is plugged in, then press START MEASUREMENT. ChromIQ starts the table, and the table brings the arm home. If the table is still in its aiming mode, ChromIQ ends that mode too.
+> 3. If ChromIQ does not find the table, restart the computer.
 >
 > None of the readings from this session can be kept. Please read these rows again later: {rows}. The diagnostics file is {log}.
 
@@ -15818,11 +15816,13 @@ For one (n = 1):
 
 *New 2026-11-25 (the new i1iO chart layout). {strips} the strips read before the question that the row identity check could not judge, by their letters (on a chart of several pages with their page). They stay; the app log lists them too.*
 
+*Reworded 2026-12-23 (4.3.122): the text says that these are other strips than the row ChromIQ asked about.*
+
 > **Rows ChromIQ could not judge**
 >
-> You ended the measurement because the wrong sheet may have been on the table. ChromIQ did not keep the row it asked you about. It could not judge the colours of these strips, so they are kept: {strips}. They were read before ChromIQ asked you, and they could be from the wrong sheet. Nothing is deleted without you. If you are not sure, choose “Discard and stop” and measure the chart again.
+> You ended the measurement because the wrong sheet may have been on the table. ChromIQ did not keep the row it asked you about. It could not judge the colours of these other strips, so they are kept: {strips}. They were read before ChromIQ asked you, and they could be from the wrong sheet. Nothing is deleted without you. If you are not sure, choose “Discard and stop” and measure the chart again.
 
-*One row (new 2026-12-22, 4.3.122) (title “A row ChromIQ could not judge”):* “You ended the measurement because the wrong sheet may have been on the table. ChromIQ did not keep the row it asked you about. It could not judge the colours of this strip, so its readings are kept: {strips}. They were read before ChromIQ asked you, and they could be from the wrong sheet. Nothing is deleted without you. If you are not sure, choose “Discard and stop” and measure the chart again.”
+*One row (new 2026-12-22, 4.3.122) (title “A row ChromIQ could not judge”):* “You ended the measurement because the wrong sheet may have been on the table. ChromIQ did not keep the row it asked you about. It could not judge the colours of another strip, so the readings of that strip are kept: {strips}. They were read before ChromIQ asked you, and they could be from the wrong sheet. Nothing is deleted without you. If you are not sure, choose “Discard and stop” and measure the chart again.”
 
 ### M-I1IO-PIECES-INFO · PROPOSED · Create Chart, Guided and Manual, under the paper, while an i1iO sheet larger than the table is chosen
 

@@ -12292,8 +12292,8 @@ def i1io_support_help() -> str:
            "sheets. A sheet larger than the table, for example A3, A2, Tabloid "
            "or 13 × 19 inches, is printed whole and cut into pieces: the table "
            "measures one piece after the other, and the number on each piece "
-           "says which one it is. The layout may still change once an i1iO "
-           "owner has tested it.\n"
+           "says which one it is. The layout may still change once more "
+           "i1iO owners have tested it.\n"
            "  •  Measure: when you press START MEASUREMENT with such a chart, "
            "ChromIQ drives the table. With IMPORT you can still bring back a "
            "measurement of the chart made in i1Profiler."),
