@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.121-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.122-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -782,6 +782,7 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.122: the i1iO table (Beta) also works with an i1Pro of the first generation (Rev A to D) in its arm, not yet tried on a real table, and many small faults in windows are fixed.
 > - New in 4.3.121: the i1iO table (Beta) notices when a sheet with hexagonal patches slips during the reading, and the Profile Quality Assessment window no longer keeps the processor busy.
 > - New in 4.3.120: every window opens centred on the ChromIQ window, and the i1iO table (Beta) reads your whole list of strips to refine even on an unfinished chart and says beforehand which readings would not be kept.
 > - New in 4.3.119: the i1iO table (Beta) has a smaller window for aiming, offers "Sheet not moved" on hexagonal charts too (checked by eight patches first, two rows on square charts), honours Stop before every movement, and reads a verification chart patch by patch with the dual scan again.

@@ -1,5 +1,36 @@
 # Changelog
 
+## v4.3.122
+
+**An i1Pro of the first generation (Rev A to D) can now measure in the arm of the i1iO 2 (Beta), and many small faults in the i1iO table's windows and in small app windows are fixed.**
+
+### New
+
+- **i1iO table (Beta): the first i1Pro works in the arm of the i1iO 2.** Until now ChromIQ took only the i1Pro 2 and stopped with "The instrument in the arm is not an i1Pro 2". Now it recognises an i1Pro of the first generation (Rev A to D) by itself. It uses the same charts, for profiling, calibration, verification and refining.
+  - **Nobody has tried this on a real table yet.** We could test it only in a simulation. If you have such an instrument, please begin with one page of large patches, watch the first rows, and stop if anything looks odd.
+  - **Patch by patch and whole rows.** If you choose whole rows, ChromIQ goes one step at a time: it reads the first row patch by patch, then one whole row near the middle, and goes on with whole rows only when that one was right. If not, it tries one more, and if that fails too it reads the rest patch by patch. That takes longer, but the readings are just as good.
+  - **It is possible that the arm does not start at the first whole row.** Then a page asks you to switch the table off with its power switch. You can still save the readings you have, and continue the page later.
+  - **M0 only.** This instrument has no UV light, so M1 and M2 still need an i1Pro 2.
+  - **One instrument for one measurement.** The two instruments measure in slightly different colour standards (GMDI and XRGA). ChromIQ therefore does not continue, refine or average a measurement with the other one. The measurement file names its standard.
+  - Nothing changes for the i1Pro 2.
+- **ChromIQ asks before it merges measurements that do not belong together:** when they come from different instruments or are in different colour standards. You decide whether they are merged, and nothing is converted. This applies to Tools > Merge and to pre-conditioning data in Build Profile.
+
+### Changed
+
+- **i1iO table (Beta), "Sheet not moved":** when the check of a sheet with hexagonal patches fails, the page now also says that with small patches this can happen although nothing has moved. The log names every check patch, how far its colour was off and how far beside its target the arm arrived. The check itself is the same as before.
+- **i1iO table (Beta): rows are named as they are printed on your sheet**, and messages about a single row speak of one row.
+- **i1iO table (Beta): the table's pop-ups remember a new place only when you have dragged them there.**
+
+### Fixed
+
+- **i1iO table (Beta):**
+  - With "Skip initial calibration (-N)", "Next step" could be refused again and again when the first calibration on the instrument's own tile had not been finished. Only ending the measurement helped. Now "Next step" repeats the calibration.
+  - When a measurement cannot go on, for example after a lost connection, the windows no longer offer "Keep measuring" or say that you can carry on. They say what is possible.
+  - When you end the calibration on the instrument's own tile yourself, the page no longer says that ChromIQ needs exactly one i1Pro.
+- **Small windows (1000 x 740):** options in Measure, the file rows in Check & Refine, the buttons under the gamut view and the frames under the chart preview are no longer cut off. In French and Dutch, two buttons under the gamut view no longer touch.
+- **"Your duplicated run is ready"** no longer speaks of a copied measurement when the run has only a chart.
+- **The Device Link window is wide enough** for its longest row in German, French, Spanish and Russian.
+
 ## v4.3.121
 
 **The i1iO table notices when a sheet with hexagonal patches slips during the reading, and the "Profile Quality Assessment" window no longer keeps the processor busy.**
