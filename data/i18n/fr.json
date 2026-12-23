@@ -11560,6 +11560,6 @@
  "the patch locations do not fit the chart's patterns": "les positions des plages ne correspondent pas aux motifs de la mire",
  "unknown error": "erreur inconnue",
  "{tool} reported: {line}": "{tool} a signalé : {line}",
- "Red outline: read again on the same aiming points": "Contour rouge : relue avec les mêmes points de visée",
- "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "La plage {loc} a été relue et a donné la même couleur, mais avec les mêmes points de visée. Cela ne la confirme pas : si le bras était un peu à côté de la plage, il s'y trouvait de nouveau. Vise de nouveau les trois repères, puis relis la plage {loc} encore une fois. Si la couleur est alors toujours la même, le contour devient jaune."
+ "Red outline: read again on the same aiming points": "Contour rouge : relue avec les mêmes points de visée",
+ "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "La plage {loc} a été relue et a donné la même couleur, mais avec les mêmes points de visée. Cela ne la confirme pas : si le bras était un peu à côté de la plage, il s'y trouvait de nouveau. Vise de nouveau les trois repères, puis relis la plage {loc} encore une fois. Si la couleur est alors toujours la même, le contour devient jaune."
 }
