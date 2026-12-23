@@ -22,6 +22,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ko-fi.com/itsab1989"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support ChromIQ on Ko-fi" height="30"></a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/1-create-chart-dark.png">
     <img src="docs/readme/1-create-chart-light.png" alt="ChromIQ's main window on the first of its five tabs, Create Chart: a few choices on the left, and the finished A4 test chart in the preview on the right" width="900">
@@ -44,16 +48,11 @@ instrument that measures the printed colours), or can borrow one.
 ChromIQ exists because of [**ArgyllCMS**](https://www.argyllcms.com/), the open
 source colour management system that **Graeme Gill** has written and given to
 everyone. It is a wonderful piece of work, and it is the whole reason this
-project was started. ArgyllCMS programs choose the colours of your chart, read
-your instrument and calculate your profile. ChromIQ puts windows, pictures and
+project was started. ArgyllCMS programs choose the colours of your chart and
+calculate your profile, and most instruments are read with ArgyllCMS's
+`chartread` or our modified version of it. ChromIQ puts windows, pictures and
 explanations around them, and what we added ourselves builds on ArgyllCMS too,
 to one degree or another. Thank you, Graeme.
-
-<p align="center">
-  <a href="https://ko-fi.com/itsab1989"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support ChromIQ on Ko-fi" height="36"></a>
-  <br>
-  <sub>ChromIQ is free and always will be. If it's useful to you, a coffee is a kind way to say thanks. It is completely optional, and the app stays fully featured either way.</sub>
-</p>
 
 ---
 
@@ -71,6 +70,7 @@ to one degree or another. Thank you, Graeme.
 | profile a camera or a scanner | [Guides](#guides-and-faq) |
 | solve a problem | [Help](#troubleshooting) |
 | run or change the code, or add an instrument | [For developers](#for-developers) |
+| help the project | [Support ChromIQ](#support-chromiq) |
 
 ---
 
@@ -244,6 +244,13 @@ instrument, the paper size and the number of pages, and press **Generate
 Chart**. More pages mean more colours to measure and usually a more accurate
 profile; one page is fine to start with.
 
+The chart is made of small coloured squares, called **patches**. A row of patches
+that you read in one movement is a **strip**. The chart in the picture at the top
+of this page is in the order in which its colours were made, simply because that
+looks nice. For measuring, ChromIQ mixes the patches, as in the next pictures.
+That gives better measurements: if the instrument drifts a little while you
+read, the error does not collect in one group of colours.
+
 You can also take a [ready-made chart](#ready-made-charts).
 
 ### 2. Print Chart
@@ -271,16 +278,17 @@ read.
 
 You do not have to get it right in one go:
 
-- **Every strip is saved as soon as it is read**, with ChromIQ's default
-  settings. You can stop at any time and continue later.
-- **A strip was misread?** With an i1Pro, i1Pro 2, i1Pro 3, ColorMunki,
-  i1Studio or ColorChecker Studio, just press the button on the instrument and
-  read the strip again. You don't have to put the instrument down.
+- **When you read by hand, every strip is saved as soon as it is read**, with
+  ChromIQ's default settings. You can stop at any time and continue later.
+- **A strip was misread?** With an i1Pro, i1Pro 2, i1Pro 3, i1Pro 3 Plus,
+  ColorMunki, i1Studio or ColorChecker Studio, press the button on the
+  instrument once to get the strip ready again, then read it as usual. You don't
+  have to put the instrument down.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/3-measure-dark.png">
-    <img src="docs/readme/3-measure-light.png" alt="The Measure tab with a finished measurement: every patch in the preview is split into the expected and the measured colour" width="760">
+    <img src="docs/readme/3-measure-light.png" alt="The Measure tab with a finished measurement: every patch in the preview is split into the expected and the measured colour, and a few with a large difference have an outline" width="760">
   </picture>
 </p>
 
@@ -353,12 +361,12 @@ measurements in them are simulated.</sub>
   Italian, Dutch, Portuguese, Swedish, Norwegian, Polish, Russian, Ukrainian,
   Japanese and Chinese.
 - **Light, dark or neutral.** Choose how ChromIQ looks in **Preferences →
-  Appearance & Language**, or let it follow your system.
+  General → Appearance & Language**, or let it follow your system.
 
 <p align="center">
   <img src="docs/readme/3-measure-neutral.png" alt="The Measure tab in the Neutral appearance: the whole window in light greys, with the chart as the only colour in it" width="760">
   <br>
-  <sub><strong>Neutral</strong>, for a calm and sober workplace. The only colours are your own. The rest is grey: not quite fifty of them, but we did count ten.</sub>
+  <sub><strong>Neutral</strong>, for a calm and sober workplace. The only colours are your own. We counted the greys for you: there are ten.</sub>
 </p>
 
 All of this in detail: **[Everything ChromIQ can do](docs/guides/features.md)**.
@@ -373,7 +381,7 @@ presets), and many of them were worked out by
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/5-presets-dark.png">
-    <img src="docs/readme/5-presets-light.png" alt="The open list of built-in presets for the i1Pro, each named after its paper, number of patches and pages" width="700">
+    <img src="docs/readme/5-presets-light.png" alt="The Create Chart tab in Manual with a built-in preset chosen, and its finished chart in the preview: a full A4 page of patches in random order" width="760">
   </picture>
 </p>
 
@@ -453,14 +461,17 @@ off, ChromIQ works as if it were not there. Some need a restart.
 
 | Beta | What it does | Tried on real hardware? |
 |---|---|---|
-| **X-Rite i1iO 2** | The table moves your i1Pro 2, or first-generation i1Pro, over the chart by itself. [More below](#measuring-with-an-x-rite-i1io-2-table-beta) | **Yes, on a few tables**, on macOS and Windows 11. Large sheets cut into pieces: not yet |
-| **i1Pro 2 dual scan** | Reads each strip a second time with the instrument's UV light, for M1 and M2 besides M0. [Guide](docs/i1pro2_dual_scan.md) | **Yes**, by several people, by hand and on the i1iO 2 |
+| **X-Rite i1iO 2** | The table moves your i1Pro 2, or first-generation i1Pro, over the chart by itself. [More below](#measuring-with-an-x-rite-i1io-2-table-beta) | **Yes, on two tables**, one on macOS and one on Windows 11. Large sheets cut into pieces: not yet |
+| **i1Pro 2 dual scan** | Reads each strip a second time with the instrument's UV light. That gives three kinds of measurement instead of one: M0 (the lamp as it is), M1 (as in daylight, with its UV) and M2 (without UV). [Guide](docs/i1pro2_dual_scan.md) | **Yes**, by several people, by hand and on the i1iO 2 |
 | **Konica Minolta FD-9** | Reads whole sheets over the network. Contributed by [lessbones](https://github.com/lessbones) | **Yes**, on the contributor's FD-9 |
 | **X-Rite i1iSis** | Charts for the i1iSis, measured in i1Profiler and imported. ChromIQ can also try to drive the i1iSis itself. [Guide](docs/guides/i1io_and_i1isis_beta.md) | **Partly.** Charts: yes, on an i1iSis XL. Driving it: not yet |
 | **Barbieri Spectro 100xy** | Charts with the numbers for Barbieri's software, and import of the result. [Guide](docs/barbieri_spectro100xy.md) | **Not yet** |
 | **Film recorder pages** | Charts with an exact number of pixels. [Guide](docs/film_recorder_pages.md) | **Not yet** |
 | **Camera profiles** | Frames and light checks for photographed charts, ICC and DCP profiles. [Guide](docs/guides/camera-profiles.md) | **Partly.** Our own examples are simulated |
 | **ChromIQ profile engine** | Another way to build the profile. [More below](#experimental-the-chromiq-profile-engine-beta) | **Experimental.** Please treat it as a trial |
+
+There are a few smaller ones too, for example for the i1Pro 2's lights and for
+hexagonal charts with a scanner. The **ⓘ** beside each explains it.
 
 If you try one, please tell us how it went, also when everything worked.
 
@@ -482,10 +493,11 @@ table, recorded by [printdata001](https://github.com/printdata001).
   <sub>A simulated table, partway through a page.</sub>
 </p>
 
-**What has been read on real tables:** complete pages of up to 2,000 patches,
-square and hexagonal, in rows and patch by patch, on macOS and on Windows 11
-(Intel/AMD), and dual scans on macOS. A first-generation i1Pro works too, for
-M0 only.
+**What has been read on real tables:** on a Mac, complete pages of 528 square
+patches, in rows and patch by patch, hexagonal pages of up to 2,000 patches,
+patch by patch, and dual scans. On Windows 11 (Intel/AMD), complete pages of 528
+square patches, both ways. A first-generation i1Pro has worked on one table, on
+a Mac, for M0 only.
 
 **What has not:** large sheets cut into pieces, Linux, and Windows on ARM. The
 first i1iO and the i1iO 3 are not supported.
@@ -638,13 +650,30 @@ sudo pacman -S xcb-util-cursor      # Arch
 
 ---
 
+## Support ChromIQ
+
+ChromIQ is free and stays free, and nothing in it is locked. It is a hobby
+project. If it saved you some time or paper, a coffee helps to keep it going.
+
+Other help is just as welcome: tell us how ChromIQ works with your instrument,
+[report a bug](#reporting-issues--feedback), or show it to somebody who prints.
+
+<p align="center">
+  <a href="https://ko-fi.com/itsab1989"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support ChromIQ on Ko-fi" height="36"></a>
+</p>
+
+---
+
 ## For developers
 
 You only need this part to run or change the source code.
 
 ### Run from source
 
-You need Python 3.12 or newer, and ArgyllCMS.
+You need Python 3.12 or newer, and ArgyllCMS. On a Mac with macOS 12 or older,
+ChromIQ may still run from source with an older Qt (`PyQt6==6.8.*` and
+`PyQt6-WebEngine==6.8.*` in place of the versions in `requirements.txt`); we have
+not tested that with this version.
 
 ```bash
 git clone https://github.com/itsab1989/ChromIQ.git
@@ -683,7 +712,12 @@ python scripts/capture_readme_shots.py /path/to/a/new/folder
 ```
 
 The website has its own set, taken with `scripts/capture_screens.py` and put into
-the page by `scripts/splice_landing_shots.py`.
+the page by `scripts/splice_landing_shots.py`. Set `CHROMIQ_SHOTS_OUT` to a
+folder first, otherwise `capture_screens.py` writes its pictures into `docs/`:
+
+```bash
+CHROMIQ_SHOTS_OUT=/path/to/a/new/folder python scripts/capture_screens.py
+```
 
 </details>
 
@@ -743,8 +777,8 @@ under the same license. ChromIQ moved from the GPLv3 to the AGPLv3 in 4.3.85
 ([issue #218](https://github.com/itsab1989/ChromIQ/issues/218)).
 
 **ChromIQ is built on [ArgyllCMS](https://www.argyllcms.com/) by Graeme W.
-Gill**, which is AGPLv3, and the AGPLv3 is ArgyllCMS's licence. ChromIQ uses
-ArgyllCMS in three ways:
+Gill**, which is licensed under the AGPLv3 too. ChromIQ uses ArgyllCMS in three
+ways:
 
 - it **runs the ArgyllCMS programs** (`targen`, `printtarg`, `chartread`,
   `colprof` and others) that you install;
@@ -798,6 +832,10 @@ look at it.
 
 **LackiUA** contributed the complete Ukrainian translation, with great care, in
 [issue 198](https://github.com/itsab1989/ChromIQ/issues/198).
+
+**[LVTguru](https://github.com/LVTguru)** wrote the converter that ChromIQ's
+import of Barbieri Spectro32 files is based on, and shared it in
+[issue 215](https://github.com/itsab1989/ChromIQ/issues/215).
 
 **[lessbones](https://github.com/lessbones)** contributed the driver for the
 Konica Minolta FD-9 and tested it on their own instrument.

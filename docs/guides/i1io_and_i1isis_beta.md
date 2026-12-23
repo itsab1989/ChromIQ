@@ -247,8 +247,9 @@ measuring it in i1Profiler instead, and **IMPORT** brings the measurement back.
   a tester; that measurement is what the drive was built from. Other models and paper
   sizes have not been tried yet.
 - **The i1iO drive has read complete pages on real tables**, patch by patch and in rows,
-  and full sheets of small hexagons like Example 3 patch by patch. These were very few
-  tables, on a Mac and on Windows 11. Large sheets cut into pieces have not been tried yet.
+  and full sheets of small hexagons like Example 3 patch by patch. These were two
+  tables: one on a Mac, and one on Windows 11 with square patches. Large
+  sheets cut into pieces have not been tried yet.
 - The i1iO 2 is supported with an i1Pro 2 and, since 4.3.122 and for M0 only, with an
   i1Pro of the first generation (Rev A to D), which one tester has used. X-Rite neither made nor
   approved any of this, and using a Beta is at your own risk.

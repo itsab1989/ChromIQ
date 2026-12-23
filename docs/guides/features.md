@@ -85,11 +85,13 @@ The chart of the current run is loaded by itself. The preview shows which strip
 or patch comes next, and can show the expected and the measured colour side by
 side.
 
-- **Every strip is saved as soon as it is read.** You can stop and continue
-  later. This is so with ChromIQ's own reading engine, which is the default.
-- **After a misread**, an i1Pro, i1Pro 2, i1Pro 3, ColorMunki, i1Studio or
-  ColorChecker Studio lets you retry with the button on the instrument. In the
-  window you can also choose **Retry** or **Save Partial & Quit**.
+- **When you read by hand, every strip is saved as soon as it is read.** You can
+  stop and continue later. This is so with ChromIQ's own reading engine, which is
+  the default for reading by hand.
+- **After a misread**, press the button on an i1Pro, i1Pro 2, i1Pro 3, i1Pro 3
+  Plus, ColorMunki, i1Studio or ColorChecker Studio once to get the strip ready
+  again, then read it as usual. In the window you can also choose **Retry** or
+  **Save Partial & Quit**.
 - **Sounds** can tell you that a strip was accepted or misread, so that you can
   keep your eyes on the chart. Choose them in **Preferences → Sounds**.
 

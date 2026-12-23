@@ -32,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STAGE = Path("/tmp/ChromIQ-pictures")          # shown on screen, so short and neutral
 NAME = "Photo-Printer-Glossy-Paper"
+TITLE_NAME = "ChromIQ-Test-Chart"            # the first picture and the patch set editor
 PRESET_NAME = "My-First-Chart"
 TABLE_NAME = "Table-Chart"
 CMYK = Path("/System/Library/ColorSync/Profiles/Generic CMYK Profile.icc")
@@ -92,22 +93,13 @@ def simulate_measurement(ti2: Path, ti3: Path) -> None:
     ti3.write_text("\n".join(out), encoding="utf-8")
 
 
-def sweep(strips: int = 22, rows: int = 22) -> "list[tuple[float, float, float]]":
-    """The patch set in the pictures: one hue per strip, from pale to deep, and two greys. It
-    is chosen for its looks; a chart to measure is better with its patches in random order."""
-    import colorsys
-    out = []
-    for c in range(strips):
-        for i in range(rows):
-            t = i / (rows - 1)
-            if c >= strips - 2:
-                g = 1 - t
-                out.append((g, g, g) if c == strips - 1 else (g, g * 0.955, g * 0.90))
-            elif t < 0.5:
-                out.append(colorsys.hsv_to_rgb(c / (strips - 2), 0.14 + 0.86 * t / 0.5, 1))
-            else:
-                out.append(colorsys.hsv_to_rgb(c / (strips - 2), 1, 1 - (t - 0.5) / 0.5 * 0.82))
-    return out
+def title_set() -> "list[tuple[float, float, float]]":
+    """The patch set of the first picture, from ChromIQ's own patch set generator (Tools, New
+    patch set, Generate colour sets): an even RGB cube and pastels, in the order it makes them.
+    Without the cube's white patch, which looks like a gap in the chart. It is there for its
+    looks: a chart to measure has its patches mixed, as in all the other pictures."""
+    from workflow import patch_generators as sets
+    return [p for p in sets.rgb_cube(7) if min(p) < 100] + sets.pastels(142)
 
 
 def lay_out(ti1: Path, stem: Path, **options) -> None:
@@ -130,30 +122,40 @@ def lay_out(ti1: Path, stem: Path, **options) -> None:
 
 
 def make_project() -> None:
-    """One finished project: the chart laid out by the app's own layout engine as Guided does,
-    a simulated reading, and the profile ArgyllCMS colprof builds from it."""
+    """Two projects: the chart of the first picture, and a chart as Guided makes it, randomised,
+    with a simulated reading and the profile built from it."""
     sys.path.insert(0, str(ROOT))
     from core.file_manager import Project
+    run = Project.create(STAGE / TITLE_NAME, TITLE_NAME).current_run()
+    run.ensure_dir()
+    ti2 = Path(run.chart_ti2)
+    lines = ["CTI1", "", 'DESCRIPTOR "Argyll Calibration Target chart information 1"',
+             'ORIGINATOR "ChromIQ"', 'APPROX_WHITE_POINT "95.106486 100.000000 108.844025"',
+             'KEYWORD "COLOR_REP"', 'COLOR_REP "iRGB"',
+             "NUMBER_OF_FIELDS 7", "BEGIN_DATA_FORMAT",
+             "SAMPLE_ID RGB_R RGB_G RGB_B XYZ_X XYZ_Y XYZ_Z", "END_DATA_FORMAT",
+             f"NUMBER_OF_SETS {len(title_set())}", "BEGIN_DATA"]
+    to_xyz = ((41.2, 35.8, 18.0), (21.3, 71.5, 7.2), (1.9, 11.9, 95.0))
+    for n, rgb in enumerate(title_set(), 1):
+        lin = [(v / 100) ** 2.2 for v in rgb]
+        xyz = [sum(k * v for k, v in zip(row, lin)) for row in to_xyz]
+        lines.append(" ".join([str(n)] + [f"{v:.3f}" for v in rgb] + [f"{v:.4f}" for v in xyz]))
+    ti1 = ti2.with_suffix(".ti1")
+    ti1.write_text("\n".join(lines + ["END_DATA", ""]), encoding="utf-8")
+    page = dict(instrument="i1", paper="A4", dpi=300, pscale=0.95,
+                margins=(41.5, 9.0, 24.5, 26.0), use_instrument_margins=True,
+                clip_content_mode="notes", clip_text="")
+    lay_out(ti1, ti2.with_suffix(""), randomize=False, spacer_mode="colored",
+            spacer_palette=["#808080"], **page)
+
     run = Project.create(STAGE / NAME, NAME).current_run()
     run.ensure_dir()
     ti2 = Path(run.chart_ti2)
     stem = ti2.with_suffix("")
-    lines = ["CTI1", "", 'DESCRIPTOR "Argyll Calibration Target chart information 1"',
-             'ORIGINATOR "ChromIQ"', 'KEYWORD "COLOR_REP"', 'COLOR_REP "iRGB"',
-             "NUMBER_OF_FIELDS 7", "BEGIN_DATA_FORMAT",
-             "SAMPLE_ID RGB_R RGB_G RGB_B XYZ_X XYZ_Y XYZ_Z", "END_DATA_FORMAT",
-             f"NUMBER_OF_SETS {len(sweep())}", "BEGIN_DATA"]
-    to_xyz = ((41.2, 35.8, 18.0), (21.3, 71.5, 7.2), (1.9, 11.9, 95.0))
-    for n, rgb in enumerate(sweep(), 1):
-        lin = [v ** 2.2 for v in rgb]
-        xyz = [sum(k * v for k, v in zip(row, lin)) for row in to_xyz]
-        lines.append(" ".join([str(n)] + [f"{v * 100:.3f}" for v in rgb]
-                              + [f"{v:.4f}" for v in xyz]))
-    ti1 = ti2.with_suffix(".ti1")
-    ti1.write_text("\n".join(lines + ["END_DATA", ""]), encoding="utf-8")
-    lay_out(ti1, stem, instrument="i1", paper="A4", dpi=300, randomize=False,
-            spacer_mode="bw", pscale=0.95, margins=(41.5, 9.0, 24.5, 26.0),
-            use_instrument_margins=True, clip_content_mode="notes", clip_text="")
+    # the command Guided runs for one A4 page and an i1Pro
+    subprocess.run([str(ARGYLL / "targen"), "-d2", "-f484", "-e4", "-B4", "-G", "-g28", stem.name],
+                   cwd=stem.parent, check=True, timeout=1800, stdout=subprocess.DEVNULL)
+    lay_out(ti2.with_suffix(".ti1"), stem, seed=4, **page)
     simulate_measurement(ti2, ti2.with_suffix(".ti3"))
     subprocess.run([str(ARGYLL / "colprof"), "-v0", "-qm", "-D" + NAME.replace("-", " "),
                     stem.name], cwd=stem.parent, check=True, timeout=1800)
@@ -226,8 +228,7 @@ def save_smaller(path: Path) -> None:
     im = Image.open(path).convert("RGB")
     if im.width > WIDTH:
         im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
-    if not path.name.startswith("5-"):          # the open list is no window: square corners
-        im.putalpha(_rounded(im.size, round(18 * im.width / 1600)))
+    im.putalpha(_rounded(im.size, round(18 * im.width / 1600)))
     im.save(path, optimize=True)     # full colour: a palette of 256 merges patches of a chart
 
 
@@ -250,7 +251,8 @@ def worker(out: Path, part: str, theme: str) -> int:
     before = AppSettings()
     for key, value in (("hide_log_output", True), ("margin_inspector_show", False),
                        ("layout_info_show", False), ("margin_violation_notify", False),
-                       ("show_location_being_edited", False)):
+                       ("show_location_being_edited", False),
+                       ("measure_preview_legend", False)):
         before.set(key, value)
     from userdrive import Drive
     d = Drive(box, appearance=theme, size=(1500, 1000), time_limit_s=900)
@@ -305,13 +307,14 @@ def _main_tabs(d, picture):
     if not neutral:
         for f, kept in later:
             f.rename(kept)
-    yield from _open(d, NAME)
+        yield from _open(d, TITLE_NAME)
     tc = d.win._tab_chart
     d.goto_tab("chart")
     tc._switch_mode("guided")
     yield 1500
     if not neutral:
         picture(d.win, "1-create-chart")
+    yield from _open(d, NAME)
     d.goto_tab("print")
     yield 1500
     # the owner's own printers are nobody's business
@@ -365,7 +368,6 @@ def _charts(d, picture):
     """The ready-made presets and the patch set editor. On the way it notes which program laid
     out the chart Guided makes with untouched settings: it has to be ChromIQ's own engine."""
     from core.file_manager import Project
-    from PyQt6.QtWidgets import QApplication
     tc = d.win._tab_chart
 
     def laid_out_by(folder):
@@ -404,13 +406,8 @@ def _charts(d, picture):
     yield from _idle(d)
     yield 1500
     d.note(f"preset: laid out by {laid_out_by(STAGE / PRESET_NAME)}")
-    d.later(combo.showPopup)
-    yield 1500
-    pop = QApplication.activePopupWidget() or combo.view().window()
-    picture(pop, "5-presets")
-    combo.hidePopup()
-    yield 800
-    yield from _open(d, NAME)
+    picture(d.win, "5-presets")
+    yield from _open(d, TITLE_NAME)
     d.launch_tool("ti2_relayout")
     dlg = None
     for _ in range(100):
