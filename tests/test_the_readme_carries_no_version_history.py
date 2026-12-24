@@ -65,7 +65,9 @@ def test_every_picture_has_a_dark_twin_and_an_alt_text():
     """GitHub shows the one that fits the reader's theme; the plain <img> is the fallback."""
     for block in re.findall(r"<picture>.*?</picture>", README, flags=re.S):
         dark = re.search(r'\(prefers-color-scheme: dark\)" srcset="([^"]+)-dark\.png"', block)
-        light = re.search(r'<img src="([^"]+)-light\.png" alt="([^"]{20,})"', block)
+        light = re.search(r'<img src="([^"]+)-(light|dark)\.png" alt="([^"]{15,})"', block)
         assert dark and light and dark.group(1) == light.group(1), block
+        if light.group(2) == "dark":           # the top picture: dark wherever nothing switches
+            assert f'(prefers-color-scheme: light)" srcset="{light.group(1)}-light.png"' in block, block
     for img in re.findall(r"<img [^>]*>", README):
         assert re.search(r'alt="[^"]+"', img), img

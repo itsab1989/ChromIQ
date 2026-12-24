@@ -29,7 +29,8 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/1-create-chart-dark.png">
-    <img src="docs/readme/1-create-chart-light.png" alt="ChromIQ's main window on the first of its five tabs, Create Chart: a few choices on the left, and the finished A4 test chart in the preview on the right" width="900">
+    <source media="(prefers-color-scheme: light)" srcset="docs/readme/1-create-chart-light.png">
+    <img src="docs/readme/1-create-chart-dark.png" alt="ChromIQ's main window on the first of its five tabs, Create Chart: a few choices on the left, and the finished A4 test chart in the preview on the right" width="900">
   </picture>
 </p>
 
@@ -61,6 +62,7 @@ to one degree or another. Thank you, Graeme.
 
 | I want to ... | Go to |
 |---|---|
+| see what it looks like | [Screenshots](#screenshots) |
 | know whether my instrument works | [What you need](#what-you-need) |
 | install ChromIQ | [Download & install](#download--install) |
 | make my first profile | [Your first profile](#your-first-profile) |
@@ -72,6 +74,73 @@ to one degree or another. Thank you, Graeme.
 | solve a problem | [Help](#troubleshooting) |
 | run or change the code, or add an instrument | [For developers](#for-developers) |
 | help the project | [Support ChromIQ](#support-chromiq) |
+
+---
+
+## Screenshots
+
+The pictures follow your device: dark in dark mode, light in light mode.
+
+<details>
+<summary><strong>Show the pictures</strong></summary>
+
+<br>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/2-print-chart-dark.png">
+        <img src="docs/readme/2-print-chart-light.png" alt="The Print Chart tab">
+      </picture>
+      <br><sub><strong>Print Chart</strong></sub>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/3-measure-dark.png">
+        <img src="docs/readme/3-measure-light.png" alt="The Measure tab with a finished measurement">
+      </picture>
+      <br><sub><strong>Measure</strong>, each patch split into expected and measured</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/4-check-and-refine-dark.png">
+        <img src="docs/readme/4-check-and-refine-light.png" alt="The Check and Refine tab with the 3D view">
+      </picture>
+      <br><sub><strong>Check &amp; Refine</strong>, with the 3D view</sub>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/5-presets-dark.png">
+        <img src="docs/readme/5-presets-light.png" alt="Create Chart in Manual with a ready-made chart">
+      </picture>
+      <br><sub><strong>Create Chart</strong> in Manual, with a ready-made chart</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/6-patch-set-editor-dark.png">
+        <img src="docs/readme/6-patch-set-editor-light.png" alt="The patch set editor">
+      </picture>
+      <br><sub><strong>Patch set editor</strong></sub>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/7-measurement-report-dark.png">
+        <img src="docs/readme/7-measurement-report-light.png" alt="The Measurement Report window">
+      </picture>
+      <br><sub><strong>Measurement Report</strong></sub>
+    </td>
+  </tr>
+</table>
+
+There is also a [neutral grey look](#features), and
+[a picture of the i1iO 2 table at work](#measuring-with-an-x-rite-i1io-2-table-beta).
+
+</details>
 
 ---
 
