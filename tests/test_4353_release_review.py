@@ -21,6 +21,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from tests.test_4347_release_review import _entry  # noqa: E402
 
+from tests._release_notes import changelog_section
+
 
 def _known() -> str:
     import release_notes as rn
@@ -87,13 +89,11 @@ def test_the_entry_names_things_as_the_app_shows_them():
 # The version pin moved to tests/test_4354_release_review.py with the 4.3.54 bump.
 
 
-def test_readme_and_site_say_what_4353_changes_and_that_it_ran_only_simulated():
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").replace(">", " ").split())
-    # The site (docs/index.html) is a feature overview since 2026-11-24 and
-    # carries no "New in" history; tests/test_the_site_is_a_feature_overview.py pins that.
-    assert "New in 4.3.53: rows are read as rows wherever the chart lies" in readme
-    assert "None of this has run on a real table yet." in readme
-    assert "the blue light blinks on the side the second pass moves towards" in readme
+def test_the_notes_say_what_4353_changes_and_that_it_ran_only_simulated():
+    notes = changelog_section("4.3.53")
+    assert "Rows are read as rows wherever the chart lies." in notes
+    assert "None of this has run on a real table or a real instrument yet" in notes
+    assert "The blue light blinks on the side the second pass moves towards." in notes
 
 
 def test_the_entry_says_the_speeds_the_border_allows_and_what_changes_with_the_betas_off():

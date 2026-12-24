@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests._release_notes import changelog_section
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -17,7 +19,6 @@ def test_the_4387_changelog_names_the_changes():
     for heading in [l for l in section.splitlines() if l.startswith("### ")]:
         assert heading in ("### New", "### Changed", "### Fixed", "### Known issues"), heading
     assert "\u2014" not in section
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    line = readme.split("New in 4.3.87:", 1)[1].split("New in 4.3.86:", 1)[0]
+    line = changelog_section("4.3.87")
     assert "i1iO" in line and "Margins" in line and "landscape" in line
     assert "\u2014" not in line

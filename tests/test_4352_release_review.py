@@ -22,6 +22,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from tests.test_4347_release_review import _entry  # noqa: E402
 
+from tests._release_notes import changelog_section
+
 
 def _known() -> str:
     import release_notes as rn
@@ -90,10 +92,7 @@ def test_the_entry_names_things_as_the_app_shows_them():
 # The version pin moved to tests/test_4353_release_review.py with the 4.3.53 bump.
 
 
-def test_readme_and_site_say_what_4352_changes_and_that_it_ran_only_simulated():
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").replace(">", " ").split())
-    # The site (docs/index.html) is a feature overview since 2026-11-24 and
-    # carries no "New in" history; tests/test_the_site_is_a_feature_overview.py pins that.
-    assert readme.count("New in 4.3.52") == 2
-    assert "has run on a real table yet" in readme.split("New in 4.3.52", 1)[1][:700]
-    assert "have not been tried on a real instrument yet" in readme.split("New in 4.3.52")[2][:500]
+def test_the_notes_say_what_4352_changes_and_that_it_ran_only_simulated():
+    notes = changelog_section("4.3.52")
+    assert "None of this has run on a real table or a real instrument yet" in notes
+    assert "have not been tried on a real instrument." in notes

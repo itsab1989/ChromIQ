@@ -18,6 +18,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from tests.test_4347_release_review import _entry  # noqa: E402
 
+from tests._release_notes import changelog_section
+
 
 def _known() -> str:
     import release_notes as rn
@@ -75,7 +77,8 @@ def test_the_entry_names_things_as_the_app_shows_them():
 # The version pin moved to tests/test_4350_release_review.py with the 4.3.50 bump.
 
 
-def test_readme_no_longer_says_continue_cannot_take_m1_m2_back():
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "cannot be taken up\n> again with Continue Measurement" not in readme
-    assert "New in 4.3.49" in readme
+def test_the_notes_say_continue_gives_m1_m2_back_and_the_readme_does_not_deny_it():
+    notes = changelog_section("4.3.49")
+    assert "Continue Measurement completes the strips that have M0 only" in notes
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").replace(">", " ").split())
+    assert "cannot be taken up again with Continue Measurement" not in readme

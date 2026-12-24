@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests._release_notes import changelog_section
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -20,6 +22,5 @@ def test_the_4402_changelog_names_the_change():
         assert heading in ("### New", "### Changed", "### Fixed", "### For contributors",
                            "### Known issues"), heading
     assert "—" not in section
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    line = readme.split("New in 4.3.102:", 1)[1].split("New in 4.3.101:", 1)[0]
+    line = changelog_section("4.3.102")
     assert "Beta" in line and "—" not in line
