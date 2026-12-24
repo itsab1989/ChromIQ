@@ -407,7 +407,7 @@ You do not have to get it right in one go:
 
 In the preview, each patch you have read shows two colours: the one ChromIQ expected
 and the one you measured. Point at a patch to see the numbers. The two may well
-differ, because that difference is what the profile describes.
+differ: until there is a profile, the expected colour is only an estimate.
 
 <p align="center">
   <picture>

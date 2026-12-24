@@ -247,8 +247,9 @@ with the mouse to see the numbers.
 </p>
 
 **The two halves are allowed to differ.** For a new printer and paper, ChromIQ can
-only guess what will come out. Matte paper in particular prints strong colours more
-softly than a screen shows them. That is exactly what the profile will describe.
+only estimate what will come out, so the difference in the box is an estimate too.
+Matte paper in particular prints strong colours more softly than a screen shows them.
+How your printer really prints them is what the profile will describe.
 
 What should make you look twice is a patch that is *completely* different while its
 neighbours are fine. ChromIQ outlines suspicious patches:

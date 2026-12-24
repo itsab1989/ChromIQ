@@ -138,6 +138,9 @@ at a patch:
   <br><sub>An enlarged part of the preview.</sub>
 </p>
 
+The expected colour is an estimate until there is a profile, and so is the difference
+between the two. A difference alone does not mean that a reading is wrong.
+
 - **When you read by hand, every strip is saved as soon as it is read.** You can
   stop and continue later. This is so with ChromIQ's own reading engine, which is
   the default for reading by hand.
