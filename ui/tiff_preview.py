@@ -1233,6 +1233,11 @@ class _PatchInfoTile(QWidget):
                                 else _mmc._CARDP_NBC_FURTHER).format(
                                     d=ab(d), n=n_c, own=ab(detail[2]),
                                     median=ab(detail[3]), loc=loc))
+                    # Two errors for one patch need a word why (UMM 10.6b).
+                    own_t, de_t = ab(detail[2]), ab(info.get("de", 0.0))
+                    if info.get("adapted") and own_t != de_t:
+                        add_text(tr(_mmc._CARDP_NBC_CHART_VALUES).format(
+                            own=own_t, de=de_t, loc=loc))
                 elif float(d) == 0.0:
                     add_text(tr(_mmc._CARD_NBC_EQUAL_S).format(n=n_c))
                 else:

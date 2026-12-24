@@ -2878,9 +2878,26 @@ class MeasureManager(QObject):
     def set_expected_for_slip_check(self, fn) -> None:
         """*fn* maps the engine's strip patches to the same patches with the
         expected colours the Measure tab judges against (its
-        `_with_expected`), for `_check_part_of_strip_slipped`. None: the
-        engine's own."""
+        `_with_expected`), for `_check_part_of_strip_slipped` and the "Strip
+        read OK" line. None: the engine's own."""
         self._expected_for_slip_check = fn
+
+    def _worst_de_as_shown(self, ev: dict) -> float:
+        """The strip's worst ΔE for "Strip read OK", counted from the expected
+        colours the preview and its cards count from (UMM 10.6b); the engine's
+        own figure when they are the same or cannot be asked."""
+        worst = ev.get("worst_de", 0)
+        adapt = getattr(self, "_expected_for_slip_check", None)
+        raw = ev.get("patches")
+        if adapt is None or not isinstance(raw, list) or not raw:
+            return worst
+        try:
+            shown = adapt(raw)
+            if [p.get("de") for p in shown] != [p.get("de") for p in raw]:
+                return max(float(p.get("de", 0)) for p in shown)
+        except Exception:      # noqa: BLE001 - a log line, the engine's own then
+            log.debug("the strip's worst ΔE could not be counted", exc_info=True)
+        return worst
 
     def _check_part_of_strip_slipped(self, ev: dict, patches):
         """Forum post 149786: a run of this strip's readings is shifted by one
@@ -5355,7 +5372,7 @@ class MeasureManager(QObject):
                 on_line(" " + tr(
                     "Strip read OK: {strip} (worst patch ΔE {de})").format(
                         strip=ev.get("strip", "?"),
-                        de=decimal_text(ev.get("worst_de", 0), 1)))
+                        de=decimal_text(self._worst_de_as_shown(ev), 1)))
             if self._guided_state == "waiting":
                 self._advance_guided_strip(on_line)
 

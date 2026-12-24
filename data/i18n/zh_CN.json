@@ -11561,5 +11561,8 @@
  "unknown error": "未知错误",
  "{tool} reported: {line}": "{tool} 报告：{line}",
  "Red outline: read again on the same aiming points": "红框：在相同的对准点上重新读取",
- "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "色块 {loc} 已重新读取，颜色相同，但用的是相同的对准点。这不能算确认：如果机械臂当时停在色块旁边一点，这次它又停在了那里。请重新对准三个标记，然后再读取一次色块 {loc}。如果颜色仍然相同，边框就会变成黄色。"
+ "Patch {loc} was read again and gave the same colour, but on the same aiming points. That does not confirm it: if the arm stood a little beside the patch, it stood there again. Aim at the three marks again, then read patch {loc} once more. If the colour is still the same then, the outline turns yellow.": "色块 {loc} 已重新读取，颜色相同，但用的是相同的对准点。这不能算确认：如果机械臂当时停在色块旁边一点，这次它又停在了那里。请重新对准三个标记，然后再读取一次色块 {loc}。如果颜色仍然相同，边框就会变成黄色。",
+ "The neighbour check counts from the chart's own values, before ChromIQ converts them to the light the readings are made for. That is why it says {own} for patch {loc}, not {de}.": "相邻检查使用色卡自身的数值计算，即 ChromIQ 将其换算到读数所用光源之前的数值。因此它为色块 {loc} 显示的是 {own}，而不是 {de}。",
+ "**On charts with estimated colours,** the estimates are made for daylight (D65), and readings for the standard light of print (D50). For the patch card, the patch error limit and the strip test ChromIQ converts the estimates first. The neighbour check keeps the chart's own values, because its limits were worked out with them. So the numbers in its sentence on the card can differ from the ΔE*ab above it.": "**对于预期颜色为估算值的色卡，** 估算值以日光 (D65) 为准，而读数以印刷标准光源 (D50) 为准。对于色块卡片、色块误差上限和色条测试，ChromIQ 会先换算估算值。相邻检查则保留色卡自身的数值，因为它的上限是用这些数值确定的。因此，卡片上相邻检查那句话中的数字可能与其上方的 ΔE*ab 不同。",
+ "Neighbour check: counted from the chart's own values": "相邻检查：使用色卡自身的数值计算"
 }

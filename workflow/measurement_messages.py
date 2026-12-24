@@ -6069,6 +6069,21 @@ M_PATCH_CARD_PLAIN = _m(
                *_CARDP_UNITS)),
     approved=True)
 
+#: 4.3.126 (Sebastian, 2026-12-24): a D65 estimate is adapted to D50 for the
+#: card, its ΔE and the limit, while the neighbour check keeps the chart's own
+#: numbers (UMM 10.6b). Under the neighbour comparison, only when the patch's
+#: own error there reads differently from the card's ΔE*ab. {own} and {de}:
+#: the two, with their unit.
+_CARDP_NBC_CHART_VALUES = (
+    "The neighbour check counts from the chart's own values, before "
+    "ChromIQ converts them to the light the readings are made for. That is "
+    "why it says {own} for patch {loc}, not {de}.")
+M_PATCH_NEIGHBOUR_CHART_VALUES = _m(
+    "M-PATCH-NEIGHBOUR-CHART-VALUES",
+    "Neighbour check: counted from the chart's own values",
+    _CARDP_NBC_CHART_VALUES,
+    approved=False)
+
 #: 4.3.124 (Sebastian, 2026-12-23): on the i1iO table a flagged patch read again
 #: on the same aiming points confirms nothing. In place of "Read patch {loc}
 #: again to find out." and "Same value after a re-read: ..." on its red card.
@@ -20414,7 +20429,7 @@ CATALOGUE = {m.id: m for m in (
     M_CAL_DONE_BEEP_COLORMUNKI,
     M_HELP_PS_NOTE_PROJECT,
     M_PATCH_CORRECTED, M_PATCH_CORRECTED_VARIANTS, M_PATCH_UNSETTLED,
-    M_PATCH_SAME_AIMS,
+    M_PATCH_SAME_AIMS, M_PATCH_NEIGHBOUR_CHART_VALUES,
     M_PATCH_CARD_PLAIN,
     M_VERIFY_CREATE_NO_PROFILE, M_GAMUT_NO_PROFILE,
     M_IMPORT_MISMATCH, M_IMPORT_DATE_TAKEN, M_IMPORT_DONE,

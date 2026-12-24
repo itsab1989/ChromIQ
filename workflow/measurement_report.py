@@ -837,14 +837,23 @@ def chart_design_is_d65(chart: "Path | str | None") -> bool:
     patch set says (a CMYK or refinement chart holds D50 colours), and the
     layout engine writes the brightest patch, which is no white at all in a
     patch set without one. Without a ``.ti1`` that names a white the ``.ti2``
-    decides; without a chart (None, or an empty path) the answer is False."""
+    decides, but only for an RGB (or single-channel white) chart: targen's
+    estimate for inks is under D50, whatever white the ``.ti2`` was given.
+    Without a chart (None, or an empty path) the answer is False."""
     if not chart or not Path(chart).name:
         return False
+    import re
     from workflow.patch_flags import _WHITE_RE, _header
     for suffix in (".ti1", ".ti2"):
-        m = _WHITE_RE.search(_header(Path(chart).with_suffix(suffix)))
-        if m:
-            return _design_xyz_is_d65({"APPROX_WHITE_POINT": m.group(1)})
+        head = _header(Path(chart).with_suffix(suffix))
+        m = _WHITE_RE.search(head)
+        if not m:
+            continue
+        if suffix == ".ti2":
+            rep = re.search(r'^\s*COLOR_REP\s+"?([^"\n]*)', head, re.M)
+            if rep and rep.group(1).strip().lstrip("i") not in ("RGB", "W", ""):
+                return False
+        return _design_xyz_is_d65({"APPROX_WHITE_POINT": m.group(1)})
     return False
 
 
@@ -911,7 +920,7 @@ def _reference_labs(ti2_path: Path) -> "dict[str, tuple]":
     """{SAMPLE_ID: expected Lab} from the chart's .ti2 design XYZ, or {}.
 
     The design XYZ is adapted to D50 first when the chart recorded it under D65
-    (see :func:`_design_xyz_is_d65`), so the expected colours are the chart's
+    (see :func:`chart_design_is_d65`), so the expected colours are the chart's
     true ideals — a neutral paper white and the textbook cube corners — instead
     of every value carrying the white-point skew (Knut)."""
     try:
@@ -919,7 +928,9 @@ def _reference_labs(ti2_path: Path) -> "dict[str, tuple]":
     except (Ti3ParseError, OSError):
         return {}
     xyz = _design_xyz_to_100(np.asarray(d.xyz, dtype=float))
-    adapt = _design_xyz_is_d65(d.keywords)
+    # The .ti1 beside the chart first: a CMYK or refinement chart's .ti2 can
+    # name D65 over D50 colours (4.3.126).
+    adapt = chart_design_is_d65(ti2_path)
     out = {}
     for i, sid in enumerate(d.sample_ids):
         x, y, z = xyz[i]
@@ -1071,21 +1082,22 @@ def per_patch_overlay(ti3_path: "str | Path",
 
       * ``loc``  - the patch location (``SAMPLE_LOC``, e.g. ``"A1"``) used to
         place it on the chart page.
-      * ``exyz`` - the chart's EXPECTED XYZ exactly as the ``.ti2`` holds it:
-        no rescale, no white-point adaptation. That is what the ChromIQ engine
-        compares against while measuring (``chromiq_chartread.c`` reads the
-        ``.ti2`` XYZ into ``eXYZ`` unchanged).
+      * ``exyz`` - the chart's EXPECTED XYZ, under D50 like the reading: a
+        D65 estimate (an RGB chart's) is adapted by the same function as
+        during the read, and then ``chart_exyz`` / ``chart_de`` hold the
+        ``.ti2``'s own numbers. No rescale.
       * ``xyz``  - the MEASURED XYZ from the ``.ti3`` (Y≈100).
       * ``de``   - ΔE*ab (CIE76) between them, computed as the engine does
         (:func:`engine_patch_de`).
 
     THE SAME NUMBERS AS DURING THE MEASUREMENT (#182 K3, Knut 5959352118).
     This used to return the Measurement Report's figures instead: expected
-    values rescaled and adapted D65 -> D50, and ΔE2000. On Knut's patch A23
-    that is 16.1 where the engine said 103.2 ΔE*ab, so every red outline
-    vanished the moment a measurement ended, and the hover card went on
-    calling the smaller number ΔE*ab. The report keeps its own colour-correct
-    comparison (:func:`_reference_labs`); the preview shows the engine's.
+    values rescaled, and ΔE2000. On Knut's patch A23 that is 16.1 where the
+    preview said 103.2 ΔE*ab, so every red outline vanished the moment a
+    measurement ended, and the hover card went on calling the smaller number
+    ΔE*ab. The report keeps its own comparison (:func:`_reference_labs`).
+    Since 4.3.126 the preview adapts a D65 estimate as well, during the read
+    and here (UMM 10.6b), and still counts in ΔE*ab.
 
     This is exactly the shape ``TabMeasure._on_chart_measured`` renders, so a
     measurement already on disk can be shown as the overlay without re-reading.
@@ -1120,10 +1132,8 @@ def per_patch_overlay(ti3_path: "str | Path",
         de = engine_patch_de(exyz, mxyz)
         out.append({"loc": loc, "exyz": list(exyz),
                     "xyz": list(mxyz), "de": round(float(de), 2)})
-    if expected is not None:
-        from workflow.verify_expected import apply_expected
-        out = apply_expected(out, expected)
-    return out
+    from workflow.verify_expected import apply_expected
+    return apply_expected(out, expected, d65=chart_design_is_d65(ti2))
 
 
 def _stats(vals: "list[float]") -> dict:

@@ -10085,8 +10085,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         preview). ΔE is only present with the ChromIQ reading engine."""
         import core.sound as _snd
         de = payload.get("de")
-        if de is not None and self._expected_is_predicted():
-            # Judged against the profile's prediction, like its outline.
+        if de is not None:
+            # Counted from the same expected colour as its outline.
             de = self._with_expected([payload])[0].get("de", de)
         warn = self._patch_warn_limit()
         # A patch the preview has just drawn YELLOW (#182, B/B2) does not look
@@ -25554,8 +25554,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # How far each patch stands above its strip's middle, for the yellow
         # learning rule's third condition (workflow/patch_flags.py).
         import statistics as _stats
-        _median = _stats.median(_des) if _des else 0.0
         from workflow.icc_info import xyz_to_lab
+        from workflow.verify_expected import chart_de, chart_exyz
+        _median = _stats.median(chart_de(p) for p in patches)
         # THE NEIGHBOUR CHECK (#182 beta 11): the strip's readings first, so
         # each patch is judged with this strip's readings already counted.
         nb_changed = self._neighbour_feed(patches)
@@ -25575,13 +25576,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             warn = _past_limit(de_p, warn_de, fence)
             exyz = p.get("exyz", [0, 0, 0])
             mxyz = p.get("xyz", [0, 0, 0])
-            exp_rgb = self._expected_srgb8(str(p.get("loc", "")), exyz)
+            exp_rgb = _xyz_d50_to_srgb8(exyz)
             meas_rgb = _xyz_d50_to_srgb8(mxyz)
             exp_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in exyz[:3]))
             meas_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in mxyz[:3]))
+            # The yellow rule compares patches with each other: on the chart's
+            # own numbers, like the neighbour check (UMM 10.6b).
             flag, extra = self._judge_with_neighbours(
-                str(p.get("loc", "")), exp_lab, meas_lab, de_p, warn,
-                standout=de_p - _median, live=True, slipped=slipped)
+                str(p.get("loc", "")),
+                xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(p))),
+                meas_lab, de_p, warn,
+                standout=chart_de(p) - _median, live=True, slipped=slipped)
             items.append((box, _QC(*exp_rgb), _QC(*meas_rgb), flag))
             # Numbers behind the split, for the "values on hover" tile. The tile
             # shows the SAME sRGB as the swatch (so card and patch always agree)
@@ -25809,34 +25814,44 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _with_expected(self, patches) -> list:
         """Engine patch events with the expected colour this read is judged
-        against (``verify_expected.apply_expected``; unchanged when the
-        chart's own estimate applies). Copies: other slots of the same signal
-        see the engine's event as it was sent."""
+        against (``verify_expected.apply_expected``): the profile's prediction,
+        else the chart's own estimate, under D50 like the readings. THE ONE
+        PLACE where either is applied, so the colour painted, the L*a*b*, the
+        ΔE, the outline, the warning sound and the slip question all agree
+        (UMM 10.6, 10.6b). Copies: other slots of the same signal see the
+        engine's event as it was sent."""
         from workflow.verify_expected import apply_expected
         return apply_expected(list(patches or []),
-                              getattr(self, "_live_expected", None))
+                              getattr(self, "_live_expected", None),
+                              d65=self._chart_estimate_is_d65())
 
-    def _expected_srgb8(self, loc, exyz) -> "tuple[int, int, int]":
-        """The colour the preview PAINTS for a patch's expected XYZ.
-
-        targen's estimate for an RGB chart is under D65 (the chart says so),
-        while :func:`_xyz_d50_to_srgb8` and every reading are under D50, so
-        the estimate is adapted first: unadapted, white paper was painted
-        light cyan. A profile's prediction (``_with_expected``) is D50
-        already, whatever the chart says. Only the paint: the L*a*b*, the ΔE
-        and the outlines stay as the engine compares them (UMM 10.6)."""
-        live = getattr(self, "_live_expected", None)
-        if live is None or live.expected_for(str(loc)) is None:
-            from workflow.measurement_report import (_bradford_d65_to_d50,
-                                                     chart_design_is_d65)
+    def _chart_estimate_is_d65(self) -> bool:
+        """Are the expected XYZ of the chart on screen an estimate under D65
+        (every RGB chart of targen's)? Read once per chart."""
+        try:
             key = self._chart_identity()
             cached = getattr(self, "_design_d65_cache", None)
             if cached is None or cached[0] != key:
+                from workflow.measurement_report import chart_design_is_d65
                 cached = self._design_d65_cache = (
                     key, chart_design_is_d65(self._chart_file_for(self._ti1_path)))
-            if cached[1]:
-                exyz = _bradford_d65_to_d50(*(float(v) for v in exyz[:3]))
-        return _xyz_d50_to_srgb8(exyz)
+            return cached[1]
+        except Exception:      # noqa: BLE001 - a preview is never worth a crash
+            log.debug("could not ask the chart for its white", exc_info=True)
+            return False
+
+    def _memory_in_corrected_numbers(self, patches: dict) -> dict:
+        """A stored yellow memory with the ΔE the preview counts now: a file
+        written before 4.3.126 counted from the unadapted estimate
+        (``confirmed_patches.in_corrected_numbers``)."""
+        if not patches or not self._chart_estimate_is_d65():
+            return patches
+        from workflow.confirmed_patches import in_corrected_numbers
+        live = getattr(self, "_live_expected", None)
+        chart = self._table_chart_expected(self._chart_file_for(self._ti1_path))
+        return in_corrected_numbers(patches, {
+            loc: xyz for loc, xyz in chart.items()
+            if live is None or live.expected_for(loc) is None})
 
     def _judge_patch(self, loc, exp_lab, meas_lab, de, flagged, *,
                      standout=None, live=True,
@@ -25851,6 +25866,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         predicted = self._expected_is_predicted()
         accurate = self._chart_expected_is_accurate() or predicted
         extra = {"accurate": accurate,
+                 # the neighbour check's figures are the chart's own then
+                 "adapted": (self._chart_estimate_is_d65()
+                             and (not predicted or self._live_expected
+                                  .expected_for(str(loc)) is None)),
                  # the chart type, which the card names with the limit
                  # (beta 17)
                  "kind": self._chart_kind()}
@@ -26017,6 +26036,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 from workflow.neighbour_check import NeighbourCheck
                 card = self._nb_card = NeighbourCheck()
             aside = self._set_aside_locs()
+            from workflow.verify_expected import chart_exyz
             for p in patches or ():
                 loc = str(p.get("loc", "") or "")
                 if not loc:
@@ -26028,7 +26048,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     strip = self._strip_of(loc)
                 except Exception:      # noqa: BLE001 — no strip: no comparison
                     strip = ""
-                card.set_reading(loc, p.get("exyz", [0, 0, 0]),
+                card.set_reading(loc, chart_exyz(p),
                                  p.get("xyz", [0, 0, 0]), strip)
             card.evaluate()
         except Exception:      # noqa: BLE001 — a card is never worth a crash
@@ -26076,6 +26096,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             nc.set_radius(_rad)
             nc_on = self._neighbour_check_on()
             aside = self._set_aside_locs()
+            from workflow.verify_expected import chart_exyz
             for p in patches or ():
                 loc = str(p.get("loc", "") or "")
                 if not loc:
@@ -26088,7 +26109,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     strip = self._strip_of(loc)
                 except Exception:      # noqa: BLE001 — no strip: no comparison
                     strip = ""
-                nc.set_reading(loc, p.get("exyz", [0, 0, 0]),
+                nc.set_reading(loc, chart_exyz(p),
                                p.get("xyz", [0, 0, 0]), strip)
             # k44: switched off, it keeps the readings (so switching it on
             # again needs no new reading) and outlines nothing
@@ -26434,7 +26455,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return None
         if not data:
             return None
-        judge.load(data.get("patches") or {})
+        judge.load(self._memory_in_corrected_numbers(data.get("patches") or {}))
         # #210 (Basti, 2026-10-15): the patches whose stored reading came
         # from a slipped strip are judged as slipped again, reopened or
         # resumed, exactly as in the session that read them: a later
@@ -26592,7 +26613,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         de_p = float(ev.get("de", 0))
         exyz = ev.get("exyz", [0, 0, 0])
         mxyz = ev.get("xyz", [0, 0, 0])
-        exp_rgb = self._expected_srgb8(loc, exyz)
+        exp_rgb = _xyz_d50_to_srgb8(exyz)
         meas_rgb = _xyz_d50_to_srgb8(mxyz)
         # Patch by patch the limit is the whole rule — Knut's ruling of
         # 2026-07-27 (option (a)), after asking how "stands out" could possibly
@@ -26611,8 +26632,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         nb_changed = self._neighbour_feed([ev])
         # No strip here, so no stand-out figure: the learning rule's first two
         # conditions are the whole rule patch by patch (workflow/patch_flags.py).
+        from workflow.verify_expected import chart_exyz
         flag, extra = self._judge_with_neighbours(
-            loc, exp_lab, meas_lab, de_p, _past_limit(de_p, warn_de),
+            loc, xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(ev))),
+            meas_lab, de_p, _past_limit(de_p, warn_de),
             standout=None,
             live=True, same_aims=bool(ev.get("same_aims")))
         self._last_patch_flag = (loc, flag)
@@ -26674,6 +26697,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         from PyQt6.QtGui import QColor as _QC
         from workflow.icc_info import xyz_to_lab
+        from workflow.verify_expected import chart_de, chart_exyz
         warn_de = self._patch_warn_limit()
         # THE STRIP TEST, PER STRIP, AS LIVE (#182 K3). Every patch of the
         # strip is in the group, placed on the preview or not, because the
@@ -26685,11 +26709,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             groups: "dict[str, list]" = {}
             for p in patches:
                 groups.setdefault(self._strip_of(str(p.get("loc", ""))),
-                                  []).append(float(p.get("de", 0)))
+                                  []).append(p)
             use_fence = self._use_outlier_fence()
-            for letter, des in groups.items():
-                fences[letter] = _strip_outlier_fence(des) if use_fence else 0.0
-                medians[letter] = _stats.median(des) if des else 0.0
+            for letter, ps in groups.items():
+                fences[letter] = (_strip_outlier_fence(
+                    [float(p.get("de", 0)) for p in ps]) if use_fence else 0.0)
+                medians[letter] = _stats.median(chart_de(p) for p in ps)
         # The neighbour check (#182 beta 11): the whole batch first.
         nb_changed = self._neighbour_feed(patches)
         items: dict[int, list] = {}
@@ -26704,19 +26729,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             de_p = float(p.get("de", 0))
             exyz = p.get("exyz", [0, 0, 0])
             mxyz = p.get("xyz", [0, 0, 0])
-            exp_rgb = self._expected_srgb8(loc, exyz)
+            exp_rgb = _xyz_d50_to_srgb8(exyz)
             meas_rgb = _xyz_d50_to_srgb8(mxyz)
             exp_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in exyz[:3]))
             meas_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in mxyz[:3]))
             if strip_fence:
                 letter = self._strip_of(loc)
                 fence = fences.get(letter, 0.0)
-                standout = de_p - medians.get(letter, 0.0)
+                standout = chart_de(p) - medians.get(letter, 0.0)
             else:
                 fence, standout = 0.0, None
             warn = _past_limit(de_p, warn_de, fence)
             flag, extra = self._judge_with_neighbours(
-                loc, exp_lab, meas_lab, de_p, warn, standout=standout,
+                loc, xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(p))),
+                meas_lab, de_p, warn, standout=standout,
                 live=live)
             items.setdefault(page, []).append(
                 (box, _QC(*exp_rgb), _QC(*meas_rgb), flag))

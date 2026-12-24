@@ -5,8 +5,10 @@ targen's estimate for an RGB chart is under D65 (``APPROX_WHITE_POINT
 D50. Painted without adapting, the expected half of a white patch was light
 cyan (235, 255, 255) in "Each patch shows: Expected & measured (split)".
 
-Only the paint changes. The L*a*b*, the ΔE and the outlines keep the numbers
-the reading engine compares (UMM 10.6), and the measured half is untouched.
+4.3.125 changed only the paint; since 4.3.126 the L*a*b* and the ΔE of the card
+are counted from the same adapted colour (UMM 10.6b,
+tests/test_4426_the_expected_colour_is_compared_under_d50.py). The measured half
+is untouched.
 """
 from __future__ import annotations
 
@@ -22,7 +24,8 @@ from PyQt6.QtCore import QRect  # noqa: E402
 from tests.argyll_env import argyll_ref_dir, argyll_tool  # noqa: E402
 from workflow import verify_expected as ve  # noqa: E402
 from workflow.icc_info import xyz_to_lab  # noqa: E402
-from workflow.measurement_report import (chart_design_is_d65,  # noqa: E402
+from workflow.measurement_report import (_bradford_d65_to_d50,  # noqa: E402
+                                         chart_design_is_d65,
                                          engine_patch_de, per_patch_overlay)
 
 D65 = '95.106486 100.000000 108.844025'
@@ -110,6 +113,13 @@ def _paint(tab, how, rows=RGB_CHART, ti2=None):
     return drawn, infos
 
 
+def _painted(tab, loc, exyz):
+    """What the preview paints for an expected XYZ of the chart."""
+    from ui.tabs.tab_measure import _xyz_d50_to_srgb8
+    return _xyz_d50_to_srgb8(tab._with_expected(
+        [{"loc": loc, "exyz": list(exyz), "xyz": [50, 50, 50], "de": 1.0}])[0]["exyz"])
+
+
 def _spread(rgb):
     return max(rgb) - min(rgb)
 
@@ -129,7 +139,8 @@ def test_white_is_painted_white_in_every_reading_mode(qapp, tmp_path, run_type, 
     assert _spread(drawn["A2"][0]) <= 2                    # grey, was bluish
     for loc, _dev, xyz in RGB_CHART:
         m = MEASURED[loc]
-        # The numbers are the engine's, exactly as before.
+        # The numbers go with the colour painted (4.3.126).
+        xyz = _bradford_d65_to_d50(*xyz)
         assert infos[loc]["exp_lab"] == xyz_to_lab(tuple(v / 100 for v in xyz))
         assert infos[loc]["meas_lab"] == xyz_to_lab(tuple(v / 100 for v in m))
         assert infos[loc]["de"] == round(engine_patch_de(xyz, m), 2)
@@ -178,7 +189,9 @@ def test_the_ti1_decides_where_the_ti2_names_the_wrong_white(tmp_path):
     And the layout engine names the brightest patch as white, yellow here, for
     a patch set without a white patch."""
     fd9 = _write(tmp_path / "fd9.ti2", D65, rep="CMYK")
-    assert chart_design_is_d65(fd9) is True                 # nothing else to ask
+    # Without the patch set an ink chart is never taken for D65 (4.3.126).
+    assert chart_design_is_d65(fd9) is False
+    assert chart_design_is_d65(_write(tmp_path / "rgb.ti2", D65)) is True
     _write(tmp_path / "fd9.ti1", D50, rep="CMYK", kind="CTI1")
     assert chart_design_is_d65(fd9) is False
     no_white = _write(tmp_path / "n.ti2", "75.572500 85.560600 44.418400")
@@ -193,10 +206,10 @@ def test_a_new_chart_in_the_same_place_is_asked_again(qapp, tmp_path):
     ti2 = _write(tmp_path / "c.ti2", D65)
     tab = _tab(ti2)
     white = RGB_CHART[0][2]
-    assert tab._expected_srgb8("A1", white) == (255, 255, 255)
+    assert _painted(tab, "A1", white) == (255, 255, 255)
     _write(ti2, D50)
     os.utime(ti2, (1, 1))
-    assert tab._expected_srgb8("A1", white) != (255, 255, 255)
+    assert _painted(tab, "A1", white) != (255, 255, 255)
 
 
 # --- real charts: targen, then ChromIQ's own layout engine ------------------
@@ -219,8 +232,8 @@ def _paper_painted(qapp, ti2: Path, device: float):
     row = next(r for r in rows.values()
                if all(abs(float(r[f]) - device) < 0.01 for f in dev))
     tab = _tab(ti2)
-    return tab._expected_srgb8(str(row["SAMPLE_LOC"]).strip('"'),
-                               [float(row[f"XYZ_{a}"]) for a in "XYZ"])
+    return _painted(tab, str(row["SAMPLE_LOC"]).strip('"'),
+                    [float(row[f"XYZ_{a}"]) for a in "XYZ"])
 
 
 @pytest.mark.parametrize("args, paper", [

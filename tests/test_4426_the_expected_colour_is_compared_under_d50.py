@@ -1,0 +1,232 @@
+"""The expected L*a*b* and ΔE of an RGB chart are counted under D50 (UMM 10.6b).
+
+targen's estimate for an RGB chart is under D65, readings are under D50. Read as
+D50, white paper was expected at b* -19 and every white patch counted ΔE*ab 15 to
+18 off. Sebastian, 2026-12-24: the L*a*b* and the difference are corrected too.
+
+What compares patches with each other (the neighbour check, the yellow rule)
+stays on the chart's own numbers: its limits were measured on them.
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import pytest  # noqa: E402
+
+from tests.test_4425_the_expected_half_is_painted_under_the_right_white import (  # noqa: E402,E501
+    D50, D65, MEASURED, PLACES, RGB_CHART, _event, _paint, _tab, _write)
+from workflow import confirmed_patches as cp  # noqa: E402
+from workflow import verify_expected as ve  # noqa: E402
+from workflow.icc_info import xyz_to_lab  # noqa: E402
+from workflow.measurement_report import (_bradford_d65_to_d50,  # noqa: E402
+                                         _reference_labs, engine_patch_de)
+
+
+def _lab(xyz):
+    return xyz_to_lab(tuple(float(v) / 100.0 for v in xyz))
+
+
+def _de(a, b):
+    return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
+
+
+OWN = {loc: xyz for loc, _d, xyz in RGB_CHART}
+NEW = {loc: _bradford_d65_to_d50(*xyz) for loc, xyz in OWN.items()}
+
+
+# --- the one function -------------------------------------------------------
+
+def test_white_is_expected_neutral_and_twice_changes_nothing():
+    ev = [_event(loc, xyz) for loc, xyz in OWN.items()]
+    out = ve.apply_expected(ev, None, d65=True)
+    white = _lab(out[0]["exyz"])
+    assert white[0] == pytest.approx(100, abs=0.1)
+    assert abs(white[1]) < 0.2 and abs(white[2]) < 0.2      # was b* -19
+    for p, q in zip(ev, out):
+        assert q["de"] == round(engine_patch_de(q["exyz"], p["xyz"]), 2)
+        assert ve.chart_exyz(q) == p["exyz"] and ve.chart_de(q) == p["de"]
+        assert "chart_exyz" not in p                       # a copy, the event is as sent
+    assert ve.apply_expected(out, None, d65=True) == out
+    assert ve.apply_expected(ev, None) == ev               # a D50 chart
+    assert ve.chart_exyz(ev[0]) == ev[0]["exyz"] and ve.chart_de(ev[0]) == ev[0]["de"]
+
+
+def test_a_prediction_is_never_adapted():
+    paper = (80.5, 83.8, 72.6)
+    le = ve.LiveExpected(ve.SOURCE_PREDICTION, "t", {"A1": paper})
+    ev = [_event(loc, xyz) for loc, xyz in OWN.items()]
+    out = ve.apply_expected(ev, le, d65=True)
+    assert out[0]["exyz"] == list(paper) and "chart_exyz" not in out[0]
+    assert out[1]["exyz"] == pytest.approx(NEW["A2"])
+    # ...also when the estimate had been adapted before the prediction was known
+    again = ve.apply_expected(ve.apply_expected(ev, None, d65=True), le, d65=True)
+    assert again[0] == out[0]
+
+
+def test_a_reading_without_an_expected_colour_is_left_alone():
+    ev = [{"loc": "A1", "xyz": [50, 50, 50]}]
+    assert ve.apply_expected(ev, None, d65=True) == ev
+
+
+# --- every reading route, every run type ------------------------------------
+
+@pytest.mark.parametrize("how", ["strip", "patch", "chart", "file"])
+@pytest.mark.parametrize("run_type", list(PLACES))
+def test_the_card_counts_from_the_colour_it_shows(qapp, tmp_path, run_type, how):
+    tab = _tab(_write(tmp_path / PLACES[run_type], D65))
+    _drawn, infos = _paint(tab, how)
+    for loc, info in infos.items():
+        assert info["exp_lab"] == _lab(NEW[loc])
+        assert info["de"] == round(_de(_lab(NEW[loc]), _lab(MEASURED[loc])), 2)
+        assert info["adapted"] is True
+        # The neighbour check and the yellow rule keep the chart's own.
+        assert tab._neighbour_check()._rows[loc][0] == pytest.approx(
+            _lab(OWN[loc]), abs=0.05)
+        assert tab._nb_inputs[loc][0] == _lab(OWN[loc])
+
+
+@pytest.mark.parametrize("how", ["strip", "patch", "chart", "file"])
+def test_a_d50_chart_is_compared_as_before(qapp, tmp_path, how):
+    tab = _tab(_write(tmp_path / PLACES["profiling"], D50))
+    _drawn, infos = _paint(tab, how)
+    for loc, info in infos.items():
+        assert info["exp_lab"] == _lab(OWN[loc]) and info["adapted"] is False
+        assert info["de"] == round(engine_patch_de(OWN[loc], MEASURED[loc]), 2)
+
+
+def test_the_limit_the_outline_and_the_sound_agree(qapp, tmp_path, monkeypatch):
+    """White at a limit of 15: 17.8 off as counted before, 11 now."""
+    import core.sound as snd
+    tab = _tab(_write(tmp_path / PLACES["profiling"], D65))
+    monkeypatch.setattr(tab, "_patch_warn_limit", lambda: 15.0)
+    monkeypatch.setattr(tab, "_neighbour_suspect", lambda loc: None)
+    played = []
+    monkeypatch.setattr(tab._sound, "play", played.append)
+    ev = _event("A1", OWN["A1"])
+    ev["xyz"] = [84.0, 87.0, 74.0]
+    ev["de"] = round(engine_patch_de(ev["exyz"], ev["xyz"]), 2)
+    assert ev["de"] > 15.0
+    tab._on_patch_measured(ev)
+    tab._on_patch_sound(ev)
+    info = tab._preview._patch_info[0][0][1]
+    assert info["de"] < 15.0 and info["warn"] is False
+    assert played == [snd.PATCH_OK]
+
+
+def test_the_table_and_the_slip_question_use_the_same_function(qapp, tmp_path):
+    tab = _tab(_write(tmp_path / PLACES["profiling"], D65))
+    chart = tab._table_chart_expected(tab._ti1_path)
+    assert chart["A1"] == pytest.approx(list(OWN["A1"]))   # what the table hands over
+    got = tab._manager._expected_for_slip_check([_event("A1", OWN["A1"])])
+    assert got[0]["exyz"] == pytest.approx(NEW["A1"])
+    # "Strip read OK: A (worst patch ΔE ...)" names the card's number.
+    ev = {"patches": [_event("A1", OWN["A1"])], "worst_de": 17.7}
+    assert tab._manager._worst_de_as_shown(ev) == got[0]["de"]
+    assert tab._manager._worst_de_as_shown({"worst_de": 17.7}) == 17.7
+
+
+# --- the card's word why ----------------------------------------------------
+
+def _card(qapp, info):
+    from PyQt6.QtWidgets import QWidget
+    from ui.tiff_preview import _PatchInfoTile
+    parent = QWidget()
+    card = _PatchInfoTile(parent)
+    card.set_content(info, "both")
+    return " ".join(str(t) for _c, t in card._rows)
+
+
+@pytest.mark.parametrize("adapted, own, said", [
+    (True, 17.8, True), (True, 6.2, False), (False, 17.8, False)])
+def test_the_card_says_why_the_neighbour_check_names_another_error(
+        qapp, adapted, own, said):
+    info = {"loc": "B3", "exp_rgb": (255, 255, 255), "meas_rgb": (240, 240, 235),
+            "exp_lab": (100.0, 0.0, 0.0), "meas_lab": (95.0, 0.0, 3.7), "de": 6.2,
+            "warn_de": 95.0, "kind": "estimated", "adapted": adapted,
+            "nb_compare": lambda loc: (4, 1.0),
+            "nb_detail": lambda loc: (4, 1.0, own, own - 1.0)}
+    text = _card(qapp, info)
+    assert ("chart's own values" in text) is said
+    if said:
+        assert "17.80 for patch B3" in text and "6.20" in text
+
+
+# --- the memory file --------------------------------------------------------
+
+def _ref(loc, count, prev=0.4):
+    """A confirmed entry, its ΔE counted from *count* (OWN or NEW)."""
+    e, m = _lab(OWN[loc]), _lab(MEASURED[loc])
+    de = round(_de(_lab(count[loc]), m), 2)
+    return {"kind": "confirmed", "de": de, "prev_de": round(de + prev, 2),
+            "exp_lab": [round(v, 4) for v in e], "meas_lab": [round(v, 4) for v in m],
+            "shift": [round(a - b, 4) for a, b in zip(m, e)], "standout": 3.0}
+
+
+def test_an_old_memory_is_read_in_the_new_count_and_a_new_one_as_it_is():
+    old, new = _ref("A1", OWN), _ref("A1", NEW)
+    assert abs(old["de"] - new["de"]) > 5
+    got = cp.in_corrected_numbers({"A1": old}, OWN)["A1"]
+    assert got["de"] == pytest.approx(new["de"], abs=0.02)
+    assert got["prev_de"] == pytest.approx(new["prev_de"], abs=0.02)
+    assert {k: got[k] for k in ("kind", "exp_lab", "meas_lab", "shift", "standout")} \
+        == {k: old[k] for k in ("kind", "exp_lab", "meas_lab", "shift", "standout")}
+    assert cp.in_corrected_numbers({"A1": new}, OWN)["A1"] == new
+    assert cp.in_corrected_numbers({"A1": old}, {})["A1"] == old     # not adapted
+
+
+def test_an_unsettled_and_a_corrected_entry():
+    m = [round(v, 4) for v in _lab(MEASURED["A1"])]
+    old_de, new_de = _ref("A1", OWN)["de"], _ref("A1", NEW)["de"]
+    entry = {"kind": "unsettled", "prevs": [old_de],
+             "readings": [{"de": old_de, "meas_lab": m, "slipped": True}]}
+    got = cp.in_corrected_numbers({"A1": entry}, OWN)["A1"]
+    assert got["prevs"] == [got["readings"][0]["de"]]
+    assert got["prevs"][0] == pytest.approx(new_de, abs=0.02)
+    assert got["readings"][0]["slipped"] is True
+    green = {"kind": "corrected", "de": 58.1, "by": "limit"}
+    assert cp.in_corrected_numbers({"A1": green}, OWN)["A1"] == green
+
+
+def test_an_old_file_still_makes_its_patch_yellow(qapp, tmp_path, monkeypatch):
+    ti2 = _write(tmp_path / PLACES["profiling"], D65)
+    ti3 = _write(ti2.with_suffix(".ti3"), None,
+                 [(loc, d, MEASURED[loc]) for loc, d, _x in RGB_CHART], kind="CTI3")
+    cp.write(ti3, {"B1": _ref("B1", OWN)}, "patch")
+    before = cp.confirmed_path(ti3).read_bytes()
+    tab = _tab(ti2)
+    monkeypatch.setattr(tab, "_patch_warn_limit", lambda: 5.0)
+    assert tab._show_overlay_from_existing_ti3() is True
+    info = {i["loc"]: i for _b, i in tab._preview._patch_info[0]}["B1"]
+    assert info["flag"] == "confirmed"
+    assert info["prev_de"] == pytest.approx(info["de"] + 0.4, abs=0.02)
+    assert cp.confirmed_path(ti3).read_bytes() == before        # opening writes nothing
+    assert json.loads(before)["patches"]["B1"]["de"] != info["de"]
+
+
+# --- the Measurement Report -------------------------------------------------
+
+def test_the_report_asks_the_patch_set_first(tmp_path):
+    """A .ti2 that names D65 over a D50 patch set (CMYK, refinement)."""
+    ti2 = _write(tmp_path / "c.ti2", D65)
+    assert _reference_labs(ti2)["1"] == pytest.approx(_lab(NEW["A1"]))
+    _write(tmp_path / "c.ti1", D50, kind="CTI1")
+    assert _reference_labs(ti2)["1"] == pytest.approx(_lab(OWN["A1"]))
+
+
+# --- a real sheet -----------------------------------------------------------
+
+def test_a_real_print_is_nearer_to_what_it_was_expected_to_be():
+    from workflow.measurement_report import per_patch_overlay
+    folder = Path(__file__).parent / "data" / "g_basti_et8550_run1_verify"
+    ti3 = next(iter(sorted(folder.rglob("*.ti3"))))
+    ti2 = next(iter(sorted(folder.rglob("*.ti2"))))
+    rows = per_patch_overlay(ti3, ti2)
+    assert len(rows) == 616
+    before = sorted(ve.chart_de(p) for p in rows)
+    after = sorted(p["de"] for p in rows)
+    assert before[308] > 11 and after[308] < 6.5
+    assert sum(p["de"] < ve.chart_de(p) for p in rows) > 0.9 * len(rows)

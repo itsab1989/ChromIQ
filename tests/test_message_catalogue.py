@@ -393,6 +393,8 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-DRIVE-PROBLEM-NO-READINGS", "M-I1IO-DRIVE-DONE-AFTER-A-STOP",
     # 4.3.124: a flagged patch read again on the i1iO table's same aiming points
     "M-PATCH-SAME-AIMS",
+    # 4.3.126: why the neighbour check's figures differ from the card's ΔE
+    "M-PATCH-NEIGHBOUR-CHART-VALUES",
     # review 14 (the last fix round before 4.3.45): M-1, then M-2
     "M-I1IO-DRIVE-AFTER-PROBLEM-OUT",
     "M-I1IO-DRIVE-WHITE-LATER-REFUSED",

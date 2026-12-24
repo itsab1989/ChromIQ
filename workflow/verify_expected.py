@@ -128,35 +128,72 @@ def estimate(reason: str, *, profile_newer: bool = False) -> LiveExpected:
 # ---------------------------------------------------------------------------
 
 def apply_expected(patches: "Iterable[dict]",
-                   expected: "LiveExpected | None") -> "list[dict]":
+                   expected: "LiveExpected | None", *,
+                   d65: bool = False) -> "list[dict]":
     """Patch events with the expected colour taken from *expected*.
+
+    *d65*: the chart's own expected XYZ are an estimate under D65
+    (:func:`~workflow.measurement_report.chart_design_is_d65`). Readings and
+    L*a*b* are under D50, so every patch WITHOUT a prediction is then adapted
+    from D65 to D50 and its ``de`` worked out again (Sebastian, 2026-12-24;
+    UMM 10.6b): read as D50, white paper was expected to be light cyan and
+    counted ΔE*ab 15 to 18 off. Such a patch also keeps the chart's own
+    numbers, as ``chart_exyz`` and ``chart_de``, for the rules that compare
+    patches with each other and whose limits were measured on them
+    (:func:`chart_exyz`). The key also says that a patch is adapted already,
+    so going through here twice changes nothing.
 
     Each patch dict (``loc``, ``exyz``, ``xyz``, ``de``, ...) whose location
     has a prediction comes back as a COPY with ``exyz`` replaced and ``de``
     recomputed exactly as the engine computes it
     (:func:`~workflow.measurement_report.engine_patch_de`: ΔE*ab, CIE76, both
-    sides against ArgyllCMS's D50 after dividing by 100). Every other patch,
-    and everything when *expected* is not a prediction, comes back unchanged.
+    sides against ArgyllCMS's D50 after dividing by 100). Without a prediction
+    and without *d65* a patch comes back unchanged.
     The live strip, the live patch, the whole-chart read and the repaint from
     disk all go through here, so the outline after a measurement is the
     outline during it.
     """
     out: "list[dict]" = []
     pred = expected if (expected is not None and expected.is_prediction) else None
-    from workflow.measurement_report import engine_patch_de
+    from workflow.measurement_report import (_bradford_d65_to_d50,
+                                             engine_patch_de)
     for p in patches:
-        if pred is None:
-            out.append(p)
-            continue
-        exyz = pred.expected_for(str(p.get("loc", "")))
-        if exyz is None:
+        exyz = (None if pred is None
+                else pred.expected_for(str(p.get("loc", ""))))
+        own = p.get("exyz")
+        if exyz is None and (not d65 or not own or "chart_exyz" in p):
             out.append(p)
             continue
         q = dict(p)
+        xyz = p.get("xyz", [0, 0, 0])
+        if exyz is None:
+            q["chart_exyz"] = [float(v) for v in own[:3]]
+            q["chart_de"] = round(float(engine_patch_de(own, xyz)), 2)
+            exyz = _bradford_d65_to_d50(*q["chart_exyz"])
+        else:
+            q.pop("chart_exyz", None)
+            q.pop("chart_de", None)
         q["exyz"] = [float(v) for v in exyz[:3]]
-        q["de"] = round(float(engine_patch_de(q["exyz"], p.get("xyz", [0, 0, 0]))), 2)
+        q["de"] = round(float(engine_patch_de(q["exyz"], xyz)), 2)
         out.append(q)
     return out
+
+
+def chart_exyz(patch: dict) -> "list[float]":
+    """The expected XYZ of *patch* as the chart file holds it, for the rules
+    that compare patches WITH EACH OTHER: the neighbour check and the yellow
+    rule's similar patches and colour ranges.
+
+    They stay on the chart's own numbers (UMM 10.6b). Measured on 14 real
+    sheets (16,252 patches, 2026-12-24): on the adapted values the neighbour
+    check at its limit of 10 suspected 406 healthy patches instead of 374, and
+    the yellow rule left 5 more of them red."""
+    return list(patch.get("chart_exyz") or patch.get("exyz") or [0, 0, 0])
+
+
+def chart_de(patch: dict) -> float:
+    """The ΔE*ab that goes with :func:`chart_exyz`."""
+    return float(patch.get("chart_de", patch.get("de", 0)) or 0)
 
 
 # ---------------------------------------------------------------------------

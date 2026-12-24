@@ -118,7 +118,8 @@ def saved_patch_colours(measurement, chart, *, expected=None):
     full device-value tuple and locations before putting readings on its scan.
     """
     from .measurement import checked_chart, first_table
-    from workflow.measurement_report import engine_patch_de
+    from workflow.measurement_report import (chart_design_is_d65,
+                                             engine_patch_de)
     from workflow.verify_expected import apply_expected
 
     _, layout, locations = checked_chart(chart)
@@ -159,4 +160,4 @@ def saved_patch_colours(measurement, chart, *, expected=None):
                 "de": round(float(engine_patch_de(exyz, xyz)), 2),
             }
         )
-    return apply_expected(out, expected)
+    return apply_expected(out, expected, d65=chart_design_is_d65(chart))

@@ -2310,6 +2310,15 @@ NEIGHBOUR_CHECK_HELP = (
     "**Off:** every red outline the neighbour check caused goes at once, "
     "also during a measurement; switched on again, they come back. Which "
     "patches a re-read confirmed (yellow) or corrected (green) is kept.")
+#: 4.3.126 (UMM 10.6b): why the check's numbers can differ from the card's ΔE.
+NEIGHBOUR_CHECK_VALUES_HELP = (
+    "**On charts with estimated colours,** the estimates are made for "
+    "daylight (D65), and readings for the standard light of print (D50). "
+    "For the patch card, the patch error limit and the strip test ChromIQ "
+    "converts the estimates first. The neighbour check keeps the chart's "
+    "own values, because its limits were worked out with them. So the "
+    "numbers in its sentence on the card can differ from the ΔE*ab above "
+    "it.")
 #: Knut, #182 6103148331: what the user sees as the outlines settle, good
 #: practice, and how to use the limits, in the neighbour check's help.
 NEIGHBOUR_CHECK_SETTLE_HELP = (
@@ -2902,6 +2911,7 @@ class SettingsDialog(QDialog):
         nb_h.addStretch()
         g.addWidget(nb_box, row, 0, 1, 5)
         cell(help_btn(tr(NEIGHBOUR_CHECK_NAME), tr(NEIGHBOUR_CHECK_HELP)
+                      + "\n\n" + tr(NEIGHBOUR_CHECK_VALUES_HELP)
                       + "\n\n" + tr(NEIGHBOUR_CHECK_SETTLE_HELP)
                       + "\n\n" + tr(NEIGHBOUR_CHECK_DEFAULT)
                       + "\n\n" + tr(TWO_DECIMALS_HELP)), row, 5,
