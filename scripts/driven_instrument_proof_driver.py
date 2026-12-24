@@ -387,8 +387,15 @@ def pass_first():
         press(w, {"home_offered": "Bring the arm home", "go": "Go",
                   "home_at_end": "Bring the arm home, my hands are away"}[w.pages_shown[-1]])
     pshot(w, "done", "the panel's last page after the Save")
-    d.later([b for b in w._buttons if b.text() == tr("Close")][0].click)
-    yield 800
+    # On a real timer: a singleShot(0) from here was only delivered at the next pump, so the click
+    # came inside answer() and the completion window's exec() sat on top of it for ever.
+    d._later(50, [b for b in w._buttons if b.text() == tr("Close")][0].click)
+    # Wait by YIELDING, never by pumping, for the same reason (2026-12-24).
+    for _ in range(200):
+        yield 100
+        m = d.modal()
+        if m is not None and m.windowTitle() == tr("All Patches Read"):
+            break                          # not the panel or a pop-up of it that is still closing
     d.answer("Close", name=f"{A.language}-completion-window", within_ms=8000)
     INDEX.append((f"{A.language}-completion-window.png",
                   "the same completion window as after a hand measurement"))
