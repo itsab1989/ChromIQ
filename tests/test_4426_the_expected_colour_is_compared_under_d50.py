@@ -141,12 +141,14 @@ def _card(qapp, info):
 
 
 @pytest.mark.parametrize("adapted, outlined, own, said", [
-    (True, True, 17.8, True), (True, False, 17.8, False),
+    (True, True, 17.8, True), (True, False, 17.8, True),
+    (True, False, 7.2, True), (True, False, 5.2, True),
+    (True, False, 7.19, False), (True, True, 5.21, False),
     (True, True, 6.2, False), (False, True, 17.8, False)])
 def test_the_card_says_why_the_neighbour_check_names_another_error(
         qapp, adapted, outlined, own, said):
-    """Only on a patch the neighbour check outlines, and only when it names
-    another number than the card's."""
+    """Outlined or not, whenever its number and the card's differ by 1.0 or
+    more: never two numbers for one patch without a word why."""
     info = {"loc": "B3", "exp_rgb": (255, 255, 255), "meas_rgb": (240, 240, 235),
             "exp_lab": (100.0, 0.0, 0.0), "meas_lab": (95.0, 0.0, 3.7), "de": 6.2,
             "warn_de": 95.0, "kind": "estimated", "adapted": adapted,
@@ -158,7 +160,7 @@ def test_the_card_says_why_the_neighbour_check_names_another_error(
     text = _card(qapp, info)
     assert ("chart's original values" in text) is said
     if said:
-        assert "says ΔE*ab 17.80 instead of ΔE*ab 6.20." in text
+        assert f"says ΔE*ab {own:.2f} instead of ΔE*ab 6.20." in text
 
 
 def test_the_app_log_names_both_worst_errors(qapp, tmp_path):
