@@ -192,7 +192,11 @@ _EXPECTED: dict = {}
 def _expected_for(loc):
     if not _EXPECTED:
         tm = d.win._tab_measure
-        _EXPECTED.update(tm._table_chart_expected(tm._chart_file_for(tm._ti1_path)))
+        chart = tm._chart_file_for(tm._ti1_path)
+        _EXPECTED.update(tm._table_chart_expected(chart))
+        from workflow.measurement_report import _bradford_d65_to_d50, chart_design_is_d65
+        if chart_design_is_d65(chart):        # an instrument answers under D50
+            _EXPECTED.update({k: _bradford_d65_to_d50(*v) for k, v in _EXPECTED.items()})
     return _EXPECTED.get(loc)
 
 
@@ -383,8 +387,15 @@ def pass_first():
         press(w, {"home_offered": "Bring the arm home", "go": "Go",
                   "home_at_end": "Bring the arm home, my hands are away"}[w.pages_shown[-1]])
     pshot(w, "done", "the panel's last page after the Save")
-    d.later([b for b in w._buttons if b.text() == tr("Close")][0].click)
-    yield 800
+    # On a real timer: a singleShot(0) from here was only delivered at the next pump, so the click
+    # came inside answer() and the completion window's exec() sat on top of it for ever.
+    d._later(50, [b for b in w._buttons if b.text() == tr("Close")][0].click)
+    # Wait by YIELDING, never by pumping, for the same reason (2026-12-24).
+    for _ in range(200):
+        yield 100
+        m = d.modal()
+        if m is not None and m.windowTitle() == tr("All Patches Read"):
+            break                          # not the panel or a pop-up of it that is still closing
     d.answer("Close", name=f"{A.language}-completion-window", within_ms=8000)
     INDEX.append((f"{A.language}-completion-window.png",
                   "the same completion window as after a hand measurement"))
