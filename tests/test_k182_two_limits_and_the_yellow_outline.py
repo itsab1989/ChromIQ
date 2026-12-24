@@ -256,12 +256,12 @@ def test_knuts_chart_at_the_new_default_flags_ten_not_seventy_two():
 
 def test_the_default_limit_no_longer_flags_knuts_blues(tmp_path):
     """4.3.126: 105.0 on the chart's own values, 87.3 under D50. The default
-    stayed 95, so his blues, real colours and no misreads, get no outline."""
+    is 92 (95 until then), so his blues, real colours and no misreads, get no outline."""
     tab = _tab(tmp_path, settings={"chartread_engine": "chromiq"})
     for c in "AFO":
         tab._on_strip_measured(_strip(c))
     info = _info(tab, "A17")
-    assert info["warn_de"] == 95.0
+    assert info["warn_de"] == 92.0
     assert info["de"] == pytest.approx(87.3, abs=0.1)
     assert [l for l, f in _flags(tab).items() if f] == []
 

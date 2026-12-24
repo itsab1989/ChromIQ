@@ -74,8 +74,10 @@ PATCH_ERROR_LIMIT_KEYS = {
     VERIFICATION: "patch_read_warn_de_prediction",
     CALIBRATION: "patch_read_warn_de_calibration",
 }
-PATCH_ERROR_LIMIT_DEFAULTS = {ESTIMATED: 95.0, ACCURATE: 20.0,
-                              VERIFICATION: 5.0, CALIBRATION: 95.0}
+#: 92 for estimated and calibration charts since 4.3.126: as strict as 95 was
+#: before their expected colours were adapted from D65 to D50 (UMM 10.6b).
+PATCH_ERROR_LIMIT_DEFAULTS = {ESTIMATED: 92.0, ACCURATE: 20.0,
+                              VERIFICATION: 5.0, CALIBRATION: 92.0}
 PATCH_ERROR_LIMIT_RANGE = (1.0, 200.0)
 
 # --- Strip test -------------------------------------------------------------

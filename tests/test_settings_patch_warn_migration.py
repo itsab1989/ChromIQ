@@ -34,14 +34,14 @@ def _limits(s: AppSettings) -> "tuple[float, float]":
 
 
 def test_the_defaults():
-    assert DEFAULTS["patch_read_warn_de_estimated"] == 95.0     # WERR_TH
+    assert DEFAULTS["patch_read_warn_de_estimated"] == 92.0     # 95 (WERR_TH) until 4.3.126
     # Beta 11 (Knut #182 5983470377): 20, no longer ACC_WERR_TH's 30, and a
     # third limit for a verification judged against its profile.
     assert DEFAULTS["patch_read_warn_de_accurate"] == 20.0
     # Beta 17 (Knut 6070058549): the verification limit is 5, and calibration
     # charts have their own limit.
     assert DEFAULTS["patch_read_warn_de_prediction"] == 5.0
-    assert DEFAULTS["patch_read_warn_de_calibration"] == 95.0
+    assert DEFAULTS["patch_read_warn_de_calibration"] == 92.0
     assert "patch_read_warn_de" not in DEFAULTS
     assert SETTINGS_SCHEMA >= 29
 
@@ -65,7 +65,7 @@ def test_the_old_default_gives_both_new_defaults(tmp_path):
     # Settings ▸ Save writes every key, so a stored 50 is simply the default.
     s = _settings(tmp_path, 50.0)
     s.migrate()
-    assert _limits(s) == (95.0, 20.0)
+    assert _limits(s) == (92.0, 20.0)
     assert s._qs.value("patch_read_warn_de", None) is None
     assert s._qs.value("patch_read_warn_de_estimated", None) is None
 
@@ -73,7 +73,7 @@ def test_the_old_default_gives_both_new_defaults(tmp_path):
 def test_an_echo_of_the_older_default_20_gives_the_new_defaults(tmp_path):
     s = _settings(tmp_path, 20.0, schema=7)
     s.migrate()
-    assert _limits(s) == (95.0, 20.0)
+    assert _limits(s) == (92.0, 20.0)
 
 
 def test_a_lowered_value_from_an_old_schema_is_kept(tmp_path):
@@ -85,7 +85,7 @@ def test_a_lowered_value_from_an_old_schema_is_kept(tmp_path):
 def test_nothing_stored_gives_the_new_defaults(tmp_path):
     s = _settings(tmp_path, None)
     assert s.migrate() is not None
-    assert _limits(s) == (95.0, 20.0)
+    assert _limits(s) == (92.0, 20.0)
 
 
 def test_it_runs_once(tmp_path):
@@ -127,3 +127,48 @@ def test_the_verification_limit_is_new_and_takes_nobodys_old_value(tmp_path):
     s.migrate()
     assert float(s.get("patch_read_warn_de_prediction")) == 5.0   # beta 17
     assert s._qs.value("patch_read_warn_de_prediction", None) is None
+
+
+# ---- schema 39 (4.3.126): 95 -> 92 on the D50-adapted expected colours -------
+def _settings38(tmp_path: Path, schema=38, **stored) -> AppSettings:
+    s = AppSettings()
+    s._qs = QSettings(str(tmp_path / "s38.ini"), QSettings.Format.IniFormat)
+    s._qs.setValue("settings_schema", schema)
+    for k, v in stored.items():
+        s._qs.setValue(k, v)
+    return s
+
+
+BOTH = ("patch_read_warn_de_estimated", "patch_read_warn_de_calibration")
+
+
+@pytest.mark.parametrize("key", BOTH)
+@pytest.mark.parametrize("echo", [95.0, "95.0", 95])
+def test_a_stored_echo_of_95_becomes_92(tmp_path, key, echo):
+    s = _settings38(tmp_path, **{key: echo})
+    s.migrate()
+    assert float(s.get(key)) == 92.0
+    assert s._qs.value(key, None) is None
+
+
+@pytest.mark.parametrize("key", BOTH)
+@pytest.mark.parametrize("own", [30.0, 92.0, 94.5, 95.5, 110.0])
+def test_a_users_own_number_stays(tmp_path, key, own):
+    s = _settings38(tmp_path, **{key: own})
+    s.migrate()
+    assert float(s.get(key)) == own
+
+
+@pytest.mark.parametrize("key", BOTH)
+def test_a_95_chosen_afterwards_stays(tmp_path, key):
+    s = _settings38(tmp_path, schema=39, **{key: 95.0})
+    s.migrate()
+    assert float(s.get(key)) == 95.0
+
+
+def test_the_other_two_limits_are_untouched(tmp_path):
+    s = _settings38(tmp_path, patch_read_warn_de_accurate=95.0,
+                    patch_read_warn_de_prediction=95.0)
+    s.migrate()
+    assert float(s.get("patch_read_warn_de_accurate")) == 95.0
+    assert float(s.get("patch_read_warn_de_prediction")) == 95.0

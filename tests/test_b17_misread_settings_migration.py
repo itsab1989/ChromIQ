@@ -38,7 +38,7 @@ def _all(s):
     }
 
 
-DEFAULT = {"limit": [95, 20, 5, 95], "strip": [True, True, False, True],
+DEFAULT = {"limit": [92, 20, 5, 92], "strip": [True, True, False, True],
            "nl": [10, 5, 3, 10], "nr": [15, 30, 30, 30], "srt": 3.0}
 
 
@@ -107,7 +107,7 @@ def test_it_runs_only_for_settings_older_than_it(tmp_path):
                   patch_read_warn_de_estimated=60.0)
     s.migrate()
     assert MS.patch_error_limit(s, "verification") == 10.0
-    assert MS.patch_error_limit(s, "calibration") == 95.0
+    assert MS.patch_error_limit(s, "calibration") == 92.0
 
 
 def test_strings_from_an_ini_file_are_read(tmp_path):

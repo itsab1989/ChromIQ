@@ -381,9 +381,9 @@ def test_a_misread_is_red_at_the_default_limit(qapp, tmp_path, folder, how):
         k4._write_ti3(tmp_path / folder, rows)
         assert tab._show_overlay_from_existing_ti3()
     info = k4._info(tab, "A17")
-    assert info["warn_de"] == 95.0
+    assert info["warn_de"] == 92.0
     assert info["kind"] == ("calibration" if folder == "cal" else "estimated")
-    assert info["de"] > 95.0 and info["warn"] is True
+    assert info["de"] > 92.0 and info["warn"] is True
     flags = k4._flags(tab)
     assert len(flags) == len(rows)
     assert [loc for loc, f in flags.items() if f] == ["A17"]
@@ -392,7 +392,7 @@ def test_a_misread_is_red_at_the_default_limit(qapp, tmp_path, folder, how):
 
 @pytest.mark.parametrize("beyond, red", [(0.02, True), (-0.02, False)])
 def test_the_default_limit_is_met_by_the_corrected_number(qapp, tmp_path, beyond, red):
-    """The two sides of 95.00, counted from the adapted expected colour."""
+    """The two sides of 92.00, counted from the adapted expected colour."""
     import tests.test_k182_k3_k4_overlay_and_memory as k4
     tab = k4._tab(tmp_path, {"chartread_engine": "chromiq",
                              "patch_neighbour_check": False})
@@ -402,12 +402,12 @@ def test_the_default_limit_is_met_by_the_corrected_number(qapp, tmp_path, beyond
     for _ in range(60):
         t = (lo + hi) / 2
         m = [a + (b - a) * t for a, b in zip(_bradford_d65_to_d50(*e), to)]
-        if engine_patch_de(_bradford_d65_to_d50(*e), m) < 95.0 + beyond:
+        if engine_patch_de(_bradford_d65_to_d50(*e), m) < 92.0 + beyond:
             lo = t
         else:
             hi = t
     tab._on_patch_measured({"loc": "A17", "exyz": list(e), "xyz": m,
                             "de": round(engine_patch_de(e, m), 2)})
     info = k4._info(tab, "A17")
-    assert info["de"] == pytest.approx(95.0 + beyond, abs=0.011)
+    assert info["de"] == pytest.approx(92.0 + beyond, abs=0.011)
     assert info["warn"] is red

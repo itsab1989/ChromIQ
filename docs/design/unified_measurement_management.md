@@ -18634,14 +18634,18 @@ disk agree (10.6's rule, the same numbers during and after, stands).
   a `.ti2` alone decides only for an RGB chart
   (`workflow/measurement_report.py::chart_design_is_d65`). The Measurement
   Report asks the same function.
-* **Limits unchanged.** The `.ti3` and the profiles are not touched.
-  The default 95 is ArgyllCMS's own, for the numbers before the adaptation. On
-  Knut's beta-3 strips it outlined four blues (A17, A23, F4, O9: 97 to 105),
+* The `.ti3` and the profiles are not touched.
+* **The default patch error limit is 92 for estimated and calibration charts**
+  (it was 95; pre-conditioning 20 and verification 5 are as before). 95 is
+  ArgyllCMS's own, for the numbers before the adaptation; as strict as that is
+  92 on the adapted ones (91 to 93 on 14 sets of readings of 14 charts, 90 to 94
+  on their single-ink ramps). A stored 95 is taken for the old default, which
+  Preferences writes with every OK, and becomes 92; a user's own number stays.
+  On Knut's beta-3 strips 95 outlined four blues (A17, A23, F4, O9: 97 to 105),
   real colours his printer cannot reach. They are 80 to 87 now and get no
-  outline at 95. As strict as 95 was before is about 92 now (91 to 93 on 15
-  sets of readings of 14 charts, 90 to 94 on their single-ink ramps). Whether the default
-  follows is open. A patch confirmed before whose ΔE is now under the limit
-  stays in the memory but is not outlined yellow.
+  outline. A patch confirmed before whose ΔE is now under the limit stays in the
+  memory but is not outlined yellow. 10.11's table names 95 for these two; it is
+  the confirmed one and is changed only when this block is.
 * **`<stem>.confirmed.json`** (10.7) written before stays valid. What was
   confirmed stays confirmed. The ΔE it holds are turned into the new count when
   it is **read**, and only a ΔE that is the unadapted estimate's (within 0.05);

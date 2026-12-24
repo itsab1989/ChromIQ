@@ -404,7 +404,7 @@ _QUESTION_WAIT_MS = 400
 # neighbours; a uniform difference does not).
 #
 # THE FLOOR IS TWO NUMBERS SINCE #182 (Sebastian 5956560815, Knut 5956552085):
-# one for a chart whose expected colours are ArgyllCMS's estimate (default 95)
+# one for a chart whose expected colours are ArgyllCMS's estimate (default 92)
 # and one for a chart made from a profile, ACCURATE_EXPECTED_VALUES (default
 # 30, 20 since beta 11). The chart's own file decides which; see
 # workflow/patch_flags.py and TabMeasure._patch_warn_limit. A third, default
@@ -1573,10 +1573,10 @@ LIMITS_PURPOSE_HELP = (
     "answer for such a colour. How low the patch error limit can go depends "
     "on how close the chart's expected colours are to what your printer "
     "really prints, so each chart type has its own (ΔE*ab):\n"
-    "  • Profiling charts with estimated colours, default 95: the expected "
+    "  • Profiling charts with estimated colours, default 92: the expected "
     "colours are only ArgyllCMS's estimate, made without a profile of your "
     "printer, and lie far from any real print, so even a good patch can be "
-    "30 to 50 off. The limit is as high as in ArgyllCMS's own chartread and "
+    "30 to 50 off. The limit is as strict as in ArgyllCMS's own chartread and "
     "catches only gross misreads; the strip test and the neighbour check do "
     "most of the misread hunting on these charts.\n"
     "  • Profiling charts made with a pre-conditioning profile, default 20: "
@@ -1587,7 +1587,7 @@ LIMITS_PURPOSE_HELP = (
     "printed, through the profile or filled From Profile Gamut, is compared "
     "with what the run's profile predicts for it, so its expected colours "
     "are the closest of all.\n"
-    "  • Calibration charts, default 95: their expected colours are "
+    "  • Calibration charts, default 92: their expected colours are "
     "ArgyllCMS's estimate too.\n"
     "The chart decides which value applies when you measure, so you never "
     "have to choose.")

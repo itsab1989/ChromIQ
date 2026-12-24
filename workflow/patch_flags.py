@@ -172,11 +172,12 @@ from pathlib import Path
 from workflow.icc_info import xyz_to_lab
 from workflow.misread_settings import within
 
-#: The estimated-chart default is ArgyllCMS chartread's own WERR_TH. The
+#: The estimated-chart default was ArgyllCMS chartread's own WERR_TH, 95, until
+#: 4.3.126 adapted the estimates to D50: 92 is as strict on those numbers. The
 #: made-from-a-profile default was its ACC_WERR_TH (30) until beta 11, when it
 #: became 20 (Knut, #182 5983470377, answer 2: "If your tests indicate 20,
 #: then use it"; the replay of 5983075893 recommended 20).
-ESTIMATED_DEFAULT_DE = 95.0
+ESTIMATED_DEFAULT_DE = 92.0
 ACCURATE_DEFAULT_DE = 20.0
 ESTIMATED_KEY = "patch_read_warn_de_estimated"
 ACCURATE_KEY = "patch_read_warn_de_accurate"

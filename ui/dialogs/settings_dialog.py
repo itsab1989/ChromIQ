@@ -2164,9 +2164,9 @@ KIND_CALIBRATION_NAME = "Calibration charts"
 #: the limit is for (LIMITS_PURPOSE_HELP), patch by patch, red and yellow,
 #: green, when the outlines are worked out, and the defaults.
 PATCH_ERROR_LIMIT_DEFAULT = (
-    "**Default:** ΔE*ab 95 on profiling charts with estimated colours, 20 on "
+    "**Default:** ΔE*ab 92 on profiling charts with estimated colours, 20 on "
     "profiling charts made with a pre-conditioning profile, 5 on "
-    "verification charts and 95 on calibration charts")
+    "verification charts and 92 on calibration charts")
 RED_AND_YELLOW_HELP = (
     "RED AND YELLOW\n"
     "  • Red: the reading is far from the colour the chart expects. It "
@@ -2383,10 +2383,10 @@ LIMITS_PURPOSE_HELP = (
     "answer for such a colour. How low the patch error limit can go depends "
     "on how close the chart's expected colours are to what your printer "
     "really prints, so each chart type has its own (ΔE*ab):\n"
-    "  • Profiling charts with estimated colours, default 95: the expected "
+    "  • Profiling charts with estimated colours, default 92: the expected "
     "colours are only ArgyllCMS's estimate, made without a profile of your "
     "printer, and lie far from any real print, so even a good patch can be "
-    "30 to 50 off. The limit is as high as in ArgyllCMS's own chartread and "
+    "30 to 50 off. The limit is as strict as in ArgyllCMS's own chartread and "
     "catches only gross misreads; the strip test and the neighbour check do "
     "most of the misread hunting on these charts.\n"
     "  • Profiling charts made with a pre-conditioning profile, default 20: "
@@ -2397,7 +2397,7 @@ LIMITS_PURPOSE_HELP = (
     "printed, through the profile or filled From Profile Gamut, is compared "
     "with what the run's profile predicts for it, so its expected colours "
     "are the closest of all.\n"
-    "  • Calibration charts, default 95: their expected colours are "
+    "  • Calibration charts, default 92: their expected colours are "
     "ArgyllCMS's estimate too.\n"
     "The chart decides which value applies when you measure, so you never "
     "have to choose.")

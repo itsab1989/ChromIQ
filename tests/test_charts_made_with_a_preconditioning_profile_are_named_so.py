@@ -36,9 +36,9 @@ _WRONG = re.compile(
 #: The strings that name these charts (beta 17).
 CARD = "profiling charts made with a pre-conditioning profile"
 LABEL = "Profiling charts made with a pre-conditioning profile"
-DEFAULT = ("**Default:** ΔE*ab 95 on profiling charts with estimated colours, "
+DEFAULT = ("**Default:** ΔE*ab 92 on profiling charts with estimated colours, "
            "20 on profiling charts made with a pre-conditioning profile, 5 on "
-           "verification charts and 95 on calibration charts")
+           "verification charts and 92 on calibration charts")
 
 #: How each catalogue already renders "pre-conditioning profile" (its
 #: "Select pre-conditioning profile" and kin), stem only.

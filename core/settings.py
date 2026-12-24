@@ -624,7 +624,9 @@ DEFAULTS: dict[str, Any] = {
     # profile (keyword ACCURATE_EXPECTED_VALUES "true") the second. The
     # defaults are ArgyllCMS chartread's own WERR_TH / ACC_WERR_TH. Replaces
     # the single "patch_read_warn_de" (schema 25, _migrate_patch_warn_two_limits).
-    "patch_read_warn_de_estimated": 95.0,
+    # (estimated and calibration: 92 since 4.3.126, schema 39, as strict on the
+    # D50-adapted expected colours as 95 was before.)
+    "patch_read_warn_de_estimated": 92.0,
     # 30 until beta 11 (schema 26, Knut #182 5983470377): see
     # workflow/patch_flags.py ACCURATE_DEFAULT_DE.
     "patch_read_warn_de_accurate":  20.0,
@@ -640,7 +642,7 @@ DEFAULTS: dict[str, Any] = {
     # tolerance. Keys and defaults: workflow/misread_settings.py. The old
     # "patch_warn_outlier_fence" and "patch_neighbour_buffer_de(_accurate)"
     # are carried over by _migrate_misread_parameters (schema 29).
-    "patch_read_warn_de_calibration": 95.0,
+    "patch_read_warn_de_calibration": 92.0,
     "patch_strip_test_estimated":    True,
     "patch_strip_test_accurate":     True,
     "patch_strip_test_verification": False,
@@ -1511,7 +1513,7 @@ def thresholds_for_combo(
 # Bump when a shipped default changes in a way that must reach users who have
 # the OLD default persisted. Settings → Save writes every key, so a stored
 # value otherwise pins a user to the old behaviour for good.
-SETTINGS_SCHEMA = 38
+SETTINGS_SCHEMA = 39
 
 # key → the old default(s) it must no longer be stuck on. Only a stored value
 # EQUAL to one of the old defaults is dropped (so it falls through to the new
@@ -1601,6 +1603,11 @@ _SUPERSEDED_DEFAULTS: dict[str, tuple[float, ...]] = {
     # verification charts moved 10 -> 5. A stored echo of 10 falls through
     # to 5; a value the user chose is kept.
     "patch_read_warn_de_prediction": (10.0,),
+    # schema 39 (4.3.126): the expected colours of these charts are adapted from
+    # D65 to D50, and 92 is as strict on them as 95 was before. A stored echo of
+    # 95 falls through to 92; any other value is the user's and is kept.
+    "patch_read_warn_de_estimated": (95.0,),
+    "patch_read_warn_de_calibration": (95.0,),
     # schema 15 (#130, Knut 2026-07-29): the minimum readings per patch were
     # re-derived alongside the new per-instrument strip lengths. A stored echo
     # of a shipped default falls through to the new one; a number the user
@@ -1625,6 +1632,8 @@ _SUPERSEDED_SCHEMA: dict[str, int] = {
     "patch_read_warn_de": 9,
     "patch_read_warn_de_accurate": 26,
     "patch_read_warn_de_prediction": 29,
+    "patch_read_warn_de_estimated": 39,
+    "patch_read_warn_de_calibration": 39,
     "pace_min_samples_i1pro3": 15,
     "pace_min_samples_i1pro3plus": 15,
     "pace_min_samples_colormunki": 15,
