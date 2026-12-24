@@ -293,7 +293,7 @@ def test_a_preferences_change_repaints_knuts_strips(qapp, tmp_path):
     for the refresh flags more patches, and his blues of strips A, F and O
     confirm each other without a single re-read."""
     from tests.test_k182_k3_k4_overlay_and_memory import (
-        _flags, _tab, _write_ti3)
+        BLUES_LIMIT, _flags, _tab, _write_ti3)
     tab = _tab(tmp_path)
     _write_ti3(tmp_path)
     cb = tab._overlay_cb if tab._current_mode() == "guided" else tab._m_overlay_cb
@@ -301,19 +301,19 @@ def test_a_preferences_change_repaints_knuts_strips(qapp, tmp_path):
     cb.setChecked(True)
     cb.blockSignals(False)
     tab.refresh_patch_flags()
-    at95 = _flags(tab)
-    red95 = {k for k, v in at95.items() if v is True}
-    yellow95 = {k for k, v in at95.items() if pf.is_yellow(v)}
-    assert yellow95 and {"A23", "O9"} <= yellow95
+    at_first = _flags(tab)
+    red_first = {k for k, v in at_first.items() if v is True}
+    yellow_first = {k for k, v in at_first.items() if pf.is_yellow(v)}
+    assert yellow_first and {"A23", "O9"} <= yellow_first
     tab._settings.set(pf.ESTIMATED_KEY, 30.0)
     tab.refresh_patch_flags()
     at30 = _flags(tab)
     flagged30 = {k for k, v in at30.items() if v}
-    assert len(flagged30) > len(red95 | yellow95)
-    tab._settings.set(pf.ESTIMATED_KEY, 95.0)
+    assert len(flagged30) > len(red_first | yellow_first)
+    tab._settings.set(pf.ESTIMATED_KEY, BLUES_LIMIT)
     tab.refresh_patch_flags()
     assert {k: v for k, v in _flags(tab).items() if v} == {
-        k: v for k, v in at95.items() if v}
+        k: v for k, v in at_first.items() if v}
 
 
 def test_the_memory_file_follows_the_current_limit(qapp, tmp_path):
@@ -322,7 +322,7 @@ def test_the_memory_file_follows_the_current_limit(qapp, tmp_path):
     names as confirmed a patch the preview no longer confirms (and Check &
     Refine does not read it at all, Knut 5980560281)."""
     from tests.test_k182_k3_k4_overlay_and_memory import (
-        _flags, _tab, _write_ti3)
+        BLUES_LIMIT, _flags, _tab, _write_ti3)
     tab = _tab(tmp_path)
     ti3 = _write_ti3(tmp_path)
     cb = tab._overlay_cb if tab._current_mode() == "guided" else tab._m_overlay_cb
@@ -337,19 +337,19 @@ def test_the_memory_file_follows_the_current_limit(qapp, tmp_path):
 
     tab.refresh_patch_flags()
     ti3 = getattr(tab, "_memory_for", None) or ti3
-    at95 = peers_on_screen()
-    assert at95 and at95 <= cp.confirmed_locations(ti3)
+    at_first = peers_on_screen()
+    assert at_first and at_first <= cp.confirmed_locations(ti3)
     # A higher limit than any patch's error: nothing flagged, so nothing is
     # confirmed by similar patches, on screen or in the file.
     tab._settings.set(pf.ESTIMATED_KEY, 500.0)
     tab.refresh_patch_flags()
     assert peers_on_screen() == set()
-    assert not (at95 & cp.confirmed_locations(ti3))
+    assert not (at_first & cp.confirmed_locations(ti3))
     # And back: the file follows again.
-    tab._settings.set(pf.ESTIMATED_KEY, 95.0)
+    tab._settings.set(pf.ESTIMATED_KEY, BLUES_LIMIT)
     tab.refresh_patch_flags()
-    assert peers_on_screen() == at95
-    assert at95 <= cp.confirmed_locations(ti3)
+    assert peers_on_screen() == at_first
+    assert at_first <= cp.confirmed_locations(ti3)
 
 
 def test_refresh_rewrites_the_memory_only_after_reading_it_back():

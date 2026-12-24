@@ -230,3 +230,72 @@ def test_a_real_print_is_nearer_to_what_it_was_expected_to_be():
     after = sorted(p["de"] for p in rows)
     assert before[308] > 11 and after[308] < 6.5
     assert sum(p["de"] < ve.chart_de(p) for p in rows) > 0.9 * len(rows)
+
+
+# --- the DEFAULT limit still catches a misread, on every route ---------------
+
+@pytest.mark.parametrize("how", ["strip", "patch", "table", "chart", "file"])
+@pytest.mark.parametrize("folder", ["runs/run1", "cal"])
+def test_a_misread_is_red_at_the_default_limit(qapp, tmp_path, folder, how):
+    """Knut's own strips at the shipped settings, the patch error limit alone
+    (the neighbour check switched off): the blue A17 read as the orange of A12
+    is outlined red on every route, and none of his real blues is."""
+    import tests.test_k182_k3_k4_overlay_and_memory as k4
+    from workflow import patch_flags as pf
+    orange = next(m for loc, _e, m in k4.KNUT if loc == "A12")
+    rows = [(loc, e, orange if loc == "A17" else m) for loc, e, m in k4.KNUT]
+    tab = k4._tab(tmp_path / folder, {"chartread_engine": "chromiq",
+                             "patch_neighbour_check": False})
+    k4._live_session(tab)
+    evs = [{"loc": loc, "exyz": list(e), "xyz": list(m),
+            "de": round(engine_patch_de(e, m), 2)} for loc, e, m in rows]
+    if how == "strip":
+        for s in "AFO":
+            tab._on_strip_measured({"strip": s, "patches": [
+                p for p in evs if p["loc"][0] == s]})
+    elif how == "patch":
+        for p in evs:
+            tab._on_patch_measured(p)
+    elif how == "table":
+        tab._spot_session = True
+        tab._table_expected = {loc: e for loc, e, _m in rows}
+        for p in evs:
+            tab._on_table_progress_event(
+                {"event": "patch_read", "loc": p["loc"], "xyz": p["xyz"]})
+    elif how == "chart":
+        tab._on_chart_measured({"patches": evs})
+    else:
+        tab._session_live = False
+        k4._write_ti3(tmp_path / folder, rows)
+        assert tab._show_overlay_from_existing_ti3()
+    info = k4._info(tab, "A17")
+    assert info["warn_de"] == 95.0
+    assert info["kind"] == ("calibration" if folder == "cal" else "estimated")
+    assert info["de"] > 95.0 and info["warn"] is True
+    flags = k4._flags(tab)
+    assert len(flags) == len(rows)
+    assert [loc for loc, f in flags.items() if f] == ["A17"]
+    assert flags["A17"] is pf.FLAG_RED
+
+
+@pytest.mark.parametrize("beyond, red", [(0.02, True), (-0.02, False)])
+def test_the_default_limit_is_met_by_the_corrected_number(qapp, tmp_path, beyond, red):
+    """The two sides of 95.00, counted from the adapted expected colour."""
+    import tests.test_k182_k3_k4_overlay_and_memory as k4
+    tab = k4._tab(tmp_path, {"chartread_engine": "chromiq",
+                             "patch_neighbour_check": False})
+    e = next(e for loc, e, _m in k4.KNUT if loc == "A17")
+    lo, hi = 0.0, 1.0                       # from the blue towards a yellow
+    to = (70.0, 80.0, 5.0)
+    for _ in range(60):
+        t = (lo + hi) / 2
+        m = [a + (b - a) * t for a, b in zip(_bradford_d65_to_d50(*e), to)]
+        if engine_patch_de(_bradford_d65_to_d50(*e), m) < 95.0 + beyond:
+            lo = t
+        else:
+            hi = t
+    tab._on_patch_measured({"loc": "A17", "exyz": list(e), "xyz": m,
+                            "de": round(engine_patch_de(e, m), 2)})
+    info = k4._info(tab, "A17")
+    assert info["de"] == pytest.approx(95.0 + beyond, abs=0.011)
+    assert info["warn"] is red

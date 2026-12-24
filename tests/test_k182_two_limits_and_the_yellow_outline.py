@@ -8,8 +8,12 @@ for the same color range ... automatically flag these patches with yellow"*).
 
 The patches below are Knut's own: strips A, F and O of his beta-3 run1 (an i1Pro
 2 reading of a 648-patch chart with ESTIMATED expected colours), exactly as the
-.ti2 (expected) and the .ti3 (measured) hold them. At the new default 95 his
-strip A flags A17 and A23, strip F flags F4, strip O flags O9.
+.ti2 (expected) and the .ti3 (measured) hold them. On the chart's own D65
+values the default 95 flagged A17 and A23, F4 and O9. Since 4.3.126 the
+expected colour is given under D50 like the reading (Sebastian, 2026-12-24),
+the four are 80 to 87 off instead of 97 to 105, and the default flags none of
+them. The tests of the outlines therefore run at BLUES_LIMIT, where the same
+four are red and nothing else is.
 
 Each part has a test that fails without it:
 
@@ -133,6 +137,10 @@ def qapp():
     return QApplication.instance() or QApplication([])
 
 
+#: Between Knut's four blues (79.9 and more under D50) and his next patch (58.9).
+BLUES_LIMIT = 75.0
+
+
 def _lab(xyz):
     return xyz_to_lab(tuple(v / 100.0 for v in xyz))
 
@@ -184,7 +192,8 @@ def _chart(tmp_path, accurate: bool):
 def _tab(tmp_path, accurate=False, settings=None):
     from core.argyll_runner import ArgyllRunner
     from ui.tabs.tab_measure import TabMeasure
-    s = _Settings(settings or {"chartread_engine": "chromiq"})
+    s = _Settings(settings or {"chartread_engine": "chromiq",
+                               pf.ESTIMATED_KEY: BLUES_LIMIT})
     tab = TabMeasure(ArgyllRunner(s), s)
     tab._ti1_path = _chart(tmp_path, accurate)
     # Knut's chart has strips A to X on one page; only A, F and O are fed.
@@ -245,13 +254,25 @@ def test_knuts_chart_at_the_new_default_flags_ten_not_seventy_two():
     assert sum(d >= 50.0 for d in des.values()) > 4
 
 
+def test_the_default_limit_no_longer_flags_knuts_blues(tmp_path):
+    """4.3.126: 105.0 on the chart's own values, 87.3 under D50. The default
+    stayed 95, so his blues, real colours and no misreads, get no outline."""
+    tab = _tab(tmp_path, settings={"chartread_engine": "chromiq"})
+    for c in "AFO":
+        tab._on_strip_measured(_strip(c))
+    info = _info(tab, "A17")
+    assert info["warn_de"] == 95.0
+    assert info["de"] == pytest.approx(87.3, abs=0.1)
+    assert [l for l, f in _flags(tab).items() if f] == []
+
+
 def test_an_estimated_chart_is_judged_by_the_estimated_limit(tmp_path):
     tab = _tab(tmp_path, accurate=False)
     tab._on_strip_measured(_strip("A"))
     red = sorted(l for l, f in _flags(tab).items() if f is True)
     assert red == ["A17", "A23"]
     info = _info(tab, "A17")
-    assert info["warn_de"] == 95.0 and info["accurate"] is False
+    assert info["warn_de"] == BLUES_LIMIT and info["accurate"] is False
 
 
 def test_a_profile_made_chart_is_judged_by_the_accurate_limit(tmp_path):
@@ -268,7 +289,7 @@ def test_each_limit_is_the_users_own(tmp_path):
         "patch_read_warn_de_estimated": 105.5, "patch_read_warn_de_accurate": 12.0})
     tab._on_strip_measured(_strip("A"))
     assert _info(tab, "A17")["warn_de"] == 105.5
-    assert [l for l, f in _flags(tab).items() if f] == []   # A17 is 105.3
+    assert [l for l, f in _flags(tab).items() if f] == []
 
 
 def test_the_card_names_the_limit_it_used(qapp, tmp_path):
@@ -432,7 +453,8 @@ def test_the_preview_draws_the_ring_in_its_colour(qapp, tmp_path, hex_mode,
 
 def test_a_yellow_patch_does_not_sound_off(tmp_path):
     import core.sound as snd
-    tab = _tab(tmp_path, settings={"sound_enabled": True})
+    tab = _tab(tmp_path, settings={"sound_enabled": True,
+                                   pf.ESTIMATED_KEY: BLUES_LIMIT})
     played = []
     tab._sound.play = played.append
     tab._sound._in_measurement = True

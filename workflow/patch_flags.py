@@ -154,6 +154,11 @@ order and coming back the same, the judge re-judging after each. Before
 * the shift and stand-out conditions are the ones measured against simulated
   misreads before the ranges (0 of 430 flagged reached yellow at 95, 4 of
   1,449 at 50, against 32 without the stand-out condition).
+
+These counts are on the chart's own D65 values. Since 4.3.126 the limit is
+compared with the difference under D50 (``verify_expected.apply_expected``),
+where vivid blues are nearer: the four blues of run1's strips A, F and O were
+97 to 105 and are 80 to 87, below 95.
 """
 from __future__ import annotations
 

@@ -18630,6 +18630,13 @@ disk agree (10.6's rule, the same numbers during and after, stands).
   (`workflow/measurement_report.py::chart_design_is_d65`). The Measurement
   Report asks the same function.
 * **Limits unchanged.** The `.ti3` and the profiles are not touched.
+  The default 95 is ArgyllCMS's own, for the numbers before the adaptation. On
+  Knut's beta-3 strips it outlined four blues (A17, A23, F4, O9: 97 to 105),
+  real colours his printer cannot reach. They are 80 to 87 now and get no
+  outline at 95. As strict as 95 was before is about 92 now (91 to 93 on 15
+  sets of readings, 90 to 94 on their single-ink ramps). Whether the default
+  follows is open. A patch confirmed before whose ΔE is now under the limit
+  stays in the memory but is not outlined yellow.
 * **`<stem>.confirmed.json`** (10.7) written before stays valid. What was
   confirmed stays confirmed, and the ΔE it holds are turned into the new count
   when it is read; the first reading of a corrected (green) patch is only a
