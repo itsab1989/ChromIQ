@@ -801,7 +801,6 @@
   "Prune .ti3 (-P)": ".ti3 snoeien (-P)",
   "Prune .ti3 to patches with ΔE ≤ (-P):": ".ti3 beperken tot vakken met ΔE ≤ (-P):",
   "Quality (-q):": "Kwaliteit (-q):",
-  "Quit without saving": "Stoppen zonder opslaan",
   "Randomise the patch order. Mixing up a structured set (a smooth ramp or an RGB grid) so neighbouring strips read differently is what lets a chart be safely read in either direction — it also unlocks the “tag as randomised” option on Save.": "Hussel de vakkenvolgorde. Een gestructureerde set (een vloeiende reeks of een RGB-raster) zo dooreenmengen dat naburige stroken er verschillend uitzien, maakt een kaart pas veilig in beide richtingen leesbaar — en ontgrendelt bij Opslaan de optie “als gerandomiseerd markeren”.",
   "Re-calibrate  (refine existing .cal)": "Herkalibreren  (bestaande .cal verfijnen)",
   "Re-measure only the strips where ΔE is worst.": "Alleen de stroken nameten waar de ΔE het slechtst is.",

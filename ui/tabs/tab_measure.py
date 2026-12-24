@@ -13075,6 +13075,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             else:
                 self._manager.abort()
 
+    def _quit_key_on_stock(self) -> None:
+        """Esc or q while the ORIGINAL chartread reads: the ending of Stop.
+
+        Forwarded, the key means "give up" at every question chartread asks,
+        and chartread then ends without writing its .ti3 (measured on
+        ArgyllCMS's own code: a calibration asked for in mid-chart, a strip
+        that looks like another one). So it is not forwarded: the reader stays
+        where it is, "Keep measuring" needs no key at all, and each of the
+        other answers does what it does after Stop."""
+        mgr = self._manager
+        if mgr.save_partial_in_progress and not mgr.saving_waits_for_calibration:
+            return                  # Save and stop is already on its way
+        self._key_watchdog.stop()
+        self._end_session(self._confirm_end_of_session(self.END_ABORT_KEY))
+
     def _on_stop(self) -> None:
         """Stop the measurement — through the one ending window (§S2.4/S2.5).
 
@@ -17032,12 +17047,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # KNUT'S WORDING, ACCEPTED VERBATIM (#130, 2026-08-06: "Accepted
         # suggestion for text").
         #
-        # The old title was "Stop measuring without saving?", which is true on
-        # stock chartread — Yes sends 'y' and the readings are gone — but false
-        # on the engine since beta.156, where Yes opens "Keep what you have
-        # measured so far?" and OFFERS to save. The question and the outcome
-        # disagreed on the default reader, so a careful reader would think Yes
-        # discarded their work.
+        # The old title was "Stop measuring without saving?". Yes opens "Keep
+        # what you have measured so far?" and OFFERS to save: on the engine
+        # since beta.156, on the original chartread since 4.3.126.
         msg = QLabel(
             tr("<b>Stop measuring?</b><br><br>"
                "You will be asked next whether to keep the strips you have "
@@ -17075,7 +17087,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         tint_dialog_primary(dlg, _TAB_COLOR)
         dlg.exec()
-        if chosen[0] == "y" and self._manager.engine_active:
+        if chosen[0] == "y":
             # ABORT GOES THROUGH THE ONE ENDING, like everything else.
             #
             # "y" is chartread's own answer and it throws the readings away
@@ -17091,9 +17103,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # no mode-specific key of its own; `_end_session` delegates to
             # `send_save_partial_and_quit` / `abort`, which already know which
             # mode and which reader they are in.
+            #
+            # BOTH READERS since 4.3.126 (Basti, 2026-12-24). The original
+            # chartread asks this only for values typed in (-x); a save waits
+            # until its menu is back (`MeasureManager._menu_expected`).
             self._send_failure_choice("n")
-            self._end_session(self._confirm_end_of_session(self.END_ABORT_KEY))
+            choice = self._confirm_end_of_session(self.END_ABORT_KEY)
+            self._end_session(choice)
             self._arm_key_watchdog()
+            if choice is None:
+                QApplication.instance().installEventFilter(self)
             return
         self._send_failure_choice(chosen[0])
         self._arm_key_watchdog()
@@ -18334,7 +18353,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # cancels the calibration and ends the reading cleanly.
         cancel_btn = btn_box.addButton(tr("Cancel Measurement"),
                                        QDialogButtonBox.ButtonRole.RejectRole)
+        # The original chartread saves nothing as it goes, so there the
+        # button asks first (4.3.126).
+        ask_first = (getattr(self._manager, "engine_active", True) is False
+                     and self._manager.has_unsaved_readings)
         cancel_btn.setToolTip(tr(
+            "Stops the calibration and ends this measurement. ChromIQ first "
+            "asks whether to keep what you have measured.") if ask_first else tr(
             "Stops the calibration and ends this measurement. Anything already "
             "measured has been saved as you went, so nothing is lost."))
         btn_box.rejected.connect(dlg.reject)
@@ -18369,9 +18394,28 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # Esc) instead of starting calibration. Esc at chartread's
             # calibration prompt cancels the run cleanly; chartread then exits
             # and _on_measure_done re-enables the UI (same path as "Give Up").
+            if ask_first:
+                # Esc here would end the original chartread with nothing
+                # written. "Keep measuring" goes back to this question.
+                choice = self._confirm_end_of_session(self.END_ABORT_KEY)
+                if choice is None:
+                    QTimer.singleShot(0, lambda: self._ask_calibration_again(
+                        cond, message, optional))
+                    return
+                self._end_session(choice)
+                self._arm_key_watchdog()
+                if choice == "save":
+                    # the calibration may still need a key (M-SAVE-NEEDS-CALIBRATION)
+                    QApplication.instance().installEventFilter(self)
+                return
             self._manager.send_key("\x1b")
             self._arm_key_watchdog()
             # Don't re-install the event filter: chartread is shutting down.
+
+    def _ask_calibration_again(self, cond: str, message: str,
+                               optional: bool) -> None:
+        if self._runner.is_running:
+            self._on_calibration_prompt(cond, message, optional)
 
     # ------------------------------------------------------------------
     # Calibrating during a measurement (K, or the Calibrate button)
@@ -18645,15 +18689,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.addWidget(note)
 
     def _quit_key_row(self) -> "tuple[str, str]":
-        """The "Esc / q" row of a Calibration complete window: what the keys
-        do with the LIVE reader. On ChromIQ's engine they lead to the one
-        ending window (`_on_abort_confirm`), which offers to keep the
-        readings. The original chartread asks its own "Abort?", and its Yes
-        writes no file, so there the old words stay true."""
-        if self._manager.engine_active:
-            return ("Esc / q", tr("Stop: ChromIQ asks whether to keep what "
-                                  "you have measured"))
-        return ("Esc / q", tr("Quit without saving"))
+        """The "Esc / q" row of a Calibration complete window. With both
+        readers the keys lead to the one ending window, which offers to keep
+        the readings (the original chartread: `_quit_key_on_stock`)."""
+        return ("Esc / q", tr("Stop: ChromIQ asks whether to keep what "
+                              "you have measured"))
 
     def _strip_key_rows(self) -> "list[tuple[str, str]]":
         """The keys a strip measurement listens for, as a Calibration complete
@@ -24115,6 +24155,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         "Nothing is read until the instrument is calibrated. "
                         "Press K or Calibrate to try again, or Stop to end the "
                         "measurement."))
+                return True
+            # ESC AND q ON THE ORIGINAL chartread ARE STOP (Basti, 2026-12-24).
+            if getattr(self._manager, "engine_active", True) is False \
+                    and (key == Qt.Key.Key_Escape or event.text() in ("q", "Q")):
+                TabMeasure._quit_key_on_stock(self)
                 return True
             sent = True
             if key == Qt.Key.Key_Escape:

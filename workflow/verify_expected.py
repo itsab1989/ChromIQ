@@ -9,7 +9,7 @@ Approved by Knut on #182 (questions of 5963902307, answered in 5964173774 and
    its own limit, "a verification judged against its profile" (ΔE 10 by
    default since beta 11, Knut 5983470377; before, the "chart made from a
    profile" limit, ΔE 30). Today's sRGB
-   estimate at the other limit (ΔE 95) stays the fallback.
+   estimate at the other limit (ΔE 92) stays the fallback.
 2. The fallback is also taken for a profile built under another light: an
    illuminant other than D50 (colprof ``-i``), another observer (``-o``) or
    FWA compensation (``-f``). Such a profile predicts colours under that

@@ -151,6 +151,8 @@ Same windows, same buttons; three differences, all in what the key means.
 | **Patch Read Failed** | Save Partial & Quit | same | same reason |
 | **Instrument Error / Wrong Strip / Interrupted** | Give Up | `\x1b` written to stdin | on the engine it is `{"cmd":"quit"}`; the meaning is the same |
 | **K** (no window) | — | **nothing**: a log line says calibrating during a measurement needs ChromIQ's engine. Not forwarded: stock strip mode reads an unknown key as "start reading", and stock patch mode's own `k` ends the program on a Cancel with no `.ti3` written (note 9) | on the engine K opens "Calibrate the Instrument" |
+| **Esc / q** (no window) | — | **nothing** since 4.3.126: the ending opens, as after Stop (note 2a, ⏳ awaiting confirmation) | on the engine the key goes out as `quit` and the ending follows the helper's answer |
+| **Calibration required** | Cancel, with something read | **nothing** until the ending is answered, since 4.3.126 (note 2a, ⏳ awaiting confirmation); with nothing read `\x1b`, as before (note 3) | on the engine the readings are written before it ends |
 | everything else | | identical | |
 
 ### Strip mode vs patch-by-patch — where they genuinely differ
@@ -194,7 +196,57 @@ the chain belonging to ITS mode.
 and our ending runs instead. That way this path sends **no mode-specific key of
 its own**; `_end_session` delegates to `send_save_partial_and_quit()` or
 `abort()`, which already know which mode and which reader they are in. Engine
-only; stock chartread's chain is different and works.
+only; stock chartread's chain is different and works. *(Both readers since
+4.3.126: note 2a.)*
+
+**Note 2a · Esc and q on the ORIGINAL chartread are Stop (4.3.126)**
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* Decided by
+Sebastian (Basti), 24 Dec 2026: with the original chartread too, Esc and q lead
+to *"Keep what you have measured so far?"*, the same ending as Stop. The rows
+below are how it was built.
+
+What was wrong, measured on ArgyllCMS 3.5.0's own `chartread.c` with a
+simulated instrument (`native/chartread_helper/tests/stock_chartread_sim.c`),
+one good read taken first:
+
+| Where chartread waits | Esc before 4.3.126 | Stop, Save and stop before 4.3.126 |
+|---|---|---|
+| the menu | *Strip Read Interrupted*; Give Up, Save and stop then sent `d`, which chartread took as "any other key to retry": nothing saved, the session went on | saved |
+| a calibration asked for in mid-chart | chartread ended, no question, **the readings were lost** | `d` started the calibration; nothing saved, the session went on |
+| *"Seem to have read strip pass …"*, *"very unexpected response"* (only with ArgyllCMS's own warnings switched on) | the same loss | nothing saved, the session went on |
+| a misread, a communication or another error (ChromIQ's own windows) | | saved |
+
+Since 4.3.126, in both reading modes and for every run type:
+
+| Answer | What is sent |
+|---|---|
+| (the key itself) | nothing; chartread stays at its prompt |
+| nothing read yet | no question, M-END-EMPTY, the reader is ended |
+| Save and stop, at the menu | `d`, then `y` at *"Are you sure"* |
+| Save and stop, at a give-up prompt | `r`; `d` only when the menu line has come back; `y` |
+| Save and stop, at a calibration prompt | `r`, which calibrates; `d` and `y` once the menu is back |
+| Discard and stop | nothing, `abort()` |
+| Keep measuring | nothing |
+
+* **The limit at a calibration prompt.** Stock chartread has no way from there
+  to its file except a calibration that works. If it fails, chartread asks
+  again, and ChromIQ says in the log and the status line what to do
+  (**M-SAVE-NEEDS-CALIBRATION**, §M-PROPOSED). The file is written after the
+  calibration. Esc at that point asks the ending again.
+* **Cancel in "Calibration Required"** asks the ending first when something has
+  been read. Keep measuring opens the calibration window again. With nothing
+  read, Cancel is as Knut ruled (note 3).
+* **"Abort ? - Are you sure"** is asked by stock chartread only when values are
+  typed in (`-x`), never with an instrument, and ChromIQ does not start stock
+  chartread that way. Its Yes takes the one ending there too: `n`, then the
+  menu is awaited before `d`, because chartread empties its keyboard buffer
+  on the way back.
+* The key lists and the log say the same for both readers.
+
+`tests/test_4426_stock_esc_keeps_readings.py` counts the readings in the file
+chartread wrote. Not proved: a real instrument, and Windows, where the keys go
+to a hidden console instead of a pty.
 
 **Note 4 · the window could not be reached on the engine at all.** Knut, #130:
 *"How can I reach the window during measurement session that have an abort
@@ -220,7 +272,8 @@ saving?"*. That is true on stock chartread, where Yes sends `y` and the readings
 are gone. On the engine Yes now routes to *"Keep what you have measured so
 far?"*, which **offers** to save — so the question and the outcome disagree on
 the default reader. Proposed on the issue rather than changed here, because the
-text belongs to §M.
+text belongs to §M. *(Since 4.3.126 Yes offers to save with both readers:
+note 2a.)*
 
 **Note 3 · the calibration prompt** (`_on_calibration_prompt`) sends `\x1b` for
 Cancel, which ends the session before any reading exists. **His ruling:** *"The

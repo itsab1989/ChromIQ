@@ -103,19 +103,18 @@ def without_no_device_error(text: str) -> str:
     return text.replace(f" ({NO_DEVICE_ERROR})", "")
 
 
-#: What the reader prints with every strip menu. True of the original
-#: chartread; with ChromIQ's engine the same keys lead to ChromIQ's own
-#: question, so its log says that instead (4.3.126). The reader's lines are
-#: English in every language, and so is this one.
+#: What both readers print with every strip menu. In ChromIQ the same keys
+#: lead to ChromIQ's own question, so the log says that instead (4.3.126). The
+#: reader's lines are English in every language, and so is this one.
 _READER_QUIT_LINE = "Esc or 'q' to quit without saving."
-_ENGINE_QUIT_LINE = ("Esc or 'q' to stop (ChromIQ asks whether to keep what "
-                     "you have measured).")
+_CHROMIQ_QUIT_LINE = ("Esc or 'q' to stop (ChromIQ asks whether to keep what "
+                      "you have measured).")
 
 
-def engine_prose(line: str) -> str:
-    """A line of the engine's own prose, as the log shows it."""
+def reader_prose(line: str) -> str:
+    """A line the reader printed, as the log shows it."""
     return without_no_device_error(line).replace(
-        _READER_QUIT_LINE, _ENGINE_QUIT_LINE)
+        _READER_QUIT_LINE, _CHROMIQ_QUIT_LINE)
 
 
 _STRIP_ERROR_RE        = re.compile(r"(?:Strip|Patch)\s+read\s+failed[^(]*\(([^)]+)\)", re.IGNORECASE)
@@ -214,6 +213,14 @@ _SPOT_READY_RE         = re.compile(r"Ready to read patch\s+'([^']+)'", re.IGNOR
 #: The same prompt's location, "Ready to read patch '66' at 'A2'"
 #: (chartread.c 2146): the patch a following " Patch read OK" belongs to.
 _SPOT_AT_RE            = re.compile(r"Ready to read patch\s+'[^']*'\s+at\s+'([^']+)'", re.IGNORECASE)
+#: Stock chartread's give-up prompts, every one of them (chartread.c 398, 1610,
+#: 1653, 1672, 1716, 1856, 1888): any key but Esc / q goes back to the menu.
+_GIVE_UP_PROMPT_RE     = re.compile(r"give up.*any other key to retry|any other key to retry.*give up", re.IGNORECASE)
+#: Its calibration prompts (instappsup.c, inst_handle_calibrate): any key but
+#: Esc / q calibrates, and only a calibration that works leads to the menu.
+_CAL_KEY_PROMPT_RE     = re.compile(r"hit any key to (?:continue|retry)", re.IGNORECASE)
+#: Values typed in (-x): the menu takes a whole line (chartread.c 2124).
+_LINE_INPUT_RE         = re.compile(r"then press <return>", re.IGNORECASE)
 _ABORT_CONFIRM_RE      = re.compile(r"Abort\s*\?\s*-\s*Are you sure\s*\?\s*\[y/n\]", re.IGNORECASE)
 _PATCH_NOT_FOUND_RE    = re.compile(r"Patch\s+'([^']+)'\s+not found", re.IGNORECASE)
 
@@ -997,6 +1004,11 @@ class MeasureManager(QObject):
         # know, because the sequence it would otherwise send waits for a prompt
         # that has already been printed and will never be printed again.
         self._at_unread_prompt: bool = False
+        #: Stock chartread's other prompts (`_note_stock_prompt`, 4.3.126).
+        self._at_cal_prompt: bool = False
+        self._at_abort_prompt: bool = False
+        self._menu_expected: bool = False
+        self._stock_line_input: bool = False
         # Two-step state for "Save Partial & Quit" from the misread dialog:
         #   None             — idle
         self._save_partial_state: str | None = None
@@ -1151,6 +1163,11 @@ class MeasureManager(QObject):
         self._window_hold_mark = 0
         self._read_something = False
         self._readings_count = 0
+        self._at_cal_prompt = False
+        self._at_abort_prompt = False
+        self._menu_expected = False
+        self._stock_line_input = False
+        self._stop_requested = False
         self._spot_patch_now = ""
         #: patch-by-patch (spot) reading, which answers keys differently — see
         #: :meth:`skip_current_strip`.
@@ -2371,7 +2388,51 @@ class MeasureManager(QObject):
             log.warning("engine: no command mapping for key %r", key)
             return
         self._at_unread_prompt = False       # see send_command
+        self._at_cal_prompt = False          # answered by this key
+        if self._at_abort_prompt:
+            # "Abort ? - Are you sure": anything but y goes back to the menu,
+            # which empties the keyboard buffer first (chartread.c 2144), so
+            # a key sent before the menu is back would be lost.
+            self._at_abort_prompt = False
+            self._menu_expected = key not in ("y", "Y")
         self._runner.write_stdin(key)
+
+    def _note_stock_prompt(self, line: str) -> None:
+        """Which question stock chartread is waiting at, from its own words.
+
+        "Save and stop" has to answer THAT question first: its 'd' is a
+        command at the menu only, and at every other prompt it is spent as
+        "any other key" (measured on ArgyllCMS's own chartread, 4.3.126)."""
+        if self._engine_active:
+            return
+        if _LINE_INPUT_RE.search(line):
+            self._stock_line_input = True
+        if _STRIP_MENU_RE.search(line) or _SPOT_READY_RE.search(line):
+            self._at_cal_prompt = self._at_abort_prompt = False
+            self._menu_expected = False
+        elif _GIVE_UP_PROMPT_RE.search(line) or _STRIP_INTERRUPTED_RE.search(line):
+            self._at_retry_prompt = True
+        elif _CALIBRATION_RE.search(line):
+            self._at_cal_prompt = False
+        elif _CAL_KEY_PROMPT_RE.search(line) or _CALIBRATION_PROMPT_RE.search(line):
+            self._at_cal_prompt = True
+            if (self._save_partial_state == "wait_menu_then_done"
+                    and _CAL_KEY_PROMPT_RE.search(line)):
+                from workflow import measurement_messages as M
+                self.info_message.emit("save_needs_calibration",
+                                       M.M_SAVE_NEEDS_CALIBRATION.render()[1])
+        elif _ABORT_CONFIRM_RE.search(line):
+            self._at_abort_prompt = True
+
+    @property
+    def saving_waits_for_calibration(self) -> bool:
+        """Save and stop was chosen and stock chartread asks for a
+        calibration first: the keys belong to that calibration."""
+        return self.save_partial_in_progress and self._at_cal_prompt
+
+    def _send_done(self) -> None:
+        """'d' at stock chartread's menu (a line of its own under -x)."""
+        self.send_key("d\r" if self._stock_line_input else "d")
 
     def dual_press_pending(self) -> bool:
         """True while the engine waits for the press of a hand dual strip
@@ -3989,14 +4050,19 @@ class MeasureManager(QObject):
             self._save_partial_state = "wait_are_you_sure"
             self.send_key("d")
             return
-        if self._at_retry_prompt:
+        if self._menu_expected:
+            # On its way back to the menu: 'd' goes out when it is there.
+            self._save_partial_state = "wait_menu_then_done"
+        elif self._at_retry_prompt or self._at_cal_prompt or self._at_abort_prompt:
             # Any key that is not Esc/q means retry, which returns to the strip
-            # menu — where 'd' is answered by a question that saves.
+            # menu — where 'd' is answered by a question that saves. At a
+            # calibration prompt it calibrates, and the menu follows once that
+            # works: stock chartread has no other way to its file from there.
             self._save_partial_state = "wait_menu_then_done"
             self.send_key("r")
         else:
             self._save_partial_state = "wait_are_you_sure"
-            self.send_key("d")
+            self._send_done()
 
     @property
     def save_partial_in_progress(self) -> bool:
@@ -4831,7 +4897,7 @@ class MeasureManager(QObject):
         ev = parse_engine_line(line)
         if ev is None:
             if line.strip():
-                on_line(engine_prose(line))
+                on_line(reader_prose(line))
                 # Keep the helper's own fatal sentence, which arrives here as
                 # prose. It is the only account of what went wrong when the
                 # helper dies before emitting a single event (#159).
@@ -6141,7 +6207,8 @@ class MeasureManager(QObject):
             self.info_message.emit("patch_not_found", tr("Patch '{name}' not found.").format(name=m.group(1)))
 
     def _handle_line(self, line: str, on_line: Callable[[str], None]) -> None:
-        on_line(without_no_device_error(line))
+        on_line(reader_prose(line))
+        self._note_stock_prompt(line)
         # Stock chartread announces the device in its -v header, before any
         # strip work begins. The engine reports the same thing as a JSON event
         # (see the "instrument" branch above), so both readers now identify the
@@ -6244,7 +6311,9 @@ class MeasureManager(QObject):
             self.all_stripes_done.emit()
         if _CALIBRATION_PROMPT_RE.search(line):
             self.calibration_prompt.emit("", "", False)
-        if _CALIBRATION_RE.search(line):
+        if (_CALIBRATION_RE.search(line)
+                and self._save_partial_state != "wait_menu_then_done"):
+            # (while saving: no "how to measure" window, the reader is ending)
             self.calibration_done.emit()
         # The engine PRINTS the same "Strip read failed …" line it also reports
         # as a JSON event, so parsing both raised the failure twice — two
@@ -6312,6 +6381,11 @@ class MeasureManager(QObject):
                 self._save_partial_state = None
                 self._ending_already_answered = True
                 self.send_key("q")
+            elif self._stop_requested:
+                # "Discard and stop" went out at the menu, where Esc only
+                # stops the armed read: finish it, as the engine branch does.
+                self._stop_requested = False
+                self.send_key("q")
             else:
                 self.strip_interrupted.emit()
         # Save-Partial on STOCK chartread: retry took us back to the strip menu,
@@ -6344,7 +6418,7 @@ class MeasureManager(QObject):
             self._at_retry_prompt = False
             if self._save_partial_state == "wait_menu_then_done":
                 self._save_partial_state = "wait_are_you_sure"
-                self.send_key("d")
+                self._send_done()
         m = _GENERIC_IERROR_RE.search(line)
         if m:
             # ierror() waits on "any other key to retry" exactly like a misread,

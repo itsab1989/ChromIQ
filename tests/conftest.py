@@ -943,7 +943,8 @@ def _no_test_opens_a_real_instrument_port(monkeypatch):
     So `ArgyllRunner.run`'s own last door (`instrument_port.runner_refuses`)
     refuses EVERY such launch inside the suite, whatever port it names, and
     the test FAILS, naming it. A binary that does not exist opens nothing and
-    is let through (the launch-failure tests need it). A test about a real
+    is let through (the launch-failure tests need it), and so is the one
+    simulated reader, which has no code to open a port. A test about a real
     reader uses the replay instrument or a fake runner. And
     `core.instrument_port.probe` answers "cannot tell", so no test depends on
     what is plugged into the machine running it; a test about the port guard
@@ -959,7 +960,13 @@ def _no_test_opens_a_real_instrument_port(monkeypatch):
                 or instrument_port.opens_no_port(name, list(args))):
             return None
         try:
-            exists = runner._resolve(tool).is_file()
+            resolved = runner._resolve(tool)
+            # ArgyllCMS's chartread built with a simulated instrument: the
+            # functions that list and open ports are not in it
+            # (native/chartread_helper/tests/stock_chartread_sim.c).
+            if resolved.name.removesuffix(".exe") == "stock_chartread_sim":
+                return None
+            exists = resolved.is_file()
         except Exception:      # noqa: BLE001 — unresolvable: nothing to open
             exists = False
         if not exists:

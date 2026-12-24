@@ -20,7 +20,7 @@ Knut's rulings on #182, built here:
   ======================  =========  ================  ============  ===========
   parameter               estimated  pre-conditioning  verification  calibration
   ======================  =========  ================  ============  ===========
-  Patch error limit       95         20                5             95
+  Patch error limit       92         20                5             92
   Strip test              on         on                off           on
   Neighbour limit         10         5                 3             10
   Colour-neighbour radius 15         30                30            30

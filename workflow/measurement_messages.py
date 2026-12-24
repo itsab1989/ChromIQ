@@ -151,6 +151,18 @@ M_CR30_STOCK_READER = _m(
     approved=False)
 
 
+#: --- PROPOSED: Save and stop while the original chartread asks for a
+#: calibration (4.3.126). A log line and the status line, no window.
+M_SAVE_NEEDS_CALIBRATION = _m(
+    "M-SAVE-NEEDS-CALIBRATION",
+    "One calibration before saving",
+    "Before it can save, ArgyllCMS chartread wants the calibration it asked "
+    "for. Put the instrument on its white tile (or in its calibration "
+    "position) and press the space bar. When the calibration has worked, "
+    "ChromIQ saves what you have measured and ends the measurement by itself.",
+    approved=False)
+
+
 # --- PROPOSED: a CR30 read ended and there is no other reader to try -------
 #: #159. When the engine run fails on an ordinary chart, ChromIQ restarts on
 #: stock ArgyllCMS chartread and tells the user so — see M-ENGINE-FELL-BACK,
@@ -20475,7 +20487,7 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_REPLACE_FAILED,
     M_PROFILE_INSTALL_REPLACE,
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
-    M_CR30_STOCK_READER,
+    M_SAVE_NEEDS_CALIBRATION, M_CR30_STOCK_READER,
     M_CR30_READ_ENDED, M_CR30_INSTRUMENT_GONE, M_CR30_PATCH_GAVE_UP,
     M_CR30_CALIBRATE, M_CR30_CALIBRATE_BLACK, M_CR30_MAGNET,
     M_CR30_HOW_TO_MEASURE, M_CR30_READ_FAILED,

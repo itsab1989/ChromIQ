@@ -572,12 +572,24 @@ target_include_directories(dual_strip_wire_test PRIVATE
   ${INSTLIB} ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(dual_strip_wire_test PRIVATE instlib)
 
+# 4.3.126: ArgyllCMS's own, unchanged chartread with a simulated instrument
+# (tests/test_4426_stock_esc_keeps_readings.py). Never part of a shipped build.
+add_executable(stock_chartread_sim EXCLUDE_FROM_ALL
+  ${CMAKE_CURRENT_SOURCE_DIR}/tests/stock_chartread_sim.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_stubs.c
+  ${INSTLIB}/alphix.c
+)
+target_include_directories(stock_chartread_sim PRIVATE
+  ${INSTLIB} ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(stock_chartread_sim PRIVATE instlib)
+
 set(_cq_link_targets chromiq-chartread i1pro2_lights_test i1pro3_lights_test
     i1pro3_conditions_test i1io_table_scan_test)
 list(APPEND _cq_link_targets i1pro2_lights_modes_test i1pro3_lights_modes_test)
 list(APPEND _cq_link_targets i1pro2_dual_test i1io_table_dual_test i1pro2_dual_lights_test)
 list(APPEND _cq_link_targets i1pro2_startcal_test spot_session_wire_test dual_strip_wire_test)
 list(APPEND _cq_link_targets i1pro_ruler_scan_test i1pro3_ruler_test)
+list(APPEND _cq_link_targets stock_chartread_sim)
 list(APPEND _cq_link_targets i1pro2_lights_modes_test_watched
      i1pro3_lights_modes_test_watched i1pro_ruler_scan_test_watched
      usb_failure_detail_test)

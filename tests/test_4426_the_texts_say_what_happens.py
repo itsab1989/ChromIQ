@@ -4,8 +4,8 @@
    fixed light grey (#b0b0b0), about 2:1 on the light appearance.
 2. "Quit without saving" stood beside Esc / q in the Calibration Complete
    windows, in the log, and "without saving" behind Give Up in four windows.
-   With ChromIQ's engine the keys lead to "Keep what you have measured so
-   far?", and Give Up leads there with both readers.
+   The keys and Give Up lead to "Keep what you have measured so far?" with
+   both readers (the original chartread since Basti's ruling of 24 Dec 2026).
 3. "The next and final step" stood in front of Build Profile, which is
    followed by the check.
 4. The CMYK+N help began the engine at six inks. It is needed from five.
@@ -85,15 +85,15 @@ def _texts(dlg):
 
 @pytest.mark.parametrize("spot", [False, True])
 @pytest.mark.parametrize("engine", [True, False])
-def test_the_key_list_names_what_the_live_reader_does(mtab, monkeypatch, engine, spot):
+def test_the_key_list_names_the_one_ending(mtab, monkeypatch, engine, spot):
     seen = []
     monkeypatch.setattr(mtab, "_exec_measurement_window", seen.append)
     mtab._manager._engine_active = engine
     mtab._spot_session = spot
     mtab._on_calibration_done()
     text = _texts(seen[0])
-    assert ("ChromIQ asks whether to keep what you have measured" in text) is engine
-    assert ("Quit without saving" in text) is not engine
+    assert "ChromIQ asks whether to keep what you have measured" in text
+    assert "Quit without saving" not in text
 
 
 def test_the_list_after_a_requested_calibration_too(mtab, monkeypatch):
@@ -131,7 +131,7 @@ def test_the_four_windows_say_so(mtab, monkeypatch):
     assert "to stop without saving" not in src
 
 
-def test_the_log_says_it_with_the_engine_only(qapp):
+def test_the_log_says_it_with_both_readers(qapp):
     from core.argyll_runner import ArgyllRunner
     from core.settings import AppSettings
     from workflow.measure_manager import MeasureManager
@@ -145,7 +145,8 @@ def test_the_log_says_it_with_the_engine_only(qapp):
     out.clear()
     m._engine_active = False
     m._handle_line(line, out.append)
-    assert out == [line]
+    assert out == [" 'd' when done, Esc or 'q' to stop (ChromIQ asks whether "
+                   "to keep what you have measured)."]
 
 
 def test_the_reader_still_prints_the_line_the_log_replaces():
