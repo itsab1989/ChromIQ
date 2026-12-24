@@ -48,6 +48,7 @@ from ui.fade_scroll import (OPTIONS_VIEW, OptionsScroll, RoomWatch,
                             count_only_the_page_on_show)
 from ui.gamut_panel import GamutPanel
 from ui.tab_header import TabHeader
+from ui.theme import note_ink
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.widgets import TailFollowLog, add_log_row, fit_log_height, log_can_give, GatedOption, NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
 from ui.ti2_loader import (has_spectral_data,
@@ -2679,7 +2680,7 @@ class TabCheckRefine(QWidget):
             from workflow import measurement_messages as mm
             precond_desc = QLabel(tr(mm._CR_PRECOND), dlg)
             precond_desc.setWordWrap(True)
-            precond_desc.setStyleSheet("color: #b0b0b0; font-size: 11px;")
+            precond_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
             body_lay.addWidget(precond_desc)
 
         # Scanner-target opt-in (engine/printtarg charts only) — same feature as

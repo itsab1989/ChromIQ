@@ -45,7 +45,7 @@ from ui.gradient_overlay import GradientOverlay
 from ui.tab_header import SpectrumStripe as _SpectrumStripe, TabHeader
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.dialogs.tools_dialogs import _popup_pair
-from ui.theme import accent_for
+from ui.theme import accent_for, note_ink
 from ui.widgets import (
     NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox,
     PrefixLockedLineEdit, disabled_primary_qss, load_magenta_folder_icon,
@@ -5666,10 +5666,10 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                ).format(ext=_mod_keys()["ext"]),
             left)
         grid_hint.setWordWrap(True)
-        # palette(mid) was nearly invisible on the dark grid background; use an
-        # explicit readable grey with a little breathing room.
+        # The theme's own secondary ink: palette(mid) was nearly invisible on the
+        # dark grid background, and a fixed light grey was so on the light one.
         grid_hint.setStyleSheet(
-            "color: #b0b0b0; font-size: 11px; font-style: italic; padding: 2px 0;")
+            f"color: {note_ink()}; font-size: 11px; font-style: italic; padding: 2px 0;")
         lv.addWidget(grid_hint, 0)
 
         self._grid = _ReorderListWidget(left)
@@ -5727,7 +5727,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # last one (Knut). Updated from the live grid on every change.
         self._grid_count_lbl = QLabel("", left)
         self._grid_count_lbl.setStyleSheet(
-            "color: #b0b0b0; font-size: 11px; padding: 2px 2px;")
+            f"color: {note_ink()}; font-size: 11px; padding: 2px 2px;")
         self._grid_count_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
         lv.addWidget(self._grid_count_lbl, 0)
         # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta) are not
@@ -5737,7 +5737,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._fixed_note_lbl.setObjectName("fixed_places_note")
         self._fixed_note_lbl.setWordWrap(True)
         self._fixed_note_lbl.setStyleSheet(
-            "color: #b0b0b0; font-size: 11px; padding: 2px 2px;")
+            f"color: {note_ink()}; font-size: 11px; padding: 2px 2px;")
         self._fixed_note_lbl.setVisible(False)
         lv.addWidget(self._fixed_note_lbl, 0)
         # Status / info line sits under the patch grid (left column only), not
