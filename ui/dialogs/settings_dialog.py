@@ -2393,10 +2393,10 @@ LIMITS_PURPOSE_HELP = (
     "ArgyllCMS marks them (ACCURATE_EXPECTED_VALUES), so their expected "
     "colours are close to what the printer should print, and a much smaller "
     "difference is already suspicious.\n"
-    "  • Verification charts, default 5: a verification chart ChromIQ "
-    "printed, through the profile or filled From Profile Gamut, is compared "
-    "with what the run's profile predicts for it, so its expected colours "
-    "are the closest of all.\n"
+    "  • Verification charts, default 5: a verification chart that ChromIQ "
+    "printed through the profile, or filled with From Profile Gamut, is "
+    "compared with what the run's profile predicts for it, so its expected "
+    "colours are the closest of all.\n"
     "  • Calibration charts, default 92: their expected colours are "
     "ArgyllCMS's estimate too.\n"
     "The chart decides which value applies when you measure, so you never "
@@ -3914,8 +3914,11 @@ class SettingsDialog(QDialog):
                   "and the note says why. A chart made this way is drawn again "
                   "the same way, whatever this switch says later. This was "
                   "compared patch for patch with i1Profiler 3.8.6 on A4. "
-                  "Nobody has yet measured such a sheet on a real table in "
-                  "i1Profiler."),
+                  "One such A4 sheet (528 patches, M0) has been measured on a "
+                  "real i1iO 2 in both programs, and the two agreed closely: "
+                  "0.4 ΔE00 on average, 1.4 at most. Charts of several pages, "
+                  "and M1 or M2, have not been compared on a real table "
+                  "yet."),
                tr(
                   "Which charts: an RGB chart made by ChromIQ's layout engine "
                   "for the i1Pro, with no spacers between the patches and every "

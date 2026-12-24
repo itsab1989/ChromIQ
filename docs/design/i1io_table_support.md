@@ -3599,10 +3599,14 @@ gaps differ, every one between two patches whose darker one lies within 1.1 L* o
 
 ### Not yet known
 
-* Nobody has measured such a sheet on a real i1iO table in i1Profiler or imported a real
-  measurement; the layout was compared with i1Profiler 3.8.6's own chart from the `.txf`. The
-  import was run on simulated i1Profiler measurements (one page, and two pages under each of the
-  three numberings). The only real i1Profiler measurement of an i1iO chart on several pages seen
+* One such sheet has been measured on a real i1iO 2 in ChromIQ and in i1Profiler (#129,
+  2026-12-20; the chart from ChromIQ 4.3.116): A4, one page, 528 patches (22 rows of 24), both
+  M0. All 528 patches were in their place; the two differ by 0.37 ΔE00 on average, 0.89 at the
+  95th percentile and 1.37 at most. The real `.mxf` also went through ChromIQ's import steps
+  (`assess`, `complete_from_turned_order`; run 2026-12-24, with the order taken from the chart's
+  own `.txf`): 528 of 528 patches placed and filed. Not measured on a real table yet: several
+  pages, M1 and M2. The import of several pages was run on simulated i1Profiler measurements
+  only (two pages under each of the three numberings). The only real i1Profiler measurement of an i1iO chart on several pages seen
   is X-Rite's own sample (an i1iO 3, not an i1iO 2); it numbers its Locations within the page. A
   real i1iO 2 measurement numbered in a way none of the three fits would be refused (not
   misfiled) until it is known; one that names its instrument other than "i1iO" is refused too.

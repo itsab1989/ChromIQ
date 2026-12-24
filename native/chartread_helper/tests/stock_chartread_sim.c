@@ -26,13 +26,43 @@
  *                   chartread's own rules: strip by strip every key that is no
  *                   command of its menu, patch by patch only Return and space.
  *
+ *   CQ_SIM_SPLIT    words of chartread.c's own output: whenever it prints them,
+ *                   it stops for CQ_SIM_SPLIT_MS (default 300) in their middle.
+ *
  * Never part of a shipped build. AGPL-3.0, see ../../instlib/License.txt. */
 
 #define new_inst      cq_sim_new_inst
 #define new_icompaths cq_sim_new_icompaths
+#include <stdarg.h>
+#include <stdio.h>
+static int sim_printf(const char *fmt, ...);
+#define printf sim_printf
 #include "../../instlib/chartread.c.orig"
+#undef printf
 
 #include <unistd.h>
+
+/* chartread's output, as a loaded computer can deliver it: in two pieces */
+static int sim_printf(const char *fmt, ...) {
+	char buf[8192];
+	const char *w = getenv("CQ_SIM_SPLIT"), *ms = getenv("CQ_SIM_SPLIT_MS");
+	char *at;
+	int n;
+	va_list ap;
+	va_start(ap, fmt);
+	n = vsnprintf(buf, sizeof(buf), fmt, ap);
+	va_end(ap);
+	if (w != NULL && *w != '\0' && (at = strstr(buf, w)) != NULL) {
+		at += strlen(w)/2;
+		fwrite(buf, 1, (size_t)(at - buf), stdout);
+		fflush(stdout);
+		msec_sleep(ms != NULL ? (unsigned int)atoi(ms) : 300);
+		fputs(at, stdout);
+		fflush(stdout);
+	} else
+		fputs(buf, stdout);
+	return n;
+}
 
 #define SIM_STRIPS 256
 #define SIM_STEPS  128

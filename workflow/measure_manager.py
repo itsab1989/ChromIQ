@@ -219,6 +219,10 @@ _GIVE_UP_PROMPT_RE     = re.compile(r"give up.*any other key to retry|any other 
 #: Its calibration prompts (instappsup.c, inst_handle_calibrate): any key but
 #: Esc / q calibrates, and only a calibration that works leads to the menu.
 _CAL_KEY_PROMPT_RE     = re.compile(r"hit any key to (?:continue|retry)", re.IGNORECASE)
+#: A calibration that did not work: what chartread prints (instappsup.c), and
+#: the prompt it then waits at.
+_CAL_FAILED_RE         = re.compile(r"Calibration failed with '([^']*)'\s*(\([^)]*\))?", re.IGNORECASE)
+_CAL_RETRY_PROMPT_RE   = re.compile(r"hit any key to retry", re.IGNORECASE)
 #: Patch by patch's 'g' (chartread.c 2074): a location is typed, then Return.
 _GOTO_PROMPT_RE        = re.compile(r"Enter patch to go to", re.IGNORECASE)
 #: Whole sheets on an XY table (chartread.c 1126, 1196): any key but Esc / q
@@ -614,6 +618,9 @@ class MeasureManager(QObject):
     # The engine reports all three; stock chartread only has the bare prompt, so
     # it sends ("", "", False) and the dialog falls back to its own wording.
     calibration_prompt     = pyqtSignal(str, str, bool)
+    #: The ORIGINAL chartread only: the calibration its window asked for did
+    #: not succeed and chartread waits to try again (what it reported).
+    calibration_wanted_again = pyqtSignal(str)
     # The engine could not use the instrument, so the run was restarted on stock
     # ArgyllCMS chartread. Carries the reason, for the log/status line.
     engine_fell_back       = pyqtSignal(str)
@@ -1825,14 +1832,59 @@ class MeasureManager(QObject):
         follow-on run can register its own (same pattern as targen→printtarg)."""
         log.info("chartread: %s  [cwd=%s]", " ".join(args), cwd)
         self._prepare_stock_count("-r" in args)
+
+        def finish(code: int) -> None:
+            self._stock_held_over()
+            on_finish(code)
+
         self._runner.run(
             "chartread",
             args,
             cwd,
-            on_line=lambda line: self._handle_line(line, on_line),
-            on_finish=on_finish,
+            on_line=lambda line: self._stock_line(line, on_line),
+            on_finish=finish,
             use_pty=True,
         )
+
+    # -- a line of chartread's that arrives in pieces (4.3.127) ------------
+    #
+    # Most of chartread's prompts end without a newline, so the reader hands a
+    # line over after 0.15 s of silence. A computer under load can make that
+    # pause in the MIDDLE of a line, and then no piece is the prompt. So a cut
+    # piece that does not end like a prompt is shown at once, and is looked at
+    # together with its rest, once.
+
+    #: How chartread's own prompts end (every `fl_end` in chartread.c).
+    _STOCK_PROMPT_END_RE = re.compile(r"(?:[:.?\]]|give up)\s*$", re.IGNORECASE)
+    #: No rest for this long: the piece is looked at as it is.
+    STOCK_REST_MS = 1000
+    _stock_held: str = ""
+    _stock_held_on_line: "Callable[[str], None] | None" = None
+    _stock_rest: "QTimer | None" = None
+
+    def _stock_line(self, line: str, on_line: Callable[[str], None]) -> None:
+        shape = getattr(self._runner, "line_shape", None)
+        cut, goes_on = shape if isinstance(shape, tuple) else (False, False)
+        if not goes_on:
+            self._stock_held_over()
+        elif self._stock_rest is not None:
+            self._stock_rest.stop()
+        whole, self._stock_held = self._stock_held + line, ""
+        on_line(reader_prose(line))
+        if cut and not self._STOCK_PROMPT_END_RE.search(whole):
+            self._stock_held, self._stock_held_on_line = whole, on_line
+            self._stock_wait("_stock_rest", self.STOCK_REST_MS,
+                             self._stock_held_over)
+            return
+        self._recognise_line(whole, on_line)
+
+    def _stock_held_over(self) -> None:
+        """The held piece gets no rest: look at it as it is."""
+        if self._stock_rest is not None:
+            self._stock_rest.stop()
+        held, self._stock_held = self._stock_held, ""
+        if held:
+            self._recognise_line(held, self._stock_held_on_line)
 
     def _prepare_stock_count(self, resume: bool) -> None:
         """The chart's locations, strip by strip, for counting what stock
@@ -1856,6 +1908,8 @@ class MeasureManager(QObject):
         self._stock_all_read_at_start = False
         self._stock_warned = None
         self._stock_menu_line = ""
+        self._stock_held = self._stock_cal_failure = ""
+        self._stock_cal_window = False
         try:
             from workflow.measurement_pairing import chart_locations
             ti2 = getattr(self, "_chart_ti2", None)
@@ -2584,6 +2638,7 @@ class MeasureManager(QObject):
             self._stop_patience()
             if not self._save_asked_calibration:
                 self._save_asked_calibration = True
+                self._stock_cal_window = True
                 self.save_needs_you.emit("calibration")
             return
         if prompt == "give_up":
@@ -6460,6 +6515,10 @@ class MeasureManager(QObject):
 
     def _handle_line(self, line: str, on_line: Callable[[str], None]) -> None:
         on_line(reader_prose(line))
+        self._recognise_line(line, on_line)
+
+    def _recognise_line(self, line: str, on_line: Callable[[str], None]) -> None:
+        """What one whole line of the reader's means; it is shown already."""
         # An ending the person chose answers the prompts itself: the reads are
         # still counted below, but nothing opens a window or moves on.
         ending = self._note_stock_prompt(line)
@@ -6546,6 +6605,8 @@ class MeasureManager(QObject):
         # was already complete is news only once read whole again.
         if _ALL_DONE_RE.search(line) and self._all_done_is_news() and not ending:
             self.all_stripes_done.emit()
+        if not self._engine_active:
+            self._note_stock_calibration(line)
         if _CALIBRATION_PROMPT_RE.search(line) and self._stock_goal is None:
             self.calibration_prompt.emit("", "", False)
         if _CALIBRATION_RE.search(line) and self._stock_goal is None:
@@ -6682,6 +6743,28 @@ class MeasureManager(QObject):
             self.spot_ready.emit(m.group(1))
         if _ABORT_CONFIRM_RE.search(line) and not ending:
             self.abort_confirm.emit()
+
+    #: The calibration under way was asked for in the "Calibration Required"
+    #: window, so a failure brings the window back.
+    _stock_cal_window: bool = False
+    _stock_cal_failure: str = ""
+
+    def _note_stock_calibration(self, line: str) -> None:
+        """A failed calibration on the original chartread: it says "Calibration
+        failed with ..." and waits at "Hit any key to retry", without asking for
+        the calibration position again. Until 4.3.127 only the log said so."""
+        if _CALIBRATION_PROMPT_RE.search(line):
+            self._stock_cal_window = True
+            self._stock_cal_failure = ""
+        elif _CALIBRATION_RE.search(line) or _STRIP_MENU_RE.search(line) \
+                or _SPOT_READY_RE.search(line):
+            self._stock_cal_window = False
+        m = _CAL_FAILED_RE.search(line)
+        if m:
+            self._stock_cal_failure = " ".join(x for x in m.groups() if x)
+        if (_CAL_RETRY_PROMPT_RE.search(line) and self._stock_cal_window
+                and self._stock_goal is None):
+            self.calibration_wanted_again.emit(self._stock_cal_failure)
 
     def _patches_on_sheet(self, sheet: int) -> int:
         """How many patches sheet *sheet* of a whole-sheet read holds."""

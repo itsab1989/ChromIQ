@@ -55,7 +55,7 @@ class Sitting:
     def __init__(self, tab, reader: Path, chart: Path, work: Path, monkeypatch, *,
                  patch_mode=False, resume_from: "Path | None" = None, plan="", cal="",
                  start_cal=False, dial=False, answers=None, extra="",
-                 scan_ms=300, cal_ms=300):
+                 scan_ms=300, cal_ms=300, split="", split_ms=300, hold=None):
         from PyQt6.QtWidgets import QApplication
         from workflow.measure_manager import MeasureParams
         self.app = QApplication.instance()
@@ -76,6 +76,8 @@ class Sitting:
         monkeypatch.setenv("CQ_SIM_BUTTON", str(self.button))
         monkeypatch.setenv("CQ_SIM_SCAN_MS", str(scan_ms))
         monkeypatch.setenv("CQ_SIM_CAL_MS", str(cal_ms))
+        monkeypatch.setenv("CQ_SIM_SPLIT", split)
+        monkeypatch.setenv("CQ_SIM_SPLIT_MS", str(split_ms))
         for name, on in (("CQ_SIM_START_CAL", start_cal), ("CQ_SIM_CAL_DIAL", dial)):
             if on:
                 monkeypatch.setenv(name, "1")
@@ -95,8 +97,9 @@ class Sitting:
         self.answers = dict(answers or {})
         self.windows: "list[str]" = []
         self.said: "list[str]" = []         # the words of each window
-        self.hold = None                    # title -> True: leave it open
+        self.hold = hold                    # title -> True: leave it open
         self.lines: "list[str]" = []
+        self._between = "" if split else "\n"   # a split line is two of them
         self.codes: "list[int]" = []
         self._busy = None
         tab._ti1_path = self.stem.with_suffix(".ti1")
@@ -110,7 +113,7 @@ class Sitting:
 
     @property
     def text(self) -> str:
-        return "\n".join(self.lines)
+        return self._between.join(self.lines)
 
     @property
     def ti3(self) -> Path:

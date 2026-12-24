@@ -54,6 +54,7 @@ class _Tab(QWidget):
         super().__init__()
         self._log = _Log()
         self._live_measure_windows: list = []
+        self._closed_at_the_end = []
         self.flashed: list = []
 
     def _flash_status(self, text, duration_ms=0):

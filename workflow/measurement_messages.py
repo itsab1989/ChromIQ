@@ -164,6 +164,17 @@ M_SAVE_NEEDS_CALIBRATION = _m(
     "the measurement by itself. If it does not work, this window comes back.",
     approved=False)
 
+#: The original chartread's calibration failed (4.3.127): stands at the top of
+#: the "Calibration Required" window, which comes back. {reason}: chartread's
+#: own words.
+M_CAL_FAILED_TRY_AGAIN = _m(
+    "M-CAL-FAILED-TRY-AGAIN",
+    "The calibration did not succeed",
+    "The calibration did not succeed. Please put the instrument in place as "
+    "described here, then press {start} to try again.\n\n"
+    "What the instrument reported: {reason}",
+    approved=False)
+
 M_SAVE_NOT_FINISHED = _m(
     "M-SAVE-NOT-FINISHED",
     "Your measurement is not saved yet",
@@ -20516,7 +20527,7 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_REPLACE_FAILED,
     M_PROFILE_INSTALL_REPLACE,
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
-    M_SAVE_NEEDS_CALIBRATION, M_SAVE_NOT_FINISHED,
+    M_SAVE_NEEDS_CALIBRATION, M_CAL_FAILED_TRY_AGAIN, M_SAVE_NOT_FINISHED,
     M_SAVE_ONLY_AFTER_LAST_SHEET, M_CR30_STOCK_READER,
     M_CR30_READ_ENDED, M_CR30_INSTRUMENT_GONE, M_CR30_PATCH_GAVE_UP,
     M_CR30_CALIBRATE, M_CR30_CALIBRATE_BLACK, M_CR30_MAGNET,
