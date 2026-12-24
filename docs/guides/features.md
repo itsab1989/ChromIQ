@@ -1,9 +1,10 @@
 # Everything ChromIQ can do
 
 This page describes ChromIQ's features in more detail than the
-[README](../../README.md). You don't need any of it for your
-[first profile](../../README.md#your-first-profile). Come back when you want
-more. Every setting in the app also has an **ⓘ** that explains it.
+[README](../../README.md). You don't need any of it for your first profile: the
+guide [Your first printer profile](printer-profile.md) takes you through that step
+by step. Come back when you want more. Every setting in the app also has an **ⓘ**
+that explains it.
 
 - [Guided and Manual](#guided-and-manual)
 - [Presets](#presets)
@@ -22,17 +23,39 @@ ChromIQ is built on [ArgyllCMS](https://www.argyllcms.com/) by Graeme Gill. Wher
 this page names a program, such as `targen` or `colprof`, it is one of
 ArgyllCMS's.
 
+<sub>The pictures show the real app. The printers and the readings in them are
+simulated.</sub>
+
 ---
 
 ## Guided and Manual
 
-**Guided** asks for your instrument, the paper and the number of pages, and
-chooses the rest. How many patches fit is known from trying: ChromIQ has a table
-of measured page capacities.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../readme/9-guided-and-manual-dark.png">
+    <img src="../readme/9-guided-and-manual-light.png" alt="The left side of the Create Chart tab twice: with GUIDED chosen there are a few fields and the number of patches, with MANUAL chosen there are presets and many settings" width="860">
+  </picture>
+</p>
 
-**Manual** shows the options of the ArgyllCMS programs, with the command that
-will run. You can save your settings as defaults for each tab, or as a named
-preset.
+**Guided** (left) is for your first profile and for everyday use. It asks for your
+instrument, the paper and the number of pages, and chooses the rest. How many
+patches fit is known from trying: ChromIQ has a table of measured page capacities.
+A box in the panel lists the settings it applies for you.
+
+**Manual** (right) is for everybody who wants to decide more: presets, page layout,
+and the options of the ArgyllCMS programs, with the command that will run. You can
+save your settings as defaults for each tab, or as a named preset.
+
+**You can switch at any time**, with the two buttons at the top of the tab. The
+settings that both have, and that you have changed, come along. After you generate a
+chart in Guided, Manual shows the values it was made with. That is a good way to
+learn what the settings do.
+
+> [!NOTE]
+> **GUIDED is missing?** Then **Enable calibration options** is ticked in
+> **Preferences → General → Behaviour**. With it on, Guided is put away and the tabs
+> open on Manual. Most inkjet users don't need that option
+> ([why](#calibration)). Untick it, and Guided is back. Your projects don't change.
 
 | Tab | What does the work |
 |---|---|
@@ -48,14 +71,31 @@ Create Chart (Manual) comes with **191 ready-made charts**, grouped by
 instrument: ColorMunki / i1Studio / ColorChecker Studio, i1Pro / i1Pro 2 /
 i1Pro 3, i1Pro 3 Plus, CR30, scanner, and Red River Paper.
 
-A few of them are listed directly for each instrument and paper size. The others
-wait under an arrow at the end of their group. The **gear button** beside the
-presets folder opens **Settings for built-in presets**, where you tick the ones
-you want in the list.
+**To use one:** open Create Chart, choose **Manual**, and pick it under **Select
+preset**. The name says what you get: *A4-484p-1page* is one A4 page with 484
+patches. ChromIQ makes the chart straight away.
 
-On a verification run, **Which presets can be used for verification?** shows
-which charts can answer what the report you plan asks for, and why others
-cannot.
+**To save your own:** set everything as you like it and press **+** beside the list.
+Your presets stay at the top.
+
+**A shorter or longer list.** A few built-in presets are listed directly for each
+instrument and paper size. The others wait under an arrow at the end of their group.
+The **gear button** beside the list opens **Settings for built-in presets**, where
+you tick the ones you want to see:
+
+<p align="center">
+  <img src="images/features/presets-shown.png" alt="The window Settings for built-in presets: a list of charts with a tick box each, and the buttons Export list, Import list, Apply and save, and Close" width="700">
+</p>
+
+**For a verification**, not every chart can answer every question. Set **Run type**
+to **Verification** and press **Which presets can be used for verification?** in the
+presets box. The window lists every preset with the number of values its chart can
+answer. A dot marks the charts made for this job. Click one to see what it can and
+cannot answer, and double-click to load it:
+
+<p align="center">
+  <img src="images/features/presets-for-verification.png" alt="The window Which presets can be used for verification: a table of presets with patches, pages and the number of metrics each can answer. A dot marks charts made for verification" width="860">
+</p>
 
 ## Printing
 
@@ -81,9 +121,22 @@ orientation. **Clear Print Queue** helps when a job is stuck.
 
 ## Measuring
 
-The chart of the current run is loaded by itself. The preview shows which strip
-or patch comes next, and can show the expected and the measured colour side by
-side.
+The chart of the current run is loaded by itself. Press **Start Measurement**; the
+preview shows which strip or patch comes next. How to hold and move the instrument
+is explained in [the step by step guide](printer-profile.md#3-measure-it).
+
+**What a patch shows** once it is read is set under **Live preview → Each patch
+shows**. Usually it is split: one half the expected colour, the other the measured
+one. With **Show patch values on hover** ticked, the numbers appear when you point
+at a patch:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../readme/3-expected-and-measured-dark.png">
+    <img src="../readme/3-expected-and-measured-light.png" alt="Enlarged part of the preview: patches divided by a diagonal, a strong colour above and a softer one below. Beside them a card for patch D3 with the expected and the measured values, and the difference between the two" width="700">
+  </picture>
+  <br><sub>An enlarged part of the preview.</sub>
+</p>
 
 - **When you read by hand, every strip is saved as soon as it is read.** You can
   stop and continue later. This is so with ChromIQ's own reading engine, which is
@@ -109,39 +162,73 @@ drivers…**.
 
 ## Building the profile
 
-Build Profile has the options of `colprof`, among them:
+Open **4. Build Profile**. The measurement of the current run is already chosen. In
+**Guided** you can press **Build Profile** at once; the few fields there are
+explained in [the step by step guide](printer-profile.md#4-build-the-profile).
 
-- the light under which the print will be seen (D50, D65, A, C, F5, F8, F10)
-  and the observer (1931 2°, 1964 10° and the 2015 ones);
-- compensation for papers with optical brighteners;
-- viewing conditions and gamut mapping;
-- **black generation**: how much black ink the profile uses in dark colours, with
-  each rule explained in plain words.
+**Manual** has the options of `colprof`. The ones people ask about most:
 
-**Install Profile** copies the profile to the folder where your system looks for
-it. **Use as Pre-conditioning** starts a second, better aimed chart from the
-profile you just made.
+| Setting | When you would touch it |
+|---|---|
+| **Gamut Source** | Your photos are in a colour space other than Adobe RGB or sRGB. It tunes how colours are treated that the printer cannot reach |
+| **Illuminant** and **CIE Observer** | The prints will hang under a particular light, not under normalised daylight (D50, the usual choice). D65, A, C, F5, F8 and F10 are there too |
+| **FWA Compensation** | The paper has optical brighteners and looks bluish-white |
+| **Viewing conditions** and gamut mapping | You know in what surroundings the print is looked at, or want a certain character for perceptual or saturation |
+| **Black generation** | Only for CMYK: how much black ink is used in dark colours. Each rule is explained in plain words |
+
+If you are not sure, leave a setting as it is.
+
+**When it is done**, the window **Profile Built** offers the next steps:
+
+- **Install on this Mac** (elsewhere **Install Profile**) copies the profile to the
+  folder where your system looks for it.
+- **← Use as Pre-conditioning** starts a second chart. ChromIQ uses the profile to
+  spread the new colours evenly by how they look on your printer. This often gives a
+  better second profile. It gets a run of its own, so the first one stays.
+- **Check Profile Quality →** goes on to the check.
 
 A second profile builder is in beta, see
 [the ChromIQ profile engine](../../README.md#experimental-the-chromiq-profile-engine-beta).
 
 ## Checking the profile and the 3D view
 
-**Analyse Profile Quality** compares the profile with your measurement and shows
-the colour difference (ΔE) for every patch. Strips above the limit you set can
-be read again, and the profile rebuilt.
+Open **5. Check & Refine** and press **Analyse Profile Quality**. ChromIQ compares the
+profile with your measurement and shows the colour difference (ΔE) for every patch.
+If patches lie above the limit you set, it names their strips, and **← Guide Me
+Through Refinement** takes you to the Measure tab to read just those again. What the
+numbers mean is in [the step by step guide](printer-profile.md#5-check-the-result).
 
-The 3D view shows the range of colours the profile can reach, with its volume.
-Load a second profile to compare the two: ChromIQ shows both shapes and how much
-of each lies inside the other.
+**The 3D view** on the right shows the range of colours the profile can reach (its
+*gamut*), with its volume. Turn it with the mouse.
+
+**To compare two profiles**, for example two papers, choose the second one with the
+folder button beside **Compare with** and press **Run Gamut Analysis**. **Combined**
+shows both shapes in one, and the sliders make one of them see-through. Below you
+read how much of each lies inside the other:
+
+<p align="center">
+  <img src="images/features/two-gamuts.png" alt="The gamut view with a glossy and a matte paper: the smaller shape sits inside the larger, see-through one. Below are the two volumes and how much of each is covered by the other" width="700">
+</p>
 
 This check says how well the profile fits the chart it was made from. How well a
 new print comes out is what a verification and the Measurement Report are for.
 
 ## Measurement Report
 
+The report answers the question "how close did this print come?" It is made for
+[verifications](#verification).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../readme/7-measurement-report-dark.png">
+    <img src="../readme/7-measurement-report-light.png" alt="The Measurement Report window: a list of dated measurements, the report type and the limits, and a graph of the colour difference over time" width="860">
+  </picture>
+</p>
+
 Open it from the Measure tab, or from **Tools → Measurement report (accuracy &
-trends)**. You choose what kind of report you need and the limits it uses.
+trends)**. Tick the measurements you want in it, choose what kind of report you need
+(**Report type**) and the limits it uses (**Judged against**), and press **Generate
+report**. **ChromIQ default (recommended)** is a good set of limits to start with.
 ChromIQ then marks every value PASS or FAIL. It writes INFO where the limits say
 nothing about a value, and N-A, with the reason, where your chart cannot answer.
 
@@ -191,6 +278,21 @@ patch set**.
 - **3D distribution…** shows all your colours as a cube, so that you can see gaps.
 - **Apply / Save…** hands the chart back to Create Chart.
 
+**New patch set…** in that window makes a whole set for you. Choose **Generate colour
+sets** and tick what you need. Behind each line you see how many patches it adds:
+
+<p align="center">
+  <img src="images/features/new-patch-set.png" alt="The window New patch set: the choices Seed from targen, Paste colour values and Generate colour sets, and below the colour sets with a tick box, their numbers and how many patches each one adds" width="700">
+</p>
+
+**Show 3D Preview** in the same window, or **Tools → Show patch distribution (3D)** for
+the chart you have, shows where the colours sit. Turn the cube with the mouse and look
+for holes: in a hole the profile has to guess.
+
+<p align="center">
+  <img src="images/features/patch-distribution.png" alt="The window Patch distribution: a cube with one coloured dot for each of the 484 patches, spread evenly through it" width="700">
+</p>
+
 **Colour sets** can be stacked in any mix, and colours that occur twice are
 removed:
 
@@ -208,53 +310,196 @@ removed:
 
 ## CMYK and more inks
 
-Charts can be made for CMYK printers, and for CMYK with extra inks such as orange,
-green or light cyan. You can set an ink limit, add ramps for each ink and for
-overprints, and use an existing profile to place the colours well. ChromIQ saves
-such a chart as a TIFF with one channel per ink, and as a vector PDF if you want.
-The preview can show each ink by itself.
+**Do you need this?** Probably not. Many photo printers have six or more inks but
+still take RGB values, and the driver mixes the inks. Then the normal way is the right
+one. A CMYK profile only makes sense if you can send ink amounts to the printer
+yourself, for example through a RIP.
+
+If you can: open Create Chart in **Manual** and choose your inks under **Device Type**,
+CMYK or CMYK with extra inks such as orange, green or light cyan. Then
+
+- set a **Total Ink Limit**, the most ink your paper can hold. The maker of the paper
+  or of the RIP often names one;
+- add ramps for each ink and for overprints if you want;
+- use an existing profile to place the colours well.
+
+ChromIQ saves such a chart as a TIFF with one channel per ink, and as a vector PDF if
+you want. The preview can show each ink by itself. Print the chart without any colour
+correction, measure it as usual, and choose the **black generation** when you build.
 
 `colprof` builds profiles for up to four inks. Building one for more inks needs
 the [beta engine](../../README.md#experimental-the-chromiq-profile-engine-beta).
 
 ## Runs, verifications and calibration
 
-A project belongs to one printer and paper. Each attempt is a **run**, with its
-own chart, measurement, settings, description and profile. Going back to an
-older run brings back the settings it was made with. What you replace is moved to
-an `old` folder with the date.
+A project belongs to one printer and paper. The bar above the tabs says which part of
+it you are working on: **Profile run** says *which attempt*, and **Run type** says
+*what you are doing with it*.
 
-- **Verification.** Print a chart through the finished profile and measure it.
-  ChromIQ keeps each verification by date, so you can see over months whether your
-  printer drifts.
-- **Calibration.** Switch on **Enable calibration options** in Preferences to
-  linearise the inks before you profile. This uses `printcal` and `applycal`. The
-  calibration is shared by all runs of the project, and every profile records
-  which one it was made with.
+<p align="center">
+  <img src="images/features/run-type.png" alt="The bar above the tabs with Profile run set to Run 1 (overwrite). The list Run type is open and offers Profiling and Verification" width="700">
+</p>
+
+| I want to ... | Profile run | Run type |
+|---|---|---|
+| make my first profile | leave it | **Profiling** |
+| try again and keep the first profile | **New run** | **Profiling** |
+| do a run over, because something went wrong | that run, *(overwrite)* | **Profiling** |
+| check how accurate my prints are | the run with the profile | **Verification** |
+| see whether my printer has changed since then | the run with the profile | **Verification** |
+| even out the inks before I profile | greyed out, because it is for the whole project | **Calibration** |
+
+### Runs
+
+Each attempt at a profile is a **run**, with its own chart, measurement, settings,
+description and profile, in a folder of its own. Going back to an older run brings
+back the settings it was made with.
+
+- **Run 1 (overwrite)** means that you work *in* run 1. If you generate a new chart or
+  measure again, that takes the place of what was there. ChromIQ moves the old files
+  to an `old` folder with the date.
+- **New run** starts another attempt with the settings of the current one. The run is
+  made when you press **Generate Chart**, not before.
+- **Duplicate** copies a run with its chart, measurement and profile, so that you can
+  try something without touching the original.
+- **Restore Used Chart** brings back the chart a run was measured with, if you have
+  changed it since.
+- **The trash can** moves a run to the Trash.
+
+**A better second profile** can be made in two ways. If the check names strips that
+were misread, read just those again *in the same run*. If you want a finer profile,
+use **← Use as Pre-conditioning**, which starts a *new run*.
+[Both ways, step by step](printer-profile.md#make-it-better-refining).
+
+### Verification
+
+A verification checks a finished profile with a new print. The check in Check & Refine
+only looks at the sheet the profile was made from; this one shows what comes out of
+your printer now.
+
+1. Choose the run with the profile, and set **Run type** to **Verification**.
+2. Create Chart opens on **FROM PROFILE GAMUT**. ChromIQ takes colours from its own
+   fixed list that your profile says it can print, adds the eight corners of the RGB
+   cube, and works out through the profile what to send for each. So the chart asks
+   only for what the profile promises, and measures whether it keeps its word. This is
+   the check we recommend for everyday use. Press **Generate Chart**.
+3. Print it on the same paper with the same settings. The profile is already worked
+   in, so ChromIQ sets **Colour** to **Raw** by itself.
+4. Let it dry, measure it, and open the [Measurement Report](#measurement-report).
+
+<p align="center">
+  <img src="images/features/verification-chart.png" alt="The Create Chart tab with Run type Verification and FROM PROFILE GAMUT chosen: the number of colours to test on the left, the finished chart on the right" width="860">
+</p>
+
+You can also check with an ordinary chart: choose **Manual**, take a chart or a preset,
+and print it with **Colour** set to **Through the profile**. Or print a chart from your
+own photo program with your profile, to test the whole way your photos take. The
+Dictionary under **?** compares the three.
+
+Each verification is kept with its date, and it never changes the profile. Repeat it
+every few weeks or months with the same chart, and the report shows as a graph whether
+your printer drifts.
+
+### Calibration
+
+A **profile** describes what your printer does. A **calibration** changes it: it evens
+out each ink, so that the printer answers the same way next month as it does today.
+You make it *before* the profile.
+
+**Do you need it?** Most people with an inkjet don't. ChromIQ's own help says that
+consumer and prosumer inkjet printers usually give better results without it. It is
+for printers or RIPs whose instructions ask for a *linearisation*.
+
+If you do:
+
+1. Tick **Enable calibration options** in **Preferences → General**. The list **Run
+   type** now also offers **Calibration**, and tab 4 is called **Calibration &
+   Profiling**. Guided is put away while the option is on.
+2. Set **Run type** to **Calibration**. Generate the chart, print it and measure it,
+   like any other.
+3. On tab 4, press **Create Calibration File**.
+4. Go back to **Profiling** and make your profile chart *with* the calibration. If your
+   printer or RIP can load a calibration itself, use **Include Calibration File**. If
+   it can't, use **Apply Calibration File**, and after building press **Apply
+   Calibration**, so that the profile contains it too.
+
+A project has one calibration, and all its runs share it. Every profile records which
+one it was made with. When you make a new calibration, make new profiles too. The work
+is done by ArgyllCMS's `printcal` and `applycal`.
 
 ## Tools
 
-The **Tools** button at the top of the window opens these on their own, without a
-project:
+The **Tools** button, the little case at the top right of the window, opens a list of
+windows for single jobs:
 
-| Group | Tools |
+<p align="center">
+  <img src="images/features/tools.png" alt="The open Tools menu, with the groups Measurements, Charts and patch sets, Scanner and camera, i1Profiler interchange and Profiles" width="330">
+</p>
+
+**Measurements**
+
+| Tool | What it is for |
 |---|---|
-| Measurements | Read single patches · Average measurements · Merge measurements · Inspect a measurement · Measurement report |
-| Charts & patch sets | Edit / create chart patch set · Show patch distribution (3D) |
-| Scanner & camera | Create scanner or camera target · Build profile with scanner or camera |
-| i1Profiler interchange | Convert charts to i1Profiler, and charts and measurements back |
-| Profiles | Inspect a profile · Verify a profile · Verify against reference · Create device-link profile · Apply a device-link to an image · Soft-proof / check an image |
-| Instruments | CR30 Bluetooth report, for when it will not connect |
-| Language | Translate / edit language |
+| Read single patches | Measure one colour at a time: a paper, a wall, a print, a screen, or the light in your room |
+| Average measurements | You read the *same* chart several times. The average is steadier than one reading |
+| Merge measurements | You measured *different* charts for one printer and paper. Together they give the profile more to work with |
+| Inspect a measurement | Look into a measurement file: what is in it, and how it was made |
+| Measurement report (accuracy & trends) | [How close did the print come?](#measurement-report) |
+
+**Charts & patch sets**
+
+| Tool | What it is for |
+|---|---|
+| Edit / create chart patch set | [Choose the colours of a chart yourself](#design-your-own-chart) |
+| Show patch distribution (3D) | See where the colours of your chart sit, and where there are gaps |
+
+**Scanner & camera**
+
+| Tool | What it is for |
+|---|---|
+| Create scanner or camera target | The files a scanner or camera profile needs beside a chart you printed and measured |
+| Build profile with scanner or camera | Make a profile from a scan or photo of a chart. See [scanner profiles](scanner-profiles.md) and [camera profiles](camera-profiles.md) |
+
+**i1Profiler interchange**
+
+| Tool | What it is for |
+|---|---|
+| Convert TI1 → i1Profiler | Take a ChromIQ chart to X-Rite's i1Profiler and measure it there, for example with an i1iSis |
+| Convert i1Profiler → TI3 | Bring the measurement back and build the profile in ChromIQ |
+| Convert i1Profiler → TI1 | Use a set of colours from i1Profiler for a chart in ChromIQ |
+
+**Profiles**
+
+| Tool | What it is for |
+|---|---|
+| Inspect a profile | See in plain words what kind of profile a file is, and who made it |
+| Verify a profile (independent check) | Test a profile with a measured chart it was not made from |
+| Verify against reference | Compare a measurement with the values it should have. No profile needed |
+| Create device-link profile | One fixed conversion from, say, Adobe RGB to your printer, for people who print a lot with the same setup |
+| Apply a device-link to an image | Use such a conversion and save a file that is ready to print |
+| Soft-proof / check an image | See on the screen roughly how a photo will look on your paper, and which of its colours the printer cannot reach |
+
+**Instruments** has the CR30 Bluetooth report, for a CR30 that will not connect.
+**Language** opens the translations, if you want to correct or add one.
 
 ## The app itself
 
-- **Appearance:** Light, Dark, **Neutral**, or System (Auto). Neutral is made of
-  greys, for people who prefer an interface without colours while they judge
-  colour.
-- **Fourteen languages**, with every message and help text.
-- **Session:** ChromIQ can reopen your last tab and project, if you switch that on
-  in Preferences.
+Open **Preferences** with the button with the three sliders at the top right (`⌘,` on a
+Mac, `Ctrl+,` elsewhere):
+
+<p align="center">
+  <img src="images/features/preferences.png" alt="The Preferences window on its General tab, with the groups ArgyllCMS Binaries, Neutral Patches, Behaviour, and Appearance and Language" width="760">
+</p>
+
+- **Theme** (under Appearance & Language): Light, Dark, **Neutral**, or System (Auto).
+  Neutral is made of greys, for people who prefer an interface without colours while
+  they judge colour. [What it looks like](../../README.md#features).
+- **Language:** fourteen of them, with every message and help text. ChromIQ starts in
+  the new language the next time you open it.
+- **Restore last session on launch** and **Restore last active tab on launch** open
+  ChromIQ where you left it.
+- **The ? button** opens the help: step-by-step cards for each kind of job, a
+  dictionary, and the keyboard shortcuts.
 - **Stamp settings down the right edge** (Create Chart, off by default) prints the
   commands that made the chart and the ChromIQ version on the sheet.
 - **Log:** ChromIQ writes down every ArgyllCMS command it runs. The

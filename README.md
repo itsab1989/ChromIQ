@@ -17,7 +17,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="docs/guides/README.md">Guides</a></strong>
+  <strong><a href="docs/guides/printer-profile.md">Step by step guide</a></strong>
+  &nbsp;·&nbsp;
+  <strong><a href="docs/guides/README.md">All guides</a></strong>
   &nbsp;·&nbsp;
   <strong><a href="https://itsab1989.github.io/ChromIQ/">Website</a></strong>
 </p>
@@ -65,7 +67,7 @@ to one degree or another. Thank you, Graeme.
 | see what it looks like | [Screenshots](#screenshots) |
 | know whether my instrument works | [What you need](#what-you-need) |
 | install ChromIQ | [Download & install](#download--install) |
-| make my first profile | [Your first profile](#your-first-profile) |
+| make my first profile | [Your first profile](#your-first-profile), or [every step in detail](docs/guides/printer-profile.md) |
 | pick a ready-made chart | [Ready-made charts](#ready-made-charts) |
 | choose the colours of my chart myself | [Design your own patch set](#design-your-own-patch-set) |
 | see what else it can do | [Features](#features) |
@@ -100,7 +102,23 @@ The pictures follow your device: dark in dark mode, light in light mode.
         <source media="(prefers-color-scheme: dark)" srcset="docs/readme/3-measure-dark.png">
         <img src="docs/readme/3-measure-light.png" alt="The Measure tab with a finished measurement">
       </picture>
-      <br><sub><strong>Measure</strong>, each patch split into expected and measured</sub>
+      <br><sub><strong>Measure</strong>, with a finished measurement</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/3-expected-and-measured-dark.png">
+        <img src="docs/readme/3-expected-and-measured-light.png" alt="Enlarged part of the preview, with the values of one patch">
+      </picture>
+      <br><sub><strong>Expected and measured</strong>, a part of the preview enlarged</sub>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/readme/5-check-result-dark.png">
+        <img src="docs/readme/5-check-result-light.png" alt="The window Profile Quality Assessment">
+      </picture>
+      <br><sub><strong>The result of the check</strong></sub>
     </td>
   </tr>
   <tr>
@@ -303,9 +321,32 @@ yourself and press **Test binaries**.
 
 ## Your first profile
 
-ChromIQ has five tabs, one for each step. Go through them from left to right
-and leave everything on **Guided**. The small **ⓘ** beside each setting
-explains it in plain words.
+ChromIQ has five tabs, one for each step. Go through them from left to right.
+The small **ⓘ** beside each setting explains it in plain words. This is the short
+version; the [step by step guide](docs/guides/printer-profile.md) explains
+everything, with pictures of the windows you will meet.
+
+**Guided or Manual?** You choose at the top of the tab, and can switch at any time.
+
+- **Guided** is for your first profile and for everyday use: a few choices, and
+  ChromIQ decides the rest.
+- **Manual** is for when you want to decide more: ready-made charts, page layout, and
+  every setting.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/9-guided-and-manual-dark.png">
+    <img src="docs/readme/9-guided-and-manual-light.png" alt="The left side of the Create Chart tab twice: with GUIDED chosen there are a few fields and the number of patches, with MANUAL chosen there are presets and many settings" width="760">
+  </picture>
+  <br><sub>Create Chart in Guided (left) and in Manual (right).</sub>
+</p>
+
+<sub>No Guided to be seen? Then **Enable calibration options** is ticked in
+**Preferences → General**. Most inkjet users don't need it: untick it, and Guided is
+back.</sub>
+
+**Run type**, above the tabs, stays on **Profiling** for now.
+[Later](#more-than-one-profile-and-checking-it-again) it also checks a finished profile.
 
 ### 1. Create Chart
 
@@ -322,6 +363,7 @@ That gives better measurements: if the instrument drifts a little while you
 read, the error does not collect in one group of colours.
 
 You can also take a [ready-made chart](#ready-made-charts).
+[More about this step](docs/guides/printer-profile.md#1-create-the-chart)
 
 ### 2. Print Chart
 
@@ -332,6 +374,7 @@ takes care of that where it can, and the tab tells you what to check on your
 system.
 
 Then let the print dry: at least an hour, better a day.
+[More about this step](docs/guides/printer-profile.md#2-print-it)
 
 <p align="center">
   <picture>
@@ -344,7 +387,7 @@ Then let the print dry: at least an hour, better a day.
 
 Connect your instrument, press **Start Measurement** and follow the
 instructions. ChromIQ shows which strip comes next, and colours in what you have
-read.
+read. [More about this step](docs/guides/printer-profile.md#3-measure-it)
 
 You do not have to get it right in one go:
 
@@ -358,21 +401,51 @@ You do not have to get it right in one go:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/3-measure-dark.png">
-    <img src="docs/readme/3-measure-light.png" alt="The Measure tab with a finished measurement: every patch in the preview is split into the expected and the measured colour" width="760">
+    <img src="docs/readme/3-measure-light.png" alt="The Measure tab with a finished measurement: the settings on the left, the whole chart in the preview on the right" width="760">
   </picture>
+</p>
+
+In the preview, each patch you have read shows two colours: the one ChromIQ expected
+and the one you measured. Point at a patch to see the numbers. The two may well
+differ, because that difference is what the profile describes.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/3-expected-and-measured-dark.png">
+    <img src="docs/readme/3-expected-and-measured-light.png" alt="Enlarged part of the preview: patches divided by a diagonal, a strong colour above and a softer one below. Beside them a card for patch D3 with the expected and the measured values, and the difference between the two" width="600">
+  </picture>
+  <br><sub>A part of the preview, enlarged. Above the diagonal: expected. Below: measured.</sub>
 </p>
 
 ### 4. Build Profile
 
-Press **Build Profile** and wait a few minutes. Then press **Install Profile**
-so that your other programs can find it.
+Press **Build Profile** and wait a few minutes. Then press **Install on this Mac**
+(on other systems **Install Profile**), so that your other programs can find it.
+[More about this step](docs/guides/printer-profile.md#4-build-the-profile)
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/4-profile-built-dark.png">
+    <img src="docs/readme/4-profile-built-light.png" alt="The window Profile Built, with buttons to install the profile, to use it as pre-conditioning and to check its quality" width="560">
+  </picture>
+</p>
 
 ### 5. Check & Refine
 
 Press **Analyse Profile Quality**. ChromIQ compares the profile with your
-measurement and names the strips that fit least well. You can read just those
-again and rebuild. The 3D view shows the range of colours your printer can
-reach.
+measurement and tells you in plain words how good it is. If some strips fit badly, it
+names them, and you can read just those again and rebuild.
+[What the numbers mean](docs/guides/printer-profile.md#5-check-the-result)
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/5-check-result-dark.png">
+    <img src="docs/readme/5-check-result-light.png" alt="The window Profile Quality Assessment: the grade Excellent, the average and the largest colour difference, and what to do next" width="560">
+  </picture>
+  <br><sub>The printer in this picture is simulated. Expect higher numbers from a real one.</sub>
+</p>
+
+The 3D view shows the range of colours your printer can reach.
 
 <p align="center">
   <picture>
@@ -388,6 +461,24 @@ whatever you print from, and use the same paper type and quality as for the
 chart. Switch the printer's own colour correction off, so that the colours are
 not corrected twice. A profile belongs to one combination of printer, ink,
 paper and settings: for another paper, make another profile.
+[How to do it in Photoshop and Lightroom](docs/guides/printer-profile.md#6-print-a-photo-with-your-profile)
+
+### More than one profile, and checking it again
+
+Two lists above the tabs say what you are working on. **Profile run** is *which
+attempt*: choose **New run** to try again and keep what you have. **Run type** is
+*what you do with it*:
+
+| I want to ... | Run type |
+|---|---|
+| make a profile, or a better one | **Profiling** |
+| see how accurate my prints are, now or in a few months | **Verification** |
+| even out the inks before profiling (rarely needed) | **Calibration**, shown only if you switch it on in Preferences |
+
+A **verification** prints new colours through your finished profile and measures how
+close they come. Choose it, press **Generate Chart**, print, measure, and open the
+[Measurement Report](#measurement-report).
+[More about runs and run types](docs/guides/features.md#runs-verifications-and-calibration)
 
 <sub>The pictures in this README show the real app. The printer and its
 measurements in them are simulated.</sub>
@@ -405,8 +496,8 @@ measurements in them are simulated.</sub>
 - **Everything stays in order.** Each project has its own folder, and each run
   keeps its chart, measurement, settings and profile together. A chart or
   measurement you replace is moved to an `old` folder, not deleted.
-- **Refining.** Use a finished profile to place the colours of a second chart
-  where they help most, or read single strips again.
+- **Refining.** Read single strips again, or use a finished profile to spread the
+  colours of a second chart evenly by how they look on your paper.
 
 **For checking prints**
 
@@ -473,7 +564,7 @@ move, change, add or remove.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/6-patch-set-editor-dark.png">
-    <img src="docs/readme/6-patch-set-editor-light.png" alt="The window Edit / create chart patch set: every colour of the chart as a numbered tile, with buttons to change, add, remove and reorder them" width="760">
+    <img src="docs/readme/6-patch-set-editor-light.png" alt="The window Edit / create chart patch set: every colour of the chart as a small tile, with buttons to change, add, remove and reorder them" width="760">
   </picture>
 </p>
 
@@ -608,7 +699,8 @@ a test image before you rely on such a profile.
 
 | Guide | What it is about |
 |---|---|
-| [Everything ChromIQ can do](docs/guides/features.md) | All features, a little more in detail |
+| **[Your first printer profile](docs/guides/printer-profile.md)** | Every step from the empty sheet to the printed photo, with pictures |
+| [Everything ChromIQ can do](docs/guides/features.md) | All features in detail, and where to find them |
 | [Camera profiles](docs/guides/camera-profiles.md) | Photographing a chart, checking the light, ICC and DCP profiles |
 | [Capture One](docs/guides/capture-one.md) | A camera profile that fits Capture One |
 | [Lightroom and Camera Raw](docs/guides/lightroom-camera-raw.md) | Installing and finding a DCP profile |
