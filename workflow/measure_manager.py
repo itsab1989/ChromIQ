@@ -219,6 +219,10 @@ _GIVE_UP_PROMPT_RE     = re.compile(r"give up.*any other key to retry|any other 
 #: Its calibration prompts (instappsup.c, inst_handle_calibrate): any key but
 #: Esc / q calibrates, and only a calibration that works leads to the menu.
 _CAL_KEY_PROMPT_RE     = re.compile(r"hit any key to (?:continue|retry)", re.IGNORECASE)
+#: A calibration that did not work: what chartread prints (instappsup.c), and
+#: the prompt it then waits at.
+_CAL_FAILED_RE         = re.compile(r"Calibration failed with '(.*?)'(?:\s*(\(.*\)))?\s*$", re.IGNORECASE)
+_CAL_RETRY_PROMPT_RE   = re.compile(r"hit any key to retry", re.IGNORECASE)
 #: Patch by patch's 'g' (chartread.c 2074): a location is typed, then Return.
 _GOTO_PROMPT_RE        = re.compile(r"Enter patch to go to", re.IGNORECASE)
 #: Whole sheets on an XY table (chartread.c 1126, 1196): any key but Esc / q
@@ -614,6 +618,9 @@ class MeasureManager(QObject):
     # The engine reports all three; stock chartread only has the bare prompt, so
     # it sends ("", "", False) and the dialog falls back to its own wording.
     calibration_prompt     = pyqtSignal(str, str, bool)
+    #: The ORIGINAL chartread only: the calibration its window asked for did
+    #: not succeed and chartread waits to try again (what it reported).
+    calibration_wanted_again = pyqtSignal(str)
     # The engine could not use the instrument, so the run was restarted on stock
     # ArgyllCMS chartread. Carries the reason, for the log/status line.
     engine_fell_back       = pyqtSignal(str)
@@ -1166,6 +1173,7 @@ class MeasureManager(QObject):
         self._window_hold = None
         self._window_hold_mark = 0
         self._read_something = False
+        self._stock_unsure = self._stock_uncounted = False
         self._readings_count = 0
         self._stock_line_input = False
         self._stop_requested = False
@@ -1825,14 +1833,147 @@ class MeasureManager(QObject):
         follow-on run can register its own (same pattern as targen→printtarg)."""
         log.info("chartread: %s  [cwd=%s]", " ".join(args), cwd)
         self._prepare_stock_count("-r" in args)
+
+        def finish(code: int) -> None:
+            self._stock_take_waiting_key()      # nobody is there to take it
+            self._stock_cal_asking = False
+            self._stock_held_over()
+            on_finish(code)
+
         self._runner.run(
             "chartread",
             args,
             cwd,
-            on_line=lambda line: self._handle_line(line, on_line),
-            on_finish=on_finish,
+            on_line=lambda line: self._stock_line(line, on_line),
+            on_finish=finish,
             use_pty=True,
         )
+
+    # -- a line of chartread's that arrives in pieces (4.3.127) ------------
+    #
+    # Most of chartread's prompts end without a newline, so the reader hands a
+    # line over after 0.15 s of silence. A computer under load can make that
+    # pause in the MIDDLE of a line, for any length of time, and then no piece
+    # is the prompt. So a cut piece that is not a whole prompt is shown at once
+    # and looked at together with its rest, once, however late the rest comes.
+
+    #: How the prompts end that chartread prints without a newline
+    #: (chartread.c and instappsup.c 3.5.0, every line with `fl_end`).
+    _STOCK_PROMPT_END_RE = re.compile(
+        r"(?:to start reading\.|key to start:|to read:|key to retry:"
+        r"|or\s+'q' to give up:|hit return to continue, Esc or 'q' to give up"
+        r"|patch to go to:|then press <return>:|\[y/n\]\s*:"
+        r"|to abort:|S to skip:)\s*$", re.IGNORECASE)
+    #: After this long a piece that already IS a question is answered, should
+    #: another chartread end it in other words; its rest is then left alone.
+    STOCK_REST_MS = 1000
+    _stock_held: str = ""
+    _stock_held_on_line: "Callable[[str], None] | None" = None
+    _stock_held_known: bool = False
+    _stock_rest: "QTimer | None" = None
+
+    def _stock_line(self, line: str, on_line: Callable[[str], None]) -> None:
+        shape = getattr(self._runner, "line_shape", None)
+        cut, goes_on = shape if isinstance(shape, tuple) else (False, False)
+        if cut and line == self._stock_last_key:
+            # The terminal shows our key where chartread's line stopped.
+            on_line(line)
+            return
+        if self._stock_rest is not None:
+            self._stock_rest.stop()
+        if not goes_on:
+            self._stock_held_over()
+        on_line(reader_prose(line))
+        known, self._stock_held_known = self._stock_held_known, False
+        if known and goes_on:
+            return                      # the end of a question answered already
+        whole, self._stock_held = self._stock_held + line, ""
+        self._note_stock_output(whole)
+        if cut and not self._STOCK_PROMPT_END_RE.search(whole):
+            self._stock_held, self._stock_held_on_line = whole, on_line
+            self._stock_wait("_stock_rest", self.STOCK_REST_MS,
+                             self._stock_no_rest)
+            return
+        self._recognise_stock(whole, on_line)
+
+    def _stock_no_rest(self) -> None:
+        if self._stock_prompt_in(self._stock_held) in (
+                "give_up", "abort", "unread", "goto", "sheet"):
+            self._stock_held_known = True
+            self._stock_held_over()
+
+    def _stock_held_over(self) -> None:
+        """The held piece has no rest (a new line began, or chartread has
+        ended): look at it as it is."""
+        held, self._stock_held = self._stock_held, ""
+        if held:
+            self._recognise_stock(held, self._stock_held_on_line)
+
+    # -- may something have been read? -------------------------------------
+    #
+    # "Nothing was measured" ends a session without a question, so it must not
+    # hang on one recognised line, "Strip read OK". While chartread waits for
+    # the instrument it prints nothing by itself. If it does, with no key of
+    # ours that moves in the chart, something was read or failed; until a
+    # line says that it failed, a reading may be there, and ending asks.
+
+    _STOCK_START_RE = re.compile(
+        r"(?:to start reading\.|key to start:|to read:)\s*$", re.IGNORECASE)
+    _STOCK_NO_READING_RE = re.compile(
+        r"read failed|read stopped|calibrat|error|wrong position|give up"
+        r"|are you sure|seem to have read|unexpected response"
+        r"|patch to go to|not found", re.IGNORECASE)
+    #: chartread waits for the instrument, and no moving key went out since.
+    _stock_listens: bool = False
+    #: it has printed something since, and nothing yet says what it was.
+    _stock_unsure: bool = False
+    #: it went back to its menu, and nothing said that a read had failed.
+    _stock_uncounted: bool = False
+
+    def _note_stock_output(self, whole: str) -> None:
+        if self._stock_listens and whole.strip():
+            self._stock_listens, self._stock_unsure = False, True
+
+    #: The window "Calibration Required" opens at the first line of chartread's
+    #: question; it can be answered before the last one is there.
+    STOCK_KEY_MS = 6000
+    _stock_cal_asking: bool = False
+    _stock_key: str = ""
+    _stock_last_key: str = ""
+    _stock_key_timer: "QTimer | None" = None
+
+    def _stock_take_waiting_key(self) -> str:
+        if self._stock_key_timer is not None:
+            self._stock_key_timer.stop()
+        key, self._stock_key = self._stock_key, ""
+        return key
+
+    def _stock_send_waiting_key(self) -> None:
+        self._stock_cal_asking = False
+        key = self._stock_take_waiting_key()
+        if key:
+            self._runner.write_stdin(key)
+
+    def _recognise_stock(self, whole: str, on_line) -> None:
+        if self._STOCK_PROMPT_END_RE.search(whole):
+            if self._stock_cal_asking:
+                self._recognise_line(whole, on_line)
+                self._stock_send_waiting_key()
+                return
+        elif self._stock_prompt_in(whole) == "calibration":
+            self._stock_cal_asking = True
+        if self._stock_unsure:
+            if _STRIP_OK_RE.search(whole) \
+                    or self._STOCK_NO_READING_RE.search(whole):
+                self._stock_unsure = False
+            elif self._stock_prompt_in(whole) == "menu" \
+                    or self._STOCK_START_RE.search(whole):
+                self._stock_unsure, self._stock_uncounted = False, True
+                log.warning("chartread is back at its menu and no line said "
+                            "how the read went: %r", whole)
+        if self._STOCK_START_RE.search(whole):
+            self._stock_listens = True
+        self._recognise_line(whole, on_line)
 
     def _prepare_stock_count(self, resume: bool) -> None:
         """The chart's locations, strip by strip, for counting what stock
@@ -1856,6 +1997,11 @@ class MeasureManager(QObject):
         self._stock_all_read_at_start = False
         self._stock_warned = None
         self._stock_menu_line = ""
+        self._stock_held = self._stock_cal_failure = ""
+        self._stock_held_known = self._stock_cal_window = False
+        self._stock_listens = False
+        self._stock_unsure = self._stock_uncounted = False
+        self._stock_cal_asking, self._stock_key = False, ""
         try:
             from workflow.measurement_pairing import chart_locations
             ti2 = getattr(self, "_chart_ti2", None)
@@ -2407,6 +2553,16 @@ class MeasureManager(QObject):
             # Started by the person. A calibration that fails asks again.
             self._save_asked_calibration = False
             self._start_patience()
+        if key[:1] in "fFbBnNgGdDqQkK\x1b":
+            self._stock_listens = False      # these print without a reading
+        if self._stock_cal_asking:
+            # chartread is still printing the question and empties its
+            # keyboard buffer at the end of it: the key waits for that.
+            self._stock_key = key
+            self._stock_wait("_stock_key_timer", self.STOCK_KEY_MS,
+                             self._stock_send_waiting_key)
+            return
+        self._stock_last_key = key
         self._runner.write_stdin(key)
 
     # ------------------------------------------------------------------
@@ -2504,6 +2660,8 @@ class MeasureManager(QObject):
         return not self._save_paused
 
     def _stock_prompt_arrived(self, prompt: str) -> None:
+        if self._stock_key:
+            return                  # answered already, the key waits
         expected = "unread" if self._stock_goal == "save" else "give_up"
         if self._stock_in_flight and prompt != expected:
             # The key sent during a read: chartread takes it up now, or it is
@@ -2518,6 +2676,11 @@ class MeasureManager(QObject):
             self._stock_step()
 
     def _stock_settled(self) -> None:
+        if self._stock_held:
+            # The answer to our key has begun and its end is still to come:
+            # the key is not lost.
+            self._stock_wait("_stock_settle", self.SETTLE_MS, self._stock_settled)
+            return
         lost, self._stock_in_flight = self._stock_in_flight, False
         self._answer_done_with_no = False
         if lost and self._stock_goal == "save" and self._stock_prompt == "menu":
@@ -2584,6 +2747,7 @@ class MeasureManager(QObject):
             self._stop_patience()
             if not self._save_asked_calibration:
                 self._save_asked_calibration = True
+                self._stock_cal_window = True
                 self.save_needs_you.emit("calibration")
             return
         if prompt == "give_up":
@@ -2640,6 +2804,8 @@ class MeasureManager(QObject):
             return
         self._user_quit = True
         self._disarm_open_wait()
+        if self._stock_take_waiting_key():      # no calibration first
+            self._stock_prompt = "calibration"
         self._stock_goal_over()
         self._save_partial_state = None
         self._stock_goal = "discard"
@@ -4342,7 +4508,8 @@ class MeasureManager(QObject):
         and on patch-by-patch: *"no ti3 file is saved, even though I did read
         one patch"*. This is what lets Stop offer to keep them.
         """
-        return bool(self._read_something)
+        return bool(self._read_something or self._stock_unsure
+                    or self._stock_uncounted)
 
     @property
     def ended_by_the_user(self) -> bool:
@@ -6460,6 +6627,10 @@ class MeasureManager(QObject):
 
     def _handle_line(self, line: str, on_line: Callable[[str], None]) -> None:
         on_line(reader_prose(line))
+        self._recognise_line(line, on_line)
+
+    def _recognise_line(self, line: str, on_line: Callable[[str], None]) -> None:
+        """What one whole line of the reader's means; it is shown already."""
         # An ending the person chose answers the prompts itself: the reads are
         # still counted below, but nothing opens a window or moves on.
         ending = self._note_stock_prompt(line)
@@ -6546,6 +6717,8 @@ class MeasureManager(QObject):
         # was already complete is news only once read whole again.
         if _ALL_DONE_RE.search(line) and self._all_done_is_news() and not ending:
             self.all_stripes_done.emit()
+        if not self._engine_active:
+            self._note_stock_calibration(line)
         if _CALIBRATION_PROMPT_RE.search(line) and self._stock_goal is None:
             self.calibration_prompt.emit("", "", False)
         if _CALIBRATION_RE.search(line) and self._stock_goal is None:
@@ -6683,6 +6856,28 @@ class MeasureManager(QObject):
         if _ABORT_CONFIRM_RE.search(line) and not ending:
             self.abort_confirm.emit()
 
+    #: The calibration under way was asked for in the "Calibration Required"
+    #: window, so a failure brings the window back.
+    _stock_cal_window: bool = False
+    _stock_cal_failure: str = ""
+
+    def _note_stock_calibration(self, line: str) -> None:
+        """A failed calibration on the original chartread: it says "Calibration
+        failed with ..." and waits at "Hit any key to retry", without asking for
+        the calibration position again. Until 4.3.127 only the log said so."""
+        if _CALIBRATION_PROMPT_RE.search(line):
+            self._stock_cal_window = True
+            self._stock_cal_failure = ""
+        elif _CALIBRATION_RE.search(line) or _STRIP_MENU_RE.search(line) \
+                or _SPOT_READY_RE.search(line):
+            self._stock_cal_window = False
+        m = _CAL_FAILED_RE.search(line)
+        if m:
+            self._stock_cal_failure = " ".join(x for x in m.groups() if x)
+        if (_CAL_RETRY_PROMPT_RE.search(line) and self._stock_cal_window
+                and self._stock_goal is None):
+            self.calibration_wanted_again.emit(self._stock_cal_failure)
+
     def _patches_on_sheet(self, sheet: int) -> int:
         """How many patches sheet *sheet* of a whole-sheet read holds."""
         try:
@@ -6814,4 +7009,5 @@ class MeasureManager(QObject):
         ci = _strip_order_of(getattr(self, "_labels", None), current)
         ti = _strip_order_of(getattr(self, "_labels", None), target)
         key = "f" if ti > ci else "b"
+        self._stock_listens = False          # as in send_key: no reading
         self._runner.write_stdin(key)

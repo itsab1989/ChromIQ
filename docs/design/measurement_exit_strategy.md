@@ -261,6 +261,29 @@ With nothing read there is no question, and "Discard" is carried out.
 * **Esc and Stop while the ending is under way** send nothing and say in the
   status line that ChromIQ is saving.
 * **At "Enter patch to go to" every letter is a letter**, q and K included.
+* **Quitting while "Calibration Required" is open asks once** (4.3.127). The
+  quit closes that window before the main window asks, and until then the
+  window took it for its own Cancel and asked a second time, about a reader
+  that had already ended. After "Keep measuring" the window comes back, because
+  chartread still waits for the calibration. The ending question and the window
+  also close by themselves when the measurement ends.
+* **A calibration that fails brings "Calibration Required" back** (4.3.127),
+  with what chartread reported (M-CAL-FAILED-TRY-AGAIN). chartread asks for the
+  position once and then only says "Hit any key to retry", which used to be in
+  the log only. This holds for the instruments that have this window at all on
+  the original chartread (the ColorMunki / i1Studio); an i1Pro's calibration is
+  asked for in the log there, the first time and again.
+* **A line that arrives in two pieces is recognised once, as a whole**
+  (4.3.127). chartread's prompts end without a newline, so ChromIQ takes 0.15 s
+  of silence for the end of a line; on a busy computer that pause can fall
+  inside one, for any length of time. A piece that is not a whole prompt now
+  waits for its rest, however late it comes. The log shows every piece at once,
+  as before.
+* **"Nothing was measured" does not depend on one line** (4.3.127). While
+  chartread waits for the instrument it prints nothing by itself. If it does,
+  without a key that moves in the chart, a reading may be there until a line
+  says that it failed, and ending then asks (M-END-UNCOUNTED when nothing has
+  been counted).
 * **Cancel in "Calibration Required"** asks the ending first when something has
   been read; with nothing read it is as Knut ruled (note 3).
 * ChromIQ's own chart-reading engine, the default, is not touched by any of this.
@@ -278,6 +301,7 @@ the simulated instrument has no table.
 `tests/test_4426_stock_ending_matrix.py` (every ending chosen while a read runs,
 with scan and calibration time) and `tests/test_4426_stock_esc_keeps_readings.py`
 (at each question) count the readings in the file chartread wrote.
+`tests/test_4427_stock_leftovers.py` holds the three points of 4.3.127.
 
 **Note 4 · the window could not be reached on the engine at all.** Knut, #130:
 *"How can I reach the window during measurement session that have an abort

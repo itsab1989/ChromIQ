@@ -480,10 +480,12 @@ def note_written(plan: G.Plan, w: float, h: float, ending: str,
     parts.append(tr(
         "IMPORTANT: this is a beta. The layout was compared patch for patch "
         "with the chart i1Profiler 3.8.6, the last version that supports the "
-        "i1iO 2, lays out from this kind of file on A4. Nobody has yet "
-        "measured such a sheet with a real i1iO table in i1Profiler, or "
-        "imported a real i1Profiler measurement of one. Please check the "
-        "result before you rely on it."))
+        "i1iO 2, lays out from this kind of file on A4. One such A4 "
+        "sheet (528 patches, M0) has been measured on a real i1iO 2 in both "
+        "programs, and the two agreed closely: 0.4 ΔE00 on average, 1.4 at "
+        "most. Charts of several pages, and M1 or M2, have not been compared "
+        "on a real table yet. Please check the result before you rely on "
+        "it."))
     parts.append("")
     parts.append(tr("Step by step"))
     parts.append(tr(

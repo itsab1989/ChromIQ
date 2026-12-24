@@ -202,6 +202,7 @@ def _forget_chart_pages_for(tool) -> None:
 
 class ArgyllRunner(QObject):
     line_received   = pyqtSignal(str)
+    _line_shape_is  = pyqtSignal(bool, bool)     # see _emit_line
     started         = pyqtSignal()      # a tool actually began running
     finished        = pyqtSignal(int)   # exit code
     keypress_failed = pyqtSignal(str, str)  # (key_label, reason) — Windows injection failed
@@ -279,6 +280,28 @@ class ArgyllRunner(QObject):
         # callback is now plain state, and dropping it is
         # `self._run_on_line = None`.
         self.line_received.connect(self._dispatch_run_line)
+        #: (cut short, goes on): how the line being delivered to `on_line`
+        #: arrived. Only the interactive readers (PTY, Windows pipe) know it.
+        self.line_shape: "tuple[bool, bool]" = (False, False)
+        self._next_shape = (False, False)
+        self._line_shape_is.connect(self._note_line_shape)
+
+    def _note_line_shape(self, cut: bool, goes_on: bool) -> None:
+        self._next_shape = (cut, goes_on)
+
+    def _emit_line(self, line: str, outs: "list[str]", cut: bool,
+                   goes_on: bool, tag: str) -> None:
+        """From a reader thread: *outs*, what the repeat gate made of *line*.
+
+        *cut*: no newline has come yet, the tool was silent for a moment (most
+        prompts end so). *goes_on*: the rest of a line that was cut. The shape
+        travels as a signal of its own just before the line: both are queued
+        to this object, and Qt keeps their order."""
+        for out in outs:
+            log.debug("[%s] %s", tag, out)
+            if (cut or goes_on) and out == line:
+                self._line_shape_is.emit(cut, goes_on)
+            self.line_received.emit(out)
 
     def _dispatch_run_line(self, line: str) -> None:
         """Hand one output line to whatever callback the current run registered.
@@ -288,6 +311,8 @@ class ArgyllRunner(QObject):
         without a `disconnect()`, and without a slot proxy being torn down under
         a live invocation.
         """
+        self.line_shape = getattr(self, "_next_shape", (False, False))
+        self._next_shape = (False, False)
         on_line = self._run_on_line
         if on_line is not None:
             on_line(line)
@@ -932,10 +957,10 @@ class ArgyllRunner(QObject):
         # it cannot flood the Qt event queue or the log (core/line_flood.py).
         gate = RepeatGate()
 
-        def _emit(line: str) -> None:
-            for out in gate.feed(line):
-                log.debug("[argyll-pty] %s", out)
-                self.line_received.emit(out)
+        was_cut = False      # the line now arriving began with a cut piece
+
+        def _emit(line: str, cut: bool = False) -> None:
+            self._emit_line(line, gate.feed(line), cut, was_cut, "argyll-pty")
 
         while True:
             try:
@@ -956,13 +981,15 @@ class ArgyllRunner(QObject):
                     line = _ANSI_RE.sub("", decode_output(raw, what="argyll")).rstrip("\r")
                     if line:
                         _emit(line)
+                    was_cut = False
             else:
                 # Silence window — flush any partial prompt
                 if buf:
                     line = _ANSI_RE.sub("", decode_output(buf, what="argyll")).rstrip("\r")
                     buf = b""
                     if line:
-                        _emit(line)
+                        _emit(line, cut=True)
+                        was_cut = True
                 # A flood that ended in silence is summed up now, not when
                 # the next line arrives (core/line_flood.py, RepeatGate.idle).
                 for out in gate.idle():
@@ -1014,10 +1041,10 @@ class ArgyllRunner(QObject):
 
         gate = RepeatGate()     # see the PTY reader and core/line_flood.py
 
-        def _emit(line: str) -> None:
-            for out in gate.feed(line):
-                log.debug("[argyll-pipe] %s", out)
-                self.line_received.emit(out)
+        was_cut = False      # the line now arriving began with a cut piece
+
+        def _emit(line: str, cut: bool = False) -> None:
+            self._emit_line(line, gate.feed(line), cut, was_cut, "argyll-pipe")
 
         byte_q: queue.Queue[bytes | None] = queue.Queue()
 
@@ -1044,7 +1071,8 @@ class ArgyllRunner(QObject):
                     ).rstrip("\r")
                     buf = b""
                     if line:
-                        _emit(line)
+                        _emit(line, cut=True)
+                        was_cut = True
                 for out in gate.idle():       # a flood that ended in silence
                     log.debug("[argyll-pipe] %s", out)
                     self.line_received.emit(out)
@@ -1060,6 +1088,7 @@ class ArgyllRunner(QObject):
                 line = _ANSI_RE.sub("", decode_output(raw, what="argyll"))
                 if line:
                     _emit(line)
+                was_cut = False
 
         if buf:
             line = _ANSI_RE.sub(

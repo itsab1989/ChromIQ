@@ -1,5 +1,23 @@
 # Changelog
 
+## v4.3.127
+
+**A small release: measuring with ArgyllCMS's own chartread ends more reliably, and it helps you when a calibration fails.**
+
+### Fixed
+
+- **Measuring with ArgyllCMS's own chartread** (ChromIQ's own reader is the default and was not affected):
+  - When a calibration does not succeed, the window **Calibration Required** comes back, tells you what the instrument reported and lets you try again.
+  - Pressing **Start Calibration** very quickly no longer has no effect.
+  - If chartread pauses in the middle of its output, ChromIQ waits for the rest. Before, it could miss a question or a strip that had been read.
+  - If it is not clear whether something has been read, ChromIQ asks before it ends the measurement.
+  - Quitting ChromIQ while **Calibration Required** is open now asks only one question.
+
+### Changed
+
+- **Charts for the i1iO 2 table on i1Profiler's grid:** the help now says that one A4 sheet (528 patches, M0) has been measured on a real table in both programs, and that the two agreed closely: 0.4 ΔE00 on average, 1.4 at most. Charts of several pages, and M1 or M2, have not been compared yet.
+- The help for the patch error limit says more clearly which verification charts it means.
+
 ## v4.3.126
 
 **Measure tab: the expected Lab values and the colour differences of RGB charts are now right, and readings are no longer lost when you stop with ArgyllCMS's own chartread.**

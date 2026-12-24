@@ -1583,10 +1583,10 @@ LIMITS_PURPOSE_HELP = (
     "ArgyllCMS marks them (ACCURATE_EXPECTED_VALUES), so their expected "
     "colours are close to what the printer should print, and a much smaller "
     "difference is already suspicious.\n"
-    "  • Verification charts, default 5: a verification chart ChromIQ "
-    "printed, through the profile or filled From Profile Gamut, is compared "
-    "with what the run's profile predicts for it, so its expected colours "
-    "are the closest of all.\n"
+    "  • Verification charts, default 5: a verification chart that ChromIQ "
+    "printed through the profile, or filled with From Profile Gamut, is "
+    "compared with what the run's profile predicts for it, so its expected "
+    "colours are the closest of all.\n"
     "  • Calibration charts, default 92: their expected colours are "
     "ArgyllCMS's estimate too.\n"
     "The chart decides which value applies when you measure, so you never "
@@ -2345,6 +2345,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self.measure_finished.connect(self._maybe_build_scanner_target)
         self.measure_finished.connect(self._maybe_save_measurement_report)
         self._manager.calibration_prompt.connect(self._on_calibration_prompt)
+        self._manager.calibration_wanted_again.connect(
+            self._on_calibration_wanted_again)
         self._manager.calibration_done.connect(self._on_calibration_done)
         # A typed engine event is an answer to the last key as much as a
         # prose line is (the helper answers a calibration with events only).
@@ -2514,6 +2516,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         #: window could outlive the process it belongs to and its buttons then
         #: sent keys to nothing.
         self._live_measure_windows: list = []
+        #: More windows the ending closes, which hold no OTHER window back
+        #: while they are open (the register above does: `_on_instrument_error`).
+        self._closed_at_the_end: list = []
         self._key_watchdog.timeout.connect(self._on_key_watchdog_timeout)
         self._build_ui()
         self._restore_defaults()
@@ -12384,6 +12389,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # again" sends its goto first, and that cancels the move.
             QTimer.singleShot(0, self._release_held_strip_move)
 
+    def _exec_until_the_end(self, dlg) -> int:
+        """Run a question that is closed when the measurement ends, but over
+        which a failure may still open its own window. For the original
+        chartread, whose ending question stands while a read goes on."""
+        self._closed_at_the_end.append(dlg)
+        try:
+            return dlg.exec()
+        finally:
+            if dlg in self._closed_at_the_end:
+                self._closed_at_the_end.remove(dlg)
+
     def _note_patch_goto(self, loc: str) -> None:
         """Tell the CR30 bridge a jump is outstanding, BEFORE it goes out.
 
@@ -12870,6 +12886,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             except RuntimeError:
                 pass            # already gone with its parent
         self._live_measure_windows.clear()
+        for dlg in list(self._closed_at_the_end):
+            try:
+                dlg.setProperty("measurement_ended", True)
+                dlg.reject()
+            except RuntimeError:
+                pass
+        self._closed_at_the_end.clear()
 
     def _send_failure_choice(self, key: str) -> None:
         """Send what a failure window decided, honouring :data:`END_SAVE`.
@@ -12969,6 +12992,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         read_line = (tr("You have read 1 patch in this session.") if n == 1
                      else tr("You have read {n} patches in this "
                              "session.").format(n=n))
+        if not n and not fd9:
+            # A reading may be there that ChromIQ did not count (the original
+            # chartread, `MeasureManager._recognise_stock`).
+            from workflow import measurement_messages as M
+            read_line = M.M_END_UNCOUNTED.render()[1]
         if self._session_wrote_its_file():
             # M-END-WRITTEN (4.3.5 beta 5 regression review): ChromIQ's
             # engine writes the file after every strip it accepts, so "They
@@ -12999,7 +13027,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from ui.widgets import keep_message_box_inside_the_work_area
         keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
         fit_message_box_buttons(box)
-        box.exec()
+        if not fd9 and getattr(self._manager, "engine_active", True) is False:
+            # The original chartread: the question ends with the measurement,
+            # since nothing can be written after it (4.3.127).
+            self._exec_until_the_end(box)
+        else:
+            box.exec()
         clicked = box.clickedButton()
         if clicked is save:
             return "save"
@@ -13311,7 +13344,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 if self._fd9_choice is not None:self._fd9_log(tr('The FD-9 is still finishing. Please wait until it has ended, then quit again.'))
                 return False
             return True
+        stock = getattr(self._manager, "engine_active", True) is False
+        cal = self._calibration_dlg if stock else None
+        if cal is not None and not cal.isVisible():
+            # `QApplication.closeAllWindows` closed it to get here. Nobody
+            # pressed its Cancel, so it has no question of its own.
+            cal.setProperty("closed_by_quit", True)
         choice = self._confirm_end_of_session(self.END_QUIT)
+        if choice is None and stock and not self.a_measurement_is_running():
+            log.info("quit: the measurement ended while the question was open")
+            return True
         if choice is None:
             log.info("quit cancelled: the user chose to keep measuring")
             return False
@@ -18337,9 +18379,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._gesture_paused = None
             self._hide_status_flash()
 
+    def _on_calibration_wanted_again(self, reported: str) -> None:
+        """The original chartread's calibration failed; it waits for a key."""
+        if self._runner.is_running:
+            self._on_calibration_prompt(failed=reported)
+
     def _on_calibration_prompt(self, cond: str = "", message: str = "",
                                optional: bool = False, *,
-                               saving: bool = False) -> None:
+                               saving: bool = False,
+                               failed: "str | None" = None) -> None:
         # A check that must be settled before measuring is on screen — hold this
         # window until it has been answered, and open it afterwards. Knut, #130
         # 2026-07-30: *"Two windows popped up simultaneously, first 'This chart
@@ -18421,6 +18469,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 start=tr("Start Calibration"))[1], dlg)
             why.setWordWrap(True)
             layout.addWidget(why)
+        elif failed is not None:
+            from workflow import measurement_messages as M
+            why = QLabel(M.M_CAL_FAILED_TRY_AGAIN.render(
+                start=tr("Start Calibration"),
+                reason=failed or tr("no reason given"))[1], dlg)
+            why.setTextFormat(Qt.TextFormat.PlainText)
+            why.setWordWrap(True)
+            layout.addWidget(why)
         layout.addWidget(msg)
 
         # The instrument's own words for this particular step. Stock chartread
@@ -18475,8 +18531,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                        QDialogButtonBox.ButtonRole.RejectRole)
         # The original chartread saves nothing as it goes, so there the
         # button asks first (4.3.126).
-        ask_first = (getattr(self._manager, "engine_active", True) is False
-                     and self._manager.has_unsaved_readings)
+        stock = getattr(self._manager, "engine_active", True) is False
+        ask_first = stock and self._manager.has_unsaved_readings
         cancel_btn.setToolTip(tr(
             "Stops the calibration and ends this measurement. ChromIQ first "
             "asks whether to keep what you have measured.") if ask_first else tr(
@@ -18487,12 +18543,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _outer.addWidget(btn_box)
 
         tint_dialog_primary(dlg, _TAB_COLOR)
-        result = (self._exec_measurement_window(dlg) if saving else dlg.exec())
+        result = (self._exec_measurement_window(dlg) if saving
+                  else self._exec_until_the_end(dlg) if stock else dlg.exec())
         if self._calibration_dlg is dlg:
             self._calibration_dlg = None
-        if dlg.property("superseded") or (
+        if dlg.property("superseded") or dlg.property("measurement_ended") or (
                 saving and not self._runner.is_running):
             return                  # another window asks, or it has ended
+        if dlg.property("closed_by_quit"):
+            # The quit has asked already. Called off, chartread still waits
+            # for this calibration; otherwise the ending is under way.
+            if self._manager.stock_ending is None:
+                QTimer.singleShot(0, lambda: self._ask_calibration_again(
+                    cond, message, optional, failed))
+            return
         # THE FLAG, NOT `clickedButton()`. That is `QMessageBox`'s API;
         # `QDialogButtonBox` has no such method, so this line raised
         # `AttributeError` on EVERY exit of this window whenever the step was
@@ -18525,7 +18589,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 choice = self._confirm_end_of_session(self.END_ABORT_KEY)
                 if choice is None:
                     QTimer.singleShot(0, lambda: self._ask_calibration_again(
-                        cond, message, optional))
+                        cond, message, optional, failed))
                     return
                 self._end_session(choice)
                 QApplication.instance().installEventFilter(self)
@@ -18534,10 +18598,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._arm_key_watchdog()
             # Don't re-install the event filter: chartread is shutting down.
 
-    def _ask_calibration_again(self, cond: str, message: str,
-                               optional: bool) -> None:
+    def _ask_calibration_again(self, cond: str, message: str, optional: bool,
+                               failed: "str | None" = None) -> None:
         if self._runner.is_running:
-            self._on_calibration_prompt(cond, message, optional)
+            self._on_calibration_prompt(cond, message, optional, failed=failed)
 
     # ------------------------------------------------------------------
     # Calibrating during a measurement (K, or the Calibrate button)

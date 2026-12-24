@@ -48,6 +48,7 @@ class _Tab(QWidget):
     def __init__(self):
         super().__init__()
         self._live_measure_windows: list = []
+        self._closed_at_the_end = []
         self._cr30_how_shown = False
 
 
