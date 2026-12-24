@@ -6071,9 +6071,9 @@ M_PATCH_CARD_PLAIN = _m(
 
 #: 4.3.126 (Sebastian, 2026-12-24): a D65 estimate is adapted to D50 for the
 #: card, its ΔE and the limit, while the neighbour check keeps the chart's own
-#: numbers (UMM 10.6b). Under the neighbour comparison, only on a patch the
-#: neighbour check outlines and only when its error there reads differently
-#: from the card's ΔE*ab. {own} and {de}: the two, with their unit.
+#: numbers (UMM 10.6b). Under the neighbour comparison, outlined or not, when
+#: the patch's error there and the card's ΔE*ab differ by 1.0 or more.
+#: {own} and {de}: the two, with their unit.
 _CARDP_NBC_CHART_VALUES = (
     "The neighbour check uses the chart's original values, so it says {own} "
     "instead of {de}.")

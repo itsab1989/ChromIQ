@@ -10006,7 +10006,7 @@ alone.
 
 ### M-PATCH-NEIGHBOUR-CHART-VALUES · PROPOSED · which numbers on a patch's card count from the chart's original values (its title is not shown) — Measure tab preview, 4.3.126
 
-*New 2026-12-24. The rule is 10.6b; this wording awaits its approval. Only on a chart whose estimate is adapted from D65 to D50. The first line stands under the neighbour check's comparison, only on a patch the neighbour check outlines and only when the two numbers read differently: {own} is the patch's error as the neighbour check counts it, {de} the card's ΔE\*ab. The second stands under the reasons why a red patch of a learned colour range is not like its confirmed patches (M-PATCH-COLOUR-RANGE), whose ΔE are the yellow rule's.*
+*New 2026-12-24. The rule is 10.6b; this wording awaits its approval. Only on a chart whose estimate is adapted from D65 to D50. The first line stands under the neighbour check's comparison, on every patch, outlined or not, whose two numbers differ by ΔE\*ab 1.0 or more: {own} is the patch's error as the neighbour check counts it, {de} the card's ΔE\*ab. The second stands under the reasons why a red patch of a learned colour range is not like its confirmed patches (M-PATCH-COLOUR-RANGE), whose ΔE are the yellow rule's.*
 
 > **Patch card: values that count from the chart's original values**
 >
@@ -18623,8 +18623,8 @@ disk agree (10.6's rule, the same numbers during and after, stands).
   other; the shift score at the end of a strip; the i1iO table's check of a
   row's order; ArgyllCMS's and the reading engine's own strip recognition. The
   neighbour check's sentence on the card therefore names another error than the
-  card's ΔE\*ab. On a patch the neighbour check outlines, a line under it says
-  why, and the yellow rule's own ΔE on the card are labelled
+  card's ΔE\*ab. When the two differ by 1.0 or more, a line under it says
+  why, on every patch, outlined or not, and the yellow rule's own ΔE on the card are labelled
   (M-PATCH-NEIGHBOUR-CHART-VALUES). The app log names a strip's worst ΔE as the
   card counts it (`worst_de`) and, when it differs, as the reading engine does
   (`worst_de_chart_values`).
