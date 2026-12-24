@@ -276,9 +276,14 @@ def test_it_stays_while_the_same_unread_patch_is_still_being_asked_for(app):
     tab = _Tab()
     tab._on_cr30_read_failed("A3", REASON)
     dlg = tab._live_measure_windows[0]
-    _ready(tab, loc="A3")
-    app.processEvents()
-    assert dlg.isVisible(), "the window vanished while the patch was still unread"
+    try:
+        _ready(tab, loc="A3")
+        app.processEvents()
+        assert dlg.isVisible(), (
+            "the window vanished while the patch was still unread")
+    finally:
+        # left open, it was the "live dialog" of the next file on this worker
+        tab._close_measurement_windows()
 
 
 def test_the_prompt_handler_really_calls_it():
