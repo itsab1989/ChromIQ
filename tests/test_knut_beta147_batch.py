@@ -805,8 +805,9 @@ def test_abort_goes_through_the_one_ending():
     assert 'self._send_failure_choice("n")' in src, (
         "chartread must be told no, or it aborts underneath our ending"
     )
-    # …and only for the engine: stock chartread's chain is different and works.
-    assert "engine_active" in src
+    # …with both readers since 4.3.126 (Basti, 24 Dec 2026); what each one then
+    # writes is counted in test_4426_stock_esc_keeps_readings.py.
+    assert "engine_active" not in src
 
 
 def test_save_partial_and_quit_is_left_exactly_as_it_is():

@@ -281,6 +281,65 @@ def load(ti3_path: "str | Path") -> "dict | None":
     return data
 
 
+#: A stored ΔE (two decimals) and the same one worked out again from the stored
+#: L*a*b* differ by up to 0.028 in 14 sets of real readings (2026-12-24).
+SAME_DE = 0.05
+
+
+def in_corrected_numbers(patches: dict, chart_xyz: dict) -> dict:
+    """*patches* of a stored memory with their ΔE as the preview counts it now.
+
+    *chart_xyz*: ``{loc: expected XYZ as the chart holds it}`` of the patches
+    whose estimate the preview adapts from D65 to D50 (UMM 10.6b). A memory
+    written before 4.3.126 counted from the unadapted estimate. Nothing marks
+    such a file and nothing has to: each reading is stored with its L*a*b*, so
+    its ΔE says which of the two it was counted from. A ΔE that is not the
+    unadapted estimate's (a sheet judged against its profile's prediction, say)
+    is left as it is. Only the numbers change:
+    what was confirmed stays confirmed, and ``exp_lab`` / ``shift`` /
+    ``standout`` are the chart's own in old and new files alike.
+
+    ``prev_de`` has no L*a*b* of its own. It is a reading within the
+    same-reading tolerance of the stored one, so it moves by the same amount.
+    A ``corrected`` entry's first reading is only a number and stays."""
+    from workflow.icc_info import xyz_to_lab
+    from workflow.measurement_report import _bradford_d65_to_d50
+
+    def moved(meas_lab, de, labs):
+        """(new ΔE, how far it moved) for one stored reading."""
+        old, new = (sum((a - b) ** 2 for a, b in zip(meas_lab, lab)) ** 0.5
+                    for lab in labs)
+        if abs(de - old) > SAME_DE or abs(de - new) <= abs(de - old):
+            return de, 0.0
+        return round(new, 2), new - old
+
+    out: dict = {}
+    for loc, entry in (patches or {}).items():
+        out[loc] = entry
+        xyz = chart_xyz.get(loc)
+        kind = entry.get("kind")
+        if not xyz or kind not in (KIND_CONFIRMED, KIND_UNSETTLED):
+            continue
+        # the conversion the stored ``meas_lab`` was made with
+        labs = tuple(xyz_to_lab(tuple(float(v) / 100.0 for v in e[:3]))
+                     for e in (xyz, _bradford_d65_to_d50(*xyz[:3])))
+        entry = out[loc] = dict(entry)
+        if kind == KIND_CONFIRMED:
+            entry["de"], by = moved(entry["meas_lab"], entry["de"], labs)
+            if entry["prev_de"] is not None:
+                entry["prev_de"] = round(max(0.0, entry["prev_de"] + by), 2)
+            continue
+        now = {}
+        readings = []
+        for r in entry["readings"]:
+            de, _by = moved(r["meas_lab"], r["de"], labs)
+            now[r["de"]] = de
+            readings.append(dict(r, de=de))
+        entry["readings"] = readings
+        entry["prevs"] = [now.get(v, v) for v in entry["prevs"]]
+    return out
+
+
 def confirmed_locations(ti3_path: "str | Path") -> "set[str]":
     """The patch locations the memory records as CONFIRMED for this
     measurement: by a re-read, or by similar patches (``peer``). Never learned

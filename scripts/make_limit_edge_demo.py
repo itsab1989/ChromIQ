@@ -67,6 +67,13 @@ flagged only ABOVE the threshold (5.00 at 5.00 is not, 5.01 is).
   correctly (green, by the limit and by the neighbour check), ``nl_over``
   read the same (yellow), ``learn_1`` to ``learn_3`` read the same.
 
+TWO EXPECTED COLOURS (UMM 10.6b, 4.3.126). A chart's own estimate is under
+D65, readings are under D50. The card's ΔE*ab, the patch error limit and the
+strip test count from the estimate adapted to D50 (``exp``); the neighbour
+check and the yellow rule (similar patches, colour ranges) count from the
+chart's own values (``raw``), and so do the plants for them. On a chart judged
+against a profile's colours the two are the same.
+
 Every number is checked here after the readings are rounded the way they are
 stored, with this script's own implementation of the rules
 (``make_misread_demo.four_steps``, :func:`fence`), never with the app's
@@ -196,10 +203,21 @@ class _Design:
         self.order = [p["loc"] for p in patches]
         self.ranges = ranges
         self.rng = random.Random(seed)
-        self.exp = {loc: _lab(p["exyz"]) for loc, p in self.patches.items()}
+        from make_misread_demo import judged_xyz
+        #: the expected XYZ and L*a*b* the limit and the strip test count from,
+        #: and the chart's own, which patches are compared with each other on
+        self.exyz = {loc: judged_xyz(kind, p["exyz"])
+                     for loc, p in self.patches.items()}
+        self.exp = {loc: _lab(x) for loc, x in self.exyz.items()}
+        self.raw = {loc: _lab(p["exyz"]) for loc, p in self.patches.items()}
         self.strips: dict = {}
         for loc in self.order:
             self.strips.setdefault(_letter(loc), []).append(loc)
+        #: when each patch is read, strip by strip: of neighbours equally near
+        #: (a chart repeats its white) the one read first counts
+        self.read_at = {loc: i for i, loc in enumerate(
+            x for st in sorted(self.strips, key=lambda n: (len(n), n))
+            for x in self.strips[st])}
         # the simulated printer: close to the expected colours
         self.read = {loc: _stored(_xyz(tuple(v + self.rng.gauss(0.0, 0.12)
                                              for v in self.exp[loc])))
@@ -214,10 +232,21 @@ class _Design:
     def err(self, loc, reading=None) -> float:
         return _de(self.lab_of(loc, reading), self.exp[loc])
 
+    def raw_err(self, loc, reading=None) -> float:
+        """How far off the chart's own value: the neighbour check's figure."""
+        return _de(self.lab_of(loc, reading), self.raw[loc])
+
+    def raw_dir(self, loc):
+        """The direction a good reading of *loc* is off the chart's own value,
+        so a patch planted for the neighbour check stays near its judged
+        colour; None (any direction) where the two values are the same."""
+        d = [a - b for a, b in zip(self.exp[loc], self.raw[loc])]
+        return d if math.hypot(*d) > 0.5 else None
+
     def event_de(self, loc, reading=None) -> float:
-        """The ΔE the engine sends with the reading: two decimals."""
+        """The ΔE the card names: two decimals."""
         from workflow.measurement_report import engine_patch_de
-        return round(engine_patch_de(self.patches[loc]["exyz"],
+        return round(engine_patch_de(self.exyz[loc],
                                      reading if reading is not None
                                      else self.read[loc]), 2)
 
@@ -242,27 +271,32 @@ class _Design:
                 t += target - got
         raise SystemExit(f"{self.kind}: {loc} cannot be read {target} off")
 
+    def at_raw_error(self, loc, target: float):
+        """:meth:`at_error`, counted from the chart's own value."""
+        return self.at_error(loc, target, direction=self.raw_dir(loc),
+                             base=self.raw[loc])
+
     def neighbours(self, loc, readings=None):
         """``(n, further, median, own, compared)`` by Knut's four steps."""
         from make_misread_demo import four_steps
         readings = readings or self.read
         meas = {x: _lab(r) for x, r in readings.items()}
-        order = {x: i for i, x in enumerate(self.order)}
-        n, fu = four_steps(loc, self.exp, meas, radius=self.lim["nr"],
+        order = self.read_at
+        n, fu = four_steps(loc, self.raw, meas, radius=self.lim["nr"],
                            order=order)
         return n, fu
 
     def nb_set(self, loc) -> list:
         from workflow.misread_settings import within
-        me = self.exp[loc]
-        order = {x: i for i, x in enumerate(self.order)}
-        cand = sorted((_de(me, self.exp[o]), order[o], o) for o in self.order
-                      if o != loc and within(_de(me, self.exp[o]),
+        me = self.raw[loc]
+        order = self.read_at
+        cand = sorted((_de(me, self.raw[o]), order[o], o) for o in self.order
+                      if o != loc and within(_de(me, self.raw[o]),
                                              self.lim["nr"]))[:4]
         return [o for _d, _i, o in cand]
 
     def median_of(self, locs) -> float:
-        errs = sorted(self.err(x) for x in locs)
+        errs = sorted(self.raw_err(x) for x in locs)
         n = len(errs)
         return errs[n // 2] if n % 2 else (errs[n // 2 - 1] + errs[n // 2]) / 2
 
@@ -344,14 +378,16 @@ class _Design:
         for name, d in (("nl_under", -0.01), ("nl_on", 0.0), ("nl_over", 0.01)):
             loc = self.plan[name]
             med = self.median_of(self.nb_set(loc))
-            self.read[loc] = self.at_error(loc, med + nl + d)
+            self.read[loc] = self.at_raw_error(loc, med + nl + d)
         loc = self.plan["nb_equal"]
-        self.read[loc] = self.at_error(loc, self.median_of(self.nb_set(loc)))
+        self.read[loc] = self.at_raw_error(loc, self.median_of(self.nb_set(loc)))
         loc = self.plan["nb_closer"]
-        self.read[loc] = _stored(self.patches[loc]["exyz"])
+        self.read[loc] = (_stored(self.patches[loc]["exyz"])
+                          if self.raw_dir(loc) is None else self.at_raw_error(
+                              loc, 0.6 * self.median_of(self.nb_set(loc))))
         loc = self.plan["nl_green"]
         med = self.median_of(self.nb_set(loc))
-        self.read[loc] = self.at_error(loc, med + nl + 3.0)
+        self.read[loc] = self.at_raw_error(loc, med + nl + 3.0)
         # A PATCH WITH FEWER THAN 2 SIMILAR ONES, where the chart has one
         few = [x for x in self.order if len(self.nb_set(x)) < 2
                and x not in self.taken]
@@ -386,17 +422,25 @@ class _Design:
         sizes = {"peer_1": size, "peer_2": size, "learn_1": size + step,
                  "learn_4": size + 2.0 * step}
 
-        def feasible(loc, want=size) -> bool:
-            try:
-                self.at_error(loc, want, direction=v, strict=True)
-                return True
-            except SystemExit:
-                return False
+        def planted(first, loc, name):
+            """*loc*'s reading as *name*, or None where the print cannot give
+            it. The yellow rule compares how far patches are off the chart's
+            OWN values, so all four are off those by one vector (*first*'s),
+            the last two further along it."""
+            off = [e - r + size * x for e, r, x in
+                   zip(self.exp[first], self.raw[first], v)]
+            k = 1.0 + (sizes[name] - size) / math.hypot(*off)
+            lab_ = tuple(r + k * o for r, o in zip(self.raw[loc], off))
+            reading = _stored(_xyz(lab_))
+            if (_de(_lab(reading), lab_) > 2e-3
+                    or not above(self.err(loc, reading), pel + 0.5)):
+                return None
+            return reading
 
         reread_strips: set = set()
         groups: dict = {}
         for loc in self.order:
-            if loc in self.taken or _letter(loc) == fs or not feasible(loc):
+            if loc in self.taken or _letter(loc) == fs:
                 continue
             groups.setdefault(self.ranges.get(loc), []).append(loc)
         learn = None
@@ -404,17 +448,19 @@ class _Design:
             for i, a_ in enumerate(locs):
                 for b_ in locs[i + 1:]:
                     if (_letter(a_) == _letter(b_)
-                            or _de(self.exp[a_], self.exp[b_]) >= 5.0):
+                            or _de(self.raw[a_], self.raw[b_]) >= 5.0
+                            or planted(a_, a_, "peer_1") is None
+                            or planted(a_, b_, "peer_2") is None):
                         continue
                     rest = [x for x in locs if x not in (a_, b_) and all(
-                        _de(self.exp[x], self.exp[y]) >= 7.0 for y in (a_, b_))]
+                        _de(self.raw[x], self.raw[y]) >= 7.0 for y in (a_, b_))]
                     for l1 in rest:
-                        if not feasible(l1, sizes["learn_1"]):
+                        if planted(a_, l1, "learn_1") is None:
                             continue
                         for l4 in rest:
                             if (l4 != l1 and _letter(l4) != _letter(l1)
-                                    and feasible(l4, sizes["learn_4"])
-                                    and _de(self.exp[l1], self.exp[l4]) >= 7.0):
+                                    and planted(a_, l4, "learn_4") is not None
+                                    and _de(self.raw[l1], self.raw[l4]) >= 7.0):
                                 learn = (rname, a_, b_, l1, l4)
                                 break
                         if learn:
@@ -432,8 +478,7 @@ class _Design:
                           ("learn_4", l4)):
             self.plan[name] = loc
             self.taken.add(loc)
-            self.read[loc] = self.at_error(loc, sizes[name], direction=v,
-                                           strict=True)
+            self.read[loc] = planted(p1, loc, name)
         reread_strips.add(_letter(l1))
         used_ranges = {rname}
 
@@ -454,7 +499,11 @@ class _Design:
                 used_ranges.add(self.ranges.get(loc))
                 reread_strips.add(_letter(loc))
                 self.taken.update(self.nb_set(loc))
-            self.read[loc] = self.at_error(loc, pel + d)
+            for _ in range(60):
+                self.read[loc] = self.at_error(loc, pel + d)
+                # both tests, whichever value each counts from
+                if name != "pe_over" or above(self.neighbours(loc)[1], nl + 0.5):
+                    break
         for name in ("pe_unsettled", "pe_green"):
             loc = self.pick(name, lambda x: self.ranges.get(x) not in used_ranges
                             and own_strip(x), far_from_taken=7.0)
@@ -497,7 +546,7 @@ class _Design:
                 continue
             n, fu = self.neighbours(loc)
             facts[name] = {"loc": loc, "de": self.event_de(loc),
-                           "err": self.err(loc), "n": n, "further": fu}
+                           "err": self.raw_err(loc), "n": n, "further": fu}
         f_des = [self.event_de(x) for x in self.strips[p["fence_strip"]]]
         fn = fence(f_des)
         facts["fence"] = {"strip": p["fence_strip"], "fence": round(fn, 4)}
@@ -516,6 +565,8 @@ class _Design:
             got = facts[name]["further"]
             want(got is not None and r2(got) == r2(nl + d),
                  f"{name}: {got} for {r2(nl + d)}")
+            want(not above(facts[name]["de"], pel), f"{name} under the limit")
+        for name in ("nl_green", "nb_equal", "nb_closer"):
             want(not above(facts[name]["de"], pel), f"{name} under the limit")
         want(r2(facts["nb_equal"]["further"]) == 0.0, "nb_equal")
         want(above(facts["pe_over"]["further"], nl), "pe_over: both tests")
@@ -584,7 +635,8 @@ def _rgb_sets():
 
 def build(dest: Path) -> Path:
     from make_demo_projects import _meta, _write_manifest
-    from make_misread_demo import _build, _ti1_from_rgb, read_ti2, write_ti3
+    from make_misread_demo import (_build, _ti1_from_rgb, accurate_ti2,
+                                   read_ti2, write_ti3)
     root = dest / NAME
     if root.exists():
         shutil.rmtree(root)
@@ -598,20 +650,17 @@ def build(dest: Path) -> Path:
     _ti1_from_rgb(work / "cal.ti1", cal)
     charts = {"estimated": _build(root / FOLDERS["estimated"], stem,
                                   work / "prof.ti1", seed=17)}
-    for kind in ("accurate", "verification", "verification_later"):
+    # as a chart made with a printer profile is: colours and white under D50
+    _ti1_from_rgb(work / "pre.ti1", prof, profile=True)
+    charts["accurate"] = _build(root / FOLDERS["accurate"], stem,
+                                work / "pre.ti1", seed=17)
+    for kind in ("verification", "verification_later"):
         d = root / FOLDERS[kind]
         d.mkdir(parents=True)
         for f in charts["estimated"].parent.glob(f"{stem}.*"):
             shutil.copy2(f, d / f.name)
         charts[kind] = d / f"{stem}.ti2"
-    for ext in (".ti1", ".ti2"):
-        p = root / FOLDERS["accurate"] / f"{stem}{ext}"
-        txt = p.read_text(encoding="utf-8")
-        p.write_text(txt.replace(
-            "NUMBER_OF_FIELDS",
-            'KEYWORD "ACCURATE_EXPECTED_VALUES"\n'
-            'ACCURATE_EXPECTED_VALUES "true"\nNUMBER_OF_FIELDS', 1),
-            encoding="utf-8")
+    accurate_ti2(charts["accurate"])
     charts["verification_fpg"] = _build(root / FOLDERS["verification_fpg"],
                                         stem, work / "fpg.ti1", seed=23)
     charts["calibration"] = _build(root / FOLDERS["calibration"],
@@ -626,10 +675,7 @@ def build(dest: Path) -> Path:
         write_ti3(ti2.with_suffix(".ti3"),
                   [{"sid": v["sid"], "loc": k, "rgb": v["rgb"]}
                    for k, v in sc["patches"].items()], sc["first"])
-    _write_manifest(root, NAME, [
-        {"id": "run1", "created_at": "2026-10-14T12:00:00", "parent": None},
-        {"id": "run2", "created_at": "2026-10-14T12:30:00", "parent": "run1"},
-    ], "run1", 3)
+    _write_manifest(root, NAME, ["run1", "run2"], "run1", 3)
     _meta(root / "runs/run1", "run1", instrument="i1")
     _meta(root / "runs/run2", "run2", instrument="i1", parent_run="run1")
     (root / "settings.json").write_text(json.dumps(settings_values(), indent=1),

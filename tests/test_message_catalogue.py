@@ -147,6 +147,9 @@ AWAITING_APPROVAL: "set[str]" = {
     # 2026-12-18, #226: the i1Pro 2 dual scan asks for a calibration only when one can help
     "M-DUAL-CAL-CANNOT", "M-DUAL-ENDED-INSTRUMENT", "M-DUAL-ENDED-VALUES",
     "M-NO-INSTRUMENT-WINDOWS-DRIVER",  # 2026-12-17, #225: Windows only, ArgyllCMS's own USB driver
+    # 2026-12-24, 4.3.126: Save and stop on the original chartread needs the person
+    "M-SAVE-NOT-FINISHED", "M-SAVE-ONLY-AFTER-LAST-SHEET",
+    "M-SAVE-NEEDS-CALIBRATION",  # 2026-12-24, 4.3.126: Save and stop at the original chartread's calibration prompt
     "M-SCAN-PRINTER-TO-RUN",  # 2026-12-10, #221: the scanner's printer measurement goes to its run
     "M-SCAN-PRINTER-RUN-HAS-MEASUREMENT",  # 2026-12-10, #221: asked before replacing
     "M-SCAN-PRINTER-RUN-KEPT",  # 2026-12-10, #221
@@ -393,6 +396,8 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-DRIVE-PROBLEM-NO-READINGS", "M-I1IO-DRIVE-DONE-AFTER-A-STOP",
     # 4.3.124: a flagged patch read again on the i1iO table's same aiming points
     "M-PATCH-SAME-AIMS",
+    # 4.3.126: why the neighbour check's figures differ from the card's ΔE
+    "M-PATCH-NEIGHBOUR-CHART-VALUES",
     # review 14 (the last fix round before 4.3.45): M-1, then M-2
     "M-I1IO-DRIVE-AFTER-PROBLEM-OUT",
     "M-I1IO-DRIVE-WHITE-LATER-REFUSED",

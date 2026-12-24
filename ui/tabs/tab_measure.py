@@ -404,7 +404,7 @@ _QUESTION_WAIT_MS = 400
 # neighbours; a uniform difference does not).
 #
 # THE FLOOR IS TWO NUMBERS SINCE #182 (Sebastian 5956560815, Knut 5956552085):
-# one for a chart whose expected colours are ArgyllCMS's estimate (default 95)
+# one for a chart whose expected colours are ArgyllCMS's estimate (default 92)
 # and one for a chart made from a profile, ACCURATE_EXPECTED_VALUES (default
 # 30, 20 since beta 11). The chart's own file decides which; see
 # workflow/patch_flags.py and TabMeasure._patch_warn_limit. A third, default
@@ -1573,10 +1573,10 @@ LIMITS_PURPOSE_HELP = (
     "answer for such a colour. How low the patch error limit can go depends "
     "on how close the chart's expected colours are to what your printer "
     "really prints, so each chart type has its own (ΔE*ab):\n"
-    "  • Profiling charts with estimated colours, default 95: the expected "
+    "  • Profiling charts with estimated colours, default 92: the expected "
     "colours are only ArgyllCMS's estimate, made without a profile of your "
     "printer, and lie far from any real print, so even a good patch can be "
-    "30 to 50 off. The limit is as high as in ArgyllCMS's own chartread and "
+    "30 to 50 off. The limit is as strict as in ArgyllCMS's own chartread and "
     "catches only gross misreads; the strip test and the neighbour check do "
     "most of the misread hunting on these charts.\n"
     "  • Profiling charts made with a pre-conditioning profile, default 20: "
@@ -1587,7 +1587,7 @@ LIMITS_PURPOSE_HELP = (
     "printed, through the profile or filled From Profile Gamut, is compared "
     "with what the run's profile predicts for it, so its expected colours "
     "are the closest of all.\n"
-    "  • Calibration charts, default 95: their expected colours are "
+    "  • Calibration charts, default 92: their expected colours are "
     "ArgyllCMS's estimate too.\n"
     "The chart decides which value applies when you measure, so you never "
     "have to choose.")
@@ -2475,6 +2475,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._on_spaced_names_read_ended)
         self._manager.calibration_retrying.connect(self._on_calibration_retrying)
         # D. Spot / XY mode defensive handlers
+        self._manager.save_needs_you.connect(self._on_save_needs_you)
         self._manager.xy_place_sheet.connect(self._on_xy_place_sheet)
         self._manager.spot_ready.connect(self._on_spot_ready)
         self._manager.abort_confirm.connect(self._on_abort_confirm)
@@ -8304,6 +8305,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._table_patch_by_patch = "-p" in args
         # 4.3.124: the yellow memory starts as for a hand measurement (#182 K4)
         self._table_touched = set()
+        # The expected colours FIRST, as for a hand measurement: the stored
+        # memory is read against them (a verification's are its profile's).
+        self._begin_live_expected()
+        _expected_of_this_read = self._live_expected
         self._take_session_memory(bool(only_locs) or "-r" in args or strips_builds_on)
         self._table_memory_before = self._flag_judge().export()
         self._table_slipped_before = set(getattr(self, "_slipped_locs", ()) or ())
@@ -8343,7 +8348,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._preview.set_no_swipe(True)
         self._preview.set_table_ring(True)
         self._table_expected = self._table_chart_expected(chart)
-        self._begin_live_expected()
+        # (the repaint above may have settled them for the file it painted)
+        self._live_expected = _expected_of_this_read
         # safety review S-4 (2026-11-29): a session that reads only some pages shows the first
         # page it reads (the one the person lays), not page 1
         self._table_show_first_page_read(
@@ -9164,7 +9170,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             lost = (set(getattr(self, "_table_touched", ()))
                     - set(detail.get("read_here") or ()))
             if lost:
-                judge.take_back(lost, getattr(self, "_table_memory_before", {}))
+                judge.take_back(lost, getattr(self, "_table_memory_before", {}),
+                                convert=self._memory_in_corrected_numbers)
                 self._slipped_locs = (set(getattr(self, "_slipped_locs", ()) or ())
                                       | (lost & self._table_slipped_before))
             judge.take_back(judge.not_held({**held, **shown}), {})
@@ -10085,8 +10092,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         preview). ΔE is only present with the ChromIQ reading engine."""
         import core.sound as _snd
         de = payload.get("de")
-        if de is not None and self._expected_is_predicted():
-            # Judged against the profile's prediction, like its outline.
+        if de is not None:
+            # Counted from the same expected colour as its outline.
             de = self._with_expected([payload])[0].get("de", de)
         warn = self._patch_warn_limit()
         # A patch the preview has just drawn YELLOW (#182, B/B2) does not look
@@ -12998,6 +13005,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return "save"
         if clicked is discard:
             return "discard"
+        # "Keep measuring" also ends a "Save and stop" that still waits (the
+        # original chartread only).
+        cancel = getattr(self._manager, "cancel_save", None)
+        if callable(cancel):
+            cancel()
         return None
 
     def _readings_before_session(self) -> int:
@@ -13066,8 +13078,86 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 # stream (M-DUAL-PRESS-TO-END), then ends. Nothing is kept all
                 # the same: _discard_chosen decides what the session keeps.
                 self._manager.send_save_partial_and_quit()
+            elif getattr(self._manager, "engine_active", True) is False \
+                    and hasattr(self._manager, "end_without_saving"):
+                # the original chartread closes the instrument itself
+                self._manager.end_without_saving()
             else:
                 self._manager.abort()
+
+    def _quit_key_on_stock(self) -> None:
+        """Esc or q while the ORIGINAL chartread reads: the ending of Stop.
+
+        Forwarded, the key means "give up" at every question chartread asks,
+        and chartread then ends without writing its .ti3 (measured on
+        ArgyllCMS's own code: a calibration asked for in mid-chart, a strip
+        that looks like another one). So it is not forwarded: the reader stays
+        where it is, "Keep measuring" needs no key at all, and each of the
+        other answers does what it does after Stop."""
+        if TabMeasure._stock_is_ending(self):
+            return
+        self._key_watchdog.stop()
+        self._end_session(self._confirm_end_of_session(self.END_ABORT_KEY))
+
+    def _stock_is_ending(self) -> bool:
+        """True, and said, while the original chartread is being brought to
+        its end: a key would answer a question ChromIQ is answering. It ends
+        within seconds, or `_on_save_needs_you` says what is missing."""
+        goal = getattr(self._manager, "stock_ending", None)
+        if goal not in ("save", "discard") \
+                or self._manager.saving_waits_for_calibration:
+            return False
+        self._flash_status(
+            tr("ChromIQ is saving what you have measured. One moment.")
+            if goal == "save" else
+            tr("ChromIQ is ending the measurement. One moment."))
+        return True
+
+    # -- Save and stop on the original chartread, when it needs the person --
+
+    #: What is still to be said once a quit that was called off has returned.
+    _save_needs_held: "str | None" = None
+    _quit_waits_for_save: bool = False
+    #: The "Calibration Required" window that is open now.
+    _calibration_dlg = None
+
+    def _on_save_needs_you(self, kind: str) -> None:
+        """The save cannot go on by itself (`MeasureManager.save_needs_you`).
+        Said once the slot that chose the save has returned."""
+        self._save_needs_held = kind
+        if not self._quit_waits_for_save:
+            QTimer.singleShot(0, self._say_save_needs_you)
+
+    def _say_save_needs_you(self) -> None:
+        kind, self._save_needs_held = self._save_needs_held, None
+        if not kind or not self._runner.is_running:
+            return
+        self._key_watchdog.stop()
+        if kind == "calibration":
+            if self._manager.saving_waits_for_calibration:
+                self._on_calibration_prompt(saving=True)
+            return
+        from PyQt6.QtWidgets import QMessageBox
+        from ui.widgets import (fit_message_box_buttons,
+                                keep_message_box_inside_the_work_area)
+        from workflow import measurement_messages as M
+        msg = (M.M_SAVE_ONLY_AFTER_LAST_SHEET if kind == "sheets"
+               else M.M_SAVE_NOT_FINISHED)
+        title, body = msg.render(save=tr("Save and stop"), stop=tr("Stop"),
+                                 discard=tr("Discard and stop"))
+        self._log.appendPlainText(f"\n[{title}]\n{body}")
+        self._log.ensureCursorVisible()
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.NoIcon)
+        box.setWindowTitle(title)
+        box.setText(title + "\n\n" + body)
+        box.addButton(QMessageBox.StandardButton.Ok)
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        fit_message_box_buttons(box)
+        QApplication.instance().removeEventFilter(self)
+        self._exec_measurement_window(box)
+        if self._runner.is_running:
+            QApplication.instance().installEventFilter(self)
 
     def _on_stop(self) -> None:
         """Stop the measurement — through the one ending window (§S2.4/S2.5).
@@ -13106,6 +13196,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # (before the next move; its pop-up then offers carry on, the
             # ending, or bringing the arm home)
             win._on_stop()
+            return
+        if TabMeasure._stock_is_ending(self):
             return
         self._key_watchdog.stop()
         self._end_session(self._confirm_end_of_session(self.END_STOP))
@@ -13229,12 +13321,41 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # that long too instead of killing it with the ruler stream open
         dual_wait = bool(self._manager._engine_active
                          and getattr(self._manager, "_dual_pass_due", ""))
+        if choice == "save" and self._manager.engine_active is False:
+            return self._save_before_quit()
         self._end_session(choice)
         from workflow.measure_manager import DUAL_END_PRESS_S
         self.wait_for_the_reader_to_finish(
             timeout_s=20.0 + (DUAL_END_PRESS_S if dual_wait else 0.0))
         self._dual_replug_window_before_quit()
         return True
+
+    def _save_before_quit(self) -> bool:
+        """Quit, "Save and stop", on the ORIGINAL chartread: True once it has
+        ended. When it needs the person (a calibration, or no end in sight)
+        the quit is called off and the window says what is missing: closing
+        then would destroy exactly what they asked to keep."""
+        mgr = self._manager
+        self._quit_waits_for_save = True
+        try:
+            self._end_session("save")
+            limit = time.monotonic() + mgr.SAVE_PATIENCE_MS / 1000.0 + 5.0
+            # until chartread is gone AND the manager has taken in its end
+            while (self._save_needs_held is None
+                   and (self._runner.is_running or mgr.stock_ending)
+                   and time.monotonic() < limit):
+                QApplication.instance().processEvents()
+                time.sleep(0.01)
+        finally:
+            self._quit_waits_for_save = False
+        if not self._runner.is_running:
+            self._save_needs_held = None
+            return True
+        log.info("quit called off: chartread has not saved yet (%s)",
+                 self._save_needs_held)
+        self._save_needs_held = self._save_needs_held or "unfinished"
+        QTimer.singleShot(0, self._say_save_needs_you)
+        return False
 
     def wait_for_the_reader_to_finish(self, timeout_s: float = 20.0) -> bool:
         """Let a chosen ending complete before the caller tears the app down.
@@ -13686,7 +13807,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setContentsMargins(24, 20, 24, 20)
 
         msg = QLabel(
-            tr("<b>This reading looks like strip {read}, but strip {expected} was expected.</b><br><br>This usually means the instrument was placed on the wrong row — or two rows simply look very similar. You have three options:<br><br>&nbsp;&nbsp;<b>{use_anyway}</b> — keep this reading and save it as strip {expected} (the row you were asked to scan). Only choose this if you are sure the instrument really was on strip {expected} and the warning is a false alarm — the reading is always filed under {expected}, not {read}.<br><br>&nbsp;&nbsp;<b>{retry}</b> — discard this reading and try again. Place your instrument on strip {expected} and re-scan.<br><br>&nbsp;&nbsp;<b>{give_up}</b> — stop the measurement without saving.").format(read=read, expected=expected,
+            tr("<b>This reading looks like strip {read}, but strip {expected} was expected.</b><br><br>This usually means the instrument was placed on the wrong row, or two rows simply look very similar. You have three options:<br><br>&nbsp;&nbsp;<b>{use_anyway}</b>: keep this reading and save it as strip {expected} (the row you were asked to scan). Only choose this if you are sure the instrument really was on strip {expected} and the warning is a false alarm: the reading is always filed under {expected}, not {read}.<br><br>&nbsp;&nbsp;<b>{retry}</b>: discard this reading and try again. Place your instrument on strip {expected} and re-scan.<br><br>&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement. "
+               "If anything has been measured, ChromIQ first asks "
+               "whether to keep it.").format(read=read, expected=expected,
                     use_anyway=tr("Use Anyway"), retry=tr("Retry"),
                     give_up=tr("Give Up")),
             dlg,
@@ -13784,7 +13907,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setContentsMargins(24, 20, 24, 20)
 
         msg = QLabel(
-            tr("<b>An unexpected colour response was detected (ΔE {delta_e}).</b><br><br>This usually means the instrument was not aligned correctly with the strip, was moved during the scan, or the wrong strip was read. A ΔE this high indicates the measured colours are very far from what is expected.<br><br>&nbsp;&nbsp;<b>{use_anyway}</b>: accept the reading and continue. Only use this if you are sure the scan was correct.<br><br>&nbsp;&nbsp;<b>{retry}</b>: discard this reading, re-position your instrument carefully on the correct strip, and try again.<br><br>&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement without saving.").format(delta_e=delta_e,
+            tr("<b>An unexpected colour response was detected (ΔE {delta_e}).</b><br><br>This usually means the instrument was not aligned correctly with the strip, was moved during the scan, or the wrong strip was read. A ΔE this high indicates the measured colours are very far from what is expected.<br><br>&nbsp;&nbsp;<b>{use_anyway}</b>: accept the reading and continue. Only use this if you are sure the scan was correct.<br><br>&nbsp;&nbsp;<b>{retry}</b>: discard this reading, re-position your instrument carefully on the correct strip, and try again.<br><br>&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement. "
+               "If anything has been measured, ChromIQ first asks "
+               "whether to keep it.").format(delta_e=delta_e,
                     use_anyway=tr("Use Anyway"), retry=tr("Retry"),
                     give_up=tr("Give Up")),
             dlg,
@@ -13922,9 +14047,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             tr("<b>The strip read was stopped before it finished.</b><br><br>"
             "This usually happens if the instrument switch is pressed mid-scan "
             "or if scanning is interrupted by another process.<br><br>"
-            "&nbsp;&nbsp;<b>{resume}</b> — chartread is still waiting; "
+            "&nbsp;&nbsp;<b>{resume}</b>: chartread is still waiting; "
             "re-position the instrument at the start of the current strip and continue.<br><br>"
-            "&nbsp;&nbsp;<b>{give_up}</b> — stop the measurement without saving."
+            "&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement. If anything has "
+            "been measured, ChromIQ first asks whether to keep it."
             ).format(resume=tr("Resume"), give_up=tr("Give Up")),
             dlg,
         )
@@ -16947,7 +17073,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setSpacing(16)
         layout.setContentsMargins(24, 20, 24, 20)
         msg = QLabel(
-            tr("<b>Place sheet {sheet_n} of {total} on the XY table.</b><br><br>Press <b>{continue_}</b> when the sheet is positioned, or <b>{give_up}</b> to stop without saving.").format(sheet_n=sheet_n, total=total,
+            tr("<b>Place sheet {sheet_n} of {total} on the XY table.</b><br><br>Press <b>{continue_}</b> when the sheet is positioned, or <b>{give_up}</b> to stop. "
+               "If anything has been measured, ChromIQ first asks "
+               "whether to keep it.").format(sheet_n=sheet_n, total=total,
                     continue_=tr("Continue"), give_up=tr("Give Up")),
             dlg,
         )
@@ -17019,12 +17147,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # KNUT'S WORDING, ACCEPTED VERBATIM (#130, 2026-08-06: "Accepted
         # suggestion for text").
         #
-        # The old title was "Stop measuring without saving?", which is true on
-        # stock chartread — Yes sends 'y' and the readings are gone — but false
-        # on the engine since beta.156, where Yes opens "Keep what you have
-        # measured so far?" and OFFERS to save. The question and the outcome
-        # disagreed on the default reader, so a careful reader would think Yes
-        # discarded their work.
+        # The old title was "Stop measuring without saving?". Yes opens "Keep
+        # what you have measured so far?" and OFFERS to save: on the engine
+        # since beta.156, on the original chartread since 4.3.126.
         msg = QLabel(
             tr("<b>Stop measuring?</b><br><br>"
                "You will be asked next whether to keep the strips you have "
@@ -17062,7 +17187,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         tint_dialog_primary(dlg, _TAB_COLOR)
         dlg.exec()
-        if chosen[0] == "y" and self._manager.engine_active:
+        if chosen[0] == "y":
             # ABORT GOES THROUGH THE ONE ENDING, like everything else.
             #
             # "y" is chartread's own answer and it throws the readings away
@@ -17078,9 +17203,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # no mode-specific key of its own; `_end_session` delegates to
             # `send_save_partial_and_quit` / `abort`, which already know which
             # mode and which reader they are in.
+            #
+            # BOTH READERS since 4.3.126 (Basti, 2026-12-24). The original
+            # chartread asks this only for values typed in (-x); a save waits
+            # until its menu is back (`MeasureManager._stock_goal`).
             self._send_failure_choice("n")
-            self._end_session(self._confirm_end_of_session(self.END_ABORT_KEY))
+            choice = self._confirm_end_of_session(self.END_ABORT_KEY)
+            self._end_session(choice)
             self._arm_key_watchdog()
+            if choice is None:
+                QApplication.instance().installEventFilter(self)
             return
         self._send_failure_choice(chosen[0])
         self._arm_key_watchdog()
@@ -17101,6 +17233,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             )
             self._log.ensureCursorVisible()
             return
+        if getattr(self._manager, "stock_ending", None) == "discard":
+            return                  # the ending is chosen and on its way
         self._instrument_disconnected = True
         self._log.appendPlainText(
             "\n" + tr("[ERROR] Instrument disconnected — stopping measurement."))
@@ -18204,7 +18338,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._hide_status_flash()
 
     def _on_calibration_prompt(self, cond: str = "", message: str = "",
-                               optional: bool = False) -> None:
+                               optional: bool = False, *,
+                               saving: bool = False) -> None:
         # A check that must be settled before measuring is on screen — hold this
         # window until it has been answered, and open it afterwards. Knut, #130
         # 2026-07-30: *"Two windows popped up simultaneously, first 'This chart
@@ -18226,7 +18361,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         QApplication.instance().removeEventFilter(self)
 
+        # One calibration window at a time: a quit from the Dock can choose
+        # "Save and stop" over an open one, and the new one says why it asks.
+        before = self._calibration_dlg
+        if saving and before is not None:
+            before.setProperty("superseded", True)
+            before.done(0)
         dlg = QDialog(self)
+        self._calibration_dlg = dlg
         dlg.setWindowTitle(tr("Calibration Required"))
         dlg.setMinimumWidth(500)
 
@@ -18236,10 +18378,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _outer = layout             # the buttons stay on the dialog, not in a column
 
         from ui.ti2_loader import (calibration_instructions_html,
-                                    instrument_family)
+                                    calibration_place_html, instrument_family)
         _fam_cal = instrument_family(self._detected_instrument)
         msg = QLabel(
-            calibration_instructions_html(_fam_cal),
+            calibration_place_html(_fam_cal) if saving
+            else calibration_instructions_html(_fam_cal),
             dlg,
         )
         msg.setTextFormat(Qt.TextFormat.RichText)
@@ -18269,6 +18412,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             _row.addLayout(_text_col, 1)
             layout.addLayout(_row)
             layout = _text_col          # every text widget below joins the column
+        if saving:
+            # "Save and stop" on the original chartread, which asks for a
+            # calibration first (4.3.126): why this window is here. ChromIQ
+            # never starts it by itself, the instrument lies on the chart.
+            from workflow import measurement_messages as M
+            why = QLabel(M.M_SAVE_NEEDS_CALIBRATION.render(
+                start=tr("Start Calibration"))[1], dlg)
+            why.setWordWrap(True)
+            layout.addWidget(why)
         layout.addWidget(msg)
 
         # The instrument's own words for this particular step. Stock chartread
@@ -18321,7 +18473,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # cancels the calibration and ends the reading cleanly.
         cancel_btn = btn_box.addButton(tr("Cancel Measurement"),
                                        QDialogButtonBox.ButtonRole.RejectRole)
+        # The original chartread saves nothing as it goes, so there the
+        # button asks first (4.3.126).
+        ask_first = (getattr(self._manager, "engine_active", True) is False
+                     and self._manager.has_unsaved_readings)
         cancel_btn.setToolTip(tr(
+            "Stops the calibration and ends this measurement. ChromIQ first "
+            "asks whether to keep what you have measured.") if ask_first else tr(
             "Stops the calibration and ends this measurement. Anything already "
             "measured has been saved as you went, so nothing is lost."))
         btn_box.rejected.connect(dlg.reject)
@@ -18329,7 +18487,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _outer.addWidget(btn_box)
 
         tint_dialog_primary(dlg, _TAB_COLOR)
-        result = dlg.exec()
+        result = (self._exec_measurement_window(dlg) if saving else dlg.exec())
+        if self._calibration_dlg is dlg:
+            self._calibration_dlg = None
+        if dlg.property("superseded") or (
+                saving and not self._runner.is_running):
+            return                  # another window asks, or it has ended
         # THE FLAG, NOT `clickedButton()`. That is `QMessageBox`'s API;
         # `QDialogButtonBox` has no such method, so this line raised
         # `AttributeError` on EVERY exit of this window whenever the step was
@@ -18356,9 +18519,25 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # Esc) instead of starting calibration. Esc at chartread's
             # calibration prompt cancels the run cleanly; chartread then exits
             # and _on_measure_done re-enables the UI (same path as "Give Up").
+            if ask_first:
+                # Esc here would end the original chartread with nothing
+                # written. "Keep measuring" goes back to this question.
+                choice = self._confirm_end_of_session(self.END_ABORT_KEY)
+                if choice is None:
+                    QTimer.singleShot(0, lambda: self._ask_calibration_again(
+                        cond, message, optional))
+                    return
+                self._end_session(choice)
+                QApplication.instance().installEventFilter(self)
+                return
             self._manager.send_key("\x1b")
             self._arm_key_watchdog()
             # Don't re-install the event filter: chartread is shutting down.
+
+    def _ask_calibration_again(self, cond: str, message: str,
+                               optional: bool) -> None:
+        if self._runner.is_running:
+            self._on_calibration_prompt(cond, message, optional)
 
     # ------------------------------------------------------------------
     # Calibrating during a measurement (K, or the Calibrate button)
@@ -18631,6 +18810,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         note.setStyleSheet(dim_style)
         layout.addWidget(note)
 
+    def _quit_key_row(self) -> "tuple[str, str]":
+        """The "Esc / q" row of a Calibration complete window. With both
+        readers the keys lead to the one ending window, which offers to keep
+        the readings (the original chartread: `_quit_key_on_stock`)."""
+        return ("Esc / q", tr("Stop: ChromIQ asks whether to keep what "
+                              "you have measured"))
+
     def _strip_key_rows(self) -> "list[tuple[str, str]]":
         """The keys a strip measurement listens for, as a Calibration complete
         window lists them. K only where it does something (the ChromIQ engine
@@ -18643,7 +18829,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         "strip")),)
               if self._manager.can_calibrate_on_request() else ()),
             ("d", tr("Finish and save when all strips are done")),
-            ("Esc / q", tr("Quit without saving")),
+            self._quit_key_row(),
         ]
 
     @staticmethod
@@ -18743,7 +18929,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 ("K", tr("Calibrate the instrument again before the next "
                          "patch")),
                 ("d", tr("Finish and save when all patches are done")),
-                ("Esc / q", tr("Quit without saving")),
+                self._quit_key_row(),
             ]
         else:
             rows = [
@@ -18753,7 +18939,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 ("K", tr("Calibrate the instrument again before the next "
                          "strip")),
                 ("d", tr("Finish and save when all strips are done")),
-                ("Esc / q", tr("Quit without saving")),
+                self._quit_key_row(),
             ]
         for r, (key, desc) in enumerate(rows):
             k = QLabel(key)
@@ -18997,7 +19183,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                             "patch")),)
                   if self._manager.can_calibrate_on_request() else ()),
                 ("d", tr("Finish and save when all patches are done")),
-                ("Esc / q", tr("Quit without saving")),
+                self._quit_key_row(),
             ]
             for row, (key, desc) in enumerate(key_rows):
                 k = QLabel(key)
@@ -19616,7 +19802,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "<b>The table has read every patch of your chart, and the "
                 "measurement is saved.</b><br><br>"
                 "Click <b>Go to {tab} Tab</b> to go straight to that tab, the next "
-                "and final step.").format(tab=self._profile_tab_name()), dlg)
+                "step.").format(tab=self._profile_tab_name()), dlg)
         elif table and is_cal and not refining:
             # round A: the table has read the calibration chart (no reader
             # keys to explain, no Re-read: the table has let go)
@@ -19698,7 +19884,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             msg = QLabel(
                 tr("<b>All patches have been read successfully.</b><br><br>"
                 "Click <b>Go to {tab} Tab</b> to finalise the measurement and "
-                "go straight to that tab — the next and final step.<br><br>"
+                "go straight to that tab, the next step.<br><br>"
                 "If you would like to re-read any patch first, click <b>Re-read Patches</b>. "
                 "Use <b>f</b>&nbsp;/&nbsp;<b>b</b> to move forward and back between patches, "
                 "<b>n</b> to jump to the next unread patch, click a patch in the preview to "
@@ -19712,7 +19898,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             msg = QLabel(
                 tr("<b>All strips have been read successfully.</b><br><br>"
                 "Click <b>Go to {tab} Tab</b> to finalise the measurement and "
-                "go straight to that tab — the next and final step.<br><br>"
+                "go straight to that tab, the next step.<br><br>"
                 "If you would like to re-read any strip first, click <b>Re-read Individual Strips</b>. "
                 "Use <b>f</b>&nbsp;/&nbsp;<b>b</b> to move forward and back between strips, "
                 "<b>n</b> to jump to the next unread strip, and press <b>d</b> when you "
@@ -24028,6 +24214,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return False
             if key in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab):
                 return False
+            # A LINE IS TYPED ("Enter patch to go to", the original chartread
+            # patch by patch): letters are letters, q and K included. Esc is
+            # Stop here too.
+            if getattr(self._manager, "stock_takes_text", False) is True \
+                    and key != Qt.Key.Key_Escape:
+                typed = {Qt.Key.Key_Return: "\r", Qt.Key.Key_Enter: "\r",
+                         Qt.Key.Key_Backspace:
+                             "\b" if sys.platform == "win32" else "\x7f",
+                         }.get(key, event.text())
+                if typed and (typed in ("\r", "\b", "\x7f") or typed.isprintable()):
+                    self._manager.type_text(typed)
+                return True
             # A CR30 SESSION HAS NO ARGYLL PROCESS TO SEND KEYS TO.
             #
             # Everything below forwards to `self._manager.send_key`, which
@@ -24091,6 +24289,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         "Nothing is read until the instrument is calibrated. "
                         "Press K or Calibrate to try again, or Stop to end the "
                         "measurement."))
+                return True
+            # ESC AND q ON THE ORIGINAL chartread ARE STOP (Basti, 2026-12-24).
+            if getattr(self._manager, "engine_active", True) is False \
+                    and (key == Qt.Key.Key_Escape or event.text() in ("q", "Q")):
+                TabMeasure._quit_key_on_stock(self)
+                return True
+            if getattr(self._manager, "stock_ending", None) in ("save", "discard"):
+                TabMeasure._stock_is_ending(self)
                 return True
             sent = True
             if key == Qt.Key.Key_Escape:
@@ -25288,6 +25494,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _sw = getattr(self, "refresh_neighbour_switch", None)
         if _sw is not None:
             _sw()
+        limits_changed = self._misread_settings_changed()
         if getattr(self, "_session_live", False) or getattr(
                 self, "_loading_measure_settings", False) or getattr(
                 self, "_table_window", None) is not None:
@@ -25305,9 +25512,27 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # A painting skipped as unchanged counts as one: the judge on hand is
         # exactly what that repaint would have left (`_overlay_still_painted`),
         # so the memory file is brought into line just as it was before.
-        if (getattr(self, "_memory_loads", 0) != loads
+        # AND ONLY WHEN THE USER CHANGED A LIMIT (4.3.126): showing a
+        # measurement never writes, so a project looked at here is, byte for
+        # byte, the one an earlier version wrote.
+        if limits_changed and (
+                getattr(self, "_memory_loads", 0) != loads
                 or getattr(self, "_overlay_repaints_skipped", 0) != skipped):
             self._rewrite_memory_after_repaint()
+
+    def _misread_settings_changed(self) -> bool:
+        """Did the user change a misread setting (Preferences ▸ Measurement)
+        since this was last asked? The first asking only takes note."""
+        from workflow.misread_settings import default_settings
+        try:
+            now = {k: self._settings.get(k, v)
+                   for k, v in default_settings().items()}
+        except Exception:      # noqa: BLE001 - then nothing is written
+            log.debug("could not read the misread settings", exc_info=True)
+            return False
+        before = getattr(self, "_misread_settings_seen", None)
+        self._misread_settings_seen = now
+        return before is not None and before != now
 
     def _rewrite_memory_after_repaint(self) -> None:
         """Bring the memory file into line with the outlines just judged again.
@@ -25315,8 +25540,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         Its ``peer`` entries were worked out at the limit of the session that
         wrote it; after a limit change the preview shows other patches
         confirmed by similar patches, and the record would name ones the
-        preview no longer confirms. (Check & Refine never reads this file,
-        Knut #182 5980560281.) Rewritten only for the measurement the memory
+        preview no longer confirms. What a re-read decided stays exactly as
+        it is stored (``FlagJudge.export``). (Check & Refine never reads this
+        file, Knut #182 5980560281.) Rewritten only for the measurement the memory
         on hand describes, only when it changed, and never during a session
         (k22 review)."""
         if getattr(self, "_session_live", False):
@@ -25554,8 +25780,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # How far each patch stands above its strip's middle, for the yellow
         # learning rule's third condition (workflow/patch_flags.py).
         import statistics as _stats
-        _median = _stats.median(_des) if _des else 0.0
         from workflow.icc_info import xyz_to_lab
+        from workflow.verify_expected import chart_de, chart_exyz
+        _median = _stats.median(chart_de(p) for p in patches)
         # THE NEIGHBOUR CHECK (#182 beta 11): the strip's readings first, so
         # each patch is judged with this strip's readings already counted.
         nb_changed = self._neighbour_feed(patches)
@@ -25575,13 +25802,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             warn = _past_limit(de_p, warn_de, fence)
             exyz = p.get("exyz", [0, 0, 0])
             mxyz = p.get("xyz", [0, 0, 0])
-            exp_rgb = self._expected_srgb8(str(p.get("loc", "")), exyz)
+            exp_rgb = _xyz_d50_to_srgb8(exyz)
             meas_rgb = _xyz_d50_to_srgb8(mxyz)
             exp_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in exyz[:3]))
             meas_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in mxyz[:3]))
+            # The yellow rule compares patches with each other: on the chart's
+            # own numbers, like the neighbour check (UMM 10.6b).
             flag, extra = self._judge_with_neighbours(
-                str(p.get("loc", "")), exp_lab, meas_lab, de_p, warn,
-                standout=de_p - _median, live=True, slipped=slipped)
+                str(p.get("loc", "")),
+                xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(p))),
+                meas_lab, de_p, warn,
+                standout=chart_de(p) - _median, live=True, slipped=slipped)
             items.append((box, _QC(*exp_rgb), _QC(*meas_rgb), flag))
             # Numbers behind the split, for the "values on hover" tile. The tile
             # shows the SAME sRGB as the swatch (so card and patch always agree)
@@ -25809,34 +26040,44 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _with_expected(self, patches) -> list:
         """Engine patch events with the expected colour this read is judged
-        against (``verify_expected.apply_expected``; unchanged when the
-        chart's own estimate applies). Copies: other slots of the same signal
-        see the engine's event as it was sent."""
+        against (``verify_expected.apply_expected``): the profile's prediction,
+        else the chart's own estimate, under D50 like the readings. THE ONE
+        PLACE where either is applied, so the colour painted, the L*a*b*, the
+        ΔE, the outline, the warning sound and the slip question all agree
+        (UMM 10.6, 10.6b). Copies: other slots of the same signal see the
+        engine's event as it was sent."""
         from workflow.verify_expected import apply_expected
         return apply_expected(list(patches or []),
-                              getattr(self, "_live_expected", None))
+                              getattr(self, "_live_expected", None),
+                              d65=self._chart_estimate_is_d65())
 
-    def _expected_srgb8(self, loc, exyz) -> "tuple[int, int, int]":
-        """The colour the preview PAINTS for a patch's expected XYZ.
-
-        targen's estimate for an RGB chart is under D65 (the chart says so),
-        while :func:`_xyz_d50_to_srgb8` and every reading are under D50, so
-        the estimate is adapted first: unadapted, white paper was painted
-        light cyan. A profile's prediction (``_with_expected``) is D50
-        already, whatever the chart says. Only the paint: the L*a*b*, the ΔE
-        and the outlines stay as the engine compares them (UMM 10.6)."""
-        live = getattr(self, "_live_expected", None)
-        if live is None or live.expected_for(str(loc)) is None:
-            from workflow.measurement_report import (_bradford_d65_to_d50,
-                                                     chart_design_is_d65)
+    def _chart_estimate_is_d65(self) -> bool:
+        """Are the expected XYZ of the chart on screen an estimate under D65
+        (every RGB chart of targen's)? Read once per chart."""
+        try:
             key = self._chart_identity()
             cached = getattr(self, "_design_d65_cache", None)
             if cached is None or cached[0] != key:
+                from workflow.measurement_report import chart_design_is_d65
                 cached = self._design_d65_cache = (
                     key, chart_design_is_d65(self._chart_file_for(self._ti1_path)))
-            if cached[1]:
-                exyz = _bradford_d65_to_d50(*(float(v) for v in exyz[:3]))
-        return _xyz_d50_to_srgb8(exyz)
+            return cached[1]
+        except Exception:      # noqa: BLE001 - a preview is never worth a crash
+            log.debug("could not ask the chart for its white", exc_info=True)
+            return False
+
+    def _memory_in_corrected_numbers(self, patches: dict) -> dict:
+        """A stored yellow memory with the ΔE the preview counts now: a file
+        written before 4.3.126 counted from the unadapted estimate
+        (``confirmed_patches.in_corrected_numbers``)."""
+        if not patches or not self._chart_estimate_is_d65():
+            return patches
+        from workflow.confirmed_patches import in_corrected_numbers
+        live = getattr(self, "_live_expected", None)
+        chart = self._table_chart_expected(self._chart_file_for(self._ti1_path))
+        return in_corrected_numbers(patches, {
+            loc: xyz for loc, xyz in chart.items()
+            if live is None or live.expected_for(loc) is None})
 
     def _judge_patch(self, loc, exp_lab, meas_lab, de, flagged, *,
                      standout=None, live=True,
@@ -25851,6 +26092,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         predicted = self._expected_is_predicted()
         accurate = self._chart_expected_is_accurate() or predicted
         extra = {"accurate": accurate,
+                 # the neighbour check's figures are the chart's own then
+                 "adapted": (self._chart_estimate_is_d65()
+                             and (not predicted or self._live_expected
+                                  .expected_for(str(loc)) is None)),
                  # the chart type, which the card names with the limit
                  # (beta 17)
                  "kind": self._chart_kind()}
@@ -26017,6 +26262,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 from workflow.neighbour_check import NeighbourCheck
                 card = self._nb_card = NeighbourCheck()
             aside = self._set_aside_locs()
+            from workflow.verify_expected import chart_exyz
             for p in patches or ():
                 loc = str(p.get("loc", "") or "")
                 if not loc:
@@ -26028,7 +26274,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     strip = self._strip_of(loc)
                 except Exception:      # noqa: BLE001 — no strip: no comparison
                     strip = ""
-                card.set_reading(loc, p.get("exyz", [0, 0, 0]),
+                card.set_reading(loc, chart_exyz(p),
                                  p.get("xyz", [0, 0, 0]), strip)
             card.evaluate()
         except Exception:      # noqa: BLE001 — a card is never worth a crash
@@ -26076,6 +26322,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             nc.set_radius(_rad)
             nc_on = self._neighbour_check_on()
             aside = self._set_aside_locs()
+            from workflow.verify_expected import chart_exyz
             for p in patches or ():
                 loc = str(p.get("loc", "") or "")
                 if not loc:
@@ -26088,7 +26335,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     strip = self._strip_of(loc)
                 except Exception:      # noqa: BLE001 — no strip: no comparison
                     strip = ""
-                nc.set_reading(loc, p.get("exyz", [0, 0, 0]),
+                nc.set_reading(loc, chart_exyz(p),
                                p.get("xyz", [0, 0, 0]), strip)
             # k44: switched off, it keeps the readings (so switching it on
             # again needs no new reading) and outlines nothing
@@ -26434,7 +26681,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return None
         if not data:
             return None
-        judge.load(data.get("patches") or {})
+        stored = data.get("patches") or {}
+        judge.load(self._memory_in_corrected_numbers(stored), stored=stored)
         # #210 (Basti, 2026-10-15): the patches whose stored reading came
         # from a slipped strip are judged as slipped again, reopened or
         # resumed, exactly as in the session that read them: a later
@@ -26592,7 +26840,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         de_p = float(ev.get("de", 0))
         exyz = ev.get("exyz", [0, 0, 0])
         mxyz = ev.get("xyz", [0, 0, 0])
-        exp_rgb = self._expected_srgb8(loc, exyz)
+        exp_rgb = _xyz_d50_to_srgb8(exyz)
         meas_rgb = _xyz_d50_to_srgb8(mxyz)
         # Patch by patch the limit is the whole rule — Knut's ruling of
         # 2026-07-27 (option (a)), after asking how "stands out" could possibly
@@ -26611,8 +26859,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         nb_changed = self._neighbour_feed([ev])
         # No strip here, so no stand-out figure: the learning rule's first two
         # conditions are the whole rule patch by patch (workflow/patch_flags.py).
+        from workflow.verify_expected import chart_exyz
         flag, extra = self._judge_with_neighbours(
-            loc, exp_lab, meas_lab, de_p, _past_limit(de_p, warn_de),
+            loc, xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(ev))),
+            meas_lab, de_p, _past_limit(de_p, warn_de),
             standout=None,
             live=True, same_aims=bool(ev.get("same_aims")))
         self._last_patch_flag = (loc, flag)
@@ -26674,6 +26924,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         from PyQt6.QtGui import QColor as _QC
         from workflow.icc_info import xyz_to_lab
+        from workflow.verify_expected import chart_de, chart_exyz
         warn_de = self._patch_warn_limit()
         # THE STRIP TEST, PER STRIP, AS LIVE (#182 K3). Every patch of the
         # strip is in the group, placed on the preview or not, because the
@@ -26685,11 +26936,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             groups: "dict[str, list]" = {}
             for p in patches:
                 groups.setdefault(self._strip_of(str(p.get("loc", ""))),
-                                  []).append(float(p.get("de", 0)))
+                                  []).append(p)
             use_fence = self._use_outlier_fence()
-            for letter, des in groups.items():
-                fences[letter] = _strip_outlier_fence(des) if use_fence else 0.0
-                medians[letter] = _stats.median(des) if des else 0.0
+            for letter, ps in groups.items():
+                fences[letter] = (_strip_outlier_fence(
+                    [float(p.get("de", 0)) for p in ps]) if use_fence else 0.0)
+                medians[letter] = _stats.median(chart_de(p) for p in ps)
         # The neighbour check (#182 beta 11): the whole batch first.
         nb_changed = self._neighbour_feed(patches)
         items: dict[int, list] = {}
@@ -26704,19 +26956,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             de_p = float(p.get("de", 0))
             exyz = p.get("exyz", [0, 0, 0])
             mxyz = p.get("xyz", [0, 0, 0])
-            exp_rgb = self._expected_srgb8(loc, exyz)
+            exp_rgb = _xyz_d50_to_srgb8(exyz)
             meas_rgb = _xyz_d50_to_srgb8(mxyz)
             exp_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in exyz[:3]))
             meas_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in mxyz[:3]))
             if strip_fence:
                 letter = self._strip_of(loc)
                 fence = fences.get(letter, 0.0)
-                standout = de_p - medians.get(letter, 0.0)
+                standout = chart_de(p) - medians.get(letter, 0.0)
             else:
                 fence, standout = 0.0, None
             warn = _past_limit(de_p, warn_de, fence)
             flag, extra = self._judge_with_neighbours(
-                loc, exp_lab, meas_lab, de_p, warn, standout=standout,
+                loc, xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(p))),
+                meas_lab, de_p, warn, standout=standout,
                 live=live)
             items.setdefault(page, []).append(
                 (box, _QC(*exp_rgb), _QC(*meas_rgb), flag))

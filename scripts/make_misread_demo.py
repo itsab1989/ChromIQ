@@ -65,13 +65,13 @@ NAME = "Demo-Misread-Tests"
 #: icmD50, the white the engine's L*a*b* is computed against
 _D50 = (0.9642, 1.0, 0.8249)
 
-#: the defaults Knut approved (workflow/misread_settings.py), per chart type
+#: the app's defaults (workflow/misread_settings.py), per chart type
 DEFAULTS = {
-    "estimated": dict(pel=95.0, strip=True, nl=10.0, nr=15.0),
+    "estimated": dict(pel=92.0, strip=True, nl=10.0, nr=15.0),
     "accurate": dict(pel=20.0, strip=True, nl=5.0, nr=30.0),
     "verification": dict(pel=5.0, strip=False, nl=3.0, nr=30.0),
     "verification_fpg": dict(pel=5.0, strip=False, nl=3.0, nr=30.0),
-    "calibration": dict(pel=95.0, strip=True, nl=10.0, nr=30.0),
+    "calibration": dict(pel=92.0, strip=True, nl=10.0, nr=30.0),
 }
 #: how far each kind of misread is off (ΔE*ab), per chart type: "small"
 #: lands between the neighbour limit and the patch error limit, "gamut" just
@@ -108,6 +108,28 @@ def xyz(lab_):
 
 def de(a, b):
     return math.dist(a, b)
+
+
+#: The chart types judged against targen's estimate, whose XYZ are under D65.
+#: Their expected colour is adapted to D50 for the card, the patch error limit
+#: and the strip test; the neighbour check and the yellow rule keep the chart's
+#: own values (UMM 10.6b, 4.3.126). The others are judged against a profile's
+#: colours, which are D50 already.
+D65_KINDS = {"estimated", "verification_later", "calibration"}
+
+
+def d65_to_d50(xyz100):
+    """An XYZ adapted from D65 to D50 (Bradford, Lindbloom's published
+    matrix), written apart from the app."""
+    x, y, z = xyz100
+    return (1.0478112 * x + 0.0228866 * y - 0.0501270 * z,
+            0.0295424 * x + 0.9904844 * y - 0.0170491 * z,
+            -0.0092345 * x + 0.0150436 * y + 0.7521316 * z)
+
+
+def judged_xyz(kind: str, exyz) -> list:
+    """The expected XYZ a patch of chart type *kind* is judged against."""
+    return list(d65_to_d50(exyz)) if kind in D65_KINDS else list(exyz)
 
 
 # ---- Knut's four steps, written apart from the app ---------------------------
@@ -182,22 +204,40 @@ def write_ti3(path: Path, patches: "list[dict]", readings: dict) -> None:
     path.write_text("\n".join(out), encoding="utf-8")
 
 
-def _ti1_from_rgb(path: Path, rgbs) -> None:
-    """A ``.ti1`` of *rgbs* (0..100) with targen's own estimate as XYZ."""
+def _ti1_from_rgb(path: Path, rgbs, *, profile: bool = False) -> None:
+    """A ``.ti1`` of *rgbs* (0..100) with targen's own estimate as XYZ (under
+    D65). *profile*: as ``targen -c`` writes it with a printer profile, the
+    colours and the white under D50, marked ``ACCURATE_EXPECTED_VALUES``."""
     from workflow.patch_flags import targen_estimate_xyz
+    white = "96.42 100.0 82.49" if profile else "95.1 100.0 108.9"
     out = ["CTI1", "", 'DESCRIPTOR "Argyll Calibration Target chart information 1"',
            'ORIGINATOR "ChromIQ misread demo"', 'CREATED "Fri Oct 09 12:00:00 2026"',
-           'KEYWORD "APPROX_WHITE_POINT"', 'APPROX_WHITE_POINT "95.1 100.0 108.9"',
+           'KEYWORD "APPROX_WHITE_POINT"', f'APPROX_WHITE_POINT "{white}"',
            'KEYWORD "COLOR_REP"', 'COLOR_REP "iRGB"',
+           *(['KEYWORD "ACCURATE_EXPECTED_VALUES"',
+              'ACCURATE_EXPECTED_VALUES "true"'] if profile else []),
            "NUMBER_OF_FIELDS 7", "BEGIN_DATA_FORMAT",
            "SAMPLE_ID RGB_R RGB_G RGB_B XYZ_X XYZ_Y XYZ_Z", "END_DATA_FORMAT",
            f"NUMBER_OF_SETS {len(rgbs)}", "BEGIN_DATA"]
     for n, rgb in enumerate(rgbs, start=1):
         x = [v * 100.0 for v in targen_estimate_xyz(rgb)]
+        if profile:
+            x = [max(0.0, v) for v in d65_to_d50(x)]
         out.append(f"{n} {rgb[0]:.4f} {rgb[1]:.4f} {rgb[2]:.4f} "
                    f"{x[0]:.5f} {x[1]:.5f} {x[2]:.5f}")
     out += ["END_DATA", ""]
     path.write_text("\n".join(out), encoding="utf-8")
+
+
+def accurate_ti2(ti2: Path) -> None:
+    """Mark *ti2* as made with a pre-conditioning profile, where the layout
+    did not carry the ``.ti1``'s mark over."""
+    txt = ti2.read_text(encoding="utf-8")
+    if "ACCURATE_EXPECTED_VALUES" not in txt:
+        ti2.write_text(txt.replace(
+            "NUMBER_OF_FIELDS", 'KEYWORD "ACCURATE_EXPECTED_VALUES"\n'
+            'ACCURATE_EXPECTED_VALUES "true"\nNUMBER_OF_FIELDS', 1),
+            encoding="utf-8")
 
 
 def _build(into: Path, stem: str, ti1: Path, *, seed: int) -> Path:
@@ -251,7 +291,10 @@ def _direction(rng):
 def scenario(kind: str, ti2: Path) -> dict:
     patches = read_ti2(ti2)
     rng = random.Random(f"misread-{kind}")
-    exp_lab = {p["loc"]: lab(p["exyz"]) for p in patches}
+    # what the limit counts from, and the chart's own values, which patches are
+    # compared with each other on (the neighbour check)
+    exp_lab = {p["loc"]: lab(judged_xyz(kind, p["exyz"])) for p in patches}
+    raw_lab = {p["loc"]: lab(p["exyz"]) for p in patches}
     clean_lab = {p["loc"]: _printer(kind, exp_lab[p["loc"]], rng)
                  for p in patches}
     d = DEFAULTS[kind]
@@ -263,7 +306,7 @@ def scenario(kind: str, ti2: Path) -> dict:
     order = sorted(strips, key=lambda s: (len(s), s))
 
     def judged(loc, meas, radius):
-        n, fu = four_steps(loc, exp_lab, meas, radius=radius)
+        n, fu = four_steps(loc, raw_lab, meas, radius=radius)
         return n, fu
 
     # candidates: patches with 3 or 4 neighbours, well inside the chart
@@ -284,7 +327,7 @@ def scenario(kind: str, ti2: Path) -> dict:
             letter = "".join(c for c in loc if c.isalpha())
             if loc in taken or letter in used:
                 continue
-            if any(de(exp_lab[loc], exp_lab[t]) < 2.2 * d["nr"] for t in taken):
+            if any(de(raw_lab[loc], raw_lab[t]) < 2.2 * d["nr"] for t in taken):
                 continue
             if pred(loc):
                 taken.add(loc)
@@ -364,7 +407,7 @@ def scenario(kind: str, ti2: Path) -> dict:
         cand = off(loc3, sz["small"] + (seed % 3) * 0.5, seed)
         trial = dict(first)
         trial[loc3] = cand
-        n, fu = four_steps(loc3, exp_lab, trial, radius=d["nr"])
+        n, fu = four_steps(loc3, raw_lab, trial, radius=d["nr"])
         if fu is not None and fu > d["nl"] + 1.0 and \
                 de(cand, exp_lab[loc3]) < d["pel"] - 0.3 and \
                 de(cand, first[loc3]) > 4.0:
@@ -398,7 +441,7 @@ def scenario(kind: str, ti2: Path) -> dict:
     facts = {}
     for name in ("small", "small2", "small3", "gross", "gamut"):
         loc = plan[name]
-        n, fu = four_steps(loc, exp_lab, first, radius=d["nr"])
+        n, fu = four_steps(loc, raw_lab, first, radius=d["nr"])
         facts[name] = {"loc": loc, "de": round(de(first[loc], exp_lab[loc]), 2),
                        "neighbours": n,
                        "further": None if fu is None else round(fu, 2)}
@@ -430,21 +473,14 @@ def build(dest: Path) -> Path:
     charts = {}
     charts["estimated"] = _build(root / FOLDERS["estimated"], stem,
                                  work / "base.ti1", seed=17)
-    # made with a pre-conditioning profile: what targen -c marks its chart
-    # with; the expected colours are the chart's own (the demo's printer is
-    # close to them)
-    acc = root / FOLDERS["accurate"]
-    acc.mkdir(parents=True)
-    for f in charts["estimated"].parent.glob(f"{stem}.*"):
-        shutil.copy2(f, acc / f.name)
-    for ext in (".ti1", ".ti2"):
-        p = acc / f"{stem}{ext}"
-        txt = p.read_text(encoding="utf-8")
-        txt = txt.replace("NUMBER_OF_FIELDS",
-                          'KEYWORD "ACCURATE_EXPECTED_VALUES"\n'
-                          'ACCURATE_EXPECTED_VALUES "true"\nNUMBER_OF_FIELDS', 1)
-        p.write_text(txt, encoding="utf-8")
-    charts["accurate"] = acc / f"{stem}.ti2"
+    # made with a pre-conditioning profile: the same patches as targen -c
+    # writes them, colours and white under D50 (the demo's printer is close
+    # to them)
+    rows = sorted(read_ti2(charts["estimated"]), key=lambda p: int(p["sid"]))
+    _ti1_from_rgb(work / "pre.ti1", [p["rgb"] for p in rows], profile=True)
+    charts["accurate"] = _build(root / FOLDERS["accurate"], stem,
+                                work / "pre.ti1", seed=17)
+    accurate_ti2(charts["accurate"])
     # verification, through the profile: the profiling chart's patches
     vt = root / FOLDERS["verification"]
     vt.mkdir(parents=True)
@@ -480,10 +516,7 @@ def build(dest: Path) -> Path:
                    for k, v in sc["patches"].items()]
         write_ti3(ti2.with_suffix(".ti3"), patches, sc["first"])
 
-    _write_manifest(root, NAME, [
-        {"id": "run1", "created_at": "2026-10-09T12:00:00", "parent": None},
-        {"id": "run2", "created_at": "2026-10-09T12:30:00", "parent": "run1"},
-    ], "run1", 3)
+    _write_manifest(root, NAME, ["run1", "run2"], "run1", 3)
     _meta(root / "runs/run1", "run1", instrument="i1")
     _meta(root / "runs/run2", "run2", instrument="i1", parent_run="run1")
     (root / "README.md").write_text(

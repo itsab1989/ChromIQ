@@ -110,7 +110,7 @@ def test_the_defaults_show(qapp, tmp_path):
     _s, dlg = _dialog(tmp_path)
     try:
         assert [dlg._patch_limit_spins[k].value() for k in MS.KINDS] == \
-            [95, 20, 5, 95]
+            [92, 20, 5, 92]
         assert [dlg._strip_test_checks[k].isChecked() for k in MS.KINDS] == \
             [True, True, False, True]
         assert dlg._patch_neighbour_check.isChecked()

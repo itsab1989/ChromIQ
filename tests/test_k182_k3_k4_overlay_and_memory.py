@@ -6,6 +6,8 @@ repaint from the file (`per_patch_overlay`) used the Measurement Report's
 ΔE2000 on D65->D50 adapted expected values, while the engine compares the raw
 `.ti2` XYZ by ΔE*ab: his A23 was 103.2 live and 16.1 afterwards. Sebastian
 approved keeping the yellow memory with the measurement (5959447807).
+Since 4.3.126 the live numbers are under D50 too (Sebastian, 2026-12-24), so
+both are 85.3 now: still one number during and after the measurement.
 
 Every part has a test that fails without it (mutation-proved, see the report
 AL_overlay_and_memory):
@@ -38,7 +40,7 @@ from workflow import confirmed_patches as cp  # noqa: E402
 from workflow import patch_flags as pf  # noqa: E402
 
 from tests.test_k182_two_limits_and_the_yellow_outline import (  # noqa: E402
-    KNUT, _Settings, _strip)
+    BLUES_LIMIT, KNUT, _Settings, _strip)
 
 
 
@@ -96,7 +98,8 @@ def _write_ti3(folder: Path, rows=KNUT, stem="chart", scale=1.0):
 def _tab(folder: Path, settings=None):
     from core.argyll_runner import ArgyllRunner
     from ui.tabs.tab_measure import TabMeasure
-    s = _Settings(settings or {"chartread_engine": "chromiq"})
+    s = _Settings(settings or {"chartread_engine": "chromiq",
+                               pf.ESTIMATED_KEY: BLUES_LIMIT})
     tab = TabMeasure(ArgyllRunner(s), s)
     tab._ti1_path = _write_chart(folder)
     every = [chr(ord("A") + i) for i in range(24)]
@@ -158,9 +161,11 @@ def test_per_patch_overlay_gives_the_engines_numbers(tmp_path):
     ti3 = _write_ti3(tmp_path)
     got = {p["loc"]: p for p in per_patch_overlay(ti3, ti2)}
     a23 = got["A23"]
-    # the .ti2 XYZ as written: no D65 -> D50 adaptation
-    assert a23["exyz"] == pytest.approx([19.1748, 8.8575, 95.3068])
-    assert a23["de"] == pytest.approx(103.2, abs=0.05)
+    # the .ti2 XYZ under D50, as the live path gives it, and beside it the
+    # chart's own values, which the neighbour check and the yellow rule use
+    assert a23["de"] == pytest.approx(85.3, abs=0.05)
+    assert a23["chart_exyz"] == pytest.approx([19.1748, 8.8575, 95.3068])
+    assert a23["chart_de"] == pytest.approx(103.2, abs=0.05)
 
 
 def test_a23_repainted_from_the_file_is_red_at_its_live_de(tmp_path):
@@ -168,7 +173,7 @@ def test_a23_repainted_from_the_file_is_red_at_its_live_de(tmp_path):
     _write_ti3(tmp_path)
     assert tab._show_overlay_from_existing_ti3()
     info = _info(tab, "A23")
-    assert info["de"] >= 95 and info["warn"] is True
+    assert info["de"] == pytest.approx(85.3, abs=0.05) and info["warn"] is True
     assert _flags(tab)["A23"] is True
 
 

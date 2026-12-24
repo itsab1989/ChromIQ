@@ -801,7 +801,6 @@
   "Prune .ti3 (-P)": "Rensa .ti3 (-P)",
   "Prune .ti3 to patches with ΔE ≤ (-P):": "Begränsa .ti3 till fält med ΔE ≤ (-P):",
   "Quality (-q):": "Kvalitet (-q):",
-  "Quit without saving": "Avsluta utan att spara",
   "Randomise the patch order. Mixing up a structured set (a smooth ramp or an RGB grid) so neighbouring strips read differently is what lets a chart be safely read in either direction — it also unlocks the “tag as randomised” option on Save.": "Blanda fältordningen. Att röra om en strukturerad uppsättning (en mjuk ramp eller ett RGB-rutnät) så att grannremsorna ser olika ut är det som låter ett diagram läsas säkert i båda riktningarna — det låser också upp alternativet “märk som randomiserad” vid Spara.",
   "Re-calibrate  (refine existing .cal)": "Omkalibrera  (förbättra befintlig .cal)",
   "Re-measure only the strips where ΔE is worst.": "Mät bara om remsorna där ΔE är värst.",

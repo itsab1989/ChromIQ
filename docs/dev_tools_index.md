@@ -48,6 +48,7 @@ driver; never let a driver open a real device.
 | `tests/i1io_table/job_harness.py` | drives the table's job headless with a scripted person |
 | `tests/_fd9_bidirectional_wire.py` | invented FD-9 wire for GUI tests |
 | `tests/helpers/live_reader.py` | a real instrument program at the far end of a pty, for windows that send keys |
+| `tests/helpers/stock_reader.py` | ArgyllCMS's ORIGINAL chartread (`native/instlib/chartread.c.orig`, unchanged) with a simulated instrument, behind the real Measure tab: misread, calibration, wrong strip and the other prompts on demand |
 | `tests/helpers/replay_tools.py` | drives `chromiq-chartread`'s replay mode in tests |
 | `tests/i1p_forward.py` | a forward model of i1Profiler's "Measure Chart" on the i1iO table |
 

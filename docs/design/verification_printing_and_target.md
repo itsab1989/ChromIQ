@@ -949,8 +949,12 @@ belongs to this document.
 | # | Sheet | Live expected colour while measuring | Limit |
 |---|---|---|---|
 | A21 | printed by ChromIQ raw, or through the profile with any intent, with a profile | the run profile's prediction of the ink values really printed | ΔE 30 (the limit for a chart made with a pre-conditioning profile); the strip outlier setting is ignored |
-| A22 | printed outside ChromIQ, or a run with no profile | the chart's sRGB estimate, as before | ΔE 95, as before |
-| A23 | the profile was built with an illuminant other than D50, another observer, or FWA | the chart's sRGB estimate | ΔE 95 |
+| A22 | printed outside ChromIQ, or a run with no profile | the chart's sRGB estimate, as before | the limit for estimated charts, ΔE 92 (95 until 4.3.126) |
+| A23 | the profile was built with an illuminant other than D50, another observer, or FWA | the chart's sRGB estimate | the same, ΔE 92 (95 until 4.3.126) |
+
+The 92 in A22 and A23 is not a new rule: 4.3.126 adapts the sRGB estimate from
+D65 to D50, and 92 is as strict there as 95 was before
+(`unified_measurement_management.md` §10.6b).
 
 The hover card says when the expected colour is the profile's prediction
 (M-PATCH-EXPECTED-PREDICTED, §M-PROPOSED). The Measurement Report's references

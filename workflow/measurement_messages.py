@@ -151,6 +151,47 @@ M_CR30_STOCK_READER = _m(
     approved=False)
 
 
+#: --- PROPOSED: Save and stop on the original chartread, when it cannot end by
+#: itself (4.3.126, review of 2026-12-24). The first stands in the "Calibration
+#: Required" window; the other two are windows with one OK, and log lines.
+M_SAVE_NEEDS_CALIBRATION = _m(
+    "M-SAVE-NEEDS-CALIBRATION",
+    "One calibration before saving",
+    "Your measurement is not saved yet. ArgyllCMS chartread is waiting for "
+    "this calibration, and it can only save after it.\n\n"
+    "Put the instrument in place first, then press {start}. When the "
+    "calibration has worked, ChromIQ saves what you have measured and ends "
+    "the measurement by itself. If it does not work, this window comes back.",
+    approved=False)
+
+M_SAVE_NOT_FINISHED = _m(
+    "M-SAVE-NOT-FINISHED",
+    "Your measurement is not saved yet",
+    "ChromIQ has asked ArgyllCMS chartread to save and end, but chartread has "
+    "not finished. Your readings are not in the measurement file yet. "
+    "chartread still holds them, and the measurement stays open.\n\n"
+    "What you can do:\n\n"
+    "\u2022  Please leave the instrument connected and ChromIQ open. If "
+    "chartread is only slow, the saving finishes by itself.\n\n"
+    "\u2022  Look at the last lines of the log in the Measure tab. If "
+    "chartread asks for something there, please do it.\n\n"
+    "\u2022  Then press Esc or {stop} and choose {save} to try again.",
+    approved=False)
+
+M_SAVE_ONLY_AFTER_LAST_SHEET = _m(
+    "M-SAVE-ONLY-AFTER-LAST-SHEET",
+    "Saving is only possible after the last sheet",
+    "Your readings are not saved yet. On an XY table ArgyllCMS chartread reads "
+    "whole sheets, and it writes the measurement file only after the last one. "
+    "It cannot save now. The measurement stays open.\n\n"
+    "\u2022  To keep what you have measured: go on. Put the next sheet in "
+    "place as the log asks and press Return, until the last sheet has been "
+    "read.\n\n"
+    "\u2022  To end without keeping it: press Esc or {stop} and choose "
+    "{discard}.",
+    approved=False)
+
+
 # --- PROPOSED: a CR30 read ended and there is no other reader to try -------
 #: #159. When the engine run fails on an ordinary chart, ChromIQ restarts on
 #: stock ArgyllCMS chartread and tells the user so — see M-ENGINE-FELL-BACK,
@@ -6068,6 +6109,24 @@ M_PATCH_CARD_PLAIN = _m(
                _CARDP_UNSETTLED_MANY, _CARDP_GREEN_NB, _CARDP_GREEN_LIMIT,
                *_CARDP_UNITS)),
     approved=True)
+
+#: 4.3.126 (Sebastian, 2026-12-24): a D65 estimate is adapted to D50 for the
+#: card, its ΔE and the limit, while the neighbour check keeps the chart's own
+#: numbers (UMM 10.6b). Under the neighbour comparison, outlined or not, when
+#: the patch's error there and the card's ΔE*ab differ by 1.0 or more.
+#: {own} and {de}: the two, with their unit.
+_CARDP_NBC_CHART_VALUES = (
+    "The neighbour check uses the chart's original values, so it says {own} "
+    "instead of {de}.")
+#: Under the reasons why a red patch of a learned colour range is not like its
+#: confirmed patches: those ΔE are the yellow rule's, on the chart's own numbers.
+_CARDP_YELLOW_CHART_VALUES = (
+    "These ΔE values count from the chart's original values.")
+M_PATCH_NEIGHBOUR_CHART_VALUES = _m(
+    "M-PATCH-NEIGHBOUR-CHART-VALUES",
+    "Patch card: values that count from the chart's original values",
+    "\n".join((_CARDP_NBC_CHART_VALUES, _CARDP_YELLOW_CHART_VALUES)),
+    approved=False)
 
 #: 4.3.124 (Sebastian, 2026-12-23): on the i1iO table a flagged patch read again
 #: on the same aiming points confirms nothing. In place of "Read patch {loc}
@@ -20414,7 +20473,7 @@ CATALOGUE = {m.id: m for m in (
     M_CAL_DONE_BEEP_COLORMUNKI,
     M_HELP_PS_NOTE_PROJECT,
     M_PATCH_CORRECTED, M_PATCH_CORRECTED_VARIANTS, M_PATCH_UNSETTLED,
-    M_PATCH_SAME_AIMS,
+    M_PATCH_SAME_AIMS, M_PATCH_NEIGHBOUR_CHART_VALUES,
     M_PATCH_CARD_PLAIN,
     M_VERIFY_CREATE_NO_PROFILE, M_GAMUT_NO_PROFILE,
     M_IMPORT_MISMATCH, M_IMPORT_DATE_TAKEN, M_IMPORT_DONE,
@@ -20457,7 +20516,8 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_REPLACE_FAILED,
     M_PROFILE_INSTALL_REPLACE,
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
-    M_CR30_STOCK_READER,
+    M_SAVE_NEEDS_CALIBRATION, M_SAVE_NOT_FINISHED,
+    M_SAVE_ONLY_AFTER_LAST_SHEET, M_CR30_STOCK_READER,
     M_CR30_READ_ENDED, M_CR30_INSTRUMENT_GONE, M_CR30_PATCH_GAVE_UP,
     M_CR30_CALIBRATE, M_CR30_CALIBRATE_BLACK, M_CR30_MAGNET,
     M_CR30_HOW_TO_MEASURE, M_CR30_READ_FAILED,

@@ -36,11 +36,11 @@ class _S(dict):
 def test_the_defaults():
     assert pf.PREDICTION_DEFAULT_DE == 5.0
     assert pf.ACCURATE_DEFAULT_DE == 20.0
-    assert pf.ESTIMATED_DEFAULT_DE == 95.0
-    assert pf.warn_limit(_S(), False) == 95.0
+    assert pf.ESTIMATED_DEFAULT_DE == 92.0
+    assert pf.warn_limit(_S(), False) == 92.0
     assert pf.warn_limit(_S(), True) == 20.0
     assert pf.warn_limit(_S(), False, predicted=True) == 5.0
-    assert pf.warn_limit(_S(), False, calibration=True) == 95.0
+    assert pf.warn_limit(_S(), False, calibration=True) == 92.0
 
 
 @pytest.mark.parametrize("accurate", [False, True])
@@ -70,7 +70,7 @@ def test_the_tab_uses_the_verification_limit_only_for_a_prediction(qapp, tmp_pat
     for fallback in (ve.estimate("no record"),
                      ve.estimate("newer", profile_newer=True), None):
         tab._live_expected = fallback
-        assert tab._patch_warn_limit() == 95.0
+        assert tab._patch_warn_limit() == 92.0
 
 
 def test_preferences_show_and_save_the_third_row(qapp, monkeypatch):
@@ -103,9 +103,9 @@ def test_the_help_names_three_limits_and_the_new_defaults():
     assert "tr(LIMITS_PURPOSE_HELP)" in src
     # the four chart types and their defaults (beta 17)
     assert settings_dialog.PATCH_ERROR_LIMIT_DEFAULT == (
-        "**Default:** ΔE*ab 95 on profiling charts with estimated colours, 20 "
+        "**Default:** ΔE*ab 92 on profiling charts with estimated colours, 20 "
         "on profiling charts made with a pre-conditioning profile, 5 on "
-        "verification charts and 95 on calibration charts")
+        "verification charts and 92 on calibration charts")
 
 
 def test_the_limits_say_what_they_are_for_in_both_places():
@@ -117,10 +117,10 @@ def test_the_limits_say_what_they_are_for_in_both_places():
     assert sd.LIMITS_PURPOSE_HELP == tm.LIMITS_PURPOSE_HELP
     text = sd.LIMITS_PURPOSE_HELP
     assert "catch misreads" in text and "not a mark for colours" in text
-    for d in ("Profiling charts with estimated colours, default 95",
+    for d in ("Profiling charts with estimated colours, default 92",
               "Profiling charts made with a pre-conditioning profile, "
               "default 20", "Verification charts, default 5",
-              "Calibration charts, default 95"):
+              "Calibration charts, default 92"):
         assert d in text
     assert "\u2014" not in text
     assert "tr(LIMITS_PURPOSE_HELP)" in inspect.getsource(tm)

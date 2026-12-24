@@ -801,7 +801,6 @@
   "Prune .ti3 (-P)": "Beskjær .ti3 (-P)",
   "Prune .ti3 to patches with ΔE ≤ (-P):": "Begrens .ti3 til felt med ΔE ≤ (-P):",
   "Quality (-q):": "Kvalitet (-q):",
-  "Quit without saving": "Avslutt uten å lagre",
   "Randomise the patch order. Mixing up a structured set (a smooth ramp or an RGB grid) so neighbouring strips read differently is what lets a chart be safely read in either direction — it also unlocks the “tag as randomised” option on Save.": "Stokk feltrekkefølgen. Å blande et strukturert sett (en jevn rampe eller et RGB-rutenett) slik at nabostriper ser forskjellige ut, er det som lar et kart leses trygt i begge retninger — det låser også opp valget “merk som randomisert” ved lagring.",
   "Re-calibrate  (refine existing .cal)": "Rekalibrer  (forbedre eksisterende .cal)",
   "Re-measure only the strips where ΔE is worst.": "Mål bare stripene der ΔE er verst, på nytt.",

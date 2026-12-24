@@ -260,5 +260,13 @@ def build_targets(src: Path, targets: Iterable[str], *,
     return out
 
 
+#: What `build_target` built in this process: {target: executables}. The guard
+#: against real instrument readers in conftest.py lets the simulated reader
+#: through by this path, never by its name.
+BUILT: "dict[str, set[Path]]" = {}
+
+
 def build_target(src: Path, target: str, **kw) -> Path:
-    return build_targets(src, [target], **kw)[target]
+    exe = build_targets(src, [target], **kw)[target]
+    BUILT.setdefault(target, set()).add(exe.resolve())
+    return exe

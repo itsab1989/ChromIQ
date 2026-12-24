@@ -154,9 +154,15 @@ order and coming back the same, the judge re-judging after each. Before
 * the shift and stand-out conditions are the ones measured against simulated
   misreads before the ranges (0 of 430 flagged reached yellow at 95, 4 of
   1,449 at 50, against 32 without the stand-out condition).
+
+These counts are on the chart's own D65 values. Since 4.3.126 the limit is
+compared with the difference under D50 (``verify_expected.apply_expected``),
+where vivid blues are nearer: the four blues of run1's strips A, F and O were
+97 to 105 and are 80 to 87, below 95.
 """
 from __future__ import annotations
 
+import copy
 import functools
 import math
 import re
@@ -166,11 +172,12 @@ from pathlib import Path
 from workflow.icc_info import xyz_to_lab
 from workflow.misread_settings import within
 
-#: The estimated-chart default is ArgyllCMS chartread's own WERR_TH. The
+#: The estimated-chart default was ArgyllCMS chartread's own WERR_TH, 95, until
+#: 4.3.126 adapted the estimates to D50: 92 is as strict on those numbers. The
 #: made-from-a-profile default was its ACC_WERR_TH (30) until beta 11, when it
 #: became 20 (Knut, #182 5983470377, answer 2: "If your tests indicate 20,
 #: then use it"; the replay of 5983075893 recommended 20).
-ESTIMATED_DEFAULT_DE = 95.0
+ESTIMATED_DEFAULT_DE = 92.0
 ACCURATE_DEFAULT_DE = 20.0
 ESTIMATED_KEY = "patch_read_warn_de_estimated"
 ACCURATE_KEY = "patch_read_warn_de_accurate"
@@ -720,11 +727,12 @@ class FlagJudge:
         self._same_aims_red: "dict[str, tuple]" = {}
         self.reset(white, device_ranges=device_ranges)
 
-    def take_back(self, locs, kept: dict) -> None:
+    def take_back(self, locs, kept: dict, *, convert=None) -> None:
         """The live readings of *locs* were not kept (4.3.124, the i1iO table):
         what they decided about these patches is undone. *kept*: what the
         measurement's own record said of them before
-        (``workflow/confirmed_patches.py``), taken back as it was."""
+        (``workflow/confirmed_patches.py``), taken back as it was. *convert*
+        counts its ΔE anew, as when the record was loaded."""
         locs = set(locs)
         if not locs:
             return
@@ -732,13 +740,14 @@ class FlagJudge:
             self._unlink(loc)
             for held in (self._last, self._refs, self._verdicts, self._ranges,
                          self._corrected, self._pending, self._history,
-                         self._unsettled, self._same_aims_red):
+                         self._unsettled, self._same_aims_red, self._stored):
                 held.pop(loc, None)
             self._flagged.discard(loc)
             self._unsettled_loaded.discard(loc)
         self._range_index = None
         self._indexed_as = {}
-        self.load({loc: e for loc, e in (kept or {}).items() if loc in locs})
+        mine = {loc: e for loc, e in (kept or {}).items() if loc in locs}
+        self.load(mine if convert is None else convert(mine), stored=mine)
         self.rejudge()
 
     def not_held(self, labs: dict) -> "set[str]":
@@ -859,6 +868,9 @@ class FlagJudge:
         #: Unsettled patches taken over from a stored memory (``load``): the
         #: first reading of them painted from the file stays unsettled.
         self._unsettled_loaded: "set[str]" = set()
+        #: loc -> the entry of the stored memory it was loaded from, exactly as
+        #: it is in the file, until a LIVE reading of the patch (4.3.126).
+        self._stored: "dict[str, dict]" = {}
 
     @property
     def corrected(self) -> "dict[str, tuple]":
@@ -1124,10 +1136,18 @@ class FlagJudge:
                              # #210: a slipped one stays slipped when loaded
                              **({"slipped": True} if r.slipped else {})}
                             for r in hist[:-1] if r.flagged]}
+        # WHAT NO LIVE READING TOUCHED IS GIVEN BACK AS IT IS STORED (4.3.126):
+        # a limit only hides it, and an earlier version reads its own numbers.
+        for loc, entry in self._stored.items():
+            out[loc] = copy.deepcopy(entry)
         return out
 
-    def load(self, patches: dict) -> int:
+    def load(self, patches: dict, *, stored: "dict | None" = None) -> int:
         """Take the CONFIRMED patches of a stored memory as references.
+
+        *stored*: the same entries as the file holds them, when *patches* are
+        them with their ΔE counted anew (``in_corrected_numbers``).
+        :meth:`export` gives those back until the patch is read again.
 
         Learned entries are not loaded: they are judged again from the
         references, so a stored guess can never become a reference (and a
@@ -1138,6 +1158,10 @@ class FlagJudge:
         """
         n = 0
         for loc, e in (patches or {}).items():
+            if isinstance(e, dict) and e.get("kind") in ("confirmed", "unsettled",
+                                                         "corrected"):
+                self._stored[str(loc)] = copy.deepcopy(
+                    (patches if stored is None else stored).get(loc, e))
             if isinstance(e, dict) and e.get("kind") == "corrected":
                 # Green again when the measurement is opened (5984277558);
                 # not a reference, so not counted.
@@ -1529,6 +1553,7 @@ class FlagJudge:
                       bool(reread_only and flagged), bool(unsettled), pe,
                       slipped)
         if live:
+            self._stored.pop(loc, None)
             hist.append(rd)
             if unsettled:
                 self._unsettled[loc] = unsettled

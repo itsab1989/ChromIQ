@@ -53,6 +53,7 @@ def _manager(*, engine: bool = False):
     # False = the reader is not sitting on its own "Are you sure [y/n]", which
     # is the state these tests are about (beta 7, F7).
     m._at_unread_prompt = False
+    m._stop_requested = False
     m.sent_commands = []
     m.send_command = lambda cmd: m.sent_commands.append(cmd)     # type: ignore
     m.interrupted = []

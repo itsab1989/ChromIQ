@@ -619,7 +619,7 @@ def test_the_fence_still_rules_every_other_chart(qapp, tmp_path):
                           "patch_strip_test_estimated": True})
     tab._live_expected = None
     assert tab._use_outlier_fence() is True
-    assert tab._patch_warn_limit() == 95.0
+    assert tab._patch_warn_limit() == 92.0
     tab._live_expected = ve.estimate("no print record")
     assert tab._use_outlier_fence() is True
     # A second tab in a folder of its OWN inside tmp_path. Never `tmp_path /

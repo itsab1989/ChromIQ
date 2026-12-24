@@ -103,6 +103,20 @@ def without_no_device_error(text: str) -> str:
     return text.replace(f" ({NO_DEVICE_ERROR})", "")
 
 
+#: What both readers print with every strip menu. In ChromIQ the same keys
+#: lead to ChromIQ's own question, so the log says that instead (4.3.126). The
+#: reader's lines are English in every language, and so is this one.
+_READER_QUIT_LINE = "Esc or 'q' to quit without saving."
+_CHROMIQ_QUIT_LINE = ("Esc or 'q' to stop (ChromIQ asks whether to keep what "
+                      "you have measured).")
+
+
+def reader_prose(line: str) -> str:
+    """A line the reader printed, as the log shows it."""
+    return without_no_device_error(line).replace(
+        _READER_QUIT_LINE, _CHROMIQ_QUIT_LINE)
+
+
 _STRIP_ERROR_RE        = re.compile(r"(?:Strip|Patch)\s+read\s+failed[^(]*\(([^)]+)\)", re.IGNORECASE)
 # chartread.c 3.5.0 L1671/L2238: a comms failure mid-strip. Unlike the misread
 # and unexpected-error variants it prints no "(reason)" in parentheses, so
@@ -199,6 +213,19 @@ _SPOT_READY_RE         = re.compile(r"Ready to read patch\s+'([^']+)'", re.IGNOR
 #: The same prompt's location, "Ready to read patch '66' at 'A2'"
 #: (chartread.c 2146): the patch a following " Patch read OK" belongs to.
 _SPOT_AT_RE            = re.compile(r"Ready to read patch\s+'[^']*'\s+at\s+'([^']+)'", re.IGNORECASE)
+#: Stock chartread's give-up prompts, every one of them (chartread.c 398, 1610,
+#: 1653, 1672, 1716, 1856, 1888): any key but Esc / q goes back to the menu.
+_GIVE_UP_PROMPT_RE     = re.compile(r"give up.*any other key to retry|any other key to retry.*give up", re.IGNORECASE)
+#: Its calibration prompts (instappsup.c, inst_handle_calibrate): any key but
+#: Esc / q calibrates, and only a calibration that works leads to the menu.
+_CAL_KEY_PROMPT_RE     = re.compile(r"hit any key to (?:continue|retry)", re.IGNORECASE)
+#: Patch by patch's 'g' (chartread.c 2074): a location is typed, then Return.
+_GOTO_PROMPT_RE        = re.compile(r"Enter patch to go to", re.IGNORECASE)
+#: Whole sheets on an XY table (chartread.c 1126, 1196): any key but Esc / q
+#: goes on, and the file is written only after the last sheet.
+_SHEET_PROMPT_RE       = re.compile(r"hit return to continue, Esc or 'q' to give up", re.IGNORECASE)
+#: Values typed in (-x): the menu takes a whole line (chartread.c 2124).
+_LINE_INPUT_RE         = re.compile(r"then press <return>", re.IGNORECASE)
 _ABORT_CONFIRM_RE      = re.compile(r"Abort\s*\?\s*-\s*Are you sure\s*\?\s*\[y/n\]", re.IGNORECASE)
 _PATCH_NOT_FOUND_RE    = re.compile(r"Patch\s+'([^']+)'\s+not found", re.IGNORECASE)
 
@@ -753,6 +780,10 @@ class MeasureManager(QObject):
 
     # B-status. Non-blocking informational messages
     info_message               = pyqtSignal(str, str)  # (category, text)
+    #: Save and stop on the ORIGINAL chartread cannot go on by itself:
+    #: "calibration" (it wants one first), "unfinished" (no end in sight) or
+    #: "sheets" (it writes only after the last sheet of an XY table).
+    save_needs_you             = pyqtSignal(str)
 
     # D. Spot / XY mode (defensive coverage — won't fire in strip mode)
     xy_place_sheet             = pyqtSignal(int, int)  # (sheet_n, total_sheets)
@@ -1136,6 +1167,12 @@ class MeasureManager(QObject):
         self._window_hold_mark = 0
         self._read_something = False
         self._readings_count = 0
+        self._stock_line_input = False
+        self._stop_requested = False
+        self._stock_sheets = False
+        self._stock_seen_prompt = False
+        self._stock_prompt = "menu"
+        self._stock_goal_over()
         self._spot_patch_now = ""
         #: patch-by-patch (spot) reading, which answers keys differently — see
         #: :meth:`skip_current_strip`.
@@ -1298,6 +1335,7 @@ class MeasureManager(QObject):
             self._at_retry_prompt = False
             self._at_unread_prompt = False
             self._save_partial_state = None
+            self._stock_goal_over()
             was_engine = self._engine_active
             self._engine_active = False
             if (was_engine and self._chart_unreadable is not None
@@ -1590,7 +1628,7 @@ class MeasureManager(QObject):
                 return
             from workflow import slipped_strip as _ss
             from workflow import strip_read_twice as _rt
-            checks: dict = {"mode": "strip", "worst_de": ev.get("worst_de"),
+            checks: dict = {"mode": "strip", **self._worst_de_both(ev),
                             "patches": len(patches) if isinstance(patches, list) else patches,
                             "reversed": bool(ev.get("reversed")) or None}
             try:
@@ -2355,8 +2393,295 @@ class MeasureManager(QObject):
                 return
             log.warning("engine: no command mapping for key %r", key)
             return
+        calibrating = self._stock_prompt == "calibration"
+        if self.stock_ending and not calibrating and not self._ending_sends:
+            # ChromIQ is answering chartread's questions towards the ending
+            # the person chose; a window left over from before must not.
+            log.info("key %r not sent: the ending is under way", key)
+            return
+        self._answer_done_with_no = False
         self._at_unread_prompt = False       # see send_command
+        if self._stock_prompt != "menu":
+            self._stock_prompt = ""          # answered by this key
+        if calibrating and self._stock_goal == "save":
+            # Started by the person. A calibration that fails asks again.
+            self._save_asked_calibration = False
+            self._start_patience()
         self._runner.write_stdin(key)
+
+    # ------------------------------------------------------------------
+    # The ORIGINAL chartread: which question it waits at, and the two endings
+    # answered from there (4.3.126; review of 2026-12-24).
+    #
+    # A key means something else at every prompt, and chartread empties its
+    # keyboard buffer at most of them, so a key sent while a strip is still
+    # being read may be lost or may answer the next question. So an ending is
+    # a GOAL ("save", "discard"), and every prompt chartread prints is answered
+    # towards it. After "Save and stop" there are only two outcomes: the file
+    # is written, or `save_needs_you` tells the person what is missing.
+    #
+    # Class attributes, because older tests build the manager with __new__.
+    # ------------------------------------------------------------------
+
+    #: menu, give_up, calibration, abort, unread, goto, sheet; "" = answered,
+    #: the next prompt has not come yet.
+    _stock_prompt: str = "menu"
+    _stock_seen_prompt: bool = False
+    _stock_line_input: bool = False
+    _stock_sheets: bool = False
+    _stock_goal: "str | None" = None
+    #: The goal's key went out at the menu, where a read may be under way.
+    _stock_in_flight: bool = False
+    #: Told the person; prompts that lead nowhere are no longer answered.
+    _save_paused: bool = False
+    _save_rounds: int = 0
+    _save_asked_calibration: bool = False
+    #: True only while `_send_ending` sends.
+    _ending_sends: bool = False
+    #: "Keep measuring" after a 'd' that chartread may still take up.
+    _answer_done_with_no: bool = False
+    _stock_settle: "QTimer | None" = None
+    _stock_patience: "QTimer | None" = None
+
+    #: How long a key in flight has to be taken up before the prompt that
+    #: came instead is answered (the menu; any other prompt).
+    SETTLE_MENU_MS = 1500
+    SETTLE_MS = 400
+    #: Save and stop: this long without a prompt or a key, and the person is
+    #: told. A strip or a calibration takes less.
+    SAVE_PATIENCE_MS = 30000
+    #: A failing instrument brings the same give-up prompt again and again.
+    SAVE_ROUNDS = 3
+    #: Discard and stop: chartread closes the instrument itself, or is killed.
+    DISCARD_BACKSTOP_MS = 5000
+
+    def _stock_prompt_in(self, line: str) -> str:
+        if _GOTO_PROMPT_RE.search(line):
+            return "goto"
+        if _STRIP_MENU_RE.search(line) or _SPOT_READY_RE.search(line):
+            return "menu"
+        if _ABORT_CONFIRM_RE.search(line):
+            return "abort"
+        if _UNREAD_CONFIRM_RE.search(line) or _ARE_YOU_SURE_RE.search(line):
+            return "unread"
+        if _GIVE_UP_PROMPT_RE.search(line):
+            return "give_up"
+        if _SHEET_PROMPT_RE.search(line):
+            return "sheet"
+        if _CAL_KEY_PROMPT_RE.search(line) or _CALIBRATION_PROMPT_RE.search(line):
+            return "calibration"
+        return ""
+
+    def _note_stock_prompt(self, line: str) -> bool:
+        """Which question stock chartread is waiting at, from its own words,
+        and the answer to it when an ending was chosen. True = the ending
+        deals with this line, so no window is opened about it."""
+        if self._engine_active:
+            return False
+        if _LINE_INPUT_RE.search(line):
+            self._stock_line_input = True
+        if _SHEET_PROMPT_RE.search(line) or _XY_PLACE_SHEET_RE.search(line):
+            self._stock_sheets = True
+        prompt = self._stock_prompt_in(line)
+        if prompt:
+            self._stock_prompt = prompt
+            self._stock_seen_prompt = True
+            if prompt == "give_up":
+                self._at_retry_prompt = True
+        if self._stock_goal is None:
+            if prompt and self._answer_done_with_no:
+                if prompt == "unread":
+                    self.send_key("n")
+                    return True
+                # strip by strip the menu comes first and the 'd' after it
+                self._stock_wait("_stock_settle", self.SETTLE_MENU_MS,
+                                 self._stock_settled)
+            return False
+        if prompt:
+            if prompt != "give_up":
+                self._save_paused = False    # it goes on after all
+            self._stock_prompt_arrived(prompt)
+        return not self._save_paused
+
+    def _stock_prompt_arrived(self, prompt: str) -> None:
+        expected = "unread" if self._stock_goal == "save" else "give_up"
+        if self._stock_in_flight and prompt != expected:
+            # The key sent during a read: chartread takes it up now, or it is
+            # gone (it empties its buffer at most prompts). Wait and see.
+            self._stock_wait("_stock_settle", self.SETTLE_MENU_MS
+                             if prompt == "menu" else self.SETTLE_MS,
+                             self._stock_settled)
+        elif prompt == "calibration":
+            # printed line by line, and the buffer is emptied after the last
+            self._stock_wait("_stock_settle", self.SETTLE_MS, self._stock_settled)
+        else:
+            self._stock_step()
+
+    def _stock_settled(self) -> None:
+        lost, self._stock_in_flight = self._stock_in_flight, False
+        self._answer_done_with_no = False
+        if lost and self._stock_goal == "save" and self._stock_prompt == "menu":
+            self._save_rounds += 1
+            if self._save_paused:
+                return
+            if self._save_rounds > self.SAVE_ROUNDS:
+                self._save_pause()
+                return
+        self._stock_step()
+
+    def _stock_wait(self, name: str, ms: int, slot: "Callable[[], None]") -> None:
+        t = getattr(self, name)
+        if t is None:
+            try:
+                t = QTimer(self)
+            except RuntimeError:     # a stand-in built without its QObject
+                return
+            t.setSingleShot(True)
+            t.timeout.connect(slot)
+            setattr(self, name, t)
+        t.start(ms)
+
+    def _stock_stop_timers(self) -> None:
+        for t in (self._stock_settle, self._stock_patience):
+            if t is not None:
+                t.stop()
+
+    def _stock_goal_over(self) -> None:
+        self._stock_goal = None
+        self._stock_in_flight = self._save_paused = False
+        self._save_asked_calibration = self._answer_done_with_no = False
+        self._save_rounds = 0
+        self._stock_stop_timers()
+
+    def _send_ending(self, key: str) -> None:
+        self._ending_sends = True
+        try:
+            self.send_key(key)
+        finally:
+            self._ending_sends = False
+
+    def _stock_step(self) -> None:
+        """Answer the prompt chartread waits at, towards the chosen ending."""
+        goal, prompt = self._stock_goal, self._stock_prompt
+        if goal is None or not prompt:
+            return
+        if self._stock_settle is not None:
+            self._stock_settle.stop()
+        if goal == "discard":
+            self._stock_in_flight = prompt == "menu"
+            self._send_ending({"goto": "\r", "abort": "y", "give_up": "q"}.get(
+                prompt, "\x1b"))
+            return
+        if self._stock_sheets and prompt in ("sheet", "give_up"):
+            # one file after the last sheet, and no key that ends it earlier
+            self._stock_goal_over()
+            self._save_partial_state = None
+            self.save_needs_you.emit("sheets")
+            return
+        if prompt == "calibration":
+            # NEVER STARTED FROM HERE: the instrument lies on the chart. The
+            # tab's window asks for it to be placed, and its button starts it.
+            self._stop_patience()
+            if not self._save_asked_calibration:
+                self._save_asked_calibration = True
+                self.save_needs_you.emit("calibration")
+            return
+        if prompt == "give_up":
+            if self._save_paused:
+                return
+            self._save_rounds += 1
+            if self._save_rounds > self.SAVE_ROUNDS:
+                self._save_pause()
+                return
+        self._save_partial_state = ("wait_are_you_sure" if prompt == "menu" else
+                                    None if prompt == "unread" else
+                                    "wait_menu_then_done")
+        self._stock_in_flight = prompt == "menu"
+        self._start_patience()
+        self._send_ending({"menu": "d\r" if self._stock_line_input else "d",
+                           "unread": "y", "abort": "n",
+                           "goto": "\r"}.get(prompt, "r"))
+
+    def _start_patience(self) -> None:
+        self._stock_wait("_stock_patience", self.SAVE_PATIENCE_MS,
+                         self._save_pause)
+
+    def _stop_patience(self) -> None:
+        if self._stock_patience is not None:
+            self._stock_patience.stop()
+
+    def _save_pause(self) -> None:
+        """Save and stop does not get to its end: say so, keep the session."""
+        if self._stock_goal != "save" or not self._runner.is_running:
+            return
+        self._save_paused = True
+        log.warning("save-and-stop: chartread has not ended (prompt %r, "
+                    "%d give-up prompts)", self._stock_prompt, self._save_rounds)
+        self.save_needs_you.emit("unfinished")
+
+    def cancel_save(self) -> None:
+        """"Keep measuring": a "Save and stop" that still waits is over.
+        Nothing on ChromIQ's engine, whose save chain does not wait."""
+        if self._stock_goal != "save":
+            return
+        in_flight = self._stock_in_flight
+        self._stock_goal_over()
+        self._save_partial_state = None
+        self._answer_done_with_no = in_flight
+
+    def end_without_saving(self) -> None:
+        """"Discard and stop". The original chartread is asked to end, so it
+        closes the instrument itself (killed there, an i1Pro 2 on Windows
+        could not be opened for a while: `ArgyllRunner.end_cleanly`), and is
+        killed only when it does not. ChromIQ's engine: :meth:`abort`."""
+        if (self._engine_active or not self._stock_seen_prompt
+                or not self._runner.is_running):
+            self.abort()
+            return
+        self._user_quit = True
+        self._disarm_open_wait()
+        self._stock_goal_over()
+        self._save_partial_state = None
+        self._stock_goal = "discard"
+        self._stock_wait("_stock_patience", self.DISCARD_BACKSTOP_MS,
+                         self._discard_backstop)
+        self._stock_step()
+
+    def _discard_backstop(self) -> None:
+        if self._runner.is_running:
+            log.warning("chartread did not end when asked; ended by ChromIQ")
+            self.abort()
+
+    @property
+    def stock_ending(self) -> "str | None":
+        """"save" or "discard" while the original chartread is being brought
+        to its end and the keyboard is not the person's; else None."""
+        return None if self._save_paused else self._stock_goal
+
+    @property
+    def saving_waits_for_calibration(self) -> bool:
+        """Save and stop was chosen and stock chartread wants a calibration
+        first."""
+        return self._stock_goal == "save" and self._save_asked_calibration \
+            and self._stock_prompt == "calibration"
+
+    @property
+    def save_waits_for_the_person(self) -> bool:
+        """Save and stop cannot finish by itself (`save_needs_you`)."""
+        return self._save_paused or self.saving_waits_for_calibration
+
+    @property
+    def stock_takes_text(self) -> bool:
+        """The original chartread reads a typed line ("Enter patch to go to"):
+        letters are letters there, q and K included."""
+        return (not self._engine_active and self._stock_goal is None
+                and self._stock_prompt == "goto")
+
+    def type_text(self, text: str) -> None:
+        """One character of that line. Not :meth:`send_key`: a q is no stop."""
+        if text == "\r":
+            self._stock_prompt = ""
+        self._runner.write_stdin(text)
 
     def dual_press_pending(self) -> bool:
         """True while the engine waits for the press of a hand dual strip
@@ -2878,9 +3203,35 @@ class MeasureManager(QObject):
     def set_expected_for_slip_check(self, fn) -> None:
         """*fn* maps the engine's strip patches to the same patches with the
         expected colours the Measure tab judges against (its
-        `_with_expected`), for `_check_part_of_strip_slipped`. None: the
-        engine's own."""
+        `_with_expected`), for `_check_part_of_strip_slipped` and the "Strip
+        read OK" line. None: the engine's own."""
         self._expected_for_slip_check = fn
+
+    def _worst_de_as_shown(self, ev: dict) -> float:
+        """The strip's worst ΔE for "Strip read OK", counted from the expected
+        colours the preview and its cards count from (UMM 10.6b); the engine's
+        own figure when they are the same or cannot be asked."""
+        worst = ev.get("worst_de", 0)
+        adapt = getattr(self, "_expected_for_slip_check", None)
+        raw = ev.get("patches")
+        if adapt is None or not isinstance(raw, list) or not raw:
+            return worst
+        try:
+            shown = adapt(raw)
+            if [p.get("de") for p in shown] != [p.get("de") for p in raw]:
+                return max(float(p.get("de", 0)) for p in shown)
+        except Exception:      # noqa: BLE001 - a log line, the engine's own then
+            log.debug("the strip's worst ΔE could not be counted", exc_info=True)
+        return worst
+
+    def _worst_de_both(self, ev: dict) -> dict:
+        """The app log's two worst ΔE of a strip: ``worst_de`` as the preview
+        and its cards count it, and ``worst_de_chart_values`` from the chart's
+        original values (what the reading engine compares), when they differ."""
+        shown, own = self._worst_de_as_shown(ev), ev.get("worst_de")
+        return ({"worst_de": own} if own is None or shown == own else
+                {"worst_de": shown,
+                 "worst_de_chart_values": round(float(own), 2)})
 
     def _check_part_of_strip_slipped(self, ev: dict, patches):
         """Forum post 149786: a run of this strip's readings is shifted by one
@@ -3919,9 +4270,13 @@ class MeasureManager(QObject):
         if self._at_unread_prompt:
             self._at_unread_prompt = False
             self._save_partial_state = None
+            if not self._engine_active:
+                self._stock_goal_over()
+                self._stock_goal = "save"
+                self._start_patience()
             log.info("save-and-stop: the reader is at its own unread prompt; "
                      "sending 'y', which is what writes the .ti3 there")
-            self.send_key("y")
+            self._send_ending("y")
             return
         # ⚠ THE TWO-'q' PROTOCOL DOES NOT WORK UNDER -x.
         #
@@ -3948,14 +4303,18 @@ class MeasureManager(QObject):
             self._save_partial_state = "wait_are_you_sure"
             self.send_key("d")
             return
-        if self._at_retry_prompt:
-            # Any key that is not Esc/q means retry, which returns to the strip
-            # menu — where 'd' is answered by a question that saves.
-            self._save_partial_state = "wait_menu_then_done"
-            self.send_key("r")
-        else:
-            self._save_partial_state = "wait_are_you_sure"
-            self.send_key("d")
+        if self._stock_goal == "save" and not self._save_paused:
+            # Already on its way; a calibration it waits for is asked again.
+            if self.saving_waits_for_calibration:
+                self.save_needs_you.emit("calibration")
+            return
+        self._stock_goal_over()
+        self._stock_goal = "save"
+        self._save_partial_state = "wait_menu_then_done"
+        if self._at_retry_prompt and self._stock_prompt == "menu":
+            self._stock_prompt = "give_up"
+        self._start_patience()
+        self._stock_step()
 
     @property
     def save_partial_in_progress(self) -> bool:
@@ -4790,7 +5149,7 @@ class MeasureManager(QObject):
         ev = parse_engine_line(line)
         if ev is None:
             if line.strip():
-                on_line(without_no_device_error(line))
+                on_line(reader_prose(line))
                 # Keep the helper's own fatal sentence, which arrives here as
                 # prose. It is the only account of what went wrong when the
                 # helper dies before emitting a single event (#159).
@@ -5355,7 +5714,7 @@ class MeasureManager(QObject):
                 on_line(" " + tr(
                     "Strip read OK: {strip} (worst patch ΔE {de})").format(
                         strip=ev.get("strip", "?"),
-                        de=decimal_text(ev.get("worst_de", 0), 1)))
+                        de=decimal_text(self._worst_de_as_shown(ev), 1)))
             if self._guided_state == "waiting":
                 self._advance_guided_strip(on_line)
 
@@ -5700,7 +6059,7 @@ class MeasureManager(QObject):
                     str(ev.get("strip") or ev.get("read") or
                         getattr(self, "_dual_strip_now", "") or "?"),
                     "asked", warning=ev.get("kind") or "inconsistent",
-                    worst_de=ev.get("worst_de"), read=ev.get("read"),
+                    **self._worst_de_both(ev), read=ev.get("read"),
                     expected=ev.get("expected"))
 
         elif kind == "strip_interrupted":
@@ -6100,7 +6459,10 @@ class MeasureManager(QObject):
             self.info_message.emit("patch_not_found", tr("Patch '{name}' not found.").format(name=m.group(1)))
 
     def _handle_line(self, line: str, on_line: Callable[[str], None]) -> None:
-        on_line(without_no_device_error(line))
+        on_line(reader_prose(line))
+        # An ending the person chose answers the prompts itself: the reads are
+        # still counted below, but nothing opens a window or moves on.
+        ending = self._note_stock_prompt(line)
         # Stock chartread announces the device in its -v header, before any
         # strip work begins. The engine reports the same thing as a JSON event
         # (see the "instrument" branch above), so both readers now identify the
@@ -6116,39 +6478,22 @@ class MeasureManager(QObject):
             current = matches[-1]
             self.stripe_changed.emit(current)
             # As above: the strip menu is no longer part of Save-Partial.
-            if self._pending_post_retry_key is not None:
+            if ending:
+                self._pending_post_retry_key = None
+            elif self._pending_post_retry_key is not None:
                 key = self._pending_post_retry_key
                 self._pending_post_retry_key = None
                 self.send_key(key)
             elif self._guided_state not in ("idle_done", "disabled"):
                 self._guided_step(current, on_line)
-        # IMPORTANT: handle the user-initiated "unread patch" prompt BEFORE the
-        # generic _ARE_YOU_SURE_RE auto-answer below, otherwise that branch
-        # resets _save_partial_state to None and the gate here would let the
-        # dialog fire even when our Save-Partial flow is in control.
         m = _UNREAD_CONFIRM_RE.search(line)
-        if m:
-            # On the ENGINE, Save-Partial is two 'q' commands and never reaches
-            # this prompt, so it is the user's to answer. On STOCK chartread it
-            # is exactly the prompt Save-Partial steers into — 'd' raises it and
-            # 'y' is what writes the file — so there it is answered for them
-            # rather than asking a question they have already answered by
-            # pressing Save Partial (#130, 2026-08-01).
-            if self._save_partial_state == "wait_are_you_sure":
-                self._save_partial_state = None
-                self.send_key("y")
-            else:
-                # Blocked on the user's own y/n — see the engine branch and
-                # send_save_partial_and_quit.
-                self._at_unread_prompt = True
-                self.unread_confirm.emit(m.group(1).strip())
-        elif (self._save_partial_state == "wait_are_you_sure"
-                and _ARE_YOU_SURE_RE.search(line)):
-            # The same question without the "(id, loc)" detail — chartread words
-            # it either way depending on what is unread. Only answered while a
-            # Save-Partial is steering; otherwise it is the user's.
-            self._save_partial_state = None
-            self.send_key("y")
+        if m and not ending:
+            # The user pressed 'd' themselves, so this is theirs to answer.
+            # "Save and stop" raises the same prompt on STOCK chartread, where
+            # 'y' is what writes the file (#130, 2026-08-01); `_stock_step`
+            # has answered it by now and `ending` is set.
+            self._at_unread_prompt = True
+            self.unread_confirm.emit(m.group(1).strip())
         # The "Are you sure [y/n]" auto-answer belonged to the old strip-menu
         # chain and is unreachable now that Save-Partial is two 'q' commands. The
         # user-driven prompt above (_UNREAD_CONFIRM_RE) is untouched.
@@ -6189,7 +6534,7 @@ class MeasureManager(QObject):
             # Counted in PATCHES, as the engine counts them: the ending window
             # says "You have read {n} patches", and it said 25 for 25 strips.
             self._count_stock_read(line)
-            if self._guided_state == "waiting":
+            if self._guided_state == "waiting" and not ending:
                 self._advance_guided_strip(on_line)
         # On a resume, chartread's first menu already says ALL ROWS READ when
         # the file it loaded holds every strip; that is not a completion
@@ -6199,11 +6544,12 @@ class MeasureManager(QObject):
         # `_all_done_is_news` makes the distinction itself: on a resume
         # nothing is news before something has been read, and a chart that
         # was already complete is news only once read whole again.
-        if _ALL_DONE_RE.search(line) and self._all_done_is_news():
+        if _ALL_DONE_RE.search(line) and self._all_done_is_news() and not ending:
             self.all_stripes_done.emit()
-        if _CALIBRATION_PROMPT_RE.search(line):
+        if _CALIBRATION_PROMPT_RE.search(line) and self._stock_goal is None:
             self.calibration_prompt.emit("", "", False)
-        if _CALIBRATION_RE.search(line):
+        if _CALIBRATION_RE.search(line) and self._stock_goal is None:
+            # (while saving: no "how to measure" window, the reader is ending)
             self.calibration_done.emit()
         # The engine PRINTS the same "Strip read failed …" line it also reports
         # as a JSON event, so parsing both raised the failure twice — two
@@ -6226,7 +6572,7 @@ class MeasureManager(QObject):
             # position" then "(Sensor should be in surface position)" — and the
             # pattern matches both, so beta.136 opened two identical windows.
             # Knut: *"TWO 'Instrument Error' windows comes simultaneously."*
-            if not self._sensor_warning_open:
+            if not self._sensor_warning_open and not ending:
                 self._sensor_warning_open = True
                 self._at_retry_prompt = True
                 self.generic_instrument_error.emit(
@@ -6235,7 +6581,7 @@ class MeasureManager(QObject):
                        "Turn it to the surface-reading position and try "
                        "again."))
 
-        if not self._engine_active:
+        if not self._engine_active and not ending:
             m = _STRIP_ERROR_RE.search(line)
             if m:
                 # STOCK CHARTREAD IS NOW BLOCKED ON A RETRY PROMPT.
@@ -6264,18 +6610,20 @@ class MeasureManager(QObject):
         # (note: _UNREAD_CONFIRM_RE is handled above, before _ARE_YOU_SURE_RE,
         # so the Save-Partial state machine and the user-driven dialog don't
         # race each other when the prompt arrives.)
-        if _STRIP_INTERRUPTED_RE.search(line):
+        if _STRIP_INTERRUPTED_RE.search(line) and not ending:
             # The give-up prompt that follows the first 'q' of Save-Partial: the
             # second 'q' here is what writes the .ti3 and ends the session.
             if self._save_partial_state == "wait_give_up_prompt":
                 self._save_partial_state = None
                 self._ending_already_answered = True
                 self.send_key("q")
+            elif self._stop_requested:
+                # "Discard and stop" went out at the menu, where Esc only
+                # stops the armed read: finish it, as the engine branch does.
+                self._stop_requested = False
+                self.send_key("q")
             else:
                 self.strip_interrupted.emit()
-        # Save-Partial on STOCK chartread: retry took us back to the strip menu,
-        # and 'd' there raises the question that actually writes the file
-        # (#130, 2026-08-01 — 'q' on stock chartread exits without writing).
         if _SPOT_READY_RE.search(line):
             # Skip Patch, second half. The queued key is flushed on the STRIP
             # menu by the _STRIP_RE branch above, which never matches "Ready to
@@ -6301,11 +6649,8 @@ class MeasureManager(QObject):
             # for the rest of the session and every later Save Partial spent a
             # retry key it did not need.
             self._at_retry_prompt = False
-            if self._save_partial_state == "wait_menu_then_done":
-                self._save_partial_state = "wait_are_you_sure"
-                self.send_key("d")
         m = _GENERIC_IERROR_RE.search(line)
-        if m:
+        if m and not ending:
             # ierror() waits on "any other key to retry" exactly like a misread,
             # so Skip must acknowledge the prompt before it navigates (#130 A2).
             self._at_retry_prompt = True
@@ -6321,10 +6666,12 @@ class MeasureManager(QObject):
 
         # D. Spot / XY mode ------------------------------------------------
         m = _XY_PLACE_SHEET_RE.search(line)
-        if m:
+        if m and not ending:
             self.xy_place_sheet.emit(int(m.group(1)), int(m.group(2)))
         m = _XY_SHEET_OK_RE.search(line)
         if m:
+            self._read_something = True
+            self._readings_count += self._patches_on_sheet(int(m.group(1)))
             self.info_message.emit(
                 "xy_sheet_ok",
                 tr("Sheet {n} of {total} read successfully.").format(
@@ -6333,8 +6680,23 @@ class MeasureManager(QObject):
         m = _SPOT_READY_RE.search(line)
         if m:
             self.spot_ready.emit(m.group(1))
-        if _ABORT_CONFIRM_RE.search(line):
+        if _ABORT_CONFIRM_RE.search(line) and not ending:
             self.abort_confirm.emit()
+
+    def _patches_on_sheet(self, sheet: int) -> int:
+        """How many patches sheet *sheet* of a whole-sheet read holds."""
+        try:
+            text = Path(self._chart_ti2).read_text(encoding="utf-8",
+                                                   errors="replace")
+            m = re.search(r'PASSES_IN_STRIPS2?\s+"([\d,]+)"', text)
+            strips = [int(x) for x in m.group(1).split(",")]
+            first = sum(strips[:sheet - 1])
+            locs = list((self._stock_locs or {}).values())[
+                first:first + strips[sheet - 1]]
+            pad = getattr(self, "_stock_padding", set()) or set()
+            return sum(1 for row in locs for x in row if x not in pad) or 1
+        except Exception:      # noqa: BLE001 — a count never breaks a read
+            return 1
 
     # ------------------------------------------------------------------
     # Guided strip navigation

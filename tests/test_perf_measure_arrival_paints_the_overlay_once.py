@@ -31,7 +31,7 @@ from workflow import misread_settings as ms  # noqa: E402
 from workflow import patch_flags as pf  # noqa: E402
 
 from tests.test_k182_k3_k4_overlay_and_memory import (  # noqa: E402
-    _write_chart, _write_ti3)
+    BLUES_LIMIT, _write_chart, _write_ti3)
 
 
 @pytest.fixture(autouse=True)
@@ -102,6 +102,8 @@ def setup(qapp, tmp_path, monkeypatch):
               "a_preference_nobody_reads_today"):
         s.unset(k)
     s.set("chartread_engine", "chromiq")
+    # Knut's blues are red at this one under D50 (4.3.126)
+    s.set(pf.ESTIMATED_KEY, BLUES_LIMIT)
     tab = TabMeasure(ArgyllRunner(s), s)
     folder = tmp_path / "run1"
     tab._ti1_path = _write_chart(folder)

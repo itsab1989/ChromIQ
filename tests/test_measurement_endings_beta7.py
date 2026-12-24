@@ -138,6 +138,10 @@ def test_the_prompt_flag_is_spent_by_whatever_is_sent_first(qapp):
     assert m._at_unread_prompt is False
     r.sent.clear()
     m.send_save_partial_and_quit()
+    # chartread is on its way back to the menu, where it empties its keyboard
+    # buffer patch by patch: 'd' waits for the menu (4.3.126 review)
+    assert r.sent == []
+    m._handle_line(MENU_LINE, lambda _l: None)
     assert r.sent == ["d"], "the menu route was not restored"
 
 
@@ -298,6 +302,9 @@ def test_keep_measuring_leaves_the_session_alone(tab):
 
 @pytest.mark.parametrize("choice", ["save", "discard"])
 def test_the_chosen_ending_is_carried_out_before_the_app_closes(tab, choice):
+    # ChromIQ's engine; the original chartread's quit runs against chartread
+    # itself in tests/test_4426_stock_ending_matrix.py.
+    tab._manager._engine_active = True
     order: list[str] = []
     tab._confirm_end_of_session = lambda *_a, **_k: choice
     real_end = tab._end_session

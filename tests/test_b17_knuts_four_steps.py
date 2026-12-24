@@ -82,7 +82,7 @@ def test_no_hidden_threshold_far_neighbours_are_never_taken():
 # ---- Preferences decide every value, per chart type --------------------------
 def test_the_defaults_per_chart_type():
     s = {}
-    assert [MS.patch_error_limit(s, k) for k in MS.KINDS] == [95, 20, 5, 95]
+    assert [MS.patch_error_limit(s, k) for k in MS.KINDS] == [92, 20, 5, 92]
     assert [MS.strip_test_on(s, k) for k in MS.KINDS] == [True, True, False,
                                                          True]
     assert MS.neighbour_check_on(s) is True

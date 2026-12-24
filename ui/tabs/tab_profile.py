@@ -49,6 +49,7 @@ from ui.ti2_loader import (has_spectral_data,
                           instrument_label, is_colormunki,
                           read_target_instrument, spectral_options_unavailable)
 from ui.spectrum_progress import SpectrumSegmentsBar
+from ui.theme import note_ink
 from workflow.engine_builder import (EngineProfileBuilder,
                                      black_depth_value, choose_builder,
                                      colprof_comparison_wanted,
@@ -2763,7 +2764,7 @@ class TabProfile(QWidget):
             dlg,
         )
         install_desc.setWordWrap(True)
-        install_desc.setStyleSheet("color: #b0b0b0; font-size: 11px;")
+        install_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
         layout.addWidget(install_desc)
 
         _install_label = tr("Install on this Mac") if is_macos() else tr("Install Profile")
@@ -2841,14 +2842,14 @@ class TabProfile(QWidget):
 
         k_lbl = QLabel(
             tr("<b>-K &nbsp; Apply calibration to patches</b><br>"
-            "<span style='color:#b0b0b0; font-size:11px'>"
+            "<span style='color:{ink}; font-size:11px'>"
             "printtarg remaps every patch value through the .cal curves before printing. "
             "Use this when your printer cannot apply a calibration itself, so the chart "
             "already shows the calibrated printer. Recommended for most desktop inkjet "
             "printers driven directly from a TIFF. After you build the profile, click "
             "<b>Apply Calibration</b>: the profile does not contain the calibration until "
             "you do, and your prints need it."
-            "</span>"),
+            "</span>").format(ink=note_ink()),
             dlg,
         )
         k_lbl.setWordWrap(True)
@@ -2857,13 +2858,13 @@ class TabProfile(QWidget):
 
         i_lbl = QLabel(
             tr("<b>-I &nbsp; Embed calibration without applying</b><br>"
-            "<span style='color:#b0b0b0; font-size:11px'>"
+            "<span style='color:{ink}; font-size:11px'>"
             "The .cal is embedded in the .ti2 as metadata only; patch values are left "
             "untouched. Use this when your printer or RIP already applies linearisation "
             "natively (e.g. EFI Fiery, Wasatch, or any RIP with its own LUT). "
             "Do not apply the calibration to the profile afterwards: the printer "
             "already applies it, and doing both would correct the colour twice."
-            "</span>"),
+            "</span>").format(ink=note_ink()),
             dlg,
         )
         i_lbl.setWordWrap(True)
@@ -2871,9 +2872,9 @@ class TabProfile(QWidget):
         layout.addWidget(i_lbl)
 
         note_lbl = QLabel(
-            tr("<span style='color:#606060; font-size:11px'>"
-            "-K and -I are mutually exclusive — enable only one at a time."
-            "</span>"),
+            tr("<span style='color:{ink}; font-size:11px'>"
+            "-K and -I are mutually exclusive: enable only one at a time."
+            "</span>").format(ink=note_ink()),
             dlg,
         )
         note_lbl.setTextFormat(Qt.TextFormat.RichText)
@@ -8255,7 +8256,7 @@ class TabProfile(QWidget):
             dlg,
         )
         install_desc.setWordWrap(True)
-        install_desc.setStyleSheet("color: #b0b0b0; font-size: 11px;")
+        install_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
         layout.addWidget(install_desc)
 
         check_desc = QLabel(
@@ -8265,7 +8266,7 @@ class TabProfile(QWidget):
             dlg,
         )
         check_desc.setWordWrap(True)
-        check_desc.setStyleSheet("color: #b0b0b0; font-size: 11px;")
+        check_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
         layout.addWidget(check_desc)
 
         # What ArgyllCMS targen -c does, the same text as Check & Refine's
@@ -8276,7 +8277,7 @@ class TabProfile(QWidget):
         from workflow import measurement_messages as _mm
         precond_desc = QLabel(tr(_mm._CR_PRECOND), dlg)
         precond_desc.setWordWrap(True)
-        precond_desc.setStyleSheet("color: #b0b0b0; font-size: 11px;")
+        precond_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
         layout.addWidget(precond_desc)
 
         if cal_mode:
@@ -8293,7 +8294,7 @@ class TabProfile(QWidget):
                 dlg,
             )
             apply_desc.setWordWrap(True)
-            apply_desc.setStyleSheet("color: #b0b0b0; font-size: 11px;")
+            apply_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
             layout.addWidget(apply_desc)
 
         _install_label = tr("Install on this Mac") if is_macos() else tr("Install Profile")

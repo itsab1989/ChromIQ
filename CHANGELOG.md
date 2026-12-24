@@ -1,12 +1,37 @@
 # Changelog
 
-## v4.3.125
+## v4.3.126
 
-**Measure tab: white and grey patches are shown in the right colour in the comparison of expected and measured.**
+**Measure tab: the expected Lab values and the colour differences of RGB charts are now right, and readings are no longer lost when you stop with ArgyllCMS's own chartread.**
 
 ### Fixed
 
-- **Measure tab, "Each patch shows: Expected & measured (split)":** the expected half of a white patch was painted light blue, and greys had a blue tint too. White is now white, and grey is grey. The box with the values that appears over a patch shows the corrected RGB values for the expected colour. Only these colours change: your measurements, the colour differences, the warnings and the profiles stay as they were.
+- **Measure tab, the box with the values that appears over a patch:** on RGB charts, the expected Lab value and the difference (ΔE) were worked out for daylight, while your instrument measures for the standard light used in printing. So the differences were wrong for all colours except black: white paper, for example, looked as if it were ΔE 15 to 18 off. Both are now given for the same light. 4.3.125 had already corrected the painted colour. Your measurements and profiles are not affected and stay as they are.
+- **Measuring with ArgyllCMS's own chartread** (ChromIQ's own reader is the default and was not affected):
+  - Esc and q now ask whether you want to keep what you have measured, just like Stop. In the middle of a calibration, for example, the readings could be lost without a question.
+  - "Save and stop" now also saves when chartread is waiting for a calibration or an answer, or when the strip you are reading fails. If it cannot save yet, a window says so and tells you what to do, and the measurement stays open.
+  - Before a calibration that is needed for saving, ChromIQ first asks you to place the instrument.
+- **Explanations in grey** in the windows after building a profile or a calibration are easier to read in the light appearance.
+- Several texts now say exactly what happens, among them the ones for Give Up and for stopping a measurement, and the help for printers with more than four inks.
+
+### Changed
+
+- **Red outline for a large difference:** the default limit is now 92 instead of 95. With the corrected differences this is as strict as before. If your limit was 95, it becomes 92; any other limit of your own stays. You find it in Preferences.
+- Because the differences changed, a patch in an older project can lose or gain an outline. Your readings and the patches you confirmed are kept.
+- When the box over a patch shows two different numbers, it now says why.
+
+### For contributors
+
+- `native/chartread_helper` can build ArgyllCMS's own chartread with a simulated instrument (`stock_chartread_sim`), for tests only.
+- The demo projects for misreads and limits plan their readings on the corrected colours.
+
+## v4.3.125
+
+**Measure tab: the expected colours of RGB charts are painted correctly in the comparison of expected and measured. It showed most on white and grey.**
+
+### Fixed
+
+- **Measure tab, "Each patch shows: Expected & measured (split)":** on RGB charts the expected half of every patch except black was painted too blue. It showed most on white, which was light blue, and on greys; skin tones, yellows and pastels were off too. White is now white, and grey is grey. The box with the values that appears over a patch shows the corrected RGB values for the expected colour. Only these colours change: your measurements, the colour differences, the warnings and the profiles stay as they were.
 
 ### For contributors
 

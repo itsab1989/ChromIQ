@@ -257,6 +257,13 @@ def calibration_instructions_html(family: "str | None") -> str:
         "strips.")
 
 
+def calibration_place_html(family: "str | None") -> str:
+    """Only the paragraph of :func:`calibration_instructions_html` that says
+    where the instrument goes: the calibration before a save is not "before
+    measuring", and no message about how to measure follows it."""
+    return calibration_instructions_html(family).split("<br><br>")[1]
+
+
 def _WAIT_FOR_THE_BEEP(family: "str | None" = "i1pro") -> str:
     """When to start sliding (Knut, #202 5951426710: the Calibration Complete
     window of an i1Pro 2 "does not mention to start sliding after the beep is

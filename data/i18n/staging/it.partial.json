@@ -801,7 +801,6 @@
   "Prune .ti3 (-P)": "Riduci .ti3 (-P)",
   "Prune .ti3 to patches with ΔE ≤ (-P):": "Limita .ti3 a tasselli con ΔE ≤ (-P):",
   "Quality (-q):": "Qualità (-q):",
-  "Quit without saving": "Esci senza salvare",
   "Randomise the patch order. Mixing up a structured set (a smooth ramp or an RGB grid) so neighbouring strips read differently is what lets a chart be safely read in either direction — it also unlocks the “tag as randomised” option on Save.": "Randomizza l'ordine dei tasselli. Mescolare un set strutturato (una rampa graduale o una griglia RGB) così che le strisce vicine appaiano diverse è ciò che permette di leggere un grafico in sicurezza in entrambe le direzioni — e sblocca anche l'opzione “etichetta come randomizzato” al salvataggio.",
   "Re-calibrate  (refine existing .cal)": "Ricalibra  (affina .cal esistente)",
   "Re-measure only the strips where ΔE is worst.": "Rimisura solo le strisce dove il ΔE è peggiore.",
