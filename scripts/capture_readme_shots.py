@@ -35,7 +35,6 @@ NAME = "Photo-Printer-Glossy-Paper"
 TITLE_NAME = "ChromIQ-Test-Chart"            # the first picture and the patch set editor
 PRESET_NAME = "My-First-Chart"
 TABLE_NAME = "Table-Chart"
-CMYK = Path("/System/Library/ColorSync/Profiles/Generic CMYK Profile.icc")
 ARGYLL = Path("/Applications/Argyll/bin")
 #: A picture is at most this wide: sharp on a high-resolution display, small to load.
 WIDTH = 1600                    # shown at 760 to 900 wide, so sharp on a fine screen too
@@ -43,63 +42,57 @@ _INSTRUMENT_TOOLS = {"chartread", "spotread", "dispcal", "dispread", "illumread"
                      "i1d3ccss", "oeminst", "spec2cie_inst", "chromiq-chartread"}
 
 
-def simulate_measurement(ti2: Path, ti3: Path) -> None:
-    """A made-up reading of the chart *ti2*: every patch as a press would print it."""
-    import random
-    from PIL import Image, ImageCms
-    to_ink = ImageCms.buildTransform(
-        ImageCms.createProfile("sRGB"), str(CMYK), "RGB", "CMYK",
-        renderingIntent=ImageCms.Intent.PERCEPTUAL)
-    to_lab = ImageCms.buildTransform(
-        str(CMYK), ImageCms.createProfile("LAB"), "CMYK", "LAB",
-        renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC)
-    fields: list[str] = []
-    rows: list[list[str]] = []
-    where = ""
-    for line in ti2.read_text(encoding="utf-8").splitlines():
-        s = line.strip()
-        if s.startswith("END_DATA"):
-            if where == "data":
-                break                          # the first table is the chart
-            where = ""
-        elif s == "BEGIN_DATA_FORMAT":
-            where = "format"
-        elif s == "BEGIN_DATA":
-            where = "data"
-        elif where == "format":
-            fields += s.split()
-        elif where == "data" and s:
-            rows.append(s.split())
-    col = {n: i for i, n in enumerate(fields)}
-    rnd = random.Random(1)
+def printed_lab(rgb) -> "tuple[float, float, float]":
+    """The one made-up printer behind every reading in the pictures: L*a*b* (D50) of the device
+    colour *rgb* (0..100) on a glossy photo paper. Paper white is L* 95.5 and a touch cool, black
+    is L* 5, and the more colourful a patch is, the more of its colour the ink loses."""
+    from workflow.measurement_report import _bradford_d65_to_d50, xyz_to_lab
+    lin = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+           for v in (max(0.0, min(1.0, c / 100)) for c in rgb)]
+    d65 = [sum(k * v for k, v in zip(row, lin)) for row in
+           ((0.4124, 0.3576, 0.1805), (0.2126, 0.7152, 0.0722), (0.0193, 0.1192, 0.9505))]
+    light, a, b = xyz_to_lab(_bradford_d65_to_d50(*d65))
+    keep = 1 / (1 + (a * a + b * b) ** 0.5 / 420)
+    tint = (light / 100) ** 2
+    return 5 + 0.905 * light, a * keep + 0.3 * tint, b * keep - 1.5 * tint
+
+
+def lab_xyz(lab) -> "list[float]":
+    light, a, b = lab
+    fy = (light + 16) / 116
+    return [100 * w * (f ** 3 if f > 6 / 29 else max(0.0, (f - 4 / 29) * 108 / 841))
+            for w, f in ((0.9642, fy + a / 500), (1.0, fy), (0.8249, fy - b / 200))]
+
+
+def chart_rows(ti2: Path) -> "tuple[dict, list[list[str]]]":
+    """The columns and the patches of the chart *ti2* (its first table)."""
+    text = ti2.read_text(encoding="utf-8")
+    fields = text.split("BEGIN_DATA_FORMAT", 1)[1].split("END_DATA_FORMAT", 1)[0].split()
+    data = text.split("BEGIN_DATA\n", 1)[1].split("END_DATA", 1)[0]
+    return ({n: i for i, n in enumerate(fields)},
+            [line.split() for line in data.splitlines() if line.strip()])
+
+
+def write_reading(ti2: Path, ti3: Path, printed) -> None:
+    """A made-up reading of *ti2*: ``printed(number, device colour)`` is each patch's L*a*b*."""
+    col, rows = chart_rows(ti2)
     out = ["CTI3", "", 'DESCRIPTOR "Argyll Calibration Target chart information 3"',
            'ORIGINATOR "ChromIQ simulated reading"', 'KEYWORD "DEVICE_CLASS"',
            'DEVICE_CLASS "OUTPUT"', 'KEYWORD "COLOR_REP"', 'COLOR_REP "RGB_XYZ"',
            "NUMBER_OF_FIELDS 8", "BEGIN_DATA_FORMAT",
            "SAMPLE_ID SAMPLE_LOC RGB_R RGB_G RGB_B XYZ_X XYZ_Y XYZ_Z", "END_DATA_FORMAT",
            f"NUMBER_OF_SETS {len(rows)}", "BEGIN_DATA"]
-    for row in rows:
+    for n, row in enumerate(rows):
         rgb = [float(row[col[c]]) for c in ("RGB_R", "RGB_G", "RGB_B")]
-        dot = Image.new("RGB", (1, 1), tuple(round(v * 2.55) for v in rgb))
-        lab = ImageCms.applyTransform(ImageCms.applyTransform(dot, to_ink), to_lab)
-        l8, a8, b8 = lab.getpixel((0, 0))      # a and b count from 128
-        light, a, b = (x + rnd.gauss(0, 0.15) for x in (l8 / 2.55, a8 - 128.0, b8 - 128.0))
-        fy = (light + 16) / 116
-        v = [100 * w * (f ** 3 if f > 6 / 29 else max(0.0, (f - 4 / 29) * 108 / 841))
-             for w, f in ((0.9642, fy + a / 500), (1.0, fy), (0.8249, fy - b / 200))]
         out.append(" ".join([row[col["SAMPLE_ID"]], row[col["SAMPLE_LOC"]]]
-                            + [f"{x:.4f}" for x in rgb + v]))
-    out += ["END_DATA", ""]
-    ti3.write_text("\n".join(out), encoding="utf-8")
+                            + [f"{v:.4f}" for v in rgb + lab_xyz(printed(n, rgb))]))
+    ti3.write_text("\n".join(out + ["END_DATA", ""]), encoding="utf-8")
 
 
-def title_set() -> "list[tuple[float, float, float]]":
-    """The patch set of the first picture, from ChromIQ's own patch set generator (Tools, New
-    patch set, Generate colour sets): an even RGB cube and pastels, in the order it makes them.
-    Without the cube's white patch, which looks like a gap in the chart. It is there for its
-    looks: a chart to measure has its patches mixed, as in all the other pictures."""
-    from workflow import patch_generators as sets
-    return [p for p in sets.rgb_cube(7) if min(p) < 100] + sets.pastels(142)
+def simulate_measurement(ti2: Path, ti3: Path) -> None:
+    import random
+    rnd = random.Random(1)
+    write_reading(ti2, ti3, lambda n, rgb: tuple(v + rnd.gauss(0, 0.15) for v in printed_lab(rgb)))
 
 
 def lay_out(ti1: Path, stem: Path, **options) -> None:
@@ -121,49 +114,18 @@ def lay_out(ti1: Path, stem: Path, **options) -> None:
     sidecar.write_text(json.dumps(doc), encoding="utf-8")
 
 
-def make_project() -> None:
-    """Two projects: the chart of the first picture, and a chart as Guided makes it, randomised,
-    with a simulated reading and the profile built from it."""
-    sys.path.insert(0, str(ROOT))
+def make_profile() -> None:
+    """The reading and the profile of the chart the app made (`_make`)."""
     from core.file_manager import Project
-    run = Project.create(STAGE / TITLE_NAME, TITLE_NAME).current_run()
-    run.ensure_dir()
-    ti2 = Path(run.chart_ti2)
-    lines = ["CTI1", "", 'DESCRIPTOR "Argyll Calibration Target chart information 1"',
-             'ORIGINATOR "ChromIQ"', 'APPROX_WHITE_POINT "95.106486 100.000000 108.844025"',
-             'KEYWORD "COLOR_REP"', 'COLOR_REP "iRGB"',
-             "NUMBER_OF_FIELDS 7", "BEGIN_DATA_FORMAT",
-             "SAMPLE_ID RGB_R RGB_G RGB_B XYZ_X XYZ_Y XYZ_Z", "END_DATA_FORMAT",
-             f"NUMBER_OF_SETS {len(title_set())}", "BEGIN_DATA"]
-    to_xyz = ((41.2, 35.8, 18.0), (21.3, 71.5, 7.2), (1.9, 11.9, 95.0))
-    for n, rgb in enumerate(title_set(), 1):
-        lin = [(v / 100) ** 2.2 for v in rgb]
-        xyz = [sum(k * v for k, v in zip(row, lin)) for row in to_xyz]
-        lines.append(" ".join([str(n)] + [f"{v:.3f}" for v in rgb] + [f"{v:.4f}" for v in xyz]))
-    ti1 = ti2.with_suffix(".ti1")
-    ti1.write_text("\n".join(lines + ["END_DATA", ""]), encoding="utf-8")
-    page = dict(instrument="i1", paper="A4", dpi=300, pscale=0.95,
-                margins=(41.5, 9.0, 24.5, 26.0), use_instrument_margins=True,
-                clip_content_mode="notes", clip_text="")
-    lay_out(ti1, ti2.with_suffix(""), randomize=False, spacer_mode="colored",
-            spacer_palette=["#808080"], **page)
-
-    run = Project.create(STAGE / NAME, NAME).current_run()
-    run.ensure_dir()
-    ti2 = Path(run.chart_ti2)
-    stem = ti2.with_suffix("")
-    # the command Guided runs for one A4 page and an i1Pro
-    subprocess.run([str(ARGYLL / "targen"), "-d2", "-f484", "-e4", "-B4", "-G", "-g28", stem.name],
-                   cwd=stem.parent, check=True, timeout=1800, stdout=subprocess.DEVNULL)
-    lay_out(ti2.with_suffix(".ti1"), stem, seed=4, **page)
+    ti2 = Path(Project.load(STAGE / NAME).current_run().chart_ti2)
     simulate_measurement(ti2, ti2.with_suffix(".ti3"))
     subprocess.run([str(ARGYLL / "colprof"), "-v0", "-qm", "-D" + NAME.replace("-", " "),
-                    stem.name], cwd=stem.parent, check=True, timeout=1800)
+                    ti2.stem], cwd=ti2.parent, check=True, timeout=1800)
 
 
 #: The simulated later checks of the finished profile: when, and how far the printer drifted.
-CHECKS = (("2026-06-12", 2.5), ("2026-07-10", 2.6), ("2026-08-14", 3.2), ("2026-09-11", 3.0),
-          ("2026-10-16", 3.8), ("2026-11-13", 4.3), ("2026-12-11", 2.6))
+CHECKS = (("2026-06-12", 0.0), ("2026-07-10", 0.2), ("2026-08-14", 0.4), ("2026-09-11", 0.6),
+          ("2026-10-16", 0.9), ("2026-11-13", 1.3), ("2026-12-11", 0.2))
 
 
 def add_checks() -> None:
@@ -181,34 +143,27 @@ def add_checks() -> None:
     home.mkdir(parents=True, exist_ok=True)
     demo.run([ARGYLL / "targen", "-d2", "-G", "-e4", "-B4", "-s9", "-g21", "-f360", stem], home)
     lay_out(home / f"{stem}.ti1", home / stem, instrument="i1", paper="A4", dpi=150, seed=7)
-    chart = (home / f"{stem}.ti2").read_text(encoding="utf-8")
-    fields = chart.split("BEGIN_DATA_FORMAT", 1)[1].split("END_DATA_FORMAT", 1)[0].split()
-    rows = [line.split() for line in
-            chart.split("BEGIN_DATA\n", 1)[1].split("END_DATA", 1)[0].splitlines() if line.strip()]
-    col = {n: i for i, n in enumerate(fields)}
+    ti2 = home / f"{stem}.ti2"
+    col, rows = chart_rows(ti2)
     icc = Path(run.built_profile_icc())
+    aims = [xyz_to_lab(_bradford_d65_to_d50(*(float(row[col[c]]) / 100
+                                              for c in ("XYZ_X", "XYZ_Y", "XYZ_Z"))))
+            for row in rows]
+    sent = subprocess.run([str(ARGYLL / "xicclu"), "-v0", "-fb", "-ir", "-pl", str(icc)],
+                          input="\n".join(" ".join(f"{v:.5f}" for v in aim) for aim in aims) + "\n",
+                          capture_output=True, encoding="utf-8", check=True, timeout=600).stdout
+    sent = [[100 * float(v) for v in line.split()[:3]] for line in sent.splitlines() if line.strip()]
+    assert len(sent) == len(rows)
     for day, drift in CHECKS:
         rnd = random.Random(day)
-        out = ["CTI3", "", 'DESCRIPTOR "Argyll Calibration Target chart information 3"',
-               'ORIGINATOR "ChromIQ simulated reading"', 'KEYWORD "DEVICE_CLASS"',
-               'DEVICE_CLASS "OUTPUT"', 'KEYWORD "COLOR_REP"', 'COLOR_REP "RGB_XYZ"',
-               "NUMBER_OF_FIELDS 8", "BEGIN_DATA_FORMAT",
-               "SAMPLE_ID SAMPLE_LOC RGB_R RGB_G RGB_B XYZ_X XYZ_Y XYZ_Z", "END_DATA_FORMAT",
-               f"NUMBER_OF_SETS {len(rows)}", "BEGIN_DATA"]
-        for row in rows:
-            aim = _bradford_d65_to_d50(*(float(row[col[c]]) for c in ("XYZ_X", "XYZ_Y", "XYZ_Z")))
-            light, a, b = (v + rnd.gauss(0, 0.45 * drift) for v in xyz_to_lab(aim))
-            light, b = light - 0.5 * drift, b + 0.5 * drift
-            fy = (light + 16) / 116
-            xyz = [90 * w * (f ** 3 if f > 6 / 29 else max(0.0, (f - 4 / 29) * 108 / 841))
-                   for w, f in ((0.9642, fy + a / 500), (1.0, fy), (0.8249, fy - b / 200))]
-            out.append(" ".join([row[col["SAMPLE_ID"]], row[col["SAMPLE_LOC"]]]
-                                + [row[col[c]] for c in ("RGB_R", "RGB_G", "RGB_B")]
-                                + [f"{v:.4f}" for v in xyz]))
+
+        def printed(n, _rgb, rnd=rnd, drift=drift):
+            light, a, b = (v + rnd.gauss(0, 0.15) for v in printed_lab(sent[n]))
+            return light - drift * light / 100, a, b + drift
         check = run.verification(f"{day}_100000")
         check.ensure_dir()
         target = Path(check.measurement_ti3)
-        target.write_text("\n".join(out + ["END_DATA", ""]), encoding="utf-8")
+        write_reading(ti2, target, printed)
         demo.stamp(target, f"{day}T10:00:00", instrument="X-Rite i1Pro 2")
         kept = demo.snapshot(check.dir, stem, home)
         demo.record(kept, stem, colour="through-profile", route="chromiq", intent="relative",
@@ -243,7 +198,7 @@ def worker(out: Path, part: str, theme: str) -> int:
     os.environ["CHROMIQ_LOG_DIR"] = str(box / "sandbox" / "logs")
     for p in (ROOT / "scripts", ROOT):
         sys.path.insert(0, str(p))
-    if part == "table":
+    if "table" in part:
         from workflow.i1io import support
         support.set_enabled_for_this_process(True)
     # before the window exists, which reads these once: more room for the chart itself
@@ -263,7 +218,7 @@ def worker(out: Path, part: str, theme: str) -> int:
     d.settings.set("sound_enabled", False)
     d.settings.set("show_welcome_dialog", False)
     d.settings.set("check_updates_on_startup", False)
-    if part == "table":
+    if "table" in part:
         d.settings.set("i1io_support_beta", True)
     from core import argyll_runner
     real_run = argyll_runner.ArgyllRunner.run
@@ -279,7 +234,8 @@ def worker(out: Path, part: str, theme: str) -> int:
         if d.shot(widget, f"{name}-{theme}"):
             save_smaller(d.shots / f"{name}-{theme}.png")
 
-    script = {"main": _main_tabs, "report": _report, "table": _table, "charts": _charts}[part]
+    script = {"title": _title, "main": _main_tabs, "report": _report, "table": _table, "charts": _charts, "make": _make,
+              "make-table": _make_table}[part]
     return d.run(lambda drive: script(drive, picture))
 
 
@@ -296,6 +252,144 @@ def _open(d, name):
     yield 1500
 
 
+def _wait_for(d, cls_name):
+    for _ in range(150):
+        yield 200
+        w = d.top_dialog(cls_name)
+        if w is not None:
+            return w
+    raise AssertionError(f"{cls_name} never opened")
+
+
+def _guided_chart(d, name, instrument=None):
+    """What a user does: a new project, Guided with its default settings, Generate Chart."""
+    from core.file_manager import Project
+    Project.create(STAGE / name, name)
+    yield from _open(d, name)
+    tc = d.win._tab_chart
+    d.goto_tab("chart")
+    tc._switch_mode("guided")
+    yield 1000
+    if instrument is not None:
+        combo = tc._instr_combo
+        combo.setCurrentIndex(combo.findData(instrument))
+        combo.activated.emit(combo.currentIndex())
+        yield 1000
+    d.later(tc._generate_btn.click)
+    yield 3000
+    yield from _idle(d)
+    yield 2000
+    _note_recipe(d, name)
+
+
+def _note_recipe(d, name):
+    """What the app stored for the chart, beside a fresh default recipe."""
+    from core.file_manager import Project
+    from workflow.layout_engine.presets import LayoutRecipe, default_recipe
+    ti2 = Path(Project.load(STAGE / name).current_run().chart_ti2)
+    doc = json.loads(ti2.with_suffix(".channels.json").read_text(encoding="utf-8"))["layout"]
+    stored = LayoutRecipe.from_dict(doc["recipe"]).to_dict()
+    fresh = default_recipe(stored["instrument"], stored["paper"]).to_dict()
+    d.note(f"{name}: {len(chart_rows(ti2)[1])} patches, engine {doc.get('engine')}, "
+           f"edge spacers {stored['edge_spacers']}, randomised {stored['randomize']}")
+    for key in stored:
+        if stored[key] != fresh.get(key):
+            d.note(f"   {key}: {stored[key]!r} (fresh default {fresh.get(key)!r})")
+
+
+def _tick_sets(window, wanted):
+    """Tick exactly these colour sets in the patch set generator, with these numbers."""
+    from PyQt6.QtWidgets import QCheckBox
+    for name, box in list(vars(window).items()):
+        if name.startswith("_gen_") and isinstance(box, QCheckBox) and box.isChecked():
+            box.setChecked(name == "_gen_unique")
+    for name, numbers in wanted.items():
+        getattr(window, f"_gen_{name}").setChecked(True)
+        for field, value in numbers.items():
+            getattr(window, f"_gen_{name}_{field}").setValue(value)
+
+
+# The first picture's patch set, as ticked in New patch set…; "Fill remaining gaps" does the rest.
+TITLE_SET = {"cube": {"n": 7}, "neutral": {"n": 16}, "nearneutral": {"n": 12, "rings": 1, "off": 4}}
+
+
+def _make(d, picture):
+    """The charts of the pictures, made by the app: one in Guided, and the one of the first
+    picture from the patch set generator, with randomising off. No picture is taken here."""
+    from core.file_manager import Project
+    yield from _guided_chart(d, NAME)
+    yield from _guided_chart(d, TITLE_NAME)      # its layout is carried over to Manual
+    tc = d.win._tab_chart
+    tc._switch_mode("manual")
+    yield 1500
+    tc._manual_layout_panel.randomize_cb.setChecked(False)
+    yield 1000
+    d.launch_tool("ti2_relayout")
+    editor = yield from _wait_for(d, "Ti2RelayoutDialog")
+    yield 1500
+    d.click(editor, "New patch set…")
+    new = yield from _wait_for(d, "_NewChartDialog")
+    yield 1000
+    new._mode_generate.setChecked(True)
+    _tick_sets(new, TITLE_SET)
+    new._gen_fill.setChecked(True)
+    new._gen_fill_unit_patches.setChecked(True)
+    new._gen_fill_to.setValue(484)           # what the page of the Guided chart holds
+    yield 3000
+    fill = new._built_row_counts["fill"]
+    d.note("patch set of the first picture: " + ", ".join(
+        f"{name} {getattr(new, f'_gen_{name}_count').text()}" for name in
+        (*TITLE_SET, "fill")))
+    d.shot(new, "make-new-patch-set")
+    d.click(new, "Create", exact=True)
+    yield 4000
+    grid = editor._grid
+    assert grid.count() == 484, f"{grid.count()} patches do not fill the page"
+    # the greys and near neutrals to the front: select them and press First
+    greys = 16 + 12 * 6
+    grid.clearSelection()
+    for i in range(484 - fill - greys, 484 - fill):
+        grid.item(i).setSelected(True)
+    d.click(editor, "First", exact=True)
+    yield 1500
+    grid.clearSelection()
+    yield 3000
+    d.shot(editor, "make-editor")
+    ti2 = Path(Project.load(STAGE / TITLE_NAME).current_run().chart_ti2)
+    before = ti2.stat().st_mtime
+    d.later(editor._apply_btn.click)
+    asked = False
+    for _ in range(300):
+        yield 300
+        box = d.modal()
+        if not asked and box is not None and d.button(box, "Overwrite") is not None:
+            d.dog.claim(box)
+            asked = d.click(box, "Overwrite")
+        if d.top_dialog("Ti2RelayoutDialog") is None and ti2.stat().st_mtime > before:
+            break
+    else:
+        raise AssertionError("the patch set never reached Create Chart")
+    yield from _idle(d)
+    yield 3000
+    _note_recipe(d, TITLE_NAME)
+    layout = json.loads(ti2.with_suffix(".channels.json").read_text(encoding="utf-8"))["layout"]
+    assert not layout["recipe"]["randomize"], "the first picture's chart is mixed"
+    d.shot(d.win, "make-title-chart")
+
+
+def _make_table(d, picture):
+    yield from _guided_chart(d, TABLE_NAME, "IO2")
+    d.shot(d.win, "make-table-chart")
+
+
+def _title(d, picture):
+    yield from _open(d, TITLE_NAME)
+    d.goto_tab("chart")
+    d.win._tab_chart._switch_mode("guided")
+    yield 1500
+    picture(d.win, "1-create-chart")
+
+
 def _main_tabs(d, picture):
     neutral = d.settings.get("appearance", "") == "neutral"      # the Measure tab only
     from core.file_manager import Project
@@ -307,13 +401,6 @@ def _main_tabs(d, picture):
     if not neutral:
         for f, kept in later:
             f.rename(kept)
-        yield from _open(d, TITLE_NAME)
-    tc = d.win._tab_chart
-    d.goto_tab("chart")
-    tc._switch_mode("guided")
-    yield 1500
-    if not neutral:
-        picture(d.win, "1-create-chart")
     yield from _open(d, NAME)
     d.goto_tab("print")
     yield 1500
@@ -450,15 +537,29 @@ def _table(d, picture):
     from core.file_manager import Project
     from tests.i1io_table import bed_sim as B
     d.goto_tab("chart")
-    shutil.rmtree(STAGE / TABLE_NAME, ignore_errors=True)       # not measured yet
-    B.build_chart(STAGE, name=TABLE_NAME, count=528, dpi=200)
+    fresh = STAGE.with_name(STAGE.name + "-table")               # the chart, not measured yet
+    shutil.rmtree(STAGE / TABLE_NAME, ignore_errors=True)
+    shutil.copytree(fresh, STAGE / TABLE_NAME)
     yield from _open(d, TABLE_NAME)
     run = Project.load(STAGE / TABLE_NAME).current_run()
     stem = Path(run.chart_ti2).stem
     folder = Path(run.chart_ti2).parent
     sheet = json.loads((folder / f"{stem}.i1io.json").read_text(encoding="utf-8"))
     chart = B.Chart(run, sheet, sorted(folder.glob(f"{stem}*.tif")), [])
-    sim = B.bed_window_sim(chart, B.Bed(chart.laid(0)), press=False, delay_s=0.02)
+    import numpy as np
+    lobes = np.array([B.xyz_of(lobe) for lobe in B.LOBES]).T
+
+    class Printed(B.Bed):
+        """The sheet on the table, printed by the printer of all the pictures."""
+        def true_spectrum(self, x, y):
+            seen = self.laid.seen(*self.page_of(x, y))
+            if seen is None:
+                return super().true_spectrum(x, y)
+            rgb = [100 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055)
+                   for v in seen]
+            much = np.linalg.solve(lobes, np.array(lab_xyz(printed_lab(rgb))))
+            return [float(v) for v in np.maximum(0.001, much @ B.LOBES)]
+    sim = B.bed_window_sim(chart, Printed(chart.laid(0)), press=False, delay_s=0.02)
     sim.guided = False
     W.JOB_FACTORY = sim.factory
     d.goto_tab("measure")
@@ -521,6 +622,17 @@ def _table(d, picture):
             button = d.button(pop, "Not now") or w._buttons[0]
         d.later(button.click)
     assert reading_shot, "the table was never photographed while it was reading"
+    # every reading has to be the colour printed at ITS place
+    from workflow.measurement_report import parse_ti3, xyz_to_lab
+    col, rows = chart_rows(Path(run.chart_ti2))
+    want = {row[col["SAMPLE_LOC"]].strip('"'): printed_lab([float(row[col[c]]) for c in
+                                                         ("RGB_R", "RGB_G", "RGB_B")])
+            for row in rows}
+    got = parse_ti3(Path(run.chart_ti2).with_suffix(".ti3"))
+    off = sorted(sum((a - b) ** 2 for a, b in zip(want[loc], xyz_to_lab(tuple(v / 100 for v in xyz)))) ** 0.5
+                 for loc, xyz in zip(got.sample_locs, got.xyz))
+    d.note(f"readings at their own places: {len(off)}, difference from the printed colour "
+           f"median {off[len(off) // 2]:.2f}, largest {off[-1]:.2f}")
 
 
 def wait_until_idle(seconds: float, limit_s: float = 3 * 3600) -> bool:
@@ -543,7 +655,7 @@ def wait_until_idle(seconds: float, limit_s: float = 3 * 3600) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("folder", type=Path)
-    ap.add_argument("--only", choices=("main", "charts", "report", "table"), action="append")
+    ap.add_argument("--only", choices=("title", "main", "charts", "report", "table"), action="append")
     ap.add_argument("--theme", choices=("light", "dark"), action="append")
     ap.add_argument("--idle", type=float, default=10.0,
                     help="open a window only after this many seconds without input (macOS)")
@@ -558,14 +670,26 @@ def main() -> int:
         sys.exit(f"{STAGE} exists already; remove it if no other run is using it")
     (out / "pictures").mkdir(parents=True)
     STAGE.mkdir()
-    parts = a.only or ["main", "charts", "report", "table"]
+    parts = a.only or ["title", "main", "charts", "report", "table"]
     jobs = [(p, t) for p in parts for t in (a.theme or ["light", "dark"])]
     if "main" in parts and not a.theme:
         jobs.append(("main", "neutral"))       # one picture only, see _main_tabs
     worst = 0
     try:
-        if parts != ["table"]:
-            make_project()
+        made = ["make"] if parts != ["table"] else []
+        for part in made + (["make-table"] if "table" in parts else []):
+            if not wait_until_idle(a.idle):
+                sys.exit("the computer was in use all the time; nothing was opened")
+            rc = subprocess.run([sys.executable, str(Path(__file__).resolve()), str(out),
+                                 "--worker", part, "light"], cwd=str(ROOT)).returncode
+            print(f"== {part}: {rc}", flush=True)
+            if rc:
+                return rc
+        if made and parts != ["title"]:
+            sys.path.insert(0, str(ROOT))
+            make_profile()
+        if "table" in parts:
+            (STAGE / TABLE_NAME).rename(STAGE.with_name(STAGE.name + "-table"))
         if "report" in parts:
             jobs.sort(key=lambda job: job[0] == "report")   # the checks come after the profile
         for part, theme in jobs:
@@ -582,6 +706,7 @@ def main() -> int:
             worst = max(worst, abs(rc))
     finally:
         shutil.rmtree(STAGE, ignore_errors=True)
+        shutil.rmtree(STAGE.with_name(STAGE.name + "-table"), ignore_errors=True)
     print(f"pictures: {out / 'pictures'}")
     return worst
 

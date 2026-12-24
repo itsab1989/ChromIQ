@@ -12,17 +12,18 @@
 </p>
 
 <p align="center">
-  <strong><a href="#download--install">Install</a></strong>
-  &nbsp;·&nbsp;
-  <strong><a href="#your-first-profile">Your first profile</a></strong>
-  &nbsp;·&nbsp;
+  <a href="#download--install"><img src="https://img.shields.io/badge/Install-e0305c?style=for-the-badge" alt="Install" height="34"></a>
+  <a href="#your-first-profile"><img src="https://img.shields.io/badge/Your%20first%20profile-6b4de6?style=for-the-badge" alt="Your first profile" height="34"></a>
+</p>
+
+<p align="center">
   <strong><a href="docs/guides/README.md">Guides</a></strong>
   &nbsp;·&nbsp;
   <strong><a href="https://itsab1989.github.io/ChromIQ/">Website</a></strong>
 </p>
 
 <p align="center">
-  <a href="https://ko-fi.com/itsab1989"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support ChromIQ on Ko-fi" height="30"></a>
+  <a href="https://ko-fi.com/itsab1989"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support ChromIQ on Ko-fi" height="28"></a>
 </p>
 
 <p align="center">
@@ -246,7 +247,7 @@ profile; one page is fine to start with.
 
 The chart is made of small coloured squares, called **patches**. A row of patches
 that you read in one movement is a **strip**. The chart in the picture at the top
-of this page is in the order in which its colours were made, simply because that
+of this page is sorted, greys first and then the colours, simply because that
 looks nice. For measuring, ChromIQ mixes the patches, as in the next pictures.
 That gives better measurements: if the instrument drifts a little while you
 read, the error does not collect in one group of colours.
@@ -288,7 +289,7 @@ You do not have to get it right in one go:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/3-measure-dark.png">
-    <img src="docs/readme/3-measure-light.png" alt="The Measure tab with a finished measurement: every patch in the preview is split into the expected and the measured colour, and a few with a large difference have an outline" width="760">
+    <img src="docs/readme/3-measure-light.png" alt="The Measure tab with a finished measurement: every patch in the preview is split into the expected and the measured colour" width="760">
   </picture>
 </p>
 
@@ -411,6 +412,8 @@ move, change, add or remove.
 pictures, and ChromIQ adds colours for it: skin tones, blue oceans, green
 foliage, warm sunrises, neutral greys, or the colours of a photo you load. You
 can look at the result as a 3D cube, then send it to Create Chart and print it.
+The chart in the picture at the top of this page was made this way: an even cube
+of colours, a grey ramp, greys with a slight tint, and the remaining gaps filled.
 [More about it](docs/guides/features.md#design-your-own-chart).
 
 ### How a chart is laid out
