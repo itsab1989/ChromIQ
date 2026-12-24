@@ -147,6 +147,12 @@ between the two. A difference alone does not mean that a reading is wrong.
 - **When you read by hand, every strip is saved as soon as it is read.** You can
   stop and continue later. This is so with ChromIQ's own reading engine, which is
   the default for reading by hand.
+- **With the original `chartread`** (untick **ChromIQ chart-reading engine** in
+  **Preferences → Measurement**), the readings are written when you end the
+  measurement. As soon as you have read something, **Esc**, **q** and **Stop** all ask
+  whether to keep it, and **Save and stop** writes the file. If `chartread` needs a
+  calibration before it can save, the window **Calibration Required** says so: put the
+  instrument in place, then press **Start Calibration**.
 - **After a misread**, press the button on an i1Pro, i1Pro 2, i1Pro 3, i1Pro 3
   Plus, ColorMunki, i1Studio or ColorChecker Studio once to get the strip ready
   again, then read it as usual. In the window you can also choose **Retry** or

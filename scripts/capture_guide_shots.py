@@ -8,6 +8,9 @@ It works like ``scripts/capture_readme_shots.py`` and uses its charts, its one m
 safeguards. The measuring windows are the real ones too: the app runs its own reading engine, and the
 engine reads from a simulated instrument (``chromiq-chartread --replay``). No instrument and no printer
 is touched.
+
+A picture is replaced when what it shows has changed: a value, an outline, a text, a button. Another
+version number in the window is no reason to replace it.
 """
 from __future__ import annotations
 
@@ -40,7 +43,9 @@ def replay_file(ti2: Path, out: Path, smudged: str = "") -> None:
         rgb = [float(row[col[c]]) for c in ("RGB_R", "RGB_G", "RGB_B")]
         lab = [v + rnd.gauss(0, 0.15) for v in printed_lab(rgb)]
         if loc == smudged:
-            lab = [lab[0] * 0.8, lab[1] + 8, lab[2] + 9]
+            # The same distance for every colour: the chart is mixed differently each time, and a
+            # smudge in proportion to the lightness was too small to be marked on a dark patch.
+            lab = [lab[0] + (-18 if lab[0] > 50 else 18), lab[1] + 8, lab[2] + 9]
         strips.setdefault(strip, []).append((int(loc[len(strip):]), lab_xyz(lab)))
     lines = [f"PATCHES {max(len(p) for p in strips.values())}"]
     for strip, patches in strips.items():
@@ -136,6 +141,11 @@ def _journey(d, picture, smudged):
         picture(w, "all-strips-read")
     d.note(f"{done} strips read; events {sorted(set(seen))}")
     if smudged:
+        pv = mt._preview
+        page = pv._current
+        box = next(r for r, info in pv._patch_info[page] if str(info.get("loc")) == smudged)
+        warn = next(it[3] for it in pv._patch_overlay[page] if it[0] == box)
+        assert warn is True, f"{smudged} has no red outline: {warn!r}"
         yield from _close_up(d, picture, "red-outline", smudged, (120, 70, 260, 170), 3, card=False)
     d.click(w, "Go to Build Profile Tab")
     yield 4000
