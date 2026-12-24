@@ -1,5 +1,18 @@
 # Changelog
 
+## v4.3.125
+
+**Measure tab: white and grey patches are shown in the right colour in the comparison of expected and measured.**
+
+### Fixed
+
+- **Measure tab, "Each patch shows: Expected & measured (split)":** the expected half of a white patch was painted light blue, and greys had a blue tint too. White is now white, and grey is grey. The box with the values that appears over a patch shows the corrected RGB values for the expected colour. Only these colours change: your measurements, the colour differences, the warnings and the profiles stay as they were.
+
+### For contributors
+
+- The README describes ChromIQ as it is today and no longer lists what is new in each version; that is only in this file. `scripts/capture_readme_shots.py` takes its pictures.
+- `scripts/driven_instrument_proof_driver.py` simulates its readings under D50, as a real instrument measures.
+
 ## v4.3.124
 
 **i1iO table (Beta): a measurement no longer stops because of an unusual answer from the table, and a patch only counts as confirmed after you have aimed again.**

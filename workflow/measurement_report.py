@@ -829,6 +829,25 @@ def _design_xyz_is_d65(keywords: "dict[str, str]") -> bool:
     return near(_WHITE_D65) < near(_WHITE_D50)
 
 
+def chart_design_is_d65(chart: "Path | str | None") -> bool:
+    """:func:`_design_xyz_is_d65` for the chart file *chart*, for the preview.
+
+    The ``.ti1`` beside the chart is asked first, because its white is the one
+    the design XYZ were computed under. A ``.ti2`` can name D65 whatever its
+    patch set says (a CMYK or refinement chart holds D50 colours), and the
+    layout engine writes the brightest patch, which is no white at all in a
+    patch set without one. Without a ``.ti1`` that names a white the ``.ti2``
+    decides; without a chart (None, or an empty path) the answer is False."""
+    if not chart or not Path(chart).name:
+        return False
+    from workflow.patch_flags import _WHITE_RE, _header
+    for suffix in (".ti1", ".ti2"):
+        m = _WHITE_RE.search(_header(Path(chart).with_suffix(suffix)))
+        if m:
+            return _design_xyz_is_d65({"APPROX_WHITE_POINT": m.group(1)})
+    return False
+
+
 def _sheet_kind(ti3_path: "Path | str") -> str:
     """``verification`` (in ``runs/runN/verifications/<date>/`` or a ``-verify``
     stem), ``profiling`` (the run's own chart, directly in ``runs/runN/``) or
