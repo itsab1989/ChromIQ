@@ -248,7 +248,7 @@ profile; one page is fine to start with.
 The chart is made of small coloured squares, called **patches**. A row of patches
 that you read in one movement is a **strip**. The chart in the picture at the top
 of this page is sorted, greys first and then the colours, simply because that
-looks nice. For measuring, ChromIQ mixes the patches, as in the next pictures.
+looks nice. Normally ChromIQ mixes the patches, as in the next pictures.
 That gives better measurements: if the instrument drifts a little while you
 read, the error does not collect in one group of colours.
 
@@ -414,6 +414,8 @@ foliage, warm sunrises, neutral greys, or the colours of a photo you load. You
 can look at the result as a 3D cube, then send it to Create Chart and print it.
 The chart in the picture at the top of this page was made this way: an even cube
 of colours, a grey ramp, greys with a slight tint, and the remaining gaps filled.
+To keep your own order, as in that picture, untick **Randomise patch order** in
+Manual. For a chart you want to measure, leave it ticked.
 [More about it](docs/guides/features.md#design-your-own-chart).
 
 ### How a chart is laid out

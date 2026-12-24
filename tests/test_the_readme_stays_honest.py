@@ -66,12 +66,13 @@ def _engine(text: str) -> bool:
 
 def _credit(text: str) -> bool:
     top = text.split("\n## ", 1)[0]
-    return "ArgyllCMS" in top and "Graeme Gill" in top and bool(re.search(r"thank", top, re.I))
+    return ("ArgyllCMS" in top and "Graeme Gill" in top and bool(re.search(r"thank", top, re.I))
+            and bool(re.search(r"exists\s+because\s+of|owes\s+its\s+existence|whole\s+reason", top)))
 
 
 def _donations(text: str) -> bool:
     """One or two links to Ko-fi: easy to find, never repeated all over the page."""
-    links = re.findall(r"""href=["']https://ko-fi\.com/|\]\(https://ko-fi\.com/""", text)
+    links = re.findall(r"ko-fi\.com/itsab1989", text)
     return 1 <= len(links) <= 2
 
 
@@ -95,9 +96,11 @@ CHECKS = {
     "the engine is experimental, colprof the default": (
         _engine, [_without("experimental"), _without("default"), _without("colprof")]),
     "ArgyllCMS is credited at the top": (
-        _credit, [_without("Graeme Gill"), _without("ArgyllCMS"), _without("thank")]),
+        _credit, [_without("Graeme Gill"), _without("ArgyllCMS"), _without("thank"),
+                  _without(r"exists\s+because\s+of|whole\s+reason")]),
     "Ko-fi is linked at most twice": (
-        _donations, [_plus("[A coffee?](https://ko-fi.com/itsab1989)"), _without("ko-fi")]),
+        _donations, [_plus("[A coffee?](https://ko-fi.com/itsab1989)"),
+                    _plus("<https://ko-fi.com/itsab1989>"), _without("ko-fi")]),
 }
 
 
