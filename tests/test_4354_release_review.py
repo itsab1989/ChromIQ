@@ -22,6 +22,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from tests.test_4347_release_review import _entry  # noqa: E402
 
+from tests._release_notes import changelog_section
+
 
 def _known() -> str:
     import release_notes as rn
@@ -89,10 +91,8 @@ def test_the_entry_names_things_as_the_app_shows_them():
 # The version pin moved to tests/test_4355_release_review.py with the 4.3.55 bump.
 
 
-def test_readme_and_site_say_what_4354_changes_and_that_it_ran_only_simulated():
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").replace(">", " ").split())
-    # The site (docs/index.html) is a feature overview since 2026-11-24 and
-    # carries no "New in" history; tests/test_the_site_is_a_feature_overview.py pins that.
-    assert "New in 4.3.54: every row read in one move is checked against its own" in readme
-    assert "New in 4.3.54: a dual scan starts also in a run" in readme
-    assert "This fix has not run on a real instrument yet." in readme
+def test_the_notes_say_what_4354_changes_and_that_it_ran_only_simulated():
+    notes = changelog_section("4.3.54")
+    assert "Every row read in one move is checked against its own readings." in notes
+    assert "A dual scan did not start in a run that already held a measurement" in notes
+    assert "the dual scan fix has not run on a real instrument." in notes

@@ -1,10 +1,10 @@
 # M0, M1 and M2 from an X-Rite i1Pro 2: the dual scan, step by step
 
 This guide shows how to measure a chart by hand with the **dual scan** of an X-Rite i1Pro 2,
-what to look for at each step, and what to send us after a first try. The dual scan is new in
-ChromIQ 4.3.48. It is a beta option and a first try: **a tester has made two real dual scans by
-hand with an i1Pro 2; the pass with the lamp is sound, and M1 and M2 have not yet been checked
-against a reference.** Please read [Honest limits](#honest-limits) before you rely on it.
+what to look for at each step, and what to send us after a first try. It is a beta option.
+**Several people have used it with their own i1Pro 2, and in the comparison we have, its M1 was
+very close to that of X-Rite's i1Profiler.** Please read [Honest limits](#honest-limits) before
+you rely on it.
 
 > The pictures in this guide were made with the real ChromIQ app in a real window, but with a
 > **simulated instrument**: the readings are invented, and so are the three "suspected misreads"
