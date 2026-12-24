@@ -147,6 +147,8 @@ AWAITING_APPROVAL: "set[str]" = {
     # 2026-12-18, #226: the i1Pro 2 dual scan asks for a calibration only when one can help
     "M-DUAL-CAL-CANNOT", "M-DUAL-ENDED-INSTRUMENT", "M-DUAL-ENDED-VALUES",
     "M-NO-INSTRUMENT-WINDOWS-DRIVER",  # 2026-12-17, #225: Windows only, ArgyllCMS's own USB driver
+    # 2026-12-24, 4.3.126: Save and stop on the original chartread needs the person
+    "M-SAVE-NOT-FINISHED", "M-SAVE-ONLY-AFTER-LAST-SHEET",
     "M-SAVE-NEEDS-CALIBRATION",  # 2026-12-24, 4.3.126: Save and stop at the original chartread's calibration prompt
     "M-SCAN-PRINTER-TO-RUN",  # 2026-12-10, #221: the scanner's printer measurement goes to its run
     "M-SCAN-PRINTER-RUN-HAS-MEASUREMENT",  # 2026-12-10, #221: asked before replacing

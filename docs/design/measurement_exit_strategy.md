@@ -217,36 +217,67 @@ one good read taken first:
 | *"Seem to have read strip pass …"*, *"very unexpected response"* (only with ArgyllCMS's own warnings switched on) | the same loss | nothing saved, the session went on |
 | a misread, a communication or another error (ChromIQ's own windows) | | saved |
 
-Since 4.3.126, in both reading modes and for every run type:
+**After "Save and stop" there are two outcomes: the file is written, or the
+person is told clearly that it is not yet, and what to do.** An ending is a goal
+the manager keeps (`MeasureManager._stock_goal`), and every question chartread
+prints is answered towards it. That is needed because a strip and a calibration
+take time, chartread does not look at the keyboard meanwhile, and it empties its
+keyboard buffer at most prompts. So an answer is sent to the prompt that is
+there, not to the one that was expected (review of 24 Dec 2026: a swipe that
+failed right after "Save and stop" left the session open with nothing saved and
+nothing said).
 
-| Answer | What is sent |
-|---|---|
-| (the key itself) | nothing; chartread stays at its prompt |
-| nothing read yet | no question, M-END-EMPTY, the reader is ended |
-| Save and stop, at the menu | `d`, then `y` at *"Are you sure"* |
-| Save and stop, at a give-up prompt | `r`; `d` only when the menu line has come back; `y` |
-| Save and stop, at a calibration prompt | `r`, which calibrates; `d` and `y` once the menu is back |
-| Discard and stop | nothing, `abort()` |
-| Keep measuring | nothing |
+Every question of `chartread.c` 3.5.0 (line numbers from `chartread.c.orig`) and
+of its calibration (`instappsup.c`), in both reading modes, for every run type.
+Esc, q and Stop send nothing by themselves: they open the ending question.
+With nothing read there is no question, and "Discard" is carried out.
 
-* **The limit at a calibration prompt.** Stock chartread has no way from there
-  to its file except a calibration that works. If it fails, chartread asks
-  again, and ChromIQ says in the log and the status line what to do
-  (**M-SAVE-NEEDS-CALIBRATION**, §M-PROPOSED). The file is written after the
-  calibration. Esc at that point asks the ending again.
+| chartread asks or does | Save and stop | Discard and stop | Keep measuring |
+|---|---|---|---|
+| the menu (1540, 2144), nothing under way | `d`, `y` | Esc, `q` | nothing |
+| the menu, a read under way that is then good | the read counts too, `d`, `y` | Esc, `q` | nothing, the read counts |
+| … that ends in a misread (1651), a communication error (1670), another error (1716, 2280) | `r`, then the menu's `d`, `y`; no failure window | `q` | nothing, then the usual failure window |
+| … that ends in the wrong sensor position (1644, no question) | `d` again if the menu lost it, `y` | Esc, `q` | nothing, then the usual window |
+| … that ends in "Seem to have read strip pass …" (1853) or "very unexpected response" (1886); only with ArgyllCMS's own warnings on | `r` (the doubtful strip is not kept), `d`, `y` | `q` | nothing |
+| one of those questions, already on screen | `r`, `d`, `y` | `q` | nothing |
+| a calibration, wanted or failed ("hit any key to continue / to retry") | **nothing**: "Calibration Required" opens and says why (M-SAVE-NEEDS-CALIBRATION); its Start Calibration sends Return, then `d`, `y`. If it fails the window comes back | Esc | nothing |
+| "Done ? … Are you sure" (1593, 2345) | `y` | Esc, and on from the menu | as "Unread patches remain" |
+| "Enter patch to go to" (2074) | Return, `d`, `y` | Return, Esc, `q` | nothing |
+| "Abort ? - Are you sure" (2295, only for values typed in, `-x`) | `n`, `d`, `y` | `y` | `n` |
+| "Please place sheet …", "hit return to continue" and errors on an XY table (395, 1121, 1193) | **not possible**: chartread writes one file, after the last sheet. A window says so (M-SAVE-ONLY-AFTER-LAST-SHEET), the session stays | Esc or `q` | nothing |
+| anything else, or no answer | after 30 s without a new question, or after three failed rounds: M-SAVE-NOT-FINISHED says that it is not saved yet and what to do. The session stays, Esc and Stop ask again, and if chartread comes back the save goes on | after 5 s chartread is ended by ChromIQ | |
+
+* **Quitting ChromIQ** asks the same question. Discard closes the app. Save
+  closes it only when chartread has ended: where the table says a window opens,
+  the quit is called off and that window appears. Before the review ChromIQ
+  closed after 20 s, saved or not.
+* **ChromIQ never starts a calibration by itself.** The instrument lies on the
+  chart, and a calibration on paper would make every later reading wrong.
+* **Discard lets chartread close the instrument.** Killing it is the backstop
+  after 5 s: on Windows an i1Pro 2 whose reader was killed could not be opened
+  again for a while (`ArgyllRunner.end_cleanly`).
+* **"Keep measuring" also cancels a save that still waits.** If chartread takes
+  up the `d` afterwards, its "Are you sure" is answered with `n`.
+* **Esc and Stop while the ending is under way** send nothing and say in the
+  status line that ChromIQ is saving.
+* **At "Enter patch to go to" every letter is a letter**, q and K included.
 * **Cancel in "Calibration Required"** asks the ending first when something has
-  been read. Keep measuring opens the calibration window again. With nothing
-  read, Cancel is as Knut ruled (note 3).
-* **"Abort ? - Are you sure"** is asked by stock chartread only when values are
-  typed in (`-x`), never with an instrument, and ChromIQ does not start stock
-  chartread that way. Its Yes takes the one ending there too: `n`, then the
-  menu is awaited before `d`, because chartread empties its keyboard buffer
-  on the way back.
-* The key lists and the log say the same for both readers.
+  been read; with nothing read it is as Knut ruled (note 3).
+* ChromIQ's own chart-reading engine, the default, is not touched by any of this.
 
-`tests/test_4426_stock_esc_keeps_readings.py` counts the readings in the file
-chartread wrote. Not proved: a real instrument, and Windows, where the keys go
-to a hidden console instead of a pty.
+**Gaps that remain.** (1) No saving between the sheets of an XY table: it is not
+in chartread. (2) A calibration that never works again means the readings cannot
+be saved by chartread; the window says what is needed, there is no other way to
+its file. (3) After "Keep measuring" at a question that ChromIQ has no window
+for (a calibration without a dial, the two warnings), the question is in the
+log only, as before. (4) Not proved: a real instrument, whose scan and
+calibration times differ, and Windows, where the keys go to a hidden console
+instead of a pty. The XY row is proved with chartread's lines played in, because
+the simulated instrument has no table.
+
+`tests/test_4426_stock_ending_matrix.py` (every ending chosen while a read runs,
+with scan and calibration time) and `tests/test_4426_stock_esc_keeps_readings.py`
+(at each question) count the readings in the file chartread wrote.
 
 **Note 4 · the window could not be reached on the engine at all.** Knut, #130:
 *"How can I reach the window during measurement session that have an abort

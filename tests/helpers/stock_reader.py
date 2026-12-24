@@ -12,6 +12,8 @@ import subprocess
 import time
 from pathlib import Path
 
+import pytest
+
 from tests.argyll_env import suite_bin
 from tests.helpers.replay_tools import write_replay_script
 
@@ -52,7 +54,8 @@ class Sitting:
 
     def __init__(self, tab, reader: Path, chart: Path, work: Path, monkeypatch, *,
                  patch_mode=False, resume_from: "Path | None" = None, plan="", cal="",
-                 start_cal=False, dial=False, answers=None, extra=""):
+                 start_cal=False, dial=False, answers=None, extra="",
+                 scan_ms=300, cal_ms=300):
         from PyQt6.QtWidgets import QApplication
         from workflow.measure_manager import MeasureParams
         self.app = QApplication.instance()
@@ -71,6 +74,8 @@ class Sitting:
         monkeypatch.setenv("CQ_SIM_PLAN", plan)
         monkeypatch.setenv("CQ_SIM_CAL", cal)
         monkeypatch.setenv("CQ_SIM_BUTTON", str(self.button))
+        monkeypatch.setenv("CQ_SIM_SCAN_MS", str(scan_ms))
+        monkeypatch.setenv("CQ_SIM_CAL_MS", str(cal_ms))
         for name, on in (("CQ_SIM_START_CAL", start_cal), ("CQ_SIM_CAL_DIAL", dial)):
             if on:
                 monkeypatch.setenv(name, "1")
@@ -89,6 +94,8 @@ class Sitting:
         monkeypatch.setattr(tab._runner, "write_stdin", note)
         self.answers = dict(answers or {})
         self.windows: "list[str]" = []
+        self.said: "list[str]" = []         # the words of each window
+        self.hold = None                    # title -> True: leave it open
         self.lines: "list[str]" = []
         self.codes: "list[int]" = []
         self._busy = None
@@ -110,13 +117,17 @@ class Sitting:
         return self.stem.with_suffix(".ti3")
 
     def _answer_a_window(self) -> None:
-        from PyQt6.QtWidgets import QAbstractButton
+        from PyQt6.QtWidgets import QAbstractButton, QLabel
         w = self.app.activeModalWidget()
         if w is None or w is self._busy:
             return
-        self._busy = w
         # macOS gives a message box no window title: its first line is the title
         title = w.windowTitle() or w.text().split("\n")[0]
+        if self.hold is not None and self.hold(title):
+            return                  # the person has not answered yet
+        self._busy = w
+        self.said.append("\n".join(
+            x.text() for x in w.findChildren(QLabel)))
         label = self.answers.get(title)
         self.windows.append(title)
         if label is not None:
@@ -190,15 +201,25 @@ class Sitting:
         QTimer.singleShot(0, go)
         self.spin(lambda: bool(done), what="Esc handled")
 
-    def stop(self) -> None:
+    def _do(self, what, name: str, seconds=20.0):
         from PyQt6.QtCore import QTimer
         done = []
+        QTimer.singleShot(0, lambda: done.append(what()))
+        self.spin(lambda: bool(done), seconds, what=name + " handled")
+        return done[0]
 
-        def go():
-            self.tab._on_stop()
-            done.append(1)
-        QTimer.singleShot(0, go)
-        self.spin(lambda: bool(done), what="Stop handled")
+    def stop(self) -> None:
+        self._do(self.tab._on_stop, "Stop")
+
+    def quit(self) -> bool:
+        """Quit ChromIQ: may the application close?"""
+        return self._do(self.tab.confirm_quit_during_measurement, "the quit", 40.0)
+
+    def type(self, text: str) -> None:
+        from PyQt6.QtCore import Qt
+        for ch in text:
+            self.press({"\r": Qt.Key.Key_Return}.get(
+                ch, Qt.Key(ord(ch.upper()))), ch)
 
     def ended(self, seconds=20.0) -> None:
         self.spin(lambda: bool(self.codes), seconds, what="the end of chartread")
@@ -212,3 +233,39 @@ class Sitting:
         while not self.codes and time.monotonic() < end:
             self.app.processEvents()
             time.sleep(0.01)
+
+
+# -- fixtures, imported by the test files that need them ---------------------
+
+@pytest.fixture(scope="module")
+def reader(tmp_path_factory):
+    return build_reader(tmp_path_factory.mktemp("stock_sim"))
+
+
+@pytest.fixture(scope="module")
+def chart(tmp_path_factory):
+    return make_chart(tmp_path_factory.mktemp("stock_chart") / "c")
+
+
+@pytest.fixture
+def sit(qapp, reader, chart, tmp_path, monkeypatch):
+    """Starts a `Sitting` and waits for its first prompt."""
+    from PyQt6.QtCore import QSettings
+    from core.argyll_runner import ArgyllRunner
+    from core.settings import AppSettings
+    from ui.tabs.tab_measure import TabMeasure
+    s = AppSettings()
+    s._qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
+    s.set("custom_output_path", str(tmp_path / "out"))
+    tab = TabMeasure(ArgyllRunner(s), s)
+    made = []
+
+    def go(**kw):
+        x = Sitting(tab, reader, chart, tmp_path / f"w{len(made)}", monkeypatch, **kw)
+        made.append(x)
+        x.wait_for("Ready to read" if not kw.get("start_cal") else "hit any key")
+        return x
+    yield go
+    for x in made:
+        x.close()
+    tab.deleteLater()

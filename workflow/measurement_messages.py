@@ -151,15 +151,44 @@ M_CR30_STOCK_READER = _m(
     approved=False)
 
 
-#: --- PROPOSED: Save and stop while the original chartread asks for a
-#: calibration (4.3.126). A log line and the status line, no window.
+#: --- PROPOSED: Save and stop on the original chartread, when it cannot end by
+#: itself (4.3.126, review of 2026-12-24). The first stands in the "Calibration
+#: Required" window; the other two are windows with one OK, and log lines.
 M_SAVE_NEEDS_CALIBRATION = _m(
     "M-SAVE-NEEDS-CALIBRATION",
     "One calibration before saving",
-    "Before it can save, ArgyllCMS chartread wants the calibration it asked "
-    "for. Put the instrument on its white tile (or in its calibration "
-    "position) and press the space bar. When the calibration has worked, "
-    "ChromIQ saves what you have measured and ends the measurement by itself.",
+    "Your measurement is not saved yet. ArgyllCMS chartread is waiting for "
+    "this calibration, and it can only save after it.\n\n"
+    "Put the instrument in place first, then press {start}. When the "
+    "calibration has worked, ChromIQ saves what you have measured and ends "
+    "the measurement by itself. If it does not work, this window comes back.",
+    approved=False)
+
+M_SAVE_NOT_FINISHED = _m(
+    "M-SAVE-NOT-FINISHED",
+    "Your measurement is not saved yet",
+    "ChromIQ has asked ArgyllCMS chartread to save and end, but chartread has "
+    "not finished. Your readings are not in the measurement file yet. "
+    "chartread still holds them, and the measurement stays open.\n\n"
+    "What you can do:\n\n"
+    "\u2022  Please leave the instrument connected and ChromIQ open. If "
+    "chartread is only slow, the saving finishes by itself.\n\n"
+    "\u2022  Look at the last lines of the log in the Measure tab. If "
+    "chartread asks for something there, please do it.\n\n"
+    "\u2022  Then press Esc or {stop} and choose {save} to try again.",
+    approved=False)
+
+M_SAVE_ONLY_AFTER_LAST_SHEET = _m(
+    "M-SAVE-ONLY-AFTER-LAST-SHEET",
+    "Saving is only possible after the last sheet",
+    "Your readings are not saved yet. On an XY table ArgyllCMS chartread reads "
+    "whole sheets, and it writes the measurement file only after the last one. "
+    "It cannot save now. The measurement stays open.\n\n"
+    "\u2022  To keep what you have measured: go on. Put the next sheet in "
+    "place as the log asks and press Return, until the last sheet has been "
+    "read.\n\n"
+    "\u2022  To end without keeping it: press Esc or {stop} and choose "
+    "{discard}.",
     approved=False)
 
 
@@ -20487,7 +20516,8 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_REPLACE_FAILED,
     M_PROFILE_INSTALL_REPLACE,
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
-    M_SAVE_NEEDS_CALIBRATION, M_CR30_STOCK_READER,
+    M_SAVE_NEEDS_CALIBRATION, M_SAVE_NOT_FINISHED,
+    M_SAVE_ONLY_AFTER_LAST_SHEET, M_CR30_STOCK_READER,
     M_CR30_READ_ENDED, M_CR30_INSTRUMENT_GONE, M_CR30_PATCH_GAVE_UP,
     M_CR30_CALIBRATE, M_CR30_CALIBRATE_BLACK, M_CR30_MAGNET,
     M_CR30_HOW_TO_MEASURE, M_CR30_READ_FAILED,

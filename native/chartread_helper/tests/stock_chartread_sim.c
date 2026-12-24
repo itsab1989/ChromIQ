@@ -18,9 +18,13 @@
  *   CQ_SIM_CAL_DIAL=1  the calibration is a position of the sensor, as on a
  *                   ColorMunki (ChromIQ has a window for that prompt).
  *   CQ_SIM_START_CAL=1  a calibration is needed at the start, too.
+ *   CQ_SIM_SCAN_MS, CQ_SIM_CAL_MS  how long a read and a calibration take. The
+ *                   keyboard is not looked at meanwhile, so a key pressed then
+ *                   waits, or is lost where chartread empties its buffer.
  *   CQ_SIM_BUTTON   a path: when the file appears the instrument's button was
- *                   pressed (the file is removed). A key triggers as well,
- *                   exactly as with a real instrument.
+ *                   pressed (the file is removed). Keys start a read too, by
+ *                   chartread's own rules: strip by strip every key that is no
+ *                   command of its menu, patch by patch only Return and space.
  *
  * Never part of a shipped build. AGPL-3.0, see ../../instlib/License.txt. */
 
@@ -38,6 +42,13 @@ typedef struct { INST_OBJ_BASE } sim_inst;
 static struct { char label[8]; int n; double xyz[SIM_STEPS][3]; } sim_strip[SIM_STRIPS];
 static int sim_nstrips = 0, sim_spot = 0, sim_needs = 0;
 static char sim_plan[512], sim_cals[128];
+
+/* a read or a calibration takes its time */
+static void sim_takes(const char *name) {
+	const char *e = getenv(name);
+	if (e != NULL)
+		msec_sleep((unsigned int)atoi(e));
+}
 
 /* the next word of a comma separated plan; "ok" when it is used up */
 static void sim_next(char *plan, char *out, size_t len) {
@@ -92,6 +103,7 @@ static inst_code sim_wait(inst *p) {
 		if (ev == inst_user_trig || (button != NULL && unlink(button) == 0)) {
 			if (p->uicallback != NULL)
 				p->uicallback(p->uic_cntx, inst_triggered);
+			sim_takes("CQ_SIM_SCAN_MS");
 			return inst_ok;
 		}
 		msec_sleep(20);
@@ -203,6 +215,7 @@ static inst_code sim_calibrate(inst *p, inst_cal_type *calt, inst_cal_cond *calc
 		*calc = want;
 		return inst_cal_setup;
 	}
+	sim_takes("CQ_SIM_CAL_MS");
 	sim_next(sim_cals, w, sizeof(w));
 	if (strcmp(w, "fail") == 0)
 		return inst_hardware_fail;

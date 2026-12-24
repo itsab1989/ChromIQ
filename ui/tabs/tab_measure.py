@@ -2475,6 +2475,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._on_spaced_names_read_ended)
         self._manager.calibration_retrying.connect(self._on_calibration_retrying)
         # D. Spot / XY mode defensive handlers
+        self._manager.save_needs_you.connect(self._on_save_needs_you)
         self._manager.xy_place_sheet.connect(self._on_xy_place_sheet)
         self._manager.spot_ready.connect(self._on_spot_ready)
         self._manager.abort_confirm.connect(self._on_abort_confirm)
@@ -13004,6 +13005,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return "save"
         if clicked is discard:
             return "discard"
+        # "Keep measuring" also ends a "Save and stop" that still waits (the
+        # original chartread only).
+        cancel = getattr(self._manager, "cancel_save", None)
+        if callable(cancel):
+            cancel()
         return None
 
     def _readings_before_session(self) -> int:
@@ -13072,6 +13078,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 # stream (M-DUAL-PRESS-TO-END), then ends. Nothing is kept all
                 # the same: _discard_chosen decides what the session keeps.
                 self._manager.send_save_partial_and_quit()
+            elif getattr(self._manager, "engine_active", True) is False \
+                    and hasattr(self._manager, "end_without_saving"):
+                # the original chartread closes the instrument itself
+                self._manager.end_without_saving()
             else:
                 self._manager.abort()
 
@@ -13084,11 +13094,70 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         that looks like another one). So it is not forwarded: the reader stays
         where it is, "Keep measuring" needs no key at all, and each of the
         other answers does what it does after Stop."""
-        mgr = self._manager
-        if mgr.save_partial_in_progress and not mgr.saving_waits_for_calibration:
-            return                  # Save and stop is already on its way
+        if TabMeasure._stock_is_ending(self):
+            return
         self._key_watchdog.stop()
         self._end_session(self._confirm_end_of_session(self.END_ABORT_KEY))
+
+    def _stock_is_ending(self) -> bool:
+        """True, and said, while the original chartread is being brought to
+        its end: a key would answer a question ChromIQ is answering. It ends
+        within seconds, or `_on_save_needs_you` says what is missing."""
+        goal = getattr(self._manager, "stock_ending", None)
+        if goal not in ("save", "discard") \
+                or self._manager.saving_waits_for_calibration:
+            return False
+        self._flash_status(
+            tr("ChromIQ is saving what you have measured. One moment.")
+            if goal == "save" else
+            tr("ChromIQ is ending the measurement. One moment."))
+        return True
+
+    # -- Save and stop on the original chartread, when it needs the person --
+
+    #: What is still to be said once a quit that was called off has returned.
+    _save_needs_held: "str | None" = None
+    _quit_waits_for_save: bool = False
+    #: The "Calibration Required" window that is open now.
+    _calibration_dlg = None
+
+    def _on_save_needs_you(self, kind: str) -> None:
+        """The save cannot go on by itself (`MeasureManager.save_needs_you`).
+        Said once the slot that chose the save has returned."""
+        self._save_needs_held = kind
+        if not self._quit_waits_for_save:
+            QTimer.singleShot(0, self._say_save_needs_you)
+
+    def _say_save_needs_you(self) -> None:
+        kind, self._save_needs_held = self._save_needs_held, None
+        if not kind or not self._runner.is_running:
+            return
+        self._key_watchdog.stop()
+        if kind == "calibration":
+            if self._manager.saving_waits_for_calibration:
+                self._on_calibration_prompt(saving=True)
+            return
+        from PyQt6.QtWidgets import QMessageBox
+        from ui.widgets import (fit_message_box_buttons,
+                                keep_message_box_inside_the_work_area)
+        from workflow import measurement_messages as M
+        msg = (M.M_SAVE_ONLY_AFTER_LAST_SHEET if kind == "sheets"
+               else M.M_SAVE_NOT_FINISHED)
+        title, body = msg.render(save=tr("Save and stop"), stop=tr("Stop"),
+                                 discard=tr("Discard and stop"))
+        self._log.appendPlainText(f"\n[{title}]\n{body}")
+        self._log.ensureCursorVisible()
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.NoIcon)
+        box.setWindowTitle(title)
+        box.setText(title + "\n\n" + body)
+        box.addButton(QMessageBox.StandardButton.Ok)
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        fit_message_box_buttons(box)
+        QApplication.instance().removeEventFilter(self)
+        self._exec_measurement_window(box)
+        if self._runner.is_running:
+            QApplication.instance().installEventFilter(self)
 
     def _on_stop(self) -> None:
         """Stop the measurement — through the one ending window (§S2.4/S2.5).
@@ -13127,6 +13196,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # (before the next move; its pop-up then offers carry on, the
             # ending, or bringing the arm home)
             win._on_stop()
+            return
+        if TabMeasure._stock_is_ending(self):
             return
         self._key_watchdog.stop()
         self._end_session(self._confirm_end_of_session(self.END_STOP))
@@ -13250,12 +13321,41 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # that long too instead of killing it with the ruler stream open
         dual_wait = bool(self._manager._engine_active
                          and getattr(self._manager, "_dual_pass_due", ""))
+        if choice == "save" and self._manager.engine_active is False:
+            return self._save_before_quit()
         self._end_session(choice)
         from workflow.measure_manager import DUAL_END_PRESS_S
         self.wait_for_the_reader_to_finish(
             timeout_s=20.0 + (DUAL_END_PRESS_S if dual_wait else 0.0))
         self._dual_replug_window_before_quit()
         return True
+
+    def _save_before_quit(self) -> bool:
+        """Quit, "Save and stop", on the ORIGINAL chartread: True once it has
+        ended. When it needs the person (a calibration, or no end in sight)
+        the quit is called off and the window says what is missing: closing
+        then would destroy exactly what they asked to keep."""
+        mgr = self._manager
+        self._quit_waits_for_save = True
+        try:
+            self._end_session("save")
+            limit = time.monotonic() + mgr.SAVE_PATIENCE_MS / 1000.0 + 5.0
+            # until chartread is gone AND the manager has taken in its end
+            while (self._save_needs_held is None
+                   and (self._runner.is_running or mgr.stock_ending)
+                   and time.monotonic() < limit):
+                QApplication.instance().processEvents()
+                time.sleep(0.01)
+        finally:
+            self._quit_waits_for_save = False
+        if not self._runner.is_running:
+            self._save_needs_held = None
+            return True
+        log.info("quit called off: chartread has not saved yet (%s)",
+                 self._save_needs_held)
+        self._save_needs_held = self._save_needs_held or "unfinished"
+        QTimer.singleShot(0, self._say_save_needs_you)
+        return False
 
     def wait_for_the_reader_to_finish(self, timeout_s: float = 20.0) -> bool:
         """Let a chosen ending complete before the caller tears the app down.
@@ -17106,7 +17206,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             #
             # BOTH READERS since 4.3.126 (Basti, 2026-12-24). The original
             # chartread asks this only for values typed in (-x); a save waits
-            # until its menu is back (`MeasureManager._menu_expected`).
+            # until its menu is back (`MeasureManager._stock_goal`).
             self._send_failure_choice("n")
             choice = self._confirm_end_of_session(self.END_ABORT_KEY)
             self._end_session(choice)
@@ -17133,6 +17233,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             )
             self._log.ensureCursorVisible()
             return
+        if getattr(self._manager, "stock_ending", None) == "discard":
+            return                  # the ending is chosen and on its way
         self._instrument_disconnected = True
         self._log.appendPlainText(
             "\n" + tr("[ERROR] Instrument disconnected — stopping measurement."))
@@ -18236,7 +18338,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._hide_status_flash()
 
     def _on_calibration_prompt(self, cond: str = "", message: str = "",
-                               optional: bool = False) -> None:
+                               optional: bool = False, *,
+                               saving: bool = False) -> None:
         # A check that must be settled before measuring is on screen — hold this
         # window until it has been answered, and open it afterwards. Knut, #130
         # 2026-07-30: *"Two windows popped up simultaneously, first 'This chart
@@ -18258,7 +18361,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         QApplication.instance().removeEventFilter(self)
 
+        # One calibration window at a time: a quit from the Dock can choose
+        # "Save and stop" over an open one, and the new one says why it asks.
+        before = self._calibration_dlg
+        if saving and before is not None:
+            before.setProperty("superseded", True)
+            before.done(0)
         dlg = QDialog(self)
+        self._calibration_dlg = dlg
         dlg.setWindowTitle(tr("Calibration Required"))
         dlg.setMinimumWidth(500)
 
@@ -18268,10 +18378,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _outer = layout             # the buttons stay on the dialog, not in a column
 
         from ui.ti2_loader import (calibration_instructions_html,
-                                    instrument_family)
+                                    calibration_place_html, instrument_family)
         _fam_cal = instrument_family(self._detected_instrument)
         msg = QLabel(
-            calibration_instructions_html(_fam_cal),
+            calibration_place_html(_fam_cal) if saving
+            else calibration_instructions_html(_fam_cal),
             dlg,
         )
         msg.setTextFormat(Qt.TextFormat.RichText)
@@ -18301,6 +18412,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             _row.addLayout(_text_col, 1)
             layout.addLayout(_row)
             layout = _text_col          # every text widget below joins the column
+        if saving:
+            # "Save and stop" on the original chartread, which asks for a
+            # calibration first (4.3.126): why this window is here. ChromIQ
+            # never starts it by itself, the instrument lies on the chart.
+            from workflow import measurement_messages as M
+            why = QLabel(M.M_SAVE_NEEDS_CALIBRATION.render(
+                start=tr("Start Calibration"))[1], dlg)
+            why.setWordWrap(True)
+            layout.addWidget(why)
         layout.addWidget(msg)
 
         # The instrument's own words for this particular step. Stock chartread
@@ -18367,7 +18487,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _outer.addWidget(btn_box)
 
         tint_dialog_primary(dlg, _TAB_COLOR)
-        result = dlg.exec()
+        result = (self._exec_measurement_window(dlg) if saving else dlg.exec())
+        if self._calibration_dlg is dlg:
+            self._calibration_dlg = None
+        if dlg.property("superseded") or (
+                saving and not self._runner.is_running):
+            return                  # another window asks, or it has ended
         # THE FLAG, NOT `clickedButton()`. That is `QMessageBox`'s API;
         # `QDialogButtonBox` has no such method, so this line raised
         # `AttributeError` on EVERY exit of this window whenever the step was
@@ -18403,10 +18528,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         cond, message, optional))
                     return
                 self._end_session(choice)
-                self._arm_key_watchdog()
-                if choice == "save":
-                    # the calibration may still need a key (M-SAVE-NEEDS-CALIBRATION)
-                    QApplication.instance().installEventFilter(self)
+                QApplication.instance().installEventFilter(self)
                 return
             self._manager.send_key("\x1b")
             self._arm_key_watchdog()
@@ -24092,6 +24214,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return False
             if key in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab):
                 return False
+            # A LINE IS TYPED ("Enter patch to go to", the original chartread
+            # patch by patch): letters are letters, q and K included. Esc is
+            # Stop here too.
+            if getattr(self._manager, "stock_takes_text", False) is True \
+                    and key != Qt.Key.Key_Escape:
+                typed = {Qt.Key.Key_Return: "\r", Qt.Key.Key_Enter: "\r",
+                         Qt.Key.Key_Backspace:
+                             "\b" if sys.platform == "win32" else "\x7f",
+                         }.get(key, event.text())
+                if typed and (typed in ("\r", "\b", "\x7f") or typed.isprintable()):
+                    self._manager.type_text(typed)
+                return True
             # A CR30 SESSION HAS NO ARGYLL PROCESS TO SEND KEYS TO.
             #
             # Everything below forwards to `self._manager.send_key`, which
@@ -24160,6 +24294,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if getattr(self._manager, "engine_active", True) is False \
                     and (key == Qt.Key.Key_Escape or event.text() in ("q", "Q")):
                 TabMeasure._quit_key_on_stock(self)
+                return True
+            if getattr(self._manager, "stock_ending", None) in ("save", "discard"):
+                TabMeasure._stock_is_ending(self)
                 return True
             sent = True
             if key == Qt.Key.Key_Escape:

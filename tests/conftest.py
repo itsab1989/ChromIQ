@@ -963,8 +963,11 @@ def _no_test_opens_a_real_instrument_port(monkeypatch):
             resolved = runner._resolve(tool)
             # ArgyllCMS's chartread built with a simulated instrument: the
             # functions that list and open ports are not in it
-            # (native/chartread_helper/tests/stock_chartread_sim.c).
-            if resolved.name.removesuffix(".exe") == "stock_chartread_sim":
+            # (native/chartread_helper/tests/stock_chartread_sim.c). Known by
+            # the path this process built it at, not by its name.
+            from tests._native_build_cache import BUILT
+            if pathlib.Path(resolved).resolve() in BUILT.get(
+                    "stock_chartread_sim", ()):
                 return None
             exists = resolved.is_file()
         except Exception:      # noqa: BLE001 — unresolvable: nothing to open
