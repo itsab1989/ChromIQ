@@ -284,12 +284,19 @@ def test_a_profile_made_chart_is_judged_by_the_accurate_limit(tmp_path):
     assert "A17" in red and len(red) > 2
 
 
-def test_each_limit_is_the_users_own(tmp_path):
+@pytest.mark.parametrize("beyond, red", [(-0.5, ["A17"]), (0.5, [])])
+def test_each_limit_is_the_users_own(tmp_path, beyond, red):
+    """Just under A17's own ΔE and just over it."""
+    first = _tab(tmp_path, accurate=False)
+    first._on_strip_measured(_strip("A"))
+    mine = round(_info(first, "A17")["de"] + beyond, 2)
+    assert mine != 95.0
     tab = _tab(tmp_path, accurate=False, settings={
-        "patch_read_warn_de_estimated": 105.5, "patch_read_warn_de_accurate": 12.0})
+        "patch_neighbour_check": False,
+        "patch_read_warn_de_estimated": mine, "patch_read_warn_de_accurate": 12.0})
     tab._on_strip_measured(_strip("A"))
-    assert _info(tab, "A17")["warn_de"] == 105.5
-    assert [l for l, f in _flags(tab).items() if f] == []
+    assert _info(tab, "A17")["warn_de"] == mine
+    assert [l for l, f in _flags(tab).items() if f] == red
 
 
 def test_the_card_names_the_limit_it_used(qapp, tmp_path):

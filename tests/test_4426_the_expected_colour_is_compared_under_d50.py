@@ -140,19 +140,37 @@ def _card(qapp, info):
     return " ".join(str(t) for _c, t in card._rows)
 
 
-@pytest.mark.parametrize("adapted, own, said", [
-    (True, 17.8, True), (True, 6.2, False), (False, 17.8, False)])
+@pytest.mark.parametrize("adapted, outlined, own, said", [
+    (True, True, 17.8, True), (True, False, 17.8, False),
+    (True, True, 6.2, False), (False, True, 17.8, False)])
 def test_the_card_says_why_the_neighbour_check_names_another_error(
-        qapp, adapted, own, said):
+        qapp, adapted, outlined, own, said):
+    """Only on a patch the neighbour check outlines, and only when it names
+    another number than the card's."""
     info = {"loc": "B3", "exp_rgb": (255, 255, 255), "meas_rgb": (240, 240, 235),
             "exp_lab": (100.0, 0.0, 0.0), "meas_lab": (95.0, 0.0, 3.7), "de": 6.2,
             "warn_de": 95.0, "kind": "estimated", "adapted": adapted,
             "nb_compare": lambda loc: (4, 1.0),
             "nb_detail": lambda loc: (4, 1.0, own, own - 1.0)}
+    if outlined:
+        info["neighbour"] = {"n": 4, "locs": ["A1", "A2", "B1", "B2"],
+                             "further": 12.0, "limit": 10.0}
     text = _card(qapp, info)
-    assert ("chart's own values" in text) is said
+    assert ("chart's original values" in text) is said
     if said:
-        assert "17.80 for patch B3" in text and "6.20" in text
+        assert "says ΔE*ab 17.80 instead of ΔE*ab 6.20." in text
+
+
+def test_the_app_log_names_both_worst_errors(qapp, tmp_path):
+    tab = _tab(_write(tmp_path / PLACES["profiling"], D65))
+    ev = {"patches": [_event("A1", OWN["A1"])], "worst_de": 17.7}
+    shown = tab._manager._worst_de_as_shown(ev)
+    assert shown != 17.7
+    assert tab._manager._worst_de_both(ev) == {
+        "worst_de": shown, "worst_de_chart_values": 17.7}
+    # one number when there is only one count
+    assert tab._manager._worst_de_both({"worst_de": 17.7}) == {"worst_de": 17.7}
+    assert tab._manager._worst_de_both({}) == {"worst_de": None}
 
 
 # --- the memory file --------------------------------------------------------
@@ -178,6 +196,17 @@ def test_an_old_memory_is_read_in_the_new_count_and_a_new_one_as_it_is():
     assert cp.in_corrected_numbers({"A1": old}, {})["A1"] == old     # not adapted
 
 
+def test_a_number_of_neither_count_is_left_alone():
+    """A sheet judged against its profile's prediction: its ΔE is nearer to
+    the old count than to the new one, and is neither."""
+    old, new = _ref("A1", OWN)["de"], _ref("A1", NEW)["de"]
+    entry = dict(_ref("A1", OWN), de=round(old + (old - new) * 0.4, 2))
+    assert cp.in_corrected_numbers({"A1": entry}, OWN)["A1"] == entry
+    near = dict(_ref("A1", OWN), de=round(old + 0.02, 2))
+    assert cp.in_corrected_numbers({"A1": near}, OWN)["A1"]["de"] == pytest.approx(
+        new, abs=0.03)
+
+
 def test_an_unsettled_and_a_corrected_entry():
     m = [round(v, 4) for v in _lab(MEASURED["A1"])]
     old_de, new_de = _ref("A1", OWN)["de"], _ref("A1", NEW)["de"]
@@ -191,19 +220,102 @@ def test_an_unsettled_and_a_corrected_entry():
     assert cp.in_corrected_numbers({"A1": green}, OWN)["A1"] == green
 
 
+def _old_project(tmp_path, monkeypatch, limit=5.0):
+    """A run measured with 4.3.125: B1 confirmed, A2 never settled, A1 green."""
+    ti2 = _write(tmp_path / PLACES["profiling"], D65)
+    ti3 = _write(ti2.with_suffix(".ti3"), None,
+                 [(loc, d, MEASURED[loc]) for loc, d, _x in RGB_CHART], kind="CTI3")
+    m = [round(v, 4) for v in _lab(MEASURED["A2"])]
+    de = _ref("A2", OWN)["de"]
+    cp.write(ti3, {"B1": _ref("B1", OWN),
+                   "A2": {"kind": "unsettled", "prevs": [de],
+                          "readings": [{"de": de, "meas_lab": m}]},
+                   "A1": {"kind": "corrected", "de": 58.1, "by": "limit"}}, "patch")
+    tab = _tab(ti2)
+    tab._settings.set("measure_show_overlay", True)
+    for cb in (tab._overlay_cb, tab._m_overlay_cb):
+        cb.blockSignals(True)
+        cb.setChecked(True)
+        cb.blockSignals(False)
+    tab._settings.set("patch_read_warn_de_estimated", limit)
+    return tab, ti3, cp.confirmed_path(ti3)
+
+
+@pytest.mark.parametrize("limit", [5.0, 95.0, 200.0])
+def test_showing_the_tab_never_writes_the_memory(qapp, tmp_path, monkeypatch, limit):
+    """Open, switch tabs and measurements: the file stays byte for byte the
+    one 4.3.125 wrote, whatever the limit hides."""
+    from PyQt6.QtGui import QShowEvent
+    tab, ti3, mem = _old_project(tmp_path, monkeypatch, limit)
+    before = mem.read_bytes()
+    other = _write(tmp_path / "other" / "o.ti2", D65)
+    _write(other.with_suffix(".ti3"), None,
+           [(loc, d, MEASURED[loc]) for loc, d, _x in RGB_CHART], kind="CTI3")
+    mine = tab._ti1_path
+    for _ in range(2):
+        tab.showEvent(QShowEvent())
+        tab.refresh_patch_flags()
+        assert tab._memory_for == ti3 and tab._preview._patch_info[0]
+        tab._ti1_path = other
+        tab._overlay_painted_key = None
+        tab.refresh_patch_flags()
+        assert tab._memory_for == other.with_suffix(".ti3")
+        tab._ti1_path = mine
+        tab._overlay_painted_key = None
+        tab.refresh_patch_flags()
+        assert tab._memory_for == ti3
+        assert mem.read_bytes() == before
+    assert not cp.confirmed_path(other.with_suffix(".ti3")).exists()
+
+
+def test_a_changed_limit_or_a_session_loses_nothing_of_the_old_file(
+        qapp, tmp_path, monkeypatch):
+    """What a re-read decided stays as 4.3.125 wrote it until the patch is
+    read again, so going back to it finds its own numbers."""
+    tab, ti3, mem = _old_project(tmp_path, monkeypatch)
+    before = json.loads(mem.read_text(encoding="utf-8"))["patches"]
+    tab.refresh_patch_flags()
+    tab._settings.set("patch_read_warn_de_estimated", 200.0)
+    tab.refresh_patch_flags()
+    now = json.loads(mem.read_text(encoding="utf-8"))["patches"]
+    assert {loc: now[loc] for loc in before} == before
+    # A session reads A2 again: only A2's entry is new.
+    judge = tab._flag_judge()
+    ev = _event("A2", OWN["A2"])
+    tab._on_patch_measured(ev)
+    out = judge.export()
+    assert out["B1"] == before["B1"] and out["A1"] == before["A1"]
+    assert out.get("A2") != before["A2"]
+
+
+def test_what_a_table_read_and_dropped_comes_back_as_it_was(
+        qapp, tmp_path, monkeypatch):
+    tab, ti3, mem = _old_project(tmp_path, monkeypatch)
+    before = json.loads(mem.read_text(encoding="utf-8"))["patches"]
+    tab.refresh_patch_flags()
+    judge = tab._flag_judge()
+    shown = judge._refs["B1"].de
+    kept = judge.export()
+    tab._on_patch_measured(_event("B1", OWN["B1"]))
+    judge.take_back({"B1"}, kept, convert=tab._memory_in_corrected_numbers)
+    assert judge.export()["B1"] == before["B1"]
+    assert judge._refs["B1"].de == shown != before["B1"]["de"]
+    judge.take_back({"B1"}, {})
+    assert "B1" not in judge.export()
+
+
 def test_an_old_file_still_makes_its_patch_yellow(qapp, tmp_path, monkeypatch):
     ti2 = _write(tmp_path / PLACES["profiling"], D65)
     ti3 = _write(ti2.with_suffix(".ti3"), None,
                  [(loc, d, MEASURED[loc]) for loc, d, _x in RGB_CHART], kind="CTI3")
     cp.write(ti3, {"B1": _ref("B1", OWN)}, "patch")
-    before = cp.confirmed_path(ti3).read_bytes()
+    before = cp.confirmed_path(ti3).read_text(encoding="utf-8")
     tab = _tab(ti2)
     monkeypatch.setattr(tab, "_patch_warn_limit", lambda: 5.0)
     assert tab._show_overlay_from_existing_ti3() is True
     info = {i["loc"]: i for _b, i in tab._preview._patch_info[0]}["B1"]
     assert info["flag"] == "confirmed"
     assert info["prev_de"] == pytest.approx(info["de"] + 0.4, abs=0.02)
-    assert cp.confirmed_path(ti3).read_bytes() == before        # opening writes nothing
     assert json.loads(before)["patches"]["B1"]["de"] != info["de"]
 
 

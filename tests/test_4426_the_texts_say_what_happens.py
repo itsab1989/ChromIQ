@@ -46,6 +46,19 @@ def test_the_explanations_can_be_read_on_every_ground(mode):
         assert _contrast(note_ink(mode), ground) >= 4.5, (mode, ground)
 
 
+def test_a_note_on_dark_is_as_light_as_it_was():
+    """4.3.125's fixed #b0b0b0 read 8.2:1 there; the labels' grey only 5.1:1."""
+    from ui import styles as dk
+    from ui.theme import note_ink
+    assert _contrast(note_ink("dark"), dk.BG_DARK) >= 8.0
+
+
+def test_no_note_is_written_in_a_fixed_grey():
+    src = (ROOT / "ui/tabs/tab_profile.py").read_text(encoding="utf-8")
+    assert "color:#606060" not in src
+    assert "-K and -I are mutually exclusive: enable only one" in src
+
+
 def test_the_fixed_light_grey_is_gone_from_the_windows():
     found = [str(p.relative_to(ROOT)) for p in (ROOT / "ui").rglob("*.py")
              if re.search(r"color: ?#b0b0b0", p.read_text(encoding="utf-8"))]

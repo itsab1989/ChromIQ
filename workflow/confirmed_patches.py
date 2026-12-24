@@ -281,6 +281,11 @@ def load(ti3_path: "str | Path") -> "dict | None":
     return data
 
 
+#: A stored ΔE (two decimals) and the same one worked out again from the stored
+#: L*a*b* differ by up to 0.028 in 14 sets of real readings (2026-12-24).
+SAME_DE = 0.05
+
+
 def in_corrected_numbers(patches: dict, chart_xyz: dict) -> dict:
     """*patches* of a stored memory with their ΔE as the preview counts it now.
 
@@ -288,7 +293,9 @@ def in_corrected_numbers(patches: dict, chart_xyz: dict) -> dict:
     whose estimate the preview adapts from D65 to D50 (UMM 10.6b). A memory
     written before 4.3.126 counted from the unadapted estimate. Nothing marks
     such a file and nothing has to: each reading is stored with its L*a*b*, so
-    its ΔE says which of the two it was counted from. Only the numbers change:
+    its ΔE says which of the two it was counted from. A ΔE that is not the
+    unadapted estimate's (a sheet judged against its profile's prediction, say)
+    is left as it is. Only the numbers change:
     what was confirmed stays confirmed, and ``exp_lab`` / ``shift`` /
     ``standout`` are the chart's own in old and new files alike.
 
@@ -302,7 +309,7 @@ def in_corrected_numbers(patches: dict, chart_xyz: dict) -> dict:
         """(new ΔE, how far it moved) for one stored reading."""
         old, new = (sum((a - b) ** 2 for a, b in zip(meas_lab, lab)) ** 0.5
                     for lab in labs)
-        if abs(de - old) >= abs(de - new):
+        if abs(de - old) > SAME_DE or abs(de - new) <= abs(de - old):
             return de, 0.0
         return round(new, 2), new - old
 

@@ -1235,9 +1235,10 @@ class _PatchInfoTile(QWidget):
                                     median=ab(detail[3]), loc=loc))
                     # Two errors for one patch need a word why (UMM 10.6b).
                     own_t, de_t = ab(detail[2]), ab(info.get("de", 0.0))
-                    if info.get("adapted") and own_t != de_t:
+                    if (info.get("adapted") and info.get("neighbour")
+                            and own_t != de_t):
                         add_text(tr(_mmc._CARDP_NBC_CHART_VALUES).format(
-                            own=own_t, de=de_t, loc=loc))
+                            own=own_t, de=de_t))
                 elif float(d) == 0.0:
                     add_text(tr(_mmc._CARD_NBC_EQUAL_S).format(n=n_c))
                 else:
@@ -1573,6 +1574,8 @@ class _PatchInfoTile(QWidget):
                     misfit = list(info.get("misfit") or ())
                     if misfit:
                         rows.extend((None, t) for t in misfit_lines(misfit))
+                        if info.get("adapted"):
+                            add_text(tr(_mm._CARDP_YELLOW_CHART_VALUES))
                     else:
                         rows.append((None, tr(_mm._CARD_RANGE_RED_LEARNED_2)))
                 elif range_k >= 1:

@@ -2316,7 +2316,7 @@ NEIGHBOUR_CHECK_VALUES_HELP = (
     "daylight (D65), and readings for the standard light of print (D50). "
     "For the patch card, the patch error limit and the strip test ChromIQ "
     "converts the estimates first. The neighbour check keeps the chart's "
-    "own values, because its limits were worked out with them. So the "
+    "original values, because its limits were worked out with them. So the "
     "numbers in its sentence on the card can differ from the ΔE*ab above "
     "it.")
 #: Knut, #182 6103148331: what the user sees as the outlines settle, good

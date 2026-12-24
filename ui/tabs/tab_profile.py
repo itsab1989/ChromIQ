@@ -2872,9 +2872,9 @@ class TabProfile(QWidget):
         layout.addWidget(i_lbl)
 
         note_lbl = QLabel(
-            tr("<span style='color:#606060; font-size:11px'>"
-            "-K and -I are mutually exclusive — enable only one at a time."
-            "</span>"),
+            tr("<span style='color:{ink}; font-size:11px'>"
+            "-K and -I are mutually exclusive: enable only one at a time."
+            "</span>").format(ink=note_ink()),
             dlg,
         )
         note_lbl.setTextFormat(Qt.TextFormat.RichText)

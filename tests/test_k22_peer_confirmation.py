@@ -253,6 +253,9 @@ def test_the_record_names_peers_as_confirmed(tmp_path):
 
 # ---- on the fly: Preferences OK and showing the tab ------------------------------
 class _StandIn:
+    def _misread_settings_changed(self):
+        return False
+
     def __init__(self, live=False, ti3="m.ti3"):
         self._session_live = live
         self._ti3 = ti3
@@ -338,7 +341,8 @@ def test_the_memory_file_follows_the_current_limit(qapp, tmp_path):
     tab.refresh_patch_flags()
     ti3 = getattr(tab, "_memory_for", None) or ti3
     at_first = peers_on_screen()
-    assert at_first and at_first <= cp.confirmed_locations(ti3)
+    # Showing it writes nothing (4.3.126); a changed limit does.
+    assert at_first and not cp.confirmed_path(ti3).exists()
     # A higher limit than any patch's error: nothing flagged, so nothing is
     # confirmed by similar patches, on screen or in the file.
     tab._settings.set(pf.ESTIMATED_KEY, 500.0)

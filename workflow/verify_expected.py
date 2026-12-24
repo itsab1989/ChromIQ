@@ -184,10 +184,11 @@ def chart_exyz(patch: dict) -> "list[float]":
     that compare patches WITH EACH OTHER: the neighbour check and the yellow
     rule's similar patches and colour ranges.
 
-    They stay on the chart's own numbers (UMM 10.6b). Measured on 14 real
-    sheets (16,252 patches, 2026-12-24): on the adapted values the neighbour
-    check at its limit of 10 suspected 406 healthy patches instead of 374, and
-    the yellow rule left 5 more of them red."""
+    They stay on the chart's own numbers (UMM 10.6b). Measured on 13 real
+    sheets (13,476 patches, 2026-12-24): on the adapted values the neighbour
+    check at its limit of 10 catches a little more of the planted misreads
+    (89.1 % instead of 87.1 %) but suspects 300 healthy patches instead of 258,
+    and the yellow rule left 5 more of them red."""
     return list(patch.get("chart_exyz") or patch.get("exyz") or [0, 0, 0])
 
 

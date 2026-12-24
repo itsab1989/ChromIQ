@@ -1605,7 +1605,7 @@ class MeasureManager(QObject):
                 return
             from workflow import slipped_strip as _ss
             from workflow import strip_read_twice as _rt
-            checks: dict = {"mode": "strip", "worst_de": ev.get("worst_de"),
+            checks: dict = {"mode": "strip", **self._worst_de_both(ev),
                             "patches": len(patches) if isinstance(patches, list) else patches,
                             "reversed": bool(ev.get("reversed")) or None}
             try:
@@ -2913,6 +2913,15 @@ class MeasureManager(QObject):
         except Exception:      # noqa: BLE001 - a log line, the engine's own then
             log.debug("the strip's worst ΔE could not be counted", exc_info=True)
         return worst
+
+    def _worst_de_both(self, ev: dict) -> dict:
+        """The app log's two worst ΔE of a strip: ``worst_de`` as the preview
+        and its cards count it, and ``worst_de_chart_values`` from the chart's
+        original values (what the reading engine compares), when they differ."""
+        shown, own = self._worst_de_as_shown(ev), ev.get("worst_de")
+        return ({"worst_de": own} if own is None or shown == own else
+                {"worst_de": shown,
+                 "worst_de_chart_values": round(float(own), 2)})
 
     def _check_part_of_strip_slipped(self, ev: dict, patches):
         """Forum post 149786: a run of this strip's readings is shifted by one
@@ -5732,7 +5741,7 @@ class MeasureManager(QObject):
                     str(ev.get("strip") or ev.get("read") or
                         getattr(self, "_dual_strip_now", "") or "?"),
                     "asked", warning=ev.get("kind") or "inconsistent",
-                    worst_de=ev.get("worst_de"), read=ev.get("read"),
+                    **self._worst_de_both(ev), read=ev.get("read"),
                     expected=ev.get("expected"))
 
         elif kind == "strip_interrupted":

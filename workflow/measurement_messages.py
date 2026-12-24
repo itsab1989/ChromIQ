@@ -6071,17 +6071,20 @@ M_PATCH_CARD_PLAIN = _m(
 
 #: 4.3.126 (Sebastian, 2026-12-24): a D65 estimate is adapted to D50 for the
 #: card, its ΔE and the limit, while the neighbour check keeps the chart's own
-#: numbers (UMM 10.6b). Under the neighbour comparison, only when the patch's
-#: own error there reads differently from the card's ΔE*ab. {own} and {de}:
-#: the two, with their unit.
+#: numbers (UMM 10.6b). Under the neighbour comparison, only on a patch the
+#: neighbour check outlines and only when its error there reads differently
+#: from the card's ΔE*ab. {own} and {de}: the two, with their unit.
 _CARDP_NBC_CHART_VALUES = (
-    "The neighbour check counts from the chart's own values, before "
-    "ChromIQ converts them to the light the readings are made for. That is "
-    "why it says {own} for patch {loc}, not {de}.")
+    "The neighbour check uses the chart's original values, so it says {own} "
+    "instead of {de}.")
+#: Under the reasons why a red patch of a learned colour range is not like its
+#: confirmed patches: those ΔE are the yellow rule's, on the chart's own numbers.
+_CARDP_YELLOW_CHART_VALUES = (
+    "These ΔE values count from the chart's original values.")
 M_PATCH_NEIGHBOUR_CHART_VALUES = _m(
     "M-PATCH-NEIGHBOUR-CHART-VALUES",
-    "Neighbour check: counted from the chart's own values",
-    _CARDP_NBC_CHART_VALUES,
+    "Patch card: values that count from the chart's original values",
+    "\n".join((_CARDP_NBC_CHART_VALUES, _CARDP_YELLOW_CHART_VALUES)),
     approved=False)
 
 #: 4.3.124 (Sebastian, 2026-12-23): on the i1iO table a flagged patch read again

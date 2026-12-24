@@ -35,6 +35,8 @@ BORDER    = "#333333"
 BORDER_HI = "#4a4a4a"
 TEXT_MAIN = "#e6e6e6"
 TEXT_DIM  = "#8a8a8a"
+#: Running text of a secondary note (ui.theme.note_ink); TEXT_DIM is for labels.
+TEXT_NOTE = "#b0b0b0"
 TEXT_MONO = "#a8e6a8"
 
 ACCENT       = SPEC_CYAN

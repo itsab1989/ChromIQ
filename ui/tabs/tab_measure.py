@@ -8304,6 +8304,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._table_patch_by_patch = "-p" in args
         # 4.3.124: the yellow memory starts as for a hand measurement (#182 K4)
         self._table_touched = set()
+        # The expected colours FIRST, as for a hand measurement: the stored
+        # memory is read against them (a verification's are its profile's).
+        self._begin_live_expected()
+        _expected_of_this_read = self._live_expected
         self._take_session_memory(bool(only_locs) or "-r" in args or strips_builds_on)
         self._table_memory_before = self._flag_judge().export()
         self._table_slipped_before = set(getattr(self, "_slipped_locs", ()) or ())
@@ -8343,7 +8347,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._preview.set_no_swipe(True)
         self._preview.set_table_ring(True)
         self._table_expected = self._table_chart_expected(chart)
-        self._begin_live_expected()
+        # (the repaint above may have settled them for the file it painted)
+        self._live_expected = _expected_of_this_read
         # safety review S-4 (2026-11-29): a session that reads only some pages shows the first
         # page it reads (the one the person lays), not page 1
         self._table_show_first_page_read(
@@ -9164,7 +9169,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             lost = (set(getattr(self, "_table_touched", ()))
                     - set(detail.get("read_here") or ()))
             if lost:
-                judge.take_back(lost, getattr(self, "_table_memory_before", {}))
+                judge.take_back(lost, getattr(self, "_table_memory_before", {}),
+                                convert=self._memory_in_corrected_numbers)
                 self._slipped_locs = (set(getattr(self, "_slipped_locs", ()) or ())
                                       | (lost & self._table_slipped_before))
             judge.take_back(judge.not_held({**held, **shown}), {})
@@ -25306,6 +25312,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _sw = getattr(self, "refresh_neighbour_switch", None)
         if _sw is not None:
             _sw()
+        limits_changed = self._misread_settings_changed()
         if getattr(self, "_session_live", False) or getattr(
                 self, "_loading_measure_settings", False) or getattr(
                 self, "_table_window", None) is not None:
@@ -25323,9 +25330,27 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # A painting skipped as unchanged counts as one: the judge on hand is
         # exactly what that repaint would have left (`_overlay_still_painted`),
         # so the memory file is brought into line just as it was before.
-        if (getattr(self, "_memory_loads", 0) != loads
+        # AND ONLY WHEN THE USER CHANGED A LIMIT (4.3.126): showing a
+        # measurement never writes, so a project looked at here is, byte for
+        # byte, the one an earlier version wrote.
+        if limits_changed and (
+                getattr(self, "_memory_loads", 0) != loads
                 or getattr(self, "_overlay_repaints_skipped", 0) != skipped):
             self._rewrite_memory_after_repaint()
+
+    def _misread_settings_changed(self) -> bool:
+        """Did the user change a misread setting (Preferences ▸ Measurement)
+        since this was last asked? The first asking only takes note."""
+        from workflow.misread_settings import default_settings
+        try:
+            now = {k: self._settings.get(k, v)
+                   for k, v in default_settings().items()}
+        except Exception:      # noqa: BLE001 - then nothing is written
+            log.debug("could not read the misread settings", exc_info=True)
+            return False
+        before = getattr(self, "_misread_settings_seen", None)
+        self._misread_settings_seen = now
+        return before is not None and before != now
 
     def _rewrite_memory_after_repaint(self) -> None:
         """Bring the memory file into line with the outlines just judged again.
@@ -25333,8 +25358,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         Its ``peer`` entries were worked out at the limit of the session that
         wrote it; after a limit change the preview shows other patches
         confirmed by similar patches, and the record would name ones the
-        preview no longer confirms. (Check & Refine never reads this file,
-        Knut #182 5980560281.) Rewritten only for the measurement the memory
+        preview no longer confirms. What a re-read decided stays exactly as
+        it is stored (``FlagJudge.export``). (Check & Refine never reads this
+        file, Knut #182 5980560281.) Rewritten only for the measurement the memory
         on hand describes, only when it changed, and never during a session
         (k22 review)."""
         if getattr(self, "_session_live", False):
@@ -26473,7 +26499,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return None
         if not data:
             return None
-        judge.load(self._memory_in_corrected_numbers(data.get("patches") or {}))
+        stored = data.get("patches") or {}
+        judge.load(self._memory_in_corrected_numbers(stored), stored=stored)
         # #210 (Basti, 2026-10-15): the patches whose stored reading came
         # from a slipped strip are judged as slipped again, reopened or
         # resumed, exactly as in the session that read them: a later
