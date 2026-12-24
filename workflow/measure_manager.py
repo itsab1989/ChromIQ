@@ -103,6 +103,21 @@ def without_no_device_error(text: str) -> str:
     return text.replace(f" ({NO_DEVICE_ERROR})", "")
 
 
+#: What the reader prints with every strip menu. True of the original
+#: chartread; with ChromIQ's engine the same keys lead to ChromIQ's own
+#: question, so its log says that instead (4.3.126). The reader's lines are
+#: English in every language, and so is this one.
+_READER_QUIT_LINE = "Esc or 'q' to quit without saving."
+_ENGINE_QUIT_LINE = ("Esc or 'q' to stop (ChromIQ asks whether to keep what "
+                     "you have measured).")
+
+
+def engine_prose(line: str) -> str:
+    """A line of the engine's own prose, as the log shows it."""
+    return without_no_device_error(line).replace(
+        _READER_QUIT_LINE, _ENGINE_QUIT_LINE)
+
+
 _STRIP_ERROR_RE        = re.compile(r"(?:Strip|Patch)\s+read\s+failed[^(]*\(([^)]+)\)", re.IGNORECASE)
 # chartread.c 3.5.0 L1671/L2238: a comms failure mid-strip. Unlike the misread
 # and unexpected-error variants it prints no "(reason)" in parentheses, so
@@ -4807,7 +4822,7 @@ class MeasureManager(QObject):
         ev = parse_engine_line(line)
         if ev is None:
             if line.strip():
-                on_line(without_no_device_error(line))
+                on_line(engine_prose(line))
                 # Keep the helper's own fatal sentence, which arrives here as
                 # prose. It is the only account of what went wrong when the
                 # helper dies before emitting a single event (#159).

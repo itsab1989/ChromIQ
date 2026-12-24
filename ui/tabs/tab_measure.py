@@ -13686,7 +13686,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setContentsMargins(24, 20, 24, 20)
 
         msg = QLabel(
-            tr("<b>This reading looks like strip {read}, but strip {expected} was expected.</b><br><br>This usually means the instrument was placed on the wrong row — or two rows simply look very similar. You have three options:<br><br>&nbsp;&nbsp;<b>{use_anyway}</b> — keep this reading and save it as strip {expected} (the row you were asked to scan). Only choose this if you are sure the instrument really was on strip {expected} and the warning is a false alarm — the reading is always filed under {expected}, not {read}.<br><br>&nbsp;&nbsp;<b>{retry}</b> — discard this reading and try again. Place your instrument on strip {expected} and re-scan.<br><br>&nbsp;&nbsp;<b>{give_up}</b> — stop the measurement without saving.").format(read=read, expected=expected,
+            tr("<b>This reading looks like strip {read}, but strip {expected} was expected.</b><br><br>This usually means the instrument was placed on the wrong row, or two rows simply look very similar. You have three options:<br><br>&nbsp;&nbsp;<b>{use_anyway}</b>: keep this reading and save it as strip {expected} (the row you were asked to scan). Only choose this if you are sure the instrument really was on strip {expected} and the warning is a false alarm: the reading is always filed under {expected}, not {read}.<br><br>&nbsp;&nbsp;<b>{retry}</b>: discard this reading and try again. Place your instrument on strip {expected} and re-scan.<br><br>&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement. "
+               "If anything has been measured, ChromIQ first asks "
+               "whether to keep it.").format(read=read, expected=expected,
                     use_anyway=tr("Use Anyway"), retry=tr("Retry"),
                     give_up=tr("Give Up")),
             dlg,
@@ -13784,7 +13786,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setContentsMargins(24, 20, 24, 20)
 
         msg = QLabel(
-            tr("<b>An unexpected colour response was detected (ΔE {delta_e}).</b><br><br>This usually means the instrument was not aligned correctly with the strip, was moved during the scan, or the wrong strip was read. A ΔE this high indicates the measured colours are very far from what is expected.<br><br>&nbsp;&nbsp;<b>{use_anyway}</b>: accept the reading and continue. Only use this if you are sure the scan was correct.<br><br>&nbsp;&nbsp;<b>{retry}</b>: discard this reading, re-position your instrument carefully on the correct strip, and try again.<br><br>&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement without saving.").format(delta_e=delta_e,
+            tr("<b>An unexpected colour response was detected (ΔE {delta_e}).</b><br><br>This usually means the instrument was not aligned correctly with the strip, was moved during the scan, or the wrong strip was read. A ΔE this high indicates the measured colours are very far from what is expected.<br><br>&nbsp;&nbsp;<b>{use_anyway}</b>: accept the reading and continue. Only use this if you are sure the scan was correct.<br><br>&nbsp;&nbsp;<b>{retry}</b>: discard this reading, re-position your instrument carefully on the correct strip, and try again.<br><br>&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement. "
+               "If anything has been measured, ChromIQ first asks "
+               "whether to keep it.").format(delta_e=delta_e,
                     use_anyway=tr("Use Anyway"), retry=tr("Retry"),
                     give_up=tr("Give Up")),
             dlg,
@@ -13922,9 +13926,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             tr("<b>The strip read was stopped before it finished.</b><br><br>"
             "This usually happens if the instrument switch is pressed mid-scan "
             "or if scanning is interrupted by another process.<br><br>"
-            "&nbsp;&nbsp;<b>{resume}</b> — chartread is still waiting; "
+            "&nbsp;&nbsp;<b>{resume}</b>: chartread is still waiting; "
             "re-position the instrument at the start of the current strip and continue.<br><br>"
-            "&nbsp;&nbsp;<b>{give_up}</b> — stop the measurement without saving."
+            "&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement. If anything has "
+            "been measured, ChromIQ first asks whether to keep it."
             ).format(resume=tr("Resume"), give_up=tr("Give Up")),
             dlg,
         )
@@ -16947,7 +16952,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setSpacing(16)
         layout.setContentsMargins(24, 20, 24, 20)
         msg = QLabel(
-            tr("<b>Place sheet {sheet_n} of {total} on the XY table.</b><br><br>Press <b>{continue_}</b> when the sheet is positioned, or <b>{give_up}</b> to stop without saving.").format(sheet_n=sheet_n, total=total,
+            tr("<b>Place sheet {sheet_n} of {total} on the XY table.</b><br><br>Press <b>{continue_}</b> when the sheet is positioned, or <b>{give_up}</b> to stop. "
+               "If anything has been measured, ChromIQ first asks "
+               "whether to keep it.").format(sheet_n=sheet_n, total=total,
                     continue_=tr("Continue"), give_up=tr("Give Up")),
             dlg,
         )
@@ -18631,6 +18638,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         note.setStyleSheet(dim_style)
         layout.addWidget(note)
 
+    def _quit_key_row(self) -> "tuple[str, str]":
+        """The "Esc / q" row of a Calibration complete window: what the keys
+        do with the LIVE reader. On ChromIQ's engine they lead to the one
+        ending window (`_on_abort_confirm`), which offers to keep the
+        readings. The original chartread asks its own "Abort?", and its Yes
+        writes no file, so there the old words stay true."""
+        if self._manager.engine_active:
+            return ("Esc / q", tr("Stop: ChromIQ asks whether to keep what "
+                                  "you have measured"))
+        return ("Esc / q", tr("Quit without saving"))
+
     def _strip_key_rows(self) -> "list[tuple[str, str]]":
         """The keys a strip measurement listens for, as a Calibration complete
         window lists them. K only where it does something (the ChromIQ engine
@@ -18643,7 +18661,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         "strip")),)
               if self._manager.can_calibrate_on_request() else ()),
             ("d", tr("Finish and save when all strips are done")),
-            ("Esc / q", tr("Quit without saving")),
+            self._quit_key_row(),
         ]
 
     @staticmethod
@@ -18743,7 +18761,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 ("K", tr("Calibrate the instrument again before the next "
                          "patch")),
                 ("d", tr("Finish and save when all patches are done")),
-                ("Esc / q", tr("Quit without saving")),
+                self._quit_key_row(),
             ]
         else:
             rows = [
@@ -18753,7 +18771,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 ("K", tr("Calibrate the instrument again before the next "
                          "strip")),
                 ("d", tr("Finish and save when all strips are done")),
-                ("Esc / q", tr("Quit without saving")),
+                self._quit_key_row(),
             ]
         for r, (key, desc) in enumerate(rows):
             k = QLabel(key)
@@ -18997,7 +19015,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                             "patch")),)
                   if self._manager.can_calibrate_on_request() else ()),
                 ("d", tr("Finish and save when all patches are done")),
-                ("Esc / q", tr("Quit without saving")),
+                self._quit_key_row(),
             ]
             for row, (key, desc) in enumerate(key_rows):
                 k = QLabel(key)
@@ -19616,7 +19634,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "<b>The table has read every patch of your chart, and the "
                 "measurement is saved.</b><br><br>"
                 "Click <b>Go to {tab} Tab</b> to go straight to that tab, the next "
-                "and final step.").format(tab=self._profile_tab_name()), dlg)
+                "step.").format(tab=self._profile_tab_name()), dlg)
         elif table and is_cal and not refining:
             # round A: the table has read the calibration chart (no reader
             # keys to explain, no Re-read: the table has let go)
@@ -19698,7 +19716,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             msg = QLabel(
                 tr("<b>All patches have been read successfully.</b><br><br>"
                 "Click <b>Go to {tab} Tab</b> to finalise the measurement and "
-                "go straight to that tab — the next and final step.<br><br>"
+                "go straight to that tab, the next step.<br><br>"
                 "If you would like to re-read any patch first, click <b>Re-read Patches</b>. "
                 "Use <b>f</b>&nbsp;/&nbsp;<b>b</b> to move forward and back between patches, "
                 "<b>n</b> to jump to the next unread patch, click a patch in the preview to "
@@ -19712,7 +19730,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             msg = QLabel(
                 tr("<b>All strips have been read successfully.</b><br><br>"
                 "Click <b>Go to {tab} Tab</b> to finalise the measurement and "
-                "go straight to that tab — the next and final step.<br><br>"
+                "go straight to that tab, the next step.<br><br>"
                 "If you would like to re-read any strip first, click <b>Re-read Individual Strips</b>. "
                 "Use <b>f</b>&nbsp;/&nbsp;<b>b</b> to move forward and back between strips, "
                 "<b>n</b> to jump to the next unread strip, and press <b>d</b> when you "
