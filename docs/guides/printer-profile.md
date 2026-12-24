@@ -204,7 +204,7 @@ on:
 
 **i1Pro family:**
 
-<img src="images/printer-profile/ready-i1pro.png" alt="The window Calibration Complete, How to Measure, for an i1Pro: place it before the first patch, hold the button, slide when you hear the beep" width="460">
+<img src="images/printer-profile/ready-i1pro.png" alt="The window Calibration Complete, How to Measure, for an i1Pro: place it before the first patch, hold the button, slide when you hear the beep" width="480">
 
 **ColorMunki family:**
 
@@ -295,6 +295,10 @@ saved as soon as it is read.
    **OK**. Without the tick, a new measurement replaces the old one.
 4. The button now says **Continue Measurement**. Press it. ChromIQ shows which strips
    are still missing.
+
+If you have chosen ArgyllCMS's original `chartread` in the Preferences, your readings
+are written only when you choose **Save and stop**. **Esc** and **q** ask the same
+question as **Stop**.
 
 ### The last strip
 
