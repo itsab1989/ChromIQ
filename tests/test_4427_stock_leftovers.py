@@ -201,6 +201,143 @@ def test_split_words_change_nothing_patch_by_patch(sit, patch):
     assert rows(s.ti3) == 2 * (1 if patch else 21)
 
 
+# Longer than the 1 s ChromIQ first allowed (review of 2026-12-24).
+LONG = pytest.mark.parametrize("ms", [1400, 3000])
+
+
+@LONG
+@pytest.mark.parametrize("patch,words", [
+    (False, "Strip read OK"), (False, "Ready to read strip pass"),
+    (False, "any other key to start"), (True, "Patch read OK"),
+    (True, "Ready to read patch"), (True, "<return> or <space> to read")])
+def test_a_long_pause_loses_no_reading_and_no_key(sit, patch, words, ms):
+    s = sit(patch_mode=patch, split=words, split_ms=ms,
+            answers={KEEP: "Save and stop"})
+    s.read()
+    s.press_esc()
+    s.ended(25)
+    assert s.windows == [KEEP] and s.sent == ["d", "y"]
+    assert rows(s.ti3) == s.m.readings_this_session == (1 if patch else 21)
+
+
+@LONG
+def test_a_long_pause_in_the_question_about_unread_patches(sit, ms):
+    s = sit(split="At least one unread patch", split_ms=ms,
+            answers={KEEP: "Save and stop"})
+    s.read()
+    s.press_esc()
+    s.ended(25)
+    assert s.windows == [KEEP] and s.sent == ["d", "y"] and rows(s.ti3) == 21
+
+
+@LONG
+@pytest.mark.parametrize("words", [
+    "Strip read failed", "to give up, any other", "any other key to retry"])
+def test_a_long_pause_at_a_failure(sit, words, ms):
+    s = sit(plan="ok,misread", split=words, split_ms=ms,
+            answers={KEEP: "Save and stop", FAILED: "Retry"})
+    s.read()
+    s.push_button()
+    s.wait_for("Ready to read", 3)
+    s.pause(ms / 1000 + 0.3)
+    assert s.windows == [FAILED] and s.sent == ["\r"]
+    s.press_esc()
+    s.ended(25)
+    assert rows(s.ti3) == 21 and s.sent == ["\r", "d", "y"]
+
+
+@LONG
+def test_a_long_pause_while_saving_sends_one_r(sit, ms):
+    """The read fails after "Save and stop": one answer to one question."""
+    s = sit(plan="ok,misread", split="to give up, any other", split_ms=ms,
+            scan_ms=1500, answers={KEEP: "Save and stop"})
+    s.read()
+    s.push_button()
+    s.pause(0.6)
+    s.press_esc()
+    s.ended(30)
+    assert s.windows == [KEEP] and rows(s.ti3) == 21
+    assert s.sent.count("r") == 1
+
+
+@LONG
+@pytest.mark.parametrize("words", [
+    "calibration position", "Q to abort", "Calibration failed",
+    "Hit any key to retry", "Calibration complete"])
+def test_a_long_pause_in_a_calibration(sit, words, ms):
+    s = sit(start_cal=True, dial=True, cal="fail,ok", split=words, split_ms=ms,
+            answers={CAL: "Start Calibration", HOW: "", KEEP: "Save and stop"},
+            ready="Set instrument")
+    s.wait_for(s.MENU)
+    assert s.windows == [CAL, CAL, HOW]
+    assert "Simulated fault (simulated)" in s.said[1]
+    s.read()
+    s.press_esc()
+    s.ended(25)
+    assert rows(s.ti3) == 21
+
+
+# --- "nothing was measured" is not decided by one line ----------------------
+
+@pytest.mark.parametrize("patch", [False, True])
+def test_esc_in_the_middle_of_the_line_asks(sit, patch):
+    """The only sign of the reading is half a line, and it has not ended."""
+    s = sit(patch_mode=patch, split="Patch read OK" if patch else "Strip read OK",
+            split_ms=2500, answers={KEEP: "Save and stop"})
+    seen = len(s.lines)
+    s.push_button()
+    s.spin(lambda: len(s.lines) > seen, what="the first half")
+    assert s.m.readings_this_session == 0
+    s.press_esc()
+    s.ended(25)
+    assert s.windows == [KEEP] and rows(s.ti3) == (1 if patch else 21)
+    assert "could not tell whether the last reading worked" in s.said[0]
+
+
+def test_a_reading_said_in_unknown_words_still_asks(sit, monkeypatch):
+    import re
+    from workflow import measure_manager as M
+    monkeypatch.setattr(M, "_STRIP_OK_RE", re.compile("never said"))
+    s = sit(answers={KEEP: "Save and stop"})
+    s.read()
+    assert s.m.readings_this_session == 0
+    s.press_esc()
+    s.ended()
+    assert s.windows == [KEEP] and rows(s.ti3) == 21
+
+
+def test_with_nothing_read_there_is_still_no_question(sit):
+    """Moving in the chart and a failed read are no readings."""
+    s = sit(plan="misread", answers={FAILED: "Retry"})
+    s.type("f")
+    s.wait_for(s.MENU, 2)
+    s.type("b")
+    s.wait_for(s.MENU, 3)
+    s.m._navigate_toward("A", "B")          # ChromIQ moves by itself, too
+    s.wait_for(s.MENU, 4)
+    assert not s.m.has_unsaved_readings
+    s.push_button()
+    s.wait_for(s.MENU, 5)
+    assert s.windows == [FAILED] and not s.m.has_unsaved_readings
+    s.press_esc()
+    s.ended()
+    assert s.windows == [FAILED] and rows(s.ti3) == 0
+
+
+@pytest.mark.parametrize("line,want", [
+    ("Calibration failed with 'Dark reading is not valid (too light)' (Dark (too light))",
+     "Dark reading is not valid (too light) (Dark (too light))"),
+    ("Calibration failed with 'User Aborted' (Dark reading is not valid (too light))",
+     "User Aborted (Dark reading is not valid (too light))"),
+    ("Calibration failed with 'It doesn't answer' (can't open)",
+     "It doesn't answer (can't open)"),
+    ("Calibration failed with 'Unknown'", "Unknown")])
+def test_the_reported_reason_is_whole(line, want):
+    from workflow.measure_manager import _CAL_FAILED_RE
+    m = _CAL_FAILED_RE.search(line)
+    assert " ".join(x for x in m.groups() if x) == want
+
+
 # --- 3. a calibration that fails --------------------------------------------
 
 def test_the_window_comes_back_after_a_failed_calibration(sit):

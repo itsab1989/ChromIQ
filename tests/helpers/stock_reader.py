@@ -263,10 +263,11 @@ def sit(qapp, reader, chart, tmp_path, monkeypatch):
     tab = TabMeasure(ArgyllRunner(s), s)
     made = []
 
-    def go(**kw):
+    def go(ready=None, **kw):
         x = Sitting(tab, reader, chart, tmp_path / f"w{len(made)}", monkeypatch, **kw)
         made.append(x)
-        x.wait_for("Ready to read" if not kw.get("start_cal") else "hit any key")
+        x.wait_for(ready or (
+            "Ready to read" if not kw.get("start_cal") else "hit any key"))
         return x
     yield go
     for x in made:

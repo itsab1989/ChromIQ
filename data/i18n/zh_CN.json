@@ -11576,5 +11576,6 @@
  "Your readings are not saved yet. On an XY table ArgyllCMS chartread reads whole sheets, and it writes the measurement file only after the last one. It cannot save now. The measurement stays open.\n\n•  To keep what you have measured: go on. Put the next sheet in place as the log asks and press Return, until the last sheet has been read.\n\n•  To end without keeping it: press Esc or {stop} and choose {discard}.": "你的读数尚未保存。在 XY平台上，ArgyllCMS chartread 会整张读取，并且只在最后一张之后写入测量文件。现在无法保存。测量保持打开。\n\n•  要保留已测量的内容：请继续。按照日志的要求放好下一张，然后按回车键，直到最后一张读取完毕。\n\n•  要结束而不保留：按 Esc 或 {stop}，然后选择 {discard}。",
  "ChromIQ is saving what you have measured. One moment.": "ChromIQ 正在保存已测量的内容。请稍候。",
  "ChromIQ is ending the measurement. One moment.": "ChromIQ 正在结束测量。请稍候。",
- "The calibration did not succeed. Please put the instrument in place as described here, then press {start} to try again.\n\nWhat the instrument reported: {reason}": "校准未成功。请按这里的说明把仪器放到位，然后按 {start} 重试。\n\n仪器报告的内容：{reason}"
+ "The calibration did not succeed. Please put the instrument in place as described here, then press {start} to try again.\n\nWhat the instrument reported: {reason}": "校准未成功。请按这里的说明把仪器放到位，然后按 {start} 重试。\n\n仪器报告的内容：{reason}",
+ "ChromIQ could not tell whether the last reading worked, so there may be readings it has not counted.": "ChromIQ 无法判断最后一次读取是否成功，因此可能存在未计入的读数。"
 }

@@ -276,8 +276,14 @@ With nothing read there is no question, and "Discard" is carried out.
 * **A line that arrives in two pieces is recognised once, as a whole**
   (4.3.127). chartread's prompts end without a newline, so ChromIQ takes 0.15 s
   of silence for the end of a line; on a busy computer that pause can fall
-  inside one. A piece that does not end like a prompt now waits up to 1 s for
-  its rest. The log shows every piece at once, as before.
+  inside one, for any length of time. A piece that is not a whole prompt now
+  waits for its rest, however late it comes. The log shows every piece at once,
+  as before.
+* **"Nothing was measured" does not depend on one line** (4.3.127). While
+  chartread waits for the instrument it prints nothing by itself. If it does,
+  without a key that moves in the chart, a reading may be there until a line
+  says that it failed, and ending then asks (M-END-UNCOUNTED when nothing has
+  been counted).
 * **Cancel in "Calibration Required"** asks the ending first when something has
   been read; with nothing read it is as Knut ruled (note 3).
 * ChromIQ's own chart-reading engine, the default, is not touched by any of this.

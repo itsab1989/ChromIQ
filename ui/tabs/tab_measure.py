@@ -12992,6 +12992,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         read_line = (tr("You have read 1 patch in this session.") if n == 1
                      else tr("You have read {n} patches in this "
                              "session.").format(n=n))
+        if not n and not fd9:
+            # A reading may be there that ChromIQ did not count (the original
+            # chartread, `MeasureManager._recognise_stock`).
+            from workflow import measurement_messages as M
+            read_line = M.M_END_UNCOUNTED.render()[1]
         if self._session_wrote_its_file():
             # M-END-WRITTEN (4.3.5 beta 5 regression review): ChromIQ's
             # engine writes the file after every strip it accepts, so "They

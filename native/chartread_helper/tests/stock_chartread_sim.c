@@ -26,7 +26,7 @@
  *                   chartread's own rules: strip by strip every key that is no
  *                   command of its menu, patch by patch only Return and space.
  *
- *   CQ_SIM_SPLIT    words of chartread.c's own output: whenever it prints them,
+ *   CQ_SIM_SPLIT    words of chartread's own output: whenever it prints them,
  *                   it stops for CQ_SIM_SPLIT_MS (default 300) in their middle.
  *
  * Never part of a shipped build. AGPL-3.0, see ../../instlib/License.txt. */
@@ -38,6 +38,8 @@
 static int sim_printf(const char *fmt, ...);
 #define printf sim_printf
 #include "../../instlib/chartread.c.orig"
+/* its calibration prompts, compiled here so that they can be split as well */
+#include "../../instlib/instappsup.c"
 #undef printf
 
 #include <unistd.h>

@@ -11576,5 +11576,6 @@
  "Your readings are not saved yet. On an XY table ArgyllCMS chartread reads whole sheets, and it writes the measurement file only after the last one. It cannot save now. The measurement stays open.\n\n•  To keep what you have measured: go on. Put the next sheet in place as the log asks and press Return, until the last sheet has been read.\n\n•  To end without keeping it: press Esc or {stop} and choose {discard}.": "測定値はまだ保存されていません。XY テーブルでは ArgyllCMS chartread はシートを丸ごと読み取り、最後のシートのあとにだけ測定ファイルを書き込みます。今は保存できません。測定は開いたままです。\n\n•  測定した内容を残すには：続けてください。ログの指示どおりに次のシートを置いて Return キーを押し、最後のシートを読み終えるまで進めてください。\n\n•  残さずに終了するには：Esc または {stop} を押し、{discard} を選んでください。",
  "ChromIQ is saving what you have measured. One moment.": "ChromIQ が測定済みの内容を保存しています。少しお待ちください。",
  "ChromIQ is ending the measurement. One moment.": "ChromIQ が測定を終了しています。少しお待ちください。",
- "The calibration did not succeed. Please put the instrument in place as described here, then press {start} to try again.\n\nWhat the instrument reported: {reason}": "キャリブレーションに失敗しました。ここに説明されているとおりに測定器を置き、それから {start} を押してやり直してください。\n\n測定器からの報告: {reason}"
+ "The calibration did not succeed. Please put the instrument in place as described here, then press {start} to try again.\n\nWhat the instrument reported: {reason}": "キャリブレーションに失敗しました。ここに説明されているとおりに測定器を置き、それから {start} を押してやり直してください。\n\n測定器からの報告: {reason}",
+ "ChromIQ could not tell whether the last reading worked, so there may be readings it has not counted.": "最後の読み取りが成功したかどうかを ChromIQ は判断できませんでした。数えられていない読み取りがあるかもしれません。"
 }
