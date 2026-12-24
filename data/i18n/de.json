@@ -11577,5 +11577,5 @@
  "ChromIQ is saving what you have measured. One moment.": "ChromIQ speichert, was du gemessen hast. Einen Moment.",
  "ChromIQ is ending the measurement. One moment.": "ChromIQ beendet die Messung. Einen Moment.",
  "The calibration did not succeed. Please put the instrument in place as described here, then press {start} to try again.\n\nWhat the instrument reported: {reason}": "Die Kalibrierung ist nicht gelungen. Setze das Messgerät bitte so an seinen Platz, wie es hier beschrieben ist, und drücke dann {start}, um es noch einmal zu versuchen.\n\nWas das Messgerät gemeldet hat: {reason}",
- "ChromIQ could not tell whether the last reading worked, so there may be readings it has not counted.": "ChromIQ konnte nicht erkennen, ob die letzte Messung gelungen ist. Es kann also Messungen geben, die nicht mitgezählt wurden."
+ "ChromIQ could not tell whether the last reading worked, so there may be readings it has not counted.": "ChromIQ konnte nicht erkennen, ob das letzte Einlesen geklappt hat. Es kann also Messwerte geben, die nicht mitgezählt wurden."
 }

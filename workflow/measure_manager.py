@@ -1835,6 +1835,8 @@ class MeasureManager(QObject):
         self._prepare_stock_count("-r" in args)
 
         def finish(code: int) -> None:
+            self._stock_take_waiting_key()      # nobody is there to take it
+            self._stock_cal_asking = False
             self._stock_held_over()
             on_finish(code)
 
@@ -1873,6 +1875,10 @@ class MeasureManager(QObject):
     def _stock_line(self, line: str, on_line: Callable[[str], None]) -> None:
         shape = getattr(self._runner, "line_shape", None)
         cut, goes_on = shape if isinstance(shape, tuple) else (False, False)
+        if cut and line == self._stock_last_key:
+            # The terminal shows our key where chartread's line stopped.
+            on_line(line)
+            return
         if self._stock_rest is not None:
             self._stock_rest.stop()
         if not goes_on:
@@ -1933,24 +1939,29 @@ class MeasureManager(QObject):
     STOCK_KEY_MS = 6000
     _stock_cal_asking: bool = False
     _stock_key: str = ""
+    _stock_last_key: str = ""
     _stock_key_timer: "QTimer | None" = None
 
-    def _stock_send_waiting_key(self) -> None:
-        self._stock_cal_asking = False
+    def _stock_take_waiting_key(self) -> str:
         if self._stock_key_timer is not None:
             self._stock_key_timer.stop()
         key, self._stock_key = self._stock_key, ""
+        return key
+
+    def _stock_send_waiting_key(self) -> None:
+        self._stock_cal_asking = False
+        key = self._stock_take_waiting_key()
         if key:
             self._runner.write_stdin(key)
 
     def _recognise_stock(self, whole: str, on_line) -> None:
-        if _CALIBRATION_PROMPT_RE.search(whole):
+        if self._STOCK_PROMPT_END_RE.search(whole):
+            if self._stock_cal_asking:
+                self._recognise_line(whole, on_line)
+                self._stock_send_waiting_key()
+                return
+        elif self._stock_prompt_in(whole) == "calibration":
             self._stock_cal_asking = True
-        elif self._stock_cal_asking \
-                and self._STOCK_PROMPT_END_RE.search(whole):
-            self._recognise_line(whole, on_line)
-            self._stock_send_waiting_key()
-            return
         if self._stock_unsure:
             if _STRIP_OK_RE.search(whole) \
                     or self._STOCK_NO_READING_RE.search(whole):
@@ -2551,6 +2562,7 @@ class MeasureManager(QObject):
             self._stock_wait("_stock_key_timer", self.STOCK_KEY_MS,
                              self._stock_send_waiting_key)
             return
+        self._stock_last_key = key
         self._runner.write_stdin(key)
 
     # ------------------------------------------------------------------
@@ -2792,6 +2804,8 @@ class MeasureManager(QObject):
             return
         self._user_quit = True
         self._disarm_open_wait()
+        if self._stock_take_waiting_key():      # no calibration first
+            self._stock_prompt = "calibration"
         self._stock_goal_over()
         self._save_partial_state = None
         self._stock_goal = "discard"

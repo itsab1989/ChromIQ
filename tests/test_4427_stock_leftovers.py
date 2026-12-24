@@ -277,6 +277,65 @@ def test_a_long_pause_in_a_calibration(sit, words, ms):
     assert rows(s.ti3) == 21
 
 
+def saving_at_an_i1pros_calibration(sit, split, ms):
+    """One strip is read; the next one wants a calibration, whose question
+    chartread prints with a pause. No window by itself for an i1Pro."""
+    s = sit(plan="ok,cal", split=split, split_ms=ms,
+            answers={KEEP: "Save and stop", CAL: "Start Calibration"})
+    s.read()
+    return s
+
+
+@LONG
+def test_the_key_waits_at_an_i1pros_calibration_too(sit, ms):
+    s = saving_at_an_i1pros_calibration(sit, "Q to abort", ms)
+    s.push_button()
+    s.wait_for("hit any key to continue")
+    s.press_esc()
+    s.ended(25)
+    assert s.windows == [KEEP, CAL] and rows(s.ti3) == 21
+
+
+@LONG
+def test_our_own_key_inside_a_line_is_no_part_of_it(sit, ms):
+    """The terminal shows the "d" of the save in the middle of the line."""
+    s = saving_at_an_i1pros_calibration(sit, "hit any key to continue", ms)
+    s.push_button()
+    s.wait_for("and then hit any k")
+    s.press_esc()
+    s.ended(25)
+    assert s.windows == [KEEP, CAL] and rows(s.ti3) == 21
+
+
+def key_waits(sit, **answers):
+    """"Start Calibration" was pressed while the question is being printed."""
+    s = sit(plan="ok,cal", dial=True, split="Q to abort", split_ms=3000,
+            answers={CAL: "Start Calibration", HOW: "", **answers})
+    s.read()
+    s.push_button()
+    s.spin(lambda: bool(s.m._stock_key), what="the key that waits")
+    assert s.sent == []
+    return s
+
+
+def test_discard_drops_a_key_that_waits(sit):
+    s = key_waits(sit, **{KEEP: "Discard and stop"})
+    s.stop()
+    s.ended()
+    assert s.windows == [CAL, KEEP] and rows(s.ti3) == 0
+    assert s.sent and set(s.sent) <= {"\x1b", "q"}
+
+
+def test_a_key_that_waits_ends_with_its_session(sit):
+    s = key_waits(sit)
+    s.tab._runner.abort()
+    s.ended()
+    assert s.m._stock_key == "" and not s.m._stock_key_timer.isActive()
+    s.sent.clear()
+    s.m._stock_send_waiting_key()
+    assert s.sent == []
+
+
 # --- "nothing was measured" is not decided by one line ----------------------
 
 @pytest.mark.parametrize("patch", [False, True])

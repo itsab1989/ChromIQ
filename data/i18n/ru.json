@@ -12611,5 +12611,5 @@
  "ChromIQ is saving what you have measured. One moment.": "ChromIQ сохраняет то, что вы измерили. Один момент.",
  "ChromIQ is ending the measurement. One moment.": "ChromIQ завершает измерение. Один момент.",
  "The calibration did not succeed. Please put the instrument in place as described here, then press {start} to try again.\n\nWhat the instrument reported: {reason}": "Калибровка не удалась. Установите прибор на место, как описано здесь, затем нажмите {start}, чтобы попробовать ещё раз.\n\nЧто сообщил прибор: {reason}",
- "ChromIQ could not tell whether the last reading worked, so there may be readings it has not counted.": "ChromIQ не смог определить, удалось ли последнее измерение, поэтому могут быть измерения, которые он не посчитал."
+ "ChromIQ could not tell whether the last reading worked, so there may be readings it has not counted.": "ChromIQ не смог определить, удалось ли последнее считывание, поэтому могут быть показания, которые он не посчитал."
 }
