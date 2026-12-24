@@ -1,24 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Release 4.3.125: the version is the same everywhere. The pin moved here from
-tests/test_4424_release_review.py."""
+"""Release 4.3.125: the changelog names the change."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from tests._release_notes import changelog_section
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def test_the_version_is_4425_everywhere():
-    from core.version import APP_VERSION
-    assert APP_VERSION == "4.3.125"
-    assert "badge/version-4.3.125-" in (ROOT / "README.md").read_text(encoding="utf-8")
-    assert '"softwareVersion": "4.3.125"' in (ROOT / "docs/index.html").read_text(
-        encoding="utf-8")
-    certs = json.loads((ROOT / "data/preset_certificates.json").read_text(encoding="utf-8"))
-    assert certs["code_version"].startswith("4.3.125/")
 
 
 def test_the_4425_changelog_names_the_change():
