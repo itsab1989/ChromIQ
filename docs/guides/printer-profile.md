@@ -19,7 +19,8 @@ print your photos with. You don't need to have done this before.
 
 <sub>The pictures show the real app on a Mac. The printer, the instrument and the
 readings in them are simulated. ChromIQ's windows look nearly the same on Windows
-and Linux; where something differs, the text says so.</sub>
+and Linux; where something differs, the text says so. A few panels, such as the log
+with its messages, are hidden in the pictures.</sub>
 
 ---
 
@@ -34,9 +35,10 @@ and Linux; where something differs, the text says so.</sub>
 - **A measuring instrument.** This guide shows an i1Pro, i1Pro 2 or i1Pro 3, and
   the ColorMunki, i1Studio or ColorChecker Studio. For others, start with the
   [list in the README](../../README.md#what-you-need).
-- **A plain white sheet** to lay under the chart while you measure.
+- **A few sheets of plain white paper**, or of the paper you profile, to lay under the
+  chart while you measure.
 - **Time.** Making the chart takes a moment, and so does pressing Print. Then the
-  print has to dry, at least an hour and better a day. So it is easiest to print on
+  print has to dry, at least an hour, better a whole day. So it is easiest to print on
   one day and measure on the next.
 
 **Windows:** your instrument may need a driver first. Open **Preferences →
@@ -45,8 +47,9 @@ Instrument drivers…**.
 ## Before you start: Guided, Manual and the run bar
 
 Most tabs have two buttons at the top, **GUIDED** and **MANUAL**. Take **Guided**.
-It asks a few questions and decides the rest. **Manual** shows every setting, and
-you can switch over at any time: what you have already chosen comes with you.
+It asks a few questions and decides the rest. **Manual** shows every setting. You can
+switch over at any time. In Create Chart, the instrument and the paper come with you.
+Once you have made a chart in Guided, Manual shows the settings of that chart.
 
 <p align="center">
   <picture>
@@ -59,8 +62,8 @@ you can switch over at any time: what you have already chosen comes with you.
 > [!NOTE]
 > **You can't see GUIDED?** Then **Enable calibration options** is switched on in
 > **Preferences → General**. That option is for a special step most inkjet
-> printers don't need, and with it on, the tabs open on Manual. Untick it and
-> Guided is back. Your projects stay as they are.
+> printers don't need, and with it on, the tabs open on Manual. Untick it, then click
+> **GUIDED** at the top of the tab. Your projects stay as they are.
 
 Above the tabs you see **Profile run** and **Run type**. For your first profile
 leave them alone: **Run type** should say **Profiling**. What else they can do is
@@ -105,8 +108,8 @@ and look at the number under **Calculated Patches**.
 The finished page appears in the preview on the right. That it looks like
 confetti is right: ChromIQ mixes the colours on purpose, because that gives better
 measurements. The thin bars between the patches help the instrument to tell one
-patch from the next. The letters above the columns name the **strips**, which are
-the rows of patches you will read in one movement.
+patch from the next. Each column under a letter is one
+**strip**: the patches you will read in one movement, from top to bottom.
 
 ## 2. Print it
 
@@ -121,8 +124,7 @@ This is the most important step. The chart must reach the printer **without any
 colour correction**. If the driver "improves" the colours, you measure the driver
 instead of the printer, and nobody can see that later from the profile.
 
-On the tab **2. Print Chart** press **Print All Pages**. ChromIQ shows a summary to
-confirm, and then:
+On the tab **2. Print Chart** press **Print All Pages**.
 
 **On a Mac** the normal print dialog opens. Choose
 
@@ -135,8 +137,8 @@ You don't have to change any colour setting there: ChromIQ tells macOS that it l
 after the colours itself. After printing, the tab says what the printing system has
 noted for the job.
 
-**On Windows** the normal print dialog opens too. Choose printer, paper, media type
-and quality in the same way. **Here you also switch the printer's own colour
+**On Windows** ChromIQ first reminds you of the driver's colour management. Then the
+normal print dialog opens. Choose printer, paper, media type and quality in the same way. **Here you also switch the printer's own colour
 correction off.** The wording depends on the brand and the model, and ChromIQ shows
 it on the tab. For example:
 
@@ -149,8 +151,8 @@ it on the tab. For example:
 
 ChromIQ prints the chart at exactly 100 %, so choose a paper size it fits on.
 
-**On Linux** there is no dialog. You choose the settings on the tab, and ChromIQ
-sends the chart to the printer directly.
+**On Linux** there is no print dialog. You choose the settings on the tab, ChromIQ shows
+a summary to confirm, and then sends the chart to the printer directly.
 
 **In another program:** choose **In another application** on the tab. Print at 100 %
 there, without "fit to page", and with every colour correction off.
@@ -160,8 +162,8 @@ there, without "fit to page", and with every colour correction off.
 > combination, and you will need it for every photo. The run description in Create
 > Chart is a good place.
 
-**Let it dry**, flat and not in a stack: at least an hour, with pigment inks better a
-whole day. The colours still change while the ink dries.
+**Let it dry**, flat and not in a stack: at least an hour, better a whole day.
+The colours still change while the ink dries.
 
 **Did it work?** Look at the sheet before you measure it:
 
@@ -177,8 +179,9 @@ unsure, check the settings again now. It is cheaper than measuring twice.
 
 ## 3. Measure it
 
-Lay the dry chart on the plain white sheet. A coloured or dark table can shine
-through and change every reading. On the tab **3. Measure** press **Start
+Lay the dry chart on a few sheets of plain white paper, or of the same paper. One
+sheet is often not enough: a coloured or dark table can shine through and change every
+reading. On the tab **3. Measure** press **Start
 Measurement**.
 
 ### Calibrate the instrument
@@ -186,17 +189,26 @@ Measurement**.
 First ChromIQ asks you to calibrate. The instrument measures its own white
 reference, so that it knows what white is.
 
-| i1Pro, i1Pro 2, i1Pro 3 | ColorMunki, i1Studio, ColorChecker Studio |
-|---|---|
-| <img src="images/printer-profile/calibration-i1pro.png" alt="The window Calibration Required for an i1Pro: place it on its calibration base, over the white tile" width="420"> | <img src="images/printer-profile/calibration-colormunki.png" alt="The window Calibration Required for a ColorMunki, with a drawing of the dial turned to the small gear" width="420"> |
-| Put it on its base, over the white tile. On an i1Pro or i1Pro 2, the slider of the base must be in the position for the white tile. | Turn the dial to the small gear. The white reference is built in. |
+**i1Pro, i1Pro 2, i1Pro 3:** put it on its base, over the white tile. On an i1Pro or
+i1Pro 2, the slider of the base must be in the position for the white tile.
+
+<img src="images/printer-profile/calibration-i1pro.png" alt="The window Calibration Required for an i1Pro: place it on its calibration base, over the white tile" width="460">
+
+**ColorMunki, i1Studio, ColorChecker Studio:** turn the dial to the small gear. The white
+reference is built in.
+
+<img src="images/printer-profile/calibration-colormunki.png" alt="The window Calibration Required for a ColorMunki, with a drawing of the dial turned to the small gear" width="520">
 
 Press **Start Calibration** and wait a few seconds. Then ChromIQ tells you how to go
 on:
 
-| i1Pro family | ColorMunki family |
-|---|---|
-| <img src="images/printer-profile/ready-i1pro.png" alt="The window Calibration Complete, How to Measure, for an i1Pro: place it before the first patch, hold the button, slide when you hear the beep" width="420"> | <img src="images/printer-profile/ready-colormunki.png" alt="The window Calibration Complete, How to Measure, for a ColorMunki: turn the dial to the measuring position, hold the side button, slide along the strip" width="420"> |
+**i1Pro family:**
+
+<img src="images/printer-profile/ready-i1pro.png" alt="The window Calibration Complete, How to Measure, for an i1Pro: place it before the first patch, hold the button, slide when you hear the beep" width="460">
+
+**ColorMunki family:**
+
+<img src="images/printer-profile/ready-colormunki.png" alt="The window Calibration Complete, How to Measure, for a ColorMunki: turn the dial to the measuring position, hold the side button, slide along the strip" width="560">
 
 ### Read a strip
 
@@ -241,7 +253,7 @@ with the mouse to see the numbers.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../readme/3-expected-and-measured-dark.png">
-    <img src="../readme/3-expected-and-measured-light.png" alt="Enlarged part of the preview: patches divided by a diagonal, a strong colour above and a softer one below. Beside them a card for patch D3 with the expected and the measured values, and the difference between the two" width="760">
+    <img src="../readme/3-expected-and-measured-light.png" alt="Enlarged part of the preview: patches divided by a diagonal, a strong colour above and a softer one below. Beside them a card for one patch with the expected and the measured values, and the difference between the two" width="760">
   </picture>
   <br><sub>An enlarged part of the preview. Above the diagonal: expected. Below: measured.</sub>
 </p>
@@ -272,8 +284,17 @@ the strip in the preview, or go back with the key **b**.
 ### Take a break
 
 You don't have to finish in one go. With ChromIQ's normal settings, every strip is
-saved as soon as it is read. Press **Stop**, and later open the project again and
-press **Continue Measurement**. ChromIQ shows which strips are still missing.
+saved as soon as it is read.
+
+1. Press **Stop**. ChromIQ asks *Keep what you have measured so far?*
+2. Choose **Save and stop**. (**Discard and stop** keeps nothing of this session: its
+   file moves to a folder named `old`. **Keep measuring** closes the window, and you
+   carry on.)
+3. Later, open the project again. ChromIQ tells you that the chart already has a
+   measurement. Make sure that **Refine / resume this measurement** is ticked, and press
+   **OK**. Without the tick, a new measurement replaces the old one.
+4. The button now says **Continue Measurement**. Press it. ChromIQ shows which strips
+   are still missing.
 
 ### The last strip
 
@@ -360,7 +381,10 @@ from step 2 is turned round: **your program does the correcting, with your profi
 and the printer's own correction stays off.** If both do it, the colours are
 corrected twice.
 
-Use the **same paper, media type and quality** as for the chart.
+Use the **same paper, media type and quality** as for the chart. The names below can
+differ a little between versions. On a Mac, the printer's own colour setting may be
+greyed out as soon as your program manages the colours. That is fine: then there is
+nothing to switch off.
 
 **Photoshop:** in **File → Print**, under **Color Management**, set **Color
 Handling** to **Photoshop Manages Colors** and choose your profile as the **Printer
@@ -379,7 +403,9 @@ profile*. A program without such a choice cannot use your profile directly.
 **Rendering intent** decides what happens to colours the printer cannot reach.
 **Perceptual** squeezes all colours a little so that the transitions stay smooth.
 **Relative** keeps the colours that fit as they are and moves only the others. Both
-are fine for photos: try both with a very colourful picture.
+are fine for photos: try both with a very colourful picture. If your program offers
+**Black Point Compensation**, it fits the darkest black of the photo to the darkest one
+your paper can show. You can leave it as your program sets it.
 
 Compare the print with the picture in good light, and remember that your screen is
 only as right as its own profile.
@@ -420,7 +446,7 @@ your first profile stays as it is.
 
 | In the list **Profile run** | What happens |
 |---|---|
-| **Run 1 (overwrite)** | You work in run 1. A new chart or measurement takes the place of the old one, and the old one is moved into a folder named `old`, with the date |
+| **Run 1 (overwrite)** | You work in run 1. A new chart or measurement takes the place of the old one. If the run already holds a measurement or a profile, **Generate Chart** first tells you what would move and asks. **Cancel** is preselected, and nothing happens until you agree. The old measurement and profile go into a folder named `old`, with the date |
 | **New run** | You start another attempt with the same settings. The folder is made when you press **Generate Chart** |
 
 **An example.** You have a good profile and want to know whether three pages are
@@ -438,8 +464,8 @@ close they come. Do it once after building, and again after a few months.
 
    <img src="images/features/run-type.png" alt="The list Run type is open and offers Profiling and Verification" width="640">
 
-2. Create Chart opens on **FROM PROFILE GAMUT**, which is the check we recommend for
-   everyday use. *Gamut* means all the colours your printer can reach on this paper.
+2. Choose **FROM PROFILE GAMUT** at the top of Create Chart, if it isn't chosen already.
+   It is the check we recommend for everyday use. *Gamut* means all the colours your printer can reach on this paper.
    ChromIQ picks colours your profile says it can print, and works out what to send
    for them. So a difference really is an error, and not just a colour no printer
    could make. Press **Generate Chart**.
@@ -481,10 +507,10 @@ worse than last time, it is time for a new profile. Your old one stays in the pr
 | Colours are too strong, too dark or have a cast when you print photos | Often the colours are corrected twice: once by the program and once by the driver. Switch the driver's correction off |
 | Chart and photo were printed with different media types | Use for photos exactly what you used for the chart |
 | The chart was measured too early | Let it dry and measure it again |
-| The chart lay on a dark or coloured table | Lay plain white paper under it and measure again |
+| The chart lay on a dark or coloured table | Lay a few sheets of plain white paper under it and measure again |
 | Many strips fail | Go slower and more evenly, start on white paper before the first patch, and use a ruler |
 | The profile isn't in the list of your program | Install it with **Install Profile** and restart the program |
-| Guided has disappeared | Untick **Enable calibration options** in Preferences → General |
+| Guided has disappeared | Untick **Enable calibration options** in Preferences → General, then click **GUIDED** at the top of the tab |
 
 More help is in the [README](../../README.md#troubleshooting) and in the
 [FAQ](../FAQ.md).

@@ -46,16 +46,17 @@ A box in the panel lists the settings it applies for you.
 and the options of the ArgyllCMS programs, with the command that will run. You can
 save your settings as defaults for each tab, or as a named preset.
 
-**You can switch at any time**, with the two buttons at the top of the tab. The
-settings that both have, and that you have changed, come along. After you generate a
-chart in Guided, Manual shows the values it was made with. That is a good way to
-learn what the settings do.
+**You can switch at any time**, with the two buttons at the top of the tab. In Create
+Chart, the instrument and the paper you chose come along, as long as you have not made a
+chart yet. After you generate one in Guided, Manual shows the settings that chart was
+made with. That is a good way to learn what they do.
 
 > [!NOTE]
 > **GUIDED is missing?** Then **Enable calibration options** is ticked in
 > **Preferences → General → Behaviour**. With it on, Guided is put away and the tabs
 > open on Manual. Most inkjet users don't need that option
-> ([why](#calibration)). Untick it, and Guided is back. Your projects don't change.
+> ([why](#calibration)). Untick it, then click **GUIDED** at the top of the tab. Your
+> projects don't change.
 
 | Tab | What does the work |
 |---|---|
@@ -105,8 +106,9 @@ A profiling chart must reach the printer without any colour correction.
   manages the chart's colours itself. If you switch **Use default macOS printer
   dialog** off in Preferences, ChromIQ sends the chart straight to the printer
   queue.
-- **Windows.** ChromIQ opens the normal print dialog and shows where your
-  printer's brand hides its colour adjustment, which you then switch off. The
+- **Windows.** The tab shows where your printer's brand hides its colour adjustment,
+  and ChromIQ reminds you of it once more before the normal print dialog opens. There
+  you switch it off. The
   chart is printed at exactly 100 % size. If you switch **Use default Windows
   printer dialog** off, a PostScript printer gets the chart directly, without its
   driver. Most home and photo inkjets do not understand PostScript. They still
@@ -116,8 +118,9 @@ A profiling chart must reach the printer without any colour correction.
   driver's colour correction.
 
 You can also print in another program: choose **In another application** on the
-Print Chart tab. Before a job, ChromIQ shows a summary with the paper size and
-orientation. **Clear Print Queue** helps when a job is stuck.
+Print Chart tab. When ChromIQ prints without the system's dialog, as it always does on
+Linux, it first shows a summary with the paper size and orientation. **Clear Print
+Queue** helps when a job is stuck.
 
 ## Measuring
 
@@ -133,7 +136,7 @@ at a patch:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../readme/3-expected-and-measured-dark.png">
-    <img src="../readme/3-expected-and-measured-light.png" alt="Enlarged part of the preview: patches divided by a diagonal, a strong colour above and a softer one below. Beside them a card for patch D3 with the expected and the measured values, and the difference between the two" width="700">
+    <img src="../readme/3-expected-and-measured-light.png" alt="Enlarged part of the preview: patches divided by a diagonal, a strong colour above and a softer one below. Beside them a card for one patch with the expected and the measured values, and the difference between the two" width="700">
   </picture>
   <br><sub>An enlarged part of the preview.</sub>
 </p>
@@ -359,8 +362,10 @@ description and profile, in a folder of its own. Going back to an older run brin
 back the settings it was made with.
 
 - **Run 1 (overwrite)** means that you work *in* run 1. If you generate a new chart or
-  measure again, that takes the place of what was there. ChromIQ moves the old files
-  to an `old` folder with the date.
+  measure again, that takes the place of what was there. If the run already holds a
+  measurement or a profile, **Generate Chart** first tells you what would move and asks,
+  with **Cancel** preselected. The old measurement and profile go to an `old`
+  folder with the date.
 - **New run** starts another attempt with the settings of the current one. The run is
   made when you press **Generate Chart**, not before.
 - **Duplicate** copies a run with its chart, measurement and profile, so that you can
@@ -381,7 +386,8 @@ only looks at the sheet the profile was made from; this one shows what comes out
 your printer now.
 
 1. Choose the run with the profile, and set **Run type** to **Verification**.
-2. Create Chart opens on **FROM PROFILE GAMUT**. ChromIQ takes colours from its own
+2. Choose **FROM PROFILE GAMUT** at the top of Create Chart, if it isn't chosen
+   already. ChromIQ takes colours from its own
    fixed list that your profile says it can print, adds the eight corners of the RGB
    cube, and works out through the profile what to send for each. So the chart asks
    only for what the profile promises, and measures whether it keeps its word. This is

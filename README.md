@@ -342,8 +342,8 @@ everything, with pictures of the windows you will meet.
 </p>
 
 <sub>No Guided to be seen? Then **Enable calibration options** is ticked in
-**Preferences → General**. Most inkjet users don't need it: untick it, and Guided is
-back.</sub>
+**Preferences → General**. Most inkjet users don't need it: untick it, then click
+**GUIDED** at the top of the tab.</sub>
 
 **Run type**, above the tabs, stays on **Profiling** for now.
 [Later](#more-than-one-profile-and-checking-it-again) it also checks a finished profile.
@@ -355,8 +355,8 @@ instrument, the paper size and the number of pages, and press **Generate
 Chart**. More pages mean more colours to measure and usually a more accurate
 profile; one page is fine to start with.
 
-The chart is made of small coloured squares, called **patches**. A row of patches
-that you read in one movement is a **strip**. The chart in the picture at the top
+The chart is made of small coloured squares, called **patches**. Each column under a
+letter is one **strip**, which you read in one movement. The chart in the picture at the top
 of this page is sorted, greys first and then the colours, simply because that
 looks nice. Normally ChromIQ mixes the patches, as in the next pictures.
 That gives better measurements: if the instrument drifts a little while you
@@ -373,7 +373,7 @@ be off, because the chart has to show what the printer does by itself. ChromIQ
 takes care of that where it can, and the tab tells you what to check on your
 system.
 
-Then let the print dry: at least an hour, better a day.
+Then let the print dry: at least an hour, better a whole day.
 [More about this step](docs/guides/printer-profile.md#2-print-it)
 
 <p align="center">
@@ -412,7 +412,7 @@ differ: until there is a profile, the expected colour is only an estimate.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/3-expected-and-measured-dark.png">
-    <img src="docs/readme/3-expected-and-measured-light.png" alt="Enlarged part of the preview: patches divided by a diagonal, a strong colour above and a softer one below. Beside them a card for patch D3 with the expected and the measured values, and the difference between the two" width="600">
+    <img src="docs/readme/3-expected-and-measured-light.png" alt="Enlarged part of the preview: patches divided by a diagonal, a strong colour above and a softer one below. Beside them a card for one patch with the expected and the measured values, and the difference between the two" width="600">
   </picture>
   <br><sub>A part of the preview, enlarged. Above the diagonal: expected. Below: measured.</sub>
 </p>

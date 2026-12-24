@@ -27,7 +27,6 @@ from capture_readme_shots import NAME, STAGE, _guided_chart, _idle, _open, chart
 
 MUNKI_NAME = "Photo-Printer-Matte-Paper"
 SMUDGED = "H5"                  # the damaged patch of the "smudged" part
-CLOSE_UP = "D3"                  # the patch whose values the close-up shows
 
 
 def replay_file(ti2: Path, out: Path, smudged: str = "") -> None:
@@ -200,9 +199,12 @@ def _hover(preview, point):
 def _close_up(d, picture, name, loc, box, enlarge=1, card=True):
     """A part of the window at its full resolution: the patch *loc* with the card of its values, which
     appears when the mouse is over it. *box* is what to keep, as (left of, above, width, height) in
-    points around the patch. *enlarge*: every dot shown that many times as large. *card*: the values too."""
+    points around the patch. *enlarge*: every dot shown that many times as large. *card*: the values too;
+    then the picture is as wide as the card, and ends in the empty line after the paragraph that says
+    what the expected colour is, so that no sentence is cut, whatever the card says further down."""
     from PIL import Image
     from PyQt6.QtCore import QPoint
+    from PyQt6.QtGui import QFontMetrics
     pv = d.win._tab_measure._preview
     pv.set_show_patch_tile(True)
     rect = next(r for r, info in pv._patch_info[pv._current] if str(info.get("loc")) == loc)
@@ -216,6 +218,17 @@ def _close_up(d, picture, name, loc, box, enlarge=1, card=True):
     d.shot(d.win, f"{name}-{theme}")
     x, y = _in_window(d, pv, at)
     left, above, width, height = box
+    if card:
+        tile = pv._patch_tile
+        rows = [text.strip() for _swatch, text in tile._rows]
+        gaps = [n for n, text in enumerate(rows) if not text]
+        about = next(n for n, text in enumerate(rows) if text.startswith("The expected colour"))
+        end = next((n for n in gaps if n > about), len(rows))
+        line = QFontMetrics(tile._font).height() + 2      # as the card spaces its rows
+        right, bottom = _in_window(
+            d, tile, QPoint(tile.width(), min(tile.height() + 14, tile._PAD + end * line + line // 2)))
+        above = max(above, y - _in_window(d, tile, QPoint(0, 0))[1] + 12)
+        width, height = right + 14 - (x - left), bottom - (y - above)
     _crop(d, f"{name}-{theme}", (x - left, y - above, width, height))
     if enlarge > 1:
         path = d.shots / f"{name}-{theme}.png"
@@ -223,6 +236,18 @@ def _close_up(d, picture, name, loc, box, enlarge=1, card=True):
         im.resize((im.width * enlarge, im.height * enlarge), Image.LANCZOS).save(path, optimize=True)
     if card:
         pv._hide_patch_tile()
+
+
+def _clear_patch(pv):
+    """A patch for the close-up: light and clearly coloured, so that its two halves differ. Chosen by
+    colour, because the chart is mixed differently each time, and near the top of the chart, because
+    further down the card opens upwards."""
+    near = {f"{strip}{n}" for strip in "CDE" for n in (2, 3, 4)}
+
+    def clear(info):
+        rgb = [float(v) for v in info["exp_rgb"][:3]]
+        return min(max(rgb) - min(rgb), 90) + min(sum(rgb) / 3, 170)
+    return str(max((i for _r, i in pv._patch_info[pv._current] if str(i.get("loc")) in near), key=clear)["loc"])
 
 
 def _closeup(d, picture):
@@ -241,7 +266,7 @@ def _closeup(d, picture):
         mt._show_overlay_from_existing_ti3()
     yield 1500
     picture(d.win, "measured-munki")
-    yield from _close_up(d, picture, "expected-and-measured", CLOSE_UP, (110, 40, 440, 260), 2)
+    yield from _close_up(d, picture, "expected-and-measured", _clear_patch(mt._preview), (110, 40, 440, 260), 2)
 
 
 def _own_windows():
