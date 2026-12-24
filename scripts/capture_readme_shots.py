@@ -224,7 +224,9 @@ def worker(out: Path, part: str, theme: str) -> int:
     real_run = argyll_runner.ArgyllRunner.run
 
     def guarded(self, tool, args, cwd, *a, **k):
-        if Path(str(tool)).name.split(".")[0] in _INSTRUMENT_TOOLS:
+        # the app's reading engine may run with a simulated instrument, never with a real one
+        if (Path(str(tool)).name.split(".")[0] in _INSTRUMENT_TOOLS
+                and "--replay" not in [str(v) for v in args]):
             d.note(f"refused {tool}")
             return None
         return real_run(self, tool, args, cwd, *a, **k)
@@ -234,9 +236,7 @@ def worker(out: Path, part: str, theme: str) -> int:
         if d.shot(widget, f"{name}-{theme}"):
             save_smaller(d.shots / f"{name}-{theme}.png")
 
-    script = {"title": _title, "main": _main_tabs, "report": _report, "table": _table, "charts": _charts, "make": _make,
-              "make-table": _make_table}[part]
-    return d.run(lambda drive: script(drive, picture))
+    return d.run(lambda drive: SCRIPTS[part](drive, picture))
 
 
 def _idle(d, limit_s=300):
@@ -633,6 +633,11 @@ def _table(d, picture):
                  for loc, xyz in zip(got.sample_locs, got.xyz))
     d.note(f"readings at their own places: {len(off)}, difference from the printed colour "
            f"median {off[len(off) // 2]:.2f}, largest {off[-1]:.2f}")
+
+
+#: What each run of the app does; scripts/capture_guide_shots.py adds its own.
+SCRIPTS = {"title": _title, "main": _main_tabs, "report": _report, "table": _table, "charts": _charts,
+           "make": _make, "make-table": _make_table}
 
 
 def wait_until_idle(seconds: float, limit_s: float = 3 * 3600) -> bool:
