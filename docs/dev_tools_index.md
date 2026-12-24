@@ -148,7 +148,7 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (582 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (583 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
 ### Driven instruments and recordings (16)
 
@@ -563,7 +563,7 @@ Every file in `scripts/` (582 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/prove_neutral_control_faults.py` | example | The three faults the owner reported by eye: pictured and MEASURED. | settings sandbox |
 | `scripts/prove_neutral_icons.py` | example | Grab, at REAL SIZE, every icon this branch changed -- and hash whole windows. | settings sandbox |
 
-### Driving and photographing the app (138)
+### Driving and photographing the app (139)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
@@ -571,6 +571,7 @@ Every file in `scripts/` (582 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/adv23c_the_sheet_the_app_built_re_rendered.py` | example | Adversary 23c: the bottom text's own ink on the sheet the app built. | display, settings sandbox |
 | `scripts/adv_b20r4_autosize_on_screen.py` | example | §R8 "Size = auto" driven in a REAL window, twice in a row: combined round 4. | display, settings sandbox |
 | `scripts/adv_b20r6_drive_the_colliding_names.py` | example | Combined round 6: confirm round 5's two fixes by DRIVING the real window. | display, settings sandbox, maintainer's paths: adapt first |
+| `scripts/capture_guide_shots.py` | example | Take the pictures of docs/guides/printer-profile.md and docs/guides/features.md, and the README's close-ups. | display, ArgyllCMS |
 | `scripts/capture_landing_extras.py` | example | Two extra landing-page shots that capture_screens.py does not take. | display |
 | `scripts/capture_screens.py` | TOOL | Capture ChromIQ documentation screenshots from the real, running app. | display, settings sandbox, ArgyllCMS |
 | `scripts/capture_showcase_40.py` | example | Capture the ChromIQ 4.0 showcase screenshots: the NEW features, from the real running app, version shown as plain 4.0.0 (no beta suffix). | - |
