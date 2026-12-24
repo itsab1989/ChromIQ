@@ -206,7 +206,7 @@ def _targen(tmp_path, *args) -> Path:
     if not exe:
         pytest.skip("ArgyllCMS targen is not installed")
     r = subprocess.run([exe, *args, "chart"], cwd=tmp_path, timeout=300,
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
     return tmp_path / "chart.ti1"
 
@@ -257,7 +257,7 @@ def test_a_real_refinement_chart_is_not_adapted(tmp_path):
         pytest.skip("ArgyllCMS's sRGB.icm is not installed")
     from workflow.layout_engine.chart import build_ti2_from_ti1
     ti1 = _targen(tmp_path, "-d2", "-e2", "-f40", "-c", str(profile))
-    text = ti1.read_text()
+    text = ti1.read_text(encoding="utf-8")
     assert "ACCURATE_EXPECTED_VALUES" in text
     ti2 = tmp_path / "chart.ti2"
     build_ti2_from_ti1(ti1, ti2, instrument="i1", paper="A4", seed=1)
