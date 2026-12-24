@@ -170,7 +170,9 @@ def write_ti1(path: Path) -> None:
     lines = ['CTI1   ', '',
              'DESCRIPTOR "Argyll Calibration Target chart information 1"',
              'ORIGINATOR "ChromIQ b8 matrix demo (scripts/b8_matrix_demo.py)"',
-             'APPROX_WHITE_POINT "95.106486 100.000000 108.844025"',
+             # its colours are designed as L*a*b* under D50, so its white says
+             # D50 and nothing is adapted (UMM 10.6b)
+             'APPROX_WHITE_POINT "96.420000 100.000000 82.490000"',
              'COLOR_REP "RGB"', '', 'NUMBER_OF_FIELDS 7', 'BEGIN_DATA_FORMAT',
              'SAMPLE_ID RGB_R RGB_G RGB_B XYZ_X XYZ_Y XYZ_Z ',
              'END_DATA_FORMAT', '', f'NUMBER_OF_SETS {len(all_locs())}',

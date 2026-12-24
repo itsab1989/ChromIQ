@@ -97,9 +97,13 @@ class Oracle:
     """What Knut's rules say must be outlined, from the readings alone."""
 
     def __init__(self, sc: dict):
-        from make_misread_demo import lab
+        from make_misread_demo import judged_xyz, lab
         self.sc = sc
+        # the neighbour check compares on the chart's own values, the limit
+        # and the strip test count from the judged ones (UMM 10.6b)
         self.exp_lab = {k: lab(v["exyz"]) for k, v in sc["patches"].items()}
+        self.judged = {k: judged_xyz(sc["kind"], v["exyz"])
+                       for k, v in sc["patches"].items()}
         self.lab = lab
 
     def outlined(self, readings: dict, *, pel, strip_on, nb_on, nl, nr,
@@ -108,7 +112,7 @@ class Oracle:
         strip as read), "none" (patch by patch: no strip to compare with)."""
         from make_misread_demo import four_steps
         from workflow.measurement_report import engine_patch_de
-        de = {loc: engine_patch_de(self.sc["patches"][loc]["exyz"], x)
+        de = {loc: engine_patch_de(self.judged[loc], x)
               for loc, x in readings.items()}
         fence = {}
         if strip_on and fence_mode == "strip":
