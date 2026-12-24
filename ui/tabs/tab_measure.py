@@ -25575,7 +25575,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             warn = _past_limit(de_p, warn_de, fence)
             exyz = p.get("exyz", [0, 0, 0])
             mxyz = p.get("xyz", [0, 0, 0])
-            exp_rgb = _xyz_d50_to_srgb8(exyz)
+            exp_rgb = self._expected_srgb8(str(p.get("loc", "")), exyz)
             meas_rgb = _xyz_d50_to_srgb8(mxyz)
             exp_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in exyz[:3]))
             meas_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in mxyz[:3]))
@@ -25815,6 +25815,28 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from workflow.verify_expected import apply_expected
         return apply_expected(list(patches or []),
                               getattr(self, "_live_expected", None))
+
+    def _expected_srgb8(self, loc, exyz) -> "tuple[int, int, int]":
+        """The colour the preview PAINTS for a patch's expected XYZ.
+
+        targen's estimate for an RGB chart is under D65 (the chart says so),
+        while :func:`_xyz_d50_to_srgb8` and every reading are under D50, so
+        the estimate is adapted first: unadapted, white paper was painted
+        light cyan. A profile's prediction (``_with_expected``) is D50
+        already, whatever the chart says. Only the paint: the L*a*b*, the ΔE
+        and the outlines stay as the engine compares them (UMM 10.6)."""
+        live = getattr(self, "_live_expected", None)
+        if live is None or live.expected_for(str(loc)) is None:
+            from workflow.measurement_report import (_bradford_d65_to_d50,
+                                                     chart_design_is_d65)
+            key = self._chart_identity()
+            cached = getattr(self, "_design_d65_cache", None)
+            if cached is None or cached[0] != key:
+                cached = self._design_d65_cache = (
+                    key, chart_design_is_d65(self._chart_file_for(self._ti1_path)))
+            if cached[1]:
+                exyz = _bradford_d65_to_d50(*(float(v) for v in exyz[:3]))
+        return _xyz_d50_to_srgb8(exyz)
 
     def _judge_patch(self, loc, exp_lab, meas_lab, de, flagged, *,
                      standout=None, live=True,
@@ -26570,7 +26592,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         de_p = float(ev.get("de", 0))
         exyz = ev.get("exyz", [0, 0, 0])
         mxyz = ev.get("xyz", [0, 0, 0])
-        exp_rgb = _xyz_d50_to_srgb8(exyz)
+        exp_rgb = self._expected_srgb8(loc, exyz)
         meas_rgb = _xyz_d50_to_srgb8(mxyz)
         # Patch by patch the limit is the whole rule — Knut's ruling of
         # 2026-07-27 (option (a)), after asking how "stands out" could possibly
@@ -26682,7 +26704,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             de_p = float(p.get("de", 0))
             exyz = p.get("exyz", [0, 0, 0])
             mxyz = p.get("xyz", [0, 0, 0])
-            exp_rgb = _xyz_d50_to_srgb8(exyz)
+            exp_rgb = self._expected_srgb8(loc, exyz)
             meas_rgb = _xyz_d50_to_srgb8(mxyz)
             exp_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in exyz[:3]))
             meas_lab = xyz_to_lab(tuple(float(v) / 100.0 for v in mxyz[:3]))

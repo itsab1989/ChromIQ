@@ -18581,6 +18581,23 @@ no strip test, as before. The `.ti3` does not record how it was read:
 the stored memory (10.7) does, and without one the patch-by-patch setting on
 the panel decides.
 
+### ⏳ Awaiting confirmation: the expected half is painted under the right white
+
+**Confirmed by:** *nobody yet.*
+
+**10.6a · Only the paint.** The expected XYZ of an RGB chart made by targen are
+an estimate under D65 (`APPROX_WHITE_POINT` in the chart), while readings, and
+the conversion to screen colours, are under D50. Painted as D50, the expected
+half of a white patch was light cyan (235 255 255). The colour painted for the
+expected half, and the RGB figures of "Expected" on the hover card, which are
+that same colour, are therefore adapted from D65 to D50 first
+(`ui/tabs/tab_measure.py::_expected_srgb8`), live and from disk, in every run
+type. Not adapted: a chart whose own white is D50 or that names none (CMYK, a
+refinement chart), and a patch judged against the run profile's prediction
+(10.8), which is D50 already. Everything 10.6 says about the comparison stands:
+the L\*a\*b\* on the card, ΔE\*ab, ΔE00, the outlines and the warnings use the
+expected XYZ as the `.ti2` holds it, and the measured half is unchanged.
+
 ### ⏳ Awaiting confirmation — the confirmed patches are kept with the measurement (K4)
 
 **Confirmed by:** *nobody yet.*

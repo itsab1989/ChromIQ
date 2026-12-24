@@ -192,7 +192,11 @@ _EXPECTED: dict = {}
 def _expected_for(loc):
     if not _EXPECTED:
         tm = d.win._tab_measure
-        _EXPECTED.update(tm._table_chart_expected(tm._chart_file_for(tm._ti1_path)))
+        chart = tm._chart_file_for(tm._ti1_path)
+        _EXPECTED.update(tm._table_chart_expected(chart))
+        from workflow.measurement_report import _bradford_d65_to_d50, chart_design_is_d65
+        if chart_design_is_d65(chart):        # an instrument answers under D50
+            _EXPECTED.update({k: _bradford_d65_to_d50(*v) for k, v in _EXPECTED.items()})
     return _EXPECTED.get(loc)
 
 
