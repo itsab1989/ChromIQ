@@ -3051,7 +3051,7 @@
  "Patch size": "Fältstorlek",
  "Patch size (mm)": "Fältstorlek (mm)",
  "Patch size (mm):": "Fältstorlek (mm):",
- "Patch width (in strip reading direction)": "Fältbredd (i remsans läsriktning)",
+ "Patch width": "Mätfältsbredd",
  "Patch {loc}": "Fält {loc}",
  "Patch {loc} was already measured. Read it again now to replace that reading — press the button on the instrument.": "Fält {loc} är redan mätt. Läs det igen nu för att ersätta den avläsningen: tryck på knappen på instrumentet.",
  "Patch {n}": "Ruta {n}",

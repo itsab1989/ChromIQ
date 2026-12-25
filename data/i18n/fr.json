@@ -3051,7 +3051,7 @@
  "Patch size": "Taille de plage",
  "Patch size (mm)": "Taille de plage (mm)",
  "Patch size (mm):": "Taille de plage (mm) :",
- "Patch width (in strip reading direction)": "Largeur de plage (sens de lecture de la bande)",
+ "Patch width": "Largeur de plage",
  "Patch {loc}": "Plage {loc}",
  "Patch {loc} was already measured. Read it again now to replace that reading — press the button on the instrument.": "La plage {loc} a déjà été mesurée. Relis-la maintenant pour remplacer cette mesure : appuie sur le bouton de l'instrument.",
  "Patch {n}": "Plage {n}",

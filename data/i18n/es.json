@@ -3051,7 +3051,7 @@
  "Patch size": "Tamaño de parche",
  "Patch size (mm)": "Tamaño de parche (mm)",
  "Patch size (mm):": "Tamaño de parche (mm):",
- "Patch width (in strip reading direction)": "Anchura de parche (en dirección de lectura de tira)",
+ "Patch width": "Ancho de parche",
  "Patch {loc}": "Parche {loc}",
  "Patch {loc} was already measured. Read it again now to replace that reading — press the button on the instrument.": "El parche {loc} ya se había medido. Vuelve a leerlo ahora para reemplazar esa lectura: pulsa el botón del instrumento.",
  "Patch {n}": "Parche {n}",

@@ -3051,7 +3051,7 @@
  "Patch size": "パッチサイズ",
  "Patch size (mm)": "パッチサイズ (mm)",
  "Patch size (mm):": "パッチサイズ (mm):",
- "Patch width (in strip reading direction)": "パッチ幅（ストリップの読み取り方向）",
+ "Patch width": "パッチ幅",
  "Patch {loc}": "パッチ {loc}",
  "Patch {loc} was already measured. Read it again now to replace that reading — press the button on the instrument.": "パッチ {loc} はすでに測定済みです。その読み取りを置き換えるには、いまもう一度読み取ってください — 測定器のボタンを押します。",
  "Patch {n}": "パッチ {n}",

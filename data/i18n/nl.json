@@ -3051,7 +3051,7 @@
  "Patch size": "Meetveldgrootte",
  "Patch size (mm)": "Meetveldgrootte (mm)",
  "Patch size (mm):": "Meetveldgrootte (mm):",
- "Patch width (in strip reading direction)": "Meetveldbreedte (in strookleesrichting)",
+ "Patch width": "Meetveldbreedte",
  "Patch {loc}": "Meetveld {loc}",
  "Patch {loc} was already measured. Read it again now to replace that reading — press the button on the instrument.": "Meetveld {loc} is al gemeten. Lees het nu opnieuw om die meting te vervangen: druk op de knop op het instrument.",
  "Patch {n}": "Vlak {n}",

@@ -1,6 +1,6 @@
 """"Patch width" is one number, and a turned honeycomb has to give the same one.
 
-The margin panel's "Patch width (in strip reading direction)" row comes from
+The margin panel's "Patch width" row comes from
 ``margin_inspector.measure_from_engine``, which read it straight off the
 recorded slot rectangle's ``w``. On a POINTY-top honeycomb that is right: the
 hexagon's two flats are its left and right sides, so the slot's width IS the

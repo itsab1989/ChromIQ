@@ -155,7 +155,7 @@ class MarginInspectorPanel(QGroupBox):
             self._thr_labels[key] = thr
             row += 1
 
-        strip_name = QLabel(tr("Patch width (in strip reading direction)"), self)
+        strip_name = QLabel(tr("Patch width"), self)
         strip_name.setWordWrap(True)
         self._strip_mm = QLabel("—", self)
         self._strip_in = QLabel("—", self)

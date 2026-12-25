@@ -1558,6 +1558,10 @@ beside the preview avoids the question by printing both, "Patch size (mm)
 12.53x10.92". Two ways out, and it is his call: rename the row, or print both
 dimensions there too. Nothing was changed on the strength of a guess.
 
+**Decided by Sebastian, 2026-12-25 (4.3.130):** the row is called "Patch width". The panel's
+help already says that it is measured across a strip. The one exception: on a chart of ChromIQ's
+own engine with the honeycomb turned by 30 degrees it is the distance between two flat sides.
+
 ## 2o. ⏳ Awaiting confirmation — 2026-09-13: which PDF the strip-label rule was missing from
 
 **Knut asked:** *"Which PDF export is this? from the Measurement Report? or any

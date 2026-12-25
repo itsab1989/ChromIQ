@@ -3051,7 +3051,7 @@
  "Patch size": "Tamanho da amostra",
  "Patch size (mm)": "Tamanho da amostra (mm)",
  "Patch size (mm):": "Tamanho da amostra (mm):",
- "Patch width (in strip reading direction)": "Largura da amostra (no sentido de leitura da tira)",
+ "Patch width": "Largura da amostra",
  "Patch {loc}": "Amostra {loc}",
  "Patch {loc} was already measured. Read it again now to replace that reading — press the button on the instrument.": "A amostra {loc} já foi medida. Leia-a agora outra vez para substituir essa leitura: prima o botão do instrumento.",
  "Patch {n}": "Amostra {n}",

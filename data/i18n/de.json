@@ -3051,7 +3051,7 @@
  "Patch size": "Messfeldgröße",
  "Patch size (mm)": "Messfeldgröße (mm)",
  "Patch size (mm):": "Messfeldgröße (mm):",
- "Patch width (in strip reading direction)": "Feldbreite (in Streifen-Leserichtung)",
+ "Patch width": "Messfeldbreite",
  "Patch {loc}": "Messfeld {loc}",
  "Patch {loc} was already measured. Read it again now to replace that reading — press the button on the instrument.": "Feld {loc} wurde bereits gemessen. Miss es jetzt erneut, um diese Messung zu ersetzen — drücke die Taste am Messgerät.",
  "Patch {n}": "Feld {n}",

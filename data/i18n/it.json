@@ -3051,7 +3051,7 @@
  "Patch size": "Dimensione tassello",
  "Patch size (mm)": "Dimensione tassello (mm)",
  "Patch size (mm):": "Dimensione tassello (mm):",
- "Patch width (in strip reading direction)": "Larghezza tassello (nel senso di lettura della striscia)",
+ "Patch width": "Larghezza tassello",
  "Patch {loc}": "Tassello {loc}",
  "Patch {loc} was already measured. Read it again now to replace that reading — press the button on the instrument.": "Il tassello {loc} era già stato misurato. Rileggilo ora per sostituire quella lettura: premi il pulsante sullo strumento.",
  "Patch {n}": "Tassello {n}",

@@ -4121,7 +4121,7 @@
  "Patch size": "Розмір патча",
  "Patch size (mm)": "Розмір патча (мм)",
  "Patch size (mm):": "Розмір патча (мм):",
- "Patch width (in strip reading direction)": "Ширина патча (уздовж смуги)",
+ "Patch width": "Ширина патча",
  "Patch {loc}": "Патч {loc}",
  "Patch {loc} was already measured. Read it again now to replace that reading — press the button on the instrument.": "Патч {loc} уже виміряно. Зчитайте його ще раз зараз, щоб замінити це показання — натисніть кнопку на приладі.",
  "Patch {n}": "Патч {n}",

@@ -17,6 +17,7 @@
 - The help for the instrument's lights now explains what to do when the light does not change after the first pass of a dual scan: press the button once, then read the first pass again.
 - **Create Chart** and the note for i1Profiler now explain why they show two slightly different lengths for the same strip.
 - **Measure tab, Each patch shows:** the help now explains where the expected colour comes from, and why it can look different from the patches you have not read yet.
+- **Create Chart:** the row "Patch width (in strip reading direction)" is now simply called **Patch width**. The words in brackets were wrong: the number is the width across the strip, not along it. On a honeycomb turned by 30 degrees it is the distance between two flat sides of a patch. The numbers are the same as before.
 - The credits name Nelson Lau (Pharmacist).
 
 ### Fixed

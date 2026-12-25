@@ -4091,7 +4091,7 @@
  "Patch size": "Rozmiar pola",
  "Patch size (mm)": "Rozmiar pola (mm)",
  "Patch size (mm):": "Rozmiar pola (mm):",
- "Patch width (in strip reading direction)": "Szerokość pola (w kierunku odczytu paska)",
+ "Patch width": "Szerokość pola",
  "Patch {loc}": "Pole {loc}",
  "Patch {loc} was already measured. Read it again now to replace that reading — press the button on the instrument.": "Pole {loc} zostało już zmierzone. Odczytaj je teraz ponownie, aby zastąpić tamten odczyt – naciśnij przycisk na przyrządzie.",
  "Patch {n}": "Pole {n}",

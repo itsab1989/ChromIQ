@@ -3051,7 +3051,7 @@
  "Patch size": "色块尺寸",
  "Patch size (mm)": "色块尺寸（毫米）",
  "Patch size (mm):": "色块尺寸（毫米）:",
- "Patch width (in strip reading direction)": "色块宽度（沿色条读取方向）",
+ "Patch width": "色块宽度",
  "Patch {loc}": "色块 {loc}",
  "Patch {loc} was already measured. Read it again now to replace that reading — press the button on the instrument.": "色块 {loc} 已经测过了。现在再读一次就会替换那次读数——请按仪器上的按钮。",
  "Patch {n}": "色块 {n}",
