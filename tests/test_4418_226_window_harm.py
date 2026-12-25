@@ -4,7 +4,7 @@ lined-up UV pass is judged by its HARM, not by its window flatness.
 Per patch, M1 and M2 from the readings actually averaged (the span less
 EDGE_STEPS) against M1 and M2 from the inner window (the central part, TRIM at
 each end); the largest dE00 over the strip refuses the pass ("uv_pass_shifted")
-above 0.10. The helper does it in C (chromiq_dualscan.c cq_dual_window_harm,
+above 0.15 (0.10 until 4.3.128). The helper does it in C (chromiq_dualscan.c cq_dual_window_harm,
 chromiq_dualdev.c after the cut); workflow/dual_scan/harm.py is its twin. Here
 the two are held equal on INVENTED strips (synthetic fixtures only: the
 tester's recordings and anything derived from them stay in the private study
@@ -57,7 +57,7 @@ def _cases():
         L, U = _strip(seed=seed)
         I = U.copy()
         # the averaged readings with some of the next patch in them (a wrong offset)
-        mix = 0.02 * seed
+        mix = 0.03 * seed
         Uu = (1 - mix) * U + mix * np.roll(U, 1, axis=0)
         cnt = [5] * len(L)
         if seed == 3:
@@ -157,7 +157,14 @@ def test_the_lab_weights_header_is_what_the_generator_writes():
 def test_the_limit_is_the_same_in_c_and_python():
     h = (HELPER / "chromiq_dualscan.h").read_text(encoding="utf-8")
     m = re.search(r"#define CQ_DUAL_MAX_WINDOW_HARM\s+([0-9.]+)", h)
-    assert m and float(m.group(1)) == harm.MAX_WINDOW_HARM == 0.10
+    assert m and float(m.group(1)) == harm.MAX_WINDOW_HARM == 0.15
+
+
+@pytest.mark.parametrize("h,why", [(0.0, None), (0.12, None), (0.149, None),
+                                   (0.151, "uv_pass_shifted"), (0.3, "uv_pass_shifted")])
+def test_a_harm_the_readings_noise_alone_can_make_is_accepted(h, why):
+    """4.3.129 (Basti, 2026-12-25): 0.15; between 0.10 and 0.15 good glossy strips were refused."""
+    assert harm.window_verdict(h, 8, 8, 0.0) == (why, "harm")
 
 
 def test_the_cut_no_longer_refuses_by_window_flatness():

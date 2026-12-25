@@ -1514,11 +1514,14 @@ what was built for it, and awaits confirmation.
   | offset 2 steps wrong (+) | 0, +0.217 / +0.040 | 0, +0.217 / +0.040 | 11, +0.075 / +0.004 | **3, +0.089 / +0.029** | 1, +0.115 / +0.040 |
   | UV pass 1.5 times faster | 3, +0.078 / +0.016 | 3, +0.078 / +0.016 | 6, +0.078 / +0.016 | **5, +0.078 / +0.016** | 3, +0.078 / +0.016 |
 
-  So at L = 0.10 no good strip is refused, and over every planted offset error from -2 to +2 steps
-  no accepted patch moves by more than 0.089 dE00 (M2), where today's gate let 0.362 through. The
-  price: at 1.5 times the recorded pace two more strips are refused than today.
-* **Not verified.** The rule has not run on a real instrument; the tester's next log will show the
-  harm of every strip.
+  So at L = 0.10 none of these 13 strips is refused as recorded, and over every planted offset
+  error from -2 to +2 steps no accepted patch moves by more than 0.089 dE00 (M2), where the gate
+  before let 0.362 through. The price: at 1.5 times the recorded pace two more strips are refused.
+* **On real instruments (corrected 2026-12-25).** The rule has now run on two more real i1Pro 2.
+  On one, 43 accepted strips had a harm of 0.005 to 0.080. On the other it refused five passes, of
+  which two were probably good ones: there the readings' own noise alone passes 0.10 on about 4 %
+  of glossy strips. So "no good strip is refused at 0.10", as this section said until 4.3.128, holds
+  for the 13 recorded strips only. L is 0.15 since 4.3.129: section 27 B.
 
 ### 27. ⏳ Awaiting confirmation: what a strip read by hand needs, and which questions ChromIQ asks about it (2026-12-25, for 4.3.129)
 
@@ -1536,6 +1539,16 @@ confirmation is the behaviour as built and described here. Helper 2026-12-25a.
     that have least would have had the pass refused: a patch already has 2, or more than three
     patches have exactly 3. Otherwise the green text is shown. Until 4.3.128 it was amber at 3 or 4
     on the emptiest patch, which would now warn about strips that have room.
+* **B. The harm limit is 0.15 dE00, no longer 0.10** (section 26; `CQ_DUAL_MAX_WINDOW_HARM`,
+  `MAX_WINDOW_HARM`). The readings' own noise alone passes 0.10 on about 4 % of good glossy strips
+  of one real instrument (26 % on the worst strip), and 0.15 on 0.5 %. On instrument 1's 13
+  recorded strips with planted errors, together with A, the worst accepted patch changes in M2 by
+  0.14 dE00 when the offset is up to 2 steps wrong (the same as at 0.10), and by 0.16 when the UV
+  pass is 2 times faster as well (0.10 at 0.10). Two programs reading the same sheets differ by 0.13
+  (matte) and 0.28 (glossy) in the median. The largest offset (3 steps), the alignment gate, the
+  pairing check, the slip and the short checks are unchanged. Built only together with D: of the five
+  passes refused at 0.10, one lay on another strip, which D asks about, and one had slipped by a
+  patch, which the slip check looks for.
 * **D. The wrong strip question has a switch of its own, on by default, for every instrument that
   reads strips by hand.** "Check for a wrong strip" (Guided and Manual, `wrong_strip_check`) stands
   above ArgyllCMS's -S, which until 4.3.128 switched off this question and the one about unexpected
