@@ -128,12 +128,12 @@ class Reader:
     """Drives the helper the way `measure_manager` does: one value per
     `spot_ready`, never ahead of it."""
 
-    def __init__(self, tmp, instrument="CR30"):
+    def __init__(self, tmp, instrument="CR30", extra=()):
         make_ti2(tmp / "n.ti2", instrument)
         self.tmp = tmp
         self.ev, self.raw, self._lock = [], [], threading.Lock()
         self.p = subprocess.Popen(
-            [str(BIN), "-xx", "--json", "n"], cwd=tmp,
+            [str(BIN), "-xx", "--json", *extra, "n"], cwd=tmp,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, bufsize=1, start_new_session=True, encoding="utf-8")
         self._pump_thread = threading.Thread(target=self._pump, daemon=True)

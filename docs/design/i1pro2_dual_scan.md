@@ -1549,6 +1549,30 @@ confirmation is the behaviour as built and described here. Helper 2026-12-25a.
   pairing check, the slip and the short checks are unchanged. Built only together with D: of the five
   passes refused at 0.10, one lay on another strip, which D asks about, and one had slipped by a
   patch, which the slip check looks for.
+* **C. The reading engine compares readings with the expected colours under one light, and asks about
+  an unexpected colour only when the whole strip is far off.** Every instrument the engine reads
+  with, not the dual scan only.
+  * *The conversion.* targen's estimate for RGB and white charts is an sRGB display's XYZ under D65;
+    readings are under D50. The app has converted it for what it shows since 4.3.126, the engine
+    did not. ChromIQ now gives the engine `--expected-d65` when
+    `measurement_report.chart_design_is_d65` says so, and `cq_expected` (chromiq_chartread.c)
+    adapts the estimate to D50 (Bradford) for the strip recognition, the wrong strip question, the
+    unexpected colour question (strip, and patch in patch-by-patch) and the direction of a moved
+    strip. **Never converted, because they are D50 already:** a chart made from a profile
+    (pre-conditioning, refinement), a CMYK or CMYK+N chart (targen's estimate for inks is under
+    D50), a chart that names no white or another one.
+  * *The question.* The worst patch at least 95 AND the strip's mean at least 50 (`CQ_WERR_MEAN`).
+    A chart that calls its expected values accurate keeps ArgyllCMS's 30 on the worst patch.
+    Patch by patch there is no strip to average: 95 (30), as before, from the converted colour.
+  * *Measured.* The 981 real prints of D, 346,000 right strips: ArgyllCMS's rule asked about 8.7 %
+    (3.8 % of the 6-patch, 16 % of the 30-patch strips), now 0.005 %. Real
+    sheets of an i1Pro 2, a ColorMunki / i1Studio and a CR30 with their own charts, 133 strips: 14
+    asked before, 0 now, and all 3,784 wrong pairs still asked by D or C. A tester's logs, 669
+    right strips: 106 before, 0 now.
+  * *Not converted, on purpose:* the engine's misalignment net and the margin tolerance (Beta),
+    whose limits were set on the values as they are; the i1iO table's check of a row's order, which
+    compares ranks, so a common shift of the light changes nothing; ArgyllCMS's stock chartread,
+    which cannot be told. The JSON events carry the chart's own numbers as before.
 * **D. The wrong strip question has a switch of its own, on by default, for every instrument that
   reads strips by hand.** "Check for a wrong strip" (Guided and Manual, `wrong_strip_check`) stands
   above ArgyllCMS's -S, which until 4.3.128 switched off this question and the one about unexpected

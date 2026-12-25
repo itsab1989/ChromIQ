@@ -1482,9 +1482,17 @@ class MeasureManager(QObject):
             if params.engine_safenet:
                 eargs += ["--safenet"]
             from workflow.chartread_engine import helper_caps as _wcaps
-            if "wrong_strip_switch" in _wcaps(params.engine_helper):
+            known = _wcaps(params.engine_helper)
+            if "wrong_strip_switch" in known:
                 eargs += ["--wrong-strip",
                           "on" if params.wrong_strip_check else "off"]
+            if "expected_d65" in known:
+                # 4.3.129: targen's estimate for RGB charts is under D65, the
+                # readings are under D50. The helper converts it for its two
+                # questions, never for a chart whose colours are D50 already.
+                from workflow.measurement_report import chart_design_is_d65
+                if chart_design_is_d65(params.ti1_path):
+                    eargs += ["--expected-d65"]
             if params.engine_xy_chart:
                 eargs += ["--xychart"]
             # 4.3.53: the waits (core/instrument_waits.py), every one that
@@ -3425,8 +3433,9 @@ class MeasureManager(QObject):
 
     def _worst_de_both(self, ev: dict) -> dict:
         """The app log's two worst ΔE of a strip: ``worst_de`` as the preview
-        and its cards count it, and ``worst_de_chart_values`` from the chart's
-        original values (what the reading engine compares), when they differ."""
+        and its cards count it, and ``worst_de_chart_values``, the reading
+        engine's own figure (since 4.3.129 from the converted estimate too, but
+        with the strip's lightness scaled to the chart's), when they differ."""
         shown, own = self._worst_de_as_shown(ev), ev.get("worst_de")
         return ({"worst_de": own} if own is None or shown == own else
                 {"worst_de": shown,

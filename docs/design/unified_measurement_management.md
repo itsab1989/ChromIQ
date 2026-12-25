@@ -18754,7 +18754,8 @@ disk agree (10.6's rule, the same numbers during and after, stands).
   them and the adapted ones do worse: the **neighbour check** and the **yellow
   rule** (similar patches, colour ranges), which compare patches with each
   other; the shift score at the end of a strip; the i1iO table's check of a
-  row's order; ArgyllCMS's and the reading engine's own strip recognition. The
+  row's order; ArgyllCMS's own strip recognition (the reading engine's converts
+  since 4.3.129: `i1pro2_dual_scan.md` section 27 C). The
   neighbour check's sentence on the card therefore names another error than the
   card's ΔE\*ab. When the two differ by 1.0 or more, a line under it says
   why, on every patch, outlined or not, and the yellow rule's own ΔE on the card are labelled

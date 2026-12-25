@@ -350,13 +350,14 @@ def test_only_the_switch_reaches_the_new_code():
     # lights_quiet and i1pro2_dual_blue (4.3.52, the lights Beta; nothing for the table);
     # 2026-11-20d: instrument_waits (4.3.53; the table passes none); 2026-11-21a:
     # i1pro2_dual_fresh_start (4.3.54, issue 217; nothing for the table); 2026-11-25a:
-    # spot_session (item 43, Read single patches; nothing for the table)
+    # spot_session (item 43, Read single patches; nothing for the table); 2026-12-25a:
+    # wrong_strip_switch and expected_d65 (4.3.129; nothing for the table)
     assert caps and base and caps == [base[0].replace(
         '\\"margin_tolerance\\"]',
         '\\"margin_tolerance\\",\\"i1pro2_dual_conditions\\",\\"i1pro2_dual_scan\\",'
         '\\"i1io_table_dual\\",\\"conditions_kept\\",\\"lights_quiet\\",'
         '\\"i1pro2_dual_blue\\",\\"instrument_waits\\",\\"i1pro2_dual_fresh_start\\",'
-        '\\"lamp_off_i1pro2\\",\\"spot_session\\"]')]
+        '\\"lamp_off_i1pro2\\",\\"spot_session\\",\\"wrong_strip_switch\\",\\"expected_d65\\"]')]
 
 
 def test_the_build_string():
@@ -430,7 +431,7 @@ def test_the_build_string():
             "+i1io-table-dual-calreset+i1pro2-dual-gaps+conditions-kept+lights-quiet"
             "+i1pro2-dual-blue+blue-own-quiet+blue-quiet-return-only+instrument-waits"
             "+blue-side+i1pro2-dual-fresh-start+uv-whole-middle+i1pro2-dual-pace+uv-window-gate+lamp-off-i1pro2+uv-aligned+uv-fallback-window+lamp-refused-no-blue+dual-startup-wavelength+wavelength-report"
-            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm+dual-window-min-inner+dual-inner-bounds+first-i1pro-table+first-i1pro-rows+dual-two-readings+wrong-strip-switch+dual-harm-15\"") in h
+            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm+dual-window-min-inner+dual-inner-bounds+first-i1pro-table+first-i1pro-rows+dual-two-readings+wrong-strip-switch+dual-harm-15+expected-d65\"") in h
 
 
 def _base_tree(tmp: Path) -> Path:
