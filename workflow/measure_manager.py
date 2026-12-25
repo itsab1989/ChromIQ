@@ -429,7 +429,10 @@ class MeasureParams:
     instrument: str = "1"
     disable_bidir: bool = False
     force_bidir: bool = False
-    suppress_warnings: bool = True
+    suppress_warnings: bool = True      # -S: the unexpected colour question (stock: both)
+    #: 4.3.129: ask when another strip of the chart fits the reading clearly better. Only
+    #: ChromIQ's own reading helper knows it apart from -S (``--wrong-strip``).
+    wrong_strip_check: bool = True
     disable_initial_cal: bool = False
     patch_by_patch: bool = False
     high_res: bool = False
@@ -1478,6 +1481,10 @@ class MeasureManager(QObject):
             eargs = ["--json"]
             if params.engine_safenet:
                 eargs += ["--safenet"]
+            from workflow.chartread_engine import helper_caps as _wcaps
+            if "wrong_strip_switch" in _wcaps(params.engine_helper):
+                eargs += ["--wrong-strip",
+                          "on" if params.wrong_strip_check else "off"]
             if params.engine_xy_chart:
                 eargs += ["--xychart"]
             # 4.3.53: the waits (core/instrument_waits.py), every one that

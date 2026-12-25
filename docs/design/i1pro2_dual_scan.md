@@ -1536,3 +1536,31 @@ confirmation is the behaviour as built and described here. Helper 2026-12-25a.
     that have least would have had the pass refused: a patch already has 2, or more than three
     patches have exactly 3. Otherwise the green text is shown. Until 4.3.128 it was amber at 3 or 4
     on the emptiest patch, which would now warn about strips that have room.
+* **D. The wrong strip question has a switch of its own, on by default, for every instrument that
+  reads strips by hand.** "Check for a wrong strip" (Guided and Manual, `wrong_strip_check`) stands
+  above ArgyllCMS's -S, which until 4.3.128 switched off this question and the one about unexpected
+  colours together and is ticked by default. -S is now labelled "Suppress unexpected colour warning
+  (-S)" and covers the unexpected colours only.
+  * *When it asks.* Until 4.3.128 (with -S not ticked) as soon as another strip fitted a little
+    better. Now, with the mean dE76 of the reading against each strip of the chart, in both
+    directions: on a shuffled chart when the best strip's is below (1 - 0.6 / sqrt(patches)) of the
+    strip asked for; on a chart in fixed order when it is below 0.7 of it and the strip asked for
+    is 50 or more away (the 50 not when the chart calls its expected values accurate), and only
+    where the strips can be told apart, as before. `cq_other_strip_fits` in `chromiq_chartread.c`.
+  * *When another strip fits a little better and nothing is asked*, the strip is filed the way
+    round that fits ITS OWN colours. Until 4.3.128 a shuffled chart took the other strip's
+    direction, back to front in half of these cases.
+  * *Measured* on 981 different real prints of RGB charts, cut into strips of their own patches
+    (about 350,000 right strips, and every one of them against every other strip of its chart),
+    with C's conversion. False questions / wrong strips missed: shuffled, 10 patches 0.04 % /
+    0.45 % (before 0.85 % / 0.02 %), from 14 patches at most 0.005 % / 0.07 %, 6 patches 0.7 % /
+    2.6 %. Fixed order, 8 to 21 patches at most 0.1 % / 13 to 32 % (before 20 to 25 % / 2 to
+    17 %), 30 patches 0.6 % / 11 %. Neighbouring strips of a fixed-order chart are often nearly the
+    same colours; no rule tells them apart without false questions.
+  * *Stock chartread* (the ChromIQ reading engine switched off) knows only -S for both questions.
+    -S follows its own box there, so with the box ticked neither is asked; the help of both boxes
+    says so. The i1iO table has its own check of a row's order and does not use the switch; a CR30
+    is read patch by patch, so the box is grey there.
+  * *Settings.* On for everybody, whatever was chosen for -S before. Guided and Manual follow each
+    other; kept per target, in presets and by Save as Defaults. A preset stored before 4.3.129 has
+    it on; a target stored before opens on the saved default, never on the last target's choice.

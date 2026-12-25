@@ -382,6 +382,8 @@ def test_every_linked_pair_keeps_its_own_stored_value(qapp):
     tab = _real_tab(qapp)
     pairs = [("suppress_warnings", "suppress_warnings_guided",
               "_m_suppress_cb", "_suppress_cb"),
+             ("wrong_strip_check", "wrong_strip_check_guided",
+              "_m_wrong_strip_cb", "_wrong_strip_cb"),
              ("patch_by_patch", "patch_by_patch_guided", "_m_pbp_cb", "_pbp_cb"),
              ("bidirectional_auto", "bidirectional_auto_guided",
               "_m_bidir_auto_cb", "_bidir_auto_cb")]

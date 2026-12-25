@@ -605,6 +605,33 @@ static void cq_compute_row_eligibility(chcol **scols, int stipa, int totpa) {
 	}
 }
 
+/* CHROMIQ_EXT (4.3.129): the wrong strip question has a switch of its own
+ * (--wrong-strip on / off). -1: not given, then it follows -S with
+ * upstream's rule, as before.
+ *
+ * WITH THE SWITCH ON another row must fit CLEARLY better, not just better.
+ * The expected colours are an estimate, and on a real print a row read
+ * correctly often fits another one a little better. Measured on 981 real
+ * prints of RGB charts, each cut into strips of 6 to 30 patches (about
+ * 350,000 right and 13 million wrong strips), D65 estimate converted:
+ *   shuffled:    best < (1 - 0.6 / sqrt(patches)) x own
+ *                10 patches 0.04 % false (0.85 % before), 0.45 % missed;
+ *                from 14 patches at most 0.005 % false, 0.07 % missed
+ *   fixed order: best < 0.7 x own, and own >= 50 unless the chart says its
+ *                expected values are accurate; at most 0.6 % false (17 to
+ *                30 % before), 11 to 39 % missed: neighbouring rows of such
+ *                a chart can be nearly the same colours. */
+#define CQ_WS_ROOM 0.6
+#define CQ_WS_FIXED 0.7
+#define CQ_WS_FIXED_MIN 50.0
+static int cq_wrong_strip = -1;
+
+static int cq_other_strip_fits(int rand, int accurate, int n, double best, double own) {
+	if (rand)
+		return best < (1.0 - CQ_WS_ROOM / sqrt((double)(n > 0 ? n : 1))) * own;
+	return best < CQ_WS_FIXED * own && (accurate || own >= CQ_WS_FIXED_MIN);
+}
+
 static int cq_elig(int row) {
 	return cq_row_elig != NULL ? cq_row_elig[row] : 0;
 }
@@ -5514,8 +5541,11 @@ a1log *log			/* verb, debug & error log */
 					 * fixed-order charts when this row's identity is
 					 * verifiable — upstream skips it entirely for rand==0,
 					 * silently booking a wrong swipe under the expected row. */
-					if (emit_warnings != 0 && (rand || (cq_json && cq_elig(oroi)))
-					                       && boroi != oroi) {	/* Looks like the wrong strip */
+					if ((cq_wrong_strip >= 0 ? cq_wrong_strip : emit_warnings != 0)
+					 && (rand || (cq_json && cq_elig(oroi)))
+					 && boroi != oroi			/* Looks like the wrong strip */
+					 && (cq_wrong_strip < 0
+					  || cq_other_strip_fits(rand, accurate_expd, n, bcorr, xbcorr))) {
 						char *mm = NULL;
 						mm = paix->aix(paix, boroi);
 #ifdef DEBUG
@@ -5580,6 +5610,19 @@ a1log *log			/* verb, debug & error log */
 					 * Randomised charts keep upstream's behaviour. */
 					if (cq_json && !rand && boroi != oroi && dirrg == 2
 					 && xdcorr[xbdir] <= CQ_OWN_DIR_RATIO * xdcorr[1 - xbdir]) {
+						bcorr = xbcorr;
+						boff = xboff;
+						bdir = xbdir;
+						werror = xwerror;
+					}
+					/* CHROMIQ_EXT (4.3.129): the check is on, another row
+					 * fits a little better, and it did not ask: the strip is
+					 * the expected one, so it is filed the way round and with
+					 * the figures of its OWN row. Upstream's figures are the
+					 * other row's, back to front in half of these cases (981
+					 * real prints: the own row was right in all shuffled
+					 * ones). */
+					if (cq_wrong_strip > 0 && boroi != oroi) {
 						bcorr = xbcorr;
 						boff = xboff;
 						bdir = xbdir;
@@ -7036,6 +7079,11 @@ int main(int argc, char *argv[]) {
 				/* CHROMIQ_EXT: Preferences > Beta, the ruler check. */
 				cq_ruler = 1;
 				eat = 1;
+			} else if (strcmp(argv[ai], "--wrong-strip") == 0 && ai + 1 < argc) {
+				/* CHROMIQ_EXT (4.3.129): the wrong strip question's own
+				 * switch. */
+				cq_wrong_strip = strcmp(argv[ai + 1], "off") != 0;
+				eat = 2;
 			} else if (strcmp(argv[ai], "--margin-tolerance") == 0) {
 				/* CHROMIQ_EXT: Preferences > Beta, the margin tolerance
 				 * (2026-11-16): only with --ruler, only an i1Pro 2. */
@@ -7046,7 +7094,7 @@ int main(int argc, char *argv[]) {
 				 * before it relies on it. One JSON line, then exit 0.
 				 * "legacy_labels": reads sheets ChromIQ's layout engine
 				 * printed with its pre-4.3.3-beta.7 labels as printed. */
-				printf("{\"caps\":[\"legacy_labels\",\"file_as\",\"file_as_keeps_earlier\",\"turn\",\"gestures\",\"button_test\",\"i1pro2_lights\",\"i1pro3_lights\",\"lights_signals\",\"lights_during_reading\",\"ruler_check\",\"i1pro3_conditions\",\"margin_tolerance\",\"i1pro2_dual_conditions\",\"i1pro2_dual_scan\",\"i1io_table_dual\",\"conditions_kept\",\"lights_quiet\",\"i1pro2_dual_blue\",\"instrument_waits\",\"i1pro2_dual_fresh_start\",\"lamp_off_i1pro2\",\"spot_session\"],\"build\":\"%s\"}\n",
+				printf("{\"caps\":[\"legacy_labels\",\"file_as\",\"file_as_keeps_earlier\",\"turn\",\"gestures\",\"button_test\",\"i1pro2_lights\",\"i1pro3_lights\",\"lights_signals\",\"lights_during_reading\",\"ruler_check\",\"i1pro3_conditions\",\"margin_tolerance\",\"i1pro2_dual_conditions\",\"i1pro2_dual_scan\",\"i1io_table_dual\",\"conditions_kept\",\"lights_quiet\",\"i1pro2_dual_blue\",\"instrument_waits\",\"i1pro2_dual_fresh_start\",\"lamp_off_i1pro2\",\"spot_session\",\"wrong_strip_switch\"],\"build\":\"%s\"}\n",
 				       cq_helper_build_string());
 				fflush(stdout);
 				return 0;

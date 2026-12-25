@@ -254,35 +254,68 @@ def remeasured_opening(strips: int, patches: int = 0,
               "successfully.</b>").format(n=strips)
 
 
-def suppress_warnings_help() -> str:
-    """The ⓘ text of "Suppress warning messages (-S)", Guided and Manual.
+def suppress_warnings_label() -> str:
+    return tr("Suppress unexpected colour warning (-S)")
 
-    EXACTLY THE TWO WARNINGS -S TURNS OFF (4.3.57, item 15). It used to name
-    calibration notices, dark-patch range warnings and strip timing, none of
-    which -S touches. ArgyllCMS's chartread manual: *"The -S flag causes the
-    normal "wrong strip" and "unexpected value" warnings to be suppressed"*;
-    in the reading helper `emit_warnings` gates exactly those (the wrong
-    strip, the unexpected response of a strip, and of one patch read patch
-    by patch: `native/chartread_helper/chromiq_chartread.c`)."""
+
+def wrong_strip_check_label() -> str:
+    return tr("Check for a wrong strip")
+
+
+def suppress_warnings_help() -> str:
+    """The ⓘ text of "Suppress unexpected colour warning (-S)", Guided and Manual.
+
+    EXACTLY WHAT THE BOX TURNS OFF (4.3.57, item 15). ArgyllCMS's -S suppresses
+    the "wrong strip" and the "unexpected value" warnings together, and until
+    4.3.128 this box did so too. Since 4.3.129 the wrong strip question of
+    ChromIQ's own reading helper has a box of its own (`--wrong-strip`,
+    docs/design/i1pro2_dual_scan.md section 27 D); stock chartread still knows
+    only -S for both."""
     return tr(
-        "Turns off two warnings that chartread gives while you read a "
-        "chart:\n\n"
-        "• **Wrong strip:** “Seem to have read strip B rather than A”. "
-        "It appears when the colours you just read look more like another "
-        "strip of the chart than the one you were asked to read.\n"
-        "• **Unexpected colour:** “There is at least one patch with a very "
-        "unexpected response”. It appears when a patch reads very far from "
-        "the colour the chart file expects for it (when you read patch by "
-        "patch, the same for one patch).\n\n"
-        "Both compare your readings with the colours the chart file "
-        "expects. On a paper or printer far from those expectations, for "
-        "example a matte or tinted paper, they can come up on almost every "
-        "strip although nothing is wrong, which is why this box is ticked "
-        "by default.\n\n"
-        "With the box ticked, take a little more care to read the strip "
-        "ChromIQ asks for.\n\n"
+        "The chart file holds an expected colour for every patch. When a "
+        "patch reads extremely far from it, ChromIQ can ask whether you "
+        "want to read again. Tick this box to switch that question off.\n\n"
+        "The expected colours are only an estimate, because nobody has "
+        "measured your printer, ink and paper yet. On a matte or tinted "
+        "paper a perfectly good strip can look unexpected. That is why this "
+        "box is ticked by default.\n\n"
+        "The question about a wrong strip now has its own box, “{check}”. "
+        "Until ChromIQ 4.3.128 this box switched off both. What you chose "
+        "here is kept and now counts for unexpected colours only.\n\n"
+        "One exception: if you have switched ChromIQ's own chart-reading "
+        "engine off in Preferences, ArgyllCMS's chartread reads the chart. "
+        "It has only one switch for both questions, so this box then turns "
+        "both off.\n\n"
         "Not affected by this box: errors that stop a reading, and "
-        "ChromIQ's own checks, such as “Strip may be misaligned”.")
+        "ChromIQ's other checks, such as “{misaligned}”."
+    ).format(check=wrong_strip_check_label(),
+             misaligned=tr("Strip may be misaligned"))
+
+
+def wrong_strip_check_help() -> str:
+    """The ⓘ text of "Check for a wrong strip", Guided and Manual."""
+    return tr(
+        "When you read a strip by hand, ChromIQ compares its colours with "
+        "every strip of the chart. If they clearly fit another strip better "
+        "than the one it asked for, it stops and asks whether you want to "
+        "read it again or keep it.\n\n"
+        "This catches the most common slip of all: the instrument was one "
+        "strip too far to the left or right. Without the question, the "
+        "colours would be saved under the wrong strip, and your profile "
+        "would learn wrong colours from them.\n\n"
+        "ChromIQ asks only when another strip fits clearly better, so a "
+        "strip you read correctly should hardly ever bring the question up. "
+        "The check cannot see everything, though: strips that look very "
+        "much alike, as on a chart that is not shuffled, can be mixed up "
+        "without it noticing. So please still look at the strip letter "
+        "before each scan.\n\n"
+        "The box is ticked by default. It works when you read whole strips "
+        "with ChromIQ's own chart-reading engine. If you have switched that "
+        "engine off in Preferences, ArgyllCMS's chartread reads the chart, "
+        "and it has only one switch for this question and the one about "
+        "unexpected colours: “{suppress}” then turns both off, and this box "
+        "does nothing."
+    ).format(suppress=suppress_warnings_label())
 
 
 @dataclass
@@ -3093,6 +3126,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 _sync_option_widget(opt)
                 if opt.checkbox is not None:
                     opt.checkbox.setToolTip(why if is_cr30 else "")
+        # A CR30 is read patch by patch: there is no strip to mix up (4.3.129).
+        # Greyed only, as above: the choice is kept for other instruments.
+        for name in ("_wrong_strip_cb", "_m_wrong_strip_cb"):
+            cb = getattr(self, name, None)
+            if cb is not None:
+                cb.setEnabled(not is_cr30)
+                cb.setToolTip(why if is_cr30 else "")
         if table_on:
             table_options(is_cr30)
         keepout = getattr(self, "_apply_i1io_legend_keepout", None)
@@ -4339,9 +4379,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # instrument and greys out the combo while on. See _make_bidir_row.
         self._make_bidir_row(left, cg, "guided")
 
+        self._wrong_strip_cb, _ = _bool_row(
+            wrong_strip_check_label(), True,
+            wrong_strip_check_label(),
+            wrong_strip_check_help(),
+        )
         self._suppress_cb, _ = _bool_row(
-            tr("Suppress warning messages (-S)"), True,
-            tr("Suppress Warnings (-S)"),
+            suppress_warnings_label(), True,
+            suppress_warnings_label(),
             suppress_warnings_help(),
         )
         self._nocal_cb, _nocal_tip = _bool_row(
@@ -4962,9 +5007,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # Strip-recognition row (mirrors guided): single combo + Auto toggle.
         self._make_bidir_row(left, mcg, "manual")
 
+        self._m_wrong_strip_cb = _bool_row_m(
+            wrong_strip_check_label(), True,
+            wrong_strip_check_label(),
+            wrong_strip_check_help(),
+        )
         self._m_suppress_cb = _bool_row_m(
-            tr("Suppress warning messages (-S)"), True,
-            tr("Suppress Warnings (-S)"),
+            suppress_warnings_label(), True,
+            suppress_warnings_label(),
             suppress_warnings_help(),
         )
         self._m_nocal_cb = _bool_row_m(
@@ -5239,6 +5289,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             "bidir_mode": self._m_bidir_combo.currentData(),
             "bidir_auto": self._m_bidir_auto_cb.isChecked(),
             "suppress":   self._m_suppress_cb.isChecked(),
+            "wrong_strip": self._m_wrong_strip_cb.isChecked(),
             "nocal":      self._m_nocal_cb.isChecked(),
             "pbp":        self._pbp_user_value("manual"),
             # "Live preview" view controls (#126) — preview-only, but saved so a
@@ -5267,6 +5318,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             data.get("bidir_mode"), bool(data.get("bidir")), bool(data.get("force_bidir"))))
         self._m_bidir_auto_cb.setChecked(bool(data.get("bidir_auto", True)))
         self._m_suppress_cb.setChecked(bool(data.get("suppress", True)))
+        # a preset from before 4.3.129 does not name it: on, as for everybody
+        self._m_wrong_strip_cb.setChecked(bool(data.get("wrong_strip", True)))
         self._m_nocal_cb.setChecked(bool(data.get("nocal", False)))
         self._set_pbp_user_value("manual", bool(data.get("pbp", False)))
         # "verify" in an older preset is ignored: the checkbox it drove is gone.
@@ -5311,6 +5364,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 bool(s.get("manual2_chartread_force_bidir", False))))
             self._m_bidir_auto_cb.setChecked(bool(s.get("manual2_chartread_bidir_auto", True)))
             self._m_suppress_cb.setChecked(bool(s.get("manual2_chartread_suppress", True)))
+            self._m_wrong_strip_cb.setChecked(
+                bool(s.get("manual2_chartread_wrong_strip", True)))
             self._m_nocal_cb.setChecked(bool(s.get("manual2_chartread_nocal", False)))
             self._set_pbp_user_value(
                 "manual", bool(s.get("manual2_chartread_pbp", False)))
@@ -28621,6 +28676,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # hard-coded default — those must NOT be linked — so it belongs here.
         ("_pbp_cb", "_m_pbp_cb"),
         ("_suppress_cb", "_m_suppress_cb"),
+        ("_wrong_strip_cb", "_m_wrong_strip_cb"),
         ("_bidir_combo", "_m_bidir_combo"),
         ("_bidir_auto_cb", "_m_bidir_auto_cb"),
         ("_g_overlay_mode", "_m_overlay_mode"),
@@ -29723,6 +29779,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             disable_bidir       = self._resolve_disable_bidir("guided"),
             force_bidir         = self._resolve_force_bidir("guided"),
             suppress_warnings   = self._suppress_cb.isChecked(),
+            wrong_strip_check   = self._wrong_strip_cb.isChecked(),
             # NEVER FROM A CONTROL THE USER CANNOT SEE.
             #
             # "Skip initial calibration (-N)" is built here but hidden outright
@@ -29763,6 +29820,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             disable_bidir       = self._resolve_disable_bidir("manual"),
             force_bidir         = self._resolve_force_bidir("manual"),
             suppress_warnings   = self._m_suppress_cb.isChecked(),
+            wrong_strip_check   = self._m_wrong_strip_cb.isChecked(),
             disable_initial_cal = self._m_nocal_cb.isChecked(),
             patch_by_patch      = self._resolve_patch_by_patch("manual"),
             resume              = self._will_resume("manual"),
@@ -29806,6 +29864,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             s.set("measure_bidir_mode",        self._bidir_combo.currentData())
             s.set("measure_bidir_auto",        self._bidir_auto_cb.isChecked())
             s.set("measure_suppress_warnings", self._suppress_cb.isChecked())
+            s.set("measure_wrong_strip_check", self._wrong_strip_cb.isChecked())
             # NOT measure_no_cal: `_nocal_cb` is hidden in Guided and
             # `_collect_guided` hard-codes the flag off, so saving its state
             # would write a default no Guided user can see or change — D4's
@@ -29832,6 +29891,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             s.set("manual2_chartread_bidir_mode", self._m_bidir_combo.currentData())
             s.set("manual2_chartread_bidir_auto", self._m_bidir_auto_cb.isChecked())
             s.set("manual2_chartread_suppress", self._m_suppress_cb.isChecked())
+            s.set("manual2_chartread_wrong_strip", self._m_wrong_strip_cb.isChecked())
             s.set("manual2_chartread_nocal",    self._m_nocal_cb.isChecked())
             s.set("manual2_chartread_pbp",      self._pbp_user_value("manual"))
             s.set("manual2_overlay_mode",       self._m_overlay_mode.currentData())
@@ -29861,6 +29921,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         ("measure_bidir_mode", "manual2_chartread_bidir_mode"),
         ("measure_bidir_auto", "manual2_chartread_bidir_auto"),
         ("measure_suppress_warnings", "manual2_chartread_suppress"),
+        ("measure_wrong_strip_check", "manual2_chartread_wrong_strip"),
         ("measure_patch_by_patch", "manual2_chartread_pbp"),
         ("measure_overlay_mode", "manual2_overlay_mode"),
         ("measure_only_measured", "manual2_only_measured"),
@@ -29910,6 +29971,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             bool(s.get("measure_force_bidir", False))))
         self._bidir_auto_cb.setChecked(bool(s.get("measure_bidir_auto", True)))
         self._suppress_cb.setChecked(bool(s.get("measure_suppress_warnings", True)))
+        self._wrong_strip_cb.setChecked(bool(s.get("measure_wrong_strip_check", True)))
         self._nocal_cb.setChecked(bool(s.get("measure_no_cal", False)))
         self._set_pbp_user_value(
             "guided", bool(s.get("measure_patch_by_patch", False)))
@@ -29967,6 +30029,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             bool(s.get("manual2_chartread_force_bidir", False))))
         self._m_bidir_auto_cb.setChecked(bool(s.get("manual2_chartread_bidir_auto", True)))
         self._m_suppress_cb.setChecked(bool(s.get("manual2_chartread_suppress", True)))
+        self._m_wrong_strip_cb.setChecked(
+            bool(s.get("manual2_chartread_wrong_strip", True)))
         self._m_nocal_cb.setChecked(bool(s.get("manual2_chartread_nocal", False)))
         self._set_pbp_user_value(
             "manual", bool(s.get("manual2_chartread_pbp", False)))

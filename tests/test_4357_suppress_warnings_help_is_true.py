@@ -1,5 +1,5 @@
-"""The ⓘ of "Suppress warning messages (-S)" names what -S really turns off
-(4.3.57, item 15).
+"""The ⓘ of "Suppress unexpected colour warning (-S)" names what the box really turns off
+(4.3.57, item 15; since 4.3.129 the wrong strip question has its own box).
 
 It named calibration notices, dark-patch range warnings and strip timing;
 -S touches none of them. ArgyllCMS's chartread manual: -S suppresses the
@@ -17,19 +17,20 @@ HELPER = Path(__file__).resolve().parent.parent / "native" / \
 
 def test_the_help_names_the_two_warnings_and_nothing_else():
     text = suppress_warnings_help()
-    assert "Seem to have read strip" in text
-    assert "very unexpected response" in text
+    assert "reads extremely far from it" in text        # the unexpected colour
+    assert "wrong strip now has its own box" in text
     for wrong in ("calibration has changed", "timing", "dark patches"):
         assert wrong not in text
 
 
 def test_the_helper_still_gates_only_those_warnings_on_minus_s():
     """If the helper ever gates another message on -S, the help is wrong
-    again: three places, the wrong strip and the unexpected response of a
-    strip and of one patch."""
+    again: the unexpected response of a strip and of one patch, and the
+    wrong strip only when --wrong-strip was not given."""
     src = HELPER.read_text(encoding="utf-8", errors="replace")
     uses = re.findall(r"if \(.*emit_warnings != 0", src)
     assert len(uses) == 3, uses
+    assert src.count("cq_wrong_strip >= 0 ? cq_wrong_strip : emit_warnings != 0") == 1
 
 
 def test_both_measure_modes_use_it():

@@ -282,6 +282,7 @@ def test_the_engine_flag_is_compared_not_cast(engine, wanted):
 @pytest.mark.parametrize("guided,manual", [
     ("_resume_cb", "_m_resume_cb"),
     ("_suppress_cb", "_m_suppress_cb"),
+    ("_wrong_strip_cb", "_m_wrong_strip_cb"),
     ("_g_only_measured", "_m_only_measured"),
     ("_g_patch_tile", "_m_patch_tile"),
     # "Show overlay" is deliberately NOT here: it was already linked, by

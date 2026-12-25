@@ -212,6 +212,9 @@ DEFAULTS: dict[str, Any] = {
     # Restore Factory Defaults — all four of which fall out of one shared key.
     "log_visible_lines":           9,
     "measure_suppress_warnings":   True,
+    # 4.3.129: the wrong strip question has its own switch, on by default (it was part of
+    # the one above, and so off for nearly everybody)
+    "measure_wrong_strip_check":   True,
     "measure_extra_args":          "",
     # -T IS ON BY DEFAULT, AT 0.7.
     #
