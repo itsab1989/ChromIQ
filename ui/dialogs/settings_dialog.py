@@ -3860,7 +3860,9 @@ class SettingsDialog(QDialog):
 
         # The "turned" i1Profiler export (workflow.i1profiler_turned): one
         # ChromIQ print that i1Profiler can read too, after a quarter turn.
-        from workflow.i1profiler_turned import I1PRO2_VERSION_NOTE
+        from workflow.i1profiler_turned import (I1PRO2_VERSION_NOTE,
+                                                LONG_STRIPS_RULE, SPACERS_RULE,
+                                                SPACERS_TRIED, TRIED_NOTE)
         self._i1p_turned_check = QCheckBox(
             tr("Also write an i1Profiler chart that matches the printed "
                "ChromIQ sheet (i1Pro 2, i1Pro 3 and i1iO, beta)"), self)
@@ -3924,7 +3926,7 @@ class SettingsDialog(QDialog):
                   "yet."),
                tr(
                   "Which charts: an RGB chart made by ChromIQ's layout engine "
-                  "for the i1Pro, with no spacers between the patches and every "
+                  "for the i1Pro, with every "
                   "strip full. Any paper size works, portrait or landscape, and "
                   "so does any number of patches per strip: ChromIQ sets the "
                   "width of i1Profiler's page so that each i1Profiler row holds "
@@ -3938,12 +3940,14 @@ class SettingsDialog(QDialog):
                   "short as i1Profiler lets you make a patch for the i1Pro 2, "
                   "and 25 mm is the longest patch i1Profiler makes. So any "
                   "patch length from 7 to 25 mm works for both. A strip may be up "
-                  "to 241.5 mm long, the longest row i1Profiler makes; "
+                  "to 248 mm long; "
                   "ChromIQ's own strips end at 240 mm unless you set a longer "
                   "“Strip length limit”. A very large chart can be too much for "
                   "one i1Profiler page, which is at most 1270 mm tall: with 8 "
                   "mm wide strips that is about 150 strips (some 3,600 patches) "
                   "in all. Such a chart gets only the note, which says so."),
+               tr(SPACERS_RULE) + " " + tr(SPACERS_TRIED),
+               tr(LONG_STRIPS_RULE),
                tr(
                   "Charts made with ChromIQ 4.3.17: their i1Profiler files were "
                   "written for a quarter turn anticlockwise (strip A the bottom "
@@ -4008,10 +4012,7 @@ class SettingsDialog(QDialog):
                   "A4, Letter, A4 landscape, 4 x 6 inch and 5 x 7 inch paper: "
                   "in i1Profiler 3.8.8 with the i1Pro 3 file, and in "
                   "i1Profiler 3.8.6, the last version that supports the "
-                  "i1Pro 2, with the i1Pro 2 file. Nobody has yet read such a "
-                  "sheet with a "
-                  "real instrument or imported a real i1Profiler measurement "
-                  "of one. Check the result before you rely on it."),
+                  "i1Pro 2, with the i1Pro 2 file.") + " " + tr(TRIED_NOTE),
                tr(
                   "With this off (the default), nothing changes: Create Chart "
                   "writes exactly the files it always wrote."),

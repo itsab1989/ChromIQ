@@ -77,7 +77,9 @@ def charts(tmp_path_factory):
                         patch_h_mm=8.0),
         # two sheets
         "two": _chart(d / "two", "Two", 600),
-        "spacers": _chart(d / "spacers", "Spacers", 200, spacer_mode="colored"),
+        # wider than the 1 mm a file is written for (4.3.130)
+        "spacers": _chart(d / "spacers", "Spacers", 200, spacer_mode="colored",
+                          spacer_width_mm=1.5),
         "munki": _chart(d / "munki", "Munki", 200, instrument="CM"),
         "long": _chart(d / "long", "Long", 200, patch_w_mm=8.0,
                        patch_h_mm=11.0),
@@ -274,10 +276,9 @@ def test_a_strip_longer_than_an_i1profiler_row_gets_the_real_numbers(tmp_path):
     ti2 = _chart(tmp_path / "nl", "NoLimit", 200, patch_w_mm=8.0,
                  patch_h_mm=10.0, paper="A3", nolimit=True)
     plan = T.plan_for(ti2)
-    if plan.columns * plan.patch_len_mm <= 241.5:
-        pytest.skip("this build did not make a strip past the cap")
+    assert plan.strip_len_mm > 248.1
     why = " ".join(plan.family_reasons["i1Pro 3"])
-    assert "241.5 mm" in why and f"{plan.columns}" in why
+    assert "248 mm" in why and f"{plan.strip_len_mm:.1f} mm long" in why
 
 
 def test_a_chart_with_no_patch_map_is_refused_politely(tmp_path):
@@ -335,7 +336,7 @@ def test_the_files_are_written_and_say_what_i1profiler_must_show(charts, tmp_pat
                  f"columns: {plan.columns}, rows: {plan.rows}, pages: 1",
                  "Default display device", "-i1profiler-turned-i1Pro2.txf",
                  "Row 1: strip", "IMPORT", "Import Measurement", ".mxf",
-                 "Nobody has yet read such a sheet with a real instrument",
+                 "An i1Pro 3 has not been tried yet",
                  "with the i1Pro 3 file",
                  # i1Profiler's own labels, per instrument (review 4.3.17 r1)
                  "With an i1Pro 2: Single Scan (M0), or Dual scan "

@@ -143,12 +143,13 @@ def test_a_guided_chart_without_spacers_qualifies(charts):
 
 
 @pytest.mark.parametrize("key", ["spaced_edge", "spaced_bw"])
-def test_a_chart_that_has_spacers_is_still_refused(charts, key):
+def test_a_chart_with_the_i1pros_own_spacers_qualifies(charts, key):
+    """Refused until 4.3.130 (Basti, 2026-12-25): the i1Pro's own spacer is
+    1 mm, the widest a file is written for."""
     plan = T.plan_for(charts[key])
-    assert plan.families == []
-    assert plan.reasons == [
-        "the chart has spacers between its patches; i1Profiler would count "
-        "every spacer as a patch"]
+    assert plan.reasons == []
+    assert plan.families == ["i1Pro 2", "i1Pro 3"], plan.family_reasons
+    assert plan.spacer_mm == pytest.approx(1.0, abs=0.05)
 
 
 def test_spacers_on_sheet_follows_the_renderer():
@@ -232,7 +233,7 @@ def test_an_area_first_grid_on_a3_is_refused_with_the_numbers(area_chart):
     plan = T.plan_for(area_chart)
     assert plan.families == []
     for fam in T.FAMILIES:
-        assert any("longer than the 241.5 mm" in r
+        assert any("longer than the 248 mm" in r
                    for r in plan.family_reasons[fam]), plan.family_reasons
 
 

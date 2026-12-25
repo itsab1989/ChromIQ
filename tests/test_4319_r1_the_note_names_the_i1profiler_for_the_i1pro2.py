@@ -49,7 +49,7 @@ def test_the_note_says_3_8_6_and_legacy_charts_after_the_right_steps(tmp_path):
     # the i1Pro 2 file is no longer called unchecked
     assert "could not be opened" not in note
     assert "in i1Profiler 3.8.6, the last version that supports the i1Pro 2, with the i1Pro 2 file" in note
-    assert "Nobody has yet read such a sheet with a real instrument" in note
+    assert "An i1Pro 3 has not been tried yet" in note
     assert "—" not in note
 
 

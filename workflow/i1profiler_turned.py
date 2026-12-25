@@ -13,7 +13,8 @@ programs.
 Everything here comes from a study measured in i1Profiler 3.8.8 itself
 (2026-10-26, ``ChromIQ-work/2026-10-26_i1profiler_layout/analysis.md``): 540 of
 540 and 1080 of 1080 patches in the same place, worst colour difference 0 of
-255. The physical read with a real instrument has NOT been tested yet.
+255. Read by hand with a real i1Pro 2 (2026-12-25, two A4 sheets of 22 strips of
+30 patches): all 660 patches of each in the right place. No i1Pro 3 yet.
 
 WHICH WAY THE SHEET IS TURNED (4.3.18, Basti 2026-10-27: *"270° would make
 more sense because then the clip border would be on top of the patches and can
@@ -68,10 +69,21 @@ and 8 mm patches, A4 with 7 mm patches 612/612, every grid exact):
   step 3 (set the default to your family) is harmless in 3.8.6 and what
   3.8.8 needs; for the i1Pro 2, 3.8.6 or older is needed at all (X-Rite
   removed it in 3.8.7, `I1PRO2_VERSION_NOTE`).
-* Rows are recognised by patch count plus expected colours, so a spacer would
-  be counted as a patch: charts with spacers never qualify. Nor do the i1Pro
-  (rev A to D), whose i1Profiler charts carry divider bars ChromIQ cannot draw
-  the same way, or any instrument i1Profiler does not read by hand.
+* THIN SPACERS AND STRIPS UP TO 248 mm (4.3.130, approved by Basti
+  2026-12-25). Until then a chart with spacers was refused, because a row is
+  recognised by patch count plus expected colours and a spacer was thought to
+  count as a patch. The two sheets above had spacers of about 0.3 mm and
+  strips of about 248 mm, against an i1Profiler chart of 30 patches of 8.04 mm
+  (241.2 mm) without spacers, and every row was recognised. So the number and
+  the order of the patches must match the sheet, their exact length need not:
+  see ``SPACER_MAX_MM``, ``STRIP_MAX_MM`` and :func:`stated_length_mm`. The
+  grids were checked in i1Profiler 3.8.8 itself, i1Pro 3 files (2026-12-25):
+  30 per strip at 247.8 mm with 0.3 mm spacers and at 246.5 mm with 1 mm ones,
+  34 per strip at 247.9 mm (7.1 mm stated), 7 mm patches without spacers, two
+  sheets with an unfilled last strip: every patch where the file meant it.
+* The i1Pro (rev A to D) does not qualify: its i1Profiler charts carry divider
+  bars ChromIQ cannot draw the same way. Nor does any instrument i1Profiler
+  does not read by hand.
 
 THE WAY BACK. i1Profiler numbers the readings of its own chart 1..N in
 patch-list order (a real round trip, 2026-08-08, kept the order exactly: see
@@ -136,6 +148,24 @@ SLIDER = {"i1Pro 2": (7.0, 25.0, 8.0, 12.0), "i1Pro 3": (6.0, 25.0, 6.0, 12.0)}
 #: fine). The strip WIDTH is a separate limit: i1Profiler's patch height is
 #: held inside 8 to 12 mm for the i1Pro 2 (``design_settings``), unchanged.
 PATCH_LEN_MM = {"i1Pro 2": (7.0, 25.0), "i1Pro 3": (7.0, 25.0)}
+
+#: The longest strip a file is written for, mm, from the start of its first
+#: patch to the end of its last (4.3.130). Not i1Profiler's limit (that is
+#: ``ROW_CAP_MM``, met by stating shorter patches) but the ruler's: 248 mm is
+#: what a tester measured as safe on the i1Pro 2's, and strips of 247.8 and
+#: 248.6 mm were read there. The first i1Pro's ruler ends at 238 mm (the same
+#: tester); no file is written for that instrument. The i1Pro 3's was never
+#: tried, and the note says so.
+STRIP_MAX_MM = 248.0
+
+#: The widest spacer a file is written for, mm (4.3.130). SHOWN with an i1Pro
+#: 2: about 0.3 mm, black and white. TOLD by the same tester: ordinary black
+#: or white spacers, about 1 mm, on older sheets. 1 mm is also the i1Pro's own
+#: spacer at scale 1 (``instruments._build_base``), and less than a quarter of
+#: its 4.5 mm aperture, so the instrument never sees the spacer alone and no
+#: reading of it stands level like a patch does. Nothing is known of wider
+#: ones, so they are refused.
+SPACER_MAX_MM = 1.0
 
 #: A4 landscape as i1Profiler writes it, and the room its page keeps above and
 #: below the patch block (24.5 mm measured from the top, 20 mm reserve).
@@ -280,6 +310,14 @@ class TurnedPlan:
     sheets: int = 1
     turn: str = CLOCKWISE                         # which quarter turn
     clip_border: bool = True                      # the chart has one
+    #: The printed strip, first patch to last, and the spacer between two
+    #: patches (0 = none). ``patch_len_mm`` is what the FILE states; on a
+    #: chart without spacers that fits i1Profiler's row it is the printed one.
+    strip_len_mm: float = 0.0
+    spacer_mm: float = 0.0
+    #: The file states shorter patches because the strip is longer than an
+    #: i1Profiler row.
+    shortened: bool = False
 
     @property
     def families(self) -> list:
@@ -298,6 +336,23 @@ def window_mm(per_strip: int, family: str) -> "tuple[float, float]":
     i1Profiler row: ``(exclusive lower, inclusive upper)`` in mm."""
     lo_cap, hi_cap = ROW_CAP_MM[family]
     return hi_cap / (per_strip + 1), lo_cap / per_strip
+
+
+def stated_length_mm(per_strip: int, strip_len_mm: float) -> float:
+    """The patch length the file states for a strip of *per_strip* patches
+    that is *strip_len_mm* long on paper, spacers included (4.3.130).
+
+    i1Profiler's row then is as long as the printed strip: ``strip / P``,
+    which is the patch itself on a chart without spacers. Where that row would
+    pass ``ROW_CAP_MM``, the longest that still fits, ``241.5 / P`` cut (not
+    rounded) to the 0.01 mm the file holds. That always lies in the ruler
+    window (`window_mm`), so i1Profiler makes exactly P columns; a strip of
+    ``STRIP_MAX_MM`` is stated 2.6 % short, as on the sheets that were read."""
+    cap = min(lo for lo, _hi in ROW_CAP_MM.values())
+    length = round(strip_len_mm / per_strip, 2)
+    if per_strip * length > cap + 1e-9:
+        length = math.floor(cap / per_strip * 100 + 1e-6) / 100
+    return length
 
 
 def _strip_label(loc: str, labels=None) -> str:
@@ -420,14 +475,10 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
         plan.reasons.append(tr(
             "the chart is laid out for the {instrument}, not for the i1Pro 2 "
             "or i1Pro 3").format(instrument=name))
-    # One question, asked of the sheet: an edge spacer is only ever drawn on a
-    # chart that has spacers between its patches too (`spacers_on_sheet`), so
-    # that one reason covers both, and 4.3.17's "spacers at the ends of its
-    # strips" (said of sheets that had none) is gone.
-    if spacers_on_sheet(recipe)[0]:
-        plan.reasons.append(tr(
-            "the chart has spacers between its patches; i1Profiler would "
-            "count every spacer as a patch"))
+    # Asked of the sheet, not of the "Edge spacers" box (`spacers_on_sheet`).
+    # A spacer at the end of a strip is only ever drawn on a chart that has
+    # them between its patches too, so their width answers for both (4.3.130).
+    spaced = spacers_on_sheet(recipe)[0]
     if plan.reasons:
         return plan
 
@@ -473,7 +524,8 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
                                                strips=len(strips), per=per))
         return plan
 
-    # Patch length = the pitch along the strip; the patches must touch.
+    # Patch length = the pitch along the strip; the patches must touch, or
+    # have a spacer between them.
     lengths, gaps = [], []
     for m in members:
         m.sort(key=lambda p: p["y"])
@@ -482,7 +534,18 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
         for a, b in zip(m, m[1:]):
             gaps.append((b["y"] - (a["y"] + a["h"])) * mm)
     worst_gap = max(gaps) if gaps else 0.0
-    if worst_gap > 0.2:
+    if spaced and gaps:
+        # Rectangles are whole pixels, so one gap says 11 px and the next 13;
+        # their mean is the spacer to half a pixel.
+        plan.spacer_mm = max(0.0, sum(gaps) / len(gaps))
+        if plan.spacer_mm > SPACER_MAX_MM + mm / 2 + 1e-6:
+            plan.reasons.append(tr(
+                "the spacers between its patches are {width} mm wide, and "
+                "these files are written only for spacers of at most {max} "
+                "mm: i1Profiler could take a wider one for a patch").format(
+                    width=f"{plan.spacer_mm:.2f}", max=f"{SPACER_MAX_MM:g}"))
+            return plan
+    elif worst_gap > 0.2:
         plan.reasons.append(tr(
             "there is a gap of {gap} mm between patches in a strip; "
             "i1Profiler needs the patches of a row to touch").format(
@@ -495,10 +558,20 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
                 lo=f"{min(lengths):.2f}", hi=f"{max(lengths):.2f}"))
         return plan
     plen = round(plen, 2)
+    plan.strip_len_mm = sum(lengths) / len(lengths) * per
+    # The patch as printed, without its spacer.
+    printed = (plen if not plan.spacer_mm else
+               (plan.strip_len_mm - (per - 1) * plan.spacer_mm) / per)
     # Strips are whole pixels wide (94 or 95 px for 8 mm at 300 dpi), so the
     # mean over the patches, to 0.1 mm, is the width the recipe asked for.
     swid = round(sum(p["w"] for p in patches) / len(patches) * mm, 1)
-    plan.patch_len_mm, plan.strip_w_mm = plen, swid
+    stated = stated_length_mm(per, plan.strip_len_mm)
+    plan.shortened = stated < plen - 1e-9
+    longest = min(hi for _lo, hi in PATCH_LEN_MM.values())
+    if plan.spacer_mm and printed <= longest + mm / 2:
+        # A 25 mm patch and its spacer: the file states the longest patch.
+        stated = min(stated, longest)
+    plan.patch_len_mm, plan.strip_w_mm = stated, swid
 
     # Every location must be in the chart, once.
     locs = [p["loc"] for m in members for p in m]
@@ -510,25 +583,24 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
     for fam in FAMILIES:
         why = []
         lo_len, hi_len = PATCH_LEN_MM[fam]
-        cap_lo = ROW_CAP_MM[fam][0]
-        if per * plen > cap_lo + 1e-9:
-            # Longer than any i1Profiler row. ChromIQ's own limit is 240 mm,
-            # but two kinds of chart pass it: one built with "No strip length
-            # limit", and EVERY "Prioritise chart area" chart on a page taller
-            # than that, because area-first fills past the ruler by design and
-            # warns (geometry.compute, `fill_beyond_ruler`; Knut). Measured
-            # 4.3.18 with the margins Create Chart gives an i1Pro chart (38 /
-            # 9 / 19 / 26 mm): A4 and Letter portrait stay within 240 mm, so
-            # pharmacist's 24 strips of 27 (forum 149890) qualify there for
-            # both families (8.88 mm patches, the i1Pro 2 from 7 mm since
-            # 4.3.18); A3 makes 362.9 mm strips and Legal 298.4 mm. A strip
-            # shorter than the ruler window is fine now: the page is made
-            # narrow enough for it (`design_settings`).
+        # A printed length is known to half a pixel, a touching patch's
+        # (a mean over the strip) to 0.01 mm.
+        slack = mm / 2 if plan.spacer_mm else 1e-9
+        if plan.strip_len_mm > STRIP_MAX_MM + mm:
+            # Longer than the ruler. ChromIQ's own limit is 240 mm, but two
+            # kinds of chart pass it: one built with a longer "Max strip
+            # length" or "No strip length limit", and EVERY "Prioritise chart
+            # area" chart on a page taller than that, because area-first fills
+            # past the ruler by design and warns (geometry.compute,
+            # `fill_beyond_ruler`; Knut). Measured 4.3.18 with the margins
+            # Create Chart gives an i1Pro chart (38 / 9 / 19 / 26 mm): A4 and
+            # Letter portrait stay within 240 mm; A3 makes 362.9 mm strips and
+            # Legal 298.4 mm. A strip shorter than the ruler window is fine:
+            # the page is made narrow enough for it (`design_settings`).
             why.append(tr(
-                "the strips are {strip} mm long ({per} patches of {len} mm), "
-                "longer than the {cap} mm an i1Profiler row can hold").format(
-                    strip=f"{per * plen:.1f}", per=per, len=f"{plen:.2f}",
-                    cap=f"{cap_lo:g}"))
+                "the strips are {strip} mm long, longer than the {cap} mm "
+                "that fit the ruler of an i1Pro 2").format(
+                    strip=f"{plan.strip_len_mm:.1f}", cap=f"{STRIP_MAX_MM:g}"))
             if str(recipe.get("layout_mode") or "") == "area_first":
                 hint = tr(
                     "Why the strips are so long: this chart was made with "
@@ -540,17 +612,29 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
                     "within ChromIQ's strip length limit: 240 mm for the "
                     "i1Pro, which fits one i1Profiler row, as long as \"Max "
                     "strip length\" is left on auto (or set to at most "
-                    "241.5 mm) and \"Don't cap strip length\" is not ticked. "
+                    "248 mm) and \"Don't cap strip length\" is not ticked. "
                     "How many strips the sheet has does not matter.")
                 if hint not in plan.hints:
-                    plan.hints.append(hint)
-        elif not (lo_len - 1e-9 <= plen <= hi_len + 1e-9):
+                    plan.hints += [hint, tr(
+                        "Or keep that setting and make the top or bottom "
+                        "margin larger, until the strips are at most 248 mm "
+                        "long.")]
+        elif not (lo_len - slack <= printed <= hi_len + slack):
             why.append(tr(
                 "the patches are {len} mm long along the strip, and the "
                 "{family} file is written only for patches {lo} to {hi} mm "
                 "long").format(
-                    len=f"{plen:.2f}", lo=f"{lo_len:g}", hi=f"{hi_len:g}",
+                    len=f"{printed:.2f}", lo=f"{lo_len:g}", hi=f"{hi_len:g}",
                     family=fam))
+        elif stated < lo_len - 1e-9:
+            why.append(tr(
+                "the strips are {strip} mm long and hold {per} patches each. "
+                "An i1Profiler row is at most {cap} mm long, so every patch "
+                "would have to be {len} mm long there, shorter than the {min} "
+                "mm these files are written for").format(
+                    strip=f"{plan.strip_len_mm:.1f}", per=per,
+                    cap=f"{ROW_CAP_MM[fam][0]:g}", len=f"{stated:.2f}",
+                    min=f"{lo_len:g}"))
         need_h = math.ceil(BLOCK_TOP_MM + len(strips) * min(
             max(swid, SLIDER[fam][2]), SLIDER[fam][3]) + BLOCK_BOTTOM_MM)
         if need_h > PAGE_MAX_H_MM:
@@ -618,7 +702,8 @@ def page_width_mm(plan: TurnedPlan, family: str) -> float:
 
 
 def design_settings(plan: TurnedPlan, family: str) -> dict:
-    """i1Profiler's settings for *family*: patch width = ChromIQ's patch length,
+    """i1Profiler's settings for *family*: patch width = ChromIQ's patch length
+    (`stated_length_mm` where the chart has spacers or a very long strip),
     patch height = the strip width (held inside the slider), one tall page as
     wide as `page_width_mm` says."""
     wlo, whi, hlo, hhi = SLIDER[family]
@@ -793,6 +878,11 @@ def _order_doc(plan: TurnedPlan, ti2: Path, earlier: "list | None" = None) -> di
                          for r, s, lab in plan.row_strips],
         "order": [{"sample_id": sid, "loc": loc} for sid, loc, _v in plan.order],
     }
+    # Only where the sheet differs from what the file states, so every other
+    # chart's order file is the one 4.3.129 wrote.
+    if plan.spacer_mm or plan.shortened:
+        doc["sheet_strip_length_mm"] = round(plan.strip_len_mm, 2)
+        doc["sheet_spacer_mm"] = round(plan.spacer_mm, 2)
     if earlier:
         doc["earlier_orders"] = earlier
     return doc
@@ -946,6 +1036,64 @@ PAGE_SETTINGS_NOTE = (
     "measurement once more. Your measurements stay exactly as they were.")
 
 
+#: What has been read with a real instrument (the note and the Preferences
+#: tooltip). Evidence: ChromIQ-work/2026-12-25_pharmacist_twin.
+TRIED_NOTE = (
+    "With a real instrument, two printed A4 sheets have been compared so far, "
+    "each with 22 strips of 30 patches, read by hand with one i1Pro 2. "
+    "i1Profiler put all 660 patches of each sheet in the right place, and its "
+    "readings agreed closely with ChromIQ's. An i1Pro 3 has not been tried "
+    "yet. Please check the result before you rely on it.")
+
+#: The rule for spacers (both notes and the tooltip).
+SPACERS_RULE = (
+    "Spacers between the patches are fine as long as they are at most 1 mm "
+    "wide. i1Profiler does not draw them in its own chart, but that does no "
+    "harm: only the number of patches in a row and their order have to match "
+    "your sheet.")
+
+#: How far that rule has been tried (the note of a chart with spacers, and
+#: the tooltip).
+SPACERS_TRIED = (
+    "What has been tried: spacers of about 0.3 mm, in black and white, were "
+    "read without trouble on two sheets with an i1Pro 2. The same tester says "
+    "that older sheets with ordinary black or white spacers were read well "
+    "too, but there are no measurements of those yet. Coloured spacers have not "
+    "been tried. If i1Profiler keeps asking you to read a row again although "
+    "you read it well, make the chart again with narrower spacers, or without "
+    "any.")
+
+#: The rule for long strips (both notes and the tooltip).
+LONG_STRIPS_RULE = (
+    "A row in i1Profiler is at most 241.5 mm long. If your strips are longer, "
+    "up to 248 mm, the file gives i1Profiler slightly shorter patches than the "
+    "ones on your sheet, so that each strip is still exactly one row. Strips "
+    "of about 248 mm were read well along the ruler of an i1Pro 2. Whether "
+    "they fit the ruler of the i1Pro 3 has not been tried. They are too long "
+    "for the first i1Pro, whose ruler ends at about 238 mm, so do not make "
+    "such a chart if you also want to measure it with that one.")
+
+
+def _sheet_notes(plan: TurnedPlan) -> list:
+    """What the note says of THIS sheet's spacers and long strips."""
+    out = []
+    if plan.spacer_mm:
+        out += ["", tr("The spacers on this sheet"),
+                tr("This sheet has spacers between its patches, about {width} "
+                   "mm wide.").format(width=f"{plan.spacer_mm:.1f}")
+                + " " + tr(SPACERS_RULE),
+                tr(SPACERS_TRIED)]
+    if plan.shortened:
+        out += ["", tr("The long strips on this sheet"),
+                tr("The strips of this sheet are {strip} mm long, and the "
+                   "file gives i1Profiler patches that are {len} mm "
+                   "long.").format(
+                       strip=f"{plan.strip_len_mm:.1f}",
+                       len=f"{plan.patch_len_mm:.2f}")
+                + " " + tr(LONG_STRIPS_RULE)]
+    return out
+
+
 def note_qualified(plan: TurnedPlan, chart_name: str, files: TurnedFiles,
                    written_again: bool = False) -> str:
     """The plain-language note for a chart that qualifies.
@@ -974,10 +1122,7 @@ def note_qualified(plan: TurnedPlan, chart_name: str, files: TurnedFiles,
         "on A4, Letter, A4 landscape, 4 x 6 inch and 5 x 7 inch paper: in "
         "i1Profiler 3.8.8 with the i1Pro 3 file, and in i1Profiler 3.8.6, "
         "the last version that supports the i1Pro 2, with the i1Pro 2 "
-        "file. Nobody "
-        "has yet read such a sheet with a real instrument, or imported a real "
-        "i1Profiler measurement of one. Please check the result before you "
-        "rely on it."))
+        "file.") + " " + tr(TRIED_NOTE))
     parts.append("")
     if written_again:
         if plan.turn == CLOCKWISE:
@@ -1023,6 +1168,7 @@ def note_qualified(plan: TurnedPlan, chart_name: str, files: TurnedFiles,
         else:
             parts.append(tr("  {family}: no file, because {why}.").format(
                 family=fam, why="; ".join(plan.family_reasons.get(fam, []))))
+    parts += _sheet_notes(plan)
     parts.append("")
     parts.append(tr("Step by step"))
     parts.append(tr(
@@ -1209,9 +1355,9 @@ def note_not_qualified(plan: TurnedPlan, chart_name: str) -> str:
     parts.append("")
     parts.append(tr(
         "What qualifies: an RGB chart made by ChromIQ's layout engine for the "
-        "i1Pro family, with no spacers and every strip full, on any paper "
+        "i1Pro family, with every strip full, on any paper "
         "size, portrait or landscape. Along the strip the patches must be 7 "
-        "to 25 mm long (for the i1Pro 2 and the i1Pro 3 alike), a strip may be at most 241.5 mm long, and the whole chart has to "
+        "to 25 mm long (for the i1Pro 2 and the i1Pro 3 alike), a strip may be at most 248 mm long, and the whole chart has to "
         "fit on one i1Profiler page, which is at most 1270 mm tall. "
         "i1Profiler gives each strip a row as tall as the strip is wide, but "
         "at least 8 mm (6 mm for the i1Pro 3) and at most 12 mm, so that is "
@@ -1222,14 +1368,16 @@ def note_not_qualified(plan: TurnedPlan, chart_name: str) -> str:
         "patches from 7 to 25 mm long (the i1Pro 3 file). Whatever the "
         "chart, always check, as step 5 of the note for a qualifying chart "
         "says, that i1Profiler shows exactly the grid that note names."))
+    parts.append(tr(SPACERS_RULE))
+    parts.append(tr(LONG_STRIPS_RULE))
     parts.append(tr(
         "How to make one: on Create Chart choose MANUAL and the instrument "
         "i1Pro / i1Pro 2 / i1Pro 3, tick \"Use the ChromIQ layout engine "
         "instead of printtarg\", set Create layout to \"Prioritise patch "
         "size, then fit to page\", type a patch size of 8 x 10 mm (8 mm "
         "across the strip, 10 mm along it), leave the patch count on Auto, "
-        "open Expert Options and set Spacers to None. Then press Generate "
-        "Chart again."))
+        "open Expert Options and set Spacers to None, or keep the spacers at "
+        "most 1 mm wide. Then press Generate Chart again."))
     return "\n".join(parts) + "\n"
 
 

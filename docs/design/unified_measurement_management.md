@@ -17237,8 +17237,9 @@ of I.14 are unchanged except where this block says so.
   file is used whichever family is the default. The tooltip, the note and
   the release notes say all of this, that the i1Pro 2 needs 3.8.6 or older,
   and to leave "Use legacy charts" off; they also tell the person to check
-  the grid in step 5 whatever the chart. Still no sheet has been read with a
-  real instrument.
+  the grid in step 5 whatever the chart. No sheet had been read with a
+  real instrument then; two have been since (2026-12-25, the 4.3.130 block
+  below).
 * Tests: `tests/test_i1profiler_turned_export.py` (both turns, the clip side,
   the page width for every patch length, every paper),
   `tests/test_i1profiler_turned_4317_files.py` (4.3.17's files, the earlier
@@ -17380,6 +17381,61 @@ it is a bug fix it"*); the behaviour and the wording await approval.
   fill rule and `write_pwxf`, against pharmacist's files where they are on
   disk).
 
+
+### ⏳ Awaiting confirmation — §I.14, turned files for charts with thin spacers and for strips up to 248 mm (beta, 4.3.130)
+
+**Confirmed by:** *nobody yet.*
+
+Basti approved building it on 2026-12-25 (thin spacers in the i1Profiler file,
+and longer rows, for 4.3.130). What was built, and the wording, await his
+confirmation. The pairing of points 1 to 4 of I.14 is unchanged: the order file
+names the same patches in the same way, and a spacer is not a patch in it.
+
+* **Evidence.** Two A4 sheets, one real i1Pro 2, by hand along its ruler: 22
+  strips of 30 patches of about 7.97 mm with black and white spacers of about
+  0.3 mm, strips 247.8 mm (one sheet) and 248.6 mm (the other, by the layout
+  stored when it was printed) from first patch to last. i1Profiler's chart was
+  30 x 8.04 mm = 241.2 mm without spacers, and all 660 patches of both sheets
+  came back in the right order. The tester's word only: older sheets with
+  ordinary black or white spacers were read too. Not tried: coloured spacers,
+  spacers of a known width above 0.35 mm, the i1Pro 3.
+* **The patch length in the file** (`stated_length_mm`) is the printed strip
+  divided by its number of patches, spacers included, to 0.01 mm. Where such a
+  row would pass 241.5 mm, i1Profiler's limit, it is `241.5 / patches` cut to
+  0.01 mm. By the measured rules i1Profiler then makes exactly the chart's rows
+  and columns. A chart without spacers whose strips are at most 241.5 mm long
+  gets the very files it got before. A 25 mm patch with a spacer is stated as
+  25 mm, i1Profiler's longest.
+* **The grid, checked in i1Profiler 3.8.8** (2026-12-25, the i1Pro 3 files,
+  loaded on its Test Chart page and compared with the chart image it saves): six
+  charts, 4,550 patches, each in the place the file meant, on one page: no
+  spacers; 0.3 mm spacers with 30 patches in 247.8 mm; 1 mm spacers; 7 mm
+  patches; 34 patches in 247.9 mm (stated 7.1 mm); two sheets with a last strip
+  that is padded. 3.8.8 has no i1Pro 2: it opens that file as an i1Pro 3 one
+  and makes another grid (33 x 20 for 30 x 22), as the note warns. The i1Pro 2
+  file of a chart with spacers was not loaded in 3.8.6 or older.
+* **Spacers: at most 1 mm wide.** That is the i1Pro's own spacer at scale 1 and
+  less than a quarter of its 4.5 mm aperture. The colour is not restricted; the
+  note says which colours were tried. A wider spacer is refused with its width.
+  Spacers at the ends of a strip lie outside the patches and change nothing.
+* **Strips: at most 248 mm**, first patch to last (what the tester measured as
+  safe on the i1Pro 2's ruler). Longer ones are refused with their length. The
+  i1Pro 3 file is written too, and the note says such a strip has not been tried
+  on its ruler. The first i1Pro has no file; the note adds that its ruler ends
+  at about 238 mm.
+* **Still refused:** a gap of bare paper above 0.2 mm on a chart without
+  spacers (nobody asked for it or tried it), a printed patch shorter than 7 mm
+  or longer than 25 mm, so many patches in a strip longer than 241.5 mm that the
+  file would have to state less than 7 mm (35 or more in 248 mm), strips that
+  are not full, a chart that needs a page above 1270 mm, and every chart that is
+  not an RGB chart for the i1Pro. Hexagons do not exist for the i1Pro.
+* **The note** says for a chart with spacers, or with strips longer than an
+  i1Profiler row, what has been tried with a real instrument and what has not.
+  Its step 5, check that i1Profiler shows exactly this grid, is unchanged.
+
+Code: `workflow/i1profiler_turned.py` (`SPACER_MAX_MM`, `STRIP_MAX_MM`,
+`stated_length_mm`, `plan_for`). Tests:
+`tests/test_4430_turned_export_with_spacers_and_long_strips.py`.
 
 ### ⏳ Awaiting confirmation — §I.14, a turned measurement on another grid is judged by its colours (beta, 4.3.32)
 
