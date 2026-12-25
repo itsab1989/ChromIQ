@@ -5370,7 +5370,7 @@ class SettingsDialog(QDialog):
 
         credit2 = QLabel(
             tr("Built on ArgyllCMS by Graeme Gill · Made possible by Knut Georg Larsson · "
-            "Testing & feedback: Nelson (Pharmacist), Alan Goldhammer"), self
+            "Testing & feedback: Nelson Lau (Pharmacist), Alan Goldhammer"), self
         )
         credit2.setAlignment(Qt.AlignmentFlag.AlignCenter)
         _ink(credit2, "#606060", " font-size: 11px;", level="faint")
