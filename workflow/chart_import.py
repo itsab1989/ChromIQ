@@ -407,23 +407,13 @@ def rebuild_missing_pages(ti2_path: "Path | str",
             log.warning("%s: no pages were kept, because none could be drawn "
                         "with every patch where the chart file says", ti2.name)
             return []
-        # One page is <stem>.tif and several are <stem>_01.tif…, which is
-        # printtarg's own convention and the one the run folder already uses.
-        many = len(got.tiffs) > 1
-        for i, tif in enumerate(sorted(got.tiffs), start=1):
-            dst = ti2.with_name(f"{ti2.stem}_{i:02d}{tif.suffix}" if many
-                                else f"{ti2.stem}{tif.suffix}")
-            shutil.copy2(tif, dst)
-            out.append(dst)
-        ti1 = ti2.with_suffix(".ti1")
-        if not ti1.exists() and got.ti1 is not None and got.ti1.exists():
-            shutil.copy2(got.ti1, ti1)
-        if got.how != "record":
-            # another sheet than the one the chart's side files describe
-            _set_the_first_sheet_aside(ti2)
-        # where the patches are on THESE pages, for the preview
-        if got.strips_json is not None:
-            shutil.copy2(got.strips_json, ti2.with_suffix(".strips.json"))
+        try:
+            out = _put_in_place(ti2, got)
+        except OSError as exc:            # a full disk, a locked file
+            log.warning("%s: no pages were kept, because they or the files "
+                        "beside them could not be put in place: %s",
+                        ti2.name, exc)
+            return []
     finally:
         shutil.rmtree(work, ignore_errors=True)
     log.info("drew %d pages for the imported chart %s", len(out), ti2.name)
@@ -431,6 +421,61 @@ def rebuild_missing_pages(ti2_path: "Path | str",
         # (pages drawn from the chart's own record have the frame in place)
         drop_frame_claim(ti2)
     return out
+
+
+def _put_in_place(ti2: Path, got) -> "list[Path]":
+    """The drawn pages *got* beside *ti2*: all of them, or everything as it was
+    and an OSError.
+
+    They are copied under other names first (a full disk stops here, with
+    nothing changed), then the files that describe another sheet are set aside,
+    and only then the pages get their names. So new pages never stand beside
+    the patch places of the old sheet, not even when a file cannot be moved
+    (locked, or on Windows open in another program)."""
+    # One page is <stem>.tif and several are <stem>_01.tif…, which is
+    # printtarg's own convention and the one the run folder already uses.
+    many = len(got.tiffs) > 1
+    pages = [(tif, ti2.with_name(f"{ti2.stem}_{i:02d}{tif.suffix}" if many
+                                 else f"{ti2.stem}{tif.suffix}"))
+             for i, tif in enumerate(sorted(got.tiffs), start=1)]
+    beside = []
+    ti1 = ti2.with_suffix(".ti1")
+    if not ti1.exists() and got.ti1 is not None and got.ti1.exists():
+        beside.append((got.ti1, ti1))
+    # where the patches are on THESE pages, for the preview
+    places = ti2.with_suffix(".strips.json")
+    if got.strips_json is not None and not (
+            got.how == "record" and places.is_file()
+            and places.read_bytes() == got.strips_json.read_bytes()):
+        beside.append((got.strips_json, places))
+    parts = {dst: dst.with_name(dst.name + ".part")
+             for _src, dst in beside + pages}
+    moved: "dict[Path, Path]" = {}
+    placed: "list[Path]" = []
+    try:
+        for src, dst in beside + pages:
+            shutil.copy2(src, parts[dst])
+        if got.how != "record":
+            # another sheet than the one the chart's side files describe
+            _set_the_first_sheet_aside(ti2, moved)
+        for dst, part in parts.items():     # the pages last
+            new = not dst.exists()
+            part.replace(dst)
+            if new:
+                placed.append(dst)
+    except OSError:
+        for path in (*placed, *parts.values()):
+            path.unlink(missing_ok=True)
+        for src, kept in moved.items():     # (over what was written since)
+            kept.replace(src)
+        for folder in {kept.parent for kept in moved.values()}:
+            try:
+                folder.rmdir()
+                folder.parent.rmdir()       # old/, when it was made for this
+            except OSError:
+                pass
+        raise
+    return [dst for _src, dst in pages]
 
 
 #: What ``channels.json`` records of the SHEET a chart was laid out on: where
@@ -446,7 +491,19 @@ _PLACES_ON_THE_SHEET = ("strips", "patches", "dpi", "paper_mm",
                         "cht_pages", "locs")
 
 
-def _set_the_first_sheet_aside(ti2: Path) -> None:
+def _can_be_moved(path: Path) -> bool:
+    """Whether *path* can leave its place: not when it is locked, nor on
+    Windows while another program has it open."""
+    probe = path.with_name(path.name + ".moving")
+    try:
+        path.rename(probe)
+        probe.rename(path)
+    except OSError:
+        return False
+    return True
+
+
+def _set_the_first_sheet_aside(ti2: Path, moved: "dict[Path, Path]") -> None:
     """Pages of another sheet are about to stand beside *ti2*: patch size and
     margins can differ from the sheet the chart was first printed on. Every
     file that says where the patches are on THAT sheet leaves its place, or it
@@ -458,7 +515,12 @@ def _set_the_first_sheet_aside(ti2: Path) -> None:
     folder beside the chart (a run's own, or ``verifications/old/``), where
     every displaced file goes, and ``channels.json`` stays without the places,
     its original in the same folder: somebody who has the first print can still
-    scan and read it with them."""
+    scan and read it with them.
+
+    When a file that holds places cannot be moved, nothing is and this raises
+    an OSError: no page may stand beside it. Only the PDF may stay then (it is
+    often open in a viewer): ChromIQ reads no place from it, and it is a whole
+    chart by itself. *moved* gets every move, for the caller to undo."""
     import json
 
     from core.file_manager import Run, stem_files
@@ -485,7 +547,16 @@ def _set_the_first_sheet_aside(ti2: Path) -> None:
               if p.stem.rsplit("_", 1)[-1].isdigit()]
     if kept is not None:
         paths.append(side)
-    where = Run.for_dir(ti2.parent).archive_to_old(paths)
+    stuck = [p for p in paths if p.exists() and not _can_be_moved(p)]
+    if any(p.suffix != ".pdf" for p in stuck):
+        raise PermissionError("cannot be moved: "
+                              + ", ".join(p.name for p in stuck))
+    if stuck:
+        log.warning("%s: %s cannot be moved (locked or open), so it stays. It "
+                    "shows the sheet the chart was first printed on",
+                    ti2.name, stuck[0].name)
+    where = Run.for_dir(ti2.parent).archive_to_old(
+        [p for p in paths if p not in stuck], moved=moved)
     if kept is not None:
         side.write_text(kept, encoding="utf-8")
     if where is not None:
