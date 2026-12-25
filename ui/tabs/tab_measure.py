@@ -20255,6 +20255,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             avg_btn = QPushButton(tr("Average all reads && build →"), dlg)
             avg_btn.setObjectName("primary")
             avg_btn.clicked.connect(lambda: _pick("average"))
+            avg_btn.setDefault(True)      # Return presses the filled button (K44)
             for b in (last_btn, again_btn, avg_btn):
                 btn_row.addWidget(b)
         else:
@@ -20278,6 +20279,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "profile is not built yet — press “Build Profile” there when "
                 "your settings are how you want them."))
             build_btn.clicked.connect(lambda: _pick("build"))
+            build_btn.setDefault(True)
             for b in (reread_btn, again_btn, close_btn, build_btn):
                 btn_row.addWidget(b)
         layout.addLayout(btn_row)
@@ -23806,6 +23808,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             avg_btn = QPushButton(tr("Average all reads && build →"), dlg)
             avg_btn.setObjectName("primary")
             avg_btn.clicked.connect(lambda: _pick("average"))
+            avg_btn.setDefault(True)      # Return presses the filled button (K44)
             for b in (again_btn, last_btn, avg_btn):
                 btn_row.addWidget(b)
         else:
@@ -23824,6 +23827,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "profile is not built yet — press “Build Profile” there when "
                 "your settings are how you want them."))
             cont_btn.clicked.connect(lambda: _pick("continue"))
+            cont_btn.setDefault(True)
             for b in (again_btn, close_btn, cont_btn):
                 btn_row.addWidget(b)
         layout.addLayout(btn_row)
