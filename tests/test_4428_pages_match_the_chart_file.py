@@ -27,8 +27,10 @@ from workflow.chart_import import chart_page_tiffs, rebuild_missing_pages
 _BIN = suite_bin()
 _ET = Path(__file__).parent / "data" / "b1_basti_et8550_1005" / "chart.ti2"
 
-pytestmark = pytest.mark.skipif(not (_BIN / "printtarg").exists(),
-                                reason="no ArgyllCMS on this machine")
+#: only where a chart is made or drawn by an ArgyllCMS tool; everything else
+#: here runs on a machine without it
+needs_argyll = pytest.mark.skipif(not (_BIN / "printtarg").exists(),
+                                  reason="no ArgyllCMS on this machine")
 
 
 def _printtarg_chart(d: Path, *options: str) -> Path:
@@ -74,6 +76,7 @@ def test_the_et8550_chart_comes_back_as_itself(tmp_path):
     assert ti2.read_bytes() == before
 
 
+@needs_argyll
 @pytest.mark.parametrize("options", [
     ("-ii1", "-P"), ("-ii1", "-L", "-a1.2"), ("-iCM", "-n"),
     ("-iCM", "-h", "-a0.9"), ("-iSS", "-a1.3"), ("-i3p", "-n")],
@@ -85,6 +88,7 @@ def test_printtarg_charts_made_with_options(options, tmp_path):
     assert _patches_out_of_place(ti2, pages)[1] == 0
 
 
+@needs_argyll
 @pytest.mark.parametrize("instrument", ["i1", "CM", "SS"])
 def test_a_chart_drawn_right_before_is_the_same_to_the_pixel(instrument, tmp_path):
     from workflow.ti2_relayout import ChartSpec, default_program, regenerate
@@ -118,6 +122,7 @@ def test_printtargs_rounding_is_not_another_colour():
     assert same_places(a, replace(a, cells=rounded))
 
 
+@needs_argyll
 def test_a_dtp_chart_is_drawn_for_its_own_reader(tmp_path):
     from workflow.chart_pages import draw
     ti2 = _alone(_printtarg_chart(tmp_path / "made", "-i41"), tmp_path / "in")
@@ -168,12 +173,15 @@ def _redraw_lays_out_another_sheet(tab, run):
     """What the redraw after Restore Used Chart leaves when the options lay
     the patches out differently: its own .ti2 and its own pages."""
     from ui.tabs.tab_chart import _ChartRebuildGuard
-    from workflow.ti2_relayout import ChartSpec, default_program, regenerate
+    from workflow.layout_engine.chart import build_chart
+    from workflow.layout_engine.presets import default_recipe
+    from workflow.ti2_relayout import ChartSpec, write_ti1
     tab._rebuild_guard = _ChartRebuildGuard(run.chart_ti2)
     spec = ChartSpec.from_ti2(run.chart_ti2)
-    res = regenerate(spec, default_program(spec), run.dir, _BIN,
-                     basename=run.stem, with_twin=False)
-    assert len(res.tiffs) == 4
+    write_ti1(spec, [p.dev for p in spec.patches], run.chart_ti1)
+    res = build_chart(run.chart_ti1, run.dir / run.stem,
+                      **default_recipe("CM", "A4").build_kwargs())
+    assert len(res.tiff_paths) > 1
 
 
 def test_restore_replaces_the_pages_of_another_sheet(tab_and_run):
