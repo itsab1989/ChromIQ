@@ -1801,7 +1801,9 @@ class MainWindow(QMainWindow):
         # Every tab shows the chart that was just opened, and Create Chart is
         # the one brought to the front — the tabs are numbered in workflow
         # order, so that is where a freshly opened chart is looked at first.
-        if not self._tab_print.has_pages():
+        # (a chart of the open project has said so already, M-CHART-WITHOUT-PAGES)
+        if (not self._tab_print.has_pages()
+                and self._tab_chart._chart_file_without_pages() != Path(loaded)):
             self._tab_print.set_chart_notice(tr(
                 "No TIFF files found matching the selected .ti2 file.\n\n"
                 "The chart's pages live beside it as “{stem}_01.tif” and so on. "

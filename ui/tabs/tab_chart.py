@@ -12331,7 +12331,8 @@ class TabChart(QWidget):
         if self._reflected_active:
             self._leave_reflected()
         self._say_if_chart_is_newer(ti2)
-        self._preview.set_notice(None)     # a real chart is showing — drop guidance
+        # a real chart is showing: drop guidance (without pages: say so)
+        self._preview.set_notice(None if tiffs else self._no_chart_guidance())
         self._preview.load_tiff(list(tiffs))
         # Feed the Chart-layout-information panel and the margin inspector, so
         # the "on screen" column shows the LOADED chart's real numbers (mavtop:
@@ -12370,6 +12371,11 @@ class TabChart(QWidget):
                 "Restored the chart's own layout settings — patch size, "
                 "spacers, margins, seed and patch count now show the "
                 "values this chart was made with."))
+        elif not tiffs:
+            # (both sentences below say what the preview shows)
+            from workflow import measurement_messages as M
+            self._log.appendPlainText(M.M_CHART_WITHOUT_PAGES.render(
+                generate=tr("Generate Chart"))[0])
         elif notes_too:
             self._log.appendPlainText(tr(
                 "This chart carries no saved layout recipe (made with "
@@ -28252,7 +28258,7 @@ class TabChart(QWidget):
         if not changed:
             return None
         if guard.pages_are_of_another_sheet:
-            return self._pages_for_the_kept_chart(guard.ti2)
+            return self._pages_for_the_kept_chart(guard)
         try:
             self._log.appendPlainText(tr(
                 "Redrawing the pages would have changed the chart itself, so "
@@ -28264,18 +28270,25 @@ class TabChart(QWidget):
             log.warning("could not report the rebuild guard", exc_info=True)
         return None
 
-    def _pages_for_the_kept_chart(self, ti2: Path) -> "list[Path]":
+    def _pages_for_the_kept_chart(self, guard) -> "list[Path]":
         """Replace the pages a redraw has just made for another sheet (4.3.128).
 
         They used to stay, with a log line saying so, and could be printed:
         the readings of that print would then be filed under the wrong
         patches. Now they go, and pages are drawn from the kept chart file
-        itself; there are none when that is not possible.
+        itself; there are none when that is not possible. A layout record the
+        restored chart did not have is the other sheet's too, and goes.
         """
+        from core.file_manager import resolve_existing
         from workflow import measurement_messages as M
         from workflow.chart_import import chart_page_tiffs, rebuild_missing_pages
+        ti2 = guard.ti2
         for page in chart_page_tiffs(ti2):
             page.unlink(missing_ok=True)
+        for suffix in (".channels.json", ".strips.json"):
+            side = resolve_existing(ti2.with_suffix(suffix))
+            if side.is_file() and not guard.holds(side):
+                side.unlink()
         from ui.ti2_loader import _bin_dir
         bin_dir = _bin_dir(self._settings)
         pages = rebuild_missing_pages(ti2, bin_dir) if bin_dir else []

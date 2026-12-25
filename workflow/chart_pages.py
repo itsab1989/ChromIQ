@@ -324,9 +324,12 @@ def _roomiest(key, chart, kw, per_page):
     for clip, room in _ROOM:
         if clip and key not in ("i1", "p3"):
             continue
-        top, bottom = room or (max(12.0, usual.lspa), max(6.0, usual.tspa))
+        top, bottom = room or (max(12.0, usual.lspa), max(9.0, usual.tspa))
         r = replace(base, clip_border=clip, margin_top=top,
                     margin_bottom=bottom)
+        if bottom >= 9.0:           # 9 mm: what ChromIQ asks of a margin
+            r = replace(r, margin_left=max(9.0, r.margin_left),
+                        margin_right=max(9.0, r.margin_right))
         size = _largest(r, chart, per_page, cap_w, cap_h)
         if size is None:
             continue

@@ -178,8 +178,10 @@ def _redraw_lays_out_another_sheet(tab, run):
 def test_restore_replaces_the_pages_of_another_sheet(tab_and_run):
     tab, _ctl, run = tab_and_run
     _redraw_lays_out_another_sheet(tab, run)
+    run.chart_channels_json.write_text('{"layout": {"of": "the redraw"}}')
     tab._release_rebuild_guard()
     assert run.chart_ti2.read_bytes() == _ET.read_bytes()
+    assert not run.chart_channels_json.exists()
     pages = chart_page_tiffs(run.chart_ti2)
     assert len(pages) == 1
     assert _patches_out_of_place(run.chart_ti2, pages) == (924, 0)
@@ -208,3 +210,12 @@ def test_a_chart_without_pages_is_not_called_no_chart(tab_and_run):
     assert "This chart has no pages to show or print" in text
     assert "No chart for this profile run" not in text
     assert sent == [([], run.chart_ti2)]
+
+
+def test_showing_a_chart_without_pages_does_not_speak_of_a_preview(tab_and_run):
+    tab, _ctl, run = tab_and_run
+    tab._display_run_chart(run.chart_ti2, [], run.chart_ti1)
+    log = tab._log.toPlainText()
+    assert "This chart has no pages to show or print" in log
+    assert "exactly as it is" not in log
+    assert "no pages" in tab._preview._notice_lbl.text()
