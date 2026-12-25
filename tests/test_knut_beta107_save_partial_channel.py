@@ -114,7 +114,9 @@ def test_send_key_is_what_routes_by_channel():
     src = inspect.getsource(MeasureManager.send_key)
     assert "if self._engine_active:" in src
     assert "command_for_key" in src
-    assert "self._runner.write_stdin(key)" in src
+    # since 4.3.129 through one place, which waits until chartread listens
+    assert "self._stock_write(key)" in src
+    assert "self._runner.write_stdin(key)" in inspect.getsource(MeasureManager._stock_write)
 
 
 def test_the_engine_knows_the_done_command():

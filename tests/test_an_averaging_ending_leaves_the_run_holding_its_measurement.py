@@ -186,12 +186,19 @@ def test_the_report_is_judged_against_the_runs_own_chart(tab):
 
 
 def test_closing_the_completion_window_is_the_same_ending(tab):
-    """The default action with two reads is ``use_last``, so the red button and
-    Escape take the same route and must land in the same place."""
-    import inspect
-    from ui.tabs.tab_measure import TabMeasure
-    src = inspect.getsource(TabMeasure._show_completion_dialog)
-    assert '"use_last" if n_reads >= 2' in src
+    """Escape does nothing in this window since 4.3.129; ChromIQ closing it
+    (quitting) is ``close``, and the run must hold its measurement then too."""
+    t, run = tab
+    _measure(run, 20.0)
+    t._averaging_active = False
+    cur, reads = t._promote_completed_read(run.measurement_ti3)
+    t._apply_completion_action(run.measurement_ti3, cur, reads, "again", "mean")
+    _measure(run, 21.0)
+    cur, reads = t._promote_completed_read(run.measurement_ti3)
+    assert not run.measurement_ti3.exists() and len(reads) == 2
+    t._apply_completion_action(run.measurement_ti3, cur, reads, "close", "mean")
+    assert run.measurement_ti3.read_bytes() == (run.reads_dir / "read2.ti3").read_bytes()
+    assert [p.name for p in run.reads()] == ["read1.ti3", "read2.ti3"]
 
 
 # ---------------------------------------------------------------------------

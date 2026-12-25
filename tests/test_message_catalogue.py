@@ -150,6 +150,9 @@ AWAITING_APPROVAL: "set[str]" = {
     # 2026-12-24, 4.3.126: Save and stop on the original chartread needs the person
     "M-SAVE-NOT-FINISHED", "M-SAVE-ONLY-AFTER-LAST-SHEET",
     "M-END-UNCOUNTED",  # 2026-12-24, 4.3.127: a reading may be there that ChromIQ has not counted
+    # 2026-12-25, 4.3.129: pages an older version drew that do not match their chart file
+    "M-OLD-PAGES-FOUND", "M-OLD-PAGES-PRINT", "M-OLD-PAGES-NOTICE",
+    "M-OLD-PAGES-NOT-DRAWN", "M-OLD-PAGES-NOT-PLACED",
     "M-DRAWING-PAGES",  # 2026-12-25, 4.3.128: the small window while missing pages are drawn
     "M-CHART-WITHOUT-PAGES",  # 2026-12-25, 4.3.128: the empty preview of a chart file without pages
     "M-CAL-FAILED-TRY-AGAIN",  # 2026-12-24, 4.3.127: the original chartread's calibration failed, its window is back
@@ -355,6 +358,9 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-DUAL-PASS-TOO-FAST-EVEN",
     "M-DUAL-PASS-TOO-FAST-LINE",
     "M-DUAL-PASS-SHIFTED",
+    # 2026-12-25, 4.3.129 (E): just above the limit; the unexpected colour window
+    "M-DUAL-PASS-FEW-STEADY",
+    "M-UNEXPECTED-COLOUR",
     # 2026-11-20, 4.3.54: the dual scan's notes before START (when it runs)
     "M-DUAL-GUIDED-SINGLE",
     "M-I1IO-ROW-SPEED-END",

@@ -12204,6 +12204,8 @@ class TabChart(QWidget):
         try:
             run = self._file_mgr.project().current_run()
             ti2 = run.chart_ti2
+            from workflow.chart_import import give_names_back
+            give_names_back(ti2)
             tiffs = run.stem_files(run.stem, "_*.tif")
             if not tiffs:
                 # The one-page chart, through `stem_files` — a raw composed
@@ -19409,6 +19411,11 @@ class TabChart(QWidget):
                     self._set_engine_recipe(
                         _replace_rec(recipe, layout_explicit=True),
                         for_guided=True)
+                    # -i and -p follow the chart, as after a preset. On its
+                    # own the recipe mirrors only when it changes the
+                    # INSTRUMENT, so a chart of the instrument already in the
+                    # panel left -p on the paper before it (4.3.129).
+                    self._sync_manual_selection_from_panel()
                 n_pages = 1 + max((int(p.get("page", 0))
                                    for p in layout.get("patches") or []),
                                   default=0)
@@ -24404,6 +24411,9 @@ class TabChart(QWidget):
             log.warning("Could not read the target's Create Chart settings",
                         exc_info=True)
             return False
+        kept = getattr(self, "_its_chart_is_on_screen", None)   # (liftable)
+        if not stored and kept is not None and kept(store):
+            return False
         if not stored:
             # §4 S4–S7: A TARGET WITH NOTHING STORED OPENS ON ITS DEFAULTS —
             # EXCEPT THE ROWS RUN TYPE = CALIBRATION ALREADY OWNS.
@@ -24426,6 +24436,10 @@ class TabChart(QWidget):
             self._settings_store = store
             self._settings_key = self._target_settings_key()
             self._open_this_target_on_its_defaults()
+            # (what the screen shows because of this line, and nobody chose)
+            shot = getattr(self, "_target_own_snapshot", None)     # (liftable)
+            self._opened_on_defaults = (str(getattr(store, "dir", store)),
+                                        shot() if shot is not None else None)
             return False
         # REMEMBER WHOSE SETTINGS ARE NOW ON SCREEN.
         #
@@ -25462,6 +25476,32 @@ class TabChart(QWidget):
                     self._switch_mode(mode)
                 finally:
                     self._mode_transfer_active = _was
+
+    def _only_the_defaults_are_on_screen(self) -> bool:
+        """Whether the store this tab would write is the SELECTED target's,
+        which holds nothing, and the screen still shows exactly the defaults
+        that target was opened on. A write would then file values nobody
+        chose. Any edit, and any other target, makes this False."""
+        where, shown = getattr(self, "_opened_on_defaults", None) or ("", None)
+        store = getattr(self, "_settings_store", None)
+        return (store is not None and shown is not None
+                and str(getattr(store, "dir", store)) == where
+                and self._target_store_key() == where
+                and not self._target_has_stored_settings()
+                and self._target_own_snapshot() == shown)
+
+    def _its_chart_is_on_screen(self, store) -> bool:
+        """Whether the panel is on the target *store* already, with its chart
+        and so the chart's settings: coming back to the tab, or a change that
+        leaves the target the same one. A target with nothing stored has
+        nothing to load then; its defaults would only replace what its chart
+        brought (§2.2, the chart wins)."""
+        now = getattr(self, "_settings_store", None)
+        if now is None or str(getattr(now, "dir", now)) != str(
+                getattr(store, "dir", store)):
+            return False
+        chart = self._resolve_target_chart()
+        return chart is not None and chart[0] == self._shown_chart_ti2
 
     def _target_has_stored_settings(self) -> bool:
         """Whether the selected target has ever filed Create Chart settings.
@@ -27340,6 +27380,7 @@ class TabChart(QWidget):
         EXISTING chart — the verification chart for Run type = Verification, the
         run's profiling chart for Profiling — or ``None`` when that chart hasn't
         been generated yet. Never creates anything (#130)."""
+        from workflow.chart_import import give_names_back
         ctl = getattr(self, "_target_ctl", None)
         if ctl is None:
             return None
@@ -27354,6 +27395,7 @@ class TabChart(QWidget):
                 # all follow with no change of their own — and it is what makes
                 # a calibration chart reloadable at all, which it was not.
                 cal = proj.calibration
+                give_names_back(cal.ti2)
                 tiffs = cal.chart_tiffs()
                 if cal.ti2.is_file() and tiffs:
                     return cal.ti2, list(tiffs), cal.ti1
@@ -27362,6 +27404,8 @@ class TabChart(QWidget):
             if not run_id or not proj.has_run(run_id):
                 return None                      # "New run" / no such run yet
             run = proj.run(run_id)
+            give_names_back(run.verify_chart_ti2 if t.is_verification()
+                            else run.chart_ti2)
             if t.is_verification():
                 ti2, ti1 = run.verify_chart_ti2, run.verify_chart_ti1
                 tiffs = run.verify_chart_tiffs()
@@ -27987,16 +28031,12 @@ class TabChart(QWidget):
         # SLOTS, the main window's loader and this handler, and the loader runs
         # first and re-points `_settings_store` at the INCOMING run before this
         # one writes. They are sequential, not nested, so no flag here can see
-        # the other. The first-visit write therefore still happens, byte for
-        # byte, with this flag and without it.
+        # the other.
         #
         # It is kept because it does stop the handler being entered twice, and
-        # removing it is not free. The first-visit write is a RECORD fault, not
-        # a printing one -- no sheet changes, and nothing a user typed is lost,
-        # which the same reviewer measured across every route out. Two attempts
-        # to fix it inside this handler each broke the acceptance driver, so it
-        # is written up as an open item rather than rushed into a release.
-        # See `docs/design/issue_182_answers.md`.
+        # removing it is not free. The first-visit write itself is stopped
+        # since 4.3.129 where the write is made, below
+        # (`_only_the_defaults_are_on_screen`).
         if getattr(self, "_inside_target_change", False):
             return
         self._inside_target_change = True
@@ -28031,9 +28071,17 @@ class TabChart(QWidget):
             # Passed even when None: that means "the outgoing target has no file
             # yet", which is a New run — the case that most needs its values kept,
             # and exactly the one an `is not None` guard skips.
-            self.save_target_settings(
-                getattr(self, "_settings_store", _NO_STORE_GIVEN),
-                getattr(self, "_settings_key", _NO_STORE_GIVEN))
+            #
+            # …UNLESS IT IS THE INCOMING TARGET ALREADY, just opened on its
+            # defaults: the main window's loader runs before this handler and
+            # has pointed the store at it. Writing then filed the defaults as
+            # this run's own, "Number of pages: 1" among them, before its
+            # chart had been shown, and the next return to the tab put them on
+            # screen with the §2.2 warning (4.3.129; §4 S9, §4c D-4).
+            if not self._only_the_defaults_are_on_screen():
+                self.save_target_settings(
+                    getattr(self, "_settings_store", _NO_STORE_GIVEN),
+                    getattr(self, "_settings_key", _NO_STORE_GIVEN))
             # N2 (re-review of 2026-12-05): the margin boxes a person typed
             # into belong to the target just saved; a recipe the new target
             # loads brings its own (`set_recipe`), and without one nobody has
@@ -28313,6 +28361,28 @@ class TabChart(QWidget):
         self._log.appendPlainText(tr(
             M._RESTORE_PAGES_FROM_FILE if pages else M._RESTORE_NO_PAGES))
         return pages
+
+    def show_redrawn_pages(self, ti2: Path, tiffs: "list[Path]",
+                           line: str) -> None:
+        """The chart *ti2* has got other page pictures and is otherwise what
+        it was (`ui.old_pages_check`): show them here, in Print Chart and in
+        Measure. The settings on screen are left alone, but for "Number of
+        pages", which is the chart's own (Knut, #130 2026-07-28)."""
+        self._log.appendPlainText(line)
+        shown = self._shown_chart_ti2
+        if shown is not None and shown.is_file() and shown.samefile(ti2):
+            ti2 = shown                    # (one spelling for every tab)
+            self._preview.load_tiff(list(tiffs))
+            self._set_margin_chart(list(tiffs), ti2)
+            self._shown_chart_stamp = self._chart_stamp(ti2)
+            # A change that waits for Generate Chart keeps its red line; only
+            # a panel that agreed with the chart goes on agreeing with it.
+            agreed = self._chart_settings_fingerprint() == self._applied_sig
+            self._show_loaded_page_count(list(tiffs), Path(ti2))
+            self._settle_live_preview()
+            if agreed:
+                self._mark_settings_applied()
+        self.chart_finished.emit(list(tiffs), ti2, False)
 
     def _show_restored_chart_after_a_stop(self) -> None:
         """Put the run's own chart back on screen after a build was stopped.

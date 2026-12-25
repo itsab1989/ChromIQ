@@ -190,6 +190,89 @@ M_DRAWING_PAGES = _m(
     "chart with thousands of patches this takes a few seconds.",
     approved=False)
 
+#: Pages an older version drew for a chart file that came without any, proved
+#: to be another sheet than the file describes (`workflow.old_wrong_pages`,
+#: 4.3.129). Asked once per chart, when nothing else is going on. {measured} is
+#: `_OLD_PAGES_MEASURED` on a line of its own, or nothing.
+M_OLD_PAGES_FOUND = _m(
+    "M-OLD-PAGES-FOUND",
+    "These pages do not match the chart file",
+    "The page pictures of the chart \u201c{name}\u201d do not match its chart "
+    "file (.ti2): the patches are in other places than the file says.\n\n"
+    "Why: this chart file was once opened without its page pictures, and an "
+    "older ChromIQ (4.3.0 beta 4 to 4.3.127) drew the missing pages with "
+    "standard settings, although the chart was made with other ones. That was "
+    "a fault in ChromIQ. It is corrected since 4.3.128, but the pages it left "
+    "are still here.\n\n"
+    "What it means:\n"
+    "\u2022 A sheet printed from these pages does not fit the chart file. If "
+    "you measure it, the readings are taken for the wrong colours.\n"
+    "\u2022 A sheet that was printed from the chart\u2019s original pages "
+    "does fit, and you can go on using it.{measured}\n\n"
+    "ChromIQ can draw the right pages now. The pages you have move into the "
+    "folder \u201cold\u201d beside the chart. Nothing is deleted, and no "
+    "measurement or profile is changed.\n\n"
+    "If you leave everything as it is, this question does not come again for "
+    "this chart. The Print Chart tab still tells you before it prints these "
+    "pages.",
+    approved=False)
+_OLD_PAGES_MEASURED = (
+    "\u2022 This chart has a measurement. It is only affected if the measured "
+    "sheet was printed from these pages. In that case, print the right pages, "
+    "measure again and build the profile again if you made one from it.")
+
+#: Before such pages are printed: once per chart and session.
+M_OLD_PAGES_PRINT = _m(
+    "M-OLD-PAGES-PRINT",
+    "Print pages that do not match the chart file?",
+    "The pages of \u201c{name}\u201d were drawn by an older ChromIQ, and "
+    "their patches are in other places than the chart file says. If you "
+    "measure this print, the readings are taken for the wrong colours.\n\n"
+    "It is better to draw the right pages first. The pages you have move into "
+    "the folder \u201cold\u201d beside the chart, and nothing is deleted. "
+    "Nothing is printed yet: have a look at the new pages, then press the "
+    "print button again.",
+    approved=False)
+
+#: The standing line under the preview of Print Chart while such pages are shown.
+M_OLD_PAGES_NOTICE = _m(
+    "M-OLD-PAGES-NOTICE",
+    "These pages do not match the chart file",
+    "These pages do not match the chart file. An older ChromIQ drew them, and "
+    "their patches are in other places than the chart file says. Please do "
+    "not print them for a measurement.",
+    approved=False)
+
+#: No way of drawing matches the chart file; nothing was changed.
+M_OLD_PAGES_NOT_DRAWN = _m(
+    "M-OLD-PAGES-NOT-DRAWN",
+    "The right pages could not be drawn",
+    "ChromIQ could not draw pages for \u201c{name}\u201d that match the chart "
+    "file exactly, so nothing was changed. The pages you have are still "
+    "there, and they still do not match the chart file.\n\n"
+    "If you have a sheet that was printed from the chart\u2019s original "
+    "pages, you can still measure it: it fits the chart file. If you need a "
+    "new sheet, make a new chart in the Create Chart tab with "
+    "\u201c{generate}\u201d and print that one.",
+    approved=False)
+
+#: The right pages are there, but a file is locked or the disk is full.
+M_OLD_PAGES_NOT_PLACED = _m(
+    "M-OLD-PAGES-NOT-PLACED",
+    "The right pages could not be saved",
+    "ChromIQ has drawn the right pages for \u201c{name}\u201d but could not "
+    "put them in place, so everything is as it was. The pages you have still "
+    "do not match the chart file.\n\n"
+    "Usually a file of the chart is locked or open in another program, or "
+    "the disk is full. Close the other program or make some room. ChromIQ "
+    "asks again the next time you open this chart.",
+    approved=False)
+
+#: The log of Create Chart and the status line of Print Chart afterwards.
+_OLD_PAGES_DRAWN = (
+    "The right pages of \u201c{name}\u201d are drawn: every patch is where the "
+    "chart file says. The old pages are in {folder}.")
+
 #: The Create Chart log after Restore Used Chart, when the options drew another
 #: sheet than the chart that was restored (4.3.128): see M-CHART-WITHOUT-PAGES.
 _RESTORE_PAGES_FROM_FILE = (
@@ -16352,11 +16435,12 @@ M_DUAL_PASS_ONE_REFUSED = _m(
     "M-DUAL-PASS-ONE-REFUSED",
     "Strip {strip}: pass 1 did not read. The instrument is waiting: press its button once, then read pass 1 again",
     "The first pass of strip {strip} did not read, so ChromIQ does not ask for "
-    "its second pass. Do not read the second pass. The instrument is not stuck: "
-    "it is waiting for one press of its button, and that press lets it go on. "
-    "Leave it where it is and press the button once, briefly. ChromIQ uses "
-    "nothing from that press. Then read pass 1 of strip {strip} again, as usual. "
-    "Its second pass follows as always.",
+    "its second pass. Do not read the second pass. The instrument is not "
+    "stuck: it is waiting for one press of its button, and that press lets it "
+    "go on. Leave it where it is and press the button once, briefly. ChromIQ "
+    "uses nothing from that press. Then read pass 1 of strip {strip} again, as "
+    "usual. Start on the white paper just before the first patch, not at the "
+    "edge of the paper. Its second pass follows as always.",
     approved=False)
 
 #: 4.3.72 (helper 2026-11-29a; a tester's i1Pro 2 lost its connection twice when
@@ -16394,7 +16478,9 @@ M_DUAL_PASS_ONE_AGAIN = _m(
     "M-DUAL-PASS-ONE-AGAIN",
     "Strip {strip}, pass 1 of 2 again (lamp)",
     "The first pass did not read ({reason}). Read strip {strip} again as "
-    "usual. ChromIQ then asks for its second pass, with the UV light.",
+    "usual. Start on the white paper just before the first patch, not at the "
+    "edge of the paper. ChromIQ then asks for its second pass, with the UV "
+    "light.",
     approved=False)
 
 #: In "Strip Read Failed" / "Patch Read Failed" when the second pass (or a
@@ -16573,11 +16659,12 @@ M_DUAL_PASS_PACE = _m(
 
 M_DUAL_PASS_PACE_CLOSE = _m(
     "M-DUAL-PASS-PACE-CLOSE",
-    "Strip {strip}: both passes read, close to the limit",
-    "Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of reading. "
-    "Its emptiest patch got {fewest} readings, close to the {need} ChromIQ needs. "
-    "A little slower and more even over the next strips keeps them from having "
-    "to be read again.",
+    "Strip {strip}: both passes read, with little room to spare",
+    "Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of "
+    "reading. This strip is good. Its emptiest patch got {fewest} readings "
+    "in pass 2. ChromIQ asks for at least {need} on every patch, and "
+    "accepts 2 on up to three patches of a strip. A little slower and more "
+    "even over the next strips gives you more room.",
     approved=False)
 
 #: A second pass refused as too fast, when the engine says by how much
@@ -16592,43 +16679,48 @@ M_DUAL_PASS_PACE_CLOSE = _m(
 M_DUAL_PASS_TOO_FAST = _m(
     "M-DUAL-PASS-TOO-FAST",
     "The second pass (UV light) was too fast",
-    "In the second pass (UV light) one patch got only {fewest} readings, and "
-    "ChromIQ needs at least {need} on every patch. The pass lasted {uv_s} seconds "
-    "of reading: next time take a little longer than {target_s} seconds for it, at "
-    "an even speed. "
-    "Read this strip once more, both passes: the first pass with the lamp "
-    "as usual, then the second pass with the UV light right after it, "
-    "without lifting the instrument. For now ChromIQ always reads the two "
-    "passes of a strip together, so the first pass is read again too.",
-    body_one="In the second pass (UV light) one patch got only 1 reading, and "
-    "ChromIQ needs at least {need} on every patch. The pass lasted {uv_s} seconds "
-    "of reading: next time take a little longer than {target_s} seconds for it, at "
-    "an even speed. "
-    "Read this strip once more, both passes: the first pass with the lamp "
-    "as usual, then the second pass with the UV light right after it, "
-    "without lifting the instrument. For now ChromIQ always reads the two "
+    "In the second pass (UV light) some patches got only {fewest} readings."
+    " ChromIQ asks for at least {need} on every patch, and accepts 2 on up "
+    "to three patches of a strip. The pass lasted {uv_s} seconds of "
+    "reading: next time take a little longer than {target_s} seconds for "
+    "it, at an even speed. Read this strip once more, both passes: the "
+    "first pass with the lamp as usual, then the second pass with the UV "
+    "light right after it, without lifting the instrument. For now ChromIQ "
+    "always reads the two passes of a strip together, so the first pass is "
+    "read again too.",
+    body_one="In the second pass (UV light) one patch got only 1 reading. ChromIQ "
+    "asks for at least {need} on every patch, and accepts 2 on up to three "
+    "patches of a strip. The pass lasted {uv_s} seconds of reading: next "
+    "time take a little longer than {target_s} seconds for it, at an even "
+    "speed. Read this strip once more, both passes: the first pass with the"
+    " lamp as usual, then the second pass with the UV light right after it,"
+    " without lifting the instrument. For now ChromIQ always reads the two "
     "passes of a strip together, so the first pass is read again too.",
     count_key="fewest",
     approved=False)
 
 M_DUAL_PASS_TOO_FAST_UNEVEN = _m(
     "M-DUAL-PASS-TOO-FAST-UNEVEN",
-    "One patch got too few readings in the second pass (UV light)",
-    "In the second pass (UV light) one patch got only {fewest} readings, and "
-    "ChromIQ needs at least {need} on every patch. Half of the patches got {median} "
-    "readings or more, so the pass as a whole was not too fast: this one patch got "
-    "fewer readings than the others (a quicker moment there, or a narrower patch). "
-    "Next time keep your pace and move evenly over the whole strip. "
-    "Read this strip once more, both passes: the first pass with the lamp "
-    "as usual, then the second pass with the UV light right after it, "
-    "without lifting the instrument. For now ChromIQ always reads the two "
-    "passes of a strip together, so the first pass is read again too.",
-    body_one="In the second pass (UV light) one patch got only 1 reading, and "
-    "ChromIQ needs at least {need} on every patch. Half of the patches got {median} "
-    "readings or more, so the pass as a whole was not too fast: this one patch got "
-    "fewer readings than the others (a quicker moment there, or a narrower patch). "
-    "Next time keep your pace and move evenly over the whole strip. "
-    "Read this strip once more, both passes: the first pass with the lamp "
+    "Some patches got too few readings in the second pass (UV light)",
+    "In the second pass (UV light) some patches got only {fewest} readings."
+    " ChromIQ asks for at least {need} on every patch, and accepts 2 on up "
+    "to three patches of a strip. Half of the patches got {median} readings"
+    " or more, so the pass as a whole was not too fast: only a few patches "
+    "got fewer readings than the others (a quicker moment there, or "
+    "narrower patches). Next time keep your pace and move evenly over the "
+    "whole strip. Read this strip once more, both passes: the first pass "
+    "with the lamp as usual, then the second pass with the UV light right "
+    "after it, without lifting the instrument. For now ChromIQ always reads"
+    " the two passes of a strip together, so the first pass is read again "
+    "too.",
+    title_one="One patch got too few readings in the second pass (UV light)",
+    body_one="In the second pass (UV light) one patch got only 1 reading. ChromIQ "
+    "asks for at least {need} on every patch, and accepts 2 on up to three "
+    "patches of a strip. Half of the patches got {median} readings or more,"
+    " so the pass as a whole was not too fast: this one patch got fewer "
+    "readings than the others (a quicker moment there, or a narrower "
+    "patch). Next time keep your pace and move evenly over the whole strip."
+    " Read this strip once more, both passes: the first pass with the lamp "
     "as usual, then the second pass with the UV light right after it, "
     "without lifting the instrument. For now ChromIQ always reads the two "
     "passes of a strip together, so the first pass is read again too.",
@@ -16638,22 +16730,23 @@ M_DUAL_PASS_TOO_FAST_UNEVEN = _m(
 M_DUAL_PASS_TOO_FAST_EVEN = _m(
     "M-DUAL-PASS-TOO-FAST-EVEN",
     "The second pass (UV light) was too fast",
-    "In the second pass (UV light) one patch got only {fewest} readings, and "
-    "ChromIQ needs at least {need} on every patch. Next time move a little slower "
-    "and keep the speed even over the whole strip; a pass may last up to about "
-    "{cap_s} seconds. "
-    "Read this strip once more, both passes: the first pass with the lamp "
-    "as usual, then the second pass with the UV light right after it, "
-    "without lifting the instrument. For now ChromIQ always reads the two "
-    "passes of a strip together, so the first pass is read again too.",
-    body_one="In the second pass (UV light) one patch got only 1 reading, and "
-    "ChromIQ needs at least {need} on every patch. Next time move a little slower "
-    "and keep the speed even over the whole strip; a pass may last up to about "
-    "{cap_s} seconds. "
-    "Read this strip once more, both passes: the first pass with the lamp "
-    "as usual, then the second pass with the UV light right after it, "
-    "without lifting the instrument. For now ChromIQ always reads the two "
-    "passes of a strip together, so the first pass is read again too.",
+    "In the second pass (UV light) some patches got only {fewest} readings."
+    " ChromIQ asks for at least {need} on every patch, and accepts 2 on up "
+    "to three patches of a strip. Next time move a little slower and keep "
+    "the speed even over the whole strip; a pass may last up to about "
+    "{cap_s} seconds. Read this strip once more, both passes: the first "
+    "pass with the lamp as usual, then the second pass with the UV light "
+    "right after it, without lifting the instrument. For now ChromIQ always"
+    " reads the two passes of a strip together, so the first pass is read "
+    "again too.",
+    body_one="In the second pass (UV light) one patch got only 1 reading. ChromIQ "
+    "asks for at least {need} on every patch, and accepts 2 on up to three "
+    "patches of a strip. Next time move a little slower and keep the speed "
+    "even over the whole strip; a pass may last up to about {cap_s} "
+    "seconds. Read this strip once more, both passes: the first pass with "
+    "the lamp as usual, then the second pass with the UV light right after "
+    "it, without lifting the instrument. For now ChromIQ always reads the "
+    "two passes of a strip together, so the first pass is read again too.",
     count_key="fewest",
     approved=False)
 
@@ -16662,8 +16755,8 @@ M_DUAL_PASS_TOO_FAST_EVEN = _m(
 M_DUAL_PASS_TOO_FAST_LINE = _m(
     "M-DUAL-PASS-TOO-FAST-LINE",
     "The second pass (UV light) was too fast",
-    "One patch got only {fewest} readings ({need} needed) in {uv_s} seconds of "
-    "reading.",
+    "Some patches got only {fewest} readings ({need} needed) in {uv_s} "
+    "seconds of reading.",
     body_one="One patch got only 1 reading ({need} needed) in {uv_s} seconds of "
     "reading.",
     count_key="fewest",
@@ -16685,6 +16778,40 @@ M_DUAL_PASS_SHIFTED = _m(
     "as usual, then the second pass with the UV light right after it, "
     "without lifting the instrument. For now ChromIQ always reads the two "
     "passes of a strip together, so the first pass is read again too.",
+    approved=False)
+
+#: 4.3.129 (E, docs/design/i1pro2_dual_scan.md section 27): the same refusal just above the harm
+#: limit (pace.py ``NEAR_LIMIT``): mostly too few steady readings, so "cannot be sure which
+#: patch" would name the wrong cause.
+M_DUAL_PASS_FEW_STEADY = _m(
+    "M-DUAL-PASS-FEW-STEADY",
+    "The second pass (UV light): a few patches got too few steady readings",
+    "A few patches got too few steady readings in the second pass (UV light) "
+    "to be sure of M1 and M2, so none of this pass is used. A slightly slower "
+    "pass, at an even speed, usually helps. Read this strip once more, both "
+    "passes: the first pass with the lamp as usual, then the second pass with "
+    "the UV light right after it, without lifting the instrument. For now "
+    "ChromIQ always reads the two passes of a strip together, so the first "
+    "pass is read again too.",
+    approved=False)
+
+#: 4.3.129 (E): the window "Unexpected Colour Response". It used to blame the alignment or a wrong
+#: strip only, and never said that the expected colours are an estimate.
+M_UNEXPECTED_COLOUR = _m(
+    "M-UNEXPECTED-COLOUR",
+    "Unexpected Colour Response",
+    "The colours just read are very far from the ones the chart expects: ΔE "
+    "{delta_e} on the patch that is furthest away.\n\nThe expected colours are "
+    "usually only an estimate, made without knowing your printer, ink and "
+    "paper. So a correct reading can be far away from them too, for example on "
+    "a paper with unusual colours, or when the sheet was printed with the "
+    "wrong ink, the wrong paper setting or a clogged nozzle.\n\nIt can also mean "
+    "that the wrong strip or patch was read, or that the instrument was not "
+    "placed well or moved during the reading.\n\n• {use_anyway}: keep the "
+    "reading and go on. Choose this when you are sure that you read the right "
+    "place.\n• {retry}: discard this reading, place the instrument carefully on "
+    "the right place and read again.\n• {give_up}: stop the measurement. If "
+    "anything has been measured, ChromIQ first asks whether to keep it.",
     approved=False)
 
 #: Before START: a dual measurement continued as a single scan, or the
@@ -20411,7 +20538,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED, M_DUAL_FILTER_OFF_PARENT,
     M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_TOO_FAST,
     M_DUAL_PASS_TOO_FAST_UNEVEN, M_DUAL_PASS_TOO_FAST_EVEN, M_DUAL_PASS_TOO_FAST_LINE,
-    M_DUAL_PASS_SHIFTED,
+    M_DUAL_PASS_SHIFTED, M_DUAL_PASS_FEW_STEADY, M_UNEXPECTED_COLOUR,
     M_DUAL_CONTINUE_M0, M_DUAL_NOCAL_REFUSED, M_DUAL_PASS_ONE_NO_CAL,
     M_DUAL_CAL_AGAIN, M_DUAL_PASS_HELD, M_DUAL_HIGHRES_REFUSED,
     M_DUAL_PASS_ONE_NO_CAL_KEPT,
@@ -20578,6 +20705,8 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
+    M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,
+    M_OLD_PAGES_NOT_DRAWN, M_OLD_PAGES_NOT_PLACED,
     M_SAVE_NEEDS_CALIBRATION, M_CAL_FAILED_TRY_AGAIN, M_END_UNCOUNTED,
     M_SAVE_NOT_FINISHED,
     M_SAVE_ONLY_AFTER_LAST_SHEET, M_CR30_STOCK_READER,

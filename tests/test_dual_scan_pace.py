@@ -5,7 +5,8 @@ Pinned here:
 * the helper's dual_pass_result carries the pace block (C source) and the simulated helper sends
   the same fields;
 * accepted strip: the Measure log and the reading-speed line say both passes' seconds and the
-  emptiest patch's readings against the 3 needed (green; amber when exactly at 3);
+  emptiest patch's readings against the 3 needed (green; amber when one reading fewer would have
+  had the pass refused, 4.3.129);
 * a "too fast" refusal: Strip Read Failed says how many readings, how many are needed, and about
   how long the pass should take; the reading-speed line says it in red;
 * the app log: one line per pass verdict with the pace numbers, the per-patch lists in full at
@@ -30,14 +31,17 @@ from workflow.dual_scan import session as D
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _ev(ok=True, fewest=5, uv_s=4.1, lamp_s=3.7, why="", strip="B", n=12, median=None):
+def _ev(ok=True, fewest=5, uv_s=4.1, lamp_s=3.7, why="", strip="B", n=12, median=None,
+        short=1):
     med = fewest + 3 if median is None else median
     counts = [med - 1 + (k % 3) for k in range(n)]
     counts[n // 2] = fewest
+    for k in range(1, short):
+        counts[k] = fewest
     return {"event": "dual_pass_result", "what": "strip", "strip": strip, "ok": ok,
             "why": why, "uv_readings": 840, "fewest_per_patch": fewest, "uv_triggers": 1,
             "volts": [1310, 1302], "pairing": "checked" if ok else "", "calibrate": False,
-            "pace": True, "need": 3, "edge_steps": 0.5, "reading_ms": 4.896,
+            "pace": True, "need": 3, "few": 2, "max_few": 3, "edge_steps": 0.5, "reading_ms": 4.896,
             "lamp_readings": 756, "lamp_s": lamp_s, "lamp_travel": 515, "lamp_dir": -1,
             "uv_s": uv_s, "uv_travel": 512, "uv_dir": 1, "lamp_off_ms": 2,
             "uv_dark_ms": 1150, "uv_trigger_ms": 1190, "uv_done_ms": 5290,
@@ -63,10 +67,25 @@ def test_an_accepted_strip_with_room_is_green_and_says_both_passes():
     assert "3.7 seconds" in body and "4.1 seconds of reading" in body and "at least 5" in body
 
 
-@pytest.mark.parametrize("f", [3, 4])
-def test_an_accepted_strip_near_the_limit_is_amber(f):
-    """review m4: at 4 against 3 a pass a quarter faster is refused, so not "leaves room" """
-    title, body, colour = P.accepted_text(_ev(fewest=f), "B")
+@pytest.mark.parametrize("f,short", [(3, 1), (3, 3), (4, 12)])
+def test_an_accepted_strip_with_room_is_not_called_close(f, short):
+    """4.3.129: 2 readings are enough on up to three patches, so one reading fewer here is
+    no refusal"""
+    title, _body, colour = P.accepted_text(_ev(fewest=f, short=short), "B")
+    assert colour == P.GOOD and title == "Strip B: both passes read"
+
+
+def test_an_older_event_without_the_two_readings_rule_still_reads():
+    ev = _ev(fewest=3, short=4)
+    del ev["few"], ev["max_few"]
+    assert P.accepted_text(ev, "B")[2] == P.CLOSE
+    ev["fewest_per_patch"], ev["uv_counts"] = 2, []
+    assert P.accepted_text(ev, "B") is None
+
+
+@pytest.mark.parametrize("f,short", [(2, 1), (2, 3), (3, 4)])
+def test_an_accepted_strip_near_the_limit_is_amber(f, short):
+    title, body, colour = P.accepted_text(_ev(fewest=f, short=short), "B")
     assert title == M.M_DUAL_PASS_PACE_CLOSE.render(
         strip="B", fewest=f, need=3, lamp_s="3.7", uv_s="4.1")[0]
     assert colour == P.CLOSE and f"emptiest patch got {f} readings" in body
@@ -74,11 +93,12 @@ def test_an_accepted_strip_near_the_limit_is_amber(f):
 
 
 def test_too_fast_names_a_time_with_room_above_the_limit():
-    ev = _ev(ok=False, fewest=2, uv_s=3.8, why="uv_pass_too_fast")   # median 5
+    ev = _ev(ok=False, fewest=2, uv_s=3.8, why="uv_pass_too_fast", short=4)   # median 5
     assert P.too_fast_case(ev) == "time"
     title, body = P.too_fast_text(ev)
     assert title == "The second pass (UV light) was too fast"
-    assert "only 2 readings" in body and "at least 3" in body
+    assert "some patches got only 2 readings" in body and "at least 3" in body
+    assert "accepts 2 on up to three patches" in body
     # 3.8 x (3 + 0.5) / 2 = 6.65 -> 7.0: half a reading above the limit (review m1)
     assert "lasted 3.8 seconds of reading" in body and "a little longer than 7.0 seconds" in body
     assert "both passes" in body                                          # section 0 (a)
@@ -87,7 +107,7 @@ def test_too_fast_names_a_time_with_room_above_the_limit():
 def test_too_fast_with_one_reading_is_said_in_the_singular():
     _t, body = P.too_fast_text(_ev(ok=False, fewest=1, uv_s=2.0, why="uv_pass_too_fast",
                                    median=4))
-    assert "only 1 reading," in body and "1 readings" not in body
+    assert "one patch got only 1 reading." in body and "1 readings" not in body
     assert "7.0 seconds" in body                                          # 2.0 x 3.5 = 7.0
 
 
@@ -96,13 +116,18 @@ def test_a_pass_slow_enough_as_a_whole_is_told_to_move_evenly():
     ev = _ev(ok=False, fewest=2, uv_s=5.0, why="uv_pass_too_fast", median=7)
     assert P.too_fast_case(ev) == "uneven"
     title, body = P.too_fast_text(ev)
-    assert title == "One patch got too few readings in the second pass (UV light)"
+    assert title == "Some patches got too few readings in the second pass (UV light)"
     assert "Half of the patches got 7 readings or more" in body and "evenly" in body
     # the reviewer's m2: it cannot tell a quick hand from a narrower patch, and says so
-    assert "a quicker moment there, or a narrower patch" in body and "sped up" not in body
+    assert "a quicker moment there, or narrower patches" in body and "sped up" not in body
     # the line under the chart carries the same headline, not "was too fast"
     assert P.too_fast_line(ev)[0] == title
     assert "seconds" not in body
+    one = _ev(ok=False, fewest=1, uv_s=5.0, why="uv_pass_too_fast", median=7)
+    title, body = P.too_fast_text(one)
+    assert title == P.too_fast_line(one)[0] == (
+        "One patch got too few readings in the second pass (UV light)")
+    assert "this one patch got fewer readings" in body
 
 
 @pytest.mark.parametrize("uv_s,fewest", [(6.6, 1), (13.0, 2), (19.0, 2)])
@@ -132,7 +157,7 @@ def test_the_target_is_rounded_up_to_half_a_second():
 def test_the_line_under_the_chart_is_short():
     """review m2: the numbers only, not the whole window text"""
     t, b = P.too_fast_line(_ev(ok=False, fewest=2, uv_s=3.8, why="uv_pass_too_fast"))
-    assert b == "One patch got only 2 readings (3 needed) in 3.8 seconds of reading."
+    assert b == "Some patches got only 2 readings (3 needed) in 3.8 seconds of reading."
 
 
 def test_a_pass_that_did_not_line_up_has_its_own_text():
@@ -205,7 +230,7 @@ def _tab(tmp_path):
 
 def test_the_tab_logs_the_pace_of_an_accepted_strip(qapp, tmp_path):
     T, fake, logged = _tab(tmp_path)
-    T._on_dual_pass_result(fake, _ev(fewest=3, strip="B"))
+    T._on_dual_pass_result(fake, _ev(fewest=3, strip="B", short=4))
     title, body = M.M_DUAL_PASS_PACE_CLOSE.render(
         strip="B", fewest=3, need=3, lamp_s="3.7", uv_s="4.1")
     assert f"[{title}]\n{body}" in logged
@@ -270,7 +295,7 @@ def test_a_refused_strip_gets_the_short_line_and_one_time(qapp, tmp_path):
     T._report_failed_strip_pace(fake, "Misread")
     text, colour = calls["panel"][-1]
     assert colour == P.TOO_FAST
-    assert text == ("The second pass (UV light) was too fast · One patch got only 2 readings "
+    assert text == ("The second pass (UV light) was too fast · Some patches got only 2 readings "
                     "(3 needed) in 3.8 seconds of reading.")
     assert fake._pace_times["B"] == (3.8, False)
 
@@ -336,7 +361,7 @@ def test_the_simulation_sends_the_pace(tmp_path, monkeypatch):
         i = s.event_index()
         s.send(cmd="swipe")
         s.wait_event("dual_pass", after=i)
-        s.send(cmd="swipe", uv_fewest=3)
+        s.send(cmd="swipe", uv_fewest=2)
         s.wait_event("strip_read", after=i)
         s.wait_event("strip_ready", after=i)
         i = s.event_index()
@@ -349,7 +374,7 @@ def test_the_simulation_sends_the_pace(tmp_path, monkeypatch):
     s, *_ = _sim_events(tmp_path, monkeypatch, script)
     res = [e for e in s.events if e.get("event") == "dual_pass_result"]
     assert [(r["ok"], r["why"], r["fewest_per_patch"]) for r in res] == [
-        (False, "uv_pass_too_fast", 2), (True, "", 3)]
+        (False, "uv_pass_too_fast", 2), (True, "", 2)]
     for r in res:
         assert _c_pace_fields() <= set(r)
     assert P.too_fast_text(res[0]) is not None and P.accepted_text(res[1], "A")[2] == P.CLOSE

@@ -21,8 +21,9 @@ from workflow.dual_scan.colour import de00_spectra
 from workflow.dual_scan.model import compute
 from workflow.dual_scan.reasons import DualScanRefused
 
-#: dE00, M1 or M2 of one patch (``CQ_DUAL_MAX_WINDOW_HARM``)
-MAX_WINDOW_HARM = 0.10
+#: dE00, M1 or M2 of one patch (``CQ_DUAL_MAX_WINDOW_HARM``: the header says why it is 0.15
+#: since 4.3.129, until then 0.10)
+MAX_WINDOW_HARM = 0.15
 #: fewest inner readings for a patch to be judged (``CQ_DUAL_MIN_INNER``,
 #: review 2026-12-20: one reading is mostly noise)
 MIN_INNER = 2

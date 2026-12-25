@@ -430,6 +430,8 @@ _NOT_CHART_PAGES = {
     "workflow/native_print_macos.py::_postscript_for_pages":
         "a temporary print source",
     "workflow/photo_fit.py::as_tiff": "a scan converted for scanin",
+    "workflow/old_wrong_pages.py::_old_command":
+        "printtarg in a temporary folder, to compare with the pages there",
     "workflow/preset_layout.py::_printtarg_binary":
         "names printtarg; its layouts run in a temporary folder",
     "workflow/print_preview.py::_cctiff_colours": "a temporary preview file",

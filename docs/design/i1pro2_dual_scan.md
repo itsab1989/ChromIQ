@@ -135,7 +135,7 @@ mismatch (white at 154 clocks, strip at 139), which `calibration_mismatch` refus
 * Lamp pass: valid by today's single-scan rules (ArgyllCMS's patch recognition; the ruler check
   where it applies).
 * UV pass: valid by (a) the ruler: it covered every patch of the lamp pass (`uv_pass_short`), with
-  no gap or stall (`uv_pass_stalled`), with at least 3 readings per patch (`uv_pass_too_fast`;
+  no gap or stall (`uv_pass_stalled`), with at least 3 readings per patch (since 4.3.129 with the exception of section 27) (`uv_pass_too_fast`;
   counted, after 4.3.54, over the lamp cell's whole span less a quarter ruler step at each end
   after the UV pass has been lined up with the lamp pass, until 4.3.54 over its central 60 %:
   section 17); either direction, the ruler says which; and (b) it belongs to
@@ -957,6 +957,7 @@ says about the UV pass's window.
   times slower movement than the lamp pass. Now, first, the UV pass is LINED UP with the lamp
   pass (below), and then a patch's UV readings are those in the whole span less a quarter ruler
   step at each end (`CQ_DUAL_EDGE_STEPS` / `cut.EDGE_STEPS` 0.25); at least 3 readings per patch
+  (since 4.3.129: 2 are enough on at most three patches of a strip, section 27)
   as before.
 * **Lined up first (second fix round of 2026-11-21, the verification's V1).** The UV pass's
   ruler positions are off the lamp pass's by an offset that differs per strip: the count labels
@@ -1028,7 +1029,7 @@ says about the UV pass's window.
   scale is not measured for the i1Pro 2.
   * Accepted strip: the Measure log and the reading-speed line under the chart say both passes'
     seconds of reading and the emptiest patch's readings against the 3 needed (M-DUAL-PASS-PACE,
-    green from 5; M-DUAL-PASS-PACE-CLOSE, amber, at 3 or 4); the time under the strip is the
+    since 4.3.129 as section 27 says, until then green from 5; M-DUAL-PASS-PACE-CLOSE, amber, at 3 or 4); the time under the strip is the
     second pass's seconds of reading, the same number.
   * ONE VERDICT PER DUAL STRIP (fix round, review M2). The reading-speed check of #131 times a
     strip from the SECOND pass's beep against ArgyllCMS's lamp-pass rule (samples per patch),
@@ -1513,8 +1514,109 @@ what was built for it, and awaits confirmation.
   | offset 2 steps wrong (+) | 0, +0.217 / +0.040 | 0, +0.217 / +0.040 | 11, +0.075 / +0.004 | **3, +0.089 / +0.029** | 1, +0.115 / +0.040 |
   | UV pass 1.5 times faster | 3, +0.078 / +0.016 | 3, +0.078 / +0.016 | 6, +0.078 / +0.016 | **5, +0.078 / +0.016** | 3, +0.078 / +0.016 |
 
-  So at L = 0.10 no good strip is refused, and over every planted offset error from -2 to +2 steps
-  no accepted patch moves by more than 0.089 dE00 (M2), where today's gate let 0.362 through. The
-  price: at 1.5 times the recorded pace two more strips are refused than today.
-* **Not verified.** The rule has not run on a real instrument; the tester's next log will show the
-  harm of every strip.
+  So at L = 0.10 none of these 13 strips is refused as recorded, and over every planted offset
+  error from -2 to +2 steps no accepted patch moves by more than 0.089 dE00 (M2), where the gate
+  before let 0.362 through. The price: at 1.5 times the recorded pace two more strips are refused.
+* **On real instruments (corrected 2026-12-25).** The rule has now run on two more real i1Pro 2.
+  On one, 43 accepted strips had a harm of 0.005 to 0.080. On the other it refused five passes, of
+  which two were probably good ones: there the readings' own noise alone passes 0.10 on about 4 %
+  of glossy strips. So "no good strip is refused at 0.10", as this section said until 4.3.128, holds
+  for the 13 recorded strips only. L is 0.15 since 4.3.129: section 27 B.
+
+### 27. ⏳ Awaiting confirmation: what a strip read by hand needs, and which questions ChromIQ asks about it (2026-12-25, for 4.3.129)
+
+**Confirmed by:** *nobody yet.* Basti approved the five changes on 2026-12-25 ("yes to all five,
+usual workflow but put it in 4.3.129"), after a study of the refused strips of two more real
+i1Pro 2 (private study folder 2026-12-25_pharmacist_twin, numbers only). What awaits his
+confirmation is the behaviour as built and described here. Helper 2026-12-25a.
+
+* **A. Two UV readings are enough on at most three patches of a strip.** Every other patch needs 3
+  as before; a patch with 1 or none always refuses the pass (`uv_pass_too_fast`).
+  `CQ_DUAL_FEW_UV` 2 and `CQ_DUAL_MAX_FEW` 3 in `chromiq_dualscan.h`, `FEW_UV_READINGS` and
+  `MAX_FEW_PATCHES` in `workflow/dual_scan/cut.py`; the `dual_pass_result` event carries them as
+  `few` and `max_few`. The rule holds wherever the UV pass is cut: by hand, and on the i1iO table.
+  * *Room to spare.* M-DUAL-PASS-PACE-CLOSE (amber) is shown when one reading fewer on the patches
+    that have least would have had the pass refused: a patch already has 2, or more than three
+    patches have exactly 3. Otherwise the green text is shown. Until 4.3.128 it was amber at 3 or 4
+    on the emptiest patch, which would now warn about strips that have room.
+* **B. The harm limit is 0.15 dE00, no longer 0.10** (section 26; `CQ_DUAL_MAX_WINDOW_HARM`,
+  `MAX_WINDOW_HARM`). The readings' own noise alone passes 0.10 on about 4 % of good glossy strips
+  of one real instrument (26 % on the worst strip), and 0.15 on 0.5 %. On instrument 1's 13
+  recorded strips with planted errors, together with A, the worst accepted patch changes in M2 by
+  0.14 dE00 when the offset is up to 2 steps wrong (the same as at 0.10), and by 0.16 when the UV
+  pass is 2 times faster as well (0.10 at 0.10). The review planted passes with one to three patches
+  read quicker and the offset 1.5 to 2 steps wrong: at most 0.31, the same as 4.3.128. Two programs reading the same sheets differ by 0.13
+  (matte) and 0.28 (glossy) in the median. The largest offset (3 steps), the alignment gate, the
+  pairing check, the slip and the short checks are unchanged. Built only together with D: of the five
+  passes refused at 0.10, one lay on another strip, which D asks about, and one had slipped by a
+  patch, which the slip check looks for.
+* **C. The reading engine compares readings with the expected colours under one light, and asks about
+  an unexpected colour only when the whole strip is far off.** Every instrument the engine reads
+  with, not the dual scan only.
+  * *The conversion.* targen's estimate for RGB and white charts is an sRGB display's XYZ under D65;
+    readings are under D50. The app has converted it for what it shows since 4.3.126, the engine
+    did not. ChromIQ now gives the engine `--expected-d65` when
+    `measurement_report.chart_design_is_d65` says so, and `cq_expected` (chromiq_chartread.c)
+    adapts the estimate to D50 (Bradford) for the strip recognition, the wrong strip question, the
+    unexpected colour question (strip, and patch in patch-by-patch) and the direction of a moved
+    strip. **Never converted, because they are D50 already:** a chart made from a profile
+    (pre-conditioning, refinement), a CMYK or CMYK+N chart (targen's estimate for inks is under
+    D50), a chart that names no white or another one.
+  * *The question.* The worst patch at least 95 AND the strip's mean at least 50 (`CQ_WERR_MEAN`).
+    A chart that calls its expected values accurate keeps ArgyllCMS's 30 on the worst patch.
+    Patch by patch there is no strip to average: 95 (30), as before, from the converted colour.
+  * *Measured.* The 981 real prints of D, 346,000 right strips: ArgyllCMS's rule asked about 8.7 %
+    (3.8 % of the 6-patch, 16 % of the 30-patch strips), now 0.005 %. Real
+    sheets of an i1Pro 2, a ColorMunki / i1Studio and a CR30 with their own charts, 133 strips: 14
+    asked before, 0 now, and all 3,784 wrong pairs still asked by D or C. A tester's logs, 669
+    right strips: 106 before, 0 now.
+  * *Not converted, on purpose:* the engine's misalignment net and the margin tolerance (Beta),
+    whose limits were set on the values as they are; the i1iO table's check of a row's order, which
+    compares ranks, so a common shift of the light changes nothing; ArgyllCMS's stock chartread,
+    which cannot be told. The JSON events carry the chart's own numbers as before.
+* **D. The wrong strip question has a switch of its own, on by default, for every instrument that
+  reads strips by hand.** "Check for a wrong strip" (Guided and Manual, `wrong_strip_check`) stands
+  above ArgyllCMS's -S, which until 4.3.128 switched off this question and the one about unexpected
+  colours together and is ticked by default. -S is now labelled "Suppress unexpected colour warning
+  (-S)" and covers the unexpected colours only.
+  * *When it asks.* Until 4.3.128 (with -S not ticked) as soon as another strip fitted a little
+    better. Now, with the mean dE76 of the reading against each strip of the chart, in both
+    directions: on a shuffled chart when the best strip's is below (1 - 0.6 / sqrt(patches)) of the
+    strip asked for; on a chart in fixed order when it is below 0.7 of it and the strip asked for
+    is 50 or more away (the 50 not when the chart calls its expected values accurate), and only
+    where the strips can be told apart, as before. `cq_other_strip_fits` in `chromiq_chartread.c`.
+  * *When another strip fits a little better and nothing is asked*, the strip is filed the way
+    round that fits ITS OWN colours. Until 4.3.128 a shuffled chart took the other strip's
+    direction, back to front in half of these cases.
+  * *Measured* on 981 different real prints of RGB charts, cut into strips of their own patches
+    (about 350,000 right strips, and every one of them against every other strip of its chart),
+    with C's conversion. False questions / wrong strips missed: shuffled, 10 patches 0.04 % /
+    0.45 % (before 0.85 % / 0.02 %), from 14 patches at most 0.005 % / 0.07 %, 6 patches 0.7 % /
+    2.6 %. Fixed order, 8 to 21 patches at most 0.1 % / 13 to 32 % (before 20 to 25 % / 2 to
+    17 %), 30 patches 0.6 % / 11 %. Those fixed-order figures count ALL pairs of strips. A NEIGHBOUR
+    read by mistake (one strip too far left or right) is missed far more often, because
+    neighbouring strips are often nearly the same colours (review of 25 Dec 2026, simulated from
+    real prints): targen's spread 2 to 10 %, a cube grid 29 to 73 %, the default calibration chart
+    (always in fixed order) 11 to 60 %, CMYK 58 to 74 %. Right strips asked about there: up to
+    7.6 % on a cube grid; about 40 % of calibration sheets with 8 to 10 patches per strip get at
+    least one false question, none with 13 or more.
+  * *Stock chartread* (the ChromIQ reading engine switched off) knows only -S for both questions.
+    -S follows its own box there, so with the box ticked neither is asked; the help of both boxes
+    says so. The i1iO table has its own check of a row's order and does not use the switch; a CR30
+    is read patch by patch, so the box is grey there.
+  * *Settings.* On for everybody, whatever was chosen for -S before. Guided and Manual follow each
+    other; kept per target, in presets and by Save as Defaults. A preset stored before 4.3.129 has
+    it on; a target stored before opens on the saved default, never on the last target's choice.
+* **E. The texts say what was found** (all §M-PROPOSED where they are in the catalogue).
+  * *A second pass refused just above the harm limit* (window_rule "harm", at most twice the limit;
+    `pace.near_limit`): M-DUAL-PASS-FEW-STEADY, a few patches got too few steady readings, a slightly
+    slower pass helps. A pass refused by its offset, by the flatness, or by more harm keeps
+    M-DUAL-PASS-SHIFTED.
+  * *A first pass that did not read* (M-DUAL-PASS-ONE-REFUSED, M-DUAL-PASS-ONE-AGAIN): both now say
+    where to start, on the white paper just before the first patch, not at the edge of the paper.
+  * *"Not enough patches"* is no longer called simply too fast in the table of windows and sounds.
+    The sound itself has followed the measured speed since 4.3.118.
+  * *Unexpected Colour Response* (M-UNEXPECTED-COLOUR, every instrument): the expected colours are
+    usually only an estimate; the buttons do what they did.
+  * *The margin tolerance* (Beta) does nothing in a dual scan. Its help now says so; nothing else
+    about it is changed.

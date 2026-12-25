@@ -83,6 +83,7 @@ NOT_A_SETTING = {
 #: underlying reading — the same rule Create Chart follows.
 MEASURE_CONTROLS: "dict[str, str]" = {
     "suppress_warnings":   "_m_suppress_cb",
+    "wrong_strip_check":   "_m_wrong_strip_cb",
     "disable_initial_cal": "_m_nocal_cb",
     "patch_by_patch":      "_m_pbp_cb",
     "resume":              "_m_resume_cb",
@@ -113,6 +114,7 @@ MEASURE_CONTROLS: "dict[str, str]" = {
     # written whichever of the three finished the measurement.
     "save_measurement_report":    "_save_report_cb",
     "suppress_warnings_guided":   "_suppress_cb",
+    "wrong_strip_check_guided":   "_wrong_strip_cb",
     "disable_initial_cal_guided": "_nocal_cb",
     "patch_by_patch_guided":      "_pbp_cb",
     "bidirectional_guided":       "_bidir_combo",
@@ -332,11 +334,29 @@ def apply(tab: Any, stored: "dict[str, dict]") -> "list[str]":
     had_suspend = getattr(tab, "_suspend_linking", False)
     tab._suspend_linking = True
     try:
+        _apply_defaults_of_new_settings(tab, stored)
         _apply_records(tab, stored, opts, unknown)
         _finish_half_covered_pairs(tab, stored, opts)
     finally:
         tab._suspend_linking = had_suspend
     return unknown
+
+
+#: Settings a record written before they existed cannot name: (Manual key, Guided key, the
+#: saved default's key). 4.3.129: the wrong strip check.
+NEW_SETTINGS = (("wrong_strip_check", "wrong_strip_check_guided", "measure_wrong_strip_check"),)
+
+
+def _apply_defaults_of_new_settings(tab: Any, stored: dict) -> None:
+    """A target stored before a setting existed opens on the user's saved default for it, not on
+    what the previous target left on screen (docs/design/per_target_settings.md section 4)."""
+    settings = getattr(tab, "_settings", None)
+    for m_key, g_key, default_key in NEW_SETTINGS:
+        if not stored or m_key in stored or g_key in stored:
+            continue
+        value = settings.get(default_key, True) if settings is not None else True
+        for key in (m_key, g_key):
+            _write(getattr(tab, MEASURE_CONTROLS[key], None), value)
 
 
 def _finish_half_covered_pairs(tab: Any, stored: dict, opts: dict) -> None:

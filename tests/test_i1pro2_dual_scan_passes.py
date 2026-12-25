@@ -74,7 +74,12 @@ def test_a_strip_of_one_colour_is_judged_by_the_ratio_only():
     ([0, 5, 5, 5], "uv_pass_short"),
     ([5, 5, 5, 0], "uv_pass_short"),
     ([5, 0, 5, 5], "uv_pass_stalled"),
-    ([5, 2, 5, 5], "uv_pass_too_fast"),
+    # 4.3.129 (Basti, 2026-12-25): 2 readings are enough on at most three patches
+    ([5, 2, 5, 5], None),
+    ([2, 2, 5, 2, 5], None),
+    ([2, 2, 5, 2, 2], "uv_pass_too_fast"),
+    ([5, 1, 5, 5], "uv_pass_too_fast"),
+    ([2, 1, 2, 5], "uv_pass_too_fast"),
     ([], "uv_pass_count"),
 ])
 def test_each_travel_failure_has_its_own_reason(counts, want):

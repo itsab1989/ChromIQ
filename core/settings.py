@@ -68,6 +68,9 @@ DEFAULTS: dict[str, Any] = {
     "chart_fd9_gap_mm":          1.0,
     "chart_fd9_strip_gap_mm":    1.0,
     "chart_pages":               1,
+    # Charts whose page pictures were looked at (`ui.old_pages_check`), as a
+    # JSON object {content key: "fine" or "left"}. Never a chart's name.
+    "old_pages_checked":         "",
     # Which BUILT-IN presets the Create Chart lists show directly (Knut, #182
     # 5818659478), as a JSON object {preset key: shown}. It holds only the
     # person's OWN decisions from the window behind the gear button; "" means
@@ -209,6 +212,9 @@ DEFAULTS: dict[str, Any] = {
     # Restore Factory Defaults — all four of which fall out of one shared key.
     "log_visible_lines":           9,
     "measure_suppress_warnings":   True,
+    # 4.3.129: the wrong strip question has its own switch, on by default (it was part of
+    # the one above, and so off for nearly everybody)
+    "measure_wrong_strip_check":   True,
     "measure_extra_args":          "",
     # -T IS ON BY DEFAULT, AT 0.7.
     #

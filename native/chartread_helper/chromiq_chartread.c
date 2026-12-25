@@ -605,6 +605,69 @@ static void cq_compute_row_eligibility(chcol **scols, int stipa, int totpa) {
 	}
 }
 
+/* CHROMIQ_EXT (4.3.129): THE CHART'S ESTIMATE IS UNDER D65, THE READINGS ARE
+ * UNDER D50. targen's estimate for RGB (and white) charts is an sRGB display's
+ * XYZ at D65; upstream compares it with D50 readings as they are, which makes
+ * every blue patch look far off. With --expected-d65 the expected colours are
+ * Bradford-adapted to D50 for the two questions about a reading (the row
+ * recognition and the unexpected response, strip and patch) and for the
+ * direction of a moved strip. ChromIQ gives the option only for a chart whose
+ * values it knows to be D65 (measurement_report.chart_design_is_d65): a CMYK
+ * chart, and one made from a profile, holds D50 already.
+ * NOT CONVERTED, on purpose: what the JSON events carry (the app converts for
+ * itself), the rows' distance from each other (cq_row_dist, no reading in
+ * it), the misalignment net and the margin tolerance (their limits were set
+ * on the values as they are; the app's own twins convert). */
+static int cq_expected_d65 = 0;
+
+static double *cq_expected(double out[3], const double in[3]) {
+	static const double br[3][3] = {
+		{  1.0478112, 0.0228866, -0.0501270 },
+		{  0.0295424, 0.9904844, -0.0170491 },
+		{ -0.0092345, 0.0150436,  0.7521316 }
+	};
+	int i;
+	for (i = 0; i < 3; i++)
+		out[i] = !cq_expected_d65 ? in[i]
+		       : br[i][0] * in[0] + br[i][1] * in[1] + br[i][2] * in[2];
+	return out;
+}
+
+/* CHROMIQ_EXT (4.3.129): one patch far from an estimate says little: a
+ * saturated ink does it on a good print. Upstream asks from 95 on the worst
+ * patch; now the strip as a whole must be far off too. 981 real prints of RGB
+ * charts, 346,000 right strips of 6 to 30 patches: 8.7 % asked about before
+ * (16 % at 30 patches), 0.005 % with the conversion and both limits. Values the
+ * chart calls accurate keep upstream's 30. */
+#define CQ_WERR_MEAN 50.0
+
+/* CHROMIQ_EXT (4.3.129): the wrong strip question has a switch of its own
+ * (--wrong-strip on / off). -1: not given, then it follows -S with
+ * upstream's rule, as before.
+ *
+ * WITH THE SWITCH ON another row must fit CLEARLY better, not just better.
+ * The expected colours are an estimate, and on a real print a row read
+ * correctly often fits another one a little better. Measured on 981 real
+ * prints of RGB charts, each cut into strips of 6 to 30 patches (about
+ * 350,000 right and 13 million wrong strips), D65 estimate converted:
+ *   shuffled:    best < (1 - 0.6 / sqrt(patches)) x own
+ *                10 patches 0.04 % false (0.85 % before), 0.45 % missed;
+ *                from 14 patches at most 0.005 % false, 0.07 % missed
+ *   fixed order: best < 0.7 x own, and own >= 50 unless the chart says its
+ *                expected values are accurate; at most 0.6 % false (17 to
+ *                30 % before), 11 to 39 % missed: neighbouring rows of such
+ *                a chart can be nearly the same colours. */
+#define CQ_WS_ROOM 0.6
+#define CQ_WS_FIXED 0.7
+#define CQ_WS_FIXED_MIN 50.0
+static int cq_wrong_strip = -1;
+
+static int cq_other_strip_fits(int rand, int accurate, int n, double best, double own) {
+	if (rand)
+		return best < (1.0 - CQ_WS_ROOM / sqrt((double)(n > 0 ? n : 1))) * own;
+	return best < CQ_WS_FIXED * own && (accurate || own >= CQ_WS_FIXED_MIN);
+}
+
 static int cq_elig(int row) {
 	return cq_row_elig != NULL ? cq_row_elig[row] : 0;
 }
@@ -1923,7 +1986,8 @@ static double cq_row_mean_de(chcol **scols, int stipa, int to, int rev) {
 		chcol *e = scols[to * stipa + i];
 		if (!m->rr)
 			continue;
-		sum += xyzLabDE(1.0, m->XYZ, e->eXYZ);
+		double ex[3];
+		sum += xyzLabDE(1.0, m->XYZ, cq_expected(ex, e->eXYZ));
 		n++;
 	}
 	return n > 0 ? sum / (double)n : 0.0;
@@ -5428,7 +5492,7 @@ a1log *log			/* verb, debug & error log */
 
 							/* Explore off by +/-1 error for DTP51 */
 							for (toff = loff; toff <= hoff; toff++) {
-								double ynorm = 1.0;
+								double ynorm = 1.0, ex[3];
 
 								/* Compute a Y scaling value to give correlation */
 								/* a chance for absolute readings */
@@ -5439,7 +5503,7 @@ a1log *log			/* verb, debug & error log */
 										int ix = i+skipp+toff;
 										if (dir != 0)
 											ix = stipa - 1 - ix;
-										refnorm += scb[i]->eXYZ[1];
+										refnorm += cq_expected(ex, scb[i]->eXYZ)[1];
 										ynorm += vals[ix].XYZ[1];
 									}
 									if (fabs(ynorm) > 1e-6)
@@ -5467,7 +5531,7 @@ a1log *log			/* verb, debug & error log */
 									vcorr = xyzLabcorr(vals[ix].XYZ, scb[i]->eXYZ,
 									                   vals[ix1].XYZ, scb[i+1]->eXYZ);
 #else
-									vcorr = xyzLabDE(ynorm, vals[ix].XYZ, scb[i]->eXYZ);
+									vcorr = xyzLabDE(ynorm, vals[ix].XYZ, cq_expected(ex, scb[i]->eXYZ));
 #endif
 //printf("DE %f from vals[%d] %f %f %f and scols[%d] %f %f %f\n", vcorr, ix, vals[ix].XYZ[0], vals[ix].XYZ[1], vals[ix].XYZ[2], i + choroi * stipa, scb[i]->eXYZ[0], scb[i]->eXYZ[1], scb[i]->eXYZ[2]);
 									corr += vcorr;
@@ -5514,8 +5578,11 @@ a1log *log			/* verb, debug & error log */
 					 * fixed-order charts when this row's identity is
 					 * verifiable — upstream skips it entirely for rand==0,
 					 * silently booking a wrong swipe under the expected row. */
-					if (emit_warnings != 0 && (rand || (cq_json && cq_elig(oroi)))
-					                       && boroi != oroi) {	/* Looks like the wrong strip */
+					if ((cq_wrong_strip >= 0 ? cq_wrong_strip : emit_warnings != 0)
+					 && (rand || (cq_json && cq_elig(oroi)))
+					 && boroi != oroi			/* Looks like the wrong strip */
+					 && (cq_wrong_strip < 0
+					  || cq_other_strip_fits(rand, accurate_expd, n, bcorr, xbcorr))) {
 						char *mm = NULL;
 						mm = paix->aix(paix, boroi);
 #ifdef DEBUG
@@ -5585,9 +5652,30 @@ a1log *log			/* verb, debug & error log */
 						bdir = xbdir;
 						werror = xwerror;
 					}
+					/* CHROMIQ_EXT (4.3.129): the check is on, another row
+					 * fits a little better, and it did not ask: the strip is
+					 * the expected one, so it is filed the way round and with
+					 * the figures of its OWN row. Upstream's figures are the
+					 * other row's, back to front in half of these cases (981
+					 * real prints: the own row was right in all shuffled
+					 * ones). */
+					if (cq_wrong_strip > 0 && boroi != oroi) {
+						bcorr = xbcorr;
+						boff = xboff;
+						bdir = xbdir;
+						werror = xwerror;
+					}
 					/* Arbitrary threshold. Good seems about 15-35, bad 95-130 */
+					/* CHROMIQ_EXT (4.3.129): and the strip as a whole far off
+					 * (CQ_WERR_MEAN). With the wrong strip check's own switch
+					 * given, always the figures of the strip asked for: with
+					 * that check off, the best row's would hide a wrong one. */
+					if (cq_wrong_strip >= 0) {
+						bcorr = xbcorr;
+						werror = xwerror;
+					}
 					if (emit_warnings != 0 && ((accurate_expd != 0 && werror >= ACC_WERR_TH)
-					                          || werror >= WERR_TH)) {
+					                          || (werror >= WERR_TH && bcorr >= CQ_WERR_MEAN))) {
 #ifdef DEBUG
 						printf("(Warning) Patch error %f (>35 not good, >75 bad)\n",werror);
 #endif
@@ -6496,9 +6584,9 @@ a1log *log			/* verb, debug & error log */
 
 			/* Sanity check value */
 			if (incflag && emit_warnings != 0) {
-				double werror = 0.0;
+				double werror = 0.0, ex[3];
 
-				werror = xyzLabDE(1.0, scols[pix]->XYZ, scols[pix]->eXYZ);
+				werror = xyzLabDE(1.0, scols[pix]->XYZ, cq_expected(ex, scols[pix]->eXYZ));
 
 				if ((accurate_expd != 0 && werror >= ACC_WERR_TH) || werror >= WERR_TH) {
 #ifdef DEBUG
@@ -7036,6 +7124,16 @@ int main(int argc, char *argv[]) {
 				/* CHROMIQ_EXT: Preferences > Beta, the ruler check. */
 				cq_ruler = 1;
 				eat = 1;
+			} else if (strcmp(argv[ai], "--expected-d65") == 0) {
+				/* CHROMIQ_EXT (4.3.129): the chart's expected colours are
+				 * targen's D65 estimate (cq_expected). */
+				cq_expected_d65 = 1;
+				eat = 1;
+			} else if (strcmp(argv[ai], "--wrong-strip") == 0 && ai + 1 < argc) {
+				/* CHROMIQ_EXT (4.3.129): the wrong strip question's own
+				 * switch. */
+				cq_wrong_strip = strcmp(argv[ai + 1], "off") != 0;
+				eat = 2;
 			} else if (strcmp(argv[ai], "--margin-tolerance") == 0) {
 				/* CHROMIQ_EXT: Preferences > Beta, the margin tolerance
 				 * (2026-11-16): only with --ruler, only an i1Pro 2. */
@@ -7046,7 +7144,7 @@ int main(int argc, char *argv[]) {
 				 * before it relies on it. One JSON line, then exit 0.
 				 * "legacy_labels": reads sheets ChromIQ's layout engine
 				 * printed with its pre-4.3.3-beta.7 labels as printed. */
-				printf("{\"caps\":[\"legacy_labels\",\"file_as\",\"file_as_keeps_earlier\",\"turn\",\"gestures\",\"button_test\",\"i1pro2_lights\",\"i1pro3_lights\",\"lights_signals\",\"lights_during_reading\",\"ruler_check\",\"i1pro3_conditions\",\"margin_tolerance\",\"i1pro2_dual_conditions\",\"i1pro2_dual_scan\",\"i1io_table_dual\",\"conditions_kept\",\"lights_quiet\",\"i1pro2_dual_blue\",\"instrument_waits\",\"i1pro2_dual_fresh_start\",\"lamp_off_i1pro2\",\"spot_session\"],\"build\":\"%s\"}\n",
+				printf("{\"caps\":[\"legacy_labels\",\"file_as\",\"file_as_keeps_earlier\",\"turn\",\"gestures\",\"button_test\",\"i1pro2_lights\",\"i1pro3_lights\",\"lights_signals\",\"lights_during_reading\",\"ruler_check\",\"i1pro3_conditions\",\"margin_tolerance\",\"i1pro2_dual_conditions\",\"i1pro2_dual_scan\",\"i1io_table_dual\",\"conditions_kept\",\"lights_quiet\",\"i1pro2_dual_blue\",\"instrument_waits\",\"i1pro2_dual_fresh_start\",\"lamp_off_i1pro2\",\"spot_session\",\"wrong_strip_switch\",\"expected_d65\"],\"build\":\"%s\"}\n",
 				       cq_helper_build_string());
 				fflush(stdout);
 				return 0;

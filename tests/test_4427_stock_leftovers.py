@@ -260,6 +260,83 @@ def test_a_long_pause_while_saving_sends_one_r(sit, ms):
     assert s.sent.count("r") == 1
 
 
+# 4.3.129: the window opens at "Strip read failed ...", and the prompt itself was
+# not here yet. "Retry" went out at once, so the prompt was answered twice: the
+# second key started a read at the menu (63 patches in the file instead of 21).
+
+FAULTS = ["misread", "coms", "other"]
+PROMPT = "give up, any other"
+
+
+def fails_while_asked(sit, outcome, window="Retry", keep="Save and stop"):
+    """Esc's question is open, the read fails, its window is answered, and then
+    the question, all before chartread's prompt has come whole."""
+    s = sit(plan="ok," + outcome, scan_ms=500, split=PROMPT, split_ms=1500,
+            answers={KEEP: keep, FAILED: window})
+    s.read()
+    s.sent.clear()
+    s.push_button()
+    s.pause(0.2)
+    s.hold = lambda title: title == KEEP and FAILED not in s.windows
+    s.press_esc()
+    assert s.windows == [FAILED, KEEP] or s.windows == [KEEP, FAILED]
+    assert "to retry" not in s.text and s.sent == []    # nothing goes out yet
+    return s
+
+
+@pytest.mark.parametrize("outcome", FAULTS)
+def test_one_prompt_gets_one_key(sit, outcome):
+    s = fails_while_asked(sit, outcome)
+    s.ended()
+    assert s.sent == ["\r", "d", "y"] and rows(s.ti3) == 21 and s.codes == [0]
+
+
+@pytest.mark.parametrize("outcome", FAULTS)
+def test_one_prompt_gets_one_key_when_discarding(sit, outcome):
+    s = fails_while_asked(sit, outcome, keep="Discard and stop")
+    s.ended()
+    assert s.sent == ["q"] and rows(s.ti3) == 0 and s.codes[0] >= 0
+
+
+def test_skip_waits_for_the_prompt_too(sit):
+    s = sit(plan="ok,misread", split=PROMPT, split_ms=1500,
+            answers={KEEP: "Save and stop", FAILED: "Skip"})
+    s.read()
+    s.push_button()
+    s.spin(lambda: s.windows == [FAILED], what="the window")
+    assert s.sent == []
+    s.wait_for("Ready to read strip pass C")
+    assert s.sent == ["\r", "f"]
+    s.press_esc()
+    s.ended()
+    assert rows(s.ti3) == 21
+
+
+def test_use_anyway_is_kept_when_the_save_comes_at_once(sit):
+    """The answer in the window counts: the strip is kept, then saved."""
+    s = sit(plan="ok,white", split="to use it anyway", split_ms=1500,
+            answers={KEEP: "Save and stop"})
+    s.read()
+    s.push_button()
+    s.spin(lambda: s.m._stock_asking == "give_up", what="the warning")
+    s.m.send_key("\r")
+    s.press_esc()
+    s.ended()
+    assert s.sent == ["\r", "d", "y"]
+    assert rows(s.ti3) == 42
+
+
+def test_the_last_key_ends_with_its_session(sit):
+    """A line of the next session is not taken for the echo of an old key."""
+    s = sit(answers={KEEP: "Save and stop"})
+    s.read()
+    s.press_esc()
+    s.ended()
+    assert s.m._stock_last_key == "y"
+    s.m._prepare_stock_count(False)
+    assert s.m._stock_last_key == ""
+
+
 @LONG
 @pytest.mark.parametrize("words", [
     "calibration position", "Q to abort", "Calibration failed",
