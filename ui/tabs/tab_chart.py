@@ -12264,7 +12264,11 @@ class TabChart(QWidget):
             self._preview.clear()
             self._current_ti1_path = None
             # Nothing of the project being left stays with Print and Measure.
-            if getattr(self, "_shown_chart_ti2", None) is not None:
+            bare = self._chart_file_without_pages()
+            if bare is not None:
+                self._hand_over_a_chart_without_pages(bare)
+                self._preview.set_notice(self._no_chart_guidance())
+            elif getattr(self, "_shown_chart_ti2", None) is not None:
                 self._shown_chart_ti2 = None
                 self._shown_chart_stamp = None
                 self.chart_finished.emit([], None, False)

@@ -219,3 +219,13 @@ def test_showing_a_chart_without_pages_does_not_speak_of_a_preview(tab_and_run):
     assert "This chart has no pages to show or print" in log
     assert "exactly as it is" not in log
     assert "no pages" in tab._preview._notice_lbl.text()
+
+
+def test_reopening_a_project_whose_chart_has_no_pages(tab_and_run):
+    tab, ctl, run = tab_and_run
+    tab._on_target_changed()
+    sent = []
+    tab.chart_finished.connect(lambda t, ti2, x: sent.append(ti2))
+    tab.open_project_manifest(ctl.project_or_none().root / "project.json")
+    assert None not in sent                 # Print and Measure keep the chart
+    assert "no pages" in tab._preview._notice_lbl.text()
