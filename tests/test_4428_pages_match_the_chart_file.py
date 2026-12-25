@@ -49,7 +49,8 @@ def _patches_out_of_place(ti2: Path, pages) -> "tuple[int, int]":
     """``(patches in the .ti2, how many the TIFFs show in another colour)``."""
     from workflow.ti2_relayout import ChartSpec
     boxes = {p["loc"]: p for p in json.loads(
-        ti2.with_suffix(".strips.json").read_text())["patches"]}
+        ti2.with_suffix(".strips.json").read_text(
+            encoding="utf-8"))["patches"]}
     img = [np.asarray(Image.open(p).convert("RGB")) for p in pages]
     patches = ChartSpec.from_ti2(ti2).patches
     bad = 0
@@ -178,7 +179,8 @@ def _redraw_lays_out_another_sheet(tab, run):
 def test_restore_replaces_the_pages_of_another_sheet(tab_and_run):
     tab, _ctl, run = tab_and_run
     _redraw_lays_out_another_sheet(tab, run)
-    run.chart_channels_json.write_text('{"layout": {"of": "the redraw"}}')
+    run.chart_channels_json.write_text('{"layout": {"of": "the redraw"}}',
+                                       encoding="utf-8")
     tab._release_rebuild_guard()
     assert run.chart_ti2.read_bytes() == _ET.read_bytes()
     assert not run.chart_channels_json.exists()
@@ -229,3 +231,18 @@ def test_reopening_a_project_whose_chart_has_no_pages(tab_and_run):
     tab.open_project_manifest(ctl.project_or_none().root / "project.json")
     assert None not in sent                 # Print and Measure keep the chart
     assert "no pages" in tab._preview._notice_lbl.text()
+
+
+def test_starting_a_measurement_does_not_hand_the_chart_over_again(tab_and_run):
+    """A START only changes the run bar's controls. Loading the chart anew in
+    Measure then would give Start back while the reader runs."""
+    tab, ctl, run = tab_and_run
+    ctl.changed.connect(tab._on_target_changed)
+    tab._shown_chart_ti2 = tab._shown_chart_stamp = None
+    sent = []
+    tab.chart_finished.connect(lambda t, ti2, x: sent.append(ti2))
+    ctl.set_measuring(True)
+    ctl.set_measuring(False)
+    assert sent == []
+    tab._on_target_changed()                # a real change still does
+    assert sent == [run.chart_ti2]

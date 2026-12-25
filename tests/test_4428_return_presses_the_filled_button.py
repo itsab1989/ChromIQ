@@ -40,7 +40,8 @@ def _after_all_strips(tab, tmp_path, monkeypatch, reads: int, key):
     run = tmp_path / "runs" / "run1"
     (run / "reads").mkdir(parents=True)
     for n in range(1, reads):
-        (run / "reads" / f"read{n}.ti3").write_text("x")
+        (run / "reads" / f"read{n}.ti3").write_text("x",
+                                                      encoding="utf-8")
     tab._ti1_path = run / "P.ti2"
     tab._averaging_active = reads > 1
     monkeypatch.setattr(tab, "_arm_key_watchdog", lambda *a: None)

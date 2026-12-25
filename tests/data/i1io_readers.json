@@ -266,6 +266,13 @@
     "XRISIS": "count"
    }
   },
+  "workflow/chart_pages.py": {
+   "_grid: dimensions_mm": {
+    "calls": 1,
+    "is": "never divided",
+    "XRISIS": "not an i1iSis reader"
+   }
+  },
   "workflow/i1io/chart.py": {
    "capacity: piece_mm_of": {
     "calls": 1,

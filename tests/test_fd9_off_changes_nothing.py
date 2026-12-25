@@ -264,6 +264,8 @@ HOOKED_FILES = {
     "ui/licences.py",                # the licence notice section
     "workflow/chart_creator.py",     # instrument "FD9" only
     "workflow/chart_import.py",      # .fd9.json companion
+    # 4.3.128: names it only to NOT draw its sheet from the counts alone
+    "workflow/chart_pages.py",
     # NOT switched, on purpose: ArgyllCMS refuses -f on an FD-9 measurement
     # with the Beta on or off (THE FWA GATE; tests/test_fd9_fwa_gate.py).
     "workflow/fwa_gate.py",

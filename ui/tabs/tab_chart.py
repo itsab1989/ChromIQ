@@ -27898,7 +27898,13 @@ class TabChart(QWidget):
 
     def _hand_over_a_chart_without_pages(self, ti2: Path) -> None:
         """Empty the preview for a chart file without page pictures. It still
-        goes to Measure: a sheet of it may be printed already (4.3.128)."""
+        goes to Measure: a sheet of it may be printed already (4.3.128).
+
+        Not when only a measurement began or ended: the target is the same,
+        and handing the chart over again would load it anew in Measure, which
+        gives Start back and forgets the averaging in the middle of the read."""
+        if getattr(self._target_ctl, "only_measuring_changed", False) is True:
+            return
         stamp = self._chart_stamp(ti2)
         if self._shown_chart_ti2 == ti2 and self._shown_chart_stamp == stamp:
             return
