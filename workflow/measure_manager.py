@@ -1836,7 +1836,7 @@ class MeasureManager(QObject):
 
         def finish(code: int) -> None:
             self._stock_take_waiting_key()      # nobody is there to take it
-            self._stock_cal_asking = False
+            self._stock_asking = ""
             self._stock_held_over()
             on_finish(code)
 
@@ -1934,10 +1934,23 @@ class MeasureManager(QObject):
         if self._stock_listens and whole.strip():
             self._stock_listens, self._stock_unsure = False, True
 
-    #: The window "Calibration Required" opens at the first line of chartread's
-    #: question; it can be answered before the last one is there.
+    #: A window opens at the FIRST line of chartread's question ("Set
+    #: instrument sensor to ...", "Strip read failed ...") and can be answered
+    #: before the last one, the prompt itself, is here. Such a key waits for the
+    #: prompt. Sent at once, it was taken by a prompt ChromIQ had not seen yet;
+    #: the prompt's line then came in as one still open, "Save and stop"
+    #: answered it a second time, and at the menu that key started a read
+    #: (4.3.129: 63 patches in the file instead of 21).
     STOCK_KEY_MS = 6000
-    _stock_cal_asking: bool = False
+    #: chartread.c: after these lines comes one that waits for a key. Not after
+    #: "Spot read failed due to the sensor being in the wrong position", nor
+    #: after the unexpected patch of patch by patch.
+    _STOCK_ASKS_NEXT_RE = re.compile(
+        r"(?:Strip|Patch) read failed due\b|read stopped at user request"
+        r"|Seem to have read strip pass|There is at least one patch with an"
+        r"|^\s*Got '.*' \(.*\) error\.", re.IGNORECASE)
+    #: "calibration" or "give_up": the question that is being printed.
+    _stock_asking: str = ""
     _stock_key: str = ""
     _stock_last_key: str = ""
     _stock_key_timer: "QTimer | None" = None
@@ -1948,20 +1961,34 @@ class MeasureManager(QObject):
         key, self._stock_key = self._stock_key, ""
         return key
 
+    def _stock_write(self, key: str) -> None:
+        """Every key of ours goes out here: the terminal shows it, and
+        `_stock_line` must not take it for a piece of chartread's."""
+        self._stock_last_key = key
+        self._runner.write_stdin(key)
+
     def _stock_send_waiting_key(self) -> None:
-        self._stock_cal_asking = False
+        self._stock_asking = ""
         key = self._stock_take_waiting_key()
         if key:
-            self._runner.write_stdin(key)
+            self._stock_prompt = ""          # answered by this key
+            self._at_retry_prompt = False
+            self._stock_write(key)
 
     def _recognise_stock(self, whole: str, on_line) -> None:
-        if self._STOCK_PROMPT_END_RE.search(whole):
-            if self._stock_cal_asking:
-                self._recognise_line(whole, on_line)
-                self._stock_send_waiting_key()
-                return
-        elif self._stock_prompt_in(whole) == "calibration":
-            self._stock_cal_asking = True
+        prompt = self._stock_prompt_in(whole)
+        if self._stock_asking and (self._STOCK_PROMPT_END_RE.search(whole)
+                                   or prompt in ("give_up", "menu")):
+            if prompt == "menu" and self._stock_asking == "give_up":
+                self._stock_take_waiting_key()   # its question never came
+            self._recognise_line(whole, on_line)
+            self._stock_send_waiting_key()
+            return
+        if prompt == "calibration" \
+                and not self._STOCK_PROMPT_END_RE.search(whole):
+            self._stock_asking = "calibration"
+        elif self._STOCK_ASKS_NEXT_RE.search(whole) and not prompt:
+            self._stock_asking = "give_up"
         if self._stock_unsure:
             if _STRIP_OK_RE.search(whole) \
                     or self._STOCK_NO_READING_RE.search(whole):
@@ -2001,7 +2028,7 @@ class MeasureManager(QObject):
         self._stock_held_known = self._stock_cal_window = False
         self._stock_listens = False
         self._stock_unsure = self._stock_uncounted = False
-        self._stock_cal_asking, self._stock_key = False, ""
+        self._stock_asking = self._stock_key = self._stock_last_key = ""
         try:
             from workflow.measurement_pairing import chart_locations
             ti2 = getattr(self, "_chart_ti2", None)
@@ -2555,15 +2582,14 @@ class MeasureManager(QObject):
             self._start_patience()
         if key[:1] in "fFbBnNgGdDqQkK\x1b":
             self._stock_listens = False      # these print without a reading
-        if self._stock_cal_asking:
-            # chartread is still printing the question and empties its
-            # keyboard buffer at the end of it: the key waits for that.
+        if self._stock_asking:
+            # chartread is still printing the question, and empties its
+            # keyboard buffer at the end of a calibration's: the key waits.
             self._stock_key = key
             self._stock_wait("_stock_key_timer", self.STOCK_KEY_MS,
                              self._stock_send_waiting_key)
             return
-        self._stock_last_key = key
-        self._runner.write_stdin(key)
+        self._stock_write(key)
 
     # ------------------------------------------------------------------
     # The ORIGINAL chartread: which question it waits at, and the two endings
@@ -2805,7 +2831,7 @@ class MeasureManager(QObject):
         self._user_quit = True
         self._disarm_open_wait()
         if self._stock_take_waiting_key():      # no calibration first
-            self._stock_prompt = "calibration"
+            self._stock_prompt = self._stock_asking or self._stock_prompt
         self._stock_goal_over()
         self._save_partial_state = None
         self._stock_goal = "discard"
@@ -2847,7 +2873,7 @@ class MeasureManager(QObject):
         """One character of that line. Not :meth:`send_key`: a q is no stop."""
         if text == "\r":
             self._stock_prompt = ""
-        self._runner.write_stdin(text)
+        self._stock_write(text)
 
     def dual_press_pending(self) -> bool:
         """True while the engine waits for the press of a hand dual strip
@@ -4291,7 +4317,7 @@ class MeasureManager(QObject):
         if self._engine_active:
             self.send_command({"cmd": "ok"})
             return
-        self._runner.write_stdin("\r")
+        self.send_key("\r")
 
     def skip_current_strip(self) -> None:
         """Leave the strip that just failed and move on to the next one.
@@ -4477,7 +4503,12 @@ class MeasureManager(QObject):
         self._stock_goal_over()
         self._stock_goal = "save"
         self._save_partial_state = "wait_menu_then_done"
-        if self._at_retry_prompt and self._stock_prompt == "menu":
+        if (self._stock_asking == "give_up"
+                and self._stock_key not in ("", "q", "Q", "\x1b")):
+            # "Retry" or "Use Anyway" was pressed in the window and waits for
+            # the prompt. It is the answer; the save goes on after it.
+            self._stock_prompt = ""
+        elif self._at_retry_prompt and self._stock_prompt == "menu":
             self._stock_prompt = "give_up"
         self._start_patience()
         self._stock_step()
@@ -7010,4 +7041,4 @@ class MeasureManager(QObject):
         ti = _strip_order_of(getattr(self, "_labels", None), target)
         key = "f" if ti > ci else "b"
         self._stock_listens = False          # as in send_key: no reading
-        self._runner.write_stdin(key)
+        self._stock_write(key)
