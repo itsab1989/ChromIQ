@@ -26,6 +26,11 @@ from ui.styles import SPEC_MAGENTA
 SHOW_AFTER_S = 0.8
 
 
+#: The window on screen, held here: without a main window it has no parent, and
+#: nothing else would keep it until it leaves.
+_shown: list = []
+
+
 class PageDrawingBox(RawReadBox):
     """`RawReadBox` without a Stop: it goes when the pages are there."""
 
@@ -44,6 +49,7 @@ class PageDrawingBox(RawReadBox):
     def leave(self) -> None:
         self.hide()
         self.deleteLater()
+        _shown.remove(self)
 
 
 def draw_while_waiting(job):
@@ -74,6 +80,7 @@ def draw_while_waiting(job):
             worker.join(0.02)
             if box is None and time.monotonic() - begun > SHOW_AFTER_S:
                 box = PageDrawingBox(app.activeWindow())
+                _shown.append(box)
                 box.show()
     finally:
         # Not now but as soon as the app is back in its event loop: loading
