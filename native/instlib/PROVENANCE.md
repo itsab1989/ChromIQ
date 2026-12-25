@@ -242,13 +242,22 @@ stops if one no longer applies.
   (`chartread_helper/tests/i1pro2_startcal_test.c`, run "wl"): no USB call,
   and the start-up calibration's wire trace is byte for byte 4.3.58's.
 
+- **`i1pro_imp.c`, `i1pro_imp.h`: red at once after a refused first pass,
+  opt-in** (ChromIQ 4.3.130, off by default). One `#include
+  "cq_i1pro2_red.h"` at the end of the file (ChromIQ's own, never written
+  by this script) and two prototypes. With `--lights-red-at-once` the helper
+  may send RED2, byte for byte as recorded, once in the wait after a refused
+  first pass of a hand dual scan, while the ruler stream is open. That place
+  was never recorded and has never been tried on an instrument. Without the
+  argument neither function is called. No new request, no EEPROM write.
+
 | patched file | upstream sha256 (first 16) | shipped sha256 (first 16) |
 |---|---|---|
 | `rspl1.c` | `5c7b0509abf97f44…` | `d53a8d37b30b6e14…` |
 | `conv.c` | `c6b04014888cb6f4…` | `1b88327ee6e6d9df…` |
 | `i1pro.c` | `ac75b6e3f47537b8…` | `833d46b27134f93e…` |
-| `i1pro_imp.h` | `c37813e4b43a9bff…` | `a06f2fd290824847…` |
-| `i1pro_imp.c` | `8b8516cdd89e21de…` | `ca0b251fa8acb7f8…` |
+| `i1pro_imp.h` | `c37813e4b43a9bff…` | `f03c4a03835498ad…` |
+| `i1pro_imp.c` | `8b8516cdd89e21de…` | `1c297d620db409ef…` |
 | `i1pro3.c` | `9c4b1ac9f8af507a…` | `347235c6d10f9677…` |
 | `i1pro3_imp.h` | `190cceb46fe8bc33…` | `ef7245eb1a92eb5e…` |
 | `i1pro3_imp.c` | `42c684afa3bbb15d…` | `d78f1a6596886bf6…` |

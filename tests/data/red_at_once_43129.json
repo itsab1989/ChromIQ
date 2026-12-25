@@ -1,0 +1,926 @@
+{
+ "from": "tag v4.3.129 (cb03b8a03), helper 2026-12-25a, the harness of 4.3.130",
+ "runs": {
+  "no_lights_refused": {
+   "requests": [
+    "CTL d4 00003ee800000000000000010000",
+    "RD 82 268",
+    "CTL d4 00003ee800000000000000010300",
+    "RD 82 268",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d4 0000008b00000066000001f40100",
+    "RD 82 134000",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d4 0000008b000000000000000a0000",
+    "RD 82 2680",
+    "CTL d4 0000008b00000029000000050200",
+    "RD 82 1340",
+    "CTL d8 in4",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000066000000140105",
+    "RD 82 1071196",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000029000000140209",
+    "RD 82 1071196",
+    "CTL d8 in4"
+   ],
+   "events": [
+    {
+     "event": "dual_pass",
+     "strip": "A",
+     "pass": "uv",
+     "of": 2,
+     "lamp_ok": false
+    },
+    {
+     "event": "error",
+     "kind": "misread",
+     "detail": "Not enough samples per patch - Slow Down!",
+     "button_retry": true
+    },
+    {
+     "event": "saved",
+     "read_patches": 0
+    },
+    {
+     "event": "aborted"
+    }
+   ]
+  },
+  "ready_only_refused": {
+   "requests": [
+    "CTL d6 00000020",
+    "WR 03 000000020000000a000000010036400000010000000affffffff3f3640000001",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 00003ee800000000000000010000",
+    "RD 82 268",
+    "CTL d4 00003ee800000000000000010300",
+    "RD 82 268",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d4 0000008b00000066000001f40100",
+    "RD 82 134000",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d6 00000902",
+    "WR 03 2306 bytes a3422646626c1117",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 0000008b000000000000000a0000",
+    "RD 82 2680",
+    "CTL d4 0000008b00000029000000050200",
+    "RD 82 1340",
+    "CTL d8 in4",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000066000000140105",
+    "RD 82 1071196",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000029000000140209",
+    "RD 82 1071196",
+    "CTL d8 in4"
+   ],
+   "events": [
+    {
+     "event": "lights",
+     "sent": "white"
+    },
+    {
+     "event": "lights",
+     "active": true,
+     "instrument": "i1pro2",
+     "signals": false,
+     "during_reading": "off",
+     "firmware": 634,
+     "quiet_ms": 2100,
+     "blue_quiet_ms": 370
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "lights",
+     "sent": "pulse"
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "dual_pass",
+     "strip": "A",
+     "pass": "uv",
+     "of": 2,
+     "lamp_ok": false
+    },
+    {
+     "event": "error",
+     "kind": "misread",
+     "detail": "Not enough samples per patch - Slow Down!",
+     "button_retry": true
+    },
+    {
+     "event": "saved",
+     "read_patches": 0
+    },
+    {
+     "event": "aborted"
+    }
+   ]
+  },
+  "signals_refused": {
+   "requests": [
+    "CTL d6 00000020",
+    "WR 03 000000020000000a000000010036400000010000000affffffff3f3640000001",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 00003ee800000000000000010000",
+    "RD 82 268",
+    "CTL d4 00003ee800000000000000010300",
+    "RD 82 268",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d4 0000008b00000066000001f40100",
+    "RD 82 134000",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d6 00000902",
+    "WR 03 2306 bytes a3422646626c1117",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 0000008b000000000000000a0000",
+    "RD 82 2680",
+    "CTL d4 0000008b00000029000000050200",
+    "RD 82 1340",
+    "CTL d8 in4",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000066000000140105",
+    "RD 82 1071196",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000029000000140209",
+    "RD 82 1071196",
+    "CTL d8 in4",
+    "CTL d6 00000bae",
+    "WR 03 2990 bytes 813a0add3948ef61",
+    "CTL d6 0000000f",
+    "WR 03 000000010000000700000002000001"
+   ],
+   "events": [
+    {
+     "event": "lights",
+     "sent": "white"
+    },
+    {
+     "event": "lights",
+     "active": true,
+     "instrument": "i1pro2",
+     "signals": true,
+     "during_reading": "off",
+     "firmware": 634,
+     "quiet_ms": 2100,
+     "blue_quiet_ms": 370
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "lights",
+     "sent": "pulse"
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "dual_pass",
+     "strip": "A",
+     "pass": "uv",
+     "of": 2,
+     "lamp_ok": false
+    },
+    {
+     "event": "lights",
+     "second_pass": "skipped",
+     "why": "lamp_refused"
+    },
+    {
+     "event": "lights",
+     "sent": "red2"
+    },
+    {
+     "event": "error",
+     "kind": "misread",
+     "detail": "Not enough samples per patch - Slow Down!",
+     "button_retry": true
+    },
+    {
+     "event": "saved",
+     "read_patches": 0
+    },
+    {
+     "event": "aborted"
+    },
+    {
+     "event": "lights",
+     "sent": "off_now"
+    }
+   ]
+  },
+  "signals_refused_early_press": {
+   "requests": [
+    "CTL d6 00000020",
+    "WR 03 000000020000000a000000010036400000010000000affffffff3f3640000001",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 00003ee800000000000000010000",
+    "RD 82 268",
+    "CTL d4 00003ee800000000000000010300",
+    "RD 82 268",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d4 0000008b00000066000001f40100",
+    "RD 82 134000",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d6 00000902",
+    "WR 03 2306 bytes a3422646626c1117",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 0000008b000000000000000a0000",
+    "RD 82 2680",
+    "CTL d4 0000008b00000029000000050200",
+    "RD 82 1340",
+    "CTL d8 in4",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000066000000140105",
+    "RD 82 1071196",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000029000000140209",
+    "RD 82 1071196",
+    "CTL d8 in4",
+    "CTL d6 00000bae",
+    "WR 03 2990 bytes 813a0add3948ef61",
+    "CTL d6 0000000f",
+    "WR 03 000000010000000700000002000001"
+   ],
+   "events": [
+    {
+     "event": "lights",
+     "sent": "white"
+    },
+    {
+     "event": "lights",
+     "active": true,
+     "instrument": "i1pro2",
+     "signals": true,
+     "during_reading": "off",
+     "firmware": 634,
+     "quiet_ms": 2100,
+     "blue_quiet_ms": 370
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "lights",
+     "sent": "pulse"
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "dual_pass",
+     "strip": "A",
+     "pass": "uv",
+     "of": 2,
+     "lamp_ok": false
+    },
+    {
+     "event": "lights",
+     "second_pass": "skipped",
+     "why": "lamp_refused"
+    },
+    {
+     "event": "lights",
+     "sent": "red2"
+    },
+    {
+     "event": "error",
+     "kind": "misread",
+     "detail": "Not enough samples per patch - Slow Down!",
+     "button_retry": true
+    },
+    {
+     "event": "saved",
+     "read_patches": 0
+    },
+    {
+     "event": "aborted"
+    },
+    {
+     "event": "lights",
+     "sent": "off_now"
+    }
+   ]
+  },
+  "signals_two_refused": {
+   "requests": [
+    "CTL d6 00000020",
+    "WR 03 000000020000000a000000010036400000010000000affffffff3f3640000001",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 00003ee800000000000000010000",
+    "RD 82 268",
+    "CTL d4 00003ee800000000000000010300",
+    "RD 82 268",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d4 0000008b00000066000001f40100",
+    "RD 82 134000",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d6 00000902",
+    "WR 03 2306 bytes a3422646626c1117",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 0000008b000000000000000a0000",
+    "RD 82 2680",
+    "CTL d4 0000008b00000029000000050200",
+    "RD 82 1340",
+    "CTL d8 in4",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000066000000140105",
+    "RD 82 1071196",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000029000000140209",
+    "RD 82 1071196",
+    "CTL d8 in4",
+    "CTL d6 00000bae",
+    "WR 03 2990 bytes 813a0add3948ef61",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000066000000140105",
+    "RD 82 1071196",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000029000000140209",
+    "RD 82 1071196",
+    "CTL d8 in4",
+    "CTL d6 00000bae",
+    "WR 03 2990 bytes 813a0add3948ef61",
+    "CTL d6 0000000f",
+    "WR 03 000000010000000700000002000001"
+   ],
+   "events": [
+    {
+     "event": "lights",
+     "sent": "white"
+    },
+    {
+     "event": "lights",
+     "active": true,
+     "instrument": "i1pro2",
+     "signals": true,
+     "during_reading": "off",
+     "firmware": 634,
+     "quiet_ms": 2100,
+     "blue_quiet_ms": 370
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "lights",
+     "sent": "pulse"
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "dual_pass",
+     "strip": "A",
+     "pass": "uv",
+     "of": 2,
+     "lamp_ok": false
+    },
+    {
+     "event": "lights",
+     "second_pass": "skipped",
+     "why": "lamp_refused"
+    },
+    {
+     "event": "lights",
+     "sent": "red2"
+    },
+    {
+     "event": "error",
+     "kind": "misread",
+     "detail": "Not enough samples per patch - Slow Down!",
+     "button_retry": true
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "dual_pass",
+     "strip": "A",
+     "pass": "uv",
+     "of": 2,
+     "lamp_ok": false
+    },
+    {
+     "event": "lights",
+     "second_pass": "skipped",
+     "why": "lamp_refused"
+    },
+    {
+     "event": "lights",
+     "sent": "red2"
+    },
+    {
+     "event": "error",
+     "kind": "misread",
+     "detail": "Too many patches",
+     "button_retry": true
+    },
+    {
+     "event": "saved",
+     "read_patches": 0
+    },
+    {
+     "event": "aborted"
+    },
+    {
+     "event": "lights",
+     "sent": "off_now"
+    }
+   ]
+  },
+  "signals_refused_tap": {
+   "requests": [
+    "CTL d6 00000020",
+    "WR 03 000000020000000a000000010036400000010000000affffffff3f3640000001",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 00003ee800000000000000010000",
+    "RD 82 268",
+    "CTL d4 00003ee800000000000000010300",
+    "RD 82 268",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d4 0000008b00000066000001f40100",
+    "RD 82 134000",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d6 00000902",
+    "WR 03 2306 bytes a3422646626c1117",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 0000008b000000000000000a0000",
+    "RD 82 2680",
+    "CTL d4 0000008b00000029000000050200",
+    "RD 82 1340",
+    "CTL d8 in4",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000066000000140105",
+    "RD 82 1071196",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000029000000140209",
+    "RD 82 1071196",
+    "CTL d6 00000bae",
+    "WR 03 2990 bytes 813a0add3948ef61",
+    "CTL d6 0000000f",
+    "WR 03 000000010000000700000002000001"
+   ],
+   "events": [
+    {
+     "event": "lights",
+     "sent": "white"
+    },
+    {
+     "event": "lights",
+     "active": true,
+     "instrument": "i1pro2",
+     "signals": true,
+     "during_reading": "off",
+     "firmware": 634,
+     "quiet_ms": 2100,
+     "blue_quiet_ms": 370
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "lights",
+     "sent": "pulse"
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "dual_pass",
+     "strip": "A",
+     "pass": "uv",
+     "of": 2,
+     "lamp_ok": false
+    },
+    {
+     "event": "lights",
+     "second_pass": "skipped",
+     "why": "lamp_refused"
+    },
+    {
+     "event": "lights",
+     "sent": "red2"
+    },
+    {
+     "event": "error",
+     "kind": "misread",
+     "detail": "Not enough samples per patch - Slow Down!",
+     "button_retry": true
+    },
+    {
+     "event": "saved",
+     "read_patches": 0
+    },
+    {
+     "event": "aborted"
+    },
+    {
+     "event": "lights",
+     "sent": "off_now"
+    }
+   ]
+  },
+  "signals_accepted": {
+   "requests": [
+    "CTL d6 00000020",
+    "WR 03 000000020000000a000000010036400000010000000affffffff3f3640000001",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 00003ee800000000000000010000",
+    "RD 82 268",
+    "CTL d4 00003ee800000000000000010300",
+    "RD 82 268",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d4 0000008b00000066000001f40100",
+    "RD 82 134000",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d6 00000902",
+    "WR 03 2306 bytes a3422646626c1117",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 0000008b000000000000000a0000",
+    "RD 82 2680",
+    "CTL d4 0000008b00000029000000050200",
+    "RD 82 1340",
+    "CTL d8 in4",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000066000000140105",
+    "RD 82 1071196",
+    "CTL d6 000002be",
+    "WR 03 702 bytes c8c07dfd2d166bab",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000029000000140209",
+    "RD 82 1071196",
+    "CTL d8 in4",
+    "CTL d6 00000bae",
+    "WR 03 2990 bytes 813a0add3948ef61",
+    "CTL d6 0000000f",
+    "WR 03 000000010000000700000002000001"
+   ],
+   "events": [
+    {
+     "event": "lights",
+     "sent": "white"
+    },
+    {
+     "event": "lights",
+     "active": true,
+     "instrument": "i1pro2",
+     "signals": true,
+     "during_reading": "off",
+     "firmware": 634,
+     "quiet_ms": 2100,
+     "blue_quiet_ms": 370
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "lights",
+     "sent": "pulse"
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "dual_pass",
+     "strip": "A",
+     "pass": "uv",
+     "of": 2,
+     "lamp_ok": true
+    },
+    {
+     "event": "lights",
+     "sent": "blue_right",
+     "side": "right",
+     "direction_known": true
+    },
+    {
+     "event": "lights",
+     "sent": "red2"
+    },
+    {
+     "event": "error",
+     "kind": "misread",
+     "detail": "No device error",
+     "button_retry": true
+    },
+    {
+     "event": "saved",
+     "read_patches": 0
+    },
+    {
+     "event": "aborted"
+    },
+    {
+     "event": "lights",
+     "sent": "off_now"
+    }
+   ]
+  },
+  "signals_stop_then_press": {
+   "requests": [
+    "CTL d6 00000020",
+    "WR 03 000000020000000a000000010036400000010000000affffffff3f3640000001",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 00003ee800000000000000010000",
+    "RD 82 268",
+    "CTL d4 00003ee800000000000000010300",
+    "RD 82 268",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d4 0000008b00000066000001f40100",
+    "RD 82 134000",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d6 00000902",
+    "WR 03 2306 bytes a3422646626c1117",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 0000008b000000000000000a0000",
+    "RD 82 2680",
+    "CTL d4 0000008b00000029000000050200",
+    "RD 82 1340",
+    "CTL d8 in4",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000066000000140105",
+    "RD 82 1071196",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000029000000140209",
+    "RD 82 1071196",
+    "CTL d8 in4"
+   ],
+   "events": [
+    {
+     "event": "lights",
+     "sent": "white"
+    },
+    {
+     "event": "lights",
+     "active": true,
+     "instrument": "i1pro2",
+     "signals": true,
+     "during_reading": "off",
+     "firmware": 634,
+     "quiet_ms": 2100,
+     "blue_quiet_ms": 370
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "lights",
+     "sent": "pulse"
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "dual_pass",
+     "strip": "A",
+     "pass": "uv",
+     "of": 2,
+     "lamp_ok": false
+    },
+    {
+     "event": "lights",
+     "second_pass": "skipped",
+     "why": "lamp_refused"
+    },
+    {
+     "event": "dual_press_to_end",
+     "strip": "A",
+     "cmd": "quit",
+     "lamp_ok": false,
+     "within_s": 60
+    },
+    {
+     "event": "saved",
+     "read_patches": 0
+    },
+    {
+     "event": "aborted"
+    }
+   ]
+  },
+  "signals_jump_then_press": {
+   "requests": [
+    "CTL d6 00000020",
+    "WR 03 000000020000000a000000010036400000010000000affffffff3f3640000001",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 00003ee800000000000000010000",
+    "RD 82 268",
+    "CTL d4 00003ee800000000000000010300",
+    "RD 82 268",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d4 0000008b00000066000001f40100",
+    "RD 82 134000",
+    "CTL d4 0000008b00000000000000640000",
+    "RD 82 26800",
+    "CTL d6 00000902",
+    "WR 03 2306 bytes a3422646626c1117",
+    "CTL d6 00000012",
+    "WR 03 000000010000000a00000002003640000001",
+    "CTL d4 0000008b000000000000000a0000",
+    "RD 82 2680",
+    "CTL d4 0000008b00000029000000050200",
+    "RD 82 1340",
+    "CTL d8 in4",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000066000000140105",
+    "RD 82 1071196",
+    "CTL d4 0000008b00000000000000140000",
+    "RD 82 5360",
+    "CTL d4 0000008b00000029000000140209",
+    "RD 82 1071196",
+    "CTL d8 in4",
+    "CTL d6 00000bae",
+    "WR 03 2990 bytes 813a0add3948ef61",
+    "CTL d6 0000000f",
+    "WR 03 000000010000000700000002000001"
+   ],
+   "events": [
+    {
+     "event": "lights",
+     "sent": "white"
+    },
+    {
+     "event": "lights",
+     "active": true,
+     "instrument": "i1pro2",
+     "signals": true,
+     "during_reading": "off",
+     "firmware": 634,
+     "quiet_ms": 2100,
+     "blue_quiet_ms": 370
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "lights",
+     "sent": "pulse"
+    },
+    {
+     "event": "lights",
+     "sent": "off_slow"
+    },
+    {
+     "event": "lights"
+    },
+    {
+     "event": "dual_pass",
+     "strip": "A",
+     "pass": "uv",
+     "of": 2,
+     "lamp_ok": false
+    },
+    {
+     "event": "lights",
+     "second_pass": "skipped",
+     "why": "lamp_refused"
+    },
+    {
+     "event": "dual_pass_held",
+     "strip": "A",
+     "cmd": "goto"
+    },
+    {
+     "event": "lights",
+     "sent": "red2"
+    },
+    {
+     "event": "error",
+     "kind": "misread",
+     "detail": "Not enough samples per patch - Slow Down!",
+     "button_retry": true
+    },
+    {
+     "event": "saved",
+     "read_patches": 0
+    },
+    {
+     "event": "aborted"
+    },
+    {
+     "event": "lights",
+     "sent": "off_now"
+    }
+   ]
+  }
+ }
+}

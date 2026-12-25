@@ -25,6 +25,11 @@
  * have n patches ArgyllCMS can cut (paper, 40 readings a patch, paper).
  * CQ_WIRE_SHORT_AT=<k>: the dark read of the k-th press comes back short, as
  * an instrument's "Read less bytes for measurement read than expected".
+ * 4.3.130 (the opt-in red at once): CQ_WIRE_UV_READINGS=<n>: the closing press
+ * is a tap, its pass has n readings. CQ_WIRE_RED=ctl | bulk: the red's request
+ * times out, or its 2990 bytes stop half way. CQ_WIRE_RED_MS=<n>: how long the
+ * red's bytes take (93 ms as recorded). CQ_WIRE_UV=timeout: the UV pass's read
+ * times out and the ruler stream runs on.
  * And ONE planted fault, modelled on a tester's i1Pro 2 (two lost connections
  * on 29 Nov 2026): a LIT trigger that does not carry "ruler end" sent while
  * the stream is open (a dark one before the UV pass is what i1Profiler sends
@@ -79,6 +84,10 @@ static volatile int scan_total = 0;		/* readings of the pass under way */
 static int lamp_patches = 0;			/* CQ_WIRE_LAMP_PATCHES: a lamp pass with this many patches */
 static int lamp_ok_left = 0;			/* CQ_WIRE_LAMP_OK: how many lamp passes are cut into patches */
 static int short_at = 0;				/* CQ_WIRE_SHORT_AT: this press's dark read comes back short */
+static int uv_readings = 0;			/* CQ_WIRE_UV_READINGS */
+static int uv_timeout = 0;				/* CQ_WIRE_UV=timeout */
+static const char *red_fault = "";		/* CQ_WIRE_RED */
+static int red_ms = 0;					/* CQ_WIRE_RED_MS */
 static volatile int presses = 0;
 static volatile int scanning = 0;
 static volatile int stream_open = 0;	/* the ruler stream runs */
@@ -110,6 +119,11 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 		msec_sleep((int)(tout * 1000.0));
 		return ICOM_TO;
 	}
+	if ((request & 0xff) == 0xD6 && rwsize == 4 && strcmp(red_fault, "ctl") == 0
+	 && rwbuf[2] == (2990 >> 8) && rwbuf[3] == (2990 & 0xff) && stream_open) {
+		msec_sleep((int)(tout * 1000.0));
+		return ICOM_TO;
+	}
 	if (xferred != NULL)
 		*xferred = rwsize;
 	if ((requesttype & IUSB_ENDPOINT_DIR_MASK) != IUSB_ENDPOINT_OUT && rwbuf != NULL) {
@@ -138,6 +152,8 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 				if (scan_total < 0)
 					scan_left = PASS_READINGS;
 			}
+			else if ((fl & 0xff00) == 0x0200 && uv_readings > 0)
+				scan_total = scan_left = uv_readings;	/* a tap */
 		} else
 			scanning = 0;
 		if (fl & I1PRO2_MMF_RULER_START) {
@@ -162,6 +178,14 @@ static int fake_write(icoms *p, usb_cancelt *c, int ep, unsigned char *wbuf,
 		msec_sleep((int)(tout * 1000.0));
 		*bwritten = 0;
 		return ICOM_TO;
+	}
+	if (wsize == 2990 && stream_open) {
+		if (red_ms > 0)
+			msec_sleep(red_ms);
+		if (strcmp(red_fault, "bulk") == 0) {
+			*bwritten = 1024;
+			return ICOM_TO;
+		}
 	}
 	*bwritten = wsize;
 	return ICOM_OK;
@@ -262,6 +286,15 @@ static int fake_read(icoms *p, usb_cancelt *c, int ep, unsigned char *buf,
 		fflush(stderr);
 		*bread = 2 * NSEN;
 		return ICOM_SHORT;
+	}
+	if (uv_timeout && scanning && (last_flags & 0xff00) == 0x0200) {
+		scanning = 0;				/* no reading comes, and the stream runs on */
+		end_due = 0;
+		msec_sleep(500);
+		fprintf(stderr, "WIRE UV-TIMEOUT\n");
+		fflush(stderr);
+		*bread = 0;
+		return ICOM_TO;
 	}
 	n = bsize / (2 * NSEN);
 	if (scanning) {
@@ -366,7 +399,8 @@ static inst_code fake_init_inst(inst *pp) {
 	int i, j;
 
 	usb_init_cancel(&m->rd_sync);
-	m->capabilities2 = I1PRO_CAP2_WL_LED | I1PRO_CAP2_UV_LED | I1PRO_CAP2_ZEB_RUL;
+	m->capabilities2 = I1PRO_CAP2_WL_LED | I1PRO_CAP2_UV_LED | I1PRO_CAP2_ZEB_RUL
+	                 | I1PRO_CAP2_IND_LED;	/* 4.3.130: the lights can be asked for */
 	m->serno = 987655;
 	m->fwrev = 634;
 	m->msec = msec_time();
@@ -523,6 +557,14 @@ int main(int argc, char *argv[]) {
 		lamp_patches = atoi(getenv("CQ_WIRE_LAMP_PATCHES"));
 	if (getenv("CQ_WIRE_SHORT_AT") != NULL)
 		short_at = atoi(getenv("CQ_WIRE_SHORT_AT"));
+	if (getenv("CQ_WIRE_UV_READINGS") != NULL)
+		uv_readings = atoi(getenv("CQ_WIRE_UV_READINGS"));
+	if (getenv("CQ_WIRE_UV") != NULL && strcmp(getenv("CQ_WIRE_UV"), "timeout") == 0)
+		uv_timeout = 1;
+	if (getenv("CQ_WIRE_RED") != NULL)
+		red_fault = getenv("CQ_WIRE_RED");
+	if (getenv("CQ_WIRE_RED_MS") != NULL)
+		red_ms = atoi(getenv("CQ_WIRE_RED_MS"));
 	if (getenv("CQ_WIRE_LAMP_OK") != NULL)
 		lamp_ok_left = atoi(getenv("CQ_WIRE_LAMP_OK"));
 #ifdef NT

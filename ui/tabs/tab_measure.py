@@ -2510,6 +2510,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                             ("dual_pass_held", self._on_dual_pass_held),
                             ("dual_press_to_end", self._on_dual_press_to_end),
                             ("dual_end_without_press", self._on_dual_end_without_press),
+                            ("dual_red_replug", self._on_dual_red_replug),
                             ("dual_start_refused", self._on_dual_start_refused)):
             if hasattr(self._manager, _sig):
                 getattr(self._manager, _sig).connect(_slot)
@@ -15868,6 +15869,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 # press that follows would otherwise be timed as the strip)
                 self._dual_lamp_refused_s = _t.monotonic() - _st
         msg = M.M_DUAL_PASS_TWO if lamp_ok else M.M_DUAL_PASS_ONE_REFUSED
+        if not lamp_ok and ev.get("red_at_once"):
+            msg = M.M_DUAL_PASS_ONE_REFUSED_RED     # 4.3.130, opt-in
         title, body = msg.render(strip=name)
         self._dual_prompt(title, body)
         self._log.appendPlainText(f"[{title}]\n{body}")
@@ -15941,12 +15944,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         review, open point 6). The window is opened, not run: the engine's
         ending goes on behind it; a quit of the app waits for its OK
         (`_dual_replug_window_before_quit`)."""
-        from PyQt6.QtWidgets import QMessageBox
         from workflow import measurement_messages as M
+        self._dual_replug_window(M.M_DUAL_REPLUG, ev)
+
+    def _on_dual_red_replug(self, ev: dict) -> None:
+        """4.3.130 (opt-in): the red at once failed, or the press after it did
+        not close the ruler stream: the engine has saved the readings and ended
+        the session (M-DUAL-RED-REPLUG). Said the same way as the ending
+        above."""
+        from workflow import measurement_messages as M
+        self._dual_replug_window(M.M_DUAL_RED_REPLUG, ev)
+
+    def _dual_replug_window(self, msg, ev: dict) -> None:
+        """Status line, log and a window that is opened, not run."""
+        from PyQt6.QtWidgets import QMessageBox
         from ui.widgets import (fit_message_box_buttons,
                                 keep_message_box_inside_the_work_area)
         name = self._strip_name(str(ev.get("strip") or "")) or str(ev.get("strip") or "")
-        title, body = M.M_DUAL_REPLUG.render(strip=name)
+        title, body = msg.render(strip=name)
         self._dual_status(title, body)
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
@@ -29658,6 +29673,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._settings.get("i1pro2_lights_signals", True))
         p.engine_lights_during_reading = bool(
             self._settings.get("i1pro2_lights_during_reading", False))
+        # 4.3.130: the opt-in red at once after a refused first pass
+        p.engine_lights_red_at_once = bool(
+            self._settings.get("i1pro2_red_at_once", False))
         # 4.3.52: the i1Pro 2's quiet time before a reading (seconds)
         # (the stored value on the field's grid; not a number from 0 to 10 s
         # -> the default, written once in core/i1pro2_lights_quiet.py)

@@ -14809,3 +14809,8 @@ static i1data *new_i1data(i1proimp *m) {
 /* CHROMIQ PATCH (4.3.59): the wavelength offset the filters use, reported */
 /* for the helper's log (cq_i1pro2_wlreport.h, ChromIQ's own); reads only. */
 #include "cq_i1pro2_wlreport.h"
+
+/* CHROMIQ PATCH (4.3.130): the opt-in red at once after a refused first pass */
+/* of a hand dual scan (cq_i1pro2_red.h, ChromIQ's own); called only when */
+/* ChromIQ's helper is started with --lights-red-at-once. */
+#include "cq_i1pro2_red.h"

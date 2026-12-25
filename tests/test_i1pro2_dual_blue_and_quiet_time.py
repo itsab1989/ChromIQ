@@ -373,6 +373,8 @@ static int i1pro2_cq_lights_second_pass(void *pp) { (void)pp; printf("SEND\n"); 
 static void cq_emit_raw(const char *fmt, ...) {
 	va_list a; va_start(a, fmt); vprintf(fmt, a); va_end(a); printf("\n");
 }
+static int cq_red_state = 0;			/* 4.3.130, the opt-in red: tests/test_4430_red_at_once.py */
+static void cq_red_send(void) { printf("RED\n"); }
 @@SOURCE@@
 static void step(const char *s) { printf("STEP %s\n", s); }
 int main(void) {
@@ -459,7 +461,7 @@ def test_the_helper_names_the_new_abilities_and_build():
     assert '\\"lights_quiet\\",\\"i1pro2_dual_blue\\"' in h
     ext = (HELPER_SRC / "chromiq_ext.h").read_text(encoding="utf-8")
     # 4.3.53: 2026-11-20d = 20c + the waits as values (tests/test_instrument_waits.py)
-    assert '"chromiq-chartread 2026-12-25a ' in ext
+    assert '"chromiq-chartread 2026-12-25b ' in ext
     assert "+conditions-kept+lights-quiet+i1pro2-dual-blue+blue-own-quiet+blue-quiet-return-only" in ext
 
 
@@ -479,7 +481,7 @@ def test_the_bundled_helper_is_this_build():
     if not exe.is_file():
         pytest.skip("no bundled helper in this checkout")
     data = exe.read_bytes()
-    assert b"chromiq-chartread 2026-12-25a " in data
+    assert b"chromiq-chartread 2026-12-25b " in data
     assert b'"why\\":\\"early\\"' in data or b'"why":"early"' in data
     assert b"blue_quiet_ms" in data and b'"after":"blue"' in data
 

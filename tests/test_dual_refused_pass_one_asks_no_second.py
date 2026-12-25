@@ -269,17 +269,20 @@ def test_the_helper_sends_no_blue_after_a_refused_first_pass():
     assert "cq_lights_second_pass_due(lamp_ok);" in dd
     fn = cr.split("static void cq_lights_second_pass_due(int lamp_ok) {")[1].split("\n}\n")[0]
     refused = fn.index("if (!lamp_ok)")
-    assert refused < fn.index("cq_lights_blue_due = msec_time()")
+    assert refused < fn.rindex("cq_lights_blue_due = msec_time()")
+    # 4.3.130: the only thing before it is the opt-in red (tests/test_4430_red_at_once.py)
+    assert fn.count("cq_lights_blue_due = msec_time()") == 2
+    assert fn.index("if (cq_red_wanted(lamp_ok))") < fn.index("cq_lights_blue_due = msec_time()")
     assert '\\"why\\":\\"lamp_refused\\"' in fn[refused:]
     # the wire is unchanged: the UV pass is still waited for after a refused pass 1
     assert "it->read_strip(it, \"STRIP\", npatch, (char *)strip" in dd
     ext = (ROOT / "native" / "chartread_helper" / "chromiq_ext.h").read_text(
         encoding="utf-8")
-    assert '"chromiq-chartread 2026-12-25a ' in ext and "+lamp-refused-no-blue" in ext
+    assert '"chromiq-chartread 2026-12-25b ' in ext and "+lamp-refused-no-blue" in ext
     binary = ROOT / "native" / "chromiq-chartread"
     if binary.exists():
         data = binary.read_bytes()
-        assert b"chromiq-chartread 2026-12-25a " in data and b"lamp_refused" in data
+        assert b"chromiq-chartread 2026-12-25b " in data and b"lamp_refused" in data
 
 
 SIM = ROOT / "tests" / "helpers" / "dual_sim_helper.py"

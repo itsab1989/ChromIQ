@@ -551,6 +551,8 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	const char *why = NULL, *pairing = "";
 	char sb[64];
 
+	int red_net = 0;	/* 4.3.130: the red's safety net ends the session (cq_red_over) */
+	cq_red_new_strip();
 	cq_dd.n = 0;
 	cq_dd.why = "record";
 	memset(&u, 0, sizeof(u));
@@ -621,7 +623,8 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	 * the misread that follows with Retry itself, and asks for pass 1 again.
 	 * Nothing changes on the wire; only the blue is not sent then. */
 	cq_emit_raw("{\"event\":\"dual_pass\",\"strip\":\"%s\",\"pass\":\"uv\",\"of\":2,"
-	            "\"lamp_ok\":%s}", sb, lamp_ok ? "true" : "false");
+	            "\"lamp_ok\":%s%s}", sb, lamp_ok ? "true" : "false",
+	            cq_red_wanted(lamp_ok) ? ",\"red_at_once\":true" : "");	/* 4.3.130: the app's text */
 	/* 4.3.52: the blue "second pass due" (lights Beta, result signals, an
 	 * i1Pro 2): due a moment after pass 1, sent from the wait below */
 	cq_lights_second_pass_due(lamp_ok);
@@ -687,6 +690,12 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	/* 4.3.72: the bound ran out without the press: the ruler stream is still
 	 * open (nothing closes it but that press); said after the strip's result */
 	left_open = cq_dd_end_key != 0 && (rv2 & inst_mask) == inst_user_abort;
+	/* 4.3.130, only when the opt-in red was sent or tried in this strip: its
+	 * safety net (cq_red_over, by the lights) */
+	if ((red_net = cq_red_over(it, sb, got_r ? r.ended : -1, rv2, left_open)) != 0) {
+		left_open = 1;
+		cq_dd_end_key = 0x1b;
+	}
 	if (left_open) {
 		/* safety review, open point 6: whatever was kept (End measurement, a
 		 * hold), the session ends now: Esc, and the strip loop ends without
@@ -859,7 +868,10 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 		            align_state != NULL ? align_state : "", align_off, wjs);
 		free(wjs);
 	}
-	if (left_open)
+	if (red_net == -1 || red_net == 1)
+		cq_emit_raw("{\"event\":\"dual_red_replug\",\"strip\":\"%s\",\"what\":\"%s\"}", sb,
+		            red_net < 0 ? "write" : "read");
+	else if (left_open)
 		cq_emit_raw("{\"event\":\"dual_end_without_press\",\"strip\":\"%s\"}", sb);
 	if (cq_dd_end_key != 0) {
 		cq_dd_end_give_back(cq_dd_end_key);	/* the strip loop acts on it */

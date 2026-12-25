@@ -1115,20 +1115,42 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   sent: one light write fewer, nothing new on the wire; the app log says `second_pass=skipped
   why=lamp_refused` (`chromiq_chartread.c` `cq_lights_second_pass_due(lamp_ok)`). The red after
   the misread is unchanged.
-* **No red at once after a refused first pass (looked at on 2026-12-25 for 4.3.130, NOT built;
-  awaiting confirmation).** A tester thought the connection was lost, because no light comes
-  until the press. Basti agreed to a red at that moment provided it is safe. It is not covered:
-  i1Profiler's red (2990 bytes) was recorded 7 times, 6 times after a refused single scan and
-  once after the return pass, never while a ruler stream was open; after an unrecognised first
-  pass i1Profiler shows its blue, and red only after the return pass. The one trigger recorded
-  after a red came 3.69 s later, so neither the blue's 0.37 s nor any shorter wait is proven for
-  it, and the usual quiet time of 2.1 s would hold back the very press that closes the stream.
-  The two programs differ in length and in what they play (red: two pulses, then the white pulse
-  for ever). A lost reading there leaves the stream open, which has needed a replug before
-  (section 21). So nothing on the wire changes; the lights option's help now says that the light
-  does not change until the one press and shows red after it. What a recording would have to
-  show: this red written while the ruler stream of a refused first pass runs, followed by presses
-  at different gaps, short taps among them, several times each, with every reading arriving.
+* **Red at once after a refused first pass: an extra option, OFF by default (4.3.130; awaiting
+  confirmation).** A tester thought the connection was lost, because no light comes until the
+  press. On 2026-12-25 a red at that moment was looked at and not built as normal behaviour,
+  because no recording covers it. The same day Basti asked for a way in which one tester can try
+  it "without any regression for others". So: Preferences > Beta, "Dual scan, red light at once
+  when the first pass did not read (never tried)" (`i1pro2_red_at_once`), under the lights option
+  with the other dual scan rows, greyed unless the lights with result signals and the dual scan
+  are on. Off, the command line and every request sent are those of 4.3.129.
+  * *What no recording shows.* i1Profiler's red (request `0xD6` + 2990 bytes) was recorded 7
+    times, 6 times after a refused single scan and once after the return pass, never while a
+    ruler stream was open. After an unrecognised first pass i1Profiler shows its blue (21 of 21
+    over the open stream). The one trigger recorded after a red came 3.69 s later. The bytes are
+    those already sent after a misread; only the moment is new.
+  * *When.* Only a real i1Pro 2, a dual scan by hand in strips, lights with result signals, first
+    pass refused. The red is sent once, 0.55 s after the lamp pass's data are in (the blue's
+    default moment; the wait a user chooses for the blue does not move the red). If a press has come, a Stop is pending, or the engine is no longer in that
+    wait, nothing is sent (`red_at_once: skipped`).
+  * *The press after it.* As after every red, the next trigger waits 2.1 s from the END of the
+    write (a shorter wait chosen in Preferences does not shorten this one). The driver latches the
+    press, so one that comes during the flash, or that is released again, is used when the 2.1 s
+    are over; further presses change nothing and none is needed. The window says to wait until the
+    red has flashed twice, then to press once, and to press anyway if none comes within about
+    three seconds (M-DUAL-PASS-ONE-REFUSED-RED).
+  * *One red.* After that press the usual red after a misread is not sent again
+    (`no_second_red`); the misread itself, the next strip prompt and the app's message are as
+    before.
+  * *Safety net.* If the write fails, or the reading after the press does not close the ruler
+    stream (a time-out, a driver error), the engine sends no further light and no further lamp
+    trigger, saves the strips read and ends the session (event `dual_red_replug`,
+    M-DUAL-RED-REPLUG: unplug, plug in again, continue). A pass that is only too short to be
+    recognised closes the stream and is no failure.
+  * *The app log* has the setting in the session line (`i1pro2_red_at_once`) and, per red: start,
+    sent or failed with the write's time, the time to the press, how long its trigger was held,
+    the result code and whether the stream was closed.
+  * *What is unknown.* What the instrument's firmware does with this write at this moment. The
+    known worst case of an open stream is that the instrument needs a replug (section 21).
 * **Not changed.** Patch by patch (a spot reading is one unit: when the lamp half fails, the UV
   half is never read, `cq_dd_spot`). The i1iO 2 table: the UV pass of a dual row is part of the
   row's recorded movement and a lamp pass refused for its timing (section 10b) is judged after
@@ -1542,7 +1564,8 @@ what was built for it, and awaits confirmation.
 **Confirmed by:** *nobody yet.* Basti approved the five changes on 2026-12-25 ("yes to all five,
 usual workflow but put it in 4.3.129"), after a study of the refused strips of two more real
 i1Pro 2 (private study folder 2026-12-25_pharmacist_twin, numbers only). What awaits his
-confirmation is the behaviour as built and described here. Helper 2026-12-25a.
+confirmation is the behaviour as built and described here. Helper 2026-12-25a (2026-12-25b, 4.3.130,
+adds only the opt-in red at once of section 18).
 
 * **A. Two UV readings are enough on at most three patches of a strip.** Every other patch needs 3
   as before; a patch with 1 or none always refuses the pass (`uv_pass_too_fast`).

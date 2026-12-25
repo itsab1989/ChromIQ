@@ -4151,6 +4151,20 @@ class SettingsDialog(QDialog):
                            tr("Dual scan, blue light after the first pass:"),
                            tr("Dual scan: blue light after the first pass (beta)"),
                            i1pro2_blue_after_help())
+        # 4.3.130 (the owner, 2026-12-25): the opt-in red at once after a refused
+        # first pass, with the two dual scan rows it belongs to: the same indent,
+        # greyed (keeping its value) by the same condition, explained in its (i)
+        self._lights_red_check = QCheckBox(red_at_once_label(), self)
+        self._lights_red_check.setObjectName("i1pro2_red_at_once")
+        self._lights_red_tip = TooltipButton(
+            tr("Dual scan: red light at once (beta)"), i1pro2_red_at_once_help(),
+            self, min_width=620)
+        _lred = QHBoxLayout()
+        _lred.setContentsMargins(28, 0, 0, 0)
+        _lred.addWidget(self._lights_red_check)
+        _lred.addStretch()
+        _lred.addWidget(self._lights_red_tip)
+        _beta.addLayout(_lred)
         # the boxes start at the same place, whatever the language
         _lw = max(self._lights_signals_label.sizeHint().width(),
                   self._lights_reading_label.sizeHint().width(),
@@ -7902,6 +7916,7 @@ class SettingsDialog(QDialog):
             1 if bool(s.get("i1pro2_lights_signals", True)) else 0)
         self._lights_reading_combo.setCurrentIndex(
             1 if bool(s.get("i1pro2_lights_during_reading", False)) else 0)
+        self._lights_red_check.setChecked(bool(s.get("i1pro2_red_at_once", False)))
         from core import i1pro2_lights_quiet as _lq
         self._lights_quiet_spin.setValue(_lq.seconds(s.get("i1pro2_lights_quiet_s")))
         from core import instrument_waits as _iw
@@ -8200,6 +8215,12 @@ class SettingsDialog(QDialog):
             label.setEnabled(blue)
             spin.setEnabled(blue)
             spin.setToolTip("" if blue else tr(
+                "Switch on the instrument lights with result signals and the "
+                "dual scan to choose this."))
+        red = getattr(self, "_lights_red_check", None)      # 4.3.130, the same
+        if red is not None:
+            red.setEnabled(blue)
+            red.setToolTip("" if blue else tr(
                 "Switch on the instrument lights with result signals and the "
                 "dual scan to choose this."))
 
@@ -9880,6 +9901,7 @@ class SettingsDialog(QDialog):
               bool(self._lights_signals_combo.currentData()))
         s.set("i1pro2_lights_during_reading",
               bool(self._lights_reading_combo.currentData()))
+        s.set("i1pro2_red_at_once", self._lights_red_check.isChecked())
         from core import i1pro2_lights_quiet as _lq
         s.set("i1pro2_lights_quiet_s", _lq.seconds(self._lights_quiet_spin.value()))
         # 4.3.53: the other waits, the same values as their settings-file keys
@@ -11474,6 +11496,43 @@ def i1pro2_lights_quiet_help() -> str:
     ))
 
 
+def red_at_once_label() -> str:
+    """The box of the opt-in red (4.3.130), named in the lights' help too."""
+    return tr("Dual scan, red light at once when the first pass did not read "
+              "(never tried)")
+
+
+def i1pro2_red_at_once_help() -> str:
+    """The (i) of the opt-in red after a refused first pass (4.3.130). Every
+    sentence is checked against chromiq_chartread.c ``cq_red_send`` and
+    ``cq_red_over`` and cq_i1pro2_red.h."""
+    return "\n\n".join((
+        tr("In an i1Pro 2 dual scan, the light stays as it is when the first "
+           "pass of a strip did not read: red comes only after you have pressed "
+           "the button once. With this on, the instrument flashes red twice "
+           "right away, about half a second after the pass."),
+        tr("**What you do then:** leave the instrument where it is, wait until "
+           "it has flashed red twice, then press the button once, briefly. If no "
+           "red light comes within about three seconds, press once anyway. If "
+           "you press too early, your press is not lost: ChromIQ uses it about "
+           "two seconds after the red light. No second red light follows. Then "
+           "read the first pass again."),
+        tr("**Nobody has tried this on a real instrument yet.** ChromIQ sends "
+           "the same red pattern it already sends at other times, but never "
+           "before at this moment. X-Rite's i1Profiler was recorded showing "
+           "blue here, never red."),
+        tr("**The worst we expect:** the instrument stops answering until you "
+           "unplug it and plug it in again. ChromIQ then ends the measurement, "
+           "sends nothing more to the instrument and tells you what to do. The "
+           "strips you have already read are kept, and you can continue after "
+           "them. ChromIQ writes nothing into the instrument's memory."),
+        tr("This works only in an i1Pro 2 dual scan read by hand in strips, with "
+           "the instrument lights and their result signals switched on. If you "
+           "try it, please send us the app log, whether it worked or not."),
+        tr("**Default:** off"),
+    ))
+
+
 def i1pro2_lights_help() -> str:
     """The ⓘ of Preferences ▸ Beta ▸ the i1Pro 2 and i1Pro 3 lights (Basti,
     2026-11-13; the i1Pro 3 from jctay's recording, the same day).
@@ -11562,7 +11621,11 @@ def i1pro2_lights_help() -> str:
            "If the first pass does not read, the light does not change yet: the "
            "screen says so, and the instrument is waiting for one press of its "
            "button. Leave it where it is and press once. Then the light shows red "
-           "twice, and you read the first pass again."),
+           "twice, and you read the first pass again.")
+        + " " + tr(
+           "With “{option}” below switched on, the order is different: the red "
+           "light comes right away. Wait until it has flashed twice, then press "
+           "once.").format(option=red_at_once_label()),
         tr("**With this on and “Ready light and result signals”, an i1Pro 3 "
            "shows** (an i1Pro 3 Plus too, which ArgyllCMS handles in exactly "
            "the same way):\n"

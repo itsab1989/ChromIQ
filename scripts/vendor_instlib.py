@@ -2310,6 +2310,26 @@ I1PRO_IMP_H_WL_459 = [
 PATCHES["i1pro_imp.c"] = _fold_dual(PATCHES["i1pro_imp.c"], I1PRO_IMP_C_WL_459)
 PATCHES["i1pro_imp.h"] = _fold_dual(PATCHES["i1pro_imp.h"], I1PRO_IMP_H_WL_459)
 
+# ---- 4.3.130: the OPT-IN red at once after a refused first pass (the owner, 25 Dec 2026) ----
+# The code is ChromIQ's own cq_i1pro2_red.h (never written by this script); here only its
+# include line and its two prototypes. Called by the helper only with --lights-red-at-once.
+I1PRO_IMP_C_RED_4430 = [
+    ('#include "cq_i1pro2_wlreport.h"\n',
+     '#include "cq_i1pro2_wlreport.h"\n\n'
+     "/* CHROMIQ PATCH (4.3.130): the opt-in red at once after a refused first pass */\n"
+     "/* of a hand dual scan (cq_i1pro2_red.h, ChromIQ's own); called only when */\n"
+     "/* ChromIQ's helper is started with --lights-red-at-once. */\n"
+     '#include "cq_i1pro2_red.h"\n'),
+]
+I1PRO_IMP_H_RED_4430 = [
+    ("int i1pro2_cq_lights_second_pass(void *pp);\t/* dual scan: the blue before the return pass (4.3.52); 1 = sent */\n",
+     "int i1pro2_cq_lights_second_pass(void *pp);\t/* dual scan: the blue before the return pass (4.3.52); 1 = sent */\n"
+     "int i1pro2_cq_lights_first_pass_red(void *pp);\t/* opt-in (4.3.130): red at once after a refused first pass; 1 sent, 0 not, -1 failed */\n"
+     "void i1pro2_cq_lights_give_up(void *pp);\t/* 4.3.130: no light request any more in this session */\n"),
+]
+PATCHES["i1pro_imp.c"] = _fold_dual(PATCHES["i1pro_imp.c"], I1PRO_IMP_C_RED_4430)
+PATCHES["i1pro_imp.h"] = _fold_dual(PATCHES["i1pro_imp.h"], I1PRO_IMP_H_RED_4430)
+
 # (source-relative, dest-name) — dest flat like the instlib zip
 FILES = []
 
@@ -2618,6 +2638,15 @@ prov.write_text(
     "  unchanged (no struct grew). Proved on the fake USB layer\n"
     "  (`chartread_helper/tests/i1pro2_startcal_test.c`, run \"wl\"): no USB call,\n"
     "  and the start-up calibration's wire trace is byte for byte 4.3.58's.\n"
+    "\n"
+    "- **`i1pro_imp.c`, `i1pro_imp.h`: red at once after a refused first pass,\n"
+    "  opt-in** (ChromIQ 4.3.130, off by default). One `#include\n"
+    "  \"cq_i1pro2_red.h\"` at the end of the file (ChromIQ's own, never written\n"
+    "  by this script) and two prototypes. With `--lights-red-at-once` the helper\n"
+    "  may send RED2, byte for byte as recorded, once in the wait after a refused\n"
+    "  first pass of a hand dual scan, while the ruler stream is open. That place\n"
+    "  was never recorded and has never been tried on an instrument. Without the\n"
+    "  argument neither function is called. No new request, no EEPROM write.\n"
     "\n"
     "| patched file | upstream sha256 (first 16) | shipped sha256 (first 16) |\n"
     "|---|---|---|\n" + "\n".join(patched) + "\n\n"

@@ -231,7 +231,7 @@ def test_the_helper_reports_the_device_word_and_the_new_build():
     # 2026-11-20a (4.3.52): + the lights' quiet time and the dual scan's blue; 20b: + the
     # blue's own quiet time (fix round); 20c: that floor only before the strip's return pass;
     # 20d (4.3.53): the waits as values the app passes
-    assert "chromiq-chartread 2026-12-25a " in h and "+i1pro2-dual-device+i1pro2-dual-safety+" in h
+    assert "chromiq-chartread 2026-12-25b " in h and "+i1pro2-dual-device+i1pro2-dual-safety+" in h
 
 
 def test_a_failed_pass_is_read_again_and_a_session_failure_keeps_m0():
@@ -307,7 +307,9 @@ def test_every_reason_the_device_side_gives_has_a_sentence():
                 "quit", "done", "hold", "other",
                 # 4.3.115 (issue 226): JSON's null for a non-finite factory value in the
                 # dual_calibration event's kA / kD (cq_dd_cal_detail), not a reason
-                "null"}
+                "null",
+                # 4.3.130: what failed in dual_red_replug (the opt-in red at once), not reasons
+                "write", "read"}
     text = (HELPER / "chromiq_dualdev.c").read_text(encoding="utf-8")
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     ids = set(re.findall(r'"([a-z][a-z0-9_]+)"', text)) - internal
