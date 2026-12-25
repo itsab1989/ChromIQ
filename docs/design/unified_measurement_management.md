@@ -17428,6 +17428,11 @@ names the same patches in the same way, and a spacer is not a patch in it.
   i1Pro 3 file is written too, and the note says such a strip has not been tried
   on its ruler. The first i1Pro has no file; the note adds that its ruler ends
   at about 238 mm.
+* **One strip, two lengths.** Create Chart's "Strip length" counts the spacers
+  at the two ends of a strip (it is the printed block, which the page margins
+  are measured from), so it can show 248.5 mm where the note says 247.8 mm. The
+  note says which length it means and adds the one Create Chart shows, with the
+  reason; the panel's (i) text says that the end spacers are counted.
 * **Still refused:** a gap of bare paper above 0.2 mm on a chart without
   spacers (nobody asked for it or tried it), a printed patch shorter than 7 mm
   or longer than 25 mm, so many patches in a strip longer than 241.5 mm that the

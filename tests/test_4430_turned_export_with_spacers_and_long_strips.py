@@ -204,6 +204,9 @@ def test_a_strip_past_249_mm_is_refused_and_both_ways_out_are_named(tmp_path):
             in plan.family_reasons[fam][0]
     note = T.note_not_qualified(plan, "Past")
     assert note.count("margin larger, until the strips are at most 249 mm") == 1
+    # both lengths of the strip, and why they differ
+    assert f"{plan.strip_len_mm:.1f} mm long from the first patch" in note
+    assert note.count(f"Create Chart shows {plan.shown_len_mm:.1f} mm") == 1
 
 
 def _shown_on_create_chart(ti2):
@@ -222,6 +225,20 @@ def test_the_longest_strip_that_was_read_gets_its_files(tmp_path):
     assert plan.strip_len_mm == pytest.approx(248.64, abs=0.1)
     assert _shown_on_create_chart(ti2) == pytest.approx(249.34, abs=0.1)
     assert plan.qualifies and plan.patch_len_mm == 8.05
+
+
+def test_the_note_and_create_chart_name_the_same_strip_alike(charts):
+    plan = T.plan_for(charts["long"])
+    shown = f"{_shown_on_create_chart(charts['long']):.1f}"
+    assert shown != f"{plan.strip_len_mm:.1f}"
+    text = "\n".join(T._sheet_notes(plan))
+    assert f"{plan.strip_len_mm:.1f} mm long from the first patch" in text
+    assert text.count(f"Create Chart shows {shown} mm") == 1
+    # no spacers at the ends: one length, and no sentence about two
+    plain = T.plan_for(charts["long_plain"])
+    assert f"{_shown_on_create_chart(charts['long_plain']):.1f}" \
+        == f"{plain.strip_len_mm:.1f}"
+    assert "Create Chart shows" not in "\n".join(T._sheet_notes(plain))
 
 
 # ---------------------------------------------------------------------------

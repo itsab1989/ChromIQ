@@ -156,7 +156,7 @@ PATCH_LEN_MM = {"i1Pro 2": (7.0, 25.0), "i1Pro 3": (7.0, 25.0)}
 #: each, by the layout stored with the reading), rounded up to a whole
 #: millimetre. With the spacers at the two ends of the strip, which this
 #: length does NOT count, those are 248.39 and 249.34 mm; that is what Create
-#: Chart's "Strip length" shows. The first i1Pro's
+#: Chart's "Strip length" shows (`TurnedPlan.shown_len_mm`). The first i1Pro's
 #: ruler ends at 238 mm (the same tester); no file is written for that
 #: instrument. The i1Pro 3's was never tried, and the note says so.
 STRIP_MAX_MM = 249.0
@@ -318,6 +318,9 @@ class TurnedPlan:
     #: chart without spacers that fits i1Profiler's row it is the printed one.
     strip_len_mm: float = 0.0
     spacer_mm: float = 0.0
+    #: The same strip as Create Chart's "Strip length" shows it, with the
+    #: spacers at its two ends. 0 where that is the same length.
+    shown_len_mm: float = 0.0
     #: The file states shorter patches because the strip is longer than an
     #: i1Profiler row.
     shortened: bool = False
@@ -417,6 +420,26 @@ def spacers_on_sheet(recipe: dict) -> "tuple[bool, bool]":
     return drawn, drawn and edge
 
 
+def _strip_length_shown(layout: dict, recipe: dict) -> float:
+    """What "Strip length" says beside the preview on Create Chart, mm, asked
+    of the function that measures it there; 0 when it cannot be asked."""
+    from workflow.margin_inspector import engine_ink_bounds_px
+    try:
+        dpi = float(layout["dpi"])
+        page = [p for p in layout["patches"] if int(p.get("page", 0)) == 0]
+        _x0, _x1, y0, y1, _w = engine_ink_bounds_px(page, recipe, dpi)
+        return (y1 - y0) * 25.4 / dpi
+    except Exception:  # noqa: BLE001 - only a sentence of the note hangs on it
+        return 0.0
+
+
+def _shown_note(plan: "TurnedPlan") -> str:
+    """Why Create Chart names another length for the same strip, or ""."""
+    if f"{plan.shown_len_mm:.1f}" in ("0.0", f"{plan.strip_len_mm:.1f}"):
+        return ""
+    return tr(SHOWN_LENGTH).format(shown=f"{plan.shown_len_mm:.1f}")
+
+
 def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
     """Decide whether *ti2* qualifies, and build the turned order if it does.
 
@@ -481,7 +504,7 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
     # Asked of the sheet, not of the "Edge spacers" box (`spacers_on_sheet`).
     # A spacer at the end of a strip is only ever drawn on a chart that has
     # them between its patches too, so their width answers for both (4.3.130).
-    spaced = spacers_on_sheet(recipe)[0]
+    spaced, at_ends = spacers_on_sheet(recipe)
     if plan.reasons:
         return plan
 
@@ -562,6 +585,8 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
         return plan
     plen = round(plen, 2)
     plan.strip_len_mm = sum(lengths) / len(lengths) * per
+    if at_ends:
+        plan.shown_len_mm = _strip_length_shown(layout, recipe)
     # The patch as printed, without its spacer.
     printed = (plen if not plan.spacer_mm else
                (plan.strip_len_mm - (per - 1) * plan.spacer_mm) / per)
@@ -639,6 +664,10 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
                     strip=f"{plan.strip_len_mm:.1f}", per=per,
                     cap=f"{ROW_CAP_MM[fam][0]:g}", len=f"{stated:.2f}",
                     min=f"{lo_len:g}"))
+        if why and f"{plan.strip_len_mm:.1f} mm" in " ".join(why):
+            own = _shown_note(plan)
+            if own and own not in plan.hints:
+                plan.hints.append(own)
         need_h = math.ceil(BLOCK_TOP_MM + len(strips) * min(
             max(swid, SLIDER[fam][2]), SLIDER[fam][3]) + BLOCK_BOTTOM_MM)
         if need_h > PAGE_MAX_H_MM:
@@ -1067,6 +1096,11 @@ SPACERS_TRIED = (
     "you read it well, make the chart again with narrower spacers, or without "
     "any.")
 
+#: Two lengths for one strip, side by side (the note; 4.3.130).
+SHOWN_LENGTH = (
+    "Create Chart shows {shown} mm as the strip length of this chart, because "
+    "it also counts the spacers at the two ends of a strip.")
+
 #: The rule for long strips (both notes and the tooltip).
 LONG_STRIPS_RULE = (
     "A row in i1Profiler is at most 241.5 mm long. If your strips are longer, "
@@ -1094,6 +1128,7 @@ def _sheet_notes(plan: TurnedPlan) -> list:
                    "long.").format(
                        strip=f"{plan.strip_len_mm:.1f}",
                        len=f"{plan.patch_len_mm:.2f}")
+                + (" " + _shown_note(plan)).rstrip()
                 + " " + tr(LONG_STRIPS_RULE)]
     return out
 
