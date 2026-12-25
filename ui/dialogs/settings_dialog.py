@@ -3940,7 +3940,7 @@ class SettingsDialog(QDialog):
                   "short as i1Profiler lets you make a patch for the i1Pro 2, "
                   "and 25 mm is the longest patch i1Profiler makes. So any "
                   "patch length from 7 to 25 mm works for both. A strip may be up "
-                  "to 248 mm long; "
+                  "to 249 mm long; "
                   "ChromIQ's own strips end at 240 mm unless you set a longer "
                   "“Strip length limit”. A very large chart can be too much for "
                   "one i1Profiler page, which is at most 1270 mm tall: with 8 "

@@ -276,9 +276,9 @@ def test_a_strip_longer_than_an_i1profiler_row_gets_the_real_numbers(tmp_path):
     ti2 = _chart(tmp_path / "nl", "NoLimit", 200, patch_w_mm=8.0,
                  patch_h_mm=10.0, paper="A3", nolimit=True)
     plan = T.plan_for(ti2)
-    assert plan.strip_len_mm > 248.1
+    assert plan.strip_len_mm > 249.1
     why = " ".join(plan.family_reasons["i1Pro 3"])
-    assert "248 mm" in why and f"{plan.strip_len_mm:.1f} mm long" in why
+    assert "249 mm" in why and f"{plan.strip_len_mm:.1f} mm long" in why
 
 
 def test_a_chart_with_no_patch_map_is_refused_politely(tmp_path):

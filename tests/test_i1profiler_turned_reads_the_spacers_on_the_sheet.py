@@ -233,7 +233,7 @@ def test_an_area_first_grid_on_a3_is_refused_with_the_numbers(area_chart):
     plan = T.plan_for(area_chart)
     assert plan.families == []
     for fam in T.FAMILIES:
-        assert any("longer than the 248 mm" in r
+        assert any("longer than the 249 mm" in r
                    for r in plan.family_reasons[fam]), plan.family_reasons
 
 

@@ -1,5 +1,5 @@
 """The turned i1Profiler files for charts with thin spacers and for strips up to
-248 mm (4.3.130, approved by Basti 2026-12-25).
+249 mm (4.3.130, approved by Basti 2026-12-25).
 
 Shown on two A4 sheets with one i1Pro 2: 22 strips of 30 patches of about 7.97
 mm with black and white spacers of about 0.3 mm, strips of 247.8 and 248.6 mm,
@@ -104,6 +104,9 @@ def test_a_longer_strip_is_stated_as_long_as_the_row_can_hold():
         assert math.floor(lo / L + 1e-9) == math.floor(hi / L) == per
         # and never further from the sheet than on the ones that were read
         assert L * per / 248.0 > 0.972
+        L = T.stated_length_mm(per, T.STRIP_MAX_MM)
+        assert math.floor(lo / L + 1e-9) == math.floor(hi / L) == per
+        assert L * per / T.STRIP_MAX_MM > 0.968
 
 
 @pytest.mark.parametrize("key", ["long", "long_plain", "own", "two", "right"])
@@ -192,15 +195,33 @@ def test_35_patches_in_248_mm_would_fall_below_i1profilers_7_mm(tmp_path):
         assert "7 mm these files are written for" in why[0]
 
 
-def test_a_strip_past_248_mm_is_refused_and_both_ways_out_are_named(tmp_path):
-    ti2 = _long(tmp_path, "Past", margin_bottom=8.0)
+def test_a_strip_past_249_mm_is_refused_and_both_ways_out_are_named(tmp_path):
+    ti2 = _long(tmp_path, "Past", margin_bottom=7.5)
     plan = T.plan_for(ti2)
     assert plan.strip_len_mm > 249
     for fam in T.FAMILIES:
-        assert "longer than the 248 mm that fit the ruler of an i1Pro 2" \
+        assert "longer than the 249 mm that fit the ruler of an i1Pro 2" \
             in plan.family_reasons[fam][0]
     note = T.note_not_qualified(plan, "Past")
-    assert note.count("margin larger, until the strips are at most 248 mm") == 1
+    assert note.count("margin larger, until the strips are at most 249 mm") == 1
+
+
+def _shown_on_create_chart(ti2):
+    from workflow.margin_inspector import measure_from_engine
+    report, _ruler = measure_from_engine(
+        ti2.with_name(f"{ti2.stem}.channels.json"))
+    return report.strip_length_mm
+
+
+def test_the_longest_strip_that_was_read_gets_its_files(tmp_path):
+    """248.64 mm from first patch to last were read with a real i1Pro 2
+    (249.34 mm with the spacers at the ends), so such a chart is not refused."""
+    ti2 = _long(tmp_path, "Proven", dpi=360, margin_bottom=9.0,
+                spacer_width_mm=0.35)
+    plan = T.plan_for(ti2)
+    assert plan.strip_len_mm == pytest.approx(248.64, abs=0.1)
+    assert _shown_on_create_chart(ti2) == pytest.approx(249.34, abs=0.1)
+    assert plan.qualifies and plan.patch_len_mm == 8.05
 
 
 # ---------------------------------------------------------------------------

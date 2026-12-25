@@ -697,7 +697,8 @@ def _turned_rows():
             "most 1270 mm tall: about 150 strips when they are 8 mm wide, "
             "about 100 when they are 12 mm wide.") + " " + tr(
             "Spacers between the patches may be at most 1 mm wide, and a "
-            "strip at most 248 mm long."),
+            "strip at most 249 mm long from its first patch to its "
+            "last."),
          tr("Create Chart (beta option)")),
         ("{name}-i1profiler-turned-how-to.txt", "runs/runN/exports",
          tr("The note that goes with those files. It says how to turn the "

@@ -143,8 +143,8 @@ When present, each Object gets:
   nothing, so the ruler is the limit and not the page, until the page is
   narrower than the cap plus 31 mm.
 - **The patch width in the file need not be the printed one** (2026-12-25,
-  i1Pro 2, two sheets). Strips of 30 patches with 0.3 mm spacers, about 248 mm
-  long, were read by hand against a chart of 30 x 8.04 mm without spacers: a row
+  i1Pro 2, two sheets). Strips of 30 patches with 0.3 mm spacers, 247.8 and
+  248.6 mm long from first patch to last, were read by hand against a chart of 30 x 8.04 mm without spacers: a row
   is recognised by the number and order of its patches. So for a chart with
   spacers, or strips longer than the cap, the turned `.txf` states `strip /
   patches`, at most `241.5 / patches` (`i1profiler_turned.stated_length_mm`,

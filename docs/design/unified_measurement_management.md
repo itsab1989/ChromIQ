@@ -17382,7 +17382,7 @@ it is a bug fix it"*); the behaviour and the wording await approval.
   disk).
 
 
-### ⏳ Awaiting confirmation — §I.14, turned files for charts with thin spacers and for strips up to 248 mm (beta, 4.3.130)
+### ⏳ Awaiting confirmation — §I.14, turned files for charts with thin spacers and for strips up to 249 mm (beta, 4.3.130)
 
 **Confirmed by:** *nobody yet.*
 
@@ -17393,8 +17393,10 @@ names the same patches in the same way, and a spacer is not a patch in it.
 
 * **Evidence.** Two A4 sheets, one real i1Pro 2, by hand along its ruler: 22
   strips of 30 patches of about 7.97 mm with black and white spacers of about
-  0.3 mm, strips 247.8 mm (one sheet) and 248.6 mm (the other, by the layout
-  stored when it was printed) from first patch to last. i1Profiler's chart was
+  0.3 mm. From the start of the first patch to the end of the last, the strips
+  were 247.79 mm on one sheet and 248.64 mm on the other (by the layout stored
+  with its reading of 2026-12-12; the tester says it is the very sheet read
+  again on 2026-12-25); with the spacers at the two ends, 248.39 and 249.34 mm. i1Profiler's chart was
   30 x 8.04 mm = 241.2 mm without spacers, and all 660 patches of both sheets
   came back in the right order. The tester's word only: older sheets with
   ordinary black or white spacers were read too. Not tried: coloured spacers,
@@ -17418,15 +17420,18 @@ names the same patches in the same way, and a spacer is not a patch in it.
   less than a quarter of its 4.5 mm aperture. The colour is not restricted; the
   note says which colours were tried. A wider spacer is refused with its width.
   Spacers at the ends of a strip lie outside the patches and change nothing.
-* **Strips: at most 248 mm**, first patch to last (what the tester measured as
-  safe on the i1Pro 2's ruler). Longer ones are refused with their length. The
+* **Strips: at most 249 mm, from the start of the first patch to the end of the
+  last**, without the spacers at the two ends: the 248.64 mm that were read,
+  rounded up to a whole millimetre. (The tester calls 248 mm safe on the i1Pro
+  2's ruler.) Longer ones are refused with their length. ChromIQ's automatic
+  strip length limit of 240 mm is unchanged. The
   i1Pro 3 file is written too, and the note says such a strip has not been tried
   on its ruler. The first i1Pro has no file; the note adds that its ruler ends
   at about 238 mm.
 * **Still refused:** a gap of bare paper above 0.2 mm on a chart without
   spacers (nobody asked for it or tried it), a printed patch shorter than 7 mm
   or longer than 25 mm, so many patches in a strip longer than 241.5 mm that the
-  file would have to state less than 7 mm (35 or more in 248 mm), strips that
+  file would have to state less than 7 mm (35 or more in 249 mm), strips that
   are not full, a chart that needs a page above 1270 mm, and every chart that is
   not an RGB chart for the i1Pro. Hexagons do not exist for the i1Pro.
 * **The note** says for a chart with spacers, or with strips longer than an
