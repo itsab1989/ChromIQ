@@ -172,6 +172,23 @@ def test_what_fills_up_a_strip_is_paper_by_the_kind_of_colour(rep, dev, white):
     assert same_places(a, replace(a, cells={**a.cells, "B2": dev})) is white
 
 
+@pytest.mark.parametrize("damage", ["short row", "missing row", "cut off"])
+def test_a_file_with_other_rows_than_it_says_gets_no_pages(damage, tmp_path):
+    ti2 = _alone(_ET, tmp_path)
+    lines = ti2.read_text(encoding="utf-8").splitlines(keepends=True)
+    row = next(i for i, x in enumerate(lines) if x.startswith("BEGIN_DATA\n")) + 500
+    if damage == "short row":
+        lines[row] = " ".join(lines[row].split()[:3]) + "\n"
+    elif damage == "missing row":
+        del lines[row]
+    else:
+        end = next(i for i, x in enumerate(lines) if x.startswith("END_DATA\n"))
+        del lines[end - 10:end]
+    ti2.write_text("".join(lines), encoding="utf-8")
+    assert rebuild_missing_pages(ti2, _BIN) == []
+    assert [p.name for p in tmp_path.iterdir()] == ["Imported.ti2"]
+
+
 # -- Restore Used Chart --------------------------------------------------------
 @pytest.fixture
 def tab_and_run(tmp_path, qapp):

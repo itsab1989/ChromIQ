@@ -60,19 +60,27 @@ class SheetPlaces:
 
 def places_of(ti2: "Path | str") -> "SheetPlaces | None":
     """The places in the chart file *ti2*, or None when it does not say them
-    for every patch exactly once."""
+    for every patch exactly once, or holds another number of patches than it
+    says (``NUMBER_OF_SETS``)."""
     from core.strip_utils import parse_passes_per_page
     from core.text_io import read_text
     from workflow.layout_engine.labels import read_chart_text
     from workflow.ti2_relayout import ChartSpec
     spec = ChartSpec.from_ti2(Path(ti2))
+    text = read_text(Path(ti2), lenient=True)
+    # A row that is cut short is passed over by the reader above, and a file
+    # that ends early has fewer: the sheet would be drawn with a patch missing
+    # and everything after it could be taken for right.
+    said = re.search(r"^\s*NUMBER_OF_SETS\s+(\d+)", text, re.MULTILINE)
+    if said is None or int(said.group(1)) != len(spec.patches):
+        return None
     cells: "dict[str, tuple[float, ...]]" = {}
     for p in spec.patches:
         loc = (p.loc or "").strip()
         if not loc or loc in cells:
             return None
         cells[loc] = p.dev
-    kw, _locs = read_chart_text(read_text(Path(ti2), lenient=True))
+    kw, _locs = read_chart_text(text)
     try:
         steps = int(kw.get("STEPS_IN_PASS") or 0)
     except ValueError:
