@@ -665,6 +665,30 @@ too). The fallback now paints only the chart the bar's target resolves to
 (same project and another project, bar moving and not; Profiling and
 Verification opens unchanged).
 
+**A run looked at for the first time (4.3.129).** The three blocks around this
+one speak of a run that has stored settings. One that has none (made before
+settings were stored, or by a demo or an import) opens on the defaults and its
+chart is painted over them, so the panel shows the chart's settings. Selecting
+it now files nothing (§4 S9: it records its own the first time it is used, and
+being selected is not use; §4c D-4: a default is not an answer). Leaving Create
+Chart, or any other write of §3, is the first use and files what is on screen,
+the chart's settings with whatever the person changed. Coming back loads that,
+so nothing moves and the §2.2 warning stays away unless something was changed.
+When the run was selected on another tab and nothing is stored yet, entering
+Create Chart keeps the chart's settings instead of the defaults.
+
+Before: the main window's loader ran first and pointed the tab at the incoming
+run, and the tab's own handler then wrote it as "the outgoing target". So the
+defaults were filed before the chart was shown, the shield defended them as the
+run's own, and going to Print Chart and back put them on screen: "Number of
+pages" went from 4 to 1, with the §2.2 warning, although nobody had touched
+anything. A run that already holds such defaults keeps them (they cannot be
+told from a choice) until its chart is generated or restored, or the value is
+changed by hand.
+
+Code: `TabChart._only_the_defaults_are_on_screen`, `keeps_its_chart_on_screen`;
+tests: `tests/test_4429_a_first_visit_files_no_defaults.py`.
+
 **The chart's paper after a run change (4.3.23, fix_final).** Found while
 testing the opens, and the run change's own, older fault (4.3.22 had it):
 after any run change, a plain one included, a write of Create Chart (a

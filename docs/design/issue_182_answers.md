@@ -438,6 +438,10 @@ comment of 2026-09-09, with an index saying which ones only the owner can answer
 
 ## 5. Open, and deliberately not fixed for 4.2.2
 
+**CLOSED in 4.3.129** (`per_target_settings.md` §2.2, "A run looked at for the
+first time"): the write is left out while the screen shows only the defaults
+the run was opened on. What follows is the finding as it was written.
+
 **A run's FIRST visit still files the tab's settings into it.** Selecting a run
 that has never stored anything writes about forty rows of the tab's current
 state into its `meta.json`, before that run's own chart has been shown, so the

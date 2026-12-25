@@ -24428,6 +24428,9 @@ class TabChart(QWidget):
             self._settings_store = store
             self._settings_key = self._target_settings_key()
             self._open_this_target_on_its_defaults()
+            # (what the screen shows because of this line, and nobody chose)
+            self._opened_on_defaults = (str(getattr(store, "dir", store)),
+                                        self._target_own_snapshot())
             return False
         # REMEMBER WHOSE SETTINGS ARE NOW ON SCREEN.
         #
@@ -25464,6 +25467,30 @@ class TabChart(QWidget):
                     self._switch_mode(mode)
                 finally:
                     self._mode_transfer_active = _was
+
+    def _only_the_defaults_are_on_screen(self) -> bool:
+        """Whether the store this tab would write is the SELECTED target's,
+        which holds nothing, and the screen still shows exactly the defaults
+        that target was opened on. A write would then file values nobody
+        chose. Any edit, and any other target, makes this False."""
+        where, shown = getattr(self, "_opened_on_defaults", None) or ("", None)
+        store = getattr(self, "_settings_store", None)
+        return (store is not None and shown is not None
+                and str(getattr(store, "dir", store)) == where
+                and self._target_store_key() == where
+                and not self._target_has_stored_settings()
+                and self._target_own_snapshot() == shown)
+
+    def keeps_its_chart_on_screen(self) -> bool:
+        """Whether coming back to this tab has nothing to load (§2 L1): the
+        selected target has stored nothing yet and its chart is on screen,
+        with the chart's settings in the panel. Its defaults would only
+        replace them (§2.2, the chart wins)."""
+        return (not self._target_has_stored_settings()
+                and self._target_holds_a_chart()
+                and self._settings_store is not None
+                and self._target_store_key()
+                == str(getattr(self._settings_store, "dir", "")))
 
     def _target_has_stored_settings(self) -> bool:
         """Whether the selected target has ever filed Create Chart settings.
@@ -27993,16 +28020,12 @@ class TabChart(QWidget):
         # SLOTS, the main window's loader and this handler, and the loader runs
         # first and re-points `_settings_store` at the INCOMING run before this
         # one writes. They are sequential, not nested, so no flag here can see
-        # the other. The first-visit write therefore still happens, byte for
-        # byte, with this flag and without it.
+        # the other.
         #
         # It is kept because it does stop the handler being entered twice, and
-        # removing it is not free. The first-visit write is a RECORD fault, not
-        # a printing one -- no sheet changes, and nothing a user typed is lost,
-        # which the same reviewer measured across every route out. Two attempts
-        # to fix it inside this handler each broke the acceptance driver, so it
-        # is written up as an open item rather than rushed into a release.
-        # See `docs/design/issue_182_answers.md`.
+        # removing it is not free. The first-visit write itself is stopped
+        # since 4.3.129 where the write is made, below
+        # (`_only_the_defaults_are_on_screen`).
         if getattr(self, "_inside_target_change", False):
             return
         self._inside_target_change = True
@@ -28037,9 +28060,17 @@ class TabChart(QWidget):
             # Passed even when None: that means "the outgoing target has no file
             # yet", which is a New run — the case that most needs its values kept,
             # and exactly the one an `is not None` guard skips.
-            self.save_target_settings(
-                getattr(self, "_settings_store", _NO_STORE_GIVEN),
-                getattr(self, "_settings_key", _NO_STORE_GIVEN))
+            #
+            # …UNLESS IT IS THE INCOMING TARGET ALREADY, just opened on its
+            # defaults: the main window's loader runs before this handler and
+            # has pointed the store at it. Writing then filed the defaults as
+            # this run's own, "Number of pages: 1" among them, before its
+            # chart had been shown, and the next return to the tab put them on
+            # screen with the §2.2 warning (4.3.129; §4 S9, §4c D-4).
+            if not self._only_the_defaults_are_on_screen():
+                self.save_target_settings(
+                    getattr(self, "_settings_store", _NO_STORE_GIVEN),
+                    getattr(self, "_settings_key", _NO_STORE_GIVEN))
             # N2 (re-review of 2026-12-05): the margin boxes a person typed
             # into belong to the target just saved; a recipe the new target
             # loads brings its own (`set_recipe`), and without one nobody has
