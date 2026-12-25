@@ -1115,6 +1115,20 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   sent: one light write fewer, nothing new on the wire; the app log says `second_pass=skipped
   why=lamp_refused` (`chromiq_chartread.c` `cq_lights_second_pass_due(lamp_ok)`). The red after
   the misread is unchanged.
+* **No red at once after a refused first pass (looked at on 2026-12-25 for 4.3.130, NOT built;
+  awaiting confirmation).** A tester thought the connection was lost, because no light comes
+  until the press. Basti agreed to a red at that moment provided it is safe. It is not covered:
+  i1Profiler's red (2990 bytes) was recorded 7 times, 6 times after a refused single scan and
+  once after the return pass, never while a ruler stream was open; after an unrecognised first
+  pass i1Profiler shows its blue, and red only after the return pass. The one trigger recorded
+  after a red came 3.69 s later, so neither the blue's 0.37 s nor any shorter wait is proven for
+  it, and the usual quiet time of 2.1 s would hold back the very press that closes the stream.
+  The two programs differ in length and in what they play (red: two pulses, then the white pulse
+  for ever). A lost reading there leaves the stream open, which has needed a replug before
+  (section 21). So nothing on the wire changes; the lights option's help now says that the light
+  does not change until the one press and shows red after it. What a recording would have to
+  show: this red written while the ruler stream of a refused first pass runs, followed by presses
+  at different gaps, short taps among them, several times each, with every reading arriving.
 * **Not changed.** Patch by patch (a spot reading is one unit: when the lamp half fails, the UV
   half is never read, `cq_dd_spot`). The i1iO 2 table: the UV pass of a dual row is part of the
   row's recorded movement and a lamp pass refused for its timing (section 10b) is judged after

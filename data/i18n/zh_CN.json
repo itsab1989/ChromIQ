@@ -11615,5 +11615,6 @@
  "the spacers between its patches are {width} mm wide, and these files are written only for spacers of at most {max} mm: i1Profiler could take a wider one for a patch": "色块之间的间隔条宽 {width} mm，而这些文件只为不超过 {max} mm 的间隔条生成：更宽的间隔条可能会被 i1Profiler 当成色块",
  "the strips are {strip} mm long and hold {per} patches each. An i1Profiler row is at most {cap} mm long, so every patch would have to be {len} mm long there, shorter than the {min} mm these files are written for": "色条长 {strip} mm，每条有 {per} 个色块。i1Profiler 的一行最长 {cap} mm，所以每个色块在那里只能长 {len} mm，比这些文件所要求的 {min} mm 还短",
  "the strips are {strip} mm long from the first patch to the last, longer than the {cap} mm that fit the ruler of an i1Pro 2": "色条从第一个色块到最后一个色块长 {strip} mm，超过了 i1Pro 2 的导尺所能容纳的 {cap} mm",
- "Create Chart shows {shown} mm as the strip length of this chart, because it also counts the spacers at the two ends of a strip.": "「创建色卡」显示这张色卡的色条长度为 {shown} mm，因为那里还计入了色条两端的间隔条。"
+ "Create Chart shows {shown} mm as the strip length of this chart, because it also counts the spacers at the two ends of a strip.": "「创建色卡」显示这张色卡的色条长度为 {shown} mm，因为那里还计入了色条两端的间隔条。",
+ "If the first pass does not read, the light does not change yet: the screen says so, and the instrument is waiting for one press of its button. Leave it where it is and press once. Then the light shows red twice, and you read the first pass again.": "如果第一遍没有读出，灯光暂时不会变化：屏幕会提示，仪器正在等待你按一次按钮。把仪器留在原处，按一次即可。随后灯光会闪两次红色，然后重新读第一遍。"
 }

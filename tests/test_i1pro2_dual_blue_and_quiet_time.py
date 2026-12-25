@@ -849,6 +849,9 @@ def test_the_help_names_the_recorded_numbers_and_the_risk():
             "“Dual scan, wait after the blue light”") in h
     lights = i1pro2_lights_help()
     assert "second pass of this strip is due" in lights
+    # 4.3.130: a refused first pass changes no light until the one press
+    assert "the light does not change yet" in lights
+    assert "Then the light shows red twice" in lights
     assert "changes how ChromIQ talks to the instrument" in lights
     # 4.3.53 (the tester Nelson): the side the second pass moves towards
     assert "The blue light blinks on the side the second pass should move towards" in lights

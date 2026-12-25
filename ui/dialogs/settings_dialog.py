@@ -11556,7 +11556,13 @@ def i1pro2_lights_help() -> str:
            "not been recorded doing that, because every recorded first pass ran "
            "from left to right. "
            "With this option or the dual scan off, nothing changes.").format(
-               blue=decimal_text(_lq.BLUE_QUIET_MS / 1000.0)),
+               blue=decimal_text(_lq.BLUE_QUIET_MS / 1000.0))
+        # 4.3.130: why no light comes at once (dual scan specification, 18)
+        + " " + tr(
+           "If the first pass does not read, the light does not change yet: the "
+           "screen says so, and the instrument is waiting for one press of its "
+           "button. Leave it where it is and press once. Then the light shows red "
+           "twice, and you read the first pass again."),
         tr("**With this on and “Ready light and result signals”, an i1Pro 3 "
            "shows** (an i1Pro 3 Plus too, which ArgyllCMS handles in exactly "
            "the same way):\n"
