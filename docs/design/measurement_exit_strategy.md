@@ -465,6 +465,12 @@ dismissal is **Retry**, and that is what it now sends.
 | **Instrument Error** | `\r` → Retry — **unchanged** | already correct |
 | **Abort?** | `n` — **unchanged** | already correct |
 
+⏳ **Awaiting confirmation (4.3.129): in "Wrong Strip Read" the filled button is Retry.** Return and
+Space press it too; until 4.3.128 they pressed Use Anyway, which files the reading under the strip
+asked for. The question is on for everybody since 4.3.129 and is almost never a false alarm on a
+shuffled chart. Use Anyway stays and needs its own click. "Unexpected Colour Response" is unchanged.
+**Confirmed by:** *nobody yet.* Basti approved the change on 2026-12-25.
+
 Nothing was changed on the four windows that were already right, and no window
 text was touched: the wording of these windows is §M's and says nothing about
 closing them. **Whether the windows should SAY what closing them does is a §M

@@ -13975,7 +13975,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         use_btn   = QPushButton(tr("Use Anyway"), dlg)
         retry_btn = QPushButton(tr("Retry"),      dlg)
         give_btn  = QPushButton(tr("Give Up"),    dlg)
-        use_btn.setObjectName("primary")
+        # Retry is the filled button and takes Return and Space (Basti,
+        # 2026-12-25). Since 4.3.129 everybody is asked, and on a shuffled
+        # chart the question is almost never a false alarm: filing the wrong
+        # strip must take a deliberate click.
+        retry_btn.setObjectName("primary")
+        retry_btn.setDefault(True)
+        retry_btn.setFocus()
         use_btn.setFixedHeight(32)
         retry_btn.setFixedHeight(32)
         give_btn.setFixedHeight(32)
