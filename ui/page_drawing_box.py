@@ -22,8 +22,9 @@ from ui.raw_read_box import RawReadBox
 from ui.styles import SPEC_MAGENTA
 
 #: Shorter waits than this show the busy cursor only: a window that is gone
-#: before it can be read is worse than none.
-SHOW_AFTER_S = 0.8
+#: before it can be read is worse than none. What takes this long to draw takes
+#: a second and more to load into the tabs afterwards, with the window still up.
+SHOW_AFTER_S = 0.4
 
 
 #: The window on screen, held here: without a main window it has no parent, and
@@ -82,6 +83,9 @@ def draw_while_waiting(job):
                 box = PageDrawingBox(app.activeWindow())
                 _shown.append(box)
                 box.show()
+                # on screen now: the drawing may be over in the next moment
+                app.processEvents(
+                    QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
     finally:
         # Not now but as soon as the app is back in its event loop: loading
         # the pages into the tabs comes next, and for a big chart that takes

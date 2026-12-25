@@ -4223,7 +4223,7 @@ chart exists but the profile does not.*
 
 ### M-DRAWING-PAGES · PROPOSED · the small window while the missing pages of a chart file are drawn, 2026-12-25
 
-*New 2026-12-25 (ChromIQ 4.3.128). Importing a chart file without pages, and Restore Used Chart, draw them. Most charts take well under a second and show only the busy cursor; when it takes longer than 0.8 seconds this window appears, with a moving bar and no button, and closes by itself. It does not speak about the import, which stays silent (Knut, #182, 2026-09-11). Shown while awaiting approval.*
+*New 2026-12-25 (ChromIQ 4.3.128). Importing a chart file without pages, and Restore Used Chart, draw them. Most charts take well under a second and show only the busy cursor; when it takes longer than 0.4 seconds this window appears, with a moving bar and no button, and closes by itself when the pages are drawn and shown. It does not speak about the import, which stays silent (Knut, #182, 2026-09-11). Shown while awaiting approval.*
 
 > **Drawing the pages**
 >

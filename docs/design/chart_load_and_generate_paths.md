@@ -111,7 +111,7 @@ made any other way got another sheet: 924 patches in 33 strips of 28 came out as
 | the chart was printed through a printer calibration (`-K`) | the pages are drawn through it again. If the file holds a calibration and nothing says whether it was used, no page is drawn | `chart_pages.draw` |
 | the file has more or fewer rows than it says, or nothing agrees (among them a chart for a Beta instrument without its record, or with its Beta off) | no page is kept. Create Chart, Print Chart and Measure say so (M-CHART-WITHOUT-PAGES), Measure again after a reading, and the chart can still be measured | `places_of`, `rebuild_missing_pages`, `_chart_file_without_pages` |
 | the pages of a project's chart were moved or deleted | opening the project or the run only loads and draws nothing, as everywhere in this document. The same message says that the pages can be put back | `_chart_file_without_pages` |
-| drawing takes longer than 0.8 seconds | a small window says so (M-DRAWING-PAGES) and closes by itself; the app's window stays alive | `ui/page_drawing_box.py` |
+| drawing takes longer than 0.4 seconds | a small window says so (M-DRAWING-PAGES) and closes by itself when the pages are drawn and shown; the app's window stays alive | `ui/page_drawing_box.py` |
 | Restore Used Chart: the options lay the patches out differently | the chart file is put back as before; the pages just drawn are removed and drawn from the chart file as above, or there are none. The log says which | `_pages_for_the_kept_chart` |
 
 ### ⏳ Awaiting confirmation: Guided keeps its pages, or asks (2026-11-15)
