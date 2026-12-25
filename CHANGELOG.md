@@ -8,6 +8,7 @@
 
 - **Wrong chart pages in older projects:** projects can still hold wrong pages that ChromIQ 4.3.0 beta 4 to 4.3.127 drew for a chart file without page pictures. ChromIQ now recognises them, explains what it means for your prints and measurements, and offers to draw the right pages. The old pages are kept in the folder "old". **Print Chart** asks before it prints such pages.
 - **Check for a wrong strip:** this warning now has its own box on the Measure tab and is on by default. ChromIQ asks when a reading clearly looks like another strip of the chart, and much less often about strips you have read correctly. **Retry** is the highlighted button there.
+  - The old box is now called **Suppress unexpected colour warning (-S)** and covers only that warning. With the original ArgyllCMS chartread it still turns both off, and the new box does nothing.
   - On charts whose patches are not shuffled, for example calibration charts, neighbouring strips can look very much alike. ChromIQ cannot notice every mix-up there.
 
 ### Changed
@@ -18,9 +19,10 @@
 
 ### Fixed
 
-- **"Unexpected Colour Response"** hardly ever appears for correct readings now. ChromIQ compared the expected and the measured colours for two different kinds of white light. The window also explains better what may have happened.
-- **Create Chart** could set "Number of pages" to 1 and show "What is on screen is not in this run's chart yet" after a visit to Print Chart, although nothing had been changed.
-- **"Save and stop"** with the original ArgyllCMS chartread now answers its questions one at a time, so that it never reads on by itself.
+- **Strip direction:** on a shuffled chart ChromIQ could, in rare cases, save a correctly read strip back to front, because another strip seemed to fit a little better. It now always uses the strip's own colours for this.
+- With ChromIQ's own chart-reading engine, **"Unexpected Colour Response"** hardly ever appears for correct readings now. ChromIQ compared the expected and the measured colours for two different kinds of white light. The window also explains better what may have happened.
+- **Create Chart** could set "Number of pages" to 1 and show "What is on screen is not in this run's chart yet" after a visit to Print Chart, although nothing had been changed. A run that already stored the wrong number keeps it until you correct it, or generate or restore its chart.
+- **"Save and stop"** with the original ArgyllCMS chartread could start another read by itself. ChromIQ now answers chartread's questions one at a time.
 
 ## v4.3.128
 
