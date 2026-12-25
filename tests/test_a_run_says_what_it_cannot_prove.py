@@ -243,7 +243,9 @@ def test_eight_files_skip_wholesale_without_it():
     # M1 / M2 written once across a guided restart (test_4418_226_restart_review.py)
     # 47 in part with 4.3.129 (2026-12-25): the wrong strip switch and the expected
     # colours under one light (test_4429_wrong_strip_check.py, test_4429_expected_under_one_light.py)
-    assert len(whole) == 12 and len(partial) == 47, (
+    # 48 in part with 4.3.130 (2026-12-25): the opt-in red's failure in the simulated
+    # dual scan against the real helper (test_4430_red_at_once.py)
+    assert len(whole) == 12 and len(partial) == 48, (
         "the number of files gated on the chart-reading helper has changed "
         f"({len(whole)} wholesale, {len(partial)} in part) -> update the "
         f"header in tests/conftest.py. wholesale={whole} partial={partial}")
