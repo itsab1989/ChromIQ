@@ -83,6 +83,12 @@ def test_the_window_stays_alive_and_says_what_it_does(qapp, monkeypatch):
         timer.stop()
     assert len(ticks) > 5                       # it was never frozen
     assert set(seen) == {"Drawing the pages"}
+    # it stays while the pages are loaded into the tabs, until the app is back
+    # in its event loop
+    assert [w for w in QApplication.topLevelWidgets()
+            if isinstance(w, box.PageDrawingBox) and w.isVisible()]
+    assert QApplication.overrideCursor() is not None
+    qapp.processEvents()
     assert QApplication.overrideCursor() is None
     assert not [w for w in QApplication.topLevelWidgets()
                 if isinstance(w, box.PageDrawingBox) and w.isVisible()]
@@ -97,6 +103,9 @@ def test_a_quick_drawing_shows_no_window_and_errors_come_back(qapp, monkeypatch)
         raise ValueError("no")
     with pytest.raises(ValueError, match="no"):
         box.draw_while_waiting(broken)
+    qapp.processEvents()
+    from PyQt6.QtWidgets import QApplication
+    assert QApplication.overrideCursor() is None
 
 
 def test_the_app_draws_the_pages_that_way():

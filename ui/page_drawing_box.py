@@ -7,14 +7,15 @@ Importing a .ti2 that has no pages, and Restore Used Chart, draw them
 charts, some seconds for one of thousands of patches. The drawing runs on a
 worker thread, so the window keeps painting, with the busy cursor from the
 start, and after a moment a small window says what is going on. It has no
-button: there is nothing to decide, and it closes by itself.
+button: there is nothing to decide, and it closes by itself, when the pages
+are drawn and shown.
 """
 from __future__ import annotations
 
 import threading
 import time
 
-from PyQt6.QtCore import QEventLoop, Qt, QThread
+from PyQt6.QtCore import QEventLoop, Qt, QThread, QTimer
 from PyQt6.QtWidgets import QApplication, QDialogButtonBox
 
 from ui.raw_read_box import RawReadBox
@@ -39,6 +40,10 @@ class PageDrawingBox(RawReadBox):
 
     def _cancel(self) -> None:              # Escape and the close button
         pass
+
+    def leave(self) -> None:
+        self.hide()
+        self.deleteLater()
 
 
 def draw_while_waiting(job):
@@ -71,10 +76,12 @@ def draw_while_waiting(job):
                 box = PageDrawingBox(app.activeWindow())
                 box.show()
     finally:
-        QApplication.restoreOverrideCursor()
+        # Not now but as soon as the app is back in its event loop: loading
+        # the pages into the tabs comes next, and for a big chart that takes
+        # seconds in which the window cannot answer.
+        QTimer.singleShot(0, QApplication.restoreOverrideCursor)
         if box is not None:
-            box.close()
-            box.deleteLater()
+            QTimer.singleShot(0, box.leave)
     if "error" in out:
         raise out["error"]
     return out.get("result")
