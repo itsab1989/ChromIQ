@@ -60,6 +60,9 @@ class SheetPlaces:
     lengths: "tuple[str, ...]" = ()         # what a DTP41 finds patches by
     rep: str = "iRGB"                       # COLOR_REP
     labels: object = None                   # how it names strips and patches
+    #: a printer calibration the sheet was printed through (``-K``): the pages
+    #: carry the calibrated values, the .ti2 the plain ones
+    cal: "Path | None" = None
     landscape: bool = False                 # an i1iO page, turned when drawn
     table: bool = False                     # an i1iO chart: patch 1 at any end
 
@@ -161,12 +164,13 @@ def on_the_pages(chart: SheetPlaces, tiffs) -> bool:
     it is the same for every tool, and takes some hundredths of a second a
     page."""
     from workflow.layout_engine.labels import location_key
+    on_paper = _calibration_of(chart)
     strips: "dict[int, dict[int, tuple[float, ...]]]" = {}
     for loc, dev in chart.cells.items():
         key = location_key(chart.labels, loc)
         if key is None:
             return False
-        strips.setdefault(key[0], {})[key[1]] = dev
+        strips.setdefault(key[0], {})[key[1]] = on_paper(dev)
     pages = [_picture(t, chart) for t in sorted(tiffs)]
     if not pages or any(p is None for p in pages):
         return False
@@ -177,6 +181,14 @@ def on_the_pages(chart: SheetPlaces, tiffs) -> bool:
         _pages_show([[(x * right, flat[::down]) for x, flat in cols]
                      for cols in pages], strips, chart)
         for down, right in ((-1, 1), (1, -1), (-1, -1)))
+
+
+def _calibration_of(chart):
+    """What a device value of the chart file becomes on the page."""
+    if chart.cal is None:
+        return lambda dev: dev
+    from workflow.layout_engine.calibration import read_cal
+    return read_cal(chart.cal).apply
 
 
 def _pages_show(pages, strips, chart) -> bool:
@@ -307,6 +319,15 @@ def draw(ti2: Path, work: Path, bin_dir: Path) -> "DrawnPages | None":
         log.warning("%s does not say where each of its patches is, so no "
                     "pages were drawn", ti2.name)
         return None
+    from workflow import printer_calibration as pc
+    mode = pc.calibration_mode_of(ti2)
+    if mode == pc.MODE_APPLY:
+        chart = replace(chart, cal=pc.extract_cal(ti2, work / "chart.cal"))
+    elif mode == pc.MODE_UNKNOWN:
+        log.warning("%s holds a printer calibration and nothing says whether "
+                    "its patches were printed through it, so no pages were "
+                    "drawn", ti2.name)
+        return None
     marks = any(ti2.with_suffix(ext).is_file() for ext in _MARKS_FILES)
     for how, tool in (("record", _from_the_record),
                       ("printtarg", _with_printtarg),
@@ -350,7 +371,9 @@ def _with_printtarg(ti2, spec, chart, folder, bin_dir):
                                                  ti2.stem)):
             # (the same command with pictures; `draw` then looks at them)
             res = regenerate(there, default_program(spec), sub, bin_dir,
-                             basename=ti2.stem, with_twin=False)
+                             basename=ti2.stem, with_twin=False,
+                             extra_args=(["-K", str(chart.cal)] if chart.cal
+                                         else None))
             return DrawnPages("printtarg", sorted(res.tiffs),
                               sub / f"{ti2.stem}.ti1", None)
     return None
@@ -614,6 +637,8 @@ def _write_ti1(spec, patches, path: Path) -> None:
 
 def _built(ti1: Path, base: Path, chart, how: str, kw: dict):
     from workflow.layout_engine.chart import build_chart
+    if chart.cal is not None:
+        kw = dict(kw, cal_path=chart.cal, apply_cal=True)
     if kw.get("instrument") != "IO2":
         # Where the patches go is known long before the pages are painted.
         # (An i1iO chart can still change its grid while it is painted.)
