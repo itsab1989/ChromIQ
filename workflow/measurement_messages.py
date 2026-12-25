@@ -207,8 +207,8 @@ M_OLD_PAGES_FOUND = _m(
     "What it means:\n"
     "\u2022 A sheet printed from these pages does not fit the chart file. If "
     "you measure it, the readings are taken for the wrong colours.\n"
-    "\u2022 A sheet that was printed before the chart file was opened in "
-    "ChromIQ does fit, and you can go on using it.{measured}\n\n"
+    "\u2022 A sheet that was printed from the chart\u2019s original pages "
+    "does fit, and you can go on using it.{measured}\n\n"
     "ChromIQ can draw the right pages now. The pages you have move into the "
     "folder \u201cold\u201d beside the chart. Nothing is deleted, and no "
     "measurement or profile is changed.\n\n"
@@ -250,8 +250,8 @@ M_OLD_PAGES_NOT_DRAWN = _m(
     "ChromIQ could not draw pages for \u201c{name}\u201d that match the chart "
     "file exactly, so nothing was changed. The pages you have are still "
     "there, and they still do not match the chart file.\n\n"
-    "If you have a sheet that was printed before the chart file was opened in "
-    "ChromIQ, you can still measure it: it fits the chart file. If you need a "
+    "If you have a sheet that was printed from the chart\u2019s original "
+    "pages, you can still measure it: it fits the chart file. If you need a "
     "new sheet, make a new chart in the Create Chart tab with "
     "\u201c{generate}\u201d and print that one.",
     approved=False)

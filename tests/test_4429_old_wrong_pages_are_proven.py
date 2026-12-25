@@ -260,3 +260,41 @@ def test_a_failure_on_the_way_puts_everything_back(step, tmp_path, monkeypatch):
         draw_right_pages(ti2, wrong, _BIN)
     monkeypatch.undo()
     assert files_of(ti2.parent) == before
+
+
+def test_a_name_held_for_a_moment_comes_back(tmp_path, monkeypatch):
+    from workflow import chart_import as CI
+    page = tmp_path / "x_01.tif"
+    page.write_bytes(b"1")
+    real, held = Path.rename, [2]
+
+    def rename(self, target):
+        if self.name.endswith(".moving") and held[0]:
+            held[0] -= 1
+            raise PermissionError("a scanner holds it")
+        return real(self, target)
+    monkeypatch.setattr(Path, "rename", rename)
+    assert CI._can_be_moved(page)
+    assert files_of(tmp_path) == {"x_01.tif": b"1"}
+
+
+def test_a_name_that_was_not_given_back_is_when_the_chart_is_looked_up(
+        tmp_path):
+    """ChromIQ ended between the two renames of `_can_be_moved`."""
+    from core.file_manager import Project
+    from types import SimpleNamespace
+    from ui.tabs.tab_chart import TabChart
+    proj = Project.create_or_load(tmp_path / "P", "P")
+    run = proj.current_run()
+    run.chart_ti2.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(_ET, run.chart_ti2)
+    stem = run.chart_ti2.stem
+    (run.dir / f"{stem}_01.tif").write_bytes(b"1")
+    (run.dir / f"{stem}_02.tif.moving").write_bytes(b"2")
+    (run.dir / f"{stem}_01.tif.moving").write_bytes(b"older")
+    target = SimpleNamespace(profile_run=run.id, is_verification=lambda: False)
+    tab = SimpleNamespace(_target_ctl=SimpleNamespace(
+        project_or_none=lambda: proj, target=target))
+    _ti2, tiffs, _ti1 = TabChart._resolve_target_chart(tab)
+    assert [t.read_bytes() for t in tiffs] == [b"1", b"2"]
+    assert (run.dir / f"{stem}_01.tif.moving").read_bytes() == b"older"

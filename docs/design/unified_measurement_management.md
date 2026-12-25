@@ -4231,7 +4231,7 @@ chart exists but the profile does not.*
 
 ### M-OLD-PAGES-FOUND · PROPOSED · pages an older ChromIQ drew that do not match their chart file, asked once a chart, 2026-12-25
 
-*New 2026-12-25 (ChromIQ 4.3.129). The feature is approved by the owner (2026-12-25), the wording is not yet. Shown when a chart is on screen whose pages are proved to be the standard drawing of 4.3.0 beta 4 to 4.3.127 with patches in other places than the .ti2 says (`chart_load_and_generate_paths.md`), at the first moment when no other window is open and nothing is measured, built or running. Buttons: "Draw the right pages" (default, Return) and "Leave everything as it is" (Escape and the close button). {measured} is empty, or a third point when anything was measured with the chart: "• This chart has a measurement. It is only affected if the measured sheet was printed from these pages. In that case, print the right pages, measure again and build the profile again if you made one from it." After the drawing one line stands in the Create Chart log and in the status of Print Chart: "The right pages of “{name}” are drawn: every patch is where the chart file says. The old pages are in {folder}." Shown while awaiting approval.*
+*New 2026-12-25 (ChromIQ 4.3.129). The feature is approved by the owner (2026-12-25), the wording is not yet. Shown when a chart is on screen whose pages are proved to be the standard drawing of 4.3.0 beta 4 to 4.3.127 with patches in other places than the .ti2 says (`chart_load_and_generate_paths.md`), at the first moment when no other window is open and nothing is measured, built or running. Buttons: "Draw the right pages" and "Leave everything as it is" (Escape and the close button). No button is the default and none has the keyboard: the window comes by itself, so Return or Space pressed while typing does nothing. {measured} is empty, or a third point when anything was measured with the chart: "• This chart has a measurement. It is only affected if the measured sheet was printed from these pages. In that case, print the right pages, measure again and build the profile again if you made one from it." After the drawing one line stands in the Create Chart log and in the status of Print Chart: "The right pages of “{name}” are drawn: every patch is where the chart file says. The old pages are in {folder}." Shown while awaiting approval.*
 
 > **These pages do not match the chart file**
 >
@@ -4241,7 +4241,7 @@ chart exists but the profile does not.*
 >
 > What it means:
 > • A sheet printed from these pages does not fit the chart file. If you measure it, the readings are taken for the wrong colours.
-> • A sheet that was printed before the chart file was opened in ChromIQ does fit, and you can go on using it.{measured}
+> • A sheet that was printed from the chart’s original pages does fit, and you can go on using it.{measured}
 >
 > ChromIQ can draw the right pages now. The pages you have move into the folder “old” beside the chart. Nothing is deleted, and no measurement or profile is changed.
 >
@@ -4273,7 +4273,7 @@ chart exists but the profile does not.*
 >
 > ChromIQ could not draw pages for “{name}” that match the chart file exactly, so nothing was changed. The pages you have are still there, and they still do not match the chart file.
 >
-> If you have a sheet that was printed before the chart file was opened in ChromIQ, you can still measure it: it fits the chart file. If you need a new sheet, make a new chart in the Create Chart tab with “{generate}” and print that one.
+> If you have a sheet that was printed from the chart’s original pages, you can still measure it: it fits the chart file. If you need a new sheet, make a new chart in the Create Chart tab with “{generate}” and print that one.
 
 ### M-OLD-PAGES-NOT-PLACED · PROPOSED · the right pages could not be saved, 2026-12-25
 

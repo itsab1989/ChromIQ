@@ -120,7 +120,7 @@ def test_every_kind_of_chart_is_asked_about_and_drawn_right(app, qapp, kind):
     assert title == "These pages do not match the chart file"
     assert f"“{ti2.stem}”" in body and "4.3.127" in body
     assert sorted(buttons) == [DRAW, LEAVE]
-    assert (default, escape) == (DRAW, LEAVE)
+    assert (default, escape) == ("", LEAVE)        # Return does nothing
     assert "{" not in body and "has a measurement" not in body
     assert spin(qapp, lambda: idle(app))
     now = chart_page_tiffs(ti2)
@@ -271,6 +271,129 @@ def test_print_asks_first(app, qapp, monkeypatch):
     assert O.verdict(ti2, chart_page_tiffs(ti2), _BIN) == O.FINE
     tab._on_print_all()
     assert len(sent) == 3 and len(app.boxes) == 3
+
+
+@pytest.mark.parametrize("begun", [True, False],
+                         ids=["the look runs", "not begun yet"])
+@pytest.mark.parametrize("answer", ["Cancel", ANYWAY, DRAW])
+def test_no_second_question_after_the_one_before_printing(
+        app, qapp, monkeypatch, answer, begun):
+    """Print pressed while the look still runs: its answer stands, whatever it
+    is, and the other question does not open right behind it."""
+    from ui import old_pages_check as C
+    seen, go = threading.Event(), threading.Event()
+    real = O.verdict
+
+    def slow(ti2, pages, bin_dir, stop=None):
+        seen.set()
+        while not go.is_set() and not (stop and stop.is_set()):
+            time.sleep(0.01)
+        return real(ti2, pages, bin_dir, stop)
+    monkeypatch.setattr(O, "verdict", slow)
+    shown = C.OldPagesCheck._exec
+
+    def run(box):                          # a window takes a while to answer
+        spin(qapp, lambda: False, 0.4)
+        shown(box)
+    monkeypatch.setattr(C.OldPagesCheck, "_exec", staticmethod(run))
+    show(app)
+    if begun:
+        assert spin(qapp, seen.is_set)
+    go.set()
+    app.answers.append(answer)
+    allowed = app._old_pages.may_print(app._tab_print._tiff_pages)
+    assert allowed is (answer == ANYWAY)
+    spin(qapp, lambda: False, 1.0)
+    assert spin(qapp, lambda: idle(app))
+    assert [b[0] for b in app.boxes] == [
+        "Print pages that do not match the chart file?"]
+    # the line under the preview says it all the same, until they are drawn
+    assert bool(app._tab_print._preview._notice_lbl.text()) \
+        is (answer != DRAW)
+    # a chart opened later still gets its question (after "print anyway" the
+    # same content is known, and "leave" is remembered for it)
+    show(app, "verification")
+    spin(qapp, lambda: len(app.boxes) == 2, 60 if answer != ANYWAY else 1)
+    assert [b[0] for b in app.boxes[1:]] == (
+        [] if answer == ANYWAY else ["These pages do not match the chart file"])
+
+
+def test_a_look_that_takes_too_long_is_not_an_answer(app, qapp, monkeypatch):
+    """The print went on without it; the question comes when it is known."""
+    from ui import old_pages_check as C
+    go = threading.Event()
+    real = O.verdict
+
+    def slow(ti2, pages, bin_dir, stop=None):
+        while not go.is_set() and not (stop and stop.is_set()):
+            time.sleep(0.01)
+        return real(ti2, pages, bin_dir, stop)
+    monkeypatch.setattr(O, "verdict", slow)
+    monkeypatch.setattr(C, "_PRINT_WAIT_S", 0.2)
+    show(app)
+    assert spin(qapp, lambda: app._old_pages._look is not None)
+    assert app._old_pages.may_print(app._tab_print._tiff_pages)
+    assert not app.boxes
+    go.set()
+    assert spin(qapp, lambda: app.boxes)
+    assert app.boxes[0][0] == "These pages do not match the chart file"
+
+
+@pytest.mark.parametrize("by_itself", [True, False])
+def test_return_and_space_answer_only_a_window_somebody_asked_for(
+        app, qapp, monkeypatch, by_itself):
+    """The real window, as each of the two places opens it, with real keys:
+    the one that comes by itself can open while somebody is typing."""
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtTest import QTest
+    from ui import old_pages_check as C
+    after, asked = [], []
+
+    def run(box):
+        asked.append(box.text())
+        box.show()
+        spin(qapp, lambda: False, 0.3)
+        for key in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            QTest.keyClick(box.focusWidget() or box, key)
+            spin(qapp, lambda: False, 0.1)
+            after.append(box.isVisible())
+        if box.isVisible():
+            QTest.keyClick(box, Qt.Key.Key_Escape)
+        assert spin(qapp, lambda: not box.isVisible(), 5)
+    monkeypatch.setattr(C.OldPagesCheck, "_exec", staticmethod(run))
+    drawn = []
+    monkeypatch.setattr(C.OldPagesCheck, "_draw",
+                        lambda self, *a: drawn.append(a))
+    if by_itself:
+        show(app)
+        assert spin(qapp, lambda: len(after) == 3)
+        assert after == [True, True, True] and not drawn
+    else:
+        app._old_pages._begin.setInterval(60_000)
+        show(app)
+        app._old_pages.may_print(app._tab_print._tiff_pages)
+        assert after[1:] == [False, False] and len(drawn) == 1
+    assert len(asked) == 1
+
+
+@pytest.mark.parametrize("pending", [False, True])
+def test_the_number_of_pages_follows_the_new_pages(app, qapp, pending):
+    """And only that: a change that waits for Generate Chart keeps its line."""
+    ti2 = app.charts["profiling"]
+    tab = app._tab_chart
+    show(app)
+    tab._show_loaded_page_count(app.first_pages, ti2)
+    tab._mark_settings_applied()
+    app._old_pages._forget_the_chart_on_screen()
+    n = len(app.first_pages)
+    assert tab._pages_spin.value() == tab._manual_pages_spin.value() == n
+    new = [ti2.with_name(f"{ti2.stem}_{i:02d}.tif") for i in (1, 2)]
+    if pending:
+        tab._applied_sig = "another"
+    tab.show_redrawn_pages(ti2, new, "drawn")
+    assert n != 2
+    assert tab._pages_spin.value() == tab._manual_pages_spin.value() == 2
+    assert tab._unapplied_lbl.isHidden() is not pending
 
 
 def test_an_image_picked_by_hand_is_asked_about_only_when_printed(

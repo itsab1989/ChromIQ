@@ -277,10 +277,16 @@ class OldPagesCheck(QObject):
             return False
         return not self._busy()
 
-    def _say(self, message, buttons=(), **values) -> int:
+    def _say(self, message, buttons=(), by_itself: bool = False,
+             **values) -> int:
         """Show *message* with *buttons* (what QMessageBox.addButton takes;
         none: OK). The first is Return's, the last Escape's and the close
-        button's. Returns the number of the one pressed."""
+        button's. Returns the number of the one pressed.
+
+        *by_itself*: nobody pressed anything for this window, so it can open
+        while somebody is typing. Then no button is the default and none has
+        the keyboard: Return and Space do nothing. (Its first button is no
+        AcceptRole: Qt makes the first of those the default on showing.)"""
         from ui.warning_sign import set_warning_icon
         from ui.widgets import (fit_message_box_buttons,
                                 keep_message_box_inside_the_work_area)
@@ -292,7 +298,13 @@ class OldPagesCheck(QObject):
         box.setInformativeText(body)
         made = [box.addButton(*b) for b in
                 buttons or [(QMessageBox.StandardButton.Ok,)]]
-        box.setDefaultButton(made[0])
+        if by_itself:
+            from ui.dialogs.no_default_button import no_default_button
+            no_default_button(box)
+            box.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            box.setFocus()
+        else:
+            box.setDefaultButton(made[0])
         box.setEscapeButton(made[-1])
         keep_message_box_inside_the_work_area(box)
         fit_message_box_buttons(box)
@@ -318,10 +330,10 @@ class OldPagesCheck(QObject):
             pressed = self._say(
                 M.M_OLD_PAGES_FOUND,
                 [(tr("Draw the right pages"),
-                  QMessageBox.ButtonRole.AcceptRole),
+                  QMessageBox.ButtonRole.ActionRole),
                  (tr("Leave everything as it is"),
                   QMessageBox.ButtonRole.RejectRole)],
-                name=ti2.stem, measured=measured)
+                by_itself=True, name=ti2.stem, measured=measured)
             if self._closed:
                 return
             if pressed == 0:
@@ -374,7 +386,8 @@ class OldPagesCheck(QObject):
 
     def _ask_before_printing(self, key, ti2: Path, own: "list[Path]") -> bool:
         from workflow import measurement_messages as M
-        self._to_ask = None               # this is the question now
+        self._to_ask = None               # this is the question now, and no
+        #                                   second one follows its answer
         pressed = self._say(
             M.M_OLD_PAGES_PRINT,
             [(tr("Draw the right pages"), QMessageBox.ButtonRole.AcceptRole),
@@ -395,13 +408,18 @@ class OldPagesCheck(QObject):
     def _answer_now(self, ti2: Path, pages: "list[Path]") -> tuple:
         """The answer for a chart about to be printed, waited for if need be
         (a second or two at most, and only before it is known)."""
+        on_screen = self._shown == (ti2, pages)
+        if on_screen:
+            self._begin.stop()            # the answer is wanted now
         got = self._answers.get(self._stamp(ti2, pages))
         if got is not None:
+            if on_screen:
+                self._heard(*got)
             return got
-        look = self._look if (self._look is not None
-                              and self._look.ti2 == ti2
-                              and self._look.pages == pages) else \
-            self._begin_look(ti2, pages)
+        if self._look is None or not on_screen:
+            look = self._begin_look(ti2, pages)
+        else:
+            look = self._look
         if look is None:
             return None, judge.FINE
         end = time.monotonic() + _PRINT_WAIT_S
@@ -414,9 +432,15 @@ class OldPagesCheck(QObject):
         finally:
             QApplication.restoreOverrideCursor()
         if not look.done():
-            look.stop()
+            if look is not self._look:
+                look.stop()               # (the other one goes on: `_tick`)
             return None, judge.UNKNOWN
-        return self._take(look)
+        if look is self._look:
+            self._look = None             # taken here, so not again by `_tick`
+        got = self._take(look)
+        if on_screen:
+            self._heard(*got)
+        return got
 
     # -- the end -------------------------------------------------------------
     def shutdown(self) -> None:

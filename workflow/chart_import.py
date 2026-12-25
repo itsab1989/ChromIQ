@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import time
 from pathlib import Path
 
 from core.file_manager import FileManager, Project, Run
@@ -536,16 +537,46 @@ _PLACES_ON_THE_SHEET = ("strips", "patches", "dpi", "paper_mm",
                         "cht_pages", "locs")
 
 
+_MOVING = ".moving"
+
+
 def _can_be_moved(path: Path) -> bool:
     """Whether *path* can leave its place: not when it is locked, nor on
     Windows while another program has it open."""
-    probe = path.with_name(path.name + ".moving")
+    probe = path.with_name(path.name + _MOVING)
     try:
         path.rename(probe)
-        probe.rename(path)
     except OSError:
         return False
-    return True
+    for wait_s in (0.0, 0.05, 0.1, 0.2, 0.4, 0.8):
+        time.sleep(wait_s)            # (a virus scanner can hold it a moment)
+        try:
+            probe.rename(path)
+            return True
+        except OSError as exc:
+            why = exc
+    log.error("%s could not get its name back and is called %s; it gets it "
+              "back when the chart is opened next: %s",
+              path.name, probe.name, why)
+    return False
+
+
+def give_names_back(ti2: "Path | None") -> None:
+    """A file of the chart *ti2* still called ``….moving`` (`_can_be_moved` was
+    ended between its two renames) gets its own name back, unless there is a
+    file of that name again. Asked before a chart's files are looked up."""
+    if ti2 is None or not ti2.parent.is_dir():
+        return
+    from core.file_manager import stem_files
+    for probe in stem_files(ti2.parent, ti2.stem, "*" + _MOVING):
+        path = probe.with_name(probe.name[:-len(_MOVING)])
+        if path.exists():
+            continue
+        try:
+            probe.rename(path)
+            log.info("%s has its name back", path.name)
+        except OSError as exc:
+            log.warning("%s could not get its name back: %s", probe.name, exc)
 
 
 def _set_the_first_sheet_aside(ti2: Path, moved: "dict[Path, Path]") -> None:

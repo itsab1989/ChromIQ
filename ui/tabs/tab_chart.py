@@ -12204,6 +12204,8 @@ class TabChart(QWidget):
         try:
             run = self._file_mgr.project().current_run()
             ti2 = run.chart_ti2
+            from workflow.chart_import import give_names_back
+            give_names_back(ti2)
             tiffs = run.stem_files(run.stem, "_*.tif")
             if not tiffs:
                 # The one-page chart, through `stem_files` — a raw composed
@@ -27340,6 +27342,7 @@ class TabChart(QWidget):
         EXISTING chart — the verification chart for Run type = Verification, the
         run's profiling chart for Profiling — or ``None`` when that chart hasn't
         been generated yet. Never creates anything (#130)."""
+        from workflow.chart_import import give_names_back
         ctl = getattr(self, "_target_ctl", None)
         if ctl is None:
             return None
@@ -27354,6 +27357,7 @@ class TabChart(QWidget):
                 # all follow with no change of their own — and it is what makes
                 # a calibration chart reloadable at all, which it was not.
                 cal = proj.calibration
+                give_names_back(cal.ti2)
                 tiffs = cal.chart_tiffs()
                 if cal.ti2.is_file() and tiffs:
                     return cal.ti2, list(tiffs), cal.ti1
@@ -27362,6 +27366,8 @@ class TabChart(QWidget):
             if not run_id or not proj.has_run(run_id):
                 return None                      # "New run" / no such run yet
             run = proj.run(run_id)
+            give_names_back(run.verify_chart_ti2 if t.is_verification()
+                            else run.chart_ti2)
             if t.is_verification():
                 ti2, ti1 = run.verify_chart_ti2, run.verify_chart_ti1
                 tiffs = run.verify_chart_tiffs()
@@ -28318,7 +28324,8 @@ class TabChart(QWidget):
                            line: str) -> None:
         """The chart *ti2* has got other page pictures and is otherwise what
         it was (`ui.old_pages_check`): show them here, in Print Chart and in
-        Measure. The settings on screen are left alone."""
+        Measure. The settings on screen are left alone, but for "Number of
+        pages", which is the chart's own (Knut, #130 2026-07-28)."""
         self._log.appendPlainText(line)
         shown = self._shown_chart_ti2
         if shown is not None and shown.is_file() and shown.samefile(ti2):
@@ -28326,6 +28333,13 @@ class TabChart(QWidget):
             self._preview.load_tiff(list(tiffs))
             self._set_margin_chart(list(tiffs), ti2)
             self._shown_chart_stamp = self._chart_stamp(ti2)
+            # A change that waits for Generate Chart keeps its red line; only
+            # a panel that agreed with the chart goes on agreeing with it.
+            agreed = self._chart_settings_fingerprint() == self._applied_sig
+            self._show_loaded_page_count(list(tiffs), Path(ti2))
+            self._settle_live_preview()
+            if agreed:
+                self._mark_settings_applied()
         self.chart_finished.emit(list(tiffs), ti2, False)
 
     def _show_restored_chart_after_a_stop(self) -> None:
