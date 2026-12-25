@@ -14032,12 +14032,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setSpacing(16)
         layout.setContentsMargins(24, 20, 24, 20)
 
+        from workflow import measurement_messages as M
+        names = {"use_anyway": tr("Use Anyway"), "retry": tr("Retry"),
+                 "give_up": tr("Give Up")}
+        _title, text = M.M_UNEXPECTED_COLOUR.render(delta_e=delta_e, **names)
+        text = html.escape(text).replace("\n", "<br>")
+        for name in names.values():          # what each button does, its name bold
+            text = text.replace(f"• {html.escape(name)}",
+                                f"&nbsp;&nbsp;<b>{html.escape(name)}</b>")
         msg = QLabel(
-            tr("<b>An unexpected colour response was detected (ΔE {delta_e}).</b><br><br>This usually means the instrument was not aligned correctly with the strip, was moved during the scan, or the wrong strip was read. A ΔE this high indicates the measured colours are very far from what is expected.<br><br>&nbsp;&nbsp;<b>{use_anyway}</b>: accept the reading and continue. Only use this if you are sure the scan was correct.<br><br>&nbsp;&nbsp;<b>{retry}</b>: discard this reading, re-position your instrument carefully on the correct strip, and try again.<br><br>&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement. "
-               "If anything has been measured, ChromIQ first asks "
-               "whether to keep it.").format(delta_e=delta_e,
-                    use_anyway=tr("Use Anyway"), retry=tr("Retry"),
-                    give_up=tr("Give Up")),
+            text,
             dlg,
         )
         msg.setWordWrap(True)

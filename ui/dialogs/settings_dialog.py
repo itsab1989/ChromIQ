@@ -11883,6 +11883,11 @@ def margin_tolerance_help() -> str:
            "on as well. With the ruler check off, this option does nothing "
            "at all. The original i1Pro, the ColorMunki and the i1Pro 3 are "
            "not affected."),
+        tr("**In a dual scan it does nothing.** When the i1Pro 2 reads "
+           "each strip in two passes for M0, M1 and M2 (the dual scan, "
+           "also a beta option), a strip ArgyllCMS refuses is not "
+           "looked at a second time, even with this option on. It only "
+           "works when each strip is read once."),
         tr("**The honest limit:** this has not yet been used with a real "
            "instrument. It was tested only on the computer, in two ways. "
            "First, wrong readings were built on purpose from the expected "

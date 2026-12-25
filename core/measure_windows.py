@@ -106,8 +106,12 @@ FAILURE_ROWS = [
     (tr("Reading is too short"),
      tr("Too fast — the whole swipe was over too quickly"), tr("Slow down")),
     (tr("Not enough patches"),
-     tr("Too fast — the patches were too short in readings to tell apart"),
-     tr("Slow down")),
+     # 4.3.129: with a measured speed that was fine it is not called too fast
+     # (`paced_failure_kind`, 4.3.118); the table said "too fast" only
+     tr("Often too fast, but not always: the movement may also have begun "
+        "after the first patch or ended before the last, or two neighbouring "
+        "patches look alike"),
+     tr("Slow down; Strip read failed when the speed was fine")),
     (tr("Too many patches"),
      tr("Hesitant, not hurried — extra transitions were found, so telling you to "
      "slow down would be exactly the wrong advice"), tr("Strip read failed")),

@@ -358,6 +358,9 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-DUAL-PASS-TOO-FAST-EVEN",
     "M-DUAL-PASS-TOO-FAST-LINE",
     "M-DUAL-PASS-SHIFTED",
+    # 2026-12-25, 4.3.129 (E): just above the limit; the unexpected colour window
+    "M-DUAL-PASS-FEW-STEADY",
+    "M-UNEXPECTED-COLOUR",
     # 2026-11-20, 4.3.54: the dual scan's notes before START (when it runs)
     "M-DUAL-GUIDED-SINGLE",
     "M-I1IO-ROW-SPEED-END",

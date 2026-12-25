@@ -1601,3 +1601,16 @@ confirmation is the behaviour as built and described here. Helper 2026-12-25a.
   * *Settings.* On for everybody, whatever was chosen for -S before. Guided and Manual follow each
     other; kept per target, in presets and by Save as Defaults. A preset stored before 4.3.129 has
     it on; a target stored before opens on the saved default, never on the last target's choice.
+* **E. The texts say what was found** (all §M-PROPOSED where they are in the catalogue).
+  * *A second pass refused just above the harm limit* (window_rule "harm", at most twice the limit;
+    `pace.near_limit`): M-DUAL-PASS-FEW-STEADY, a few patches got too few steady readings, a slightly
+    slower pass helps. A pass refused by its offset, by the flatness, or by more harm keeps
+    M-DUAL-PASS-SHIFTED.
+  * *A first pass that did not read* (M-DUAL-PASS-ONE-REFUSED, M-DUAL-PASS-ONE-AGAIN): both now say
+    where to start, on the white paper just before the first patch, not at the edge of the paper.
+  * *"Not enough patches"* is no longer called simply too fast in the table of windows and sounds.
+    The sound itself has followed the measured speed since 4.3.118.
+  * *Unexpected Colour Response* (M-UNEXPECTED-COLOUR, every instrument): the expected colours are
+    usually only an estimate; the buttons do what they did.
+  * *The margin tolerance* (Beta) does nothing in a dual scan. Its help now says so; nothing else
+    about it is changed.

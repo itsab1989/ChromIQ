@@ -209,11 +209,29 @@ def too_fast_line(ev: dict) -> "tuple[str, str] | None":
     return title, body
 
 
+#: up to this many times the harm limit a refusal is "just above" it (4.3.129, E)
+NEAR_LIMIT = 2.0
+
+
+def near_limit(ev: dict) -> bool:
+    """The pass was refused by the harm it does (not by its offset, nor by the
+    flatness), and by no more than ``NEAR_LIMIT`` times the limit."""
+    ev = ev or {}
+    limit = _num(ev.get("max_window_harm"))
+    worst = max(_num(ev.get("window_harm_m1")) or 0.0,
+                _num(ev.get("window_harm_m2")) or 0.0)
+    return (str(ev.get("window_rule") or "") == "harm" and bool(limit)
+            and limit < worst <= NEAR_LIMIT * limit)
+
+
 def refusal_text(ev: dict) -> "tuple[str, str] | None":
     """The window's reason for a refused second pass with a text of its own
-    after 4.3.54: too fast with its numbers, or not lined up (B1)."""
+    after 4.3.54: too fast with its numbers, or not lined up (B1); just above
+    the harm limit it says what mostly happened there (4.3.129, E)."""
     from workflow import measurement_messages as M
     if str((ev or {}).get("why") or "") == "uv_pass_shifted":
+        if near_limit(ev):
+            return M.M_DUAL_PASS_FEW_STEADY.render()
         return M.M_DUAL_PASS_SHIFTED.render()
     return too_fast_text(ev)
 

@@ -119,7 +119,7 @@ fault was positioning sends them the wrong way.
 |---|---|---|
 | Not enough samples per patch - Slow Down! | Too fast — ArgyllCMS says so itself | Slow down |
 | Reading is too short | Too fast — the whole swipe was over too quickly | Slow down |
-| Not enough patches | Too fast — the patches were too short in readings to tell apart | Slow down |
+| Not enough patches | Often too fast, but not always: the movement may also have begun after the first patch or ended before the last, or two neighbouring patches look alike *(reworded 2026-12-25 for 4.3.129, awaiting confirmation; the rule is 4.3.118's: at or above the slowest time per patch set in Preferences the failure is not called too fast)* | Slow down; Strip read failed when the speed was fine |
 | Too many patches | Hesitant, not hurried — extra transitions were found, so telling you to slow down would be exactly the wrong advice | Strip read failed |
 | Swipe didn't start and end on the media | Positioning, not speed | Strip read failed |
 | Light level is too low / too high | The instrument or the sheet, not speed | Strip read failed |

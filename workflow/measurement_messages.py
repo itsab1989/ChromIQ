@@ -16435,11 +16435,12 @@ M_DUAL_PASS_ONE_REFUSED = _m(
     "M-DUAL-PASS-ONE-REFUSED",
     "Strip {strip}: pass 1 did not read. The instrument is waiting: press its button once, then read pass 1 again",
     "The first pass of strip {strip} did not read, so ChromIQ does not ask for "
-    "its second pass. Do not read the second pass. The instrument is not stuck: "
-    "it is waiting for one press of its button, and that press lets it go on. "
-    "Leave it where it is and press the button once, briefly. ChromIQ uses "
-    "nothing from that press. Then read pass 1 of strip {strip} again, as usual. "
-    "Its second pass follows as always.",
+    "its second pass. Do not read the second pass. The instrument is not "
+    "stuck: it is waiting for one press of its button, and that press lets it "
+    "go on. Leave it where it is and press the button once, briefly. ChromIQ "
+    "uses nothing from that press. Then read pass 1 of strip {strip} again, as "
+    "usual. Start on the white paper just before the first patch, not at the "
+    "edge of the paper. Its second pass follows as always.",
     approved=False)
 
 #: 4.3.72 (helper 2026-11-29a; a tester's i1Pro 2 lost its connection twice when
@@ -16477,7 +16478,9 @@ M_DUAL_PASS_ONE_AGAIN = _m(
     "M-DUAL-PASS-ONE-AGAIN",
     "Strip {strip}, pass 1 of 2 again (lamp)",
     "The first pass did not read ({reason}). Read strip {strip} again as "
-    "usual. ChromIQ then asks for its second pass, with the UV light.",
+    "usual. Start on the white paper just before the first patch, not at the "
+    "edge of the paper. ChromIQ then asks for its second pass, with the UV "
+    "light.",
     approved=False)
 
 #: In "Strip Read Failed" / "Patch Read Failed" when the second pass (or a
@@ -16775,6 +16778,40 @@ M_DUAL_PASS_SHIFTED = _m(
     "as usual, then the second pass with the UV light right after it, "
     "without lifting the instrument. For now ChromIQ always reads the two "
     "passes of a strip together, so the first pass is read again too.",
+    approved=False)
+
+#: 4.3.129 (E, docs/design/i1pro2_dual_scan.md section 27): the same refusal just above the harm
+#: limit (pace.py ``NEAR_LIMIT``): mostly too few steady readings, so "cannot be sure which
+#: patch" would name the wrong cause.
+M_DUAL_PASS_FEW_STEADY = _m(
+    "M-DUAL-PASS-FEW-STEADY",
+    "The second pass (UV light): a few patches got too few steady readings",
+    "A few patches got too few steady readings in the second pass (UV light) "
+    "to be sure of M1 and M2, so none of this pass is used. A slightly slower "
+    "pass, at an even speed, usually helps. Read this strip once more, both "
+    "passes: the first pass with the lamp as usual, then the second pass with "
+    "the UV light right after it, without lifting the instrument. For now "
+    "ChromIQ always reads the two passes of a strip together, so the first "
+    "pass is read again too.",
+    approved=False)
+
+#: 4.3.129 (E): the window "Unexpected Colour Response". It used to blame the alignment or a wrong
+#: strip only, and never said that the expected colours are an estimate.
+M_UNEXPECTED_COLOUR = _m(
+    "M-UNEXPECTED-COLOUR",
+    "Unexpected Colour Response",
+    "The colours just read are very far from the ones the chart expects: ΔE "
+    "{delta_e} on the patch that is furthest away.\n\nThe expected colours are "
+    "usually only an estimate, made without knowing your printer, ink and "
+    "paper. So a correct reading can be far away from them too, for example on "
+    "a paper with unusual colours, or when the sheet was printed with the "
+    "wrong ink, the wrong paper setting or a clogged nozzle.\n\nIt can also mean "
+    "that the wrong strip or patch was read, or that the instrument was not "
+    "placed well or moved during the reading.\n\n• {use_anyway}: keep the "
+    "reading and go on. Choose this when you are sure that you read the right "
+    "place.\n• {retry}: discard this reading, place the instrument carefully on "
+    "the right place and read again.\n• {give_up}: stop the measurement. If "
+    "anything has been measured, ChromIQ first asks whether to keep it.",
     approved=False)
 
 #: Before START: a dual measurement continued as a single scan, or the
@@ -20501,7 +20538,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED, M_DUAL_FILTER_OFF_PARENT,
     M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_TOO_FAST,
     M_DUAL_PASS_TOO_FAST_UNEVEN, M_DUAL_PASS_TOO_FAST_EVEN, M_DUAL_PASS_TOO_FAST_LINE,
-    M_DUAL_PASS_SHIFTED,
+    M_DUAL_PASS_SHIFTED, M_DUAL_PASS_FEW_STEADY, M_UNEXPECTED_COLOUR,
     M_DUAL_CONTINUE_M0, M_DUAL_NOCAL_REFUSED, M_DUAL_PASS_ONE_NO_CAL,
     M_DUAL_CAL_AGAIN, M_DUAL_PASS_HELD, M_DUAL_HIGHRES_REFUSED,
     M_DUAL_PASS_ONE_NO_CAL_KEPT,

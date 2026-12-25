@@ -153,12 +153,13 @@ def test_row_one_is_broken_out_in_full():
 
 def test_the_failure_rows_match_how_the_code_classifies_them():
     """The table must not drift from `failure_kind`: every wording listed as
-    "Slow down" has to classify as too_fast, and every other as not-too_fast."""
+    "Slow down" has to classify as too_fast, and every other as not-too_fast.
+    ("Not enough patches" says what follows at a fine speed too, 4.3.129.)"""
     from core.measure_pace import failure_kind
     from core.measure_windows import FAILURE_ROWS
     for wording, _meaning, sound in FAILURE_ROWS:
         kind = failure_kind(wording)
-        if sound == "Slow down":
+        if sound.split(";")[0] == "Slow down":
             assert kind == "too_fast", (wording, kind)
         else:
             assert kind != "too_fast", (wording, kind)
