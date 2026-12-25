@@ -131,6 +131,9 @@ whether the handler works.**
 | **All Strips Read / All Patches Read** | Go to … Tab | `d` | "done" — chartread writes and exits normally; keeps the measurement and moves on | ✅ not a failure exit |
 | | Re-read … | — (⏳ since 4.3.10: `{"cmd":"resume"}`, **note 12**) | the window closes; the session continues | ✅ |
 | | Close | — | raises **"Keep what you have measured so far?"** — the single exit | ✅ |
+| | *dismissed: the X, Esc* (**note 14**, ⏳ awaiting confirmation) | nothing (the hold of note 12 is let go) | back to the measurement, as with Re-read; nothing is ended, averaged or built | ✅ not an exit |
+| **Measurement Complete** (averaging on, after the reader has ended; **note 14**, ⏳) | *dismissed: the X, Esc*, several reads | — | nothing: the window stays until a choice is made | ✅ not an exit |
+| | *dismissed: the X, Esc*, one read | — | Close: the reading is kept, nothing is built | ✅ |
 
 **The Close row, corrected 2026-08-14.** It read *"keeps the measurement, goes
 nowhere"*, which described the **Go to … Tab** button rather than Close. Knut, on
@@ -738,6 +741,35 @@ management §M-PROPOSED) before anything is armed, archived or connected:
 Continue removes the marker and starts; Cancel keeps it and starts nothing.
 With the option OFF the marker is never written or read, and the window
 cannot appear; a chart for any other instrument never shows it.
+
+## Note 14: Esc and the close button after a reading (4.3.129)
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* (The three rules
+were approved by the owner, Basti, on 25 Dec 2026: "yes to the esc suggestion,
+usual workflow". What awaits confirmation is the behaviour as built.)
+
+With "Enable measurement averaging" on. The title bar's close button does the
+same as Esc everywhere below. Return presses the filled button, as since 4.3.128.
+
+| Window | Before | Now |
+|---|---|---|
+| *All Strips Read*, one read or a set | ended the read; averaged the set and went on, or went to the profile tab | back to the measurement, which is still open, exactly as *Re-read Individual Strips*. Nothing is sent, ended, averaged or built |
+| *Measurement Complete* with several reads | "Use last read only" | nothing. There is no later place to average saved reads, so the choice is made here |
+| *Measurement Complete* with one read | "Go to … Tab" | Close: the reading is kept, nothing is built, the tab stays |
+
+* **The question comes again.** Once the measurement is ended (`d`, or Stop and
+  *Save and stop*), *Measurement Complete* asks the same choice.
+* **Nobody is trapped.** Quitting ChromIQ closes *Measurement Complete* with
+  several reads too, and so does ChromIQ itself. That is Close: the last read is
+  the run's measurement, every read stays in `reads/`, nothing is built.
+* **The other endings were like this already.** With averaging off, and for a
+  verification, a calibration and a guided re-measurement, Esc in the finishing
+  window goes back to the measurement. (Patch by patch with averaging on uses the
+  same window as strip by strip.) The i1iO table and the
+  i1iSis drive have let go when their window opens: there Esc is Close.
+
+Code: `TabMeasure._show_all_stripes_averaging_dialog`, `_show_completion_dialog`,
+`_WaitsForAChoice`; tests: `tests/test_4429_escape_after_a_reading.py`.
 
 ## The i1Pro 2 lights' two choices (Beta, 2026-11-13)
 

@@ -3,7 +3,7 @@
 Knut's standard for every window (K44, `ui/default_button.py`). With two or
 more reads Return pressed "Use last read only", and the other reads were left
 out, while "Average all reads & build" was the button drawn filled.
-What Escape does is pinned as it was.
+What Escape does is in `test_4429_escape_after_a_reading.py`.
 """
 from __future__ import annotations
 
@@ -68,9 +68,3 @@ def test_measurement_complete(tab, reads, wanted):  # noqa: F811
         Path("P.ti3"), [Path(f"read{n}.ti3") for n in range(reads)])
     assert action == wanted
     assert len(filled) == 1
-
-
-def test_escape_is_unchanged(tab, tmp_path, monkeypatch):  # noqa: F811
-    _filled, action = _after_all_strips(tab, tmp_path, monkeypatch, 2,
-                                        Qt.Key.Key_Escape)
-    assert action == "average"

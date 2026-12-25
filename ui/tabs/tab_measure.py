@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from core.stem_paths import without_ext
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon
+from PyQt6.QtGui import QFont, QIcon, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -2127,6 +2127,25 @@ def _aim_at(tab, name: str, *args, default=None):
     if not callable(f):
         return default
     return f(*args)
+
+
+class _WaitsForAChoice(QDialog):
+    """A window that a person can only leave by one of its buttons: Escape and
+    the title bar's close button do nothing. ChromIQ itself can close it as any
+    other: quitting closes every window without the window system asking (the
+    close event is then not spontaneous), and `reject()` works as always."""
+
+    def keyPressEvent(self, event) -> None:      # noqa: N802
+        if event.matches(QKeySequence.StandardKey.Cancel):
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def closeEvent(self, event) -> None:         # noqa: N802
+        if event.spontaneous():
+            event.ignore()
+            return
+        super().closeEvent(event)
 
 
 class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
@@ -20147,6 +20166,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         once chartread has written the final .ti3 (it isn't final while chartread
         is still running). 'Re-read Individual Strips' instead keeps chartread running for
         manual single-strip re-reads, exactly like the classic dialog.
+
+        Escape and the close button go back to the measurement, which is still
+        open, as in the classic dialog (Basti, 25 Dec 2026): nothing is ended,
+        averaged or built, and the choice is asked again when the measurement
+        is ended.
         """
         from PyQt6.QtWidgets import (
             QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
@@ -20189,16 +20213,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         else:
             body = tr(
                 "<b>All strips have been read successfully.</b><br><br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Build Profile</b> — finalise the measurement and "
+                "&nbsp;&nbsp;•&nbsp; <b>Build Profile</b>: finalise the measurement and "
                 "go to the Build Profile tab.<br>"
-                "&nbsp;&nbsp;•&nbsp; <b>{measure_again}</b> — read the whole chart "
-                "once more; the reads are averaged together to reduce instrument noise "
-                "(saved as …_average).<br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Re-read Individual Strips</b> — re-read individual strips into "
+                "&nbsp;&nbsp;•&nbsp; <b>{measure_again}</b>: read the whole chart "
+                "once more; the reads are averaged together to reduce instrument noise. "
+                "The average becomes this run's measurement, and every single read is "
+                "kept in the run's “reads” folder.<br>"
+                "&nbsp;&nbsp;•&nbsp; <b>Re-read Individual Strips</b>: re-read individual strips into "
                 "this same measurement. Use <b>f</b>&nbsp;/&nbsp;<b>b</b> to move, "
                 "<b>n</b> for the next unread strip, and <b>d</b> when done.<br><br>"
                 "<span style='color:#909090;'>After <b>{measure_again}</b> the "
-                "instrument is set up again — this can take a few seconds and may ask you "
+                "instrument is set up again. This can take a few seconds and may ask you "
                 "to recalibrate before the next read starts, so a brief pause here is "
                 "normal.</span>"
             ).format(measure_again=tr("Measure again to average"))
@@ -20246,7 +20271,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 dlg, scanner_run.load_meta().scanner_target_enabled)
             layout.addWidget(row)
 
-        choice = {"action": "average" if in_set else "build"}
+        choice = {"action": "back"}        # Escape and the close button
 
         def _pick(action: str) -> None:
             choice["action"] = action
@@ -20306,7 +20331,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             method = method_combo.currentData() or "mean"
             self._settings.set("average_method", method)
 
-        if action == "reread":
+        if action in ("reread", "back"):
             # Keep chartread running for manual single-strip re-reads, exactly like
             # the classic "Re-read Individual Strips" path; the event filter must go back on.
             QApplication.instance().installEventFilter(self)
@@ -23728,7 +23753,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _show_completion_dialog(
         self, current: Path, reads: list[Path]
     ) -> tuple[str, str]:
-        """Return (action, method). action ∈ {continue, again, use_last, average}."""
+        """Return (action, method). action ∈ {continue, again, use_last, average,
+        close}.
+
+        Escape and the close button (Basti, 25 Dec 2026): with one read they are
+        Close. With several they do nothing, because saved reads can be
+        averaged nowhere else later. ChromIQ closing the window itself
+        (quitting, `reject`) still ends it, as Close: the last read is the
+        run's measurement, all reads are kept, nothing is built."""
         from PyQt6.QtWidgets import (
             QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
         )
@@ -23736,7 +23768,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         QApplication.instance().removeEventFilter(self)
 
-        dlg = QDialog(self)
+        dlg = _WaitsForAChoice(self) if n_reads >= 2 else QDialog(self)
         dlg.setMinimumWidth(580)
         dlg.setWindowTitle(tr("Measurement Complete"))
         layout = QVBoxLayout(dlg)
@@ -23799,7 +23831,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             method_row.addWidget(method_combo, 1)
             layout.addLayout(method_row)
 
-        choice = {"action": "use_last" if n_reads >= 2 else "continue"}
+        choice = {"action": "close"}
 
         def _pick(action: str) -> None:
             choice["action"] = action
