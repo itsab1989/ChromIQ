@@ -19411,6 +19411,11 @@ class TabChart(QWidget):
                     self._set_engine_recipe(
                         _replace_rec(recipe, layout_explicit=True),
                         for_guided=True)
+                    # -i and -p follow the chart, as after a preset. On its
+                    # own the recipe mirrors only when it changes the
+                    # INSTRUMENT, so a chart of the instrument already in the
+                    # panel left -p on the paper before it (4.3.129).
+                    self._sync_manual_selection_from_panel()
                 n_pages = 1 + max((int(p.get("page", 0))
                                    for p in layout.get("patches") or []),
                                   default=0)
@@ -24406,6 +24411,9 @@ class TabChart(QWidget):
             log.warning("Could not read the target's Create Chart settings",
                         exc_info=True)
             return False
+        kept = getattr(self, "_its_chart_is_on_screen", None)   # (liftable)
+        if not stored and kept is not None and kept(store):
+            return False
         if not stored:
             # §4 S4–S7: A TARGET WITH NOTHING STORED OPENS ON ITS DEFAULTS —
             # EXCEPT THE ROWS RUN TYPE = CALIBRATION ALREADY OWNS.
@@ -24429,8 +24437,9 @@ class TabChart(QWidget):
             self._settings_key = self._target_settings_key()
             self._open_this_target_on_its_defaults()
             # (what the screen shows because of this line, and nobody chose)
+            shot = getattr(self, "_target_own_snapshot", None)     # (liftable)
             self._opened_on_defaults = (str(getattr(store, "dir", store)),
-                                        self._target_own_snapshot())
+                                        shot() if shot is not None else None)
             return False
         # REMEMBER WHOSE SETTINGS ARE NOW ON SCREEN.
         #
@@ -25481,16 +25490,18 @@ class TabChart(QWidget):
                 and not self._target_has_stored_settings()
                 and self._target_own_snapshot() == shown)
 
-    def keeps_its_chart_on_screen(self) -> bool:
-        """Whether coming back to this tab has nothing to load (§2 L1): the
-        selected target has stored nothing yet and its chart is on screen,
-        with the chart's settings in the panel. Its defaults would only
-        replace them (§2.2, the chart wins)."""
-        return (not self._target_has_stored_settings()
-                and self._target_holds_a_chart()
-                and self._settings_store is not None
-                and self._target_store_key()
-                == str(getattr(self._settings_store, "dir", "")))
+    def _its_chart_is_on_screen(self, store) -> bool:
+        """Whether the panel is on the target *store* already, with its chart
+        and so the chart's settings: coming back to the tab, or a change that
+        leaves the target the same one. A target with nothing stored has
+        nothing to load then; its defaults would only replace what its chart
+        brought (§2.2, the chart wins)."""
+        now = getattr(self, "_settings_store", None)
+        if now is None or str(getattr(now, "dir", now)) != str(
+                getattr(store, "dir", store)):
+            return False
+        chart = self._resolve_target_chart()
+        return chart is not None and chart[0] == self._shown_chart_ti2
 
     def _target_has_stored_settings(self) -> bool:
         """Whether the selected target has ever filed Create Chart settings.

@@ -1991,9 +1991,6 @@ class MainWindow(QMainWindow):
             return
         self._settings_tab_showing = widget
         try:
-            keeps = getattr(widget, "keeps_its_chart_on_screen", None)
-            if keeps is not None and keeps():
-                return
             widget.load_target_settings()
         except Exception:      # noqa: BLE001
             log.warning("Could not load the settings of the tab being shown",

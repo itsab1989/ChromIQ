@@ -101,6 +101,24 @@ def test_a_run_never_used_before(qapp, world, run, kind, seen_from):  # noqa: F8
     assert _meta(project, run, kind)["create_chart_ui"]["guided"]["pages"] == n
 
 
+def test_the_same_run_announced_again_keeps_the_charts_settings(
+        qapp, world):  # noqa: F811
+    """Switching Calibration options on, for one, announces the target again."""
+    win, copy = world
+    _open(qapp, win, copy(NAME))
+    before = _screen(win)
+    assert before[:2] == (_pages(win),) * 2 and _pages(win) > 1
+    win._settings.set("calibration_mode", True)
+    win._apply_calibration_mode()
+    win._target_ctl.changed.emit()
+    _pump(qapp, 400)
+    assert _screen(win)[:2] == before[:2]
+    _go(qapp, win, win._tab_print)
+    _go(qapp, win, win._tab_chart)
+    assert _screen(win)[:2] == before[:2]
+    assert win._tab_chart._unapplied_lbl.isHidden()
+
+
 def test_a_value_somebody_changed_is_kept_and_reported(qapp, world):  # noqa: F811
     win, copy = world
     project = copy(NAME)

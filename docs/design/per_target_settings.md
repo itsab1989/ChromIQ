@@ -675,7 +675,8 @@ Chart, or any other write of §3, is the first use and files what is on screen,
 the chart's settings with whatever the person changed. Coming back loads that,
 so nothing moves and the §2.2 warning stays away unless something was changed.
 When the run was selected on another tab and nothing is stored yet, entering
-Create Chart keeps the chart's settings instead of the defaults.
+Create Chart keeps the chart's settings instead of the defaults, and so does a
+change that leaves the target the same one (Calibration options switched on).
 
 Before: the main window's loader ran first and pointed the tab at the incoming
 run, and the tab's own handler then wrote it as "the outgoing target". So the
@@ -686,7 +687,7 @@ anything. A run that already holds such defaults keeps them (they cannot be
 told from a choice) until its chart is generated or restored, or the value is
 changed by hand.
 
-Code: `TabChart._only_the_defaults_are_on_screen`, `keeps_its_chart_on_screen`;
+Code: `TabChart._only_the_defaults_are_on_screen`, `_its_chart_is_on_screen`;
 tests: `tests/test_4429_a_first_visit_files_no_defaults.py`.
 
 **The chart's paper after a run change (4.3.23, fix_final).** Found while
