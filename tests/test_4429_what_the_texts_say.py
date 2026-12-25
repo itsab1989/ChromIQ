@@ -69,7 +69,7 @@ def test_the_unexpected_colour_window_says_it_is_an_estimate(qapp, tmp_path):
     assert "usually only an estimate" in seen["text"]
     assert "a correct reading can be far away" in seen["text"]
     for b in ("Use Anyway", "Retry", "Give Up"):
-        assert f"<b>{b}</b>: " in seen["text"] and b in seen["buttons"]
+        assert f"<br><br>&nbsp;&nbsp;<b>{b}</b>: " in seen["text"] and b in seen["buttons"]
     assert "{" not in seen["text"] and "•" not in seen["text"]
 
 

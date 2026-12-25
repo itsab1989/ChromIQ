@@ -14036,7 +14036,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         names = {"use_anyway": tr("Use Anyway"), "retry": tr("Retry"),
                  "give_up": tr("Give Up")}
         _title, text = M.M_UNEXPECTED_COLOUR.render(delta_e=delta_e, **names)
-        text = html.escape(text).replace("\n", "<br>")
+        # a line of space between the buttons' lines too
+        text = html.escape(text).replace("\n• ", "\n\n• ").replace("\n\n\n", "\n\n").replace("\n", "<br>")
         for name in names.values():          # what each button does, its name bold
             text = text.replace(f"• {html.escape(name)}",
                                 f"&nbsp;&nbsp;<b>{html.escape(name)}</b>")

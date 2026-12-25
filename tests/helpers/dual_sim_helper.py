@@ -42,7 +42,8 @@ the events the device path emits, with the same names, fields and order:
 
 Each pass is one ``{"cmd":"swipe"}`` (a person reading it). Extra fields on
 the SECOND swipe of a strip: ``"uv_fault": "<reason id>"`` (the pass is
-refused: the strip comes back as a misread, both passes again),
+refused: the strip comes back as a misread, both passes again), with
+"uv_pass_shifted" also ``"uv_harm": dE00`` (how far above the limit),
 ``"pairing": "pairing_not_checked"``. On the FIRST swipe: ``"lamp_fault":
 "misread"`` (ArgyllCMS did not recognise the first pass: lamp_ok false, the
 strip a misread), ``"needs_ruler": true`` (no UV pass can be lined up: M1 /
@@ -235,8 +236,8 @@ def main(argv: "list[str]") -> int:
                 # fix round of 2026-11-21: the two alignment measures
                 "flatness": 0.00002,
                 "window_flatness": 0.0021 if why == "uv_pass_shifted" else 0.00003,
-                "window_harm_m1": 0.31 if why == "uv_pass_shifted" else 0.004,
-                "window_harm_m2": 0.42 if why == "uv_pass_shifted" else 0.006,
+                "window_harm_m1": 0.31 if why == "uv_pass_shifted" and "uv_harm" not in cmd else 0.004,
+                "window_harm_m2": float(cmd.get("uv_harm", 0.42)) if why == "uv_pass_shifted" else 0.006,
                 "max_window_harm": 0.15,
                 "window_harm_judged": 12, "window_harm_patches": 12, "window_rule": "harm",
                 # second fix round: the UV pass lined up with the lamp pass
@@ -393,7 +394,7 @@ def main(argv: "list[str]") -> int:
         if not (cmd and cmd.get("cmd") == "swipe" and st["dual"]):
             if cmd is not None:
                 cmd = {k: v for k, v in cmd.items()
-                       if k not in ("uv_fault", "lamp_fault", "pairing",
+                       if k not in ("uv_fault", "uv_harm", "lamp_fault", "pairing",
                                     "needs_ruler", "uv_fewest", "uv_s", "lamp_s",
                                     "patches", "uv_median")}
                 to_child(cmd)
