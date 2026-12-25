@@ -96,7 +96,9 @@ def test_the_probe_is_the_templates_own_words():
 def test_a_message_without_a_long_run_falls_back_to_its_longest_run():
     from core import question_log as ql
     from workflow import measurement_messages as M
-    assert ql._probe("x", M.M_DUAL_PASS_TOO_FAST_LINE.body) == "seconds of reading."
+    # since 4.3.129 this one has a run of 20 of its own; its old wording still shows the fallback
+    assert ql._probe("x", M.M_DUAL_PASS_TOO_FAST_LINE.body) == "Some patches got only"
+    assert ql._probe("x", "{a} in {b} seconds of reading.") == "seconds of reading."
     assert ql._probe("x", M.M_REPORT_RAW_JUDGED_AGAINST.body) == "(printed raw)"
     # a run under 10 characters is no probe: too common to name one message
     assert ql._probe("x", "{a} is short {b}") == ""

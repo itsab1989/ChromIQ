@@ -83,6 +83,11 @@ def _hanging_converter(tmp_path) -> "tuple[Path, Path]":
     return exe, pid
 
 
+def _written(pid: Path) -> bool:
+    """The file is there AND holds the number: under load a test saw it empty."""
+    return pid.exists() and bool(pid.read_text(encoding="utf-8").strip())
+
+
 def _alive(pid: int) -> bool:
     try:
         os.kill(pid, 0)
@@ -176,7 +181,7 @@ def test_stop_ends_the_reading_and_the_converter_and_loads_nothing(tmp_path):
     try:
         before = dict(dlg._cur_shot())
         dlg._use_scan(str(dng))
-        assert _wait_for(pid.exists)
+        assert _wait_for(lambda: _written(pid))
         assert _wait_for(lambda: "Adobe DNG Converter" in dlg._raw_box.labelText())
         from PyQt6.QtWidgets import QPushButton
         (stop,) = dlg._raw_box.findChildren(QPushButton)
@@ -200,7 +205,7 @@ def test_closing_the_window_while_reading_leaves_no_process(tmp_path):
                                  dng_converter_path=str(exe),
                                  raw_reader_route="dng-first"))
     dlg._use_scan(str(dng))
-    assert _wait_for(pid.exists)
+    assert _wait_for(lambda: _written(pid))
     proc_pid = int(dlg._raw_reader._proc.processId())
     dlg.done(0)
     assert not dlg._raw_reading()
