@@ -264,6 +264,9 @@ Layout:
 - [ ] **2.15** Patch set editor: `workflow/ti2_relayout.py::instrument_to_flag`
       and the label map in `ui/dialogs/ti2_relayout_dialog.py`; a refusal only
       if really needed, recorded in `docs/design/tool_availability.md`.
+      Pages drawn from a chart file alone: a sheet with marks or a side file
+      of its own goes into `workflow/chart_pages.py::_NOT_FROM_COUNTS`, so it
+      is never drawn from its strip and patch counts.
 - [ ] **2.16** A sheet that lies turned on the instrument is shown turned by
       a preview rule (`ui/tiff_preview.py::TiffPreview.set_rotation_rule`,
       example `workflow/i1io/support.py::display_rotation_for`); files never
