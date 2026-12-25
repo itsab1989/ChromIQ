@@ -354,7 +354,8 @@ def test_on_a_jump_in_the_wait_is_held_and_the_red_still_comes_once(exe, chart, 
 # ------------------------------------------------------------- the safety net
 
 def _nothing_after_the_red(r: Run) -> None:
-    kinds = [e.get("event") for _t, e in r.events]
+    # scan_ready is the first pass's delayed beep, said by a thread of its own
+    kinds = [e.get("event") for _t, e in r.events if e.get("event") != "scan_ready"]
     assert kinds[-2:] == ["saved", "aborted"], kinds[-6:]
     assert "WEDGED" not in r.lines
     assert r.lines[-2:] == ["STATE uv_en 0 lit 0 stream open", "CLOSE"], r.lines[-4:]
@@ -382,7 +383,8 @@ def test_a_closing_read_that_fails_ends_the_session(exe, chart, tmp_path, env):
     assert [e["what"] for e in r.kinds("dual_red_replug")] == ["read"]
     over = r.red("over")[0]
     assert over["stream_closed"] is False and over["ends_session"] is True
-    kinds = [e.get("event") for _t, e in r.events]
+    # scan_ready is the first pass's delayed beep, said by a thread of its own
+    kinds = [e.get("event") for _t, e in r.events if e.get("event") != "scan_ready"]
     assert kinds[-2:] == ["saved", "aborted"]
     assert "WEDGED" not in r.lines and r.lines[-1] == "CLOSE"
     # after the press's own triggers nothing: no light, no lamp trigger
