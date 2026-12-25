@@ -1,0 +1,31 @@
+--- a/target/ofps.c
++++ b/target/ofps.c
+@@ -2786,7 +2786,7 @@
+ //printf("powell_solver returning %f from %s\n",rv, ppos(di,x));
+ //fprintf(stderr,"powell_solver returning %f from %s\n",rv, ppos(di,x));
+ 
+-	return 0;
++	return rv;
+ }
+ 
+ /* Fake up a vertex position when position_vtx() has failed. */
+@@ -2810,8 +2810,9 @@
+ 	cx.debug = 0;
+ #endif
+ 
+-	/* Setup for dnsq to optimize for equal eperr */
++	/* Setup for powell to optimize for equal eperr */
+ 	cx.s = s;
++	cx.on = -1;			/* No odd one out - use all the nodes */
+ 
+ 	/* Pointers to real nodes. Although we allow for the */
+ 	/* fake inner/outer nodes, eperr() will fail them later. */
+@@ -3265,7 +3266,7 @@
+ 				/*   completely, so we create a summy vertex position instead. ] */
+ 
+ 				/* Fake up a vertex position when position_vtx() has failed. */
+-				dummy_vtx_position(s, ev1, ev2, &s->combs[i]);
++				dummy_vtx_position(s, s->combs[i].v1[0], s->combs[i].v2[0], &s->combs[i]);
+ 				goto lnew_vtx;
+ 
+ 			} else {
