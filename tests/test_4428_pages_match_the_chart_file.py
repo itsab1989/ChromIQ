@@ -156,6 +156,22 @@ def test_what_counts_as_the_same_sheet():
     assert not same_places(a, replace(a, cells={**a.cells, "ZZ1": (0.,) * 3}))
 
 
+@pytest.mark.parametrize("rep, dev, white", [
+    ("CMY", (0., 0., 0.), True), ("CMY", (100.,) * 3, False),
+    ("iRGB", (100.,) * 3, True), ("iRGB", (0.,) * 3, False),
+    ("W", (100.,), True), ("K", (100.,), False), ("K", (0.,), True),
+    ("CMYK", (0.,) * 4, True), ("CMYK", (100.,) * 4, False)])
+def test_what_fills_up_a_strip_is_paper_by_the_kind_of_colour(rep, dev, white):
+    """Three channels are not always light: CMY 100 100 100 is black. It was
+    judged by the number of channels."""
+    from dataclasses import replace
+    from workflow.chart_pages import places_of, same_places
+    n = len(dev)
+    a = replace(places_of(_ET), rep=rep, steps=2, strips=None,
+                cells={"A1": (50.,) * n, "A2": (20.,) * n, "B1": (30.,) * n})
+    assert same_places(a, replace(a, cells={**a.cells, "B2": dev})) is white
+
+
 # -- Restore Used Chart --------------------------------------------------------
 @pytest.fixture
 def tab_and_run(tmp_path, qapp):

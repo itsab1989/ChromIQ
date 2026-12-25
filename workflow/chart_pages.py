@@ -55,6 +55,7 @@ class SheetPlaces:
     hexagonal: bool
     paper: "tuple[float, float] | None"
     lengths: "tuple[str, ...]" = ()         # what a DTP41 finds patches by
+    rep: str = "iRGB"                       # COLOR_REP
 
 
 def places_of(ti2: "Path | str") -> "SheetPlaces | None":
@@ -87,7 +88,8 @@ def places_of(ti2: "Path | str") -> "SheetPlaces | None":
         hexagonal=(kw.get("HEXAGON_PATCHES") or "").lower() == "true",
         paper=(float(m.group(1)), float(m.group(2))) if m else None,
         lengths=tuple(kw.get(k, "") for k in (
-            "PATCH_LENGTH", "GAP_LENGTH", "TRAILER_LENGTH")))
+            "PATCH_LENGTH", "GAP_LENGTH", "TRAILER_LENGTH")),
+        rep=spec.color_rep)
 
 
 def same_places(chart: "SheetPlaces | None",
@@ -110,14 +112,16 @@ def same_places(chart: "SheetPlaces | None",
         if got is None or len(got) != len(dev) or any(
                 abs(a - b) > _DEV_TOLERANCE for a, b in zip(dev, got)):
             return False
-    return all(_is_paper_white(dev) for loc, dev in drawn.cells.items()
-               if loc not in chart.cells)
+    paper = _paper_value(chart.rep)
+    return all(all(abs(v - paper) <= _DEV_TOLERANCE for v in dev)
+               for loc, dev in drawn.cells.items() if loc not in chart.cells)
 
 
-def _is_paper_white(dev) -> bool:
-    if len(dev) == 3 or min(dev) > 50.0:
-        return min(dev) >= 100.0 - _DEV_TOLERANCE
-    return max(dev) <= _DEV_TOLERANCE
+def _paper_value(color_rep: str) -> float:
+    """The device value of bare paper, by the kind of colour and never by the
+    number of channels: 100 where the values are light (RGB, video grey), 0
+    where they are ink (CMY, print grey, CMYK and more)."""
+    return 100.0 if color_rep.lstrip("i").upper() in ("RGB", "W") else 0.0
 
 
 @dataclass
@@ -272,8 +276,8 @@ def _from_the_file(ti2, spec, chart, folder, bin_dir):
 
 def _paper_white(spec):
     from workflow.ti2_relayout import Patch
-    full = spec.color_rep.lstrip("i").upper() in ("RGB", "W")
-    return Patch("0", None, (100.0 if full else 0.0,) * spec.n_channels, None)
+    return Patch("0", None, (_paper_value(spec.color_rep),) * spec.n_channels,
+                 None)
 
 
 #: How the room on the paper is tried, roomiest first: (clip border, top and
