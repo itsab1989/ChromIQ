@@ -135,7 +135,7 @@ mismatch (white at 154 clocks, strip at 139), which `calibration_mismatch` refus
 * Lamp pass: valid by today's single-scan rules (ArgyllCMS's patch recognition; the ruler check
   where it applies).
 * UV pass: valid by (a) the ruler: it covered every patch of the lamp pass (`uv_pass_short`), with
-  no gap or stall (`uv_pass_stalled`), with at least 3 readings per patch (`uv_pass_too_fast`;
+  no gap or stall (`uv_pass_stalled`), with at least 3 readings per patch (since 4.3.129 with the exception of section 27) (`uv_pass_too_fast`;
   counted, after 4.3.54, over the lamp cell's whole span less a quarter ruler step at each end
   after the UV pass has been lined up with the lamp pass, until 4.3.54 over its central 60 %:
   section 17); either direction, the ruler says which; and (b) it belongs to
@@ -957,6 +957,7 @@ says about the UV pass's window.
   times slower movement than the lamp pass. Now, first, the UV pass is LINED UP with the lamp
   pass (below), and then a patch's UV readings are those in the whole span less a quarter ruler
   step at each end (`CQ_DUAL_EDGE_STEPS` / `cut.EDGE_STEPS` 0.25); at least 3 readings per patch
+  (since 4.3.129: 2 are enough on at most three patches of a strip, section 27)
   as before.
 * **Lined up first (second fix round of 2026-11-21, the verification's V1).** The UV pass's
   ruler positions are off the lamp pass's by an offset that differs per strip: the count labels
@@ -1028,7 +1029,7 @@ says about the UV pass's window.
   scale is not measured for the i1Pro 2.
   * Accepted strip: the Measure log and the reading-speed line under the chart say both passes'
     seconds of reading and the emptiest patch's readings against the 3 needed (M-DUAL-PASS-PACE,
-    green from 5; M-DUAL-PASS-PACE-CLOSE, amber, at 3 or 4); the time under the strip is the
+    since 4.3.129 as section 27 says, until then green from 5; M-DUAL-PASS-PACE-CLOSE, amber, at 3 or 4); the time under the strip is the
     second pass's seconds of reading, the same number.
   * ONE VERDICT PER DUAL STRIP (fix round, review M2). The reading-speed check of #131 times a
     strip from the SECOND pass's beep against ArgyllCMS's lamp-pass rule (samples per patch),
@@ -1518,3 +1519,20 @@ what was built for it, and awaits confirmation.
   price: at 1.5 times the recorded pace two more strips are refused than today.
 * **Not verified.** The rule has not run on a real instrument; the tester's next log will show the
   harm of every strip.
+
+### 27. ⏳ Awaiting confirmation: what a strip read by hand needs, and which questions ChromIQ asks about it (2026-12-25, for 4.3.129)
+
+**Confirmed by:** *nobody yet.* Basti approved the five changes on 2026-12-25 ("yes to all five,
+usual workflow but put it in 4.3.129"), after a study of the refused strips of two more real
+i1Pro 2 (private study folder 2026-12-25_pharmacist_twin, numbers only). What awaits his
+confirmation is the behaviour as built and described here. Helper 2026-12-25a.
+
+* **A. Two UV readings are enough on at most three patches of a strip.** Every other patch needs 3
+  as before; a patch with 1 or none always refuses the pass (`uv_pass_too_fast`).
+  `CQ_DUAL_FEW_UV` 2 and `CQ_DUAL_MAX_FEW` 3 in `chromiq_dualscan.h`, `FEW_UV_READINGS` and
+  `MAX_FEW_PATCHES` in `workflow/dual_scan/cut.py`; the `dual_pass_result` event carries them as
+  `few` and `max_few`. The rule holds wherever the UV pass is cut: by hand, and on the i1iO table.
+  * *Room to spare.* M-DUAL-PASS-PACE-CLOSE (amber) is shown when one reading fewer on the patches
+    that have least would have had the pass refused: a patch already has 2, or more than three
+    patches have exactly 3. Otherwise the green text is shown. Until 4.3.128 it was amber at 3 or 4
+    on the emptiest patch, which would now warn about strips that have room.

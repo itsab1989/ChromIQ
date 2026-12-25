@@ -55,7 +55,8 @@ const char *cq_dual_patch(const cq_dual_cal *c, double s, const double *L,
  * [ncell] = {first lamp reading, count}; lamp_pos[nlamp], uv_pos[nuv],
  * uv[nuv][nb]; out[ncell][nb], counts[ncell]. NULL on success, else a
  * reason id ("no_ruler", "uv_pass_count", "uv_pass_short",
- * "uv_pass_stalled", "uv_pass_too_fast": cut.py::travel_verdict;
+ * "uv_pass_stalled", "uv_pass_too_fast": cut.py::travel_verdict, at most
+ * CQ_DUAL_MAX_FEW patches may have CQ_DUAL_FEW_UV readings, not min_readings;
  * "uv_pass_misaligned": the alignment gate, cut.py::_flatness; since
  * 4.3.118 the averaging window is judged by its harm, cq_dual_window_harm,
  * after the cut, not here).
@@ -96,6 +97,14 @@ const char *cq_dual_cut(int nb, int ncell, const int (*cells)[2],
 #define CQ_DUAL_EDGE_STEPS 0.25
 #define CQ_DUAL_TRIM 0.2			/* the alignment gate's window only */
 #define CQ_DUAL_MIN_UV 3			/* a noise floor: 3 readings of 4.9 ms */
+/* 4.3.129 (Basti, 2026-12-25): 2 readings are enough on at most 3 patches of a
+ * strip; every other patch needs CQ_DUAL_MIN_UV, and 1 or 0 is always refused.
+ * In 28 of a tester's 34 refused UV passes 1 to 5 patches had 2 readings and
+ * none fewer. Replayed on instrument 1's 13 strips: a patch of 2 readings
+ * differs by 0.005 dE00 (M2, median; 95 % below 0.04) from the same patch read
+ * in full, one of 3 readings by 0.004 (0.03). cut.py is the Python twin. */
+#define CQ_DUAL_FEW_UV 2
+#define CQ_DUAL_MAX_FEW 3
 /* review 2026-11-18 (S2 / S3), the same numbers as model.py / cut.py */
 #define CQ_DUAL_MIN_TILE_TE 100.0	/* the UV LED lit: Te 380-410 nm, emission units */
 #define CQ_DUAL_TILE_LO 380.0

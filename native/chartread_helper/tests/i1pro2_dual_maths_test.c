@@ -414,8 +414,9 @@ int main(void) {
 	printf("align_consts %.17g %.17g %d %.17g %.17g\n", (double)CQ_DUAL_ALIGN_SPAN,
 	       (double)CQ_DUAL_ALIGN_STEP, CQ_DUAL_ALIGN_MIN_READINGS, (double)CQ_DUAL_MAX_OFFSET,
 	       (double)CQ_DUAL_MIN_RISE);
-	printf("edge_steps %.17g trim %.17g min_uv %d max_edge_flatness %.17g\n", (double)CQ_DUAL_EDGE_STEPS,
-	       (double)CQ_DUAL_TRIM, CQ_DUAL_MIN_UV, (double)CQ_DUAL_MAX_EDGE_FLATNESS);
+	printf("edge_steps %.17g trim %.17g min_uv %d max_edge_flatness %.17g few_uv %d max_few %d\n", (double)CQ_DUAL_EDGE_STEPS,
+	       (double)CQ_DUAL_TRIM, CQ_DUAL_MIN_UV, (double)CQ_DUAL_MAX_EDGE_FLATNESS,
+	       CQ_DUAL_FEW_UV, CQ_DUAL_MAX_FEW);
 	printf("ALL DONE\n");
 	return 0;
 }

@@ -109,7 +109,20 @@ def _cases():
     upb = np.array([0.24, 0.25, 4.0, 7.75, 7.76, 10.25, 14.0, 17.75, 20.25, 24.0, 27.75, 27.8])
     out.append(("boundary", [(0, 5), (5, 5), (10, 5)], lpb, upb,
                 np.tile((1.0 + 0.1 * np.arange(12))[:, None], (1, 36))))
+    # 4.3.129: 2 readings on up to three patches, never 1, never on a fourth
+    for name, counts in FEW.items():
+        n = len(counts)
+        lpf = np.arange(5 * n, dtype=float) * 2.0
+        upf = np.concatenate([10.0 * k + np.linspace(1.0, 7.0, c) for k, c in enumerate(counts)])
+        lev = np.repeat(1.0 + 0.3 * np.arange(n), counts)
+        out.append((name, [(5 * k, 5) for k in range(n)], lpf, upf,
+                    np.tile(lev[:, None], (1, 36))
+                    * (1.0 + 0.002 * np.sin(np.arange(sum(counts)) * 1.7))[:, None]))
     return out
+
+
+#: readings per patch and what C and Python must both say
+FEW = {"few_three": [5, 2, 4, 2, 2, 3], "few_four": [2, 2, 4, 2, 2, 3], "few_one": [5, 1, 4, 5, 5, 3]}
 
 
 def _write(path: Path, cases) -> None:
@@ -175,6 +188,7 @@ def test_the_constants_are_the_same_in_c_and_python(c_out):
     assert float(t[3]) == cut.TRIM == 0.2
     assert int(t[5]) == cut.MIN_UV_READINGS == 3
     assert float(t[7]) == cut.MAX_EDGE_FLATNESS == 0.001
+    assert (int(t[9]), int(t[11])) == (cut.FEW_UV_READINGS, cut.MAX_FEW_PATCHES) == (2, 3)
     a = next(ln for ln in out.splitlines() if ln.startswith("align_consts ")).split()
     assert (float(a[1]), float(a[2]), int(a[3]), float(a[4]), float(a[5])) == (
         cut.ALIGN_SPAN, cut.ALIGN_STEP, cut.ALIGN_MIN_READINGS, cut.MAX_OFFSET, cut.MIN_RISE) == (
@@ -202,6 +216,9 @@ def test_c_and_python_cut_every_case_the_same(c_out):
     # cut no longer refuses by window flatness (the harm is judged after it, harm.py)
     assert {"ok", "uv_pass_too_fast", "uv_pass_misaligned"} <= verdicts, verdicts
     assert "uv_pass_shifted" not in verdicts
+    for name, want in (("few_three", "ok"), ("few_four", "uv_pass_too_fast"),
+                       ("few_one", "uv_pass_too_fast")):
+        assert res[name][0] == want and res[name][2] == FEW[name], name
     assert res["boundary"][2] == [3, 3, 3]          # inclusive at lo + 0.25 / hi - 0.25, in C too
 
 
@@ -218,8 +235,7 @@ def test_a_uv_pass_at_the_lamp_pass_pace_is_accepted_where_4354_refused():
         lo, hi = min(a, b), max(a, b)
         w = hi - lo
         old.append(int(((up >= lo + 0.2 * w) & (up <= hi - 0.2 * w)).sum()))
-    assert min(old) < cut.MIN_UV_READINGS
-    assert cut.travel_verdict(old) == "uv_pass_too_fast"
+    assert min(old) < cut.MIN_UV_READINGS       # refused until 4.3.128
 
 
 def test_readings_within_a_quarter_step_of_the_span_end_are_left_out():

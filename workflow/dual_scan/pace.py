@@ -95,9 +95,21 @@ MAX_UV_READINGS = 4000
 #: a time is named only while it stays this far under that limit: a slower
 #: pass is seldom exactly as slow as planned (review M3)
 CAP_SHARE = 0.8
-#: green from need + 2 readings on the emptiest patch: at need + 1 a pass
-#: about a quarter faster is already refused (review m4)
-ROOM = 2
+#: what an event of a helper before 4.3.129 does not say: 2 readings are enough
+#: on at most 3 patches (cut.FEW_UV_READINGS, MAX_FEW_PATCHES)
+FEW, MAX_FEW = 2, 3
+
+
+def little_room(ev: dict) -> bool:
+    """An accepted pass that would have been refused a little faster (one
+    reading fewer on its emptiest patches): a patch with fewer readings than
+    ChromIQ asks for, or more patches at that number than may fall below it."""
+    need = int(_num(ev.get("need")))
+    f, c = fewest(ev), _counts(ev, "uv_counts")
+    if f is None or f > need:
+        return False
+    return f < need or not c or sum(v <= need for v in c) > int(
+        _num(ev.get("max_few")) or MAX_FEW)
 
 
 def target_seconds(uv_s: float, fewest_: int, need: int) -> float:
@@ -130,9 +142,10 @@ def accepted_text(ev: dict, strip_name: str) -> "tuple[str, str, str] | None":
     if not has_pace(ev):
         return None
     f, need = fewest(ev), int(_num(ev.get("need")))
-    if f is None or f < need:
+    few = int(_num(ev.get("few")) or need)
+    if f is None or f < few:
         return None
-    msg, colour = ((M.M_DUAL_PASS_PACE_CLOSE, CLOSE) if f < need + ROOM
+    msg, colour = ((M.M_DUAL_PASS_PACE_CLOSE, CLOSE) if little_room(ev)
                    else (M.M_DUAL_PASS_PACE, GOOD))
     title, body = msg.render(strip=strip_name, fewest=f, need=need,
                              lamp_s=decimal_text(_num(ev["lamp_s"]), 1),

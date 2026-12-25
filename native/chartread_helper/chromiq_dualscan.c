@@ -255,16 +255,19 @@ const char *cq_dual_cut(int nb, int ncell, const int (*cells)[2],
 	}
 	/* the verdict (workflow/dual_scan/cut.py::travel_verdict) */
 	{
-		int n = ncell < CQ_DUAL_MAXCELL ? ncell : CQ_DUAL_MAXCELL, zero = 0, few = 0;
+		int n = ncell < CQ_DUAL_MAXCELL ? ncell : CQ_DUAL_MAXCELL, zero = 0, few = 0, tiny = 0;
 		if (cq_cnt_tmp[0] == 0 || cq_cnt_tmp[n - 1] == 0)
 			return "uv_pass_short";
 		for (k = 0; k < n; k++) {
 			if (cq_cnt_tmp[k] == 0) zero = 1;
-			else if (cq_cnt_tmp[k] < min_readings) few = 1;
+			else if (cq_cnt_tmp[k] < min_readings) {
+				few++;		/* enough on a few patches (CQ_DUAL_MAX_FEW), */
+				if (cq_cnt_tmp[k] < CQ_DUAL_FEW_UV) tiny = 1;	/* never one reading */
+			}
 		}
 		if (zero)
 			return "uv_pass_stalled";
-		if (few)
+		if (tiny || few > CQ_DUAL_MAX_FEW)
 			return "uv_pass_too_fast";
 	}
 	/* the alignment gate (cut.py::_flatness, MAX_FLATNESS): the 400-500 nm

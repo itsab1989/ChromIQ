@@ -16656,11 +16656,12 @@ M_DUAL_PASS_PACE = _m(
 
 M_DUAL_PASS_PACE_CLOSE = _m(
     "M-DUAL-PASS-PACE-CLOSE",
-    "Strip {strip}: both passes read, close to the limit",
-    "Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of reading. "
-    "Its emptiest patch got {fewest} readings, close to the {need} ChromIQ needs. "
-    "A little slower and more even over the next strips keeps them from having "
-    "to be read again.",
+    "Strip {strip}: both passes read, with little room to spare",
+    "Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of "
+    "reading. This strip is good. Its emptiest patch got {fewest} readings "
+    "in pass 2. ChromIQ asks for at least {need} on every patch, and "
+    "accepts 2 on up to three patches of a strip. A little slower and more "
+    "even over the next strips gives you more room.",
     approved=False)
 
 #: A second pass refused as too fast, when the engine says by how much
@@ -16675,43 +16676,48 @@ M_DUAL_PASS_PACE_CLOSE = _m(
 M_DUAL_PASS_TOO_FAST = _m(
     "M-DUAL-PASS-TOO-FAST",
     "The second pass (UV light) was too fast",
-    "In the second pass (UV light) one patch got only {fewest} readings, and "
-    "ChromIQ needs at least {need} on every patch. The pass lasted {uv_s} seconds "
-    "of reading: next time take a little longer than {target_s} seconds for it, at "
-    "an even speed. "
-    "Read this strip once more, both passes: the first pass with the lamp "
-    "as usual, then the second pass with the UV light right after it, "
-    "without lifting the instrument. For now ChromIQ always reads the two "
-    "passes of a strip together, so the first pass is read again too.",
-    body_one="In the second pass (UV light) one patch got only 1 reading, and "
-    "ChromIQ needs at least {need} on every patch. The pass lasted {uv_s} seconds "
-    "of reading: next time take a little longer than {target_s} seconds for it, at "
-    "an even speed. "
-    "Read this strip once more, both passes: the first pass with the lamp "
-    "as usual, then the second pass with the UV light right after it, "
-    "without lifting the instrument. For now ChromIQ always reads the two "
+    "In the second pass (UV light) some patches got only {fewest} readings."
+    " ChromIQ asks for at least {need} on every patch, and accepts 2 on up "
+    "to three patches of a strip. The pass lasted {uv_s} seconds of "
+    "reading: next time take a little longer than {target_s} seconds for "
+    "it, at an even speed. Read this strip once more, both passes: the "
+    "first pass with the lamp as usual, then the second pass with the UV "
+    "light right after it, without lifting the instrument. For now ChromIQ "
+    "always reads the two passes of a strip together, so the first pass is "
+    "read again too.",
+    body_one="In the second pass (UV light) one patch got only 1 reading. ChromIQ "
+    "asks for at least {need} on every patch, and accepts 2 on up to three "
+    "patches of a strip. The pass lasted {uv_s} seconds of reading: next "
+    "time take a little longer than {target_s} seconds for it, at an even "
+    "speed. Read this strip once more, both passes: the first pass with the"
+    " lamp as usual, then the second pass with the UV light right after it,"
+    " without lifting the instrument. For now ChromIQ always reads the two "
     "passes of a strip together, so the first pass is read again too.",
     count_key="fewest",
     approved=False)
 
 M_DUAL_PASS_TOO_FAST_UNEVEN = _m(
     "M-DUAL-PASS-TOO-FAST-UNEVEN",
-    "One patch got too few readings in the second pass (UV light)",
-    "In the second pass (UV light) one patch got only {fewest} readings, and "
-    "ChromIQ needs at least {need} on every patch. Half of the patches got {median} "
-    "readings or more, so the pass as a whole was not too fast: this one patch got "
-    "fewer readings than the others (a quicker moment there, or a narrower patch). "
-    "Next time keep your pace and move evenly over the whole strip. "
-    "Read this strip once more, both passes: the first pass with the lamp "
-    "as usual, then the second pass with the UV light right after it, "
-    "without lifting the instrument. For now ChromIQ always reads the two "
-    "passes of a strip together, so the first pass is read again too.",
-    body_one="In the second pass (UV light) one patch got only 1 reading, and "
-    "ChromIQ needs at least {need} on every patch. Half of the patches got {median} "
-    "readings or more, so the pass as a whole was not too fast: this one patch got "
-    "fewer readings than the others (a quicker moment there, or a narrower patch). "
-    "Next time keep your pace and move evenly over the whole strip. "
-    "Read this strip once more, both passes: the first pass with the lamp "
+    "Some patches got too few readings in the second pass (UV light)",
+    "In the second pass (UV light) some patches got only {fewest} readings."
+    " ChromIQ asks for at least {need} on every patch, and accepts 2 on up "
+    "to three patches of a strip. Half of the patches got {median} readings"
+    " or more, so the pass as a whole was not too fast: only a few patches "
+    "got fewer readings than the others (a quicker moment there, or "
+    "narrower patches). Next time keep your pace and move evenly over the "
+    "whole strip. Read this strip once more, both passes: the first pass "
+    "with the lamp as usual, then the second pass with the UV light right "
+    "after it, without lifting the instrument. For now ChromIQ always reads"
+    " the two passes of a strip together, so the first pass is read again "
+    "too.",
+    title_one="One patch got too few readings in the second pass (UV light)",
+    body_one="In the second pass (UV light) one patch got only 1 reading. ChromIQ "
+    "asks for at least {need} on every patch, and accepts 2 on up to three "
+    "patches of a strip. Half of the patches got {median} readings or more,"
+    " so the pass as a whole was not too fast: this one patch got fewer "
+    "readings than the others (a quicker moment there, or a narrower "
+    "patch). Next time keep your pace and move evenly over the whole strip."
+    " Read this strip once more, both passes: the first pass with the lamp "
     "as usual, then the second pass with the UV light right after it, "
     "without lifting the instrument. For now ChromIQ always reads the two "
     "passes of a strip together, so the first pass is read again too.",
@@ -16721,22 +16727,23 @@ M_DUAL_PASS_TOO_FAST_UNEVEN = _m(
 M_DUAL_PASS_TOO_FAST_EVEN = _m(
     "M-DUAL-PASS-TOO-FAST-EVEN",
     "The second pass (UV light) was too fast",
-    "In the second pass (UV light) one patch got only {fewest} readings, and "
-    "ChromIQ needs at least {need} on every patch. Next time move a little slower "
-    "and keep the speed even over the whole strip; a pass may last up to about "
-    "{cap_s} seconds. "
-    "Read this strip once more, both passes: the first pass with the lamp "
-    "as usual, then the second pass with the UV light right after it, "
-    "without lifting the instrument. For now ChromIQ always reads the two "
-    "passes of a strip together, so the first pass is read again too.",
-    body_one="In the second pass (UV light) one patch got only 1 reading, and "
-    "ChromIQ needs at least {need} on every patch. Next time move a little slower "
-    "and keep the speed even over the whole strip; a pass may last up to about "
-    "{cap_s} seconds. "
-    "Read this strip once more, both passes: the first pass with the lamp "
-    "as usual, then the second pass with the UV light right after it, "
-    "without lifting the instrument. For now ChromIQ always reads the two "
-    "passes of a strip together, so the first pass is read again too.",
+    "In the second pass (UV light) some patches got only {fewest} readings."
+    " ChromIQ asks for at least {need} on every patch, and accepts 2 on up "
+    "to three patches of a strip. Next time move a little slower and keep "
+    "the speed even over the whole strip; a pass may last up to about "
+    "{cap_s} seconds. Read this strip once more, both passes: the first "
+    "pass with the lamp as usual, then the second pass with the UV light "
+    "right after it, without lifting the instrument. For now ChromIQ always"
+    " reads the two passes of a strip together, so the first pass is read "
+    "again too.",
+    body_one="In the second pass (UV light) one patch got only 1 reading. ChromIQ "
+    "asks for at least {need} on every patch, and accepts 2 on up to three "
+    "patches of a strip. Next time move a little slower and keep the speed "
+    "even over the whole strip; a pass may last up to about {cap_s} "
+    "seconds. Read this strip once more, both passes: the first pass with "
+    "the lamp as usual, then the second pass with the UV light right after "
+    "it, without lifting the instrument. For now ChromIQ always reads the "
+    "two passes of a strip together, so the first pass is read again too.",
     count_key="fewest",
     approved=False)
 
@@ -16745,8 +16752,8 @@ M_DUAL_PASS_TOO_FAST_EVEN = _m(
 M_DUAL_PASS_TOO_FAST_LINE = _m(
     "M-DUAL-PASS-TOO-FAST-LINE",
     "The second pass (UV light) was too fast",
-    "One patch got only {fewest} readings ({need} needed) in {uv_s} seconds of "
-    "reading.",
+    "Some patches got only {fewest} readings ({need} needed) in {uv_s} "
+    "seconds of reading.",
     body_one="One patch got only 1 reading ({need} needed) in {uv_s} seconds of "
     "reading.",
     count_key="fewest",

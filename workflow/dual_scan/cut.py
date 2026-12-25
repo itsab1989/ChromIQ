@@ -89,6 +89,10 @@ TRIM = 0.2
 #: fewest UV readings a patch may be averaged from (a noise floor: three
 #: readings of 4.9 ms, the lamp pass's own integration)
 MIN_UV_READINGS = 3
+#: 4.3.129 (Basti, 2026-12-25): on at most MAX_FEW_PATCHES patches of a strip this many are
+#: enough; 1 or 0 never (``CQ_DUAL_FEW_UV``, ``CQ_DUAL_MAX_FEW``: the header has the numbers)
+FEW_UV_READINGS = 2
+MAX_FEW_PATCHES = 3
 #: largest within-cell / between-cell variance of an aligned pass
 MAX_FLATNESS = 0.01
 #: the same over the AVERAGING window (fix round of 2026-11-21, review B1;
@@ -275,8 +279,9 @@ def travel_verdict(counts: "list[int]", min_readings: int = MIN_UV_READINGS
       second pass did not cover the whole strip);
     * ``uv_pass_stalled``: a patch INSIDE the strip got none while patches
       on both sides did (a gap or a stall);
-    * ``uv_pass_too_fast``: every patch was reached but some by fewer than
-      *min_readings* readings (move a little slower)."""
+    * ``uv_pass_too_fast``: every patch was reached, but one by fewer than
+      FEW_UV_READINGS readings or more than MAX_FEW_PATCHES of them by fewer
+      than *min_readings* (move a little slower)."""
     c = list(counts)
     if not c:
         return "uv_pass_count"
@@ -284,7 +289,8 @@ def travel_verdict(counts: "list[int]", min_readings: int = MIN_UV_READINGS
         return "uv_pass_short"
     if any(v == 0 for v in c):
         return "uv_pass_stalled"
-    if min(c) < min_readings:
+    few = [v for v in c if v < min_readings]
+    if few and (min(few) < FEW_UV_READINGS or len(few) > MAX_FEW_PATCHES):
         return "uv_pass_too_fast"
     return None
 

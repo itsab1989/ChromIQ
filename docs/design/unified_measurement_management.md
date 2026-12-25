@@ -12863,7 +12863,7 @@ alone.
 
 ### M-DUAL-PASS-PACE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-21
 
-*New 2026-11-21 (after 4.3.54; the owner approved "show and log the pace"), revised in the fix round of the same day (review m3, m4): after each hand dual strip whose two passes were accepted, when the engine says the pace (helper 2026-11-21b and later): in the Measure log and as the reading-speed line under the chart, which for such a strip shows only this verdict (review M2). {lamp_s} / {uv_s} each pass's seconds of reading (its readings x their integration time; the time under the strip is the same number), {fewest} the UV readings of the patch that got the fewest, {need} the least ChromIQ takes (3). Green from {need} + 2; below that M-DUAL-PASS-PACE-CLOSE. Shown in the Beta while awaiting approval. See i1pro2_dual_scan.md section 17.*
+*New 2026-11-21 (after 4.3.54; the owner approved "show and log the pace"), revised in the fix round of the same day (review m3, m4): after each hand dual strip whose two passes were accepted, when the engine says the pace (helper 2026-11-21b and later): in the Measure log and as the reading-speed line under the chart, which for such a strip shows only this verdict (review M2). {lamp_s} / {uv_s} each pass's seconds of reading (its readings x their integration time; the time under the strip is the same number), {fewest} the UV readings of the patch that got the fewest, {need} the least ChromIQ takes (3). Green while there is room; else M-DUAL-PASS-PACE-CLOSE. Shown in the Beta while awaiting approval. See i1pro2_dual_scan.md section 17.*
 
 > **Strip {strip}: both passes read**
 >
@@ -12871,11 +12871,11 @@ alone.
 
 ### M-DUAL-PASS-PACE-CLOSE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-21
 
-*New 2026-11-21 (after 4.3.54), revised in the fix round (review m4): as M-DUAL-PASS-PACE when the emptiest patch got {need} or {need} + 1 readings (amber): at {need} + 1 a pass about a quarter faster is refused.*
+*New 2026-11-21 (after 4.3.54), revised in the fix round (review m4) and for 4.3.129 (2 readings are enough on up to three patches, Basti 2026-12-25; the wording awaits approval): as M-DUAL-PASS-PACE, amber, when one reading fewer on the emptiest patches would have had the pass refused: a patch with fewer than {need} readings, or more than three patches with {need}.*
 
-> **Strip {strip}: both passes read, close to the limit**
+> **Strip {strip}: both passes read, with little room to spare**
 >
-> Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of reading. Its emptiest patch got {fewest} readings, close to the {need} ChromIQ needs. A little slower and more even over the next strips keeps them from having to be read again.
+> Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of reading. This strip is good. Its emptiest patch got {fewest} readings in pass 2. ChromIQ asks for at least {need} on every patch, and accepts 2 on up to three patches of a strip. A little slower and more even over the next strips gives you more room.
 
 ### M-DUAL-PASS-TOO-FAST · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-21
 
@@ -12883,23 +12883,23 @@ alone.
 
 > **The second pass (UV light) was too fast**
 >
-> In the second pass (UV light) one patch got only {fewest} readings, and ChromIQ needs at least {need} on every patch. The pass lasted {uv_s} seconds of reading: next time take a little longer than {target_s} seconds for it, at an even speed. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
+> In the second pass (UV light) some patches got only {fewest} readings. ChromIQ asks for at least {need} on every patch, and accepts 2 on up to three patches of a strip. The pass lasted {uv_s} seconds of reading: next time take a little longer than {target_s} seconds for it, at an even speed. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
 
 *Singular ({fewest} = 1):*
 
-> In the second pass (UV light) one patch got only 1 reading, and ChromIQ needs at least {need} on every patch. The pass lasted {uv_s} seconds of reading: next time take a little longer than {target_s} seconds for it, at an even speed. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
+> In the second pass (UV light) one patch got only 1 reading. ChromIQ asks for at least {need} on every patch, and accepts 2 on up to three patches of a strip. The pass lasted {uv_s} seconds of reading: next time take a little longer than {target_s} seconds for it, at an even speed. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
 
 ### M-DUAL-PASS-TOO-FAST-UNEVEN · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-21
 
-*New 2026-11-21 (fix round, review M3), reworded in the second fix round (the verification's m2: it cannot tell a quick hand from one narrower ArgyllCMS cell, so it blames neither): as M-DUAL-PASS-TOO-FAST when half of the patches got twice the readings needed or more ({median}): the pass was slow enough as a whole, so no longer time is asked for.*
+*New 2026-11-21 (fix round, review M3), reworded in the second fix round (the verification's m2: it cannot tell a quick hand from one narrower ArgyllCMS cell, so it blames neither): as M-DUAL-PASS-TOO-FAST when half of the patches got twice the readings needed or more ({median}): the pass was slow enough as a whole, so no longer time is asked for. Since 4.3.129 "some patches": 2 readings refuse a pass only on more than three patches; the headline for {fewest} = 1 stays "One patch got too few readings in the second pass (UV light)".*
 
-> **One patch got too few readings in the second pass (UV light)**
+> **Some patches got too few readings in the second pass (UV light)**
 >
-> In the second pass (UV light) one patch got only {fewest} readings, and ChromIQ needs at least {need} on every patch. Half of the patches got {median} readings or more, so the pass as a whole was not too fast: this one patch got fewer readings than the others (a quicker moment there, or a narrower patch). Next time keep your pace and move evenly over the whole strip. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
+> In the second pass (UV light) some patches got only {fewest} readings. ChromIQ asks for at least {need} on every patch, and accepts 2 on up to three patches of a strip. Half of the patches got {median} readings or more, so the pass as a whole was not too fast: only a few patches got fewer readings than the others (a quicker moment there, or narrower patches). Next time keep your pace and move evenly over the whole strip. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
 
 *Singular ({fewest} = 1):*
 
-> In the second pass (UV light) one patch got only 1 reading, and ChromIQ needs at least {need} on every patch. Half of the patches got {median} readings or more, so the pass as a whole was not too fast: this one patch got fewer readings than the others (a quicker moment there, or a narrower patch). Next time keep your pace and move evenly over the whole strip. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
+> In the second pass (UV light) one patch got only 1 reading. ChromIQ asks for at least {need} on every patch, and accepts 2 on up to three patches of a strip. Half of the patches got {median} readings or more, so the pass as a whole was not too fast: this one patch got fewer readings than the others (a quicker moment there, or a narrower patch). Next time keep your pace and move evenly over the whole strip. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
 
 ### M-DUAL-PASS-TOO-FAST-EVEN · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-21
 
@@ -12907,11 +12907,11 @@ alone.
 
 > **The second pass (UV light) was too fast**
 >
-> In the second pass (UV light) one patch got only {fewest} readings, and ChromIQ needs at least {need} on every patch. Next time move a little slower and keep the speed even over the whole strip; a pass may last up to about {cap_s} seconds. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
+> In the second pass (UV light) some patches got only {fewest} readings. ChromIQ asks for at least {need} on every patch, and accepts 2 on up to three patches of a strip. Next time move a little slower and keep the speed even over the whole strip; a pass may last up to about {cap_s} seconds. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
 
 *Singular ({fewest} = 1):*
 
-> In the second pass (UV light) one patch got only 1 reading, and ChromIQ needs at least {need} on every patch. Next time move a little slower and keep the speed even over the whole strip; a pass may last up to about {cap_s} seconds. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
+> In the second pass (UV light) one patch got only 1 reading. ChromIQ asks for at least {need} on every patch, and accepts 2 on up to three patches of a strip. Next time move a little slower and keep the speed even over the whole strip; a pass may last up to about {cap_s} seconds. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light right after it, without lifting the instrument. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
 
 ### M-DUAL-PASS-TOO-FAST-LINE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-21
 
@@ -12919,7 +12919,7 @@ alone.
 
 > **The second pass (UV light) was too fast**
 >
-> One patch got only {fewest} readings ({need} needed) in {uv_s} seconds of reading.
+> Some patches got only {fewest} readings ({need} needed) in {uv_s} seconds of reading.
 
 *Singular ({fewest} = 1):*
 

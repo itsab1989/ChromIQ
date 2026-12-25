@@ -362,7 +362,7 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 		lc = cq_dd_list(pc->cells, pc->npatch);
 		uc = cq_dd_list(pc->counts, pc->npatch);
 		snprintf(pace, sizeof(pace),
-		         ",\"pace\":true,\"need\":%d,\"edge_steps\":%.2f,\"reading_ms\":%.3f,"
+		         ",\"pace\":true,\"need\":%d,\"few\":%d,\"max_few\":%d,\"edge_steps\":%.2f,\"reading_ms\":%.3f,"
 		         "\"lamp_readings\":%d,\"lamp_s\":%.2f,\"lamp_travel\":%.0f,\"lamp_dir\":%d,"
 		         "\"uv_s\":%.2f,\"uv_travel\":%.0f,\"uv_dir\":%d,"
 		         "\"lamp_off_ms\":%ld,\"uv_dark_ms\":%ld,\"uv_trigger_ms\":%ld,\"uv_done_ms\":%ld,"
@@ -370,7 +370,8 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 		         "\"window_harm_m1\":%.4f,\"window_harm_m2\":%.4f,\"max_window_harm\":%.2f,"
 		         "\"window_harm_judged\":%d,\"window_harm_patches\":%d,\"window_rule\":\"%s\","
 		         "\"offset_steps\":%.2f,\"offset_rise\":%.3g,\"align\":\"%s\",\"window\":\"%s\"",
-		         CQ_DUAL_MIN_UV, cq_dd_edge(pc->align_state), rs * 1000.0,
+		         CQ_DUAL_MIN_UV, CQ_DUAL_FEW_UV, CQ_DUAL_MAX_FEW,
+		         cq_dd_edge(pc->align_state), rs * 1000.0,
 		         pc->n1, pc->n1 * rs, pc->lamp_travel, pc->lamp_dir,
 		         pc->n2 * rs, pc->uv_travel, pc->uv_dir,
 		         cq_dd_after(pc->t.lamp_off, b), cq_dd_after(pc->t.uv_dark, b),

@@ -223,7 +223,9 @@ def main(argv: "list[str]") -> int:
         med = int(cmd.get("uv_median") or few + 3)
         counts = [med - 1 + (k % 3) for k in range(n)]
         counts[n // 2] = few
-        return {"pace": True, "need": 3, "edge_steps": 0.5, "reading_ms": rms,
+        if why == "uv_pass_too_fast" and few == 2:
+            counts[1:4] = [few] * 3      # 4.3.129: refused only on more than three patches
+        return {"pace": True, "need": 3, "few": 2, "max_few": 3, "edge_steps": 0.5, "reading_ms": rms,
                 "lamp_readings": int(round(lamp_s * 1000 / rms)), "lamp_s": lamp_s,
                 "lamp_travel": 515, "lamp_dir": -1,
                 "uv_readings": int(round(uv_s * 1000 / rms)), "uv_s": uv_s,
