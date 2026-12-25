@@ -86,6 +86,41 @@ def test_the_exported_pdf_agrees_with_the_page(rep, tmp_path):
                          else 100 - dev[first]) / 100) < 1e-3
 
 
+@pytest.mark.parametrize("rep", ["K", "W"])
+def test_an_fd9_pdf_agrees_with_its_page(rep, tmp_path, monkeypatch):
+    """The FD-9's own code hands over how light the grey is: the PDF writer
+    must not turn it round a second time (marks and labels were white)."""
+    from workflow.fd9 import support
+    from workflow.layout_engine.chart import build_chart
+    from workflow.layout_engine.presets import default_recipe
+    from workflow.ti2_relayout import ChartSpec
+    monkeypatch.setattr(support, "_latched", True)
+    res = build_chart(grey_ti1(tmp_path / "c.ti1", rep), tmp_path / "c",
+                      **dict(default_recipe("FD9", "A4").build_kwargs(),
+                             export_pdf=True))
+    dev = {p.loc: p.dev[0] for p in ChartSpec.from_ti2(res.ti2_path).patches}
+    text = zlib.decompress(re.search(
+        rb"/FlateDecode >>\nstream\n(.*?)\nendstream",
+        (tmp_path / "c.pdf").read_bytes(), re.DOTALL)[1]).decode("latin-1")
+    rects = [tuple(map(float, m)) for m in re.findall(
+        r"^([\d.]+) g\n([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) re f$", text,
+        re.MULTILINE)]
+    assert rects[0][0] == 1.0                           # the paper
+    if rep == "K":
+        assert rects[1][0] == 0.0                       # a mark: black
+    doc = json.loads((tmp_path / "c.strips.json").read_text(encoding="utf-8"))
+    pt, high = 72.0 / doc["dpi"], rects[0][4]
+    seen = 0
+    for b in doc["patches"]:
+        x, y = (b["x"] + b["w"] / 2) * pt, high - (b["y"] + b["h"] / 2) * pt
+        grey = [g for g, rx, ry, w, h in rects[1:]
+                if rx < x < rx + w and ry < y < ry + h]
+        v = dev[b["loc"]]
+        assert abs(grey[-1] - (v if rep == "W" else 100 - v) / 100) < 1e-3, v
+        seen += 1
+    assert seen >= 40
+
+
 def test_other_colour_kinds_are_as_they_were():
     assert to_display_rgb((100.0,), "K") == (0, 0, 0)
     assert to_display_rgb((0.0,), "K") == (255, 255, 255)

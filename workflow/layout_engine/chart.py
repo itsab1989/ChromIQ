@@ -1926,7 +1926,7 @@ def build_chart(
         from . import vector_pdf
         pdf_path = vector_pdf.save_vector_pdf(
             render, printed, artefact(stem, ".pdf"),
-            paper_w_mm=w_mm, paper_h_mm=h_mm, dpi=dpi,
+            paper_w_mm=w_mm, paper_h_mm=h_mm, dpi=dpi, grey_ink_values=True,
             **({"rotate": _page_frame.TURN_DEG} if _landscape_pages else {}))
 
     rects = geometry.strip_rects_px(geom, w_mm, h_mm, layout, dpi)
