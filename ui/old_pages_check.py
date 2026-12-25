@@ -277,24 +277,34 @@ class OldPagesCheck(QObject):
             return False
         return not self._busy()
 
-    def _box(self, message, **values) -> QMessageBox:
+    def _say(self, message, buttons=(), **values) -> int:
+        """Show *message* with *buttons* (what QMessageBox.addButton takes;
+        none: OK). The first is Return's, the last Escape's and the close
+        button's. Returns the number of the one pressed."""
         from ui.warning_sign import set_warning_icon
+        from ui.widgets import (fit_message_box_buttons,
+                                keep_message_box_inside_the_work_area)
         title, body = message.render(**values)
         box = QMessageBox(self._window)
         box.setWindowTitle(title)
         set_warning_icon(box)
         box.setText(title)
         box.setInformativeText(body)
-        return box
-
-    @staticmethod
-    def _run(box: QMessageBox) -> None:
-        from ui.widgets import (fit_message_box_buttons,
-                                keep_message_box_inside_the_work_area)
+        made = [box.addButton(*b) for b in
+                buttons or [(QMessageBox.StandardButton.Ok,)]]
+        box.setDefaultButton(made[0])
+        box.setEscapeButton(made[-1])
         keep_message_box_inside_the_work_area(box)
         fit_message_box_buttons(box)
-        box.exec()
+        self._exec(box)
+        pressed = box.clickedButton()
         box.deleteLater()
+        return next((i for i, b in enumerate(made) if b is pressed),
+                    len(made) - 1)
+
+    @staticmethod
+    def _exec(box: QMessageBox) -> None:
+        box.exec()
 
     def _ask(self) -> None:
         from workflow import measurement_messages as M
@@ -303,19 +313,18 @@ class OldPagesCheck(QObject):
         self._poll.stop()
         measured = ("\n" + tr(M._OLD_PAGES_MEASURED)
                     if has_measurement(ti2) else "")
-        box = self._box(M.M_OLD_PAGES_FOUND, name=ti2.stem, measured=measured)
-        draw = box.addButton(tr("Draw the right pages"),
-                             QMessageBox.ButtonRole.AcceptRole)
-        leave = box.addButton(tr("Leave everything as it is"),
-                              QMessageBox.ButtonRole.RejectRole)
-        box.setDefaultButton(draw)
-        box.setEscapeButton(leave)
         self._asking = True
         try:
-            self._run(box)
+            pressed = self._say(
+                M.M_OLD_PAGES_FOUND,
+                [(tr("Draw the right pages"),
+                  QMessageBox.ButtonRole.AcceptRole),
+                 (tr("Leave everything as it is"),
+                  QMessageBox.ButtonRole.RejectRole)],
+                name=ti2.stem, measured=measured)
             if self._closed:
                 return
-            if box.clickedButton() is draw:
+            if pressed == 0:
                 self._draw(key, ti2, pages)
             else:
                 log.info("%s: the pages that do not match the chart file stay",
@@ -334,16 +343,12 @@ class OldPagesCheck(QObject):
         except OSError as exc:
             log.warning("%s: the right pages could not be put in place, so "
                         "everything is as it was: %s", ti2.name, exc)
-            box = self._box(M.M_OLD_PAGES_NOT_PLACED, name=ti2.stem)
-            box.setStandardButtons(QMessageBox.StandardButton.Ok)
-            self._run(box)
+            self._say(M.M_OLD_PAGES_NOT_PLACED, name=ti2.stem)
             return False
         if not got:
             self._remember(key, LEFT)     # asking again would change nothing
-            box = self._box(M.M_OLD_PAGES_NOT_DRAWN, name=ti2.stem,
-                            generate=tr("Generate Chart"))
-            box.setStandardButtons(QMessageBox.StandardButton.Ok)
-            self._run(box)
+            self._say(M.M_OLD_PAGES_NOT_DRAWN, name=ti2.stem,
+                      generate=tr("Generate Chart"))
             return False
         self._redrawn(ti2, got, tr(M._OLD_PAGES_DRAWN).format(
             name=ti2.stem, folder=f"old/{folder.name}"))
@@ -370,23 +375,20 @@ class OldPagesCheck(QObject):
     def _ask_before_printing(self, key, ti2: Path, own: "list[Path]") -> bool:
         from workflow import measurement_messages as M
         self._to_ask = None               # this is the question now
-        box = self._box(M.M_OLD_PAGES_PRINT, name=ti2.stem)
-        draw = box.addButton(tr("Draw the right pages"),
-                             QMessageBox.ButtonRole.AcceptRole)
-        go = box.addButton(tr("Print these pages anyway"),
-                           QMessageBox.ButtonRole.DestructiveRole)
-        cancel = box.addButton(QMessageBox.StandardButton.Cancel)
-        box.setDefaultButton(draw)
-        box.setEscapeButton(cancel)
-        self._run(box)
-        clicked = box.clickedButton()
-        if clicked is go:
+        pressed = self._say(
+            M.M_OLD_PAGES_PRINT,
+            [(tr("Draw the right pages"), QMessageBox.ButtonRole.AcceptRole),
+             (tr("Print these pages anyway"),
+              QMessageBox.ButtonRole.DestructiveRole),
+             (QMessageBox.StandardButton.Cancel,)],
+            name=ti2.stem)
+        if pressed == 1:
             log.warning("%s: printed although the pages do not match the "
                         "chart file", ti2.name)
             self._print_asked.add(key)
             self._remember(key, LEFT)
             return True
-        if clicked is draw:
+        if pressed == 0:
             self._draw(key, ti2, own)
         return False
 

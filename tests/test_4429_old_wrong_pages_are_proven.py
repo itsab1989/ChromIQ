@@ -204,7 +204,8 @@ def files_of(folder: Path) -> dict:
 def test_the_right_pages_take_the_place_of_the_wrong_ones(tmp_path):
     ti2 = alone(_ET, tmp_path / "run1")
     wrong = old_pages(ti2)
-    ti2.with_suffix(".ti3").write_text("a measurement")
+    ti2.with_suffix(".ti3").write_text("a measurement",
+                                        encoding="utf-8")
     ti2.with_suffix(".icc").write_bytes(b"a profile")
     before = files_of(ti2.parent)
     got, folder = draw_right_pages(ti2, wrong, _BIN)

@@ -67,7 +67,7 @@ def app(qapp, tmp_path, monkeypatch):
         if box.escapeButton() is not None:
             box.escapeButton().click()
     answers = []
-    monkeypatch.setattr(C.OldPagesCheck, "_run", staticmethod(run))
+    monkeypatch.setattr(C.OldPagesCheck, "_exec", staticmethod(run))
     w = MainWindow(settings)
     w.show()
     w._file_mgr.set_target_name("Old pages")
@@ -167,7 +167,7 @@ def test_a_measurement_is_spoken_of_only_when_there_is_one(app, qapp):
     ti2 = app.charts["verification"]
     dated = ti2.parent / "2026-10-01_100000"
     dated.mkdir()
-    (dated / "x-verify.ti3").write_text("x")
+    (dated / "x-verify.ti3").write_text("x", encoding="utf-8")
     show(app, "verification")
     assert spin(qapp, lambda: app.boxes)
     assert "This chart has a measurement. It is only affected if" \
