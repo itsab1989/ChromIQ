@@ -16469,8 +16469,9 @@ M_DUAL_RED_REPLUG = _m(
     "{strip}, and then the instrument did not answer as it should. To be safe, "
     "ChromIQ has ended the measurement. The strips you have already read are kept.\n\n"
     "Unplug the i1Pro 2 from the computer, wait a few seconds, and plug it in "
-    "again. Then press Start Measurement. If strips were already saved, tick "
-    "Continue Measurement to carry on after them.\n\n"
+    "again. Then press Continue Measurement to carry on after the strips "
+    "already saved. If no strip was saved yet, the button says Start "
+    "Measurement: press that.\n\n"
     "If this happens again, switch off \u201c{option}\u201d in Preferences > "
     "Beta. Please send us the app log: this option has never been tried on a "
     "real instrument before, and your log shows what happened.",
@@ -16580,7 +16581,7 @@ M_DUAL_RESTART_DROPPED = _m(
     "Restart Instrument: please start again yourself",
     "ChromIQ did not start the measurement again by itself, because the readings could not be saved, or because a different target, run or chart is open now than when you pressed Restart Instrument." "\n\n"
     "Everything that was saved is kept." "\n\n"
-    "Check that the right chart is open, then press Start Measurement. If strips were already saved, tick Continue Measurement to carry on after them.",
+    "Check that the right chart is open. If strips were already saved, make sure that “Refine / resume existing measurement (-r)” is ticked, then press Continue Measurement to carry on after them. If no strip was saved yet, press Start Measurement.",
     approved=False)
 
 #: 4.3.118 (issue 226): the instrument was asked to open and has not answered

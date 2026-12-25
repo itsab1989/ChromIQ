@@ -715,3 +715,21 @@ def test_the_texts_say_what_a_tester_must_know():
         cat = json.loads((ROOT / f"data/i18n/{code}.json").read_text(encoding="utf-8"))
         for key in (red_at_once_label(), *(p for p in h.split("\n\n") if "Default" not in p)):
             assert cat.get(key) and cat[key] != key, (code, key[:40])
+
+
+def test_the_texts_name_the_button_and_the_box_as_the_app_shows_them():
+    """With strips saved the app ticks the box by itself and the button reads
+    "Continue Measurement": that is a button to press, never a box to tick."""
+    import json
+    from pathlib import Path
+
+    from workflow import measurement_messages as M
+    box = "Refine / resume existing measurement (-r)"
+    for m in M.CATALOGUE.values():
+        assert "tick Continue Measurement" not in (m.body or ""), m.id
+    for f in sorted((Path(__file__).parent.parent / "data" / "i18n").glob("*.json")):
+        cat = json.loads(f.read_text(encoding="utf-8"))
+        for m, names in ((M.M_DUAL_RED_REPLUG, ("Continue Measurement", "Start Measurement")),
+                         (M.M_DUAL_RESTART_DROPPED, ("Continue Measurement", "Start Measurement", box))):
+            for n in names:
+                assert n in m.body and cat[n] in cat[m.body], (f.stem, m.id, n)

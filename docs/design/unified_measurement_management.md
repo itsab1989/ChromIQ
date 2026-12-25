@@ -12690,7 +12690,7 @@ alone.
 >
 > ChromIQ tried to show the red light right after the first pass of strip {strip}, and then the instrument did not answer as it should. To be safe, ChromIQ has ended the measurement. The strips you have already read are kept.
 >
-> Unplug the i1Pro 2 from the computer, wait a few seconds, and plug it in again. Then press Start Measurement. If strips were already saved, tick Continue Measurement to carry on after them.
+> Unplug the i1Pro 2 from the computer, wait a few seconds, and plug it in again. Then press Continue Measurement to carry on after the strips already saved. If no strip was saved yet, the button says Start Measurement: press that.
 >
 > If this happens again, switch off “{option}” in Preferences > Beta. Please send us the app log: this option has never been tried on a real instrument before, and your log shows what happened.
 
@@ -13272,7 +13272,7 @@ The choices paragraph under it reads:
 >
 > Everything that was saved is kept.
 >
-> Check that the right chart is open, then press Start Measurement. If strips were already saved, tick Continue Measurement to carry on after them.
+> Check that the right chart is open. If strips were already saved, make sure that “Refine / resume existing measurement (-r)” is ticked, then press Continue Measurement to carry on after them. If no strip was saved yet, press Start Measurement.
 
 ### M-INSTRUMENT-NO-ANSWER · PROPOSED · the instrument did not answer when the measurement started, Measure, 2026-12-20
 
