@@ -4215,9 +4215,9 @@ chart exists but the profile does not.*
 
 > **This chart has no pages to show or print**
 >
-> ChromIQ only keeps pages that have every patch exactly where the chart file (.ti2) says it is, and there are none for this chart.
+> There are no page pictures beside the chart file (.ti2). Either they were moved or deleted, or ChromIQ could not draw pages that match the chart file exactly.
 >
-> If you have already printed it, you can still measure that print in the Measure tab.
+> If you still have the pages, put them back beside the chart file and open the project again. If you have already printed the chart, you can still measure that print in the Measure tab.
 >
 > To print a new sheet, make a new chart in the Create Chart tab with “{generate}”. It takes the place of this one.
 

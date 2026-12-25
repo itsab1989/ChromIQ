@@ -6449,7 +6449,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def set_chart_notice(self, text: "str | None") -> None:
         """Show guidance in the preview when there's no chart to measure for the
         selected Profile-run / Run-type (#130, Knut)."""
+        self._chart_notice = text
         self._preview.set_notice(text)
+
+    def _show_standing_notice(self) -> None:
+        """Take away what a reading wrote there. That the chart has no pages
+        is still true then, so that sentence comes back (4.3.128)."""
+        self._preview.set_notice(None if self._tiff_pages else
+                                 getattr(self, "_chart_notice", None))
 
     def clear_chart_file(self) -> None:
         self._ti1_path = None
@@ -23062,7 +23069,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._preview.highlight_patch(-1, None)
         self._preview.set_patch_click_enabled(False)
         self._spot_click_on = False
-        self._preview.set_notice(None)
+        self._show_standing_notice()
         # The view controls live in the always-visible "Live preview" group now
         # (not hidden between reads); only the click-a-strip tip is transient.
         self._m_engine_tip.setVisible(False)
@@ -29476,7 +29483,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         note style as the Create Chart 'approximate colours' note), or hide it
         when the engine isn't active."""
         if not self._manager.engine_active:
-            self._preview.set_notice(None)
+            self._show_standing_notice()
             return
         _dual = getattr(self, "_dual_notice_shown", None)
         if callable(_dual) and _dual():

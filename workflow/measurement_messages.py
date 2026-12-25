@@ -165,14 +165,18 @@ M_SAVE_NEEDS_CALIBRATION = _m(
     approved=False)
 
 #: The empty preview of a chart file without page pictures (4.3.128), in
-#: Create Chart, Print Chart and Measure.
+#: Create Chart, Print Chart and Measure. True whatever the reason: a chart is
+#: only loaded when its project or run is opened, never drawn again then
+#: (`chart_load_and_generate_paths.md`), so moved pages can only be put back.
 M_CHART_WITHOUT_PAGES = _m(
     "M-CHART-WITHOUT-PAGES",
     "This chart has no pages to show or print",
-    "ChromIQ only keeps pages that have every patch exactly where the chart "
-    "file (.ti2) says it is, and there are none for this chart.\n\n"
-    "If you have already printed it, you can still measure that print in the "
-    "Measure tab.\n\n"
+    "There are no page pictures beside the chart file (.ti2). Either they "
+    "were moved or deleted, or ChromIQ could not draw pages that match the "
+    "chart file exactly.\n\n"
+    "If you still have the pages, put them back beside the chart file and "
+    "open the project again. If you have already printed the chart, you can "
+    "still measure that print in the Measure tab.\n\n"
     "To print a new sheet, make a new chart in the Create Chart tab with "
     "\u201c{generate}\u201d. It takes the place of this one.",
     approved=False)

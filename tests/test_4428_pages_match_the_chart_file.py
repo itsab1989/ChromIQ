@@ -287,3 +287,54 @@ def test_starting_a_measurement_does_not_hand_the_chart_over_again(tab_and_run):
     assert sent == []
     tab._on_target_changed()                # a real change still does
     assert sent == [run.chart_ti2]
+
+
+def test_restore_draws_the_pages_without_argyllcms(tab_and_run, tmp_path):
+    """ChromIQ's own layout engine needs no ArgyllCMS, so a missing folder is
+    no reason to leave the restored chart without pages."""
+    tab, _ctl, run = tab_and_run
+    tab._settings.set("argyll_bin_path", str(tmp_path / "nowhere"))
+    _redraw_lays_out_another_sheet(tab, run)
+    tab._release_rebuild_guard()
+    pages = chart_page_tiffs(run.chart_ti2)
+    assert _patches_out_of_place(run.chart_ti2, pages) == (924, 0)
+
+
+@pytest.mark.parametrize("engine", [True, False], ids=["ChromIQ", "original"])
+def test_measure_still_says_it_after_a_reading(qapp, tmp_path, engine):
+    """The line about saved strips takes the place of the sentence during a
+    reading. Afterwards the preview was empty without a word."""
+    from core.argyll_runner import ArgyllRunner
+    from tests.test_182_strip_read_twice import _Settings
+    from ui.tabs.tab_measure import TabMeasure
+    s = _Settings()
+    tab = TabMeasure(ArgyllRunner(s), s)
+    said = lambda: tab._preview._notice_lbl.text()   # noqa: E731
+    tab._tiff_pages = []
+    tab.set_chart_notice("This chart has no pages")
+    tab._manager._engine_active = engine
+    tab._set_autosave_banner()
+    assert ("Auto-save on" in said()) is engine
+    assert ("no pages" in said()) is not engine
+    tab._show_standing_notice()                      # the reading has ended
+    assert "no pages" in said() and not tab._preview._notice_lbl.isHidden()
+    tab._tiff_pages = [tmp_path / "x_01.tif"]        # a chart with pages
+    tab._show_standing_notice()
+    assert "no pages" not in said() or tab._preview._notice_lbl.isHidden()
+    tab.deleteLater()
+
+
+def test_the_end_of_a_reading_brings_it_back():
+    import inspect
+    from ui.tabs.tab_measure import TabMeasure
+    src = inspect.getsource(TabMeasure._on_measure_done)
+    assert "_show_standing_notice()" in src
+    assert "set_notice(None)" not in src
+
+
+def test_the_sentence_is_true_for_pages_that_were_moved():
+    """Showing a chart never draws it, so moved pages can only be put back."""
+    from workflow import measurement_messages as M
+    _title, body = M.M_CHART_WITHOUT_PAGES.render(generate="Generate Chart")
+    assert "moved or deleted" in body and "put them back" in body
+    assert "could not draw pages that match" in body
