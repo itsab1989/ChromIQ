@@ -151,6 +151,8 @@ def _paper_value(color_rep: str) -> float:
 #: A pixel shows a device value when it is this near (0..100): 8 bits a channel
 #: are steps of 0.39.
 _PIXEL_TOLERANCE = 0.6
+#: One step of 8 bits (0..100).
+_ONE_STEP = 100.0 / 255 + 0.001
 
 
 def on_the_pages(chart: SheetPlaces, tiffs) -> bool:
@@ -185,11 +187,21 @@ def on_the_pages(chart: SheetPlaces, tiffs) -> bool:
 
 
 def _calibration_of(chart):
-    """What a device value of the chart file becomes on the page."""
-    if chart.cal is None:
-        return lambda dev: dev
-    from workflow.layout_engine.calibration import read_cal
-    return read_cal(chart.cal).apply
+    """What a device value of the chart file becomes on the page: through the
+    chart's printer calibration, and never outside 0 to 100. A chart file can
+    ask for 107.84 (a verification chart with a colour outside the printer's
+    range); a page can only hold 100. printtarg does not stop there but starts
+    again from 0, so a white of 107.84 comes out nearly black: such a page is
+    refused, and ChromIQ's own engine draws the chart."""
+    cal = None
+    if chart.cal is not None:
+        from workflow.layout_engine.calibration import read_cal
+        cal = read_cal(chart.cal)
+
+    def on_paper(dev):
+        return tuple(min(100.0, max(0.0, v))
+                     for v in (cal.apply(dev) if cal else dev))
+    return on_paper
 
 
 def _pages_show(pages, strips, chart) -> bool:
@@ -263,7 +275,7 @@ def _picture(tiff, chart):
     elif channels != n or not (rep == "RGB" or (n > 3 and rep[:3] == "CMY")):
         return None
     # one column of pixels per millimetre is enough to meet every strip, and
-    # what is lower than a millimetre is no patch
+    # what is lower than half a millimetre is no patch
     step = max(1, int(dpi / 25.4))
     out, last = [], None
     for x in range(step // 2, img.shape[1], step):
@@ -273,7 +285,7 @@ def _picture(tiff, chart):
         last = col
         cut = np.flatnonzero((col[1:] != col[:-1]).any(axis=1)) + 1
         start, end = np.r_[0, cut], np.r_[cut, len(col)]
-        flat = col[start[end - start >= max(3, step)]]
+        flat = col[start[end - start >= max(3, step // 2)]]
         flat = flat.astype(np.float32) * (100.0 / full)
         out.append((x, 100.0 - flat if turned else flat))
     return out
@@ -283,9 +295,11 @@ def _strip_columns(cols, cells) -> "list[int]":
     """The columns of *cols* that show the strip's colours one below the
     other, in order (what lies between them, spacers, does not matter)."""
     import numpy as np
-    want = [cells[k] for k in sorted(cells)]
-    want = np.array([w for i, w in enumerate(want) if not i or w != want[i - 1]],
-                    np.float32)
+    want = np.array([cells[k] for k in sorted(cells)], np.float32)
+    # neighbours that are the same colour, or less than one step of 8 bits
+    # apart, can be one area on the page
+    same = np.r_[False, np.abs(np.diff(want, axis=0)).max(axis=1)
+                 <= _ONE_STEP]
     hits = []
     for x, flat in cols:
         if not len(flat):
@@ -295,7 +309,9 @@ def _strip_columns(cols, cells) -> "list[int]":
         if not near.any(axis=1).all():
             continue
         at = -1
-        for row in near:
+        for row, may_stay in zip(near, same):
+            if may_stay and row[at]:
+                continue
             nxt = np.flatnonzero(row[at + 1:])
             if not len(nxt):
                 break
