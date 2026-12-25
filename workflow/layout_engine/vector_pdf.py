@@ -244,7 +244,7 @@ def save_vector_pdf(result, target, out_path: str | Path, *,
     a landscape i1iO chart's pages are drawn upright and shown turned (`page_frame`).
     *grey_ink_values*: the values of a one channel black ink chart (GRAY_K) are
     amounts of ink, as this engine collects them, and are turned round here. A
-    caller that hands over how light the grey is (the FD-9's) leaves it off.
+    caller that hands over how light the grey is leaves it off.
     """
     if result.patch_geom is None:
         raise ValueError("render lacked collect_device_geom=True; no vector geometry")
