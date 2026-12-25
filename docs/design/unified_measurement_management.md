@@ -12684,15 +12684,15 @@ alone.
 
 ### M-DUAL-RED-REPLUG · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-12-25
 
-*New 2026-12-25 for 4.3.130: only with that option. Sending the red failed, or the press after it did not close the instrument's ruler stream (event dual_red_replug): the engine has saved the readings and ended the session. Status line, log and a window with OK.*
+*New 2026-12-25 for 4.3.130: only with that option. Sending the red failed, or the press after it did not close the instrument's ruler stream (event dual_red_replug): the engine has saved the readings and ended the session. {option} is the option's own label in Preferences > Beta. Status line, log and a window with OK.*
 
 > **Unplug the i1Pro 2, plug it in again, then continue**
 >
-> ChromIQ showed the red light right after the first pass of strip {strip}, and then the instrument did not answer as it should. To be safe, ChromIQ has ended the measurement and sends nothing more to the instrument. The strips you have already read are kept.
+> ChromIQ tried to show the red light right after the first pass of strip {strip}, and then the instrument did not answer as it should. To be safe, ChromIQ has ended the measurement. The strips you have already read are kept.
 >
 > Unplug the i1Pro 2 from the computer, wait a few seconds, and plug it in again. Then press Start Measurement. If strips were already saved, tick Continue Measurement to carry on after them.
 >
-> If this happens again, switch off the red light at once in Preferences > Beta. Please send us the app log: this option has never been tried on a real instrument before, and your log shows what happened.
+> If this happens again, switch off “{option}” in Preferences > Beta. Please send us the app log: this option has never been tried on a real instrument before, and your log shows what happened.
 
 ### M-DUAL-PASS-FAILED · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-18
 
@@ -18723,6 +18723,28 @@ words are ours.
   out."*, every yellow card (re-read, similar patches, learned) *"No need to
   read it again."* (M-PATCH-COLOUR-RANGE; CONFIRMED by Knut in 5982038838,
   see the confirmed block above).
+
+### ⏳ Awaiting confirmation: the help says where the expected colour comes from (4.3.130)
+
+**Confirmed by:** *nobody yet.* The owner agreed to the added text on 25 Dec 2026.
+
+The help of "Each patch shows" (Guided and Manual, "What each patch shows") has
+two more paragraphs. No calculation and no painting changed.
+
+* **Patches not read yet** show the chart page as the icon at the top right of
+  the preview says: "As on paper" (the run's profile) or "Device values".
+* **The expected colour** is what a reading is compared with: ArgyllCMS's rough
+  estimate for most charts (an RGB chart read as sRGB, ink charts through its
+  ink model; an imported patch set has ChromIQ's own sRGB estimate), the
+  profile's prediction for a chart made with a pre-conditioning profile, and the
+  run profile's prediction for a verification ChromIQ printed and recorded, when
+  it can be worked out. It never goes into the profile that is built.
+* The sentence for "Measured colour only" said that unread patches keep their
+  expected colour. They keep the chart page, and the help now says so.
+
+> Patches you have not read yet show the chart page itself. The small icon at the top right of the preview says how: a sheet of paper means “As on paper”, the colours the run's profile predicts for the print; a screen means “Device values”, the chart's own values shown as screen colours. So a patch can change its look when you read it, even though nothing is wrong.
+>
+> The expected colour is the one ChromIQ compares your reading with. For most charts it is only a rough estimate from the chart's own values (on an RGB chart, as if they were sRGB colours). It can look more vivid than the print, and large differences from your reading are normal then: on their own they do not mean a bad reading. If the chart was made with the help of a profile, that profile predicts the expected colour. On a verification sheet that ChromIQ printed, the run's profile usually does. The expected colour never goes into the profile you build.
 
 ### ⏳ Awaiting confirmation — a red card in a learned range says why (beta 10)
 

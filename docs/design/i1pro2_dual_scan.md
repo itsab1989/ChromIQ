@@ -1146,6 +1146,15 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
     trigger, saves the strips read and ends the session (event `dual_red_replug`,
     M-DUAL-RED-REPLUG: unplug, plug in again, continue). A pass that is only too short to be
     recognised closes the stream and is no failure.
+  * *Not proven for a press held back.* That a short press closes the stream is known from
+    app logs only for a press that was not held back. After the red the press is held for up
+    to 2.1 s, and nobody has recorded such a press on an instrument. If the instrument ends that pass with
+    fewer readings than the driver needs to follow the ruler, the strip is read again and M1 and
+    M2 can end for this measurement (seen on the fake USB layer with a pass of 5 readings, with
+    this option off too); if the stream stays open, the safety net above applies.
+  * *What the texts may say.* The engine sends nothing more by itself once it ends the session.
+    If the app has to end the helper by force while the red's stream is open, the helper still
+    writes "lights off" first, so no user text claims that nothing more is sent.
   * *The app log* has the setting in the session line (`i1pro2_red_at_once`) and, per red: start,
     sent or failed with the write's time, the time to the press, how long its trigger was held,
     the result code and whether the stream was closed.

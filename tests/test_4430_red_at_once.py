@@ -477,6 +477,161 @@ def test_every_step_of_the_red_is_in_the_app_log_and_none_in_the_measure_log(qap
     assert "press_after_ms=700 held_ms=1400" in text and "stream_closed=" in text
 
 
+def test_a_red_that_did_not_go_out_never_says_measuring_carries_on(qapp, caplog):
+    """The helper ends the session then (dual_red_replug): the Measure log may
+    not say that measuring carries on. The replug marker stays."""
+    from tests.test_i1pro2_dual_blue_and_quiet_time import _Runner
+    from workflow.measure_manager import MeasureManager
+    m, out, courtesy, replug = MeasureManager(_Runner()), [], [], []
+    m._lights_option = True
+    m._runner.set_kill_courtesy = courtesy.append
+    m.dual_red_replug.connect(replug.append)
+    with caplog.at_level("INFO"):
+        for ev in ({"event": "lights", "red_at_once": "start"},
+                   {"event": "lights", "state": "failed", "step": "red2", "err": 16384},
+                   {"event": "lights", "red_at_once": "failed", "write_ms": 2},
+                   {"event": "dual_red_replug", "strip": "A", "what": "write"}):
+            m._handle_engine_line(json.dumps(ev), out.append)
+    assert not [x for x in out if "carries on as usual" in x], out
+    assert replug and m._lights_failed and courtesy == [None]
+    assert any("did not accept a light request" in r.getMessage() for r in caplog.records)
+    # any OTHER refused light request still says it, also after a red
+    m._on_lights_event({"event": "lights", "state": "failed", "step": "white", "err": 1}, out.append)
+    assert [x for x in out if "carries on as usual" in x]
+
+
+def test_the_closing_press_after_the_red_never_says_start_sliding(qapp, caplog):
+    from tests.test_i1pro2_dual_blue_and_quiet_time import _events
+    red = [{"event": "lights", "red_at_once": "start"},
+           {"event": "lights", "sent": "white"},
+           {"event": "lights", "red_at_once": "sent", "write_ms": 93},
+           {"event": "lights", "held_ms": 1450},
+           {"event": "lights", "red_at_once": "over", "strip": "A", "press_after_ms": 651,
+            "held_ms": 1450, "stream_closed": True, "rv": "0x0", "ruler_ended": 1,
+            "ends_session": False}]
+    with caplog.at_level("INFO"):
+        assert _events(qapp, red) == []
+    assert any("held_ms=1450 after=red_at_once" in r.getMessage() for r in caplog.records)
+    # the next real wait still explains itself, once
+    out = _events(qapp, [*red, {"event": "lights", "held_ms": 900}, {"event": "lights", "held_ms": 800}])
+    assert len(out) == 1 and "Start sliding at the beep" in out[0]
+
+
+def _names(events) -> list:
+    """The events of a refused pass and what follows, without their values."""
+    keep = {"dual_pass", "lights", "scan_started", "scan_ready", "dual_pass_result",
+            "dual_red_replug", "saved", "aborted", "error"}
+    out = []
+    for e in events:
+        if e.get("event") in keep:
+            step = e.get("red_at_once") if e["event"] == "lights" else None
+            out.append((e["event"], step or e.get("sent") or e.get("state")
+                        or ("held" if "held_ms" in e else None)))
+    return out
+
+
+def _sim(tmp_path, monkeypatch):
+    import tests.helpers.replay_tools as rt
+    from tests.test_i1pro2_dual_scan_engine import _chart, _dual_args
+    monkeypatch.setenv("CHROMIQ_REPLAY_INSTRUMENT", "i1pro2")
+    monkeypatch.setenv("CHROMIQ_DUAL_SIM_TILE_S", "0.2")
+    monkeypatch.setenv("CHROMIQ_DUAL_SIM_PASS_S", "0.05")
+    monkeypatch.setattr(rt, "HELPER", ROOT / "tests" / "helpers" / "dual_sim_helper.py")
+    base, rp, _truth, _steps = _chart(tmp_path)
+    cdir = tmp_path / "conditions"
+    cdir.mkdir()
+
+    def session(*more):
+        return rt.ReplaySession(base, rp, extra_args=[*_dual_args(cdir), "--dual-chosen", "M2",
+                                                      *RED, *more])
+    return base, session
+
+
+def _refused_pass_one(s, **fault):
+    i = s.event_index()
+    s.send(cmd="swipe", lamp_fault="misread", reason="Too many patches", **fault)
+    s.wait_event("dual_pass", after=i)
+    return i
+
+
+def _good_strip(s):
+    i = s.event_index()
+    s.send(cmd="swipe")
+    s.wait_event("dual_pass", after=i)
+    s.send(cmd="swipe")
+    s.wait_event("strip_read", after=i)
+
+
+@pytest.mark.skipif(not (ROOT / "native" / "chromiq-chartread").exists(), reason="engine not built")
+@pytest.mark.parametrize("fault", ["write", "read"])
+def test_strips_read_before_a_failure_are_kept_and_the_measurement_goes_on(
+        tmp_path, monkeypatch, fault):
+    """Strip A read (after a red of its own), then the red or its closing press
+    fails: the REAL helper saves strip A, and -r continues after it."""
+    base, session = _sim(tmp_path, monkeypatch)
+    ti3 = base.with_suffix(".ti3")
+
+    def rows():
+        lines = ti3.read_text(encoding="latin-1").splitlines()
+        return lines[lines.index("BEGIN_DATA") + 1:lines.index("END_DATA")]
+
+    with session() as s:
+        s.wait_event("strip_ready")
+        i = _refused_pass_one(s)
+        time.sleep(0.9)
+        s.send(cmd="swipe")                                  # the one press
+        s.wait_event("error", after=i, kind="misread")
+        s.send(cmd="retry")
+        s.wait_event("strip_ready", after=i)
+        again = _names(s.events[i:])
+        _good_strip(s)
+        i = _refused_pass_one(s, red_fault=fault)
+        if fault == "read":
+            time.sleep(0.9)
+            s.send(cmd="swipe")
+        s.wait_event("dual_red_replug", after=i)
+        s.wait_event("saved", after=i)
+        s.finish()
+        failed = _names(s.events[i:])
+    assert [e for e in again if e[0] == "lights"] == [
+        ("lights", "start"), ("lights", "red2"), ("lights", "sent"), ("lights", "held"),
+        ("lights", "over"), ("lights", "no_second_red")]
+    assert ("dual_red_replug", None) in failed and failed[-1][0] in ("saved", "aborted")
+    kept = rows()
+    with session("-r") as s:
+        first = s.wait_event("strip_ready")
+        assert first["strip"] == "B", first                  # after the strip that was kept
+        _good_strip(s)
+        i = s.event_index()
+        s.send(cmd="done")
+        s.wait_event("done", timeout=10, after=i)
+        s.finish()
+    assert len(kept) and len(rows()) == 2 * len(kept)
+    assert [r.split()[1:] for r in rows()][:len(kept)] == [r.split()[1:] for r in kept]
+
+
+@pytest.mark.skipif(not (ROOT / "native" / "chromiq-chartread").exists(), reason="engine not built")
+@pytest.mark.parametrize("fault", ["write", "read"])
+def test_the_simulation_says_what_the_real_helper_says(exe, chart, tmp_path, monkeypatch, fault):
+    real = (run(exe, chart, tmp_path / "real", [[]], RED, {"CQ_WIRE_RED": "bulk"}) if fault == "write"
+            else run(exe, chart, tmp_path / "real", [[(3.0, "press")]], RED, {"CQ_WIRE_UV": "timeout"}))
+    ev = [e for _t, e in real.events]
+    ev = ev[next(i for i, e in enumerate(ev) if e.get("event") == "dual_pass"):]
+    _base, session = _sim(tmp_path, monkeypatch)
+    with session() as s:
+        s.wait_event("strip_ready")
+        i = _refused_pass_one(s, red_fault=fault)
+        if fault == "read":
+            time.sleep(3.0)
+            s.send(cmd="swipe")
+        s.wait_event("dual_red_replug", after=i)
+        s.finish()
+
+    def plain(names):     # scan_ready also marks the driver's own readiness on the wire
+        return [n for n in names if n[0] not in ("scan_ready", "scan_started")]
+    assert plain(_names(s.events[i:])) == plain(_names(ev))
+
+
 def test_the_tab_asks_to_wait_for_the_red_only_when_it_comes(qapp, tmp_path, monkeypatch):
     from tests.test_dual_refused_pass_one_asks_no_second import _live_tab
     tab, keys, windows = _live_tab(tmp_path, monkeypatch)
@@ -510,6 +665,11 @@ def test_the_replug_window_after_a_failed_red(qapp, tmp_path, monkeypatch):
     assert box.text() == "Unplug the i1Pro 2, plug it in again, then continue"
     assert "strips you have already read are kept" in box.informativeText()
     assert "Continue Measurement" in box.informativeText()
+    # the option by the name it has in Preferences > Beta, and no more claimed than is true
+    from ui.dialogs.settings_dialog import i1pro2_red_at_once_help, red_at_once_label
+    assert f"\u201c{red_at_once_label()}\u201d in Preferences > Beta" in box.informativeText()
+    for text in (box.informativeText(), i1pro2_red_at_once_help()):
+        assert "nothing more to the instrument" not in text and "{" not in text
     box.close()
     tab.close()
 

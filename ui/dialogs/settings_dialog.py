@@ -3939,8 +3939,9 @@ class SettingsDialog(QDialog):
                   "mm long, for the i1Pro 2 and the i1Pro 3 alike: 7 mm is as "
                   "short as i1Profiler lets you make a patch for the i1Pro 2, "
                   "and 25 mm is the longest patch i1Profiler makes. So any "
-                  "patch length from 7 to 25 mm works for both. A strip may be up "
-                  "to 249 mm long; "
+                  "patch length from 7 to 25 mm works for both. On strips longer "
+                  "than 241.5 mm, make the patches at least 7.2 mm long. A strip "
+                  "may be up to 249 mm long; "
                   "ChromIQ's own strips end at 240 mm unless you set a longer "
                   "“Strip length limit”. A very large chart can be too much for "
                   "one i1Profiler page, which is at most 1270 mm tall: with 8 "
@@ -11522,9 +11523,8 @@ def i1pro2_red_at_once_help() -> str:
            "before at this moment. X-Rite's i1Profiler was recorded showing "
            "blue here, never red."),
         tr("**The worst we expect:** the instrument stops answering until you "
-           "unplug it and plug it in again. ChromIQ then ends the measurement, "
-           "sends nothing more to the instrument and tells you what to do. The "
-           "strips you have already read are kept, and you can continue after "
+           "unplug it and plug it in again. ChromIQ then ends the measurement "
+           "and tells you what to do. The strips you have already read are kept, and you can continue after "
            "them. ChromIQ writes nothing into the instrument's memory."),
         tr("This works only in an i1Pro 2 dual scan read by hand in strips, with "
            "the instrument lights and their result signals switched on. If you "

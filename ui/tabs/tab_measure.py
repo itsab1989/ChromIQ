@@ -1653,6 +1653,29 @@ GREEN_OUTLINE_HELP = (
     "shown again when you open it; it ends when the patch is read once more "
     "and the new reading is outlined again.")
 
+#: Where the colours of the live preview come from, in the help of "Each patch
+#: shows" (agreed by the owner, 25 Dec 2026). Checked against the code: the page
+#: and its icon (tiff_preview.py), targen's estimate (xcolorants.c: sRGB for RGB,
+#: a filter model for inks) or an imported patch set's own sRGB estimate, a
+#: chart marked ACCURATE_EXPECTED_VALUES, and verify_expected.py.
+EXPECTED_HELP_PAGE = (
+    "Patches you have not read yet show the chart page itself. The "
+    "small icon at the top right of the preview says how: a sheet of "
+    "paper means “{paper}”, the colours the run's profile predicts "
+    "for the print; a screen means “{device}”, the chart's own "
+    "values shown as screen colours. So a patch can change its look "
+    "when you read it, even though nothing is wrong.")
+EXPECTED_HELP_SOURCE = (
+    "The expected colour is the one ChromIQ compares your reading "
+    "with. For most charts it is only a rough estimate from the "
+    "chart's own values (on an RGB chart, as if they were sRGB "
+    "colours). It can look more vivid than the print, and large "
+    "differences from your reading are normal then: on their own "
+    "they do not mean a bad reading. If the chart was made with the "
+    "help of a profile, that profile predicts the expected colour. "
+    "On a verification sheet that ChromIQ printed, the run's profile "
+    "usually does. The expected colour never goes into the profile "
+    "you build.")
 #: Knut, #182 5980576263: the overlay's help tells red and yellow apart, says
 #: what the limits do, and that Check & Refine judges on its own. The same
 #: words as the hover help's (one translation each).
@@ -4670,21 +4693,28 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         show_row.addWidget(combo)
         # The ⓘ right after the control it explains, like the two options
         # below it (B8-1052); the slack goes after it.
+        from workflow import measurement_messages as _MM
         show_row.addWidget(TooltipButton(
             tr("What each patch shows"),
-            tr("Choose what the coloured patches in the preview show:\n\n"
-            "  • Expected & measured (split) — each patch is split diagonally: "
-            "the colour the chart expected in the upper-left, what the "
-            "instrument actually measured in the lower-right. Differences jump "
-            "out at the seam.\n"
-            "  • Expected colour only — every patch shows the colour the chart "
-            "was supposed to have.\n"
-            "  • Measured colour only — every patch shows what your instrument "
-            "read; patches you haven't read yet keep their expected colour.\n\n"
-            "You can switch between these at any time, during a measurement "
-            "or after it's finished — it only changes the preview, never your "
-            "readings. (Screen colours are approximate; the numbers in your "
-            "file are exact.)")
+            tr("Choose what the coloured patches in the preview show:\n"
+               "\n"
+               "  • Expected & measured (split): each patch is split "
+               "diagonally: the colour the chart expected in the upper-left, "
+               "what the instrument actually measured in the lower-right. "
+               "Differences jump out at the seam.\n"
+               "  • Expected colour only: every patch shows the colour the "
+               "chart was supposed to have.\n"
+               "  • Measured colour only: every patch shows what your "
+               "instrument read; patches you haven't read yet stay as they are "
+               "on the chart page.\n"
+               "\n"
+               "You can switch between these at any time, during a measurement "
+               "or after it's finished: it only changes the preview, never your "
+               "readings. (Screen colours are approximate; the numbers in your "
+               "file are exact.)")
+            + "\n\n" + tr(EXPECTED_HELP_PAGE).format(
+                paper=tr(_MM._PREVIEW_CHIP_PAPER), device=tr(_MM._PREVIEW_CHIP_DEVICE))
+            + "\n\n" + tr(EXPECTED_HELP_SOURCE)
             # Knut, #182 5956210745: both help texts cover the red outline.
             # Knut, #182 5980576263: red and yellow told apart.
             + "\n\n" + tr(_OVERLAY_TIP_COLOURS)
@@ -15952,16 +15982,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         not close the ruler stream: the engine has saved the readings and ended
         the session (M-DUAL-RED-REPLUG). Said the same way as the ending
         above."""
+        from ui.dialogs.settings_dialog import red_at_once_label
         from workflow import measurement_messages as M
-        self._dual_replug_window(M.M_DUAL_RED_REPLUG, ev)
+        self._dual_replug_window(M.M_DUAL_RED_REPLUG, ev, option=red_at_once_label())
 
-    def _dual_replug_window(self, msg, ev: dict) -> None:
+    def _dual_replug_window(self, msg, ev: dict, **values) -> None:
         """Status line, log and a window that is opened, not run."""
         from PyQt6.QtWidgets import QMessageBox
         from ui.widgets import (fit_message_box_buttons,
                                 keep_message_box_inside_the_work_area)
         name = self._strip_name(str(ev.get("strip") or "")) or str(ev.get("strip") or "")
-        title, body = msg.render(strip=name)
+        title, body = msg.render(strip=name, **values)
         self._dual_status(title, body)
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()

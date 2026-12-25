@@ -16465,14 +16465,13 @@ M_DUAL_PASS_ONE_REFUSED_RED = _m(
 M_DUAL_RED_REPLUG = _m(
     "M-DUAL-RED-REPLUG",
     "Unplug the i1Pro 2, plug it in again, then continue",
-    "ChromIQ showed the red light right after the first pass of strip {strip}, "
-    "and then the instrument did not answer as it should. To be safe, ChromIQ "
-    "has ended the measurement and sends nothing more to the instrument. The "
-    "strips you have already read are kept.\n\n"
+    "ChromIQ tried to show the red light right after the first pass of strip "
+    "{strip}, and then the instrument did not answer as it should. To be safe, "
+    "ChromIQ has ended the measurement. The strips you have already read are kept.\n\n"
     "Unplug the i1Pro 2 from the computer, wait a few seconds, and plug it in "
     "again. Then press Start Measurement. If strips were already saved, tick "
     "Continue Measurement to carry on after them.\n\n"
-    "If this happens again, switch off the red light at once in Preferences > "
+    "If this happens again, switch off \u201c{option}\u201d in Preferences > "
     "Beta. Please send us the app log: this option has never been tried on a "
     "real instrument before, and your log shows what happened.",
     approved=False)
