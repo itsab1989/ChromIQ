@@ -175,6 +175,13 @@ def to_display_rgb(device: tuple[float, ...], color_rep: str) -> tuple[int, int,
         v = clamp(device[0] / 100.0 * 255.0)
         return (v, v, v)
 
+    if rep == "K" and len(device) == 1:
+        # Print grey (targen -d0): the amount of black ink, 100 = black, as
+        # printtarg draws it. Up to 4.3.127 it fell through to the fallback
+        # below, and the whole sheet came out as a negative.
+        v = clamp((100.0 - device[0]) / 100.0 * 255.0)
+        return (v, v, v)
+
     if rep.startswith("CMYK") and len(device) >= 4:
         c, m, y, k = (d / 100.0 for d in device[:4])
         r = 255.0 * (1.0 - c) * (1.0 - k)

@@ -130,11 +130,13 @@ def _page_content(page_elems: list[tuple], device_fields: list[str],
                   paper_w_mm: float, paper_h_mm: float, dpi: float,
                   cs_selected_name: str | None,
                   paper_dev01: tuple[float, ...],
-                  pad_k: bool = False) -> tuple[bytes, list[dict]]:
+                  pad_k: bool = False,
+                  ink_grey: bool = False) -> tuple[bytes, list[dict]]:
     """Build one page's content stream from its collected display list.
 
     Returns ``(content_bytes, image_requests)`` — image_requests describes any
     clip-strip rasters the page needs so the caller can add XObjects.
+    *ink_grey*: the one channel is black ink (COLOR_REP "K"), not light.
     """
     n = len(device_fields)
     devicen = cs_selected_name is not None
@@ -171,6 +173,8 @@ def _page_content(page_elems: list[tuple], device_fields: list[str],
             # CMYK / DeviceN: approximate the display colour in ink
             return tuple(v / 100.0 for v in
                          colorants.to_device_approx(values, device_fields))
+        if ink_grey:                           # black ink on a gray page: 0 = black
+            values = tuple(100.0 - v for v in values)
         return tuple(max(0.0, min(1.0, v / 100.0)) for v in values)
 
     for elem in page_elems:
@@ -280,7 +284,7 @@ def save_vector_pdf(result, target, out_path: str | Path, *,
     for pi, page_elems in enumerate(result.patch_geom):
         content, image_reqs = _page_content(
             page_elems, device_fields, paper_w_mm, paper_h_mm, dpi, cs_selected,
-            paper_dev01, pad_k=pad_k)
+            paper_dev01, pad_k=pad_k, ink_grey=n == 1 and suffixes == ["K"])
         content_z = zlib.compress(content, 6)
         content_obj = objs.add(
             (f"{len(objs.bodies)} 0 obj\n<< /Length {len(content_z)} "
