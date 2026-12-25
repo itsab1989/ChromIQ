@@ -1256,6 +1256,9 @@ class TabPrint(QWidget):
         it, whatever else lies beside the chart: a chart in pieces is printed
         as its sheets or not at all. Images chosen by hand (*by_hand*, "Load
         TIFF Image") are never swapped and never checked."""
+        if self._said_drawn and self._status_lbl.text() == self._said_drawn:
+            self._set_status("")           # it was about the chart shown before
+        self._said_drawn = ""
         paths = [p if isinstance(p, tuple) else Path(p) for p in paths or []]
         given = list(paths)
         self._i1io_pages, self._i1io_said = [], ""
@@ -1286,6 +1289,13 @@ class TabPrint(QWidget):
         """The pages shown are proved not to match their chart file
         (`ui.old_pages_check`): said under the preview, as a warning."""
         self._preview.set_notice(text, warn=True)
+
+    #: The line about pages drawn anew, for as long as that chart is shown.
+    _said_drawn = ""
+
+    def say_pages_are_drawn(self, line: str) -> None:
+        self._said_drawn = line
+        self._set_status(line)
 
     #: The pages a chart in pieces was loaded with while its sheets wait to be
     #: built, what is said about its sheets, and whether there are none.

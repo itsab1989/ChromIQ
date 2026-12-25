@@ -136,9 +136,11 @@ def test_every_kind_of_chart_is_asked_about_and_drawn_right(app, qapp, kind):
         elif name.startswith(ti2.stem):
             assert (ti2.parent / name).read_bytes() == data
     assert "old/" in app._tab_chart._log.toPlainText()
+    assert "old/" in app._tab_print._status_lbl.text()
     # shown again: they are this version's own, and nobody asks
     show(app, kind)
     assert spin(qapp, lambda: idle(app)) and len(app.boxes) == 1
+    assert app._tab_print._status_lbl.text() == ""         # said, and gone
 
 
 @pytest.mark.parametrize("answer", [LEAVE, None], ids=["leave", "escape"])

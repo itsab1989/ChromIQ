@@ -1187,7 +1187,7 @@ class MainWindow(QMainWindow):
 
     def _on_right_pages_drawn(self, ti2: Path, pages: list, line: str) -> None:
         self._tab_chart.show_redrawn_pages(ti2, pages, line)
-        self._tab_print._set_status(line)
+        self._tab_print.say_pages_are_drawn(line)
 
     def _no_chart_guidance_text(self) -> str:
         """Guidance for the Print/Measure preview when the selected Profile-run /
