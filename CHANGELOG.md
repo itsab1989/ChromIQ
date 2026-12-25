@@ -1,5 +1,25 @@
 # Changelog
 
+## v4.3.128
+
+**Important if you have loaded a chart file (.ti2) without its page pictures and then printed it from ChromIQ: those pages could be wrong. Please read the first point.**
+
+### Fixed
+
+- **Chart files loaded without their page pictures:** when a .ti2 file has no pages beside it, ChromIQ draws them again. Since 4.3.0 these new pages often had the patches in other places than the chart file says, and the same could happen with **Restore Used Chart**.
+  - **Who is affected:** only sheets printed from such redrawn pages. Reading them strip by strip was mostly refused, but reading them patch by patch, on a table or in another program could give a wrong profile.
+  - **Not affected:** charts you made in ChromIQ and printed right away, and sheets printed before you loaded the chart file.
+  - **What to do:** load the chart file again with this version, print the new pages and measure those. Projects you already have keep the pages they were given; ChromIQ does not check them yet.
+  - **From now on** ChromIQ keeps redrawn pages only when every patch is where the chart file says. If the chart carries its own layout record, you get the sheet it was first printed on. If no matching pages can be drawn, ChromIQ says so, and you can still measure a sheet you have already printed.
+- **"Print grey" charts** (black ink only) made with ChromIQ's own layout came out as negatives: full black was printed as white. Please print such charts again. RGB, CMYK and all other charts were not affected.
+- **After a reading, with averaging switched on:** the Return key now presses the highlighted button. Before, it could choose "Use last read only".
+- Charts printed through a printer calibration are drawn through it again when their pages are missing.
+
+### Changed
+
+- When ChromIQ redraws the pages of a large chart, a small window now tells you so.
+- Files that describe an earlier sheet, for example its scanner file (.cht), are moved to a dated folder named "old" when the new pages differ from that sheet. Nothing is deleted.
+
 ## v4.3.127
 
 **A small release: measuring with ArgyllCMS's own chartread ends more reliably, and it helps you when a calibration fails.**
