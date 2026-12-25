@@ -27905,11 +27905,13 @@ class TabChart(QWidget):
         gives Start back and forgets the averaging in the middle of the read."""
         if getattr(self._target_ctl, "only_measuring_changed", False) is True:
             return
-        stamp = self._chart_stamp(ti2)
+        # not the stamp of the same chart WITH pages: they may have been moved
+        # away, or put back, since it was shown
+        stamp = (*self._chart_stamp(ti2), "no pages")
         if self._shown_chart_ti2 == ti2 and self._shown_chart_stamp == stamp:
             return
         self._shown_chart_ti2 = ti2
-        self._shown_chart_stamp = self._chart_stamp(ti2)
+        self._shown_chart_stamp = stamp
         self._preview.clear()
         self._current_ti1_path = None
         self.chart_finished.emit([], ti2, False)

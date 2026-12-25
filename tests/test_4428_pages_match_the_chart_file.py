@@ -295,6 +295,24 @@ def test_reopening_a_project_whose_chart_has_no_pages(tab_and_run):
     assert "no pages" in tab._preview._notice_lbl.text()
 
 
+def test_pages_moved_away_and_put_back_reach_print_and_measure(tab_and_run):
+    """The chart file is the same, so the chart counted as shown already:
+    Print Chart kept pages that were gone, and never got them back."""
+    tab, _ctl, run = tab_and_run
+    pages = rebuild_missing_pages(run.chart_ti2, _BIN)
+    sent = []
+    tab.chart_finished.connect(lambda t, ti2, x: sent.append((len(t), ti2)))
+    tab._on_target_changed()
+    away = run.dir.parent / pages[0].name
+    pages[0].rename(away)
+    tab._on_target_changed()
+    tab._on_target_changed()                            # said once
+    assert "no pages" in tab._preview._notice_lbl.text()
+    away.rename(pages[0])
+    tab._on_target_changed()
+    assert sent == [(1, run.chart_ti2), (0, run.chart_ti2), (1, run.chart_ti2)]
+
+
 def test_starting_a_measurement_does_not_hand_the_chart_over_again(tab_and_run):
     """A START only changes the run bar's controls. Loading the chart anew in
     Measure then would give Start back while the reader runs."""
