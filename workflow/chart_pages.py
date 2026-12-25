@@ -32,6 +32,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from core.logger import get_logger
+from workflow.overhang import writes_chart_pages
 
 log = get_logger(__name__)
 
@@ -386,6 +387,7 @@ def _with_printtarg(ti2, spec, chart, folder, bin_dir):
     return None
 
 
+@writes_chart_pages
 def _printtargs_places(spec, folder: Path, bin_dir, stem: str):
     """Where printtarg puts the patches, asked without a picture: the same
     call as `regenerate`'s but for ``-t`` writes PostScript, in hundredths of

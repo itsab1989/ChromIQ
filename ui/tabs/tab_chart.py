@@ -27907,11 +27907,11 @@ class TabChart(QWidget):
             return
         # not the stamp of the same chart WITH pages: they may have been moved
         # away, or put back, since it was shown
-        stamp = (*self._chart_stamp(ti2), "no pages")
-        if self._shown_chart_ti2 == ti2 and self._shown_chart_stamp == stamp:
+        if self._shown_chart_ti2 == ti2 and self._shown_chart_stamp == \
+                self._chart_stamp(ti2, pages=False):
             return
         self._shown_chart_ti2 = ti2
-        self._shown_chart_stamp = stamp
+        self._shown_chart_stamp = self._chart_stamp(ti2, pages=False)
         self._preview.clear()
         self._current_ti1_path = None
         if getattr(self, "_margin_tiffs", None):
@@ -28200,7 +28200,7 @@ class TabChart(QWidget):
             self._inside_target_change = False
 
     @staticmethod
-    def _chart_stamp(ti2) -> "tuple | None":
+    def _chart_stamp(ti2, pages: bool = True) -> "tuple | None":
         """What makes a chart *this* chart on screen: its path AND when its
         ``.ti2`` was last written.
 
@@ -28212,13 +28212,17 @@ class TabChart(QWidget):
         buttons to get the screen to redraw preview."* Regenerating a chart into
         the same run has the same shape, and the overlay had exactly this bug in
         beta.75.
+
+        *pages* False marks a chart file shown without page pictures: the
+        same file with its pages back is another thing on screen (4.3.128).
         """
         if ti2 is None:
             return None
+        bare = () if pages else ("no pages",)
         try:
-            return (str(ti2), Path(ti2).stat().st_mtime_ns)
+            return (str(ti2), Path(ti2).stat().st_mtime_ns, *bare)
         except OSError:
-            return (str(ti2), None)
+            return (str(ti2), None, *bare)
 
     @staticmethod
     def _guard_holds_declaration(guard, ti2) -> bool:

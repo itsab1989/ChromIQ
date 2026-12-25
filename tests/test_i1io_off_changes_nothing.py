@@ -279,6 +279,10 @@ HOOKED_FILES = {
     "ui/tabs/tab_measure.py",        # the two Start windows
     "workflow/chart_creator.py",     # engine-only; no stamp; its error words
     "workflow/chart_import.py",      # .i1io.json companion
+    # only refuses: a chart with such a companion is drawn from its own
+    # record or not at all, nothing else asks (4.3.128); off is proved by
+    # test_4428_the_betas_off_change_no_pages.py
+    "workflow/chart_pages.py",
     # the .pxf names "i1iO 2", i1Profiler's own name, for an i1iO chart
     # (coordinator, 2026-11-14); nothing read while off
     "workflow/chart_exports.py",

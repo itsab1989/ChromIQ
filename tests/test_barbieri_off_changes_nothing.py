@@ -260,6 +260,10 @@ HOOKED_FILES = {
     "ui/tabs/tab_print.py",          # the print note; switch-gated
     "workflow/chart_creator.py",     # engine-only; Guided kwargs; log lines
     "workflow/chart_import.py",      # .barbieri.json companion
+    # only refuses: a chart with such a companion is drawn from its own
+    # record or not at all, nothing else asks (4.3.128); off is proved by
+    # test_4428_the_betas_off_change_no_pages.py
+    "workflow/chart_pages.py",
     "workflow/measurement_messages.py",  # M-BARBIERI-* (texts only)
     "workflow/measurement_import.py",  # the Spectro32 route; switch-gated
     "workflow/layout_engine/chart.py",
