@@ -159,6 +159,10 @@ class MainWindow(QMainWindow):
 
     def __init__(self, settings: AppSettings) -> None:
         super().__init__()
+        # missing pages of a chart are drawn with the window alive (4.3.128)
+        from ui.page_drawing_box import draw_while_waiting
+        from workflow import chart_import
+        chart_import.wait_for_pages = draw_while_waiting
         self._settings  = settings
         # The log panels are user-resizable and share one remembered size, so
         # the helpers need somewhere to read and write it (Basti). Bound before

@@ -177,6 +177,15 @@ M_CHART_WITHOUT_PAGES = _m(
     "\u201c{generate}\u201d. It takes the place of this one.",
     approved=False)
 
+#: The small window while missing pages are drawn (4.3.128), when it takes
+#: longer than a moment. No button; it closes by itself.
+M_DRAWING_PAGES = _m(
+    "M-DRAWING-PAGES",
+    "Drawing the pages",
+    "ChromIQ is drawing the pages of this chart from its chart file. For a "
+    "chart with thousands of patches this takes a few seconds.",
+    approved=False)
+
 #: The Create Chart log after Restore Used Chart, when the options drew another
 #: sheet than the chart that was restored (4.3.128): see M-CHART-WITHOUT-PAGES.
 _RESTORE_PAGES_FROM_FILE = (
@@ -20564,6 +20573,7 @@ CATALOGUE = {m.id: m for m in (
     M_PROFILE_INSTALL_REPLACE,
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
     M_CHART_WITHOUT_PAGES,
+    M_DRAWING_PAGES,
     M_SAVE_NEEDS_CALIBRATION, M_CAL_FAILED_TRY_AGAIN, M_END_UNCOUNTED,
     M_SAVE_NOT_FINISHED,
     M_SAVE_ONLY_AFTER_LAST_SHEET, M_CR30_STOCK_READER,

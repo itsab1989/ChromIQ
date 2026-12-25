@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from core.logger import get_logger
@@ -59,23 +59,22 @@ class SheetPlaces:
     paper: "tuple[float, float] | None"
     lengths: "tuple[str, ...]" = ()         # what a DTP41 finds patches by
     rep: str = "iRGB"                       # COLOR_REP
-    #: SAMPLE_LOC -> (strip, patch in the strip), from 0; None = not known
-    order: "dict[str, tuple[int, int] | None]" = field(default_factory=dict)
+    labels: object = None                   # how it names strips and patches
     landscape: bool = False                 # an i1iO page, turned when drawn
     table: bool = False                     # an i1iO chart: patch 1 at any end
 
 
-def places_of(ti2: "Path | str") -> "SheetPlaces | None":
+def places_of(ti2: "Path | str", spec=None) -> "SheetPlaces | None":
     """The places in the chart file *ti2*, or None when it does not say them
     for every patch exactly once, or holds another number of patches than it
-    says (``NUMBER_OF_SETS``)."""
+    says (``NUMBER_OF_SETS``). *spec*: the file, when it is read already."""
     from core.strip_utils import parse_passes_per_page
     from core.text_io import read_text
     from workflow.layout_engine.labels import (labels_from_keywords,
-                                               location_key, read_chart_text)
+                                               read_chart_text)
     from workflow.layout_engine.page_frame import FRAME_KEYWORD
     from workflow.ti2_relayout import ChartSpec
-    spec = ChartSpec.from_ti2(Path(ti2))
+    spec = spec or ChartSpec.from_ti2(Path(ti2))
     text = read_text(Path(ti2), lenient=True)
     # A row that is cut short is passed over by the reader above, and a file
     # that ends early has fewer: the sheet would be drawn with a patch missing
@@ -90,7 +89,6 @@ def places_of(ti2: "Path | str") -> "SheetPlaces | None":
             return None
         cells[loc] = p.dev
     kw, locs = read_chart_text(text)
-    labels = labels_from_keywords(kw, locs)
     try:
         steps = int(kw.get("STEPS_IN_PASS") or 0)
     except ValueError:
@@ -108,7 +106,7 @@ def places_of(ti2: "Path | str") -> "SheetPlaces | None":
         lengths=tuple(kw.get(k, "") for k in (
             "PATCH_LENGTH", "GAP_LENGTH", "TRAILER_LENGTH")),
         rep=spec.color_rep,
-        order={loc: location_key(labels, loc) for loc in cells},
+        labels=labels_from_keywords(kw, locs),
         landscape=(kw.get(FRAME_KEYWORD) or "").lower() == "landscape",
         table="i1io" in (kw.get("TARGET_INSTRUMENT") or "").lower())
 
@@ -162,13 +160,13 @@ def on_the_pages(chart: SheetPlaces, tiffs) -> bool:
     darkest, the lightest and the most colourful patch. Needs no patch map, so
     it is the same for every tool, and takes some hundredths of a second a
     page."""
-    if not chart.cells or any(chart.order.get(loc) is None
-                              for loc in chart.cells):
-        return False
+    from workflow.layout_engine.labels import location_key
     strips: "dict[int, dict[int, tuple[float, ...]]]" = {}
     for loc, dev in chart.cells.items():
-        strip, step = chart.order[loc]
-        strips.setdefault(strip, {})[step] = dev
+        key = location_key(chart.labels, loc)
+        if key is None:
+            return False
+        strips.setdefault(key[0], {})[key[1]] = dev
     pages = [_picture(t, chart) for t in sorted(tiffs)]
     if not pages or any(p is None for p in pages):
         return False
@@ -176,27 +174,26 @@ def on_the_pages(chart: SheetPlaces, tiffs) -> bool:
         return True
     # an i1iO's strips can start at any edge of the sheet (its options)
     return chart.table and any(
-        _pages_show([(cols[::down, ::right], short) for cols, short in pages],
-                    strips, chart)
+        _pages_show([[(x * right, flat[::down]) for x, flat in cols]
+                     for cols in pages], strips, chart)
         for down, right in ((-1, 1), (1, -1), (-1, -1)))
 
 
 def _pages_show(pages, strips, chart) -> bool:
     if chart.strips is None and len(pages) > 1:
         # the file does not say which strip is on which page
-        return all(any(_strip_columns(cols, short, strips[s])
-                       for cols, short in pages)
+        return all(any(_strip_columns(cols, strips[s]) for cols in pages)
                    for s in _telling(strips, sorted(strips), chart))
     per_page = chart.strips or (max(strips) + 1,)
     if len(per_page) != len(pages):
         return False
     first = 0
-    for (cols, short), count in zip(pages, per_page):
+    for cols, count in zip(pages, per_page):
         here = [s for s in range(first, first + count) if s in strips]
         first += count
         if not here:
             continue
-        found = {s: _strip_columns(cols, short, strips[s])
+        found = {s: _strip_columns(cols, strips[s])
                  for s in _telling(strips, here, chart)}
         # every strip is there, and they run from left to right
         if not all(found.values()) or (
@@ -216,8 +213,9 @@ def _telling(strips, here, chart) -> "list[int]":
 
 
 def _picture(tiff, chart):
-    """``(columns of pixels as the chart's device values, the least height of
-    a patch)``, None when the file cannot hold this kind of colour."""
+    """``[(x, the flat colours below each other in that column of pixels, as
+    the chart's device values)]``, None when the file cannot hold this kind of
+    colour. A column like the one before it is left out."""
     import numpy as np
     import tifffile
     with tifffile.TiffFile(tiff) as f:
@@ -244,13 +242,24 @@ def _picture(tiff, chart):
         img = img[..., :3]                  # a CMYK file with an empty K
     elif channels != n or not (rep == "RGB" or (n > 3 and rep[:3] == "CMY")):
         return None
-    # one column of pixels per millimetre is enough to meet every strip
+    # one column of pixels per millimetre is enough to meet every strip, and
+    # what is lower than a millimetre is no patch
     step = max(1, int(dpi / 25.4))
-    cols = img[:, step // 2::step].astype(np.float32) * (100.0 / full)
-    return (100.0 - cols if turned else cols), max(3, step)
+    out, last = [], None
+    for x in range(step // 2, img.shape[1], step):
+        col = np.ascontiguousarray(img[:, x])
+        if last is not None and np.array_equal(col, last):
+            continue
+        last = col
+        cut = np.flatnonzero((col[1:] != col[:-1]).any(axis=1)) + 1
+        start, end = np.r_[0, cut], np.r_[cut, len(col)]
+        flat = col[start[end - start >= max(3, step)]]
+        flat = flat.astype(np.float32) * (100.0 / full)
+        out.append((x, 100.0 - flat if turned else flat))
+    return out
 
 
-def _strip_columns(cols, short: int, cells) -> "list[int]":
+def _strip_columns(cols, cells) -> "list[int]":
     """The columns of *cols* that show the strip's colours one below the
     other, in order (what lies between them, spacers, does not matter)."""
     import numpy as np
@@ -258,11 +267,7 @@ def _strip_columns(cols, short: int, cells) -> "list[int]":
     want = np.array([w for i, w in enumerate(want) if not i or w != want[i - 1]],
                     np.float32)
     hits = []
-    for x in range(cols.shape[1]):
-        col = cols[:, x]
-        cut = np.flatnonzero((col[1:] != col[:-1]).any(axis=1)) + 1
-        start, end = np.r_[0, cut], np.r_[cut, len(col)]
-        flat = col[start[end - start >= short]]
+    for x, flat in cols:
         if not len(flat):
             continue
         near = (np.abs(flat[None] - want[:, None]).max(axis=2)
@@ -297,7 +302,7 @@ def draw(ti2: Path, work: Path, bin_dir: Path) -> "DrawnPages | None":
     printed on, patch size, margins and marks included."""
     from workflow.ti2_relayout import ChartSpec
     spec = ChartSpec.from_ti2(ti2)
-    chart = places_of(ti2)
+    chart = places_of(ti2, spec)
     if chart is None:
         log.warning("%s does not say where each of its patches is, so no "
                     "pages were drawn", ti2.name)
@@ -340,13 +345,36 @@ def _with_printtarg(ti2, spec, chart, folder, bin_dir):
         return None
     for flag in _printtarg_flags(ti2, spec):
         sub = folder / flag
-        res = regenerate(replace(spec, instrument_flag=flag),
-                         default_program(spec), sub, bin_dir,
-                         basename=ti2.stem, with_twin=False)
-        if same_places(chart, places_of(res.ti2)):
+        there = replace(spec, instrument_flag=flag)
+        if same_places(chart, _printtargs_places(there, sub, bin_dir,
+                                                 ti2.stem)):
+            # (the same command with pictures; `draw` then looks at them)
+            res = regenerate(there, default_program(spec), sub, bin_dir,
+                             basename=ti2.stem, with_twin=False)
             return DrawnPages("printtarg", sorted(res.tiffs),
                               sub / f"{ti2.stem}.ti1", None)
     return None
+
+
+def _printtargs_places(spec, folder: Path, bin_dir, stem: str):
+    """Where printtarg puts the patches, asked without a picture: the same
+    call as `regenerate`'s but for ``-t`` writes PostScript, in hundredths of
+    a second where the page pictures take seconds."""
+    import subprocess
+
+    from core.resource_path import argyll_tool_path
+    from core.proc_text import run_text
+    from workflow.ti2_relayout import check_printtarg_can_lay_out
+    check_printtarg_can_lay_out(spec.instrument_flag, spec.paper_flag)
+    quick = folder / "places"
+    quick.mkdir(parents=True)
+    _write_ti1(spec, spec.patches, quick / f"{stem}.ti1")
+    run_text([str(argyll_tool_path(bin_dir, "printtarg")),
+              f"-i{spec.instrument_flag}", f"-p{spec.paper_flag}", "-r", stem],
+             cwd=str(quick), capture_output=True, timeout=300,
+             stdin=subprocess.DEVNULL)
+    ti2 = quick / f"{stem}.ti2"
+    return places_of(ti2) if ti2.is_file() else None
 
 
 def _printtarg_flags(ti2, spec) -> "list[str]":
@@ -586,6 +614,12 @@ def _write_ti1(spec, patches, path: Path) -> None:
 
 def _built(ti1: Path, base: Path, chart, how: str, kw: dict):
     from workflow.layout_engine.chart import build_chart
+    if kw.get("instrument") != "IO2":
+        # Where the patches go is known long before the pages are painted.
+        # (An i1iO chart can still change its grid while it is painted.)
+        res = build_chart(ti1, base, layout_only=True, **kw)
+        if not same_places(chart, places_of(res.ti2_path)):
+            return None
     res = build_chart(ti1, base, **kw)
     if not same_places(chart, places_of(res.ti2_path)):
         return None

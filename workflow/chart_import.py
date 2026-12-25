@@ -356,6 +356,13 @@ def chart_page_tiffs(ti2_path: "Path | str") -> "list[Path]":
                              "_*.tif", "_*.tiff"))
 
 
+#: How the app waits while pages are drawn: ``wait_for_pages(job)`` runs *job*
+#: and returns its result. The main window puts `ui.page_drawing_box.
+#: draw_while_waiting` here (a worker thread, the busy cursor and, when it
+#: takes longer, a small window); without a window the job simply runs.
+wait_for_pages = None
+
+
 @writes_chart_pages
 def rebuild_missing_pages(ti2_path: "Path | str",
                           bin_dir: "Path | str") -> "list[Path]":
@@ -389,7 +396,9 @@ def rebuild_missing_pages(ti2_path: "Path | str",
     out: list[Path] = []
     try:
         try:
-            got = chart_pages.draw(ti2, work, Path(bin_dir))
+            def job():
+                return chart_pages.draw(ti2, work, Path(bin_dir))
+            got = wait_for_pages(job) if wait_for_pages else job()
         except Exception as exc:          # noqa: BLE001 — a file we cannot read
             log.warning("cannot read %s as a chart, so no pages were drawn: %s",
                         ti2.name, exc)
