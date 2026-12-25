@@ -1544,7 +1544,8 @@ confirmation is the behaviour as built and described here. Helper 2026-12-25a.
   of one real instrument (26 % on the worst strip), and 0.15 on 0.5 %. On instrument 1's 13
   recorded strips with planted errors, together with A, the worst accepted patch changes in M2 by
   0.14 dE00 when the offset is up to 2 steps wrong (the same as at 0.10), and by 0.16 when the UV
-  pass is 2 times faster as well (0.10 at 0.10). Two programs reading the same sheets differ by 0.13
+  pass is 2 times faster as well (0.10 at 0.10). The review planted passes with one to three patches
+  read quicker and the offset 1.5 to 2 steps wrong: at most 0.31, the same as 4.3.128. Two programs reading the same sheets differ by 0.13
   (matte) and 0.28 (glossy) in the median. The largest offset (3 steps), the alignment gate, the
   pairing check, the slip and the short checks are unchanged. Built only together with D: of the five
   passes refused at 0.10, one lay on another strip, which D asks about, and one had slipped by a
@@ -1592,8 +1593,13 @@ confirmation is the behaviour as built and described here. Helper 2026-12-25a.
     with C's conversion. False questions / wrong strips missed: shuffled, 10 patches 0.04 % /
     0.45 % (before 0.85 % / 0.02 %), from 14 patches at most 0.005 % / 0.07 %, 6 patches 0.7 % /
     2.6 %. Fixed order, 8 to 21 patches at most 0.1 % / 13 to 32 % (before 20 to 25 % / 2 to
-    17 %), 30 patches 0.6 % / 11 %. Neighbouring strips of a fixed-order chart are often nearly the
-    same colours; no rule tells them apart without false questions.
+    17 %), 30 patches 0.6 % / 11 %. Those fixed-order figures count ALL pairs of strips. A NEIGHBOUR
+    read by mistake (one strip too far left or right) is missed far more often, because
+    neighbouring strips are often nearly the same colours (review of 25 Dec 2026, simulated from
+    real prints): targen's spread 2 to 10 %, a cube grid 29 to 73 %, the default calibration chart
+    (always in fixed order) 11 to 60 %, CMYK 58 to 74 %. Right strips asked about there: up to
+    7.6 % on a cube grid; about 40 % of calibration sheets with 8 to 10 patches per strip get at
+    least one false question, none with 13 or more.
   * *Stock chartread* (the ChromIQ reading engine switched off) knows only -S for both questions.
     -S follows its own box there, so with the box ticked neither is asked; the help of both boxes
     says so. The i1iO table has its own check of a row's order and does not use the switch; a CR30
