@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (QGridLayout, QGroupBox, QHBoxLayout, QLabel,
                             QVBoxLayout, QWidget)
 
 from core.i18n import decimal_text, tr
+from ui.name_column import NameColumn
 from ui.widgets import set_ink
 from ui.tooltip_button import TooltipButton
 from workflow.hex_support import (HEX_HEIGHT_FACTOR,
@@ -118,6 +119,10 @@ class ChartLayoutInfoPanel(QGroupBox):
                 grid.addWidget(val, r, col)
                 store[key] = val
         grid.setColumnStretch(0, 1)
+        self._name_column = NameColumn(
+            grid, list(self._row_names.values()),
+            values={1: (hdr_screen, list(self._actual_labels.values())),
+                    2: (hdr_est, list(self._estimate_labels.values()))})
         v.addWidget(self._table)
         v.addStretch(1)
 
@@ -174,6 +179,7 @@ class ChartLayoutInfoPanel(QGroupBox):
         cols[column] = bool(on)
         self._row_names["pages"].setText(tr("Pieces") if any(cols.values())
                                          else tr("Pages"))
+        self._fit_names()
 
     # ------------------------------------------------------------------
     # Patch sizes within this many mm count as equal (estimate vs on screen): the
@@ -427,3 +433,24 @@ class ChartLayoutInfoPanel(QGroupBox):
             set_ink(est, _AMBER if differs else _MUTED,
                     f" font-family: Menlo; font-size: 11px;{weight}",
                     level="main" if differs else "faint")
+        self._fit_names()
+
+    def _fit_names(self) -> None:
+        """Every row name readable, however narrow the frame (`NameColumn`)."""
+        m = self.layout().contentsMargins()
+        self._name_column.fit(self.contentsRect().width() - m.left() - m.right())
+
+    def resizeEvent(self, event) -> None:      # noqa: N802 - Qt's name
+        super().resizeEvent(event)
+        self._fit_names()
+
+    def minimumSizeHint(self):      # noqa: N802 - Qt's name
+        """What the frame asks for where there is room, also while it has less:
+        the row of the two frames decides by it how to place them."""
+        hint = super().minimumSizeHint()
+        wide = self._name_column.wide_minimum
+        if wide:
+            m = self.layout().contentsMargins()
+            hint.setWidth(max(hint.width(), wide + m.left() + m.right()
+                              + self.width() - self.contentsRect().width()))
+        return hint

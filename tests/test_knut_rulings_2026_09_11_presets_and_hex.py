@@ -299,9 +299,9 @@ def test_the_hexagon_note_reaches_both_panels_that_show_these_numbers(qapp):
 
 
 def test_the_margin_inspector_says_what_its_patch_width_row_measures(qapp):
-    """Knut named this frame too. Its row is `block width ÷ strips`, so on a
-    turned honeycomb it reports the column pitch and the hexagon is a third
-    wider than that."""
+    """Knut named this frame too: the note names the column pitch and tells the
+    two orientations apart. Which chart reports which number is held to the
+    real figures in `test_4430_preview_box.py`."""
     from ui.margin_inspector_panel import MarginInspectorPanel
     note = hex_patch_width_row_note()
     assert "column pitch" in note.lower()
