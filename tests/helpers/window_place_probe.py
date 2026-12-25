@@ -171,6 +171,8 @@ def built_in_a_method() -> dict:
         "Measure: verification saved": lambda: m._show_verification_saved(
             WORK / "My-Paper-verify.ti3"),
         "Measure: every strip read": m._show_all_stripes_done,
+        "Measure: several reads": lambda: m._show_completion_dialog(
+            WORK / "My-Paper.ti3", [WORK / "read1.ti3", WORK / "read2.ti3"]),
         "Measure: before a verification": m._show_verification_preflight_now,
         "Measure: wrong position": m._on_sensor_wrong_position,
         "Measure: page filed": lambda: m._say_page_filed("A page", "It is filed. " * 40),

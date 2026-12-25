@@ -77,7 +77,7 @@ def opened(tmp_path_factory):
 def test_every_window_class_could_be_opened(opened):
     assert opened["failed"] == {}
     assert len(opened["first"]) >= 50
-    assert len([n for n in opened["first"] if n.startswith(("Measure:", "Build:", "Check:"))]) == 9
+    assert len([n for n in opened["first"] if n.startswith(("Measure:", "Build:", "Check:"))]) == 10
     assert len([n for n in opened["bottom right"] if "preview folded" in n]) >= 2
     for name, reason in NOT_OPENED.items():
         assert len(reason) > 30, name

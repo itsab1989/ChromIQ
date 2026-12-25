@@ -185,7 +185,7 @@ def test_the_report_is_judged_against_the_runs_own_chart(tab):
     assert _find_reference_ti2(live) == run.chart_ti2 and live.is_file()
 
 
-def test_closing_the_completion_window_leaves_the_run_its_measurement(tab):
+def test_closing_the_completion_window_is_the_same_ending(tab):
     """Escape does nothing in this window since 4.3.129; ChromIQ closing it
     (quitting) is ``close``, and the run must hold its measurement then too."""
     t, run = tab

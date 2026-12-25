@@ -2135,6 +2135,9 @@ class _WaitsForAChoice(QDialog):
     other: quitting closes every window without the window system asking (the
     close event is then not spontaneous), and `reject()` works as always."""
 
+    def __init__(self, parent: "QWidget | None" = None) -> None:
+        super().__init__(parent)
+
     def keyPressEvent(self, event) -> None:      # noqa: N802
         if event.matches(QKeySequence.StandardKey.Cancel):
             event.accept()
