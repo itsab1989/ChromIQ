@@ -197,6 +197,13 @@ def _pages_show(pages, strips, chart) -> bool:
         return all(any(_strip_columns(cols, strips[s]) for cols in pages)
                    for s in _telling(strips, sorted(strips), chart))
     per_page = chart.strips or (max(strips) + 1,)
+    if len(per_page) > len(pages):
+        # a DTP41 or DTP51 sheet is cut into pieces, and the file counts the
+        # strips of each piece: several to a page, every one in its order
+        at = {s: [(page, x) for page, cols in enumerate(pages)
+                  for x in _strip_columns(cols, strips[s])]
+              for s in _telling(strips, sorted(strips), chart)}
+        return all(at.values()) and min(at[min(at)]) <= max(at[max(at)])
     if len(per_page) != len(pages):
         return False
     first = 0

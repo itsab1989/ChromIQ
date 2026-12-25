@@ -130,6 +130,27 @@ def test_a_dtp_chart_is_drawn_for_its_own_reader(tmp_path):
     assert got is not None and got.how == "printtarg"
 
 
+@needs_argyll
+@pytest.mark.parametrize("reader, patches", [("41", 200), ("41", 600),
+                                             ("51", 200), ("51", 600)])
+def test_a_dtp_sheet_that_is_cut_into_pieces(reader, patches, tmp_path):
+    """Its PASSES_IN_STRIPS2 counts the strips of each piece of paper, and
+    several pieces share a page: that is no reason to refuse the pages."""
+    from workflow import chart_pages
+    d = tmp_path / "made"
+    d.mkdir()
+    for tool in (["targen", "-d2", f"-f{patches}"],
+                 ["printtarg", f"-i{reader}", "-pA4", "-t100"]):
+        subprocess.run([str(_BIN / tool[0]), *tool[1:], "c"], cwd=d,
+                       check=True, capture_output=True, timeout=300)
+    pieces = chart_pages.places_of(d / "c.ti2").strips
+    pages = chart_page_tiffs(d / "c.ti2")
+    if patches > 200:
+        assert len(pieces) > len(pages)
+    got = rebuild_missing_pages(_alone(d / "c.ti2", tmp_path / "alone"), _BIN)
+    assert len(got) == len(pages)
+
+
 def test_no_page_is_kept_when_none_matches(tmp_path, monkeypatch):
     from workflow import chart_pages
     ti2 = _alone(_ET, tmp_path)
