@@ -423,9 +423,48 @@ def rebuild_missing_pages(ti2_path: "Path | str",
     return out
 
 
-def _put_in_place(ti2: Path, got) -> "list[Path]":
+def draw_right_pages(ti2_path: "Path | str", wrong: "list[Path]",
+                     bin_dir: "Path | str") -> "tuple[list[Path], Path | None]":
+    """Pages that match the chart file, in place of *wrong*, which
+    `workflow.old_wrong_pages` has proved to be another sheet's. Returns them
+    and the ``old/<date>/`` folder the wrong ones are in now.
+
+    ``([], None)`` when no way of drawing matches the file, and an OSError when
+    a file cannot be moved or written: either way nothing has changed. The
+    chart file, the measurements and the profiles are never touched."""
+    import tempfile
+
+    from workflow import chart_pages
+    ti2 = Path(ti2_path)
+    work = Path(tempfile.mkdtemp(prefix="chromiq_pages_"))
+    try:
+        def job():
+            return chart_pages.draw(ti2, work, Path(bin_dir))
+        try:
+            got = wait_for_pages(job) if wait_for_pages else job()
+        except Exception as exc:          # noqa: BLE001 — then there are none
+            log.warning("%s: the pages could not be drawn again: %s",
+                        ti2.name, exc)
+            got = None
+        if got is None or not got.tiffs:
+            return [], None
+        moved: "dict[Path, Path]" = {}
+        out = _put_in_place(ti2, got, wrong, moved)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if got.how != "record":
+        drop_frame_claim(ti2)
+    kept = moved[wrong[0]].parent
+    log.info("%s: %d pages drawn again; the ones that did not match the chart "
+             "file are kept in %s", ti2.name, len(out), kept)
+    return out, kept
+
+
+def _put_in_place(ti2: Path, got, instead_of: "list[Path]" = (),
+                  moved: "dict[Path, Path] | None" = None) -> "list[Path]":
     """The drawn pages *got* beside *ti2*: all of them, or everything as it was
-    and an OSError.
+    and an OSError. The pages *instead_of* leave for ``old/<date>/``; *moved*
+    gets every move.
 
     They are copied under other names first (a full disk stops here, with
     nothing changed), then the files that describe another sheet are set aside,
@@ -450,14 +489,20 @@ def _put_in_place(ti2: Path, got) -> "list[Path]":
         beside.append((got.strips_json, places))
     parts = {dst: dst.with_name(dst.name + ".part")
              for _src, dst in beside + pages}
-    moved: "dict[Path, Path]" = {}
+    moved = {} if moved is None else moved
     placed: "list[Path]" = []
     try:
         for src, dst in beside + pages:
             shutil.copy2(src, parts[dst])
+        if stuck := [p.name for p in instead_of if not _can_be_moved(p)]:
+            raise PermissionError("cannot be moved: " + ", ".join(stuck))
         if got.how != "record":
             # another sheet than the one the chart's side files describe
             _set_the_first_sheet_aside(ti2, moved)
+        if instead_of:
+            from core.file_manager import Run
+            Run.for_dir(ti2.parent).archive_to_old(list(instead_of),
+                                                   moved=moved)
         for dst, part in parts.items():     # the pages last
             new = not dst.exists()
             part.replace(dst)

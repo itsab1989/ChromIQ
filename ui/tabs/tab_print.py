@@ -684,6 +684,7 @@ class TabPrint(QWidget):
 
 
     ti2_loaded         = pyqtSignal(Path)  # emitted when the user loads a .ti2 file
+    pages_shown        = pyqtSignal(object, bool)  # the pages now shown (before an i1iO chart's are swapped for its sheets), and whether a person picked the images
     ti2_replaced       = pyqtSignal()      # emitted when a different .ti2 file is loaded by the user
     ti2_load_cancelled = pyqtSignal()      # emitted when the cross-tab dialog is cancelled
     chart_relocated    = pyqtSignal(Path)  # emitted when files were copied to a new folder
@@ -1256,6 +1257,7 @@ class TabPrint(QWidget):
         as its sheets or not at all. Images chosen by hand (*by_hand*, "Load
         TIFF Image") are never swapped and never checked."""
         paths = [p if isinstance(p, tuple) else Path(p) for p in paths or []]
+        given = list(paths)
         self._i1io_pages, self._i1io_said = [], ""
         self._i1io_no_sheets, self._i1io_ti2 = False, None
         self._sheet_kw = {}
@@ -1270,6 +1272,20 @@ class TabPrint(QWidget):
         self._update_colour_row_visible()
         self._preselect_paper_for_chart()
         self._update_edge_note()
+        self.pages_shown.emit(given, by_hand)
+
+    #: Asked by both print buttons with the pages to print; False prints
+    #: nothing. The main window puts `ui.old_pages_check` here.
+    may_print_pages = None
+
+    def _pages_may_be_printed(self) -> bool:
+        return self.may_print_pages is None or \
+            self.may_print_pages(list(self._tiff_pages))
+
+    def set_wrong_pages_notice(self, text: str) -> None:
+        """The pages shown are proved not to match their chart file
+        (`ui.old_pages_check`): said under the preview, as a warning."""
+        self._preview.set_notice(text, warn=True)
 
     #: The pages a chart in pieces was loaded with while its sheets wait to be
     #: built, what is said about its sheets, and whether there are none.
@@ -3674,7 +3690,7 @@ class TabPrint(QWidget):
         self._i1io_build_waiting_sheets()
         if not self._preview._pages or self._i1io_no_sheets:
             return
-        if self._blocked_by_new_run():
+        if self._blocked_by_new_run() or not self._pages_may_be_printed():
             return
         pages = [self._preview._pages[self._preview._current]]
         # Feature A: the verification conversion + route handling sit below
@@ -3692,7 +3708,7 @@ class TabPrint(QWidget):
         self._i1io_build_waiting_sheets()
         if not self._preview._pages or self._i1io_no_sheets:
             return
-        if self._blocked_by_new_run():
+        if self._blocked_by_new_run() or not self._pages_may_be_printed():
             return
         pages = self._apply_verification_colour(list(self._preview._pages))
         if pages is None:

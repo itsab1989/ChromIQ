@@ -28314,6 +28314,20 @@ class TabChart(QWidget):
             M._RESTORE_PAGES_FROM_FILE if pages else M._RESTORE_NO_PAGES))
         return pages
 
+    def show_redrawn_pages(self, ti2: Path, tiffs: "list[Path]",
+                           line: str) -> None:
+        """The chart *ti2* has got other page pictures and is otherwise what
+        it was (`ui.old_pages_check`): show them here, in Print Chart and in
+        Measure. The settings on screen are left alone."""
+        self._log.appendPlainText(line)
+        shown = self._shown_chart_ti2
+        if shown is not None and shown.is_file() and shown.samefile(ti2):
+            ti2 = shown                    # (one spelling for every tab)
+            self._preview.load_tiff(list(tiffs))
+            self._set_margin_chart(list(tiffs), ti2)
+            self._shown_chart_stamp = self._chart_stamp(ti2)
+        self.chart_finished.emit(list(tiffs), ti2, False)
+
     def _show_restored_chart_after_a_stop(self) -> None:
         """Put the run's own chart back on screen after a build was stopped.
 

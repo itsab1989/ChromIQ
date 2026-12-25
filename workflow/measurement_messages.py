@@ -190,6 +190,89 @@ M_DRAWING_PAGES = _m(
     "chart with thousands of patches this takes a few seconds.",
     approved=False)
 
+#: Pages an older version drew for a chart file that came without any, proved
+#: to be another sheet than the file describes (`workflow.old_wrong_pages`,
+#: 4.3.129). Asked once per chart, when nothing else is going on. {measured} is
+#: `_OLD_PAGES_MEASURED` on a line of its own, or nothing.
+M_OLD_PAGES_FOUND = _m(
+    "M-OLD-PAGES-FOUND",
+    "These pages do not match the chart file",
+    "The page pictures of the chart \u201c{name}\u201d do not match its chart "
+    "file (.ti2): the patches are in other places than the file says.\n\n"
+    "Why: this chart file was once opened without its page pictures, and an "
+    "older ChromIQ (4.3.0 beta 4 to 4.3.127) drew the missing pages with "
+    "standard settings, although the chart was made with other ones. That was "
+    "a fault in ChromIQ. It is corrected since 4.3.128, but the pages it left "
+    "are still here.\n\n"
+    "What it means:\n"
+    "\u2022 A sheet printed from these pages does not fit the chart file. If "
+    "you measure it, the readings are taken for the wrong colours.\n"
+    "\u2022 A sheet that was printed before the chart file was opened in "
+    "ChromIQ does fit, and you can go on using it.{measured}\n\n"
+    "ChromIQ can draw the right pages now. The pages you have move into the "
+    "folder \u201cold\u201d beside the chart. Nothing is deleted, and no "
+    "measurement or profile is changed.\n\n"
+    "If you leave everything as it is, this question does not come again for "
+    "this chart. The Print Chart tab still tells you before it prints these "
+    "pages.",
+    approved=False)
+_OLD_PAGES_MEASURED = (
+    "\u2022 This chart has a measurement. It is only affected if the measured "
+    "sheet was printed from these pages. In that case, print the right pages, "
+    "measure again and build the profile again if you made one from it.")
+
+#: Before such pages are printed: once per chart and session.
+M_OLD_PAGES_PRINT = _m(
+    "M-OLD-PAGES-PRINT",
+    "Print pages that do not match the chart file?",
+    "The pages of \u201c{name}\u201d were drawn by an older ChromIQ, and "
+    "their patches are in other places than the chart file says. If you "
+    "measure this print, the readings are taken for the wrong colours.\n\n"
+    "It is better to draw the right pages first. The pages you have move into "
+    "the folder \u201cold\u201d beside the chart, and nothing is deleted. "
+    "Nothing is printed yet: have a look at the new pages, then press the "
+    "print button again.",
+    approved=False)
+
+#: The standing line under the preview of Print Chart while such pages are shown.
+M_OLD_PAGES_NOTICE = _m(
+    "M-OLD-PAGES-NOTICE",
+    "These pages do not match the chart file",
+    "These pages do not match the chart file. An older ChromIQ drew them, and "
+    "their patches are in other places than the chart file says. Please do "
+    "not print them for a measurement.",
+    approved=False)
+
+#: No way of drawing matches the chart file; nothing was changed.
+M_OLD_PAGES_NOT_DRAWN = _m(
+    "M-OLD-PAGES-NOT-DRAWN",
+    "The right pages could not be drawn",
+    "ChromIQ could not draw pages for \u201c{name}\u201d that match the chart "
+    "file exactly, so nothing was changed. The pages you have are still "
+    "there, and they still do not match the chart file.\n\n"
+    "If you have a sheet that was printed before the chart file was opened in "
+    "ChromIQ, you can still measure it: it fits the chart file. If you need a "
+    "new sheet, make a new chart in the Create Chart tab with "
+    "\u201c{generate}\u201d and print that one.",
+    approved=False)
+
+#: The right pages are there, but a file is locked or the disk is full.
+M_OLD_PAGES_NOT_PLACED = _m(
+    "M-OLD-PAGES-NOT-PLACED",
+    "The right pages could not be saved",
+    "ChromIQ has drawn the right pages for \u201c{name}\u201d but could not "
+    "put them in place, so everything is as it was. The pages you have still "
+    "do not match the chart file.\n\n"
+    "Usually a file of the chart is locked or open in another program, or "
+    "the disk is full. Close the other program or make some room. ChromIQ "
+    "asks again the next time you open this chart.",
+    approved=False)
+
+#: The log of Create Chart and the status line of Print Chart afterwards.
+_OLD_PAGES_DRAWN = (
+    "The right pages of \u201c{name}\u201d are drawn: every patch is where the "
+    "chart file says. The old pages are in {folder}.")
+
 #: The Create Chart log after Restore Used Chart, when the options drew another
 #: sheet than the chart that was restored (4.3.128): see M-CHART-WITHOUT-PAGES.
 _RESTORE_PAGES_FROM_FILE = (
@@ -20578,6 +20661,8 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
+    M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,
+    M_OLD_PAGES_NOT_DRAWN, M_OLD_PAGES_NOT_PLACED,
     M_SAVE_NEEDS_CALIBRATION, M_CAL_FAILED_TRY_AGAIN, M_END_UNCOUNTED,
     M_SAVE_NOT_FINISHED,
     M_SAVE_ONLY_AFTER_LAST_SHEET, M_CR30_STOCK_READER,

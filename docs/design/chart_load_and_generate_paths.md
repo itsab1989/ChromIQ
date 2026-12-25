@@ -117,6 +117,33 @@ made any other way got another sheet: 924 patches in 33 strips of 28 came out as
 | drawing takes longer than 0.4 seconds | a small window says so (M-DRAWING-PAGES) and closes by itself when the pages are drawn and shown; the app's window stays alive | `ui/page_drawing_box.py` |
 | Restore Used Chart: the options lay the patches out differently | the chart file is put back as before; the pages just drawn are removed and drawn from the chart file as above, or there are none. The log says which | `_pages_for_the_kept_chart` |
 
+### ⏳ Awaiting confirmation: wrong pages of 4.3.0 beta 4 to 4.3.127 are recognised (4.3.129, 2026-12-25)
+
+> **⏳ Awaiting confirmation. Confirmed by:** *nobody yet.* The owner approved
+> the feature on 2026-12-25; the wording and the details below wait. It is the
+> one exception to "a chart that has pages is left alone" and to "it says
+> nothing": it is about pages ChromIQ itself drew wrongly, never about a page
+> that came with a chart. The import still says nothing, and the .ti2 still
+> stays byte for byte.
+
+| Case | What happens | Where |
+|---|---|---|
+| a chart is shown (profiling, verification or calibration, any run, a restored one) | 0.7 seconds later its pages are looked at on a thread of its own; loading waits for nothing | `ui/old_pages_check.py` |
+| the look | the drawing of the old versions is made once more in a scratch folder. Only when a patch of it is in another place than the .ti2 says AND the pages beside the chart are that drawing, pixel for pixel but for the line of text with name and date, are they wrong | `workflow/old_wrong_pages.py` |
+| anything else: other pictures, another number of pages, changed pages, no ArgyllCMS, a file that cannot be read | nothing is said, nothing changes | `old_wrong_pages._judge` |
+| the same chart again | the answer is remembered by the content of the .ti2 and the pages (setting `old_pages_checked`, the last 400), not in the project; for pages written since the app was started, for this session only | `OldPagesCheck._remember` |
+| the pages are wrong | a line under the preview of Print Chart says so (M-OLD-PAGES-NOTICE), and M-OLD-PAGES-FOUND asks once: draw the right pages, or leave everything. Escape and the close button leave. It waits while any other window or list is open and while something is measured, averaged, built or running | `OldPagesCheck._quiet`, `_ask` |
+| draw the right pages | drawn as for an import (section above) and compared before anything is touched; then the wrong pages move to `old/<date>/` beside the chart. The .ti2, measurements and profiles are not touched, a stored copy in `chart/` neither. Create Chart, Print Chart and Measure show the new pages, the settings on screen stay | `chart_import.draw_right_pages` |
+| none can be drawn | M-OLD-PAGES-NOT-DRAWN; nothing changed, not asked again | `OldPagesCheck._draw` |
+| a file is locked or the disk is full | everything is put back; M-OLD-PAGES-NOT-PLACED; asked again next time | `chart_import._put_in_place` |
+| a print button is pressed on such pages | M-OLD-PAGES-PRINT first, once per chart and session, also after "leave". If the look is not finished, the print waits for it. An image picked by hand is only looked at here | `OldPagesCheck.may_print` |
+| another chart, the project or the app is closed | the look ends at once, the tool it started included, and nothing is asked | `OldPagesCheck.shutdown` |
+
+Not recognised, because the places agree: pages of a chart printed through a
+printer calibration that were drawn without it, and values outside 0 to 100,
+which printtarg paints in another colour. Nor are pages recognised that were
+changed afterwards.
+
 ### ⏳ Awaiting confirmation: Guided keeps its pages, or asks (2026-11-15)
 
 **Confirmed by:** *nobody yet.*

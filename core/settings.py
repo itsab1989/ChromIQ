@@ -68,6 +68,9 @@ DEFAULTS: dict[str, Any] = {
     "chart_fd9_gap_mm":          1.0,
     "chart_fd9_strip_gap_mm":    1.0,
     "chart_pages":               1,
+    # Charts whose page pictures were looked at (`ui.old_pages_check`), as a
+    # JSON object {content key: "fine" or "left"}. Never a chart's name.
+    "old_pages_checked":         "",
     # Which BUILT-IN presets the Create Chart lists show directly (Knut, #182
     # 5818659478), as a JSON object {preset key: shown}. It holds only the
     # person's OWN decisions from the window behind the gear button; "" means

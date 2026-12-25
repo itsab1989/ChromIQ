@@ -382,6 +382,12 @@ class MainWindow(QMainWindow):
             GradientOverlay(TAB_COLORS[_i], parent=_target)
 
         self._hint_primary_action_shortcuts()
+        # Pages an older version drew that do not match their chart (4.3.129)
+        from ui.old_pages_check import OldPagesCheck
+        self._old_pages = OldPagesCheck(
+            self, self._settings, self._tab_print,
+            busy=self._a_window_would_disturb,
+            redrawn=self._on_right_pages_drawn)
         self._tab_chart.chart_finished.connect(self._on_chart_generated)
         # Any Argyll tool starting or stopping can change what the masthead may
         # offer — see _refresh_masthead_availability.
@@ -1168,6 +1174,20 @@ class MainWindow(QMainWindow):
         except Exception:      # noqa: BLE001 — never fail a finished build
             log.warning("Could not refresh the run bar after a chart build",
                         exc_info=True)
+
+    def _a_window_would_disturb(self) -> bool:
+        """Whether something is going on that a window nobody asked for must
+        not interrupt: a measurement or an averaging set, a chart or profile
+        build, any Argyll tool, or the app closing."""
+        tab_m = self._tab_measure
+        return bool(getattr(self, "_closing", False)
+                    or self._busy_reason_for_delete(pressed=True)
+                    or getattr(tab_m, "_session_live", False)
+                    or getattr(tab_m, "_averaging_active", False))
+
+    def _on_right_pages_drawn(self, ti2: Path, pages: list, line: str) -> None:
+        self._tab_chart.show_redrawn_pages(ti2, pages, line)
+        self._tab_print._set_status(line)
 
     def _no_chart_guidance_text(self) -> str:
         """Guidance for the Print/Measure preview when the selected Profile-run /
@@ -3656,6 +3676,7 @@ class MainWindow(QMainWindow):
         # Chromium pointer during QApplication dealloc (EXC_BAD_ACCESS).
         self.hide()
         self._tab_check.shutdown_webengine()
+        self._old_pages.shutdown()
         self._tab_print.shutdown()
         self._settings.set("active_tab", self._tabs.currentIndex())
         # Only the target name is persisted; _restore_last_session derives every
