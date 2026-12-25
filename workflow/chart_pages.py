@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from core.logger import get_logger
@@ -56,6 +56,10 @@ class SheetPlaces:
     paper: "tuple[float, float] | None"
     lengths: "tuple[str, ...]" = ()         # what a DTP41 finds patches by
     rep: str = "iRGB"                       # COLOR_REP
+    #: SAMPLE_LOC -> (strip, patch in the strip), from 0; None = not known
+    order: "dict[str, tuple[int, int] | None]" = field(default_factory=dict)
+    landscape: bool = False                 # an i1iO page, turned when drawn
+    table: bool = False                     # an i1iO chart: patch 1 at any end
 
 
 def places_of(ti2: "Path | str") -> "SheetPlaces | None":
@@ -64,7 +68,9 @@ def places_of(ti2: "Path | str") -> "SheetPlaces | None":
     says (``NUMBER_OF_SETS``)."""
     from core.strip_utils import parse_passes_per_page
     from core.text_io import read_text
-    from workflow.layout_engine.labels import read_chart_text
+    from workflow.layout_engine.labels import (labels_from_keywords,
+                                               location_key, read_chart_text)
+    from workflow.layout_engine.page_frame import FRAME_KEYWORD
     from workflow.ti2_relayout import ChartSpec
     spec = ChartSpec.from_ti2(Path(ti2))
     text = read_text(Path(ti2), lenient=True)
@@ -80,7 +86,8 @@ def places_of(ti2: "Path | str") -> "SheetPlaces | None":
         if not loc or loc in cells:
             return None
         cells[loc] = p.dev
-    kw, _locs = read_chart_text(text)
+    kw, locs = read_chart_text(text)
+    labels = labels_from_keywords(kw, locs)
     try:
         steps = int(kw.get("STEPS_IN_PASS") or 0)
     except ValueError:
@@ -97,7 +104,10 @@ def places_of(ti2: "Path | str") -> "SheetPlaces | None":
         paper=(float(m.group(1)), float(m.group(2))) if m else None,
         lengths=tuple(kw.get(k, "") for k in (
             "PATCH_LENGTH", "GAP_LENGTH", "TRAILER_LENGTH")),
-        rep=spec.color_rep)
+        rep=spec.color_rep,
+        order={loc: location_key(labels, loc) for loc in cells},
+        landscape=(kw.get(FRAME_KEYWORD) or "").lower() == "landscape",
+        table="i1io" in (kw.get("TARGET_INSTRUMENT") or "").lower())
 
 
 def same_places(chart: "SheetPlaces | None",
@@ -132,6 +142,141 @@ def _paper_value(color_rep: str) -> float:
     return 100.0 if color_rep.lstrip("i").upper() in ("RGB", "W") else 0.0
 
 
+# -- what is really on the pages ---------------------------------------------
+#: A pixel shows a device value when it is this near (0..100): 8 bits a channel
+#: are steps of 0.39.
+_PIXEL_TOLERANCE = 0.6
+
+
+def on_the_pages(chart: SheetPlaces, tiffs) -> bool:
+    """Whether the PICTURES show the chart file's colours.
+
+    `same_places` compares two files; what a tool then paints is another
+    matter (every "Print grey" page of ChromIQ's own engine was a negative up
+    to 4.3.127 beside a perfectly right .ti2). So on every page the colours of
+    a few strips are looked up in the pixels, all patches of a strip in their
+    order from the top: the first and the last strip and those with the
+    darkest, the lightest and the most colourful patch. Needs no patch map, so
+    it is the same for every tool, and takes some hundredths of a second a
+    page."""
+    if not chart.cells or any(chart.order.get(loc) is None
+                              for loc in chart.cells):
+        return False
+    strips: "dict[int, dict[int, tuple[float, ...]]]" = {}
+    for loc, dev in chart.cells.items():
+        strip, step = chart.order[loc]
+        strips.setdefault(strip, {})[step] = dev
+    pages = [_picture(t, chart) for t in sorted(tiffs)]
+    if not pages or any(p is None for p in pages):
+        return False
+    if _pages_show(pages, strips, chart):
+        return True
+    # an i1iO's strips can start at any edge of the sheet (its options)
+    return chart.table and any(
+        _pages_show([(cols[::down, ::right], short) for cols, short in pages],
+                    strips, chart)
+        for down, right in ((-1, 1), (1, -1), (-1, -1)))
+
+
+def _pages_show(pages, strips, chart) -> bool:
+    if chart.strips is None and len(pages) > 1:
+        # the file does not say which strip is on which page
+        return all(any(_strip_columns(cols, short, strips[s])
+                       for cols, short in pages)
+                   for s in _telling(strips, sorted(strips), chart))
+    per_page = chart.strips or (max(strips) + 1,)
+    if len(per_page) != len(pages):
+        return False
+    first = 0
+    for (cols, short), count in zip(pages, per_page):
+        here = [s for s in range(first, first + count) if s in strips]
+        first += count
+        if not here:
+            continue
+        found = {s: _strip_columns(cols, short, strips[s])
+                 for s in _telling(strips, here, chart)}
+        # every strip is there, and they run from left to right
+        if not all(found.values()) or (
+                min(found[here[0]]) > max(found[here[-1]])):
+            return False
+    return True
+
+
+def _telling(strips, here, chart) -> "list[int]":
+    """The strips of *here* worth looking at."""
+    light = 1.0 if _paper_value(chart.rep) else -1.0
+    sums = {s: [light * sum(d) for d in strips[s].values()] for s in here}
+    colour = {s: max(max(d) - min(d) for d in strips[s].values()) for s in here}
+    return sorted({here[0], here[-1], min(here, key=lambda s: min(sums[s])),
+                   max(here, key=lambda s: max(sums[s])),
+                   max(here, key=lambda s: colour[s])})
+
+
+def _picture(tiff, chart):
+    """``(columns of pixels as the chart's device values, the least height of
+    a patch)``, None when the file cannot hold this kind of colour."""
+    import numpy as np
+    import tifffile
+    with tifffile.TiffFile(tiff) as f:
+        page = f.pages[0]
+        img, ink_page = page.asarray(), int(page.photometric) == 0
+        try:
+            num, den = page.tags["XResolution"].value
+            unit = int(page.tags["ResolutionUnit"].value)
+            dpi = num / den * (2.54 if unit == 3 else 1.0)
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):
+            dpi = 300.0
+    if img.ndim == 2:
+        img = img[..., None]
+    if chart.landscape:
+        img = np.rot90(img)                 # back to strips running down
+    full = 65535.0 if img.dtype == np.uint16 else 255.0
+    rep = chart.rep.lstrip("i").upper()
+    channels, n = img.shape[-1], len(next(iter(chart.cells.values())))
+    turned = False
+    if rep in ("W", "K") and n == 1 and channels in (1, 3):
+        # grey: light on a page of ours, ink on one of printtarg's
+        turned = (rep == "K") != (channels == 1 and ink_page)
+    elif rep == "CMY" and n == 3 and channels == 4:
+        img = img[..., :3]                  # a CMYK file with an empty K
+    elif channels != n or not (rep == "RGB" or (n > 3 and rep[:3] == "CMY")):
+        return None
+    # one column of pixels per millimetre is enough to meet every strip
+    step = max(1, int(dpi / 25.4))
+    cols = img[:, step // 2::step].astype(np.float32) * (100.0 / full)
+    return (100.0 - cols if turned else cols), max(3, step)
+
+
+def _strip_columns(cols, short: int, cells) -> "list[int]":
+    """The columns of *cols* that show the strip's colours one below the
+    other, in order (what lies between them, spacers, does not matter)."""
+    import numpy as np
+    want = [cells[k] for k in sorted(cells)]
+    want = np.array([w for i, w in enumerate(want) if not i or w != want[i - 1]],
+                    np.float32)
+    hits = []
+    for x in range(cols.shape[1]):
+        col = cols[:, x]
+        cut = np.flatnonzero((col[1:] != col[:-1]).any(axis=1)) + 1
+        start, end = np.r_[0, cut], np.r_[cut, len(col)]
+        flat = col[start[end - start >= short]]
+        if not len(flat):
+            continue
+        near = (np.abs(flat[None] - want[:, None]).max(axis=2)
+                <= _PIXEL_TOLERANCE)
+        if not near.any(axis=1).all():
+            continue
+        at = -1
+        for row in near:
+            nxt = np.flatnonzero(row[at + 1:])
+            if not len(nxt):
+                break
+            at += 1 + int(nxt[0])
+        else:
+            hits.append(x)
+    return hits
+
+
 @dataclass
 class DrawnPages:
     """A candidate that agreed with the chart, still in its scratch folder."""
@@ -160,6 +305,11 @@ def draw(ti2: Path, work: Path, bin_dir: Path) -> "DrawnPages | None":
             got = tool(ti2, spec, chart, folder, bin_dir)
         except Exception as exc:              # noqa: BLE001 — the next way
             log.info("%s: not drawn by way of %s: %s", ti2.name, how, exc)
+            continue
+        if got is not None and not on_the_pages(chart, got.tiffs):
+            log.warning("%s: the pages drawn by way of %s do not show the "
+                        "colours of the chart file, so they are not used",
+                        ti2.name, how)
             continue
         if got is not None:
             log.info("%s: every patch of the pages drawn (%s) is where the "
