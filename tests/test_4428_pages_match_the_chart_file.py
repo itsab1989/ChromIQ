@@ -305,7 +305,9 @@ def test_pages_moved_away_and_put_back_reach_print_and_measure(tab_and_run):
     tab._on_target_changed()
     away = run.dir.parent / pages[0].name
     pages[0].rename(away)
-    tab._on_target_changed()
+    assert tab._margin_tiffs
+    tab.open_project_manifest(_ctl.project_or_none().root / "project.json")
+    assert not tab._margin_tiffs        # "Measured from Preview" is empty too
     tab._on_target_changed()                            # said once
     assert "no pages" in tab._preview._notice_lbl.text()
     away.rename(pages[0])

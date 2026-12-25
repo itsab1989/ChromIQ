@@ -27914,6 +27914,8 @@ class TabChart(QWidget):
         self._shown_chart_stamp = stamp
         self._preview.clear()
         self._current_ti1_path = None
+        if getattr(self, "_margin_tiffs", None):
+            self._set_margin_chart([], None)    # nor the margins of a page gone
         self.chart_finished.emit([], ti2, False)
 
     def _no_chart_guidance(self) -> str:
