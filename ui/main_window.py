@@ -1128,8 +1128,14 @@ class MainWindow(QMainWindow):
             self._tab_print.note_generated_chart(Path(ti2))
             self._tab_measure.set_ti1_path(Path(ti2))
             # A real chart is loaded → clear any "no chart yet" guidance.
-            self._tab_print.set_chart_notice(None)
-            self._tab_measure.set_chart_notice(None)
+            notice = None
+            if not tiff_list:
+                # a chart file without pages: measurable, not printable
+                from workflow import measurement_messages as _mm
+                notice = "\n\n".join(_mm.M_CHART_WITHOUT_PAGES.render(
+                    generate=tr("Generate Chart")))
+            self._tab_print.set_chart_notice(notice)
+            self._tab_measure.set_chart_notice(notice)
         elif not tiff_list:
             # #130: an empty payload means the selected Profile-run / Run-type has
             # no chart yet (e.g. switched to Verification before its chart exists).

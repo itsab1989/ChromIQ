@@ -1,0 +1,210 @@
+"""Pages kept for an existing chart carry every patch where its .ti2 says.
+
+Up to 4.3.127 the pages of a chart imported without any were drawn with
+printtarg's standard settings and kept unseen. A chart laid out any other way
+got another sheet: `tests/data/b1_basti_et8550_1005` (33 strips of 28) came out
+as 52 strips of 18. Printed and measured, each reading would be filed under
+another patch. The colours are looked up in the TIFFs themselves here, at the
+places the page map gives, and compared with the imported file.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from tests.argyll_env import suite_bin
+from workflow.chart_import import chart_page_tiffs, rebuild_missing_pages
+
+_BIN = suite_bin()
+_ET = Path(__file__).parent / "data" / "b1_basti_et8550_1005" / "chart.ti2"
+
+pytestmark = pytest.mark.skipif(not (_BIN / "printtarg").exists(),
+                                reason="no ArgyllCMS on this machine")
+
+
+def _printtarg_chart(d: Path, *options: str) -> Path:
+    d.mkdir(parents=True, exist_ok=True)
+    subprocess.run([str(_BIN / "targen"), "-d2", "-f200", "c"], cwd=d,
+                   check=True, capture_output=True, timeout=300)
+    subprocess.run([str(_BIN / "printtarg"), "-pA4", "-t100", *options, "c"],
+                   cwd=d, check=True, capture_output=True, timeout=300)
+    return d / "c.ti2"
+
+
+def _alone(ti2: Path, folder: Path) -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    return Path(shutil.copy2(ti2, folder / "Imported.ti2"))
+
+
+def _patches_out_of_place(ti2: Path, pages) -> "tuple[int, int]":
+    """``(patches in the .ti2, how many the TIFFs show in another colour)``."""
+    from workflow.ti2_relayout import ChartSpec
+    boxes = {p["loc"]: p for p in json.loads(
+        ti2.with_suffix(".strips.json").read_text())["patches"]}
+    img = [np.asarray(Image.open(p).convert("RGB")) for p in pages]
+    patches = ChartSpec.from_ti2(ti2).patches
+    bad = 0
+    for p in patches:
+        b = boxes.get(p.loc)
+        if b is None:
+            bad += 1
+            continue
+        x, y = int(b["x"] + b["w"] / 2), int(b["y"] + b["h"] / 2)
+        seen = img[int(b["page"])][y, x] / 255 * 100
+        bad += bool(np.abs(seen - np.array(p.dev)).max() > 0.6)
+    return len(patches), bad
+
+
+def test_the_et8550_chart_comes_back_as_itself(tmp_path):
+    ti2 = _alone(_ET, tmp_path)
+    before = ti2.read_bytes()
+    pages = rebuild_missing_pages(ti2, _BIN)
+    assert len(pages) == 1                      # it was 4
+    assert _patches_out_of_place(ti2, pages) == (924, 0)
+    assert ti2.read_bytes() == before
+
+
+@pytest.mark.parametrize("options", [
+    ("-ii1", "-P"), ("-ii1", "-L", "-a1.2"), ("-iCM", "-n"),
+    ("-iCM", "-h", "-a0.9"), ("-iSS", "-a1.3"), ("-i3p", "-n")],
+    ids=" ".join)
+def test_printtarg_charts_made_with_options(options, tmp_path):
+    ti2 = _alone(_printtarg_chart(tmp_path / "made", *options), tmp_path / "in")
+    pages = rebuild_missing_pages(ti2, _BIN)
+    assert pages
+    assert _patches_out_of_place(ti2, pages)[1] == 0
+
+
+@pytest.mark.parametrize("instrument", ["i1", "CM", "SS"])
+def test_a_chart_drawn_right_before_is_the_same_to_the_pixel(instrument, tmp_path):
+    from workflow.ti2_relayout import ChartSpec, default_program, regenerate
+    ti2 = _alone(_printtarg_chart(tmp_path / "made", f"-i{instrument}"),
+                 tmp_path / "in")
+    spec = ChartSpec.from_ti2(ti2)
+    old = regenerate(spec, default_program(spec), tmp_path / "old", _BIN,
+                     basename=ti2.stem, with_twin=False)
+    pages = rebuild_missing_pages(ti2, _BIN)
+    assert len(pages) == len(old.tiffs) > 0
+    for new, was in zip(pages, sorted(old.tiffs)):
+        a, b = np.asarray(Image.open(new)), np.asarray(Image.open(was))
+        assert a.shape == b.shape
+        # printtarg prints the time of day in its line of text beside the
+        # chart; nothing else may differ, so a narrow band is all there is
+        rows, cols = np.nonzero((a != b).any(axis=2))
+        assert len(rows) == 0 or min(np.ptp(rows), np.ptp(cols)) < 40, new.name
+        assert len(rows) < 3000
+
+
+def test_printtargs_rounding_is_not_another_colour():
+    """printtarg writes the colours rounded to 8 bits. A chart file with the
+    exact values (every chart of ChromIQ's own engine) is still that sheet, and
+    was always drawn by printtarg: it must not be drawn another way now."""
+    from dataclasses import replace
+    from workflow.chart_pages import places_of, same_places
+    a = places_of(_ET)
+    rounded = {k: tuple(round(v * 2.55) / 2.55 for v in dev)
+               for k, dev in a.cells.items()}
+    assert rounded != a.cells
+    assert same_places(a, replace(a, cells=rounded))
+
+
+def test_a_dtp_chart_is_drawn_for_its_own_reader(tmp_path):
+    from workflow.chart_pages import draw
+    ti2 = _alone(_printtarg_chart(tmp_path / "made", "-i41"), tmp_path / "in")
+    got = draw(ti2, tmp_path, _BIN)
+    assert got is not None and got.how == "printtarg"
+
+
+def test_no_page_is_kept_when_none_matches(tmp_path, monkeypatch):
+    from workflow import chart_pages
+    ti2 = _alone(_ET, tmp_path)
+    monkeypatch.setattr(chart_pages, "_from_the_file", lambda *a: None)
+    assert rebuild_missing_pages(ti2, _BIN) == []
+    assert [p.name for p in tmp_path.iterdir()] == ["Imported.ti2"]
+
+
+def test_what_counts_as_the_same_sheet():
+    from dataclasses import replace
+    from workflow.chart_pages import places_of, same_places
+    a = places_of(_ET)
+    locs = list(a.cells)
+    swapped = dict(a.cells)
+    i = next(n for n in range(1, len(locs))
+             if a.cells[locs[n]] != a.cells[locs[0]])
+    swapped[locs[0]], swapped[locs[i]] = a.cells[locs[i]], a.cells[locs[0]]
+    assert same_places(a, a)
+    assert not same_places(a, replace(a, cells=swapped))
+    assert not same_places(a, replace(a, steps=18))
+    assert not same_places(a, replace(a, strips=(20, 13)))
+    assert not same_places(a, None)
+    assert same_places(a, replace(a, cells={**a.cells, "ZZ1": (100.,) * 3}))
+    assert not same_places(a, replace(a, cells={**a.cells, "ZZ1": (0.,) * 3}))
+
+
+# -- Restore Used Chart --------------------------------------------------------
+@pytest.fixture
+def tab_and_run(tmp_path, qapp):
+    from tests.test_no_chart_preview_guidance import _tab_with_project
+    tab, ctl = _tab_with_project(tmp_path)
+    tab._settings.set("argyll_bin_path", str(_BIN))
+    ctl.set_profile_run("run1")
+    run = ctl.project_or_none().current_run()
+    shutil.copy2(_ET, run.chart_ti2)
+    yield tab, ctl, run
+    tab.deleteLater()
+
+
+def _redraw_lays_out_another_sheet(tab, run):
+    """What the redraw after Restore Used Chart leaves when the options lay
+    the patches out differently: its own .ti2 and its own pages."""
+    from ui.tabs.tab_chart import _ChartRebuildGuard
+    from workflow.ti2_relayout import ChartSpec, default_program, regenerate
+    tab._rebuild_guard = _ChartRebuildGuard(run.chart_ti2)
+    spec = ChartSpec.from_ti2(run.chart_ti2)
+    res = regenerate(spec, default_program(spec), run.dir, _BIN,
+                     basename=run.stem, with_twin=False)
+    assert len(res.tiffs) == 4
+
+
+def test_restore_replaces_the_pages_of_another_sheet(tab_and_run):
+    tab, _ctl, run = tab_and_run
+    _redraw_lays_out_another_sheet(tab, run)
+    tab._release_rebuild_guard()
+    assert run.chart_ti2.read_bytes() == _ET.read_bytes()
+    pages = chart_page_tiffs(run.chart_ti2)
+    assert len(pages) == 1
+    assert _patches_out_of_place(run.chart_ti2, pages) == (924, 0)
+    assert "drawn from the chart file" in tab._log.toPlainText()
+
+
+def test_restore_keeps_no_page_that_does_not_match(tab_and_run, monkeypatch):
+    tab, _ctl, run = tab_and_run
+    _redraw_lays_out_another_sheet(tab, run)
+    monkeypatch.setattr("workflow.chart_import.rebuild_missing_pages",
+                        lambda *a: [])
+    tab._release_rebuild_guard()
+    assert chart_page_tiffs(run.chart_ti2) == []
+    assert "nothing to print" in tab._log.toPlainText()
+
+
+def test_a_chart_without_pages_is_not_called_no_chart(tab_and_run):
+    """The preview says what is so, and the chart file still goes to Measure:
+    a sheet of it may be printed already."""
+    tab, _ctl, run = tab_and_run
+    sent = []
+    tab.chart_finished.connect(lambda t, ti2, x: sent.append((list(t), ti2)))
+    tab._shown_chart_ti2 = None
+    tab._on_target_changed()
+    text = tab._preview._notice_lbl.text()
+    assert "This chart has no pages to show or print" in text
+    assert "No chart for this profile run" not in text
+    assert sent == [([], run.chart_ti2)]

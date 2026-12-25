@@ -150,6 +150,7 @@ AWAITING_APPROVAL: "set[str]" = {
     # 2026-12-24, 4.3.126: Save and stop on the original chartread needs the person
     "M-SAVE-NOT-FINISHED", "M-SAVE-ONLY-AFTER-LAST-SHEET",
     "M-END-UNCOUNTED",  # 2026-12-24, 4.3.127: a reading may be there that ChromIQ has not counted
+    "M-CHART-WITHOUT-PAGES",  # 2026-12-25, 4.3.128: the empty preview of a chart file without pages
     "M-CAL-FAILED-TRY-AGAIN",  # 2026-12-24, 4.3.127: the original chartread's calibration failed, its window is back
     "M-SAVE-NEEDS-CALIBRATION",  # 2026-12-24, 4.3.126: Save and stop at the original chartread's calibration prompt
     "M-SCAN-PRINTER-TO-RUN",  # 2026-12-10, #221: the scanner's printer measurement goes to its run

@@ -11577,5 +11577,9 @@
  "ChromIQ is saving what you have measured. One moment.": "ChromIQ 正在保存已测量的内容。请稍候。",
  "ChromIQ is ending the measurement. One moment.": "ChromIQ 正在结束测量。请稍候。",
  "The calibration did not succeed. Please put the instrument in place as described here, then press {start} to try again.\n\nWhat the instrument reported: {reason}": "校准未成功。请按这里的说明把仪器放到位，然后按 {start} 重试。\n\n仪器报告的内容：{reason}",
- "ChromIQ could not tell whether the last reading worked, so there may be readings it has not counted.": "ChromIQ 无法判断最后一次读取是否成功，因此可能存在未计入的读数。"
+ "ChromIQ could not tell whether the last reading worked, so there may be readings it has not counted.": "ChromIQ 无法判断最后一次读取是否成功，因此可能存在未计入的读数。",
+ "This chart has no pages to show or print": "这个色卡没有可显示或打印的页面",
+ "ChromIQ only keeps pages that have every patch exactly where the chart file (.ti2) says it is, and there are none for this chart.\n\nIf you have already printed it, you can still measure that print in the Measure tab.\n\nTo print a new sheet, make a new chart in the Create Chart tab with “{generate}”. It takes the place of this one.": "ChromIQ 只保留每个色块都与色卡文件 (.ti2) 所示位置完全一致的页面，而这个色卡没有这样的页面。\n\n如果你已经打印过它，仍然可以在「测量」标签页里测量那张打印件。\n\n要打印新的一张，请在「创建色卡」标签页里用「{generate}」创建新色卡。它会取代这一个。",
+ "Drawing the pages with the Create Chart options would have changed the chart, so the restored chart stays exactly as it was. Its pages have been drawn from the chart file instead: every patch is where your measurement expects it, but patch size and margins can differ from the first print.": "用「创建色卡」里的选项绘制页面会改变色卡，所以恢复出来的色卡保持原样。它的页面改为按色卡文件绘制：每个色块都在你的测量所对应的位置，但色块大小和页边距可能与第一次打印不同。",
+ "Drawing the pages with the Create Chart options would have changed the chart, so the restored chart stays exactly as it was. No pages could be drawn that match it, so there is nothing to print for it. Your measurement still matches the chart file beside it.": "用「创建色卡」里的选项绘制页面会改变色卡，所以恢复出来的色卡保持原样。无法绘制出与它相符的页面，因此没有可打印的内容。你的测量仍然与它旁边的色卡文件相符。"
 }

@@ -89,6 +89,26 @@ may not show according to the settings, margins and other features in the Create
 Chart tab in ChromIQ (it may also come from a completely different external
 source)."*
 
+### ⏳ Awaiting confirmation: pages are kept only when they match the chart file (4.3.128, 2026-12-25)
+
+> **⏳ Awaiting confirmation. Confirmed by:** *nobody yet.* How the ruling above
+> is kept; the ruling itself is unchanged: the .ti2 stays byte for byte, a chart
+> that has pages is left alone, the import says nothing.
+
+From 4.3.0 beta 4 to 4.3.127 the missing pages were drawn with printtarg's
+standard settings and kept without a look at where the patches had gone. A chart
+made any other way got another sheet: 924 patches in 33 strips of 28 came out as
+52 strips of 18.
+
+| Case | What happens | Where |
+|---|---|---|
+| a drawing is made for an existing chart | its own .ti2 is compared with the chart's: the colour at every strip and patch number, the patches per strip, the strips on each page. printtarg's rounding to 8 bits is not a difference | `chart_pages.same_places` |
+| printtarg's standard settings agree | kept, the same page as before | `chart_pages._with_printtarg` |
+| they do not, and `channels.json` holds the layout | drawn from that record | `chart_pages._from_the_record` |
+| there is no record, or it does not agree | ChromIQ's own layout engine draws the strips and patches per strip the file states; patch size and margins are the instrument's usual ones or what fits | `chart_pages._from_the_file` |
+| nothing agrees (among them a chart for a Beta instrument without its record, or with its Beta off) | no page is kept. Create Chart, Print Chart and Measure say so (M-CHART-WITHOUT-PAGES), and the chart can still be measured | `rebuild_missing_pages`, `_chart_file_without_pages` |
+| Restore Used Chart: the options lay the patches out differently | the chart file is put back as before; the pages just drawn are removed and drawn from the chart file as above, or there are none. The log says which | `_pages_for_the_kept_chart` |
+
 ### ⏳ Awaiting confirmation: Guided keeps its pages, or asks (2026-11-15)
 
 **Confirmed by:** *nobody yet.*
