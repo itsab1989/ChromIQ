@@ -89,6 +89,34 @@ may not show according to the settings, margins and other features in the Create
 Chart tab in ChromIQ (it may also come from a completely different external
 source)."*
 
+### ⏳ Awaiting confirmation: pages are kept only when they match the chart file (4.3.128, 2026-12-25)
+
+> **⏳ Awaiting confirmation. Confirmed by:** *nobody yet.* How the ruling above
+> is kept; the ruling itself is unchanged: the .ti2 stays byte for byte, a chart
+> that has pages is left alone, the import says nothing.
+
+From 4.3.0 beta 4 to 4.3.127 the missing pages were drawn with printtarg's
+standard settings and kept without a look at where the patches had gone. A chart
+made any other way got another sheet: 924 patches in 33 strips of 28 came out as
+52 strips of 18.
+
+| Case | What happens | Where |
+|---|---|---|
+| a drawing is made for an existing chart | its own .ti2 is compared with the chart's: the colour at every strip and patch number, the patches per strip, the strips on each page. printtarg's rounding to 8 bits is not a difference. This is done before any page is painted, and only the way that agrees is painted | `chart_pages.same_places` |
+| the pages are painted | the pixels are looked at too: on every page the colours of the first and last strip and of those with the darkest, the lightest and the most colourful patch. Pages that show other colours are not kept | `chart_pages.on_the_pages` |
+| `channels.json` holds the layout | drawn from that record first: only it gives the sheet that was first printed, patch size, margins and marks included | `chart_pages._from_the_record` |
+| there is no record, or it does not agree | printtarg's standard settings, as before 4.3.128 | `chart_pages._with_printtarg` |
+| they do not agree, or there is no ArgyllCMS | ChromIQ's own layout engine draws the strips and patches per strip the file states; patch size and margins are the instrument's usual ones or what fits | `chart_pages._from_the_file` |
+| the pages came another way than from the record | what describes the first sheet does not stay beside the new one: `.cht`, `_NN.cht`, `.pdf`, `.strips.json` and the original `.channels.json` move to `old/<date>/` beside the chart. The `.channels.json` that stays has no positions, sizes or edge marks any more | `chart_import._set_the_first_sheet_aside` |
+| one of those files cannot be moved (locked, or open in another program) | everything stays as it was and no page is kept; the import itself goes on, and the log names the file. Only the `.pdf` may stay beside the new pages, because no place is read from it | `chart_import._put_in_place` |
+| the disk is full, or a page cannot be put in its place | the pages get their names only when all of them are written, so no part of a set stays | `chart_import._put_in_place` |
+| the chart file asks for a value outside 0 to 100 | the page shows 0 or 100. printtarg prints another colour there, so its pages are not kept and ChromIQ's own engine draws the chart | `chart_pages.on_the_pages` |
+| the chart was printed through a printer calibration (`-K`) | the pages are drawn through it again. If the file holds a calibration and nothing says whether it was used, no page is drawn | `chart_pages.draw` |
+| the file has more or fewer rows than it says, or nothing agrees (among them a chart for a Beta instrument without its record, or with its Beta off) | no page is kept. Create Chart, Print Chart and Measure say so (M-CHART-WITHOUT-PAGES), Measure again after a reading, and the chart can still be measured | `places_of`, `rebuild_missing_pages`, `_chart_file_without_pages` |
+| the pages of a project's chart were moved or deleted | opening the project or the run only loads and draws nothing, as everywhere in this document. The same message says that the pages can be put back | `_chart_file_without_pages` |
+| drawing takes longer than 0.4 seconds | a small window says so (M-DRAWING-PAGES) and closes by itself when the pages are drawn and shown; the app's window stays alive | `ui/page_drawing_box.py` |
+| Restore Used Chart: the options lay the patches out differently | the chart file is put back as before; the pages just drawn are removed and drawn from the chart file as above, or there are none. The log says which | `_pages_for_the_kept_chart` |
+
 ### ⏳ Awaiting confirmation: Guided keeps its pages, or asks (2026-11-15)
 
 **Confirmed by:** *nobody yet.*

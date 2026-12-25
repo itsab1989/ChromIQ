@@ -130,11 +130,13 @@ def _page_content(page_elems: list[tuple], device_fields: list[str],
                   paper_w_mm: float, paper_h_mm: float, dpi: float,
                   cs_selected_name: str | None,
                   paper_dev01: tuple[float, ...],
-                  pad_k: bool = False) -> tuple[bytes, list[dict]]:
+                  pad_k: bool = False,
+                  ink_grey: bool = False) -> tuple[bytes, list[dict]]:
     """Build one page's content stream from its collected display list.
 
     Returns ``(content_bytes, image_requests)`` — image_requests describes any
     clip-strip rasters the page needs so the caller can add XObjects.
+    *ink_grey*: the one channel is black ink (COLOR_REP "K"), not light.
     """
     n = len(device_fields)
     devicen = cs_selected_name is not None
@@ -171,6 +173,8 @@ def _page_content(page_elems: list[tuple], device_fields: list[str],
             # CMYK / DeviceN: approximate the display colour in ink
             return tuple(v / 100.0 for v in
                          colorants.to_device_approx(values, device_fields))
+        if ink_grey:                           # black ink on a gray page: 0 = black
+            values = tuple(100.0 - v for v in values)
         return tuple(max(0.0, min(1.0, v / 100.0)) for v in values)
 
     for elem in page_elems:
@@ -230,7 +234,7 @@ def _page_content(page_elems: list[tuple], device_fields: list[str],
 
 def save_vector_pdf(result, target, out_path: str | Path, *,
                     paper_w_mm: float, paper_h_mm: float, dpi: float,
-                    rotate: int = 0) -> Path:
+                    rotate: int = 0, grey_ink_values: bool = False) -> Path:
     """Write the collected render as one multi-page vector PDF at *out_path*.
 
     *result* is a :class:`raster.RenderResult` produced with
@@ -238,6 +242,9 @@ def save_vector_pdf(result, target, out_path: str | Path, *,
     space). Requires the display list — raises if geometry wasn't collected.
     *rotate* (degrees clockwise, 0 by default) is written as every page's ``/Rotate``:
     a landscape i1iO chart's pages are drawn upright and shown turned (`page_frame`).
+    *grey_ink_values*: the values of a one channel black ink chart (GRAY_K) are
+    amounts of ink, as this engine collects them, and are turned round here. A
+    caller that hands over how light the grey is leaves it off.
     """
     if result.patch_geom is None:
         raise ValueError("render lacked collect_device_geom=True; no vector geometry")
@@ -280,7 +287,7 @@ def save_vector_pdf(result, target, out_path: str | Path, *,
     for pi, page_elems in enumerate(result.patch_geom):
         content, image_reqs = _page_content(
             page_elems, device_fields, paper_w_mm, paper_h_mm, dpi, cs_selected,
-            paper_dev01, pad_k=pad_k)
+            paper_dev01, pad_k=pad_k, ink_grey=grey_ink_values and suffixes == ["K"])
         content_z = zlib.compress(content, 6)
         content_obj = objs.add(
             (f"{len(objs.bodies)} 0 obj\n<< /Length {len(content_z)} "

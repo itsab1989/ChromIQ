@@ -6306,6 +6306,10 @@ class _ChartRebuildGuard:
 
     def __init__(self, ti2: Path) -> None:
         stem = Path(ti2).with_suffix("")
+        self.ti2 = Path(ti2)
+        #: Set by `put_back`: the redrawn pages carry patches at other places
+        #: than the chart file that was put back, so they must not be kept.
+        self.pages_are_of_another_sheet = False
         self._held: dict[Path, bytes] = {}
         for suffix in self.SUFFIXES:
             path = Path(str(stem) + suffix)
@@ -6411,7 +6415,14 @@ class _ChartRebuildGuard:
         that was measured is the truthful one. Only the files whose CHART
         changed are returned, which is what the person is told about.
         """
+        from workflow.chart_pages import places_of, same_places
         changed, cosmetic = [], []
+        drawn = None
+        if self.ti2 in self._held:
+            try:
+                drawn = places_of(self.ti2)      # still the redraw's own
+            except Exception:      # noqa: BLE001 — unreadable: not the same
+                pass
         for path, data in self._held.items():
             try:
                 if not path.is_file():
@@ -6428,6 +6439,12 @@ class _ChartRebuildGuard:
                 (cosmetic if same else changed).append(path.name)
             except OSError:
                 log.warning("could not put %s back after the rebuild", path)
+        if self.ti2.name in changed:
+            try:
+                self.pages_are_of_another_sheet = not same_places(
+                    places_of(self.ti2), drawn)
+            except Exception:      # noqa: BLE001
+                self.pages_are_of_another_sheet = True
         kept = []
         for path, data in self._companions.items():
             try:
@@ -12247,7 +12264,11 @@ class TabChart(QWidget):
             self._preview.clear()
             self._current_ti1_path = None
             # Nothing of the project being left stays with Print and Measure.
-            if getattr(self, "_shown_chart_ti2", None) is not None:
+            bare = self._chart_file_without_pages()
+            if bare is not None:
+                self._hand_over_a_chart_without_pages(bare)
+                self._preview.set_notice(self._no_chart_guidance())
+            elif getattr(self, "_shown_chart_ti2", None) is not None:
                 self._shown_chart_ti2 = None
                 self._shown_chart_stamp = None
                 self.chart_finished.emit([], None, False)
@@ -12314,7 +12335,8 @@ class TabChart(QWidget):
         if self._reflected_active:
             self._leave_reflected()
         self._say_if_chart_is_newer(ti2)
-        self._preview.set_notice(None)     # a real chart is showing — drop guidance
+        # a real chart is showing: drop guidance (without pages: say so)
+        self._preview.set_notice(None if tiffs else self._no_chart_guidance())
         self._preview.load_tiff(list(tiffs))
         # Feed the Chart-layout-information panel and the margin inspector, so
         # the "on screen" column shows the LOADED chart's real numbers (mavtop:
@@ -12353,6 +12375,11 @@ class TabChart(QWidget):
                 "Restored the chart's own layout settings — patch size, "
                 "spacers, margins, seed and patch count now show the "
                 "values this chart was made with."))
+        elif not tiffs:
+            # (both sentences below say what the preview shows)
+            from workflow import measurement_messages as M
+            self._log.appendPlainText(M.M_CHART_WITHOUT_PAGES.render(
+                generate=tr("Generate Chart"))[0])
         elif notes_too:
             self._log.appendPlainText(tr(
                 "This chart carries no saved layout recipe (made with "
@@ -27847,11 +27874,59 @@ class TabChart(QWidget):
                 f'{accent_for(SPEC_MAGENTA)}; '
                 f'font-style: italic;">{mark}</span>')
 
+    def _chart_file_without_pages(self) -> "Path | None":
+        """The selected target's chart file when it has one but no page
+        pictures, so that "No chart yet" would be untrue (4.3.128)."""
+        try:
+            ctl = self._target_ctl
+            proj = ctl.project_or_none()
+            if proj is None:
+                return None
+            if ctl.target.is_calibration():
+                ti2 = proj.calibration.ti2
+            else:
+                run_id = ctl.target.profile_run
+                if not run_id or not proj.has_run(run_id):
+                    return None
+                run = proj.run(run_id)
+                ti2 = (run.verify_chart_ti2 if ctl.target.is_verification()
+                       else run.chart_ti2)
+            from workflow.chart_import import chart_page_tiffs
+            return ti2 if ti2.is_file() and not chart_page_tiffs(ti2) else None
+        except Exception:      # noqa: BLE001 — a text, never fatal
+            return None
+
+    def _hand_over_a_chart_without_pages(self, ti2: Path) -> None:
+        """Empty the preview for a chart file without page pictures. It still
+        goes to Measure: a sheet of it may be printed already (4.3.128).
+
+        Not when only a measurement began or ended: the target is the same,
+        and handing the chart over again would load it anew in Measure, which
+        gives Start back and forgets the averaging in the middle of the read."""
+        if getattr(self._target_ctl, "only_measuring_changed", False) is True:
+            return
+        # not the stamp of the same chart WITH pages: they may have been moved
+        # away, or put back, since it was shown
+        if self._shown_chart_ti2 == ti2 and self._shown_chart_stamp == \
+                self._chart_stamp(ti2, pages=False):
+            return
+        self._shown_chart_ti2 = ti2
+        self._shown_chart_stamp = self._chart_stamp(ti2, pages=False)
+        self._preview.clear()
+        self._current_ti1_path = None
+        if getattr(self, "_margin_tiffs", None):
+            self._set_margin_chart([], None)    # nor the margins of a page gone
+        self.chart_finished.emit([], ti2, False)
+
     def _no_chart_guidance(self) -> str:
         """Friendly text for the empty preview when the selected Profile-run /
         Run-type has no chart yet (#130, Knut beta-6): explain that nothing is
         wrong and how to make the chart, tailored to Profiling vs Verification."""
         ctl = getattr(self, "_target_ctl", None)
+        if self._chart_file_without_pages() is not None:
+            from workflow import measurement_messages as M
+            return "\n\n".join(M.M_CHART_WITHOUT_PAGES.render(
+                generate=tr("Generate Chart")))
         if ctl is not None and ctl.target.is_verification():
             return tr(
                 "No verification chart for this run yet.\n\n"
@@ -28066,7 +28141,10 @@ class TabChart(QWidget):
             self._refresh_gamut_visibility()
             resolved = self._resolve_target_chart()
             if resolved is None:
-                if self._shown_chart_ti2 is not None:
+                bare = self._chart_file_without_pages()
+                if bare is not None:
+                    self._hand_over_a_chart_without_pages(bare)
+                elif self._shown_chart_ti2 is not None:
                     self._shown_chart_ti2 = None
                     self._shown_chart_stamp = None
                     self._preview.clear()
@@ -28122,7 +28200,7 @@ class TabChart(QWidget):
             self._inside_target_change = False
 
     @staticmethod
-    def _chart_stamp(ti2) -> "tuple | None":
+    def _chart_stamp(ti2, pages: bool = True) -> "tuple | None":
         """What makes a chart *this* chart on screen: its path AND when its
         ``.ti2`` was last written.
 
@@ -28134,13 +28212,17 @@ class TabChart(QWidget):
         buttons to get the screen to redraw preview."* Regenerating a chart into
         the same run has the same shape, and the overlay had exactly this bug in
         beta.75.
+
+        *pages* False marks a chart file shown without page pictures: the
+        same file with its pages back is another thing on screen (4.3.128).
         """
         if ti2 is None:
             return None
+        bare = () if pages else ("no pages",)
         try:
-            return (str(ti2), Path(ti2).stat().st_mtime_ns)
+            return (str(ti2), Path(ti2).stat().st_mtime_ns, *bare)
         except OSError:
-            return (str(ti2), None)
+            return (str(ti2), None, *bare)
 
     @staticmethod
     def _guard_holds_declaration(guard, ti2) -> bool:
@@ -28175,8 +28257,11 @@ class TabChart(QWidget):
         except Exception:  # noqa: BLE001 — never block on the sidecars
             log.warning("turned i1Profiler export failed", exc_info=True)
 
-    def _release_rebuild_guard(self) -> None:
+    def _release_rebuild_guard(self) -> "list[Path] | None":
         """Put the chart back if redrawing its pages changed it, and say so.
+
+        Returns the chart's pages when they had to be drawn a second time
+        (empty when none can be drawn that match it), else None.
 
         Called AFTER the verification chart has been filed into
         ``verifications/`` — the build lays its files at the run root and
@@ -28186,10 +28271,12 @@ class TabChart(QWidget):
         """
         guard, self._rebuild_guard = getattr(self, "_rebuild_guard", None), None
         if guard is None:
-            return
+            return None
         changed = guard.put_back()
         if not changed:
-            return
+            return None
+        if guard.pages_are_of_another_sheet:
+            return self._pages_for_the_kept_chart(guard)
         try:
             self._log.appendPlainText(tr(
                 "Redrawing the pages would have changed the chart itself, so "
@@ -28199,6 +28286,33 @@ class TabChart(QWidget):
                 "chart again in this tab if you need printable pages."))
         except Exception:      # noqa: BLE001 — never break a finished build
             log.warning("could not report the rebuild guard", exc_info=True)
+        return None
+
+    def _pages_for_the_kept_chart(self, guard) -> "list[Path]":
+        """Replace the pages a redraw has just made for another sheet (4.3.128).
+
+        They used to stay, with a log line saying so, and could be printed:
+        the readings of that print would then be filed under the wrong
+        patches. Now they go, and pages are drawn from the kept chart file
+        itself; there are none when that is not possible. A layout record the
+        restored chart did not have is the other sheet's too, and goes.
+        """
+        from core.file_manager import resolve_existing
+        from workflow import measurement_messages as M
+        from workflow.chart_import import chart_page_tiffs, rebuild_missing_pages
+        ti2 = guard.ti2
+        for page in chart_page_tiffs(ti2):
+            page.unlink(missing_ok=True)
+        for suffix in (".channels.json", ".strips.json"):
+            side = resolve_existing(ti2.with_suffix(suffix))
+            if side.is_file() and not guard.holds(side):
+                side.unlink()
+        from ui.ti2_loader import _bin_dir
+        bin_dir = _bin_dir(self._settings)
+        pages = rebuild_missing_pages(ti2, bin_dir) if bin_dir else []
+        self._log.appendPlainText(tr(
+            M._RESTORE_PAGES_FROM_FILE if pages else M._RESTORE_NO_PAGES))
+        return pages
 
     def _show_restored_chart_after_a_stop(self) -> None:
         """Put the run's own chart back on screen after a build was stopped.
@@ -28424,7 +28538,14 @@ class TabChart(QWidget):
             # and then re-tagged a line later — the restored chart came out
             # marked RANDOM_START when it had been laid out in fixed order, and
             # chartread reads those two differently.
-            self._release_rebuild_guard()
+            pages = self._release_rebuild_guard()
+            if pages is not None:
+                tiffs = pages
+                if pages:
+                    self._preview.load_tiff(pages)
+                else:
+                    self._preview.clear()
+                    self._preview.set_notice(self._no_chart_guidance())
             # The chart on disk is final now — either the redraw's, or the
             # restored bytes the guard put back. THIS is the chart the
             # declaration has to describe (see the deferral above).
@@ -28445,7 +28566,7 @@ class TabChart(QWidget):
             self._record_calibration_used(ti2)
             # Remember the .ti1 backing this chart so the Save Preset dialog can
             # offer to attach it.
-            ti1 = tiffs[0].parent / f"{stem}.ti1"
+            ti1 = ti2.with_suffix(".ti1")
             self._current_ti1_path = ti1 if ti1.is_file() else None
             # Baseline the auto-preview signature to what we just rendered, so the
             # refresh this generation triggers doesn't immediately re-render.

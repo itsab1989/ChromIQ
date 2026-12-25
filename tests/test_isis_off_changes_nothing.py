@@ -246,6 +246,10 @@ HOOKED_FILES = {
     "workflow/chart_creator.py",     # engine-only; no stamp; its words
     "workflow/chart_exports.py",     # the .txf and the .pxf's device name
     "workflow/chart_import.py",      # .isis.json companion
+    # only refuses: a chart with such a companion is drawn from its own
+    # record or not at all, nothing else asks (4.3.128); off is proved by
+    # test_4428_the_betas_off_change_no_pages.py
+    "workflow/chart_pages.py",
     # the order file pairs a measurement (measurement_import.py then says
     # "several pages" by the order's kind, read only from such an order)
     "workflow/i1profiler_turned.py",

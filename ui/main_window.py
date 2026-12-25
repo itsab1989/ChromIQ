@@ -159,6 +159,10 @@ class MainWindow(QMainWindow):
 
     def __init__(self, settings: AppSettings) -> None:
         super().__init__()
+        # missing pages of a chart are drawn with the window alive (4.3.128)
+        from ui.page_drawing_box import draw_while_waiting
+        from workflow import chart_import
+        chart_import.wait_for_pages = draw_while_waiting
         self._settings  = settings
         # The log panels are user-resizable and share one remembered size, so
         # the helpers need somewhere to read and write it (Basti). Bound before
@@ -1128,8 +1132,14 @@ class MainWindow(QMainWindow):
             self._tab_print.note_generated_chart(Path(ti2))
             self._tab_measure.set_ti1_path(Path(ti2))
             # A real chart is loaded → clear any "no chart yet" guidance.
-            self._tab_print.set_chart_notice(None)
-            self._tab_measure.set_chart_notice(None)
+            notice = None
+            if not tiff_list:
+                # a chart file without pages: measurable, not printable
+                from workflow import measurement_messages as _mm
+                notice = "\n\n".join(_mm.M_CHART_WITHOUT_PAGES.render(
+                    generate=tr("Generate Chart")))
+            self._tab_print.set_chart_notice(notice)
+            self._tab_measure.set_chart_notice(notice)
         elif not tiff_list:
             # #130: an empty payload means the selected Profile-run / Run-type has
             # no chart yet (e.g. switched to Verification before its chart exists).
@@ -1795,7 +1805,9 @@ class MainWindow(QMainWindow):
         # Every tab shows the chart that was just opened, and Create Chart is
         # the one brought to the front — the tabs are numbered in workflow
         # order, so that is where a freshly opened chart is looked at first.
-        if not self._tab_print.has_pages():
+        # (a chart of the open project has said so already, M-CHART-WITHOUT-PAGES)
+        if (not self._tab_print.has_pages()
+                and self._tab_chart._chart_file_without_pages() != Path(loaded)):
             self._tab_print.set_chart_notice(tr(
                 "No TIFF files found matching the selected .ti2 file.\n\n"
                 "The chart's pages live beside it as “{stem}_01.tif” and so on. "

@@ -520,6 +520,10 @@ def build_chart(
     apply_cal: bool = False,
     emit_cht: bool = False,
     label_rule: str = permutation.ARGYLL,
+    #: Stop once the .ti2 is written: where every patch goes, and no page,
+    #: which is a hundred times as fast (`workflow.chart_pages` asks this
+    #: before it draws). An FD-9 chart has a builder of its own and is drawn.
+    layout_only: bool = False,
     #: A calibration chart: lay each ink's ramp out on its own strip (see
     #: `calibration_ramps`). Rewrites the .ti1 in place when it is targen's
     #: pure ramp set; any other .ti1 is laid out exactly as it is.
@@ -1716,6 +1720,9 @@ def build_chart(
         from . import calibration
         with open(ti2_path, "a", encoding="utf-8") as fh:
             fh.write("\n" + calibration.cal_table_text(cal))
+    if layout_only:
+        return ChartResult(ti2_path=ti2_path, seed=seed, randomize=randomize,
+                           color_rep=target.color_rep, layout=layout)
 
     # Human-friendly placeholder values for {project}/{instrument}/{paper}/… in
     # chart text, clip text and the stamp. {page} is resolved per page inside
@@ -1919,7 +1926,7 @@ def build_chart(
         from . import vector_pdf
         pdf_path = vector_pdf.save_vector_pdf(
             render, printed, artefact(stem, ".pdf"),
-            paper_w_mm=w_mm, paper_h_mm=h_mm, dpi=dpi,
+            paper_w_mm=w_mm, paper_h_mm=h_mm, dpi=dpi, grey_ink_values=True,
             **({"rotate": _page_frame.TURN_DEG} if _landscape_pages else {}))
 
     rects = geometry.strip_rects_px(geom, w_mm, h_mm, layout, dpi)

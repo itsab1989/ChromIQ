@@ -658,15 +658,17 @@ def resolve_ti2(
         # project the file belongs to; nothing asked it.
         if controller is not None and loaded_root is None and inside_root is not None:
             return _handle_inside_nothing_open(parent, ti2_path, inside_root,
-                                               working_dir, controller)
+                                               working_dir, controller,
+                                               settings)
 
         if controller is not None and loaded_root is not None:
             if inside_root is not None and inside_root == loaded_root:
                 return _handle_inside_current(parent, ti2_path, working_dir,
-                                              controller)                      # A2a
+                                              controller, settings)            # A2a
             if inside_root is not None:
                 return _handle_inside_other(parent, ti2_path, inside_root,
-                                            working_dir, controller)           # A2b
+                                            working_dir, controller,
+                                            settings)                          # A2b
             full = _chart_import.is_full_project(ti2_path)
             if full is not None:
                 return _handle_full_project(parent, ti2_path, full, working_dir,
@@ -676,7 +678,7 @@ def resolve_ti2(
 
         # No project loaded → the original new-project flow (loads the first chart).
         if inside_root is not None:
-            return _handle_inside(parent, ti2_path, working_dir)
+            return _handle_inside(parent, ti2_path, working_dir, settings)
         return _handle_outside(parent, ti2_path, working_dir,
                                controller=controller,
                                bin_dir=_bin_dir(settings))
@@ -960,7 +962,8 @@ def _enter_the_new_project(controller, ti2_in_project, working_dir) -> None:
     log.info("imported chart: opened the new project at %s", root)
 
 
-def _copy_out_new_project(parent, ti2_path, working_dir, controller=None):
+def _copy_out_new_project(parent, ti2_path, working_dir, controller=None,
+                          settings=None):
     """Reuse the classic 'copy to a new profile project' flow (name prompt +
     copy), used by the 'Use as base for a new profile' choice."""
     ti1, tiffs = _related_files(ti2_path)
@@ -968,18 +971,24 @@ def _copy_out_new_project(parent, ti2_path, working_dir, controller=None):
     if res is None:
         return None
     name, overwrite = res
-    out = _copy_files(ti2_path, ti1, tiffs, working_dir, name, overwrite=overwrite)
+    out = _copy_files(ti2_path, ti1, tiffs, working_dir, name,
+                      overwrite=overwrite, bin_dir=_bin_dir(settings))
     _enter_the_new_project(controller, out[0] if out else None, working_dir)
     return out
 
 
 def _bin_dir(settings) -> "Path | None":
-    """The ArgyllCMS binaries, or None when nobody passed the settings along.
+    """The folder of the ArgyllCMS binaries as set, there or not, or None when
+    nobody passed the settings along.
 
     None means "copy and draw nothing", which is what an import did before a
     chart arriving with no pages was found to leave a run that cannot be
     printed (Knut, #182 2026-09-11). Every live path passes the settings; the
     default keeps a caller that does not from changing behaviour by accident.
+
+    A folder that is not there is no reason to draw nothing (4.3.128): only
+    one of the ways of drawing is printtarg, ChromIQ's own layout engine needs
+    no ArgyllCMS (`workflow.chart_pages`).
     """
     if settings is None:
         return None
@@ -998,7 +1007,7 @@ def _bin_dir(settings) -> "Path | None":
         d = Path(raw or "/Applications/Argyll/bin")
     except Exception:      # noqa: BLE001 — never break an import on this
         return None
-    return d if d.is_dir() else None
+    return d
 
 
 def _handle_loose_into_project(parent, ti2_path, working_dir, controller,
@@ -1106,7 +1115,8 @@ def _info_dialog(parent, title: str, body: str) -> None:
     InfoDialog(title, body, parent, min_width=560).exec()
 
 
-def _handle_inside_current(parent, ti2_path, working_dir, controller):
+def _handle_inside_current(parent, ti2_path, working_dir, controller,
+                           settings=None):
     """A2a — the file is inside the currently loaded project."""
     run_id, verif = _run_and_kind_for_ti2(ti2_path)
     n = run_id[3:] if run_id.startswith("run") else run_id
@@ -1128,12 +1138,13 @@ def _handle_inside_current(parent, ti2_path, working_dir, controller):
         _, tiffs = _related_files(ti2_path)
         return ti2_path, tiffs
     if key == "new":
-        return _copy_out_new_project(parent, ti2_path, working_dir, controller)
+        return _copy_out_new_project(parent, ti2_path, working_dir, controller,
+                                     settings)
     return None
 
 
 def _handle_inside_nothing_open(parent, ti2_path, inside_root, working_dir,
-                                controller):
+                                controller, settings=None):
     """No project is open and the chart lives in one — offer to open it.
 
     The same two choices as A2b, worded for the case where there is nothing to
@@ -1174,11 +1185,13 @@ def _handle_inside_nothing_open(parent, ti2_path, inside_root, working_dir,
         _, tiffs = _related_files(ti2_path)
         return ti2_path, tiffs
     if key == "new":
-        return _copy_out_new_project(parent, ti2_path, working_dir, controller)
+        return _copy_out_new_project(parent, ti2_path, working_dir, controller,
+                                     settings)
     return None
 
 
-def _handle_inside_other(parent, ti2_path, inside_root, working_dir, controller):
+def _handle_inside_other(parent, ti2_path, inside_root, working_dir, controller,
+                         settings=None):
     """A2b — the file is inside a DIFFERENT current-structure project."""
     other = inside_root.name
     key = _choice_dialog(parent, tr("Load another profile project"), "", [
@@ -1204,7 +1217,8 @@ def _handle_inside_other(parent, ti2_path, inside_root, working_dir, controller)
         _, tiffs = _related_files(ti2_path)
         return ti2_path, tiffs
     if key == "new":
-        return _copy_out_new_project(parent, ti2_path, working_dir, controller)
+        return _copy_out_new_project(parent, ti2_path, working_dir, controller,
+                                     settings)
     return None
 
 
@@ -1584,6 +1598,7 @@ def _handle_inside(
     parent: "QWidget",
     ti2_path: Path,
     working_dir: Path,
+    settings=None,
 ) -> tuple[Path, list[Path]] | None:
     from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout
 
@@ -1662,7 +1677,8 @@ def _handle_inside(
         if result is None:
             return None
         new_name, overwrite = result
-        out = _copy_files(ti2_path, ti1, tiffs, working_dir, new_name, overwrite=overwrite)
+        out = _copy_files(ti2_path, ti1, tiffs, working_dir, new_name,
+                          overwrite=overwrite, bin_dir=_bin_dir(settings))
         if overwrite:
             _say_where_the_old_project_went(parent, new_name, working_dir / new_name)
         return out

@@ -164,6 +164,45 @@ M_SAVE_NEEDS_CALIBRATION = _m(
     "the measurement by itself. If it does not work, this window comes back.",
     approved=False)
 
+#: The empty preview of a chart file without page pictures (4.3.128), in
+#: Create Chart, Print Chart and Measure. True whatever the reason: a chart is
+#: only loaded when its project or run is opened, never drawn again then
+#: (`chart_load_and_generate_paths.md`), so moved pages can only be put back.
+M_CHART_WITHOUT_PAGES = _m(
+    "M-CHART-WITHOUT-PAGES",
+    "This chart has no pages to show or print",
+    "There are no page pictures beside the chart file (.ti2). Either they "
+    "were moved or deleted, or ChromIQ could not draw pages that match the "
+    "chart file exactly.\n\n"
+    "If you still have the pages, put them back beside the chart file and "
+    "open the project again. If you have already printed the chart, you can "
+    "still measure that print in the Measure tab.\n\n"
+    "To print a new sheet, make a new chart in the Create Chart tab with "
+    "\u201c{generate}\u201d. It takes the place of this one.",
+    approved=False)
+
+#: The small window while missing pages are drawn (4.3.128), when it takes
+#: longer than a moment. No button; it closes by itself.
+M_DRAWING_PAGES = _m(
+    "M-DRAWING-PAGES",
+    "Drawing the pages",
+    "ChromIQ is drawing the pages of this chart from its chart file. For a "
+    "chart with thousands of patches this takes a few seconds.",
+    approved=False)
+
+#: The Create Chart log after Restore Used Chart, when the options drew another
+#: sheet than the chart that was restored (4.3.128): see M-CHART-WITHOUT-PAGES.
+_RESTORE_PAGES_FROM_FILE = (
+    "Drawing the pages with the Create Chart options would have changed the "
+    "chart, so the restored chart stays exactly as it was. Its pages have been "
+    "drawn from the chart file instead: every patch is where your measurement "
+    "expects it, but patch size and margins can differ from the first print.")
+_RESTORE_NO_PAGES = (
+    "Drawing the pages with the Create Chart options would have changed the "
+    "chart, so the restored chart stays exactly as it was. No pages could be "
+    "drawn that match it, so there is nothing to print for it. Your "
+    "measurement still matches the chart file beside it.")
+
 #: The original chartread's calibration failed (4.3.127): stands at the top of
 #: the "Calibration Required" window, which comes back. {reason}: chartread's
 #: own words.
@@ -20537,6 +20576,8 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_REPLACE_FAILED,
     M_PROFILE_INSTALL_REPLACE,
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
+    M_CHART_WITHOUT_PAGES,
+    M_DRAWING_PAGES,
     M_SAVE_NEEDS_CALIBRATION, M_CAL_FAILED_TRY_AGAIN, M_END_UNCOUNTED,
     M_SAVE_NOT_FINISHED,
     M_SAVE_ONLY_AFTER_LAST_SHEET, M_CR30_STOCK_READER,

@@ -85,12 +85,13 @@ def test_the_binaries_are_read_the_way_the_rest_of_the_app_reads_them(qapp,
     st = AppSettings()
     st._qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
     st.set("argyll_bin_path", "")
-    default = Path("/Applications/Argyll/bin")   # the app's own fallback
-    got = _bin_dir(st)
-    assert got == (default if default.is_dir() else None), got
+    # the app's own fallback
+    assert _bin_dir(st) == Path("/Applications/Argyll/bin")
 
 
-def test_a_path_that_is_not_there_answers_none(qapp, tmp_path):
+def test_a_missing_argyll_folder_does_not_stop_the_drawing(qapp, tmp_path):
+    """It answered None until 4.3.128, and nothing was drawn, though ChromIQ's
+    own layout engine needs no ArgyllCMS."""
     from PyQt6.QtCore import QSettings
 
     from core.settings import AppSettings
@@ -98,7 +99,29 @@ def test_a_path_that_is_not_there_answers_none(qapp, tmp_path):
     st = AppSettings()
     st._qs = QSettings(str(tmp_path / "s2.ini"), QSettings.Format.IniFormat)
     st.set("argyll_bin_path", str(tmp_path / "nowhere"))
-    assert _bin_dir(st) is None
+    assert _bin_dir(st) == tmp_path / "nowhere"
+
+
+def test_a_chart_copied_out_of_a_project_is_drawn_too(qapp, tmp_path,
+                                                      monkeypatch):
+    """"Use as base for a new profile" on a chart whose pages are gone."""
+    import shutil
+
+    from ui import ti2_loader as L
+    from workflow.chart_import import chart_page_tiffs
+    src = tmp_path / "src"
+    src.mkdir()
+    ti2 = Path(shutil.copy2(ROOT / "tests" / "data" / "b1_basti_et8550_1005"
+                            / "chart.ti2", src / "chart.ti2"))
+
+    class NoArgyll:
+        def get(self, key, default=None):
+            return str(tmp_path / "nowhere") if key == "argyll_bin_path" else default
+    monkeypatch.setattr(L, "_ask_profile_name", lambda *a, **k: ("Base", False))
+    monkeypatch.setattr(L, "_enter_the_new_project", lambda *a, **k: None)
+    new, tiffs = L._copy_out_new_project(None, ti2, tmp_path / "work", None,
+                                         NoArgyll())
+    assert len(tiffs) == 1 and chart_page_tiffs(new) == tiffs
 
 
 def test_no_settings_means_no_drawing(qapp):

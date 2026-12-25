@@ -356,6 +356,13 @@ def chart_page_tiffs(ti2_path: "Path | str") -> "list[Path]":
                              "_*.tif", "_*.tiff"))
 
 
+#: How the app waits while pages are drawn: ``wait_for_pages(job)`` runs *job*
+#: and returns its result. The main window puts `ui.page_drawing_box.
+#: draw_while_waiting` here (a worker thread, the busy cursor and, when it
+#: takes longer, a small window); without a window the job simply runs.
+wait_for_pages = None
+
+
 @writes_chart_pages
 def rebuild_missing_pages(ti2_path: "Path | str",
                           bin_dir: "Path | str") -> "list[Path]":
@@ -366,10 +373,17 @@ def rebuild_missing_pages(ti2_path: "Path | str",
     beside it if the import brought none, because a run holding a `.ti2` and no
     patch set cannot be restored or re-laid-out later either.
 
-    **The `.ti2` is preserved.** printtarg writes one of its own as a
+    **The `.ti2` is preserved.** The layout tool writes one of its own as a
     side effect of drawing, and it is discarded: the imported file is what the
     measurement will be read against, and a chart that quietly changes under a
     sheet somebody has already printed is the fault this is meant to prevent.
+
+    **AND THE PAGES AGREE WITH IT, OR THERE ARE NONE (4.3.128).** Before it is
+    discarded, the drawing's own `.ti2` is compared with the imported one:
+    pages are kept only when every patch sits where the imported file says
+    (`workflow.chart_pages`). Until 4.3.127 printtarg's standard layout was
+    kept unseen, so most charts not made with exactly those settings got
+    pages whose patches were somewhere else.
     """
     ti2 = Path(ti2_path)
     have = chart_page_tiffs(ti2)
@@ -377,49 +391,183 @@ def rebuild_missing_pages(ti2_path: "Path | str",
         return have
     import tempfile
 
-    from workflow.ti2_relayout import ChartSpec, default_program, regenerate
-    try:
-        spec = ChartSpec.from_ti2(ti2)
-    except Exception as exc:              # noqa: BLE001 — a file we cannot read
-        log.warning("cannot read %s as a chart, so no pages were drawn: %s",
-                    ti2.name, exc)
-        return []
-    if not spec.patches:
-        return []
+    from workflow import chart_pages
     work = Path(tempfile.mkdtemp(prefix="chromiq_pages_"))
-    try:
-        res = regenerate(spec, default_program(spec), work, Path(bin_dir),
-                         basename=ti2.stem, with_twin=False)
-    except Exception as exc:              # noqa: BLE001 — printtarg said no
-        log.warning("could not draw the pages of %s: %s", ti2.name, exc)
-        shutil.rmtree(work, ignore_errors=True)
-        return []
     out: list[Path] = []
     try:
-        # One page is <stem>.tif and several are <stem>_01.tif…, which is
-        # printtarg's own convention and the one the run folder already uses.
-        many = len(res.tiffs) > 1
-        for i, tif in enumerate(sorted(res.tiffs), start=1):
-            dst = ti2.with_name(f"{ti2.stem}_{i:02d}{tif.suffix}" if many
-                                else f"{ti2.stem}{tif.suffix}")
-            shutil.copy2(tif, dst)
-            out.append(dst)
-        ti1 = ti2.with_suffix(".ti1")
-        made_ti1 = work / f"{ti2.stem}.ti1"
-        if not ti1.exists() and made_ti1.exists():
-            shutil.copy2(made_ti1, ti1)
+        try:
+            def job():
+                return chart_pages.draw(ti2, work, Path(bin_dir))
+            got = wait_for_pages(job) if wait_for_pages else job()
+        except Exception as exc:          # noqa: BLE001 — a file we cannot read
+            log.warning("cannot read %s as a chart, so no pages were drawn: %s",
+                        ti2.name, exc)
+            return []
+        if got is None or not got.tiffs:
+            log.warning("%s: no pages were kept, because none could be drawn "
+                        "with every patch where the chart file says", ti2.name)
+            return []
+        try:
+            out = _put_in_place(ti2, got)
+        except OSError as exc:            # a full disk, a locked file
+            log.warning("%s: no pages were kept, because they or the files "
+                        "beside them could not be put in place: %s",
+                        ti2.name, exc)
+            return []
     finally:
         shutil.rmtree(work, ignore_errors=True)
     log.info("drew %d pages for the imported chart %s", len(out), ti2.name)
-    if out:
+    if got.how != "record":
+        # (pages drawn from the chart's own record have the frame in place)
         drop_frame_claim(ti2)
     return out
+
+
+def _put_in_place(ti2: Path, got) -> "list[Path]":
+    """The drawn pages *got* beside *ti2*: all of them, or everything as it was
+    and an OSError.
+
+    They are copied under other names first (a full disk stops here, with
+    nothing changed), then the files that describe another sheet are set aside,
+    and only then the pages get their names. So new pages never stand beside
+    the patch places of the old sheet, not even when a file cannot be moved
+    (locked, or on Windows open in another program)."""
+    # One page is <stem>.tif and several are <stem>_01.tif…, which is
+    # printtarg's own convention and the one the run folder already uses.
+    many = len(got.tiffs) > 1
+    pages = [(tif, ti2.with_name(f"{ti2.stem}_{i:02d}{tif.suffix}" if many
+                                 else f"{ti2.stem}{tif.suffix}"))
+             for i, tif in enumerate(sorted(got.tiffs), start=1)]
+    beside = []
+    ti1 = ti2.with_suffix(".ti1")
+    if not ti1.exists() and got.ti1 is not None and got.ti1.exists():
+        beside.append((got.ti1, ti1))
+    # where the patches are on THESE pages, for the preview
+    places = ti2.with_suffix(".strips.json")
+    if got.strips_json is not None and not (
+            got.how == "record" and places.is_file()
+            and places.read_bytes() == got.strips_json.read_bytes()):
+        beside.append((got.strips_json, places))
+    parts = {dst: dst.with_name(dst.name + ".part")
+             for _src, dst in beside + pages}
+    moved: "dict[Path, Path]" = {}
+    placed: "list[Path]" = []
+    try:
+        for src, dst in beside + pages:
+            shutil.copy2(src, parts[dst])
+        if got.how != "record":
+            # another sheet than the one the chart's side files describe
+            _set_the_first_sheet_aside(ti2, moved)
+        for dst, part in parts.items():     # the pages last
+            new = not dst.exists()
+            part.replace(dst)
+            if new:
+                placed.append(dst)
+    except OSError:
+        for path in (*placed, *parts.values()):
+            path.unlink(missing_ok=True)
+        for src, kept in moved.items():     # (over what was written since)
+            kept.replace(src)
+        for folder in {kept.parent for kept in moved.values()}:
+            try:
+                folder.rmdir()
+                folder.parent.rmdir()       # old/, when it was made for this
+            except OSError:
+                pass
+        raise
+    return [dst for _src, dst in pages]
+
+
+#: What ``channels.json`` records of the SHEET a chart was laid out on: where
+#: every strip and patch is (pixels, with their resolution and paper), the ink
+#: edges beside the strip letters, and printtarg's own scan recognition pages.
+#: (The places of a frame for camera photos and a centre cross go with them,
+#: `edge_frame.RECORD_KEY` and `CROSS_RECORD_KEY`.) What stays says how the
+#: chart was made and holds on any sheet: engine and version, seed, colour
+#: kind, date, label patterns and rule, strip length, the recipe, and, outside
+#: ``layout``, the inks, the notes and the printer calibration.
+_PLACES_ON_THE_SHEET = ("strips", "patches", "dpi", "paper_mm",
+                        "label_band_bottom_px", "patch_ink_top_px",
+                        "cht_pages", "locs")
+
+
+def _can_be_moved(path: Path) -> bool:
+    """Whether *path* can leave its place: not when it is locked, nor on
+    Windows while another program has it open."""
+    probe = path.with_name(path.name + ".moving")
+    try:
+        path.rename(probe)
+        probe.rename(path)
+    except OSError:
+        return False
+    return True
+
+
+def _set_the_first_sheet_aside(ti2: Path, moved: "dict[Path, Path]") -> None:
+    """Pages of another sheet are about to stand beside *ti2*: patch size and
+    margins can differ from the sheet the chart was first printed on. Every
+    file that says where the patches are on THAT sheet leaves its place, or it
+    would be used with the new pages: the scan recognition files (``.cht``, one
+    a page), the printable PDF, the patch map (``.strips.json``), and what
+    ``channels.json`` holds of it.
+
+    Nothing is lost. The files move, as they are, into the ``old/<date>/``
+    folder beside the chart (a run's own, or ``verifications/old/``), where
+    every displaced file goes, and ``channels.json`` stays without the places,
+    its original in the same folder: somebody who has the first print can still
+    scan and read it with them.
+
+    When a file that holds places cannot be moved, nothing is and this raises
+    an OSError: no page may stand beside it. Only the PDF may stay then (it is
+    often open in a viewer): ChromIQ reads no place from it, and it is a whole
+    chart by itself. *moved* gets every move, for the caller to undo."""
+    import json
+
+    from core.file_manager import Run, stem_files
+    from core.text_io import read_text
+    from workflow.layout_engine import edge_frame as _ef
+    side = ti2.with_suffix(".channels.json")
+    kept = None
+    try:
+        doc = json.loads(read_text(side))
+        layout = doc.get("layout") if isinstance(doc, dict) else None
+    except (OSError, ValueError):
+        layout = None
+    if isinstance(layout, dict):
+        gone = [k for k in (*_PLACES_ON_THE_SHEET, _ef.RECORD_KEY,
+                            _ef.CROSS_RECORD_KEY) if k in layout]
+        for key in gone:
+            layout.pop(key)
+        if layout.get("engine") in ("printtarg", "derived"):
+            doc.pop("layout")               # it was the places and nothing else
+        if gone:
+            kept = json.dumps(doc)
+    paths = [ti2.with_suffix(ext) for ext in (".cht", ".pdf", ".strips.json")]
+    paths += [p for p in stem_files(ti2.parent, ti2.stem, "_*.cht")
+              if p.stem.rsplit("_", 1)[-1].isdigit()]
+    if kept is not None:
+        paths.append(side)
+    stuck = [p for p in paths if p.exists() and not _can_be_moved(p)]
+    if any(p.suffix != ".pdf" for p in stuck):
+        raise PermissionError("cannot be moved: "
+                              + ", ".join(p.name for p in stuck))
+    if stuck:
+        log.warning("%s: %s cannot be moved (locked or open), so it stays. It "
+                    "shows the sheet the chart was first printed on",
+                    ti2.name, stuck[0].name)
+    where = Run.for_dir(ti2.parent).archive_to_old(
+        [p for p in paths if p not in stuck], moved=moved)
+    if kept is not None:
+        side.write_text(kept, encoding="utf-8")
+    if where is not None:
+        log.info("%s: the files that describe the sheet it was first printed "
+                 "on are kept in %s", ti2.name, where)
 
 
 def drop_frame_claim(ti2_path: "Path | str") -> bool:
     """THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS ARE CLAIMED ONLY
     WHERE THEY ARE (4.3.106, the audit of 2026-12-13, row 25). Pages drawn
-    again by printtarg put every patch in printtarg's own order, so a frame
+    again without the chart's recorded layout have no frame, so a frame
     or cross recorded for the chart (``channels.json`` / ``strips.json``) is
     no longer in its fixed places. That record is removed (the patches stay,
     as ordinary patches), silently: Knut's ruling above says this tells
@@ -455,7 +603,7 @@ def drop_frame_claim(ti2_path: "Path | str") -> bool:
     if dropped:
         # for the log file only: Knut's ruling above, this says nothing to
         # the user
-        log.info("%s: pages drawn by printtarg, the frame/cross record of "
+        log.info("%s: pages drawn without them, the frame/cross record of "
                  "the chart was removed (its patches are ordinary now)",
                  ti2.name)
     return dropped
