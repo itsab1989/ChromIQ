@@ -14,9 +14,9 @@ So a drawing is a CANDIDATE here. Each one is drawn into a scratch folder, the
 ``.ti2`` its tool writes for it is compared with the chart's own
 (:func:`same_places`), and only a candidate that agrees is kept:
 
-1. printtarg at its standard settings, as before;
-2. the chart's own recorded layout (``channels.json``), which is the sheet it
+1. the chart's own recorded layout (``channels.json``), which is the sheet it
    was first printed on;
+2. printtarg at its standard settings, as before;
 3. ChromIQ's layout engine, given the strips and the patches per strip the file
    itself states.
 
@@ -42,8 +42,11 @@ _DEV_TOLERANCE = 0.25
 
 #: Sheets that need marks of their own, recorded beside the chart, to be found
 #: by their instrument, and the DTP strip readers' cut strips: never drawn from
-#: the counts alone (step 3).
+#: the counts alone (step 3), and never by printtarg, which knows only the DTPs.
 _NOT_FROM_COUNTS = ("fd-9", "fd9", "i1io", "isis", "barbieri", "dtp")
+#: The side files that place such marks. A chart that has one is drawn from its
+#: own record or not at all: another sheet would not be where the file says.
+_MARKS_FILES = (".fd9.json", ".i1io.json", ".isis.json", ".barbieri.json")
 
 
 @dataclass(frozen=True)
@@ -288,7 +291,10 @@ class DrawnPages:
 
 def draw(ti2: Path, work: Path, bin_dir: Path) -> "DrawnPages | None":
     """Pages for the chart *ti2*, drawn inside *work*, or None when no way of
-    drawing puts every patch where the file says it is."""
+    drawing puts every patch where the file says it is.
+
+    The chart's own record comes first: only that gives the sheet it was first
+    printed on, patch size, margins and marks included."""
     from workflow.ti2_relayout import ChartSpec
     spec = ChartSpec.from_ti2(ti2)
     chart = places_of(ti2)
@@ -296,9 +302,12 @@ def draw(ti2: Path, work: Path, bin_dir: Path) -> "DrawnPages | None":
         log.warning("%s does not say where each of its patches is, so no "
                     "pages were drawn", ti2.name)
         return None
-    for how, tool in (("printtarg", _with_printtarg),
-                      ("record", _from_the_record),
+    marks = any(ti2.with_suffix(ext).is_file() for ext in _MARKS_FILES)
+    for how, tool in (("record", _from_the_record),
+                      ("printtarg", _with_printtarg),
                       ("file", _from_the_file)):
+        if marks and how != "record":
+            break
         folder = work / how
         folder.mkdir(parents=True)
         try:
@@ -320,9 +329,15 @@ def draw(ti2: Path, work: Path, bin_dir: Path) -> "DrawnPages | None":
     return None
 
 
-# -- 1. printtarg, as before -------------------------------------------------
+# -- 2. printtarg, as before -------------------------------------------------
 def _with_printtarg(ti2, spec, chart, folder, bin_dir):
+    from core.text_io import read_text
     from workflow.ti2_relayout import default_program, regenerate
+    name = re.search(r'^TARGET_INSTRUMENT\s+"([^"]*)"',
+                     read_text(ti2, lenient=True), re.MULTILINE)
+    if name and any(w in name.group(1).lower()
+                    for w in _NOT_FROM_COUNTS if w != "dtp"):
+        return None
     for flag in _printtarg_flags(ti2, spec):
         sub = folder / flag
         res = regenerate(replace(spec, instrument_flag=flag),
@@ -347,7 +362,7 @@ def _printtarg_flags(ti2, spec) -> "list[str]":
         spec.instrument_flag]
 
 
-# -- 2. the layout recorded with the chart -----------------------------------
+# -- 1. the layout recorded with the chart -----------------------------------
 def _from_the_record(ti2, spec, chart, folder, bin_dir):
     from workflow.layout_engine.labels import label_rule_of_chart
     from workflow.layout_engine.presets import (LayoutRecipe,

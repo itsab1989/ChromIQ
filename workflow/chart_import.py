@@ -409,15 +409,12 @@ def rebuild_missing_pages(ti2_path: "Path | str",
         ti1 = ti2.with_suffix(".ti1")
         if not ti1.exists() and got.ti1 is not None and got.ti1.exists():
             shutil.copy2(got.ti1, ti1)
-        # where the patches are on THESE pages, for the preview: a map that
-        # came with the chart is of the sheet it was printed on
-        own_map = ti2.with_suffix(".strips.json")
-        if got.strips_json is not None:
-            shutil.copy2(got.strips_json, own_map)
-        else:
-            own_map.unlink(missing_ok=True)
         if got.how != "record":
-            _drop_patch_map(ti2)
+            # another sheet than the one the chart's side files describe
+            _set_the_first_sheet_aside(ti2)
+        # where the patches are on THESE pages, for the preview
+        if got.strips_json is not None:
+            shutil.copy2(got.strips_json, ti2.with_suffix(".strips.json"))
     finally:
         shutil.rmtree(work, ignore_errors=True)
     log.info("drew %d pages for the imported chart %s", len(out), ti2.name)
@@ -427,18 +424,64 @@ def rebuild_missing_pages(ti2_path: "Path | str",
     return out
 
 
-def _drop_patch_map(ti2: Path) -> None:
-    """Take the patch positions (pixels) out of the chart's ``channels.json``:
-    they belong to pages that were not imported. Everything else stays."""
+#: What ``channels.json`` records of the SHEET a chart was laid out on: where
+#: every strip and patch is (pixels, with their resolution and paper), the ink
+#: edges beside the strip letters, and printtarg's own scan recognition pages.
+#: (The places of a frame for camera photos and a centre cross go with them,
+#: `edge_frame.RECORD_KEY` and `CROSS_RECORD_KEY`.) What stays says how the
+#: chart was made and holds on any sheet: engine and version, seed, colour
+#: kind, date, label patterns and rule, strip length, the recipe, and, outside
+#: ``layout``, the inks, the notes and the printer calibration.
+_PLACES_ON_THE_SHEET = ("strips", "patches", "dpi", "paper_mm",
+                        "label_band_bottom_px", "patch_ink_top_px",
+                        "cht_pages", "locs")
+
+
+def _set_the_first_sheet_aside(ti2: Path) -> None:
+    """Pages of another sheet are about to stand beside *ti2*: patch size and
+    margins can differ from the sheet the chart was first printed on. Every
+    file that says where the patches are on THAT sheet leaves its place, or it
+    would be used with the new pages: the scan recognition files (``.cht``, one
+    a page), the printable PDF, the patch map (``.strips.json``), and what
+    ``channels.json`` holds of it.
+
+    Nothing is lost. The files move, as they are, into the ``old/<date>/``
+    folder beside the chart (a run's own, or ``verifications/old/``), where
+    every displaced file goes, and ``channels.json`` stays without the places,
+    its original in the same folder: somebody who has the first print can still
+    scan and read it with them."""
     import json
+
+    from core.file_manager import Run, stem_files
+    from core.text_io import read_text
+    from workflow.layout_engine import edge_frame as _ef
     side = ti2.with_suffix(".channels.json")
+    kept = None
     try:
-        doc = json.loads(side.read_text(encoding="utf-8"))
+        doc = json.loads(read_text(side))
+        layout = doc.get("layout") if isinstance(doc, dict) else None
     except (OSError, ValueError):
-        return
-    layout = doc.get("layout") if isinstance(doc, dict) else None
-    if isinstance(layout, dict) and layout.pop("patches", None) is not None:
-        side.write_text(json.dumps(doc), encoding="utf-8")
+        layout = None
+    if isinstance(layout, dict):
+        gone = [k for k in (*_PLACES_ON_THE_SHEET, _ef.RECORD_KEY,
+                            _ef.CROSS_RECORD_KEY) if k in layout]
+        for key in gone:
+            layout.pop(key)
+        if layout.get("engine") in ("printtarg", "derived"):
+            doc.pop("layout")               # it was the places and nothing else
+        if gone:
+            kept = json.dumps(doc)
+    paths = [ti2.with_suffix(ext) for ext in (".cht", ".pdf", ".strips.json")]
+    paths += [p for p in stem_files(ti2.parent, ti2.stem, "_*.cht")
+              if p.stem.rsplit("_", 1)[-1].isdigit()]
+    if kept is not None:
+        paths.append(side)
+    where = Run.for_dir(ti2.parent).archive_to_old(paths)
+    if kept is not None:
+        side.write_text(kept, encoding="utf-8")
+    if where is not None:
+        log.info("%s: the files that describe the sheet it was first printed "
+                 "on are kept in %s", ti2.name, where)
 
 
 def drop_frame_claim(ti2_path: "Path | str") -> bool:
