@@ -451,7 +451,7 @@ PROFILE_MAKER = (
 
 PROFILE_MODEL = (
     "The model of your printer, for example SC-P900. It is stored in "
-    "the profile as information, and some programs show it.\n\n"
+    "the profile, and some programs show it.\n\n"
     "You can leave it empty; ChromIQ then uses the profile "
     "description. It does not change any colour.")
 

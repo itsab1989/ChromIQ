@@ -517,7 +517,7 @@ class MeasurementTargetController(QObject):
                     "stored copy, so there is nothing to put back.")
             return True, tr(
                 "Put back the calibration chart this project's calibration was "
-                "measured with, exactly as it was printed — the pages, the "
+                "measured with, exactly as it was printed: the pages, the "
                 "patch layout and the .ti2 behind them. Use this when you want "
                 "to reprint the sheet or read it again.")
         if self._target.is_verification():
@@ -1343,8 +1343,8 @@ class MeasurementTargetBar(QWidget):
         #: The Calibration tooltip, swapped in while that run type is selected
         #: so the disabled box explains itself where the user tries to click.
         self._run_combo_cal_tip = tr(
-            "A calibration describes your printer, your paper and your inks — "
-            "not one particular profile — so a project keeps exactly one, in "
+            "A calibration describes your printer, your paper and your inks, "
+            "not one particular profile. So a project keeps exactly one, in "
             "its “cal” folder, and every profile run can use it. There is no "
             "run to pick here.\n\n"
             "Switch “Run type” to Profiling or Verification to choose a run "
@@ -1476,13 +1476,13 @@ class MeasurementTargetBar(QWidget):
         row.addWidget(self._restore_btn)
         self._restore_tip = TooltipButton(
             tr("Restore Used Chart"),
-            tr("Puts back the chart that was actually measured — which chart "
+            tr("Puts back the chart that was actually measured. Which chart "
                "that is depends on “Run type”.\n\n"
                "RUN TYPE = PROFILING\n"
                "Every profile run keeps a copy of the chart it was measured "
                "with, saved the moment the measurement starts. If you later "
                "change or re-create that chart, the run's measurement no longer "
-               "describes a chart you still have — this button brings the copy "
+               "describes a chart you still have. This button brings the copy "
                "back, so the measurement makes sense again and you can reprint "
                "exactly the same sheet. It becomes available once that run has "
                "been measured at least once.\n\n"
@@ -1494,8 +1494,8 @@ class MeasurementTargetBar(QWidget):
                "RUN TYPE = CALIBRATION\n"
                "The project's calibration chart keeps a copy too, saved when "
                "its measurement starts. A calibration chart is the one chart "
-               "that cannot simply be made again — the printed sheet you "
-               "measured is the foundation of the calibration itself — so this "
+               "that cannot simply be made again: the printed sheet you "
+               "measured is the foundation of the calibration itself. This "
                "copy is the way back to exactly that sheet. The button becomes "
                "available once the calibration has been measured.\n\n"
                "IN EVERY CASE\n"

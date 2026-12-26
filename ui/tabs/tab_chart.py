@@ -11497,7 +11497,7 @@ class TabChart(QWidget):
                 cb.setToolTip(tr(
                     "A calibration chart is a plain ramp of one channel at a "
                     "time, so its size is decided by “Single Channel Steps” "
-                    "below — not by filling a number of pages. That is why the "
+                    "below, not by filling a number of pages. That is why the "
                     "automatic patch counts are switched off here.\n\n"
                     "Change “Run type” back to “Profiling” and your previous "
                     "settings come back exactly as you left them."))

@@ -344,7 +344,7 @@ _TOOLTIP_BODY_NORMAL = (
     "before relying on it for important prints."
 )
 
-_TOOLTIP_TITLE_CAL = "Calibration & Profiling — the order of operations"
+_TOOLTIP_TITLE_CAL = "Calibration & Profiling: the order of operations"
 _TOOLTIP_BODY_CAL = (
     "Calibration is an optional extra that makes profiling more accurate. "
     "Before building the colour profile, you first \"linearise\" the "
@@ -2152,8 +2152,8 @@ class TabProfile(QWidget):
 
         for attr, flag, label, placeholder, tip in [
             ("_pc_mfr",   "A", tr("Manufacturer"), "e.g. Epson",
-             tr("The name of the maker of your printer, for example Epson or "
-                "Canon. It is stored in the calibration file as information.\n\n"
+             tr("The maker of your printer, for example Epson or Canon. It is stored "
+                "in the calibration file.\n\n"
                 "You can leave it empty. It does not change the calibration.")),
             ("_pc_model", "M", tr("Model"),        "e.g. SC-P900",
              tr("The model of your printer, for example SC-P900. It is stored in "
@@ -2161,8 +2161,9 @@ class TabProfile(QWidget):
                 "You can leave it empty. It does not change the calibration.")),
             ("_pc_copy",  "C", tr("Copyright"),    "e.g. © 2026 …",
              tr("A note about who owns the calibration, for example “Copyright "
-                "2026 Anna Example”. It is stored in the calibration file.\n\n"
-                "It is only useful if you pass the file on to others. You can "
+                "2026 Anna Example”.\n\n"
+                "It is stored in the calibration file, and only useful if you pass "
+                "the file on to others. You can "
                 "leave it empty. It does not change the calibration.")),
         ]:
             check = QCheckBox(tr("{label} (-{flag}):").format(label=label, flag=flag), grp)

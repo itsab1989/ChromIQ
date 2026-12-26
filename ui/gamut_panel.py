@@ -774,12 +774,12 @@ class GamutPanel(QWidget):
             (self._axes_cb, TooltipButton(
                 tr("Lab Axes & Reference Points"),
                 tr("Draws the three axes of the colour space and two small marks into "
-                   "the 3D picture, so that you can see where you are.\n\n"
+                   "the 3D picture.\n\n"
                    "• L*, upright: from black at the bottom to white at the top.\n"
                    "• a*: from green to red.\n"
                    "• b*: from blue to yellow.\n\n"
-                   "The two marks show the lightest and the darkest colour of the "
-                   "profile, that is, the paper white and the deepest black.\n\n"
+                   "The two marks show the paper white and the deepest black of the "
+                   "profile.\n\n"
                    "**If unsure:** leave it on."),
                 opts_grp,
                 min_width=480,
