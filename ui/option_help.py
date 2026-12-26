@@ -12,39 +12,39 @@ from core.i18n import tr
 
 
 PROFILE_QUALITY = (
-    "How finely the profile describes your printer. A profile holds a "
-    "table of colours, and the quality decides how many points that "
-    "table has along each side.\n\n"
-    "**If unsure:** choose Medium. ArgyllCMS strongly advises starting "
-    "there and trying other settings only after you have seen the "
-    "result.\n\n"
+    "How finely the profile describes your printer. A profile holds a table "
+    "of colours, and the quality decides how many points that table has "
+    "along each side.\n\n"
+    "**If unsure:** choose Medium. ArgyllCMS strongly advises starting there "
+    "and trying other settings only after you have seen the result. A wrong "
+    "choice does no lasting harm: you can build the profile again from the "
+    "same measurement.\n\n"
     "For an RGB printer the main table has this many points per side:\n"
     "• **Low:** 9, for a quick test\n"
     "• **Medium:** 17, a good balance\n"
     "• **High:** 33, finer, and slower to build\n"
-    "• **Ultra:** 45, very slow and a large file. ArgyllCMS calls it a "
-    "test setting and advises against using it.\n\n"
-    "For CMYK printers the tables have fewer points, because every ink "
-    "adds a whole direction to them.\n\n"
-    "A finer table does not add knowledge about your printer. That "
-    "comes from the chart: more patches and careful readings usually "
-    "help more than a higher setting here.")
+    "• **Ultra:** 45, very slow and a large file. ArgyllCMS calls it a test "
+    "setting and advises against using it.\n\n"
+    "For CMYK printers the tables that lead from the inks to the colours "
+    "have fewer points, because every ink adds a whole direction to them. "
+    "The tables used for printing are as fine as with RGB.\n\n"
+    "A finer table does not add knowledge about your printer. That comes "
+    "from the chart: more patches and careful readings usually help more "
+    "than a higher setting here.")
 
 
 B2A_QUALITY = (
-    "A profile holds tables for two directions. The “forward” tables "
-    "say which colour comes out for given printer values. The “back” "
-    "tables (B2A) say which printer values are needed for a colour you "
-    "want. **Your print program uses the back tables for every print, "
-    "with every rendering intent.** This setting concerns only those "
-    "back tables.\n\n"
-    "**If unsure:** leave it unticked. The back tables then follow the "
-    "main quality setting.\n\n"
-    "**A lower quality, or “None”,** builds faster and makes a smaller "
-    "file, but your prints become less exact, so do not use it for a "
-    "profile you print with. It is only of use for a profile that you "
-    "do not print with, for example one you want only as a guide for "
-    "making the next chart.")
+    "A profile works in two directions: from printer values to colours, and "
+    "back from colours to printer values. **For every print, your print "
+    "program uses the way back,** with every rendering intent, and this "
+    "setting concerns only the tables for that. (B2A is their technical "
+    "name.)\n\n"
+    "**If unsure:** leave it unticked. These tables then follow the main "
+    "quality setting.\n\n"
+    "**A lower quality, or “None”,** builds faster and makes a smaller file, "
+    "but your prints become less exact, so do not use it for a profile you "
+    "print with. It is only of use for a profile that you do not print with, "
+    "for example one you want only as a guide for making the next chart.")
 
 
 MEASUREMENT_NOISE = (
@@ -67,19 +67,14 @@ MEASUREMENT_NOISE = (
 
 
 DARK_EMPHASIS = (
-    "Places the points of the profile's table closer together in the "
-    "dark colours and further apart in the light ones. The table does "
-    "not get more points: what the shadows gain, the light colours "
-    "lose.\n\n"
-    "ArgyllCMS made this mainly for screens and projectors that show "
-    "films in a dark room. There, 1.3 to 1.6 is its suggested start. "
-    "For a printer or a scanner you normally do not need it.\n\n"
-    "**If unsure:** leave it at 1.0, which means no emphasis.\n\n"
-    "**If you want to try it:** go up in small steps, and compare a "
-    "grey ramp and light skin tones before and after. It only helps if "
-    "the chart holds enough dark patches as well.\n\n"
-    "It works only with the profile types that hold a table (Lab cLUT "
-    "and XYZ cLUT).")
+    "**This option has no effect at present.** ArgyllCMS uses it only for "
+    "screens and projectors. When it builds a profile for a printer, a "
+    "scanner or a camera, it ignores the value, and so does the ChromIQ "
+    "profile engine.\n\n"
+    "**Leave it at 1.0.** Another value does no harm, but it changes nothing "
+    "either.\n\n"
+    "**If your shadows need more care,** use a chart with more patches, or a "
+    "higher Profile Quality.")
 
 
 ILLUMINANT_BUILD = (
@@ -115,58 +110,50 @@ OBSERVER_BUILD = (
 
 
 PROFILE_ALGORITHM = (
-    "How the profile stores colours inside. Both choices are tables: "
-    "for many combinations of ink they hold the colour that comes out, "
-    "and the values between are worked out.\n\n"
-    "• **Lab cLUT:** stores the colours as lightness and hue values "
-    "that follow the eye. ArgyllCMS calls it the most robust and "
-    "accurate choice in general. Use it for a printer.\n"
-    "• **XYZ cLUT:** stores them as amounts of light. That can suit "
-    "devices that mix light. With a chart of few or unevenly spread "
-    "patches it is less reliable.\n\n"
-    "**If unsure:** choose Lab cLUT.\n\n"
-    "There is no third choice here: ArgyllCMS builds a printer profile "
-    "only as a table. The simpler gamma, shaper and matrix models suit "
-    "a scanner, a camera or a display, and ChromIQ offers them in the "
-    "scanner and camera window.")
+    "How the profile stores colours inside. Both choices are tables of "
+    "colours; cLUT means colour look-up table.\n\n"
+    "**If unsure:** choose Lab cLUT. ArgyllCMS calls it the most robust and "
+    "accurate choice in general.\n\n"
+    "**XYZ cLUT** stores the colours as amounts of light. It can suit "
+    "devices that mix light, such as screens. For a printer it is less "
+    "reliable, above all with few or unevenly spread patches.\n\n"
+    "If a profile made with XYZ cLUT looks worse, build it again with Lab "
+    "cLUT. The measurement stays the same.")
 
 
 PROFILE_DESCRIPTION = (
-    "The name of the profile. You see it later in the list of profiles "
-    "in Photoshop, Lightroom, the print dialog and other programs, so "
-    "it is worth making it something you will recognise months from "
-    "now.\n\n"
-    "ChromIQ fills this in for you, from the project name and the "
-    "descriptions you have given:\n\n"
+    "The name you will see in Photoshop, Lightroom and the print dialog. "
+    "Choose one you will recognise months from now, for example with "
+    "printer, paper and date.\n\n"
+    "**If unsure:** leave it as it is. ChromIQ suggests a name from your "
+    "project and the descriptions you have given:\n\n"
     "    <project name>-<run description>-<calibration description>\n\n"
-    "Any part you have left empty is simply left out, together with "
-    "its hyphen. A project with no descriptions gives you just the "
-    "project name. The calibration part appears only for a profile "
-    "that was built using a calibration.\n\n"
-    "**It is only a suggestion.** As soon as you type your own text "
-    "here, it is yours: ChromIQ stops filling it in and never "
-    "overwrites it, however you change the run, the run description or "
-    "the measurement. Clear the field if you want the suggestion "
-    "back.\n\n"
-    "The .icc file itself is named after your project, not after this "
-    "text. Changing the text changes what the profile is called "
-    "inside, not where it is saved, and it does not change any colour.")
+    "Parts you have left empty are left out, together with their hyphen. The "
+    "calibration part appears only for a profile that was built using a "
+    "calibration.\n\n"
+    "**It is only a suggestion.** As soon as you type your own text here, "
+    "ChromIQ never changes it again. Clear the field if you want the "
+    "suggestion back.\n\n"
+    "It changes no colour, and not the name of the .icc file, which follows "
+    "your project.")
 
 
 PERCEPTUAL_OVERRIDE = (
-    "The perceptual intent is meant for photos: colours your printer "
-    "cannot print are gently eased inwards, so that the whole picture "
-    "still looks natural. This option chooses another recipe for that "
-    "easing.\n\n"
+    "The perceptual intent is meant for photos: colours your printer cannot "
+    "print are gently eased inwards, so that the whole picture still looks "
+    "natural. This option chooses another recipe for that easing.\n\n"
     "**If unsure:** leave it unticked. ArgyllCMS then uses its own "
     "perceptual recipe, which is made for this.\n\n"
-    "**If you want to try it:** the recipes differ in how strongly "
-    "colours are pulled in, and in how well lightness and hue are "
-    "kept. Print the same picture with both profiles and compare. The "
-    "recipes named “Absolute” are not meant for this table, and "
-    "ArgyllCMS warns that they will probably not work as expected.\n\n"
-    "It only has an effect with a gamut source (-s or -S). Without one "
-    "there is no easing to change.")
+    "**If you want to try it:** the recipes differ in how strongly colours "
+    "are pulled in, and in how well lightness and hue are kept. Print the "
+    "same picture with both profiles and compare. The recipes named "
+    "“Absolute” are not meant for this table, and ArgyllCMS warns that they "
+    "will probably not work as expected.\n\n"
+    "**If you do not like the result,** untick it and build the profile "
+    "again. Only prints made with Perceptual are affected.\n\n"
+    "It only has an effect with a gamut source (-s or -S), the profile of "
+    "the colour space your images are in. Without one there is no easing to "
+    "change.")
 
 
 SATURATION_OVERRIDE = (
@@ -181,36 +168,36 @@ SATURATION_OVERRIDE = (
 
 
 GAMUT_SOURCE = (
-    "Your images can hold colours that your printer cannot print. For "
-    "the Perceptual rendering intent, ArgyllCMS gently squeezes the "
-    "colours of an image until they fit. To do that well, it has to "
-    "know how large the colour range of your images is. You tell it "
-    "here, with a profile of the colour space your images are in.\n\n"
+    "“Gamut” means the range of colours. Your images can hold colours that "
+    "your printer cannot print. For the Perceptual rendering intent, "
+    "ArgyllCMS gently squeezes the colours of an image until they fit. For "
+    "that it has to know how large the colour range of your images is.\n\n"
+    "**If unsure:** choose “Perceptual + Saturation (-S)” and keep "
+    "ClayRGB1998.icm. This suits most photos. If all your images are sRGB, "
+    "as phone pictures and pictures from the web mostly are, choose sRGB.icm.\n\n"
+    "**If you choose wrongly,** your profile still works. Only prints made "
+    "with Perceptual or Saturation look a little duller or less smooth than "
+    "they could. Relative and Absolute Colorimetric are not affected.\n\n"
     "**None:** the profile gets no special treatment for Perceptual or "
-    "Saturation. Prints made with those intents then look like prints "
-    "made with a colorimetric one: colours that do not fit are cut off "
-    "at the edge of what the printer can do.\n\n"
-    "**Perceptual only (-s):** makes the squeezed table for "
-    "Perceptual. Saturation uses the same table.\n\n"
-    "**Perceptual + Saturation (-S, recommended):** also makes a table "
-    "of its own for Saturation, which keeps colours as vivid as "
-    "possible and is meant for charts and graphics. Photos printed "
-    "with Perceptual come out the same either way.\n\n"
+    "Saturation. Prints made with those intents then look like prints made "
+    "with a colorimetric one: colours that do not fit are cut off at the "
+    "edge of what the printer can do.\n\n"
+    "**Perceptual only (-s):** makes the squeezed table for Perceptual. "
+    "Saturation uses the same table.\n\n"
+    "**Perceptual + Saturation (-S):** also makes a table of its own for "
+    "Saturation, which keeps colours as vivid as possible and is meant for "
+    "charts and graphics. Photos printed with Perceptual come out the same "
+    "either way.\n\n"
     "**Which source profile to choose:**\n\n"
-    "• **ClayRGB1998.icm (the default):** this is AdobeRGB (1998). "
-    "ArgyllCMS ships it under another name for trademark reasons. It "
-    "suits most photos, and it holds nearly every colour of sRGB as "
-    "well.\n\n"
-    "• **sRGB.icm:** choose it if your images are sRGB, as most phone "
-    "pictures and images from the web are. It is smaller, so less "
-    "squeezing is needed.\n\n"
-    "• **ProPhoto RGB or another very large space:** ArgyllCMS warns "
-    "against these. Ordinary images are then squeezed too much and "
-    "look dull. If you edit in ProPhoto, AdobeRGB is usually still the "
-    "better choice here.\n\n"
-    "You find these files in the “ref” folder of ArgyllCMS, or use any "
-    "other RGB working space profile you have.\n\n"
-    "Relative and Absolute Colorimetric are not affected.")
+    "• **ClayRGB1998.icm (the default):** this is AdobeRGB (1998). ArgyllCMS "
+    "ships it under another name for trademark reasons. It holds nearly "
+    "every colour of sRGB as well.\n\n"
+    "• **sRGB.icm:** smaller, so less squeezing is needed.\n\n"
+    "• **ProPhoto RGB or another very large space:** ArgyllCMS warns against "
+    "these. Ordinary images are then squeezed too much and look dull. If you "
+    "edit in ProPhoto, AdobeRGB is usually still the better choice here.\n\n"
+    "You find these files in the “ref” folder of ArgyllCMS, or use any other "
+    "RGB working space profile you have.")
 
 
 MEDIA_SURFACE = (
@@ -295,7 +282,7 @@ DELTA_E = (
     "number, the easier it is to see. There are several ways to work "
     "it out.\n\n"
     "• **CIEDE2000:** the newest of the three, and closest to what the "
-    "eye sees. **If unsure, use this one.**\n"
+    "eye sees. **If unsure:** use this one.\n"
     "• **CIE94:** an older one, between the other two.\n"
     "• **CIE76:** the first and simplest. It makes differences in "
     "strong colours look larger than they are to the eye.\n\n"
@@ -306,31 +293,34 @@ DELTA_E = (
 
 CHECK_INTENT = (
     "Decides whether the colour of the paper counts in the check.\n\n"
-    "• **Absolute colorimetric:** compares the colours exactly as they "
-    "were measured, paper colour included. Use this to check a profile "
-    "against the measurement it was built from, which is the normal "
-    "case here.\n"
-    "• **Relative colorimetric:** treats the paper white as pure white "
-    "and compares the other colours with it. ArgyllCMS does not advise "
-    "this for checking a profile against its own measurement.")
+    "**If unsure:** leave it at Absolute colorimetric. It is right for "
+    "checking a profile against the measurement it was built from, which is "
+    "what this tab normally does.\n\n"
+    "• **Absolute colorimetric:** compares the colours exactly as they were "
+    "measured, paper colour included.\n"
+    "• **Relative colorimetric:** treats the paper white as pure white and "
+    "compares the other colours with it. ArgyllCMS does not advise this for "
+    "checking a profile against its own measurement, because the errors "
+    "shown are then not the real ones.\n\n"
+    "The choice changes only the numbers of the check, never the profile.")
 
 
 CHECK_SORT = (
-    "Lists the patches with the largest colour errors first, instead "
-    "of in the order of the chart.\n\n"
-    "It is a quick way to find misread patches. If a few patches at "
-    "the top stand out clearly from the rest, measure those again.\n\n"
-    "It works only with “Verbosity” set to per-patch. The results "
-    "themselves stay the same.")
+    "Lists the patches with the largest colour errors first, instead of in "
+    "the order of the chart.\n\n"
+    "**If unsure:** leave it on. It is a quick way to find misread patches: "
+    "if a few patches at the top stand out clearly from the rest, measure "
+    "those again.\n\n"
+    "It works only with “Verbosity” set to per-patch. The results themselves "
+    "stay the same.")
 
 
 CHECK_VERBOSITY = (
     "How much the check tells you.\n\n"
-    "• **Per-patch:** lists the colour error of every single patch. "
-    "ChromIQ needs this to show which strips you should measure again. "
-    "Use this one.\n"
-    "• **Summary only:** shows just the average and the largest "
-    "error.\n\n"
+    "**If unsure:** use Per-patch.\n\n"
+    "• **Per-patch:** lists the colour error of every single patch. ChromIQ "
+    "needs this to show which strips you should measure again.\n"
+    "• **Summary only:** shows just the average and the largest error.\n\n"
     "The check itself is the same either way.")
 
 
@@ -375,60 +365,68 @@ CHECK_OBSERVER = (
 
 
 CHECK_PRUNE = (
-    "Makes a copy of your measurement without the patches whose colour "
-    "error (ΔE) is larger than the number you set. Your original file "
-    "is not changed. The copy is saved beside it, and you can load it "
-    "in Build Profile to make a new profile.\n\n"
-    "**When to use it:** when a few patches are clearly much worse "
-    "than all the others, and you cannot measure them again. Measuring "
-    "them again is better, because no information is lost.\n\n"
-    "**How to choose the number:** look at the list of errors, and set "
-    "it so that only the few that stand out are left out.\n\n"
+    "Makes a copy of your measurement without the patches whose colour error "
+    "(ΔE) is larger than the number you set. Your original file is not "
+    "changed. The copy is saved beside it, and you can load it in Build "
+    "Profile to make a new profile.\n\n"
+    "**If unsure:** leave it off, and measure the bad patches again instead. "
+    "No information is lost that way.\n\n"
+    "**When to use it:** when a few patches are clearly much worse than all "
+    "the others, and you cannot measure them again.\n\n"
+    "**How to choose the number:** look at the list of errors. An example: "
+    "if nearly all are below 3 and four patches are above 8, the number 6 "
+    "leaves out only those four.\n\n"
+    "**If you set it too low,** good patches are lost as well, even the "
+    "white or black ones, which a profile needs. Then simply make the copy "
+    "again with a higher number.\n\n"
     "**Be careful:** if many patches have large errors, the cause lies "
-    "somewhere else, for example in the print or the chart, and "
-    "leaving patches out does not cure it. A low number can even take "
-    "out the white or black patches, which a profile needs. The errors "
-    "also look better in a new check just because the worst patches "
-    "are gone.")
+    "somewhere else, for example in the print or the chart, and leaving "
+    "patches out does not cure it. The errors also look better in a new "
+    "check just because the worst patches are gone.\n\n"
+    "It does not work for printers with more than four inks.")
 
 
 CHECK_3D = (
-    "Makes a 3D picture of the colour errors that you can turn and "
-    "zoom in your web browser. Each error is drawn as a line between "
-    "the measured colour and the colour the profile gives. Long lines "
-    "are large errors.\n\n"
-    "It helps you to see where the profile is weak, for example only "
-    "in the dark blues.\n\n"
-    "It is saved as an extra file beside your measurement; its name "
-    "ends in .x3d.html. Open it with any web browser. The check itself "
-    "does not change.")
+    "Makes a 3D picture of the colour errors that you can turn and zoom in "
+    "your web browser. Each error is drawn as a line between the measured "
+    "colour and the colour the profile gives. Long lines are large errors.\n\n"
+    "**If unsure:** leave it off. Switch it on to see where the profile is "
+    "weak, for example only in the dark blues. The check itself does not "
+    "change.\n\n"
+    "It is saved as an extra file beside the profile you check, with the "
+    "name of the profile and the ending .x3d.html. Open it with any web "
+    "browser. It is not made for printers with more than four inks.")
 
 
 SKIP_CALIBRATION = (
-    "Starts the measurement without first placing the instrument on "
-    "its white tile.\n\n"
-    "**If unsure:** leave it off. The tile tells the instrument what "
-    "white is, takes only a few seconds, and keeps your readings "
-    "right.\n\n"
+    "Starts the measurement without first placing the instrument on its "
+    "white tile.\n\n"
+    "**This is about your instrument, not your printer.** It has nothing to "
+    "do with a printer calibration (a .cal file).\n\n"
+    "**If unsure:** leave it off. The tile tells the instrument what white "
+    "is. The white tile calibration takes only a few seconds, and without a "
+    "recent one all your readings can be wrong, so that you have to measure "
+    "again.\n\n"
     "**When to switch it on:** only if you have already calibrated the "
     "instrument a short while ago and do not want to repeat it. Some "
-    "instruments ask for the calibration anyway when they need it.\n\n"
-    "A CR30 chart is read by ChromIQ itself. For it, this option "
-    "decides whether ChromIQ shows its own calibration window before "
-    "the measurement starts.")
+    "instruments ask for it anyway when they need it.\n\n"
+    "A CR30 chart is read by ChromIQ itself. For it, this option decides "
+    "whether ChromIQ shows its own calibration window before the measurement "
+    "starts.")
 
 
 REFINE_RESUME = (
     "Goes on with the measurement you already have for this chart. The "
-    "strips you have read are kept, and you read only those that are "
-    "missing or that you want to replace.\n\n"
-    "**When to use it:** to finish a measurement that was interrupted, "
-    "or to read a few strips again after a check has found errors in "
-    "them.\n\n"
-    "**If you leave it off,** the measurement starts from the "
-    "beginning.\n\n"
-    "It appears only when there is already a measurement (.ti3) for "
-    "this chart.")
+    "strips you have read are kept, and you read only those that are missing "
+    "or that you want to replace.\n\n"
+    "**If unsure:** switch it on if you want to keep your old readings.\n\n"
+    "**When to use it:** to finish a measurement that was interrupted, or to "
+    "read a few strips again after a check has found errors in them.\n\n"
+    "**If you leave it off,** you start again from the first strip, and the "
+    "new readings take the place of the old ones. ChromIQ warns you before "
+    "that happens, unless you have told it not to ask again.\n\n"
+    "It appears only when there is already a measurement (.ti3) for this "
+    "chart.")
 
 
 INSTRUMENT_PORT = (
@@ -442,18 +440,18 @@ INSTRUMENT_PORT = (
 
 
 PROFILE_MAKER = (
-    "The name of the maker of your printer, for example Epson or "
-    "Canon. It is stored in the profile as information, and some "
+    "The name of the maker of your printer, scanner or camera, for example "
+    "Epson or Canon. It is stored in the profile as information, and some "
     "programs show it.\n\n"
-    "You can leave it empty; ChromIQ then writes its own name there. "
-    "It does not change any colour.")
+    "You can leave it empty; ChromIQ then writes its own name there. It does "
+    "not change any colour.")
 
 
 PROFILE_MODEL = (
-    "The model of your printer, for example SC-P900. It is stored in "
-    "the profile, and some programs show it.\n\n"
-    "You can leave it empty; ChromIQ then uses the profile "
-    "description. It does not change any colour.")
+    "The model of your printer, scanner or camera, for example SC-P900. It "
+    "is stored in the profile, and some programs show it.\n\n"
+    "You can leave it empty; ChromIQ then uses the profile description. It "
+    "does not change any colour.")
 
 
 PROFILE_COPYRIGHT = (

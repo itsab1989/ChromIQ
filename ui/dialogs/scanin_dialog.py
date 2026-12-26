@@ -3278,15 +3278,19 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._avg_row.addStretch(1)
         self._avg_row.addWidget(self._tip(
             tr("Averaging method"),
-            tr("How repeated scans of a page are combined into one reading per "
-               "patch:\n\n"
-               "• **Mean:** the plain average. A good default.\n\n"
-               "• **Geometric mean:** multiplies the readings and takes the root. "
-               "A single unusually bright scan pulls the result less than with "
-               "the plain mean. A good choice for scans.\n\n"
-               "• **Trimmed mean:** throws away the highest and the lowest "
-               "reading of each patch, then averages the rest. It needs at least "
-               "three scans, and is best when one scan might be off.")), 0, Qt.AlignmentFlag.AlignVCenter)
+            tr("How repeated scans of a page are combined into one reading "
+               "per patch.\n\n"
+               "**If unsure:** choose Mean. With good scans all three give "
+               "nearly the same result.\n\n"
+               "• **Mean:** the plain average.\n\n"
+               "• **Geometric mean:** another kind of average, in which a "
+               "single scan that is much too bright counts for less.\n\n"
+               "• **Trimmed mean:** leaves out the highest and the lowest "
+               "reading of each patch and averages the rest. Best if one "
+               "scan may be bad. It needs at least three scans; with fewer, "
+               "the plain average is used.\n\n"
+               "Nothing is lost by a wrong choice: the scans stay as they "
+               "are, and you can build the profile again.")), 0, Qt.AlignmentFlag.AlignVCenter)
         self._avg_row_w = QWidget(self)
         self._avg_row_w.setLayout(self._avg_row)
         self._avg_row_w.setVisible(False)
@@ -3664,30 +3668,26 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         row_sa.addStretch(1)
         row_sa.addWidget(self._tip(
             tr("Patch sample area"),
-            tr("How much of each patch ChromIQ reads. It is shown as the filled "
-               "green inner square inside every cell of the grid above.\n\n"
-               "ChromIQ always reads the middle of a patch and leaves the edges "
-               "out, because at the edges ink can bleed, a thin border may show, "
-               "or the grid may sit a hair off.\n\n"
+            tr("How much of each patch ChromIQ reads. It is shown as the "
+               "filled green inner square inside every cell of the grid "
+               "above.\n\n"
+               "ChromIQ always reads the middle of a patch and leaves the "
+               "edges out, because at the edges ink can bleed, a thin border "
+               "may show, or the grid may sit a hair off.\n\n"
                "**If unsure:** leave it at 60 %.\n\n"
-               "**Lower:** a smaller square, if your patches are small or the "
-               "grid is not perfectly aligned, so that you stay well clear of the "
-               "edges.\n\n"
+               "**Lower:** a smaller square, if your patches are small or "
+               "the grid is not perfectly aligned, so that you stay well "
+               "clear of the edges.\n\n"
                "**Higher:** a bigger square, only for large, cleanly printed "
-               "patches with the grid sitting exactly right. It averages over "
-               "more of each colour, for a little less noise. 80 % is the "
-               "maximum: beyond that the square would always take in the soft "
-               "borders of the patches.\n\n"
-               "On a chart with hexagonal patches the limit is lower. ChromIQ "
-               "works it out from the shape of your patches and sets it for you. "
-               "A square fits comfortably inside a rectangle but only tightly "
-               "inside a hexagon, whose sides slant away above and below. Beyond "
-               "that limit the square would reach into the patch next door, on "
-               "every patch at once.\n\n"
-               "The checks for a misplaced grid follow this setting by "
-               "themselves. One judges exactly the area you chose, the other "
-               "watches a thin ring just outside it. Neither needs to be adjusted "
-               "when you change it.")), 0, Qt.AlignmentFlag.AlignVCenter)
+               "patches with the grid sitting exactly right. It averages "
+               "over more of each colour, for a little less noise. 80 % is "
+               "the maximum.\n\n"
+               "**If you set it too high,** the square takes in the edges of "
+               "the patches and the colours are read wrongly. Lower it and "
+               "read the scan again; the scan itself is not changed.\n\n"
+               "On a chart with six-sided patches the limit is lower, "
+               "because a square has less room there. ChromIQ sets it for "
+               "you.")), 0, Qt.AlignmentFlag.AlignVCenter)
         form.addLayout(row_sa)
 
         self._build_shot_bar(form)

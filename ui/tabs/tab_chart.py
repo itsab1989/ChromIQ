@@ -2365,20 +2365,13 @@ _PAPER_MM = {
 #: Create Chart ▸ Paper size ⓘ, added in 4.3.10 (jctay 149803, Basti
 #: 2026-10-23): what many "4 x 6 in" printers really print.
 _PHOTO_PAPER_TIP = (
-    "PRINTERS FOR 4 × 6 IN PHOTOS\nMany of them do not print exactly 4 × 6 i"
-    "n (101.6 × 152.4 mm). Some print 10 × 15 cm (100 × 150 mm), and postca"
-    "rd printers such as the Canon SELPHY print 100 × 148 mm. Choose the si"
-    "ze your printer's own paper setting names: 4 × 6 in, 10 × 15 cm or Pos"
-    "tcard. If you are not sure, look at the paper sizes its print dialog o"
-    "ffers. A chart laid out for a slightly larger paper than the printer t"
-    "akes is printed at exactly 100 % with no question when all that does "
-    "not fit on the paper is empty margin, the end of ArgyllCMS's thin line "
-    "of small print along the edge, or the short ruler marks. If more would "
-    "be cut off, ChromIQ tells you so and why. Through the macOS or Windows "
-    "print dialog the chart is then not printed; with ChromIQ's own printing "
-    "you can still print it, with that part missing. The better way is to "
-    "lay the chart out again for the smaller paper: choose that paper here "
-    "and generate the chart again."
+    "**Small photo printers (4 × 6 in):** many do not print exactly 4 × 6 in "
+    "(101.6 × 152.4 mm). Some print 10 × 15 cm (100 × 150 mm), and postcard "
+    "printers such as the Canon SELPHY print 100 × 148 mm. Look at the paper "
+    "sizes in your printer's print dialog and choose the same one here. If "
+    "the chart is a little too large and more than its empty margin would be "
+    "cut off, ChromIQ tells you before it prints. Then choose the smaller "
+    "paper here and generate the chart again."
 )
 
 
@@ -7877,41 +7870,40 @@ class TabChart(QWidget):
         row.addWidget(self._instr_combo, stretch=1)
         row.addWidget(TooltipButton(
             tr("Measurement Instrument"),
-            tr("The instrument you will measure the printed chart with. Patch "
-               "size, strip width and spacing are made to fit it, so this choice "
-               "has to be right.\n\n"
-               "**If you choose the wrong instrument,** the chart does not fit "
-               "yours. Strips are then refused or patches misread, and the chart "
-               "has to be printed again.\n\n"
-               "• **i1Pro / i1Pro 2 / i1Pro 3:** you guide it by hand along a "
-               "strip, and it reads all patches of the strip in one movement. The "
-               "most common choice.\n\n"
-               "• **i1Pro 3 Plus:** works the same way, but looks at a larger "
-               "area and needs larger patches. Only about a fifth as many fit on "
-               "a page.\n\n"
-               "• **ColorMunki / i1Studio / ColorChecker Studio:** also reads "
-               "whole strips. Its patches are large, so few fit on a page. With "
-               "the measuring rig you can fit about twice as many (see Double "
-               "Density).\n\n"
-               "• **SpectroScan:** a table with a motor that moves to each patch "
-               "by itself. The patches can be small, and many fit on a page.")
+            tr("The instrument you will measure the printed chart with. "
+               "Patch size, strip width and spacing are made to fit it, so "
+               "this choice has to be right. A strip is a line of patches "
+               "that the instrument reads in one movement.\n\n"
+               "**If unsure:** look at the name printed on your instrument "
+               "and choose the same one here.\n\n"
+               "**If you choose the wrong instrument,** the chart does not "
+               "fit yours. Strips are then refused or patches misread, and "
+               "the chart has to be printed again.\n\n"
+               "• **i1Pro / i1Pro 2 / i1Pro 3:** you guide it by hand along "
+               "a strip, and it reads all patches of the strip on the way.\n\n"
+               "• **i1Pro 3 Plus:** works the same way, but looks at a "
+               "larger area and needs larger patches. Only about a fifth as "
+               "many fit on a page.\n\n"
+               "• **ColorMunki / i1Studio / ColorChecker Studio:** also "
+               "reads whole strips. Its patches are large, so few fit on a "
+               "page. With a measuring rig (a guide that holds the "
+               "instrument on the strip) you can fit about twice as many, "
+               "see Double Density.\n\n"
+               "• **SpectroScan:** a table with a motor that moves to each "
+               "patch by itself. The patches can be small, and many fit on a "
+               "page.")
             # APPENDED AS ITS OWN tr() KEY, never merged into the one above.
             # That string is a single ~1,200-character key: adding a bullet to
             # it would make the old key stale in all 12 catalogues AND the new
             # one missing, which is 24 test_i18n.py failures from one bullet
             # (#159).
             + "\n\n" + tr(
-            "• **CR30 (ChnSpec):** a small hand-held instrument that reads one "
-            "patch at a time. You place it on a patch and press its button; "
-            "ChromIQ records the patch and highlights the next one. The chart "
-            "is a plain grid with row numbers and column letters, so you can "
-            "find the patch you are asked for. The patches are 12 mm squares. "
-            "This size is a careful first choice and not a tested minimum, so "
-            "make them larger if you miss patches. A full A4 page holds about "
-            "345 patches, and each one has to be placed and pressed, so plan "
-            "some time. This chart is always laid out by the ChromIQ layout "
-            "engine, and only ChromIQ can read it: ArgyllCMS itself does not "
-            "know this instrument.") + (("\n\n" + fd9_instrument_bullet())
+            "• **CR30 (ChnSpec):** a small instrument that reads one patch "
+            "at a time. You place it on a patch and press its button; "
+            "ChromIQ then shows you the next one. A full A4 page holds about "
+            "345 patches, so plan some time. If you often miss a patch, make "
+            "the patches larger than the 12 mm they have at first. Only "
+            "ChromIQ can read this chart, not ArgyllCMS itself.") + (("\n\n" + fd9_instrument_bullet())
                          if fd9_enabled() else "")
             + (("\n\n" + i1io_instrument_bullet())
                if i1io_enabled() else "")
@@ -7946,15 +7938,18 @@ class TabChart(QWidget):
         self._dd_check.toggled.connect(self._on_guided_dd_toggled)
         self._dd_tooltip = TooltipButton(
             tr("Double Density (-h)"),
-            tr("For the ColorMunki, i1Studio and ColorChecker Studio. The strips "
-               "become half as wide, so about twice as many patches fit on a "
-               "page. You get a more detailed profile from the same number of "
-               "sheets, or need fewer sheets for the same chart.\n\n"
-               "**You need the measuring rig for this:** a guide that holds the "
-               "instrument on the strip. By hand, without it, it is hard to stay "
-               "on such a narrow strip, and patches are misread.\n\n"
-               "**If you have the rig:** switch it on. **If not:** leave it off.\n\n"
-               "For other instruments it has no effect, and the option is hidden."),
+            tr("For the ColorMunki, i1Studio and ColorChecker Studio. The "
+               "strips become half as wide, so about twice as many patches "
+               "fit on a page. You get a more detailed profile from the same "
+               "number of sheets, or need fewer sheets for the same chart.\n\n"
+               "**You need the measuring rig for this:** a guide that holds "
+               "the instrument on the strip. By hand, without it, it is hard "
+               "to stay on such a narrow strip, and patches are misread.\n\n"
+               "**If you have the rig:** switch it on. **If not, or if "
+               "unsure:** leave it off. If you switched it on without the "
+               "rig, make and print the chart again without this option.\n\n"
+               "For other instruments it has no effect, and the option is "
+               "hidden."),
             inner,
             min_width=480,
         )
@@ -7963,18 +7958,24 @@ class TabChart(QWidget):
         self._td_check.toggled.connect(self._on_guided_td_toggled)
         self._td_tooltip = TooltipButton(
             tr("Triple Density (i1Pro layout emulation)"),
-            tr("For the ColorMunki, i1Studio and ColorChecker Studio. The chart "
-               "is laid out with the small patches made for the i1Pro, and "
-               "ChromIQ then prepares the chart file so that your instrument can "
-               "still read it. About three times as many patches fit on a page as "
-               "on a plain ColorMunki chart. You get a more detailed profile from "
-               "the same number of sheets, or need far fewer sheets.\n\n"
-               "**You need the measuring rig for this:** a guide that holds the "
-               "instrument on the strip. Without it the instrument cannot follow "
-               "such narrow strips.\n\n"
-               "You can use either this or Double density, not both at once. If "
-               "strips are often refused, go back to Double density.\n\n"
-               "For other instruments it has no effect, and the option is hidden."),
+            tr("For the ColorMunki, i1Studio and ColorChecker Studio. The "
+               "chart is laid out with the small patches made for the i1Pro, "
+               "and ChromIQ then prepares the chart file so that your "
+               "instrument can still read it. About three times as many "
+               "patches fit on a page as on a plain ColorMunki chart. You "
+               "get a more detailed profile from the same number of sheets, "
+               "or need far fewer sheets.\n\n"
+               "**You need the measuring rig for this:** a guide that holds "
+               "the instrument on the strip. Without it the instrument "
+               "cannot follow such narrow strips.\n\n"
+               "**If unsure:** leave it off. If strips are often refused, "
+               "make and print the chart again with Double density.\n\n"
+               "**What else changes:** the patches become 1.3 times as large "
+               "as on an i1Pro chart, the margin becomes 5 mm, and long "
+               "strips are allowed. ChromIQ does this for you.\n\n"
+               "You can use either this or Double density, not both at once. "
+               "For other instruments it has no effect, and the option is "
+               "hidden."),
             inner,
             min_width=480,
         )
@@ -8111,21 +8112,26 @@ class TabChart(QWidget):
         self._paper_tip = TooltipButton(
             tr("Paper Size"),
             tr("The size of the sheets you will print the chart on. A larger "
-               "sheet holds more patches, so you need fewer sheets for the same "
-               "chart.\n\n"
-               "Choose the size you really print on, and the way round it goes:\n\n"
-               "• **Portrait:** fewer, longer strips. This is the usual choice.\n\n"
-               "• **Landscape:** more, shorter strips. Choose it if your printer "
-               "takes the paper that way, or if long strips are hard to read in "
-               "one movement.\n\n"
-               "A margin stays empty on every side, because hardly any printer "
-               "reaches the edge and the instrument needs a little paper before "
-               "and after a strip.\n\n"
-               "Some sizes are not offered for some instruments. For the i1Pro, "
-               "A3 is offered in landscape only, because more patches fit that "
-               "way. For the i1Pro 3 Plus the small photo sizes (5×7 and 4×6 "
-               "inches) are left out, because too few of its large patches would "
-               "fit.\n\n"
+               "sheet holds more patches, so you need fewer sheets for the "
+               "same chart.\n\n"
+               "**If unsure:** choose the size of the paper you will put "
+               "into the printer, in Portrait.\n\n"
+               "• **Portrait:** fewer, longer strips. This is the usual "
+               "choice.\n\n"
+               "• **Landscape:** more, shorter strips. Choose it if your "
+               "printer takes the paper that way, or if long strips are hard "
+               "to read in one movement.\n\n"
+               "**If you choose wrongly,** part of the chart can be cut off, "
+               "or it does not fill the paper. Choose the right size and "
+               "generate the chart again.\n\n"
+               "A margin stays empty on every side, because hardly any "
+               "printer reaches the edge and the instrument needs a little "
+               "paper before and after a strip.\n\n"
+               "Some sizes are not offered for some instruments. For the "
+               "i1Pro and the i1Pro 3 Plus, A3, A3+ and A2 are offered in "
+               "landscape only, because more patches fit that way. For the "
+               "i1Pro 3 Plus the small photo sizes and the postcard are left "
+               "out as well, because too few of its large patches would fit.\n\n"
                "If you change the paper size later, the suggested number of "
                "patches and pages follows by itself.") + "\n\n" + tr(_PHOTO_PAPER_TIP),
             inner,
@@ -8157,21 +8163,28 @@ class TabChart(QWidget):
         pages_row.addStretch()
         pages_row.addWidget(TooltipButton(
             tr("Number of Pages"),
-            tr("How many sheets the chart fills. ChromIQ puts as many patches on "
-               "each sheet as fit for your paper and instrument, so more pages "
-               "mean more patches.\n\n"
-               "More patches describe your printer more exactly, but they take "
-               "more ink, more paper and more time to read. As a rough guide from "
-               "us:\n\n"
-               "• **1 page:** a quick check, or a first try. An A4 page holds "
-               "about 500 patches for an i1Pro.\n"
-               "• **2 to 3 pages:** a good balance for everyday photo printing.\n"
-               "• **4 pages and more:** when you want the finest detail and do "
-               "not mind the extra reading.\n\n"
-               "**If unsure:** take 2 pages. Instruments with large patches need "
-               "more pages for the same number of patches. How much more helps "
-               "depends on your printer: the more unevenly it reacts, the more "
-               "patches it needs."),
+            tr("How many sheets the chart fills. ChromIQ puts as many "
+               "patches on each sheet as fit for your paper and instrument. "
+               "More patches describe your printer more exactly, but take "
+               "more ink, more paper and more time to read.\n\n"
+               "**If unsure, on A4 or Letter paper:**\n"
+               "• **i1Pro, i1Pro 2, i1Pro 3:** 2 pages. One page holds about "
+               "500 patches.\n"
+               "• **ColorMunki, i1Studio, ColorChecker Studio:** 4 pages. "
+               "One page holds about 100 patches, or about 200 with Double "
+               "density.\n"
+               "• **i1Pro 3 Plus:** 4 pages, with about 110 patches each.\n"
+               "• **SpectroScan:** 1 page, with about 1000 patches.\n"
+               "• **CR30:** 2 pages, with about 345 patches each. It reads "
+               "them one by one, so more take a long time.\n\n"
+               "**The number of patches counts, not the number of pages.** "
+               "As a suggestion for an RGB photo printer:\n"
+               "• 400 to 600: a quick first profile\n"
+               "• 800 to 1200: a good everyday profile\n"
+               "• 1500 to 3000: for demanding work, or a printer that is "
+               "hard to profile\n\n"
+               "**If you choose too few,** the profile still works and is "
+               "only less exact. You can make a larger chart later."),
             inner,
             min_width=480,
         ))
@@ -8182,32 +8195,32 @@ class TabChart(QWidget):
         self._lb_check.toggled.connect(self._update_patch_count)
         self._lb_tooltip = TooltipButton(
             tr("Suppress Left Clip Border (-L)"),
-            tr("Leaves out the empty strip that ArgyllCMS keeps free on the left "
-               "side of the sheet for the i1Pro family. That strip is meant for a "
-               "chart holder whose clamp grips the paper there.\n\n"
-               "**If unsure:** leave this on. You then gain about 16 to 20 mm of "
-               "width, depending on the margin, and more patches fit on the "
-               "page.\n\n"
+            tr("Leaves out the empty border that ArgyllCMS keeps free on the "
+               "left side of the sheet for the i1Pro family. That border is "
+               "meant for a chart holder whose clamp grips the paper there.\n\n"
+               "**If unsure:** leave this on. You then gain about 16 to 20 "
+               "mm of width, depending on the margin, and more patches fit "
+               "on the page.\n\n"
                "**Switch it off** if you lay the chart into a holder or on a "
-               "ruler board with a clip. Otherwise the clip can cover the first "
-               "patches."),
+               "ruler board with a clip. Otherwise the clip can cover the "
+               "first patches, and you have to print the chart again."),
             inner, min_width=480)
         self._nsl_check = QCheckBox(tr("Don't limit strip length (-P)"), inner)
         self._nsl_check.toggled.connect(self._update_patch_count)
         self._nsl_tooltip = TooltipButton(
             tr("Don't Limit Strip Length (-P)"),
-            tr("For the i1Pro family, ArgyllCMS makes strips no longer than the "
-               "ruler that comes with these instruments: about 240 mm of patches, "
-               "or 220 mm for the i1Pro 3 Plus. With this option the strips may "
-               "be as long as the paper allows.\n\n"
-               "**When to use it:** on paper longer than A4, such as A3 or A2, if "
-               "you can guide the instrument over the whole length, for example "
-               "along a longer ruler. More patches then fit on a page. On A4 "
-               "there is little to gain.\n\n"
-               "**What to watch:** a long strip has to be read in one steady "
-               "movement. If you leave the line, the whole strip has to be read "
-               "again. The chart never becomes larger than the paper.\n\n"
+            tr("For the i1Pro family, ArgyllCMS makes strips no longer than "
+               "the ruler that comes with these instruments: about 240 mm of "
+               "patches, or 220 mm for the i1Pro 3 Plus. With this option "
+               "the strips may be as long as the paper allows.\n\n"
                "**If unsure:** leave it off.\n\n"
+               "**When to use it:** on paper longer than A4, such as A3 or "
+               "A2, if you can guide the instrument over the whole length, "
+               "for example along a longer ruler. More patches then fit on a "
+               "page. On A4 there is little to gain.\n\n"
+               "**What to watch:** a long strip has to be read in one steady "
+               "movement. If you leave the line, the whole strip has to be "
+               "read again. The chart never becomes larger than the paper.\n\n"
                "It is hidden for the ColorMunki family and the SpectroScan, "
                "because ArgyllCMS sets no such limit for them."),
             inner,
@@ -9318,20 +9331,34 @@ class TabChart(QWidget):
                 pages_row_l.addStretch()
                 pages_row_l.addWidget(TooltipButton(
                     tr("Pages (Auto patch count)"),
-                    tr("How many sheets the chart should fill. This box belongs to the "
-                       "“Auto” tick beside Total Patch Count above: while Auto is on, "
-                       "ChromIQ chooses the number of patches that fills exactly this "
-                       "many sheets, for your paper, instrument and layout settings.\n\n"
-                       "More patches describe your printer more exactly, but they take "
-                       "more ink, more paper and more time to read. As a rough guide from "
-                       "us:\n\n"
-                       "• **1 page:** a quick check, or a first try. An A4 page holds "
-                       "about 500 patches for an i1Pro.\n"
-                       "• **2 to 3 pages:** a good balance for everyday photo printing.\n"
-                       "• **4 pages and more:** when you want the finest detail and do "
-                       "not mind the extra reading.\n\n"
-                       "**If this box is grey,** Auto is off. ChromIQ then uses as many "
-                       "sheets as your own Total Patch Count needs."),
+                    tr("How many sheets the chart should fill. This box "
+                       "belongs to the “Auto” tick beside Total Patch Count "
+                       "above: while Auto is on, ChromIQ chooses the number "
+                       "of patches that fills exactly this many sheets, for "
+                       "your paper, instrument and layout settings.\n\n"
+                       "**If unsure, on A4 or Letter paper:**\n"
+                       "• **i1Pro, i1Pro 2, i1Pro 3:** 2 pages. One page "
+                       "holds about 500 patches.\n"
+                       "• **ColorMunki, i1Studio, ColorChecker Studio:** 4 "
+                       "pages. One page holds about 100 patches, or about "
+                       "200 with Double density.\n"
+                       "• **i1Pro 3 Plus:** 4 pages, with about 110 patches "
+                       "each.\n"
+                       "• **SpectroScan:** 1 page, with about 1000 patches.\n"
+                       "• **CR30:** 2 pages, with about 345 patches each. It "
+                       "reads them one by one, so more take a long time.\n\n"
+                       "**The number of patches counts, not the number of "
+                       "pages.** As a suggestion for an RGB photo printer:\n"
+                       "• 400 to 600: a quick first profile\n"
+                       "• 800 to 1200: a good everyday profile\n"
+                       "• 1500 to 3000: for demanding work, or a printer "
+                       "that is hard to profile\n\n"
+                       "**If you choose too few,** the profile still works "
+                       "and is only less exact. You can make a larger chart "
+                       "later.\n\n"
+                       "**If this box is grey,** Auto is off. ChromIQ then "
+                       "uses as many sheets as your own Total Patch Count "
+                       "needs."),
                     pages_row_w,
                     min_width=560,
                 ))
@@ -11496,9 +11523,13 @@ class TabChart(QWidget):
                 # string would never reach a catalogue and never be translated.
                 cb.setToolTip(tr(
                     "A calibration chart is a plain ramp of one channel at a "
-                    "time, so its size is decided by “Single Channel Steps” "
-                    "below, not by filling a number of pages. That is why the "
-                    "automatic patch counts are switched off here.\n\n"
+                    "time: each colour your printer is told (red, green and "
+                    "blue, or each ink) in steps from light to dark. Its "
+                    "size is decided by “Single Channel Steps” below, not by "
+                    "filling a number of pages. That is why the automatic "
+                    "patch counts are switched off here.\n\n"
+                    "You can leave everything as it is. ChromIQ has "
+                    "already set a suitable number of steps.\n\n"
                     "Change “Run type” back to “Profiling” and your previous "
                     "settings come back exactly as you left them."))
             # Pages only means anything while Auto patch count is deciding the
@@ -14130,15 +14161,21 @@ class TabChart(QWidget):
                 self._manual_dd_pw.set_display_text(
                     tr("Double density"),
                     tr("Double Density (-h)"),
-                    tr("For the ColorMunki, i1Studio and ColorChecker Studio. The strips "
-                       "become half as wide, so about twice as many patches fit on a "
-                       "page. You get a more detailed profile from the same number of "
-                       "sheets, or need fewer sheets for the same chart.\n\n"
-                       "**You need the measuring rig for this:** a guide that holds the "
-                       "instrument on the strip. By hand, without it, it is hard to stay "
-                       "on such a narrow strip, and patches are misread.\n\n"
-                       "**If you have the rig:** switch it on. **If not:** leave it off.\n\n"
-                       "For other instruments it has no effect, and the option is hidden."),
+                    tr("For the ColorMunki, i1Studio and ColorChecker "
+                       "Studio. The strips become half as wide, so about "
+                       "twice as many patches fit on a page. You get a more "
+                       "detailed profile from the same number of sheets, or "
+                       "need fewer sheets for the same chart.\n\n"
+                       "**You need the measuring rig for this:** a guide "
+                       "that holds the instrument on the strip. By hand, "
+                       "without it, it is hard to stay on such a narrow "
+                       "strip, and patches are misread.\n\n"
+                       "**If you have the rig:** switch it on. **If not, or "
+                       "if unsure:** leave it off. If you switched it on "
+                       "without the rig, make and print the chart again "
+                       "without this option.\n\n"
+                       "For other instruments it has no effect, and the "
+                       "option is hidden."),
                     tooltip_min_width=600,
                 )
             elif instr == "SS":
@@ -14200,20 +14237,23 @@ class TabChart(QWidget):
         row.addStretch()
         row.addWidget(TooltipButton(
             tr("Triple Density (i1Pro layout emulation)"),
-            tr("For the ColorMunki, i1Studio and ColorChecker Studio. The chart "
-               "is laid out with the small patches made for the i1Pro (printtarg "
-               "-ii1), and ChromIQ then prepares the chart file so that your "
-               "instrument can still read it. About three times as many patches "
-               "fit on a page as on a plain ColorMunki chart.\n\n"
-               "**You need the measuring rig for this:** a guide that holds the "
-               "instrument on the strip. Without it the instrument cannot follow "
-               "such narrow strips.\n\n"
-               "**What else changes:** ticking this sets Patch Size Scale (-a) to "
-               "1.3, the margin (-m) to 5 mm, and switches on the option for long "
-               "strips (-P). Your own values are remembered and come back when "
-               "you untick it.\n\n"
-               "You can use either this or Double density, not both at once. For "
-               "other instruments it has no effect, and the option is hidden."),
+            tr("For the ColorMunki, i1Studio and ColorChecker Studio. The "
+               "chart is laid out with the small patches made for the i1Pro "
+               "(printtarg -ii1), and ChromIQ then prepares the chart file "
+               "so that your instrument can still read it. About three times "
+               "as many patches fit on a page as on a plain ColorMunki chart.\n\n"
+               "**You need the measuring rig for this:** a guide that holds "
+               "the instrument on the strip. Without it the instrument "
+               "cannot follow such narrow strips.\n\n"
+               "**If unsure:** leave it off. If strips are often refused, "
+               "make and print the chart again with Double density.\n\n"
+               "**What else changes:** ticking this sets Patch Size Scale "
+               "(-a) to 1.3, the margin (-m) to 5 mm, and switches on the "
+               "option for long strips (-P). Your own values are remembered "
+               "and come back when you untick it.\n\n"
+               "You can use either this or Double density, not both at once. "
+               "For other instruments it has no effect, and the option is "
+               "hidden."),
             row_w,
             min_width=480,
         ))
@@ -21773,15 +21813,20 @@ class TabChart(QWidget):
             self._dd_check.setText(tr("Double density"))
             self._dd_tooltip._title = tr("Double Density (-h)")
             self._dd_tooltip._body = tr(
-                "For the ColorMunki, i1Studio and ColorChecker Studio. The strips "
-                "become half as wide, so about twice as many patches fit on a "
-                "page. You get a more detailed profile from the same number of "
-                "sheets, or need fewer sheets for the same chart.\n\n"
-                "**You need the measuring rig for this:** a guide that holds the "
-                "instrument on the strip. By hand, without it, it is hard to stay "
-                "on such a narrow strip, and patches are misread.\n\n"
-                "**If you have the rig:** switch it on. **If not:** leave it off.\n\n"
-                "For other instruments it has no effect, and the option is hidden."
+                "For the ColorMunki, i1Studio and ColorChecker Studio. The "
+                "strips become half as wide, so about twice as many patches "
+                "fit on a page. You get a more detailed profile from the "
+                "same number of sheets, or need fewer sheets for the same "
+                "chart.\n\n"
+                "**You need the measuring rig for this:** a guide that holds "
+                "the instrument on the strip. By hand, without it, it is "
+                "hard to stay on such a narrow strip, and patches are "
+                "misread.\n\n"
+                "**If you have the rig:** switch it on. **If not, or if "
+                "unsure:** leave it off. If you switched it on without the "
+                "rig, make and print the chart again without this option.\n\n"
+                "For other instruments it has no effect, and the option is "
+                "hidden."
             )
             self._dd_tooltip._min_width = 600
             self._dd_tooltip.setToolTip(tr("Double Density (-h)\n\nClick for details"))

@@ -3433,14 +3433,16 @@ class LayoutOptionsPanel(QWidget):
         gg.addWidget(self.nolimit, 9, 1)
         self._nolimit_tip = TooltipButton(
             tr("Don't cap strip length"),
-            tr("Lets each strip run over the whole usable height of the page. "
-               "Normally ChromIQ stops a strip at the length that suits your "
-               "instrument (printtarg does the same, and this is its option -P).\n\n"
-               "**When to use it:** on paper longer than A4, if you can guide the "
-               "instrument over the whole length in one steady movement, for "
-               "example along a longer ruler. More patches then fit on a page.\n\n"
-               "**If unsure:** leave it off. If you leave the line on a long "
-               "strip, the whole strip has to be read again.\n\n"
+            tr("Lets each strip run over the whole usable height of the "
+               "page. Normally ChromIQ stops a strip at the length that "
+               "suits your instrument (printtarg does the same, and this is "
+               "its option -P).\n\n"
+               "**If unsure:** leave it off.\n\n"
+               "**When to use it:** on paper longer than A4, if you can "
+               "guide the instrument over the whole length in one steady "
+               "movement, for example along a longer ruler. More patches "
+               "then fit on a page. If you leave the line on a long strip, "
+               "the whole strip has to be read again.\n\n"
                "It is shown only with “Prioritise patch size”. When the area "
                "comes first, the chart fills the page anyway."),
             self, min_width=480)
@@ -4356,24 +4358,32 @@ class LayoutOptionsPanel(QWidget):
             self._cal_drop.file_dropped.connect(self._use_cal)
             cgg.addWidget(TooltipButton(
                 tr("Printer calibration"),
-                tr("A calibration evens out your printer before it is profiled: equal "
-                   "steps in the numbers then give equal steps on paper. It is stored "
-                   "in a small file ending in .cal. Here you choose whether this "
-                   "chart uses such a file.\n\n"
-                   "• **None:** no calibration. This is right for most people, and "
-                   "always right if you do not have a .cal file.\n\n"
-                   "• **Apply & embed (-K):** ChromIQ changes the patches by the "
-                   "curves of the calibration, so the printed chart already shows the "
-                   "calibrated printer. Choose this if your printer cannot apply a "
-                   "calibration itself. After building the profile, click “Apply "
-                   "Calibration” in Build Profile, and print with the calibrated "
-                   "profile that makes. Without that step your prints would not be "
-                   "calibrated.\n\n"
-                   "• **Embed only (-I):** no patch is changed; the calibration is "
-                   "only noted in the chart file. Choose this if your printer or its "
-                   "print software (RIP) already applies the calibration while "
-                   "printing. Do not click “Apply Calibration” afterwards, or the "
-                   "colours are corrected twice."), self, min_width=560), 0, 3)
+                tr("A calibration evens out the printer before a profile is "
+                   "made: equal steps in the numbers then give equal steps "
+                   "on paper. It is stored in a small file ending in .cal. "
+                   "Here you choose whether this chart uses such a file.\n\n"
+                   "**If unsure:** choose None. It is right for nearly "
+                   "everyone who prints photos through the normal printer "
+                   "driver, and always right if you do not have a .cal file.\n\n"
+                   "**You have made a calibration?** One question decides: "
+                   "have you loaded the .cal file into your printer or its "
+                   "print software (RIP) yourself?\n\n"
+                   "• **No, or you do not know: Apply & embed (-K).** "
+                   "ChromIQ changes the patches by the curves of the "
+                   "calibration, so the printed chart already shows the "
+                   "calibrated printer. After building the profile, click "
+                   "“Apply Calibration” in tab 4 (Calibration & Profiling), "
+                   "and install and use the new profile that makes "
+                   "(calibrated.icc). Without that step your prints would "
+                   "not be calibrated.\n\n"
+                   "• **Yes: Embed only (-I).** No patch is changed; the "
+                   "calibration is only noted in the chart file, because the "
+                   "printer already corrects every print. Do not click "
+                   "“Apply Calibration” afterwards, or the colours are "
+                   "corrected twice.\n\n"
+                   "When the chart is laid out by ArgyllCMS (printtarg), the "
+                   "same choices are called “Apply Calibration File” and "
+                   "“Include Calibration File”."), self, min_width=560), 0, 3)
             _expert_v.addWidget(cg)
 
         # Match the compact input styling used throughout the Manual module

@@ -33,13 +33,13 @@ parameters:
       tooltip_title: "Device Type (-d)"
       tooltip_min_width: 480
       tooltip_body: |
-        Tells ArgyllCMS which inks (or which light, for a screen) your device uses. Every patch of the chart is mixed from these.
+        Tells ArgyllCMS which inks (or which light, for a screen) your device uses. Every patch, that is, every coloured field of the chart, is mixed from these.
 
         **If unsure:** choose Print RGB. It is right for nearly every desktop photo printer, also for one with eight or ten inks: the printer driver takes RGB colours and mixes the inks itself.
 
         **The common choices:**
         • Print RGB (-d2): a printer you send RGB images to, through its normal driver.
-        • CMYK (-d4): a printer or RIP (special print software) you send four ink amounts to: cyan, magenta, yellow and black.
+        • CMYK (-d4): a printer or RIP (special print software) you send four ink amounts to: cyan, magenta, yellow and black. Set a Total Ink Limit (-l) as well, or some patches get up to 400 % ink.
         • CMY (-d5): three inks, without a separate black.
         • Print grey (-d0): one grey channel.
         • Video grey and Video RGB (-d1, -d3): screens and projectors, not printers.
@@ -48,7 +48,7 @@ parameters:
 
         **What the numbers mean:** in RGB, 0/0/0 is black and full values are paper white. In CMYK, CMY, print grey and the ink lists it is the other way round: 0 is bare paper, and full values are full ink.
 
-        If the choice does not fit the way you print, the chart cannot be printed as intended and its profile is of no use.
+        **If you choose wrongly,** the chart cannot be printed as intended and its profile is of no use. You then have to make and print a new chart.
 
     - flag: "-D"
       name: "Add/Remove Colorant"
@@ -84,13 +84,13 @@ parameters:
       tooltip_body: |
         Adds one ink to the set chosen under Device Type (-d), or takes one out: an ink that is already in the set is removed, one that is not is added.
 
-        **When you need it:** only if your printer or RIP lets you control each ink yourself, and no entry of the Device Type list has your exact inks. An example is CMYK plus orange alone: choose CMYK, then Orange here.
+        **If unsure:** leave it off. With Print RGB you never need it.
 
-        Each colorant you switch on opens a further row, up to 11 in all.
+        **When you need it:** only if your printer or RIP (special print software) lets you control each ink yourself, and no entry of the Device Type list has your exact inks. An example is CMYK plus orange alone: choose CMYK, then Orange here.
+
+        Each colorant you switch on opens a further line, up to 11 in all.
 
         **Do not use it with Print RGB.** An RGB printer hides its inks behind the driver, so there is nothing to add, and ArgyllCMS then stops with an error instead of making a chart.
-
-        If unsure, leave it switched off.
 
     - flag: "-f"
       name: "Total Patch Count"
@@ -104,18 +104,20 @@ parameters:
       tooltip_title: "Total Patch Count (-f)"
       tooltip_min_width: 480
       tooltip_body: |
-        How many colour patches the whole chart holds. More patches describe your printer in more detail, but take more paper, more ink and more time to measure.
+        How many patches (coloured fields) the whole chart holds. More patches describe your printer in more detail, but take more paper, more ink and more time to measure.
 
         **If unsure:** leave "Auto" ticked and choose the number of pages.
 
         **Auto (checkbox beside the number):** ChromIQ works out the largest number of patches that fits on the pages you asked for, with your paper, instrument and layout. The number is then greyed out and shows the current result. With an unusual margin or patch size this can take a moment, because ChromIQ has to try it out.
 
-        **As a rough suggestion for an RGB photo printer:**
+        **Our suggestion for an RGB photo printer:**
         • 400 to 600: a quick first profile
         • 800 to 1200: a good everyday profile
         • 1500 to 3000: for demanding work, or a printer that is hard to profile
 
-        A well-behaved printer needs fewer patches than an uneven one. Careful measuring matters as much as a high number.
+        ArgyllCMS names similar numbers for inkjet printers: a few hundred for a first try, 500 to 1000 for a medium profile, 3000 or more for the best one.
+
+        **If you choose too few,** the profile still works and is only less exact. Careful measuring matters as much as a high number.
 
         **What is counted:** the total includes the white, black, grey and single channel patches and the grids set below. ArgyllCMS fills the rest with colours spread over the whole range. If the patches you ask for below are already more than this number, the chart becomes larger than the total. With 0 the chart holds only those patches, and no spread colours at all.
 
@@ -131,18 +133,15 @@ parameters:
       tooltip_title: "White Patches (-e)"
       tooltip_min_width: 480
       tooltip_body: |
-        How many patches of bare paper the chart holds. They tell the profile how light and what colour your paper is, and every other colour is judged against that white.
+        How many patches of bare paper the chart holds. They tell the profile how light your paper is and what colour it has. Every other colour is judged against that white.
 
-        Several are better than one: if one of them is dirty or read badly, the others soften the mistake. 4 is a good number for most charts. They are part of the total patch count, not on top of it.
+        **If unsure:** leave Auto ticked. ChromIQ then takes 2 to 8 patches, depending on the size of the chart.
 
-        **Auto (checkbox):** ChromIQ chooses the number to suit the size of the chart.
-        • A chart of about 560 patches gets 4 white patches.
-        • Each time the chart doubles in size, the number grows by half.
-        • It is never less than 2 and never more than 8.
+        **If you set it by hand:** switch Auto off first. 4 is a good number for most charts. Several are better than one, because a single dirty patch then does less harm.
 
-        While Auto is on, the box is greyed out and shows "Auto". Switch it off to type your own number. The size of 560 is the "Grey ramp reference" in Preferences, and you can change it there.
+        **Do not take 0** for a chart you want to build a profile from. The white of your paper is then measured only once or not at all, and all colours of the profile can come out slightly wrong.
 
-        With 0 there is no patch set aside for white. That is not advisable for a chart you want to build a profile from.
+        They are part of the total patch count, not on top of it. How Auto grows with the chart can be set under "Grey ramp reference" in Preferences.
 
     - flag: "-B"
       name: "Black Patches"
@@ -156,18 +155,15 @@ parameters:
       tooltip_title: "Black Patches (-B)"
       tooltip_min_width: 480
       tooltip_body: |
-        How many patches of the darkest colour value the chart holds. They tell the profile how dark your printer can print on this paper.
+        How many patches of the darkest colour the chart holds. They tell the profile how dark your printer can print on this paper.
 
-        On an RGB printer this is the value 0/0/0. With CMYK it is all inks together, held back to the Total Ink Limit if you have set one.
+        **If unsure:** leave Auto ticked. ChromIQ then takes 2 to 8 patches, depending on the size of the chart.
 
-        4 is a good number for an RGB printer. Several are better than one, because a single bad reading then does less harm. They are part of the total patch count, not on top of it.
+        **With CMYK or more inks, set a Total Ink Limit (-l) first.** This patch is all inks together. Without a limit it gets up to 400 % ink, more than most papers can take: it can run, smear and dirty the printer.
 
-        **Auto (checkbox):** ChromIQ chooses the number to suit the size of the chart.
-        • A chart of about 560 patches gets 4 black patches.
-        • Each time the chart doubles in size, the number grows by half.
-        • It is never less than 2 and never more than 8.
+        **If you set it by hand:** switch Auto off first. 4 is a good number for an RGB printer. Several are better than one, because a single bad reading then does less harm. With 0 or 1 the darkest tones of the profile can become less exact.
 
-        While Auto is on, the box is greyed out and shows "Auto". Switch it off to type your own number. The size of 560 is the "Grey ramp reference" in Preferences, and you can change it there.
+        They are part of the total patch count, not on top of it. How Auto grows with the chart can be set under "Grey ramp reference" in Preferences.
 
     - flag: "-g"
       name: "Grey Axis Steps"
@@ -181,20 +177,17 @@ parameters:
       tooltip_title: "Grey Axis Steps (-g)"
       tooltip_min_width: 480
       tooltip_body: |
-        A row of patches from black to white in even steps, each with equal red, green and blue values. It helps the profile to print greys without a colour cast, which you notice first in black-and-white photos.
+        A row of patches from black to white in even steps, each with equal red, green and blue values. It helps the profile to print greys without a colour cast (a slight tint), which you notice first in black-and-white photos.
 
-        The number is the count of steps, with black and white at the ends. They are part of the total patch count: a long grey row leaves fewer patches for the colours.
+        **If unsure:** leave Auto ticked. ChromIQ then takes 8 to 128 steps, depending on the size of the chart; a chart of about 560 patches gets 32.
 
-        **Auto (checkbox):** ChromIQ chooses the number to suit the size of the chart.
-        • A chart of about 560 patches gets 32 grey steps.
-        • The number grows with the chart: twice the patches, twice the steps.
-        • It is never less than 8 and never more than 128.
+        **If you set it by hand:** switch Auto off first. As a suggestion, 16 to 32 steps suit a chart of one page, and 32 to 64 a larger one. 0 leaves the row out.
 
-        While Auto is on, the box is greyed out and shows "Auto". The size of 560 is the "Grey ramp reference" in Preferences, and you can change it there.
-
-        **If you set it by hand:** as a suggestion, 16 to 32 steps suit a chart of one page, and 32 to 64 a larger one. 0 leaves the row out.
+        **A wrong number does little harm.** The steps are part of the total patch count: a very long row leaves fewer patches for the colours, a very short one makes greys a little less certain.
 
         **Good to know:** equal values seldom print as a perfectly neutral grey. If you already have a profile for this paper, Neutral Axis Steps (-n) places the steps where your printer really prints neutral.
+
+        How Auto grows with the chart can be set under "Grey ramp reference" in Preferences.
 
     - flag: "-G"
       name: "Thorough Optimisation (slow)"
@@ -227,13 +220,15 @@ parameters:
       tooltip_title: "Single Channel Steps (-s)"
       tooltip_min_width: 480
       tooltip_body: |
-        Adds a row of steps for each colour channel on its own.
+        Adds a row of steps for each colour channel on its own. A channel is one of the colours your printer is told: red, green and blue, or each ink.
 
-        With Print RGB, each row runs from paper white to one full, pure colour: to cyan, to magenta and to yellow. One channel goes down to 0 while the other two stay full. With CMYK, each ink gets its own row, from bare paper to full ink.
+        **If unsure:** leave it as it is. For a normal profile that is 0. When "Run type" above the tabs is Calibration, ChromIQ sets it to 20 by itself.
 
-        **When you would use it:** when you want to look at each channel by itself, or for a chart that will be used for a calibration, which needs these rows. For a normal profile you can leave it at 0: the evenly spread patches describe these colours too.
+        **What you get:** with Print RGB, each row runs from paper white to one full, pure colour: to cyan, to magenta and to yellow. With CMYK, each ink gets its own row, from bare paper to full ink.
 
-        **Watch the number:** it counts for each channel. 20 steps are about 60 patches with RGB and about 80 with CMYK. They are part of the total patch count, so they leave fewer patches for the other colours.
+        **When you would use it:** for a calibration chart, which is made of just these rows, or to look at each channel by itself. For a finer calibration ArgyllCMS suggests 50 steps or more. In a normal chart the evenly spread patches describe these colours too.
+
+        **Watch the number:** it counts for each channel. 20 steps are about 60 patches with RGB and about 80 with CMYK. They are part of the total patch count. If you set too many, nothing breaks, but fewer patches are left for the other colours.
 
     - flag: "-c"
       name: "Pre-conditioning Profile"
@@ -248,12 +243,12 @@ parameters:
       tooltip_body: |
         Lets you make a better second chart with the help of a profile you already have. ArgyllCMS asks that profile what the printer's colours look like, and places the new patches evenly for the eye instead of evenly in RGB numbers.
 
-        **When to use it:** when you have a first profile for this printer and paper, and want to refine it with a new chart. A profile for a similar paper on the same printer helps as well.
+        **If unsure:** leave it empty. That is right for a first profile: ArgyllCMS then spreads the patches with a general idea of how printers behave.
 
-        **For a first profile:** leave it empty. ArgyllCMS then spreads the patches with a general idea of how printers behave.
+        **When to use it:** when you have a first profile for this printer and paper, and want to refine it with a new chart. A profile for a similar paper on the same printer helps as well. With a profile that does not fit, the chart still works, but its patches are not placed where they help most.
 
         **Together with other options:**
-        • It works with the standard Patch Distribution, and with the ones that say perceptual space.
+        • It works with every Patch Distribution except those that say "device space".
         • Neutral Axis Steps (-n) needs this profile.
         • For CMYK, the ink limit is taken from this profile if you do not set Total Ink Limit (-l) yourself.
 
@@ -269,15 +264,15 @@ parameters:
       tooltip_title: "Calibration Override (-C)"
       tooltip_min_width: 480
       tooltip_body: |
-        Concerns the ink limit only. When you use a Pre-conditioning Profile (-c), ArgyllCMS works out from it how much ink the paper takes. If the printer was calibrated, the calibration curves (a .cal file) belong to that calculation. Here you can name the .cal file to use instead of the one stored in the profile.
+        Concerns the ink limit only, and only if you use a Pre-conditioning Profile (-c).
 
-        **When to use it:** when you print CMYK or more inks, have made a new calibration since that profile was built, and want the ink limit worked out with the new curves.
+        **If unsure:** leave it empty. You need it only if all three are true: you print with CMYK or more inks, you use a Pre-conditioning Profile, and you have made a new calibration since that profile was built.
 
-        **To use no calibration at all,** even if one is stored in the profile, type "none" (without the quotation marks).
+        **What it does:** ArgyllCMS works out from that profile how much ink the paper takes. If the printer was calibrated, its calibration file (.cal) belongs to that calculation. Here you name the newer file to use instead of the one stored in the profile. To use no calibration at all, type "none" (without the quotation marks).
 
-        It does not change the colours of the chart itself: the curves are not applied to the patches. That is what "Apply Calibration File" (-K) is for.
+        **If you name the wrong file,** the chart may be made with too much or too little ink. Set Total Ink Limit (-l) yourself if you want to be certain.
 
-        If unsure, leave it empty. It has no effect without a Pre-conditioning Profile.
+        It does not change the colours of the chart. That is what "Apply Calibration File" (-K) is for.
 
     - flag: "-n"
       name: "Neutral Axis Steps"
@@ -294,12 +289,14 @@ parameters:
       tooltip_body: |
         Adds a row of patches that your printer should print as truly neutral grey, from light to dark. ArgyllCMS asks the Pre-conditioning Profile (-c) which RGB values are needed for that, so this option is only available once you have chosen one.
 
-        **When to use it:** when you refine a profile you already have and care about clean greys, for example for black-and-white prints. As a suggestion, use 32 steps, or 64 if neutral greys matter most to you. The steps are part of the total patch count, so they take room from the other colours.
+        **If unsure:** leave it off, and use Grey Axis Steps (-g).
 
-        **For a first chart** use Grey Axis Steps (-g) instead.
+        **When to use it:** when you refine a profile you already have and care about clean greys, for example for black-and-white prints. As a suggestion, use 32 steps, or 64 if neutral greys matter most to you.
+
+        **A wrong number does little harm.** The steps are part of the total patch count, so a long row only takes room from the other colours.
 
         **How it differs from its two neighbours:**
-        • Grey Axis Steps (-g) uses equal values, such as 64/64/64. Most printers give these a slight colour cast.
+        • Grey Axis Steps (-g) uses equal values, such as 64/64/64. Most printers give these a slight tint.
         • Neutral Axis Steps (-n) uses the values your profile says are neutral. They are usually a little unequal.
         • Neutral Axis Emphasis (-N) adds no row. It only moves some of the evenly spread patches closer to grey.
 
@@ -315,11 +312,16 @@ parameters:
       tooltip_title: "Neutral Axis Emphasis (-N)"
       tooltip_min_width: 480
       tooltip_body: |
-        Moves some of the evenly spread patches closer to neutral grey, where the eye notices a colour cast most. 0.0 moves none, 1.0 moves the most. The chart does not get larger; the most vivid colours get a few patches less.
+        Moves some of the evenly spread patches closer to neutral grey, where the eye notices a slight tint most. The chart does not get larger; the most vivid colours get a few patches less.
 
-        **When it works:** it needs to know which colours are neutral on your printer, so it is made for a chart with a Pre-conditioning Profile (-c). Without such a profile you will see hardly any change, or none. It has no effect with the distributions that say "device space".
+        **If unsure:** leave it unticked. That does not mean "none": ArgyllCMS then uses its normal value, 0.5.
 
-        **If unsure:** leave it switched off. ArgyllCMS then uses its own value, 0.5.
+        **If you tick it:** 0.0 moves no patches, 1.0 moves the most. A wrong value does little harm: the patches are only shared out a little differently.
+
+        **When it works** depends on Patch Distribution:
+        • With OFPS, the standard, you see hardly any change unless you also use a Pre-conditioning Profile (-c).
+        • The distributions that say "perceptual space" follow it in any case.
+        • Those that say "device space" ignore it.
 
         To add a fixed row of grey patches instead, use Grey Axis Steps (-g) or, with a profile, Neutral Axis Steps (-n).
 
@@ -337,14 +339,13 @@ parameters:
       tooltip_body: |
         Places the patches closer together in the dark colours and further apart in the light ones. The number of patches stays the same: what the shadows gain, the light colours lose.
 
-        ArgyllCMS made this mainly for screens and projectors that show films in a dark room. There, 1.5 to 2.0 is its suggested start. For a printer you normally do not need it.
+        **If unsure:** leave it off (1.0 means no emphasis). It is made mainly for screens and projectors that show films in a dark room. There, ArgyllCMS suggests starting with 1.5 to 2.0.
 
-        **If you want to try it on a printer:**
-        • The evenly spread patches only follow it when you also use a Pre-conditioning Profile.
-        • It also shifts the steps of the grey row, the single channel rows and the grids. With Print RGB these crowd at the light end and not in the shadows, the opposite of what you want.
-        • The value is stored with the measurement. ArgyllCMS then gives the profile a slightly weaker emphasis of its own, unless you set Dark Region Grid Emphasis yourself.
+        **For a printer we do not advise it.** If your shadows need more care, make a chart with more patches. Two things work against you here:
+        • With OFPS, the standard Patch Distribution, the evenly spread patches only follow this setting if you also use a Pre-conditioning Profile (-c).
+        • The grey row, the single channel rows and the grids do follow it, but they crowd at the light end and not in the shadows.
 
-        **If unsure:** leave it switched off (1.0 means no emphasis). If your shadows need more care, a chart with more patches is the safer way.
+        **If you try it anyway,** the profile still works, but it can become less exact in the light colours. The setting changes only the chart; nothing of it is passed on to the profile.
 
     - flag: "-l"
       name: "Total Ink Limit (%)"
@@ -360,15 +361,15 @@ parameters:
       tooltip_body: |
         The most ink ArgyllCMS may put on one patch, all inks added together. Cyan and black at 100 % each make 200 %; full CMYK would be 400 %.
 
-        **Why it matters:** too much ink on one spot dries slowly, smears, runs or makes the paper wavy. Patches like that also give poor measurements.
+        **With Print RGB, leave it off.** The driver limits the ink itself. In RGB, paper white counts as 300 %, so a lower limit here turns the white patches of the chart grey, and the profile is spoilt.
 
-        **When to use it:** if you control the inks yourself, that is with CMYK or more inks. **With an RGB printer leave it switched off:** the driver limits the ink itself, and a limit here would only take colours out of the chart.
+        **With CMYK or more inks, set it.** Without a limit some patches get up to 400 % ink, more than most papers can take. Too much ink dries slowly, smears, runs or makes the paper wavy, and such patches also give poor measurements.
 
-        **How to find the value:** look in the documents of your printer, RIP or paper. If they say nothing, print a test sheet with rising amounts of ink and take the highest one that dries cleanly. It differs a lot from paper to paper.
+        **How to find the value:** look in the documents of your printer, paper or RIP (special print software). If they say nothing, print a test sheet with rising amounts of ink and take the highest one that dries cleanly. It differs a lot from paper to paper.
 
         ArgyllCMS advises to set it at least 10 % higher than the limit you want in the finished profile, so that the profile knows the colours around that limit. ChromIQ also gives this number to ArgyllCMS when it builds the profile.
 
-        Switched off, there is no limit, unless you use a Pre-conditioning Profile (-c). Then ArgyllCMS takes the limit from that profile and adds 10 %.
+        **Good to know:** if you use a Pre-conditioning Profile (-c) and set nothing here, ArgyllCMS takes the limit from that profile and adds 10 %.
 
     - flag: "__targen_distribution__"
       name: "Patch Distribution"
@@ -391,7 +392,7 @@ parameters:
       tooltip_body: |
         After the white, black, grey and other fixed patches, ArgyllCMS fills the rest of the chart with colours from the whole range. Here you choose how it places them. The fixed patches stay the same.
 
-        **If unsure:** keep OFPS. The other methods are mainly for the case that OFPS takes too long, and for experiments.
+        **If unsure:** keep OFPS. The other methods are mainly for the case that OFPS takes too long, and for experiments. **No choice spoils the chart:** with a less even method the profile only becomes a little less exact.
 
         **Two words you will meet:** "device space" means evenly spread in RGB or ink numbers. "Perceptual space" means evenly spread for the eye; it works best with a Pre-conditioning Profile (-c), and without one ArgyllCMS uses a general idea of a printer.
 
@@ -417,14 +418,13 @@ parameters:
       tooltip_title: "OFPS Adaptation (-A)"
       tooltip_min_width: 480
       tooltip_body: |
-        Decides how far OFPS, the standard Patch Distribution, follows the way colours look to the eye instead of the plain RGB or ink numbers. 0.0 means evenly spread in the numbers, 1.0 means evenly spread for the eye.
+        Belongs to OFPS, the standard way of spreading the patches over all colours (see Patch Distribution). It decides what "evenly spread" means: 0.0 is evenly spread in the RGB or ink numbers, 1.0 is evenly spread for the eye.
 
-        **If unsure:** leave it switched off. ArgyllCMS then chooses the value itself:
-        • 0.1 for a normal first chart, because it does not know your printer yet
-        • at least 0.5 for CMYK and other sets with a black ink
-        • 1.0 when you use a Pre-conditioning Profile (-c)
+        **If unsure:** leave it off. ArgyllCMS then chooses a good value itself, higher if you use a Pre-conditioning Profile (-c).
 
-        **When you would change it:** if making a chart with a Pre-conditioning Profile takes very long or does not finish. A lower value, such as 0.5 or 0.0, makes the work easier, at the price of a chart that uses less of what the profile knows. With CMYK, ArgyllCMS does not go below 0.5. Without such a profile, a high value has little to go by.
+        **When you would change it:** if a chart with a Pre-conditioning Profile takes very long or does not finish. Try 0.5, then 0.0. The chart is then made more easily, but uses less of what the profile knows. With CMYK, ArgyllCMS does not go below 0.5.
+
+        **A wrong value does little harm:** the chart can be used either way, only its patches are not placed quite as well. Without a Pre-conditioning Profile a high value gains nothing.
 
         It has no effect with any other Patch Distribution.
 
@@ -440,11 +440,15 @@ parameters:
       tooltip_title: "Cube Interior Steps (-m)"
       tooltip_min_width: 480
       tooltip_body: |
-        Adds a regular grid of colours. The number is the count of steps for each channel, and the grid holds every mixture of them, from the corners of the colour range to its middle.
+        Adds a regular grid of colours. The number is the count of steps for each channel (each of the colours your printer is told: red, green and blue, or each ink). The grid holds every mixture of them, from the corners of the colour range to its middle.
+
+        **If unsure:** leave it off or at 0. For a normal profile the evenly spread patches cover the colours with fewer gaps.
+
+        **When to use it:** when you need fixed colour values that are the same in every chart, for example to compare papers or printers patch by patch.
 
         **The number grows quickly.** With RGB, 3 steps make 27 patches, 6 steps make 216 and 8 steps make 512. With CMYK, 6 steps already make 1296. They are part of the total patch count; if there are more than the total allows, the chart becomes larger.
 
-        **When to use it:** when you need fixed colour values that are the same in every chart, for example to compare papers or printers patch by patch. For a normal profile leave it switched off or at 0: the evenly spread patches cover the colours with fewer gaps.
+        **If you set too many,** the chart needs more paper and more time to measure, and fewer patches are left for the other colours. The profile is not harmed.
 
         **Use only one of the two grids.** If Cube Surface Steps (-M) is on as well, ArgyllCMS makes that grid only and leaves this one out.
 
@@ -462,9 +466,13 @@ parameters:
       tooltip_body: |
         Adds a regular grid of colours like Cube Interior Steps (-m), but only its outside. These are the most vivid colours and the lightest and darkest ones; the softer mixtures in the middle are left out.
 
-        The number is the count of steps for each channel. With RGB, 4 steps make 56 patches, 6 steps make 152 and 8 steps make 296. They are part of the total patch count; if there are more than the total allows, the chart becomes larger.
+        **If unsure:** leave it off or at 0. For a normal profile the evenly spread patches reach the outside too.
 
-        **When to use it:** when you want to see how far the colours of a printer or paper reach, or compare several of them. For a normal profile leave it switched off or at 0: the evenly spread patches reach the outside too.
+        **When to use it:** when you want to see how far the colours of a printer or paper reach, or compare several of them.
+
+        The number is the count of steps for each channel (red, green and blue, or each ink). With RGB, 4 steps make 56 patches, 6 steps make 152 and 8 steps make 296. They are part of the total patch count; if there are more than the total allows, the chart becomes larger.
+
+        **If you set too many,** the chart needs more paper and more time to measure, and fewer patches are left for the other colours. The profile is not harmed.
 
         **Use only one of the two grids.** If Cube Interior Steps (-m) is on as well, ArgyllCMS makes this grid only and leaves that one out.
 
@@ -482,9 +490,13 @@ parameters:
       tooltip_body: |
         Adds a regular grid of colours with one more colour in the middle of each cell. This fills the gaps of a plain grid, so the colours are covered more evenly.
 
-        The number is the count of steps for each channel, without the extra points in between. With RGB, 3 steps make 35 patches, 4 steps make 91 and 5 steps make 189. They are part of the total patch count; if there are more than the total allows, the chart becomes larger.
+        **If unsure:** leave it off or at 0. A normal profile does not need it.
 
-        **When to use it:** when you want fixed colour values that are the same in every chart, and a more even cover than Cube Interior Steps (-m) gives. For a normal profile leave it switched off or at 0.
+        **When to use it:** when you want fixed colour values that are the same in every chart, and a more even cover than Cube Interior Steps (-m) gives.
+
+        The number is the count of steps for each channel (red, green and blue, or each ink), without the extra points in between. With RGB, 3 steps make 35 patches, 4 steps make 91 and 5 steps make 189. They are part of the total patch count; if there are more than the total allows, the chart becomes larger.
+
+        **If you set too many,** the chart needs more paper and more time to measure, and fewer patches are left for the other colours. The profile is not harmed.
 
         **Not the same as the lattice under Patch Distribution:** this option adds a small grid to your chart. The body-centered cubic entries under Patch Distribution (-i, -I) place all remaining patches of the chart in that way.
 
@@ -514,19 +526,23 @@ parameters:
       tooltip_title: "Measurement Instrument (-i)"
       tooltip_min_width: 600
       tooltip_body: |
-        The instrument you will measure the printed chart with. Patch size, strip width and spacing are made to fit it, so this choice has to be right.
+        The instrument you will measure the printed chart with. Patch size, strip width and spacing are made to fit it, so this choice has to be right. A strip is a line of patches that the instrument reads in one movement.
 
-        • **i1Pro / i1Pro 2 / i1Pro 3:** you guide it by hand along a strip, and it reads all patches of the strip in one movement.
+        **If unsure:** look at the name printed on your instrument and choose the same one here.
+
+        **If you choose the wrong instrument,** the chart does not fit yours. Strips are then refused or patches misread, and the chart has to be printed again.
+
+        • **i1Pro / i1Pro 2 / i1Pro 3:** you guide it by hand along a strip, and it reads all patches of the strip on the way.
 
         • **i1Pro 3 Plus:** works the same way, but looks at a larger area and needs larger patches. Only about a fifth as many fit on a page.
 
-        • **ColorMunki / i1Studio / ColorChecker Studio:** also reads whole strips. Its patches are large, so few fit on a page. With the measuring rig you can fit about twice as many (see Double Density).
+        • **ColorMunki / i1Studio / ColorChecker Studio:** also reads whole strips. Its patches are large, so few fit on a page. With a measuring rig (a guide that holds the instrument on the strip) you can fit about twice as many, see Double Density.
 
         • **SpectroScan:** a table with a motor that moves to each patch by itself. The patches can be small, and many fit on a page.
 
-        • **CR30 (ChnSpec):** a small hand-held instrument that reads one patch at a time. You place it on a patch and press its button; ChromIQ records the patch and highlights the next one. The chart is a plain grid with row numbers and column letters, so you can find the patch you are asked for. The patches are 12 mm squares. This size is a careful first choice and not a tested minimum, so make them larger if you miss patches. A full A4 page holds about 345 patches, and each one has to be placed and pressed, so plan some time. This chart is always laid out by the ChromIQ layout engine, and only ChromIQ can read it: ArgyllCMS itself does not know this instrument.
+        • **CR30 (ChnSpec):** a small instrument that reads one patch at a time. You place it on a patch and press its button; ChromIQ then shows you the next one. A full A4 page holds about 345 patches, so plan some time. If you often miss a patch, make the patches larger than the 12 mm they have at first. Only ChromIQ can read this chart, not ArgyllCMS itself.
 
-        **If you choose the wrong instrument,** the chart does not fit yours. Strips are then refused or patches misread, and the chart has to be printed again.
+        If the list shows more entries, they are Beta instruments you have switched on in Preferences > Beta.
 
     - flag: "-h"
       name: "Double density"
@@ -539,9 +555,11 @@ parameters:
       tooltip_body: |
         What this option does depends on your instrument.
 
+        **If unsure:** leave it off, unless you have the measuring rig described here.
+
         **ColorMunki / i1Studio / ColorChecker Studio: narrower strips.** The strips become half as wide, so about twice as many patches fit on a page.
 
-        You need the measuring rig for this: a guide that holds the instrument on the strip. By hand, without it, it is hard to stay on such a narrow strip, and patches are misread. If you do not have the rig, leave the option off.
+        You need the measuring rig for this: a guide that holds the instrument on the strip. By hand, without it, it is hard to stay on such a narrow strip, and patches are misread. The chart then has to be printed again without this option.
 
         **SpectroScan: six-sided patches.** The patches become hexagons, which fit together without wasting space. On A4 and Letter about a tenth to a sixth more patches fit. Nothing else is needed.
 
@@ -580,7 +598,7 @@ parameters:
       tooltip_body: |
         The size of the sheets you will print the chart on. A larger sheet holds more patches, so you need fewer sheets for the same chart.
 
-        Choose the size you really print on, and the way round it goes:
+        **If unsure:** choose the size of the paper you will put into the printer, in Portrait.
 
         • **Portrait:** fewer, longer strips. This is the usual choice.
 
@@ -590,8 +608,9 @@ parameters:
 
         With "Auto" on under Total Patch Count, the number of patches follows the paper. With your own number the count stays, and the number of pages changes instead.
 
-        PRINTERS FOR 4 × 6 IN PHOTOS
-        Many of them do not print exactly 4 × 6 in (101.6 × 152.4 mm). Some print 10 × 15 cm (100 × 150 mm), and postcard printers such as the Canon SELPHY print 100 × 148 mm. Choose the size your printer's own paper setting names: 4 × 6 in, 10 × 15 cm or Postcard. If you are not sure, look at the paper sizes its print dialog offers. A chart laid out for a slightly larger paper than the printer takes is printed at exactly 100 % with no question when all that does not fit on the paper is empty margin, the end of ArgyllCMS's thin line of small print along the edge, or the short ruler marks. If more would be cut off, ChromIQ tells you so and why. Through the macOS or Windows print dialog the chart is then not printed; with ChromIQ's own printing you can still print it, with that part missing. The better way is to lay the chart out again for the smaller paper: choose that paper here and generate the chart again.
+        **Small photo printers (4 × 6 in):** many do not print exactly 4 × 6 in (101.6 × 152.4 mm). Some print 10 × 15 cm (100 × 150 mm), and postcard printers such as the Canon SELPHY print 100 × 148 mm. Look at the paper sizes in your printer's print dialog and choose the same one here.
+
+        **If you choose wrongly** and part of the chart would be cut off, ChromIQ tells you before it prints. Then choose the smaller paper here and generate the chart again.
 
     - flag: "-t"
       name: "TIFF Output DPI"
@@ -607,9 +626,11 @@ parameters:
       tooltip_body: |
         How finely the chart is drawn, in dots per inch (dpi), and how exactly its colours are stored.
 
+        **If unsure:** take 300 dpi and 8-bit.
+
         **Resolution:** 300 dpi is right for almost everyone. Patches are plain areas of one colour, so a higher number does not make the measurement better, only the file larger. If the files of a large chart become too big, 200 dpi is enough as well.
 
-        **8-bit or 16-bit:** 8-bit stores each colour channel in 256 steps, which every program and driver accepts. 16-bit stores much finer steps, and the file is twice as large before compression. Choose 16-bit only if the program you print from really passes on 16-bit images. If you are not sure, take 8-bit.
+        **8-bit or 16-bit:** 8-bit stores each colour channel in 256 steps, which every program and driver accepts. 16-bit stores much finer steps, and the file is twice as large before compression. Choose 16-bit only if the program you print from really passes on 16-bit images. Otherwise you gain nothing.
 
     - flag: "-L"
       name: "Suppress Left Clip Border"
@@ -620,11 +641,11 @@ parameters:
       tooltip_title: "Suppress Left Clip Border (-L)"
       tooltip_min_width: 480
       tooltip_body: |
-        Leaves out the empty strip that ArgyllCMS keeps free on the left side of the sheet for the i1Pro family. That strip is meant for a chart holder whose clamp grips the paper there.
+        Leaves out the empty border that ArgyllCMS keeps free on the left side of the sheet for the i1Pro family. That border is meant for a chart holder whose clamp grips the paper there.
 
         **If unsure:** leave this on. You then gain about 16 to 20 mm of width, depending on the margin, and more patches fit on the page.
 
-        **Switch it off** if you lay the chart into a holder or on a ruler board with a clip. Otherwise the clip can cover the first patches.
+        **Switch it off** if you lay the chart into a holder or on a ruler board with a clip. Otherwise the clip can cover the first patches, and you have to print the chart again.
 
         It only concerns the i1Pro instruments, and is hidden for the others.
 
@@ -643,11 +664,11 @@ parameters:
       tooltip_body: |
         Makes the patches larger or smaller, together with the bars between them. 1.0 is the size ArgyllCMS intends for your instrument.
 
-        **If unsure:** leave the value ChromIQ sets. For the i1Pro family that is normally 0.95, slightly smaller, so that more fits on the page beside the wide margin. You can choose this under "i1Pro margin and patch scale (Guided, and Manual with printtarg)" in Preferences. For other instruments it is 1.0.
+        **If unsure:** leave the value ChromIQ sets. For the i1Pro, i1Pro 2 and i1Pro 3 that is normally 0.95, slightly smaller, so that more fits on the page beside the wide margin. You can choose this under "i1Pro margin and patch scale (Guided, and Manual with printtarg)" in Preferences. For all other instruments, also the i1Pro 3 Plus, it is 1.0.
 
         **Larger, for example 1.2 to 1.5:** when patches are often misread, or on rough paper, canvas and fabric, where a larger area gives a steadier reading. Fewer patches fit on a page.
 
-        **Smaller:** more patches fit on a page, but it becomes harder for the instrument to tell one from the next, and you have to guide it more exactly. If strips are then refused, go back.
+        **Smaller:** more patches fit on a page, but it becomes harder for the instrument to tell one from the next, and you have to guide it more exactly. If strips are then refused, go back and print the chart again.
 
         With an unusual value ChromIQ has to work out the patch count by trying, so the preview can take a moment longer.
 
@@ -672,7 +693,7 @@ parameters:
         • CR30: 5 mm.
         • The others: 6 mm.
 
-        When you change the instrument, ChromIQ sets the matching value. A number you have typed yourself stays as it is.
+        When you change the instrument, ChromIQ sets the matching value. A number of your own stays as it is, unless it is 5, 6 or 10: these are ChromIQ's own values and change with the instrument.
 
         **Smaller:** more patches fit, but your printer may cut off the outer ones. Check the first print.
 
@@ -686,7 +707,7 @@ parameters:
       default: false
       affects_preview: false
       expert_only: true
-      tooltip_title: "No Randomisation (-r)"
+      tooltip_title: "Preserve Patch Order (-r)"
       tooltip_min_width: 480
       tooltip_body: |
         Normally the patches are mixed on the sheet. With this option they stay in the order in which they were made, so similar colours lie side by side.
@@ -728,11 +749,11 @@ parameters:
       tooltip_body: |
         For the i1Pro family, ArgyllCMS makes strips no longer than the ruler that comes with these instruments: about 240 mm of patches, or 220 mm for the i1Pro 3 Plus. With this option the strips may be as long as the paper allows.
 
+        **If unsure:** leave it off.
+
         **When to use it:** on paper longer than A4, such as A3 or A2, if you can guide the instrument over the whole length, for example along a longer ruler. More patches then fit on a page. On A4 there is little to gain.
 
         **What to watch:** a long strip has to be read in one steady movement. If you leave the line, the whole strip has to be read again. A print never becomes larger than the paper.
-
-        **If unsure:** leave it off.
 
         It has no effect on the ColorMunki family and the SpectroScan, because ArgyllCMS sets no such limit for them.
 
@@ -745,13 +766,15 @@ parameters:
       tooltip_title: "Declare Extra Inks as Alpha Channels (-N)"
       tooltip_min_width: 480
       tooltip_body: |
-        Only for charts with more than four inks, and only if the software you hand the TIFF to asks for it.
+        Only for charts with more than four inks. It changes a label in the TIFF file, not the inks in it.
 
-        A TIFF says what its first channels are, but has no standard way to name a fifth, sixth or seventh ink. This option marks the extra ones as "alpha" channels, which is the flag some RIPs look for.
+        **If unsure:** leave it off. ChromIQ's own printing does not need it.
 
-        EVERY INK IS WRITTEN TO THE FILE EITHER WAY. This changes how they are labelled, not what is in them, and ChromIQ's own printing does not need it.
+        **EVERY INK IS WRITTEN TO THE FILE EITHER WAY.** A TIFF file has no standard way to name a fifth, sixth or seventh ink. This option marks the extra ones as "alpha channels", which is what some print programs look for.
 
-        Leave it off unless your RIP's documentation asks for the extra inks to be declared. Some readers treat an alpha channel as transparency rather than ink, so switching it on blindly can do more harm than leaving it alone.
+        **When to switch it on:** only if the instructions of your print software (RIP) ask for the extra inks to be marked in this way.
+
+        **If you switch it on without need,** some programs take the extra inks for transparency, and the chart is printed wrongly. Then switch it off, make the chart again and print it once more.
 
     - flag: "-K"
       name: "Apply Calibration File"
@@ -761,18 +784,20 @@ parameters:
       no_space: false
       affects_preview: false
       expert_only: true
-      tooltip_title: "Apply Calibration to Patches (-K)"
+      tooltip_title: "Apply Calibration File (-K)"
       tooltip_min_width: 480
       tooltip_body: |
-        Use this when your printer has no built-in calibration system, that is, the printer driver or RIP cannot apply a calibration curve on its own.
+        A calibration evens out the printer before a profile is made: equal steps in the numbers then give equal steps on paper. It is stored in a small file ending in .cal. With this option ChromIQ changes every patch by the curves of that file, so the printed chart already shows the calibrated printer.
 
-        You first run Argyll's printcal to produce a .cal file that describes how to linearise the printer. Then you pass that .cal here: printtarg remaps every patch colour value through the calibration curves before generating the chart, so the printed target already reflects calibrated device behaviour. The .cal is also recorded in the chart, so the profile's ink limits are worked out on the real ink amounts.
+        **If unsure:** leave it off. You only need it if you have made a calibration for this printer and paper. Nearly nobody who prints photos through the normal printer driver has to.
 
-        **After you build the profile, click Apply Calibration.** ArgyllCMS's colprof does not put the calibration into the profile. Apply Calibration (applycal) does, so every print made through the calibrated profile is calibrated too. Without it your prints go out uncalibrated.
+        **You have a calibration file? Then this is the safe choice** of the two, as long as you have not loaded that file into your printer or its print software (a RIP) yourself. Only if you have, use "Include Calibration File" (-I) instead. The two cannot be on at the same time.
 
-        **Typical use:** desktop inkjet printers without built-in linearisation, driven directly from a TIFF with no intervening RIP.
+        **Important, after you have built the profile:** click Apply Calibration in tab 4 (Calibration & Profiling), and install and use the new profile that makes (calibrated.icc). ArgyllCMS does not put the calibration into the profile by itself. Without this step your prints are not calibrated and their colours are off.
 
-        Mutually exclusive with "Include Calibration" (-I): only one calibration option can be active at a time.
+        The calibration is also noted in the chart, so that the ink limits of the profile are worked out on the real amounts of ink.
+
+        When you lay the chart out with the ChromIQ layout engine, the same choice is called "Apply & embed (-K)".
 
     - flag: "-I"
       name: "Include Calibration File (no apply)"
@@ -782,18 +807,20 @@ parameters:
       no_space: false
       affects_preview: false
       expert_only: true
-      tooltip_title: "Include Calibration Without Applying (-I)"
+      tooltip_title: "Include Calibration File (-I)"
       tooltip_min_width: 480
       tooltip_body: |
-        Use this when your printer or its print software (a RIP) already applies a calibration by itself while it prints.
+        A calibration evens out the printer before a profile is made: equal steps in the numbers then give equal steps on paper. It is stored in a small file ending in .cal. With this option the file is only noted in the chart. No patch is changed.
 
-        The patches of the chart then must not be changed as well. But it helps ArgyllCMS to know the calibration, so that it can work out the ink limits of the profile on the real ink amounts. This option stores the calibration (a .cal file) in the chart as information only. No patch is changed.
+        **If unsure:** leave it off. You only need it if you have made a calibration for this printer and paper.
+
+        **When to use it:** only if you have loaded the calibration into your printer or its print software (a RIP) yourself, so that every print is already corrected there. The patches must then not be changed as well. ArgyllCMS still wants to know the calibration, to work out the ink limits of the profile on the real amounts of ink.
+
+        **You are not sure whether your printer does that?** Then it does not: nothing uses the file unless you have loaded it there. Use "Apply Calibration File" (-K) instead. The two cannot be on at the same time.
 
         **Do not click Apply Calibration on the profile afterwards.** The printer already applies the calibration, and putting it into the profile as well would correct the colour twice.
 
-        **If the printer cannot apply a calibration itself,** use "Apply Calibration File" (-K) instead. Only one of the two can be used at a time.
-
-        If you do not work with a calibration, leave this empty.
+        When you lay the chart out with the ChromIQ layout engine, the same choice is called "Embed only (-I)".
 
     - flag: "-C"
       name: "Disable TIFF Compression"
@@ -856,7 +883,7 @@ parameters:
       tooltip_body: |
         The patches are mixed on the sheet by chance. The seed is the number that chance starts from: the same number gives the same order again.
 
-        **If unsure:** leave it switched off. ArgyllCMS then takes a new number each time, writes it on the printed chart, and stores it in the chart file.
+        **If unsure:** leave it off. ArgyllCMS then takes a new number each time, writes it on the printed chart, and stores it in the chart file.
 
         **When to use it:** when you need the very same chart a second time. Type in the number from the first chart. The patches, the paper, the instrument and all layout settings have to be the same as well; otherwise the order changes in spite of the seed.
 
@@ -878,13 +905,13 @@ parameters:
       tooltip_body: |
         Rounds the colour values of all patches to what your way of printing can really pass on, and stores these rounded values with the chart. The profile is then built from the values that reached the printer.
 
-        The number is in bits: 8 bits are 256 steps for each channel, 16 bits are 65,536.
+        **If unsure:** leave it off. ArgyllCMS then rounds to fit the TIFF file by itself: to 8 bits for an 8-bit file, and to 16 bits for a 16-bit file or one with dithering.
 
-        **If unsure:** leave it switched off. ArgyllCMS then rounds to fit the TIFF file by itself: to 8 bits for an 8-bit file, and to 16 bits for a 16-bit file or one with dithering.
+        The number is in bits: 8 bits are 256 steps for each channel (red, green and blue, or each ink), 16 bits are 65,536.
 
-        **When to use it:** if you make 16-bit charts, but the printer driver or RIP only passes on 8 bits. Then choose 8.
+        **When to use it:** if you make 16-bit charts, but the printer driver or your print software (RIP) only passes on 8 bits. Then choose 8.
 
-        Numbers below 8 make the colours coarser and are only of use for experiments.
+        **If you choose wrongly:** 8 instead of 16 makes a difference you will hardly find. Numbers below 8 make the colours coarser and the profile less exact; they are only of use for experiments.
 
     - flag: "-A"
       name: "Spacer-Only Scale"
@@ -904,7 +931,7 @@ parameters:
 
         **Shorter, below 1.0:** a few more patches fit in a strip, but the instrument may miss the change from one patch to the next.
 
-        **If unsure:** leave it switched off.
+        **If unsure:** leave it off.
 
         It is greyed out when "No Spacers" (-n) is on. The SpectroScan has no spacers, so it makes no difference there.
 
@@ -936,11 +963,9 @@ parameters:
       tooltip_body: |
         Asks ArgyllCMS for coloured bars (spacers) between the patches of a strip.
 
-        **You normally do not need this:** coloured spacers are already what ArgyllCMS makes for instruments that read strips. Switching this on does not change such a chart. For a printer with a grey channel only, the spacers stay black and white in any case.
+        **If unsure:** leave it off. Coloured spacers are already what ArgyllCMS makes for instruments that read strips, so switching this on does not change such a chart. For a printer with a grey channel only, the spacers stay black and white in any case.
 
         It is greyed out when "No Spacers" (-n) is on. If you want black and white bars instead, use "Force B&W Spacers" (-b).
-
-        If unsure, leave it off.
 
   # ====================================================================
   # colprof — create ICC printer profile from measurements (.ti3 → .icc)

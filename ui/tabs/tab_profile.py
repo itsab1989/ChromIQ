@@ -346,88 +346,74 @@ _TOOLTIP_BODY_NORMAL = (
 
 _TOOLTIP_TITLE_CAL = "Calibration & Profiling: the order of operations"
 _TOOLTIP_BODY_CAL = (
-    "Calibration is an optional extra that makes profiling more accurate. "
-    "Before building the colour profile, you first \"linearise\" the "
-    "printer: each ink channel is smoothed out so it responds evenly and "
-    "predictably. The profile is then built on top of that steadied "
-    "behaviour. This helps most on inkjet printers whose output changes "
-    "over time or from one run to the next.\n\n"
-    # Knut, #182 5853818821: advice for someone new, or who only wants the
-    # simple instructions, comes EARLY, so they can decide whether to read on.
+    "Calibration is an optional extra step before profiling. **The "
+    "calibration evens out the printer** (equal steps in the numbers then "
+    "give equal steps on paper), **the profile describes it.** A calibration "
+    "has its own small chart, and its result is a small file ending in .cal.\n\n"
     "New to this, or you just want a good profile? Then you do not need "
     "calibration: turn calibration mode off in Preferences and use the "
-    "simple 4-tab flow until you're comfortable. Calibration is for people "
-    "chasing extra accuracy on printers that aren't perfectly stable from "
-    "batch to batch. If that is you, read on.\n\n"
-    "What this tab shows follows “Run type” in the bar above the tabs: "
-    "“Create Calibration File” while it is set to Calibration, “Build "
-    "Profile” and “Apply Calibration” while it is set to Profiling. You do "
-    "NOT click them one straight after another, because in between you go "
-    "back to tabs 1 to 3. Here is the whole journey, in order:\n\n"
-    # The “Create chart for calibration” box this step used to name was
-    # retired with the Calibration run type (docs/design/
-    # calibration_run_type.md, section 4.2).
-    "1. CREATE THE CALIBRATION FILE   (here · \"Create Calibration File\")\n"
-    "Set “Run type” to “Calibration” in the bar above the tabs. The list "
-    "offers it only while calibration is switched on in Preferences. Now "
-    "make a small calibration chart on tab 1, print it on tab 2 and measure "
-    "it on tab 3. Then come back here and click “Create Calibration File”. "
-    "ChromIQ runs Argyll's printcal and saves a .cal file that describes "
-    "how to even out each ink channel.\n\n"
-    # Knut/Basti, beta 8: step 2 and step 6 used to say that a chart made
-    # with -K needs no Apply Calibration afterwards. ArgyllCMS says the
-    # opposite (doc/Scenarios.html: with printtarg -K "colprof does NOT apply
-    # the calibration curves to the resulting ICC profile"; a printer that
-    # cannot calibrate gets them through applycal). -K: apply afterwards.
-    # -I: never, the printer already does it.
-    "2. USE THE .cal FOR THE PROFILING CHART   (back on tab 1)\n"
-    "Set “Run type” back to “Profiling”, return to tab 1 and create your "
-    "full, larger profiling chart. "
-    "There are two ways to put the calibration to work, and the right one "
-    "depends on your printer. Remember which one you chose, because it "
-    "decides step 6.\n"
-    "   • Your printer or RIP can apply a calibration itself. Load the .cal "
-    "into the printer or RIP, and in ChromIQ only include the file in the "
-    "chart (the -I option, “Include Calibration File”). ChromIQ leaves the "
-    "patch values untouched, and the printer corrects every print on its "
-    "own.\n"
-    "   • Your printer cannot apply a calibration. Then ChromIQ applies the "
-    "curves to the chart's patch values (the -K option, “Apply Calibration "
-    "File”), so the printed chart already shows the calibrated printer. "
-    "Later, in step 6, you give the same curves to the profile, so your "
-    "everyday prints are calibrated too.\n"
-    "ChromIQ fills the calibration file in for you when it finds one in "
-    "the project's “cal” folder, so usually you don't have to go looking "
-    "for it by hand. It does not switch either option on: tick the one "
-    "that fits your printer.\n\n"
-    "3. PRINT THE PROFILING TARGET   (tab 2)\n"
-    "Print the larger chart exactly as you printed the calibration target: "
-    "same paper, same driver settings.\n\n"
-    "4. MEASURE IT AGAIN   (tab 3)\n"
-    "Read the printed chart with your instrument. This produces the "
-    "measurement file (.ti3) for the calibrated chart.\n\n"
-    "5. BUILD THE PROFILE   (here · \"Build Profile\")\n"
-    "Come back to this tab and click Build Profile. ChromIQ runs Argyll's "
-    "colprof to turn the calibrated measurements into the finished .icc "
-    "colour profile.\n\n"
-    "6. APPLY THE CALIBRATION TO THE PROFILE, IF YOUR PRINTER CANNOT   "
-    "(here · \"Apply Calibration\")\n"
-    "What you do now depends on the choice you made in step 2.\n"
-    "   • You chose -K (“Apply Calibration File”) because your printer "
-    "cannot calibrate itself: click Apply Calibration. The profile from "
-    "step 5 describes your calibrated printer, but it does not contain the "
-    "calibration itself (ArgyllCMS's colprof never adds it). ChromIQ runs "
-    "Argyll's applycal to put the .cal curves into the profile, so every "
-    "print made through that calibrated profile gets the calibration as "
-    "well. Print with the calibrated profile. Without this step your prints "
-    "would go out uncalibrated, and their colours would be off.\n"
-    "   • You chose -I (“Include Calibration File”) because your printer or "
-    "RIP applies the .cal itself: do NOT click Apply Calibration. The "
-    "printer already corrects every print, and putting the curves into the "
-    "profile as well would correct the colour twice.\n\n"
-    "In short: make the calibration → use it when you print the real "
-    "chart → measure → build the profile → put the calibration into the "
-    "profile, but only if your printer cannot apply it itself."
+    "simple 4-tab flow. Nearly everyone who prints photos through the normal "
+    "printer driver is in this group. Calibration is for printers that you "
+    "drive through a RIP (special print software) with their real inks, or "
+    "whose output changes over time and has to be brought back to the same "
+    "state. If that is you, read on.\n\n"
+    "**ONE QUESTION FIRST: WHO APPLIES THE CALIBRATION WHEN YOU PRINT?**\n"
+    "• **Way A, the profile does it.** Choose this if you print through a "
+    "normal printer driver, and also if you do not know. It always works, as "
+    "long as you do not load the .cal file anywhere else yourself.\n"
+    "• **Way B, the printer or RIP does it.** Choose this only if its manual "
+    "says that you can load a calibration or linearisation (another word for "
+    "it), and you will really load the .cal file there.\n\n"
+    "**1. CREATE THE CALIBRATION FILE**\n"
+    "• Set “Run type” above the tabs to “Calibration”.\n"
+    "• Create Chart: click Generate Chart. ChromIQ has already set a "
+    "suitable small chart.\n"
+    "• Print Chart, then Measure. Write down the paper and the driver "
+    "settings.\n"
+    "• Come back to this tab, leave the mode on “Initial calibration” and "
+    "click Create Calibration File.\n\n"
+    "**2. MAKE THE PROFILING CHART WITH THE .cal FILE**\n"
+    "Set “Run type” back to “Profiling” and go to Create Chart. Under Expert "
+    "Options, ChromIQ has filled in the calibration file but has switched "
+    "nothing on. You choose:\n"
+    "• Way A: “Apply Calibration File” (-K). With the ChromIQ layout engine "
+    "it is “Apply & embed (-K)” under Printer calibration.\n"
+    "• Way B: “Include Calibration File” (-I), or “Embed only (-I)” with the "
+    "layout engine. Load the .cal file into your printer or RIP now, before "
+    "you print.\n"
+    "Then click Generate Chart.\n\n"
+    "**3. PRINT THE PROFILING CHART**\n"
+    "Use the same paper and the same driver settings as for the calibration "
+    "chart.\n\n"
+    "**4. MEASURE IT**\n"
+    "Read the printed chart in Measure.\n\n"
+    "**5. BUILD THE PROFILE**\n"
+    "Come back to this tab and click Build Profile.\n\n"
+    "**6. APPLY THE CALIBRATION TO THE PROFILE (WAY A ONLY)**\n"
+    "• You chose -K: click Apply Calibration. The profile from step 5 does "
+    "not contain the calibration, because ArgyllCMS never adds it by itself. "
+    "ChromIQ makes a new file, calibrated.icc. Install that one and print "
+    "with it, not with the first profile. Without this step the colours of "
+    "your prints are off.\n"
+    "• You chose -I: do NOT click Apply Calibration. The printer or RIP "
+    "already corrects every print, and the colours would be corrected twice. "
+    "Install the profile from step 5.\n\n"
+    "**IF YOU MIX UP THE WAYS,** nothing breaks, but the colours of your "
+    "prints are wrong. Your measurements stay, so you can put it right with "
+    "steps 5 and 6, or with a new chart from step 2.\n\n"
+    "**WHEN TO DO IT AGAIN**\n"
+    "• The printer has changed a little, for example after new inks: print "
+    "and measure the calibration chart again (way B: switch the calibration "
+    "in the printer or RIP off for this print) and use the mode "
+    "“Re-calibrate”. It brings the printer back to its first state. "
+    "ArgyllCMS then lets you go on using your profile: way A, click Apply "
+    "Calibration again for the profile from step 5 with the new .cal file; "
+    "way B, load the new file into the printer or RIP.\n"
+    "• Another paper, other inks, or a new “Initial calibration”: make a new "
+    "profile as well.\n\n"
+    "In short: make the calibration, use it in the profiling chart, print, "
+    "measure, build the profile. Then put the calibration into the profile, "
+    "but only if nothing else applies it."
 )
 
 
@@ -1754,31 +1740,35 @@ class TabProfile(QWidget):
         mode_row.addWidget(self._pc_mode_combo, stretch=1)
         mode_row.addWidget(TooltipButton(
             tr("Calibration Mode"),
-            tr("What ChromIQ should do with the measurement of your calibration "
-               "chart.\n\n"
-               "• **Initial calibration:** use this the first time. ArgyllCMS "
-               "works out how much of each ink still makes a difference, evens "
-               "out the steps from light to dark, and writes a new calibration "
-               "file (.cal). It also remembers in that file how your printer "
-               "should behave from now on.\n\n"
-               "• **Re-calibrate:** use this later, when the printer has changed "
-               "a little, for example after a new set of inks. Print the "
-               "calibration chart again in the same way as the first time and "
-               "measure it. ArgyllCMS then works out new curves that bring the "
-               "printer back to the state of the first calibration. You choose "
-               "the first .cal file as the “Previous .cal file”. Its goals are "
-               "used, so the target settings below are hidden.\n\n"
-               "• **Verify:** checks whether a calibrated printer still does what "
-               "its .cal file promises. For this the chart has to be printed with "
-               "the calibration active. No file is written: the result is in the "
-               "log, as a colour difference (ΔE) for each ink. Set “Verbosity” to "
-               "1 or more to see the numbers.\n\n"
-               "• **Imitation target:** does not even anything out. It stores the "
-               "way the printer behaves today as the goal, together with curves "
-               "that change nothing. Later you can bring this printer back to "
-               "that state with “Re-calibrate”, or make another printer of the "
-               "same kind behave like it.\n\n"
-               "**If unsure:** choose Initial calibration."),
+            tr("What ChromIQ should do with the measurement of your "
+               "calibration chart.\n\n"
+               "**If unsure:** choose Initial calibration. It is the only "
+               "one you need the first time.\n\n"
+               "• **Initial calibration:** ArgyllCMS works out how much of "
+               "each ink still makes a difference, evens out the steps from "
+               "light to dark, and writes a new calibration file (.cal). It "
+               "also notes in that file how your printer should behave from "
+               "now on.\n\n"
+               "• **Re-calibrate:** use this later, when the printer has "
+               "changed a little, for example after a new set of inks. Print "
+               "the calibration chart again in the same way as the first "
+               "time, with no calibration active, and measure it. ArgyllCMS "
+               "then works out new curves that bring the printer back to the "
+               "state of the first calibration. You choose the first .cal "
+               "file as the “Previous .cal file”. Its goals are used, so the "
+               "boxes for your own goals are hidden.\n\n"
+               "• **Verify:** checks whether a calibrated printer still does "
+               "what its .cal file promises. For this the chart has to be "
+               "printed with the calibration active. No file is written: the "
+               "result is in the log, as a colour difference (ΔE) for each "
+               "ink. Set “Verbosity” to 1 or more to see the numbers.\n\n"
+               "• **Imitation target:** does not even anything out. It notes "
+               "how the printer behaves today, so that later you can bring "
+               "it back to this state with “Re-calibrate”, or make another "
+               "printer of the same kind behave like it.\n\n"
+               "**If you choose the wrong mode,** your measurement is not "
+               "touched. Choose the right one and click Create Calibration "
+               "File again."),
             grp,
             min_width=600,
         ))
@@ -1982,31 +1972,34 @@ class TabProfile(QWidget):
         tip_row.addStretch()
         tip_row.addWidget(TooltipButton(
             tr("Initial Target Overrides"),
-            tr("Normally ArgyllCMS finds the goals of the calibration by itself, "
-               "from your measurement. Here you can set them by hand, separately "
-               "for each ink.\n\n"
-               "**If unsure:** leave everything unticked. The automatic goals "
-               "suit most printers.\n\n"
-               "Tick an ink and fill in only the values you want to change. A box "
-               "that shows only a dash is left to ArgyllCMS.\n\n"
+            tr("Normally ArgyllCMS finds the goals of the calibration by "
+               "itself, from your measurement. Here you can set them by "
+               "hand, separately for each ink.\n\n"
+               "**If unsure:** leave everything unticked. The automatic "
+               "goals suit most printers. If a value of yours makes the "
+               "result worse, untick it and create the calibration file "
+               "again; the measurement stays.\n\n"
+               "Tick an ink and fill in only the values you want to change. "
+               "A box that shows only a dash is left to ArgyllCMS.\n\n"
                "• **Max % (-x):** the most of this ink that will be used. "
                "ArgyllCMS normally stops where more ink no longer makes the "
                "colour stronger. Do not go above that point: the result gets "
                "worse.\n"
-               "• **Dev % (-m):** a share of that automatic maximum. 90, for "
-               "example, keeps some ink in reserve, so that a later "
-               "re-calibration can make up for ink that has become weaker. The "
-               "price is a slightly smaller range of colours.\n"
-               "• **White ΔE (-n):** the least colour this ink adds, even in "
-               "white, given as a colour difference from the paper. It is meant "
-               "for imitating a darker or tinted paper. Leave it alone otherwise, "
-               "because Verify will then probably report differences.\n"
-               "• **50% (-t):** how strong the ink should look at half its value. "
-               "50 is an even scale. Above 50 the middle tones become stronger, "
-               "below 50 weaker.\n\n"
-               "**These values only count for “Initial calibration”.** ArgyllCMS "
-               "ignores them in all other modes, and also with “Imitation "
-               "target”, although the boxes are still shown there."),
+               "• **Dev % (-m):** also limits the ink, but as a share of "
+               "that automatic maximum. 90, for example, uses nine tenths of "
+               "it. This keeps some ink in reserve, so that a later "
+               "re-calibration can make up for ink that has become weaker. "
+               "The price is a slightly smaller range of colours.\n"
+               "• **White ΔE (-n):** adds a trace of this ink even where the "
+               "picture is white, to imitate a darker or tinted paper. Leave "
+               "it alone otherwise, because Verify will then probably report "
+               "differences.\n"
+               "• **50% (-t):** how strong the ink should look at half its "
+               "value. 50 is an even scale. Above 50 the middle tones become "
+               "stronger, below 50 weaker.\n\n"
+               "**These values only count for “Initial calibration”.** "
+               "ArgyllCMS ignores them in all other modes, and also with "
+               "“Imitation target”, although the boxes are still shown there."),
             w,
             min_width=560,
         ))
@@ -2045,9 +2038,10 @@ class TabProfile(QWidget):
              "re-calibration can make up for ink that has become\n"
              "weaker. The range of colours becomes a little smaller.")),
             ("White ΔE (-n)",
-             tr("The least colour this ink adds, even in white, as a\n"
-             "colour difference (ΔE) from the paper. Meant for imitating\n"
-             "a darker or tinted paper. Leave the box at its dash otherwise.")),
+             tr("Adds a trace of this ink even where the picture is white,\n"
+                "to imitate a darker or tinted paper. The number is the\n"
+                "colour difference (ΔE) from the bare paper.\n"
+                "Leave the box at its dash otherwise.")),
             ("50% (-t)",
              tr("How strong the ink should look at half its value.\n"
              "50 is an even scale. Above 50 the middle tones become\n"
@@ -2083,13 +2077,14 @@ class TabProfile(QWidget):
         ext_disc_row.addStretch()
         ext_disc_row.addWidget(TooltipButton(
             tr("Extended Inkset Channels"),
-            tr("Shows four more rows, for printers with more than four inks, such "
-               "as light cyan, light magenta, orange or green.\n\n"
-               "The rows are numbered in the order of the inks in your chart, "
-               "counting from 0. The first four inks are 0 to 3, so Ch4 is the "
-               "fifth ink, Ch5 the sixth, and so on.\n\n"
-               "You only need this if you want to set goals by hand for one of "
-               "those inks. All inks of the chart are calibrated in any case."),
+            tr("Shows four more lines, for printers with more than four "
+               "inks, such as light cyan, light magenta, orange or green.\n\n"
+               "**If unsure:** leave it off. You only need it if you want to "
+               "set goals by hand for one of those inks. All inks of the "
+               "chart are calibrated in any case.\n\n"
+               "The lines are numbered in the order of the inks in your "
+               "chart, counting from 0. The first four inks are 0 to 3, so "
+               "Ch4 is the fifth ink, Ch5 the sixth, and so on."),
             w, min_width=480))
         outer.addLayout(ext_disc_row)
 
@@ -2177,7 +2172,8 @@ class TabProfile(QWidget):
             row = QHBoxLayout()
             row.addWidget(check)
             row.addWidget(edit, stretch=1)
-            row.addWidget(TooltipButton(tr("-{flag}").format(flag=flag), tip, grp))
+            row.addWidget(TooltipButton(tr("{label_text} (-{flag})").format(
+                label_text=label, flag=flag), tip, grp))
             g.addLayout(row)
             setattr(self, attr + "_check", check)
             setattr(self, attr + "_edit",  edit)
@@ -2424,25 +2420,30 @@ class TabProfile(QWidget):
         self._ac_mode_combo.style().polish(self._ac_mode_combo)
         mode_row.addWidget(self._ac_mode_combo, stretch=1)
         mode_row.addWidget(TooltipButton(
-            tr("applycal Mode"),
-            tr("What to do with the profile you choose below.\n\n"
-               "• **Apply:** puts the curves of a calibration file (.cal) into "
-               "the profile. Every print made through this profile then gets the "
-               "calibration as well. The result is saved as a new file, normally "
-               "“calibrated.icc” beside your profile, and your profile stays as "
-               "it was.\n\n"
-               "• **Remove:** takes the curves out again. ArgyllCMS keeps the "
-               "original curves inside the profile, so you get back what you had "
-               "before. No .cal file is needed.\n\n"
-               "• **Check:** only tells you whether a profile already holds a "
-               "calibration. Nothing is written.\n\n"
-               "**When do I need Apply?** Only if you made the chart with “Apply "
-               "Calibration File” (-K), because your printer cannot apply a "
-               "calibration itself. Then you need it, and you print with the "
-               "calibrated profile.\n\n"
-               "**When must I not use it?** If your printer or its print software "
-               "(RIP) already applies the calibration. Your colours would be "
-               "corrected twice."),
+            tr("Apply Calibration: Mode"),
+            tr("What to do with the profile you choose below. A calibration "
+               "evens out the printer and is stored in a file ending in .cal.\n\n"
+               "**If unsure:** ask yourself which option you used for the "
+               "chart.\n"
+               "• **“Apply Calibration File” (-K), or “Apply & embed”:** "
+               "choose Apply. You need it, and you install and print with "
+               "the new profile it makes.\n"
+               "• **“Include Calibration File” (-I), or “Embed only”:** do "
+               "nothing here. Your printer or its print software (RIP) "
+               "already applies the calibration, and the colours would be "
+               "corrected twice.\n"
+               "• **No calibration at all:** do nothing here.\n\n"
+               "**The three choices:**\n\n"
+               "• **Apply:** puts the curves of a calibration file into the "
+               "profile. Every print made through this profile then gets the "
+               "calibration as well. The result is saved as a new file, "
+               "normally “calibrated.icc” beside your profile, and your "
+               "profile stays as it was.\n\n"
+               "• **Remove:** takes the curves out again. ArgyllCMS keeps "
+               "the original curves inside the profile, so you get back what "
+               "you had before. No .cal file is needed.\n\n"
+               "• **Check:** only tells you whether a profile already holds "
+               "a calibration. Nothing is written."),
             grp,
             min_width=560,
         ))
@@ -4151,7 +4152,7 @@ class TabProfile(QWidget):
         smooth_row.addWidget(self._m_smooth_spin)
         smooth_row.addStretch()
         smooth_row.addWidget(TooltipButton(
-            tr("Measurement Noise (-r)"),
+            tr("Smoothing / Noise (-r)"),
             option_help.measurement_noise(),
             grp, min_width=480))
         g.addLayout(smooth_row)
@@ -4169,7 +4170,7 @@ class TabProfile(QWidget):
         dark_row.addWidget(self._m_dark_spin)
         dark_row.addStretch()
         dark_row.addWidget(TooltipButton(
-            tr("Dark Region Grid Emphasis (-V)"),
+            tr("Dark Region Emphasis (-V)"),
             option_help.dark_emphasis(),
             grp, min_width=480))
         g.addLayout(dark_row)
@@ -4364,28 +4365,27 @@ class TabProfile(QWidget):
         spec_row.addStretch()
         spec_row.addWidget(TooltipButton(
             tr("Spectral physics model"),
-            tr("Lets the engine try a physical model of how your printer's inks "
-               "mix on paper (halftone dot physics, including paper gloss), "
-               "instead of relying on curve fitting alone.\n\n"
-               "**How it works:** the engine builds both models and holds back a "
-               "share of your measured patches as an exam. Only if the physics "
-               "model predicts those unseen patches clearly better is it used for "
-               "the profile. Otherwise the build keeps the standard model.\n\n"
-               "**When it helps most:** printers with many inks (CMYK plus "
-               "orange, green, violet …), where a chart can never cover every ink "
-               "combination and the physics fills the gaps. On ChromIQ's "
-               "synthetic test bench, multi-ink profiles came out 20 to 36 % "
-               "closer to the true colours with this enabled.\n\n"
-               "**What it needs:** a chart measured in spectral mode (the "
-               "high-resolution setting in the Measure tab) and a printer driven "
-               "through its real ink channels. RGB printer drivers, the usual "
-               "ChromIQ workflow, hide the inks, so there this option simply does "
-               "nothing.\n\n"
-               "**Why it is off by default:** the resulting tables give up a "
-               "little of their inner agreement between the two directions of the "
-               "profile for the better accuracy. For proofing work where a soft "
-               "proof has to come back to exactly the same colour, leave it off.\n\n"
-               "**Default:** off."),
+            tr("Lets ChromIQ also try a second way of describing your "
+               "printer: it works out how the inks mix on paper, instead of "
+               "only joining up the measured points.\n\n"
+               "**If unsure:** leave it off. **With a normal photo printer "
+               "(Print RGB) it does nothing.** It is only for printers whose "
+               "inks you control one by one, for example CMYK with orange, "
+               "green or violet.\n\n"
+               "**When it helps:** with many inks no chart can hold every "
+               "mixture. In our tests with simulated printers, such profiles "
+               "came about 20 to 36 % closer to the true colours.\n\n"
+               "**It is careful:** ChromIQ keeps some measured patches back "
+               "and tests both ways on them. The new way is used only if it "
+               "is clearly better there.\n\n"
+               "**What it needs:** a measurement with spectral data, that "
+               "is, a full reading of the light and not just colour values. "
+               "Switch on “High resolution spectral mode” in Measure for "
+               "that.\n\n"
+               "**When not to use it:** if you check colours on screen "
+               "before printing and need screen and print to agree exactly. "
+               "The two directions of the profile then match a little less "
+               "well. You can always build the profile again without it."),
             grp,
             min_width=560,
         ))
@@ -4403,23 +4403,18 @@ class TabProfile(QWidget):
         iccver_row.addWidget(self._m_iccver_combo, stretch=1)
         iccver_row.addWidget(TooltipButton(
             tr("ICC profile version"),
-            tr("The file format of the profile that gets written. The colour "
-               "tables inside are the same either way: this changes the "
-               "container, not the colours.\n\n"
-               "  • Version 2: the classic format that every application and RIP "
-               "understands, and what ArgyllCMS writes. When in doubt, use this.\n\n"
-               "  • Version 4: the current ICC standard, with proper Unicode text "
-               "fields and a built-in checksum (profile ID) that lets "
-               "applications notice a damaged profile. Choose it when a modern "
-               "workflow or a client explicitly asks for v4 profiles. Checked "
-               "with macOS ColorSync and littleCMS; some very old print software "
-               "may not accept v4.\n\n"
-               "  • Both: one build, two files. The normal profile is written as "
-               "Version 2, and a twin ending in \"-v4.icc\" lands right next to it. "
-               "Handy when you print through an older RIP but also deliver "
-               "profiles to clients. Installing and the rest of the ChromIQ "
-               "workflow keep using the v2 file.\n\n"
-               "**Default:** Version 2."),
+            tr("The file format of the profile. The colours are the same "
+               "with every choice.\n\n"
+               "**If unsure:** choose Version 2. Every program understands "
+               "it.\n\n"
+               "• **Version 2:** the classic format, and the one ArgyllCMS "
+               "writes.\n\n"
+               "• **Version 4:** the newer format. Choose it only if a "
+               "program or a customer asks for it. Some very old print "
+               "programs cannot read it.\n\n"
+               "• **Both:** writes the normal Version 2 profile and a second "
+               "file ending in \"-v4.icc\" beside it. ChromIQ itself goes on "
+               "using the Version 2 file."),
             grp,
             min_width=520,
         ))
@@ -4431,27 +4426,26 @@ class TabProfile(QWidget):
         noise_row.addStretch()
         noise_row.addWidget(TooltipButton(
             tr("Measurement noise handling"),
-            tr("Every instrument reading wobbles a little, dark patches most of "
-               "all. With this ticked, the engine estimates how noisy YOUR "
-               "measurement actually was (from the repeated white and black "
-               "patches on the chart) and fits the profile so it follows your "
-               "printer instead of chasing that noise.\n\n"
-               "**How it stays safe:** the repeated white and black patches show "
-               "how much your readings really scatter. Only when that scatter is "
-               "clearly above what a healthy instrument produces (twice the "
-               "published level or more) does the noise handling step in. On a "
-               "clean measurement it steps aside by itself, and you get exactly "
-               "the profile you would have gotten anyway. The log always tells "
-               "you which way it went.\n\n"
-               "**When it helps:** older or simpler instruments, strip readings "
-               "that jitter now and then, charts measured in a hurry. On a "
-               "deliberately noisy test measurement it cut the profile's errors "
-               "by roughly 15 to 20 % and reduced false “please remeasure this "
-               "patch” warnings from dozens to a handful.\n\n"
-               "**Also:** the build log gains a confidence map, plain sentences "
-               "that tell you how well each region (shadows, midtones, "
-               "highlights, saturated colours) is supported by your chart.\n\n"
-               "**Default:** off."),
+            tr("No reading is perfectly steady, and dark patches vary most. "
+               "This option works out from the repeated white and black "
+               "patches how much your readings vary, and lets the unsteady "
+               "ones count for less in the profile.\n\n"
+               "**If unsure:** leave it off. It is made for unsteady "
+               "measurements and brings nothing on a steady one.\n\n"
+               "**When to try it:** if your instrument is old or simple, if "
+               "you measured in a hurry, or if ChromIQ asks you to measure "
+               "many patches again without a clear reason.\n\n"
+               "**When it steps in:** if the repeated patches differ at "
+               "least twice as much as a good instrument alone would make "
+               "them. An unevenly printed sheet counts here too, so on real "
+               "charts this happens often. If the patches agree better, the "
+               "profile is the same as without this option. The log tells "
+               "you which was the case.\n\n"
+               "In our test with a simulated measurement three times as "
+               "unsteady as normal, the errors became about 20 % smaller in "
+               "the tables used for printing.\n\n"
+               "The log also says how well your chart covers the shadows, "
+               "midtones, highlights and strong colours."),
             grp,
             min_width=560,
         ))
@@ -4637,31 +4631,28 @@ class TabProfile(QWidget):
         src_vc_row.addWidget(self._m_src_viewing_combo, stretch=1)
         src_vc_row.addWidget(TooltipButton(
             tr("Source Viewing Conditions (-c)"),
-            tr("The light and surroundings in which the ORIGINAL picture is seen, "
-               "normally your screen while you edit. The same colour looks "
-               "different in a dark room and in a bright one, and ArgyllCMS can "
-               "allow for that when it squeezes the colours of your images into "
-               "what the printer can print.\n\n"
-               "**Important:** this only has an effect when you have also chosen "
-               "a gamut source (-s or -S above).\n\n"
-               "**If unsure:** “Monitor in typical work environment (mt)” fits "
-               "most photo work. “Default (none)” is also fine: ArgyllCMS then "
-               "assumes average surroundings.\n\n"
-               "• **Monitor in typical work environment (mt):** a normally lit "
-               "room or office.\n"
-               "• **Monitor in bright work environment (mb):** beside a window or "
-               "under strong lamps.\n"
-               "• **Monitor in darkened work environment (md):** a dim or dark "
-               "editing room.\n"
-               "• **The three print choices (pe, pc, pp):** when the original is "
-               "itself a print. They are explained under Destination viewing.\n"
-               "• **Projector (jm, jd):** when the original is seen from a "
-               "projector in a dim or a dark room.\n"
-               "• **Photo CD (pcd) and Original scene (ob):** when the picture "
-               "stands for the outdoor scene itself, not for a screen or a print.\n"
-               "• **Cut sheet transparencies (cx):** slides or film on a light "
-               "box.\n\n"
-               "The differences are usually small."),
+            tr("The light and surroundings in which the ORIGINAL picture is "
+               "seen, normally your screen while you edit. The same colour "
+               "looks different in a dark room and in a bright one, and "
+               "ArgyllCMS can allow for that when it squeezes the colours of "
+               "your images into what the printer can print.\n\n"
+               "**If unsure:** choose “Monitor in typical work environment "
+               "(mt)”. Leaving it at “Default (none)” does no harm.\n\n"
+               "**It only has an effect with a gamut source** (-s or -S "
+               "above), and only for the Perceptual and Saturation intents.\n\n"
+               "• **Monitor in typical work environment (mt):** a normally "
+               "lit room or office.\n"
+               "• **Monitor in bright work environment (mb):** beside a "
+               "window or under strong lamps.\n"
+               "• **Monitor in darkened work environment (md):** a dim or "
+               "dark editing room.\n"
+               "• **The others** are for special cases: an original that is "
+               "itself a print (pe, pc, pp, explained under Destination "
+               "viewing), a projector (jm, jd), an outdoor scene (pcd, ob), "
+               "or slides on a light box (cx).\n\n"
+               "The differences are usually small. If you choose wrongly, "
+               "only the brightness and the strength of the colours are a "
+               "little off; build the profile again with another choice."),
             grp,
             min_width=560,
         ))
@@ -4678,30 +4669,31 @@ class TabProfile(QWidget):
         dst_vc_row.addWidget(self._m_dst_viewing_combo, stretch=1)
         dst_vc_row.addWidget(TooltipButton(
             tr("Destination Viewing Conditions (-d)"),
-            tr("The light in which the finished PRINT will be looked at. The same "
-               "print looks different in a dim room and under bright lamps, and "
-               "ArgyllCMS can allow for that when it squeezes the colours of your "
-               "images into what the printer can print.\n\n"
-               "**Important:** this mainly matters when you have also chosen a "
-               "gamut source (-s or -S above).\n\n"
-               "**If unsure:** “Practical reflection print, typical office (pp)” "
-               "fits most prints. “Default (none)” is also fine: ArgyllCMS then "
-               "assumes average surroundings.\n\n"
-               "• **Practical reflection print, typical office (pp):** prints on "
-               "a wall or a desk in ordinary room light. It follows the standard "
-               "ISO 3664, viewing condition P2.\n"
-               "• **Critical reflection print viewing (pc):** prints judged under "
-               "the very bright light of a viewing booth (ISO 3664, condition "
-               "P1). Not the right choice for a print that will hang in a living "
-               "room.\n"
-               "• **Practical reflection print viewing (pe):** another standard "
-               "for judging prints (CIE 116-1995). Take it only if someone asks "
-               "for that standard.\n"
-               "• **Projector (jm, jd):** when the result is projected in a dim "
-               "or a dark room.\n"
-               "• **The others (mt, mb, md, pcd, ob, cx):** for results that are "
-               "not prints, such as a screen or a slide on a light box.\n\n"
-               "The differences are usually small."),
+            tr("The light in which the finished PRINT will be looked at. The "
+               "same print looks different in a dim room and under bright "
+               "lamps, and ArgyllCMS can allow for that when it squeezes the "
+               "colours of your images into what the printer can print.\n\n"
+               "**If unsure:** choose “Practical reflection print, typical "
+               "office (pp)”. Leaving it at “Default (none)” does no harm.\n\n"
+               "**It mainly matters with a gamut source** (-s or -S above). "
+               "Without one it only changes a little how colours are "
+               "replaced that the printer cannot print.\n\n"
+               "• **Practical reflection print, typical office (pp):** "
+               "prints on a wall or a desk in ordinary room light. It "
+               "follows the standard ISO 3664, viewing condition P2.\n"
+               "• **Critical reflection print viewing (pc):** prints judged "
+               "under the very bright light of a viewing booth (ISO 3664, "
+               "condition P1). Not the right choice for a print that will "
+               "hang in a living room.\n"
+               "• **Practical reflection print viewing (pe):** another "
+               "standard for judging prints (CIE 116-1995). Take it only if "
+               "someone asks for that standard.\n"
+               "• **The others** are for results that are not prints: a "
+               "projector (jm, jd), a screen (mt, mb, md), an outdoor scene "
+               "(pcd, ob), or slides on a light box (cx).\n\n"
+               "The differences are usually small. If you choose wrongly, "
+               "only the brightness and the strength of the colours are a "
+               "little off; build the profile again with another choice."),
             grp,
             min_width=560,
         ))
@@ -4795,22 +4787,23 @@ class TabProfile(QWidget):
         m_intent_row.addWidget(self._m_z_intent_combo, stretch=1)
         m_intent_row.addWidget(TooltipButton(
             tr("Default Rendering Intent (-Z p/r/s/a)"),
-            tr("A profile can be used in four ways, called rendering intents. "
-               "This writes into the profile which one is meant as the standard. "
-               "Some programs follow it when you do not choose an intent "
-               "yourself. Lightroom, Photoshop and ChromIQ let you choose, and "
-               "then your choice counts.\n\n"
+            tr("A profile can be used in four ways, called rendering "
+               "intents. This writes into the profile which one is meant as "
+               "the standard. Some programs follow it when you do not choose "
+               "an intent yourself. Lightroom, Photoshop and ChromIQ let you "
+               "choose, and then your choice counts.\n\n"
                "**If unsure:** leave it at “Not set”. ArgyllCMS then writes "
-               "Relative Colorimetric.\n\n"
-               "• **Perceptual:** gently squeezes all colours until they fit. "
-               "Made for photos with strong colours. For it to differ from "
-               "Relative Colorimetric, the profile must have been built with a "
-               "gamut source (-s or -S).\n"
-               "• **Relative Colorimetric:** keeps the colours the printer can "
-               "print, and moves the others to the nearest one it can. Paper "
-               "white counts as white.\n"
-               "• **Saturation:** keeps colours vivid. For charts and graphics, "
-               "rarely for photos.\n"
+               "Relative Colorimetric. A wrong choice does not spoil the "
+               "profile: you can still choose another intent when you print.\n\n"
+               "• **Perceptual:** gently squeezes all colours until they "
+               "fit. Made for photos with strong colours. For it to differ "
+               "from Relative Colorimetric, the profile must have been built "
+               "with a gamut source (-s or -S).\n"
+               "• **Relative Colorimetric:** keeps the colours the printer "
+               "can print, and moves the others to the nearest one it can. "
+               "Paper white counts as white.\n"
+               "• **Saturation:** keeps colours vivid. For charts and "
+               "graphics, rarely for photos.\n"
                "• **Absolute Colorimetric:** also imitates the white of the "
                "original paper. Made for proofs."),
             grp,
@@ -4928,25 +4921,23 @@ class TabProfile(QWidget):
         colorimetric_row.addWidget(self._m_colorimetric_gamut_combo, stretch=1)
         colorimetric_row.addWidget(TooltipButton(
             tr("Colorimetric Gamut for Perceptual / Saturation (-nP, -nS)"),
-            tr("When you choose a gamut source, ArgyllCMS looks into that profile "
-               "to see how large its colour range is. A profile can hold up to "
-               "three tables, one for each kind of rendering intent. Normally "
-               "ArgyllCMS takes the range from the perceptual table for your "
-               "Perceptual intent, and from the saturation table for your "
-               "Saturation intent. This setting makes it use the colorimetric "
-               "table instead, which shows the natural colour range of that "
-               "colour space.\n\n"
-               "**Your images are still squeezed gently to fit the printer.** "
-               "Only the starting size is measured in another table.\n\n"
-               "**If unsure:** leave it at the default.\n\n"
-               "• **-nP:** use the colorimetric table for the Perceptual intent.\n"
-               "• **-nS:** use it for the Saturation intent.\n"
-               "• **-nP -nS:** use it for both.\n\n"
-               "It only makes a difference if your source profile really holds "
-               "several tables with different ranges. The AdobeRGB and sRGB "
-               "profiles that come with ArgyllCMS hold just one description of "
-               "their colours, so with them the result stays the same. Without a "
-               "gamut source it has no effect."),
+            tr("A special setting that belongs to the gamut source, the "
+               "profile of the colour space your images are in. It decides "
+               "which table of that profile ArgyllCMS uses to find out how "
+               "large the colour range of your images is.\n\n"
+               "**If unsure:** leave it at the default. With the AdobeRGB "
+               "(ClayRGB1998) and sRGB profiles that come with ArgyllCMS it "
+               "changes nothing, and without a gamut source it has no effect.\n\n"
+               "**When it can matter:** only if your source profile has "
+               "separate tables for the rendering intents, as some printer "
+               "profiles have. The choices below then use its colorimetric "
+               "table, which shows the full, natural colour range:\n"
+               "• **-nP:** for the Perceptual intent\n"
+               "• **-nS:** for the Saturation intent\n"
+               "• **-nP -nS:** for both\n\n"
+               "Your images are still squeezed gently to fit the printer. If "
+               "prints made with these intents look worse, go back to the "
+               "default and build the profile again."),
             grp,
             min_width=560,
         ))
@@ -4959,21 +4950,24 @@ class TabProfile(QWidget):
         inv_row.addStretch()
         inv_row.addWidget(TooltipButton(
             tr("Inverse Gamut Mapping (-nI)"),
-            tr("A workaround for programs that expect the forward and back tables "
-               "of a profile to mirror each other.\n\n"
-               "A profile has tables for two directions. For the Perceptual and "
-               "Saturation intents, the back tables, which are used for printing, "
-               "squeeze colours to fit the printer. The forward tables, which are "
-               "used for example for a preview on screen, normally do not undo "
-               "that squeeze. With this option they do.\n\n"
+            tr("A workaround for programs that expect the two directions of "
+               "a profile to mirror each other.\n\n"
+               "**If unsure:** leave it off.\n\n"
+               "**What it does:** a profile works from printer values to "
+               "colours, and back from colours to printer values. For the "
+               "Perceptual and Saturation intents, the tables for printing "
+               "squeeze colours to fit the printer. The tables for the other "
+               "direction, used for example for a preview on screen, "
+               "normally do not undo that squeeze. With this option they do.\n\n"
                "**When to try it:** ArgyllCMS names one case. Lightroom with "
                "Black Point Compensation can give wrong results with the "
                "Perceptual or Saturation intent. If you see that, build the "
                "profile again with this option.\n\n"
-               "**If unsure:** leave it off. Do not use it for a profile that "
-               "will serve as the source for other conversions, because its real "
-               "colour range is then hidden.\n\n"
-               "It only has an effect with a gamut source (-s or -S)."),
+               "**Do not use it** for a profile that will serve as the "
+               "source for other conversions, because its real colour range "
+               "is then hidden.\n\n"
+               "It only has an effect with a gamut source (-s or -S), the "
+               "profile of the colour space your images are in."),
             grp,
             min_width=480,
         ))
@@ -5170,7 +5164,7 @@ class TabProfile(QWidget):
         self._smooth_spin.setValue(0.5)
         smooth_row.addWidget(self._smooth_spin)
         smooth_row.addWidget(TooltipButton(
-            tr("Measurement Noise (-r)"),
+            tr("Smoothing / Noise (-r)"),
             option_help.measurement_noise(),
             grp, min_width=480))
         smooth_row.addStretch()
@@ -5185,7 +5179,7 @@ class TabProfile(QWidget):
         self._dark_spin.setValue(1.0)
         dark_row.addWidget(self._dark_spin)
         dark_row.addWidget(TooltipButton(
-            tr("Dark Region Grid Emphasis (-V)"),
+            tr("Dark Region Emphasis (-V)"),
             option_help.dark_emphasis(),
             grp, min_width=480))
         dark_row.addStretch()
@@ -8128,23 +8122,19 @@ class TabProfile(QWidget):
         lay.addStretch(1)
         lay.addWidget(TooltipButton(
             tr("Name the installed copy after the description"),
-            tr("Pressing “Install Profile” copies your finished profile into your "
-               "system's profile folder, so that apps like Photoshop and "
-               "Lightroom can use it. Normally that copy keeps the project's file "
-               "name. With this ticked, it is named after the Profile Description "
-               "below instead, so the file is as easy to find in the folder as "
-               "the description is in an app's list of profiles.\n\n"
-               "**Nothing else changes:** only the installed copy gets the new "
-               "name. The profile inside your project keeps its own, and every "
-               "part of ChromIQ keeps working exactly as before.\n\n"
-               "**Good to know:** characters a file name cannot contain are "
-               "replaced with “_”. Installing over a profile that already has "
-               "that name replaces it, which is the normal way to update one. "
-               "While the description is empty, the copy simply keeps the "
-               "project's file name.\n\n"
-               "This applies to profiling runs: a verification builds no profile, "
-               "and a calibration's files are not installed this way. The choice "
-               "is remembered between sessions."),
+            tr("“Install Profile” copies your profile into the profile "
+               "folder of your computer, so that programs like Photoshop and "
+               "Lightroom can use it. Normally the copy has the name of your "
+               "project. With this ticked, it is named after the Profile "
+               "Description below.\n\n"
+               "**If unsure:** leave it as it is. It changes only the name "
+               "of the installed file, never a colour and nothing inside "
+               "your project. Photoshop and Lightroom show the description "
+               "either way.\n\n"
+               "**Good to know:** installing again under the same name "
+               "replaces the older file. Characters that a file name cannot "
+               "contain become “_”. While the description is empty, the copy "
+               "keeps the project's name. ChromIQ remembers your choice."),
             row, min_width=480))
         row._checkbox = cb           # the callers sync through this
         return row

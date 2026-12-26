@@ -1176,7 +1176,7 @@ class ScannerAdvancedDialog(QDialog):
         self._smooth.setValue(0.5)
         row.addWidget(self._smooth)
         row.addStretch()
-        row.addWidget(_green_tip("Measurement Noise (-r)", _TIP_SMOOTH, grp))
+        row.addWidget(_green_tip("Smoothing / Noise (-r)", _TIP_SMOOTH, grp))
         g.addLayout(row)
 
         # Dark-region emphasis applies to any cLUT profile (scanner or printer);
@@ -1191,7 +1191,7 @@ class ScannerAdvancedDialog(QDialog):
         self._dark.setValue(1.0)
         drow.addWidget(self._dark)
         drow.addStretch()
-        drow.addWidget(_green_tip("Dark Region Grid Emphasis (-V)", _TIP_DARK, grp))
+        drow.addWidget(_green_tip("Dark Region Emphasis (-V)", _TIP_DARK, grp))
         g.addLayout(drow)
 
         # B2A table quality is a printer/output concern (the PCS→device tables the

@@ -664,19 +664,23 @@ class GamutPanel(QWidget):
         intent_row.addWidget(self._intent_combo, stretch=1)
         intent_row.addWidget(TooltipButton(
             tr("Rendering Intent"),
-            tr("The gamut is the range of colours a printer or screen can show. A "
-               "profile can hold a separate table for each rendering intent, and "
-               "this chooses which one the 3D shape is made from.\n\n"
-               "• **Absolute colorimetric (default):** the real colours, paper "
-               "white included. Best for comparing one profile with another, or "
-               "with sRGB or AdobeRGB.\n\n"
-               "• **Relative colorimetric:** as if the paper were pure white. "
-               "This is how colours look on your print once your eyes are used to "
-               "the paper.\n\n"
-               "• **Perceptual** and **Saturation:** made from the tables for "
-               "these intents. The shape differs from the others only if the "
-               "profile was built with special tables for them.\n\n"
-               "**If unsure:** use Absolute colorimetric."),
+            tr("The gamut is the range of colours a printer or screen can "
+               "show. A profile can hold a separate table for each rendering "
+               "intent (a way of handling colours the printer cannot print), "
+               "and this chooses which one the 3D shape is made from.\n\n"
+               "**If unsure:** use Absolute colorimetric. You cannot break "
+               "anything here: only the picture changes, never the profile.\n\n"
+               "• **Absolute colorimetric (default):** the real colours, "
+               "paper white included. Best for comparing one profile with "
+               "another, or with sRGB or AdobeRGB.\n\n"
+               "• **Relative colorimetric:** as if the paper were pure "
+               "white. This is how colours look on your print once your eyes "
+               "are used to the paper.\n\n"
+               "• **Perceptual** and **Saturation:** made from the tables "
+               "for these intents. With “Forward” they normally look the "
+               "same as Relative colorimetric. To see the difference, choose "
+               "“Backward” under Mapping, with a profile that was built with "
+               "a gamut source."),
             opts_grp,
             min_width=480,
         ))
@@ -694,15 +698,18 @@ class GamutPanel(QWidget):
         pcs_row.addWidget(self._pcs_combo, stretch=1)
         pcs_row.addWidget(TooltipButton(
             tr("Profile Connection Space"),
-            tr("The way colours are laid out in the 3D picture.\n\n"
-               "• **Lab (default):** one direction for light and dark (L*), one "
-               "from green to red (a*), one from blue to yellow (b*). It is the "
-               "usual way to show profiles and easy to read.\n\n"
-               "• **CIECAM02 Jab:** a newer model that also allows for the light "
-               "in which colours are seen. Its distances follow the eye more "
-               "closely, but the numbers are harder to interpret.\n\n"
-               "**If unsure:** use Lab. Only compare volumes that were worked out "
-               "in the same colour space."),
+            tr("How the colours are arranged in the 3D picture. (The "
+               "technical name is Profile Connection Space.)\n\n"
+               "**If unsure:** use Lab, the usual way. Only the picture "
+               "changes, never the profile.\n\n"
+               "• **Lab (default):** one direction for light and dark (L*), "
+               "one from green to red (a*), one from blue to yellow (b*). "
+               "Easy to read.\n\n"
+               "• **CIECAM02 Jab:** newer. Distances match what the eye sees "
+               "more closely, but the numbers are harder to read.\n\n"
+               "If you compare the size (volume) of two profiles, use the "
+               "same choice for both. Otherwise the numbers cannot be "
+               "compared."),
             opts_grp,
             min_width=480,
         ))
@@ -723,15 +730,16 @@ class GamutPanel(QWidget):
         sres_row.addStretch()
         sres_row.addWidget(TooltipButton(
             tr("Surface Resolution"),
-            tr("How finely the surface of the 3D shape is drawn. The number is "
-               "roughly the size of the pieces it is made of, as a colour "
+            tr("How finely the surface of the 3D shape is drawn. The number "
+               "is roughly the size of the pieces it is made of, as a colour "
                "difference (ΔE), so **a smaller number gives a finer shape.**\n\n"
-               "• **About 10:** a good place to start, says ArgyllCMS.\n"
-               "• **5 or less:** finer and smoother, but slower, and the picture "
-               "turns more heavily.\n"
+               "**If unsure:** 10 is a good place to start, says ArgyllCMS.\n\n"
+               "• **5 or less:** finer and smoother, but slower, and the "
+               "picture turns more heavily. With 1 it can take many minutes.\n"
                "• **20 and more:** quick and coarse.\n\n"
-               "If the shape looks jagged, make the number smaller. The volume "
-               "shown for the profile hardly changes with it."),
+               "If the shape looks jagged, make the number smaller. The "
+               "volume shown for the profile hardly changes with it, and the "
+               "profile itself never does."),
             opts_grp,
             min_width=480,
         ))
@@ -786,11 +794,13 @@ class GamutPanel(QWidget):
             )),
             (self._cusps_cb, TooltipButton(
                 tr("Mark Cusp Points"),
-                tr("Marks the six most vivid colours of the printer on the 3D shape: "
-                   "red, yellow, green, cyan, blue and magenta. These points are "
-                   "called cusps, and they stick out furthest from the grey middle.\n\n"
-                   "They help you to see at a glance how far the printer reaches in "
-                   "each direction, and to compare two profiles.\n\n"
+                tr("Marks the six most vivid colours of the printer on the "
+                   "3D shape: red, yellow, green, cyan, blue and magenta. "
+                   "These points are called cusps, and they stick out "
+                   "furthest from the grey middle.\n\n"
+                   "**If unsure:** leave it off. Switch it on to see at a "
+                   "glance how far the printer reaches in each direction, or "
+                   "to compare two profiles. Only the picture changes.\n\n"
                    "If they cannot be found for a profile, no marks appear."),
                 opts_grp,
                 min_width=480,
