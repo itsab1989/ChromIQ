@@ -1734,10 +1734,16 @@ parameters:
       no_space: true
       expert_only: false
       tooltip_title: "Verbosity (-v)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Per-patch mode outputs each patch's individual ΔE value,
-        which is required for strip-level analysis and guided
-        refinement.  Summary mode only shows average and peak errors.
+        How much the check tells you.
+
+        • **Per-patch:** lists the colour error of every single patch.
+          ChromIQ needs this to show which strips you should measure
+          again. Use this one.
+        • **Summary only:** shows just the average and the largest error.
+
+        The check itself is the same either way.
 
     - flag: "-I"
       name: "Rendering Intent"
@@ -1750,10 +1756,17 @@ parameters:
       no_space: false
       expert_only: false
       tooltip_title: "Rendering Intent (-I)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Absolute colorimetric checks absolute colour accuracy including
-        the white point — standard for printer profiling.
-        Relative colorimetric normalises to the media white point.
+        Decides whether the colour of the paper counts in the check.
+
+        • **Absolute colorimetric:** compares the colours exactly as they
+          were measured, paper colour included. Use this to check a
+          profile against the measurement it was built from, which is the
+          normal case here.
+        • **Relative colorimetric:** treats the paper white as pure white
+          and compares the other colours with it. ArgyllCMS does not
+          advise this for checking a profile against its own measurement.
 
     - flag: "-s"
       name: "Sort Patches by ΔE (worst first)"
@@ -1761,10 +1774,17 @@ parameters:
       default: false
       expert_only: false
       tooltip_title: "Sort by ΔE (-s)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Sorts profcheck output so the worst-performing patches appear
-        first.  Useful for quickly identifying problem areas.
-        Only effective when verbosity is set to per-patch.
+        Lists the patches with the largest colour errors first, instead of
+        in the order of the chart. ΔE (Delta E) is the size of a colour
+        error: the larger the number, the easier it is to see.
+
+        It is a quick way to find misread patches. If a few patches at the
+        top stand out clearly from the rest, measure those again.
+
+        It works only with the verbosity set to "Per-patch". The results
+        themselves stay the same.
 
     - flag: "-i"
       name: "Illuminant"
@@ -1783,11 +1803,25 @@ parameters:
       no_space: false
       expert_only: true
       tooltip_title: "Illuminant (-i)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Selects the light source used when converting spectral
-        measurements to colour values.  Only relevant if your .ti3
-        contains spectral data.  D50 is the standard for print
-        profiling.
+        The light under which colours are compared. The instrument
+        measures how the print reflects light; how this looks depends on
+        the lamp or daylight that falls on it.
+
+        **If unsure:** leave it at D50, the standard for prints and
+        profiles.
+
+        **Important:** use the same light the profile was built with. If
+        you choose another one here, the check shows errors that are not
+        there.
+
+        The other choices are daylight (D65), an older daylight (C),
+        household bulbs (A) and fluorescent tubes (F5, F8, F10). D50M2 is
+        D50 without its ultraviolet part.
+
+        It only works if your measurement holds spectral data, that is, a
+        full reading of the light and not just colour values.
 
     - flag: "-o"
       name: "CIE Observer"
@@ -1803,10 +1837,25 @@ parameters:
       no_space: false
       expert_only: true
       tooltip_title: "CIE Observer (-o)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Defines the standard observer model for colorimetric computations.
-        The 1931 2° observer is the ICC standard for print profiling.
-        Leave at the default unless specifically required otherwise.
+        The "observer" describes how an average person sees colours. There
+        are several, made from different tests and for different sizes of
+        coloured areas.
+
+        **If unsure:** leave it at 1931 2°, the standard for prints and
+        profiles.
+
+        **Important:** use the same observer the profile was built with.
+        If you choose another one here, the check shows errors that are
+        not there.
+
+        The 10° choices describe larger areas of colour. The 2015 ones and
+        Shaw & Fairchild come from newer research, and are of use only for
+        experiments.
+
+        It only works if your measurement holds spectral data, that is, a
+        full reading of the light and not just colour values.
 
     - flag: "-P"
       name: "Prune Outlier Patches (ΔE ≤)"
@@ -1817,11 +1866,25 @@ parameters:
       step: 0.5
       expert_only: true
       tooltip_title: "Prune .ti3 to ΔE ≤ (-P)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Creates a reduced copy of your .ti3 file containing only patches
-        whose colour error is at or below the threshold you set.
-        Useful if badly measured patches are pulling the profile down.
-        Enable this option and set the maximum acceptable ΔE value.
+        Makes a copy of your measurement without the patches whose colour
+        error (ΔE) is larger than the number you set. Your original file
+        is not changed. You can then build a new profile from the copy.
+
+        **When to use it:** when a few patches are clearly much worse than
+        all the others, and you cannot measure them again. Measuring them
+        again is better, because no information is lost.
+
+        **How to choose the number:** look at the list of errors, and set
+        it so that only the few that stand out are left out.
+
+        **Be careful:** if many patches have large errors, the cause lies
+        somewhere else, for example in the print or the chart, and leaving
+        patches out does not cure it. A low number can even take out the
+        white or black patches, which a profile needs. The errors also
+        look better in a new check just because the worst patches are
+        gone.
 
     - flag: "-w"
       name: "Create X3DOM 3D Visualisation"
@@ -1829,11 +1892,18 @@ parameters:
       default: false
       expert_only: true
       tooltip_title: "X3DOM Visualisation (-w)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Generates an interactive 3D HTML visualisation of your profile's
-        colour errors.  Open the resulting .x3d.html file in any modern
-        browser to explore which parts of the colour gamut have the
-        largest errors.
+        Makes a 3D picture of the colour errors that you can turn and zoom
+        in your web browser. Each error is drawn as a line between the
+        measured colour and the colour the profile gives. Long lines are
+        large errors.
+
+        It helps you to see where the profile is weak, for example only in
+        the dark blues.
+
+        It is saved as an extra file whose name ends in .x3d.html. Open it
+        with any web browser. The check itself does not change.
 
   # ====================================================================
   # printcal — create printer calibration curves (.cal)
@@ -1849,12 +1919,19 @@ parameters:
       no_space: true
       expert_only: false
       tooltip_title: "Verbosity (-v)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Controls how much output printcal writes during calibration.
-          0 = silent
-          1 = basic progress (default)
-          2 = detailed per-channel info
-          3 = debug output
+        How much is written to the log while the calibration is worked
+        out.
+
+        • 0: only problems
+        • 1: the normal messages (standard)
+        • 2: also the limits found for each ink
+        • 3: also all measured values and curves
+
+        The calibration is the same with every setting. Take 2 or 3 if
+        something looks wrong and you want to look into it, or if someone
+        who helps you asks for it.
 
     - flag: "-s"
       name: "Curve Smoothing"
@@ -1866,13 +1943,21 @@ parameters:
       no_space: true
       expert_only: false
       tooltip_title: "Curve Smoothing (-s)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Controls how much extra smoothing is applied to the calibration
-        curves.  Higher values produce smoother but less precise curves.
+        How strongly the calibration curves are smoothed. Measurements
+        always vary a little, and smoothing keeps this from ending up as
+        small bumps in the curves.
 
-        **Default:** 1.0 — good for most printers.
-        Increase (e.g. 2.0–5.0) if the printer has noisy tone response
-        or the calibration curves look jagged.
+        **If unsure:** leave it at 1.0.
+
+        **Higher:** if the curves look bumpy although the chart was read
+        carefully. ArgyllCMS suggests 1.5 or 2.0. The smoother a curve,
+        the less exactly it follows what your printer really does, so do
+        not go higher than you need.
+
+        **Lower:** the curves follow each measurement more closely, also
+        its errors.
 
     - flag: "-z"
       name: "Curve Resolution"
@@ -1883,10 +1968,15 @@ parameters:
       no_space: true
       expert_only: true
       tooltip_title: "Curve Resolution (-z)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Number of steps in the output calibration curve tables.
-        Higher values give finer resolution but larger .cal files.
-        Default (256) is suitable for virtually all printers.
+        How many steps each calibration curve is stored with.
+
+        **If unsure:** leave it at 256. A calibration curve is a smooth
+        line, and 256 steps describe it well.
+
+        A higher number only makes the file larger. ArgyllCMS accepts up
+        to 2048 and stops with an error above that.
 
     - flag: "-A"
       name: "Manufacturer"
@@ -1895,9 +1985,12 @@ parameters:
       no_space: false
       expert_only: true
       tooltip_title: "Manufacturer (-A)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Sets the manufacturer description embedded in the .cal file.
-        Purely informational — does not affect the calibration curves.
+        The name of the maker of your printer, for example Epson or Canon.
+        It is stored in the calibration file as information.
+
+        You can leave it empty. It does not change the calibration.
 
     - flag: "-M"
       name: "Model"
@@ -1906,9 +1999,12 @@ parameters:
       no_space: false
       expert_only: true
       tooltip_title: "Model (-M)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Sets the printer model description embedded in the .cal file.
-        Purely informational — does not affect the calibration curves.
+        The model of your printer, for example SC-P900. It is stored in
+        the calibration file as information.
+
+        You can leave it empty. It does not change the calibration.
 
     - flag: "-D"
       name: "Description"
@@ -1917,9 +2013,14 @@ parameters:
       no_space: false
       expert_only: true
       tooltip_title: "Description (-D)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Sets a human-readable description embedded in the .cal file.
-        Purely informational — does not affect the calibration curves.
+        A short note that tells you later what this calibration is for,
+        for example "SC-P900, Canson Baryta, April 2026". It is stored in
+        the calibration file.
+
+        You can leave it empty. It does not change the calibration, and it
+        is not the name of the file.
 
     - flag: "-C"
       name: "Copyright"
@@ -1928,9 +2029,13 @@ parameters:
       no_space: false
       expert_only: true
       tooltip_title: "Copyright (-C)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Sets the copyright string embedded in the .cal file.
-        Purely informational — does not affect the calibration curves.
+        A note about who owns the calibration, for example "Copyright 2026
+        Anna Example". It is stored in the calibration file.
+
+        It is only useful if you pass the file on to others. You can leave
+        it empty. It does not change the calibration.
 
   # ====================================================================
   # applycal — apply calibration curves to an ICC profile
@@ -1944,6 +2049,12 @@ parameters:
       no_space: false
       expert_only: false
       tooltip_title: "Verbose (-v)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Prints detailed information about the calibration being applied,
-        including per-channel curve statistics.
+        Asks ArgyllCMS for extra messages. It has only one to give: when
+        you check a profile, it says whether that profile already holds a
+        calibration. ChromIQ always asks for that message in a check, so
+        you do not have to switch this on.
+
+        While a calibration is put into a profile, the option changes
+        nothing, neither the log nor the result.
