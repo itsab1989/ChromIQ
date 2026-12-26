@@ -1599,32 +1599,26 @@ _OVERLAY_TIP_BODY = (
 #: cannot reach. One paragraph, the same in Preferences ▸ Measurement and in
 #: the Measure tab's hover help (one translation; a test keeps them equal).
 LIMITS_PURPOSE_HELP = (
-    "WHAT THE PATCH ERROR LIMIT IS FOR\n"
-    "The red outline is there to catch misreads while you measure, so that "
-    "you read the patch again at once. It is not a mark for colours your "
-    "printer cannot reproduce: when a re-read gives the same colour, or "
-    "similar patches agree, the outline turns yellow, and yellow is the "
-    "answer for such a colour. How low the patch error limit can go depends "
-    "on how close the chart's expected colours are to what your printer "
-    "really prints, so each chart type has its own (ΔE*ab):\n"
-    "  • Profiling charts with estimated colours, default 92: the expected "
-    "colours are only ArgyllCMS's estimate, made without a profile of your "
-    "printer, and lie far from any real print, so even a good patch can be "
-    "30 to 50 off. The limit is as strict as in ArgyllCMS's own chartread and "
-    "catches only gross misreads; the strip test and the neighbour check do "
-    "most of the misread hunting on these charts.\n"
-    "  • Profiling charts made with a pre-conditioning profile, default 20: "
-    "ArgyllCMS marks them (ACCURATE_EXPECTED_VALUES), so their expected "
-    "colours are close to what the printer should print, and a much smaller "
-    "difference is already suspicious.\n"
-    "  • Verification charts, default 5: a verification chart that ChromIQ "
-    "printed through the profile, or filled with From Profile Gamut, is "
-    "compared with what the run's profile predicts for it, so its expected "
-    "colours are the closest of all.\n"
-    "  • Calibration charts, default 92: their expected colours are "
-    "ArgyllCMS's estimate too.\n"
-    "The chart decides which value applies when you measure, so you never "
-    "have to choose.")
+    "**What the patch error limit is for:** the red outline is there to catch "
+    "misreads while you measure, so that you read the patch again at once. It "
+    "is not a mark for colours your printer cannot print: when a second "
+    "reading gives the same colour, or similar patches agree, the outline "
+    "turns yellow.\n\n"
+    "How far a good reading may be from the expected colour depends on the "
+    "chart. So each chart type has its own limit (ΔE*ab):\n"
+    "• Profiling charts with estimated colours, default 92: the expected "
+    "colours are only a rough estimate by ArgyllCMS, and even a good patch "
+    "can be 30 to 50 off. The limit is as strict as in ArgyllCMS's own "
+    "chartread and catches only gross misreads; the strip test and the "
+    "neighbour check find most of the others.\n"
+    "• Profiling charts made with a pre-conditioning profile, default 20: the "
+    "expected colours are close to what your printer really prints.\n"
+    "• Verification charts, default 5: the expected colours come from the "
+    "profile itself, and are the closest of all.\n"
+    "• Calibration charts, default 92: their expected colours are an estimate "
+    "by ArgyllCMS too.\n\n"
+    "ChromIQ sees by itself which kind of chart you measure and takes the "
+    "right limit.")
 
 #: THE GREEN OUTLINE (Knut, #182 5984277558, "Ok" to 5984237879): a misread
 #: a re-read corrected. One paragraph, the same in Preferences ▸ Measurement
@@ -4436,7 +4430,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                "**When to switch it on:** if strips fail again and again, for "
                "example on canvas or other rough paper, or to read a few "
                "single patches again.\n\n"
-               "RED OUTLINES WORK DIFFERENTLY HERE ChromIQ draws a red "
+               "**Red outlines work differently here:** ChromIQ draws a red "
                "outline around a patch that may have been misread. How it "
                "decides depends on how you read:\n\n"
                "• **In strips:** the patch must be further from its expected "
@@ -5019,7 +5013,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                "**When to switch it on:** if strips fail again and again, for "
                "example on canvas or other rough paper, or to read a few "
                "single patches again.\n\n"
-               "RED OUTLINES WORK DIFFERENTLY HERE ChromIQ draws a red "
+               "**Red outlines work differently here:** ChromIQ draws a red "
                "outline around a patch that may have been misread. How it "
                "decides depends on how you read:\n\n"
                "• **In strips:** the patch must be further from its expected "
@@ -5516,18 +5510,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             label=tr("High resolution spectral mode (-H)"),
             tooltip_title=tr("High Resolution Spectral Mode (-H)"),
             tooltip_body=(
-                tr("An instrument measures how much light a patch reflects at "
-                   "many wavelengths, from violet to red. Normally it saves "
-                   "one value every 10 nanometres. With this option on, it "
-                   "saves one about every 3.3 nanometres.\n\n"
-                   "**If unsure:** leave it off. For printed charts, it does "
-                   "not make the colours more accurate. ArgyllCMS itself "
-                   "advises the normal mode if you want the best agreement "
-                   "with the maker's own colour values.\n\n"
+                tr("Saves the measured light of every patch in finer steps, "
+                   "about every 3.3 nanometres instead of every 10.\n\n"
+                   "**If unsure:** leave it off. We have not measured any "
+                   "gain in accuracy from it.\n\n"
                    "**When to switch it on:** if you want to look at the "
-                   "curve of the reflected light in finer steps.\n\n"
-                   "It works with the i1Pro family and the ColorMunki. The "
-                   "dual scan of the i1Pro 2 needs it off.")
+                   "curve of the reflected light in more detail.\n\n"
+                   "**With an i1Pro 3 or i1Pro 3 Plus, leave it off.** They "
+                   "cannot read printed charts this way, and the measurement "
+                   "would not start. It works with the first i1Pro, the i1Pro "
+                   "2 and the ColorMunki. The dual scan of the i1Pro 2 needs "
+                   "it off.")
             ),
         ))
 
@@ -9677,8 +9670,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._isis_not_yet_window()
         self._log.appendPlainText(tr(
             "Measurement not started: this chart is for the X-Rite i1iSis, "
-            "which ChromIQ cannot talk to; it is measured in i1Profiler "
-            "(the window says how)."))
+            "which ChromIQ does not measure while “Measure with the i1iSis "
+            "from ChromIQ (first try)” is off in Preferences > Beta. Measure "
+            "it in i1Profiler (the window says how)."))
         return True
 
     def _isis_not_yet_window(self) -> None:

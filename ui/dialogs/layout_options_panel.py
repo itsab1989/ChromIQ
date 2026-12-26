@@ -68,98 +68,65 @@ _LABEL_STYLE_FIELDS = (
 #: along it), the ink ending 1 mm before the patches and never before the
 #: floor (`render_pages`), and the notice in `TabChart._engine_text_notes`.
 ROW_ROTATION_HELP = (
-    "Turns the labels printed down the left-hand side of the chart, one "
-    "beside each row of patches (usually the numbers 1, 2, 3…), so they read "
-    "in the direction you want. The strip letters across the top keep their "
-    "own Rotation under “Strip indicators only”.\n\n"
-    "  •  0° is normal, upright text, the way every chart made before this "
-    "option existed prints its row labels.\n"
-    "  •  90° gives each label a quarter turn anticlockwise, so it reads from "
-    "the bottom of the sheet to the top; 270° turns it the other way, so it "
-    "reads from the top down. Use one of these when you hold the sheet "
-    "sideways to read it, so the labels face you, or when the left margin is "
-    "tight: a label on its side needs only as much width as its text is "
-    "tall, so a two-digit number usually takes less of the margin, and "
-    "ChromIQ has to widen the left margin less, or not at all.\n"
-    "  •  180° prints the labels upside down, for a sheet you read from the "
-    "other end.\n\n"
-    "Each label stays beside its own row, whatever the rotation: it is "
-    "centred on the row, it ends 1 mm before the patches, and it never comes "
-    "closer to the paper edge than “Sides” under “Text distance from edge” "
-    "(or than what a clip border prints, as the clip border's own rules "
-    "say). A label on its side runs along its row, so with Size “auto” "
-    "ChromIQ keeps it to 85 % of the row's height; if you type a size that "
-    "makes the labels longer than a row, a message under “Measured from "
-    "Preview” tells you.\n\n"
-    "There is no Left / Centred / Right choice here, unlike for the strip "
-    "letters: every row label is centred on the row it names, which is the "
-    "one place that clearly belongs to that row. Turning the labels can "
-    "change how wide the left margin has to be, and with it where the "
-    "patches start, so check the preview before you print.")
+    "Turns the labels printed down the left-hand side of the chart, beside "
+    "each row of patches (usually the numbers 1, 2, 3 …). The strip letters "
+    "at the top have their own Rotation under “Strip indicators only”.\n\n"
+    "**If unsure:** leave it at 0°, normal upright text.\n\n"
+    "• **90°:** a quarter turn anticlockwise. The label reads from the bottom "
+    "of the sheet to the top.\n"
+    "• **270°:** a quarter turn the other way. It reads from the top down.\n"
+    "• **180°:** upside down, for a sheet you read from the other end.\n\n"
+    "**When a quarter turn helps:** when you hold the sheet sideways to read "
+    "it, or when the left margin is tight. A label on its side usually needs "
+    "less width, so ChromIQ has to widen the left margin less, or not at all.\n\n"
+    "Each label stays centred on its own row and ends 1 mm before the "
+    "patches. With Size “auto”, ChromIQ keeps a turned label shorter than its "
+    "row. If you type a size that makes it longer, a message under “Measured "
+    "from Preview” tells you.\n\n"
+    "Turning the labels can change how wide the left margin has to be, and "
+    "with it where the patches start. Look at the preview before you print.")
 
 #: The paragraph every tooltip that describes the free part of the clip
 #: border ends with (Basti, 2026-10-25: "leave the current presets as they
 #: are. he can give new ones if he wants to"; row_label_geometry.md §R1.3a).
 CLIP_RULE_SINCE_4314 = (
-    "Charts, presets and default settings saved with ChromIQ 4.3.13 or "
-    "earlier keep exactly the layout they had, so a chart you have already "
-    "printed comes out the same again: their row labels and strip letters "
-    "stay clear of the whole clip border, and a clip border no wider than "
-    "the chart's base margin has no room of its own. This stays so when you "
-    "change such settings and save them again. Settings made new in "
-    "ChromIQ 4.3.14 or later use the free part of the clip border as "
-    "described here. To give older settings the new layout, save them as a "
+    "**Charts, presets and default settings saved with ChromIQ 4.3.13 or "
+    "earlier** keep exactly the layout they had: their labels stay clear of "
+    "the whole clip border. To give them the new layout, save them as a "
     "preset under a new name.")
 
 LABEL_OFFSET_HELP = (
     "Moves the strip letters (A, B, C and so on, printed above the strips) "
-    "without moving the patches. Both boxes are in millimetres on the printed "
-    "sheet and change in steps of 0.5 mm. At 0 the letters sit where ChromIQ "
-    "puts them: centred over their strips, in the space above the "
-    "patches.\n\n"
-    "X moves the letters sideways. A positive value moves them to the right, "
-    "a negative value to the left, and every letter moves by the same amount, "
-    "whichever way the letters are turned. An underline, if you use one, "
-    "stays under its strip, because it marks the strip and not the letter. X "
-    "never moves the patches and never changes how many fit on the "
-    "sheet.\n\n"
-    "Y moves the letters up or down. A positive value lowers them toward the "
-    "patches, a negative value raises them toward the top edge of the paper. "
-    "An underline moves with them.\n\n"
-    "Why move the letters sideways? When you read a strip, the instrument's "
+    "without moving the patches. Both boxes are in millimetres.\n\n"
+    "**If unsure:** leave both at 0. The letters then sit centred over their "
+    "strips.\n\n"
+    "• **X** moves them sideways. A positive value moves them to the right, a "
+    "negative value to the left.\n"
+    "• **Y** moves them up or down. A positive value lowers them toward the "
+    "patches, a negative value raises them toward the top edge of the paper.\n\n"
+    "An underline moves up and down with the letters, but not sideways, "
+    "because it marks the strip.\n\n"
+    "**Why move them sideways?** When you read a strip, the instrument's "
     "measuring opening travels along the middle of that strip. If it starts "
-    "on a letter, or passes over the letter of the strip next to it, the "
-    "reading can go wrong. You can move the letters out of that path: set X "
-    "to half the distance from one strip to the next, which puts each letter "
-    "on the line between two strips, where the paths leave the most room. If "
-    "a letter is wider than that room, make it smaller with the size next to "
-    "“Font:” in the “Strip and row indicators” frame. For example, on an "
-    "i1Pro chart with 8 mm strips, X is 4 mm: the i1Pro 2 and i1Pro 3 read "
-    "through an opening about 4.5 mm wide, so about 3.5 mm stays free between "
-    "two paths. On an i1Pro 3 Plus chart with 16 mm strips, X is 8 mm, and "
-    "its 8 mm opening leaves about 8 mm free. A ColorMunki (the i1Studio and "
-    "the ColorChecker Studio are the same instrument) reads through an "
-    "opening of about 6 mm and is moved by hand, so give it a little more "
-    "room. The preview shows where the letters land.\n\n"
-    "X is held back only at the sides of the paper: the first and last "
-    "letters never come closer to the left or right edge than the side text "
-    "distance (“Sides” under “Text distance from edge”, or the ruler helper "
-    "markers when they are printed down the sides), and keep at least 1 mm "
-    "clear of what a clip border prints: the part of the border that its "
-    "text, branding or image leaves free may be used. If you type more than "
-    "that, the letters stop there, and a message under “Measured from "
-    "Preview” says where they were printed instead. If the letters end up "
-    "clearly nearer to the next strip than to their own, more than a little "
-    "past the line between two strips (half a millimetre, or a tenth of the "
-    "strip spacing when that is more), a message there points it out, "
-    "because a letter could then be read as the name of the strip it stands "
-    "over. That is fine when you did it on purpose. A letter on that line, "
-    "or close to it, gets no message, because that is the place recommended "
-    "above.\n\n"
-    "Y is not held back like that. If the letters come closer to the top edge "
-    "of the paper than “T” under “Text distance from edge (mm)”, too close to "
-    "the patches, or onto the ruler helper markers, a message under “Measured "
-    "from Preview” says so and tells you how much to change.")
+    "on a letter, the reading can go wrong. To move the letters out of that "
+    "path, set X to half the distance from one strip to the next. Each letter "
+    "then stands on the line between two strips. Two examples:\n"
+    "• **An i1Pro chart with 8 mm strips:** X is 4 mm. The i1Pro 2 and i1Pro "
+    "3 read through an opening about 4.5 mm wide, so about 3.5 mm stays free "
+    "for the letters.\n"
+    "• **An i1Pro 3 Plus chart with 16 mm strips:** X is 8 mm, and its 8 mm "
+    "opening leaves about 8 mm free.\n\n"
+    "A ColorMunki reads through an opening of about 6 mm and is moved by "
+    "hand, so give it a little more room. If a letter is wider than the free "
+    "room, make it smaller with the size next to “Font:” in the “Strip and "
+    "row indicators” frame.\n\n"
+    "**Where they stop:** the letters never come closer to the left or right "
+    "edge of the paper than “Sides” under “Text distance from edge”, and they "
+    "keep clear of what a clip border prints.\n\n"
+    "**A message under “Measured from Preview” tells you** when they were "
+    "stopped there, when they stand clearly nearer to the next strip than to "
+    "their own, or when Y brings them closer to the top edge of the paper "
+    "than “T”, too close to the patches, or onto the ruler helper markers.")
 
 # Sheet-text placeholders, filled in at build time by chart.build_chart with
 # human-readable values (e.g. {instrument} → "i1Pro3+", {paper} → "A4 landscape",
@@ -423,16 +390,20 @@ def i1io_text_edge_help() -> str:
     """The i1iO's paragraph of "Text distance from edge" (the redesign, Knut's
     answers 2, 3 and 6 of 2026-12-01)."""
     return tr(
-        "With “Strip label position” set to Left, as on an i1iO chart, “T” "
-        "is where the patch numbers and the clip border's content start from "
-        "the top edge, and “B” keeps the line with the chart's name that far "
-        "from the bottom edge. “Sides” does not move the strip letters on the "
-        "left: they stand next to the strips, and a message tells you when "
-        "they come closer to the left edge than “Sides”. “Sides” also keeps "
-        "any text on the right edge that far in. With “Prioritise patch size” "
-        "the letters and the numbers follow the margins. A chart made with an "
-        "earlier ChromIQ keeps the places it was made with: there “Sides” "
-        "places the strip letters and “T” the patch numbers.")
+        "**On an i1iO chart** (“Strip label position” set to Left), these "
+        "distances place other things:\n"
+        "• **T (top):** without a clip border, how far from the top edge the "
+        "patch numbers start; they stop where the patches begin. With a clip "
+        "border along the top, “T” is where its content starts, and the patch "
+        "numbers stand next to the patches.\n"
+        "• **B (bottom):** the line with the chart's name. With the clip "
+        "border along the bottom, its content starts at “B”.\n"
+        "• **Sides:** the two ends of the clip border's content, and any text "
+        "on the right edge. The strip letters on the left stand next to the "
+        "strips. A message tells you when they come closer to the left edge "
+        "than “Sides”.\n\n"
+        "A chart made with an earlier ChromIQ keeps the places it was made "
+        "with.")
 
 
 def i1io_clip_width_help() -> str:
@@ -485,18 +456,16 @@ def i1io_margins_help() -> str:
     hard minimum; Knut's answer 3: both layouts)."""
     from workflow.i1io import table_facts as F
     return tr(
-        "On an i1iO chart begun in this version the margins have no lower "
-        "limit. A margin below ChromIQ's own is laid out as you type it, and a "
-        "message says what it may cost: letters or numbers close to the edge, "
-        "or patches where a printer may not print. ChromIQ refuses only what "
-        "the table cannot measure safely: blank paper before or after a strip "
-        "within {run} mm of the edge of the sheet, or corner brackets within "
-        "{edge} mm of it. ChromIQ's own i1iO margins are in Preferences → "
-        "Instrument Limits, and “Use instrument margins” fills them in. Both "
-        "layouts work: with “Prioritise patch size” the strip letters and the "
-        "patch numbers follow the margins, and with “Prioritise chart area, "
-        "then fit patches to it” the patches are fitted to the area inside "
-        "them. A chart made with an earlier ChromIQ keeps its own limits and "
+        "**On an i1iO chart,** you can make the margins as small as you like. "
+        "If one is smaller than ChromIQ's own, a message tells you what it "
+        "may cost: letters or numbers close to the edge, or patches where "
+        "your printer cannot print.\n\n"
+        "**If unsure:** tick “Use instrument margins”. It fills in ChromIQ's "
+        "own i1iO margins, which are in Preferences → Instrument Limits.\n\n"
+        "ChromIQ refuses only what the table cannot measure safely: the blank "
+        "paper before or after a strip within {run} mm of the edge of the "
+        "sheet, or corner brackets within {edge} mm of it.\n\n"
+        "A chart made with an earlier ChromIQ keeps its own limits and "
         "layout.").format(run=decimal_text(F.RUN_EDGE_MM.value),
                           edge=decimal_text(F.PRINTER_EDGE_MM.value))
 
@@ -872,20 +841,20 @@ def logo_move_help() -> str:
     logo or the imported image, so it is named for what it moves)."""
     return tr(
         "Moves the logo or the imported image inside the clip border, in "
-        "millimetres. Your own text keeps its place, with two exceptions. "
-        "With “Centre beside the logo” it stays beside the logo. And once you "
-        "have changed the clip border's content in this version of ChromIQ, "
-        "the text's capitals are centred on the logo's letters across the "
-        "clip border, so a move across the clip border takes the text with "
-        "it. A chart saved earlier keeps its text where it was.\n\n"
-        "  • On a clip border down the side of the sheet, X moves it across "
-        "the clip border (towards the paper edge or towards the patches) and "
-        "Y moves it along it (up or down the sheet).\n"
-        "  • On an i1iO chart made with the current layout (clip border along "
-        "the top or the bottom), X moves it to the right and Y moves it "
-        "down, as the sheet lies on the table.\n\n"
-        "Both start at 0. Watch the Preview: what leaves the clip border is "
-        "not printed.")
+        "millimetres. Your own text usually keeps its place.\n\n"
+        "**If unsure:** leave both at 0.\n\n"
+        "• **On a clip border down the side of the sheet:** X moves it across "
+        "the clip border, towards the paper edge or towards the patches. Y "
+        "moves it up or down the sheet.\n"
+        "• **On an i1iO chart** (clip border along the top or the bottom): X "
+        "moves it to the right and Y moves it down, as the sheet lies on the "
+        "table.\n\n"
+        "**What leaves the clip border is not printed,** so watch the "
+        "Preview.\n\n"
+        "**When the text moves too:** with “Centre beside the logo”, it stays "
+        "beside the logo. A move across the clip border also takes the text "
+        "with it, because the text is centred on the logo's letters. A chart "
+        "saved with an earlier ChromIQ keeps its text where it was.")
 
 
 def i1io_old_layout_line() -> str:
@@ -1314,31 +1283,29 @@ class LayoutOptionsPanel(QWidget):
                        "to the i1Studio and the ColorChecker Studio, which "
                        "are the same instrument. In all three, you read whole "
                        "strips.\n\n"
-                       "• **Hand-held:** large patches, 28 mm wide, that you "
-                       "can follow by hand without a guide.\n"
-                       "• **High density (rig):** patches half as wide, so "
-                       "about twice as many on a sheet. You need a measuring "
-                       "rig for it, a guide that keeps the instrument on the "
-                       "strip.\n"
-                       "• **Extra-high density:** patches of about 10 × 13 "
-                       "mm, about three times as many as hand-held. This is "
-                       "ChromIQ's own layout. It needs the most careful "
-                       "guiding.\n\n"
-                       "**If unsure:** choose Hand-held if you have no rig, "
-                       "and High density if you have one.\n\n"
-                       "With “Prioritise chart area”, this choice sets the "
-                       "smallest patch the layout may use, so it still "
-                       "decides how many patches fit. Only when you type both "
-                       "the number of strips and the number of patches per "
-                       "strip does it change nothing."))
+                       "**If unsure:** choose Hand-held if you have no "
+                       "measuring rig, and High density if you have one. A "
+                       "measuring rig is a guide that keeps the instrument on "
+                       "the strip.\n\n"
+                       "• **Hand-held:** large patches, about 3 cm wide, that "
+                       "you can follow by hand.\n"
+                       "• **High density (rig):** patches about half as wide, "
+                       "so at least twice as many fit on a sheet. You need a "
+                       "measuring rig.\n"
+                       "• **Extra-high density:** patches about 1 cm wide, at "
+                       "least three times as many as hand-held. You need a "
+                       "rig here too, and strips are refused more often.\n\n"
+                       "These are the same idea as double and triple density "
+                       "in charts made by printtarg. Extra-high density is "
+                       "ChromIQ's own layout."))
         if inst == "SS":
             return (tr("Patch shape"),
                     tr("Rectangular patches, or hexagonal ones that fit "
                        "together like a honeycomb.\n\n"
                        "**Hexagons fit more patches on a sheet,** about 15 % "
-                       "more on A4. The scanner and camera tools do not "
-                       "accept such a chart unless you switch that on in "
-                       "Preferences → Beta.\n\n"
+                       "more on A4 and 9 % on Letter. The scanner and camera "
+                       "tools do not accept such a chart unless you switch "
+                       "that on in Preferences → Beta.\n\n"
                        "**If unsure:** choose Rectangular."))
         if inst == "CR30":
             return (tr("Patch shape"),
@@ -1606,10 +1573,14 @@ class LayoutOptionsPanel(QWidget):
                 _pop.build_units_row(self, sel, 2)
             self._paper_tip = TooltipButton(
                 tr("Paper and pages"),
-                tr("**Paper** is the size of the sheet you will print on.\n\n"
-                   "**Pages** is the number of sheets. More pages hold more "
-                   "patches. That can make the profile more accurate, but it "
-                   "also takes more paper, more ink and more time to measure.\n\n"
+                tr("**Paper** is the size of the sheet you will print on. "
+                   "**Pages** is the number of sheets.\n\n"
+                   "**If unsure:** on A4 or Letter paper, start with 2 pages "
+                   "for an i1Pro and 4 for a ColorMunki. Its patches are "
+                   "larger, so fewer fit on a page.\n\n"
+                   "More pages hold more patches. That can make the profile "
+                   "more accurate, but it also takes more paper, more ink and "
+                   "more time to measure.\n\n"
                    "A profile is only right for the kind of paper the chart "
                    "was printed on. For another paper you need a chart and a "
                    "profile of its own."), self)
@@ -1861,17 +1832,13 @@ class LayoutOptionsPanel(QWidget):
                "…). If you change “Strip pattern”, they follow it.\n\n"
                "**If unsure:** leave them on. ChromIQ asks for each strip by "
                "its label.\n\n"
+               "**If the letters touch the patches,** a message under the "
+               "preview tells you. Make the top margin larger, or “T” under "
+               "“Text distance from edge” smaller.\n\n"
                "**Where they are printed** depends on the layout:\n"
                "• **With “Prioritise chart area”, or with “Use instrument "
-               "margins” ticked:** at the distance from the top edge of the "
-               "paper that you set in “T” under “Text distance from edge”. "
-               "They stay there, whatever the top margin is. So the top "
-               "margin has to be large enough for them. With “T” at 4 mm and "
-               "letters about 7 mm tall, the letters end 11 mm from the edge. "
-               "A top margin of 15 mm leaves room between them and the "
-               "patches. With a top margin of 10 mm, they would be printed "
-               "over the first patches, and a message under the preview tells "
-               "you so.\n"
+               "margins” ticked:** at the distance “T” from the top edge of "
+               "the paper, whatever the top margin is.\n"
                "• **With “Prioritise patch size” and margins of your own:** "
                "just below the top margin. ChromIQ moves the patches down to "
                "make room for them.\n\n"
@@ -1908,28 +1875,19 @@ class LayoutOptionsPanel(QWidget):
                "“Patch pattern”, they follow it. Together with the strip "
                "letters, every patch then has an address, like a square on a "
                "map: strip A, row 12.\n\n"
-               "**When it helps:** when you place the instrument on one patch "
-               "after another, as with a CR30 or a SpectroScan. For these two "
-               "it is on by default. For an instrument that you slide along "
-               "whole strips, you can leave it off and save the space.\n\n"
-               "**Where the labels are printed.** They start at a fixed "
-               "distance from the left edge of the paper: “Sides” under “Text "
-               "distance from edge”. If the chart has a clip border on the "
-               "left, they may use the part of it that its text, branding or "
-               "image leaves free, and they always keep 1 mm clear of what is "
+               "**If unsure:** leave it as it is. It is on for instruments "
+               "that you place on one patch after another, such as the CR30, "
+               "and for the SpectroScan. For an instrument that you slide "
+               "along whole strips, you can leave it off and save the space.\n\n"
+               "**How much paper they take:** if the left margin is too "
+               "narrow for the labels, ChromIQ makes it wider and says so "
+               "under the preview.\n\n"
+               "**To move them,** change “Sides” under “Text distance from "
+               "edge”. A larger number moves them towards the patches, a "
+               "smaller one towards the edge of the paper. If the chart has a "
+               "clip border on the left, the labels may use the part of it "
+               "that stays empty, but they keep 1 mm away from what is "
                "printed there.\n\n"
-               "**How much paper they take.** The left margin has to hold "
-               "them. If it is too narrow, ChromIQ widens it and says so "
-               "under the preview. Two examples:\n"
-               "•  No clip border, “Sides” at 4 mm, numbers about 5 mm wide: "
-               "the patches start 11 mm from the edge (4 mm, 1 mm of air, 5 "
-               "mm for the numbers, 1 mm of air).\n"
-               "•  A clip border of 26 mm on the left whose text fills it, "
-               "and the same numbers: the patches start 33 mm from the edge.\n\n"
-               "**Moving the labels.** A larger “Sides” moves them to the "
-               "right, towards the patches. A smaller one moves them towards "
-               "the paper's edge. If the left margin is wider than they need, "
-               "the spare room stays between the labels and the patches.\n\n"
                "The labels start again from the first one on every page. Size "
                "and typeface are set below, under “Strip and row indicators”.")
             + "\n\n" + tr(CLIP_RULE_SINCE_4314), self)
@@ -2048,8 +2006,8 @@ class LayoutOptionsPanel(QWidget):
                        "that belong to your choice appear directly below this "
                        "box.\n\n"
                        "**If unsure:** keep the one that is already chosen. "
-                       "ChromIQ starts with the one that suits your "
-                       "instrument.\n\n"
+                       "To get more patches on a page, lower “Minimum patch "
+                       "width” below.\n\n"
                        "**Prioritise chart area, then fit patches to it** You "
                        "say how much of the page may be used, and ChromIQ "
                        "sizes the patches so that they fill it. Choose this "
@@ -2062,9 +2020,10 @@ class LayoutOptionsPanel(QWidget):
                        "row labels on the left if the margin is too narrow "
                        "for them.\n"
                        "• ChromIQ decides the size of the patches. If they "
-                       "become too small to read well, it warns you.\n"
-                       "• A strip may become longer than the ruler of your "
-                       "instrument. ChromIQ warns you then too.\n\n"
+                       "become too short to read well, it warns you.\n"
+                       "• Every strip runs from the top margin to the bottom "
+                       "margin. On large paper, it can become longer than the "
+                       "ruler of your instrument. ChromIQ warns you then too.\n\n"
                        "**Prioritise patch size, then fit to page** You say "
                        "how large a patch is, and ChromIQ puts as many on the "
                        "page as fit. Leave the size at “auto” to get the "
@@ -2079,8 +2038,11 @@ class LayoutOptionsPanel(QWidget):
                        "letters. With “Use instrument margins” ticked, the "
                        "margins already hold all this, and nothing is added "
                        "at the top.\n"
-                       "• A strip ends where the ruler of your instrument "
-                       "ends, so the page is not always filled.\n\n"
+                       "• With an i1Pro, a strip ends at about 240 mm, "
+                       "because its ruler is no longer; with an i1Pro 3 Plus, "
+                       "at about 220 mm. So a large page is not always "
+                       "filled. “Max strip length” and “Don't cap strip "
+                       "length” change this.\n\n"
                        "With both, “Measured from Preview” shows the margins "
                        "the sheet really has."), self))
         # PATCH-FIRST FIELDS, IN BASIC, BESIDE THE MODE THAT NEEDS THEM.
@@ -2159,8 +2121,19 @@ class LayoutOptionsPanel(QWidget):
                        "they fill the area.\n\n"
                        "**If unsure:** leave it at “auto”. ChromIQ then uses "
                        "the usual width for your instrument.\n\n"
-                       "A smaller number gives you more patches, but they are "
-                       "harder to read. Below 6 mm, ChromIQ warns you."),
+                       "**To get more patches on a page,** type a smaller "
+                       "number. The patches usually become shorter as well, "
+                       "and are harder to read.\n\n"
+                       "**How small is too small?** Watch the line under "
+                       "“Measured from Preview”. It tells you when the "
+                       "patches are too short along the strip: under 7 mm for "
+                       "an i1Pro, 14 mm for a ColorMunki, 16 mm for an i1Pro "
+                       "3 Plus. These numbers are a good lower limit for the "
+                       "width too, because ChromIQ does not warn you about "
+                       "patches that are only too narrow.\n\n"
+                       "**With a ColorMunki,** patches much narrower than 3 "
+                       "cm need a measuring rig, whatever is chosen under "
+                       "density."),
                     self))
         # EVERY CONTROL IN THIS COLUMN CARRIES A TRAILING STRETCH, and that is
         # not tidiness. A bare spin box here has `setMaximumWidth(96)`, which
@@ -2198,8 +2171,10 @@ class LayoutOptionsPanel(QWidget):
                        "**If unsure:** leave it at “auto”. ChromIQ then "
                        "chooses a number that gives patches of about the "
                        "usual width for your instrument.\n\n"
-                       "More strips means narrower patches. ChromIQ warns you "
-                       "when they become too narrow to read well."), self))
+                       "More strips means narrower patches, and those are "
+                       "harder to read. ChromIQ does not warn you when "
+                       "patches are only too narrow: for an i1Pro, stay at "
+                       "about 7 mm or more."), self))
         self._area_row_rows = add_row(afg, 4, tr("Patches per strip (rows):"),
                 cell(self.area_rows),
                 tip=TooltipButton(
@@ -2416,8 +2391,12 @@ class LayoutOptionsPanel(QWidget):
                        "uses the usual size for your instrument, changed only "
                        "by “Patch scale”.\n\n"
                        "Larger patches are easier to read. Smaller ones fit "
-                       "more colours on a page. Below 6 mm many instruments "
-                       "start to misread, and ChromIQ warns you.")
+                       "more colours on a page.\n\n"
+                       "**How small is too small?** Watch the line under "
+                       "“Measured from Preview”. It tells you when the "
+                       "patches are too short along the strip: under 7 mm for "
+                       "an i1Pro, 14 mm for a ColorMunki, 16 mm for an i1Pro "
+                       "3 Plus.")
                     # THE HEIGHT BOX IS THE ROW PITCH ON A HONEYCOMB. What you
                     # type becomes `geom.plen`, and a hexagon stands 4/3 of that
                     # tip to tip, so the note has to be here as well as on the
@@ -2432,10 +2411,14 @@ class LayoutOptionsPanel(QWidget):
                        "your instrument.\n\n"
                        "**If unsure:** leave it at 1.0.\n\n"
                        "Below 1.0, more patches fit on a page, but they are "
-                       "harder to read, and ChromIQ warns you when they "
-                       "become too small. Above 1.0, they are easier to read "
+                       "harder to read. Above 1.0, they are easier to read "
                        "and fewer fit. A patch size that you typed in "
-                       "yourself is not changed by this."), self))
+                       "yourself is not changed by this.\n\n"
+                       "**How small is too small?** Watch the line under "
+                       "“Measured from Preview”. It tells you when the "
+                       "patches are too short along the strip: under 7 mm for "
+                       "an i1Pro, 14 mm for a ColorMunki, 16 mm for an i1Pro "
+                       "3 Plus."), self))
         # ONE LABEL COLUMN FOR THE WHOLE "Layout" FRAME (Knut, 2026-12-03,
         # point 10): the patch rows, the area rows and the frame's own rows
         # (Create layout, Mode, Clip border, the checkboxes) share one width
@@ -2497,16 +2480,16 @@ class LayoutOptionsPanel(QWidget):
         add_row(g, 6, tr("Strip-indicator gap:"), mm_inch(self.sig),
                 tip=TooltipButton(
                     tr("Strip-indicator gap"),
-                    tr("Adds room at the strip letters, in millimetres. What "
-                       "moves depends on the layout:\n"
+                    tr("Adds room at the strip letters, in millimetres.\n\n"
+                       "**If unsure:** leave it at 0.\n\n"
+                       "What moves depends on the layout:\n"
                        "• **With “Prioritise chart area”, or with “Use "
                        "instrument margins” ticked:** the letters move down, "
                        "towards the patches. The patches stay where they are.\n"
                        "• **With “Prioritise patch size” and margins of your "
                        "own:** the letters stay, and the patches move down, "
                        "away from them. A strip may then hold one patch "
-                       "fewer.\n\n"
-                       "**If unsure:** leave it at 0."),
+                       "fewer."),
                     self))
         add_row(g, 7, tr("Strip gap (between strips):"), mm_inch(self.strip_gap),
                 tip=TooltipButton(
@@ -3028,7 +3011,7 @@ class LayoutOptionsPanel(QWidget):
                      self._label_offset_y_lbl, self.strip_label_offset),
                 tip=TooltipButton(
                     tr("Label offset"),
-                    tr(LABEL_OFFSET_HELP) + "\n\n" + tr(CLIP_RULE_SINCE_4314)
+                    tr(LABEL_OFFSET_HELP)
                     + _i1io_para(i1io_label_offset_help),
                     self))
         # "STRIP LABEL POSITION" (the i1iO redesign, step 5; Knut, 2026-12-01):
@@ -3301,13 +3284,13 @@ class LayoutOptionsPanel(QWidget):
                 tip=TooltipButton(
                     tr("Max strip length"),
                     tr("The longest a strip may become, in millimetres.\n\n"
-                       "**If unsure:** leave it at “auto”. ChromIQ then uses "
-                       "the length that suits your instrument, for example "
-                       "240 mm for an i1Pro, which is what its ruler allows. "
-                       "A ColorMunki has no such limit.\n\n"
-                       "Set a smaller number if you find long strips hard to "
-                       "read in one movement. Fewer patches then fit on a "
-                       "page.\n\n"
+                       "**If unsure:** leave it at “auto”. A strip then ends "
+                       "at about 240 mm for an i1Pro and at about 220 mm for "
+                       "an i1Pro 3 Plus. A ColorMunki has no such limit.\n\n"
+                       "**When to change it:** type a smaller number if you "
+                       "find long strips hard to read in one movement. Fewer "
+                       "patches then fit on a page. A larger number allows "
+                       "longer strips, if your ruler is long enough for them.\n\n"
                        "It works only with “Prioritise patch size”. With "
                        "“Prioritise chart area”, the margins decide how long "
                        "the strips are, and the box is greyed out. If a strip "
@@ -3347,21 +3330,11 @@ class LayoutOptionsPanel(QWidget):
                     # read_by_both_readers.py, built by ChromIQ and read by
                     # both stock chartread and ChromIQ's engine.
                     tr("How each strip (column of patches) is labelled: the "
-                       "first part of a patch's location, the “A” in A12. "
-                       "ChromIQ labels the chart exactly as ArgyllCMS does, so "
-                       "the sheet, the chart file and both chart readers "
-                       "agree.\n\n"
-                       "**How a pattern is written (ArgyllCMS's rules):**\n"
-                       "• Each part between commas is one character position, "
-                       "the rightmost first. “A-Z, A-Z” has two: A to Z on the "
-                       "right, and a space or A to Z on the left.\n"
-                       "• A range such as A-Z or 0-9 gives every character in "
-                       "between, and one position can hold several: "
-                       "A-HJ-NP-Z skips I and O.\n"
-                       "• A space, or “@” in place of 0, is left out at the "
-                       "front: “0-9,@-9” counts 0 to 99 and not 00 to 99.\n"
-                       "• Text after “;” keeps only some labels: “0-9,@-9;1-99” "
-                       "counts from 1.\n\n"
+                       "first part of a patch's location, the “A” in A12.\n\n"
+                       "**If unsure:** leave it as it is. The strips are then "
+                       "called A to Z, then AA, AB and so on.\n\n"
+                       "**When to change it:** only to match a naming scheme "
+                       "you already use. The rules are ArgyllCMS's own.\n\n"
                        "**Examples that work:**\n"
                        "• A-Z, A-Z: the default. A to Z, then AA to ZZ (702 "
                        "strips).\n"
@@ -3372,20 +3345,33 @@ class LayoutOptionsPanel(QWidget):
                        "• A-HJ-NP-Z, A-HJ-NP-Z: letters without I and O.\n"
                        "• A-Z, 2-9;A-X,2A-9Z: the ECI2002R scheme, A to X and "
                        "then 2A.\n\n"
-                       "One of the two patterns must give letters and the "
-                       "other numbers, or ArgyllCMS cannot tell where the strip "
-                       "label ends. If the pattern cannot be read, has too few "
-                       "labels for this chart, or runs into the patch labels, "
-                       "the box turns red, the reason appears under the "
-                       "preview and the chart cannot be generated."),
+                       "**How a pattern is written:**\n"
+                       "• Each part between commas is one character position, "
+                       "the rightmost first. “A-Z, A-Z” has two: A to Z on "
+                       "the right, and a space or A to Z on the left.\n"
+                       "• A range such as A-Z or 0-9 gives every character in "
+                       "between, and one position can hold several: A-HJ-NP-Z "
+                       "skips I and O.\n"
+                       "• A space, or “@” in place of 0, is left out at the "
+                       "front: “0-9,@-9” counts 0 to 99 and not 00 to 99.\n"
+                       "• Text after “;” keeps only some labels: "
+                       "“0-9,@-9;1-99” counts from 1.\n\n"
+                       "**One of the two patterns must give letters and the "
+                       "other numbers,** or ArgyllCMS cannot tell where the "
+                       "strip label ends. If a pattern does not work for this "
+                       "chart, the box turns red, the reason appears under "
+                       "the preview, and the chart cannot be generated."),
                     self))
         add_row(gg, 7, tr("Patch pattern:"), self.patch_pat,
                 tip=TooltipButton(
                     tr("Patch pattern"),
                     tr("How patches within a strip are labelled: the second "
-                       "part of a location, the “12” in A12. It is joined to "
-                       "the strip label, strip first. The rules are the same "
-                       "as for the strip pattern.\n\n"
+                       "part of a location, the “12” in A12.\n\n"
+                       "**If unsure:** leave it as it is. The patches are "
+                       "then numbered 1, 2, 3 and so on.\n\n"
+                       "**When to change it:** only to match a naming scheme "
+                       "you already use. The rules are the same as for the "
+                       "strip pattern.\n\n"
                        "**Examples that work:**\n"
                        "• 0-9,@-9,@-9;1-999: the default. 1 to 999.\n"
                        "• 0-9,@-9;1-99: 1 to 99.\n"
@@ -3393,13 +3379,11 @@ class LayoutOptionsPanel(QWidget):
                        "• 0-9, 1-9;1-19,30-39: 1 to 19, then 30 to 39.\n"
                        "• A-Z: letters A to Z, for numbered strips.\n"
                        "• A-Z, A-Z: letters A to Z, then AA, AB and so on.\n\n"
-                       "A pattern such as “1-999” or “0-9” does not count past "
-                       "9: to ArgyllCMS it is a single digit.\n\n"
-                       "If the pattern cannot be read, has too few labels for "
-                       "the patches in a strip, or runs into the strip labels, "
-                       "the box turns red, the reason appears under the "
-                       "preview and the chart cannot be generated. Leave the "
-                       "default unless you are matching an existing scheme."),
+                       "A pattern such as “1-999” or “0-9” does not count "
+                       "past 9: to ArgyllCMS it is a single digit.\n\n"
+                       "If a pattern does not work for this chart, the box "
+                       "turns red, the reason appears under the preview, and "
+                       "the chart cannot be generated."),
                     self))
         self._patch_align_row = add_row(gg, 8, tr("Patch area alignment:"),
                 self.patch_align,
@@ -3590,15 +3574,12 @@ class LayoutOptionsPanel(QWidget):
             # it has and only this paragraph falls back to English until each
             # catalogue catches up.
             + "\n\n" + tr(
-               "On a chart with hexagonal patches only one of the two pairs "
-               "of edges can carry dashes, and which pair depends on the way "
-               "the honeycomb sits. Every second row, or every second column, "
-               "is shifted half a patch, so dashes along the edges it is "
-               "shifted against would point at the seam between two patches "
-               "instead of at a patch. The pair that cannot be used is greyed "
-               "out and the other one stays available. If you then untick the "
-               "pair that is left, this box can be ticked and still print "
-               "nothing. The ⓘ beside “Show markers for” then says so."), self), 0, 2)
+               "On a chart with hexagons, only one pair of edges can have "
+               "dashes: the sides on a normal honeycomb, top and bottom with "
+               "“Straight strips”. The other pair is greyed, because its "
+               "dashes would point between two patches.\n\n"
+               "**If unsure:** leave the pair that is offered ticked. If you "
+               "untick it, no dashes are printed at all."), self), 0, 2)
         self._hm_tip = hmg.itemAtPosition(0, 2).widget()
         self._hm_grid = hmg
         if self._i1io_support:
@@ -3929,10 +3910,9 @@ class LayoutOptionsPanel(QWidget):
             # catches up.
             + "\n\n" + tr(
                "**An exception for “T”:** with “Prioritise patch size” and "
-               "margins of your own, it does not move the strip labels, the "
-               "letters above the strips. They then stand just below the top "
-               "margin. To move them, change “Top” under “Margins (mm)”, or Y "
-               "of “Label offset” under “Strip indicators only”.")
+               "margins of your own, the strip letters stand just below the "
+               "top margin, and “T” does not move them. To move them, change "
+               "“Top” under “Margins (mm)”.")
             # Knut, 2026-12-01: the side box is shown as "Sides" (it was
             # "Clip"); what it does gets its own key, as the paragraph above.
             + "\n\n" + tr(
@@ -4249,14 +4229,14 @@ class LayoutOptionsPanel(QWidget):
                 tip=TooltipButton(
                     tr("Clip area measurements"),
                     tr("How much room there is for your text or picture in "
-                       "the clip border, width × height in millimetres. It "
-                       "only shows the size, there is nothing to set here.\n\n"
-                       "• **Width:** the clip border width, or the margin on "
-                       "that side if it is larger.\n"
-                       "• **Height:** the height of the paper without the "
-                       "text distances at the top and at the bottom.\n\n"
-                       "It changes at once when you change the clip border "
-                       "width, the margins, the paper or its orientation."),
+                       "the clip border, in millimetres. It only shows the "
+                       "size, there is nothing to set here.\n\n"
+                       "• **Across the clip border:** its width, less the "
+                       "distance you set in “Text distance from edge (mm)” "
+                       "for that edge.\n"
+                       "• **Along it:** the length of that side of the paper, "
+                       "less the text distances at both ends.\n\n"
+                       "A larger page margin does not change it."),
                     self))
         add_row(ccg, 9, tr("Preview:"), self.clip_preview)
         ccg.addWidget(self.clip_export_btn, 10, 1)
@@ -6999,8 +6979,8 @@ class LayoutOptionsPanel(QWidget):
                 tr("A clip border is an empty strip along one side of the "
                    "sheet. This instrument does not need one, but you can use "
                    "it as a place for notes, your own text or a logo.\n\n"
-                   "**If unsure:** leave it off. The patches then use the "
-                   "whole page.\n\n"
+                   "**If unsure:** switch it off. The patches then use the "
+                   "whole page, and more of them fit.\n\n"
                    "What it holds, and on which side it sits, is chosen under "
                    "“Clip-border content”.\n\n"
                    "If you also print the ruler helper markers (the short "
@@ -8068,13 +8048,12 @@ class LayoutOptionsPanel(QWidget):
             # the clip is too narrow (the field the user would raise).
             if clip_wins:
                 self._set_field_hint(self.clip_width, tr(
-                    "The clip-border width ({cw:.1f} mm) is wider than your "
-                    "instrument's {side} margin ({mv:.1f} mm). On the {side} "
-                    "edge the wider of the two is what gets reserved, so here "
-                    "the clip border decides where the patches start. Nothing "
-                    "is wrong with this. Lower the clip-border width below "
-                    "{mv:.1f} mm if you want the instrument's margin to "
-                    "decide."
+                    "Nothing is wrong here. The clip-border width ({cw:.1f} "
+                    "mm) is wider than your instrument's {side} margin "
+                    "({mv:.1f} mm). ChromIQ keeps the wider of the two free, "
+                    "so on the {side} edge the clip border decides where the "
+                    "patches start. If you want the instrument's margin to "
+                    "decide, make the clip border narrower than {mv:.1f} mm."
                 ).format(cw=cw, mv=mv, side=side_name))
             else:
                 self._set_field_conflict(self.clip_width, tr(
@@ -10357,9 +10336,7 @@ class LayoutOptionsPanel(QWidget):
             return
         supported = bool(supported) or bool(one_axis_only)
         grp.setEnabled(supported)
-        tip = "" if supported else (reason or tr(
-            "The patches of this chart are hexagons. They have no straight "
-            "rows for a ruler, so helper markers cannot be printed."))
+        tip = "" if supported else reason
         for w in (grp, self.helper_markers_cb, self.helper_marker_edge,
                   self.helper_marker_len, self.helper_marker_per_patch,
                   self.helper_markers_top_bottom, self.helper_markers_sides):

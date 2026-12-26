@@ -12112,10 +12112,11 @@ _I1IO_PIECES_NO_SHEETS = (
 #: known about it, under the choice while it is chosen
 _I1IO_COMPACT_INFO = (
     "Compact: patches of 8 × 8 mm, about a fifth more on a sheet. One table "
-    "owner has read its rows as strips with good results. The arm then moves "
-    "more slowly. A row that lies too far from its place, about 1 to 2 mm, is "
-    "refused and read again, or patch by patch. With the dual scan every "
-    "patch is read by itself, which takes much longer.")
+    "owner has read its rows as strips with good results; now and then a row "
+    "had to be read again. The arm then moves more slowly. A row that lies "
+    "too far from its place, about 1 to 2 mm, is refused and read again, or "
+    "patch by patch. With the dual scan every patch is read by itself, which "
+    "takes much longer.")
 #: A layout of an earlier ChromIQ, or carried over from another instrument
 #: (`chart.asked_sizes`), said once when it is taken over or built.
 _I1IO_OLD_SIZE_REPLACED = (
@@ -16344,11 +16345,11 @@ M_DUAL_BEFORE_START = _m(
     "M-DUAL-BEFORE-START",
     "Dual scan (beta): each strip is read twice, on the ruler",
     "First as usual with the lamp, then once more over the same strip with "
-    "the UV light, without lifting the instrument. "
-    "From the two passes ChromIQ works out M1 and M2 besides M0, and the "
-    "profile is made from {chosen}. This needs the ruler (the guide the "
-    "i1Pro 2 slides along): without it only M0 is measured. Not yet tried "
-    "on a real instrument; M1 and M2 are calculated.",
+    "the UV light, without lifting the instrument. From the two passes "
+    "ChromIQ works out M1 and M2 besides M0, and the profile is made from "
+    "{chosen}. This needs the ruler (the guide the i1Pro 2 slides along): "
+    "without it only M0 is measured. M1 and M2 are calculated. Testers have "
+    "read whole charts this way with real i1Pro 2.",
     approved=False)
 
 #: Shown in the calibration window and under the chart while the dual
@@ -17369,26 +17370,17 @@ M_I1IO_DRIVE_CONSENT = _m(
     "resting place). Then you aim the arm at three marks on your sheet, and "
     "ChromIQ moves the arm over the sheet and reads each patch with the "
     "instrument. Afterwards the arm goes back to its resting place.\n\n"
-    "This is unofficial. X-Rite did not make or approve it, and removed the "
-    "i1iO 2 and the i1Pro 2 from i1Profiler in version 3.8.7 (X-Rite's own "
-    "release notes); 3.8.6 is the last version that works with them. "
-    "ChromIQ's commands and timings were taken from USB recordings that one "
-    "table owner made of i1Profiler, not from X-Rite's documentation. Some "
-    "steps go beyond what was recorded and are first tries.\n\n"
-    "What has been tried on a real table so far. One i1iO 2 with an i1Pro 2, "
-    "on a Mac, with ChromIQ's separate tester program: the table's own homing "
-    "and the moves over the empty table, as i1Profiler makes them, the "
-    "start-up of a table that had just been switched on, the calibration on "
-    "the instrument's own white tile and on the table's tile, and one reading "
-    "of the table's tile all worked. With ChromIQ itself, a whole page of 528 "
-    "patches was then read patch by patch on a real i1iO 2, on a Mac: the "
-    "aiming, the slow steps towards the front and every row worked. Since "
-    "then the same owner has read many whole charts: rows as strips, charts "
-    "of several pages, hexagonal patches, and the dual scan both in rows and "
-    "patch by patch. Not tried on a real table yet: sheets cut into pieces, "
-    "and what happens at the end of the arm's range of movement. On Windows "
-    "and on Linux, nothing has been tried at all: it may not work there, and "
-    "if it does not, ChromIQ stops and tells you what it found.\n\n"
+    "This is unofficial. X-Rite did not make or approve it. ChromIQ's "
+    "commands and timings were taken from recordings that one table owner "
+    "made of i1Profiler, not from X-Rite's documentation. Some steps go "
+    "beyond what was recorded.\n\n"
+    "What has been tried on a real table so far. One owner has read many "
+    "whole charts with an i1iO 2 and an i1Pro 2, on a Mac: patch by patch and "
+    "in rows, charts of two pages, hexagonal patches, and the dual scan both "
+    "ways. Not tried on a real table yet: sheets cut into pieces, and what "
+    "happens at the end of the arm's range of movement. On Windows and on "
+    "Linux, nothing has been tried at all: it may not work there, and if it "
+    "does not, ChromIQ stops and tells you what it found.\n\n"
     "Keep your hands away from the arm while it moves. Nothing may lie on the "
     "table's bed except your sheet.\n\n"
     "You can always switch the table off at its power switch. If anything "
@@ -17691,13 +17683,13 @@ M_I1IO_DRIVE_STRIP_OPTION = _m(
     "all the time, the way i1Profiler reads a row. Afterwards ChromIQ finds "
     "each patch in those readings by where the arm was at the time. This is "
     "much faster.\n\n"
-    "Reading by strips is built from recordings of i1Profiler. One table "
-    "owner has read many whole charts this way, with good results. ChromIQ "
-    "never guesses a value: a row that cannot be cut cleanly into its patches "
-    "is not kept, and you can read it again, or read it patch by patch. A row "
-    "that is too long for one strip move is read patch by patch by itself. If "
-    "a strip move might still be waiting at the end, ChromIQ tells you to "
-    "switch the table off with its power switch.\n\n"
+    "One table owner has read many whole charts by strips, with good results. "
+    "Now and then a row had to be read again. ChromIQ never guesses a value: "
+    "a row that cannot be cut cleanly into its patches is not kept, and you "
+    "can read it again, or read it patch by patch. A row that is too long for "
+    "one strip move is read patch by patch by itself. If a strip move might "
+    "still be waiting at the end, ChromIQ tells you to switch the table off "
+    "with its power switch.\n\n"
     "Every table chart starts ticked, unless you saved another choice for the "
     "table: Save as Defaults on this tab keeps your choice for every table "
     "chart, and Preferences > Beta can change it as well. A project that "
@@ -17721,9 +17713,10 @@ M_I1IO_DRIVE_STRIP_FIRST_TRY = _m(
     "“Patch-by-patch mode (-p)” is off, so the table reads each row as a "
     "strip: the arm drives along the row while the i1Pro 2 reads all the "
     "time, as i1Profiler does. One table owner has read many charts this way. "
-    "Every row that cannot be cut cleanly into its patches is offered to you "
-    "again, or patch by patch. To read patch by patch instead, press Not now, "
-    "tick “Patch-by-patch mode (-p)” and press START MEASUREMENT again.",
+    "Now and then a row had to be read again. ChromIQ offers you every row "
+    "that it cannot cut cleanly into its patches again, or patch by patch. To "
+    "read patch by patch instead, press Not now, tick “Patch-by-patch mode "
+    "(-p)” and press START MEASUREMENT again.",
     approved=False)
 
 #: THE X-Rite i1Pro 2 DUAL SCAN ON THE i1iO 2 TABLE (2026-11-18, a first try; the owner: "you

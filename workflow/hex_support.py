@@ -149,26 +149,22 @@ def hex_two_heights_note() -> str:
     is three quarters of it. `HEX_HEIGHT_FACTOR` (4/3) is the same number in
     both, which is why it is not renamed."""
     return tr(
-        "**On a chart with hexagons,** the size of a patch and the distance "
-        "from one patch to the next are two different things, because "
-        "hexagons reach into the gaps between their neighbours.\n\n"
-        "• **Patch size:** the hexagon itself.\n"
-        "• **Pitch:** the distance from the centre of one patch to the centre "
-        "of the next.\n\n"
-        "Which box sets what depends on how the hexagons lie:\n\n"
-        "• **Upright, standing on a point (the usual way):** the width box "
-        "sets the width of the hexagon. The distance from one strip to the "
-        "next is the same: the column pitch is exactly the patch width. The "
-        "height box sets the distance from one row to the next (the row "
-        "pitch). The hexagon itself is a third taller than that: type 9.78 "
-        "mm, and it measures 13.05 mm from tip to tip.\n"
-        "• **Turned 30 degrees, for straight strips:** the height box sets "
-        "the height of the hexagon. The distance from one row to the next is "
-        "the same: the row pitch is exactly the patch height. The width box "
-        "sets the column pitch. The hexagon itself is a third wider than "
-        "that: type 9.28 mm, and it measures 12.37 mm from tip to tip.\n\n"
-        "The chart layout information names the pitch and shows the patch "
-        "size beside it.")
+        "**On a chart with hexagons,** leave both boxes at “auto” **if "
+        "unsure**.\n\n"
+        "Hexagons reach into the gaps between their neighbours. So one of the "
+        "two boxes sets the size of the hexagon, and the other one sets the "
+        "distance from one patch to the next. That distance is called the "
+        "pitch.\n\n"
+        "• **Hexagons standing on a point (the usual way):** the width box "
+        "sets how wide a hexagon is. The height box sets the distance from "
+        "one row to the next. The hexagon is a third taller than that: type "
+        "9.78 mm, and it measures 13.04 mm from tip to tip.\n"
+        "• **Turned, with “Straight strips”:** the height box sets how tall a "
+        "hexagon is. The width box sets the distance from one strip to the "
+        "next. The hexagon is a third wider than that: type 9.28 mm, and it "
+        "measures 12.37 mm from tip to tip.\n\n"
+        "The chart layout information shows both, the pitch and the size of "
+        "the patch.")
 
 
 def hex_patch_width_row_note() -> str:

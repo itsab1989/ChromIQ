@@ -217,9 +217,8 @@ class MarginInspectorPanel(QGroupBox):
                "**Why a margin can be larger than the one you typed:** the "
                "row numbers at the left and the strip letters at the top need "
                "room as well. And only whole patches fit on a page, so some "
-               "paper is usually left over. ChromIQ shares it between the two "
-               "sides. The margin you typed is the smallest one you want, and "
-               "this panel shows what you got.\n\n"
+               "paper is usually left over. The margin you typed is the "
+               "smallest one you want, and this panel shows what you got.\n\n"
                "The three tick boxes below draw these measurements into the "
                "preview. Each has its own ⓘ.")
             # THE HONEYCOMB FOOTNOTE ON "Patch width", which is the row it is
