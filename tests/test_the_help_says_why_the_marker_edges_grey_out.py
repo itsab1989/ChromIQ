@@ -65,7 +65,7 @@ def test_the_help_on_the_master_box_explains_the_greying(panel):
     """His words: the conditions must be in the HELP TEXT, not only on the
     control that went grey."""
     text = _marker_help(panel).lower()
-    assert "hexagonal" in text, (
+    assert "hexagons" in text, (
         "the help never mentions hexagonal patches, so a reader on a "
         "honeycomb is told nothing about why his edges are unavailable")
     assert "grey" in text or "gray" in text, (
@@ -90,7 +90,7 @@ def test_the_help_says_which_pair_survives_rather_than_naming_one(panel):
     comb that prints and offering the one that does nothing.
     """
     text = _marker_help(panel).lower()
-    assert "depends on" in text, (
+    assert "the sides on a normal honeycomb, top and bottom with" in text, (
         "the help does not say that WHICH pair is unavailable depends on "
         "anything, so a reader will take it as a fixed rule")
     for false_claim in ("the top and bottom dashes are not available",
@@ -106,7 +106,7 @@ def test_the_help_warns_that_a_ticked_box_can_print_nothing(panel):
     """The state he was actually in, named in the help so the next reader
     recognises it: markers on, the live pair unticked, a blank sheet."""
     text = _marker_help(panel).lower()
-    assert "nothing" in text, (
+    assert "no dashes are printed at all" in text, (
         "the help never says that this box can be ticked and still print "
         "nothing, which is the state that was reported")
 

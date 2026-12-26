@@ -374,7 +374,7 @@ def test_the_row_is_off_and_says_what_it_does(dialog):
                    "Nobody has compared readings taken both ways yet",
                    "about two seconds", "start sliding when it beeps",
                    "two real i1Pro 2", "have not been tried yet",
-                   "Nobody on the ChromIQ team owns either instrument",
+                   "If you have one, we would be glad to hear how they behave",
                    "changes how ChromIQ talks to the instrument",
                    "recorded sending",
                    "nothing is ever written into the instrument's memory",

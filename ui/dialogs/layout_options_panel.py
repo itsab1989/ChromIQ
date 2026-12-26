@@ -527,19 +527,20 @@ def i1io_shape_help() -> str:
     return tr(
         "Square patches, as on every ChromIQ chart, or hexagonal patches that "
         "fit together like a honeycomb.\n\n"
-        "**Hexagons fit more patches on a sheet:** about 10 to 14 % more than "
-        "squares of the same width without spacers, on A4 and Letter.\n\n"
+        "**Hexagons fit more patches on a sheet** than squares of the same "
+        "width without spacers: usually 8 to 18 % more, depending on the size "
+        "of the patches and the paper.\n\n"
         "**A chart of hexagons is measured patch by patch only.** The table "
-        "reads them one patch at a time, never as strips, so ChromIQ marks the "
-        "chart that way and keeps “Patch-by-patch mode” ticked for it on the "
-        "Measure tab. Hexagons touch each other, so there are no spacers.\n\n"
+        "reads them one patch at a time, never as strips, so ChromIQ marks "
+        "the chart that way and keeps “Patch-by-patch mode” ticked for it on "
+        "the Measure tab. Hexagons touch each other, so there are no spacers.\n\n"
         "**Size:** the hexagon is as wide across its flat sides as the larger "
         "of the two patch sizes above, from 5.5 mm, the same smallest width a "
         "square patch may have. A hexagon has a little less room towards its "
         "corners than a square of the same width, so careful aiming matters.\n\n"
         "**Aiming:** a chart of hexagons always has its corner brackets: a "
-        "thin bracket is printed just outside each of three corners of the patches, "
-        "and you aim at the corner of each bracket.\n\n"
+        "thin bracket is printed just outside each of three corners of the "
+        "patches, and you aim at the corner of each bracket.\n\n"
         "**Default:** Square.") + "\n\n" + i1io_hex_runs_help()
 
 

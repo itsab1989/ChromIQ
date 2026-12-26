@@ -1102,7 +1102,7 @@ class MeasureManager(QObject):
         #: XY / chart mode: the whole-sheet loop, which a requested
         #: calibration must never reach (challenge 1g). Learned from the
         #: reader's own events, NOT from --xychart, which a strip reader is
-        #: given too when "Also drive XY tables" is on.
+        #: given too when "Also read the SpectroScan with the engine" is on.
         self._whole_sheet: bool = False
 
     # ------------------------------------------------------------------

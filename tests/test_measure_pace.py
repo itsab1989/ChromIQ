@@ -234,7 +234,7 @@ def test_the_explanation_ends_with_the_time_the_defaults_imply(key):
 def test_the_spectroscan_explains_why_it_has_no_threshold():
     from core.measure_pace import explanation_for
     _title, body = explanation_for("spectroscan")
-    assert "motorised" in body and "Off" in body
+    assert "a table with a motor" in body and "Off" in body
     assert "ms" not in body, "there is no target time when the threshold is Off"
 
 

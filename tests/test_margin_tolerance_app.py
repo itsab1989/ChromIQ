@@ -209,5 +209,5 @@ def test_the_refusal_is_quoted_in_the_language_of_the_app(tmp_path, monkeypatch)
                  "sv", "uk", "zh_CN"):
         cat = json.loads((i18n_dir / f"{lang}.json").read_text(encoding="utf-8"))
         for reason in ("Too many patches", "Not enough patches",
-                       "the ruler diagnostics file, where every decision is recorded"):
+                       "Swipe didn't start and end on the media"):
             assert cat.get(reason), (lang, reason)
