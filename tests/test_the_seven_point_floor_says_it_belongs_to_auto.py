@@ -153,12 +153,11 @@ def test_the_two_tooltips_name_the_floor_that_is_actually_in_force():
 
     root = Path(__file__).resolve().parent.parent
     src = (root / "ui" / "tabs" / "tab_chart.py").read_text(encoding="utf-8")
+    src = re.sub(r'"\s*\n\s*"', "", src)        # join wrapped literals
     assert "stops at 8 pt" not in src
-    n = len(re.findall(r"shrinks to fit the right margin and stops at "
-                       r"(\d+) pt", src))
+    n = len(re.findall(r"but never smaller than (\d+) pt", src))
     assert n == 2, f"expected the two Sheet-text tooltips, found {n}"
-    for got in re.findall(r"shrinks to fit the right margin and stops at "
-                          r"(\d+) pt", src):
+    for got in re.findall(r"but never smaller than (\d+) pt", src):
         assert float(got) == text_edge_fit.AUTO_SHRINK_FLOOR_PT, (
             f"a tooltip says {got} pt and the floor is "
             f"{text_edge_fit.AUTO_SHRINK_FLOOR_PT}")

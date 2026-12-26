@@ -2919,38 +2919,11 @@ class LayoutOptionsPanel(QWidget):
                                    "typed. A larger one can move the patches, "
                                    "because the left margin has to hold the "
                                    "row labels.")
-                                # **AND THE THIRD LIMIT, WHICH THE PARAGRAPH
-                                # ABOVE USED TO CONTRADICT.** It promises that
-                                # "the row numbers follow the same size", and
-                                # since §R8 they need not: where the left
-                                # margin is too narrow for the band, "auto"
-                                # walks the ROW numbers down until they fit
-                                # rather than widening the margin. Measured on
-                                # `CR30-A4-420p…-Hexagonal` at 13.0 mm: strip
-                                # letters 19.0 pt, row numbers 16.0 pt. A help
-                                # text that promises one size while the sheet
-                                # prints two is a false sentence, so it is said
-                                # here.
-                                #
-                                # ITS OWN `tr()` KEY: folding it into the
-                                # paragraph above would change that key and
-                                # turn thirteen shipped translations of a long
-                                # string stale, which is B8-270's lesson.
-                                + "\n\n" + tr(
-                                   "The row numbers can also come out SMALLER "
-                                   "than the strip letters. When Size is "
-                                   "“auto” and the left margin is too narrow "
-                                   "for the row numbers at the size the strip "
-                                   "letters use, they are stepped down half a "
-                                   "point at a time until they fit the margin "
-                                   "you asked for. That step stops at 7 pt, "
-                                   "which is higher than the 4 pt floor above: "
-                                   "a number you have to find by eye among "
-                                   "hundreds is worth more than the paper it "
-                                   "would save. If even 7 pt will not fit, the "
-                                   "margin is widened instead and the message "
-                                   "under the measured margins says so."),
-                                self))
+                                # The third paragraph is §R8: with a narrow
+                                # left margin "auto" walks the ROW labels down
+                                # to 7 pt before it widens the margin, so the
+                                # two sizes can differ on a sheet.
+                                , self))
         self.underline_mode = ElidingComboBox(self)
         for k, lbl in (("off", tr("Off")),
                        ("segments", tr("Coloured (5 segments)")),
