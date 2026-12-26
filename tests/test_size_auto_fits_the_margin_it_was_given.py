@@ -310,19 +310,18 @@ def test_the_font_help_no_longer_promises_one_size_for_both():
                 if "indicator font" in (w._title or "").lower()]
         assert tips, "the label frame has no font ⓘ"
         body = (tips[0]._body or "").lower()
-        assert "follow the same size" in body, (
+        assert "the row labels get the same size" in body, (
             "the premise moved: this test exists to check the correction to "
             "that promise, so if the promise is gone it should be rewritten "
             "rather than passing by accident")
-        assert "smaller than the strip letters" in body, (
+        assert "come out smaller than the strip letters" in body, (
             "the help still promises one size for both and never says that "
             "the row numbers can come out smaller")
         assert "7 pt" in body, (
             "the help does not say how far down the row numbers may be "
             "stepped, so a reader cannot predict what they will get")
-        assert "half a point" in body, (
-            "the help does not say the step, so the sizes it can settle on "
-            "are unguessable")
+        assert "in small steps" in body, (
+            "the help does not say that the size goes down step by step")
         # **THE TWO FLOORS MUST NOT READ AS A CONTRADICTION.** The paragraph
         # above already says "auto" never shrinks a label below about 4 pt,
         # which is `raster.INDICATOR_MIN_LEGIBLE_MM` and a different mechanism
@@ -332,9 +331,10 @@ def test_the_font_help_no_longer_promises_one_size_for_both():
         from workflow.layout_engine import raster as _r
         from workflow import text_edge_fit as _t
         assert _r.INDICATOR_MIN_LEGIBLE_MM * 72.0 / 25.4 < _t.AUTO_SHRINK_FLOOR_PT
-        assert "4 pt" in body and "higher than" in body, (
+        assert "about 4 pt" in body and "with very small patches" in body, (
             "the help gives a 7 pt floor and a 4 pt floor without saying that "
-            "they are different limits or which one is higher")
+            "they are different limits (4.3.131: the 4 pt one belongs to small "
+            "patches, the 7 pt one to a narrow left margin)")
     finally:
         panel.deleteLater()
 

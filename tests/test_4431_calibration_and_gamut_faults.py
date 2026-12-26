@@ -50,7 +50,7 @@ class _Runner:
         for ln in self.lines:
             on_line(ln)
         if self.write is not None:
-            (Path(cwd) / (args[-1] + ".cal")).write_text(self.write)
+            (Path(cwd) / (args[-1] + ".cal")).write_text(self.write, encoding="utf-8")
         on_finish(self.code)
 
 
@@ -60,7 +60,7 @@ def ti3(tmp_path, monkeypatch):
                         lambda *_a, **_k: None)
     p = tmp_path / "cal" / "Paper-cal.ti3"
     p.parent.mkdir()
-    p.write_text("CTI3\n")
+    p.write_text("CTI3\n", encoding="utf-8")
     return p
 
 
@@ -108,7 +108,7 @@ def test_the_previous_cal_goes_to_printcal_without_its_ending(
 def test_an_upper_case_ending_is_found_on_every_file_system(ti3, tmp_path):
     other = tmp_path / "other"
     other.mkdir()
-    (other / "OLD.CAL").write_text(_cal("x"))
+    (other / "OLD.CAL").write_text(_cal("x"), encoding="utf-8")
     fake = _Runner(lines=["Verified OK"])
     _run(ti3, fake, mode="verify", prev_cal=str(other / "OLD.CAL"))
     assert fake.prev_was_there
@@ -120,7 +120,7 @@ def test_an_upper_case_ending_is_found_on_every_file_system(ti3, tmp_path):
 def test_the_temporary_copy_of_an_upper_case_cal(ti3, tmp_path, monkeypatch):
     """The Linux branch, on a Mac too: ``OLD.cal`` is not there there."""
     prev = tmp_path / "OLD.CAL"
-    prev.write_text(_cal("x"))
+    prev.write_text(_cal("x"), encoding="utf-8")
     real = Path.is_file
     monkeypatch.setattr(Path, "is_file", lambda self, **k: (
         False if self == tmp_path / "OLD.cal" else real(self, **k)))
@@ -154,7 +154,7 @@ def test_the_end_of_a_run_is_read_by_its_mode(ti3, old_cal, mode, dry, code,
                                               lines, write, want):
     cal = ti3.with_suffix(".cal")
     if old_cal:
-        cal.write_text("old")
+        cal.write_text("old", encoding="utf-8")
     r, got = _run(ti3, _Runner(code, lines, write), mode=mode, dry_run=dry,
                   prev_cal="x")
     assert got == (cal if want is not None else None)
@@ -174,16 +174,16 @@ def test_a_replaced_cal_is_kept_every_time(ti3):
     """Re-calibrate writes over the .cal it read; the spec says the old one
     goes to cal/old/ (calibration_run_type.md, walk-through C, step 10)."""
     cal = ti3.with_suffix(".cal")
-    cal.write_text(_cal("one"))
+    cal.write_text(_cal("one"), encoding="utf-8")
     for new in (_cal("two"), _cal("three")):
-        before = cal.read_text()
+        before = cal.read_text(encoding="utf-8")
         r, _got = _run(ti3, _Runner(write=new), mode="recalibrate",
                        prev_cal=str(cal))
-        assert r.kept_cal.read_text() == before
+        assert r.kept_cal.read_text(encoding="utf-8") == before
         assert r.kept_cal.parent.parent == ti3.parent / "old"
-    kept = sorted(p.read_text() for p in (ti3.parent / "old").rglob("*.cal"))
+    kept = sorted(p.read_text(encoding="utf-8") for p in (ti3.parent / "old").rglob("*.cal"))
     assert kept == [_cal("one"), _cal("two")]
-    assert cal.read_text() == _cal("three")
+    assert cal.read_text(encoding="utf-8") == _cal("three")
 
 
 def test_nothing_is_kept_when_nothing_was_replaced(ti3):
@@ -206,7 +206,7 @@ class _Ends:
         self.ran = True
         cal = Path(cwd) / (args[-1] + ".cal")
         # what is on the disk while printcal works
-        self.saw = [p.read_text() for p in cal.parent.glob("old/*/*.cal")]
+        self.saw = [p.read_text(encoding="utf-8") for p in cal.parent.glob("old/*/*.cal")]
         self.act(cal)
         on_finish(self.code)
 
@@ -216,29 +216,29 @@ def test_the_copy_is_there_before_printcal_starts(ti3, mode):
     """ChromIQ killed, or the power gone, in the middle: an old whole file
     is on the disk."""
     cal = ti3.with_suffix(".cal")
-    cal.write_text(_cal("old"))
-    run = _Ends(lambda p: p.write_text(_cal("new")))
+    cal.write_text(_cal("old"), encoding="utf-8")
+    run = _Ends(lambda p: p.write_text(_cal("new"), encoding="utf-8"))
     r, _ = _run(ti3, run, mode=mode, prev_cal=str(cal))
     assert run.saw == [_cal("old")]
-    assert r.kept_cal.read_text() == _cal("old")
+    assert r.kept_cal.read_text(encoding="utf-8") == _cal("old")
 
 
 @pytest.mark.parametrize("act,code,changed", [
-    (lambda p: p.write_text(_cal("new")[:90]), 1, True),   # half a file
-    (lambda p: p.write_text(_cal("new")), -15, True),   # cancelled at the end
+    (lambda p: p.write_text(_cal("new")[:90], encoding="utf-8"), 1, True),   # half a file
+    (lambda p: p.write_text(_cal("new"), encoding="utf-8"), -15, True),   # cancelled at the end
     (lambda p: p.unlink(), 1, True),
     (lambda p: None, 1, False),                         # nothing done
     (lambda p: None, -15, False),                       # cancelled
-    (lambda p: p.write_text(BAD), 0, True),             # wrong result
+    (lambda p: p.write_text(BAD, encoding="utf-8"), 0, True),             # wrong result
 ], ids=["half", "cancelled", "deleted", "untouched", "stopped", "wrong"])
 def test_a_run_that_fails_leaves_everything_as_it_was(ti3, act, code,
                                                       changed):
     cal = ti3.with_suffix(".cal")
-    cal.write_text(_cal("old"))
+    cal.write_text(_cal("old"), encoding="utf-8")
     os.utime(cal, (1e9, 1e9))
     r, got = _run(ti3, _Ends(act, code), mode="recalibrate", prev_cal=str(cal))
     assert got is None and r.outcome is None and r.kept_cal is None
-    assert cal.read_text() == _cal("old") and cal.stat().st_mtime == 1e9
+    assert cal.read_text(encoding="utf-8") == _cal("old") and cal.stat().st_mtime == 1e9
     assert not (ti3.parent / "old").exists()
     said = r.primary_failure()
     assert bool(said) == changed
@@ -248,32 +248,32 @@ def test_a_run_that_fails_leaves_everything_as_it_was(ti3, act, code,
 
 def test_an_old_folder_with_other_copies_stays(ti3):
     cal = ti3.with_suffix(".cal")
-    cal.write_text(_cal("old"))
+    cal.write_text(_cal("old"), encoding="utf-8")
     other = ti3.parent / "old" / "2026-01-01_000000" / "x.cal"
     other.parent.mkdir(parents=True)
-    other.write_text("mine")
+    other.write_text("mine", encoding="utf-8")
     _run(ti3, _Ends(lambda p: None, 1), mode="recalibrate", prev_cal=str(cal))
     assert [p.name for p in (ti3.parent / "old").rglob("*.cal")] == ["x.cal"]
 
 
 def test_no_copy_no_start(ti3):
     cal = ti3.with_suffix(".cal")
-    cal.write_text(_cal("old"))
-    (ti3.parent / "old").write_text("a file in the way")
-    run = _Ends(lambda p: p.write_text(_cal("new")))
+    cal.write_text(_cal("old"), encoding="utf-8")
+    (ti3.parent / "old").write_text("a file in the way", encoding="utf-8")
+    run = _Ends(lambda p: p.write_text(_cal("new"), encoding="utf-8"))
     r, got = _run(ti3, run, mode="recalibrate", prev_cal=str(cal))
     assert not run.ran and not r.started and got is None
-    assert cal.read_text() == _cal("old")
+    assert cal.read_text(encoding="utf-8") == _cal("old")
     assert "nothing was started" in r.primary_failure()[1]
-    assert (ti3.parent / "old").read_text() == "a file in the way"
+    assert (ti3.parent / "old").read_text(encoding="utf-8") == "a file in the way"
 
 
 @pytest.mark.parametrize("act,code", [
-    (lambda p: p.write_text(BAD), 0), (lambda p: p.write_text("half"), 1)])
+    (lambda p: p.write_text(BAD, encoding="utf-8"), 0), (lambda p: p.write_text("half", encoding="utf-8"), 1)])
 def test_when_the_old_file_cannot_be_put_back(ti3, monkeypatch, act, code):
     """Full disk or open elsewhere: the copy stays, and the window says so."""
     cal = ti3.with_suffix(".cal")
-    cal.write_text(_cal("old"))
+    cal.write_text(_cal("old"), encoding="utf-8")
 
     def no(*_a, **_k):
         raise OSError(28, "No space left on device")
@@ -281,7 +281,7 @@ def test_when_the_old_file_cannot_be_put_back(ti3, monkeypatch, act, code):
     monkeypatch.setattr(PC.Path, "write_bytes", no)
     r, _ = _run(ti3, _Ends(act, code), mode="recalibrate", prev_cal=str(cal))
     copy = next((ti3.parent / "old").rglob("*.cal"))
-    assert copy.read_text() == _cal("old") and r.kept_cal == copy
+    assert copy.read_text(encoding="utf-8") == _cal("old") and r.kept_cal == copy
     text = r.primary_failure()[1]
     assert str(copy) in text and "not in its usual place" in text
     assert "unchanged" not in text and "thrown" not in text
@@ -290,28 +290,28 @@ def test_when_the_old_file_cannot_be_put_back(ti3, monkeypatch, act, code):
 def test_a_file_that_is_open_elsewhere_is_written_instead(ti3, monkeypatch):
     """Windows: moving over an open file fails, writing into it may not."""
     cal = ti3.with_suffix(".cal")
-    cal.write_text(_cal("old"))
+    cal.write_text(_cal("old"), encoding="utf-8")
 
     def no(*_a, **_k):
         raise PermissionError(13, "in use")
     monkeypatch.setattr(PC.os, "replace", no)
-    r, _ = _run(ti3, _Ends(lambda p: p.write_text(BAD)), mode="recalibrate",
+    r, _ = _run(ti3, _Ends(lambda p: p.write_text(BAD, encoding="utf-8")), mode="recalibrate",
                 prev_cal=str(cal))
-    assert cal.read_text() == _cal("old")
+    assert cal.read_text(encoding="utf-8") == _cal("old")
     assert "still there, unchanged" in r.primary_failure()[1]
     assert not (ti3.parent / "old").exists()
 
 
 def test_a_first_calibration_that_fails_leaves_no_file(ti3, monkeypatch):
     cal = ti3.with_suffix(".cal")
-    r, _ = _run(ti3, _Ends(lambda p: p.write_text("half"), 1), mode="initial")
+    r, _ = _run(ti3, _Ends(lambda p: p.write_text("half", encoding="utf-8"), 1), mode="initial")
     assert not cal.exists()
     assert "no calibration file here before" in r.primary_failure()[1]
 
     def no(*_a, **_k):
         raise PermissionError(13, "in use")
     monkeypatch.setattr(PC.Path, "unlink", no)
-    r, _ = _run(ti3, _Ends(lambda p: p.write_text("half"), 1), mode="initial")
+    r, _ = _run(ti3, _Ends(lambda p: p.write_text("half", encoding="utf-8"), 1), mode="initial")
     text = r.primary_failure()[1]
     assert cal.exists() and "could not delete" in text and str(cal) in text
 
@@ -320,7 +320,7 @@ def test_a_first_calibration_that_fails_leaves_no_file(ti3, monkeypatch):
                                 {"mode": "recalibrate", "dry_run": True}])
 def test_a_run_that_writes_nothing_makes_no_copy(ti3, kw):
     cal = ti3.with_suffix(".cal")
-    cal.write_text(_cal("old"))
+    cal.write_text(_cal("old"), encoding="utf-8")
     run = _Ends(lambda p: None)
     _run(ti3, run, prev_cal=str(cal), **kw)
     assert run.ran and run.saw == []
@@ -333,10 +333,10 @@ def test_a_locked_file_leaves_no_copies_behind(ti3, tries):
     travel to the copy, which then could not be removed."""
     import stat
     cal = ti3.with_suffix(".cal")
-    cal.write_text(_cal("old"))
+    cal.write_text(_cal("old"), encoding="utf-8")
     older = ti3.parent / "old" / "2026-01-01_000000" / cal.name
     older.parent.mkdir(parents=True)
-    older.write_text(_cal("old"))               # the same content, not ours
+    older.write_text(_cal("old"), encoding="utf-8")               # the same content, not ours
     os.chflags(cal, stat.UF_IMMUTABLE)
     try:
         for _ in range(tries):
@@ -348,21 +348,21 @@ def test_a_locked_file_leaves_no_copies_behind(ti3, tries):
             "2026-01-01_000000"]
     finally:
         os.chflags(cal, 0)
-    assert cal.read_text() == _cal("old")
+    assert cal.read_text(encoding="utf-8") == _cal("old")
 
 
 def test_the_copy_stays_while_the_live_file_is_another(ti3):
     """The one guard before a copy is removed."""
     cal = ti3.with_suffix(".cal")
-    cal.write_text(_cal("old"))
+    cal.write_text(_cal("old"), encoding="utf-8")
     r = PrintcalRunner(None, None)
     r._out_cal = cal
     assert r._copy_the_old_cal()
     copy = r._copy
-    cal.write_text(_cal("other"))
+    cal.write_text(_cal("other"), encoding="utf-8")
     r._drop_the_copy()
-    assert copy.read_text() == _cal("old")
-    cal.write_text(_cal("old"))
+    assert copy.read_text(encoding="utf-8") == _cal("old")
+    cal.write_text(_cal("old"), encoding="utf-8")
     r._drop_the_copy()
     assert not (ti3.parent / "old").exists()
 
@@ -370,13 +370,13 @@ def test_the_copy_stays_while_the_live_file_is_another(ti3):
 @pytest.mark.skipif(os.name == "nt", reason="links and rights")
 def test_a_link_stays_a_link_and_the_rights_stay(ti3, tmp_path):
     real = tmp_path / "elsewhere.cal"
-    real.write_text(_cal("old"))
+    real.write_text(_cal("old"), encoding="utf-8")
     real.chmod(0o640)
     cal = ti3.with_suffix(".cal")
     cal.symlink_to(real)
-    _run(ti3, _Ends(lambda p: p.write_text(BAD)), mode="recalibrate",
+    _run(ti3, _Ends(lambda p: p.write_text(BAD, encoding="utf-8")), mode="recalibrate",
          prev_cal=str(cal))
-    assert cal.is_symlink() and real.read_text() == _cal("old")
+    assert cal.is_symlink() and real.read_text(encoding="utf-8") == _cal("old")
     assert real.stat().st_mode & 0o777 == 0o640
 
 
@@ -389,7 +389,7 @@ def test_the_log_says_whether_anything_was_started(tmp_path, qtbot,
     tab = _tab(tmp_path, profile_engine_beta=False)
     qtbot.addWidget(tab)
     ti3 = tmp_path / "m.ti3"
-    ti3.write_text("CTI3\n")
+    ti3.write_text("CTI3\n", encoding="utf-8")
     tab._cal_ti3_path = ti3
     monkeypatch.setattr(tab, "_confirm_build_from_incomplete",
                         lambda *_a, **_k: True)
@@ -405,7 +405,7 @@ def test_the_log_says_whether_anything_was_started(tmp_path, qtbot,
 
 
 def test_the_wrong_result_window_names_the_other_two_causes(ti3):
-    r, _ = _run(ti3, _Ends(lambda p: p.write_text(BAD)), mode="initial")
+    r, _ = _run(ti3, _Ends(lambda p: p.write_text(BAD, encoding="utf-8")), mode="initial")
     text = r.primary_failure()[1]
     assert "when a goal of 0 % is set" in text and "Video RGB" in text
 
@@ -423,7 +423,7 @@ def test_the_tab_says_what_the_run_was(tmp_path, qtbot, monkeypatch, outcome,
     tab = _tab(tmp_path, profile_engine_beta=False)
     qtbot.addWidget(tab)
     ti3 = tmp_path / "m.ti3"
-    ti3.write_text("CTI3\n")
+    ti3.write_text("CTI3\n", encoding="utf-8")
     tab._cal_ti3_path = ti3
     monkeypatch.setattr(tab, "_confirm_build_from_incomplete",
                         lambda *_a, **_k: True)
@@ -462,13 +462,13 @@ def _page(body: str) -> str:
 
 def test_the_edge_lines_come_into_the_page_that_is_shown(tmp_path):
     page, edges = tmp_path / "a.x3d.html", tmp_path / "a_e.x3d.html"
-    page.write_text(_page("<Shape>SURFACE</Shape>"))
+    page.write_text(_page("<Shape>SURFACE</Shape>"), encoding="utf-8")
     line = ("<Shape>\n<IndexedLineSet coordIndex='0 1 -1'><Coordinate point="
             "'0 0 0 1 1 1'></Coordinate><Color color='1 0 0 1 0 0'></Color>"
             "</IndexedLineSet>\n</Shape>\n")
-    edges.write_text(_page("<Shape><Box></Box></Shape>" + line * 12))
+    edges.write_text(_page("<Shape><Box></Box></Shape>" + line * 12), encoding="utf-8")
     GV._add_edge_plot(page, edges)
-    text = page.read_text()
+    text = page.read_text(encoding="utf-8")
     assert text.count("<IndexedLineSet") == 12 and "SURFACE" in text
     assert "<Box" not in text              # the second page's own axes stay out
     assert "<Color" not in text            # else invisible on the surface
@@ -477,10 +477,10 @@ def test_the_edge_lines_come_into_the_page_that_is_shown(tmp_path):
 
 def test_a_missing_edge_page_leaves_the_shape_as_it_is(tmp_path):
     page = tmp_path / "a.x3d.html"
-    page.write_text(_page("<Shape>SURFACE</Shape>"))
-    before = page.read_text()
+    page.write_text(_page("<Shape>SURFACE</Shape>"), encoding="utf-8")
+    before = page.read_text(encoding="utf-8")
     GV._add_edge_plot(page, tmp_path / "none.html")
-    assert page.read_text() == before
+    assert page.read_text(encoding="utf-8") == before
 
 
 # --- d ---------------------------------------------------------------------

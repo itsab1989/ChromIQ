@@ -60,8 +60,8 @@ def _area_first_texts() -> "dict[str, str]":
     i = panel.index("Prioritise chart area, then fit patches to it")
     j = panel.index("PATCH-FIRST FIELDS", i)
     card = inspect.getsource(tab_chart)
-    k = card.index('"Prioritise chart area, then fit patches to it\\" is')
-    m = card.index("If you are unsure", k)
+    k = card.index('"• **Prioritise chart area, then fit patches to it:**')
+    m = card.index("Whichever route you take", k)
     # **JOINED AND COLLAPSED, OR A SENTENCE CAN HIDE IN THE GAPS.** These are
     # read out of the SOURCE, where a paragraph is a run of adjacent string
     # literals, so "... need " + "nothing there" carries a quote, a newline and
@@ -119,42 +119,26 @@ def test_neither_help_text_promises_an_exact_margin():
 
 
 def test_both_help_texts_say_what_raises_a_margin():
-    """The two claimants, in the words the sheets support.
+    """What can make a margin larger, in the words the sheets support.
 
-    **THESE ARE DELIBERATELY THE NEW SENTENCES' OWN WORDS.** Round 12 deleted
-    each clause of the previous version of this text one at a time and the
-    guard stayed green every time, because every assertion it made was already
-    satisfied by a sentence that had been there for months (its F9). So the
-    phrases below appear nowhere else in either text, and each one carries a
-    fact the tests underneath measure.
+    4.3.131: the texts were written anew. The room kept "at both sides" of a
+    SpectroScan and a CR30 (8.5 mm in the old text) is the room of the row
+    labels and their distance from the edge: without row labels the patches
+    start at 0 (measured 2026-12-26). So the ⓘ names two things, the clip
+    border and the row labels, and both texts send the reader to the margins
+    the sheet really has.
 
-    MUTATION, proven to land: delete any one of these phrases from either text.
+    MUTATION: delete any one of these phrases from the text it is looked for in.
     """
-    for where, text in _area_first_texts().items():
-        low = " ".join(text.lower().split())
-        for phrase, what in (
-                ("two things can raise it",
-                 "that the number typed is a minimum two things can raise"),
-                ("at least the band", "that the side is raised TO the band, "
-                                      "not that the band is added to it"),
-                ("need nothing", "that some instruments claim nothing"),
-                ("colormunki", "which instruments claim nothing"),
-                ("room at both sides",
-                 "that a SpectroScan and a CR30 claim BOTH sides"),
-                ("8.5 mm", "how much a SpectroScan or a CR30 does claim"),
-                ("need not match", "that the top and bottom differ"),
-        ):
-            n = low.count(phrase)
-            assert n, f"{where} no longer says {what} ({phrase!r})"
-            # **EXACTLY ONCE, OR THE ASSERTION PROVES NOTHING.** Round 13
-            # deleted the whole new sentence from the panel and this test
-            # stayed green, because two of the seven phrases it looked for
-            # also occur in a sentence that predates the fix -- which is the
-            # same fault (F9) the guard was written to close, in the guard
-            # written to close it.
-            assert n == 1, (
-                f"{where} says {phrase!r} {n} times, so finding it proves "
-                f"nothing about the sentence this test is here for")
+    texts = _area_first_texts()
+    panel = texts["the Create layout tooltip"]
+    for phrase in ("Only two things can make one larger",
+                   "the clip border on its side",
+                   "the row labels on the left if the margin is too narrow for them",
+                   "“Measured from Preview” shows the margins the sheet really has"):
+        assert panel.count(phrase) == 1, phrase
+    card = texts["the Create Chart step 1 card"]
+    assert card.count("“Measured from Preview” shows the margins your chart really has") == 1
 
 
 @pytest.mark.slow

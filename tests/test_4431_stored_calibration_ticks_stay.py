@@ -27,7 +27,7 @@ from workflow.per_target_settings import snapshot
 @pytest.fixture
 def make(qapp, tmp_path):
     from PyQt6.QtCore import QSettings
-    (tmp_path / "a.cal").write_text("CAL\n")
+    (tmp_path / "a.cal").write_text("CAL\n", encoding="utf-8")
 
     def new(engine=False):
         s = AppSettings()
@@ -83,7 +83,7 @@ def _a_run(tab, tmp, mp):
 
 def _a_new_run(tab, tmp, mp):
     f = tmp / "seed.json"
-    f.write_text(json.dumps(snapshot(tab)))
+    f.write_text(json.dumps(snapshot(tab)), encoding="utf-8")
     mp.setattr(tab, "_target_settings_store", lambda: None)
     mp.setattr(tab, "_new_run_seed_path", lambda: f)
     return tab.load_target_settings
@@ -121,14 +121,14 @@ def _the_charts_record(tab, tmp, mp):
     f = tmp / "c.channels.json"
     f.write_text(json.dumps({
         "printtarg_fields": tab._snapshot_printtarg_fields(),
-        "create_chart_settings": snapshot(tab)}))
+        "create_chart_settings": snapshot(tab)}), encoding="utf-8")
     return lambda: tab._apply_loaded_chart_settings(f)
 
 
 def _an_older_charts_record(tab, tmp, mp):
     f = tmp / "c.channels.json"
     f.write_text(json.dumps(
-        {"printtarg_fields": tab._snapshot_printtarg_fields()}))
+        {"printtarg_fields": tab._snapshot_printtarg_fields()}), encoding="utf-8")
     return lambda: tab._apply_loaded_chart_settings(f)
 
 
@@ -191,7 +191,7 @@ def test_a_chart_record_that_does_not_name_them_answers_nothing(
     _screen(tab, tmp_path, *BOTH)
     _a_run(tab, tmp_path, monkeypatch)()
     f = tmp_path / "c.channels.json"
-    f.write_text(json.dumps(record))
+    f.write_text(json.dumps(record), encoding="utf-8")
     tab._apply_loaded_chart_settings(f)
     qapp.processEvents()
     assert _on(tab) == NONE and tab._cal_choice_lost

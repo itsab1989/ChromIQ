@@ -162,7 +162,7 @@ def hex_two_heights_note() -> str:
         "distance from one row to the next (the row pitch). The hexagon "
         "itself is a third taller than that: type 9.78 mm, and it measures "
         "13.05 mm from tip to tip.\n"
-        "• **Turned by 30 degrees, for straight strips:** the height box sets "
+        "• **Turned 30 degrees, for straight strips:** the height box sets "
         "the height of the hexagon, and that is also the row pitch. The width "
         "box sets the column pitch. The hexagon itself is a third wider than "
         "that: type 9.28 mm, and it measures 12.37 mm from tip to tip.\n\n"

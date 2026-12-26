@@ -181,8 +181,8 @@ def test_the_row_speed_help_says_the_risk_and_the_numbers():
     h = i1io_row_speed_help()
     # 4.3.54 release integration: the risk paragraph made true with the row placement check
     # in place (what it catches, what it cannot, "in our tests"), and the help shorter
-    for s in ("1.00", "40 and 168 mm/s", "137 to 168 mm/s", "88 mm/s", "132 mm/s",
-              "14 mm and longer", "checks every row read as a strip against its own readings",
+    for s in ("1.00", "40 and 168 mm/s", "88 mm/s", "132 mm/s",
+              "14 mm and more", "checks every row read as a strip against its own readings",
               "offers to read it again at 1.00", "In our tests", "about 0.5 dE00",
               "one good row in five was refused", "a whole patch off",
               "UV pass of a dual row is placed by timing alone", "one table's recordings",

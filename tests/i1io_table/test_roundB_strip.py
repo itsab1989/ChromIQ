@@ -396,12 +396,12 @@ def test_every_strip_id_has_its_sentence():
         assert i not in W.reason_text(i)
 
 
-def test_the_panel_reads_strip_rows_and_says_it_is_a_first_try(qtbot, monkeypatch, tmp_path,
+def test_the_panel_reads_strip_rows_and_says_how_far_it_was_tried(qtbot, monkeypatch, tmp_path,
                                                                 settings):  # noqa: F811
     win, sim, run, person, saved, finished = open_window(
         qtbot, monkeypatch, tmp_path, settings, asking=False, args=STRIP)
     assert person.page() == "prepare"
-    assert "first try" in win._text.text() and "as a strip" in win._text.text()
+    assert "One table owner has read" in win._text.text() and "as a strip" in win._text.text()
     person.drive_until("end_of_session")
     assert sum(1 for ln in sim.sim.received if ln.startswith(";m2")) == 2
 

@@ -106,15 +106,15 @@ def test_the_font_tooltip_names_both_sets_of_labels():
     src = _panel_source()
     i = src.index("Indicator font")
     block = src[i:i + 1600]
-    assert "row numbers down the left" in block, block[:400]
-    assert "strip letters across" in block, block[:400]
+    assert "row labels down the left" in " ".join(block.replace('"', " ").split()), block[:400]
+    assert "strip letters across the top" in " ".join(block.replace('"', " ").split()), block[:400]
 
 
 def test_the_font_tooltip_says_bold_reaches_both():
     """Knut's own list omits Bold. The ink does not: 11 086 row-label pixels."""
     src = _panel_source()
     i = src.index("Indicator font")
-    assert "Bold applies to both" in src[i:i + 1600]
+    assert "Bold and Italic apply to both" in " ".join(src[i:i + 1600].replace('"', " ").split())
 
 
 # ---- the structure that replaced the paragraph ---------------------------

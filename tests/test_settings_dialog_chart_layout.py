@@ -356,12 +356,12 @@ def test_the_tab_says_whether_this_combination_is_saved(_app, tmp_path):
                              layout_combo=("CM", "A3", "high"))
         try:
             hint = dlg._layout_saved_hint
-            assert "Nothing saved" in hint.text()
+            assert "not saved a layout" in hint.text()
             dlg._layout_panel.margins["t"].setValue(12.5)
-            assert "saved" in hint.text() and "Nothing saved" not in hint.text()
+            assert "saved" in hint.text() and "not saved a layout" not in hint.text()
             dlg._layout_mode.setCurrentIndex(
                 dlg._layout_mode.findData("extrahigh"))
-            assert "Nothing saved" in hint.text()
+            assert "not saved a layout" in hint.text()
         finally:
             dlg.deleteLater()
 
@@ -383,8 +383,8 @@ def test_the_tab_explains_that_it_opens_on_the_current_charts_combination(
                              layout_combo=("CM", "A3", "high"))
         try:
             text = " ".join(w.text() for w in dlg.findChildren(QLabel))
-            assert "opens on" in text
-            for word in ("Instrument", "Paper", "Mode", "current chart"):
+            assert "opens with" in text
+            for word in ("instrument", "paper size", "mode", "present chart"):
                 assert word in text, word
         finally:
             dlg.deleteLater()

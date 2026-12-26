@@ -121,9 +121,9 @@ def test_no_text_names_10_mm_x_rite_or_a_warning():
                      "So 10 mm patches work for both"):
             assert gone not in src, gone
     tip = inspect.getsource(settings_dialog)
-    assert ("Along the strip the patches must be 7 to 25 \"\n"
-            "                  \"mm long, for the i1Pro 2 and the i1Pro 3 "
-            "alike") in tip
+    tip = " ".join(tip.replace('"', " ").split())
+    assert "must be 7 to 25 mm long" in tip
+    assert "for the i1Pro 2 and the i1Pro 3 alike" in tip
     # no new warning about small patches anywhere in the turned texts
     notes = (inspect.getsource(T.note_qualified)
              + inspect.getsource(T.note_not_qualified)

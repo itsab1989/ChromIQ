@@ -214,7 +214,7 @@ def test_the_clip_override_note_rides_on_the_row_it_is_about(qapp):
         assert "26.0 mm" in note and "4.0 mm" in note, note
         assert note in p._text_edge_tip.dialog_body()
         # …and the standing help is still under it.
-        assert "minimum distance from the paper edge" in \
+        assert "minimum distance from the edge of the paper" in \
             p._text_edge_tip.dialog_body()
     finally:
         p.deleteLater()
@@ -286,8 +286,8 @@ def test_the_text_distance_help_promises_the_message_field_again(qapp):
     try:
         body = p._text_edge_tip._body
         assert "a margin warning is shown" not in body, body[:400]
-        assert "the message under the measured margins" in body, body[:400]
-        assert "over the patches if it must be" in body, body[:400]
+        assert "A message under “Measured from Preview”" in body, body[:400]
+        assert "over the patches" in body, body[:400]
     finally:
         p.deleteLater()
 

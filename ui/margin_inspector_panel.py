@@ -192,7 +192,7 @@ class MarginInspectorPanel(QGroupBox):
         self._panel_tip = TooltipButton(
             tr("About the margin inspector"),
             tr("This panel measures the chart in the preview and tells you "
-               "whether it will be easy to read with your instrument.\n\n"
+               "whether it will be easy to measure with your instrument.\n\n"
                "**Why it matters:** instruments such as the i1Pro or the "
                "ColorMunki slide along the printed chart, often in a ruler "
                "that rests on the sheet. The ruler and the instrument need "
@@ -357,7 +357,8 @@ class MarginInspectorPanel(QGroupBox):
                "**The margins are yours to set:** in Preferences > Instrument "
                "Limits, for each instrument and paper size.\n\n"
                "**If unsure:** leave it off, and tick it when “Margins” shows "
-               "a warning."), self), 0, 1, _align)
+               "a warning.\n\n"
+               "**Default:** off."), self), 0, 1, _align)
         bottom.addWidget(TooltipButton(
             tr("Margin guide lines"),
             tr("Draws a long dotted line at each of the four margins that "
@@ -367,7 +368,8 @@ class MarginInspectorPanel(QGroupBox):
                "These lines show the margins your chart has. The lines of "
                "“Instrument-margin guide lines” show the margins your ruler "
                "needs. You can tick both to compare them.\n\n"
-               "**If unsure:** leave it off."), self), 1, 1, _align)
+               "**If unsure:** leave it off.\n\n"
+               "**Default:** off."), self), 1, 1, _align)
         bottom.addWidget(TooltipButton(
             tr("Measurement coordinates on pointer"),
             tr("Lets you measure on the preview with the mouse. A thin cross "
@@ -376,7 +378,8 @@ class MarginInspectorPanel(QGroupBox):
                "first, and in inches below.\n\n"
                "Use it to check any distance, for example where a patch or a "
                "margin ends.\n\n"
-               "**If unsure:** leave it off."), self), 2, 1, _align)
+               "**If unsure:** leave it off.\n\n"
+               "**Default:** off."), self), 2, 1, _align)
 
         # (The ruler helper markers moved to Create Chart -> Manual -> Expert
         # Options -> "Ruler helper markers" in #158. They are printed on the

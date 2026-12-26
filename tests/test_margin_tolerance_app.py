@@ -169,7 +169,7 @@ def test_the_preferences_row_its_help_and_its_confirmation(qapp, monkeypatch):
             dlg._ruler_check_tip.objectName()
         help_text = sd.margin_tolerance_help()
         for must in ("never changes", "It needs the ruler check", "does nothing",
-                     "not yet been used with a real instrument",
+                     "not yet seen it keep a strip with a real instrument",
                      "tested only on the computer", "sessions of one tester",
                      "it kept 10", "stood in for the expected colours",
                      "moved forwards only", "taken together as a whole strip",

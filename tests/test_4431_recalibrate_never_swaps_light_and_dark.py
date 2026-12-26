@@ -54,7 +54,7 @@ class _Real:
 
 
 def _table(cal: Path, n: int) -> np.ndarray:
-    return np.array(CD._tables(cal.read_text())[1][n].rows, float)
+    return np.array(CD._tables(cal.read_text(encoding="utf-8"))[1][n].rows, float)
 
 
 class _Printer:
@@ -97,7 +97,7 @@ class _Printer:
             lines.append(" ".join([str(i), *[f"{100*v:.6f}" for v in d],
                                    *[f"{100*v:.6f}" for v in x]]))
         path = self.folder / f"{name}.ti3"
-        path.write_text("\n".join([*lines, "END_DATA", ""]))
+        path.write_text("\n".join([*lines, "END_DATA", ""]), encoding="utf-8")
         f = xyz / np.array([.9642, 1, .8249])
         f = np.where(f > .008856, np.cbrt(f), 7.787 * f + 16 / 116)
         lab = np.stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]),
@@ -246,11 +246,11 @@ def test_the_direction_is_read_from_the_file(tmp_path, text, want):
 
 def test_the_copy_changes_the_order_and_nothing_else(tmp_path):
     src = tmp_path / "a.cal"
-    src.write_text(_cal(response=((0, 0, 0), (40, 50, 60), (90, 80, 70))))
+    src.write_text(_cal(response=((0, 0, 0), (40, 50, 60), (90, 80, 70))), encoding="utf-8")
     raw = src.read_bytes()
     CD.write_turned_copy(src, tmp_path / "b.cal")
     assert src.read_bytes() == raw
-    a, b = src.read_text().split(), (tmp_path / "b.cal").read_text().split()
+    a, b = src.read_text(encoding="utf-8").split(), (tmp_path / "b.cal").read_text(encoding="utf-8").split()
     assert sorted(a) == sorted(b)
     assert (_table(tmp_path / "b.cal", 2)
             == [[0, 90, 80, 70], [.5, 40, 50, 60], [1, 0, 0, 0]]).all()
@@ -265,7 +265,7 @@ class _Fake:
     def run(self, tool, args, cwd, on_line, on_finish):
         self.args = args
         if self.write is not None:
-            (Path(cwd) / (args[-1] + ".cal")).write_text(self.write)
+            (Path(cwd) / (args[-1] + ".cal")).write_text(self.write, encoding="utf-8")
         on_finish(self.code)
 
 
@@ -273,7 +273,7 @@ class _Fake:
 def ti3(tmp_path):
     p = tmp_path / "cal" / "Paper-cal.ti3"
     p.parent.mkdir()
-    p.write_text("CTI3\n")
+    p.write_text("CTI3\n", encoding="utf-8")
     return p
 
 
@@ -286,10 +286,10 @@ def ti3(tmp_path):
 @pytest.mark.parametrize("old", [True, False])
 def test_a_spoiled_result_is_never_handed_on(ti3, tmp_path, curves, mode, old):
     prev = tmp_path / "prev.cal"
-    prev.write_text(_cal())
+    prev.write_text(_cal(), encoding="utf-8")
     cal = ti3.with_suffix(".cal")
     if old:
-        cal.write_text(_cal())
+        cal.write_text(_cal(), encoding="utf-8")
     r, got = _run(ti3, mode, prev, _Fake(_cal(curves=curves)))
     assert got is None and r.outcome is None and r.kept_cal is None
     key, text = r.primary_failure()
@@ -297,7 +297,7 @@ def test_a_spoiled_result_is_never_handed_on(ti3, tmp_path, curves, mode, old):
     assert ("still there" in text) is old
     assert cal.exists() is old
     if old:
-        assert cal.read_text() == _cal()
+        assert cal.read_text(encoding="utf-8") == _cal()
 
 
 @pytest.mark.parametrize("mode", ["recalibrate", "verify"])
@@ -307,7 +307,7 @@ def test_an_empty_or_unusable_previous_file_starts_nothing(
     fake, path = _Fake(), ""
     if prev:
         path = tmp_path / "prev.cal"
-        path.write_text(prev)
+        path.write_text(prev, encoding="utf-8")
     r, got = _run(ti3, mode, path, fake)
     assert fake.args is None and got is None and r.outcome is None
     text = r.primary_failure()[1]
@@ -316,7 +316,7 @@ def test_an_empty_or_unusable_previous_file_starts_nothing(
 
 def test_the_corrected_copy_is_gone_after_the_run(ti3, tmp_path):
     prev = tmp_path / "prev.cal"
-    prev.write_text(_cal(response=((0, 0, 0), (90, 80, 70))))
+    prev.write_text(_cal(response=((0, 0, 0), (90, 80, 70))), encoding="utf-8")
     raw, fake = prev.read_bytes(), _Fake(_cal())
     r, got = _run(ti3, "recalibrate", prev, fake)
     used = Path(fake.args[-2])
@@ -327,7 +327,7 @@ def test_the_corrected_copy_is_gone_after_the_run(ti3, tmp_path):
 def test_a_copy_that_cannot_be_written_starts_nothing(ti3, tmp_path,
                                                       monkeypatch):
     prev = tmp_path / "prev.cal"
-    prev.write_text(_cal(response=((0, 0, 0), (90, 80, 70))))
+    prev.write_text(_cal(response=((0, 0, 0), (90, 80, 70))), encoding="utf-8")
 
     def full(*_a):
         raise OSError(28, "No space left on device")
@@ -363,7 +363,7 @@ def test_a_backwards_cal_is_not_put_into_a_profile(tmp_path, qtbot):
     tab = _tab(tmp_path, profile_engine_beta=False)
     qtbot.addWidget(tab)
     cal, icc = tmp_path / "bad.cal", tmp_path / "p.icc"
-    cal.write_text(_cal(curves=((1, 1, 1), (0, 0, 0))))
+    cal.write_text(_cal(curves=((1, 1, 1), (0, 0, 0))), encoding="utf-8")
     icc.write_bytes(b"x")
     seen: list = []
     tab._show_tool_failure_dialog = lambda *a: seen.append(a)
@@ -431,7 +431,7 @@ def test_no_chart_through_a_backwards_calibration(chart_tab, tmp_path,
                             "exec": lambda s: seen.append(body)})())
     for curves, refused in (((1, 1, 1), (0, 0, 0)), True), \
             (((0, 0, 0), (1, 1, 1)), False):
-        cal.write_text(_cal(curves=curves))
+        cal.write_text(_cal(curves=curves), encoding="utf-8")
         monkeypatch.setattr(tab, "_printer_cal_for_build", lambda: cal)
         assert tab._refuse_backwards_calibration() is refused
     assert len(seen) == 1 and str(cal) in seen[0]
@@ -442,7 +442,7 @@ def test_a_run_without_settings_is_offered_the_calibration(chart_tab, engine):
     tab = chart_tab(use_chromiq_layout_engine=engine)
     cal = tab._file_mgr.project().calibration
     cal.ensure_dir()
-    cal.cal_path.write_text(_cal())
+    cal.cal_path.write_text(_cal(), encoding="utf-8")
 
     class _Ctl:
         class target:
@@ -471,7 +471,7 @@ def test_opening_a_run_offers_the_calibration(chart_tab, tmp_path,
     tab = chart_tab(use_chromiq_layout_engine=False)
     cal = tab._file_mgr.project().calibration
     cal.ensure_dir()
-    cal.cal_path.write_text(_cal())
+    cal.cal_path.write_text(_cal(), encoding="utf-8")
     tab._target_ctl = types.SimpleNamespace(target=types.SimpleNamespace(
         is_calibration=lambda: False, is_new_run=lambda: where != "no record",
         is_verification=lambda: False))
@@ -481,7 +481,7 @@ def test_opening_a_run_offers_the_calibration(chart_tab, tmp_path,
                         lambda: store if where == "no record" else None)
     seed = tmp_path / "seed.json"
     if where == "held New run":
-        seed.write_text(json.dumps(snapshot(tab)))
+        seed.write_text(json.dumps(snapshot(tab)), encoding="utf-8")
     monkeypatch.setattr(tab, "_new_run_seed_path", lambda: seed)
     assert not tab._manual_cal_k_pw.get_raw_value()
     tab.load_target_settings()
@@ -509,10 +509,10 @@ def test_generate_refuses_a_backwards_calibration(chart_tab, tmp_path,
     cal = tmp_path / "a.cal"
     tab.set_cal_file_paths(cal)
     tab._manual_cal_k_pw._enable_check.click()
-    cal.write_text(_cal(curves=((1, 1, 1), (0, 0, 0))))
+    cal.write_text(_cal(curves=((1, 1, 1), (0, 0, 0))), encoding="utf-8")
     tab._on_generate()
     assert len(seen) == 1 and str(cal) in seen[0] and not built
-    cal.write_text(_cal(curves=((0, 0, 0), (1, 1, 1))))
+    cal.write_text(_cal(curves=((0, 0, 0), (1, 1, 1))), encoding="utf-8")
     with pytest.raises(Stop):
         tab._on_generate()
     assert len(seen) == 1 and built

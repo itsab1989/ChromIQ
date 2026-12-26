@@ -2895,11 +2895,12 @@ class LayoutOptionsPanel(QWidget):
                             tip=TooltipButton(
                                 tr("Indicator font"),
                                 tr("Typeface, size and style of the strip "
-                                   "letters at the top and of the row labels "
-                                   "on the left. ChromIQ's own typefaces are "
-                                   "listed first, then the ones installed on "
-                                   "your computer. Italic is greyed out for a "
-                                   "typeface that does not have it.\n\n"
+                                   "letters across the top and of the row "
+                                   "labels down the left. Bold and Italic "
+                                   "apply to both. ChromIQ's own typefaces "
+                                   "are listed first, then the ones installed "
+                                   "on your computer. Italic is greyed out "
+                                   "for a typeface that does not have it.\n\n"
                                    "**If unsure:** leave the size at “auto”. "
                                    "The letters then fit the width of the "
                                    "strips, and the row labels get the same "
@@ -3621,10 +3622,10 @@ class LayoutOptionsPanel(QWidget):
                "the honeycomb sits. Every second row, or every second column, "
                "is shifted half a patch, so dashes along the edges it is "
                "shifted against would point at the seam between two patches "
-               "instead of at a patch. The pair that cannot be used is "
-               "greyed out and the other one stays available. If you then "
-               "untick the pair that is left, this box can be ticked and "
-               "still print nothing."), self), 0, 2)
+               "instead of at a patch. The pair that cannot be used is greyed "
+               "out and the other one stays available. If you then untick the "
+               "pair that is left, this box can be ticked and still print "
+               "nothing. When that happens, this ⓘ says so."), self), 0, 2)
         self._hm_tip = hmg.itemAtPosition(0, 2).widget()
         self._hm_grid = hmg
         if self._i1io_support:
@@ -3931,8 +3932,8 @@ class LayoutOptionsPanel(QWidget):
         stg.addWidget(_te_w, 7, 0, 1, 3)
         self._text_edge_tip = TooltipButton(
             tr("Text distance from edge"),
-            tr("How far from the edge of the paper the text on the sheet "
-               "stays, in millimetres:\n"
+            tr("The minimum distance from the edge of the paper to the text "
+               "on the sheet, in millimetres:\n"
                "• **T (top):** the strip letters.\n"
                "• **B (bottom):** your line of text and the layout summary.\n"
                "• **Sides:** everything in the two side margins. That is the "
@@ -3955,10 +3956,10 @@ class LayoutOptionsPanel(QWidget):
             # catches up.
             + "\n\n" + tr(
                "**An exception for “T”:** with “Prioritise patch size” and "
-               "margins of your own, it does not move the strip letters. They "
-               "then stand just below the top margin. To move them, change "
-               "“Top” under “Margins (mm)”, or Y of “Label offset” under "
-               "“Strip indicators only”.")
+               "margins of your own, it does not move the strip labels, the "
+               "letters above the strips. They then stand just below the top "
+               "margin. To move them, change “Top” under “Margins (mm)”, or Y "
+               "of “Label offset” under “Strip indicators only”.")
             # Knut, 2026-12-01: the side box is shown as "Sides" (it was
             # "Clip"); what it does gets its own key, as the paragraph above.
             + "\n\n" + tr(

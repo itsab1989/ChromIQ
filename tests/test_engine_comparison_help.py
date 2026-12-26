@@ -8,11 +8,14 @@ edit is most likely to quietly drop.
 from __future__ import annotations
 
 import pathlib
+import re
 
 SETTINGS = (pathlib.Path(__file__).resolve().parents[1]
             / "ui" / "dialogs" / "settings_dialog.py").read_text(encoding="utf-8")
+SETTINGS = re.sub(r'"\s*\n\s*"', "", SETTINGS)      # join wrapped literals
 TAB_CHART = (pathlib.Path(__file__).resolve().parents[1]
              / "ui" / "tabs" / "tab_chart.py").read_text(encoding="utf-8")
+TAB_CHART = re.sub(r'"\s*\n\s*"', "", TAB_CHART)
 
 
 def test_the_reading_engine_help_compares_it_with_chartread():
@@ -20,38 +23,35 @@ def test_the_reading_engine_help_compares_it_with_chartread():
     proportional font, so aligned columns wrap into nonsense (Knut saw exactly
     that). The two groups carry the same information without needing to line
     up."""
-    assert "Only with the ChromIQ engine:" in SETTINGS
-    assert "The same either way:" in SETTINGS
-    for item in ("saved after every strip", "the reading time for every strip",
+    assert "**What the ChromIQ engine adds:**" in SETTINGS
+    for item in ("saved after every strip", "You see what was measured",
                  "read too fast",
                  # 4.3.116 (issue 226): no longer "the measured values
                  # themselves, down to the numbers" (the engine's i1Pro 2
                  # lamp wait differs from ArgyllCMS's)
-                 "ArgyllCMS's own code works out the measured values"):
+                 "The measured values are worked out by the same ArgyllCMS code"):
         assert item in SETTINGS, item
 
 
 def test_the_reading_help_says_why_pace_needs_the_engine():
     """The limitation has to travel with the table, or the missing rows look
     arbitrary rather than physical."""
-    assert "the exact moment the instrument fires" in SETTINGS
-    assert "picking the instrument up" in SETTINGS
+    assert "the exact moment the instrument begins to read" in SETTINGS
 
 
 def test_the_reading_help_admits_the_beeps_cannot_be_silenced_on_the_old_path():
     """Knut hit this himself: on the separate chartread you may hear its beeps
     as well as your chosen sounds, and nothing can stop that."""
-    assert "offers no way to" in SETTINGS and "turn that off" in SETTINGS
+    assert "The other program also beeps by itself, and ChromIQ cannot switch those beeps off" in SETTINGS
 
 
 def test_the_layout_engine_help_compares_it_with_printtarg():
-    assert "Only with the ChromIQ engine:" in TAB_CHART
-    assert "The same either way:" in TAB_CHART
-    for item in ("more patches on every sheet", "you choose the patch size",
-                 "a clip border to cut along", "multi-ink (CMY+N) charts"):
+    assert "**What you can do only with the ChromIQ layout engine:**" in TAB_CHART
+    for item in ("a few more patches on a sheet", "set the size of the patches and each margin separately",
+                 "the size and the colours of the spacers", "462 instead of 441"):
         assert item in TAB_CHART, item
 
 
 def test_the_layout_help_says_the_result_is_equally_valid():
     """A comparison table must not imply the old path produces worse data."""
-    assert "reads and profiles in exactly" in TAB_CHART
+    assert "your chart is measured and made into a profile in the same way" in TAB_CHART

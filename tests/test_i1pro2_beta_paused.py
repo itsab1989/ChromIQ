@@ -276,72 +276,58 @@ def test_the_lights_confirmation_says_the_new_order_and_names_no_version():
     text = i1pro2_lights_confirmation()
     assert "4.3." not in text
     assert "paused" not in text
-    assert "Below you can choose a ready light only instead" in text
-    assert "On an i1Pro 2, ChromIQ now follows the order X-Rite's i1Profiler" \
-        in text
     assert "about two seconds" in text
-    # 4.3.38: a tester's confirmation, without claiming the losses are gone
-    assert ("A tester has since confirmed with a real i1Pro 2 on Windows "
-            "that the lights now behave as described") in text
-    assert "whether the connection losses are gone for good has not been " \
-        "confirmed yet" in text
+    # 4.3.131: what has been tried, and what has not
+    assert "This has been tried with two real i1Pro 2, on Windows." in text
+    assert "It has not been tried with ChromIQ on a real i1Pro 3 yet." in text
+    assert "wait for the beep before you slide" in text
     assert "has not been tried on a real i1Pro 2" not in text
     assert "The instrument lost communication with the computer" in text
     assert "—" not in text
 
 
-def test_the_lights_help_opens_with_the_new_order():
+def test_the_lights_help_says_the_order_and_what_was_tried():
     from ui.dialogs.settings_dialog import i1pro2_lights_help
     help_ = i1pro2_lights_help()
-    paras = help_.split("\n\n")
-    assert paras[1].startswith("**New for the i1Pro 2: the lights follow "
-                               "X-Rite's own order.**")
-    assert ("On 14 November 2026 a tester confirmed with a real i1Pro 2 on "
-            "Windows that the lights now behave as described here.") in paras[1]
-    assert "is gone for good has not been confirmed yet" in paras[1]
-    assert "pages read without a single" in paras[1]
-    assert "keep the instrument still" in paras[1]
-    assert "Start sliding at the beep." in paras[1]
-    assert "paused for the i1Pro 2" not in help_.replace(
-        "paused for it", "")
-    # the i1Pro 3: one honest sentence
-    assert ("The i1Pro 3's lights have not been confirmed on a real i1Pro 3: "
-            "if “The instrument lost communication with the computer” appears "
-            "with this option on, please switch it off and tell us.") in help_
-    assert "On an i1Pro 2 both choices work the same" in help_
+    # 4.3.131: the help opens with what the lights are for; the order and
+    # what has been tried follow
+    assert "**Softly pulsing white:**" in help_
+    assert "**Wait for the beep.**" in help_
+    assert "keep the instrument still" in help_
+    assert "start sliding when it beeps" in help_
+    assert ("several hundred strips have been read with the lights on, with "
+            "two real i1Pro 2 (both with firmware 634, on Windows)") in help_
+    assert "paused" not in help_
+    # the i1Pro 3: one honest sentence, and what to do
+    assert ("With a real i1Pro 3, ChromIQ's lights have not been tried yet"
+            in help_)
+    assert ("“The instrument lost communication with the computer” appears"
+            in help_ and "switch this off, unplug the instrument" in help_)
+    assert "**“During a reading”** matters only for the i1Pro 3." in help_
     assert "—" not in help_
 
 
 def test_the_ruler_help_and_confirmation_say_what_is_confirmed():
-    """4.3.38: the i1Pro 2 has the ruler check back. The texts say what has
-    been confirmed on a real i1Pro 2 (one strip in a tester's log, nothing
-    more), what the person will see, which file we would like, and to try
-    the lights and the ruler one at a time first."""
+    """The texts say what has been tried on a real i1Pro 2 (since 4.3.131:
+    two instruments, several hundred strips, nearly all in dual scans; one
+    strip until then), what the person will see and which file we would
+    like."""
     from ui.dialogs.settings_dialog import (ruler_check_confirmation,
                                             ruler_check_help)
     help_ = ruler_check_help()
-    paras = help_.split("\n\n")
-    assert paras[1].startswith("**Back for the i1Pro 2, and confirmed on one "
-                               "strip so far.**")
-    assert "one strip, in one tester's log" in paras[1]
-    assert "Nothing more has been confirmed on a real i1Pro 2 yet" in paras[1]
-    assert "paused" not in help_.replace("paused the ruler check", "")
-    assert ("After every strip the Measure log shows how far, which way and "
+    assert ("two real i1Pro 2 (both with firmware 634, on Windows) have "
+            "reported their ruler over several hundred strips") in help_
+    assert ("Nearly all of those were dual scans, so the two questions "
+            "themselves have hardly been tried with this instrument.") in help_
+    assert "paused" not in help_
+    assert ("After every strip, the Measure log says how far, which way and "
             "how fast the instrument moved.") in help_
     assert "saved back to front" in help_
-    assert ("Every measurement with this option on writes a small diagnostics "
-            "file") in help_
-    assert "With an i1Pro 2 this file is what we would most like to receive" \
-        in help_
-    assert ("**With an i1Pro 2, please try the lights and the ruler check one "
-            "at a time first.**") in help_
+    assert "every measurement with this on writes a diagnostics file" in help_
     conf = ruler_check_confirmation()
     assert "paused" not in conf
-    assert ("On a real i1Pro 2 this has been confirmed for one strip in a "
-            "tester's log so far, nothing more.") in conf
+    assert "Two real i1Pro 2 have done so over several hundred strips." in conf
     assert "An i1Pro 3 gets nothing new" in conf
-    assert "please try the lights and the ruler check one at a time first" \
-        in conf
     assert "“ruler_diagnostics_”" in conf
     assert "Each measurement writes a small diagnostics file" in conf
     assert "—" not in help_ + conf
@@ -368,7 +354,6 @@ def test_the_help_claims_only_what_is_true_about_the_moments():
     from ui.dialogs.settings_dialog import i1pro2_lights_help
     h = i1pro2_lights_help()
     assert "each at the moment i1Profiler sent it" not in h
-    assert "light patterns seen in those recordings, at the moments" in h
-    assert "two situations differ from the recordings" in h
-    assert "a calibration that comes after the first one" in h
-    assert "under the steady white of connecting" in h
+    assert "sends the light patterns that i1Profiler was recorded sending" in h
+    assert "In a few situations the recordings did not show" in h
+    assert "before a second calibration" in h

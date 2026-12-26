@@ -359,61 +359,30 @@ def test_the_row_is_off_and_says_what_it_does(dialog):
             if b._title == "i1Pro 2 and i1Pro 3 Lights (beta)"]
     assert len(tips) == 1
     body = tips[0]._body
-    for needed in ("white when ChromIQ connects to it",
-                   "no light while it calibrates, then a softly pulsing white",
-                   # the i1Pro 3 (2026-11-14: both choices apply to it)
-                   "an i1Pro 3 shows", "slowly blinking white light",
-                   "i1Pro 3 Plus", "he saw them as green twice and red twice",
-                   "Nobody has seen them with ChromIQ yet",
-                   "after a single patch that was accepted",
-                   "only tell you that the instrument itself took a reading",
-                   "**During a reading:**",
-                   "flashes green once when you press its button",
-                   # 4.3.36: two choices paused for the i1Pro 2
-                   # 4.3.37: the i1Pro 2 follows i1Profiler's order
-                   "New for the i1Pro 2: the lights follow X-Rite's own order",
-                   "The instrument lost communication with the computer",
-                   "about two seconds",
-                   # 4.3.38: a tester's confirmation (14 Nov 2026)
-                   "a tester confirmed with a real i1Pro 2 on Windows",
-                   "On an i1Pro 2 both choices work the same",
-                   "“During a "
-                   "reading” changes something only on the i1Pro 3",
-                   "Only for the i1Pro 2 and the i1Pro 3", "ColorMunki",
-                   "chart-reading engine", "Read single patches",
-                   "have not been tried on a real i1Pro 3 with ChromIQ yet",
-                   "nobody on the ChromIQ team owns an i1Pro 2",
-                   "different light commands",
-                   "ArgyllCMS's own program code", "recordings of what",
-                   "only the light patterns seen in those recordings",
-                   "the “off” that ArgyllCMS itself sends",
-                   "that i1Profiler does not send to an i1Pro 3",
+    # 4.3.131: the help was written anew; what it must say
+    for needed in ("**White:** it is connected", "**No light:** it is calibrating",
+                   "**Softly pulsing white:** it is ready for you",
+                   "**Green twice:** ChromIQ accepted the strip or patch",
+                   "**Red twice:** please look at the screen",
+                   "**What an i1Pro 3 shows**", "slowly blinking white light",
+                   "i1Pro 3 Plus",
+                   "Ready light and result signals", "the choice you get when you switch this on",
+                   "Ready light; the instrument's own green / red (i1Pro 3)",
+                   "An i1Pro 2 then shows only its ready light",
+                   "not whether ChromIQ accepted it",
+                   "“During a reading”** matters only for the i1Pro 3",
+                   "Nobody has compared readings taken both ways yet",
+                   "about two seconds", "start sliding when it beeps",
+                   "two real i1Pro 2", "have not been tried yet",
+                   "Nobody on the ChromIQ team owns either instrument",
+                   "changes how ChromIQ talks to the instrument",
+                   "recorded sending", "ArgyllCMS's own “off” command",
                    "never writes anything into the instrument's memory",
+                   "The instrument lost communication with the computer",
                    "switch this off, unplug the instrument",
-                   "Report a Bug", "GitHub",
-                   "1.  Do the lights do what is described above",
-                   "2.  Are they off while you calibrate, and while you "
-                   "measure when “Off during a reading” is chosen",
-                   # the two choices (2026-11-13)
-                   "Ready light and result signals", "green twice",
-                   "red twice", "recorded on firmware 634",
-                   "With “Ready light; the instrument's own green / red”, an "
-                   "i1Pro 2 shows only a ready light",
-                   "If you switched this on in ChromIQ 4.3.34 and use an "
-                   "i1Pro 3", "the default then",
-                   "Green and red now follow ChromIQ's verdict on the strip",
-                   "to keep what your i1Pro 3 showed before",
-                   "not tell you whether ChromIQ accepted the strip",
-                   "Your choice is kept, and it still applies to the i1Pro 3",
-                   "Off during a reading", "the cautious choice",
-                   "Left on during a reading",
-                   "has not compared readings taken both ways",
-                   "most likely does this on its own",
-                   "whichever you choose",
-                   "i1Pro 2, i1Pro 3 or i1Pro 3 Plus",
-                   "3.  Does the same chart",
-                   "4.  Does the instrument start normally about ten times",
-                   "exactly as before", "**Default:** off"):
+                   "Report a Bug", "at your own risk",
+                   "chart-reading engine", "Read single patches",
+                   "**Default:** off"):
         assert needed in body, needed
     assert "—" not in body and "—" not in box.text()
 

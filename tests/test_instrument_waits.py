@@ -525,7 +525,7 @@ def test_the_help_says_purpose_vendor_before_and_risk():
         assert need in lamp2, need
     assert "can be slightly wrong" not in lamp2
     assert "can be slightly wrong" not in lamp and "in every version" not in lamp
-    assert "ArgyllCMS's lamp wait below holds it" in b       # S3, in the blue's own help
+    assert "ArgyllCMS's lamp wait below holds that until the lamp has been off" in b       # S3, in the blue's own help
     q = sd.i1pro2_lights_quiet_help()
     assert "“Dual scan, wait after the blue light”" in q and "always waits" not in q
 
