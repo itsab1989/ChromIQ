@@ -13349,7 +13349,7 @@ The choices paragraph under it reads:
 >
 > {n} patches without ink in this measurement are at least {value} % as bright as a perfect white, at every colour of light. Even very white paper with brighteners does not reach 100 % at every colour.
 >
-> The likely reason is the calibration before the measurement: the instrument may not have sat fully on its white tile, or the tile was covered or dirty. A profile built from these readings would then be wrong.
+> The likely reason is the white tile calibration before the measurement: the instrument may not have sat fully on its white tile, or the tile was covered or dirty. A profile built from these readings would then be wrong.
 >
 > What each button does:
 >
@@ -13388,7 +13388,7 @@ The choices paragraph under it reads:
 >
 > {n} patches without ink in this measurement are at least {value} % as bright as a perfect white, at every colour of light. Even very white paper with brighteners does not reach 100 % at every colour.
 >
-> The likely reason is the calibration before the measurement: the instrument may not have sat fully on its white tile, or the tile was covered or dirty. The report would then show differences that are not on your print.
+> The likely reason is the white tile calibration before the measurement: the instrument may not have sat fully on its white tile, or the tile was covered or dirty. The report would then show differences that are not on your print.
 >
 > The measurement is saved. If you printed on ordinary paper, do not trust the result
 > yet.{recalibrate} Clean the white tile, place the instrument flat and fully on it for the
