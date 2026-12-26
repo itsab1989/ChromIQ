@@ -161,8 +161,6 @@ class ParameterWidget(QWidget):
     # -- who changes the row -----------------------------------------------
     #: how many of the setters below are at work; see `changed_by_program`
     _program_depth = 0
-    #: how often they were: did a load bring anything for this row?
-    program_changes = 0
 
     @property
     def changed_by_program(self) -> bool:
@@ -180,7 +178,6 @@ class ParameterWidget(QWidget):
     @contextmanager
     def _by_program(self):
         self._program_depth += 1
-        self.program_changes += 1
         try:
             yield
         finally:
