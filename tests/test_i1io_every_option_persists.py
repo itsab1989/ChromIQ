@@ -178,6 +178,9 @@ NOT_AN_I1IO_OPTION = {
                              "chart begun from 4.3.96 on, never on an i1iO "
                              "recipe; tests/test_guided_strip_letters_never_"
                              "touch_a_patch.py",
+    "margin_top_typed": "bookkeeping of an i1Pro 3 Plus chart begun from "
+                        "4.3.131 on, never on an i1iO recipe; tests/test_new_"
+                        "i1pro3plus_charts_keep_white_below_their_letters.py",
     "i1io_i1profiler_grid": "bookkeeping: a chart laid out on i1Profiler's "
                             "grid (Preferences > Beta, 4.3.116), recorded "
                             "by Generate, never a panel option; "
