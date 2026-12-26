@@ -1875,8 +1875,8 @@ class LayoutOptionsPanel(QWidget):
                "• **With “Prioritise patch size” and margins of your own:** "
                "just below the top margin. ChromIQ moves the patches down to "
                "make room for them.\n\n"
-               "Size, typeface and underline are set below, under “Strip & "
-               "row labels”."), self)
+               "Size, typeface and underline are set below, under “Strip and "
+               "row indicators”."), self)
 
         # "INDICATORS", NOT "NUMBERS" — asked for by Knut, and now literally
         # true. The band follows the chart's own patch pattern, so a chart set
@@ -1931,7 +1931,7 @@ class LayoutOptionsPanel(QWidget):
                "the paper's edge. If the left margin is wider than they need, "
                "the spare room stays between the labels and the patches.\n\n"
                "The labels start again from the first one on every page. Size "
-               "and typeface are set below, under “Strip & row labels”.")
+               "and typeface are set below, under “Strip and row indicators”.")
             + "\n\n" + tr(CLIP_RULE_SINCE_4314), self)
 
         from PyQt6.QtWidgets import QLineEdit, QPushButton

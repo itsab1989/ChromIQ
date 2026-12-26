@@ -4686,80 +4686,42 @@ class SettingsDialog(QDialog):
         from core import instrument_waits as _iw_tip
         chartread_engine_tip = TooltipButton(
             tr("ChromIQ Chart-Reading Engine"),
-            tr("This box changes how ChromIQ reads your printed chart in the "
-            "Measure tab.\n\n"
-            "When it is ON (the default), ChromIQ reads charts with its "
-            "own engine. Switch it OFF and ChromIQ measures with Argyll's "
-            "own chartread program instead, exactly the way plain ArgyllCMS "
-            "works. Either way, ArgyllCMS's own code works out the measured "
-            "values.\n\n"
-            "When it is ON, ChromIQ uses its own chart-reading engine. The "
-            "engine is built from the very same ArgyllCMS source code and "
-            "talks to your instrument through Argyll's own drivers. ChromIQ "
-            "changes those drivers in only a few places:\n\n"
-            "  • X-Rite i1Pro 2: after the lamp goes off, the engine waits "
-            "{i1pro2} s before the dark reading, where ArgyllCMS waits "
-            "{argyll} s. That is about what X-Rite's own software was measured "
-            "waiting. You can change it in Preferences, Beta tab.\n\n"
-            "  • The beta options in Preferences, Beta tab, and only while you "
-            "have them switched on: the lights of the i1Pro 2 and i1Pro 3, the "
-            "ruler check, the margin tolerance, the i1Pro 2 dual scan, and "
-            "“keep M0, M1 and M2 from every scan” (i1Pro 3 and i1Pro 2). The "
-            "ⓘ beside each one says what it changes.\n\n"
-            "What the engine adds is everything around the measuring:\n\n"
-            "  • Your readings are saved to disk after every single strip. "
-            "If the instrument loses its connection, the app closes, or the "
-            "power goes out, you lose at most the one strip you were reading, "
-            "never the whole session.\n\n"
-            "  • You can click any strip in the chart preview to jump "
-            "straight to it: handy when you want to measure one strip again, "
-            "or when Check & Refine has flagged a few strips as worth a "
-            "second pass.\n\n"
-            "  • After each swipe, the preview fills in what the instrument "
-            "actually saw, patch by patch, split diagonally against what the "
-            "chart expected, so a smudged or mixed-up row jumps out at you "
-            "immediately, instead of quietly spoiling the profile.\n\n"
-            "  • On charts whose patches are printed in a fixed order (not "
-            "shuffled), the engine checks, wherever that is mathematically "
-            "possible, that you really swiped the row it expected, and warns "
-            "you on the spot. Regular chartread trusts you silently there.\n\n"
-            "The measurement file has exactly the same format either way, "
-            "and you can switch this box on or off between sessions freely, "
-            "and even resume a measurement started the other way.\n\n"
-            "If the engine is missing on your computer, or a mode needs "
-            "something it does not cover yet (patch-by-patch reading, XY "
-            "tables), ChromIQ simply falls back to the normal chartread for "
-            "that run and notes it in the log.\n\n"
-            "─────────────────────────────────\n"
-            "What each one gives you\n"
-            "─────────────────────────────────\n\n"
-            "**Only with the ChromIQ engine:**\n"
-            "  • your readings are saved after every strip\n"
-            "  • click a strip in the preview to jump to it\n"
-            "  • the preview fills in each patch as you read\n"
-            "  • a wrong-strip check on fixed-order charts\n"
-            "  • the reading time for every strip\n"
-            "  • a warning when a strip was read too fast, with advice\n"
-            "  • the offer to read a hurried strip again\n"
-            "  • per-strip figures in the end-of-measurement summary\n"
-            "  • only the sounds you chose are heard\n\n"
-            "**The same either way:**\n"
-            "  • ArgyllCMS's own code works out the measured values\n"
-            "  • ArgyllCMS's own “Slow Down!” cue\n"
-            "  • the right sound for the right kind of failure\n"
-            "  • the strip-failure window and its advice\n"
-            "  • the total measuring time in the summary\n\n"
-            "**Why reading pace needs the engine:** ArgyllCMS tells our own code "
-            "the exact moment the instrument fires, so a swipe can be timed. "
-            "The separate chartread program only prints that it is ready and "
-            "then that the strip was read, and the time between those two "
-            "includes you picking the instrument up and lining it up, so it "
-            "cannot be used to judge how fast you swiped.\n\n"
-            "**The last row has the same cause:** the beeps built into ArgyllCMS "
-            "are silenced in the engine, because it runs inside ChromIQ. The "
-            "separate chartread program beeps on its own and offers no way to "
-            "turn that off, so with it you may hear both its beeps and your "
-            "chosen sounds.\n\n**Default:** on").format(
+            tr("Chooses which program reads your chart on the Measure tab: "
+               "ChromIQ's own chart-reading engine, or chartread, the program "
+               "that comes with ArgyllCMS.\n\n"
+               "**If unsure:** leave it on. The measured values are worked "
+               "out by the same ArgyllCMS code either way, and the "
+               "measurement file has the same format.\n\n"
+               "**What the ChromIQ engine adds:**\n"
+               "• **Your readings are saved after every strip.** If the "
+               "connection breaks or the computer goes off, you lose the "
+               "strip you were reading and nothing else.\n"
+               "• **You see what was measured.** The preview fills in patch "
+               "by patch and shows the measured colour beside the expected "
+               "one, so that a mistake is easy to see.\n"
+               "• **You can jump to any strip** by clicking it in the "
+               "preview, for example to read it again.\n"
+               "• **It notices mistakes:** a strip that looks like another "
+               "one (“Check for a wrong strip” on the Measure tab), readings "
+               "that are one patch off, and a strip that you read too fast.\n"
+               "• **It plays only the sounds you chose.** The other program "
+               "also beeps by itself.\n\n"
+               "**When to switch it off:** if your instrument does not work "
+               "with it, or if you want to compare it with plain ArgyllCMS. "
+               "You can change this at any time, and even continue a "
+               "measurement that was started the other way.\n\n"
+               "**Does it change how the instrument is used?** Only in two "
+               "places. With an i1Pro 2, the engine waits {i1pro2} s after "
+               "the lamp goes off, before it takes its reading in the dark. "
+               "ArgyllCMS waits {argyll} s. The shorter time is about what we "
+               "measured in X-Rite's own program. The other place is the "
+               "options in Preferences > Beta, while you have them on. The ⓘ "
+               "of each says what it changes.\n\n"
+               "**If the engine cannot be used:** ChromIQ uses chartread by "
+               "itself and says so in the log. That happens if the engine is "
+               "missing, if it cannot start your instrument, or if the "
+               "instrument reads whole sheets and the option below is off.\n\n"
+               "**Default:** on").format(
                 # 4.3.116 (issue 226): the waits from their one table
                 i1pro2=decimal_text(_iw_tip.I1PRO2_LAMP_OFF.default_s, 1),
                 argyll=decimal_text(_iw_tip.LAMP_OFF.default_s, 1)),
@@ -4779,23 +4741,23 @@ class SettingsDialog(QDialog):
             self)
         engine_all_modes_tip = TooltipButton(
             tr("Engine for XY tables & chart readers (beta)"),
-            tr("Two rare kinds of instrument read a whole sheet at once instead "
-            "of one strip at a time: motorised XY tables (the "
-            "GretagMacbeth SpectroScan) and autonomous chart readers "
-            "(the X-Rite i1iSis and DTP70).\n\n"
-            "When this box is OFF (the default), ChromIQ measures these with "
-            "Argyll's own chartread — the long-proven path. Everything works; "
-            "you just don't get the engine's live preview for them.\n\n"
-            "When it is ON, the ChromIQ engine drives them too, so you get the "
-            "same extras as strip and patch reading: the expected-vs-measured "
-            "preview fills in as sheets are read, and the result is saved after "
-            "every sheet.\n\n"
-            "This path is new and has NOT yet been tested on real "
-            "SpectroScan or i1iSis hardware — so it is off by default. If "
-            "you own one of these and want to help, turn it on and check the "
-            "result; if anything looks wrong, switch it back off and the "
-            "measurement runs the classic way. Needs the chart-reading engine "
-            "above to be on.\n\n**Default:** off"),
+            tr("Some instruments read a whole sheet by themselves instead of "
+               "strip by strip. For ChromIQ and ArgyllCMS, that is the "
+               "GretagMacbeth SpectroScan, a table with a motor that moves "
+               "the instrument from patch to patch.\n\n"
+               "**If unsure:** leave it off, also if you own a SpectroScan. "
+               "ArgyllCMS's own program chartread then reads it.\n\n"
+               "**With this on,** ChromIQ's own engine reads it instead. The "
+               "preview shows the measured colours, and your readings are "
+               "saved after every sheet.\n\n"
+               "**This has not been tried on a real SpectroScan yet.** If you "
+               "own one and want to help, switch it on, measure a chart you "
+               "have measured before, and compare the two. If anything looks "
+               "wrong, switch it off again.\n\n"
+               "It needs the chart-reading engine above. It does nothing for "
+               "the i1iSis and the i1iO table: those have options of their "
+               "own in Preferences > Beta.\n\n"
+               "**Default:** off"),
             self,
             min_width=680,
         )
@@ -4815,14 +4777,20 @@ class SettingsDialog(QDialog):
             tr("Show a Calibrate button while measuring"), self)
         calibrate_button_tip = TooltipButton(
             tr("Calibrate button"),
-            tr("Takes a new instrument calibration without ending the "
-               "measurement. ArgyllCMS asks for one only when a measurement "
-               "starts; on a long session, or if the room or the instrument "
-               "has warmed up, you can take one between strips or patches.\n\n"
-               "The button sits beside Stop on the Measure tab. The K key "
-               "does the same at any time, with or without the button.\n\n"
-               "ChromIQ chart-reading engine only, and not for whole-sheet "
-               "readers or the CR30.\n\n**Default:** off"),
+            tr("Adds a button beside Stop on the Measure tab that lets the "
+               "instrument measure its white tile again while you are in the "
+               "middle of a chart.\n\n"
+               "ChromIQ asks for this white tile calibration when a "
+               "measurement starts. During a long measurement the instrument "
+               "can warm up, and its readings can drift a little. Then you "
+               "can calibrate it again between two strips or patches, without "
+               "ending the measurement.\n\n"
+               "**If unsure:** leave it off. The K key does the same at any "
+               "time, with or without the button.\n\n"
+               "It works with the ChromIQ chart-reading engine, but not with "
+               "the CR30 or with instruments that read whole sheets by "
+               "themselves.\n\n"
+               "**Default:** off"),
             self,
             min_width=520,
         )
@@ -4856,31 +4824,24 @@ class SettingsDialog(QDialog):
         _car_row.addStretch()
         _car_row.addWidget(TooltipButton(
             tr("Automatic calibration retries"),
-            tr("Before you can measure a chart, your instrument calibrates "
-            "itself — for most instruments that means a quick reading of the "
-            "white tile on its base or dock. Usually it works first time and "
-            "you never think about it.\n\n"
-            "Sometimes, though, a calibration fails for a reason that clears "
-            "itself moments later. This is especially common with older "
-            "instruments like the original i1Pro: striking its lamp draws a "
-            "burst of power, and on a lamp that has aged, or through a USB port "
-            "that can't quite supply that burst, the very first attempt can "
-            "read poorly — while the next attempt, with the lamp already warm, "
-            "succeeds.\n\n"
-            "Rather than stopping at the first failure, ChromIQ can simply try "
-            "the calibration again a few times, pausing a couple of seconds "
-            "between attempts so the instrument can settle. You don't need to "
-            "do anything while it retries — just leave the instrument where it "
-            "is. Each attempt is noted in the log.\n\n"
-            "This setting is how many extra attempts it makes before giving "
-            "up. For example, 3 means up to four tries in total. If your "
-            "instrument's lamp needs several strikes to burn in, raise this — "
-            "some old i1Pro units are happy at 10. If all the attempts fail, "
-            "ChromIQ reports the problem and, where it can, falls back to "
-            "ArgyllCMS's own reader so you can still measure.\n\n"
-            "Set it to 0 to turn automatic retries off entirely. This only "
-            "affects the ChromIQ chart-reading engine.\n\n"
-            "**Default:** 3 (four attempts in total)"),
+            tr("How often ChromIQ tries the white tile calibration again by "
+               "itself when it fails.\n\n"
+               "Before every measurement, the instrument reads a white tile "
+               "to calibrate itself. Sometimes that fails the first time and "
+               "works the second time. It happens most with an older i1Pro: "
+               "its lamp needs a strong current to light, and an aged lamp or "
+               "a weak USB port may not manage it at once.\n\n"
+               "**While ChromIQ tries again,** leave the instrument where it "
+               "is. ChromIQ waits a moment between two tries and writes each "
+               "one into the log.\n\n"
+               "**If unsure:** leave it at 3. That makes four tries in all.\n\n"
+               "**When to change it:** if an old lamp needs more tries, "
+               "choose a higher number, for example 10. With 0, ChromIQ does "
+               "not try again by itself.\n\n"
+               "If every try fails, ChromIQ tells you. Where it can, it goes "
+               "on with ArgyllCMS's own program chartread.\n\n"
+               "This works only with the ChromIQ chart-reading engine.\n\n"
+               "**Default:** 3"),
             self,
             min_width=620))
         _meas.addLayout(_car_row)
@@ -4893,37 +4854,24 @@ class SettingsDialog(QDialog):
         _fc_row.addStretch()
         _fc_row.addWidget(TooltipButton(
             tr("Faster instrument connection"),
-            tr("On some computers there's an annoying pause — often around ten "
-            "seconds — between pressing Start and your instrument asking to be "
-            "calibrated. This option removes that pause.\n\n"
-            "Why does the pause happen? Before it finds your USB instrument "
-            "(like an i1Pro or ColorMunki), the measuring engine looks at every "
-            "serial port on the computer and, for each one, spends a couple of "
-            "seconds trying to talk to it in case an old serial instrument is "
-            "attached. On a Mac there's almost always an invisible “Bluetooth” "
-            "serial port sitting there, and on Linux there can be Bluetooth "
-            "ports too — so those few seconds are wasted on ports that are not "
-            "instruments at all. (A Windows PC usually doesn't have these, which "
-            "is why it already feels instant.)\n\n"
-            "With this turned ON (the recommended default), ChromIQ tells the "
-            "engine to skip those known-empty ports, so it goes straight to your "
-            "USB instrument — the calibration prompt appears almost immediately.\n\n"
-            "Is it safe? For almost every computer, yes. Only ports that are "
-            "never real instruments are skipped (Bluetooth and debug ports). "
-            "A genuine serial instrument connected through a USB-to-serial "
-            "adapter is always kept, and USB instruments are never affected. "
-            "Nothing about your measurements changes, only how quickly the "
-            "connection is made.\n\n"
-            "**When to turn it OFF:** if your instrument is not found at all. On "
-            "some computers, older Macs in particular, this shortcut is what "
-            "stops it being seen, and the same instrument that works on a "
-            "newer machine reports “No instrument found” on the older one, "
-            "in every mode: strip reading, patch by patch, and Read Single "
-            "Patches. Switching this off is then the whole fix. It costs a "
-            "pause of a few seconds before the calibration prompt appears, "
-            "and nothing else. The no-instrument window offers the same "
-            "switch, so you do not have to come here mid-measurement.\n\n"
-            "**Default:** on"),
+            tr("Makes the connection to your instrument faster. Without it, "
+               "there can be a pause of about ten seconds between pressing "
+               "Start and the first question about calibration.\n\n"
+               "**If unsure:** leave it on.\n\n"
+               "**Switch it off if ChromIQ does not find your instrument,** "
+               "although it is plugged in. On some computers, mostly older "
+               "Macs, this option is the reason. You then wait a few seconds "
+               "longer at the start, and nothing else changes. The window "
+               "that tells you that no instrument was found has the same "
+               "switch.\n\n"
+               "**Where the pause comes from:** before ArgyllCMS looks at "
+               "your USB instrument, it tries every serial port of the "
+               "computer, because very old instruments use one. Most Macs and "
+               "some Linux computers have such ports for Bluetooth, with no "
+               "instrument behind them. With this on, ChromIQ skips these. An "
+               "old instrument on a USB adapter is still found, and your "
+               "measured values do not change.\n\n"
+               "**Default:** on"),
             self))
         _meas.addLayout(_fc_row)
 
@@ -4978,27 +4926,18 @@ class SettingsDialog(QDialog):
         _pb_row.addStretch()
         _pb_row.addWidget(TooltipButton(
             tr("Measurement progress bar"),
-            tr("While you measure a chart, this shows how far through it you "
-            "are — as a percentage on the left of the strip just above the "
-            "chart preview, and as a coloured bar that fills that strip from "
-            "left to right as you go.\n\n"
-            "It counts PATCHES, not strips, and that is the point of it. If you "
-            "switch between reading whole strips and reading single patches — "
-            "to go back and pick up one patch you missed, say — a count of "
-            "finished strips would quietly tell you the wrong thing. Counting "
-            "the patches that actually have a reading is true in both ways of "
-            "working, and re-reading a patch you have already measured does not "
-            "move the number, because that patch was already counted.\n\n"
-            "When you open the Measure tab it picks up where you left off, "
-            "reading the measurement file your run already holds, so a chart you "
-            "started yesterday does not start again from zero. If there is no "
-            "measurement yet, or the file cannot be trusted, no coloured bar is "
-            "drawn and the percentage simply reads 0.0%.\n\n"
-            "The bar uses the Measure tab's own green, so it matches the "
-            "heading beside it.\n\n"
-            "Turn it off and neither the percentage nor the bar appears, and "
-            "ChromIQ does not count patches at all.\n\n"
-            "**Default:** on"),
+            tr("Shows how much of the chart you have measured: a percentage "
+               "above the chart preview, and a green bar that fills from left "
+               "to right.\n\n"
+               "It counts patches, not strips, so it is right for whole "
+               "strips and for single patches. If you read a patch again, the "
+               "number does not change, because that patch was counted "
+               "already.\n\n"
+               "If you open a chart that you have measured in part, the bar "
+               "starts where you stopped. Without a measurement, or if its "
+               "file cannot be read, it shows 0.0%.\n\n"
+               "**If unsure:** leave it on.\n\n"
+               "**Default:** on"),
             self))
         _meas.addLayout(_pb_row)
 
@@ -5899,33 +5838,25 @@ class SettingsDialog(QDialog):
         self._pace_enable.setChecked(bool(self._settings.get("pace_hint_enabled", True)))
         pace_tip = TooltipButton(
             tr("Warn Me When I Read a Strip Too Fast"),
-            tr("Shows a window when you have swiped a strip more quickly than "
-               "your instrument can measure it properly, and offers to read that "
-               "strip again.\n\n"
-               "WHY IT MATTERS\n"
-               "A spectrophotometer takes a fixed number of readings per second "
-               "— a ColorMunki manages about 50. Move the instrument quickly and "
-               "each patch gets only a handful of them, so its colour is an "
-               "average of fewer samples and carries more noise. The measurement "
-               "still succeeds, which is exactly the problem: nothing looks "
-               "wrong, and the noise ends up inside the profile you build from "
-               "it.\n\n"
-               "WHAT YOU SEE\n"
-               "When a strip comes in too fast, ChromIQ tells you the speed it "
-               "measured and what to aim for, and gives you two choices: read "
-               "that strip again more slowly, or keep it and carry on. Nothing "
-               "is discarded unless you ask for it.\n\n"
-               "HOW FAST IS TOO FAST\n"
-               "That depends on the instrument and on how many patches are in a "
-               "strip, so the threshold is set per instrument in the table "
-               "below. Raise a row's minimum for more careful work, or set it to "
-               "“Off” to stop warning for that instrument alone.\n\n"
-               "TURNING IT OFF changes nothing about how measuring works — the "
-               "same readings are taken and saved. It only stops ChromIQ "
-               "mentioning the speed, so a hurried strip passes without comment. "
-               "Worth leaving on unless the window is interrupting you more "
-               "often than it is helping.\n\n"
-               "**Default:** on.") + "\n\n" + pace_clock_section(),
+            tr("Tells you when you moved the instrument over a strip so fast "
+               "that the reading may be poor, and offers to read that strip "
+               "again.\n\n"
+               "**Why it matters:** the instrument takes a fixed number of "
+               "readings each second, a ColorMunki about 50. If you move "
+               "fast, each patch gets only a few of them, and its colour "
+               "becomes less certain. The strip is accepted all the same, so "
+               "you would not notice, and your profile would be made from it.\n\n"
+               "**What you see:** how fast you were and what to aim for. You "
+               "can read the strip again more slowly, or keep it. ChromIQ "
+               "throws nothing away unless you choose that.\n\n"
+               "**How fast is too fast** depends on the instrument. The table "
+               "below holds a limit for each one. Raise it if you want more "
+               "careful measurements, or set it to “Off” for an instrument "
+               "you do not want to be warned about.\n\n"
+               "**If unsure:** leave it on. If you switch it off, ChromIQ "
+               "measures exactly as before and only says nothing about your "
+               "speed.\n\n"
+               "**Default:** on") + "\n\n" + pace_clock_section(),
             self)
         pace_row = QHBoxLayout()
         pace_row.setContentsMargins(0, 0, 0, 0)
@@ -6027,9 +5958,9 @@ class SettingsDialog(QDialog):
             pp.setValue(int(self._settings.get(
                 f"pace_estimate_patches_{key}", pp_default) or 0))
             pp.setToolTip(tr(
-                "How many patches one strip of your charts holds for this "
-                "instrument. It is used only for the reading speed shown at the "
-                "end of this row — it changes nothing about how you measure."))
+                "How many patches one strip of your charts has. It is used "
+                "only to work out the reading speed at the end of this row. "
+                "It changes nothing about how you measure."))
             form.addWidget(pp, row, 2)
             self._pace_patches[key] = pp
 
@@ -6209,11 +6140,12 @@ class SettingsDialog(QDialog):
                 ).format(name=name, limit=limit_ms, upper=upper_ms)
             break
         tip.set_content(tr("Close to the limit"), tr(
-            "A strip that is read fast enough still passes. But if it only just "
-            "scraped through, a slightly slower swipe next time would give you "
-            "more margin — and this is how close to the limit a strip has to be "
-            "before ChromIQ mentions it in amber.\n\n"
-            "Set it to 0% to be told only when a strip is genuinely too fast."
+            "ChromIQ can also tell you when a strip was only just slow "
+            "enough, so that you read the next one a little more slowly. The "
+            "strip itself is fine and is kept. This number says how close to "
+            "the limit it has to be before ChromIQ mentions it, in orange.\n\n"
+            "**If unsure:** leave it at 10%. With 0%, you are told only when "
+            "a strip was too fast."
         ) + example + tr("\n\n**Default:** 10%"))
 
     def _refresh_pace_estimates(self) -> None:
@@ -7267,41 +7199,37 @@ class SettingsDialog(QDialog):
 
         intro_row = QHBoxLayout()
         intro = QLabel(tr(
-            "Limits for your measuring ruler / jig, per instrument, paper and "
-            "orientation: the minimum page margins (mm, paper edge → patch area, "
-            "in the printed orientation) and the maximum strip length. The Create "
-            "Chart preview warns when a chart goes outside these. Editable starting "
-            "points — adjust them to your own rig."), self)
+            "The smallest margins and the longest strip that suit your "
+            "measuring ruler, for each instrument, paper size and "
+            "orientation. Create Chart warns you when a chart does not keep "
+            "to them. You can change every value to suit your own ruler."), self)
         intro.setWordWrap(True)
         _ink(intro, "#909090", " font-size: 11px;", level="faint")
         intro_row.addWidget(intro, stretch=1)
         intro_row.addWidget(TooltipButton(
             tr("About instrument limits"),
-            tr("These are your INSTRUMENT margins (not printer margins): how much "
-               "blank white paper a chart should have around its patches so it's "
-               "comfortable to measure.\n\n"
-               "**Why it matters:** many spectrophotometers (i1Pro, ColorMunki…) are "
-               "slid by hand along the chart, usually in a ruler or holder (a "
-               "'jig' or 'rig'). If the patches sit too close to the edge of the "
-               "page, the instrument can slip off the paper or bump the rail and "
-               "the reading fails — so each edge needs a minimum margin.\n\n"
-               "**How to use this tab:**\n"
-               "• Pick an Instrument and a Paper size (with orientation) at the "
-               "top — each combination has its own set of minimums.\n"
-               "• Optionally type a Description, e.g. which ruler the values are "
-               "for.\n"
-               "• Set the smallest acceptable Left, Right, Top and Bottom margin "
-               "(in mm) in the table. These ship with sensible starting values "
-               "you can change to suit your own ruler.\n\n"
-               "When you generate a chart, the Create Chart preview measures its "
-               "actual margins and compares them to the values here: anything "
-               "below the minimum is flagged. It's only a friendly heads-up — you "
-               "can always print anyway.\n\n"
-               "**Tip about orientation:** a sheet you place sideways in the jig is "
-               "laid out the other way round on paper, so the margins are always "
-               "in the orientation shown in the preview (which is what these "
-               "values refer to). The two checkboxes above let you hide the whole "
-               "feature, or keep it visible but turn the warning off."),
+            tr("How much empty paper your instrument needs around the "
+               "patches. This is not about what your printer can print.\n\n"
+               "**Why it matters:** instruments such as the i1Pro and the "
+               "ColorMunki slide along the chart, usually in a ruler that "
+               "rests on the sheet. If the patches are too close to the edge, "
+               "the instrument can slip off the paper or run into the end of "
+               "the ruler, and the reading fails.\n\n"
+               "**If unsure:** leave the values as they are. They suit the "
+               "usual rulers.\n\n"
+               "**To set your own:**\n"
+               "• Choose the instrument, the paper size and its orientation "
+               "at the top. Each combination has its own values.\n"
+               "• Type the smallest margin you want at the left, right, top "
+               "and bottom.\n"
+               "• If you like, type a description, for example which ruler "
+               "the values are for.\n\n"
+               "**What ChromIQ does with them:** it measures every new chart "
+               "in the preview and warns you when a margin is smaller than "
+               "the value here. You can print the chart anyway. The two tick "
+               "boxes above hide the panel or switch the warning off.\n\n"
+               "**If you lay the sheet sideways into the ruler:** the values "
+               "always belong to the sheet as the preview shows it."),
             self,
         ))
         v.addLayout(intro_row)
@@ -7421,27 +7349,23 @@ class SettingsDialog(QDialog):
         ruler_row.addWidget(self._margin_ruler)
         ruler_row.addWidget(TooltipButton(
             tr("Strip length limit"),
-            tr("The longest a single strip of patches may be (in mm) before "
-               "the Create Chart preview warns that it won't fit your "
-               "instrument's ruler or jig.\n\n"
-               "The box starts out showing your instrument's own built-in "
-               "limit, which is different for each device:\n"
-               "  • i1Pro: 240 mm\n"
-               "  • i1Pro 3+: 515 mm (the XL scanning ruler)\n"
-               "  • ColorMunki: None (it reads strips without a ruler, so "
-               "there is no fixed limit)\n"
-               "  • SpectroScan: None (a flatbed table; it positions each "
-               "patch itself, so strip length doesn't apply)\n"
-               "  • CR30: None (ChromIQ drives it patch by patch, so no "
-               "ruler bounds a strip)\n"
-               "  • i1iO 2 + i1Pro 2: not used (the arm's reach decides, "
-               "and ChromIQ keeps every strip inside it)\n\n"
-               "You normally don't need to change this. It is here only if "
-               "you use a non-standard ruler or jig and want ChromIQ to warn "
-               "you against a different length. Type a value to set your own "
-               "limit for the selected instrument, paper and orientation; set "
-               "it back to the built-in number (or, where there is none, to "
-               "“None”) to go back to the default."), self))
+            tr("The longest strip your ruler can take. If a chart has longer "
+               "strips, Create Chart warns you. The value here only sets that "
+               "warning: it does not make the strips shorter. To do that, use "
+               "“Max strip length” in Create Chart.\n\n"
+               "**If unsure:** leave it as it is. Change it only if your "
+               "ruler is not the usual one. To go back, type the built-in "
+               "value again.\n\n"
+               "**The built-in values:**\n"
+               "• **i1Pro, i1Pro 2, i1Pro 3:** 240 mm\n"
+               "• **i1Pro 3 Plus:** 515 mm, the length of its long ruler\n"
+               "• **ColorMunki, i1Studio:** None, because it has no ruler of "
+               "a fixed length\n"
+               "• **SpectroScan:** None, because the table moves to each "
+               "patch by itself\n"
+               "• **CR30:** None, because you place it on each patch by hand\n"
+               "• **i1iO 2:** not used. ChromIQ keeps every strip inside the "
+               "area the arm can reach."), self))
         ruler_row.addStretch(1)
         v.addLayout(ruler_row)
 
@@ -7452,9 +7376,10 @@ class SettingsDialog(QDialog):
         reset_row.addStretch()
         reset_btn = QPushButton(tr("Restore default thresholds"), self)
         reset_btn.setToolTip(tr(
-            "Reset every instrument/paper combination back to ChromIQ's "
-            "built-in default margins. Use this to pick up new defaults from an "
-            "update — your saved thresholds are otherwise kept as they were."))
+            "Sets the margins of every instrument and paper size back to the "
+            "values ChromIQ comes with. Your own values are lost. Use it if "
+            "you want to start again, or if an update brought new values: "
+            "ChromIQ keeps yours until you press this."))
         reset_btn.clicked.connect(self._restore_default_margin_thresholds)
         reset_row.addWidget(reset_btn)
         v.addLayout(reset_row)
@@ -8628,9 +8553,9 @@ class SettingsDialog(QDialog):
         self._layout_engine_check.setChecked(
             bool(self._settings.get("use_chromiq_layout_engine", False)))
         moved_note = QLabel(tr(
-            "The ChromIQ layout engine is switched on or off in the Create Chart "
-            "tab, above the layout panel. Here you set the default layout each "
-            "instrument and paper starts from."), self)
+            "You switch the ChromIQ layout engine on or off on the Create "
+            "Chart tab, above the layout panel. Here you set the layout that "
+            "a new chart starts with, for each instrument and paper size."), self)
         moved_note.setWordWrap(True)
         _ink(moved_note, "#909090", " font-size: 11px;", level="faint")
         v.addWidget(moved_note)
@@ -8645,38 +8570,37 @@ class SettingsDialog(QDialog):
 
         intro_row = QHBoxLayout()
         intro = QLabel(tr(
-            "Default chart layout per instrument and paper. This tab opens on "
-            "the Instrument, Paper and Mode your current chart uses and shows "
-            "the layout saved for that combination — change any of the three "
-            "boxes below to work on a different one. These values are the "
-            "starting point Create Chart uses, which you can still tweak per "
-            "chart. Presets are saved as files you can back up or share."), self)
+            "The layout a new chart starts with. This tab opens with the "
+            "instrument, paper size and mode of your present chart. Choose "
+            "others in the three boxes below to see and change their layout. "
+            "In Create Chart you can still change every value for a single "
+            "chart."), self)
         intro.setWordWrap(True)
         _ink(intro, "#909090", " font-size: 11px;", level="faint")
         intro_row.addWidget(intro, stretch=1)
         intro_row.addWidget(TooltipButton(
             tr("About chart layout"),
-            tr("This tab holds your DEFAULT chart layouts. Every combination of "
-               "Instrument + Paper + Mode has its own saved set of values — so "
-               "your i1Pro on A4 can differ from your ColorMunki on A3, and each "
-               "remembers what you set.\n\n"
-               "**How to use it:**\n"
-               "• Pick an Instrument, a Paper size and a Mode at the top.\n"
-               "• Adjust the patch and page settings below. The green line shows "
-               "roughly how many patches fit on one sheet with those settings.\n"
-               "• These are starting points: when you make a chart in Create "
-               "Chart, it begins from these values and you can still tweak that "
-               "one chart without changing the defaults here.\n\n"
-               "What “Mode” means depends on the instrument — for the i1Pro it is "
-               "whether a left clip border is printed; for the ColorMunki it is "
-               "the reading density (hand-held vs the measuring rig); for the "
-               "SpectroScan it is rectangular vs hexagonal patches. Each mode "
-               "keeps its own preset.\n\n"
-               "Your presets are saved as ordinary files (one per combination), "
-               "so you can back them up, copy them between computers, or share "
-               "them: use “Open presets folder”, or “Export…” / “Import…”. "
-               "“Restore factory defaults” returns every combination to the "
-               "values ChromIQ shipped with."),
+            tr("The layouts your new charts start with. Each combination of "
+               "instrument, paper size and mode has its own, so your i1Pro on "
+               "A4 can look different from your ColorMunki on A3.\n\n"
+               "**If unsure:** you do not have to change anything here. "
+               "ChromIQ's own layouts work well.\n\n"
+               "**To set your own:**\n"
+               "1. Choose the instrument, the paper size and the mode at the "
+               "top.\n"
+               "2. Change the values below. The green line shows about how "
+               "many patches fit on one sheet.\n"
+               "3. Press OK. New charts now start with these values.\n\n"
+               "**What “Mode” means:**\n"
+               "• **i1Pro:** with or without a clip border, the empty band "
+               "for a ruler that has a clip.\n"
+               "• **ColorMunki:** how small the patches are. The smaller ones "
+               "need a ruler or a measuring rig.\n"
+               "• **SpectroScan and CR30:** rectangular patches or hexagons.\n\n"
+               "**Files:** each layout is a file of its own. “Open presets "
+               "folder” shows them, and with “Export…” and “Import…” you can "
+               "take them to another computer. “Restore factory defaults” "
+               "brings back ChromIQ's own layout for every combination."),
             self))
         v.addLayout(intro_row)
 
@@ -8882,8 +8806,8 @@ class SettingsDialog(QDialog):
         # keeps it (`LayoutRecipe.label_style_explicit`), and these values are
         # only the starting point for one that does not.
         intro = QLabel(tr(
-            "How the per-strip letter labels (A, B, C…) look on a new chart. A "
-            "chart or preset that has a label style of its own keeps it."),
+            "How the letters above the strips (A, B, C and so on) look on a "
+            "new chart. A chart or preset that has its own style keeps it."),
             self)
         intro.setWordWrap(True)
         _ink(intro, "#909090", " font-size: 11px;", level="faint")
@@ -8896,40 +8820,33 @@ class SettingsDialog(QDialog):
             # owns its label style (see the intro above), and "Alignment"
             # only lines up a TURNED label (90° / 270°) along its reading
             # direction; it never moves a label across its strip.
-            tr("These settings control the little letters printed above each "
-            "strip of patches (A, B, C…) so you always know which strip you're "
-            "measuring. They are the starting point for every new chart. A "
-            "chart, or a preset, that has a label style of its own keeps it, "
-            "and you change that one in Create Chart, in the “Strip & row "
-            "labels” frame.\n\n"
-            "  • Font & Size: the typeface and its size in points (12 pt is "
-            "about the size of body text; “auto” lets ChromIQ pick a size that "
-            "fits). Bold / Italic switch off automatically for fonts that don't "
-            "offer them.\n"
-            "  • Rotation: turn the label (0°, 90°, 180°, 270°); useful when a "
-            "strip is very narrow.\n"
-            "  • Alignment: for a label turned to 90° or 270°, which end of a "
-            "two-letter label stays in place: left, centred or right.\n"
-            "  • Label offset: moves the letters without moving the patches, in "
-            "millimetres. X moves them sideways (positive to the right, "
-            "negative to the left) as far as the sides of the paper allow, for "
-            "example to keep them out of the instrument's path; Y moves them up "
-            "or down (positive lowers them toward the patches, negative raises "
-            "them).\n"
-            "  • Underline: draws a line under each label, so misreads are "
-            "easier to spot; the coloured options tint it, and Line thickness / "
-            "Line distance set how thick it is and how far below the text it "
-            "sits.\n\n"
-            "Changing these here changes every new chart that has no label "
-            "style of its own; charts you've already generated keep the style "
-            "they were made with.")
+            tr("How the letters above the strips look. They show you which "
+               "strip to read next. These are the values a new chart starts "
+               "with. In Create Chart you can change them for a single chart, "
+               "in the frame “Strip and row indicators”.\n\n"
+               "**If unsure:** leave them as they are.\n\n"
+               "• **Font and size:** 12 pt is about the size of the text in a "
+               "letter. With “auto”, ChromIQ chooses a size that fits. Bold "
+               "and Italic can be ticked only if the typeface has them.\n"
+               "• **Rotation:** turns the letters, which helps if the strips "
+               "are very narrow.\n"
+               "• **Alignment:** only for letters turned by 90° or 270°. It "
+               "says which end of a label with two letters stays in line.\n"
+               "• **Label offset:** moves the letters without moving the "
+               "patches, in millimetres. X moves them to the right (a "
+               "negative number to the left), for example out of the path of "
+               "the instrument. Y moves them down towards the patches (a "
+               "negative number up).\n"
+               "• **Underline:** draws a line under each letter, in black or "
+               "in colour. “Line thickness” and “Line distance” set how thick "
+               "it is and how far below the letter.\n\n"
+               "A chart you have already made does not change.")
             + "\n\n" + tr(
-            "  • Row label rotation: turns the row labels down the left-hand "
-            "side of a new chart (0°, 90°, 180°, 270°), separately from the "
-            "strip letters. On its side a label needs only as much width as "
-            "its text is tall, which can leave more room for patches; Create "
-            "Chart's ⓘ beside “Row indicators only” says exactly what each "
-            "rotation does."),
+            "• **Row label rotation:** turns the row labels at the left of a "
+            "new chart, separately from the strip letters. A label on its "
+            "side needs less width, which can leave more room for patches. "
+            "The ⓘ beside “Row indicators only” in Create Chart explains each "
+            "choice."),
             self), 0, 3, Qt.AlignmentFlag.AlignRight)
 
         # Font + size + bold/italic.
@@ -9440,17 +9357,17 @@ class SettingsDialog(QDialog):
                 "Other paper sizes have layouts saved too.")) if x)
         if self._layout_store.has(inst, paper, mode):
             jumped = getattr(self, "_layout_jumped_to", "")
-            head = (tr("Density moved to \u201c{mode}\u201d — that is where the "
-                       "layout you saved for this instrument and paper is.")
+            head = (tr("Density changed to “{mode}”, because that is the "
+                       "layout you saved for this instrument and paper.")
                     .format(mode=jumped) if jumped
                     else tr("Showing the layout you saved for this combination."))
             w.setText(" ".join(x for x in (head, also) if x))
             _ink(w, "#1a8f3c", " font-size: 11px;")
         else:
             w.setText(" ".join(x for x in (
-                tr("Nothing saved for this combination yet — these are "
-                   "ChromIQ's own defaults. Change any value below to "
-                   "save a layout for it."), also) if x))
+                tr("You have not saved a layout for this combination yet, so "
+                   "you see ChromIQ's own. Change any value below to save "
+                   "one."), also) if x))
             _ink(w, "#c47f17", " font-size: 11px;")
 
     def _other_saved_layouts(self, inst: str, paper: str,
@@ -9781,37 +9698,35 @@ class SettingsDialog(QDialog):
             second.addWidget(self._i1io_edge_spin)
             second.insertWidget(_i1io_tip_slot, TooltipButton(
                 tr("Printer's unprinted edge for i1iO charts"),
-                tr("The edge of the paper your printer leaves white, in "
-                   "millimetres, as Create Chart assumes it for i1iO table "
-                   "charts. Create Chart does not know yet which printer "
-                   "will print the chart, so it uses this one value. It is "
-                   "not the edge set for a printer above, which belongs to "
-                   "that printer and is used once it is chosen to print.\n\n"
-                   "When a corner bracket you aim at, or a patch, comes "
-                   "closer to the edge of the paper than this, Create Chart "
-                   "warns you and says which margin to make larger. The "
-                   "chart is still made: if your printer prints closer to "
-                   "the edge, set a smaller value here.\n\n"
+                tr("How wide the edge is that your printer leaves white. "
+                   "Create Chart uses this value for charts for the i1iO "
+                   "table, because it does not know yet which printer you "
+                   "will use.\n\n"
+                   "If a corner bracket you aim at, or a patch, is closer to "
+                   "the edge of the paper than this, Create Chart warns you "
+                   "and says which margin to make larger. The chart is made "
+                   "all the same.\n\n"
+                   "**If unsure:** leave it at 5 mm. If your printer prints "
+                   "closer to the edge, type a smaller value.\n\n"
+                   "This is not the value you can set for a single printer "
+                   "above. That one is used when you print.\n\n"
                    "**Default:** 5.0 mm."), grp))
         row.addWidget(TooltipButton(
             tr("Edge this printer does not print"),
-            tr("Many printers leave a narrow band along the edges of the paper "
-               "unprinted, and some, printing without borders, enlarge the "
-               "picture a little so that its edges fall off the paper. "
-               "Whatever of a chart lands in that band is missing on paper. "
-               "ChromIQ asks the printer for it: on Windows the driver's "
-               "smallest margins, on macOS and Linux the printable area its "
-               "printer description (PPD) gives for the paper size. Create "
-               "Chart and Print Chart then tell you when the ruler helper "
-               "markers or the text along the edge of a chart fall into it, "
-               "and how to move them in. Nothing is ever stopped.\n\n"
-               "A printer that prints without borders usually reports no edge "
-               "at all, although it cuts some of the picture off. If you know "
-               "your printer loses more, for example because the ruler helper "
-               "markers came out missing, choose the printer here and set the "
-               "edge in millimetres. It is used for all four sides of the "
-               "paper and saved for that printer only. \u201cAs the printer "
-               "reports it\u201d uses the printer's own value again."), grp))
+            tr("Many printers cannot print right up to the edge of the paper. "
+               "What a chart has there is missing on your print. A printer "
+               "set to print without borders often enlarges the picture a "
+               "little, and then its edges are cut off.\n\n"
+               "ChromIQ asks the printer how wide that edge is. Create Chart "
+               "and Print Chart then warn you if ruler marks or text would be "
+               "lost, and tell you how to move them. You can print anyway.\n\n"
+               "**If unsure:** leave it at “As the printer reports it”.\n\n"
+               "**When to change it:** if something was missing at the edge "
+               "of a print although ChromIQ did not warn you. That can happen "
+               "when you print without borders, because the printer then "
+               "usually reports no edge at all. Choose the printer here and "
+               "type the width in millimetres. It counts for all four sides "
+               "and only for this printer."), grp))
         return grp
 
     def _save_and_close(self) -> None:
@@ -12222,12 +12137,15 @@ def i1io_row_speed_help() -> str:
     is the work folder's speed/worst_case.json or the row placement check's reviews (4.3.54
     release: made true with the row placement check in place, and shorter)."""
     return "\n\n".join((
-        tr("**What it does.** When the i1iO table reads a row as a strip, this factor "
-           "multiplies the speed of the arm; 1.00 is ChromIQ's own choice. The speed always "
-           "stays between 40 and 168 mm/s, the range X-Rite's i1Profiler was recorded using for "
-           "rows. For 10 mm patches ChromIQ chooses 88 mm/s, and i1Profiler was recorded at 137 "
-           "to 168 mm/s. Rows of patches 14 mm and longer already run at 168 mm/s, and dual "
-           "rows always run at 132 mm/s."),
+        tr("How fast the arm of the i1iO table moves when it reads a row as a "
+           "strip. 1.00 is ChromIQ's own choice, 1.20 is a fifth faster.\n\n"
+           "**If unsure:** leave it at 1.00.\n\n"
+           "**What you gain:** a little time on charts with small patches. "
+           "ChromIQ reads rows of 10 mm patches at 88 mm per second. The arm "
+           "never moves faster than 168 mm per second or slower than 40, the "
+           "range X-Rite's i1Profiler was recorded using. Rows of patches of "
+           "14 mm and more already run at the highest speed. Rows of a dual "
+           "scan always run at 132 mm per second, whatever you set here."),
         tr("**The risk above 1.00.** A reading near the edge of a patch can take in light from "
            "the next patch. ChromIQ checks every row read as a strip against its own readings: "
            "if they do not show that each patch was read on that patch and not on its edge, the "
