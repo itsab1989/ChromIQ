@@ -98,6 +98,15 @@ _PRINTCAL_WARNING_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
 ]
 
 
+def prev_cal_base(prev_cal: str) -> str:
+    """The previous calibration as printcal wants it: WITHOUT ``.cal``.
+
+    printcal appends ``.cal`` itself (printcal.c 924), so the full path that
+    Browse and a drop give became ``name.cal.cal`` and was never found. Only
+    that one ending goes; any other dot belongs to the name."""
+    return prev_cal[:-4] if prev_cal.lower().endswith(".cal") else prev_cal
+
+
 @dataclass
 class ChannelTarget:
     """Per-channel initial target overrides for printcal (-x/-m/-n/-t flags)."""
@@ -259,7 +268,7 @@ class PrintcalRunner:
 
         # previous .cal must come before the inoutfile when recalibrating/verifying
         if p.mode in ("recalibrate", "verify") and p.prev_cal:
-            args.append(p.prev_cal)
+            args.append(prev_cal_base(p.prev_cal))
 
         args.append(stem)
         return args
