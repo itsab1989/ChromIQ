@@ -5252,16 +5252,15 @@ class MeasureManager(QObject):
         if signals:
             return tr(
                 "[Engine] Instrument lights (beta): on. The i1Pro 2 shows "
-                "white when ChromIQ connects to it, its lights go off while it "
-                "calibrates, and afterwards it shows a softly pulsing white. "
-                "After a reading it blinks green twice when ChromIQ accepted "
-                "it, and red twice when ChromIQ asks you to look at the screen "
-                "or to read it again. As X-Rite's i1Profiler does, ChromIQ "
-                "sends no light command while you read: the instrument "
-                "measures with whatever light it shows. After every light "
-                "change ChromIQ leaves about two seconds before the instrument "
-                "measures. This way of using the lights has not yet been "
-                "confirmed on a real i1Pro 2.")
+                "white when ChromIQ connects to it, its lights go off while "
+                "it calibrates, and afterwards it shows a softly pulsing "
+                "white. After a reading it blinks green twice when ChromIQ "
+                "accepted it, and red twice when ChromIQ asks you to look at "
+                "the screen or to read it again. As X-Rite's i1Profiler does, "
+                "ChromIQ sends no light command while you read: the "
+                "instrument measures with whatever light it shows. After "
+                "every light change ChromIQ leaves about two seconds before "
+                "the instrument measures.")
         return tr(
             "[Engine] Instrument lights (beta): on. The i1Pro 2 shows white "
             "when ChromIQ connects to it, its lights go off while it "
@@ -5270,8 +5269,7 @@ class MeasureManager(QObject):
             "you read: the instrument measures with whatever light it shows, "
             "and afterwards the light stays as the instrument shows it. After "
             "every light change ChromIQ leaves about two seconds before the "
-            "instrument measures. This way of using the lights has not yet "
-            "been confirmed on a real i1Pro 2.")
+            "instrument measures.")
 
     def lights_strip_verdict(self, too_fast: bool) -> None:
         """The Measure tab's one verdict on an accepted strip (the strip cue,

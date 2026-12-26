@@ -12576,7 +12576,7 @@ alone.
 
 *New 2026-11-18 (the dual scan's UI step, a first try, never run on a real instrument): the headline of the Measure tab's status line before START (the whole note on hover and once in the log), while the dual scan applies (the Beta on, ChromIQ's engine, a chart that is not a calibration's, no instrument of another model seen in this app run). {chosen} is the condition chosen in the row, by its name. It follows the row and the Preferences; it goes when a session starts (the pass prompts take its place) and comes back when it ends. Shown in the beta while awaiting approval.*
 
-> **Dual scan (beta, first try): each strip is read twice, on the ruler**
+> **Dual scan (beta): each strip is read twice, on the ruler**
 >
 > First as usual with the lamp, then once more over the same strip with the UV light, without lifting the instrument. From the two passes ChromIQ works out M1 and M2 besides M0, and the profile is made from {chosen}. This needs the ruler (the guide the i1Pro 2 slides along): without it only M0 is measured. Not yet tried on a real instrument; M1 and M2 are calculated.
 
@@ -12726,7 +12726,7 @@ alone.
 
 *New 2026-11-18 (the dual scan's UI step, a first try, never run on a real instrument): the log line when the engine keeps M0, M1 and M2 from dual scans (conditions active, dual). {source} "standard" or "refined", {factor} the factor, {chosen} the condition chosen. Shown in the beta while awaiting approval.*
 
-> **Dual scan (beta, first try)**
+> **Dual scan (beta)**
 >
 > Every strip is read twice, with the lamp and with the UV light. This measurement is saved in M0 as usual, and M1 and M2, worked out from the two passes with the {source} factor {factor}, are kept beside it. Build Profile is set to {chosen} once every strip has both passes.
 
@@ -12774,9 +12774,11 @@ alone.
 
 *New 2026-11-20 (4.3.54, when the dual scan runs; the owner): the status line before START for a chart the i1iO 2 table reads, while the dual scan will run (the table's counterpart of M-DUAL-BEFORE-START, which speaks of the ruler). {chosen} the condition's name. One line in the status line, the whole note on hover and once in the log; “Don't show this again” beside it switches this kind off for good (Restore Factory Defaults brings it back). Shown in the beta while awaiting approval.*
 
-> **Dual scan (beta, first try): the table reads everything twice**
+> **Dual scan (beta): the table reads everything twice**
 >
-> In rows, each row is read twice: first with the lamp, then once more with the UV light. Patch by patch, each patch is read with the lamp and then with the UV light. From the two readings ChromIQ works out M1 and M2 besides M0, and the profile is made from {chosen}. Rows have been read this way on one real table so far; patch by patch is not yet tried to the end. M1 and M2 are calculated.
+> In rows, each row is read twice: first with the lamp, then once more with the UV light. Patch by patch, each patch is read with the lamp and then with the UV light. From the two readings ChromIQ works out M1 and M2 besides M0, and the profile is made from {chosen}. One
+> table owner has read whole charts both ways, in rows and patch by patch. M1 and M2 are
+> calculated.
 
 
 *Revised 2026-11-25 (safety review 2, S3 / S4; awaiting confirmation): what has been tried on a real table since.*
@@ -13348,7 +13350,11 @@ With one attempt (no automatic retries) the first paragraph reads:
 >
 > This is unofficial. X-Rite did not make or approve it, and removed the i1iO 2 and the i1Pro 2 from i1Profiler in version 3.8.7 (X-Rite's own release notes); 3.8.6 is the last version that works with them. ChromIQ's commands and timings were taken from USB recordings that one table owner made of i1Profiler, not from X-Rite's documentation. Some steps go beyond what was recorded and are first tries.
 >
-> What has been tried on a real table so far. One i1iO 2 with an i1Pro 2, on a Mac, with ChromIQ's separate tester program: the table's own homing and the moves over the empty table, as i1Profiler makes them, the start-up of a table that had just been switched on, the calibration on the instrument's own white tile and on the table's tile, and one reading of the table's tile all worked. With ChromIQ itself, a whole page of 528 patches was then read patch by patch on a real i1iO 2, on a Mac: the aiming, the slow steps towards the front and every row worked. Since then ChromIQ has also read rows as strips, a second page and rows with the dual scan on a real table, and has brought the arm from the front of the table to its resting place. Not tried on a real table yet: the dual scan patch by patch to the end, sheets cut into pieces, and what happens at the end of the arm's range of movement. On Windows and on Linux, nothing has been tried at all: it may not work there, and if it does not, ChromIQ stops and tells you what it found.
+> What has been tried on a real table so far. One i1iO 2 with an i1Pro 2, on a Mac, with ChromIQ's separate tester program: the table's own homing and the moves over the empty table, as i1Profiler makes them, the start-up of a table that had just been switched on, the calibration on the instrument's own white tile and on the table's tile, and one reading of the table's tile all worked. With ChromIQ itself, a whole page of 528 patches was then read patch by patch on a real i1iO 2, on a Mac: the aiming, the slow steps towards the front and every row worked. Since
+> then the same owner has read many whole charts: rows as strips, charts of several pages,
+> hexagonal patches, and the dual scan both in rows and patch by patch. Not tried on a real
+> table yet: sheets cut into pieces, and what happens at the end of the arm's range of
+> movement. On Windows and on Linux, nothing has been tried at all: it may not work there, and if it does not, ChromIQ stops and tells you what it found.
 >
 > Keep your hands away from the arm while it moves. Nothing may lie on the table's bed except your sheet.
 >
@@ -13562,7 +13568,8 @@ With one attempt (no automatic retries) the first paragraph reads:
 >
 > The button never starts a move. Before the arm moves again, ChromIQ tells you on screen to take your hands away from the table.
 >
-> i1Profiler uses the button the same way on the table. ChromIQ's own way of listening for the press has been tried on one real table so far. If nothing happens when you press it, simply press Aimed here: nothing is lost.
+> i1Profiler uses the button the same way on the table. ChromIQ's own way of listening for the
+> press works on the one real table where it has been used. If nothing happens when you press it, simply press Aimed here: nothing is lost.
 
 *Revised 2026-11-18 (final fix round of the i1iO table drive, crosses off: the corner patch named as printed).*
 
@@ -13582,7 +13589,8 @@ With one attempt (no automatic retries) the first paragraph reads:
 >
 > The button never starts a move. Before the arm moves again, ChromIQ tells you on screen to take your hands away from the table.
 >
-> i1Profiler uses the button the same way on the table. ChromIQ's own way of listening for the press has been tried on one real table so far. If nothing happens when you press it, simply press Aimed here: nothing is lost.
+> i1Profiler uses the button the same way on the table. ChromIQ's own way of listening for the
+> press works on the one real table where it has been used. If nothing happens when you press it, simply press Aimed here: nothing is lost.
 
 *Revised 2026-11-20 (4.3.52): "tells you on screen", true in both modes (with the guidance off the countdown page says it; nothing asks).*
 
@@ -13615,7 +13623,8 @@ With one attempt (no automatic retries) the first paragraph reads:
 >
 > Not ticked: the arm drives along the whole row while the i1Pro 2 reads all the time, the way i1Profiler reads a row. Afterwards ChromIQ finds each patch in those readings by where the arm was at the time. This is much faster.
 >
-> Reading by strips is a first try. It is built from recordings of i1Profiler, and so far it has been used on only one real table. ChromIQ never guesses a value: a row that cannot be cut cleanly into its patches is not kept, and you can read it again, or read it patch by patch. A row that is too long for one strip move is read patch by patch by itself. If a strip move might still be waiting at the end, ChromIQ tells you to switch the table off with its power switch.
+> Reading by strips is built from recordings of i1Profiler. One table owner has read many
+> whole charts this way, with good results. ChromIQ never guesses a value: a row that cannot be cut cleanly into its patches is not kept, and you can read it again, or read it patch by patch. A row that is too long for one strip move is read patch by patch by itself. If a strip move might still be waiting at the end, ChromIQ tells you to switch the table off with its power switch.
 >
 > Every table chart starts ticked, unless you saved another choice for the table: Save as Defaults on this tab keeps your choice for every table chart, and Preferences > Beta can change it as well. A project that keeps its own setting opens with its own. Charts for other instruments keep their own patch-by-patch setting.
 
@@ -13629,7 +13638,8 @@ With one attempt (no automatic retries) the first paragraph reads:
 
 > **Rows are read as strips**
 >
-> “Patch-by-patch mode (-p)” is off, so the table reads each row as a strip: the arm drives along the row while the i1Pro 2 reads all the time, as i1Profiler does. This is a first try, so far on only one real table. Every row that cannot be cut cleanly into its patches is offered to you again, or patch by patch. To read patch by patch instead, press Not now, tick “Patch-by-patch mode (-p)” and press START MEASUREMENT again.
+> “Patch-by-patch mode (-p)” is off, so the table reads each row as a strip: the arm drives along the row while the i1Pro 2 reads all the time, as i1Profiler does. One
+> table owner has read many charts this way. Every row that cannot be cut cleanly into its patches is offered to you again, or patch by patch. To read patch by patch instead, press Not now, tick “Patch-by-patch mode (-p)” and press START MEASUREMENT again.
 
 
 *Revised 2026-11-25 (safety review 2, S3 / S4; awaiting confirmation): what has been tried on a real table since.*
@@ -13638,11 +13648,14 @@ With one attempt (no automatic retries) the first paragraph reads:
 
 *New 2026-11-18 (the X-Rite i1Pro 2 dual scan on the i1iO 2 table, a first try, never run on a real table; the owner's ruling of 18 Nov 2026: "you have the commands so you will do patch by patch and strip mode so it can be tried"). {chosen} the condition chosen in the filter row. Shown in the beta while awaiting approval.*
 
-> **M1 and M2 by a dual scan (beta, a first try)**
+> **M1 and M2 by a dual scan (beta)**
 >
 > The dual scan is switched on (Preferences > Beta), so the table reads every row twice, as i1Profiler does: first forward with the lamp, then straight back over the same row with the UV light. ChromIQ works out M1 and M2 from the two passes and keeps M0 as well. Build Profile starts at {chosen}, the condition chosen in the filter row. The calibration also reads the white tile with the UV light, so keep the white tile clean and uncovered.
 >
-> This has been tried on one real table so far, and some rows had to be read again. Every command it sends to the table and to the i1Pro 2 was recorded from i1Profiler on a volunteer's table, and ChromIQ keeps every reading of both passes in this measurement's folder so that the first real runs can be checked. A row whose second pass does not match its first is offered to you again, as a row or patch by patch.
+> One table owner has read a whole chart of 528 patches this way. Every command it sends to
+> the table and to the i1Pro 2 was recorded from i1Profiler on a volunteer's table, and
+> ChromIQ keeps every reading of both passes in this measurement's folder so that it can be
+> checked. A row whose second pass does not match its first is offered to you again, as a row or patch by patch.
 
 
 *Revised 2026-11-25 (safety review 2, S3 / S4; awaiting confirmation): what has been tried on a real table since.*
@@ -13651,11 +13664,12 @@ With one attempt (no automatic retries) the first paragraph reads:
 
 *New 2026-11-18 (the X-Rite i1Pro 2 dual scan on the i1iO 2 table, a first try, never run on a real table; the owner's ruling of 18 Nov 2026: "you have the commands so you will do patch by patch and strip mode so it can be tried"). {chosen} the condition chosen in the filter row. Shown in the beta while awaiting approval.*
 
-> **M1 and M2, patch by patch (beta, a first try)**
+> **M1 and M2, patch by patch (beta)**
 >
 > The dual scan is switched on (Preferences > Beta), so the i1Pro 2 reads every patch twice on the same spot, as i1Profiler does: once with its lamp and once with its UV light. The table moves exactly as in any measurement patch by patch. ChromIQ works out M1 and M2 and keeps M0 as well. Build Profile starts at {chosen}, the condition chosen in the filter row. The calibration also reads the white tile with the UV light.
 >
-> This has not been tried on a real table yet. A patch whose reading with the UV light does not succeed is read again, both readings together.
+> One table owner has read a whole chart of 638 patches this way, in about 34 minutes. A
+> patch whose reading with the UV light does not succeed is read again, both readings together.
 
 ### M-I1IO-DRIVE-DUAL-PATCHES-TOO-SHORT · PROPOSED · a row whose patches are too short for a dual row, read patch by patch with the dual scan: the panel's state line and the Measure tab's log
 
@@ -13771,7 +13785,8 @@ With one attempt (no automatic retries) the first paragraph reads:
 
 > **Reading rows as strips worked for this chart**
 >
-> Every row of this chart was read as a strip, and none of them failed or had to be read again. Make reading rows as strips the default for the table? Every later table chart then starts with “Patch-by-patch mode (-p)” not ticked. Reading by strips is still a first try, and you can change this at any time with Save as Defaults on the Measure tab or in Preferences > Beta.
+> Every row of this chart was read as a strip, and none of them failed or had to be read again. Make reading rows as strips the default for the table? Every later table chart then starts with “Patch-by-patch mode (-p)” not ticked. You
+> can change this at any time with Save as Defaults on the Measure tab or in Preferences > Beta.
 
 *Revised 2026-11-18 (final fix round of the i1iO table drive: the table's own patch-by-patch default (the owner, 4.3.45)).*
 
@@ -14072,7 +14087,10 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 > **Your i1Pro of the first generation is ready**
 >
-> The instrument in the arm is an i1Pro of the first generation (Rev A to D). ChromIQ has measured with it by hand for a long time, but nobody has tried it in the arm of a real i1iO table with ChromIQ yet, and you may be the first. Please watch the first rows, and stop if anything looks odd.
+> The instrument in the arm is an i1Pro of the first generation (Rev A to D). One of them
+> has read a whole chart in the arm of a real i1iO 2, and its values agreed well with those
+> of an i1Pro 2. That is still very little experience, so please watch the first rows, and
+> stop if anything looks odd.
 >
 > {rows}
 >
@@ -15252,7 +15270,8 @@ For one (n = 1):
 
 > **Short patches read as strips**
 >
-> Patches under {size} mm have hardly been read as strips on a real table yet: only patches of 8 mm, on one table. A row that cannot be placed safely is refused and read again.
+> Patches under {size} mm have hardly been read as strips on a real table yet: only patches
+> of 8 mm, by one table owner. A row that cannot be placed safely is refused and read again.
 
 *Revised 2026-11-25 (item 71): what has been read on a real table since.*
 
@@ -15455,7 +15474,8 @@ For one (n = 1):
 >
 > The button never starts a move. Before the arm moves again, ChromIQ tells you on screen to take your hands away from the table.
 >
-> i1Profiler uses the button the same way on the table. ChromIQ's own way of listening for the press has been tried on one real table so far. If nothing happens when you press it, simply press Aimed here: nothing is lost.
+> i1Profiler uses the button the same way on the table. ChromIQ's own way of listening for the
+> press works on the one real table where it has been used. If nothing happens when you press it, simply press Aimed here: nothing is lost.
 
 ### M-I1IO-DRIVE-AIMS-WERE-CENTRES · PROPOSED · added to the refusal of the aims when they fit the patch centres while Outer patch corners is chosen
 
@@ -15799,7 +15819,8 @@ For one (n = 1):
 
 > **The compact chart layout**
 >
-> Compact: patches of 8 × 8 mm, about a fifth more on a sheet. Its rows have been read on one real table so far, without the dual scan. The patches are read in one movement of the arm at a slower speed. A row that lies too far from its place, about 1 to 2 mm, is refused and read again, or patch by patch. With the dual scan every patch is read by itself, which takes much longer.
+> Compact: patches of 8 × 8 mm, about a fifth more on a sheet. One table owner has read its
+> rows as strips with good results. The arm then moves more slowly. A row that lies too far from its place, about 1 to 2 mm, is refused and read again, or patch by patch. With the dual scan every patch is read by itself, which takes much longer.
 
 *Revised 2026-11-25 (item 71): what has been read on a real table since.*
 

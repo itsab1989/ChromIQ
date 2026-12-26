@@ -4445,18 +4445,17 @@ def i1io_instrument_bullet_manual() -> str:
 def i1io_instrument_bullet_rest() -> str:
     """The i1iO bullet's last part: Guided, the state of the Beta."""
     return tr(
-        "Because "
-        "the table reads every sheet by itself, Guided always fills whole "
-        "sheets, and each extra page adds a full sheet of patches at no extra "
-        "effort for you. The layout may still change once more i1iO owners "
-        "have tested it. To measure such a chart, press START MEASUREMENT on "
-        "the Measure tab: ChromIQ then drives the table. So far this has been "
-        "tried on very few real tables. "
-        "The i1iO 2 is supported with an i1Pro 2 and, for M0, with an i1Pro of "
-        "the first generation (Rev A to D). Other i1iO tables and "
-        "other instruments on the arm are not supported yet. If you own one, "
-        "please tell us in the project's GitHub issues. i1iO support is a "
-        "beta (Preferences → Beta).")
+        "Because the table reads every sheet by itself, Guided always fills "
+        "whole sheets, and each extra page adds a full sheet of patches at no "
+        "extra effort for you. The layout may still change once more i1iO "
+        "owners have tested it. To measure such a chart, press START "
+        "MEASUREMENT on the Measure tab: ChromIQ then drives the table. One "
+        "table owner has read many charts this way so far. The i1iO 2 is "
+        "supported with an i1Pro 2 and, for M0, with an i1Pro of the first "
+        "generation (Rev A to D). Other i1iO tables and other instruments on "
+        "the arm are not supported yet. If you own one, please tell us in the "
+        "project's GitHub issues. i1iO support is a beta (Preferences → "
+        "Beta).")
 
 
 def isis_model_help() -> str:

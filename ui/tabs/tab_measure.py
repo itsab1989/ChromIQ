@@ -3439,8 +3439,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         measurement in rows has been completed on the table connected last
         (ui.i1io_table_window.rows_note_retired). What the box means, and Save as Defaults, are
         in its tooltip (M-I1IO-DRIVE-STRIP-OPTION)."""
-        lab = QLabel(tr("Reading in rows has been tried on one real table so far. Please keep "
-                        "the table's power switch in reach."), parent)
+        lab = QLabel(tr("Reading in rows is much faster than patch by patch. "
+                        "Please keep the table's power switch in reach."), parent)
         lab.setObjectName("pbp_table_note")
         lab.setWordWrap(True)
         lab.setStyleSheet("font-size: 11px; color: #e6a23c; padding-left: 24px;")

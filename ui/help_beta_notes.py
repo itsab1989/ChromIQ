@@ -265,7 +265,7 @@ def dual_scan_note() -> "Optional[tuple[str, str]]":
                "the lamp and then with the UV light: keep the instrument "
                "still until both readings are taken.").format(
                 dual=_ui("X-Rite i1Pro 2: also M1 and M2, by a dual scan "
-                         "(beta, first try)"),
+                         "(beta)"),
                 keep=_ui("X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
                          "from every scan"),
                 where=_ui("Preferences > Beta"),
