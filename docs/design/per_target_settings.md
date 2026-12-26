@@ -365,6 +365,92 @@ with the box ticked loads as before (`tests/test_4406_frame_only_with_the_engine
   (its `camera/` folder, its `.ti3`, `<name>.camera.json`), never into a
   per-target setting.
 
+### 1.12 ⏳ Awaiting confirmation: how long the strips of an i1Pro 3 Plus chart may be (4.3.131)
+
+**Confirmed by:** *nobody yet.*
+
+Sebastian approved the plan on 2026-12-26 (*"yes to both, usual workflow, but
+already in 131"*: longer strips for new charts, and the warning at the matching
+length). That approves building it. What was built has not been confirmed, and no
+strip of this length has been read with a real i1Pro 3 Plus for it.
+
+* **The number.** The long ruler takes a scan of 515 mm (Knut, 2026-09-17;
+  `instruments.P3_XL_RULER_MM`, unchanged). The instrument needs 20 mm before the
+  first and 20 mm after the last patch (printtarg.c), so patches and spacers may
+  take 475 mm (`P3_STRIP_MAX_MM`). It is the reckoning that gives the i1Pro its
+  240 mm (260 - 10 - 10).
+* **The warning.** "Strip length limit" (Preferences, Instrument Limits) is
+  compared with the strip without its run-up, for every instrument. The built-in
+  value for the i1Pro 3 Plus is therefore 475 mm, no longer 515. A value a person
+  stored stays. It is global, and it lays nothing out.
+* **The layout is the target's own.** What "auto" at "Max strip length" stands for
+  on an i1Pro 3 Plus chart is part of its layout recipe: `auto_strip_mm`, written
+  only for that instrument. A chart begun from 4.3.131 on carries 475. **Absent
+  means before: 220 mm**, so a chart, run, preset or saved default of an earlier
+  version is laid out as it was, also after an edit and a new save, and a new run
+  seeded from an old one (§4a) keeps its 220 too.
+* **One answer for every way Manual comes to the instrument.** A record may hold
+  the Guided row, the recipe, the parameter rows, or only some of them, and
+  Manual's layout may have stood on another instrument. Where the panel or Guided
+  has no value of its own (it follows the other mode or -i, opens on saved
+  defaults, or the layout engine is ticked on), it takes the target's
+  (`_strip_of_target`), absent = 220, never the defaults' and never "a chart begun
+  now". The same for a chart drawn by printtarg in a target with nothing stored.
+* **20 mm of bare paper after a longer strip.** "auto" on such a chart is
+  max(220, min(475, paper height - where the strip begins - 20)) mm
+  (`geometry._longest_strip`), with "Prioritise patch size" and in Guided. It
+  limits only what a strip gains over 4.3.130: no sheet holds fewer patches than
+  before, no margin changes and nothing is moved. A strip that keeps its 220 mm ends
+  where it did (14 mm above the edge on A4 landscape). A patch area aligned to the
+  middle or the bottom, or a chart offset, is the person's own choice and can put
+  the strip lower. The paper before the strip comes from the top margin (§1.13).
+* **Guided** has no control for it and stores it in its row
+  (`guided.auto_strip_mm`), Save as Defaults in `chart_auto_strip_mm`; both absent
+  in an older store, which means 220 there as well.
+* **Nothing else listens to it.** A typed length, "Don't cap strip length" and
+  "Prioritise chart area" decide as before; printtarg's own layout keeps
+  ArgyllCMS's 220 mm unless its "-P" is ticked; imported pages are drawn again
+  with the whole 515 mm, as before.
+* **The way out of an old 220:** in Manual, type 475 at "Max strip length". For
+  new charts, from defaults saved before 4.3.131: choose another instrument, Save
+  as Defaults, start ChromIQ again, choose the i1Pro 3 Plus, Save as Defaults.
+
+(`tests/test_the_i1pro3plus_strips_use_the_long_ruler.py`)
+
+### 1.13 ⏳ Awaiting confirmation: the top margin of i1Pro and i1Pro 3 Plus charts on larger sheets (4.3.131)
+
+**Confirmed by:** *nobody yet.*
+
+Sebastian chose the way on 2026-12-26: the default margins table, not a rule in
+the layout engine, because the point of the margins is that a person can choose
+another solution, for example smaller letters moved out of the way and a small top
+margin. The two numbers are provisional until he has confirmed them.
+
+* **The rows.** Preferences > Instrument Limits, i1Pro and i1Pro 3+, every sheet but
+  A4, Letter, A3 landscape and Tabloid landscape: Top 22 mm (i1Pro) and 33 mm
+  (i1Pro 3+) instead of 9. Left, Right and Bottom stay 9, and the four sheets named
+  keep the margins of the scanning ruler. One place: `core.settings._I1_LETTERS_TOP`,
+  with the derivation (lowest ink of a strip letter + the clear paper printtarg.c
+  keeps before a strip, 10 and 20 mm).
+* **A stored table** is brought along once (schema 40), and only in rows that are
+  still 9 / 9 / 9 / 9 and hold no "ruler" of their own. A changed row stays.
+* **Saved charts keep their numbers** (§2 and IM-3): opened, edited, generated again,
+  or taken as the start of a new run, with "Use instrument margins" ticked too. The
+  row is copied into the boxes only when the person ticks the box, takes another
+  instrument or sheet, changes Preferences, or when saved defaults are loaded with
+  the tick. "Measured from Preview" compares every ticked chart with today's row, so
+  such an older chart is now said to lie below the minimum.
+* **The person's own numbers win.** With the tick off, or with a changed row, the
+  chart is built with exactly the top margin given; nothing pushes a strip down. The
+  red notice comes when the letters lie on the patches and not otherwise.
+* **Guided does not read the table** and is unchanged. Sheets without a row (8x10,
+  5x7, 4x6, typed sizes) are unchanged as well.
+* **A chart of an instrument this ChromIQ does not know** (a Beta switched off) is
+  judged against the i1Pro's row for want of its own, and there against 9 mm as
+  before: the letters' room is not its business.
+
+(`tests/test_i1pro_margins_leave_room_for_the_letters.py`)
+
 ## 2. When settings are loaded
 
 Knut asked for this to be pinned down and checked:

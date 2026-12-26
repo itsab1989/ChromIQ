@@ -143,6 +143,14 @@ def test_every_other_instrument_keeps_its_rows_byte_for_byte():
     from core.settings import default_margin_thresholds
     other = {k: v for k, v in default_margin_thresholds().items()
              if not k.startswith(("CR30|", "SpectroScan|"))}
+    # (4.3.131 raised the top of the i1Pro and i1Pro 3+ rows that were
+    # 9 / 9 / 9 / 9, `_I1_LETTERS_TOP`, and nothing else)
+    from core.settings import _I1_LETTERS_TOP, _I1_PLAIN, _PRIMARY_COMBOS
+    for k, row in other.items():
+        label, combo = k.split("|")
+        if label in _I1_LETTERS_TOP and combo not in _PRIMARY_COMBOS:
+            assert row["T"] == _I1_LETTERS_TOP[label], k
+            row["T"] = _I1_PLAIN["T"]
     digest = hashlib.sha256(
         json.dumps(other, sort_keys=True).encode()).hexdigest()
     assert digest == OTHER_ROWS_SHA256
