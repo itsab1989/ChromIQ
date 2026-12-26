@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PyQt6.QtCore import QRect, Qt
+from PyQt6.QtCore import QEvent, QObject, QRect, Qt
 
 ROOT = Path(__file__).resolve().parent.parent
 LANGS = ["en"] + sorted(p.stem for p in (ROOT / "data" / "i18n").glob("*.json"))
@@ -29,12 +29,23 @@ def language():
     i18n.set_language(before)
 
 
-def _frames(qtbot, width):
+def _fill(m, i, strip=241.0):
+    from workflow.margin_inspector import MarginReport
+    m.update_report(MarginReport(26.0, 26.0, 32.0, 23.9, 28.0, 210.0, 297.0, strip),
+                    [], thresholds={"L": 6.0, "R": 6.0, "T": 33.0, "B": 10.0},
+                    thresholds_defined=True, notify=False)
+    # every row: a honeycomb with the camera frame and the centre cross
+    kw = dict(total=1615, rows=28, cols=18, pages=5, patch_w=28.02, patch_h=13.97,
+              page_patches=323, fillup=10, row_pitch=10.41, frame=40, cross=4)
+    i.set_actual(**kw)
+    i.set_estimate(**{**kw, "total": 1600})
+
+
+def _frames(qtbot, width, strip=241.0):
     from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
     from ui.chart_layout_info_panel import ChartLayoutInfoPanel
     from ui.margin_inspector_panel import MarginInspectorPanel
-    from workflow.margin_inspector import MarginReport
     box = QWidget()
     qtbot.addWidget(box)
     lay = QVBoxLayout(box)
@@ -47,14 +58,7 @@ def _frames(qtbot, width):
     box.setFixedWidth(width)
     box.resize(width, 1600)
     box.show()
-    m.update_report(MarginReport(26.0, 26.0, 32.0, 23.9, 28.0, 210.0, 297.0, 241.0),
-                    [], thresholds={"L": 6.0, "R": 6.0, "T": 33.0, "B": 10.0},
-                    thresholds_defined=True, notify=False)
-    # every row: a honeycomb with the camera frame and the centre cross
-    kw = dict(total=1615, rows=28, cols=18, pages=5, patch_w=28.02, patch_h=13.97,
-              page_patches=323, fillup=10, row_pitch=10.41, frame=40, cross=4)
-    i.set_actual(**kw)
-    i.set_estimate(**{**kw, "total": 1600})
+    _fill(m, i, strip)
     for _ in range(6):
         qtbot.wait(5)
     m._kept = box            # the frames live as long as their window
@@ -71,10 +75,11 @@ def _cells(panel):
                               if grid.itemAtPosition(r, c) is not None]
 
 
+@pytest.mark.parametrize("strip", [241.0, 266.0])      # 9.488 and 10.472 inches
 @pytest.mark.parametrize("code", LANGS)
-def test_every_row_name_and_number_fits_the_smallest_window(qtbot, language, code):
+def test_every_row_name_and_number_fits_the_smallest_window(qtbot, language, code, strip):
     language(code)
-    m, i = _frames(qtbot, SMALLEST)
+    m, i = _frames(qtbot, SMALLEST, strip)
     seen = 0
     for panel in (m, i):
         assert panel.width() == SMALLEST
@@ -100,9 +105,113 @@ def test_where_there_is_room_nothing_is_touched(qtbot):
     m, i = _frames(qtbot, 520)
     for panel, space, wraps in ((m, 14, True), (i, 18, False)):
         assert panel._table.layout().horizontalSpacing() == space
-        assert panel._name_column.wide_minimum == 0
         for name, _n in _cells(panel):
             assert name.minimumHeight() == 0 and name.wordWrap() is wraps
+
+
+@pytest.mark.parametrize("code", LANGS)
+def test_what_a_frame_asks_for_does_not_depend_on_its_width(qtbot, language, code):
+    """The frames' place follows from this number and their width from their
+    place: if the width moved the number, the two would chase each other."""
+    from PyQt6.QtWidgets import QWidget
+    language(code)
+    wide = _frames(qtbot, 700)
+    asked = [(QWidget.minimumSizeHint(p).width(), p.minimumSizeHint().width()) for p in wide]
+    assert all(qt == own for qt, own in asked), "not what Qt itself asks for"
+    for width in (SMALLEST, 290, 305, 330, 360):
+        for p, (_qt, own) in zip(_frames(qtbot, width), asked):
+            assert p.minimumSizeHint().width() == own, (code, width)
+
+
+class Count(QObject):
+    """Resizes of the frames it is installed on."""
+    n = 0
+
+    def eventFilter(self, _o, e):      # noqa: N802 - Qt's name
+        self.n += e.type() == QEvent.Type.Resize
+        return False
+
+
+def _at_rest(app, count) -> bool:
+    """Two turns of the event loop that move nothing, within thirty."""
+    for _ in range(30):
+        count.n = 0
+        app.processEvents()
+        app.processEvents()
+        if not count.n:
+            return True
+    return False
+
+
+@pytest.mark.parametrize("code", LANGS)
+def test_the_frames_come_to_rest_at_every_window_size(qtbot, language, code):
+    """They changed places without end at some window sizes (German 1294x860,
+    English 1196x860 and 1194x1000; about 2,000 resizes a second)."""
+    from PyQt6.QtWidgets import QApplication, QHBoxLayout, QVBoxLayout, QWidget
+
+    from ui.tabs.tab_chart import _InfoRowScroll
+    language(code)
+    m, i = _frames(qtbot, 700)
+    box, pane, view = QWidget(), QWidget(), QWidget()
+    qtbot.addWidget(pane)
+    row = QHBoxLayout(box)                 # as `TabChart` builds them
+    row.setContentsMargins(16, 0, 16, 0)
+    row.setSpacing(8)
+    row.addWidget(m, 3)
+    row.addWidget(i, 2)
+    box.setMinimumWidth(1)
+    lay = QVBoxLayout(pane)
+    lay.setContentsMargins(0, 0, 0, 0)
+    view.setMinimumHeight(200)             # the preview, which takes the rest
+    lay.addWidget(view, 1)
+    area = _InfoRowScroll(pane)
+    area.setWidget(box)
+    lay.addWidget(area)
+    pane.show()
+    count = Count()
+    for f in (m, i):
+        f.setMinimumWidth(0)               # let them ask for what they need
+        f.installEventFilter(count)
+    total = sum(f.minimumSizeHint().width() for f in (m, i)) + 40
+    # around the change of place pixel by pixel (some loops had one width only),
+    # and the narrow frames of the smallest windows
+    widths = [*range(300, 440, 7), *range(total - 24, total + 30)]
+    ways, app = set(), QApplication.instance()
+    for height in (420, 520, 720, 860):
+        for width in widths:
+            pane.resize(width, height)
+            assert _at_rest(app, count), (code, width, height, "never at rest")
+            ways.add(row.direction())
+    assert len(ways) == 2
+
+
+@pytest.mark.parametrize("code", ["en", "de"])
+def test_the_real_window_comes_to_rest(qtbot, language, code, tmp_path):
+    """The whole window at the sizes that were reported, and around them."""
+    from PyQt6.QtWidgets import QApplication
+
+    from core.settings import AppSettings
+    from ui.main_window import MainWindow
+    language(code)
+    s = AppSettings()
+    s.set("custom_output_path", str(tmp_path / "out"))
+    s.set("session_project", "")
+    win = MainWindow(s)
+    qtbot.addWidget(win)
+    win.show()
+    tab, app, count = win._tab_chart, QApplication.instance(), Count()
+    frames = (tab._margin_panel, tab._layout_info_panel)
+    _fill(*frames)
+    for f in frames:
+        f.installEventFilter(count)
+    ways = set()
+    sizes = [(1294, 860), (1298, 860), (1196, 860), (1198, 860), (1194, 1000)]
+    for w, h in sizes + [(w, 860) for w in range(1000, 1400, 9)]:
+        win.resize(w, h)
+        assert _at_rest(app, count), (code, w, h, "never at rest")
+        ways.add(tab._info_scroll.widget().layout().direction())
+    win.close()
+    assert len(ways) == 2
 
 
 def test_the_frames_go_back_when_the_window_grows(qtbot):

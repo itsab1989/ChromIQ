@@ -448,9 +448,8 @@ class ChartLayoutInfoPanel(QGroupBox):
         """What the frame asks for where there is room, also while it has less:
         the row of the two frames decides by it how to place them."""
         hint = super().minimumSizeHint()
-        wide = self._name_column.wide_minimum
-        if wide:
-            m = self.layout().contentsMargins()
-            hint.setWidth(max(hint.width(), wide + m.left() + m.right()
-                              + self.width() - self.contentsRect().width()))
+        m = self.layout().contentsMargins()
+        hint.setWidth(max(hint.width(), self._name_column.wide_minimum
+                          + m.left() + m.right()
+                          + self.width() - self.contentsRect().width()))
         return hint

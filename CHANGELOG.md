@@ -23,6 +23,7 @@
 ### Fixed
 
 - **Create Chart, Measured from Preview:** in a small window the names of the rows are no longer cut off, also in **Chart layout information**, and the help now says correctly what **Patch width** means on a chart with hexagons.
+- **Create Chart:** at certain window sizes the two boxes under the preview jumped back and forth between side by side and one above the other. They stay still now.
 - The message after an instrument restart now names the right box and button for carrying on with a measurement.
 - The help for the page margins was missing a paragraph in eleven languages. Several other translations read better now.
 

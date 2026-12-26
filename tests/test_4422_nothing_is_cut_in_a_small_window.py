@@ -259,7 +259,10 @@ def test_two_frames_stand_side_by_side_only_where_both_can_be_read(qapp):
     host.resize(700, 300)
     host.show()
     try:
-        for w, beside in ((440, True), (439, False), (600, True)):
+        # the scroll bar's width is always kept free, whatever the height, so
+        # that the height never decides (they changed places without end, 4.3.130)
+        need = 440 + area.verticalScrollBar().sizeHint().width()
+        for w, beside in ((need, True), (need - 1, False), (600, True)):
             area.setGeometry(0, 0, w, 150)
             _settle(qapp)
             assert (frames[0].y() == frames[1].y()) is beside, w
