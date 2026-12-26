@@ -11830,7 +11830,8 @@ def i1pro3_conditions_help() -> str:
         tr("**How far this has been tried:** the M0, M1 and M2 values of an "
            "i1Pro 3 have been compared with X-Rite's i1Profiler on one "
            "instrument and one paper. They agreed within 0.15 to 0.19 ΔE00 on "
-           "average, far less than the eye can see. If you have i1Profiler, "
+           "average, far less than the eye can see. Other instruments and "
+           "other papers have not been compared yet. If you have i1Profiler, "
            "measuring one chart in both programs and sending us the files "
            "would help a lot."),
         tr("Nothing extra is sent to the instrument: it measures exactly as "
@@ -12151,18 +12152,20 @@ def i1io_row_speed_help() -> str:
            "ChromIQ reads rows of 10 mm patches at 88 mm/s. The arm always "
            "stays between 40 and 168 mm/s, the range X-Rite's i1Profiler was "
            "recorded using. Rows of patches of 14 mm and more already run at "
-           "the highest speed. Rows of a dual scan always run at 132 mm/s, "
-           "whatever you set here."),
-        tr("**The risk above 1.00.** A reading near the edge of a patch can take in light from "
-           "the next patch. ChromIQ checks every row read as a strip against its own readings: "
-           "if they do not show that each patch was read on that patch and not on its edge, the "
-           "row is not used, and ChromIQ offers to read it again at 1.00. In our tests no "
-           "accepted patch was more than about 0.5 dE00 worse than a correctly placed reading, "
-           "but at 168 mm/s up to about one good row in five was refused too. The check cannot "
-           "see a sheet that lies a whole patch off, and the UV pass of a dual row is placed by "
-           "timing alone. Our tests were simulated or used one table's recordings. If a wrong "
-           "value is accepted after all, a profile built from the measurement is wrong at that "
-           "colour too, so compare a fast measurement once with one at 1.00 before you trust it."),
+           "the highest speed. Rows of a dual scan always run at 132 mm/s."),
+        tr("**The risk above 1.00.** A reading near the edge of a patch can "
+           "take in light from the next patch. ChromIQ checks every row read "
+           "as a strip against its own readings: if they do not show that "
+           "each patch was read on that patch and not on its edge, the row is "
+           "not used, and ChromIQ offers to read it again at 1.00. In our "
+           "tests no accepted patch was more than about 0.5 dE00 worse than a "
+           "correctly placed reading, but at 168 mm/s up to about one good "
+           "row in five was refused too. The check cannot see a sheet that "
+           "lies a whole patch off, and the UV pass of a dual row is placed "
+           "by timing alone. Our tests were simulated or used one table's "
+           "recordings. If a wrong value is accepted after all, a profile "
+           "built from the measurement is wrong at that colour too, so "
+           "compare a fast measurement once with one at 1.00."),
         tr("**It stays set** for every later table measurement until you set it back to 1.00, "
            "the default. ChromIQ writes it into the measurement file and the app log, and says "
            "it at the end of the measurement. Rows read patch by patch are not affected."),

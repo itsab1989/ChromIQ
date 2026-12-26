@@ -507,7 +507,7 @@ class _Real:
     is_running = False
 
     def run(self, tool, args, cwd, on_line, on_finish):
-        p = subprocess.run([_tool(tool), *args], cwd=cwd, text=True,
+        p = subprocess.run([_tool(tool), *args], cwd=cwd, text=True, encoding="utf-8",
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                            timeout=300)
         for ln in p.stdout.splitlines():

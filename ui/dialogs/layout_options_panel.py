@@ -3625,7 +3625,7 @@ class LayoutOptionsPanel(QWidget):
                "instead of at a patch. The pair that cannot be used is greyed "
                "out and the other one stays available. If you then untick the "
                "pair that is left, this box can be ticked and still print "
-               "nothing. When that happens, this ⓘ says so."), self), 0, 2)
+               "nothing. The ⓘ beside “Show markers for” then says so."), self), 0, 2)
         self._hm_tip = hmg.itemAtPosition(0, 2).widget()
         self._hm_grid = hmg
         if self._i1io_support:
@@ -3748,7 +3748,7 @@ class LayoutOptionsPanel(QWidget):
                        "**If unsure:** leave both ticked. If you untick one, "
                        "those dashes are not printed and that edge stays "
                        "free. If you untick both, no dashes are printed at "
-                       "all.\n\n"
+                       "all, and this ⓘ says so.\n\n"
                        "**Default:** both ticked."), self)
         self._hm_rows.append(add_row(hmg, 4, tr("Show markers for:"), QWidget(self),
                 align_left=True, tip=self._hm_edges_tip))
