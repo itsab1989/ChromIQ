@@ -260,7 +260,7 @@ class GamutViewerParams:
     icc_path: Path
     intent: str = "a"       # -i  a=absolute, r=relative, p=perceptual, s=saturation
     pcs: str = "l"          # -p  l=Lab, j=CIECAM02 Jab
-    sres: float = 4.0       # -d  surface resolution
+    sres: float = 10.0      # -d  surface resolution (10 = iccgamut's own default)
     axes: bool = True       # omit -n when True
     cusps: bool = False     # -k
     edges: bool = False     # -e
@@ -387,8 +387,8 @@ class GamutViewer(QObject):
             args.append(f"-i{p.intent}")
         if p.pcs and p.pcs != "l":
             args.append(f"-p{p.pcs}")
-        if p.sres != 4.0:
-            args += ["-d", f"{p.sres:.1f}"]
+        # Always said: 4 used to be left out as "the default", which is 10.
+        args += ["-d", f"{p.sres:.1f}"]
         if not p.axes:
             args.append("-n")
         if p.cusps:
