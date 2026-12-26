@@ -424,7 +424,11 @@ strip of this length has been read with a real i1Pro 3 Plus for it.
 Sebastian chose the way on 2026-12-26: the default margins table, not a rule in
 the layout engine, because the point of the margins is that a person can choose
 another solution, for example smaller letters moved out of the way and a small top
-margin. The two numbers are provisional until he has confirmed them.
+margin. The same day he agreed to these margins and to the patches they cost (*"yes,
+losing two rows on those five sheets is fine"*): one row a page on most of these
+sheets, two on A2 landscape and Tabloid portrait (i1Pro) and on A3+ portrait, A3+
+landscape and Legal portrait (i1Pro 3 Plus), with "Prioritise chart area". The rest
+of this section waits for confirmation.
 
 * **The rows.** Preferences > Instrument Limits, i1Pro and i1Pro 3+, every sheet but
   A4, Letter, A3 landscape and Tabloid landscape: Top 22 mm (i1Pro) and 33 mm
