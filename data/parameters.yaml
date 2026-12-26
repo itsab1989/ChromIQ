@@ -726,43 +726,40 @@ parameters:
       tooltip_title: "Measurement Instrument (-i)"
       tooltip_min_width: 600
       tooltip_body: |
-        Tells the chart generator which spectrophotometer you will use to
-        read the printed chart. The patch grid is built around that
-        instrument's strip width, patch size and spacing, so getting
-        this right is essential.
+        The instrument you will measure the printed chart with. Patch
+        size, strip width and spacing are made to fit it, so this choice
+        has to be right.
 
-          •  i1Pro / i1Pro 2 / i1Pro 3: handheld strip reader, the most
-             common choice. Reads a column of patches in one sweep.
+        • **i1Pro / i1Pro 2 / i1Pro 3:** you guide it by hand along a
+          strip, and it reads all patches of the strip in one movement.
 
-          •  i1Pro 3 Plus: larger-aperture version of the i1Pro 3.
-             Reads bigger patches, so far fewer fit per sheet (~5× less
-             than the regular i1Pro).
+        • **i1Pro 3 Plus:** works the same way, but looks at a larger area
+          and needs larger patches. Only about a fifth as many fit on a
+          page.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio: entry-level
-             device. Reads one patch at a time on its own; with the
-             optional measuring rig it pairs them up (see Double Density).
+        • **ColorMunki / i1Studio / ColorChecker Studio:** also reads
+          whole strips. Its patches are large, so few fit on a page. With
+          the measuring rig you can fit about twice as many (see Double
+          Density).
 
-          •  SpectroScan: flatbed XY scanner. A motorised arm reads
-             each patch individually, so it packs far more colours per
-             sheet than any strip reader.
+        • **SpectroScan:** a table with a motor that moves to each patch
+          by itself. The patches can be small, and many fit on a page.
 
-          •  CR30 (ChnSpec): small hand-held colorimeter that reads
-             ONE patch at a time. You place it on a patch and press the
-             button on the instrument; ChromIQ records that patch and
-             highlights the next one. The chart is a plain grid with row
-             numbers and column letters so you can find the patch being
-             asked for. Its patch size is PROVISIONAL (12 mm squares, a
-             reasoned starting point and not a measured minimum), and each
-             patch is a placement and a press of about two seconds, so a
-             full A4 sheet of ~345 patches is a long sitting. A CR30 chart is
-             ALWAYS laid out by ChromIQ's own layout engine, and can
-             only be read by ChromIQ: standard ArgyllCMS chartread does
-             not know this instrument and refuses the chart.
+        • **CR30 (ChnSpec):** a small hand-held instrument that reads one
+          patch at a time. You place it on a patch and press its button;
+          ChromIQ records the patch and highlights the next one. The chart
+          is a plain grid with row numbers and column letters, so you can
+          find the patch you are asked for. The patches are 12 mm squares.
+          This size is a careful first choice and not a tested minimum, so
+          make them larger if you miss patches. A full A4 page holds about
+          345 patches, and each one has to be placed and pressed, so plan
+          some time. This chart is always laid out by the ChromIQ layout
+          engine, and only ChromIQ can read it: ArgyllCMS itself does not
+          know this instrument.
 
-        Picking the wrong instrument produces a chart your device cannot
-        align to or read reliably, and you'll see "patches not found" or
-        alignment errors when measuring. In Guided mode the layout
-        adapts to this choice automatically.
+        **If you choose the wrong instrument,** the chart does not fit
+        yours. Strips are then refused or patches misread, and the chart
+        has to be printed again.
 
     - flag: "-h"
       name: "Double density"
@@ -773,21 +770,22 @@ parameters:
       tooltip_title: "Double Density (-h)"
       tooltip_min_width: 600
       tooltip_body: |
-        Modifies the per-strip patch density of the printtarg layout.
-        The exact meaning depends on the active instrument:
+        What this option does depends on your instrument.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — doubles the
-             number of patches that fit in each measurement strip.
-             REQUIRES the physical measuring rig accessory; without it
-             the device cannot align to the tighter spacing and will
-             misread.
+        **ColorMunki / i1Studio / ColorChecker Studio: narrower strips.**
+        The strips become half as wide, so about twice as many patches fit
+        on a page.
 
-          •  SpectroScan — switches the chart layout from rectangular
-             to hexagonal patches. Hexagons tessellate more tightly, so
-             ~14% more patches fit per sheet. No extra hardware needed.
+        You need the measuring rig for this: a guide that holds the
+        instrument on the strip. By hand, without it, it is hard to stay
+        on such a narrow strip, and patches are misread. If you do not
+        have the rig, leave the option off.
 
-        Has no effect on i1Pro or i1Pro 3 Plus and is normally hidden
-        when one of those is selected.
+        **SpectroScan: six-sided patches.** The patches become hexagons,
+        which fit together without wasting space. On A4 and Letter about a
+        tenth to a sixth more patches fit. Nothing else is needed.
+
+        With the i1Pro family it has no effect, and the option is hidden.
 
     - flag: "-p"
       name: "Paper Size"
@@ -820,25 +818,23 @@ parameters:
       tooltip_title: "Paper Size (-p)"
       tooltip_min_width: 600
       tooltip_body: |
-        Sets the dimensions of each sheet in the printed chart. The chart
-        always fills the page edge to edge: bigger paper fits more
-        patches, which means a more detailed profile from fewer sheets.
+        The size of the sheets you will print the chart on. A larger sheet
+        holds more patches, so you need fewer sheets for the same chart.
 
-        Pick the same size you will actually print on, including its
-        orientation. Strip readers (i1Pro family) read top-to-bottom, so:
+        Choose the size you really print on, and the way round it goes:
 
-          •  Portrait: longer strips, fewer of them. Standard choice.
+        • **Portrait:** fewer, longer strips. This is the usual choice.
 
-          •  Landscape (A4R, LetterR, 420×297…): shorter strips, more
-             of them. Use this when your printer feeds landscape more
-             reliably, or when a portrait sheet would leave the last
-             strip too close to the paper edge.
+        • **Landscape:** more, shorter strips. Choose it if your printer
+          takes the paper that way, or if long strips are hard to read in
+          one movement.
 
-        Select "Custom" to enter exact width and height in millimetres
-        when none of the named sizes match the paper you're using.
+        • **Custom:** type width and height in millimetres if your paper
+          is not in the list.
 
-        If you change paper size, the patch count and page count in the
-        command preview update automatically.
+        With "Auto" on under Total Patch Count, the number of patches
+        follows the paper. With your own number the count stays, and the
+        number of pages changes instead.
 
         PRINTERS FOR 4 × 6 IN PHOTOS
         Many of them do not print exactly 4 × 6 in (101.6 × 152.4 mm).
@@ -853,9 +849,9 @@ parameters:
         short ruler marks. If more would be cut off, ChromIQ tells you so
         and why. Through the macOS or Windows print dialog the chart is
         then not printed; with ChromIQ's own printing you can still print
-        it, with that part missing. The better way is to lay the chart
-        out again for the smaller paper: choose that paper here and
-        generate the chart again.
+        it, with that part missing. The better way is to lay the chart out
+        again for the smaller paper: choose that paper here and generate
+        the chart again.
 
     - flag: "-t"
       name: "TIFF Output DPI"
@@ -867,12 +863,21 @@ parameters:
       affects_preview: false
       expert_only: false
       tooltip_title: "TIFF Resolution (-t)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Output resolution for the TIFF raster chart files.
-        300 DPI is recommended for strip-reading instruments and gives
-        a good balance of file size and patch clarity.
-        Use 200 DPI for very large charts to reduce file size.
-        Higher values (600+) are rarely needed and produce large files.
+        How finely the chart is drawn, in dots per inch (dpi), and how
+        exactly its colours are stored.
+
+        **Resolution:** 300 dpi is right for almost everyone. Patches are
+        plain areas of one colour, so a higher number does not make the
+        measurement better, only the file larger. If the files of a large
+        chart become too big, 200 dpi is enough as well.
+
+        **8-bit or 16-bit:** 8-bit stores each colour channel in 256
+        steps, which every program and driver accepts. 16-bit stores much
+        finer steps, and the file is twice as large before compression.
+        Choose 16-bit only if the program you print from really passes on
+        16-bit images. If you are not sure, take 8-bit.
 
     - flag: "-L"
       name: "Suppress Left Clip Border"
@@ -881,11 +886,20 @@ parameters:
       affects_preview: true
       expert_only: false
       tooltip_title: "Suppress Left Clip Border (-L)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Removes the left-edge paper-clip border strip, reclaiming
-        ~15 mm of page width for additional patch columns.
-        Enable this unless you are using a physical page-clamp jig.
-        All values in the patch database assume this flag is ON.
+        Leaves out the empty strip that ArgyllCMS keeps free on the left
+        side of the sheet for the i1Pro family. That strip is meant for a
+        chart holder whose clamp grips the paper there.
+
+        **If unsure:** leave this on. You then gain about 16 to 20 mm of
+        width, depending on the margin, and more patches fit on the page.
+
+        **Switch it off** if you lay the chart into a holder or on a ruler
+        board with a clip. Otherwise the clip can cover the first patches.
+
+        It only concerns the i1Pro instruments, and is hidden for the
+        others.
 
     - flag: "-a"
       name: "Patch Size Scale"
@@ -898,15 +912,28 @@ parameters:
       affects_preview: true
       expert_only: false
       tooltip_title: "Patch Size Scale (-a)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Scales the patch and spacer dimensions uniformly.
-        1.0 is the default (instrument-optimised size).
-        Increase to 1.5–2.0 on rough / textured papers where the
-        instrument needs a larger measurement area.
-        Decreasing below 1.0 fits more patches per page but may
-        cause read errors on some instruments.
-        Note: changing this value from the default triggers a
-        live binary-search recalculation instead of the fast lookup.
+        Makes the patches larger or smaller, together with the bars
+        between them. 1.0 is the size ArgyllCMS intends for your
+        instrument.
+
+        **If unsure:** leave the value ChromIQ sets. For the i1Pro family
+        that is normally 0.95, slightly smaller, so that more fits on the
+        page beside the wide margin. You can choose this under "i1Pro
+        margin and patch scale (Guided, and Manual with printtarg)" in
+        Preferences. For other instruments it is 1.0.
+
+        **Larger, for example 1.2 to 1.5:** when patches are often
+        misread, or on rough paper, canvas and fabric, where a larger area
+        gives a steadier reading. Fewer patches fit on a page.
+
+        **Smaller:** more patches fit on a page, but it becomes harder for
+        the instrument to tell one from the next, and you have to guide it
+        more exactly. If strips are then refused, go back.
+
+        With an unusual value ChromIQ has to work out the patch count by
+        trying, so the preview can take a moment longer.
 
     - flag: "-m"
       name: "Margin (mm)"
@@ -920,21 +947,32 @@ parameters:
       affects_preview: true
       expert_only: true
       tooltip_title: "Margin (-m / -M)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Sets the margin in millimetres for both the printable area (-m)
-        and the TIFF file dimensions (-M).  Both are kept in sync.
-        6 mm matches most printer minimum margins.  Reduce only if
-        your printer supports borderless printing.
+        How much paper stays empty on every side of the chart, in
+        millimetres. Hardly any printer reaches the edge of the sheet, and
+        an instrument needs a little paper to slide on before and after a
+        strip.
 
-        Selecting an i1Pro / i1Pro 2 / i1Pro 3 / i1Pro 3 Plus instrument
-        auto-bumps this to 10 mm so the strip-reader optics don't slide
-        onto the bare paper edge ("not enough patches read" errors).
-        Switching to ColorMunki / SpectroScan returns it to 6 mm. A
-        custom value (anything other than 6 or 10) is preserved across
-        instrument changes.
+        **If unsure:** leave the value ChromIQ sets for your instrument.
+        • i1Pro / i1Pro 2 / i1Pro 3: normally 10 mm. With less, the end of
+          a strip can lie so close to the edge that the instrument slips
+          off the paper. You can choose this value in Preferences.
+        • CR30: 5 mm.
+        • The others: 6 mm.
 
-        Patch-per-page lookup tables exist for 6 and 10 mm only. Other
-        values trigger a live binary-search recalculation.
+        When you change the instrument, ChromIQ sets the matching value. A
+        number you have typed yourself stays as it is.
+
+        **Smaller:** more patches fit, but your printer may cut off the
+        outer ones. Check the first print.
+
+        **Larger:** when the print is cut off, or when strips fail near
+        the edge of the paper. Fewer patches fit on a page.
+
+        The TIFF file always has the full size of the paper, with this
+        margin inside it. For values other than 6 and 10 mm ChromIQ works
+        out the patch count by trying, which can take a moment.
 
     - flag: "-r"
       name: "Preserve Patch Order (no randomise)"
@@ -943,12 +981,28 @@ parameters:
       affects_preview: false
       expert_only: true
       tooltip_title: "No Randomisation (-r)"
+      tooltip_min_width: 480
       tooltip_body: |
-        By default printtarg randomises patch positions to reduce
-        artefacts from instrument readings that change slowly during
-        a measurement.  Enable this flag only if you are testing a
-        specific patch sequence or if your instrument requires
-        ordered patches.
+        Normally the patches are mixed on the sheet. With this option they
+        stay in the order in which they were made, so similar colours lie
+        side by side.
+
+        **If unsure:** leave it off. The mixed order helps in three ways:
+        • Neighbouring patches differ clearly, so the instrument can tell
+          where one ends and the next begins.
+        • ArgyllCMS can notice when you read the wrong strip, or read one
+          backwards.
+        • If the printer prints one part of the sheet a little
+          differently, the fault is spread over all colours instead of
+          hitting one.
+
+        **When to switch it on:** when you want to compare the sheet by
+        eye, or need a fixed order for a test of your own. Then read every
+        strip in the same direction, because reading back and forth is no
+        longer reliable.
+
+        Charts for a calibration always keep their order; ChromIQ takes
+        care of that.
 
     - flag: "-b"
       name: "Force B&&W Spacers"
@@ -957,13 +1011,23 @@ parameters:
       affects_preview: false
       expert_only: true
       tooltip_title: "Force B&W Spacers (-b)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Forces inter-strip spacers to be black/white instead of
-        coloured.  Does not affect patch count or layout geometry.
+        ArgyllCMS puts narrow bars, called spacers, between the patches of
+        a strip, so that the instrument sees where one patch ends and the
+        next begins. Normally they are coloured. This option makes them
+        black and white.
 
-        Has no effect when "No Spacers" (-n) is enabled — this option
-        is greyed out and excluded from the printtarg command in that
-        case.
+        **If unsure:** leave it off. ArgyllCMS advises coloured spacers,
+        because they usually stand out better from the patches.
+
+        **When to try it:** if strips are often refused although you guide
+        the instrument carefully, and the coloured spacers look too
+        similar to the patches beside them on your paper.
+
+        It changes neither the patches nor how many fit on a page. It is
+        greyed out when "No Spacers" (-n) or "Force Colored Spacers" (-c)
+        is on.
 
     - flag: "-P"
       name: "Don't Limit Strip Length"
@@ -972,15 +1036,26 @@ parameters:
       affects_preview: true
       expert_only: true
       tooltip_title: "Don't Limit Strip Length (-P)"
+      tooltip_min_width: 480
       tooltip_body: |
-        By default printtarg caps strip length so that every strip
-        fits within the paper without overflow.  Enabling this flag
-        removes that limit, allowing very long strips.
-        Useful for narrow roll paper or when you want as few strips
-        as possible for a given patch count.
-        Warning: if the patch count is high, strips may extend
-        beyond the paper edge — verify the generated TIFF before
-        printing.
+        For the i1Pro family, ArgyllCMS makes strips no longer than the
+        ruler that comes with these instruments: about 240 mm of patches,
+        or 220 mm for the i1Pro 3 Plus. With this option the strips may be
+        as long as the paper allows.
+
+        **When to use it:** on paper longer than A4, such as A3 or A2, if
+        you can guide the instrument over the whole length, for example
+        along a longer ruler. More patches then fit on a page. On A4 there
+        is little to gain.
+
+        **What to watch:** a long strip has to be read in one steady
+        movement. If you leave the line, the whole strip has to be read
+        again. A print never becomes larger than the paper.
+
+        **If unsure:** leave it off.
+
+        It has no effect on the ColorMunki family and the SpectroScan,
+        because ArgyllCMS sets no such limit for them.
 
     - flag: "-N"
       name: "Declare extra inks as alpha channels"
@@ -1051,28 +1126,26 @@ parameters:
       affects_preview: false
       expert_only: true
       tooltip_title: "Include Calibration Without Applying (-I)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Use this when your printer or RIP already applies a
-        calibration curve natively, for example a production inkjet
-        RIP with its own linearisation LUT, or a printer with
-        built-in density calibration.
+        Use this when your printer or its print software (a RIP) already
+        applies a calibration by itself while it prints.
 
-        In this case you do not want printtarg to remap the patch
-        values (the printer handles that itself), but you do want
-        colprof to know about the calibration.  -I embeds the .cal
-        file into the .ti2 output as metadata only, leaving all patch
-        values untouched.
+        The patches of the chart then must not be changed as well. But it
+        helps ArgyllCMS to know the calibration, so that it can work out
+        the ink limits of the profile on the real ink amounts. This option
+        stores the calibration (a .cal file) in the chart as information
+        only. No patch is changed.
 
-        **Do not click Apply Calibration on the profile afterwards.**
-        The printer already applies the calibration, and putting it
-        into the profile as well would correct the colour twice.
+        **Do not click Apply Calibration on the profile afterwards.** The
+        printer already applies the calibration, and putting it into the
+        profile as well would correct the colour twice.
 
-        **Typical use:** professional inkjet RIPs (e.g. EFI Fiery,
-        Wasatch, ColorBurst) or printers with built-in linearisation
-        that is active during the profiling print run.
+        **If the printer cannot apply a calibration itself,** use "Apply
+        Calibration File" (-K) instead. Only one of the two can be used at
+        a time.
 
-        Mutually exclusive with "Apply Calibration" (-K): only one
-        calibration option can be active at a time.
+        If you do not work with a calibration, leave this empty.
 
     - flag: "-C"
       name: "Disable TIFF Compression"
@@ -1081,12 +1154,18 @@ parameters:
       affects_preview: false
       expert_only: true
       tooltip_title: "Disable TIFF Compression (-C)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Outputs uncompressed TIFF files instead of the default LZW
-        compression.  Uncompressed files are larger but universally
-        compatible with all RIPs and printer drivers.
-        Enable this if your print workflow refuses or mangles
-        compressed TIFFs.
+        Saves the chart files without making them smaller. Normally
+        ArgyllCMS packs them with LZW, a method that loses nothing: the
+        colours are exactly the same either way.
+
+        **If unsure:** leave it off. Nearly every program opens packed
+        TIFF files.
+
+        **When to switch it on:** if the program or RIP you print from
+        refuses the chart, or shows it damaged. The files then become
+        larger, but the print is the same.
 
     - flag: "-D"
       name: "Dither 8-bit from 16-bit"
@@ -1095,12 +1174,24 @@ parameters:
       affects_preview: false
       expert_only: true
       tooltip_title: "Dither 8-bit Output (-D)"
+      tooltip_min_width: 480
       tooltip_body: |
-        When generating an 8-bit TIFF, uses error-diffusion dithering
-        to down-sample from internal 16-bit precision.  This reduces
-        banding in smooth gradients that would otherwise be caused by
-        quantisation.
-        Only has an effect when 8-bit TIFF output is selected.
+        An 8-bit file has 256 steps for each colour channel. If a patch
+        needs a value between two steps, this option mixes the two
+        neighbouring steps in a fine pattern of dots, so that the patch
+        comes out right on average. Without it, the value is rounded to
+        the nearest step.
+
+        **If unsure:** leave it off. The rounding is very small, and
+        ChromIQ stores the rounded value with the chart, so the profile
+        knows what was really printed.
+
+        The fine pattern can also work against you: the printer lays its
+        own pattern of dots over it, and the two together can make the
+        patches uneven. Many printers do not gain anything from it.
+
+        It has no effect with 16-bit files, which have enough steps
+        already.
 
     - flag: "-U"
       name: "Suppress CUPS Color Management Header"
@@ -1109,13 +1200,17 @@ parameters:
       affects_preview: false
       expert_only: true
       tooltip_title: "Suppress CUPS CMM Header (-U)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Removes the 'cupsJobTicket: cups-disable-cmm' comment from
-        PostScript and EPS output files.  Some CUPS versions react
-        differently to this comment.
-        This option only affects PS/EPS output and has no effect on
-        TIFF files.  Enable only if you are experiencing unexpected
-        colour management being applied during printing.
+        Leaves out a line in PostScript and EPS files that asks the print
+        system (CUPS) not to change the colours.
+
+        **In ChromIQ it has no effect:** ChromIQ always makes TIFF charts,
+        and these do not contain that line. The option is only here
+        because ArgyllCMS has it. Leave it off.
+
+        To print a chart without colour changes, use the print settings
+        ChromIQ shows you when you print.
 
     - flag: "-R"
       name: "Randomisation Seed"
@@ -1127,13 +1222,26 @@ parameters:
       affects_preview: false
       expert_only: true
       tooltip_title: "Randomisation Seed (-R)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Sets the starting seed for the patch randomisation algorithm.
-        Using the same seed with the same patch count always produces
-        the same patch layout, making charts fully reproducible.
-        Useful for research or when you need to regenerate an
-        identical chart at a later date.
-        Has no effect when "Preserve Patch Order" (-r) is enabled.
+        The patches are mixed on the sheet by chance. The seed is the
+        number that chance starts from: the same number gives the same
+        order again.
+
+        **If unsure:** leave it switched off. ArgyllCMS then takes a new
+        number each time, writes it on the printed chart, and stores it in
+        the chart file.
+
+        **When to use it:** when you need the very same chart a second
+        time. Type in the number from the first chart. The patches, the
+        paper, the instrument and all layout settings have to be the same
+        as well; otherwise the order changes in spite of the seed.
+
+        A chart you have already made can simply be printed again. You
+        need no seed for that.
+
+        It has no effect when "Preserve Patch Order (no randomise)" (-r)
+        is on.
 
     - flag: "-Q"
       name: "Quantize Bits"
@@ -1145,13 +1253,25 @@ parameters:
       affects_preview: false
       expert_only: true
       tooltip_title: "Quantize Patch Values (-Q)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Rounds all patch colour values to fit within the specified
-        bit depth before generating the chart.  For example, -Q 8
-        rounds all values to 8-bit (256-level) precision.
-        Use this when your printer pipeline introduces banding at a
-        specific bit depth and you want to test at exactly that
-        precision level.
+        Rounds the colour values of all patches to what your way of
+        printing can really pass on, and stores these rounded values with
+        the chart. The profile is then built from the values that reached
+        the printer.
+
+        The number is in bits: 8 bits are 256 steps for each channel, 16
+        bits are 65,536.
+
+        **If unsure:** leave it switched off. ArgyllCMS then rounds to fit
+        the TIFF file by itself: to 8 bits for an 8-bit file, and to 16
+        bits for a 16-bit file or one with dithering.
+
+        **When to use it:** if you make 16-bit charts, but the printer
+        driver or RIP only passes on 8 bits. Then choose 8.
+
+        Numbers below 8 make the colours coarser and are only of use for
+        experiments.
 
     - flag: "-A"
       name: "Spacer-Only Scale"
@@ -1163,17 +1283,23 @@ parameters:
       affects_preview: false
       expert_only: true
       tooltip_title: "Spacer-Only Scale (-A)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Applies an additional scaling factor to the spacer bars only,
-        without changing the patch dimensions set by -a.
-        Values above 1.0 make spacers wider; below 1.0 make them
-        narrower.  Useful for instruments that need extra separation
-        between strips or when you want to reclaim space by narrowing
-        spacers while keeping patch size constant.
+        Makes the narrow bars between the patches of a strip (the spacers)
+        longer or shorter. The patches keep the size set under Patch Size
+        Scale. 1.0 is the normal size.
 
-        Has no effect when "No Spacers" (-n) is enabled — this option
-        is greyed out and excluded from the printtarg command in that
-        case.
+        **Longer, above 1.0:** if strips are refused because the
+        instrument does not see where one patch ends and the next begins.
+        Fewer patches then fit in a strip.
+
+        **Shorter, below 1.0:** a few more patches fit in a strip, but the
+        instrument may miss the change from one patch to the next.
+
+        **If unsure:** leave it switched off.
+
+        It is greyed out when "No Spacers" (-n) is on. The SpectroScan has
+        no spacers, so it makes no difference there.
 
     - flag: "-n"
       name: "No Spacers"
@@ -1182,15 +1308,22 @@ parameters:
       affects_preview: false
       expert_only: true
       tooltip_title: "No Spacers (-n)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Removes all spacer bars between patches and strips.  Spacers
-        normally help the instrument identify strip boundaries and
-        direction.
-        Disable spacers only if your measurement workflow explicitly
-        does not rely on them (e.g. some flatbed scanner setups).
+        Leaves out the bars between the patches (the spacers), so that one
+        patch touches the next. More patches then fit in a strip.
 
-        When enabled, "Force B&W Spacers" (-b) and "Spacer-Only Scale"
-        (-A) are automatically disabled since both only affect spacers.
+        **If unsure:** leave this off. The spacers show the instrument
+        where a patch ends. Without them two similar patches next to each
+        other can be taken for one, and the strip is refused or misread.
+
+        **When it can work:** with a small chart whose patches are mixed.
+        ArgyllCMS advises against it for charts with more than 200
+        patches, and when the patches keep their order.
+
+        While this is on, "Force B&W Spacers" (-b), "Force Colored
+        Spacers" (-c) and "Spacer-Only Scale" (-A) are greyed out, because
+        there are no spacers left to change.
 
     - flag: "-c"
       name: "Force Colored Spacers"
@@ -1199,12 +1332,20 @@ parameters:
       affects_preview: false
       expert_only: true
       tooltip_title: "Force Colored Spacers (-c)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Forces inter-patch spacer areas to be rendered in colour
-        rather than the default (which may be black/white depending
-        on the instrument profile).  Can improve strip recognition
-        on some colour inkjet devices where black spacers have low
-        contrast against dark patches.
+        Asks ArgyllCMS for coloured bars (spacers) between the patches of
+        a strip.
+
+        **You normally do not need this:** coloured spacers are already
+        what ArgyllCMS makes for instruments that read strips. Switching
+        this on does not change such a chart. For a printer with a grey
+        channel only, the spacers stay black and white in any case.
+
+        It is greyed out when "No Spacers" (-n) is on. If you want black
+        and white bars instead, use "Force B&W Spacers" (-b).
+
+        If unsure, leave it off.
 
   # ====================================================================
   # colprof — create ICC printer profile from measurements (.ti3 → .icc)
