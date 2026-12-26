@@ -26,10 +26,16 @@
  * CQ_WIRE_SHORT_AT=<k>: the dark read of the k-th press comes back short, as
  * an instrument's "Read less bytes for measurement read than expected".
  * 4.3.130 (the opt-in red at once): CQ_WIRE_UV_READINGS=<n>: the closing press
- * is a tap, its pass has n readings. CQ_WIRE_RED=ctl | bulk: the red's request
- * times out, or its 2990 bytes stop half way. CQ_WIRE_RED_MS=<n>: how long the
- * red's bytes take (93 ms as recorded). CQ_WIRE_UV=timeout: the UV pass's read
+ * is a tap, its pass has n readings. CQ_WIRE_UV=timeout: the UV pass's read
  * times out and the ruler stream runs on.
+ * 4.3.131: every light program takes the time a real i1Pro 2 was recorded to
+ * take, per 64-byte packet: 5.7 ms while the ruler stream runs (5.65 to 5.76 in
+ * 21 recorded blues), 2.0 ms while it does not (1.95 to 1.99 in 24 writes), and
+ * the driver's TIME LIMIT is real: a write that needs longer comes back at the
+ * limit as timed out with the packets that fitted ("WIRE LIGHT-TIMEOUT <written>
+ * of <size>"). CQ_WIRE_OPEN_US / CQ_WIRE_CLOSED_US=<n>: another rate, in
+ * microseconds a packet. CQ_WIRE_RED=ctl | bulk | stall: the request of a red
+ * over the open stream times out, or half of its bytes are taken, or none.
  * And ONE planted fault, modelled on a tester's i1Pro 2 (two lost connections
  * on 29 Nov 2026): a LIT trigger that does not carry "ruler end" sent while
  * the stream is open (a dark one before the UV pass is what i1Profiler sends
@@ -87,7 +93,8 @@ static int short_at = 0;				/* CQ_WIRE_SHORT_AT: this press's dark read comes ba
 static int uv_readings = 0;			/* CQ_WIRE_UV_READINGS */
 static int uv_timeout = 0;				/* CQ_WIRE_UV=timeout */
 static const char *red_fault = "";		/* CQ_WIRE_RED */
-static int red_ms = 0;					/* CQ_WIRE_RED_MS */
+static int open_us = 5700;				/* CQ_WIRE_OPEN_US: a 64-byte packet over the open stream */
+static int closed_us = 2000;			/* CQ_WIRE_CLOSED_US: ...with the stream closed */
 static volatile int presses = 0;
 static volatile int scanning = 0;
 static volatile int stream_open = 0;	/* the ruler stream runs */
@@ -120,7 +127,7 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 		return ICOM_TO;
 	}
 	if ((request & 0xff) == 0xD6 && rwsize == 4 && strcmp(red_fault, "ctl") == 0
-	 && rwbuf[2] == (2990 >> 8) && rwbuf[3] == (2990 & 0xff) && stream_open) {
+	 && (((rwbuf[2] << 8) | rwbuf[3]) == 2990 || ((rwbuf[2] << 8) | rwbuf[3]) == 702) && stream_open) {
 		msec_sleep((int)(tout * 1000.0));
 		return ICOM_TO;
 	}
@@ -179,13 +186,23 @@ static int fake_write(icoms *p, usb_cancelt *c, int ep, unsigned char *wbuf,
 		*bwritten = 0;
 		return ICOM_TO;
 	}
-	if (wsize == 2990 && stream_open) {
-		if (red_ms > 0)
-			msec_sleep(red_ms);
-		if (strcmp(red_fault, "bulk") == 0) {
-			*bwritten = 1024;
+	if ((ep & 0xff) == 0x03) {
+		int us = stream_open ? open_us : closed_us;
+		int packets = (wsize + 63) / 64, limit = (int)(tout * 1e6), take = packets;
+		/* a red: its first step lights the red LEDs (0x09) */
+		if (stream_open && wsize >= 702 && wbuf[12] == 0x09 && red_fault[0] != 0
+		 && strcmp(red_fault, "ctl") != 0)
+			take = strcmp(red_fault, "bulk") == 0 ? packets / 2 : 0;
+		if (take < packets || packets * us > limit) {
+			if (take > limit / us)
+				take = limit / us;
+			msec_sleep(limit / 1000);
+			*bwritten = 64 * take;
+			fprintf(stderr, "WIRE LIGHT-TIMEOUT %d of %d\n", *bwritten, wsize);
+			fflush(stderr);
 			return ICOM_TO;
 		}
+		msec_sleep(packets * us / 1000);
 	}
 	*bwritten = wsize;
 	return ICOM_OK;
@@ -563,8 +580,10 @@ int main(int argc, char *argv[]) {
 		uv_timeout = 1;
 	if (getenv("CQ_WIRE_RED") != NULL)
 		red_fault = getenv("CQ_WIRE_RED");
-	if (getenv("CQ_WIRE_RED_MS") != NULL)
-		red_ms = atoi(getenv("CQ_WIRE_RED_MS"));
+	if (getenv("CQ_WIRE_OPEN_US") != NULL)
+		open_us = atoi(getenv("CQ_WIRE_OPEN_US"));
+	if (getenv("CQ_WIRE_CLOSED_US") != NULL)
+		closed_us = atoi(getenv("CQ_WIRE_CLOSED_US"));
 	if (getenv("CQ_WIRE_LAMP_OK") != NULL)
 		lamp_ok_left = atoi(getenv("CQ_WIRE_LAMP_OK"));
 #ifdef NT

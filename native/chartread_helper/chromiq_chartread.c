@@ -2762,8 +2762,9 @@ static int cq_lights_drv_owed_ms(void) {
 static const char *cq_lights_name2(int seq) {
 	static const char *names[] = { "?", "white", "off_slow", "off_now",
 	                               "pulse", "green2", "red2", "blue",
-	                               "blue_right" };	/* 4.3.53 */
-	return seq >= 1 && seq <= 8 ? names[seq] : "?";
+	                               "blue_right",	/* 4.3.53 */
+	                               "red2_short" };	/* 4.3.131 */
+	return seq >= 1 && seq <= 9 ? names[seq] : "?";
 }
 
 /* 4.3.52 (Preferences > Beta, under the lights; the owner, 2026-11-20): the
@@ -2787,9 +2788,11 @@ static unsigned int cq_lights_blue_due = 0;	/* msec_time() the blue is due; 0 = 
 
 /* 4.3.130 (Preferences > Beta, OFF by default; the owner, 25 Dec 2026):
  * --lights-red-at-once. In a hand dual scan with an i1Pro 2 and result
- * signals, a first pass ArgyllCMS refused is shown with RED2 at the blue's
+ * signals, a first pass ArgyllCMS refused is shown in red at the blue's
  * moment, over the open ruler stream, instead of after the closing press.
- * NEVER TRIED ON AN INSTRUMENT, never recorded in that place. So:
+ * 4.3.130 sent RED2 there: on a real i1Pro 2 the write timed out 3 of 3
+ * times. Since 4.3.131 the short red (cq_i1pro2_red.h), NEVER TRIED ON AN
+ * INSTRUMENT, never recorded in that place. So:
  *  - once per refused pass, never after a press or with a Stop kept;
  *  - the trigger after it waits at least the ordinary 2.1 s (RULE B),
  *    also when the user chose a shorter wait;
@@ -2918,8 +2921,11 @@ static void cq_red_send(void) {
 		cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"skipped\",\"why\":\"refused\"}");
 		return;
 	}
-	cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"%s\",\"write_ms\":%d}",
-	            r > 0 ? "sent" : "failed", (int)(cq_red_end - t0));
+	/* the bytes written tell a write cut short by the time limit from an
+	 * instrument that took nothing (4.3.131) */
+	cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"%s\",\"write_ms\":%d,"
+	            "\"wrote\":%d}", r > 0 ? "sent" : "failed", (int)(cq_red_end - t0),
+	            i1pro2_cq_lights_wrote);
 	if (r > 0) {
 		/* the closing press waits the ordinary quiet time, whatever the user
 		 * chose; put back in cq_dd_strip */
@@ -7294,7 +7300,7 @@ int main(int argc, char *argv[]) {
 				 * before it relies on it. One JSON line, then exit 0.
 				 * "legacy_labels": reads sheets ChromIQ's layout engine
 				 * printed with its pre-4.3.3-beta.7 labels as printed. */
-				printf("{\"caps\":[\"legacy_labels\",\"file_as\",\"file_as_keeps_earlier\",\"turn\",\"gestures\",\"button_test\",\"i1pro2_lights\",\"i1pro3_lights\",\"lights_signals\",\"lights_during_reading\",\"ruler_check\",\"i1pro3_conditions\",\"margin_tolerance\",\"i1pro2_dual_conditions\",\"i1pro2_dual_scan\",\"i1io_table_dual\",\"conditions_kept\",\"lights_quiet\",\"i1pro2_dual_blue\",\"instrument_waits\",\"i1pro2_dual_fresh_start\",\"lamp_off_i1pro2\",\"spot_session\",\"wrong_strip_switch\",\"expected_d65\",\"i1pro2_red_at_once\"],\"build\":\"%s\"}\n",
+				printf("{\"caps\":[\"legacy_labels\",\"file_as\",\"file_as_keeps_earlier\",\"turn\",\"gestures\",\"button_test\",\"i1pro2_lights\",\"i1pro3_lights\",\"lights_signals\",\"lights_during_reading\",\"ruler_check\",\"i1pro3_conditions\",\"margin_tolerance\",\"i1pro2_dual_conditions\",\"i1pro2_dual_scan\",\"i1io_table_dual\",\"conditions_kept\",\"lights_quiet\",\"i1pro2_dual_blue\",\"instrument_waits\",\"i1pro2_dual_fresh_start\",\"lamp_off_i1pro2\",\"spot_session\",\"wrong_strip_switch\",\"expected_d65\",\"i1pro2_red_short\"],\"build\":\"%s\"}\n",
 				       cq_helper_build_string());
 				fflush(stdout);
 				return 0;
