@@ -458,3 +458,61 @@ def test_a_run_without_settings_is_offered_the_calibration(chart_tab, engine):
     panel = tab._manual_layout_panel
     assert panel.cal_settings() == (None, False)
     assert bool(panel.cal_path_edit.text()) is engine
+
+
+@pytest.mark.parametrize("where", ["no record", "New run", "held New run"])
+def test_opening_a_run_offers_the_calibration(chart_tab, tmp_path,
+                                              monkeypatch, where):
+    """The same offer through the method that really opens a run."""
+    import json
+    import types
+
+    from workflow.per_target_settings import snapshot
+    tab = chart_tab(use_chromiq_layout_engine=False)
+    cal = tab._file_mgr.project().calibration
+    cal.ensure_dir()
+    cal.cal_path.write_text(_cal())
+    tab._target_ctl = types.SimpleNamespace(target=types.SimpleNamespace(
+        is_calibration=lambda: False, is_new_run=lambda: where != "no record",
+        is_verification=lambda: False))
+    meta = types.SimpleNamespace(create_chart_settings={}, create_chart_ui={})
+    store = types.SimpleNamespace(load_meta=lambda: meta)
+    monkeypatch.setattr(tab, "_target_settings_store",
+                        lambda: store if where == "no record" else None)
+    seed = tmp_path / "seed.json"
+    if where == "held New run":
+        seed.write_text(json.dumps(snapshot(tab)))
+    monkeypatch.setattr(tab, "_new_run_seed_path", lambda: seed)
+    assert not tab._manual_cal_k_pw.get_raw_value()
+    tab.load_target_settings()
+    for pw in (tab._manual_cal_k_pw, tab._manual_cal_i_pw):
+        assert pw.get_raw_value() == str(cal.cal_path)
+        assert not pw.is_enabled_by_user
+
+
+def test_generate_refuses_a_backwards_calibration(chart_tab, tmp_path,
+                                                  monkeypatch):
+    """The same refusal through the button's own method."""
+    tab = chart_tab(use_chromiq_layout_engine=False)
+    seen, built = [], []
+    monkeypatch.setattr("ui.tabs.tab_chart.InfoDialog",
+                        lambda title, body, *_a, **_k: type("D", (), {
+                            "exec": lambda s: seen.append(body)})())
+
+    class Stop(Exception):
+        pass
+
+    def build(*_a):
+        built.append(1)
+        raise Stop
+    monkeypatch.setattr(tab, "_log_chart_build", build)
+    cal = tmp_path / "a.cal"
+    tab.set_cal_file_paths(cal)
+    tab._manual_cal_k_pw._enable_check.click()
+    cal.write_text(_cal(curves=((1, 1, 1), (0, 0, 0))))
+    tab._on_generate()
+    assert len(seen) == 1 and str(cal) in seen[0] and not built
+    cal.write_text(_cal(curves=((0, 0, 0), (1, 1, 1))))
+    with pytest.raises(Stop):
+        tab._on_generate()
+    assert len(seen) == 1 and built
