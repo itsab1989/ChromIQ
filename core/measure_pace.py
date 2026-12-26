@@ -725,48 +725,44 @@ def _calculation_note(key) -> str:
         # Returning early also keeps the other six rows' text byte-identical,
         # which is the difference between one new catalogue key and seven.
         return tr(
-            "\n\nWHY THIS ROW HAS NO READINGS PER SECOND\n"
-            "Every other instrument here keeps sampling while you swipe, so a "
-            "rate tells ChromIQ how many readings a patch received. A CR30 "
-            "takes exactly one reading each time you press its button, so "
-            "there is no rate to apply and the cell shows N/A.\n\n"
-            "For the record, since the number is easy to find and easy to "
-            "misread: driven from a computer over the cable, a CR30 can "
-            "complete about 3.2 readings a second, measured on real hardware. "
-            "ChromIQ never drives it that way, because you press the button "
-            "yourself, so that figure describes nothing you will see. Nothing "
-            "on this row is used when you measure with a CR30.")
+            "\n\n"
+            "**Why this row has no readings per second:** the other "
+            "instruments keep measuring while you slide them. A CR30 takes "
+            "exactly one reading each time you press its button, so the cell "
+            "shows N/A.\n\n"
+            "Driven from a computer over the cable, a CR30 can do about 3.2 "
+            "readings a second, measured on real hardware. ChromIQ never "
+            "drives it that way, because you press the button yourself.")
     head = tr(
-        "\n\nHOW THE THREE NUMBERS ON THIS ROW ARE USED\n"
-        "The figure at the end of the row answers one question: with the "
-        "settings on this row, what is the fastest a strip may be read before "
-        "ChromIQ says you were quick?\n\n"
-        "  patches per strip × minimum readings per patch = readings the strip "
+        "\n\n"
+        "**The three numbers of this row:**\n"
+        "• **Readings per second:** how often the instrument measures. That "
+        "is a property of the instrument, so there is normally no need to "
+        "change it.\n"
+        "• **Patches per strip:** how many patches one strip of your charts "
+        "holds. It only changes the time shown at the end of the row, and "
+        "nothing about how you measure.\n"
+        "• **Minimum readings per patch:** the limit itself. If you read a "
+        "patch faster than this, ChromIQ mentions it.\n\n"
+        "**The time at the end of the row** is the shortest time for one "
+        "strip:\n"
+        "patches per strip × minimum readings per patch = readings the strip "
         "needs\n"
-        "  readings the strip needs ÷ readings per second = seconds the strip "
-        "needs\n\n"
-        "•  Readings per second is the instrument's own sampling rate, from its "
-        "specification. It rarely needs touching.\n"
-        "•  Patches per strip is how many patches one strip of your charts "
-        "holds. It is used for the figure at the end of the row and for nothing "
-        "else — it changes nothing about how you measure.\n"
-        "•  Minimum readings per patch is the limit itself: read a patch faster "
-        "than this while measuring and ChromIQ mentions it.")
+        "readings the strip needs ÷ readings per second = seconds the strip "
+        "needs")
     if not min_samples or not patches or not hz:
         return head + tr(
-            "\n\nOn this row the minimum is Off and no strip length applies, so "
-            "nothing is judged and no speed is shown. Set a minimum above Off, "
-            "and a number of patches per strip, and this instrument is judged "
-            "like any other.")
+            "\n\n"
+            "On this row the minimum is Off, so no time is shown and ChromIQ "
+            "never says that you were too fast.")
     readings = patches * min_samples
     return head + tr(
-        "\n\nWith the values ChromIQ starts this row with — {patches} patches "
-        "per strip, {n} readings per patch, {hz} readings per second — a strip "
-        "needs {patches} × {n} = {readings} readings, and {readings} ÷ {hz} = "
-        "{secs} seconds. Set the patches per strip to the length of a strip on "
-        "your own charts and the figure follows as you type, so a minimum can "
-        "be chosen by the reading speed it implies rather than worked out on "
-        "paper."
+        "\n\n"
+        "With the values this row starts with ({patches} patches per strip, "
+        "{n} readings per patch, {hz} readings per second), a strip needs "
+        "{patches} × {n} = {readings} readings, and {readings} ÷ {hz} = "
+        "{secs} seconds. Type how many patches a strip of your own chart "
+        "holds, and the time follows."
     ).format(patches=patches, n=min_samples, hz=int(hz), readings=readings,
              secs=decimal_text(readings / hz, 1))
 
@@ -784,9 +780,10 @@ def explanation_for(key) -> "tuple[str, str]":
     rate = int(hz)
     target = _target_ms(key)
     closing = tr(
-        "\n\nWith {n} readings at {hz} readings per second, one patch has to "
-        "last at least {ms} ms. Read a strip faster than that and ChromIQ "
-        "mentions it; read it at a comfortable pace and it says nothing."
+        "\n\n"
+        "With {n} readings at {hz} readings per second, one patch has to last "
+        "at least {ms} ms. If you read a strip faster than that, ChromIQ "
+        "mentions it."
     ).format(n=min_samples, hz=rate, ms=target) if min_samples else ""
 
     if key == "i1pro":
@@ -908,10 +905,9 @@ def explanation_for(key) -> "tuple[str, str]":
             "Chart."
         ) + _calculation_note(key)
     return tr("This instrument"), tr(
-        "ChromIQ has no measured figures for this instrument, so it is judged "
-        "by the slowest rate in the i1Pro family. Assuming a faster instrument "
-        "than the one in your hand would let a hurried swipe pass unremarked, "
-        "which is the failure that costs you a re-read."
+        "ChromIQ has no measured numbers for this instrument, so it uses "
+        "those of the slowest i1Pro. That is the safe choice: ChromIQ then "
+        "rather tells you once too often that a strip was read too fast."
     ) + closing + _calculation_note(key)
 
 
