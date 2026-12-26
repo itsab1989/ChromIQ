@@ -76,7 +76,7 @@ def test_the_help_on_the_master_box_explains_the_greying(panel):
     assert "half a patch" in text, (
         "the help states the restriction without the half-patch stagger that "
         "causes it")
-    assert "seam" in text, (
+    assert "point between two patches" in text, (
         "the help does not say what a dash would point AT instead of a patch")
 
 

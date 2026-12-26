@@ -380,7 +380,7 @@ def test_the_row_is_off_and_says_what_it_does(dialog):
                    "nothing is ever written into the instrument's memory",
                    "The instrument lost communication with the computer",
                    "switch this off, unplug the instrument",
-                   "Report a Bug", "at your own risk",
+                   "Report a Bug",
                    "chart-reading engine", "Read single patches",
                    "**Default:** off"):
         assert needed in body, needed

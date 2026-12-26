@@ -3577,8 +3577,9 @@ class LayoutOptionsPanel(QWidget):
             + "\n\n" + tr(
                "On a chart with hexagons, only one pair of edges can have "
                "dashes: the sides on a normal honeycomb, top and bottom with "
-               "“Straight strips”. The other pair is greyed, because its "
-               "dashes would point between two patches.\n\n"
+               "“Straight strips”. The other pair is greyed: along it, the "
+               "patches are shifted by half a patch, so its dashes would "
+               "point between two patches.\n\n"
                "**If unsure:** leave the pair that is offered ticked. If you "
                "untick it, no dashes are printed at all."), self), 0, 2)
         self._hm_tip = hmg.itemAtPosition(0, 2).widget()
@@ -10337,7 +10338,10 @@ class LayoutOptionsPanel(QWidget):
             return
         supported = bool(supported) or bool(one_axis_only)
         grp.setEnabled(supported)
-        tip = "" if supported else reason
+        # No caller refuses the whole group today (a honeycomb keeps one pair of
+        # edges); if one does without a reason, the hover still says something.
+        tip = "" if supported else (reason or tr(
+            "Ruler helper markers cannot be printed on this chart."))
         for w in (grp, self.helper_markers_cb, self.helper_marker_edge,
                   self.helper_marker_len, self.helper_marker_per_patch,
                   self.helper_markers_top_bottom, self.helper_markers_sides):

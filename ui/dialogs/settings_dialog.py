@@ -11799,8 +11799,8 @@ def i1pro2_dual_scan_help() -> str:
            "the i1iO 2 table."),
         tr("**If your instrument has no UV light:** some were built without "
            "it, for example an ES-2000 with the part number EO2-XR-UF. "
-           "ChromIQ notices that by itself, measures M0 as always and says "
-           "why in the Measure log."),
+           "ChromIQ notices that by itself, measures as always, without the "
+           "dual scan, and says why in the Measure log."),
         tr("**What else to know:** below this option you see which instrument "
            "ChromIQ expects, and you can change it. The dual scan does not "
            "work together with “High resolution spectral mode (-H)”. Nothing "

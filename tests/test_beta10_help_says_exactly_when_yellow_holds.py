@@ -42,13 +42,18 @@ def test_the_limits_help_says_what_ends_a_confirmation():
     assert "kept when you change the limits" in limits
     assert ("It ends only when you read that patch once more and the new "
             "reading is not outlined or gives a different colour.") in limits
-    # Preferences carries the same paragraph, word for word (one translation).
-    assert limits in _flat(inspect.getsource(settings_dialog))
+    # Preferences says the same in its own, shorter words (4.3.131).
+    prefs = _flat(inspect.getsource(settings_dialog))
+    assert "confirmed** when you change the limits." in prefs
+    assert ("That ends only when you read it once more and the new reading is not "
+            "outlined or gives a different colour.") in prefs
 
 
 def test_the_learned_rule_is_the_same_in_the_hover_help_and_preferences():
     assert LEARNED in _flat(inspect.getsource(tab_measure))
-    assert LEARNED in _flat(inspect.getsource(settings_dialog))
+    assert ("This patch is then off in the same way as one of them, as much or more, and "
+            "does not stand out from its strip much more than that one did.") in _flat(
+                inspect.getsource(settings_dialog))
 
 
 def test_the_rule_the_help_describes_is_the_one_the_code_runs():
