@@ -379,6 +379,13 @@ DEFAULTS: dict[str, Any] = {
     #: ChromIQ's driver); 0 to 10. Not 2.1 = --lights-quiet-ms; 2.1 = the
     #: command line stays as it was. The i1Pro 3 has no quiet time.
     "i1pro2_lights_quiet_s":     _LIGHTS_QUIET_DEFAULT_S,   # 2.1, written once
+    #: ...and (4.3.130; the owner, 2026-12-25: a way for one tester to try it
+    #: "without any regression for others"): in a hand dual scan with result
+    #: signals, the red light right after a refused first pass instead of only
+    #: after the closing press (--lights-red-at-once). OPT-IN: never tried on an
+    #: instrument, never recorded there. Off = the command line and every byte
+    #: sent as before.
+    "i1pro2_red_at_once":        False,
     #: ...and (4.3.53; the owner, 2026-11-20: "repurpose the one waiting time
     #: option to all of the waiting times") the other waits around a reading,
     #: in seconds, each default written once in core/instrument_waits.py: after

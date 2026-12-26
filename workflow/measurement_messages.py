@@ -16443,6 +16443,40 @@ M_DUAL_PASS_ONE_REFUSED = _m(
     "edge of the paper. Its second pass follows as always.",
     approved=False)
 
+#: 4.3.130 (opt-in, Preferences > Beta; the owner, 25 Dec 2026): the same with the
+#: red light at once: the press waits until the red has flashed twice, because the
+#: trigger after a light change waits 2.1 s (an earlier press is kept, not lost).
+M_DUAL_PASS_ONE_REFUSED_RED = _m(
+    "M-DUAL-PASS-ONE-REFUSED-RED",
+    "Strip {strip}: pass 1 did not read. Wait until the red light has flashed twice, then press the button once",
+    "The first pass of strip {strip} did not read, so ChromIQ does not ask for "
+    "its second pass. Do not read the second pass. The instrument now flashes "
+    "red twice. Leave it where it is and wait until it has done so. Then press "
+    "its button once, briefly. If no red light comes within about three "
+    "seconds, press once anyway. That press lets the instrument go on; ChromIQ "
+    "uses nothing from it. Then read pass 1 of strip {strip} again, as "
+    "usual. Start on the white paper just before the first patch, not at the "
+    "edge of the paper. Its second pass follows as always.",
+    approved=False)
+
+#: 4.3.130 (opt-in): the red could not be sent, or the press after it did not close
+#: the instrument's ruler stream (helper event dual_red_replug). The engine has saved
+#: the readings and ended; nothing more was sent.
+M_DUAL_RED_REPLUG = _m(
+    "M-DUAL-RED-REPLUG",
+    "Unplug the i1Pro 2, plug it in again, then continue",
+    "ChromIQ tried to show the red light right after the first pass of strip "
+    "{strip}, and then the instrument did not answer as it should. To be safe, "
+    "ChromIQ has ended the measurement. The strips you have already read are kept.\n\n"
+    "Unplug the i1Pro 2 from the computer, wait a few seconds, and plug it in "
+    "again. Then press Continue Measurement to carry on after the strips "
+    "already saved. If no strip was saved yet, the button says Start "
+    "Measurement: press that.\n\n"
+    "If this happens again, switch off \u201c{option}\u201d in Preferences > "
+    "Beta. Please send us the app log: this option has never been tried on a "
+    "real instrument before, and your log shows what happened.",
+    approved=False)
+
 #: 4.3.72 (helper 2026-11-29a; a tester's i1Pro 2 lost its connection twice when
 #: a measurement was stopped during this wait): Stop or End measurement while a
 #: dual strip waits for its press. The instrument's ruler stream is open and only
@@ -16547,7 +16581,7 @@ M_DUAL_RESTART_DROPPED = _m(
     "Restart Instrument: please start again yourself",
     "ChromIQ did not start the measurement again by itself, because the readings could not be saved, or because a different target, run or chart is open now than when you pressed Restart Instrument." "\n\n"
     "Everything that was saved is kept." "\n\n"
-    "Check that the right chart is open, then press Start Measurement. If strips were already saved, tick Continue Measurement to carry on after them.",
+    "Check that the right chart is open. If strips were already saved, make sure that “Refine / resume existing measurement (-r)” is ticked, then press Continue Measurement to carry on after them. If no strip was saved yet, press Start Measurement.",
     approved=False)
 
 #: 4.3.118 (issue 226): the instrument was asked to open and has not answered
@@ -20534,6 +20568,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_PASS_ONE, M_DUAL_PASS_TWO, M_DUAL_PASS_TWO_UNREAD,
     M_DUAL_PASS_ONE_REFUSED, M_DUAL_PASS_ONE_AGAIN,
     M_DUAL_PRESS_TO_END, M_DUAL_REPLUG,
+    M_DUAL_PASS_ONE_REFUSED_RED, M_DUAL_RED_REPLUG,
     M_DUAL_PASS_FAILED, M_DUAL_SPOT_FAILED, M_DUAL_ENDED, M_DUAL_ON,
     M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED, M_DUAL_FILTER_OFF_PARENT,
     M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_TOO_FAST,

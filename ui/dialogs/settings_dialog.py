@@ -3860,7 +3860,9 @@ class SettingsDialog(QDialog):
 
         # The "turned" i1Profiler export (workflow.i1profiler_turned): one
         # ChromIQ print that i1Profiler can read too, after a quarter turn.
-        from workflow.i1profiler_turned import I1PRO2_VERSION_NOTE
+        from workflow.i1profiler_turned import (I1PRO2_VERSION_NOTE,
+                                                LONG_STRIPS_RULE, SPACERS_RULE,
+                                                SPACERS_TRIED, TRIED_NOTE)
         self._i1p_turned_check = QCheckBox(
             tr("Also write an i1Profiler chart that matches the printed "
                "ChromIQ sheet (i1Pro 2, i1Pro 3 and i1iO, beta)"), self)
@@ -3924,7 +3926,7 @@ class SettingsDialog(QDialog):
                   "yet."),
                tr(
                   "Which charts: an RGB chart made by ChromIQ's layout engine "
-                  "for the i1Pro, with no spacers between the patches and every "
+                  "for the i1Pro, with every "
                   "strip full. Any paper size works, portrait or landscape, and "
                   "so does any number of patches per strip: ChromIQ sets the "
                   "width of i1Profiler's page so that each i1Profiler row holds "
@@ -3937,13 +3939,16 @@ class SettingsDialog(QDialog):
                   "mm long, for the i1Pro 2 and the i1Pro 3 alike: 7 mm is as "
                   "short as i1Profiler lets you make a patch for the i1Pro 2, "
                   "and 25 mm is the longest patch i1Profiler makes. So any "
-                  "patch length from 7 to 25 mm works for both. A strip may be up "
-                  "to 241.5 mm long, the longest row i1Profiler makes; "
+                  "patch length from 7 to 25 mm works for both. On strips longer "
+                  "than 241.5 mm, make the patches at least 7.2 mm long. A strip "
+                  "may be up to 249 mm long; "
                   "ChromIQ's own strips end at 240 mm unless you set a longer "
                   "“Strip length limit”. A very large chart can be too much for "
                   "one i1Profiler page, which is at most 1270 mm tall: with 8 "
                   "mm wide strips that is about 150 strips (some 3,600 patches) "
                   "in all. Such a chart gets only the note, which says so."),
+               tr(SPACERS_RULE) + " " + tr(SPACERS_TRIED),
+               tr(LONG_STRIPS_RULE),
                tr(
                   "Charts made with ChromIQ 4.3.17: their i1Profiler files were "
                   "written for a quarter turn anticlockwise (strip A the bottom "
@@ -4008,10 +4013,7 @@ class SettingsDialog(QDialog):
                   "A4, Letter, A4 landscape, 4 x 6 inch and 5 x 7 inch paper: "
                   "in i1Profiler 3.8.8 with the i1Pro 3 file, and in "
                   "i1Profiler 3.8.6, the last version that supports the "
-                  "i1Pro 2, with the i1Pro 2 file. Nobody has yet read such a "
-                  "sheet with a "
-                  "real instrument or imported a real i1Profiler measurement "
-                  "of one. Check the result before you rely on it."),
+                  "i1Pro 2, with the i1Pro 2 file.") + " " + tr(TRIED_NOTE),
                tr(
                   "With this off (the default), nothing changes: Create Chart "
                   "writes exactly the files it always wrote."),
@@ -4150,6 +4152,20 @@ class SettingsDialog(QDialog):
                            tr("Dual scan, blue light after the first pass:"),
                            tr("Dual scan: blue light after the first pass (beta)"),
                            i1pro2_blue_after_help())
+        # 4.3.130 (the owner, 2026-12-25): the opt-in red at once after a refused
+        # first pass, with the two dual scan rows it belongs to: the same indent,
+        # greyed (keeping its value) by the same condition, explained in its (i)
+        self._lights_red_check = QCheckBox(red_at_once_label(), self)
+        self._lights_red_check.setObjectName("i1pro2_red_at_once")
+        self._lights_red_tip = TooltipButton(
+            tr("Dual scan: red light at once (beta)"), i1pro2_red_at_once_help(),
+            self, min_width=620)
+        _lred = QHBoxLayout()
+        _lred.setContentsMargins(28, 0, 0, 0)
+        _lred.addWidget(self._lights_red_check)
+        _lred.addStretch()
+        _lred.addWidget(self._lights_red_tip)
+        _beta.addLayout(_lred)
         # the boxes start at the same place, whatever the language
         _lw = max(self._lights_signals_label.sizeHint().width(),
                   self._lights_reading_label.sizeHint().width(),
@@ -5369,7 +5385,7 @@ class SettingsDialog(QDialog):
 
         credit2 = QLabel(
             tr("Built on ArgyllCMS by Graeme Gill · Made possible by Knut Georg Larsson · "
-            "Testing & feedback: Nelson (Pharmacist), Alan Goldhammer"), self
+            "Testing & feedback: Nelson Lau (Pharmacist), Alan Goldhammer"), self
         )
         credit2.setAlignment(Qt.AlignmentFlag.AlignCenter)
         _ink(credit2, "#606060", " font-size: 11px;", level="faint")
@@ -7901,6 +7917,7 @@ class SettingsDialog(QDialog):
             1 if bool(s.get("i1pro2_lights_signals", True)) else 0)
         self._lights_reading_combo.setCurrentIndex(
             1 if bool(s.get("i1pro2_lights_during_reading", False)) else 0)
+        self._lights_red_check.setChecked(bool(s.get("i1pro2_red_at_once", False)))
         from core import i1pro2_lights_quiet as _lq
         self._lights_quiet_spin.setValue(_lq.seconds(s.get("i1pro2_lights_quiet_s")))
         from core import instrument_waits as _iw
@@ -8199,6 +8216,12 @@ class SettingsDialog(QDialog):
             label.setEnabled(blue)
             spin.setEnabled(blue)
             spin.setToolTip("" if blue else tr(
+                "Switch on the instrument lights with result signals and the "
+                "dual scan to choose this."))
+        red = getattr(self, "_lights_red_check", None)      # 4.3.130, the same
+        if red is not None:
+            red.setEnabled(blue)
+            red.setToolTip("" if blue else tr(
                 "Switch on the instrument lights with result signals and the "
                 "dual scan to choose this."))
 
@@ -9879,6 +9902,7 @@ class SettingsDialog(QDialog):
               bool(self._lights_signals_combo.currentData()))
         s.set("i1pro2_lights_during_reading",
               bool(self._lights_reading_combo.currentData()))
+        s.set("i1pro2_red_at_once", self._lights_red_check.isChecked())
         from core import i1pro2_lights_quiet as _lq
         s.set("i1pro2_lights_quiet_s", _lq.seconds(self._lights_quiet_spin.value()))
         # 4.3.53: the other waits, the same values as their settings-file keys
@@ -11473,6 +11497,42 @@ def i1pro2_lights_quiet_help() -> str:
     ))
 
 
+def red_at_once_label() -> str:
+    """The box of the opt-in red (4.3.130), named in the lights' help too."""
+    return tr("Dual scan, red light at once when the first pass did not read "
+              "(never tried)")
+
+
+def i1pro2_red_at_once_help() -> str:
+    """The (i) of the opt-in red after a refused first pass (4.3.130). Every
+    sentence is checked against chromiq_chartread.c ``cq_red_send`` and
+    ``cq_red_over`` and cq_i1pro2_red.h."""
+    return "\n\n".join((
+        tr("In an i1Pro 2 dual scan, the light stays as it is when the first "
+           "pass of a strip did not read: red comes only after you have pressed "
+           "the button once. With this on, the instrument flashes red twice "
+           "right away, about half a second after the pass."),
+        tr("**What you do then:** leave the instrument where it is, wait until "
+           "it has flashed red twice, then press the button once, briefly. If no "
+           "red light comes within about three seconds, press once anyway. If "
+           "you press too early, your press is not lost: ChromIQ uses it about "
+           "two seconds after the red light. No second red light follows. Then "
+           "read the first pass again."),
+        tr("**Nobody has tried this on a real instrument yet.** ChromIQ sends "
+           "the same red pattern it already sends at other times, but never "
+           "before at this moment. X-Rite's i1Profiler was recorded showing "
+           "blue here, never red."),
+        tr("**The worst we expect:** the instrument stops answering until you "
+           "unplug it and plug it in again. ChromIQ then ends the measurement "
+           "and tells you what to do. The strips you have already read are kept, and you can continue after "
+           "them. ChromIQ writes nothing into the instrument's memory."),
+        tr("This works only in an i1Pro 2 dual scan read by hand in strips, with "
+           "the instrument lights and their result signals switched on. If you "
+           "try it, please send us the app log, whether it worked or not."),
+        tr("**Default:** off"),
+    ))
+
+
 def i1pro2_lights_help() -> str:
     """The ⓘ of Preferences ▸ Beta ▸ the i1Pro 2 and i1Pro 3 lights (Basti,
     2026-11-13; the i1Pro 3 from jctay's recording, the same day).
@@ -11555,7 +11615,17 @@ def i1pro2_lights_help() -> str:
            "not been recorded doing that, because every recorded first pass ran "
            "from left to right. "
            "With this option or the dual scan off, nothing changes.").format(
-               blue=decimal_text(_lq.BLUE_QUIET_MS / 1000.0)),
+               blue=decimal_text(_lq.BLUE_QUIET_MS / 1000.0))
+        # 4.3.130: why no light comes at once (dual scan specification, 18)
+        + " " + tr(
+           "If the first pass does not read, the light does not change yet: the "
+           "screen says so, and the instrument is waiting for one press of its "
+           "button. Leave it where it is and press once. Then the light shows red "
+           "twice, and you read the first pass again.")
+        + " " + tr(
+           "With “{option}” below switched on, the order is different: the red "
+           "light comes right away. Wait until it has flashed twice, then press "
+           "once.").format(option=red_at_once_label()),
         tr("**With this on and “Ready light and result signals”, an i1Pro 3 "
            "shows** (an i1Pro 3 Plus too, which ArgyllCMS handles in exactly "
            "the same way):\n"

@@ -555,6 +555,8 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-DUAL-PASS-TWO-UNREAD",
     # 4.3.58 (item 17): a refused first pass asks for no second pass
     "M-DUAL-PASS-ONE-REFUSED",
+    # 4.3.130 (2026-12-25, the owner's wish): the opt-in red light at once
+    "M-DUAL-PASS-ONE-REFUSED-RED", "M-DUAL-RED-REPLUG",
     "M-DUAL-PASS-ONE-AGAIN",
     # 4.3.72 (helper 2026-11-29a): a Stop while that press is due waits for it
     "M-DUAL-PRESS-TO-END",

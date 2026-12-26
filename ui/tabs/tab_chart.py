@@ -6783,6 +6783,8 @@ class _InfoRowScroll(FadeScrollArea):
     def resizeEvent(self, event):  # noqa: N802 - Qt's name
         super().resizeEvent(event)
         self._arrange()
+        if event.oldSize().width() != event.size().width():
+            self.updateGeometry()       # `sizeHint` follows the width
 
     def _arrange(self) -> None:
         """Side by side where both frames can be read, else one above the
@@ -6795,12 +6797,12 @@ class _InfoRowScroll(FadeScrollArea):
         items = [row.itemAt(i) for i in range(row.count())]
         need = [it.minimumSize().width() for it in items if not it.isEmpty()]
         total = m.left() + m.right() + sum(need) + row.spacing() * (len(need) - 1)
-        # The width they would have SIDE BY SIDE, not the viewport's now: one
-        # above the other they need a scroll bar, and its width alone would
-        # then keep them so.
-        room = self.width()
-        if self._beside_height(row) > self.height():
-            room -= self.verticalScrollBar().sizeHint().width()
+        # ONLY THE AREA'S WIDTH DECIDES, with the scroll bar always taken off.
+        # Its height must not: the pane gives the area more height while the
+        # frames stand one above the other, so asking "is there a scroll bar?"
+        # had two answers that undid each other, and at some window sizes the
+        # frames changed places about 60 times a second (until 4.3.130).
+        room = self.width() - self.verticalScrollBar().sizeHint().width()
         way = (QHBoxLayout.Direction.TopToBottom
                if len(need) > 1 and room < total
                else QHBoxLayout.Direction.LeftToRight)
@@ -6808,18 +6810,17 @@ class _InfoRowScroll(FadeScrollArea):
             row.setDirection(way)
             self.updateGeometry()
 
-    @staticmethod
-    def _beside_height(row) -> int:
-        m = row.contentsMargins()
-        return m.top() + m.bottom() + max(
-            (row.itemAt(i).sizeHint().height() for i in range(row.count())),
-            default=0)
-
     def sizeHint(self):  # noqa: N802 - Qt's name
         hint = super().sizeHint()
         w = self.widget()
         if w is not None:
-            hint.setHeight(w.sizeHint().height())
+            # NEVER LESS THAN THE CONTENT NEEDS AT THIS WIDTH, without the
+            # scroll bar. A plain size hint does not know the width: in frames
+            # narrower than it assumed the texts need more lines, a scroll bar
+            # came, made the frames narrower and the hint taller, the area
+            # grew, the bar went, and all of it began again.
+            hint.setHeight(max(w.sizeHint().height(),
+                               w.heightForWidth(self.width())))
         return hint
 
     def minimumSizeHint(self):  # noqa: N802 - Qt's name

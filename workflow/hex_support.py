@@ -181,30 +181,45 @@ def hex_patch_width_row_note() -> str:
     and this is the same trade `hex_two_heights_note` already makes with the
     other two tooltips.
 
-    MEASURED on two real renders of Knut's own hex chart at 600 dpi
-    (`probe_hex_render.py`): the row is `block width ÷ strips`
-    (`workflow/margin_inspector._estimate_patch_width_mm`), so it reports
-    **9.4448 mm** on an upright honeycomb whose column pitch is 9.2287 and
-    whose patches are 9.20 wide, and **9.3757 mm** on the turned one whose
-    column pitch is 9.2710 and whose patches are **12.37** wide. On the turned
-    sheet the row therefore understates the hexagon by very nearly a quarter,
-    which is exactly the number Knut asked the help text to explain.
+    THE ROW HAS TWO SOURCES (measured 26 Dec 2026 on rendered A4 charts at 300
+    dpi: CR30, SpectroScan and i1iO, upright and turned):
+
+    * a chart of ChromIQ's own engine (`margin_inspector.measure_from_engine`)
+      reports the distance ACROSS THE FLATS, whichever way the honeycomb lies:
+      CR30 11.51 mm upright and 13.72 mm turned, the ink of an unspaced hexagon
+      to 0.05 mm. A turned slot is only 11.94 mm wide there (its column pitch).
+    * any other chart is read off the page picture (`_estimate_patch_width_mm`,
+      block width / strips), about the column pitch: 12.06 mm for that turned
+      CR30 chart, whose hexagons are 15.92 mm from point to point (1.32 x; 1.31
+      to 1.33 over the three). An upright one reads 1 to 6 % more than the
+      hexagon, because the half-patch zigzag is in the block.
+
+    The figure is the largest circle only while the hexagon is not stretched:
+    "Prioritise chart area" keeps it regular, but a patch size set by hand need
+    not be (9 x 20 mm turned: 19.98 mm between the flats, circle 11.56). And a
+    CR30's spacers are drawn half inside each hexagon (`Geom.hex_ring_mm`,
+    about 1.1 to 1.3 mm), so the coloured part is that much smaller.
     """
     # NO QUOTED CONTROL NAMES IN HERE. A quoted name has to be the name the
-    # reader's own window shows, and this string is carried in English by the
-    # eleven catalogues that have not been swept yet, where every one of these
-    # controls is renamed. `tests/test_a_quoted_control_names_the_control_the_
+    # reader's own window shows, and every one of these controls is renamed in
+    # another language. `tests/test_a_quoted_control_names_the_control_the_
     # reader_has.py` catches exactly that, and it caught this. The sentences
     # name the rows in prose instead, which is true in any language.
     return tr(
-        "On a hexagonal chart, the patch width above is the spacing from one "
-        "strip to the next: it is measured across the printed strips and "
-        "divided by their number, which is the column pitch. On an upright "
-        "honeycomb that pitch IS the hexagon's width, so the figure is the "
-        "patch width. On a honeycomb turned 30 degrees the hexagon is a third "
-        "wider than its column pitch, so the patch is wider than this figure "
-        "says. The chart layout information panel shows the patch size and the "
-        "pitch separately, and names which pitch it is showing.")
+        "On a hexagonal chart, what the patch width above means depends on "
+        "how the honeycomb lies. When the hexagons stand on a point, it is "
+        "the width of a hexagon, between its two upright sides. When the "
+        "honeycomb is turned 30 degrees, a chart made with the ChromIQ "
+        "layout engine shows the distance between the two flat sides of a "
+        "hexagon. On an evenly shaped hexagon, that is also the size of "
+        "the largest circle that fits inside it. Spacers, if the chart has "
+        "them, take up a little of the hexagon, so the coloured part is "
+        "slightly smaller. For other charts, ChromIQ estimates the spacing "
+        "from one strip to the next in the preview, the column pitch. On a "
+        "turned honeycomb, a hexagon is then about a third wider from "
+        "point to point than this figure says. The chart layout "
+        "information panel shows the patch size and the pitch separately, "
+        "and names which pitch it is showing.")
 
 
 def hex_patch_width_mm(column_pitch_mm: float) -> float:

@@ -821,6 +821,13 @@ static int cq_dd_held_command(void);	/* 4.3.49: a command held while the UV pass
  * stays open: the app asks for a replug). Nothing new is sent either way. */
 static int cq_dd_end_take(void);	/* below cq_dd_held_command */
 static void cq_dd_end_give_back(int ch);
+/* 4.3.130, the opt-in red at once after a refused first pass: below, by the lights */
+static void cq_red_note_press(void);
+static void cq_red_send(void);
+static void cq_red_new_strip(void);
+static int cq_red_wanted(int lamp_ok);
+static int cq_red_over(inst *it, const char *strip, int ended, inst_code rv, int left_open);
+static int cq_red_state = 0;	/* 4.3.130, this strip's opt-in red: 1 sent, -1 the write failed, 0 neither */
 static int cq_dd_end_press_ms(void);
 static int cq_dd_end_key = 0;		/* the kept key, 0 = none */
 static double cq_dd_end_by = 0.0;	/* cq_now_ms() the kept key leaves the wait anyway; 0 = off */
@@ -2363,6 +2370,8 @@ inst_code cq_uicallback(void *cntx, inst_ui_purp purp) {
 		 * done, quit): nothing was triggered and nothing will be read. */
 		if (cq_json && !cq_wait_left_by_command)
 			cq_emit_raw("{\"event\":\"scan_started\"}");
+		if (!cq_wait_left_by_command)
+			cq_red_note_press();		/* 4.3.130: nothing unless a red went out */
 		/* Button gestures: the first press of a possible group. Not when
 		 * the wait was left by a command: nobody pressed anything. */
 		if (cq_json && !cq_wait_left_by_command)
@@ -2417,6 +2426,11 @@ inst_code cq_uicallback(void *cntx, inst_ui_purp purp) {
 		 * button has been pressed for that reading. */
 		if (purp == inst_armed && c == CQ_KEY_NONE)
 			cq_lights_second_pass_poll();	/* 4.3.52: nothing unless a blue is due */
+		if (purp == inst_armed && cq_red_state < 0) {	/* 4.3.130: the red's write failed */
+			p->cut = 0x1b;
+			cq_wait_left_by_command = 1;
+			return inst_user_abort;
+		}
 		if (purp == inst_armed && c == CQ_KEY_NONE && cq_lights_poll != NULL)
 			cq_lights_poll();
 		/* CHROMIQ_EXT: a resume belongs to the pause between pages and
@@ -2771,6 +2785,27 @@ static int cq_lights_quiet_ms = -1;
 #define CQ_LIGHTS_BLUE_AFTER_MS 550
 static unsigned int cq_lights_blue_due = 0;	/* msec_time() the blue is due; 0 = none */
 
+/* 4.3.130 (Preferences > Beta, OFF by default; the owner, 25 Dec 2026):
+ * --lights-red-at-once. In a hand dual scan with an i1Pro 2 and result
+ * signals, a first pass ArgyllCMS refused is shown with RED2 at the blue's
+ * moment, over the open ruler stream, instead of after the closing press.
+ * NEVER TRIED ON AN INSTRUMENT, never recorded in that place. So:
+ *  - once per refused pass, never after a press or with a Stop kept;
+ *  - the trigger after it waits at least the ordinary 2.1 s (RULE B),
+ *    also when the user chose a shorter wait;
+ *  - the misread after the closing press then sends no second red;
+ *  - a failed write, or a closing read that fails or leaves the stream
+ *    open, ends the session at once (readings saved): no light request
+ *    and no trigger any more.
+ * Without the argument nothing here runs. */
+static int cq_lights_red_opt = 0;
+static int cq_red_due = 0;				/* what is due at cq_lights_blue_due is the red */
+static unsigned int cq_red_end = 0;		/* msec_time() when the write ended */
+static int cq_red_press_ms = -1;		/* the end of the write -> the press */
+static int cq_red_held_ms = 0;			/* how long triggers were held after it */
+static int cq_red_user_quiet = -1;		/* the user's wait, put back after the strip */
+static int cq_red_instead = 0;			/* the misread's red was shown already */
+
 /* 4.3.53 (the owner, 2026-11-20: "make it so it does not take a day to change
  * them again"): the waits ChromIQ passes at start, in ms; -1 = not given, the
  * compiled value as before (core/instrument_waits.py holds the app's table).
@@ -2810,6 +2845,17 @@ static int cq_lights_blue_after_now(void) {
 	return cq_lights_blue_after_ms >= 0 ? cq_lights_blue_after_ms : CQ_LIGHTS_BLUE_AFTER_MS;
 }
 
+/* The refused first pass of this strip will be shown in red at once. */
+static int cq_red_wanted(int lamp_ok) {
+	return cq_lights_red_opt && !lamp_ok && cq_lights_signals_on() && cq_lights_gen == 2;
+}
+
+/* A new dual strip: nothing of the last one's red is left. */
+static void cq_red_new_strip(void) {
+	cq_red_due = cq_red_state = cq_red_held_ms = cq_red_instead = 0;
+	cq_red_press_ms = -1;
+}
+
 static void cq_lights_second_pass_due(int lamp_ok) {
 	cq_lights_blue_due = 0;
 	if (!cq_lights_signals_on() || cq_lights_gen != 2)
@@ -2818,6 +2864,12 @@ static void cq_lights_second_pass_due(int lamp_ok) {
 	 * is asked for (the person presses once in place to close the ruler
 	 * stream, then reads pass 1 again), so the blue "second pass due" is
 	 * not sent: one write fewer, nothing new on the wire. */
+	if (cq_red_wanted(lamp_ok)) {	/* 4.3.130, opt-in: always 0.55 s, whatever the user chose for the blue */
+		cq_red_due = 1;
+		if ((cq_lights_blue_due = msec_time() + CQ_LIGHTS_BLUE_AFTER_MS) == 0)
+			cq_lights_blue_due = 1;
+		return;
+	}
 	if (!lamp_ok) {
 		cq_emit_raw("{\"event\":\"lights\",\"second_pass\":\"skipped\",\"why\":\"lamp_refused\"}");
 		return;
@@ -2832,19 +2884,106 @@ static void cq_lights_second_pass_poll(void) {
 	cq_lights_blue_due = 0;
 	if (!cq_lights_signals_on() || cq_lights_gen != 2)
 		return;
+	if (cq_red_due) {
+		cq_red_send();
+		return;
+	}
 	if (!i1pro2_cq_lights_second_pass(cq_lights_it))
 		cq_emit_raw("{\"event\":\"lights\",\"second_pass\":\"skipped\",\"why\":\"refused\"}");
 }
 
 static void cq_lights_second_pass_over(void) {
 	if (cq_lights_blue_due != 0)
-		cq_emit_raw("{\"event\":\"lights\",\"second_pass\":\"skipped\",\"why\":\"early\"}");
+		cq_emit_raw("{\"event\":\"lights\",\"%s\":\"skipped\",\"why\":\"early\"}",
+		            cq_red_due ? "red_at_once" : "second_pass");
+	cq_red_due = 0;
 	cq_lights_blue_due = 0;
+}
+
+/* The opt-in red goes out (4.3.130): from the armed wait, at its due time. */
+static void cq_red_send(void) {
+	unsigned int t0;
+	int r;
+	cq_red_due = 0;
+	if (cq_dd_end_key != 0) {
+		cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"skipped\",\"why\":\"stop\"}");
+		return;
+	}
+	cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"start\"}");	/* said before: a hang is seen too */
+	t0 = msec_time();
+	r = i1pro2_cq_lights_first_pass_red(cq_lights_it);
+	cq_red_end = msec_time();
+	cq_red_state = r;
+	if (r == 0) {
+		cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"skipped\",\"why\":\"refused\"}");
+		return;
+	}
+	cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"%s\",\"write_ms\":%d}",
+	            r > 0 ? "sent" : "failed", (int)(cq_red_end - t0));
+	if (r > 0) {
+		/* the closing press waits the ordinary quiet time, whatever the user
+		 * chose; put back in cq_dd_strip */
+		cq_red_user_quiet = i1pro2_cq_lights_quiet_ms;
+		if (cq_red_user_quiet >= 0 && cq_red_user_quiet < i1pro2_cq_lights_quiet_default_ms)
+			i1pro2_cq_lights_quiet_ms = -1;
+	} else {
+		/* the instrument may wait for the rest of the red, and the stream is
+		 * open: leave the wait now, before any trigger, and end the session
+		 * (cq_uicallback, cq_dd_strip) */
+		cq_dd_end_key = 0x1b;
+		cq_dd_end_by = cq_now_ms() - 1.0;
+	}
+}
+
+static void cq_red_note_press(void) {
+	if (cq_red_state > 0 && cq_red_press_ms < 0)
+		cq_red_press_ms = (int)(msec_time() - cq_red_end);
+}
+
+/* The strip's wait is over and a red was sent or tried in it. The closing read
+ * must have ended the ruler stream (*ended* is cq_ruler_rec's word, -1 = no
+ * record). A tap too short to be a pass is an ordinary misread and closes it; a
+ * time-out, a short dark read or a stream that runs on does not. Then no light
+ * request goes out any more, not even the off at the close, and no trigger: the
+ * session ends as after a Stop without the press, the readings saved.
+ * Returns 0: go on; -1: the write failed; 1: the closing read failed or left
+ * the stream open; 2: no press came after a Stop (4.3.72's own ending). */
+static int cq_red_over(inst *it, const char *strip, int ended, inst_code rv, int left_open) {
+	int st = cq_red_state, closed = ended == CQ_RULER_END_SHORT, net = 0;
+	inst_code k = rv & inst_mask;
+	cq_red_state = 0;
+	if (st == 0)
+		return 0;
+	if (st > 0)
+		i1pro2_cq_lights_quiet_ms = cq_red_user_quiet;
+	if (st < 0)
+		net = -1;
+	else if (left_open)
+		net = 2;
+	else if (!closed || (cq_dd_end_key == 0 && k != inst_ok && k != inst_misread))
+		net = 1;
+	cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"over\",\"strip\":\"%s\","
+	            "\"press_after_ms\":%d,\"held_ms\":%d,\"stream_closed\":%s,"
+	            "\"rv\":\"0x%x\",\"ruler_ended\":%d,\"ends_session\":%s}", strip, cq_red_press_ms,
+	            cq_red_held_ms, closed ? "true" : "false", (unsigned int)rv, ended,
+	            net != 0 ? "true" : "false");
+	if (net != 0) {
+		cq_lights_red_opt = 0;
+		if (cq_lights_it != NULL) {
+			i1pro2_cq_lights_give_up(it);
+			cq_lights_forget();
+			cq_emit_raw("{\"event\":\"lights\",\"state\":\"unknown\"}");
+		}
+	} else if (cq_dd_end_key == 0)
+		cq_red_instead = 1;		/* the misread that follows was shown already */
+	return net;
 }
 
 /* The i1Pro 2's driver held a trigger for the quiet time after a light write
  * (RULE B, 4.3.37): one event per hold; ChromIQ says it once per session. */
 static void cq_lights_held2(int ms) {
+	if (cq_red_state > 0)
+		cq_red_held_ms += ms;		/* 4.3.130 */
 	/* 4.3.52 fix round: a hold after the dual scan's blue counts from the
 	 * blue's own quiet time (i1pro2_cq_lights_blue_quiet_ms), not the user's */
 	if (i1pro2_cq_lights_held_after_blue)
@@ -2892,8 +3031,14 @@ static int cq_lights_seq = 0;
  * driver call in progress: after read_strip / read_sample returned, or from
  * cq_lights_poll_fn. */
 static void cq_lights_say(int good) {
+	int shown = cq_red_instead;
+	cq_red_instead = 0;
 	if (!cq_lights_signals_on())
 		return;
+	if (shown && good == 0) {	/* 4.3.130: this refusal was shown before the press */
+		cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"no_second_red\"}");
+		return;
+	}
 	cq_lights_drv_result(good);
 }
 
@@ -7059,6 +7204,11 @@ int main(int argc, char *argv[]) {
 				 * signals (green / red) and pulsing ready light. */
 				cq_lights_signals = 1;
 				eat = 1;
+			} else if (strcmp(argv[ai], "--lights-red-at-once") == 0) {
+				/* CHROMIQ_EXT 4.3.130, opt-in: inside that option, red at once
+				 * after a refused first pass of an i1Pro 2 dual scan. */
+				cq_lights_red_opt = 1;
+				eat = 1;
 			} else if (strcmp(argv[ai], "--lights-during-reading") == 0) {
 				/* CHROMIQ_EXT: inside that option, the i1Pro 2's lights are
 				 * left on during a hand-held reading, as i1Profiler does. */
@@ -7144,7 +7294,7 @@ int main(int argc, char *argv[]) {
 				 * before it relies on it. One JSON line, then exit 0.
 				 * "legacy_labels": reads sheets ChromIQ's layout engine
 				 * printed with its pre-4.3.3-beta.7 labels as printed. */
-				printf("{\"caps\":[\"legacy_labels\",\"file_as\",\"file_as_keeps_earlier\",\"turn\",\"gestures\",\"button_test\",\"i1pro2_lights\",\"i1pro3_lights\",\"lights_signals\",\"lights_during_reading\",\"ruler_check\",\"i1pro3_conditions\",\"margin_tolerance\",\"i1pro2_dual_conditions\",\"i1pro2_dual_scan\",\"i1io_table_dual\",\"conditions_kept\",\"lights_quiet\",\"i1pro2_dual_blue\",\"instrument_waits\",\"i1pro2_dual_fresh_start\",\"lamp_off_i1pro2\",\"spot_session\",\"wrong_strip_switch\",\"expected_d65\"],\"build\":\"%s\"}\n",
+				printf("{\"caps\":[\"legacy_labels\",\"file_as\",\"file_as_keeps_earlier\",\"turn\",\"gestures\",\"button_test\",\"i1pro2_lights\",\"i1pro3_lights\",\"lights_signals\",\"lights_during_reading\",\"ruler_check\",\"i1pro3_conditions\",\"margin_tolerance\",\"i1pro2_dual_conditions\",\"i1pro2_dual_scan\",\"i1io_table_dual\",\"conditions_kept\",\"lights_quiet\",\"i1pro2_dual_blue\",\"instrument_waits\",\"i1pro2_dual_fresh_start\",\"lamp_off_i1pro2\",\"spot_session\",\"wrong_strip_switch\",\"expected_d65\",\"i1pro2_red_at_once\"],\"build\":\"%s\"}\n",
 				       cq_helper_build_string());
 				fflush(stdout);
 				return 0;

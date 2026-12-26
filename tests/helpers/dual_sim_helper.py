@@ -94,6 +94,17 @@ held by the blue); and ``"sent": "green2"`` /
 ``"red2"`` after the strip. After a refused first pass (4.3.58, helper 2026-11-23a) no blue:
 ``{"event":"lights","second_pass":"skipped","why":"lamp_refused"}`` at once.
 
+THE RED AT ONCE (4.3.130, helper 2026-12-25b, opt-in). With
+``--lights-red-at-once`` too, a refused first pass is announced with
+``"red_at_once": true`` and the red comes 0.55 s later, with the real helper's
+events in its order (chromiq_chartread.c cq_red_send / cq_red_over, recorded
+from the real helper on the fake USB layer): start, sent, the closing press held
+until 2.1 s after it, over, no_second_red. On the refused swipe,
+``"red_fault": "write"`` (the red is not accepted) or ``"read"`` (the closing
+press fails) ends the session as there: ``dual_red_replug``, the REAL helper
+saves what it has read, and the process ends. The instrument's own reaction to
+this light at this moment is NOT simulated: nobody knows it.
+
 LIMITS (said, not hidden): without that suffix the replay instrument
 computes M1 / M2 for every strip it reads, so after ``needs_ruler`` the files
 still hold M1 / M2 where the real helper would hold none; patch by patch the
@@ -142,6 +153,7 @@ def main(argv: "list[str]") -> int:
     if "--caps" in argv:
         os.execv(str(REAL), [str(REAL), *argv])
     lights_sim = "--i1pro2-lights" in argv and "--lights-signals" in argv
+    red_sim = lights_sim and "--lights-red-at-once" in argv
     quiet_ms = QUIET_DEFAULT_MS
     if "--lights-quiet-ms" in argv:
         try:
@@ -181,6 +193,9 @@ def main(argv: "list[str]") -> int:
           "mode": "spot" if "-p" in argv else "scan",
           # 4.3.52: the blue before the second pass (see THE LIGHTS above)
           "blue_due": None, "blue_at": None,
+          # 4.3.130: the red at once: its token until it is sent, when it was
+          # sent, the fault asked for, and "no second red" after its press
+          "red_due": None, "red_at": None, "red_fault": "", "red_over": False,
           # 4.3.72: a Stop / End measurement kept until the press
           "kept": None, "kept_token": None}
 
@@ -264,6 +279,37 @@ def main(argv: "list[str]") -> int:
                 "driver": 0, **({"rule": "Te mean 2.1 at 380-410 nm below 100"}
                                 if dark else {})}
 
+    def red_over(press_after_ms, held_ms, closed, rv, ends) -> None:
+        emit({"event": "lights", "red_at_once": "over", "strip": st["strip"],
+              "press_after_ms": press_after_ms, "held_ms": held_ms,
+              "stream_closed": closed, "rv": rv,
+              "ruler_ended": 1 if closed else -1, "ends_session": ends})
+
+    def red_ends_session(what: str) -> None:
+        """The safety net: the result, the replug window's event, then the
+        real helper saves and ends (cq_dd_must_end: no give-up prompt)."""
+        st["phase"], st["red_at"], st["lamp_fault"] = "lamp", None, ""
+        emit(result("strip", st["strip"], False, "lamp"))
+        emit({"event": "dual_red_replug", "strip": st["strip"], "what": what})
+        st["must_end"] = True
+        to_child({"cmd": "quit"})
+
+    def red_later(tok) -> None:
+        time.sleep(BLUE_AFTER_MS / 1000.0)
+        if st["red_due"] is not tok or st["phase"] != "uv":
+            return
+        st["red_due"] = None
+        emit({"event": "lights", "red_at_once": "start"})
+        if st["red_fault"] == "write":
+            emit({"event": "lights", "state": "failed", "step": "red2", "err": 16384})
+            emit({"event": "lights", "red_at_once": "failed", "write_ms": 2})
+            red_over(-1, 0, False, "0xa0000", True)
+            red_ends_session("write")
+            return
+        st["red_at"] = time.monotonic()
+        emit({"event": "lights", "sent": "red2"})
+        emit({"event": "lights", "red_at_once": "sent", "write_ms": 93})
+
     def pump_child() -> None:
         for raw in iter(child.stdout.readline, b""):
             text = raw.decode("utf-8", "replace").rstrip("\n")
@@ -312,8 +358,13 @@ def main(argv: "list[str]") -> int:
             if kind in ("strip_read", "patch_read", "error") and st["pending"]:
                 verdict = bool(st["pending"].get("ok"))
                 emit(st["pending"])
+                if st["red_over"]:
+                    emit({"event": "lights", "red_at_once": "no_second_red"})
                 st["pending"] = None
             emit(text)
+            if st["red_over"] and verdict is not None:
+                st["red_over"] = False      # its red has been shown already
+                continue
             if lights_sim and verdict is not None and st["dual"]:
                 emit({"event": "lights", "sent": "green2" if verdict else "red2"})
         # the real helper has ended: so does the simulation, with its code
@@ -395,7 +446,7 @@ def main(argv: "list[str]") -> int:
             if cmd is not None:
                 cmd = {k: v for k, v in cmd.items()
                        if k not in ("uv_fault", "uv_harm", "lamp_fault", "pairing",
-                                    "needs_ruler", "uv_fewest", "uv_s", "lamp_s",
+                                    "needs_ruler", "red_fault", "uv_fewest", "uv_s", "lamp_s",
                                     "patches", "uv_median")}
                 to_child(cmd)
             else:
@@ -460,10 +511,19 @@ def main(argv: "list[str]") -> int:
                 continue
             st["lamp_fault"] = str(cmd.get("lamp_fault") or "")
             st["lamp_reason"] = str(cmd.get("reason") or "Misread")
-            emit({"event": "dual_pass", "strip": strip, "pass": "uv",
-                  "of": 2, "lamp_ok": not st["lamp_fault"]})
+            red = red_sim and bool(st["lamp_fault"])
             st["phase"] = "uv"
-            if lights_sim and st["lamp_fault"]:
+            emit({"event": "dual_pass", "strip": strip, "pass": "uv",
+                  "of": 2, "lamp_ok": not st["lamp_fault"],
+                  **({"red_at_once": True} if red else {})})
+            st["red_due"], st["red_at"] = None, None
+            if red:
+                st["red_fault"] = str(cmd.get("red_fault") or "")
+                st["red_due"] = object()
+                st["blue_due"], st["blue_at"] = None, None
+                threading.Thread(target=red_later, args=(st["red_due"],),
+                                 daemon=True).start()
+            elif lights_sim and st["lamp_fault"]:
                 # 4.3.58 (item 17, helper 2026-11-23a): no blue after a refused
                 # first pass (cq_lights_second_pass_due(lamp_ok))
                 st["blue_due"], st["blue_at"] = None, None
@@ -491,8 +551,31 @@ def main(argv: "list[str]") -> int:
             continue
         # the second pass: the instrument's button, its beep, then the slide
         # at a hand's pace (the tab times a strip from the beep)
-        st["phase"] = "lamp"
+        red_at, st["red_due"] = st["red_at"], None
+        if red_at is None:
+            st["phase"] = "lamp"
         emit({"event": "scan_started"})  # the button ...
+        if red_at is not None:
+            # RULE B after the red: the closing press waits until 2.1 s after it
+            after = int((time.monotonic() - red_at) * 1000)
+            held = max(0, QUIET_DEFAULT_MS - after)
+            if held:
+                time.sleep(held / 1000.0)
+                emit({"event": "lights", "held_ms": held})
+            emit({"event": "scan_ready"})
+            time.sleep(PASS_S)
+            if st["red_fault"] == "read":
+                red_over(after, held, False, "0x70072", True)
+                emit({"event": "lights", "state": "unknown"})
+                red_ends_session("read")
+                continue
+            red_over(after, held, True, "0x0", False)
+            st["phase"], st["red_at"], st["red_over"] = "lamp", None, True
+            st["pending"] = result("strip", strip, False, "lamp")
+            to_child({"cmd": "swipe", "fault": "misread",
+                      "reason": st["lamp_reason"]})
+            st["lamp_fault"] = ""
+            continue
         if lights_sim:
             if st["blue_due"] is not None:
                 st["blue_due"] = None

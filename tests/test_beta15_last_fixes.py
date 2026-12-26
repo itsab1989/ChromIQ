@@ -144,7 +144,7 @@ def test_every_preset_name_has_its_whole_name_as_tooltip(dlg):
 
 # -- 4. the credits line in every language -----------------------------------
 CREDITS = ("Built on ArgyllCMS by Graeme Gill · Made possible by Knut Georg "
-           "Larsson · Testing & feedback: Nelson (Pharmacist), Alan Goldhammer")
+           "Larsson · Testing & feedback: Nelson Lau (Pharmacist), Alan Goldhammer")
 
 #: the "Made possible by" part, read in each language (2026-10-08)
 MADE_POSSIBLE = {

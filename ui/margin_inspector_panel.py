@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 
 from core.i18n import decimal_text, tr
 from ui import neutral_styles
+from ui.name_column import NameColumn
 from ui.theme import by_mode
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (NoScrollDoubleSpinBox, WrappingCheckBox, set_ink)
@@ -132,6 +133,7 @@ class MarginInspectorPanel(QGroupBox):
         grid.addWidget(hdr_in, 0, 2)
         grid.addWidget(hdr_thr, 0, 3)
         self._thr_labels: dict[str, QLabel] = {}
+        names: list[QLabel] = []
         row = 1
         for key, label in _edges():
             name = QLabel(label, self)
@@ -139,6 +141,7 @@ class MarginInspectorPanel(QGroupBox):
             # de plage (sens de lecture de la bande)" ran under the mm column
             # of a narrow panel.
             name.setWordWrap(True)
+            names.append(name)
             mm = QLabel("—", self)
             inch = QLabel("—", self)
             thr = QLabel("—", self)
@@ -155,7 +158,7 @@ class MarginInspectorPanel(QGroupBox):
             self._thr_labels[key] = thr
             row += 1
 
-        strip_name = QLabel(tr("Patch width (in strip reading direction)"), self)
+        strip_name = QLabel(tr("Patch width"), self)
         strip_name.setWordWrap(True)
         self._strip_mm = QLabel("—", self)
         self._strip_in = QLabel("—", self)
@@ -179,6 +182,7 @@ class MarginInspectorPanel(QGroupBox):
         grid.addWidget(len_name, row, 0)
         grid.addWidget(self._striplen_mm, row, 1)
         grid.addWidget(self._striplen_in, row, 2)
+        names += [strip_name, len_name]
         grid.setColumnStretch(0, 1)
         # THE PANEL'S OWN ⓘ, ON THE NUMBERS IT EXPLAINS. It used to sit against
         # the first tick box at the bottom, where it read as that box's help
@@ -209,7 +213,8 @@ class MarginInspectorPanel(QGroupBox):
                "border you asked for, and this panel reports what the patches "
                "actually got.\n"
                "• Patch width: how wide one patch is across a strip.\n"
-               "• Strip length: how long each strip of patches is (handy "
+               "• Strip length: how long each strip of patches is, with the "
+               "spacers at its two ends if it has them (handy "
                "because some jigs have a maximum, e.g. 240 mm for the "
                "i1Pro).\n\n"
                "The 'min' column is the smallest each margin should be for your "
@@ -231,6 +236,7 @@ class MarginInspectorPanel(QGroupBox):
             + "\n\n" + hex_patch_width_row_note(), self)
         grid.addWidget(self._panel_tip, 0, 4,
                        Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self._name_column = NameColumn(grid, names)
         v.addWidget(self._table)
 
         # THE WARNINGS FOLD AWAY, AND THE APP REMEMBERS. Basti, 2026-09-13:
@@ -649,7 +655,27 @@ class MarginInspectorPanel(QGroupBox):
                             notify=notify, text_warnings=text_warnings,
                             overlap_warnings=overlap_warnings,
                             notice_preamble=notice_preamble)
+        self._fit_names()
         self.verdict_changed.emit()
+
+    def _fit_names(self) -> None:
+        """Every row name readable, however narrow the frame (`NameColumn`)."""
+        m = self.layout().contentsMargins()
+        self._name_column.fit(self.contentsRect().width() - m.left() - m.right())
+
+    def resizeEvent(self, event) -> None:      # noqa: N802 - Qt's name
+        super().resizeEvent(event)
+        self._fit_names()
+
+    def minimumSizeHint(self):      # noqa: N802 - Qt's name
+        """What the frame asks for where there is room, also while it has less:
+        the row of the two frames decides by it how to place them."""
+        hint = super().minimumSizeHint()
+        m = self.layout().contentsMargins()
+        hint.setWidth(max(hint.width(), self._name_column.wide_minimum
+                          + m.left() + m.right()
+                          + self.width() - self.contentsRect().width()))
+        return hint
 
     # ------------------------------------------------------------------
     def _repaint_status(self) -> None:

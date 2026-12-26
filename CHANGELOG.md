@@ -1,5 +1,32 @@
 # Changelog
 
+## v4.3.130
+
+**i1Profiler chart files (Beta) now also work for charts with spacers and for longer strips, and there is a new option to try in the dual scan with the i1Pro 2.**
+
+### New
+
+- **i1Profiler chart files (Beta):** ChromIQ now also writes them for charts with spacers up to 1 mm wide, and for strips up to 249 mm long, measured from the first to the last patch. For strips longer than i1Profiler's own row, the file gives i1Profiler slightly shorter patches. The number and the order of the patches are the same as on your sheet.
+  - The note that comes with the file says what has been tried on a real instrument and what has not. The ruler of the first i1Pro only takes strips up to 238 mm.
+- **Dual scan by hand with the i1Pro 2 (Beta), red light at once:** when the first pass of a strip was not read, the instrument can now flash red twice right away. After that, press the button once and read the first pass again.
+  - **This is off by default and has never been tried on a real instrument.** The worst we expect is that the instrument stops answering until you unplug it and plug it in again. Strips you have already read are kept.
+  - You find it in **Preferences > Beta**, with the options for the instrument's lights.
+
+### Changed
+
+- The help for the instrument's lights now explains what to do when the light does not change after the first pass of a dual scan: press the button once, then read the first pass again.
+- **Create Chart** and the note for i1Profiler now explain why they show two slightly different lengths for the same strip.
+- **Measure tab, Each patch shows:** the help now explains where the expected colour comes from, and why it can look different from the patches you have not read yet.
+- **Create Chart:** the row "Patch width (in strip reading direction)" is now simply called **Patch width**. The words in brackets were wrong: the number is the width across the strip, not along it. On a honeycomb turned by 30 degrees it is the distance between two flat sides of a patch. The numbers are the same as before.
+- The credits name Nelson Lau (Pharmacist).
+
+### Fixed
+
+- **Create Chart, Measured from Preview:** in a small window the names of the rows are no longer cut off, also in **Chart layout information**, and the help now says correctly what **Patch width** means on a chart with hexagons.
+- **Create Chart:** at certain window sizes the two boxes under the preview jumped back and forth between side by side and one above the other. They stay still now.
+- The message after an instrument restart now names the right box and button for carrying on with a measurement.
+- The help for the page margins was missing a paragraph in eleven languages. Several other translations read better now.
+
 ## v4.3.129
 
 **ChromIQ now finds wrong chart pages that older versions left in your projects, and it tells you when you have read the wrong strip.**

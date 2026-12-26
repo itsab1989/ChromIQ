@@ -467,6 +467,10 @@ class MeasureParams:
     #: is not 4.3.37's 2.1 s, with --i1pro2-lights, and only to a helper whose
     #: caps name "lights_quiet": at 2.1 s the command line stays as it was.
     engine_lights_quiet_s: float = LIGHTS_QUIET_DEFAULT_S
+    #: ...and (4.3.130, opt-in, off): red at once after a refused first pass of
+    #: an i1Pro 2 dual scan. Passed as --lights-red-at-once only together with
+    #: --lights-signals and the dual scan, to a helper whose caps name it.
+    engine_lights_red_at_once: bool = False
     #: ...and (4.3.53) every wait around a reading, in ms, by name
     #: (core/instrument_waits.py: lights_quiet, blue_quiet, blue_after,
     #: lamp_off); None = the table's defaults. Passed to a helper whose caps
@@ -730,6 +734,9 @@ class MeasureManager(QObject):
     #: and whether a light request failed in it (said once, not twice).
     lights_active: bool = False
     _lights_failed: bool = False
+    #: 4.3.130, the opt-in red at once: being written / its closing press is due
+    _red_at_once_writing: bool = False
+    _red_at_once_waits: bool = False
     _lights_option: bool = False
     _lights_marker_live: bool = False
     #: The result signals (2026-11-13): the number of the strip whose result
@@ -787,6 +794,7 @@ class MeasureManager(QObject):
     # wait is kept until the press that closes the instrument's ruler stream
     dual_press_to_end          = pyqtSignal(dict)   # the press is wanted first
     dual_end_without_press     = pyqtSignal(dict)   # none came: unplug and plug in again
+    dual_red_replug            = pyqtSignal(dict)   # 4.3.130: the opt-in red's safety net ended it
 
     # B-status. Non-blocking informational messages
     info_message               = pyqtSignal(str, str)  # (category, text)
@@ -1252,6 +1260,8 @@ class MeasureManager(QObject):
         #: 4.3.37: the i1Pro 2's driver held a trigger for the quiet time; the
         #: Measure log says so once per session.
         self._lights_held_said = False
+        self._red_at_once_writing = False
+        self._red_at_once_waits = False
         self._lights_quiet_ms = LIGHTS_QUIET_DEFAULT_MS
         self._waits_ms = None      # 4.3.53: set where the helper takes them
         #: External values (-x): ChromIQ reads the instrument itself and the
@@ -1518,6 +1528,11 @@ class MeasureManager(QObject):
                     if (params.engine_lights_signals
                             and "lights_signals" in caps):
                         eargs += ["--lights-signals"]
+                        if (params.engine_lights_red_at_once
+                                and params.engine_dual_args
+                                and "i1pro2_red_at_once" in caps):
+                            # 4.3.130, opt-in: never without it
+                            eargs += ["--lights-red-at-once"]
                     if (params.engine_lights_during_reading
                             and "lights_during_reading" in caps):
                         eargs += ["--lights-during-reading"]
@@ -1798,6 +1813,7 @@ class MeasureManager(QObject):
                                               LIGHTS_QUIET_DEFAULT_MS) / 1000.0
                                       if self._lights_option else None),
                       waits_ms=getattr(self, "_waits_ms", None),
+                      red_at_once="--lights-red-at-once" in eargs,
                       conditions=("on" if "--condition-dir" in eargs else
                                   "off" if params.engine_condition_dir is None else
                                   "off(helper_cannot)"))
@@ -4944,6 +4960,20 @@ class MeasureManager(QObject):
         light request failed or the lights were switched off. Only ever seen
         when the option is on (the helper is started with --i1pro2-lights)."""
         from core import i1pro2_lights_marker as _marker
+        if "red_at_once" in ev:
+            # 4.3.130 (opt-in): every step of the red after a refused first
+            # pass, for the app log: the write's begin, end and time, the time
+            # to the press, how long its trigger was held, and whether the
+            # ruler stream was closed.
+            from core.app_log import line as _applog
+            _applog("lights", **{k: v for k, v in ev.items() if k != "event"})
+            step = ev["red_at_once"]
+            # 4.3.130 (review): while the red is being written, a failed light
+            # request ends the session; after it was sent, the held press is
+            # the closing press and not the start of a slide.
+            self._red_at_once_writing = step == "start"
+            self._red_at_once_waits = step == "sent"
+            return
         if "held_ms" in ev and ev.get("after") == "blue":
             # 4.3.52 fix round: the return pass of a dual scan waited the
             # blue's own quiet time (at most 0.37 s, i1Profiler's shortest
@@ -4955,6 +4985,13 @@ class MeasureManager(QObject):
             log.info("i1Pro 2 lights: the second pass waited %s ms after the "
                      "blue (its own quiet time %s ms)", ev.get("held_ms"),
                      ev.get("quiet_ms"))
+            return
+        if "held_ms" in ev and self._red_at_once_waits:
+            # 4.3.130 (review): the press that only closes the ruler stream
+            # after the red at once. App log only: "Start sliding at the beep"
+            # would be wrong here; the next real wait still explains itself.
+            from core.app_log import line as _applog
+            _applog("lights", held_ms=ev.get("held_ms"), after="red_at_once")
             return
         if "held_ms" in ev:
             # 4.3.37 (RULE B): a trigger waited until the quiet time after a
@@ -5066,6 +5103,10 @@ class MeasureManager(QObject):
             log.warning("i1Pro 2 lights: the instrument did not accept a "
                         "light request (%s, err %s); not used again in this "
                         "session", ev.get("step"), ev.get("err"))
+            if self._red_at_once_writing:
+                # 4.3.130 (review): the opt-in red at once did not go out, so
+                # the session ends (dual_red_replug): its window says so.
+                return
             on_line(tr(
                 "[Engine] Instrument lights (beta): the instrument did not "
                 "accept a light request, so ChromIQ stops using its lights for this "
@@ -5728,6 +5769,15 @@ class MeasureManager(QObject):
                         "that finishes it; the instrument needs a replug",
                         ev.get("strip"))
             self.dual_end_without_press.emit(dict(ev))
+
+        elif kind == "dual_red_replug":
+            # 4.3.130, only with the opt-in red: its write failed, or the
+            # press after it did not close the ruler stream. The engine sends
+            # nothing more and ends the session, the readings saved.
+            log.warning("engine: dual scan, strip %s: the red at once failed "
+                        "(%s); the session ends, the instrument needs a "
+                        "replug", ev.get("strip"), ev.get("what"))
+            self.dual_red_replug.emit(dict(ev))
 
         elif kind == "dual_uv_read_failed":
             # 4.3.118 (issue 226): what a failed UV pass read really was (its

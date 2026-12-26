@@ -56,10 +56,9 @@ SPEC = ROOT / "docs" / "design" / "row_label_geometry.md"
 
 #: A label inside a section may hold at most this many characters before it is
 #: prose rather than a caption, a value or a verdict. The four that moved were
-#: 78, 92, 112 and 395 characters; the longest thing left inside a section of
-#: either panel is the margin table's "Patch width (in strip reading
-#: direction)" at 40. Anything landing between those two numbers is a new
-#: paragraph, which is the thing being kept out.
+#: 78, 92, 112 and 395 characters; the row names left inside a section of
+#: either panel are far shorter. Anything above this limit is a new paragraph,
+#: which is the thing being kept out.
 PROSE_CHARS = 60
 
 #: Text inside a section that is NOT explanation — a measured value, a verdict,

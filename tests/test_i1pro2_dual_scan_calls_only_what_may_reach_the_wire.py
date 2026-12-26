@@ -101,6 +101,11 @@ HELPER_MAY_CALL = _LIBC | {
     # by i1pro2_cq_lights_second_pass (i1pro_imp.c), which refuses it outside the UV
     # pass's wait or once the button was pressed (tests/test_i1pro2_dual_blue_and_quiet_time.py)
     "cq_lights_second_pass_due", "cq_lights_second_pass_over",
+    # 4.3.130 (the opt-in red at once): cq_red_new_strip and cq_red_wanted are state only;
+    # cq_red_over judges the closing read and may give the lights up, which sends nothing
+    # (cq_i1pro2_red.h). The red itself goes out from the armed uicallback, as the blue does
+    # (tests/test_4430_red_at_once.py)
+    "cq_red_new_strip", "cq_red_wanted", "cq_red_over",
     # after 4.3.54 (the pace of a hand dual strip, reviewed in the fix round of 2026-11-21):
     # i1pro2_cq_dual_times (cq_i1pro2_dual.h) copies the strip's msec_time stamps and reads two
     # driver fields (llamponoff, intclkp): no request, nothing sent. fabs and snprintf are libc

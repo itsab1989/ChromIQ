@@ -102,11 +102,19 @@ def test_a_chart_drawn_right_before_is_the_same_to_the_pixel(instrument, tmp_pat
     for new, was in zip(pages, sorted(old.tiffs)):
         a, b = np.asarray(Image.open(new)), np.asarray(Image.open(was))
         assert a.shape == b.shape
-        # printtarg prints the time of day in its line of text beside the
-        # chart; nothing else may differ, so a narrow band is all there is
-        rows, cols = np.nonzero((a != b).any(axis=2))
-        assert len(rows) == 0 or min(np.ptp(rows), np.ptp(cols)) < 40, new.name
-        assert len(rows) < 3000
+        # printtarg prints the time of day and a chart number that follows the
+        # clock in its one line of text beside the chart. When the number gains
+        # a digit (9, then 10) the whole centred line moves (2026-12-25), so
+        # the band is as high as the line, 47 pixels. No patch may differ.
+        differs = (a != b).any(axis=2)
+        rows, cols = np.nonzero(differs)
+        assert len(rows) == 0 or min(np.ptp(rows), np.ptp(cols)) < 60, new.name
+        # the block of patches: everything between the outermost colours
+        colour = np.nonzero(np.ptp(b[..., :3].astype(int), axis=2) > 30)
+        y0, x0 = (int(v.min()) for v in colour)
+        y1, x1 = (int(v.max()) + 1 for v in colour)
+        assert (y1 - y0) * (x1 - x0) > 0.05 * b.shape[0] * b.shape[1]
+        assert not differs[y0:y1, x0:x1].any(), new.name
 
 
 def test_printtargs_rounding_is_not_another_colour():
