@@ -51,8 +51,8 @@ def test_the_limits_help_says_what_ends_a_confirmation():
 
 def test_the_learned_rule_is_the_same_in_the_hover_help_and_preferences():
     assert LEARNED in _flat(inspect.getsource(tab_measure))
-    assert ("This patch is then off in the same way as one of them, as much or more, and "
-            "does not stand out from its strip much more than that one did.") in _flat(
+    assert ("this patch is off in the same way as one of them, as much or more. It must "
+            "not stand out from its strip much more than that one did.") in _flat(
                 inspect.getsource(settings_dialog))
 
 
