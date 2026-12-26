@@ -332,6 +332,22 @@ def test_too_little_white_is_said_and_only_then():
             assert TabChart._short_white_note(r, g, top) is None
 
 
+def test_the_panel_says_it_instead_of_margins_ok():
+    """The notices of "Measured from Preview" themselves, with the first row
+    measured where the layout has it."""
+    from types import SimpleNamespace
+    from tests.test_the_raised_left_margin_is_reported import _Tab
+    from ui.tabs.tab_chart import TabChart
+    for top, said in ((20.0, True), (40.0, False)):
+        r = _new("p3", "A3", "area_first", use_instrument_margins=False,
+                 margin_top_typed=True, margin_top=top)
+        report = SimpleNamespace(top_mm=top, bottom_mm=9.0, left_mm=26.0,
+                                 right_mm=9.0)
+        _all, over = TabChart._engine_text_notes(_Tab(r), report)
+        assert any("mm of empty paper between the strip letters" in x
+                   for x in over) is said, (top, over)
+
+
 def test_the_tail_of_a_q_is_not_warned_about():
     from ui.tabs.tab_chart import TabChart
     r = _new("p3", "A4R", "patch_first", use_instrument_margins=False,
@@ -388,6 +404,25 @@ def test_defaults_without_a_manual_layout_are_the_same_in_both_modes(
         assert r.auto_strip_mm == t._guided_auto_strip() == (
             475.0 if since else 0.0)
         assert r.letters_clear_patches is since
+
+
+def test_a_saved_layout_preset_keeps_its_own_answer(
+        qapp, store, session, monkeypatch):                   # noqa: F811
+    """…over what the old defaults say."""
+    from ui.tabs.tab_chart import TabChart
+    presets = PresetStore()
+    for mode in ("clip", "noclip"):
+        presets.set(default_recipe("p3", "A3", mode=mode))
+    monkeypatch.setattr(TabChart, "_layout_store", lambda self: presets)
+    store.set("use_chromiq_layout_engine", True)
+    store.set("chart_mode", "manual")
+    store.set("chart_instrument", "p3")
+    store.set("chart_paper", "A3")
+    t = session()
+    _rows_say(t, "p3")
+    t._init_manual_layout_panel()
+    r = t._manual_layout_panel.get_recipe()
+    assert (r.instrument, r.paper, r.auto_strip_mm) == ("p3", "A3", 475.0)
 
 
 def test_the_rows_of_another_instrument_say_nothing_about_this_one():

@@ -33107,7 +33107,8 @@ class TabChart(QWidget):
                     # A NEW i1Pro 3 PLUS CHART WITH TOO LITTLE BARE PAPER TO PUT
                     # THE INSTRUMENT DOWN ON (4.3.131): a "Top" somebody typed,
                     # or letters moved so far that nothing fits below them.
-                    _few = self._short_white_note(r, geom, _patch_top)
+                    _few = TabChart._short_white_note(r, geom,
+                                                      _patch_top)
                     if _few:
                         over.append(_few)
                 # **AND THE FURNITURE ABOVE THEM, WHICH NOTHING ASKED ABOUT.**
