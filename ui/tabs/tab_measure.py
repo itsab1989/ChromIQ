@@ -12638,19 +12638,34 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._too_bright_found = None      # Build Profile asks then
             return
         if self._a_question_is_open():
-            return              # that window's release asks again
+            QTimer.singleShot(_QUESTION_WAIT_MS, self._ask_too_bright)
+            return
         self._too_bright_found = None
-        choice = self._too_bright_window(found)
+        # as every window over a read: no keys to the engine meanwhile, and
+        # "All Strips Read" waits its turn
+        self._pace_prompt_open = True
+        QApplication.instance().removeEventFilter(self)
+        try:
+            choice = self._too_bright_window(found)
+        finally:
+            self._pace_prompt_open = False
+            QApplication.instance().installEventFilter(self)
         if choice == "keep":
             from workflow import too_bright
             self._too_bright_state = "kept"
             too_bright.remember(self._settings, found, kept=True)
         elif choice == "stop":
+            self._all_done_deferred = False
             self._on_stop()
+            return
+        if getattr(self, "_all_done_deferred", False):
+            self._all_done_deferred = False
+            self._on_all_stripes_done()
 
     def _too_bright_window(self, found) -> "str | None":
-        """M-TOO-BRIGHT, "These readings are too bright for paper". "stop", "keep", or None when it was closed without
-        an answer: then the measurement goes on, and Build Profile asks."""
+        """M-TOO-BRIGHT, "These readings are too bright for paper".
+        "stop", "keep", or None when it was closed without an answer: then
+        the measurement goes on, and Build Profile asks."""
         self._cue_window("INSTRUMENT_ERROR")
         from PyQt6.QtWidgets import QDialog, QLabel, QVBoxLayout
 

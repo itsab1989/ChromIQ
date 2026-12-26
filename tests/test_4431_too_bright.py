@@ -143,7 +143,7 @@ def test_where_a_hundred_percent_means_something_else(tmp_path, kw):
 
 def test_a_file_whose_own_y_says_otherwise_is_not_believed(tmp_path):
     p = write(tmp_path / "a.ti3", chart(times(paper, 1.5)))
-    f = p.read_text().splitlines()
+    f = p.read_text(encoding="utf-8").splitlines()
     names = next(x for x in f if x.startswith("SAMPLE_ID")).split()
     i = names.index("XYZ_Y")
     out = []
@@ -153,14 +153,14 @@ def test_a_file_whose_own_y_says_otherwise_is_not_believed(tmp_path):
             r[i] = "88.0"
             x = " ".join(r)
         out.append(x)
-    p.write_text("\n".join(out))
+    p.write_text("\n".join(out), encoding="utf-8")
     assert T.check_file(p) is None
 
 
 def test_nothing_breaks_it(tmp_path):
     for t in ("", "CTI3\n", "BEGIN_DATA_FORMAT\nEND_DATA_FORMAT\n", "\0" * 50):
         p = tmp_path / "x.ti3"
-        p.write_text(t)
+        p.write_text(t, encoding="utf-8")
         assert T.check_file(p) is None
     assert T.check_file(None) is None
     assert T.check_file(tmp_path / "missing.ti3") is None
@@ -222,8 +222,15 @@ def test_the_conditions_of_one_reading_share_its_mark():
 @pytest.fixture
 def tab(qapp, monkeypatch):
     from ui.tabs.tab_measure import TabMeasure
-    t = types.SimpleNamespace(_settings=Settings(), asked=[], stopped=[],
-                              answer=None, _session_live=True, said=[])
+    from PyQt6.QtCore import QObject
+
+    class Tab(QObject):          # an event filter has to be a QObject
+        pass
+    t = Tab()
+    t.__dict__.update(_settings=Settings(), asked=[], stopped=[],
+                      answer=None, _session_live=True, said=[], done=[],
+                      later=[])
+    t._on_all_stripes_done = lambda: t.done.append(1)
     for n in ("_reset_too_bright", "_too_bright_calibrated", "_too_bright_strip",
               "_too_bright_patch", "_look_for_too_bright", "_ask_too_bright",
               "_say_verification_too_bright"):
@@ -233,7 +240,7 @@ def tab(qapp, monkeypatch):
     t._on_stop = lambda: t.stopped.append(1)
     t._say_on_screen = lambda title, body: t.said.append((title, body))
     monkeypatch.setattr("ui.tabs.tab_measure.QTimer.singleShot",
-                        lambda _ms, f: f())
+                        lambda ms, f: t.later.append(f) if ms else f())
     t._reset_too_bright()
     return t
 
@@ -254,6 +261,16 @@ def test_the_question_comes_with_the_second_bare_patch(tab, tmp_path):
     assert len(tab.asked) == 1
     read(tab, p, n=2)
     assert len(tab.asked) == 1 and not tab.stopped      # once
+
+
+def test_single_patches_count_like_strips(tab, tmp_path):
+    p = write(tmp_path / "a.ti3", chart(times(paper, 1.5), n=2))
+    for n in (1, 2):             # the engine's patch_read, then its save
+        assert not tab.asked
+        tab._too_bright_patch({"event": "patch_read", "id": str(n),
+                               "loc": f"A{n}", "xyz": [127.0, 132.0, 108.0]})
+        tab._look_for_too_bright(str(p), n)
+    assert len(tab.asked) == 1
 
 
 def test_an_ordinary_measurement_never_opens_the_file(tab, monkeypatch):
@@ -293,10 +310,28 @@ def test_it_waits_for_an_open_window_and_dies_with_the_session(tab, tmp_path):
     p = write(tmp_path / "a.ti3", chart(times(paper, 1.5), n=2))
     tab._a_question_is_open = lambda: True
     read(tab, p)
-    assert not tab.asked and tab._too_bright_found is not None
+    assert not tab.asked and len(tab.later) == 1        # looks again
     tab._session_live = False
-    tab._ask_too_bright()
+    tab.later.pop()()
     assert not tab.asked and tab._too_bright_found is None
+
+
+def test_the_completion_window_comes_after_it(tab, tmp_path):
+    """The last strip shows it: "All Strips Read" waits, and is not raised
+    at all when the answer is Stop measuring."""
+    p = write(tmp_path / "a.ti3", chart(times(paper, 1.5), n=2))
+
+    def window(f):
+        assert tab._pace_prompt_open
+        tab._all_done_deferred = True
+        return tab.answer
+    tab._too_bright_window = window
+    read(tab, p)
+    assert tab.done == [1] and not tab._pace_prompt_open
+    tab._too_bright_calibrated()
+    tab.answer = "stop"
+    read(tab, p)
+    assert tab.done == [1] and tab.stopped == [1]
 
 
 def test_a_verification_says_it_once_and_not_after_the_question(tab, tmp_path):
@@ -337,8 +372,8 @@ def test_build_asks_once_and_builds_nothing_by_default(qapp, tmp_path, cal,
     assert w.ask(p, calibration=cal) is True and len(seen) == 2
     assert "{" not in seen[0]
     assert ("printer calibration" in seen[0]) is cal
-    assert p.read_text() == write(tmp_path / "same.ti3",
-                                  chart(times(paper, 1.5))).read_text()
+    assert p.read_text(encoding="utf-8") == write(tmp_path / "same.ti3",
+                                  chart(times(paper, 1.5))).read_text(encoding="utf-8")
 
 
 def test_both_builds_ask_before_anything_is_archived():

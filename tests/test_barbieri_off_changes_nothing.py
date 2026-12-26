@@ -266,6 +266,7 @@ HOOKED_FILES = {
     "workflow/chart_pages.py",
     "workflow/measurement_messages.py",  # M-BARBIERI-* (texts only)
     "workflow/measurement_import.py",  # the Spectro32 route; switch-gated
+    "workflow/too_bright.py",        # 4.3.131: film read through is not judged
     "workflow/layout_engine/chart.py",
     "workflow/layout_engine/instruments.py",
     "workflow/layout_engine/presets.py",
