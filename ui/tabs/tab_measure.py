@@ -12590,8 +12590,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._too_bright_open = False      # its window, and Stop's after it
         self._ending_chosen = False        # Save / Discard and stop answered
 
-    def _too_bright_calibrated(self, *_args) -> None:
-        """A calibration, whatever came of it: only later readings count."""
+    def _too_bright_calibrated(self, result: str = "done", *_args) -> None:
+        """A calibration was done: only later readings count. One that was
+        cancelled, failed or not possible changes nothing, so nobody is asked
+        twice; the "done" that follows a failed one comes by itself."""
+        if result != "done":
+            return
         self._too_bright_read = {}
         if self._too_bright_state == "asked":
             self._too_bright_state = ""

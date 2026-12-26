@@ -493,7 +493,7 @@ A tester's i1Pro 2 filed a whole chart 1.55 times too bright, every patch and ev
 * After each save, the readings taken **since the last calibration** are judged. The file is opened only when two of them have Y of 115 or more, so an ordinary measurement does nothing extra.
 * So the question comes **when the second bare patch has been read**, not at the first wrong strip. On a chart in random order with few bare patches that can be near the end: in the tester's case strip 21 of 22.
 * **"All Strips Read" and the window about patches left wait for this question**, and do not come at all when it led to "Save and stop" or "Discard and stop". Found on screen: the completion window opened on top of the question.
-* **M-TOO-BRIGHT** opens on its own, after any window the reading itself raised. Once per calibration.
+* **M-TOO-BRIGHT** opens on its own, after any window the reading itself raised. Once per successful calibration (and again after a new Start, unless the readings were kept): a calibration asked for with K that was cancelled, failed or not possible does not restart the count, so the question does not come twice.
 * **Stop measuring** is the Stop button: the one ending window ("Keep what you have measured so far?") decides about the readings. ChromIQ does not calibrate again inside the running measurement, because the strips read since the wrong calibration would then stand beside good ones.
 * **Continue anyway** keeps every reading; these readings are never asked about again. Closing the window (X, Escape) changes nothing and goes on; Build Profile asks then.
 

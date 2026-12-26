@@ -266,7 +266,8 @@ def tab(qapp, monkeypatch):
     for n in ("_reset_too_bright", "_too_bright_calibrated", "_too_bright_strip",
               "_too_bright_patch", "_look_for_too_bright", "_ask_too_bright",
               "_say_verification_too_bright", "_after_too_bright",
-              "_show_all_stripes_done_while_held"):
+              "_show_all_stripes_done_while_held",
+              "_show_patches_left_pending"):
         setattr(t, n, types.MethodType(getattr(TabMeasure, n), t))
     t._a_question_is_open = lambda: False
     t._too_bright_window = lambda f: (t.asked.append(f), t.answer)[1]
@@ -350,28 +351,41 @@ def test_it_waits_for_an_open_window_and_dies_with_the_session(tab, tmp_path):
     assert not tab.asked and tab._too_bright_found is None
 
 
+FINISHING = ["_show_all_stripes_done_while_held", "_show_patches_left_pending"]
+
+
+def finishing(tab):
+    """The two windows that end a chart, and the reader let go after them."""
+    windows, freed = [], []
+    tab._runner = types.SimpleNamespace(is_running=True)
+    tab._patches_left_n = 3
+    tab._show_all_stripes_done = lambda: windows.append("done")
+    tab._show_patches_left = lambda n: windows.append(n)
+    tab._release_reader_after_window = lambda: freed.append(1)
+    return windows, freed
+
+
+@pytest.mark.parametrize("slot", FINISHING)
 @pytest.mark.parametrize("answer, ends, shown", [
     ("keep", False, 1), ("stop", False, 1), ("stop", True, 0)])
 def test_the_completion_window_comes_after_it(tab, tmp_path, answer, ends,
-                                              shown):
+                                              shown, slot):
     """The last strip shows it. "All Strips Read" was already on its way and
     opened on top of the question (seen on screen, 2026-12-26). It waits, and
     does not come at all once the person has ended the measurement."""
     p = write(tmp_path / "a.ti3", chart(times(paper, 1.5), n=2))
-    windows = []
-    tab._show_all_stripes_done = lambda: windows.append("done")
-    tab._release_reader_after_window = lambda: None
+    windows, freed = finishing(tab)
 
     def window(_f):
-        tab._show_all_stripes_done_while_held()     # its timer runs out now
+        getattr(tab, slot)()                        # its timer runs out now
         assert not windows and tab._pace_prompt_open
         return answer
 
     def stop():
         due, tab.later[:] = list(tab.later), []     # over the ending window
         assert due
-        for slot in due:
-            slot()
+        for show in due:
+            show()
         assert not windows
         tab._ending_chosen = ends
     tab._too_bright_window, tab._on_stop = window, stop
@@ -379,6 +393,53 @@ def test_the_completion_window_comes_after_it(tab, tmp_path, answer, ends,
     while tab.later:
         tab.later.pop()()
     assert len(windows) == shown and not tab._pace_prompt_open
+    assert freed == [1]                             # never left holding
+
+
+@pytest.mark.parametrize("slot", FINISHING)
+def test_the_completion_window_waits_while_the_question_is_queued(tab, slot):
+    windows, _freed = finishing(tab)
+    tab._too_bright_found = "waiting for another window"
+    getattr(tab, slot)()
+    assert not windows and len(tab.later) == 1
+    tab._too_bright_found = None
+    tab.later.pop()()
+    assert len(windows) == 1
+
+
+@pytest.mark.parametrize("slot", FINISHING)
+def test_an_ordinary_ending_keeps_its_windows(tab, slot):
+    """Nothing was too bright: exactly as in 4.3.130, ending chosen or not."""
+    windows, freed = finishing(tab)
+    tab._ending_chosen = True
+    getattr(tab, slot)()
+    assert len(windows) == 1 and not tab.later and freed == [1]
+
+
+def test_a_held_back_completion_stays_away_after_an_ending(tab, tmp_path):
+    p = write(tmp_path / "a.ti3", chart(times(paper, 1.5), n=2))
+    tab.answer = "stop"
+
+    def stop():
+        tab._all_done_deferred = tab._ending_chosen = True
+    tab._on_stop = stop
+    read(tab, p)
+    assert tab.asked and not tab.done and not tab._all_done_deferred
+
+
+@pytest.mark.parametrize("result", ["cancelled", "failed", "unavailable"])
+def test_a_calibration_that_was_not_done_asks_nobody_twice(tab, tmp_path,
+                                                           result):
+    p = write(tmp_path / "a.ti3", chart(times(paper, 1.5), n=2))
+    read(tab, p)
+    tab._too_bright_calibrated(result, result == "failed", "", True)
+    assert tab._too_bright_read
+    read(tab, p)
+    assert len(tab.asked) == 1
+    tab._too_bright_calibrated("done", False, "", True)      # Try again worked
+    assert not tab._too_bright_read
+    read(tab, p)
+    assert len(tab.asked) == 2
 
 
 def test_a_completion_that_was_held_back_comes_after_it(tab, tmp_path):
@@ -514,6 +575,35 @@ def test_the_engines_events_reach_the_check(real, tmp_path, qtbot,
     m.readings_saved.emit(str(p), 4)
     assert t._too_bright_found.locs == ("A3", "A4")
     qtbot.waitUntil(lambda: bool(t.asked), timeout=5000)
+
+
+def test_the_engines_own_words_for_a_calibration(real, monkeypatch):
+    """The lines the reading helper prints. The first calibration, also a dual
+    scan's, and the automatic retry after a failed one end in cal_done; one
+    asked for with K ends in cal_result, once for every try."""
+    import json
+
+    from PyQt6.QtWidgets import QDialog, QMessageBox
+    t, _run = real
+    monkeypatch.setattr(QDialog, "exec", lambda _d: 0)
+    monkeypatch.setattr(QMessageBox, "exec", lambda _d: 0)
+    m = t._manager
+    m._engine_active = True
+    monkeypatch.setattr(m, "send_command", lambda *_a, **_k: None)
+    monkeypatch.setattr(t, "_show_requested_calibration_failed",
+                        lambda *_a: None)
+
+    def says(**ev):
+        t._too_bright_read, t._too_bright_state = {"A1": 132.0}, "asked"
+        m._handle_engine_line(json.dumps(ev), lambda _s: None)
+        return not t._too_bright_read and not t._too_bright_state
+    assert says(event="cal_done")
+    assert not says(event="error", kind="cal_failed", detail="x")
+    assert says(event="cal_done")                       # the retry worked
+    for result, damaged in (("cancelled", False), ("unavailable", False),
+                            ("failed", True), ("cancelled", True)):
+        assert not says(event="cal_result", result=result, damaged=damaged)
+    assert says(event="cal_result", result="done", prompted=True)
 
 
 def test_single_patches_and_whole_sheets_are_connected(real):
