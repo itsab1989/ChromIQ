@@ -14639,6 +14639,9 @@ class TabChart(QWidget):
         k.value_changed.connect(lambda: _only_one(k, i))
         i.value_changed.connect(lambda: _only_one(i, k))
 
+    #: both rows were stored as on, and nobody has chosen yet
+    _cal_choice_lost = False
+
     @contextmanager
     def _stored_values_go_in(self):
         """Around everything that puts stored values on screen (a run, its
@@ -14646,13 +14649,21 @@ class TabChart(QWidget):
         rule each other out are looked at once, when all of them are in, and
         not after each single one."""
         self._stored_depth = getattr(self, "_stored_depth", 0) + 1
+        rows = [pw for pw in (self._manual_cal_k_pw, self._manual_cal_i_pw)
+                if pw is not None]
         if self._stored_depth == 1:
-            self._cal_choice_lost = False
+            self._cal_rows_before = [pw.program_changes for pw in rows]
         try:
             yield
         finally:
             self._stored_depth -= 1
             if not self._stored_depth:
+                # A question that is still open is answered by a load that
+                # brings something for these rows. A run's chart may have a
+                # record without them, and that says nothing about it.
+                if self._cal_rows_before != [pw.program_changes
+                                             for pw in rows]:
+                    self._cal_choice_lost = False
                 for settle in (self._apply_spacer_mutex,
                                self._settle_the_calibration):
                     try:

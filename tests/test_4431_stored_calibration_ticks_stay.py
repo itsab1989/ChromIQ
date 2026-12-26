@@ -178,6 +178,48 @@ def test_two_that_are_stored_as_on_are_asked_about(make, tmp_path, monkeypatch,
     assert tab._log.toPlainText().count(TabChart._lost_calibration_text()) == 1
 
 
+@pytest.mark.parametrize("record", [
+    {}, {"printtarg_fields": []},
+    {"printtarg_fields": [{"flag": "-C", "value": False, "enabled": False}]},
+    {"create_chart_settings": {"targen-e": {"enabled": True, "value": 4}}},
+], ids=["empty", "no fields", "other fields", "other settings"])
+def test_a_chart_record_that_does_not_name_them_answers_nothing(
+        make, tmp_path, qapp, monkeypatch, windows, record):
+    """A run is opened, then its chart. An older chart's record has no such
+    rows; the question was dropped and nothing was said or asked."""
+    tab = make()
+    _screen(tab, tmp_path, *BOTH)
+    _a_run(tab, tmp_path, monkeypatch)()
+    f = tmp_path / "c.channels.json"
+    f.write_text(json.dumps(record))
+    tab._apply_loaded_chart_settings(f)
+    qapp.processEvents()
+    assert _on(tab) == NONE and tab._cal_choice_lost
+    assert tab._log.toPlainText().count(TabChart._lost_calibration_text()) == 1
+    assert tab._refuse_a_lost_calibration_choice() and len(windows) == 1
+
+
+def test_another_run_does_not_inherit_the_question(make, tmp_path,
+                                                   monkeypatch):
+    tab = make()
+    _screen(tab, tmp_path, *NONE)
+    other = _a_run(tab, tmp_path, monkeypatch)
+    calm = tab._target_settings_store
+    _screen(tab, tmp_path, *BOTH)
+    _a_run(tab, tmp_path, monkeypatch)()
+    assert tab._cal_choice_lost
+    monkeypatch.setattr(tab, "_target_settings_store", calm)
+    other()
+    assert _on(tab) == NONE and not tab._cal_choice_lost
+
+
+def test_a_tick_set_by_the_program_is_not_a_users_choice(make, tmp_path):
+    tab = make()
+    _screen(tab, tmp_path, *I)
+    tab._manual_cal_k_pw.set_user_enabled(True)
+    assert tab._manual_cal_i_pw.is_enabled_by_user
+
+
 def test_a_chart_record_with_a_clear_choice_settles_it(make, tmp_path, qapp,
                                                        monkeypatch):
     """Opening a run loads its settings and then its chart's own record."""
