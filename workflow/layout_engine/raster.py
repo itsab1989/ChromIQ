@@ -73,7 +73,7 @@ def helper_marker_ink_rects_px(lines_mm, dpi: float
         else:                              # vertical dash
             out.append((x0 - lo, y0, x1 + hi, y1 + 1))
     return out
-from .instruments import Geom
+from .instruments import Geom, letters_rule_on
 from .ti1_reader import ColorTarget
 
 # THIS MODULE HAD NO LOGGER AND TWO HANDLERS THAT USED ONE.
@@ -1114,6 +1114,17 @@ INDICATOR_PROBE_LABELS = 26
 INDICATOR_PROBE_LABELS_NO_DESCENDER = 16
 
 
+def _strips_on_a_page(geom, kw: dict) -> int:
+    """How many strips a full page has, 0 when it cannot be said."""
+    try:
+        from . import papers
+        w_mm, h_mm = papers.piece_mm_of(kw)
+        layout = geometry.compute(geom, float(w_mm), float(h_mm), 100_000)
+        return layout.patches_per_page // layout.steps_in_pass
+    except Exception:            # noqa: BLE001 - a probe never blocks a build
+        return 0
+
+
 def _provisional_strip_count(geom, kw: dict) -> int:
     """About how many strips this chart will have, or 0 when it cannot be said.
 
@@ -1182,7 +1193,7 @@ def _indicator_probe_text(kw: dict, geom=None) -> str:
         strips = _provisional_strip_count(geom, kw)
         if strips > 0:
             upto = max(1, min(INDICATOR_PROBE_LABELS, strips))
-    if kw.get("letters_clear_patches") is True:
+    if letters_rule_on(kw):
         # A GUIDED CR30 / SPECTROSCAN CHART OF 4.3.96 RESERVES THE Q WHATEVER
         # ITS COUNT (`geometry._top_reserve_for_the_letters`). The count-aware
         # answer above is right for a warning and wrong for a layout: the
@@ -1210,6 +1221,10 @@ def _indicator_probe_labels(kw: dict, geom=None) -> "tuple[str, ...]":
     upto = INDICATOR_PROBE_LABELS_NO_DESCENDER
     if geom is not None:
         strips = _provisional_strip_count(geom, kw)
+        if letters_rule_on(kw):
+            # AS ABOVE, one answer for the capacity (asked without a count)
+            # and the build: the labels of a full page at least
+            strips = max(strips, _strips_on_a_page(geom, kw))
         if strips > 0:
             upto = strips
     try:

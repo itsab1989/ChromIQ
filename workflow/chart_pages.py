@@ -572,6 +572,8 @@ def _roomiest(key, chart, kw, per_page):
             cap_h = min(cap_h, on_ruler)
     base = replace(
         default_recipe(key, "{:g}x{:g}".format(*chart.paper)),
+        # (and no strip letters' rule of 4.3.131, for the same reason)
+        letters_clear_patches=False, auto_strip_mm=0.0,
         randomize=False, seed=0, hflag=chart.hexagonal,
         layout_mode="patch_first", use_instrument_margins=True, nolimit=True,
         strip_pattern=kw.get("STRIP_INDEX_PATTERN") or "A-Z, A-Z",

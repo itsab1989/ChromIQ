@@ -46,6 +46,7 @@ def _patch_first(paper, **kw):
 def _old(recipe):
     d = recipe.to_dict()
     d.pop("auto_strip_mm", None)
+    d.pop("letters_clear_patches", None)    # 4.3.131's other rule
     return LayoutRecipe.from_dict(d)
 
 
@@ -91,6 +92,8 @@ def test_area_first_is_the_same_with_and_without_the_mark():
     for paper in ("A4", "A3", "A2"):
         r = default_recipe("p3", paper)
         r.layout_mode = "area_first"
+        # (its strip letters are another rule, with a test file of its own)
+        r.letters_clear_patches = False
         assert _laid_out(r.build_kwargs()) == \
             _laid_out(_old(r).build_kwargs()), paper
 
@@ -576,6 +579,7 @@ def test_a_new_strip_keeps_20_mm_of_bare_paper_at_both_ends(
                      patch_area_align="top-left")
     assert _ends(r.build_kwargs()) == new
     assert _ends(_old(r).build_kwargs()) == old
+    r.letters_clear_patches = False         # (a rule of its own)
     # a typed length, "Don't cap" and "Prioritise chart area" keep the margins
     typed = _ends({**r.build_kwargs(), "max_strip": 475.0})
     assert typed == _ends({**_old(r).build_kwargs(), "max_strip": 475.0})

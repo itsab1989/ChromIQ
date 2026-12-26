@@ -96,7 +96,9 @@ def test_a_full_guided_page_stays_one_page(tmp_path):
 def test_the_key_is_kept_with_a_guided_chart_and_nowhere_else():
     """Guided's stored recipe carries it (Restore Used Chart draws the same
     sheet); a recipe without it (a save of 4.3.95, a Manual chart, a preset)
-    builds without it; no other instrument ever writes it."""
+    builds without it; no other instrument writes it but the two i1Pros, whose
+    Manual charts have the rule since 4.3.131
+    (tests/test_new_i1pro_charts_start_below_their_letters.py)."""
     from workflow.layout_engine.presets import LayoutRecipe
     rec = LayoutRecipe.from_build_kwargs(O.guided_kwargs("CR30", "A4R", False))
     assert rec.letters_clear_patches is True
@@ -108,7 +110,7 @@ def test_the_key_is_kept_with_a_guided_chart_and_nowhere_else():
     assert "letters_clear_patches" not in LayoutRecipe.from_dict(d).build_kwargs()
     assert "letters_clear_patches" not in LayoutRecipe(
         instrument="CR30").build_kwargs()
-    other = LayoutRecipe.from_dict(dict(d, instrument="i1",
+    other = LayoutRecipe.from_dict(dict(d, instrument="CM",
                                         letters_clear_patches=True))
     assert "letters_clear_patches" not in other.to_dict()
     assert "letters_clear_patches" not in other.build_kwargs()

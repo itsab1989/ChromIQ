@@ -267,7 +267,7 @@ def _derive_with_rule(kw: dict) -> "tuple[tuple[float, float] | None, bool]":
             return _hit
     _TLS.depth = _depth() + 1
     try:
-        _out = _derive_area_patch_size(kw)
+        _out = _derive_below_the_letters(kw)
     finally:
         _TLS.depth -= 1
     _kept = False
@@ -300,8 +300,38 @@ def _derive_with_rule(kw: dict) -> "tuple[tuple[float, float] | None, bool]":
     return _out, _kept
 
 
-def _derive_area_patch_size(kw: dict) -> tuple[float, float] | None:
-    """The real derivation. See :func:`derive_area_patch_size`."""
+def _derive_below_the_letters(kw: dict) -> "tuple[float, float] | None":
+    """The patch size of a chart whose strips may have to start below their
+    letters (`geometry._law_ends`, i1Pro and i1Pro 3+ from 4.3.131). Where the
+    letters end depends on the patch width and the room for the patches on
+    where the letters end, so it is asked again until the two agree; the second
+    answer nearly always stands. Every other chart is derived once, as ever."""
+    size = _derive_area_patch_size(kw)
+    if kw.get("instrument") not in ("i1", "p3") \
+            or not instruments.letters_rule_on(kw):
+        return size
+    top = 0.0
+    for _ in range(6):
+        if size is None:
+            break
+        try:
+            _w, h_mm = papers.piece_mm_of(kw)
+            g = instruments.geom_from_build_kwargs(
+                {**kw, "patch_w": size[0], "patch_h": size[1]})
+            starts = geometry._law_ends(g, h_mm, g.margin_t, g.margin_b)[0]
+        except Exception:      # noqa: BLE001 - as `realised_grid`
+            break
+        if starts <= max(top, g.margin_t) + 1e-6:
+            break
+        top = starts
+        size = _derive_area_patch_size(kw, top)
+    return size
+
+
+def _derive_area_patch_size(kw: dict, top_mm: float = 0.0
+                            ) -> tuple[float, float] | None:
+    """The real derivation. See :func:`derive_area_patch_size`; *top_mm* is
+    where the strips start when that is below the top margin."""
     if kw.get("layout_mode") != "area_first":
         return None
     cols = int(kw.get("area_cols") or 0)
@@ -379,8 +409,14 @@ def _derive_area_patch_size(kw: dict) -> tuple[float, float] | None:
     base = {**kw, "layout_mode": "patch_first"}
     base.pop("patch_w", None)
     base.pop("patch_h", None)
+    if _instr in ("i1", "p3"):
+        # (*top_mm* is that rule's answer; no candidate needs to ask again)
+        base.pop("letters_clear_patches", None)
     try:
         geom = _as_area_first(instruments.geom_from_build_kwargs(base))
+        if top_mm > geom.margin_t:
+            import dataclasses
+            geom = dataclasses.replace(geom, margin_t=top_mm)
     except Exception:
         return None
     avail_w, arowl = _usable(geom, w_mm, h_mm)

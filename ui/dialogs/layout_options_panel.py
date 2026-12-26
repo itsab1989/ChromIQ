@@ -2039,9 +2039,9 @@ class LayoutOptionsPanel(QWidget):
                        "letters. With “Use instrument margins” ticked, the "
                        "margins already hold all this, and nothing is added "
                        "at the top. A new i1Pro 3 Plus chart is the "
-                       "exception: while “Max strip length” is at “auto”, at "
-                       "least 20 mm of paper stay empty before and after a "
-                       "strip.\n"
+                       "exception: a strip that is longer than 220 mm keeps "
+                       "at least 20 mm of empty paper before and after it, "
+                       "while “Max strip length” is at “auto”.\n"
                        "• With an i1Pro, a strip ends at about 240 mm, "
                        "because its ruler is no longer; with an i1Pro 3 Plus "
                        "and its long ruler, at about 475 mm (220 mm in a "
@@ -2049,6 +2049,15 @@ class LayoutOptionsPanel(QWidget):
                        "defaults saved before it). So a large page "
                        "is not always filled. “Max strip length” and “Don't "
                        "cap strip length” change this.\n\n"
+                       "**Strip letters on an i1Pro or i1Pro 3 Plus chart:** "
+                       "on a large or a very small sheet the instrument's "
+                       "top margin is too small for the letters. With “Use "
+                       "instrument margins” ticked, a new chart then starts "
+                       "its strips a little lower, just below the letters. "
+                       "If you type a margin, a text distance, or a size or "
+                       "an offset for the letters, your numbers are kept, "
+                       "and “Measured from Preview” tells you when letters "
+                       "lie on the patches.\n\n"
                        "With both, “Measured from Preview” shows the margins "
                        "the sheet really has."), self))
         # PATCH-FIRST FIELDS, IN BASIC, BESIDE THE MODE THAT NEEDS THEM.
@@ -3296,8 +3305,8 @@ class LayoutOptionsPanel(QWidget):
                        "**i1Pro 3 Plus:** 475 mm is what fits on its long "
                        "ruler (515 mm), with the 20 mm of paper the "
                        "instrument needs before and after a strip. At “auto” "
-                       "that paper stays empty even where your margins are "
-                       "smaller. The 475 mm are worked out, and we have not "
+                       "a strip longer than 220 mm keeps that paper empty "
+                       "even where your margins are smaller. The 475 mm are worked out, and we have not "
                        "tried them with a real instrument yet. If you do not have the long ruler, "
                        "type 220. "
                        "A chart, preset or default saved before ChromIQ "
@@ -10598,6 +10607,12 @@ class LayoutOptionsPanel(QWidget):
         # begins a chart now.
         self._auto_strip_mm = (float(getattr(r, "auto_strip_mm", 0.0) or 0.0)
                                if r.instrument == "p3" else None)
+        # …and, the same way, whether the patches of a chart of either i1Pro
+        # keep off its strip letters (`LayoutRecipe.letters_clear_patches`,
+        # 4.3.131), with the instrument it was said for
+        self._strip_letters_clear = (
+            (r.instrument, getattr(r, "letters_clear_patches", False) is True)
+            if r.instrument in ("i1", "p3") else None)
         # The ruler helper markers are ordinary controls in this panel since
         # #158 — they used to be carried as plain state because their widgets
         # lived under the preview, and that split is exactly what let a loaded
@@ -10952,9 +10967,11 @@ class LayoutOptionsPanel(QWidget):
             self._emit()
 
     def forget_auto_strip(self) -> None:
-        """No recipe said how long an i1Pro 3 Plus strip may be any more: ask
-        the tab (`auto_strip_here`)."""
+        """No recipe said how long an i1Pro 3 Plus strip may be any more, nor
+        whether the chart keeps off its letters: ask the tab
+        (`auto_strip_here`, `strip_letters_here`)."""
         self._auto_strip_mm = None
+        self._strip_letters_clear = None
 
     def apply_to_recipe(self, r: LayoutRecipe) -> LayoutRecipe:
         """Write the panel's values onto *r* (keeps r's instrument/paper/mode)."""
@@ -11188,6 +11205,15 @@ class LayoutOptionsPanel(QWidget):
             _here = getattr(self, "auto_strip_here", None)
             _auto = _here() if _here is not None else auto_strip_now("p3")
         r.auto_strip_mm = _auto
+        # …and its letters: the loaded recipe's answer for this instrument,
+        # else the window's (Create Chart, the patch set editor), else *r*'s
+        if r.instrument in ("i1", "p3"):
+            _said = getattr(self, "_strip_letters_clear", None)
+            _here = getattr(self, "strip_letters_here", None)
+            if _said is not None and _said[0] == r.instrument:
+                r.letters_clear_patches = _said[1]
+            elif _here is not None:
+                r.letters_clear_patches = bool(_here(r.instrument))
         if getattr(self, "_isis_support", False):
             # the i1iSis chart's own options (a Beta), for its recipe only
             self._isis_apply_to_recipe(r)

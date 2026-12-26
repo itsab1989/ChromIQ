@@ -459,7 +459,11 @@ class LayoutRecipe:
     #: and the chart's stored recipe carries it, so Restore Used Chart draws the
     #: same sheet; a save of 4.3.95 or before, a Manual chart and every
     #: built-in preset have no such key and are laid out as they were.
-    #: Written only for "CR30" / "SS" and only when True.
+    #: Written only for these two, "i1" and "p3", and only when True.
+    #: i1Pro and i1Pro 3 Plus: a MANUAL chart begun from 4.3.131 on (decided
+    #: on 2026-12-26), never one of the patch set editor; its patches
+    #: move only where a letter would touch them and only while nothing that
+    #: decides it was typed (`instruments.letters_rule_on`).
     letters_clear_patches: bool = False
     #: i1iO: which pieces a sheet larger than the table is divided into, "" =
     #: automatic. A STORED CHART's recipe holds the division it was made with
@@ -857,7 +861,7 @@ class LayoutRecipe:
                 or not str(self.i1io_i1profiler_grid_refused
                            or "").isidentifier()):
             d.pop("i1io_i1profiler_grid_refused", None)
-        if (self.instrument not in ("CR30", "SS")
+        if (self.instrument not in ("CR30", "SS", "i1", "p3")
                 or not self.letters_clear_patches):
             d.pop("letters_clear_patches", None)
         if not auto_strip_of(self.auto_strip_mm, self.instrument):
@@ -1038,7 +1042,7 @@ class LayoutRecipe:
             i1io_i1profiler_grid_refused=_refused_code_of(
                 d.get("i1io_i1profiler_grid_refused")),
             letters_clear_patches=(d.get("letters_clear_patches") is True
-                                   and inst in ("CR30", "SS")),
+                                   and inst in ("CR30", "SS", "i1", "p3")),
             # build kwargs are in the upright page's words (a landscape
             # recipe hands its 4.3.83 form on, `build_kwargs`) UNLESS they say
             # "Strip label position" Left: those are the landscape sheet's own
@@ -1431,7 +1435,8 @@ class LayoutRecipe:
                 self.i1io_i1profiler_grid_refused):
             kw["i1io_i1profiler_grid_refused"] = _refused_code_of(
                 self.i1io_i1profiler_grid_refused)
-        if self.instrument in ("CR30", "SS") and self.letters_clear_patches:
+        if (self.instrument in ("CR30", "SS", "i1", "p3")
+                and self.letters_clear_patches):
             kw["letters_clear_patches"] = True
         # i1Pro 3+: only for a chart begun from 4.3.131 on (see the field).
         _auto = auto_strip_of(self.auto_strip_mm, self.instrument)
@@ -1525,7 +1530,8 @@ def default_recipe(instrument: str = "i1", paper: str = "A4", *, mode: str | Non
                    ) -> LayoutRecipe:
     """A sensible default recipe for *instrument*/*paper* (and optional *mode*)."""
     r = LayoutRecipe(instrument=instrument, paper=paper,
-                     auto_strip_mm=auto_strip_now(instrument))
+                     auto_strip_mm=auto_strip_now(instrument),
+                     letters_clear_patches=(instrument in ("i1", "p3")))
     if instrument == "FD9":
         from workflow.fd9.support import fd9_enabled
         if fd9_enabled():

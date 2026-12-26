@@ -66,6 +66,12 @@ def _acc() -> str:
     return accent_for(SPEC_MAGENTA)
 
 
+def _editor_letters_clear(_instrument: str) -> bool:
+    """`LayoutOptionsPanel.strip_letters_here` of this window: a chart begun
+    here never moves its strips for their letters."""
+    return False
+
+
 def _dis_ind(mode: "str | None" = None) -> str:
     """``background``/``border``  for a ticked-but-DISABLED indicator: the
     declarations of `tools_dialogs._disabled_indicator_qss`, so this window
@@ -3554,6 +3560,7 @@ class _NewChartDialog(QDialog):
                 return 0
             if rec is None:
                 rec = default_recipe(eng, paper)
+                rec.letters_clear_patches = False
             rec.instrument, rec.paper = eng, paper
             if eng == "CM" and getattr(self, "_eng_density", None) is not None:
                 rec.cm_density = int(self._eng_density.currentData() or 1)
@@ -6248,6 +6255,10 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         from ui.dialogs.layout_options_panel import LayoutOptionsPanel
         self._engine_panel = LayoutOptionsPanel(
             panel, with_selectors=True, with_calibration=True)
+        # the editor's charts are laid out as in 4.3.130, on their letters
+        # where the margin is small (`LayoutRecipe.letters_clear_patches` is
+        # for a Manual chart of Create Chart)
+        self._engine_panel.strip_letters_here = _editor_letters_clear
         self._engine_panel.changed.connect(self._engine_preview_timer.start)
         # i1Profiler's grid as this window's Save asks for it (a bound method)
         self._engine_panel.i1p_grid_context = self._i1p_grid_kwargs
@@ -6595,6 +6606,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             from workflow.layout_engine.presets import default_recipe
             try:
                 rec = default_recipe("i1", spec.paper_flag)
+                rec.letters_clear_patches = False
                 # R7: the editor's grid is the order the person sees: nothing
                 # is re-ordered behind it unless they tick the option.
                 rec.avoid_dark_light_neighbours = False
@@ -6651,6 +6663,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             inst = "i1" if spec.instrument_flag in ("i1", "3p") else spec.instrument_flag
             try:
                 rec = default_recipe(inst, spec.paper_flag)
+                rec.letters_clear_patches = False
                 # R7: the editor's grid is the order the person sees: nothing
                 # is re-ordered behind it unless they tick the option.
                 rec.avoid_dark_light_neighbours = False
@@ -7244,6 +7257,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                 from workflow.layout_engine.presets import default_recipe
                 try:
                     rec = default_recipe("i1", spec.paper_flag)
+                    rec.letters_clear_patches = False
                     # R7: the editor's grid is the order the person sees: nothing
                     # is re-ordered behind it unless they tick the option.
                     rec.avoid_dark_light_neighbours = False

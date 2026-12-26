@@ -411,6 +411,67 @@ def _top_reserve_for_the_letters(g, mints: float, *,
                + LABEL_INK_CLEARANCE_MM)
 
 
+#: Letters closer to the strip than this would meet it on the page (about one
+#: pixel at 300 dpi, where both are drawn on whole pixels).
+LETTERS_TOUCH_MM = 0.1
+
+
+def _steps_in(g, arowl: float) -> int:
+    """How many patches a strip of at most *arowl* mm holds."""
+    if (g.plen + g.pspa) <= 0:
+        return 0
+    edge = 2 if g.edge_spacers else 0
+    return min(int((arowl - (edge - 1) * g.pspa) / (g.plen + g.pspa)),
+               g.mxpprow)
+
+
+def _law_ends(g, ph: float, mints: float, minbs: float
+              ) -> "tuple[float, float, float]":
+    """``(top, bottom, longest)`` of a strip where the margins are the law:
+    *mints* and *minbs*, the margins, unless one of the two rules of 4.3.131
+    changes them, and the most a strip may take of the room between them (mm).
+    Every chart saved before has neither rule and gets its margins back.
+
+    1. THE i1Pro 3+'s 20 mm (`Geom.end_free_mm`). They are kept only by a strip
+       that is longer than 4.3.130 would have made it. Where they would leave
+       no more patches than its short strip had (A4 and Letter Landscape), the
+       strip is that one, in its place: no sheet holds fewer patches.
+    2. THE STRIP LETTERS OF THE i1Pro AND THE i1Pro 3+
+       (`Geom.letters_clear_patches`, `instruments.letters_rule_on`). They hang
+       from the page's edge here and used to be printed on the first spacer or
+       patch where the top margin is small (A3, A2). Only then the strip starts
+       below them, by the same white as on every other chart.
+    """
+    longest = math.inf if g.fill_beyond_ruler else g.mxrowl
+    if g.end_free_mm > 0.0:
+        top, bottom = max(mints, g.end_free_mm), max(minbs, g.end_free_mm)
+        both = 2.0 * g.hxeh
+        if (_steps_in(g, min(longest, ph - top - bottom - both))
+                > _steps_in(g, min(g.short_strip_mm,
+                                   ph - mints - minbs - both))):
+            mints, minbs = top, bottom
+        else:
+            longest = g.short_strip_mm
+    if (getattr(g, "letters_clear_patches", False)
+            and g.key in ("i1", "p3") and g.label_ink_reach_mm > 0.0):
+        # both from the page's edge, without the chart's own offset, which
+        # moves the letters and the strip together
+        ends = (strip_label_leader_top_mm(g) - g.offset_y
+                + g.label_ink_reach_mm)
+        begins = mints
+        if not g.fill_beyond_ruler:
+            # (a strip that does not fill the room is placed in it, as
+            # `placement` places it; "Prioritise chart area" fills it)
+            steps = _steps_in(g, min(longest, ph - mints - minbs))
+            block = (steps * (g.plen + g.pspa)
+                     + (g.pspa if g.edge_spacers else -g.pspa))
+            fv = _align_fractions(g.patch_area_align)[0]
+            begins = mints + fv * (ph - mints - block - minbs)
+        if ends + LETTERS_TOUCH_MM > begins:
+            mints = max(mints, ends + LABEL_INK_CLEARANCE_MM)
+    return mints, minbs, longest
+
+
 def _is_fd9(geom) -> bool:
     """An FD-9 geometry, and FD-9 support on (review r2 S2). Off, `build`
     refuses the FD-9 as an unknown instrument, so this is never True then;
@@ -489,10 +550,9 @@ def compute(geom: Geom, paper_w_mm: float, paper_h_mm: float, npat: int,
         # the band. Margins are still law: this only ever pushes the ink DOWN.
         mints = _top_reserve_for_a_turned_hex(g, mints, txhi,
                                               margins_are_law=True)
-        # (the i1Pro 3+'s run-up, `Geom.end_free_mm`; `placement` agrees)
-        mints = max(mints, g.end_free_mm)
-        minbs = max(minbs, g.end_free_mm)
-        arowl = ph - mints - minbs - 2.0 * g.hxeh
+        # (4.3.131, `_law_ends`: `placement` asks the same function)
+        mints, minbs, _longest = _law_ends(g, ph, mints, minbs)
+        arowl = min(_longest, ph - mints - minbs - 2.0 * g.hxeh)
     else:
         # Default (printtarg-style): the margins are floored by the instrument's
         # physical leader/trailer + clear-area, and the rendered label/sheet-text
@@ -687,8 +747,7 @@ def placement(geom: Geom, paper_w_mm: float, paper_h_mm: float, layout: Layout) 
         # 0.978 mm off the bottom margin on A4 Rotated.
         mints = _top_reserve_for_a_turned_hex(g, mints, txhi,
                                               margins_are_law=True)
-        mints = max(mints, g.end_free_mm)
-        minbs = max(minbs, g.end_free_mm)
+        mints, minbs, _longest = _law_ends(g, ph, mints, minbs)
     else:
         mints = max(g.margin_t + txhi + g.lcar, eff_lspa) + g.strip_indicator_gap
         minbs = max(g.margin_b, g.tspa, g.bottom_reserve_mm)

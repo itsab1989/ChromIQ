@@ -424,6 +424,10 @@ class Geom:
     #: its longer strips would otherwise end 10 to 17 mm from the paper's edge
     #: under "Use instrument margins". 0 everywhere else.
     end_free_mm: float = 0.0
+    #: …and the longest strip 4.3.130 gave that chart (220 mm): where the bare
+    #: paper would leave no more patches than that strip has, the chart keeps
+    #: it (`geometry._law_ends`). 0 wherever `end_free_mm` is 0.
+    short_strip_mm: float = 0.0
     # THE chart is a honeycomb. Set by whichever _build_base branch builds
     # hexagons; the SINGLE source of truth for "am I drawing a hexagon", used by
     # the renderer, the recorded patch rects and the ruler helper markers.
@@ -678,13 +682,14 @@ def build(
     if inter_patch:
         pspa += float(inter_patch)
     mxrowl = float(max_strip) if max_strip else geom.mxrowl
-    end_free = 0.0
+    end_free = short_strip = 0.0
     if not max_strip and not nolimit and not fill_beyond_ruler:
         # only "auto": a length somebody typed and "Don't cap" stand
         _auto = auto_strip_of(auto_strip, key)
         if _auto:
             mxrowl = _auto
             end_free = P3_RUN_MM
+            short_strip = geom.mxrowl
     sig = geom.strip_indicator_gap if strip_indicator_gap is None \
         else float(strip_indicator_gap)
     # ROW NUMBERS DOWN THE LEFT — the band, and who decides it is there.
@@ -828,7 +833,7 @@ def build(
                    helper_markers_sides=bool(helper_markers_sides),
                    margins_are_law=bool(margins_are_law),
                    fill_beyond_ruler=bool(fill_beyond_ruler),
-                   end_free_mm=end_free)
+                   end_free_mm=end_free, short_strip_mm=short_strip)
 
 
 # Keys of a recipe ``build_kwargs()`` dict that affect the laid-out geometry —
@@ -1132,8 +1137,7 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
         _n = kw.get("area_target_count")
         geom = _i1p.restrict(geom, _pw, _ph,
                              int(_n) if _n and int(_n) < 10 ** 8 else None)
-    if str(kw.get("instrument") or "") in LETTERS_CLEAR_INSTRUMENTS and kw.get(
-            "letters_clear_patches") is True:
+    if letters_rule_on(kw):
         geom = replace(geom, letters_clear_patches=True)
     return geom
 
@@ -1141,6 +1145,32 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
 #: The instruments whose Guided chart keeps every strip letter off the patches
 #: by the letters' real ink (4.3.96, `Geom.letters_clear_patches`).
 LETTERS_CLEAR_INSTRUMENTS = ("CR30", "SS")
+
+
+def letters_rule_on(kw: dict) -> bool:
+    """Whether the strip letters of this chart keep off its patches by moving
+    the PATCHES (`letters_clear_patches` in the build kwargs, absent on every
+    chart saved before the rule).
+
+    Guided CR30 / SpectroScan: since 4.3.96. The i1Pro and i1Pro 3+ since
+    4.3.131, and there only while nobody typed what decides where the letters
+    and the strip meet: "Use instrument margins" is ticked (the margins come
+    from the instrument's row, not from the four boxes), and "T" under "Text
+    distance from edge", the label's size, its offset and the gap below the
+    letters are at the values a new chart has. A value typed equal to that one
+    is the same chart and counts as not typed. Otherwise the chart is laid out
+    as typed and "Measured from Preview" warns."""
+    if kw.get("letters_clear_patches") is not True:
+        return False
+    inst = str(kw.get("instrument") or "")
+    if inst in LETTERS_CLEAR_INSTRUMENTS:
+        return True
+    return (inst in ("i1", "p3")
+            and kw.get("use_instrument_margins") is True
+            and abs(float(kw.get("text_edge_top") or 4.0) - 4.0) < 1e-6
+            and not float(kw.get("indicator_size_mm") or 0.0)
+            and not float(kw.get("strip_label_offset_mm") or 0.0)
+            and not float(kw.get("strip_indicator_gap") or 0.0))
 
 
 def _build_base(

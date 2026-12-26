@@ -170,7 +170,8 @@ def test_the_full_recipe_really_is_full():
         # review 2): tests/test_4416_i1io_grid_review.py
         "i1io_i1profiler_grid_refused",
         # ...and a Guided CR30 / SpectroScan chart begun from 4.3.96 on keeps
-        # its letters off the patches (written only for "CR30" / "SS"):
+        # its letters off the patches (written only for "CR30" / "SS", and
+        # since 4.3.131 for a Manual "i1" / "p3" one):
         # tests/test_guided_strip_letters_never_touch_a_patch.py
         "letters_clear_patches",
         # ...and how long "auto" lets the strips of an i1Pro 3 Plus chart

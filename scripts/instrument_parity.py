@@ -188,8 +188,10 @@ NOT_A_CANDIDATE = {
                      "never an option a person sets; tests/test_the_"
                      "i1pro3plus_strips_use_the_long_ruler.py",
     "letters_clear_patches": "bookkeeping: a Guided CR30 / SpectroScan chart "
-                             "begun from 4.3.96 on keeps its letters off the "
-                             "patches, never an option a person sets; "
+                             "begun from 4.3.96 on, and a Manual i1Pro / "
+                             "i1Pro 3 Plus one from 4.3.131 on, keeps its "
+                             "letters off the patches, never an option a "
+                             "person sets; "
                              "tests/test_guided_strip_letters_never_touch_a_"
                              "patch.py",
     "i1io_number_fit": "bookkeeping: an i1iO chart begun from 4.3.95 on fits "
