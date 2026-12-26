@@ -336,13 +336,13 @@ def test_the_printcal_box_shows_the_command_create_calibration_runs(
     tab.deleteLater()
 
 
-@pytest.mark.parametrize("mode,verbose,out", [
-    ("apply", False, ""),
-    ("remove", True, "custom out.icc"),
-    ("check", False, ""),
+@pytest.mark.parametrize("mode,out", [
+    ("apply", ""),
+    ("remove", "custom out.icc"),
+    ("check", ""),
 ])
 def test_the_applycal_box_shows_the_command_apply_calibration_runs(
-        qapp, tmp_path, monkeypatch, mode, verbose, out, quoting):
+        qapp, tmp_path, monkeypatch, mode, out, quoting):
     tab, calls = _tab(tmp_path, monkeypatch)
     icc = tmp_path / "a folder" / "My Profile.icc"
     icc.parent.mkdir()
@@ -351,7 +351,6 @@ def test_the_applycal_box_shows_the_command_apply_calibration_runs(
     tab._ac_in_edit.setText(str(icc))
     tab._ac_out_edit.setText(str(tmp_path / out) if out else "")
     tab._ac_mode_combo.setCurrentIndex(tab._ac_mode_combo.findData(mode))
-    tab._ac_verbose_cb.setChecked(verbose)
     tab.refresh_argyll_commands(every=True)
     shown = _command_lines(tab._ac_cmd_box.text(), "applycal")
 

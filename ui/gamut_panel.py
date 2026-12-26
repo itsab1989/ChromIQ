@@ -807,12 +807,16 @@ class GamutPanel(QWidget):
             )),
             (self._edges_cb, TooltipButton(
                 tr("Show Edge Plot"),
-                tr("Asks ArgyllCMS to draw an extra picture: the lines you get when "
-                   "one ink or colour channel after another goes from nothing to "
-                   "full. It shows how the channels work together.\n\n"
-                   "**ChromIQ does not show this picture at present.** ArgyllCMS "
-                   "writes it into a file of its own, and the 3D view keeps showing "
-                   "the normal shape. You can leave this off."),
+                tr("Draws black lines on the 3D shape: the paths the colours take when "
+                   "one ink or colour channel goes from nothing to full, while each of "
+                   "the others stays at nothing or at full (iccgamut -e).\n\n"
+                   "For an RGB profile these are the 12 edges of the shape, for example "
+                   "from black to red or from yellow to white. They show where the "
+                   "corners of the gamut are and how straight or bent the way between "
+                   "them is. With CMYK there are more lines, and some of them run "
+                   "inside the shape, where the surface hides them.\n\n"
+                   "The volume does not change. A smaller surface resolution number "
+                   "makes the lines smoother."),
                 opts_grp,
                 min_width=480,
             )),
