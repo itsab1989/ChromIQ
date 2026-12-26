@@ -247,7 +247,7 @@ def test_the_conditions_of_one_reading_share_its_mark():
     assert T.mark_of("A1", m0) != T.mark_of("A2", m0)
 
 
-SKIP = "Untick “Skip initial calibration (-N)” first"
+SKIP = "Untick “Skip initial calibration (-N)”, so that"
 
 # --- the Measure tab --------------------------------------------------------
 
@@ -659,7 +659,7 @@ def test_the_live_question_says_how_to_get_a_calibration(
         " ".join(x.text() for x in d.findChildren(QLabel))))
     t._too_bright_window(T.TooBright(2, 132.0, 133.0))
     assert (SKIP in seen[0]) is said
-    assert ("It begins with a new calibration." in seen[0]) is not said
+    assert ("The new measurement begins with a white tile calibration." in seen[0]) is not said
 
 
 def test_a_filed_verification_calls_the_note(real, tmp_path, monkeypatch):

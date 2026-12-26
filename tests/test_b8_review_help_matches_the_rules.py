@@ -44,7 +44,8 @@ def test_the_help_names_the_rule_knut_approved():
     assert "within the colour-neighbour radius" in sd.RED_AND_YELLOW_HELP
     assert "same-reading tolerance" in sd.RED_AND_YELLOW_HELP
     nb = sd.NEIGHBOUR_CHECK_HELP
-    assert "similar patches are off in the same way" in nb
+    assert ("Similar patches of its colour range, read in other strips, are off "
+            "in the same way") in nb
     assert "A learned colour range" in nb and "does not count" in nb
     assert "patches of its colour range" in _src(tm.TabMeasure)
 

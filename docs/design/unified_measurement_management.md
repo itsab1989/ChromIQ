@@ -503,7 +503,7 @@ A tester's i1Pro 2 filed a whole chart 1.55 times too bright, every patch and ev
 
 **What is remembered:** marks of the single readings (place, and values from 600 nm up, which M0, M1 and M2 share) in the preferences, "seen" or "kept". Nothing is written into a measurement or its folder. So the answer holds after a quit, after more strips and in a copy of the project; and readings that were **seen** as too bright are still found before a build when good ones were added later ("Save and stop", then Continue Measurement), as long as two of the seen bare patches are still there. A kept read in `reads/` answers only for the average made of the reads there, not for a new measurement beside them.
 
-**A new calibration really follows:** without -N every ArgyllCMS driver concerned (i1Pro and i1Pro 2, i1Pro 3, ColorMunki) wants a white calibration each time the instrument is opened. With -N it may use the stored one again (up to 1 hour, ColorMunki 24 hours), so every text then says to untick it first.
+**A new calibration really follows:** without -N every ArgyllCMS driver concerned (i1Pro and i1Pro 2, i1Pro 3, ColorMunki) wants a white calibration each time the instrument is opened. With -N it may use the stored one again (up to 1 hour, ColorMunki 24 hours), so every text then says to untick it before measuring again.
 
 **The i1iO table:** nothing new while it measures, and nothing that moves the arm. The question comes at Build Profile, the verification note after the table's own ending.
 
@@ -13321,19 +13321,25 @@ The choices paragraph under it reads:
 
 ### M-TOO-BRIGHT · PROPOSED · asked while ChromIQ's engine measures, Measure tab, 2026-12-26
 
-*New 2026-12-26 (ChromIQ 4.3.131), §3d. A window with two buttons, Stop measuring (the default) and Continue anyway. {n} is always two or more; {value} is the smallest value from 430 to 700 nm of the least bright of them, rounded down; {recalibrate} is “It begins with a new calibration.” or, with that option ticked in Manual, “Untick “Skip initial calibration (-N)” first, so that it begins with a new calibration.” Sound: Instrument error. Shown while awaiting approval.*
+*New 2026-12-26 (ChromIQ 4.3.131), §3d. A window with two buttons, Stop measuring (the default) and Continue anyway. {n} is always two or more; {value} is the smallest value from 430 to 700 nm of the least bright of them, rounded down; {recalibrate} is “The new measurement begins with a white tile calibration.” or, with that option ticked in Manual, “Untick “Skip initial calibration (-N)”, so that the new measurement begins with a white tile calibration.” Sound: Instrument error. Shown while awaiting approval.*
 
 > **These readings are too bright for paper**
 >
 > {n} patches without ink have been read since the last calibration. They are at least {value} % as bright as a perfect white, at every colour of light. Even very white paper with brighteners does not reach 100 % at every colour.
 >
-> The likely reason is the calibration: the instrument may not have sat fully on its white tile, or the tile was covered or dirty. Then every patch read since that calibration is too bright, and everything worked out from these readings would be wrong.
+> The likely reason is the white tile calibration: the instrument may not have sat fully on
+> its white tile, or the tile was covered or dirty. Then every patch read since that calibration is too bright, and everything worked out from these readings would be wrong.
 >
 > What each button does:
 >
-> •  Stop measuring: ChromIQ asks what to do with the readings. “Discard and stop” sets aside everything read since you pressed Start, good strips too, and a measurement you had before comes back. Then clean the tile, place the instrument flat and fully on it, and start the measurement again. {recalibrate}
+> •  Stop measuring: the right choice for ordinary paper. In the next window, choose “Discard
+> and stop”. It sets aside everything read since you pressed Start, good strips too, and a
+> measurement you had before comes back. “Save and stop” would keep the wrong readings.
+> {recalibrate} Clean the tile, place the instrument flat and fully on it, and start the
+> measurement again.
 >
-> •  Continue anyway: all readings stay, and you carry on. This is right if your paper really is this bright, for example a mirror-like foil. ChromIQ will not ask about these readings again.
+> •  Continue anyway: all readings stay, and you carry on. This is right if your material
+> really is this bright. Brushed metal or holographic foil may be; a paper is not. ChromIQ will not ask about these readings again.
 
 ### M-BUILD-TOO-BRIGHT · PROPOSED · asked by Build Profile, 2026-12-26
 
@@ -13347,9 +13353,12 @@ The choices paragraph under it reads:
 >
 > What each button does:
 >
-> •  Go back and measure: nothing is built, and this measurement stays as it is. ChromIQ takes you to the Measure tab. Leave “Refine / resume existing measurement (-r)” unticked there, calibrate the instrument fully on its clean tile and measure the whole chart again.{recalibrate} Readings from another program: calibrate and measure there, then import them again.
+> •  Go back and measure: the right choice for ordinary paper. Nothing is built, and this measurement stays as it is. ChromIQ takes you to the Measure tab. Leave “Refine / resume existing measurement (-r)” unticked
+> there.{recalibrate} Clean the white tile, place the instrument flat and fully on it for the
+> calibration, and measure the whole chart again. Readings from another program: calibrate and measure there, then import them again.
 >
-> •  Build anyway: the profile is built from these readings. This is right if your paper really is this bright, for example a mirror-like foil. ChromIQ will not ask about these readings again.
+> •  Build anyway: the profile is built from these readings. This is right if your material
+> really is this bright. Brushed metal or holographic foil may be; a paper is not. ChromIQ will not ask about these readings again.
 
 ### M-BUILD-TOO-BRIGHT-CAL · PROPOSED · asked by Run printcal, Run type = Calibration, 2026-12-26
 
@@ -13363,9 +13372,13 @@ The choices paragraph under it reads:
 >
 > What each button does:
 >
-> •  Go back and measure: nothing is made, and this measurement stays as it is. ChromIQ takes you to the Measure tab. Leave “Refine / resume existing measurement (-r)” unticked there, calibrate the instrument fully on its clean tile and measure the whole chart again.{recalibrate}
+> •  Go back and measure: the right choice for ordinary paper. Nothing is made, and this measurement stays as it is. ChromIQ takes you to the Measure tab. Leave “Refine / resume existing measurement (-r)” unticked
+> there.{recalibrate} Clean the white tile, place the instrument flat and fully on it for the
+> calibration, and measure the whole chart again.
 >
-> •  Build anyway: the printer calibration is made from these readings. This is right if your paper really is this bright, for example a mirror-like foil. ChromIQ will not ask about these readings again.
+> •  Build anyway: the printer calibration is made from these readings. This is right if
+> your material really is this bright. Brushed metal or holographic foil may be; a paper is
+> not. ChromIQ will not ask about these readings again.
 
 ### M-TOO-BRIGHT-VERIFICATION · PROPOSED · a note when a verification is filed, Measure tab, 2026-12-26
 
@@ -13377,7 +13390,10 @@ The choices paragraph under it reads:
 >
 > The likely reason is the calibration before the measurement: the instrument may not have sat fully on its white tile, or the tile was covered or dirty. The report would then show differences that are not on your print.
 >
-> The measurement is saved. Before you trust it, calibrate the instrument fully on its clean tile and measure the chart again.{recalibrate} If your paper really is this bright, for example a mirror-like foil, you do not need to do anything.
+> The measurement is saved. If you printed on ordinary paper, do not trust the result
+> yet.{recalibrate} Clean the white tile, place the instrument flat and fully on it for the
+> calibration, and measure the chart again. If your material really is this bright, as
+> brushed metal or holographic foil may be, you do not need to do anything.
 
 ### M-INSTRUMENT-NO-ANSWER · PROPOSED · the instrument did not answer when the measurement started, Measure, 2026-12-20
 
@@ -13727,7 +13743,9 @@ With one attempt (no automatic retries) the first paragraph reads:
 > Not ticked: the arm drives along the whole row while the i1Pro 2 reads all the time, the way i1Profiler reads a row. Afterwards ChromIQ finds each patch in those readings by where the arm was at the time. This is much faster.
 >
 > One table owner has read many whole charts by strips, with good results. Now and then a
-> row had to be read again. ChromIQ never guesses a value: a row that cannot be cut cleanly into its patches is not kept, and you can read it again, or read it patch by patch. A row that is too long for one strip move is read patch by patch by itself. If a strip move might still be waiting at the end, ChromIQ tells you to switch the table off with its power switch.
+> row had to be read again. ChromIQ never guesses a value: a row that cannot be cut cleanly into its patches is not kept, and you can read it again, or read it patch by patch. A row that is too long for one strip move is read patch by patch by itself. If
+> the table may still have a movement left to make at the end, ChromIQ tells you to switch it
+> off with its power switch.
 >
 > Every table chart starts ticked, unless you saved another choice for the table: Save as Defaults on this tab keeps your choice for every table chart, and Preferences > Beta can change it as well. A project that keeps its own setting opens with its own. Charts for other instruments keep their own patch-by-patch setting.
 
@@ -13742,8 +13760,9 @@ With one attempt (no automatic retries) the first paragraph reads:
 > **Rows are read as strips**
 >
 > “Patch-by-patch mode (-p)” is off, so the table reads each row as a strip: the arm drives along the row while the i1Pro 2 reads all the time, as i1Profiler does. One
-> table owner has read many charts this way. Now and then a row had to be read again. ChromIQ
-> offers you every row that it cannot cut cleanly into its patches again, or patch by patch. To read patch by patch instead, press Not now, tick “Patch-by-patch mode (-p)” and press START MEASUREMENT again.
+> table owner has read many charts this way. Now and then a row had to be read again. When
+> ChromIQ cannot cut a row cleanly into its patches, it offers to read that row again, or to
+> read it patch by patch. To read patch by patch instead, press Not now, tick “Patch-by-patch mode (-p)” and press START MEASUREMENT again.
 
 
 *Revised 2026-11-25 (safety review 2, S3 / S4; awaiting confirmation): what has been tried on a real table since.*
