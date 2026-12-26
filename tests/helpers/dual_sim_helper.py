@@ -94,7 +94,7 @@ held by the blue); and ``"sent": "green2"`` /
 ``"red2"`` after the strip. After a refused first pass (4.3.58, helper 2026-11-23a) no blue:
 ``{"event":"lights","second_pass":"skipped","why":"lamp_refused"}`` at once.
 
-THE RED AT ONCE (4.3.130, helper 2026-12-25b, opt-in). With
+THE RED AT ONCE (4.3.130; the short red since helper 2026-12-26a, opt-in). With
 ``--lights-red-at-once`` too, a refused first pass is announced with
 ``"red_at_once": true`` and the red comes 0.55 s later, with the real helper's
 events in its order (chromiq_chartread.c cq_red_send / cq_red_over, recorded
@@ -301,14 +301,14 @@ def main(argv: "list[str]") -> int:
         st["red_due"] = None
         emit({"event": "lights", "red_at_once": "start"})
         if st["red_fault"] == "write":
-            emit({"event": "lights", "state": "failed", "step": "red2", "err": 16384})
-            emit({"event": "lights", "red_at_once": "failed", "write_ms": 2})
+            emit({"event": "lights", "state": "failed", "step": "red2_short", "err": 16384})
+            emit({"event": "lights", "red_at_once": "failed", "write_ms": 500, "wrote": 0})
             red_over(-1, 0, False, "0xa0000", True)
             red_ends_session("write")
             return
         st["red_at"] = time.monotonic()
-        emit({"event": "lights", "sent": "red2"})
-        emit({"event": "lights", "red_at_once": "sent", "write_ms": 93})
+        emit({"event": "lights", "sent": "red2_short"})
+        emit({"event": "lights", "red_at_once": "sent", "write_ms": 63, "wrote": 702})
 
     def pump_child() -> None:
         for raw in iter(child.stdout.readline, b""):

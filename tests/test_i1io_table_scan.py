@@ -354,13 +354,14 @@ def test_only_the_switch_reaches_the_new_code():
     # i1pro2_dual_fresh_start (4.3.54, issue 217; nothing for the table); 2026-11-25a:
     # spot_session (item 43, Read single patches; nothing for the table); 2026-12-25a:
     # wrong_strip_switch and expected_d65 (4.3.129; nothing for the table); 2026-12-25b:
-    # i1pro2_red_at_once (4.3.130, opt-in, a hand dual scan; nothing for the table)
+    # i1pro2_red_at_once (4.3.130, opt-in, a hand dual scan; nothing for the table), which
+    # 2026-12-26a renamed i1pro2_red_short (4.3.131, the short red)
     assert caps and base and caps == [base[0].replace(
         '\\"margin_tolerance\\"]',
         '\\"margin_tolerance\\",\\"i1pro2_dual_conditions\\",\\"i1pro2_dual_scan\\",'
         '\\"i1io_table_dual\\",\\"conditions_kept\\",\\"lights_quiet\\",'
         '\\"i1pro2_dual_blue\\",\\"instrument_waits\\",\\"i1pro2_dual_fresh_start\\",'
-        '\\"lamp_off_i1pro2\\",\\"spot_session\\",\\"wrong_strip_switch\\",\\"expected_d65\\",\\"i1pro2_red_at_once\\"]')]
+        '\\"lamp_off_i1pro2\\",\\"spot_session\\",\\"wrong_strip_switch\\",\\"expected_d65\\",\\"i1pro2_red_short\\"]')]
 
 
 def test_the_build_string():
@@ -425,11 +426,12 @@ def test_the_build_string():
     # 2026-12-23b = 23a + a row scan with a first i1Pro (4.3.122; an i1Pro 2 gets the same bytes);
     # 2026-12-25a = 23c + 2 UV readings are enough on up to three patches (4.3.129; nothing sent changes);
     # 2026-12-25b = 25a + the opt-in red at once in a hand dual scan (4.3.130; nothing for the table);
+    # 2026-12-26a = 25b with the short red in its place (4.3.131; nothing for the table);
     # 2026-12-23c = 23b + whether a first i1Pro's row is saturated (its raw values are signed);
     # 2026-12-18a = 05a + a hand dual strip after a calibration whose reason a new calibration
     # cannot mend is kept as M0 at once, and the dual_calibration event names the rule that
     # refused and the factory tables (4.3.115, issue 226; nothing sent changes), last
-    assert "chromiq-chartread 2026-12-25b " in h
+    assert "chromiq-chartread 2026-12-26a " in h
     assert ("+i1io-table-scan+i1io-press-wait+i1pro2-dual-conditions+i1pro2-dual-resume-rule"
             "+i1pro2-dual-device+i1pro2-dual-safety+i1io-table-dual+i1io-table-dual-fix2"
             "+i1io-table-dual-calreset+i1pro2-dual-gaps+conditions-kept+lights-quiet"
