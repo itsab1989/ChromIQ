@@ -356,6 +356,227 @@ def test_the_manual_panel_carries_the_mark_of_what_it_loaded(
     assert panel.get_recipe().auto_strip_mm == 475.0
 
 
+# --- an old target keeps 220 mm however Manual comes to the instrument -------
+def _defaults(store, kind):
+    """What "Save as Defaults" may have stored: nothing, another instrument,
+    the i1Pro 3 Plus before 4.3.131, and since."""
+    store.set("use_chromiq_layout_engine", True)
+    store.set("chart_mode", "manual")
+    if kind == "factory":
+        return
+    instr = "i1" if kind == "i1" else "p3"
+    r = default_recipe(instr, "A3")
+    r.layout_mode = "patch_first"
+    if kind == "p3 before":
+        r = _old(r)
+    store.set("chart_instrument", instr)
+    store.set("chart_paper", "A3")
+    store.set("manual_printtarg_-i_l", instr)
+    store.set("manual_printtarg_-p_l", "A3")
+    store.set("manual_engine_recipe", r.to_dict())
+    if kind == "p3 now":
+        store.set("chart_auto_strip_mm", 475.0)
+
+
+def _rows_say(t, instr, paper="A3"):
+    for pw in t._manual_widgets["printtarg"]:
+        if pw.flag == "-i":
+            pw.set_value(instr)
+        elif pw.flag == "-p":
+            pw.set_value(paper)
+
+
+def _open(t, ui, rows=None):
+    """As `load_target_settings` puts a stored target on screen."""
+    if rows is not None:
+        _rows_say(t, rows["printtarg-i"]["value"])
+        t._rows_of_the_target = rows
+    t._apply_ui_state(ui)
+
+
+def _i1_recipe():
+    r = default_recipe("i1", "A3")
+    r.layout_mode = "patch_first"
+    return r.to_dict()
+
+
+_P3_ROW = {"printtarg-i": {"enabled": True, "value": "p3"}}
+#: records an i1Pro 3 Plus target of before 4.3.131 can have
+_OLD_RECORDS = {
+    "whole": lambda: (dict(
+        mode="manual", engine_on=True, guided=_guided_row("p3", "A3"),
+        engine_recipe=_old(_patch_first("A3")).to_dict()), _P3_ROW),
+    "no recipe": lambda: (dict(
+        mode="manual", engine_on=True, guided=_guided_row("p3", "A3")),
+        _P3_ROW),
+    "no Guided row": lambda: (dict(
+        mode="manual", engine_on=True,
+        engine_recipe=_old(_patch_first("A3")).to_dict()), _P3_ROW),
+    "rows only": lambda: ({}, _P3_ROW),
+    "mode only": lambda: (dict(mode="manual", engine_on=True), _P3_ROW),
+    "Manual on another instrument": lambda: (dict(
+        mode="guided", engine_on=True, guided=_guided_row("p3", "A3"),
+        engine_recipe=_i1_recipe()), _P3_ROW),
+    "engine off": lambda: (dict(
+        mode="manual", engine_on=False, guided=_guided_row("p3", "A3"),
+        engine_recipe=_i1_recipe()), _P3_ROW),
+}
+
+
+@pytest.mark.parametrize("defaults", ["factory", "i1", "p3 before", "p3 now"])
+@pytest.mark.parametrize("record", list(_OLD_RECORDS))
+def test_an_old_target_keeps_220_whatever_brings_manual_to_the_p3(
+        qapp, store, session, defaults, record):
+    """Its record may miss the recipe, the Guided row or both, Manual's layout
+    may stand on another instrument, the saved defaults may be of any kind:
+    a target on screen has its own strip length, absent = 220 mm."""
+    _defaults(store, defaults)
+    t = session()
+    # (a new i1Pro 3 Plus chart was on screen just before)
+    _pick(t._instr_combo, "p3")
+    _open(t, *_OLD_RECORDS[record]())
+    panel = t._manual_layout_panel
+
+    def held(when):
+        qapp.processEvents()
+        r = panel.get_recipe()
+        assert r.instrument != "p3" or r.auto_strip_mm == 0.0, when
+        assert t._guided_auto_strip() == 0.0, when
+    held("opened")
+    t._guided_btn.click()
+    held("Guided")
+    t._manual_btn.click()
+    held("Manual")
+    t._set_engine_checked(False)
+    held("engine off")
+    t._set_engine_checked(True)
+    held("engine on")
+    _pick(panel.instr, "CM")
+    _pick(panel.instr, "p3")
+    _pick(panel.paper, "A3")
+    _pick(panel.layout_mode, "patch_first")
+    held("another instrument and back")
+    assert panel.get_recipe().instrument == "p3"
+    assert _laid_out(panel.get_recipe().build_kwargs())[1] == 9
+
+
+def test_a_target_begun_now_keeps_its_long_strips_the_same_ways(
+        qapp, store, session):
+    _defaults(store, "i1")
+    t = session()
+    for ui in (dict(mode="manual", engine_on=True,
+                    guided=_guided_row("p3", "A3", auto_strip_mm=475.0)),
+               dict(mode="guided", engine_on=True,
+                    guided=_guided_row("p3", "A3", auto_strip_mm=475.0),
+                    engine_recipe=_i1_recipe())):
+        _open(t, ui, _P3_ROW)
+        t._manual_btn.click()
+        r = t._manual_layout_panel.get_recipe()
+        assert (r.instrument, r.auto_strip_mm) == ("p3", 475.0)
+    # …and after an old target, a new start is new again
+    _open(t, *_OLD_RECORDS["rows only"]())
+    t._open_on_saved_defaults_as_a_fresh_start()
+    _pick(t._instr_combo, "p3")
+    assert t._guided_auto_strip() == 475.0
+
+
+def test_a_printtarg_chart_of_a_target_with_nothing_stored(
+        qapp, store, session):
+    """The chart's record cannot say it (printtarg drew it) and the target
+    holds nothing: an old target. The engine ticked on lays it out with
+    220 mm, also when the saved defaults are new i1Pro 3 Plus ones."""
+    class Store:
+        def load_meta(self):
+            return self
+    for kind in ("i1", "p3 now"):
+        _defaults(store, kind)
+        t = session()
+        t._apply_ui_state({})
+        t._settings_store = Store()
+        t._set_engine_checked(False)
+        _rows_say(t, "p3")
+        t._take_the_strip_of_a_printtarg_chart()
+        t._set_engine_checked(True)
+        t._convert_printtarg_to_engine()
+        r = t._manual_layout_panel.get_recipe()
+        assert (r.instrument, r.auto_strip_mm) == ("p3", 0.0), kind
+
+
+def test_a_new_chart_gets_the_long_strips_over_other_defaults(
+        qapp, store, session):
+    """The two conversions into an i1Pro 3 Plus layout, each on its own."""
+    _defaults(store, "i1")
+    t = session()
+    other = default_recipe("i1", "A3")
+    assert t._retargeted(other, "p3", "A3").auto_strip_mm == 475.0
+    assert t._retargeted(other, "CM", "A3").auto_strip_mm == 0.0
+    t._set_engine_checked(False)
+    _rows_say(t, "p3")
+    assert t._printtarg_as_engine_recipe(other).auto_strip_mm == 475.0
+
+
+def test_guided_takes_what_a_loaded_chart_has(qapp, store, session):
+    store.set("chart_mode", "guided")
+    t = session()
+    _pick(t._instr_combo, "p3")
+    t._set_engine_recipe(_old(_patch_first("A3")), for_guided=True)
+    assert t._guided_auto_strip() == 0.0
+    t._set_engine_recipe(_patch_first("A3"), for_guided=True)
+    assert t._guided_auto_strip() == 475.0
+    # a Manual preset says nothing about Guided
+    t._set_engine_recipe(_old(_patch_first("A3")))
+    assert t._guided_auto_strip() == 475.0
+
+
+def test_guided_neutrals_follow_the_page_of_the_long_strips(
+        qapp, store, session):
+    """More patches on the sheet, more grey steps among them: the row of the
+    patch database without the strip limit, only for a chart begun now."""
+    store.set("chart_mode", "guided")
+    t = session()
+    _pick(t._instr_combo, "p3")
+    _pick(t._paper_combo, "594x420")
+    new = t._collect_guided()
+    t._set_guided_auto_strip("p3", 0.0)
+    old = t._collect_guided()
+    assert new.grey_steps > old.grey_steps
+
+
+# --- bare paper at the two ends ---------------------------------------------
+def _ends(kw):
+    w, h = papers.piece_mm_of(kw)
+    g = instruments.geom_from_build_kwargs(kw)
+    la = geometry.compute(g, w, h, geometry.patches_per_sheet(g, w, h))
+    _l, _r, top, bottom = geometry.realized_margins_mm(g, w, h, la)
+    return la.steps_in_pass, round(top, 1), round(bottom, 1)
+
+
+@pytest.mark.parametrize("paper,old,new", [
+    ("A3", (9, 9.0, 211.0), (17, 20.0, 24.0)),
+    ("594x420", (9, 9.0, 211.0), (17, 20.0, 24.0)),
+    ("329x483", (9, 9.0, 274.0), (20, 20.0, 21.0))])
+def test_a_new_strip_keeps_20_mm_of_bare_paper_at_both_ends(paper, old, new):
+    r = _patch_first(paper, use_instrument_margins=True, margin_top=9.0,
+                     margin_right=9.0, margin_bottom=9.0, margin_left=9.0,
+                     patch_area_align="top-left")
+    assert _ends(r.build_kwargs()) == new
+    assert _ends(_old(r).build_kwargs()) == old
+    # a typed length, "Don't cap" and "Prioritise chart area" keep the margins
+    typed = _ends({**r.build_kwargs(), "max_strip": 475.0})
+    assert typed == _ends({**_old(r).build_kwargs(), "max_strip": 475.0})
+    assert min(typed[1:]) < 20.0
+    free = {**r.build_kwargs(), "nolimit": True}
+    assert _ends(free)[1] == 9.0
+
+
+def test_guided_strips_have_that_paper_already():
+    for paper in ("A4", "A4R", "Letter", "A3", "420x297", "A2", "594x420"):
+        kw = engine_build_kwargs(ChartParams(
+            instrument="p3", paper=paper, disable_left_border=False,
+            auto_strip_mm=475.0))
+        assert min(_ends(kw)[1:]) >= 20.0, paper
+
+
 # --- imported pages ---------------------------------------------------------
 def test_a_redrawn_imported_page_keeps_the_whole_ruler():
     """`chart_pages` caps the patch height by the 515 mm it always had: a page

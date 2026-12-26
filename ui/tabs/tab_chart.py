@@ -9374,6 +9374,9 @@ class TabChart(QWidget):
         # Let the panel's "Use instrument margins" checkbox read the user's
         # Instrument-Margins thresholds for the current combo (#93, Knut).
         self._manual_layout_panel.set_threshold_lookup(self._combo_thresholds)
+        # …and how long an i1Pro 3 Plus strip may be where no recipe said it
+        # (a bound method)
+        self._manual_layout_panel.auto_strip_here = self._auto_strip_here
         # A newly chosen FD-9 takes its own stored layout (H1). A bound method,
         # never a lambda that captures self (CLAUDE.md).
         self._manual_layout_panel.set_fd9_layout_lookup(self._fd9_layout_preset)
@@ -9847,9 +9850,7 @@ class TabChart(QWidget):
         )
         if (recipe.instrument == "p3"
                 and getattr(cur, "instrument", None) != "p3"):
-            # begun on the i1Pro 3 Plus now (`LayoutRecipe.auto_strip_mm`)
-            from workflow.layout_engine.instruments import auto_strip_now
-            recipe = replace(recipe, auto_strip_mm=auto_strip_now("p3"))
+            recipe = replace(recipe, auto_strip_mm=self._auto_strip_here())
         return recipe
 
     def _convert_engine_to_printtarg(self) -> None:
@@ -10531,7 +10532,8 @@ class TabChart(QWidget):
                 # review M1): a ticked "Use instrument margins" copies the row
                 # of the instrument and paper the panel opens on, also when the
                 # recipe was saved for another one (`_retargeted`)
-                self._set_engine_recipe(rec, fill_instrument_margins=True)
+                self._set_engine_recipe(self._with_the_targets_strip(rec),
+                                        fill_instrument_margins=True)
                 return
             except Exception as exc:  # noqa: BLE001 — fall back to the preset
                 log.warning("restore engine layout defaults failed: %s", exc)
@@ -10553,7 +10555,8 @@ class TabChart(QWidget):
             recipe = replace(recipe, patch_w_mm=width, patch_h_mm=height,
                              fd9_gap_mm=None, inter_patch_mm=along,
                              strip_gap_mm=across, layout_mode="patch_first")
-        self._set_engine_recipe(recipe, fill_instrument_margins=True)
+        self._set_engine_recipe(self._with_the_targets_strip(recipe),
+                                fill_instrument_margins=True)
 
     def _stored_defaults_recipe(self) -> "dict | None":
         """The layout recipe "Save as Defaults" stored, or None when there is
@@ -10621,10 +10624,8 @@ class TabChart(QWidget):
                     self._on_log_line(said)
             return out
         if eng == "p3" and getattr(recipe, "instrument", None) != "p3":
-            # begun on the i1Pro 3 Plus now (`LayoutRecipe.auto_strip_mm`)
-            from workflow.layout_engine.instruments import auto_strip_now
             return replace(recipe, instrument=eng, paper=paper,
-                           auto_strip_mm=auto_strip_now(eng))
+                           auto_strip_mm=self._auto_strip_here())
         return replace(recipe, instrument=eng, paper=paper)
 
     def _sync_engine_panel_selection(self, instr: "str | None" = None,
@@ -13404,9 +13405,55 @@ class TabChart(QWidget):
         (`LayoutRecipe.auto_strip_mm`); 0 = 220 mm, for a target or a saved
         default of before 4.3.131. Guided has no control for it: it is the
         target's own, stored in its Guided row (`auto_strip_mm`)."""
-        from workflow.layout_engine.instruments import auto_strip_now
         mm = vars(self).get("_guided_auto_strip_mm")
-        return auto_strip_now("p3") if mm is None else float(mm)
+        return TabChart._auto_strip_here(self) if mm is None else float(mm)
+
+    def _auto_strip_here(self) -> float:
+        """What "auto" allows an i1Pro 3 Plus strip when nothing loaded into
+        the panel or into Guided says it: THE ONE ANSWER for every way Manual
+        or Guided comes to the i1Pro 3 Plus (the panel following Guided or
+        -i, saved defaults of another instrument, the engine ticked on).
+
+        A target on screen has its own (`_strip_of_target`), 220 mm (0) where
+        its record is from before 4.3.131. Else what Guided holds (a saved
+        default's). Else the chart begins now."""
+        from workflow.layout_engine.instruments import auto_strip_now
+        for name in ("_target_auto_strip_mm", "_guided_auto_strip_mm"):
+            mm = vars(self).get(name)
+            if mm is not None:
+                return float(mm)
+        return auto_strip_now("p3")
+
+    @staticmethod
+    def _strip_of_target(ui: dict, rows: dict) -> "float | None":
+        """The strip length "auto" stands for in the target whose record is
+        *ui* (`create_chart_ui`) and *rows* (`create_chart_settings`), when it
+        is one of the i1Pro 3 Plus: its own, absent = 0 (220 mm).
+
+        None when the record is empty (a target that begins now) or names
+        another instrument only: the i1Pro 3 Plus picked in it is new."""
+        from workflow.layout_engine.instruments import auto_strip_of
+        named = []
+        for block in (ui.get("guided"), ui.get("engine_recipe")):
+            if isinstance(block, dict) and block.get("instrument"):
+                named.append((str(block["instrument"]),
+                              block.get("auto_strip_mm")))
+        row = rows.get("printtarg-i")
+        if isinstance(row, dict) and row.get("value"):
+            named.append((str(row["value"]), None))
+        for instr, mm in named:
+            if instr in ("p3", "3p"):
+                return auto_strip_of(mm, "p3")
+        return None if named or not (ui or rows) else 0.0
+
+    def _with_the_targets_strip(self, recipe):
+        """*recipe*, a saved default or preset that opens a target without a
+        layout of its own, with the target's strip length, not the default's."""
+        mm = vars(self).get("_target_auto_strip_mm")
+        if mm is None or getattr(recipe, "instrument", None) != "p3":
+            return recipe
+        from dataclasses import replace
+        return replace(recipe, auto_strip_mm=mm)
 
     def _guided_long_strips(self, instrument) -> bool:
         """A Guided i1Pro 3 Plus chart begun from 4.3.131 on. The grey, white
@@ -19725,7 +19772,32 @@ class TabChart(QWidget):
                 # is live, whatever the rows did on the way
                 self._manual_auto_patches_check.setChecked(True)
                 self._on_auto_patches_toggled(True)
+        if not restored_full:
+            self._take_the_strip_of_a_printtarg_chart()
         return restored_full
+
+    def _take_the_strip_of_a_printtarg_chart(self) -> None:
+        """An i1Pro 3 Plus chart drawn by printtarg is on screen, and its
+        record says nothing about the strip length: the target's own record
+        does, and where that is silent too the target is an old one, 220 mm
+        (`_strip_of_target`). Without this, a target with nothing stored kept
+        the saved defaults' length, and ticking the ChromIQ layout engine on
+        laid its chart out again with longer strips."""
+        if str(self._manual_get("printtarg", "-i", "") or "") != "p3":
+            return
+        try:
+            meta = self._settings_store.load_meta()
+            own = self._strip_of_target(
+                getattr(meta, "create_chart_ui", None) or {},
+                getattr(meta, "create_chart_settings", None) or {})
+        except Exception:      # noqa: BLE001 - no store: a chart from a file
+            own = None
+        own = 0.0 if own is None else own
+        self._target_auto_strip_mm = own
+        self._set_guided_auto_strip(self._instr_combo.currentData(), own)
+        panel = getattr(self, "_manual_layout_panel", None)
+        if panel is not None:
+            panel.forget_auto_strip()
 
     def _snapshot_printtarg_fields(self) -> list:
         """The current manual printtarg fields as ``[{flag, value, enabled}]`` —
@@ -24687,6 +24759,8 @@ class TabChart(QWidget):
                 # run's calibration on screen, and the next write filed it
                 # (Sebastian's beta.5 check 3).
                 if isinstance(ui_state, dict):
+                    # (the parameter rows beside it, for `_strip_of_target`)
+                    self._rows_of_the_target = stored
                     self._apply_ui_state(
                         _with_auto_patches_derived(ui_state, stored))
             except Exception:      # noqa: BLE001
@@ -25320,6 +25394,17 @@ class TabChart(QWidget):
         # which the next write files onto it — the F3 corruption, worse than the
         # fault being fixed.
         built_here = bool(getattr(self, "_layout_owned_by_build", False))
+        # HOW LONG THIS TARGET'S i1Pro 3 PLUS STRIPS MAY BE, before anything
+        # below brings the panel or Guided to that instrument (4.3.131). A
+        # build keeps what it was started with.
+        rows = vars(self).pop("_rows_of_the_target", None) or {}
+        if not built_here:
+            if (vars(self).get("_guided_auto_strip_mm") is None
+                    and self._instr_combo.currentData() == "p3"):
+                # (what Guided's count on screen was worked out with, so a
+                # change of it below is seen: `_set_guided_auto_strip`)
+                self._guided_auto_strip_mm = self._guided_auto_strip()
+            self._target_auto_strip_mm = self._strip_of_target(stored, rows)
         # TARGET INFORMATION (4.3.94): the record's own, and ABSENT MEANS
         # EMPTY (the rule below for every bucket: never the previous run's).
         # Not while a build owns the panel: the build used what is on screen.
@@ -25466,8 +25551,10 @@ class TabChart(QWidget):
             # (the i1Pro 3 Plus's strip length: the saved default's own; a
             # record with other things in it but no Guided row is an old
             # target, which keeps what it had)
+            _own = self._target_auto_strip_mm
             self._set_guided_auto_strip(
-                _saved, 0.0 if stored
+                _saved, _own if _own is not None
+                else 0.0 if stored
                 else self._settings.get("chart_auto_strip_mm", 0.0))
             guided = {"instrument": "i1" if _off else _saved,
                       "paper": ("A4" if _off

@@ -10946,6 +10946,11 @@ class LayoutOptionsPanel(QWidget):
         if not getattr(self, "_restoring_on_switch", False):
             self._emit()
 
+    def forget_auto_strip(self) -> None:
+        """No recipe said how long an i1Pro 3 Plus strip may be any more: ask
+        the tab (`auto_strip_here`)."""
+        self._auto_strip_mm = None
+
     def apply_to_recipe(self, r: LayoutRecipe) -> LayoutRecipe:
         """Write the panel's values onto *r* (keeps r's instrument/paper/mode)."""
         # THE RULER MARKERS HAVE NO CONTROL HERE, AND STILL BELONG TO THE RECIPE.
@@ -11167,11 +11172,17 @@ class LayoutOptionsPanel(QWidget):
         # into makes new recipes, which get the 4.3.14 rule.
         r.clip_border_free_space = bool(
             getattr(self, "_clip_border_free_space", True))
-        # …and what "auto" stands for on its i1Pro 3 Plus chart
+        # …and what "auto" stands for on its i1Pro 3 Plus chart: the loaded
+        # recipe's, else the target's on the Create Chart tab, else a chart
+        # begun now
         from workflow.layout_engine.instruments import auto_strip_now
         _auto = getattr(self, "_auto_strip_mm", None)
-        r.auto_strip_mm = (auto_strip_now(r.instrument)
-                           if _auto is None or r.instrument != "p3" else _auto)
+        if r.instrument != "p3":
+            _auto = 0.0
+        elif _auto is None:
+            _here = getattr(self, "auto_strip_here", None)
+            _auto = _here() if _here is not None else auto_strip_now("p3")
+        r.auto_strip_mm = _auto
         if getattr(self, "_isis_support", False):
             # the i1iSis chart's own options (a Beta), for its recipe only
             self._isis_apply_to_recipe(r)
