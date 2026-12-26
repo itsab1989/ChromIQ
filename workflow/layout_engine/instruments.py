@@ -1152,24 +1152,15 @@ def letters_rule_on(kw: dict) -> bool:
     the PATCHES (`letters_clear_patches` in the build kwargs, absent on every
     chart saved before the rule).
 
-    Guided CR30 / SpectroScan: since 4.3.96. The i1Pro 3+ since 4.3.131, and
-    there only while nobody typed what decides where the letters
-    and the strip meet: "T" under "Text distance from edge", the label's size,
-    its offset and the gap below the letters are at the values a new chart has.
-    A value typed equal to that one is the same chart and counts as not typed.
-    A typed "Top" margin is answered before (`LayoutRecipe.margin_top_typed`):
-    such a recipe hands the mark on to no layout. Otherwise the chart is laid
-    out as typed and "Measured from Preview" warns."""
-    if kw.get("letters_clear_patches") is not True:
-        return False
-    inst = str(kw.get("instrument") or "")
-    if inst in LETTERS_CLEAR_INSTRUMENTS:
-        return True
-    return (inst == "p3"
-            and abs(float(kw.get("text_edge_top") or 4.0) - 4.0) < 1e-6
-            and not float(kw.get("indicator_size_mm") or 0.0)
-            and not float(kw.get("strip_label_offset_mm") or 0.0)
-            and not float(kw.get("strip_indicator_gap") or 0.0))
+    Guided CR30 / SpectroScan: since 4.3.96. The i1Pro 3+ since 4.3.131. The
+    size, the offset and the distance of the letters, typed in the chart or in
+    Preferences, are kept: the white is reckoned from the ink they give. Only a
+    typed "Top" margin switches the rule off, and that is answered before
+    (`LayoutRecipe.margin_top_typed`): such a recipe hands the mark on to no
+    layout, and "Measured from Preview" warns."""
+    return (kw.get("letters_clear_patches") is True
+            and str(kw.get("instrument") or "")
+            in LETTERS_CLEAR_INSTRUMENTS + ("p3",))
 
 
 def _build_base(

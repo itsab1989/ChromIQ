@@ -447,29 +447,39 @@ asks for it; the result has not been confirmed.
   chart that has it is the same to the last number. The letters are reckoned with
   a "Q" among them whatever the number of strips, so the patch count of a full
   page, asked before the number is known, is the one that is built (as 4.3.96).
-* **One exception, open.** Guided on A4 landscape and 203 x 254 mm keeps the sheet
-  of 4.3.130 (112 and 90 patches): every letter of page 1 has 20.0 mm there, but a
-  "Q" on a later page has 18.8 mm, and the full 20 mm would cost a row (96 and 80
-  patches).
-* **What somebody typed stands**, and "Measured from Preview" warns as before when
-  letters lie on patches. The rule is off when "T" under "Text distance from edge",
-  the letters' size, their offset or the gap below them is not what a new chart has
-  (`instruments.letters_rule_on`), and when a person typed the "Top" margin with
-  "Use instrument margins" not ticked (`LayoutRecipe.margin_top_typed`). A typed
-  value that equals the factory one, or a "Top" that equals the instrument's row,
-  is the same chart and counts as not typed. Margins nobody typed do not switch it
-  off: a chart begun without choosing any (6 mm all round, not ticked; every Guided
-  chart, whose record says `margins_chosen_by_user: false`) whose instrument is
-  changed to the i1Pro 3 Plus gets the white. Any other layout somebody chose for
-  another instrument counts as typed, because it cannot say. The Preferences row
-  counts as the instrument's, also where a person changed it.
+* **One exception, open: the tail of a "Q".** Where the letters have a band of
+  their own (Guided, and "Prioritise patch size" with "Use instrument margins" not
+  ticked and a "Top" nobody typed), A4 landscape and 203 x 254 mm keep the sheet of
+  4.3.130 (112 and 90 patches). Every other letter has 20 mm there; below a "Q" it
+  is 18.8 mm in Guided, only on a later page, and 18.5 mm in Manual. The full 20 mm
+  would cost a row (96 and 80 patches). Never more than the tail is given up
+  (`geometry.LETTERS_Q_TAIL_MM`, 1.6 mm), and there is no warning for it.
+* **What somebody typed stands, and the white with it.** The size, the offset, the
+  text distance and the gap of the letters, typed in the chart or set in
+  Preferences, are kept as they are; the white is reckoned from the ink they give.
+  Only a "Top" margin a person typed with "Use instrument margins" not ticked wins
+  over the white (`LayoutRecipe.margin_top_typed`). A "Top" that equals the
+  instrument's row counts as not typed, also when a person typed that very number.
+  Margins nobody typed do not switch it off: a chart begun without choosing any
+  (6 mm all round, not ticked; every Guided chart, whose record says
+  `margins_chosen_by_user: false`) whose instrument is changed to the i1Pro 3 Plus
+  gets the white. Any other layout somebody chose for another instrument counts as
+  typed, because it cannot say. The Preferences row counts as the instrument's,
+  also where a person changed it.
+* **The warning.** Where a new i1Pro 3 Plus chart still has less than its white (a
+  typed "Top", or letters moved so far that not one patch would fit below them),
+  "Measured from Preview" says how much there is, how much is needed and what to
+  change, instead of "Margins: OK". Letters on the patches have the warning they
+  always had. No other instrument has the new one.
 * **The price.** With "Prioritise patch size" and in Guided no sheet it is offered
   holds fewer patches than in 4.3.130 (the longer strips of §1.12 outweigh it).
   With "Prioritise chart area" every sheet with a 9 or 6 mm top margin loses 3 to
   12 percent (A3 336, now 320; A2 744, now 720; Legal 198, now 176). A4 and Letter
   lose none. The test file lists every number.
 * **The target's own answer** is §1.12's: a target with the long strips has this
-  rule, a target without them has not (`_strip_letters_here`).
+  rule, a target without them has not (`_strip_letters_here`). Defaults saved on the
+  i1Pro 3 Plus before 4.3.131 have neither, in Guided and in Manual, also when they
+  hold no Manual layout; saving them again brings both.
 
 (`tests/test_new_i1pro3plus_charts_keep_white_below_their_letters.py`)
 

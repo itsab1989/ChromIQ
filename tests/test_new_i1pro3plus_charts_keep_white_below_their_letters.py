@@ -197,19 +197,207 @@ def test_letters_switched_off_move_nothing():
         assert _laid(kw) == _laid(without)
 
 
-@pytest.mark.parametrize("typed", [
-    {"text_edge_top_mm": 6.0},
-    {"indicator_size_mm": 5.0}, {"strip_label_offset_mm": 1.0},
-    {"strip_label_offset_mm": -1.0}, {"strip_indicator_gap_mm": 1.0}])
-@pytest.mark.parametrize("mode", MODES)
-@pytest.mark.parametrize("inst", BOTH)
-def test_what_somebody_typed_is_not_overruled(inst, mode, typed):
-    for paper in ("A3", "A2", "4x6"):
-        kw = _new(inst, paper, mode, **typed).build_kwargs()
-        assert kw["letters_clear_patches"] is True
-        without = {k: v for k, v in kw.items() if k != "letters_clear_patches"}
-        assert instruments.geom_from_build_kwargs(kw) == \
-            instruments.geom_from_build_kwargs(without), (paper, typed)
+#: the letters as somebody may want them, in the chart or in Preferences
+_LETTERS = [
+    {"indicator_size_mm": 3.0}, {"indicator_size_mm": 8.0},
+    {"strip_label_offset_mm": 5.0}, {"strip_label_offset_mm": -2.0},
+    {"text_edge_top_mm": 2.0}, {"text_edge_top_mm": 15.0},
+    {"strip_indicator_gap_mm": 3.0},
+    {"indicator_size_mm": 5.0, "indicator_rotation": 90}]
+
+
+@pytest.mark.parametrize("letters", _LETTERS, ids=str)
+def test_the_white_is_reckoned_from_the_real_ink(tmp_path, letters):
+    """A size, an offset or a distance somebody chose is kept, and the 20 mm
+    with it (they were switched off by it, with a green "Margins: OK")."""
+    for paper in ("A3", "A2", "203x254"):
+        for mode in MODES:
+            kw = _new("p3", paper, mode, **letters).build_kwargs()
+            for name, value in letters.items():
+                key = {"text_edge_top_mm": "text_edge_top",
+                       "strip_indicator_gap_mm": "strip_indicator_gap"}.get(
+                           name, name)
+                assert kw[key] == value
+            n = _laid(kw)[0]
+            _n, _s, top, ends = _laid(kw)
+            assert top - ends >= 20.0, (paper, mode)
+            if kw.get("indicator_rotation"):
+                continue                # (the helper reads upright letters)
+            got = measure(dict(kw, dpi=300), n, tmp_path / (paper + mode))
+            spacer = instruments.geom_from_build_kwargs(kw).pspa
+            assert got.clear_mm - spacer >= 20.0, (paper, mode)
+
+
+def test_the_size_from_preferences_keeps_the_white(qapp, store,
+                                                   session):  # noqa: F811
+    """Preferences, Chart Layout, hands its label size to every new Manual
+    chart: nobody typed anything in this one."""
+    _begin(store)
+    store.set("strip_indicator_size_mm", 3.0)
+    t = session()
+    panel = t._manual_layout_panel
+    _pick(panel.instr, "p3")
+    _pick(panel.paper, "A3")
+    _pick(panel.layout_mode, "area_first")
+    kw = t._current_layout_recipe().build_kwargs()
+    assert kw["indicator_size_mm"] == 3.0
+    _n, _s, top, letters = _laid(kw)
+    assert top >= letters + 20.0
+
+
+def test_letters_moved_so_far_that_nothing_fits_are_left_to_the_warning():
+    """No sheet is refused for the white that 4.3.130 laid out."""
+    for mode in MODES:
+        kw = _new("p3", "A3", mode, strip_label_offset_mm=380.0).build_kwargs()
+        n, _s, top, letters = _laid(kw)
+        assert n > 200 and top <= 20.0 < letters
+
+
+def test_the_chart_offset_moves_letters_and_strips_together():
+    """The offset of the whole chart is not white below the letters. (With
+    "Prioritise chart area" there is no such offset.)"""
+    for y in (-3.0, 4.0, 30.0):
+        still, moved = (_laid(_new("p3", "A3", "patch_first", offset_y_mm=o)
+                              .build_kwargs()) for o in (0.0, y))
+        assert moved[:2] == still[:2]
+        assert moved[2] - still[2] == pytest.approx(y, abs=1e-3)
+        assert moved[3] - still[3] == pytest.approx(y, abs=1e-3)
+
+
+def test_only_two_sheets_give_up_the_tail_of_a_q():
+    """Where the letters have a band of their own, a "Q" among them: all other
+    sheets have the whole white, these two would lose a row for it. (Guided:
+    18.8 mm in the pixels.)"""
+    less = {}
+    for paper in PAPER_SIZES:
+        for name, kw in (
+                ("guided", engine_build_kwargs(ChartParams(
+                    instrument="p3", paper=paper, disable_left_border=False,
+                    auto_strip_mm=475.0))),
+                ("manual", _new("p3", paper, "patch_first",
+                                use_instrument_margins=False, margin_top=6.0,
+                                margin_right=6.0, margin_bottom=6.0,
+                                margin_left=6.0).build_kwargs())):
+            assert kw["letters_clear_patches"] is True
+            n, _s, top, letters = _laid(kw)
+            if top - letters < 20.0 - 1e-6:
+                less[paper, name] = (n, round(top - letters, 1))
+    assert less == {
+        ("A4R", "guided"): (112, 19.0), ("203x254", "guided"): (90, 19.0),
+        ("A4R", "manual"): (112, 18.5), ("203x254", "manual"): (90, 18.5)}
+    # …and never more than the tail: letters moved down push the strip down
+    kw = _new("p3", "A4R", "patch_first", use_instrument_margins=False,
+              margin_top=6.0, margin_right=6.0, margin_bottom=6.0,
+              margin_left=6.0, strip_label_offset_mm=5.0).build_kwargs()
+    n, _s, top, letters = _laid(kw)
+    assert top - letters >= 20.0 and n < 112
+
+
+def _note(kw_over, **recipe):
+    """What "Measured from Preview" says of a new A3 chart, the first row
+    where the layout has it."""
+    from ui.tabs.tab_chart import TabChart
+    r = replace(_new("p3", "A3", recipe.pop("mode", "area_first"), **recipe),
+                **kw_over)
+    kw = r.build_kwargs()
+    return TabChart._short_white_note(
+        r, instruments.geom_from_build_kwargs(kw), _laid(kw)[2])
+
+
+def test_too_little_white_is_said_and_only_then():
+    typed = dict(use_instrument_margins=False, margin_top_typed=True)
+    for mode in MODES:
+        assert _note({}, mode=mode) is None
+        assert _note({"indicator_size_mm": 3.0}, mode=mode) is None
+    said = _note(dict(typed, margin_top=20.0))
+    assert "“Top”" in said and "it needs 20 mm" in said
+    assert "—" not in said
+    # doing what it says is enough
+    import re
+    more = float(re.search(r"by about ([\d.]+) mm", said)[1])
+    assert _note(dict(typed, margin_top=20.0 + more + 0.1)) is None
+    # letters ON the patches have the warning they always had
+    assert _note(dict(typed, margin_top=9.0)) is None
+    # held by the top margin, "Top" moves both: "Y" is named
+    low = _note(dict(typed, strip_label_offset_mm=6.0), mode="patch_first")
+    assert "“Y” next to “Label offset”" in low
+    # an older chart, and every other instrument, never
+    assert _note(dict(typed, margin_top=20.0,
+                      letters_clear_patches=False)) is None
+    from ui.tabs.tab_chart import TabChart
+    for inst in ("i1", "CM", "SS", "CR30"):
+        r = replace(_new(inst, "A3", "area_first"), letters_clear_patches=True)
+        g = instruments.geom_from_build_kwargs(r.build_kwargs())
+        for top in (9.0, 12.0, 15.0):
+            assert TabChart._short_white_note(r, g, top) is None
+
+
+def test_the_tail_of_a_q_is_not_warned_about():
+    from ui.tabs.tab_chart import TabChart
+    r = _new("p3", "A4R", "patch_first", use_instrument_margins=False,
+             margin_top=6.0, margin_right=6.0, margin_bottom=6.0,
+             margin_left=6.0)
+    kw = r.build_kwargs()
+    assert TabChart._short_white_note(
+        r, instruments.geom_from_build_kwargs(kw), _laid(kw)[2]) is None
+
+
+def test_turned_letters_are_reckoned_for_a_full_page():
+    """Turned, the longest label decides how far they reach: the capacity,
+    asked without a count, and the build of that many patches agree."""
+    for mode in MODES:
+        kw = _new("p3", "A2", mode, indicator_rotation=90).build_kwargs()
+        n = _laid(kw)[0]
+        assert _laid(dict(kw, area_target_count=n))[1:] == _laid(kw)[1:], mode
+
+
+def test_area_first_asks_until_letters_and_patches_agree():
+    """The patch size decides where the letters end and the other way round;
+    this sheet needs the third answer, or its strip runs past the margin."""
+    from workflow.layout_engine import area_fit
+    kw = dict(_new("p3", "594x420", "area_first",
+                   indicator_rotation=90).build_kwargs(),
+              area_target_count=300)
+    size = area_fit.derive_area_patch_size(kw)
+    g = instruments.geom_from_build_kwargs(
+        {**kw, "patch_w": size[0], "patch_h": size[1]})
+    top = geometry._law_ends(g, 420.0, g.margin_t, g.margin_b)[0]
+    assert area_fit._derive_area_patch_size(kw, top) == size
+
+
+@pytest.mark.parametrize("engine", [True, False])
+@pytest.mark.parametrize("since", [False, True])
+def test_defaults_without_a_manual_layout_are_the_same_in_both_modes(
+        qapp, store, session, engine, since):                 # noqa: F811
+    """Saved on the i1Pro 3 Plus from Guided, or with the layout by printtarg:
+    before 4.3.131 = 220 mm and no white, in Manual too; since = both."""
+    store.set("use_chromiq_layout_engine", engine)
+    store.set("chart_mode", "guided")
+    store.set("chart_instrument", "p3")
+    store.set("chart_paper", "A3")
+    if since:
+        store.set("chart_auto_strip_mm", 475.0)
+    t = session()
+    for begin in (lambda: t._apply_ui_state({}),
+                  t._open_on_saved_defaults_as_a_fresh_start):
+        begin()
+        t._manual_btn.click()
+        t._set_engine_checked(True)
+        r = t._manual_layout_panel.get_recipe()
+        assert r.instrument == "p3"
+        assert r.auto_strip_mm == t._guided_auto_strip() == (
+            475.0 if since else 0.0)
+        assert r.letters_clear_patches is since
+
+
+def test_the_rows_of_another_instrument_say_nothing_about_this_one():
+    """A target with nothing but its parameter rows: of the i1Pro 3 Plus an
+    old one, of another instrument the i1Pro 3 Plus picked in it is new."""
+    from ui.tabs.tab_chart import TabChart
+    says = TabChart._strip_of_target
+    assert says({}, {"printtarg-i": {"value": "p3"}}) == 0.0
+    assert says({}, {"printtarg-i": {"value": "i1"}}) is None
+    assert says({}, {}) is None
 
 
 @pytest.mark.parametrize("inst", BOTH)

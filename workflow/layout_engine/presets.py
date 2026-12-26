@@ -464,7 +464,7 @@ class LayoutRecipe:
     #: on 2026-12-26), never one of the patch set editor; its patches
     #: move only where the white below the letters would be too short to put
     #: the instrument down on (`geometry.letters_white_mm`) and only while
-    #: nothing that decides it was typed (`instruments.letters_rule_on`).
+    #: no "Top" margin was typed (`instruments.letters_rule_on`).
     letters_clear_patches: bool = False
     #: …and whether a person typed the "Top" margin of such an i1Pro 3 Plus
     #: chart: then it is not overruled, under an

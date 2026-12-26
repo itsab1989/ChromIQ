@@ -10576,6 +10576,17 @@ class TabChart(QWidget):
             recipe = replace(recipe, patch_w_mm=width, patch_h_mm=height,
                              fd9_gap_mm=None, inter_patch_mm=along,
                              strip_gap_mm=across, layout_mode="patch_first")
+        # A DEFAULT SAVED ON THE i1Pro 3 PLUS BEFORE 4.3.131 KEEPS 220 mm IN
+        # BOTH MODES: it holds no Manual layout, so the layout of today came
+        # out here, with the long strips Guided does not have for it.
+        # (A layout preset saved for this paper has its own answer.)
+        if (getattr(recipe, "instrument", None) == "p3"
+                and not store.has(inst, paper, mode)
+                and self._settings.get("chart_instrument", "i1") == "p3"
+                and not self._settings.get("chart_auto_strip_mm", 0.0)):
+            from dataclasses import replace
+            recipe = replace(recipe, auto_strip_mm=0.0,
+                             letters_clear_patches=False)
         self._set_engine_recipe(self._with_the_targets_strip(recipe),
                                 fill_instrument_margins=True)
 
@@ -13452,6 +13463,39 @@ class TabChart(QWidget):
             if mm is not None:
                 return float(mm)
         return auto_strip_now("p3")
+
+    @staticmethod
+    def _short_white_note(r, geom, patch_top) -> "str | None":
+        """The sentence for a new i1Pro 3 Plus chart whose strips start less
+        than `geometry.letters_white_mm` below its letters (*patch_top*, where
+        the first row was measured on the sheet), else None. The tail of a "Q"
+        that a sheet keeps rather than lose a row (`geometry.
+        _top_with_a_band`) is no reason to warn."""
+        from workflow.layout_engine import geometry
+        if (patch_top is None or getattr(geom, "key", "") != "p3"
+                or getattr(r, "letters_clear_patches", False) is not True
+                or not geom.label_ink_reach_mm > 0.0):
+            return None
+        held = geometry.strip_label_band_is_margin_anchored(geom)
+        need = geometry.letters_white_mm(geom)
+        white = patch_top - (geometry.strip_label_leader_top_mm(geom)
+                             + geom.label_ink_reach_mm)
+        spare = geometry.LETTERS_Q_TAIL_MM if held else 0.3
+        if white < 0.0 or white >= need - spare:
+            return None
+        text = (tr(
+            "⚠ There are only {white:.1f} mm of empty paper between the strip "
+            "letters and the first row of patches. You put the i1Pro 3 Plus "
+            "down there to start a strip, and it needs {need:.0f} mm. Lower "
+            "“Y” next to “Label offset” under “Strip indicators only” by "
+            "about {more:.1f} mm.") if held else tr(
+            "⚠ There are only {white:.1f} mm of empty paper between the strip "
+            "letters and the first row of patches. You put the i1Pro 3 Plus "
+            "down there to start a strip, and it needs {need:.0f} mm. Raise "
+            "“Top” under “Margins (mm)” by about {more:.1f} mm, lower “T” "
+            "under “Text distance from edge (mm)”, or use a smaller label "
+            "size."))
+        return text.format(white=white, need=need, more=need - white)
 
     def _strip_letters_here(self) -> bool:
         """Whether the patches of an i1Pro 3 Plus chart keep off its strip
@@ -33059,6 +33103,13 @@ class TabChart(QWidget):
                         "size.").format(
                             reserve=_ov.reserve_mm, reach=_ov.reaches_mm,
                             margin=_ov.margin_mm, over=_ov.overlap_mm))
+                else:
+                    # A NEW i1Pro 3 PLUS CHART WITH TOO LITTLE BARE PAPER TO PUT
+                    # THE INSTRUMENT DOWN ON (4.3.131): a "Top" somebody typed,
+                    # or letters moved so far that nothing fits below them.
+                    _few = self._short_white_note(r, geom, _patch_top)
+                    if _few:
+                        over.append(_few)
                 # **AND THE FURNITURE ABOVE THEM, WHICH NOTHING ASKED ABOUT.**
                 # Everything above compares the letters against the patch area
                 # BELOW. A tester drove them the other way on beta 19 and found

@@ -418,6 +418,12 @@ def _top_reserve_for_the_letters(g, mints: float, *,
 #: already stays where it is.
 LETTERS_WHITE_SLACK_MM = 0.2
 
+#: How far the tail of a "Q", the only strip letter with one, may reach into
+#: that white where the letters have a band of their own and the full white
+#: would cost a whole row (`_top_with_a_band`): 1.2 to 1.5 mm at the size the
+#: letters have by themselves. More than a tail is never given up.
+LETTERS_Q_TAIL_MM = 1.6
+
 
 def letters_white_mm(g) -> float:
     """The bare paper an i1Pro 3+ chart keeps between the lowest ink of its
@@ -453,7 +459,13 @@ def _top_below_the_letters(g, ph: float, top: float, bottom: float,
             ph - top - block - bottom)
     if ends <= begins + 1e-6:
         return top
-    return max(top, ends + LETTERS_WHITE_SLACK_MM)
+    below = max(top, ends + LETTERS_WHITE_SLACK_MM)
+    if (_steps_in(g, ph - top - bottom) >= 1
+            and _steps_in(g, ph - below - bottom) < 1):
+        # letters moved or enlarged so far that no patch fits below them: the
+        # chart is laid out as typed, and "Measured from Preview" warns
+        return top
+    return below
 
 
 def _steps_in(g, arowl: float) -> int:
@@ -473,10 +485,13 @@ def _top_with_a_band(g, ph: float, mints: float, minbs: float) -> float:
 
     An i1Pro 3+ strip is not shortened below the one of 4.3.130 for that: A4
     Landscape and 203 x 254 mm would lose a whole row (112 patches would be 96)
-    for the tail of a "Q" on a later page, 18.8 mm above its strip where every
-    letter of the first page has 20.0 mm."""
+    for the tail of a "Q", 18.8 mm above its strip in Guided (on a later page)
+    and 18.5 mm with "Prioritise patch size", where every other letter has
+    20 mm. Only for that tail (`LETTERS_Q_TAIL_MM`): letters somebody moved or
+    enlarged push the strip down whatever it costs."""
     top = _top_below_the_letters(g, ph, mints, minbs, g.mxrowl)
-    if g.end_free_mm > 0.0 and (
+    if (g.end_free_mm > 0.0
+            and top - LETTERS_WHITE_SLACK_MM - mints <= LETTERS_Q_TAIL_MM) and (
             _steps_in(g, min(g.mxrowl, ph - top - minbs))
             < _steps_in(g, min(g.short_strip_mm, ph - mints - minbs))):
         return mints
