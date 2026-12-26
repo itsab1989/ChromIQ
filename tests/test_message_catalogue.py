@@ -120,6 +120,9 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    # 2026-12-26, 4.3.131: a measurement brighter than paper can be
+    "M-TOO-BRIGHT", "M-BUILD-TOO-BRIGHT", "M-BUILD-TOO-BRIGHT-CAL",
+    "M-TOO-BRIGHT-VERIFICATION",
     "M-STRIP-FAILED-OLD-USB-DRIVER",  # 2026-12-20, #226: Windows, strip timed out with a libusb0.sys ChromIQ no longer installs
     # 2026-12-22, #129: the i1iO table's small aiming window
     "M-I1IO-DRIVE-AIM-SMALL", "M-I1IO-DRIVE-AIM-SMALL-NOT-NOW", "M-I1IO-DRIVE-AIM-CLOSE",

@@ -97,6 +97,9 @@ whether the handler works.**
 | | Give Up | `GIVE_UP_PENDING` | as above | ✅ |
 | | *dismissed — the X, Esc* | `space` → Retry | a dismissal is a withdrawal, so it takes the option that changes nothing — **note 8b**; it used to send `\r`, which files the reading the window has just called wrong | ✅ not an exit |
 | **Unexpected Response** | Use Anyway / Retry / Give Up / *dismissed* | as Wrong Strip Read | | ✅ |
+| **These readings are too bright for paper** (M-TOO-BRIGHT, unified measurement management §3d, ⏳ awaiting confirmation) | Stop measuring | `_on_stop()` | the Stop button: **"Keep what you have measured so far?"** | ✅ the ending |
+| | Continue anyway | — | the measurement goes on; every reading stays | ✅ not an exit |
+| | *dismissed: the X, Esc* | — | the measurement goes on; Build Profile asks | ✅ not an exit |
 | **Strip Read Interrupted** | Continue / Give Up | `\r`, `GIVE_UP_PENDING` | | ✅ |
 | **Place the sheet** (XY mode) | Continue / Give Up | `\r`, `GIVE_UP_PENDING` | | ✅ |
 | **Strip Read Failed** | Retry | `\r` → `{"cmd":"ok"}` | read the same strip again | ✅ not an exit |

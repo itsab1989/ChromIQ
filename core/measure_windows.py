@@ -39,6 +39,10 @@ WINDOW_ROWS = [
     (tr("Unexpected Colour Response"), tr("Both"), tr("Patch reading looks off")),
     (tr("Strip may be misaligned"), tr("Strip reading"), tr("Strip read failed")),
     (tr("Strip read interrupted"), tr("Strip reading"), tr("Strip read failed")),
+    # 4.3.131 (M-TOO-BRIGHT, awaiting approval): the calibration was probably
+    # taken off the white tile, and the person has to act on the instrument
+    (tr("These readings are too bright for paper"), tr("Both"),
+     tr("Instrument error")),
     (tr("Patches still unread"), tr("Both"), tr("Strip read failed")),
     (tr("Averaging failed"), tr("Both"), tr("Strip read failed")),
     (tr("Some patches are still not read"), tr("Both"), tr("Instrument error")),
