@@ -3912,7 +3912,7 @@ class LayoutOptionsPanel(QWidget):
                "**An exception for “T”:** with “Prioritise patch size” and "
                "margins of your own, the strip letters stand just below the "
                "top margin, and “T” does not move them. To move them, change "
-               "“Top” under “Margins (mm)”.")
+               "“Top” under “Margins (mm)”, or use “Label offset”.")
             # Knut, 2026-12-01: the side box is shown as "Sides" (it was
             # "Clip"); what it does gets its own key, as the paragraph above.
             + "\n\n" + tr(

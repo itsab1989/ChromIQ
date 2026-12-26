@@ -104,6 +104,6 @@ def test_the_help_says_what_the_user_sees_and_what_to_do():
         assert "Preferences ▸ Measurement" in text
         assert "Maximum ΔE00, all patches" in text
         assert "—" not in text
-    assert "can also go again" in sd.NEIGHBOUR_CHECK_SETTLE_HELP
+    assert "or go away without a second reading" in sd.NEIGHBOUR_CHECK_SETTLE_HELP
     assert "tr(NEIGHBOUR_CHECK_SETTLE_HELP)" in inspect.getsource(sd)
     assert "tr(MEASURE_OUTLINES_HELP)" in inspect.getsource(tm.TabMeasure)

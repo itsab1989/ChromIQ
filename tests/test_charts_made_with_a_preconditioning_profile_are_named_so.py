@@ -71,7 +71,7 @@ def test_the_four_places_use_the_term():
         assert k in keys, k
     help_ = _limits_help()
     assert help_ in keys
-    assert ("  • Profiling charts made with a pre-conditioning profile, "
+    assert ("• Profiling charts made with a pre-conditioning profile, "
             "default 20:") in help_
 
 

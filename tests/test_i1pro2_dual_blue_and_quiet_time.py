@@ -843,8 +843,8 @@ def test_the_help_names_the_recorded_numbers_and_the_risk():
     assert "you must read the strip again" in h
     assert "Nothing worse is known" not in h
     # fix round S4: the wait is a change in ChromIQ's copy of the instrument code
-    assert ("**This changes how ChromIQ talks to the instrument:** the wait is in ChromIQ's "
-            "copy of ArgyllCMS's instrument code.") in h
+    # (said once in the lights' own help since 4.3.131; here only that no command changes)
+    assert "The commands sent to the instrument stay the same" in h
     # fix round, item 4: the blue's own wait, said in both places (4.3.53:
     # its own field, named by its label)
     assert ("after the blue light of a dual scan, ChromIQ waits the time set below in "

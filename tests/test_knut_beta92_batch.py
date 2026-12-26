@@ -133,8 +133,8 @@ def test_a_default_is_no_longer_argued_for_in_prose(key, gone):
 def test_the_worked_examples_themselves_are_untouched():
     """He asked for the *conclusions* to go, not the arithmetic that leads to
     them: "then the example calculations can stand for them self"."""
-    assert "1000 readings per strip" in mp.explanation_for("i1pro3")[1]
-    assert "about 53 each" in mp.explanation_for("i1pro3plus")[1]
+    assert "2.5 seconds give 1000 readings" in mp.explanation_for("i1pro3")[1]
+    assert "about 53" in mp.explanation_for("i1pro3plus")[1]
     assert "250 ÷ 11 = 23 readings per patch" in _munki_body()
 
 

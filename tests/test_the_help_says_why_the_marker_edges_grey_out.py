@@ -140,7 +140,7 @@ def test_the_explanation_is_its_own_translatable_string(panel):
     """
     import inspect
     src = inspect.getsource(lop)
-    i = src.index("On a chart with hexagonal patches")
+    i = src.index("On a chart with hexagons, only one pair")
     # Walk back to the nearest `tr(` and check nothing but whitespace, string
     # continuation and the concatenation sits between it and this sentence.
     head = src[max(0, i - 400):i]

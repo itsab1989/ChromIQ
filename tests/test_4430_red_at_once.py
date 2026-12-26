@@ -830,7 +830,7 @@ def test_preferences_has_the_box_off_greyed_with_its_parents_and_saved(qapp, tmp
 def test_the_texts_say_what_a_tester_must_know():
     from ui.dialogs.settings_dialog import i1pro2_red_at_once_help, red_at_once_label
     h = i1pro2_red_at_once_help()
-    for part in ("The first version did not work", "has not been tried on a real instrument yet",
+    for part in ("The first one, in ChromIQ 4.3.130, failed on a real i1Pro 2", "has not been tried on a real instrument yet",
                  "off after the update", "unplug it and plug it in again",
                  "already read are kept", "**Default:** off", "app log"):
         assert part in h

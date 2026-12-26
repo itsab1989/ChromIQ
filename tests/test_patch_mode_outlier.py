@@ -60,7 +60,7 @@ def test_the_patch_mode_help_explains_the_difference():
     """His requirement: compare with the strip-mode solution, and say why the
     results differ."""
     src = inspect.getsource(TabMeasure)
-    i = src.index("RED OUTLINES WORK DIFFERENTLY HERE")
+    i = src.index("**Red outlines work differently here:**")
     section = src[i:i + 2200]
     assert "no strip to compare against" in section
     assert "flags MORE patches" in section or "flags MORE" in section
@@ -70,15 +70,15 @@ def test_the_patch_mode_help_explains_the_difference():
 def test_the_patch_mode_help_is_in_both_modules():
     """Guided and Manual each have their own copy of the box."""
     src = inspect.getsource(TabMeasure)
-    assert src.count("RED OUTLINES WORK DIFFERENTLY HERE") == 2
+    assert src.count("**Red outlines work differently here:**") == 2
 
 
 def test_the_settings_help_names_both_modes():
     import pathlib
     src = (pathlib.Path(__file__).resolve().parents[1]
            / "ui" / "dialogs" / "settings_dialog.py").read_text(encoding="utf-8")
-    assert "PATCH-BY-PATCH MODE IS DIFFERENT, ON PURPOSE" in src
-    assert "when you read STRIPS" in src
+    assert "**Patch by patch, more patches may be outlined.**" in src
+    assert "strips with the strip test on" in src
 
 
 def test_the_switch_says_it_is_strip_only():

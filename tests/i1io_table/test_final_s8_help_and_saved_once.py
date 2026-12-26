@@ -28,7 +28,7 @@ def test_the_calibration_place_row_has_its_i_button(qapp, tmp_path):
         dlg.deleteLater()
     finally:
         sup.set_enabled_for_this_process(None)
-    assert "resting place over the table's tile" in i1io_cal_place_help()
+    assert "put it back afterwards" in i1io_cal_place_help()
 
 
 def test_the_table_completion_window_says_saved_once(tab, beta, tmp_path, monkeypatch, qtbot):

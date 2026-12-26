@@ -268,12 +268,12 @@ def test_turned_the_row_pitch_is_the_patch_height_and_the_width_is_not():
 def test_the_hexagon_note_tells_the_two_orientations_apart():
     note = hex_two_heights_note()
     low = note.lower()
-    assert "turned 30 degrees" in low, (
+    assert "turned, with “straight strips”" in low, (
         "the note must name the rotated case, which is what Knut asked for")
-    assert "upright" in low
+    assert "standing on a point (the usual way)" in low
     # Both equalities, each on its own side of the turn.
-    assert "column pitch is exactly the patch width" in low
-    assert "row pitch is exactly the patch height" in low
+    assert "the width box sets the distance from one strip to the next" in low
+    assert "the height box sets the distance from one row to the next" in low
     # …and it must not go back to claiming one orientation for both.
     assert "hexagonal patches have two heights" not in low
 
