@@ -169,9 +169,10 @@ SATURATION_OVERRIDE = (
 
 GAMUT_SOURCE = (
     "“Gamut” means the range of colours. Your images can hold colours that "
-    "your printer cannot print. For the Perceptual rendering intent, "
-    "ArgyllCMS gently squeezes the colours of an image until they fit. For "
-    "that it has to know how large the colour range of your images is.\n\n"
+    "your printer cannot print. For the Perceptual rendering intent (the way "
+    "of printing meant for photos), ArgyllCMS gently squeezes the colours of "
+    "an image until they fit. For that it has to know how large the colour "
+    "range of your images is.\n\n"
     "**If unsure:** choose “Perceptual + Saturation (-S)” and keep "
     "ClayRGB1998.icm. This suits most photos. If all your images are sRGB, "
     "as phone pictures and pictures from the web mostly are, choose sRGB.icm.\n\n"

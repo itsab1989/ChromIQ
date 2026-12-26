@@ -548,7 +548,7 @@ class DeviceLinkDialog(_ToolDialogBase):
         # 3 — bake-in calibration.
         self._label_row(
             body, tr("Bake in calibration curves (optional):"),
-            tr("Bake-in calibration"),
+            tr("Printer calibration (optional)"),
             with_drop_hint(tr("Puts the curves of a printer calibration (a "
                               "file ending in .cal) into the link, so that "
                               "every print made through it is calibrated as "

@@ -770,7 +770,7 @@ parameters:
 
         **If unsure:** leave it off. ChromIQ's own printing does not need it.
 
-        **EVERY INK IS WRITTEN TO THE FILE EITHER WAY.** A TIFF file has no standard way to name a fifth, sixth or seventh ink. This option marks the extra ones as "alpha channels", which is what some print programs look for.
+        **Every ink is written to the file either way.** A TIFF file has no standard way to name a fifth, sixth or seventh ink. This option marks the extra ones as "alpha channels", which is what some print programs look for.
 
         **When to switch it on:** only if the instructions of your print software (RIP) ask for the extra inks to be marked in this way.
 

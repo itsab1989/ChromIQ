@@ -7083,11 +7083,13 @@ The lines of `{strips}`, and the button:
 
 ### M-CR-PRECONDITIONING · PROPOSED · what "Use as pre-conditioning profile" does — Check & Refine and Profile Built
 
+*Revised 2026-12-26 (4.3.131): "RGB numbers" became "RGB or ink numbers", because CMYK charts get this window too.*
+
 *New 2026-10-03. Knut, #182 [5963903650](https://github.com/itsab1989/ChromIQ/issues/182#issuecomment-5963903650) Q6, "OK" to this text as the pictures showed it; it waits here only because §M is where a text is approved as text. It replaces, in both windows, a description that said the next chart "will sample more in the colour regions your printer reproduces least accurately", which is not what ArgyllCMS `targen -c` does, and that recommended the button. In Check & Refine the button is no longer the highlighted one when refinement is offered.*
 
 > **Use as pre-conditioning profile**
 >
-> Use as pre-conditioning profile: start a new chart whose patches are spread evenly by how colours look on this printer and paper, using this profile as a guide, instead of evenly by RGB numbers. This often gives a better second profile. It does not aim the new patches at the colours that measured badly here, so it does not replace re-measuring. This profile and its measurements stay in their own run folder.
+> Use as pre-conditioning profile: start a new chart whose patches are spread evenly by how colours look on this printer and paper, using this profile as a guide, instead of evenly by RGB or ink numbers. This often gives a better second profile. It does not aim the new patches at the colours that measured badly here, so it does not replace re-measuring. This profile and its measurements stay in their own run folder.
 
 ### M-PROFILE-VERIFY · PROPOSED revision · rebuilding under existing verification measurements — §6
 

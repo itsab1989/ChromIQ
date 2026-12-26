@@ -1098,31 +1098,34 @@ WORKFLOWS: list[dict] = [
              False,
              ((tr("If your printer or RIP can apply a calibration itself"),
                tr("Load the “.cal” file there and let it do the work. "
-                  "ChromIQ then prints charts normally and the calibration is "
-                  "already in effect by the time the ink reaches the "
-                  "paper.")),
-              (tr("If it cannot, ChromIQ can bake it into the chart"),
-               tr("Switch “Run type” back to “Profiling” and, on the Create "
-                  "Chart tab, you will find the calibration already filled "
-                  "into two fields: “Apply Calibration File” and “Include "
-                  "Calibration File”. Neither is switched on for you, because "
-                  "which one you want depends on your setup. “Apply” reprints "
-                  "every patch value through the calibration; “Include” only "
-                  "records it in the chart file. They cannot both be used at "
-                  "once.")))),
+                  "ChromIQ then prints charts normally and the calibration "
+                  "is already in effect by the time the ink reaches the "
+                  "paper. In the profiling chart, choose “Embed only (-I)”, "
+                  "or “Include Calibration File” (-I) when ArgyllCMS "
+                  "(printtarg) lays out the chart.")),
+              (tr("If it cannot, or you do not know"),
+               tr("Switch “Run type” back to “Profiling”. On the Create "
+                  "Chart tab, open “Expert Options”. The calibration file is "
+                  "already filled in, but nothing is switched on. Under "
+                  "“Printer calibration”, choose “Apply & embed (-K)”, or "
+                  "“Apply Calibration File” (-K) when ArgyllCMS (printtarg) "
+                  "lays out the chart. The printed chart then already shows "
+                  "the calibrated printer. Use this or the other way, never "
+                  "both.")))),
             (4, tr("Carry on and build your profile exactly as usual. The "
                 "profile you get now describes a calibrated printer, which is "
                 "the point of the whole exercise."),
              False,
              ((tr("Then put the calibration into the profile, or leave it out"),
-               tr("If you chose “Apply Calibration File” (-K) because your "
-                  "printer cannot calibrate itself, click “Apply Calibration” "
-                  "on the Calibration & Profiling tab after the build. The "
-                  "profile does not contain the calibration until you do, and "
-                  "your prints need it: print with the calibrated profile it "
-                  "makes. If you chose “Include Calibration File” (-I) because "
-                  "your printer or RIP applies the calibration itself, leave "
-                  "the profile as it is. Applying the calibration there too "
+               tr("If you chose “Apply & embed” or “Apply Calibration File” "
+                  "(-K) because your printer cannot calibrate itself, click "
+                  "“Apply Calibration” on the Calibration & Profiling tab "
+                  "after the build. The profile does not contain the "
+                  "calibration until you do, and your prints need it: print "
+                  "with the calibrated profile it makes. If you chose “Embed "
+                  "only” or “Include Calibration File” (-I) because your "
+                  "printer or RIP applies the calibration itself, leave the "
+                  "profile as it is. Applying the calibration there too "
                   "would correct the colour twice.")),)),
             (4, tr("From now on, keep the two in step. Build a fresh profile "
                 "whenever you make a new Initial calibration. After "

@@ -165,10 +165,10 @@ def test_the_newcomer_advice_comes_early_in_the_calibration_help():
     paras = body.split("\n\n")
     assert paras[0].startswith("Calibration is an optional extra")
     assert paras[1].startswith("New to this")
-    assert "turn calibration mode off in Preferences" in paras[1]
+    assert "switch “Enable calibration options” off in Preferences" in paras[1]
     assert "read on" in paras[1]
     # said once, not again at the end
-    assert body.count("calibration mode off") == 1
+    assert body.count("Enable calibration options") == 1
     assert paras[-1].startswith("In short:")
     assert "—" not in body
 

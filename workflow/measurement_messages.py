@@ -6845,10 +6845,11 @@ M_CR_START_OVER = _m(
 _CR_PRECOND = (
     "<b>Use as pre-conditioning profile</b>: start a new chart whose patches "
     "are spread evenly by how colours look on this printer and paper, using "
-    "this profile as a guide, instead of evenly by RGB numbers. This often "
-    "gives a better second profile. It does not aim the new patches at the "
-    "colours that measured badly here, so it does not replace re-measuring. "
-    "This profile and its measurements stay in their own run folder.")
+    "this profile as a guide, instead of evenly by RGB or ink numbers. This "
+    "often gives a better second profile. It does not aim the new patches at "
+    "the colours that measured badly here, so it does not replace "
+    "re-measuring. This profile and its measurements stay in their own run "
+    "folder.")
 M_CR_PRECONDITIONING = _m(
     "M-CR-PRECONDITIONING",
     "Use as pre-conditioning profile",

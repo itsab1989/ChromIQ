@@ -56,7 +56,7 @@ def test_a_note_on_dark_is_as_light_as_it_was():
 def test_no_note_is_written_in_a_fixed_grey():
     src = (ROOT / "ui/tabs/tab_profile.py").read_text(encoding="utf-8")
     assert "color:#606060" not in src
-    assert "-K and -I are mutually exclusive: enable only one" in src
+    assert "(-I). Use only one of them." in src
 
 
 def test_the_fixed_light_grey_is_gone_from_the_windows():

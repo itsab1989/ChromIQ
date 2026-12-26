@@ -352,19 +352,20 @@ _TOOLTIP_BODY_CAL = (
     "give equal steps on paper), **the profile describes it.** A calibration "
     "has its own small chart, and its result is a small file ending in .cal.\n\n"
     "New to this, or you just want a good profile? Then you do not need "
-    "calibration: turn calibration mode off in Preferences and use the "
-    "simple 4-tab flow. Nearly everyone who prints photos through the normal "
-    "printer driver is in this group. Calibration is for printers that you "
-    "drive through a RIP (special print software) with their real inks, or "
-    "whose output changes over time and has to be brought back to the same "
-    "state. If that is you, read on.\n\n"
+    "calibration: switch “Enable calibration options” off in Preferences and "
+    "use the simple 4-tab flow. Nearly everyone who prints photos through "
+    "the normal printer driver is in this group. Calibration is for printers "
+    "that you drive through a RIP (special print software) with their real "
+    "inks, or whose output changes over time and has to be brought back to "
+    "the same state. If that is you, read on.\n\n"
     "**ONE QUESTION FIRST: WHO APPLIES THE CALIBRATION WHEN YOU PRINT?**\n"
     "• **Way A, the profile does it.** Choose this if you print through a "
     "normal printer driver, and also if you do not know. It always works, as "
     "long as you do not load the .cal file anywhere else yourself.\n"
     "• **Way B, the printer or RIP does it.** Choose this only if its manual "
     "says that you can load a calibration or linearisation (another word for "
-    "it), and you will really load the .cal file there.\n\n"
+    "it), and you will really load the .cal file there. If it does not "
+    "accept the file, take way A.\n\n"
     "**1. CREATE THE CALIBRATION FILE**\n"
     "• Set “Run type” above the tabs to “Calibration”.\n"
     "• Create Chart: choose the Device Type (-d) you will also use for the "
@@ -375,15 +376,17 @@ _TOOLTIP_BODY_CAL = (
     "• Come back to this tab, leave the mode on “Initial calibration” and "
     "click Create Calibration File.\n\n"
     "**2. MAKE THE PROFILING CHART WITH THE .cal FILE**\n"
-    "Set “Run type” back to “Profiling” and go to Create Chart. In a new run, "
-    "ChromIQ has filled in the calibration file under Expert Options, but "
-    "has switched nothing on. (In a run that already has a chart, choose the "
-    "file yourself: it is in the project's folder “cal”.) You choose:\n"
-    "• Way A: “Apply Calibration File” (-K). With the ChromIQ layout engine "
-    "it is “Apply & embed (-K)” under Printer calibration.\n"
-    "• Way B: “Include Calibration File” (-I), or “Embed only (-I)” with the "
-    "layout engine. Load the .cal file into your printer or RIP now, before "
-    "you print.\n"
+    "Set “Run type” back to “Profiling” and go to Create Chart. If the run "
+    "already has a chart, choose “New run”.\n"
+    "• Choose the same Device Type (-d) as for the calibration chart. A new "
+    "run does not take it over.\n"
+    "• Open Expert Options and find Printer calibration. ChromIQ has filled "
+    "in the .cal file, but has switched nothing on. Way A: choose “Apply & "
+    "embed (-K)”. Way B: choose “Embed only (-I)”, and load the .cal file "
+    "into your printer or RIP now, before you print.\n"
+    "• If ArgyllCMS (printtarg) lays out the chart, the same choices are "
+    "called “Apply Calibration File” (-K) and “Include Calibration File” "
+    "(-I).\n"
     "Then click Generate Chart.\n\n"
     "**3. PRINT THE PROFILING CHART**\n"
     "Use the same paper and the same driver settings as for the calibration "
@@ -394,10 +397,11 @@ _TOOLTIP_BODY_CAL = (
     "Come back to this tab and click Build Profile.\n\n"
     "**6. APPLY THE CALIBRATION TO THE PROFILE (WAY A ONLY)**\n"
     "• You chose -K: click Apply Calibration. The profile from step 5 does "
-    "not contain the calibration, because ArgyllCMS never adds it by itself. "
-    "ChromIQ makes a new file, calibrated.icc. Install that one and print "
-    "with it, not with the first profile. Without this step the colours of "
-    "your prints are off.\n"
+    "not contain the calibration yet. ChromIQ makes a new one, "
+    "calibrated.icc. Install that one and print with it. Without this step "
+    "the colours of your prints are off. In Photoshop it has the name from "
+    "“Profile Description”, like the first profile. If ChromIQ asks whether "
+    "to replace that one, click Replace.\n"
     "• You chose -I: do NOT click Apply Calibration. The printer or RIP "
     "already corrects every print, and the colours would be corrected twice. "
     "Install the profile from step 5.\n\n"
@@ -405,17 +409,21 @@ _TOOLTIP_BODY_CAL = (
     "prints are wrong. Your measurements stay, so you can put it right with "
     "steps 5 and 6, or with a new chart from step 2.\n\n"
     "**WHEN TO DO IT AGAIN**\n"
-    "• The printer has changed a little, for example after a new set of the "
-    "same inks: print "
-    "and measure the calibration chart again (way B: switch the calibration "
-    "in the printer or RIP off for this print) and use the mode "
-    "“Re-calibrate”. It brings the printer back to its first state. "
-    "ArgyllCMS then lets you go on using your profile: way A, click Apply "
-    "Calibration again for the profile from step 5 with the new .cal file, "
-    "and install the new calibrated.icc; way B, load the new file into the "
-    "printer or RIP.\n"
-    "• Another paper, inks of another kind, or a new “Initial calibration”: "
-    "make a new profile as well.\n\n"
+    "The printer has changed a little, for example after a new set of the "
+    "same inks? Bring it back to its first state. You can keep your profile.\n"
+    "• Set “Run type” to “Calibration” and print the calibration chart you "
+    "already have. Do not click Generate Chart, even if a red line suggests "
+    "it. Way B: switch the calibration in the printer or RIP off for this "
+    "print.\n"
+    "• Measure it. If ChromIQ says that the chart already has a measurement, "
+    "leave “Refine / resume” unticked: the old readings must not be kept.\n"
+    "• On this tab, choose the mode “Re-calibrate”. The “Previous .cal file” "
+    "is the one in the project's folder “cal”.\n"
+    "• Way A: set “Run type” back to “Profiling”, click Apply Calibration "
+    "again for the profile from step 5, and install the new calibrated.icc. "
+    "Way B: load the new file into the printer or RIP.\n\n"
+    "Another paper, inks of another kind, or a new “Initial calibration” (it "
+    "sets new goals in place of the old ones): make a new profile as well.\n\n"
     "In short: make the calibration, use it in the profiling chart, print, "
     "measure, build the profile. Then put the calibration into the profile, "
     "but only if nothing else applies it."
@@ -1754,30 +1762,36 @@ class TabProfile(QWidget):
                "also notes in that file how your printer should behave from "
                "now on.\n\n"
                "• **Re-calibrate:** use this later, when the printer has "
-               "changed a little, for example after a new set of the "
-               "same inks. Print "
-               "the calibration chart again in the same way as the first "
-               "time, with no calibration active, and measure it. ArgyllCMS "
-               "then works out new curves that bring the printer back to the "
-               "state of the first calibration. As “Previous "
+               "changed a little, for example after a new set of the same "
+               "inks. Print the calibration chart again in the same way as "
+               "the first time, with no calibration active, and measure it. "
+               "ArgyllCMS then works out new curves that bring the printer "
+               "back to the state of the first calibration. As “Previous "
                ".cal file”, choose the calibration file of this printer and "
                "paper: the first one, or the one from your last "
                "re-calibration. Both hold the same goals. These goals are "
                "used, so the boxes for your own goals are hidden.\n\n"
                "• **Verify:** checks whether a calibrated printer still does "
-               "what its .cal file promises. It is meant for a printer or RIP "
-               "that applies the calibration itself: print the calibration "
-               "chart with the calibration active and measure it. No file is "
-               "written; the log shows the colour difference (ΔE) for each "
-               "ink. If the calibration sits in your profile instead, skip "
-               "this and use Re-calibrate when the colours have changed.\n\n"
+               "what its .cal file promises. It is meant for a printer or "
+               "RIP that applies the calibration itself: print the "
+               "calibration chart with the calibration active and measure "
+               "it. No file is written; the log shows the colour difference "
+               "(ΔE) for each ink. If the calibration sits in your profile "
+               "instead, skip this and use Re-calibrate when the colours "
+               "have changed.\n\n"
                "• **Imitation target:** does not even anything out. It notes "
                "how the printer behaves today, so that later you can bring "
                "it back to this state with “Re-calibrate”, or make another "
                "printer of the same kind behave like it.\n\n"
                "**If you choose the wrong mode,** your measurement is not "
-               "touched. Choose the right one and click Create Calibration "
-               "File again."),
+               "touched.\n\n"
+               "**Take care with Initial calibration when you already have a "
+               "profile.** It sets new goals in place of the old ones, and "
+               "that profile no longer fits. If you did this by mistake, the "
+               "earlier file is still there: in the project's folder "
+               "“cal/old”, in the folder with the date and time. Choose "
+               "Re-calibrate, take that file as “Previous .cal file”, and "
+               "click Create Calibration File again."),
             grp,
             min_width=600,
         ))
@@ -2490,15 +2504,18 @@ class TabProfile(QWidget):
             tr("Apply Calibration: Mode"),
             tr("What to do with the profile you choose below. A calibration "
                "evens out the printer and is stored in a file ending in .cal.\n\n"
-               "**If unsure:** ask yourself which option you used for the "
-               "chart.\n"
+               "**If unsure:** it depends on how the chart of this profile "
+               "was made. To see it, choose the profile's run above the tabs "
+               "and open Expert Options in Create Chart. The choice is kept "
+               "there, under Printer calibration or, for a chart made by "
+               "printtarg, at the two calibration files.\n"
                "• **“Apply Calibration File” (-K), or “Apply & embed”:** "
                "choose Apply. You need it, and you install and print with "
                "the new profile it makes.\n"
                "• **“Include Calibration File” (-I), or “Embed only”:** do "
                "nothing here. Your printer or its print software (RIP) "
-               "already applies the calibration, and the colours would be "
-               "corrected twice.\n"
+               "already applies the calibration. With Apply, the colours of "
+               "every print would be corrected twice and be wrong.\n"
                "• **No calibration at all:** do nothing here.\n\n"
                "**The three choices:**\n\n"
                "• **Apply:** puts the curves of a calibration file into the "
@@ -2976,32 +2993,26 @@ class TabProfile(QWidget):
             # modes. Every calibration ended with this window telling the user
             # to go and untick a box that is not on the tab they were being
             # sent to (adversary round 26, R26-F3a, photographed).
-            tr("Next step: go to the <b>1. Create Chart</b> tab, set <b>Run "
-            "type</b> to <b>Profiling</b> and <b>Profile run</b> to <b>New run</b> "
-            "on the bar at the top, and generate your full profiling chart. "
-            "ChromIQ fills the .cal path into both calibration fields for you: "
-            "<b>Apply Calibration "
-            "File</b> and <b>Include Calibration File (no apply)</b>, under "
-            "<b>Expert Options</b> in Manual mode. With the ChromIQ layout engine "
-            "you find the same choice under <b>Printer calibration</b>, as "
-            "<b>Apply &amp; embed (-K)</b> and <b>Embed only (-I)</b>. ChromIQ "
-            "switches nothing on, because only you know which one your printer "
-            "needs:"),
+            tr("<b>Next step:</b> make the chart for your profile. Go to "
+               "<b>1. Create Chart</b> and set <b>Run type</b> to "
+               "<b>Profiling</b>. If the run shown under <b>Profile run</b> "
+               "already has a chart, choose <b>New run</b>. Choose the same "
+               "<b>Device Type</b> as for the calibration chart.<br><br>Then "
+               "open <b>Expert Options</b> and choose, under <b>Printer "
+               "calibration</b>, who applies the calibration when you print. "
+               "ChromIQ has filled in the file, but has switched nothing on."),
             dlg,
         )
         next_lbl.setWordWrap(True)
         layout.addWidget(next_lbl)
 
         k_lbl = QLabel(
-            tr("<b>-K &nbsp; Apply calibration to patches</b><br>"
-            "<span style='color:{ink}; font-size:11px'>"
-            "printtarg remaps every patch value through the .cal curves before printing. "
-            "Use this when your printer cannot apply a calibration itself, so the chart "
-            "already shows the calibrated printer. Recommended for most desktop inkjet "
-            "printers driven directly from a TIFF. After you build the profile, click "
-            "<b>Apply Calibration</b>: the profile does not contain the calibration until "
-            "you do, and your prints need it."
-            "</span>").format(ink=note_ink()),
+            tr("<b>The profile does it: choose this if you do not "
+               "know</b><br><span style='color:{ink}; font-size:11px'>Choose "
+               "<b>Apply &amp; embed (-K)</b>. After you have built the "
+               "profile, click <b>Apply Calibration</b> and install the new "
+               "profile it makes. Without that step the colours of your "
+               "prints are off.</span>").format(ink=note_ink()),
             dlg,
         )
         k_lbl.setWordWrap(True)
@@ -3009,14 +3020,12 @@ class TabProfile(QWidget):
         layout.addWidget(k_lbl)
 
         i_lbl = QLabel(
-            tr("<b>-I &nbsp; Embed calibration without applying</b><br>"
-            "<span style='color:{ink}; font-size:11px'>"
-            "The .cal is embedded in the .ti2 as metadata only; patch values are left "
-            "untouched. Use this when your printer or RIP already applies linearisation "
-            "natively (e.g. EFI Fiery, Wasatch, or any RIP with its own LUT). "
-            "Do not apply the calibration to the profile afterwards: the printer "
-            "already applies it, and doing both would correct the colour twice."
-            "</span>").format(ink=note_ink()),
+            tr("<b>Your printer or its print software (RIP) does "
+               "it</b><br><span style='color:{ink}; font-size:11px'>Choose "
+               "<b>Embed only (-I)</b>, and load the .cal file into the "
+               "printer or RIP now, before you print the chart. Do not click "
+               "Apply Calibration afterwards, or the colours are corrected "
+               "twice.</span>").format(ink=note_ink()),
             dlg,
         )
         i_lbl.setWordWrap(True)
@@ -3024,9 +3033,10 @@ class TabProfile(QWidget):
         layout.addWidget(i_lbl)
 
         note_lbl = QLabel(
-            tr("<span style='color:{ink}; font-size:11px'>"
-            "-K and -I are mutually exclusive: enable only one at a time."
-            "</span>").format(ink=note_ink()),
+            tr("<span style='color:{ink}; font-size:11px'>If ArgyllCMS "
+               "(printtarg) lays out the chart, the two choices are called "
+               "<b>Apply Calibration File</b> (-K) and <b>Include "
+               "Calibration File</b> (-I). Use only one of them.</span>").format(ink=note_ink()),
             dlg,
         )
         note_lbl.setTextFormat(Qt.TextFormat.RichText)
@@ -8117,6 +8127,11 @@ class TabProfile(QWidget):
             ),
             dlg,
         )
+        if cal_mode:
+            install_desc.setText(install_desc.text() + " " + tr(
+                "Was the chart made with a calibration switched to -K? Then "
+                "click Apply Calibration first, and install the profile that "
+                "step makes."))
         install_desc.setWordWrap(True)
         install_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
         layout.addWidget(install_desc)
@@ -8144,15 +8159,20 @@ class TabProfile(QWidget):
 
         if cal_mode:
             apply_desc = QLabel(
-                tr("<b>Apply Calibration</b> puts your calibration curves (.cal file) "
-                "into the ICC profile, so every colour-managed app applies the "
-                "calibration when it prints through the profile. Do this when the chart "
-                "was made with <b>Apply Calibration File</b> (-K), because your printer "
-                "cannot calibrate itself. Do NOT do it when the chart was made with "
-                "<b>Include Calibration File</b> (-I): your printer or RIP already "
-                "applies the calibration, and doing both would correct the colour "
-                "twice. The profile path is already pre-filled, so just select your "
-                ".cal file and run."),
+                tr("<b>Apply Calibration</b> puts your calibration curves "
+                   "(.cal file) into the ICC profile, so every "
+                   "colour-managed app applies the calibration when it "
+                   "prints through the profile. Do this when the chart was "
+                   "made with <b>Apply &amp; embed</b> or <b>Apply "
+                   "Calibration File</b> (-K), because your printer cannot "
+                   "calibrate itself. "
+                   "Do NOT do it when the chart was made with"
+                   " <b>Embed only</b> or <b>Include Calibration File</b> "
+                   "(-I): your printer or RIP already applies the "
+                   "calibration, and doing both would correct the colour "
+                   "twice. Both files are normally filled in already. Check "
+                   "them and click Apply Calibration. Then install the new "
+                   "profile it makes, not this one."),
                 dlg,
             )
             apply_desc.setWordWrap(True)
