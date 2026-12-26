@@ -4156,7 +4156,7 @@ class SettingsDialog(QDialog):
         # first pass, with the two dual scan rows it belongs to: the same indent,
         # greyed (keeping its value) by the same condition, explained in its (i)
         self._lights_red_check = QCheckBox(red_at_once_label(), self)
-        self._lights_red_check.setObjectName("i1pro2_red_at_once")
+        self._lights_red_check.setObjectName("i1pro2_red_short_at_once")
         self._lights_red_tip = TooltipButton(
             tr("Dual scan: red light at once (beta)"), i1pro2_red_at_once_help(),
             self, min_width=620)
@@ -7917,7 +7917,7 @@ class SettingsDialog(QDialog):
             1 if bool(s.get("i1pro2_lights_signals", True)) else 0)
         self._lights_reading_combo.setCurrentIndex(
             1 if bool(s.get("i1pro2_lights_during_reading", False)) else 0)
-        self._lights_red_check.setChecked(bool(s.get("i1pro2_red_at_once", False)))
+        self._lights_red_check.setChecked(bool(s.get("i1pro2_red_short_at_once", False)))
         from core import i1pro2_lights_quiet as _lq
         self._lights_quiet_spin.setValue(_lq.seconds(s.get("i1pro2_lights_quiet_s")))
         from core import instrument_waits as _iw
@@ -9902,7 +9902,7 @@ class SettingsDialog(QDialog):
               bool(self._lights_signals_combo.currentData()))
         s.set("i1pro2_lights_during_reading",
               bool(self._lights_reading_combo.currentData()))
-        s.set("i1pro2_red_at_once", self._lights_red_check.isChecked())
+        s.set("i1pro2_red_short_at_once", self._lights_red_check.isChecked())
         from core import i1pro2_lights_quiet as _lq
         s.set("i1pro2_lights_quiet_s", _lq.seconds(self._lights_quiet_spin.value()))
         # 4.3.53: the other waits, the same values as their settings-file keys
@@ -11500,28 +11500,41 @@ def i1pro2_lights_quiet_help() -> str:
 def red_at_once_label() -> str:
     """The box of the opt-in red (4.3.130), named in the lights' help too."""
     return tr("Dual scan, red light at once when the first pass did not read "
-              "(never tried)")
+              "(new version, not tried yet)")
 
 
 def i1pro2_red_at_once_help() -> str:
-    """The (i) of the opt-in red after a refused first pass (4.3.130). Every
+    """The (i) of the opt-in red after a refused first pass (4.3.130; the short
+    red since 4.3.131). Every
     sentence is checked against chromiq_chartread.c ``cq_red_send`` and
     ``cq_red_over`` and cq_i1pro2_red.h."""
     return "\n\n".join((
         tr("In an i1Pro 2 dual scan, the light stays as it is when the first "
            "pass of a strip did not read: red comes only after you have pressed "
            "the button once. With this on, the instrument flashes red twice "
-           "right away, about half a second after the pass."),
+           "right away, about half a second after the pass. Its light then stays "
+           "dark until the next one."),
         tr("**What you do then:** leave the instrument where it is, wait until "
            "it has flashed red twice, then press the button once, briefly. If no "
            "red light comes within about three seconds, press once anyway. If "
            "you press too early, your press is not lost: ChromIQ uses it about "
            "two seconds after the red light. No second red light follows. Then "
            "read the first pass again."),
-        tr("**Nobody has tried this on a real instrument yet.** ChromIQ sends "
-           "the same red pattern it already sends at other times, but never "
-           "before at this moment. X-Rite's i1Profiler was recorded showing "
-           "blue here, never red."),
+        tr("**The first version did not work.** A tester tried it with ChromIQ "
+           "4.3.130 on a real i1Pro 2, three times. Each time the red light could "
+           "not be sent, the measurement ended, and the instrument had to be "
+           "unplugged and plugged in again. Most likely ChromIQ had stopped too "
+           "early: at this moment the instrument takes a light pattern much more "
+           "slowly than at other times."),
+        tr("**This new version has not been tried on a real instrument yet.** "
+           "ChromIQ now sends a shorter pattern, only the red part of the one it "
+           "sent before, and gives the instrument more time. It is as long as the "
+           "pattern for the blue light, which the instrument does take at this "
+           "moment. Whether that is enough, only a real instrument can show. "
+           "X-Rite's i1Profiler was recorded showing blue here, never red."),
+        tr("**This is off after the update, even if you had switched it on "
+           "before.** That is on purpose: please switch it on again only if you "
+           "want to try the new version."),
         tr("**The worst we expect:** the instrument stops answering until you "
            "unplug it and plug it in again. ChromIQ then ends the measurement "
            "and tells you what to do. The strips you have already read are kept, and you can continue after "

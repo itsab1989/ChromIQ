@@ -40,7 +40,7 @@ NOT_A_SETTING = {
                                      "§1.1 (the lights during a reading, "
                                      "2026-11-13)"),
     "engine_lights_red_at_once": ("a Preferences (Beta) value, global by §1.1 "
-                                  "(the opt-in red at once, 4.3.130)"),
+                                  "(the opt-in red at once, 4.3.130, 4.3.131)"),
     "engine_lights_quiet_s": ("a Preferences (Beta) value, global by §1.1 "
                               "(the i1Pro 2's quiet time before a reading, "
                               "4.3.52)"),

@@ -382,10 +382,12 @@ DEFAULTS: dict[str, Any] = {
     #: ...and (4.3.130; the owner, 2026-12-25: a way for one tester to try it
     #: "without any regression for others"): in a hand dual scan with result
     #: signals, the red light right after a refused first pass instead of only
-    #: after the closing press (--lights-red-at-once). OPT-IN: never tried on an
-    #: instrument, never recorded there. Off = the command line and every byte
-    #: sent as before.
-    "i1pro2_red_at_once":        False,
+    #: after the closing press (--lights-red-at-once). OPT-IN. Off = the command
+    #: line and every byte sent as before. 4.3.131: the SHORT red, because
+    #: 4.3.130's failed on a real i1Pro 2; not tried on an instrument yet. A key
+    #: of its own, on purpose: an "i1pro2_red_at_once" = on stored by 4.3.130 is
+    #: never read, so the person decides again.
+    "i1pro2_red_short_at_once":  False,
     #: ...and (4.3.53; the owner, 2026-11-20: "repurpose the one waiting time
     #: option to all of the waiting times") the other waits around a reading,
     #: in seconds, each default written once in core/instrument_waits.py: after

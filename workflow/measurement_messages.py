@@ -16451,7 +16451,8 @@ M_DUAL_PASS_ONE_REFUSED_RED = _m(
     "Strip {strip}: pass 1 did not read. Wait until the red light has flashed twice, then press the button once",
     "The first pass of strip {strip} did not read, so ChromIQ does not ask for "
     "its second pass. Do not read the second pass. The instrument now flashes "
-    "red twice. Leave it where it is and wait until it has done so. Then press "
+    "red twice, then its light goes dark. Leave it where it is and wait until "
+    "it has done so. Then press "
     "its button once, briefly. If no red light comes within about three "
     "seconds, press once anyway. That press lets the instrument go on; ChromIQ "
     "uses nothing from it. Then read pass 1 of strip {strip} again, as "
@@ -16473,8 +16474,9 @@ M_DUAL_RED_REPLUG = _m(
     "already saved. If no strip was saved yet, the button says Start "
     "Measurement: press that.\n\n"
     "If this happens again, switch off \u201c{option}\u201d in Preferences > "
-    "Beta. Please send us the app log: this option has never been tried on a "
-    "real instrument before, and your log shows what happened.",
+    "Beta. Please send us the app log, because it shows what happened: the "
+    "first version of this option failed on a real i1Pro 2, and this new one "
+    "had not been tried on a real instrument yet.",
     approved=False)
 
 #: 4.3.72 (helper 2026-11-29a; a tester's i1Pro 2 lost its connection twice when
