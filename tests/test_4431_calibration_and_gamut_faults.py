@@ -1,0 +1,332 @@
+"""4.3.131: five small faults of the calibration modules and the gamut view.
+
+a. Re-calibrate / Verify got ``name.cal.cal`` when the previous calibration
+   came from Browse or a drop: printcal appends ``.cal`` itself.
+b. The end of a printcal run was read as "exit 0 and the .cal is there": a
+   passing Verify or a dry run beside an older .cal "created" a file, a Verify
+   that found differences and a dry run without a .cal "failed".
+c. "Show edge plot" went into a page nobody opened.
+d. Apply Calibration's "Verbose" box did nothing (applycal.c asks for -v only
+   in the check, which always has it) and is gone.
+e. A gamut surface resolution of exactly 4 was left out as "the default",
+   which is 10.
+
+The real-ArgyllCMS half is skipped without it; every call has a timeout.
+"""
+from __future__ import annotations
+
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tests.argyll_env import suite_bin
+from workflow import printcal_runner as PC
+from workflow import gamut_viewer as GV
+from workflow.gamut_viewer import GamutViewer, GamutViewerParams
+from workflow.printcal_runner import PrintcalParams, PrintcalRunner
+
+ROOT = Path(__file__).resolve().parents[1]
+SRGB = ROOT / "assets/profiles/sRGB.icm"
+PROFILE = (ROOT / "tests/data/g_basti_et8550_run1_verify"
+           / "ET8550_EpsPremSG_AdobeRGB_CM_Okt26.icc")
+
+
+class _Runner:
+    """Stands in for ArgyllRunner: *write* is what the tool leaves on disk."""
+    is_running = False
+
+    def __init__(self, code=0, lines=(), write=None):
+        self.code, self.lines, self.write = code, lines, write
+        self.args: list = []
+        self.prev_was_there = None
+
+    def run(self, tool, args, cwd, on_line, on_finish):
+        self.args = args
+        if "-r" in args or "-e" in args:
+            self.prev_was_there = (Path(cwd) / (args[-2] + ".cal")).exists()
+        for ln in self.lines:
+            on_line(ln)
+        if self.write is not None:
+            (Path(cwd) / (args[-1] + ".cal")).write_text(self.write)
+        on_finish(self.code)
+
+
+@pytest.fixture
+def ti3(tmp_path, monkeypatch):
+    monkeypatch.setattr("workflow.cal_repair.repair_embedded_cal",
+                        lambda *_a, **_k: None)
+    p = tmp_path / "cal" / "Paper-cal.ti3"
+    p.parent.mkdir()
+    p.write_text("CTI3\n")
+    return p
+
+
+def _run(ti3, fake, **kw):
+    r = PrintcalRunner(fake, None)
+    got: list = []
+    r.run(PrintcalParams(ti3_path=ti3, **kw), lambda _l: None, got.append)
+    assert len(got) == 1
+    return r, got[0]
+
+
+# --- a ---------------------------------------------------------------------
+
+@pytest.mark.parametrize("given,passed", [
+    ("/x/old.cal", "/x/old"),
+    ("/x/OLD.CAL", "/x/OLD"),
+    ("/x/a folder/My Paper v1.0.cal", "/x/a folder/My Paper v1.0"),
+    ("/x/v1.0", "/x/v1.0"),                  # typed without the ending
+    ("/x/old.cal.cal", "/x/old.cal"),        # really called that
+    ("old", "old"),
+])
+@pytest.mark.parametrize("mode", ["recalibrate", "verify"])
+def test_the_previous_cal_goes_to_printcal_without_its_ending(
+        ti3, given, passed, mode):
+    _dir, args = PrintcalRunner(None, None).command_for(
+        PrintcalParams(ti3_path=ti3, mode=mode, prev_cal=given))
+    assert args[-2:] == [passed, "Paper-cal"]
+
+
+def test_an_upper_case_ending_is_found_on_every_file_system(ti3, tmp_path):
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "OLD.CAL").write_text("x")
+    fake = _Runner(lines=["Verified OK"])
+    _run(ti3, fake, mode="verify", prev_cal=str(other / "OLD.CAL"))
+    assert fake.prev_was_there
+    # a temporary copy, where one was needed, is gone again
+    if Path(fake.args[-2]).parent != other:
+        assert not Path(fake.args[-2]).parent.exists()
+
+
+def test_the_temporary_copy_of_an_upper_case_cal(ti3, tmp_path, monkeypatch):
+    """The Linux branch, on a Mac too: ``OLD.cal`` is not there there."""
+    prev = tmp_path / "OLD.CAL"
+    prev.write_text("x")
+    real = Path.exists
+    monkeypatch.setattr(Path, "exists", lambda self, **k: (
+        False if self == tmp_path / "OLD.cal" else real(self, **k)))
+    fake = _Runner(lines=["Verified OK"])
+    _run(ti3, fake, mode="verify", prev_cal=str(prev))
+    copy = Path(fake.args[-2])
+    assert copy.parent != tmp_path and copy.name == "OLD"
+    assert fake.prev_was_there and not real(copy.parent)
+
+
+# --- b ---------------------------------------------------------------------
+
+@pytest.mark.parametrize("old_cal", [False, True])
+@pytest.mark.parametrize("mode,dry,code,lines,write,want", [
+    ("initial", False, 0, (), "new", "created"),
+    ("imitation", False, 0, (), "new", "created"),
+    ("recalibrate", False, 0, (), "new", "recalibrated"),
+    ("initial", True, 0, (), None, "dry_run"),
+    ("recalibrate", True, 0, (), None, "dry_run"),
+    ("verify", False, 0, ("Verified OK",), None, "verified"),
+    ("verify", False, 1, ("Verification FAILED",), None, "verify_differs"),
+    ("verify", True, 1, ("Verification FAILED",), None, "verify_differs"),
+    # real failures stay failures
+    ("verify", False, 1, ("printcal: Error - No cal target 'x.cal' found",),
+     None, None),
+    ("verify", False, -9, ("Verification FAILED",), None, None),
+    ("initial", False, 1, (), None, None),
+    ("initial", True, 1, (), None, None),
+])
+def test_the_end_of_a_run_is_read_by_its_mode(ti3, old_cal, mode, dry, code,
+                                              lines, write, want):
+    cal = ti3.with_suffix(".cal")
+    if old_cal:
+        cal.write_text("old")
+    r, got = _run(ti3, _Runner(code, lines, write), mode=mode, dry_run=dry,
+                  prev_cal="x")
+    assert got == (cal if want is not None else None)
+    assert r.outcome == want
+
+
+def test_a_verification_always_prints_its_verdict():
+    p = PrintcalParams(ti3_path=Path("m.ti3"), prev_cal="x", verbosity=0)
+    r = PrintcalRunner(None, None)
+    p.mode = "verify"
+    assert "-v1" in r.command_for(p)[1]
+    p.mode = "recalibrate"
+    assert "-v0" in r.command_for(p)[1]
+
+
+def test_a_replaced_cal_is_kept_every_time(ti3):
+    """Re-calibrate writes over the .cal it read; the spec says the old one
+    goes to cal/old/ (calibration_run_type.md, walk-through C, step 10)."""
+    cal = ti3.with_suffix(".cal")
+    cal.write_text("one")
+    for new in ("two", "three"):
+        before = cal.read_text()
+        r, _got = _run(ti3, _Runner(write=new), mode="recalibrate",
+                       prev_cal=str(cal))
+        assert r.kept_cal.read_text() == before
+        assert r.kept_cal.parent.parent == ti3.parent / "old"
+    kept = sorted(p.read_text() for p in (ti3.parent / "old").rglob("*.cal"))
+    assert kept == ["one", "two"] and cal.read_text() == "three"
+
+
+def test_nothing_is_kept_when_nothing_was_replaced(ti3):
+    r, _ = _run(ti3, _Runner(write="first"), mode="initial")
+    assert r.kept_cal is None
+    r, _ = _run(ti3, _Runner(), mode="initial", dry_run=True)
+    assert r.kept_cal is None
+    assert not (ti3.parent / "old").exists()
+
+
+@pytest.mark.parametrize("outcome,window,writes", [
+    ("created", [False], True),
+    ("recalibrated", [True], True),
+    ("verified", [], False),
+    ("verify_differs", [], False),
+    ("dry_run", [], False),
+])
+def test_the_tab_says_what_the_run_was(tmp_path, qtbot, monkeypatch, outcome,
+                                       window, writes):
+    from tests.test_the_new_profile_engine_is_one_switch import _tab
+    tab = _tab(tmp_path, profile_engine_beta=False)
+    qtbot.addWidget(tab)
+    ti3 = tmp_path / "m.ti3"
+    ti3.write_text("CTI3\n")
+    tab._cal_ti3_path = ti3
+    monkeypatch.setattr(tab, "_confirm_build_from_incomplete",
+                        lambda *_a, **_k: True)
+    shown: list = []
+    monkeypatch.setattr(
+        tab, "_show_printcal_result_dialog",
+        lambda _p, recalibrated=False: shown.append(recalibrated))
+
+    def fake_run(_params, on_line, on_finish):
+        tab._printcal_runner.outcome = outcome
+        on_finish(tmp_path / "m.cal")
+
+    monkeypatch.setattr(tab._printcal_runner, "run", fake_run)
+    tab._ac_cal_edit.setText("")
+    tab._on_printcal_run()
+    log = tab._pc_log.toPlainText()
+    assert "[ERROR]" not in log
+    assert ("file created" in log) == (outcome == "created")
+    assert ("No file was written" in log) == (not writes)
+    assert shown == window
+    assert bool(tab._ac_cal_edit.text()) == writes
+
+
+# --- c, e ------------------------------------------------------------------
+
+@pytest.mark.parametrize("res", [1.0, 4.0, 10.0, 20.0])
+def test_the_surface_resolution_is_always_passed_on(res):
+    args = GamutViewer._build_args(
+        GamutViewerParams(icc_path=Path("a.icc"), sres=res), Path("a.icc"))
+    assert "-d" in args and args[args.index("-d") + 1] == f"{res:.1f}"
+
+
+def _page(body: str) -> str:
+    return f"<html><Scene><Transform>{body}</Transform></Scene></html>"
+
+
+def test_the_edge_lines_come_into_the_page_that_is_shown(tmp_path):
+    page, edges = tmp_path / "a.x3d.html", tmp_path / "a_e.x3d.html"
+    page.write_text(_page("<Shape>SURFACE</Shape>"))
+    line = ("<Shape>\n<IndexedLineSet coordIndex='0 1 -1'><Coordinate point="
+            "'0 0 0 1 1 1'></Coordinate><Color color='1 0 0 1 0 0'></Color>"
+            "</IndexedLineSet>\n</Shape>\n")
+    edges.write_text(_page("<Shape><Box></Box></Shape>" + line * 12))
+    GV._add_edge_plot(page, edges)
+    text = page.read_text()
+    assert text.count("<IndexedLineSet") == 12 and "SURFACE" in text
+    assert "<Box" not in text              # the second page's own axes stay out
+    assert "<Color" not in text            # else invisible on the surface
+    assert text.endswith("</Scene></html>")
+
+
+def test_a_missing_edge_page_leaves_the_shape_as_it_is(tmp_path):
+    page = tmp_path / "a.x3d.html"
+    page.write_text(_page("<Shape>SURFACE</Shape>"))
+    before = page.read_text()
+    GV._add_edge_plot(page, tmp_path / "none.html")
+    assert page.read_text() == before
+
+
+# --- d ---------------------------------------------------------------------
+
+def test_the_verbose_box_is_gone_and_an_old_setting_still_loads(tmp_path,
+                                                               qtbot):
+    from tests.test_the_new_profile_engine_is_one_switch import _tab
+    tab = _tab(tmp_path, profile_engine_beta=False, applycal_verbose=True,
+               applycal_mode="remove")
+    qtbot.addWidget(tab)
+    assert not hasattr(tab, "_ac_verbose_cb")
+    assert tab._ac_mode_combo.currentData() == "remove"
+    tab._on_ac_save_defaults()
+
+
+# --- with real ArgyllCMS ---------------------------------------------------
+
+def _tool(name: str) -> str:
+    p = suite_bin() / name
+    return str(p) if p.is_file() else (shutil.which(name) or "")
+
+
+class _Real:
+    is_running = False
+
+    def run(self, tool, args, cwd, on_line, on_finish):
+        p = subprocess.run([_tool(tool), *args], cwd=cwd, text=True,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           timeout=300)
+        for ln in p.stdout.splitlines():
+            on_line(ln)
+        on_finish(p.returncode)
+
+
+@pytest.mark.skipif(not _tool("printcal"), reason="ArgyllCMS missing")
+def test_the_modes_with_real_printcal(ti3, tmp_path):
+    work = ti3.parent
+
+    def tool(name, *args):
+        subprocess.run([_tool(name), *args], cwd=work, check=True,
+                       capture_output=True, timeout=300)
+
+    tool("targen", "-d2", "-s80", "-e1", "-B0", "-f0", "Paper-cal")
+    tool("fakeread", str(SRGB), "Paper-cal")
+    real = _Real()
+    r, _ = _run(ti3, real, mode="initial", dry_run=True)
+    assert r.outcome == PC.DRY_RUN and not ti3.with_suffix(".cal").exists()
+    r, cal = _run(ti3, real, mode="initial")
+    assert r.outcome == PC.CREATED
+    other = tmp_path / "a folder"
+    other.mkdir()
+    prev = shutil.copy(cal, other / "My Paper v1.0.CAL")
+
+    # the uncalibrated sheet differs; the one printed with the .cal passes
+    r, _ = _run(ti3, real, mode="verify", prev_cal=str(prev), verbosity=0)
+    assert r.outcome == PC.VERIFY_DIFFERS
+    shutil.copy(work / "Paper-cal.ti1", work / "again.ti1")
+    tool("fakeread", "-k", str(cal), str(SRGB), "again")
+    r, _ = _run(work / "again.ti3", real, mode="verify", prev_cal=str(cal))
+    assert r.outcome == PC.VERIFIED
+
+    r, _ = _run(ti3, real, mode="recalibrate", prev_cal=str(cal))
+    assert r.outcome == PC.RECALIBRATED and r.kept_cal.is_file()
+    r, got = _run(ti3, real, mode="verify", prev_cal=str(other / "no.cal"))
+    assert r.outcome is None and got is None
+    assert r.primary_failure()[0] == "no_prev_cal"
+
+
+@pytest.mark.skipif(not _tool("iccgamut"), reason="ArgyllCMS missing")
+def test_the_edge_plot_with_real_iccgamut(tmp_path, qtbot):
+    pages = {}
+    for edges in (False, True):
+        v = GamutViewer(_Real())
+        got: list = []
+        v.finished.connect(lambda _vol, html, _gam, got=got: got.append(html))
+        v.run(GamutViewerParams(icc_path=PROFILE, sres=20.0, edges=edges),
+              lambda _l: None, lambda _c: None)
+        assert got and got[0]
+        pages[edges] = Path(got[0]).read_text(encoding="utf-8")
+        shutil.rmtree(Path(got[0]).parent, ignore_errors=True)
+    assert "IndexedLineSet" not in pages[False]
+    assert pages[True].count("<IndexedLineSet") == 12

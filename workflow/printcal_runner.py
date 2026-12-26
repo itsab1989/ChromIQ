@@ -1,9 +1,13 @@
 """Orchestrates printcal to create a printer calibration file (.cal)."""
 from __future__ import annotations
 
+import os
 import re
 import shlex
+import shutil
+import tempfile
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
@@ -98,6 +102,18 @@ _PRINTCAL_WARNING_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
 ]
 
 
+# What a finished run was (`PrintcalRunner.outcome`). None = it failed.
+CREATED = "created"                  # a new .cal (initial, imitation)
+RECALIBRATED = "recalibrated"        # a new .cal from an earlier one
+VERIFIED = "verified"                # verify: every channel within range
+VERIFY_DIFFERS = "verify_differs"    # verify: at least one channel is not
+DRY_RUN = "dry_run"                  # -d: calculated, nothing written
+
+#: printcal.c 3.5.0, "End verify": its verdict line, printed only with -v1 or
+#: more. Then exit 0 / 1; an error is exit 1 too, without this line.
+_VERIFY_FAILED = "Verification FAILED"
+
+
 def prev_cal_base(prev_cal: str) -> str:
     """The previous calibration as printcal wants it: WITHOUT ``.cal``.
 
@@ -140,6 +156,13 @@ class PrintcalRunner:
         self._settings = settings
         self._on_finish_cb: Callable[[Path | None], None] | None = None
         self._out_cal: Path | None = None
+        #: What the last run was (CREATED ... DRY_RUN), None when it failed.
+        self.outcome: "str | None" = None
+        #: Where the .cal this run replaced is kept, if it replaced one.
+        self.kept_cal: "Path | None" = None
+        self._before: "tuple[bytes, float] | None" = None
+        self._verify_failed = False
+        self._prev_copy: "Path | None" = None
         self._matched_errors: list[tuple[str, str]] = []
         self._matched_warnings: list[tuple[str, str]] = []
 
@@ -149,7 +172,9 @@ class PrintcalRunner:
         on_line: Callable[[str], None],
         on_finish: Callable[[Path | None], None],
     ) -> None:
-        """Run printcal; call on_finish(cal_path) on success, on_finish(None) on failure."""
+        """Run printcal; on_finish(cal_path) when it did its job, on_finish(None)
+        on failure. ``outcome`` says what the job was: after a verification or
+        a dry run NO file was written, whatever ``cal_path`` names."""
         self._on_finish_cb = on_finish
         self._matched_errors = []
         self._matched_warnings = []
@@ -159,11 +184,18 @@ class PrintcalRunner:
         repair_embedded_cal(params.ti3_path)
 
         work_dir, args = self.command_for(params)
+        args = self._with_a_readable_prev(params, work_dir, args)
         self._out_cal = work_dir / f"{params.ti3_path.stem}.cal"
+        self.outcome = None
+        self.kept_cal = None
+        self._verify_failed = False
+        self._before = self._read(self._out_cal)
 
         log.info("printcal args: %s", args)
 
         def _scan(line: str) -> None:
+            if _VERIFY_FAILED in line:
+                self._verify_failed = True
             self._scan_line(line)
             on_line(line)
 
@@ -172,7 +204,7 @@ class PrintcalRunner:
             args,
             work_dir,
             on_line=_scan,
-            on_finish=lambda code: self._done(code, on_finish),
+            on_finish=lambda code: self._done(code, params, on_finish),
         )
 
     def command_for(self, params: PrintcalParams) -> "tuple[Path, list[str]]":
@@ -210,11 +242,86 @@ class PrintcalRunner:
     def captured_warnings(self) -> list[tuple[str, str]]:
         return list(self._matched_warnings)
 
-    def _done(self, code: int, on_finish: Callable[[Path | None], None]) -> None:
+    @staticmethod
+    def _read(cal: Path) -> "tuple[bytes, float] | None":
+        try:
+            return cal.read_bytes(), cal.stat().st_mtime
+        except OSError:
+            return None
+
+    def _with_a_readable_prev(self, p: PrintcalParams, work_dir: Path,
+                              args: "list[str]") -> "list[str]":
+        """printcal opens ``<base>.cal`` in lower case. Where the file system
+        tells ``X.CAL`` from ``X.cal`` (Linux), it gets a temporary copy."""
+        base = prev_cal_base(p.prev_cal)
+        if p.mode not in ("recalibrate", "verify") or base == p.prev_cal:
+            return args
+        chosen = work_dir / p.prev_cal
+        if (work_dir / (base + ".cal")).exists() or not chosen.is_file():
+            return args
+        try:
+            self._prev_copy = Path(tempfile.mkdtemp(prefix="chromiq-prevcal-"))
+            copy = self._prev_copy / (Path(base).name + ".cal")
+            shutil.copyfile(chosen, copy)
+        except OSError:
+            log.warning("could not copy %s for printcal", chosen, exc_info=True)
+            return args
+        return [*args[:-2], prev_cal_base(str(copy)), args[-1]]
+
+    def _keep_replaced_cal(self) -> None:
+        """The .cal this run wrote over goes to ``old/<date-time>/`` beside it.
+
+        Re-calibrate reads the calibration and writes the new one under the
+        measurement's name, which in a project is the SAME file. The spec says
+        the old one is archived to ``cal/old/`` (calibration_run_type.md, walk
+        through C, step 10); only a new chart did that until 4.3.131."""
         cal = self._out_cal
-        success = (code == 0) and cal is not None and cal.exists()
-        if success:
-            log.info("printcal succeeded → %s", cal)
+        if self._before is None or cal is None:
+            return
+        now = self._read(cal)
+        data, mtime = self._before
+        if now is not None and now[0] == data:
+            return
+        stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+        dest, n = cal.parent / "old" / stamp, 2
+        while dest.exists():
+            dest = cal.parent / "old" / f"{stamp}_{n}"
+            n += 1
+        try:
+            dest.mkdir(parents=True)
+            kept = dest / cal.name
+            kept.write_bytes(data)
+            os.utime(kept, (mtime, mtime))
+        except OSError:
+            log.warning("could not keep the replaced %s", cal, exc_info=True)
+            return
+        self.kept_cal = kept
+        log.info("the replaced calibration is kept as %s", kept)
+
+    def _done(self, code: int, params: PrintcalParams,
+              on_finish: Callable[[Path | None], None]) -> None:
+        """Read the run by its MODE. Verify writes no file and answers with
+        its exit code, and a dry run writes none either, so "exit 0 and the
+        .cal is there" called both a failure, or a file created that was only
+        an older one lying there."""
+        if self._prev_copy is not None:
+            shutil.rmtree(self._prev_copy, ignore_errors=True)
+            self._prev_copy = None
+        self._keep_replaced_cal()
+        cal = self._out_cal
+        if params.mode == "verify":
+            if code == 0:
+                self.outcome = VERIFIED
+            elif code == 1 and self._verify_failed:
+                self.outcome = VERIFY_DIFFERS
+        elif code == 0 and params.dry_run:
+            self.outcome = DRY_RUN
+        elif code == 0 and cal is not None and cal.exists():
+            self.outcome = (RECALIBRATED if params.mode == "recalibrate"
+                            else CREATED)
+        if self.outcome is not None:
+            log.info("printcal finished (code %d): %s, %s", code,
+                     self.outcome, cal)
             on_finish(cal)
         else:
             log.error("printcal failed (code %d)", code)
@@ -223,7 +330,10 @@ class PrintcalRunner:
     def _build_args(self, p: PrintcalParams, stem: str) -> list[str]:
         args: list[str] = []
 
-        args.append(f"-v{p.verbosity}")
+        # A verification says "differs" only in words, and only with -v1 up;
+        # its exit code alone cannot be told from an error.
+        verbosity = max(1, p.verbosity) if p.mode == "verify" else p.verbosity
+        args.append(f"-v{verbosity}")
         args.append(f"-s{p.smoothing:.1f}")
 
         if p.resolution != 256:

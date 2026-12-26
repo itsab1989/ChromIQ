@@ -60,6 +60,7 @@ from workflow.profile_builder import (COLPROF_DARK_EMPHASIS_MAX, ProfileBuilder,
 from workflow.ti3_merge import (Ti3MergeConditionUnrecorded, Ti3MergeError,
                                 merge_asks, merge_preconditioning,
                                 merge_refusal)
+from workflow import printcal_runner as PC
 from workflow.printcal_runner import PrintcalRunner, PrintcalParams, ChannelTarget
 from workflow.fwa_gate import fwa_help_build
 from workflow.applycal_runner import ApplycalRunner
@@ -2336,7 +2337,10 @@ class TabProfile(QWidget):
 
         self._pc_log.clear()
         self._pc_run_btn.setEnabled(False)
-        self._pc_progress.set_label(tr("Creating calibration…"), "printcal")
+        verify = self._pc_mode_combo.currentData() == "verify"
+        self._pc_progress.set_label(
+            tr("Checking calibration…") if verify
+            else tr("Creating calibration…"), "printcal")
         self._pc_progress.set_value(None)
         self._pc_progress.start()
 
@@ -2359,13 +2363,49 @@ class TabProfile(QWidget):
                     self._show_tool_failure_dialog(
                         "Create Calibration Failed", failure[1]
                     )
-            else:
-                self._pc_log.appendPlainText(f"\n[OK] Calibration file created: {cal_path}")
-                self._pc_log.ensureCursorVisible()
+                return
+            outcome = self._printcal_runner.outcome
+            lines = [self._printcal_result_text(outcome, cal_path)]
+            if self._printcal_runner.kept_cal is not None:
+                lines.append(tr("[INFO] The calibration file that was there "
+                                "before is kept as: {path}").format(
+                                    path=self._printcal_runner.kept_cal))
+            self._pc_log.appendPlainText("\n" + "\n".join(lines))
+            self._pc_log.ensureCursorVisible()
+            # Only a run that WROTE the file hands it on.
+            if outcome in (PC.CREATED, PC.RECALIBRATED):
                 self._ac_cal_edit.setText(str(cal_path))
-                self._show_printcal_result_dialog(cal_path)
+                self._show_printcal_result_dialog(
+                    cal_path, recalibrated=outcome == PC.RECALIBRATED)
 
         self._printcal_runner.run(params, on_line=_on_line, on_finish=_on_finish)
+
+    @staticmethod
+    def _printcal_result_text(outcome: "str | None", cal_path: Path) -> str:
+        """What the log says at the end of a run that did its job."""
+        if outcome == PC.VERIFIED:
+            return tr(
+                "[OK] Verification passed: the printer still does what the "
+                "calibration file promises. Every ink is within ΔE 2, the "
+                "limit printcal uses. No file was written.")
+        if outcome == PC.VERIFY_DIFFERS:
+            return tr(
+                "[RESULT] Verification finished: the printer differs from the "
+                "calibration file. At least one ink is off by more than ΔE 2, "
+                "the limit printcal uses. The lines above show how much for "
+                "each ink. No file was written.\n"
+                "First make sure that the chart was printed with the "
+                "calibration active, on the same paper and with the same "
+                "settings. If it was, “Re-calibrate” brings the printer back.")
+        if outcome == PC.DRY_RUN:
+            return tr(
+                "[OK] Dry run finished: the calculation worked. No file was "
+                "written. To write the calibration file, switch off “Dry run (-d)” "
+                "and start again.")
+        if outcome == PC.RECALIBRATED:
+            return tr("[OK] Printer re-calibrated. New calibration file: "
+                      "{path}").format(path=cal_path)
+        return tr("[OK] Calibration file created: {path}").format(path=cal_path)
 
     # ------------------------------------------------------------------
     # Applycal section
@@ -2789,16 +2829,20 @@ class TabProfile(QWidget):
         tint_dialog_primary(dlg, _TAB_COLOR)
         dlg.exec()
 
-    def _show_printcal_result_dialog(self, cal_path: Path) -> None:
+    def _show_printcal_result_dialog(self, cal_path: Path,
+                                     recalibrated: bool = False) -> None:
         dlg = QDialog(self)
-        dlg.setWindowTitle(tr("Calibration File Created"))
+        dlg.setWindowTitle(tr("Printer Re-calibrated") if recalibrated
+                           else tr("Calibration File Created"))
         dlg.setMinimumWidth(600)
 
         layout = QVBoxLayout(dlg)
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(14)
 
-        headline = QLabel(tr("<b>Your calibration file is ready.</b>"), dlg)
+        headline = QLabel(
+            tr("<b>Your new calibration file is ready.</b>") if recalibrated
+            else tr("<b>Your calibration file is ready.</b>"), dlg)
         headline.setStyleSheet("font-size: 14px;")
         layout.addWidget(headline)
 
@@ -2808,6 +2852,36 @@ class TabProfile(QWidget):
         )
         path_lbl.setWordWrap(True)
         layout.addWidget(path_lbl)
+
+        if recalibrated:
+            # A profile built on the calibration stays valid: re-calibrating
+            # brings the printer back to the state it describes.
+            again_lbl = QLabel(
+                tr("Next step: you do not need a new profile. The one you have "
+                   "only needs the new calibration file.<br><br>"
+                   "If <b>your printer cannot apply a calibration itself</b>: "
+                   "set <b>Run type</b> to <b>Profiling</b> on the bar at the "
+                   "top, click <b>Apply Calibration</b> on this tab and apply "
+                   "the new file to your profile, as you did the first time."
+                   "<br><br>"
+                   "If <b>your printer or RIP applies the calibration</b>: "
+                   "load the new file there instead."),
+                dlg,
+            )
+            again_lbl.setWordWrap(True)
+            layout.addWidget(again_lbl)
+            ok_btn = QPushButton(tr("Done"), dlg)
+            ok_btn.setObjectName("primary")
+            ok_btn.setDefault(True)
+            ok_btn.clicked.connect(dlg.accept)
+            ok_row = QHBoxLayout()
+            ok_row.addStretch()
+            ok_row.addWidget(ok_btn)
+            layout.addLayout(ok_row)
+            tint_dialog_primary(dlg, _TAB_COLOR)
+            dlg.exec()
+            self.cal_file_created.emit(cal_path)
+            return
 
         next_lbl = QLabel(
             # THE CHECKBOX IS GONE, AND THIS WINDOW WENT ON NAMING IT. #137

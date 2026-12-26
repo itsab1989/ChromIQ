@@ -114,6 +114,22 @@ built has not been confirmed by him or Sebastian.
 * A calibration chart, and any chart of single-ink ramps, is never
   auto-tagged `RANDOM_START`.
 
+## Amendment, 2026-12-26 (4.3.131): how a printcal run ends
+
+**⏳ Awaiting confirmation.** **Confirmed by:** *nobody yet.*
+
+* **The old `.cal` is archived on Re-calibrate too.** Step 10 of walk-through
+  C says so; until 4.3.131 only a new calibration chart did it. Any run that
+  writes over an existing `.cal` first keeps it as `old/<date-time>/` beside
+  it, and the log names the copy.
+* **The end of a run is told by its mode.** Initial and Imitation: "created",
+  with the window about the next chart. Re-calibrate: "re-calibrated", with a
+  window saying that the profile stays valid and only needs the new file.
+  Verify: within or outside printcal's limit (ΔE 2), in the log, no file. Dry
+  run: finished, no file. Only a run that wrote a file fills it in elsewhere.
+  Verify is always run with at least `-v1`, because printcal gives its verdict
+  only there.
+
 ## Verdict in one paragraph
 
 **Doable, and worth doing — but "Calibration" is not a third *run* type; it is a
