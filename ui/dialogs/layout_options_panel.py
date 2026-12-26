@@ -8707,8 +8707,14 @@ class LayoutOptionsPanel(QWidget):
             # 2026-10-25, §R1.3 as amended): the floor is now where the
             # border's own content ends, and only when that content fills
             # the border (or cannot be measured) is it the whole width.
+            # THE i1iO'S BAND IS LAID OUT ON AN UPRIGHT PAGE AND PRINTED ON A
+            # LANDSCAPE ONE: this "left" edge is the sheet's TOP edge, its
+            # labels are the patch numbers, and “Sides” has no part in them
+            # (4.3.131; the note named the left edge and “Sides”). They have
+            # a note of their own: :meth:`_text_edge_top_note_text`.
             if (band > 0 and on_left and floor > typed + 0.05
-                    and border_w >= floor - 0.05):
+                    and border_w >= floor - 0.05
+                    and not self._i1io_selected()):
                 if floor < border_w - 0.05:
                     lines.append(tr(
                         "The row indicator labels down the left are held at "
@@ -8792,6 +8798,46 @@ class LayoutOptionsPanel(QWidget):
                 "yourself.").format(fallback=self._clip_zero_resolves_to()))
         return lines
 
+    def _i1io_selected(self) -> bool:
+        inst = (self.instr.currentData() if self.instr is not None
+                else self._inst)
+        return inst == "IO2"
+
+    def _text_edge_top_note_text(self) -> str:
+        """The i1iO's note about “T”, or ``""``.
+
+        With the clip border along the TOP of an i1iO sheet the patch numbers
+        stand next to the patches (`left_layout`, rule 2), whatever “T” says:
+        “T” places what the clip border prints, and nothing else. Measured on
+        the real panel at “T” 4, 9 and 14 mm. With the border along the bottom,
+        or without one, nothing is held away from “T” by the border.
+        """
+        if not hasattr(self, "text_edge_top") or not self._i1io_selected():
+            return ""
+        gh = self._clip_geom_and_height()
+        if gh is None or not self._row_indicators_wanted():
+            return ""
+        geom = gh[0]
+        if str(getattr(geom, "clip_side", "left") or "left") != "left":
+            return ""
+        from workflow.i1io import left_layout
+        inst, paper, _mode = (self.selection() if self.instr is not None
+                              else (self._inst, self._preview_paper(), None))
+        kw = self.apply_to_recipe(
+            LayoutRecipe(instrument=inst, paper=paper)).build_kwargs()
+        if not left_layout.wiring_of(kw).get("NUMBERS_NEXT_TO_PATCHES"):
+            return ""          # an older chart: “T” places its numbers
+        typed = float(self.text_edge_top.value())
+        floor = float(getattr(geom, "row_label_floor", 0.0) or 0.0)
+        if float(getattr(geom, "rlwi", 0.0) or 0.0) <= 0 or floor <= typed + 0.05:
+            return ""
+        return tr(
+            "“T” is set to {typed:.1f} mm, but the patch numbers along the top "
+            "are at least {floor:.1f} mm in from the paper edge. They stand "
+            "next to the patches, clear of the clip border's content. “T” "
+            "moves only that content. To move the numbers, change “Top” under "
+            "“Margins (mm)”.").format(typed=typed, floor=floor)
+
     def _clip_text_fit_inputs(self) -> tuple[int, float]:
         """``(lines, size_pt)`` for the clip band's own text, or ``(0, 0.0)``.
 
@@ -8853,8 +8899,12 @@ class LayoutOptionsPanel(QWidget):
             lines = self._text_edge_clip_note_lines()
         except Exception:          # noqa: BLE001 — a note is never fatal
             lines = []
+        try:
+            top = self._text_edge_top_note_text()
+        except Exception:          # noqa: BLE001 — a note is never fatal
+            top = ""
         if not lines:
-            return ""
+            return top
         typed = float(self.text_edge_clip.value())
         # COUNT-AWARE, because two of these can be true at once and the reader
         # has to know there is a second line below the first.
@@ -8865,7 +8915,8 @@ class LayoutOptionsPanel(QWidget):
             head = tr("“Sides” is set to {typed:.1f} mm, and {n} things on this "
                       "chart are not placed at that distance:").format(
                           typed=typed, n=len(lines))
-        return head + "\n" + "\n".join("•  " + ln for ln in lines)
+        sides = head + "\n" + "\n".join("•  " + ln for ln in lines)
+        return top + "\n\n" + sides if top else sides
 
     # Undoing setFixedHeight() needs the real ceiling back, not a guess.
     _PREVIEW_MAX_H = 16777215        # Qt's QWIDGETSIZE_MAX
@@ -8955,8 +9006,9 @@ class LayoutOptionsPanel(QWidget):
         # is ALWAYS rendered as the band is drawn (short across, long along)
         # and then laid down below, for every side
         dw_mm, dh_mm = w_mm, h_mm
-        if (self.clip_side.currentData() or "") == "top":
-            # the i1iO's band along the top of the landscape sheet: its area
+        if (self.clip_side.currentData() or "") in ("top", "bottom"):
+            # the i1iO's band along the top (or, 4.3.131, the bottom) of the
+            # landscape sheet: its area
             # is worked out on the upright page it is drawn on (`_clip_band_
             # build_kwargs`). Only the WORDS are swapped: rendering the swapped
             # size made a 266 x 22 mm strip, which the turn below stood on end
