@@ -71,6 +71,17 @@ def _run(ti3, fake, **kw):
     return r, got[0]
 
 
+def _cal(tag: str) -> str:
+    """The text of a small, sound calibration for one ink set."""
+    return (f'CAL\n\nDESCRIPTOR "{tag}"\nDEVICE_CLASS "OUTPUT"\n'
+            'COLOR_REP "CMY"\nBEGIN_DATA_FORMAT\nCMY_I CMY_C CMY_M CMY_Y\n'
+            'END_DATA_FORMAT\nBEGIN_DATA\n0 0 0 0\n1 1 1 1\nEND_DATA\n'
+            'CAL\nBEGIN_DATA_FORMAT\nPARAMTYPE\nEND_DATA_FORMAT\nBEGIN_DATA\n'
+            'END_DATA\nCAL\nBEGIN_DATA_FORMAT\nCMY_I_DE CMY_C_DE CMY_M_DE '
+            'CMY_Y_DE\nEND_DATA_FORMAT\nBEGIN_DATA\n0 0 0 0\n1 60 70 80\n'
+            'END_DATA\n')
+
+
 # --- a ---------------------------------------------------------------------
 
 @pytest.mark.parametrize("given,passed", [
@@ -92,7 +103,7 @@ def test_the_previous_cal_goes_to_printcal_without_its_ending(
 def test_an_upper_case_ending_is_found_on_every_file_system(ti3, tmp_path):
     other = tmp_path / "other"
     other.mkdir()
-    (other / "OLD.CAL").write_text("x")
+    (other / "OLD.CAL").write_text(_cal("x"))
     fake = _Runner(lines=["Verified OK"])
     _run(ti3, fake, mode="verify", prev_cal=str(other / "OLD.CAL"))
     assert fake.prev_was_there
@@ -104,24 +115,24 @@ def test_an_upper_case_ending_is_found_on_every_file_system(ti3, tmp_path):
 def test_the_temporary_copy_of_an_upper_case_cal(ti3, tmp_path, monkeypatch):
     """The Linux branch, on a Mac too: ``OLD.cal`` is not there there."""
     prev = tmp_path / "OLD.CAL"
-    prev.write_text("x")
-    real = Path.exists
-    monkeypatch.setattr(Path, "exists", lambda self, **k: (
+    prev.write_text(_cal("x"))
+    real = Path.is_file
+    monkeypatch.setattr(Path, "is_file", lambda self, **k: (
         False if self == tmp_path / "OLD.cal" else real(self, **k)))
     fake = _Runner(lines=["Verified OK"])
     _run(ti3, fake, mode="verify", prev_cal=str(prev))
     copy = Path(fake.args[-2])
     assert copy.parent != tmp_path and copy.name == "OLD"
-    assert fake.prev_was_there and not real(copy.parent)
+    assert fake.prev_was_there and not copy.parent.exists()
 
 
 # --- b ---------------------------------------------------------------------
 
 @pytest.mark.parametrize("old_cal", [False, True])
 @pytest.mark.parametrize("mode,dry,code,lines,write,want", [
-    ("initial", False, 0, (), "new", "created"),
-    ("imitation", False, 0, (), "new", "created"),
-    ("recalibrate", False, 0, (), "new", "recalibrated"),
+    ("initial", False, 0, (), _cal("new"), "created"),
+    ("imitation", False, 0, (), _cal("new"), "created"),
+    ("recalibrate", False, 0, (), _cal("new"), "recalibrated"),
     ("initial", True, 0, (), None, "dry_run"),
     ("recalibrate", True, 0, (), None, "dry_run"),
     ("verify", False, 0, ("Verified OK",), None, "verified"),
@@ -158,19 +169,20 @@ def test_a_replaced_cal_is_kept_every_time(ti3):
     """Re-calibrate writes over the .cal it read; the spec says the old one
     goes to cal/old/ (calibration_run_type.md, walk-through C, step 10)."""
     cal = ti3.with_suffix(".cal")
-    cal.write_text("one")
-    for new in ("two", "three"):
+    cal.write_text(_cal("one"))
+    for new in (_cal("two"), _cal("three")):
         before = cal.read_text()
         r, _got = _run(ti3, _Runner(write=new), mode="recalibrate",
                        prev_cal=str(cal))
         assert r.kept_cal.read_text() == before
         assert r.kept_cal.parent.parent == ti3.parent / "old"
     kept = sorted(p.read_text() for p in (ti3.parent / "old").rglob("*.cal"))
-    assert kept == ["one", "two"] and cal.read_text() == "three"
+    assert kept == [_cal("one"), _cal("two")]
+    assert cal.read_text() == _cal("three")
 
 
 def test_nothing_is_kept_when_nothing_was_replaced(ti3):
-    r, _ = _run(ti3, _Runner(write="first"), mode="initial")
+    r, _ = _run(ti3, _Runner(write=_cal("first")), mode="initial")
     assert r.kept_cal is None
     r, _ = _run(ti3, _Runner(), mode="initial", dry_run=True)
     assert r.kept_cal is None

@@ -129,6 +129,27 @@ built has not been confirmed by him or Sebastian.
   run: finished, no file. Only a run that wrote a file fills it in elsewhere.
   Verify is always run with at least `-v1`, because printcal gives its verdict
   only there.
+* **The previous `.cal` is read the right way round (Print RGB).** printcal
+  3.5.0 writes the expected response of a Re-calibrate or Imitation target
+  file for additive devices in the opposite order to the one it reads, so the
+  next Re-calibrate from that file swapped light and dark. ChromIQ tells the
+  direction from the file itself and gives printcal a corrected temporary
+  copy; the user's file is never written (`workflow/cal_direction.py`). A
+  previous file without that table, or whose direction cannot be told, is
+  refused before anything starts, and so is an empty field, with a window.
+* **Every new calibration is checked before it is handed on.** If one of its
+  curves does not rise, the file is thrown away, the earlier `.cal` is put
+  back, and a window says so. A `.cal` that runs backwards is refused by
+  Create Chart (`-K`, `-I`) and Apply Calibration as well: an older ChromIQ
+  could still have made one.
+* **Creating a calibration fills its path in, and switches nothing on.**
+  Decision 7 and D4, now also for the moment the file is made (the prefill on
+  opening a project already did), and with the layout engine for its own
+  "Printer calibration" field.
+* **A run without settings of its own is offered the calibration when it is
+  opened** (§4.6, walk-through B, step 6). Opening it reset the fields, so the
+  path was gone before anybody saw it. A run that has stored settings keeps
+  them, an empty path included.
 
 ## Verdict in one paragraph
 

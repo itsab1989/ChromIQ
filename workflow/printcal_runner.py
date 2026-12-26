@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
 from core.logger import get_logger
+from workflow import cal_direction as CD
 
 if TYPE_CHECKING:
     from core.argyll_runner import ArgyllRunner
@@ -166,6 +167,42 @@ class PrintcalRunner:
         self._matched_errors: list[tuple[str, str]] = []
         self._matched_warnings: list[tuple[str, str]] = []
 
+    @staticmethod
+    def _prev_file(p: PrintcalParams) -> "Path | None":
+        """The previous calibration as a file, or None when none is named or
+        it is not there (printcal's own words then say so)."""
+        if not p.prev_cal:
+            return None
+        folder = p.ti3_path.parent
+        for name in (prev_cal_base(p.prev_cal) + ".cal", p.prev_cal):
+            if (folder / name).is_file():
+                return folder / name
+        return None
+
+    @classmethod
+    def refusal(cls, p: PrintcalParams) -> "str | None":
+        """Why this run may not be started, in words for the user, or None.
+
+        printcal answers an empty field with its usage text, crashes on a
+        file without the table of the expected response, and would aim at
+        nonsense with one it cannot be told how to read (`cal_direction`)."""
+        if p.mode not in ("recalibrate", "verify"):
+            return None
+        if not p.prev_cal:
+            return CD.no_previous_text()
+        prev = cls._prev_file(p)
+        if prev is None:
+            return None
+        try:
+            state = CD.prev_state(prev)
+        except OSError:
+            return None
+        if state in (CD.PREV_FINE, CD.PREV_TURN):
+            return None
+        log.warning("the previous calibration %s cannot be used: %s", prev,
+                    state)
+        return CD.previous_unusable_text(prev)
+
     def run(
         self,
         params: PrintcalParams,
@@ -178,16 +215,24 @@ class PrintcalRunner:
         self._on_finish_cb = on_finish
         self._matched_errors = []
         self._matched_warnings = []
+        self.outcome = None
+        self.kept_cal = None
+        why = self.refusal(params)
+        if why is not None:
+            self._matched_errors.append(("prev_cal_refused", why))
+            on_finish(None)
+            return
         # A calibration chart printed through an earlier calibration carries
         # it too, and printcal loads the .ti3 the same way colprof does.
         from workflow.cal_repair import repair_embedded_cal
         repair_embedded_cal(params.ti3_path)
 
         work_dir, args = self.command_for(params)
-        args = self._with_a_readable_prev(params, work_dir, args)
+        args = self._with_a_readable_prev(params, args, on_line)
+        if args is None:
+            on_finish(None)
+            return
         self._out_cal = work_dir / f"{params.ti3_path.stem}.cal"
-        self.outcome = None
-        self.kept_cal = None
         self._verify_failed = False
         self._before = self._read(self._out_cal)
 
@@ -249,24 +294,90 @@ class PrintcalRunner:
         except OSError:
             return None
 
-    def _with_a_readable_prev(self, p: PrintcalParams, work_dir: Path,
-                              args: "list[str]") -> "list[str]":
-        """printcal opens ``<base>.cal`` in lower case. Where the file system
-        tells ``X.CAL`` from ``X.cal`` (Linux), it gets a temporary copy."""
-        base = prev_cal_base(p.prev_cal)
-        if p.mode not in ("recalibrate", "verify") or base == p.prev_cal:
+    def _with_a_readable_prev(self, p: PrintcalParams, args: "list[str]",
+                              on_line: "Callable[[str], None]",
+                              ) -> "list[str] | None":
+        """The arguments, with a temporary COPY of the previous calibration
+        where printcal could not read the file itself rightly; None when that
+        copy was needed and could not be made. The file is never written.
+
+        Two reasons: printcal opens ``<base>.cal`` in lower case, and a file
+        system may tell ``X.CAL`` from ``X.cal`` (Linux); and printcal 3.5.0
+        reads a Print RGB file of its own Re-calibrate or Imitation target
+        backwards (`workflow.cal_direction`)."""
+        if p.mode not in ("recalibrate", "verify"):
             return args
-        chosen = work_dir / p.prev_cal
-        if (work_dir / (base + ".cal")).exists() or not chosen.is_file():
+        prev = self._prev_file(p)
+        if prev is None:
+            return args
+        base = prev_cal_base(p.prev_cal)
+        turn = CD.prev_state(prev) == CD.PREV_TURN
+        if not turn and prev.name == Path(base).name + ".cal":
             return args
         try:
             self._prev_copy = Path(tempfile.mkdtemp(prefix="chromiq-prevcal-"))
             copy = self._prev_copy / (Path(base).name + ".cal")
-            shutil.copyfile(chosen, copy)
-        except OSError:
-            log.warning("could not copy %s for printcal", chosen, exc_info=True)
-            return args
+            if turn:
+                CD.write_turned_copy(prev, copy)
+            else:
+                shutil.copyfile(prev, copy)
+        except OSError as exc:
+            log.warning("could not copy %s for printcal", prev, exc_info=True)
+            self._drop_prev_copy()
+            if not turn:
+                return args
+            from core.i18n import tr
+            self._matched_errors.append(("prev_cal_copy", tr(
+                "ChromIQ could not write the temporary copy of the previous "
+                "calibration file that ArgyllCMS needs for this step.\n\n"
+                "**The reason:** {reason}\n\n"
+                "Nothing was started and no file was changed. Check that your "
+                "disk is not full, then try again.").format(
+                    reason=getattr(exc, "strerror", None) or exc)))
+            return None
+        if turn:
+            from core.i18n import tr
+            log.info("%s holds its expected response the way printcal 3.5.0 "
+                     "reads backwards: it gets a corrected copy", prev)
+            on_line(tr("[INFO] ArgyllCMS would read the previous calibration "
+                       "file the wrong way round (a fault with Print RGB). "
+                       "ChromIQ gives it a corrected copy. Your file stays as "
+                       "it is."))
         return [*args[:-2], prev_cal_base(str(copy)), args[-1]]
+
+    def _drop_prev_copy(self) -> None:
+        if self._prev_copy is not None:
+            shutil.rmtree(self._prev_copy, ignore_errors=True)
+            self._prev_copy = None
+
+    def _take_back_a_spoiled_cal(self) -> bool:
+        """A new calibration that turns light into dark is never handed on:
+        the file goes, and the one that was there before is put back.
+
+        Whatever the cause (a measurement of another chart, a printcal this
+        has not been tried with), the file itself is what is looked at."""
+        cal = self._out_cal
+        if cal is None or not cal.exists():
+            return False
+        try:
+            if not CD.curves_are_spoiled(cal):
+                return False
+        except OSError:
+            log.warning("could not check %s", cal, exc_info=True)
+        log.error("the new calibration %s does not rise; taken back", cal)
+        kept = None
+        try:
+            cal.unlink()
+            if self._before is not None:
+                data, mtime = self._before
+                cal.write_bytes(data)
+                os.utime(cal, (mtime, mtime))
+                kept = cal
+        except OSError:
+            log.exception("could not take back %s", cal)
+        self._matched_errors.insert(
+            0, ("result_spoiled", CD.result_spoiled_text(kept)))
+        return True
 
     def _keep_replaced_cal(self) -> None:
         """The .cal this run wrote over goes to ``old/<date-time>/`` beside it.
@@ -304,9 +415,11 @@ class PrintcalRunner:
         its exit code, and a dry run writes none either, so "exit 0 and the
         .cal is there" called both a failure, or a file created that was only
         an older one lying there."""
-        if self._prev_copy is not None:
-            shutil.rmtree(self._prev_copy, ignore_errors=True)
-            self._prev_copy = None
+        self._drop_prev_copy()
+        if (code == 0 and params.mode != "verify" and not params.dry_run
+                and self._take_back_a_spoiled_cal()):
+            on_finish(None)
+            return
         self._keep_replaced_cal()
         cal = self._out_cal
         if params.mode == "verify":

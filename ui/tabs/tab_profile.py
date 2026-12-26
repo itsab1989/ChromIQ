@@ -367,16 +367,18 @@ _TOOLTIP_BODY_CAL = (
     "it), and you will really load the .cal file there.\n\n"
     "**1. CREATE THE CALIBRATION FILE**\n"
     "• Set “Run type” above the tabs to “Calibration”.\n"
-    "• Create Chart: click Generate Chart. ChromIQ has already set a "
-    "suitable small chart.\n"
-    "• Print Chart, then Measure. Write down the paper and the driver "
-    "settings.\n"
+    "• Create Chart: choose the Device Type (-d) you will also use for the "
+    "profile, for example CMYK for a RIP. The rest of the small chart is "
+    "already set. Click Generate Chart.\n"
+    "• Print Chart, with the colour management of the driver switched off, "
+    "then Measure. Write down the paper and the driver settings.\n"
     "• Come back to this tab, leave the mode on “Initial calibration” and "
     "click Create Calibration File.\n\n"
     "**2. MAKE THE PROFILING CHART WITH THE .cal FILE**\n"
-    "Set “Run type” back to “Profiling” and go to Create Chart. Under Expert "
-    "Options, ChromIQ has filled in the calibration file but has switched "
-    "nothing on. You choose:\n"
+    "Set “Run type” back to “Profiling” and go to Create Chart. In a new run, "
+    "ChromIQ has filled in the calibration file under Expert Options, but "
+    "has switched nothing on. (In a run that already has a chart, choose the "
+    "file yourself: it is in the project's folder “cal”.) You choose:\n"
     "• Way A: “Apply Calibration File” (-K). With the ChromIQ layout engine "
     "it is “Apply & embed (-K)” under Printer calibration.\n"
     "• Way B: “Include Calibration File” (-I), or “Embed only (-I)” with the "
@@ -403,15 +405,17 @@ _TOOLTIP_BODY_CAL = (
     "prints are wrong. Your measurements stay, so you can put it right with "
     "steps 5 and 6, or with a new chart from step 2.\n\n"
     "**WHEN TO DO IT AGAIN**\n"
-    "• The printer has changed a little, for example after new inks: print "
+    "• The printer has changed a little, for example after a new set of the "
+    "same inks: print "
     "and measure the calibration chart again (way B: switch the calibration "
     "in the printer or RIP off for this print) and use the mode "
     "“Re-calibrate”. It brings the printer back to its first state. "
     "ArgyllCMS then lets you go on using your profile: way A, click Apply "
-    "Calibration again for the profile from step 5 with the new .cal file; "
-    "way B, load the new file into the printer or RIP.\n"
-    "• Another paper, other inks, or a new “Initial calibration”: make a new "
-    "profile as well.\n\n"
+    "Calibration again for the profile from step 5 with the new .cal file, "
+    "and install the new calibrated.icc; way B, load the new file into the "
+    "printer or RIP.\n"
+    "• Another paper, inks of another kind, or a new “Initial calibration”: "
+    "make a new profile as well.\n\n"
     "In short: make the calibration, use it in the profiling chart, print, "
     "measure, build the profile. Then put the calibration into the profile, "
     "but only if nothing else applies it."
@@ -1750,18 +1754,23 @@ class TabProfile(QWidget):
                "also notes in that file how your printer should behave from "
                "now on.\n\n"
                "• **Re-calibrate:** use this later, when the printer has "
-               "changed a little, for example after a new set of inks. Print "
+               "changed a little, for example after a new set of the "
+               "same inks. Print "
                "the calibration chart again in the same way as the first "
                "time, with no calibration active, and measure it. ArgyllCMS "
                "then works out new curves that bring the printer back to the "
-               "state of the first calibration. You choose the first .cal "
-               "file as the “Previous .cal file”. Its goals are used, so the "
-               "boxes for your own goals are hidden.\n\n"
+               "state of the first calibration. As “Previous "
+               ".cal file”, choose the calibration file of this printer and "
+               "paper: the first one, or the one from your last "
+               "re-calibration. Both hold the same goals. These goals are "
+               "used, so the boxes for your own goals are hidden.\n\n"
                "• **Verify:** checks whether a calibrated printer still does "
-               "what its .cal file promises. For this the chart has to be "
-               "printed with the calibration active. No file is written: the "
-               "result is in the log, as a colour difference (ΔE) for each "
-               "ink. Set “Verbosity” to 1 or more to see the numbers.\n\n"
+               "what its .cal file promises. It is meant for a printer or RIP "
+               "that applies the calibration itself: print the calibration "
+               "chart with the calibration active and measure it. No file is "
+               "written; the log shows the colour difference (ΔE) for each "
+               "ink. If the calibration sits in your profile instead, skip "
+               "this and use Re-calibrate when the colours have changed.\n\n"
                "• **Imitation target:** does not even anything out. It notes "
                "how the printer behaves today, so that later you can bring "
                "it back to this state with “Re-calibrate”, or make another "
@@ -2355,6 +2364,22 @@ class TabProfile(QWidget):
         if self._cal_ti3_path is None or not self._cal_ti3_path.exists():
             self._pc_log.setPlainText(tr("[ERROR] No input .ti3 file selected."))
             return
+        # A previous .cal that is not chosen, or that cannot be used, is said
+        # before anything starts; printcal answered the first with its usage
+        # text and crashed on some of the others.
+        why = self._printcal_runner.refusal(
+            self._collect_printcal_params(self._cal_ti3_path))
+        if why is not None:
+            empty = not self._pc_prev_edit.text().strip()
+            self._pc_log.setPlainText(
+                tr("[ERROR] No previous .cal file chosen. Nothing was "
+                   "started.") if empty else
+                tr("[ERROR] The previous .cal file cannot be used. Nothing "
+                   "was started."))
+            self._show_tool_failure_dialog(
+                tr("Choose the Previous .cal File") if empty else
+                tr("Choose Another Previous .cal File"), why)
+            return
         # Patches with no reading: asked before anything is made (Basti,
         # 2026-10-21).
         if not self._confirm_build_from_incomplete(self._cal_ti3_path,
@@ -2416,13 +2441,16 @@ class TabProfile(QWidget):
                 "limit printcal uses. No file was written.")
         if outcome == PC.VERIFY_DIFFERS:
             return tr(
-                "[RESULT] Verification finished: the printer differs from the "
-                "calibration file. At least one ink is off by more than ΔE 2, "
-                "the limit printcal uses. The lines above show how much for "
-                "each ink. No file was written.\n"
-                "First make sure that the chart was printed with the "
-                "calibration active, on the same paper and with the same "
-                "settings. If it was, “Re-calibrate” brings the printer back.")
+                "[RESULT] Verification finished: at least one ink is off by "
+                "more than ΔE 2, the limit printcal uses. The lines above show "
+                "how much for each ink. No file was written.\n"
+                "A value only a little above 2 can also come from the "
+                "measurement. If it is clearly more, first make sure that the "
+                "chart was printed with the calibration active, on the same "
+                "paper and with the same settings. If it was, print the "
+                "calibration chart again WITHOUT the calibration, measure that "
+                "sheet and use “Re-calibrate”. Do not re-calibrate from the "
+                "sheet you have just measured.")
         if outcome == PC.DRY_RUN:
             return tr(
                 "[OK] Dry run finished: the calculation worked. No file was "
@@ -2692,6 +2720,19 @@ class TabProfile(QWidget):
             return
         out_icc = self._applycal_output(in_icc)
 
+        # A .cal that turns light into dark, as an older ChromIQ could still
+        # hand on after a second Re-calibrate with Print RGB.
+        if mode == "apply":
+            from workflow import cal_direction as CD
+            if CD.curves_run_backwards(cal):
+                self._ac_log.setPlainText(
+                    tr("[ERROR] This calibration file runs the wrong way. "
+                       "Nothing was made with it."))
+                self._show_tool_failure_dialog(
+                    tr("This Calibration Would Spoil Your Prints"),
+                    CD.backwards_text(cal))
+                return
+
         if mode == "apply" and not self._confirm_not_calibrated_twice(in_icc):
             return
         # Issue 217 (verification V1): what the output file looked like
@@ -2905,8 +2946,9 @@ class TabProfile(QWidget):
                    "If <b>your printer cannot apply a calibration itself</b>: "
                    "set <b>Run type</b> to <b>Profiling</b> on the bar at the "
                    "top, click <b>Apply Calibration</b> on this tab and apply "
-                   "the new file to your profile, as you did the first time."
-                   "<br><br>"
+                   "the new file to your profile, as you did the first time. "
+                   "Then install the new calibrated.icc: until then your "
+                   "prints still use the old calibration.<br><br>"
                    "If <b>your printer or RIP applies the calibration</b>: "
                    "load the new file there instead."),
                 dlg,
@@ -2935,12 +2977,16 @@ class TabProfile(QWidget):
             # to go and untick a box that is not on the tab they were being
             # sent to (adversary round 26, R26-F3a, photographed).
             tr("Next step: go to the <b>1. Create Chart</b> tab, set <b>Run "
-            "type</b> to <b>Profiling</b> on the bar at the top, "
-            "and generate your full profiling chart. ChromIQ has already filled the "
-            ".cal path into both calibration fields for you: <b>Apply Calibration "
+            "type</b> to <b>Profiling</b> and <b>Profile run</b> to <b>New run</b> "
+            "on the bar at the top, and generate your full profiling chart. "
+            "ChromIQ fills the .cal path into both calibration fields for you: "
+            "<b>Apply Calibration "
             "File</b> and <b>Include Calibration File (no apply)</b>, under "
-            "<b>Expert</b> in Manual mode. Neither is switched on yet, because only "
-            "you know which one your printer needs:"),
+            "<b>Expert Options</b> in Manual mode. With the ChromIQ layout engine "
+            "you find the same choice under <b>Printer calibration</b>, as "
+            "<b>Apply &amp; embed (-K)</b> and <b>Embed only (-I)</b>. ChromIQ "
+            "switches nothing on, because only you know which one your printer "
+            "needs:"),
             dlg,
         )
         next_lbl.setWordWrap(True)

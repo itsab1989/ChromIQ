@@ -11295,13 +11295,25 @@ class TabChart(QWidget):
         self._refresh_gamut_visibility()
 
     def set_cal_file_paths(self, cal_path: "Path") -> None:
-        """Pre-fill the -I and -K parameter widgets with the given .cal path."""
-        from pathlib import Path
+        """Offer a calibration that was just made to the fields that take one:
+        printtarg's -K and -I, and the layout engine's "Printer calibration".
+
+        The path only. Which of the two it is, or neither, is the user's
+        choice (calibration_run_type.md, D4 and decision 7): this used
+        ``set_value``, which ticks the box, so -I came up switched on while
+        the window said that nothing was."""
         cal_str = str(cal_path)
-        if self._manual_cal_k_pw is not None:
-            self._manual_cal_k_pw.set_value(cal_str)
-        if self._manual_cal_i_pw is not None:
-            self._manual_cal_i_pw.set_value(cal_str)
+        for pw in (self._manual_cal_k_pw, self._manual_cal_i_pw):
+            self._fill_without_enabling(pw, cal_str)
+        panel = getattr(self, "_manual_layout_panel", None)
+        path = getattr(panel, "cal_path_edit", None)
+        mode = getattr(panel, "cal_mode", None)
+        # Not into an EMPTY field whose mode is already chosen: that would
+        # switch a calibration on that nobody picked (B8-1660).
+        if path is not None and (
+                path.text().strip()
+                or mode is None or mode.currentData() == "off"):
+            path.setText(cal_str)
 
     @staticmethod
     def _fill_without_enabling(pw, value: str) -> None:
@@ -11331,6 +11343,25 @@ class TabChart(QWidget):
             box.setChecked(was)
         finally:
             box.blockSignals(blocked)
+
+    def _offer_the_projects_calibration(self) -> None:
+        """A run that has no settings of its own yet is offered the project's
+        calibration when it is opened (calibration_run_type.md §4.6 and
+        walk-through B, step 6): the path only, nothing switched on.
+
+        Opening such a run resets the fields, so the path filled in when the
+        calibration was made was gone again before anybody could see it. A run
+        WITH settings of its own keeps them as they are, an empty path
+        included; there the user chooses the file."""
+        try:
+            ctl = getattr(self, "_target_ctl", None)
+            if ctl is None or ctl.target.is_calibration() or \
+                    not self._file_mgr.is_named():
+                return
+            self._check_for_cal_file(getattr(self._file_mgr, "_target_name",
+                                             "") or "")
+        except Exception:      # noqa: BLE001 — an offer never blocks a load
+            log.debug("no calibration offered", exc_info=True)
 
     def _check_for_cal_file(self, name: str) -> None:
         """Offer this project's calibration to the -K and -I fields.
@@ -22341,6 +22372,8 @@ class TabChart(QWidget):
                 return
             if self._refuse_two_instruments():              # Knut 4.3.90 p.10
                 return
+            if self._refuse_backwards_calibration():        # 4.3.131
+                return
             self._log_chart_build("Generate Chart", "targen")
             # an explicit Generate is what "Use the current layout" waits for
             # (the coordinator's ruling on review M1): from here on the panel's
@@ -24413,6 +24446,9 @@ class TabChart(QWidget):
                 # run-type snapshot, `test_a_hand_set_value_comes_back`). The
                 # leak §4 S4 is about comes in through the branch below, where
                 # a store EXISTS and holds nothing.
+                _offer = getattr(self, "_offer_the_projects_calibration", None)
+                if _offer is not None:                                 # (liftable)
+                    _offer()
                 return False
             self._settings_store = None
             self._settings_key = self._target_settings_key()
@@ -24429,6 +24465,9 @@ class TabChart(QWidget):
             # and Generate built an FD-9 chart. Whatever the block says, the
             # panel now says it too, before anything is built.
             self._align_panel_to_row_instrument("New-run block")
+            _offer = getattr(self, "_offer_the_projects_calibration", None)
+            if _offer is not None:                                 # (liftable)
+                _offer()
             return True
         try:
             stored = getattr(store.load_meta(), "create_chart_settings", None)
@@ -24461,6 +24500,9 @@ class TabChart(QWidget):
             self._settings_store = store
             self._settings_key = self._target_settings_key()
             self._open_this_target_on_its_defaults()
+            _offer = getattr(self, "_offer_the_projects_calibration", None)
+            if _offer is not None:                                 # (liftable)
+                _offer()
             # (what the screen shows because of this line, and nobody chose)
             shot = getattr(self, "_target_own_snapshot", None)     # (liftable)
             self._opened_on_defaults = (str(getattr(store, "dir", store)),
@@ -25907,6 +25949,23 @@ class TabChart(QWidget):
                 return Path(value)
         return None
 
+    def _refuse_backwards_calibration(self, *, preview: bool = False) -> bool:
+        """No chart through a calibration that turns light into dark.
+
+        ChromIQ makes none any more (`workflow.cal_direction`), but one that
+        an older version made with a second Re-calibrate in Print RGB can
+        still lie in a project, and is offered to these fields."""
+        from workflow import cal_direction as CD
+        cal = self._printer_cal_for_build()
+        if cal is None or not CD.curves_run_backwards(cal):
+            return False
+        log.warning("Create Chart: the calibration %s runs the wrong way; "
+                    "not built", cal)
+        if not preview:
+            InfoDialog(tr("This Calibration Would Spoil Your Prints"),
+                       CD.backwards_text(cal), self, min_width=560).exec()
+        return True
+
     def _bound_set_source_name(self, ti1: Path) -> str:
         """What M-PATCHSET-CAL-INKS calls the patch set: the preset's name
         when a preset brought it, else the file's."""
@@ -25948,6 +26007,8 @@ class TabChart(QWidget):
         cal_path = self._printer_cal_for_build()
         if cal_path is None or not Path(cal_path).is_file():
             return False
+        if self._refuse_backwards_calibration(preview=preview):
+            return True
         try:
             from workflow.layout_engine.calibration import (colour_space_name,
                                                             read_cal)
