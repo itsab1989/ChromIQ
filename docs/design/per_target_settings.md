@@ -404,6 +404,16 @@ strip of this length has been read with a real i1Pro 3 Plus for it.
   where it did (14 mm above the edge on A4 landscape). A patch area aligned to the
   middle or the bottom, or a chart offset, is the person's own choice and can put
   the strip lower. The paper before the strip comes from the top margin (§1.13).
+* **ChromIQ does not warn about its own default.** Guided puts a strip on the middle
+  of the page, so a longer one begins higher. In a layout whose margins nobody chose
+  (Guided's: centred, at the base margin) a strip that becomes longer than 220 mm
+  therefore begins no higher than the "Top" of its sheet's row in Instrument Limits,
+  and its length is max(220, min(475, paper height - that Top - 20)) mm
+  (`geometry._long_strip_top`). A sheet where nothing is gained that way is the sheet
+  of 4.3.130, place included. The SHIPPED row counts, not one the person changed:
+  Guided does not read Preferences (§1.13), and a chart must not come out differently
+  because the number for a message was changed. If the person's own row is higher,
+  the message comes, as before; it is their number.
 * **Guided** has no control for it and stores it in its row
   (`guided.auto_strip_mm`), Save as Defaults in `chart_auto_strip_mm`; both absent
   in an older store, which means 220 there as well.
@@ -447,7 +457,8 @@ of this section waits for confirmation.
 * **The person's own numbers win.** With the tick off, or with a changed row, the
   chart is built with exactly the top margin given; nothing pushes a strip down. The
   red notice comes when the letters lie on the patches and not otherwise.
-* **Guided does not read the table** and is unchanged. Sheets without a row (8x10,
+* **Guided does not read the stored table**; of the shipped one it uses only the "Top"
+  that a longer i1Pro 3 Plus strip may not pass (§1.12). Sheets without a row (8x10,
   5x7, 4x6, typed sizes) are unchanged as well.
 * **A chart of an instrument this ChromIQ does not know** (a Beta switched off) is
   judged against the i1Pro's row for want of its own, and there against 9 mm as

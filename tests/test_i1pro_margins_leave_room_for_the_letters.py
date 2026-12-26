@@ -356,6 +356,129 @@ def test_a_changed_row_is_the_persons_solution_too(tmp_path, panel, label):
     assert panel.get_recipe().build_kwargs() == kw
 
 
+# --- ChromIQ's own charts are never warned about ----------------------------
+def _report(kw):
+    from workflow.margin_inspector import MarginReport
+    g = instruments.geom_from_build_kwargs(kw)
+    w, h = papers.piece_mm_of(kw)
+    n = geometry.patches_per_sheet(g, w, h)
+    la = geometry.compute(g, w, h, n)
+    left, right, top, bottom = geometry.realized_margins_mm(g, w, h, la)
+    return n, MarginReport(left, right, top, bottom, None, w, h, dpi=300.0)
+
+
+def _said(inst, kw, table, recipe=None):
+    """The red lines about *kw*: margins below their row, and the notices."""
+    from ui.tabs.tab_chart import TabChart
+    from workflow.margin_inspector import check_violations
+    _n, rep = _report(kw)
+    row = thresholds_for_combo(table, inst, rep.page_w_mm, rep.page_h_mm)
+    red = {v.edge for v in check_violations(rep, row)}
+    if recipe is not None:
+        red |= {x[:40] for x in
+                TabChart._engine_text_notes(_Tab(recipe), rep)[1]}
+    return red
+
+
+def _guided(inst, combo, clip, auto=475.0):
+    from workflow.chart_creator import ChartParams
+    return engine_build_kwargs(ChartParams(
+        instrument=inst, paper=papers.code_of(_dims(combo)),
+        disable_left_border=not clip,
+        auto_strip_mm=auto if inst == "p3" else 0.0))
+
+
+def _table_of_4_3_130():
+    table = default_margin_thresholds()
+    for label in TOP:
+        for combo in OTHERS:
+            table[f"{label}|{combo}"]["T"] = 9
+    return table
+
+
+ALL = [f"{p} {o}" for p, o in _ALL_COMBOS]
+
+
+@pytest.mark.parametrize("clip", [True, False])
+@pytest.mark.parametrize("label", list(TOP))
+def test_a_chart_at_factory_settings_gets_no_new_red_line(label, clip):
+    """Every sheet, Guided and both Manual modes. (What is said does not
+    depend on the run type.)"""
+    inst = CODE[label]
+    was, now = _table_of_4_3_130(), default_margin_thresholds()
+    for combo in ALL:
+        assert _said(inst, _guided(inst, combo, clip), now) <= _said(
+            inst, _guided(inst, combo, clip, 0.0), was), combo
+        for mode in MODES:
+            new = _new(label, combo, mode, clip_border=clip)
+            old = replace(new, auto_strip_mm=0.0, margin_top=float(
+                was[f"{label}|{combo}"]["T"]))
+            assert _said(inst, new.build_kwargs(), now, new) <= _said(
+                inst, old.build_kwargs(), was, old), (combo, mode)
+
+
+@pytest.mark.parametrize("combo,patches,top", [
+    ("A4 Portrait", (99, 110), 44.0), ("A4 Landscape", (112, 112), 33.5),
+    ("Letter Portrait", (99, 99), 46.2),
+    ("Letter Landscape", (105, 105), 36.5),
+    ("A3 Landscape", (216, 240), 44.0),
+    ("Tabloid Landscape", (216, 216), 46.2),
+    ("A3 Portrait", (144, 256), 39.5), ("A2 Landscape", (315, 560), 39.5)])
+def test_a_longer_guided_strip_begins_below_the_row(combo, patches, top):
+    """…and one that keeps its 220 mm is the sheet of 4.3.130."""
+    old, _was = _report(_guided("p3", combo, True, 0.0))
+    new, now = _report(_guided("p3", combo, True))
+    assert ((old, new), round(now.top_mm, 1)) == (patches, top)
+    if new == old:
+        assert now == _was
+    else:
+        row = default_margin_thresholds()[f"i1Pro 3+|{combo}"]
+        assert now.top_mm >= row["T"] and now.bottom_mm >= 20.0
+
+
+def test_a_strip_on_the_middle_of_the_page_is_moved_down_to_the_row():
+    """Where the length alone would fit and the middle lies above the row."""
+    kw = dict(_guided("p3", "A4 Portrait", True), plen=0.0)
+    g = instruments.geom_from_build_kwargs(kw)
+    g = replace(g, plen=g.plen + 1.3)
+    la = geometry.compute(g, 210.0, 297.0, 40)
+    top = geometry.realized_margins_mm(g, 210.0, 297.0, la)[2]
+    middle = geometry.realized_margins_mm(
+        replace(g, short_strip_mm=0.0), 210.0, 297.0, la)[2]
+    assert la.pprow == 10 and middle < 40.0 and top == pytest.approx(40.0)
+
+
+def test_the_persons_row_does_not_move_a_guided_strip(store):
+    """The shipped row counts: Guided does not read Preferences."""
+    before = _report(_guided("p3", "A4 Portrait", True))
+    table = default_margin_thresholds()
+    table["i1Pro 3+|A4 Portrait"]["T"] = 70
+    store.set_margin_thresholds(table)
+    geometry._shipped_top_mm.cache_clear()
+    assert _report(_guided("p3", "A4 Portrait", True)) == before
+
+
+@pytest.mark.parametrize("combo", ALL)
+def test_a_guided_chart_stays_its_sheet_in_manual(combo):
+    """The recipe a Guided chart records, opened in Manual and built again."""
+    from workflow.layout_engine.presets import guided_margin_fields
+    kw = _guided("p3", combo, True)
+    rec = LayoutRecipe.from_build_kwargs(kw)
+    rec = replace(rec, **guided_margin_fields(rec.to_dict()))
+    again = LayoutRecipe.from_dict(json.loads(json.dumps(rec.to_dict())))
+    assert _report(again.build_kwargs()) == _report(kw)
+
+
+def test_margins_somebody_typed_are_not_moved_down():
+    """Manual, "Use instrument margins" off: the page and the numbers typed
+    decide, not the row."""
+    r = replace(default_recipe("p3", "A4"), layout_mode="patch_first",
+                use_instrument_margins=False, margin_top=4.0,
+                margin_right=9.0, margin_bottom=9.0, margin_left=9.0,
+                patch_area_align="center-left")
+    assert _report(r.build_kwargs())[1].top_mm == pytest.approx(33.0)
+
+
 def test_no_layout_rule_is_left_that_pushes_a_strip_below_its_letters():
     """The table is the whole answer: an i1Pro recipe holds no mark for it."""
     for inst in ("i1", "p3"):
