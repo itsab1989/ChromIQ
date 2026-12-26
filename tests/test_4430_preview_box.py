@@ -263,10 +263,10 @@ def _honeycomb(tmp_path, inst, turned):
     chart.build_chart(base.write_ti1(tmp_path / "c.ti1", 280), tmp_path / "c", **kw)
     rec = r.to_dict()
     assert recipe_is_hexagonal(rec) and recipe_is_flat_top(rec) is turned
-    lay = {**json.loads((tmp_path / "c.strips.json").read_text()), "engine": "chromiq",
+    lay = {**json.loads((tmp_path / "c.strips.json").read_text(encoding="utf-8")), "engine": "chromiq",
            "recipe": rec, "dpi": dpi}
     side = tmp_path / "c.channels.json"
-    side.write_text(json.dumps({"layout": lay}))
+    side.write_text(json.dumps({"layout": lay}), encoding="utf-8")
     tif = sorted(tmp_path.glob("*.tif"))[0]
     engine = measure_from_engine(side, 0)[0].strip_width_mm
     picture = measure_margins(tif, dpi=dpi, ti2_path=tmp_path / "c.ti2").strip_width_mm
