@@ -1358,19 +1358,21 @@ parameters:
       default: ""
       expert_only: false
       tooltip_title: "Profile Description (-D)"
+      tooltip_min_width: 480
       tooltip_body: |
-        The name embedded in the ICC profile — shown in colour management
-        menus in apps like Photoshop, Lightroom, and Preview.
+        The name of the profile. You see it later in the list of profiles
+        in Photoshop, Lightroom, the print dialog and other programs, so
+        write it so that you will recognise it.
 
-        Use a consistent format that identifies printer, paper, ink type,
-        and date so the right profile is easy to find later:
+        A good name has the printer, the paper and the date, and the ink
+        or print setting if you use more than one:
 
-          Printer · Paper · Ink type · Date
-          e.g. "Epson P900 · Canson Baryta · Chromatic · 2026-04"
+          Epson P900 · Canson Baryta · 2026-04
 
-        The output file is named after your .ti3 file — keep that name
-        consistent with the description using underscores instead of spaces:
-          e.g. EpsonP900_CansonBaryta_Chromatic_2026-04.icc
+        If you leave it empty, ChromIQ fills in a name for you.
+
+        It has nothing to do with the name of the file: the profile file
+        is named after your project. It does not change any colour either.
 
     - flag: "-a"
       name: "Profile Algorithm"
@@ -1393,39 +1395,58 @@ parameters:
       no_space: true
       expert_only: false
       tooltip_title: "Profile Algorithm (-a)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Selects the colour transform algorithm:
-        • Lab cLUT (-al): Best accuracy for printer profiles.
-          Uses a full 3D lookup table in L*a*b* space.  Recommended.
-        • XYZ cLUT (-ax): Similar to Lab but in XYZ space.
-          Sometimes produces smoother neutral gradients.
-        There is no third choice: ArgyllCMS builds a printer profile
-        only as a lookup table, and refuses the gamma, shaper and
-        matrix models for one. Those suit a scanner, a camera or a
-        display, and ChromIQ offers them in the scanner window.
-        Always use Lab cLUT (-al) for first-time RGB printer profiles.
+        How the profile stores colours inside. Both choices are tables:
+        for many combinations of ink they hold the colour that comes out,
+        and the values between are worked out.
+
+        • **Lab cLUT (-al):** stores the colours as lightness and hue
+          values that follow the eye. ArgyllCMS calls it the most robust
+          and accurate choice in general. Use it for a printer.
+        • **XYZ cLUT (-ax):** stores them as amounts of light. That can
+          help with screens, scanners and cameras. With a chart of few or
+          unevenly spread patches it is less reliable.
+
+        **If unsure:** choose Lab cLUT.
+
+        There is no third choice here: ArgyllCMS builds a printer profile
+        only as a table. The simpler gamma, shaper and matrix models suit
+        a scanner, a camera or a display, and ChromIQ offers them in the
+        scanner window.
 
     - flag: "-q"
       name: "Profile Quality"
       type: choice
       choices: ["l", "m", "h", "u"]
       labels:
-        - "l: Low (fast, ~30 s)"
-        - "m: Medium (recommended, ~2 min)"
-        - "h: High (~10 min)"
-        - "u: Ultra (~30+ min)"
+        - "l: Low (fast)"
+        - "m: Medium (recommended)"
+        - "h: High (slower)"
+        - "u: Ultra (very slow)"
       default: "m"
       no_space: true
       expert_only: false
       tooltip_title: "Profile Quality (-q)"
       tooltip_body: |
-        Controls the cLUT grid resolution and smoothing iterations:
-        • Low: 17³ grid, a quick test, not for production
-        • Medium: 33³ grid, a good balance and the recommended default
-        • High: 45³ grid, production quality
-        • Ultra: 65³ grid, maximum accuracy, very slow
-        Medium quality is sufficient for most inkjet work.
-        Use High for fine-art or contract proofing applications.
+        How finely the profile describes your printer. A profile is a
+        table of colours: the more points it has, the more closely it can
+        follow the printer, and the longer it takes to build.
+
+        **If unsure:** choose Medium, which is also what ArgyllCMS advises
+        to start with.
+
+        For an RGB printer, the points along each side of the table are:
+        • Low: 9 points, for a quick test
+        • Medium: 17 points, good for most work
+        • High: 33 points, for when you want to get the most out of a
+          large and carefully measured chart
+        • Ultra: 45 points. ArgyllCMS keeps it for tests and advises
+          against using it: it takes very long and brings next to nothing.
+
+        A CMYK table is coarser at each level, because a fourth ink makes
+        it much larger. No setting makes up for too few or badly read
+        patches.
 
         **Shadows, black and black point compensation**
         A higher quality fits your measurements a little more closely,
@@ -1511,13 +1532,28 @@ parameters:
       step: 0.1
       expert_only: true
       tooltip_title: "Average Device Noise (-r)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Estimated average measurement or device noise as a percentage
-        of ΔE.  Higher values increase profile smoothing, reducing
-        the effect of outlier patches.
-        • 0.5%: clean measurements, well-maintained printer
-        • 1.0–2.0%: noisy measurements or textured paper
-        • 3.0–5.0%: very noisy; increases smoothing significantly
+        How uneven your prints and measurements are, as a percentage. Even
+        the same patch never measures exactly the same twice. ArgyllCMS
+        uses this number to decide how closely to follow each single
+        patch, and how much to even them out.
+
+        **If unsure:** leave it at 0.5, the standard value for a good
+        inkjet printer and a good instrument.
+
+        **Higher:** for a printer that varies more, such as a laser
+        printer, or a less exact instrument. ArgyllCMS suggests two to
+        four times the standard value, that is 1 to 2. The profile becomes
+        smoother, and single bad readings do less harm. If you go too
+        high, real details of the printer are smoothed away as well.
+
+        **Lower:** the profile follows each patch more closely, also its
+        errors. That only makes sense with very steady readings, for
+        example averaged ones.
+
+        It does not repair a badly read patch. Measuring that patch again
+        is always better.
 
     - flag: "-s"
       name: "Gamut Mapping Source (Perceptual)"
@@ -1526,16 +1562,28 @@ parameters:
       filter: "ICC profiles (*.icc *.icm)"
       expert_only: true
       tooltip_title: "Perceptual Gamut Mapping Source (-s)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Source ICC profile used to compute the perceptual rendering
-        intent gamut mapping tables (A2B / B2A perceptual).
-        Without this, the perceptual intent uses the colorimetric
-        data directly (no gamut compression).
-        Typically set to a standard RGB working space like
-        AdobeRGB or ProPhoto RGB.
-        Both .icc and .icm files are accepted — ICM is simply
-        Microsoft's name for the ICC profile format, they are
-        identical.
+        Tells ArgyllCMS where your images come from, for the Perceptual
+        rendering intent. That intent gently squeezes all colours of an
+        image until they fit what the printer can print. To do that well,
+        it has to know how large the colour range of the image is.
+
+        **What to choose:** the working space of your images, for example
+        a profile for AdobeRGB or sRGB. Do not take a much larger one,
+        such as ProPhoto RGB: ArgyllCMS warns that ordinary images are
+        then squeezed too much and look dull.
+
+        **If you leave it empty,** the profile gets no special treatment
+        for Perceptual, and prints made with it look like those made with
+        a colorimetric intent.
+
+        With this option the Saturation intent uses the same table as
+        Perceptual. To give it one of its own, use the option below (-S)
+        instead.
+
+        Relative and Absolute Colorimetric stay as they are. Files ending
+        in .icc and .icm are the same kind of file, and both can be used.
 
     - flag: "-S"
       name: "Gamut Mapping Source (Perceptual + Saturation)"
@@ -1544,9 +1592,20 @@ parameters:
       filter: "ICC profiles (*.icc *.icm)"
       expert_only: true
       tooltip_title: "Perceptual + Saturation Source (-S)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Like -s but applies the gamut mapping to both the perceptual
-        and saturation rendering intents.
+        Works like Gamut Mapping Source (Perceptual), and also makes a
+        table of its own for the Saturation rendering intent. That intent
+        keeps colours as vivid as possible and is meant for charts and
+        graphics. The Perceptual intent is meant for photos.
+
+        **What to choose:** the working space of your images, for example
+        a profile for AdobeRGB or sRGB. A much larger one, such as
+        ProPhoto RGB, can make ordinary images look dull.
+
+        **If unsure:** use this option and not the one for Perceptual
+        alone. Your photos come out the same either way, and the profile
+        covers both intents. You need only one of the two.
 
     - flag: "-A"
       name: "Manufacturer"
@@ -1554,9 +1613,14 @@ parameters:
       default: ""
       expert_only: true
       tooltip_title: "Manufacturer String (-A)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Manufacturer string embedded in the ICC profile header.
-        Optional — used for identification in profile picker UIs.
+        The name of the maker of your printer, for example Epson or Canon.
+        It is stored in the profile as information, and some programs show
+        it.
+
+        You can leave it empty; ChromIQ then writes its own name there. It
+        does not change any colour.
 
     - flag: "-M"
       name: "Model"
@@ -1564,8 +1628,13 @@ parameters:
       default: ""
       expert_only: true
       tooltip_title: "Model String (-M)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Model string embedded in the ICC profile header.
+        The model of your printer, for example SC-P900. It is stored in
+        the profile as information, and some programs show it.
+
+        You can leave it empty; ChromIQ then uses the profile description.
+        It does not change any colour.
 
     - flag: "-C"
       name: "Copyright"
@@ -1573,8 +1642,15 @@ parameters:
       default: ""
       expert_only: true
       tooltip_title: "Copyright String (-C)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Copyright notice embedded in the ICC profile.
+        A note about who owns the profile, for example "Copyright 2026
+        Anna Example". It is stored in the profile, and programs that show
+        profile details can display it.
+
+        It is useful if you pass the profile on to others. You can leave
+        it empty; ArgyllCMS then writes a general sentence there. It does
+        not change any colour.
 
     - flag: "-ni"
       name: "No Input Shaper Curves"
@@ -1582,10 +1658,18 @@ parameters:
       default: false
       expert_only: true
       tooltip_title: "No Input Shaper Curves (-ni)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Disables the 1D input shaper (tone) curves that pre-condition
-        device values before the 3D cLUT.  These curves normally
-        improve profile accuracy.  Disable only for diagnostic purposes.
+        A profile holds a large table of colours. Before a colour is
+        looked up in it, a simple curve for each channel evens out the way
+        the printer reacts, so that the points of the table are put to
+        better use. This option leaves these first curves out.
+
+        **If unsure:** leave it off. Without the curves the profile is
+        normally less exact.
+
+        It is only of use for finding faults, for example to see whether
+        an unusual result comes from the curves or from the table.
 
     - flag: "-no"
       name: "No Output Shaper Curves"
@@ -1593,9 +1677,17 @@ parameters:
       default: false
       expert_only: true
       tooltip_title: "No Output Shaper Curves (-no)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Disables the 1D output shaper curves applied after the 3D cLUT.
-        Disable only for diagnostic purposes.
+        After a colour has been looked up in the table of the profile, a
+        second set of simple curves turns the result into the final
+        values. This option leaves these last curves out.
+
+        **If unsure:** leave it off. Without the curves the profile is
+        normally less exact.
+
+        It is only of use for finding faults, for example to see whether
+        an unusual result comes from the curves or from the table.
 
     - flag: "-V"
       name: "Dark Region Grid Emphasis"
@@ -1606,10 +1698,25 @@ parameters:
       step: 0.1
       expert_only: true
       tooltip_title: "Dark Region Grid Emphasis (-V)"
+      tooltip_min_width: 480
       tooltip_body: |
-        Adds extra cLUT grid points in dark (shadow) regions.
-        1.0 = uniform grid (default).  Increase to 1.5–2.0 for
-        printers with complex shadow behaviour or blocked-up blacks.
+        Places the points of the profile's table closer together in the
+        dark colours and further apart in the light ones. The table does
+        not get more points: what the shadows gain, the light colours
+        lose.
+
+        ArgyllCMS made this mainly for screens and projectors that show
+        films in a dark room. There, 1.3 to 1.6 is its suggested start.
+        For a printer you normally do not need it.
+
+        **If unsure:** leave it at 1.0, which means no emphasis.
+
+        **If you want to try it:** go up in small steps, and compare a
+        printed grey ramp and light skin tones before and after. It only
+        helps if the chart holds enough dark patches as well.
+
+        If the chart was made with Dark Region Emphasis, ArgyllCMS already
+        uses a slightly weaker value of its own when you set nothing here.
 
   # ====================================================================
   # profcheck — check ICC profile accuracy against .ti3 measurements
