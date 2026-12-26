@@ -1,6 +1,7 @@
 """Reusable parameter row: label + typed control + tooltip button."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 from typing import Any
 
 from PyQt6.QtCore import pyqtSignal
@@ -157,7 +158,36 @@ class ParameterWidget(QWidget):
             return c.text().strip()
         return None
 
+    # -- who changes the row -----------------------------------------------
+    #: how many of the setters below are at work; see `changed_by_program`
+    _program_depth = 0
+
+    @property
+    def changed_by_program(self) -> bool:
+        """True while ``set_value``, ``set_user_enabled`` or
+        ``reset_to_default`` is putting something into this row.
+
+        ``value_changed`` cannot say who made the change, and two rows that
+        switch each other off must ask: a user who ticks one means the other
+        off, a stored setting that is put back means nothing of the kind. A
+        path that goes into printtarg's -I ticks it for a moment, before the
+        stored "off" follows, and that moment switched a stored -K off
+        (4.3.131)."""
+        return self._program_depth > 0
+
+    @contextmanager
+    def _by_program(self):
+        self._program_depth += 1
+        try:
+            yield
+        finally:
+            self._program_depth -= 1
+
     def set_value(self, v: Any) -> None:
+        with self._by_program():
+            self._set_value(v)
+
+    def _set_value(self, v: Any) -> None:
         if self._control is None and self._enable_check is not None:
             self._enable_check.setChecked(as_bool(v))
             return
@@ -217,7 +247,8 @@ class ParameterWidget(QWidget):
     def set_user_enabled(self, checked: bool) -> None:
         """Programmatically set the expert enable-checkbox state."""
         if self._enable_check is not None:
-            self._enable_check.setChecked(as_bool(checked))
+            with self._by_program():
+                self._enable_check.setChecked(as_bool(checked))
 
     def reset_to_default(self) -> None:
         """Restore the YAML default and clear any expert enable-checkbox.
@@ -231,7 +262,8 @@ class ParameterWidget(QWidget):
         if d is not None:
             self.set_value(d)
         if self._enable_check is not None and self._control is not None:
-            self._enable_check.setChecked(False)
+            with self._by_program():
+                self._enable_check.setChecked(False)
 
     def make_compact(self) -> None:
         """Apply compact_input styling to any spinbox, combobox, or line edit in this widget."""
