@@ -1139,7 +1139,8 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
     for the request and 0.5 s for the bytes. Every byte but the count is recorded, and one-block programs that
     end by themselves were recorded too (OFF_SLOW), but this program was never sent to a real
     instrument. Used at this one moment only; every other red stays as recorded. The log also gets the
-    number of bytes written (`wrote`), which tells a cut-short write from a stalled one.
+    number of bytes written (`wrote`). Above 0 in a failed write, some were taken; 0 proves nothing,
+    since Windows may report 0 for a write cut off half way.
   * *The light afterwards.* Dark until the next light (the blue of the pass read again, or its red).
     Nothing is sent to light it again. The driver goes on treating it as lit once the stream is closed (dark
     before a calibration, off at the close), since nobody has seen yet that it ends dark. While the
