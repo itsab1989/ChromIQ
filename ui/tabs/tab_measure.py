@@ -5211,17 +5211,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _tip_row.addWidget(_tip_lbl, stretch=1)
         _tip_row.addWidget(TooltipButton(
             tr("Jumping between strips"),
-            tr("With the ChromIQ chart-reading engine on, you don't have to "
-            "step through the strips one by one.\n\n"
-            "Simply click a strip directly in the chart preview on the right. While a measurement is running, every strip under your "
-            "mouse shows a hand cursor. Clicking takes you straight there.\n\n"
-            "Strips you have already read are marked with a check mark; "
-            "clicking one lets you measure it again, which is handy after a smudge, "
-            "a misread, or when Check & Refine has flagged strips worth a "
-            "second pass. Guided refinement uses the very same jump "
-            "automatically.\n\n"
-            "This tip appears because the ChromIQ chart-reading engine is "
-            "enabled in Preferences → Beta."),
+            tr("You do not have to read the strips in order. While a "
+               "measurement is running, click any strip in the chart preview "
+               "on the right, and ChromIQ goes there. The mouse pointer turns "
+               "into a hand over every strip you can choose.\n\n"
+               "Strips you have read have a check mark. Click one to read it "
+               "again, for example after a mistake, or when Check & Refine "
+               "has named it.\n\n"
+               "This works with the ChromIQ chart-reading engine, which you "
+               "switch on or off in Preferences > Measurement."),
             self._m_engine_tip))
         self._m_engine_tip.setVisible(False)
         ll.addWidget(self._m_engine_tip)
@@ -25934,10 +25932,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if not self._patch_geom_warned:
                 self._patch_geom_warned = True
                 self._log.appendPlainText(
-                    tr("[Engine] Live patch preview needs a chart made with the "
-                       "ChromIQ layout engine, so it is off for this chart. Your "
-                       "measurement is unaffected — every strip is still saved and "
-                       "checked."))
+                    tr("[Engine] The measured colours cannot be shown on the "
+                       "patches of this chart, because it was not made with "
+                       "the ChromIQ layout engine. Your measurement is not "
+                       "affected: every strip is still saved and checked."))
             # Keep the read-map / strip highlight current even without overlay.
             self._update_engine_read_map()
             return
@@ -26992,10 +26990,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 if not self._patch_geom_warned:
                     self._patch_geom_warned = True
                     self._log.appendPlainText(
-                        tr("[Engine] Live patch preview needs a chart made with the "
-                           "ChromIQ layout engine, so it is off for this chart. Your "
-                           "measurement is unaffected — every patch is still saved and "
-                           "checked."))
+                        tr("[Engine] The measured colours cannot be shown on "
+                           "the patches of this chart, because it was not "
+                           "made with the ChromIQ layout engine. Your "
+                           "measurement is not affected: every patch is still "
+                           "saved and checked."))
             elif not self._patch_missing_warned:
                 # The chart HAS geometry and this one patch is not in it. That
                 # used to return in silence, so the overlay simply stopped
@@ -28951,20 +28950,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                            "display it on the patches"))
             box.setInformativeText(
                 tr("Nothing is wrong with the measurement: it belongs to this "
-                   "chart and every reading in it is valid. It can be built into "
-                   "a profile exactly as it is.\n\n"
-                   "The overlay needs to know where each patch sits on the "
-                   "printed page, and this chart does not carry that "
-                   "information. Charts made by older versions of ChromIQ — "
-                   "before the ChromIQ layout engine — were laid out by "
-                   "ArgyllCMS's printtarg, which does not record the patch "
-                   "positions anywhere, so there is nothing to draw onto.\n\n"
-                   "To see the measured values, open the measurement in "
-                   "Tools ▸ Inspect a measurement, which shows every patch and "
-                   "its colour as a table. If you would like the overlay on a "
-                   "future chart, generate it with the ChromIQ layout engine "
-                   "switched on in Create Chart — those charts save their patch "
-                   "positions beside the chart file."))
+                   "chart, and you can build a profile from it.\n\n"
+                   "To show the measured colours on the patches, ChromIQ has "
+                   "to know where each patch is on the page. This chart does "
+                   "not say so. It was made by ArgyllCMS's printtarg, either "
+                   "by an older ChromIQ or with the ChromIQ layout engine "
+                   "switched off.\n\n"
+                   "To see the measured values, open the measurement in Tools "
+                   "▸ Inspect a measurement. It shows every patch and its "
+                   "colour in a table.\n\n"
+                   "If you want to see the colours on your next chart, leave "
+                   "the ChromIQ layout engine switched on in Create Chart."))
         else:
             box.setWindowTitle(tr("Can't show the overlay"))
             box.setText(tr("This measurement was made for a different chart"))
@@ -29637,9 +29633,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             p.engine_helper = chartread_engine.helper_path()
         except chartread_engine.EngineUnavailable:
             self._log.appendPlainText(
-                tr("[Engine] The ChromIQ chart-reading engine isn't "
-                   "available on this system — using regular chartread. "
-                   "Everything works as before."))
+                tr("[Engine] The ChromIQ chart-reading engine is not "
+                   "available on this computer, so ArgyllCMS's own program "
+                   "chartread reads the chart."))
             return p
         # 4.3.94, re-review R1: a chart with spaced patch names is read only
         # by the engine, so the manager never falls back to stock chartread.

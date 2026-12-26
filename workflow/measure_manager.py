@@ -1432,15 +1432,14 @@ class MeasureManager(QObject):
                     self._backup_partial_ti3(partial)
                     resume_args = args if "-r" in args else ["-r", *args]
                     on_line(tr(
-                        "[Engine] ChromIQ's own measuring engine ran into a "
-                        "problem with your instrument ({reason}) partway through "
-                        "the chart. Don't worry — every strip you have already "
-                        "measured has been saved and will be kept. ChromIQ is "
-                        "now switching to ArgyllCMS's chartread and continuing "
-                        "from exactly where you left off, so just carry on "
-                        "measuring the remaining strips as usual. If this keeps "
-                        "happening, you can turn the ChromIQ engine off for good "
-                        "in Preferences."
+                        "[Engine] ChromIQ's own chart-reading engine had a "
+                        "problem with your instrument ({reason}) in the "
+                        "middle of the chart. Every strip you have measured "
+                        "has been saved and is kept. ChromIQ now goes on with "
+                        "ArgyllCMS's chartread from where you stopped, so "
+                        "just read the remaining strips. If this happens "
+                        "often, you can switch the ChromIQ engine off in "
+                        "Preferences."
                     ).format(reason=shown_reason(reason)))
                     self.engine_fell_back_resumed.emit(reason)
                     self._launch_stock(resume_args, cwd, on_line, _on_finish)
@@ -1465,9 +1464,9 @@ class MeasureManager(QObject):
                 log.warning("engine could not use the instrument (%s) — "
                             "restarting on stock chartread", reason)
                 on_line(tr(
-                    "[Engine] ChromIQ's own measuring engine could not use your "
-                    "instrument ({reason}). Starting again with ArgyllCMS's "
-                    "chartread instead — just carry on measuring as usual."
+                    "[Engine] ChromIQ's own chart-reading engine could not "
+                    "use your instrument ({reason}). ChromIQ starts again "
+                    "with ArgyllCMS's chartread, so just measure as usual."
                 ).format(reason=shown_reason(reason)))
                 self.engine_fell_back.emit(reason)
                 # This is the path Knut's log took at 19:09 (#148): the engine
