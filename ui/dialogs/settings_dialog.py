@@ -3535,28 +3535,34 @@ class SettingsDialog(QDialog):
         self._cal_mode_check = QCheckBox(tr("Enable calibration options"), self)
         cal_tip = TooltipButton(
             tr("Enable Calibration Options"),
-            tr("Unlocks the full printer calibration workflow (printcal / applycal).\n\n"
-            "Most users do NOT need this — consumer and prosumer inkjet printers "
-            "typically produce better results from a direct profiling run without "
-            "any hardware calibration step.\n\n"
-            "Enable this only if you know your printer requires linearisation curves "
-            "before profiling, or if you are an advanced user following an explicit "
-            "ArgyllCMS calibration guide.\n\n"
-            "When active, the tabs switch to their expert layout: the GUIDED "
-            "module is put away, and Create Chart and Measure open on MANUAL "
-            "with every setting visible. (On a verification run, Create Chart "
-            "still offers both MANUAL and FROM PROFILE GAMUT, and opens on "
-            "FROM PROFILE GAMUT — the recommended check.) “Calibration” is "
-            "added to the “Run type” list in the bar above the tabs, and tab "
-            "4 becomes “Calibration & Profiling”: on a Calibration run it "
-            "shows the Create Calibration File module, on a profiling run "
-            "the Build Profile and Apply Calibration modules.\n\n"
-            "Your projects are not changed by switching this on or off — a "
-            "calibration you have already made stays in the project's “cal” "
-            "folder either way, and switching this back on makes it available "
-            "again exactly as you left it."),
+            tr("Unlocks the full printer calibration in ChromIQ. A "
+               "calibration evens out the printer itself before a profile is "
+               "built: equal steps in the numbers then give equal steps on "
+               "paper.\n\n"
+               "**If unsure:** leave this off. Most people do not need it. Photo "
+               "printers that are driven with RGB colours, which is nearly all of "
+               "them at home, are already evened out by their own driver, and a "
+               "plain profile usually serves them best.\n\n"
+               "**When to switch it on:** if your printer's documentation asks "
+               "for a linearisation, if you print through a RIP with the real ink "
+               "channels, or if you follow a guide to ArgyllCMS that calls for a "
+               "calibration.\n\n"
+               "**What changes:**\n"
+               "• “Calibration” is added to the “Run type” list in the bar above "
+               "the tabs.\n"
+               "• Tab 4 becomes “Calibration & Profiling”. On a Calibration run "
+               "it shows the Create Calibration File module, on a profiling run "
+               "the Build Profile and Apply Calibration modules.\n"
+               "• The simpler GUIDED module is put away. Create Chart and Measure "
+               "open on MANUAL, with every setting visible. On a verification run "
+               "Create Chart still offers both MANUAL and FROM PROFILE GAMUT, and "
+               "opens on FROM PROFILE GAMUT, the recommended check.\n\n"
+               "Your projects are not changed by switching this on or off. A "
+               "calibration you have already made stays in the project's “cal” "
+               "folder either way, and switching this back on makes it available "
+               "again exactly as you left it."),
             self,
-            min_width=620,
+            min_width=560,
         )
 
         self._chromiq_refine_check = QCheckBox(
