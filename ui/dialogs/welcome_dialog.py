@@ -1125,14 +1125,19 @@ WORKFLOWS: list[dict] = [
                   "the profile as it is. Applying the calibration there too "
                   "would correct the colour twice.")),)),
             (4, tr("From now on, keep the two in step. Build a fresh profile "
-                "whenever you make a new calibration."),
+                "whenever you make a new Initial calibration. After "
+                "Re-calibrate you can keep your profile."),
              False,
-             ((tr("Why an old profile stops being accurate"),
+             ((tr("When an old profile stops being accurate"),
                tr("A profile describes the printer as it was when you "
-                  "measured it. Make a NEW calibration and every profile you "
-                  "built on the old one now describes a printer that no "
-                  "longer behaves that way. Those profiles keep working; they "
-                  "are simply no longer accurate.")),
+                  "measured it. A NEW Initial calibration sets new goals, and "
+                  "every profile you built on the old one is then no longer "
+                  "accurate. Re-calibrate is different: it brings the printer "
+                  "back to the goals of the first calibration, so your "
+                  "profile stays right. It only needs the new file: load it "
+                  "into your printer or RIP if that applies the calibration, "
+                  "or click “Apply Calibration” again and install the new "
+                  "profile it makes.")),
               (tr("What ChromIQ keeps track of for you"),
                tr("Each run records which calibration it was built with. "
                   "Making a new calibration chart never deletes a calibration "

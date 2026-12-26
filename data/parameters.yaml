@@ -367,9 +367,9 @@ parameters:
 
         **How to find the value:** look in the documents of your printer, paper or RIP (special print software). If they say nothing, print a test sheet with rising amounts of ink and take the highest one that dries cleanly. It differs a lot from paper to paper.
 
-        ArgyllCMS advises to set it at least 10 % higher than the limit you want in the finished profile, so that the profile knows the colours around that limit. ChromIQ also gives this number to ArgyllCMS when it builds the profile.
+        Set exactly the most ink you want in your prints. ChromIQ uses the same number for the finished profile. (ArgyllCMS advises a chart limit 10 % higher than the one of the profile, but ChromIQ has no separate setting for that at present.)
 
-        **Good to know:** if you use a Pre-conditioning Profile (-c) and set nothing here, ArgyllCMS takes the limit from that profile and adds 10 %.
+        **Good to know:** if you use a Pre-conditioning Profile (-c) and set nothing here, ArgyllCMS takes the limit from that profile and adds 10 %. That higher number then also goes into your new profile, and it grows again each time you refine. With CMYK or more inks, set the limit here yourself.
 
     - flag: "__targen_distribution__"
       name: "Patch Distribution"
