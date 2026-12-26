@@ -465,6 +465,22 @@ class _InfoDialog(QDialog):
         scroll.viewport().setStyleSheet("background: transparent;")
         layout.addWidget(scroll, 1)
 
+        if _wrapped_w:
+            # THE WINDOW MUST BE AS WIDE AS THE BODY IT HOLDS. The maximum set
+            # above (720 px at least) leaves 680 for the body once the margins
+            # are off, while a hand-wrapped line may measure up to
+            # _MAX_MEASURED_BODY_PX; and adjustSize() below stops at two thirds
+            # of the screen. Either way the lines were cut at the right edge,
+            # with no way to scroll sideways.
+            m = layout.contentsMargins()
+            need = (_wrapped_w + self._GUTTER + m.left() + m.right()
+                    + scroll.verticalScrollBar().sizeHint().width())
+            _scr = self.screen() or QGuiApplication.primaryScreen()
+            if _scr is not None:
+                need = min(need, _scr.availableGeometry().width())
+            self.setMaximumWidth(max(self.maximumWidth(), need))
+            self.setMinimumWidth(max(min_width, need))
+
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
         bb.rejected.connect(self.accept)
         layout.addWidget(bb)

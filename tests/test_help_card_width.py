@@ -196,3 +196,36 @@ def test_no_hand_picked_widths_are_left_on_the_minus_T_option():
         assert "tooltip_width" not in m.group(0), (
             "the -T option still pins its help-card width by hand"
         )
+
+
+@pytest.mark.parametrize("marked", [False, True])
+def test_no_line_the_card_accepts_is_cut_at_the_right_edge(qapp, marked):
+    """A hand-wrapped line may measure up to `_MAX_MEASURED_BODY_PX`, but the
+    window's maximum width left only 680 px for the body: lines between the
+    two lost their last letters, and there is no scrolling sideways.
+
+    Every width the card accepts is tried, in steps, with a short body (no
+    scrollbar) and a long one (with it).
+    """
+    skip_without_fonts()
+    probe = QLabel("x")
+    fm = QFontMetrics(probe.font())
+    seen = 0
+    for target in range(600, _InfoDialog._MAX_MEASURED_BODY_PX - 4, 12):
+        line = "i"
+        while fm.horizontalAdvance(line + "i") <= target:
+            line += "i"
+        for rows in (3, 90):
+            first = "**Lead:** short" if marked else "short"
+            body = "\n".join([first] + [line] * rows)
+            dlg = _InfoDialog("Title", body, None, 420)
+            dlg.show()
+            qapp.processEvents()
+            label = _body_label(dlg)
+            view = label.parentWidget()
+            assert label.width() <= view.width(), (
+                f"a {target} px line: the body is {label.width()} px wide in a "
+                f"{view.width()} px view, so its right end is cut off")
+            seen += 1
+            dlg.close()
+    assert seen
