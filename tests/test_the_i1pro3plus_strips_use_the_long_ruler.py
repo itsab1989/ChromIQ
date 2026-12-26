@@ -460,6 +460,19 @@ def test_an_old_target_keeps_220_whatever_brings_manual_to_the_p3(
     assert _laid_out(panel.get_recipe().build_kwargs())[1] == 9
 
 
+def test_what_a_record_says_about_the_strip_length():
+    from ui.tabs.tab_chart import TabChart
+    says = TabChart._strip_of_target
+    i1 = {"printtarg-i": {"enabled": True, "value": "i1"}}
+    assert says({}, {}) is None                       # begins now
+    assert says({"guided": _guided_row("i1", "A4")}, i1) is None
+    assert says({}, _P3_ROW) == 0.0
+    assert says({"mode": "manual"}, {}) == 0.0        # an old record, silent
+    assert says({"guided": _guided_row("p3", "A4", auto_strip_mm=475.0)},
+                _P3_ROW) == 475.0
+    assert says({"engine_recipe": _patch_first("A3").to_dict()}, i1) == 475.0
+
+
 def test_a_target_begun_now_keeps_its_long_strips_the_same_ways(
         qapp, store, session):
     _defaults(store, "i1")
@@ -551,12 +564,14 @@ def _ends(kw):
     return la.steps_in_pass, round(top, 1), round(bottom, 1)
 
 
-@pytest.mark.parametrize("paper,old,new", [
-    ("A3", (9, 9.0, 211.0), (17, 20.0, 24.0)),
-    ("594x420", (9, 9.0, 211.0), (17, 20.0, 24.0)),
-    ("329x483", (9, 9.0, 274.0), (20, 20.0, 21.0))])
-def test_a_new_strip_keeps_20_mm_of_bare_paper_at_both_ends(paper, old, new):
-    r = _patch_first(paper, use_instrument_margins=True, margin_top=9.0,
+@pytest.mark.parametrize("paper,top,old,new", [
+    ("A3", 9.0, (9, 9.0, 211.0), (17, 20.0, 24.0)),
+    ("594x420", 9.0, (9, 9.0, 211.0), (17, 20.0, 24.0)),
+    ("329x483", 9.0, (9, 9.0, 274.0), (20, 20.0, 21.0)),
+    ("A4", 40.0, (9, 40.0, 57.0), (10, 40.0, 35.0))])
+def test_a_new_strip_keeps_20_mm_of_bare_paper_at_both_ends(
+        paper, top, old, new):
+    r = _patch_first(paper, use_instrument_margins=True, margin_top=top,
                      margin_right=9.0, margin_bottom=9.0, margin_left=9.0,
                      patch_area_align="top-left")
     assert _ends(r.build_kwargs()) == new
@@ -566,7 +581,7 @@ def test_a_new_strip_keeps_20_mm_of_bare_paper_at_both_ends(paper, old, new):
     assert typed == _ends({**_old(r).build_kwargs(), "max_strip": 475.0})
     assert min(typed[1:]) < 20.0
     free = {**r.build_kwargs(), "nolimit": True}
-    assert _ends(free)[1] == 9.0
+    assert _ends(free)[1] == top
 
 
 def test_guided_strips_have_that_paper_already():
