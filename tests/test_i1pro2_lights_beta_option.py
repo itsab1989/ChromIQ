@@ -377,7 +377,7 @@ def test_the_row_is_off_and_says_what_it_does(dialog):
                    "If you have one, we would be glad to hear how they behave",
                    "changes how ChromIQ talks to the instrument",
                    "recorded sending",
-                   "nothing is ever written into the instrument's memory",
+                   "Nothing is ever written into the instrument's memory",
                    "The instrument lost communication with the computer",
                    "switch this off, unplug the instrument",
                    "Report a Bug",

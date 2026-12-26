@@ -2399,6 +2399,9 @@ class TabProfile(QWidget):
         if not self._confirm_build_from_incomplete(self._cal_ti3_path,
                                                    calibration=True):
             return
+        if not self._confirm_build_from_too_bright(self._cal_ti3_path,
+                                                   calibration=True):
+            return
 
         self._pc_log.clear()
         self._pc_run_btn.setEnabled(False)
@@ -6952,6 +6955,59 @@ class TabProfile(QWidget):
         self.measure_requested.emit()
         return False
 
+    @staticmethod
+    def skips_first_calibration() -> bool:
+        """Is "Skip initial calibration (-N)" on in the Measure tab? The main
+        window puts that tab's own answer here."""
+        return False
+
+    def _confirm_build_from_too_bright(self, ti3, calibration: bool = False
+                                       ) -> bool:
+        """M-BUILD-TOO-BRIGHT (-CAL for printcal): the bare paper in this
+        measurement is brighter than paper can be (`workflow.too_bright`),
+        which a wrong white calibration does. "Go back and measure" (the
+        default, and Escape) builds nothing; "Build anyway" goes ahead and is
+        never asked about these readings again. True when the build may go
+        ahead."""
+        from workflow import too_bright
+        found = too_bright.question(ti3, self._settings)
+        if found is None:
+            return True
+
+        from PyQt6.QtWidgets import QMessageBox
+
+        from core.app_log import line as _line
+        from ui.widgets import (fit_message_box_buttons,
+                                keep_message_box_inside_the_work_area)
+        from workflow import measurement_messages as M
+
+        _line("too bright", when="before a build", **found.log_pairs())
+        too_bright.remember(self._settings, found, kept=False)
+        msg = M.M_BUILD_TOO_BRIGHT_CAL if calibration else M.M_BUILD_TOO_BRIGHT
+        title, body = msg.render(
+            n=found.patches, value=int(found.lowest),
+            recalibrate=M.too_bright_no_cal(self.skips_first_calibration()))
+        box = QMessageBox(self)
+        box.setObjectName("build_too_bright_window")
+        box.setIcon(QMessageBox.Icon.NoIcon)
+        box.setWindowTitle(title)
+        box.setText(title)
+        box.setInformativeText(body)
+        back = box.addButton(tr(M._BUILD_INCOMPLETE_GO_BACK),
+                             QMessageBox.ButtonRole.RejectRole)
+        go = box.addButton(tr("Build anyway"),
+                           QMessageBox.ButtonRole.AcceptRole)
+        box.setDefaultButton(back)
+        box.setEscapeButton(back)
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        fit_message_box_buttons(box)
+        box.exec()
+        if box.clickedButton() is go:
+            too_bright.remember(self._settings, found, kept=True)
+            return True
+        self.measure_requested.emit()
+        return False
+
     def _confirm_building_outside_the_selected_run(self) -> bool:
         """M-BUILD-ELSEWHERE — ask before a build lands in a run the bar does
         not show. True when the build may go ahead."""
@@ -7290,6 +7346,10 @@ class TabProfile(QWidget):
         # the chart's 1944 patches without a word on screen. Asked before
         # anything is archived, like every question here.
         if not self._confirm_build_from_incomplete(self._ti3_path):
+            return
+        # BRIGHTER THAN PAPER CAN BE (Basti, 2026-12-26): a white calibration
+        # taken off the tile makes every reading too bright by one factor.
+        if not self._confirm_build_from_too_bright(self._ti3_path):
             return
         # The profile is written beside the measurement it is built from, so a
         # measurement belonging to another run quietly builds into that run.

@@ -1613,8 +1613,11 @@ LIMITS_PURPOSE_HELP = (
     "neighbour check find most of the others.\n"
     "• Profiling charts made with a pre-conditioning profile, default 20: the "
     "expected colours are close to what your printer really prints.\n"
-    "• Verification charts, default 5: the expected colours come from the "
-    "profile itself, and are the closest of all.\n"
+    "• Verification charts, default 5: for a sheet that ChromIQ itself "
+    "printed, as long as the profile has not changed since. Its expected "
+    "colours come from the profile itself, and are the closest of all. Any "
+    "other verification chart gets one of the two limits for profiling "
+    "charts.\n"
     "• Calibration charts, default 92: their expected colours are an estimate "
     "by ArgyllCMS too.\n\n"
     "ChromIQ sees by itself which kind of chart you measure and takes the "
@@ -2420,6 +2423,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._manager.calibration_prompt.connect(self._on_calibration_prompt)
         self._manager.calibration_wanted_again.connect(
             self._on_calibration_wanted_again)
+        # first, because the next line's window stays open: a strip read
+        # behind it belongs to the new calibration (workflow/too_bright.py)
+        self._manager.calibration_done.connect(self._too_bright_calibrated)
+        self._manager.calibration_request_result.connect(
+            self._too_bright_calibrated)
         self._manager.calibration_done.connect(self._on_calibration_done)
         # A typed engine event is an answer to the last key as much as a
         # prose line is (the helper answers a calibration with events only).
@@ -2489,6 +2497,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._manager.chart_measured.connect(self._on_chart_measured)
         self._manager.chart_reading.connect(self._on_chart_reading)
         self._manager.readings_saved.connect(self._on_readings_saved)
+        # 4.3.131: readings brighter than paper can be
+        self._reset_too_bright()
+        self._manager.strip_measured.connect(self._too_bright_strip)
+        self._manager.patch_measured.connect(self._too_bright_patch)
+        self._manager.chart_measured.connect(self._too_bright_strip)
+        self._manager.readings_saved.connect(self._look_for_too_bright)
         self._manager.autosave_failed.connect(self._on_autosave_failed)
         self._manager.instrument_disconnected.connect(self._on_instrument_disconnected)
         self._manager.device_busy.connect(self._on_device_busy)
@@ -12005,6 +12019,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._session_live = True
         self._gesture_paused = None      # button shortcuts' pause
         self._slip_kept_strips = set()
+        self._reset_too_bright()
         #: R3 (4.3.39): how often each strip was refused with "Reading is
         #: inconsistent" in this measurement.
         self._inconsistent_refusals = {}
@@ -12555,9 +12570,194 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if pending is not None and pending():
             QTimer.singleShot(0, self._ask_read_twice)
             return
+        if getattr(self, "_too_bright_found", None) is not None:
+            # it waited for the window that has just closed; its own closing
+            # comes back here
+            QTimer.singleShot(0, self._ask_too_bright)
+            return
         release = getattr(self._manager, "release_held_strip_move", None)
         if release is not None:
             release()
+
+    # ------------------------------------------------------------------
+    # Brighter than paper can be (4.3.131, workflow/too_bright.py)
+    # ------------------------------------------------------------------
+
+    def _reset_too_bright(self) -> None:
+        """A measurement begins: nothing read, nothing asked."""
+        #: {place: Y} of what was read since the last calibration
+        self._too_bright_read: "dict[str, float]" = {}
+        #: "" / "asked" (once per calibration) / "kept" (never again here)
+        self._too_bright_state = ""
+        self._too_bright_found = None      # a question that waits its turn
+        self._too_bright_open = False      # its window, and Stop's after it
+        self._ending_chosen = False        # Save / Discard and stop answered
+
+    def _too_bright_calibrated(self, result: str = "done", *_args) -> None:
+        """A calibration was done: only later readings count. One that was
+        cancelled, failed or not possible changes nothing, so nobody is asked
+        twice; the "done" that follows a failed one comes by itself."""
+        if result != "done":
+            return
+        self._too_bright_read = {}
+        if self._too_bright_state == "asked":
+            self._too_bright_state = ""
+
+    def _too_bright_strip(self, ev: dict) -> None:
+        for p in ev.get("patches") or ():
+            self._too_bright_patch(p)
+
+    def _too_bright_patch(self, p: dict) -> None:
+        try:
+            self._too_bright_read[str(p.get("loc") or "").strip()] = float(
+                p["xyz"][1])
+        except (AttributeError, KeyError, IndexError, TypeError, ValueError):
+            pass
+
+    def _look_for_too_bright(self, path: str, _n: int = 0) -> None:
+        """The engine has just saved: is what was read since the last
+        calibration brighter than paper can be? The spectra are in the saved
+        file only, and it is opened only when two readings are that bright."""
+        from workflow import too_bright
+        if self._too_bright_state:
+            return
+        bright = [loc for loc, y in self._too_bright_read.items()
+                  if y >= too_bright.LIMIT]
+        if len(bright) < too_bright.MIN_PATCHES:
+            return
+        found = too_bright.question(path, self._settings,
+                                    only=set(self._too_bright_read))
+        if found is None:
+            return
+        try:
+            from core.app_log import line as _line
+            _line("too bright", when="measuring", **found.log_pairs())
+        except Exception:      # noqa: BLE001
+            pass
+        too_bright.remember(self._settings, found, kept=False)
+        self._too_bright_state = "asked"
+        self._too_bright_found = found
+        # never inside the signal: the read's own windows go first
+        QTimer.singleShot(0, self._ask_too_bright)
+
+    def _ask_too_bright(self) -> None:
+        found = self._too_bright_found
+        if found is None:
+            return
+        if getattr(self, "_session_live", True) is False:
+            self._too_bright_found = None      # Build Profile asks then
+            return
+        if self._a_question_is_open():
+            QTimer.singleShot(_QUESTION_WAIT_MS, self._ask_too_bright)
+            return
+        self._too_bright_found = None
+        # as every window over a read: no keys to the engine meanwhile, and
+        # "All Strips Read" waits its turn
+        self._pace_prompt_open = self._too_bright_open = True
+        QApplication.instance().removeEventFilter(self)
+        try:
+            choice = self._too_bright_window(found)
+        finally:
+            self._pace_prompt_open = self._too_bright_open = False
+            QApplication.instance().installEventFilter(self)
+        if choice == "keep":
+            from workflow import too_bright
+            self._too_bright_state = "kept"
+            too_bright.remember(self._settings, found, kept=True)
+        elif choice == "stop":
+            self._too_bright_open = True
+            try:
+                self._on_stop()
+            finally:
+                self._too_bright_open = False
+        if getattr(self, "_all_done_deferred", False):
+            self._all_done_deferred = False
+            if not self._ending_chosen:
+                self._on_all_stripes_done()
+
+    def _after_too_bright(self, show) -> bool:
+        """The window that finishes the chart is due (*show*, a timer's slot).
+        True when it may open now. While the question about too bright readings
+        waits or is open it comes later; once that question led to "Save and
+        stop" or "Discard and stop" it does not come at all."""
+        if (getattr(self, "_too_bright_found", None) is not None
+                or getattr(self, "_too_bright_open", False)):
+            QTimer.singleShot(_QUESTION_WAIT_MS, show)
+            return False
+        if (getattr(self, "_too_bright_state", "")
+                and getattr(self, "_ending_chosen", False)):
+            self._release_reader_after_window()
+            return False
+        return True
+
+    def _too_bright_window(self, found) -> "str | None":
+        """M-TOO-BRIGHT, "These readings are too bright for paper".
+        "stop", "keep", or None when it was closed without an answer: then
+        the measurement goes on, and Build Profile asks."""
+        self._cue_window("INSTRUMENT_ERROR")
+        from PyQt6.QtWidgets import QDialog, QLabel, QVBoxLayout
+
+        from workflow import measurement_messages as M
+        no_cal = self.skips_first_calibration()
+        title, body = M.M_TOO_BRIGHT.render(
+            n=found.patches, value=int(found.lowest),
+            recalibrate=tr(M._TOO_BRIGHT_UNTICK_NO_CAL if no_cal
+                           else M._TOO_BRIGHT_STARTS_WITH_CAL))
+        dlg = QDialog(self)
+        dlg.setObjectName("too_bright_window")
+        dlg.setWindowTitle(title)
+        dlg.setMinimumWidth(560)
+        layout = QVBoxLayout(dlg)
+        layout.setSpacing(16)
+        layout.setContentsMargins(24, 20, 24, 20)
+        text = QLabel(_catalogue_html(title, body), dlg)
+        text.setWordWrap(True)
+        layout.addWidget(text)
+        chosen: "list[str | None]" = [None]
+        stop_btn = QPushButton(tr("Stop measuring"), dlg)
+        keep_btn = QPushButton(tr("Continue anyway"), dlg)
+        stop_btn.setObjectName("primary")
+        stop_btn.setDefault(True)
+
+        def _pick(v):
+            chosen[0] = v
+            dlg.accept()
+        stop_btn.clicked.connect(lambda: _pick("stop"))
+        keep_btn.clicked.connect(lambda: _pick("keep"))
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        for b in (stop_btn, keep_btn):
+            b.setFixedHeight(32)
+            row.addWidget(b)
+        row.addStretch()
+        layout.addLayout(row)
+        tint_dialog_primary(dlg, _TAB_COLOR)
+        self._exec_measurement_window(dlg)
+        return chosen[0]
+
+    def _say_verification_too_bright(self, ti3) -> None:
+        """M-TOO-BRIGHT-VERIFICATION: nothing is built from a verification,
+        so one read without the question above (the i1iO table, ArgyllCMS's
+        own chartread, an import) says it once, when it is filed."""
+        from workflow import measurement_messages as M
+        from workflow import too_bright
+        found = too_bright.question(ti3, self._settings)
+        if found is None or too_bright.was_seen(self._settings, found):
+            return              # nothing to say, or asked while it was read
+        try:
+            from core.app_log import line as _line
+            _line("too bright", when="verification filed", **found.log_pairs())
+        except Exception:      # noqa: BLE001
+            pass
+        too_bright.remember(self._settings, found, kept=True)
+        self._say_on_screen(*M.M_TOO_BRIGHT_VERIFICATION.render(
+            n=found.patches, value=int(found.lowest),
+            recalibrate=M.too_bright_no_cal(self.skips_first_calibration())))
+
+    def skips_first_calibration(self) -> bool:
+        """Would the next Start leave the calibration out (-N)? Build Profile
+        asks too, for its own window about readings that are too bright."""
+        return self._dual_nocal_now()
 
     # ------------------------------------------------------------------
     # Was a strip read twice? (#182, Knut 5963903650 Q5)
@@ -13116,6 +13316,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """Carry out what :meth:`_confirm_end_of_session` returned."""
         if choice is None:
             return                       # the user is carrying on
+        self._ending_chosen = True
         # AN ENDING THE USER CHOSE NEVER CHANGES TAB.
         #
         # Moving to tab 4 by itself is the all-done window's accept button and
@@ -19638,6 +19839,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _show_all_stripes_done_while_held(self) -> None:
         """The timer's slot: the window, then the reader let go."""
+        if not TabMeasure._after_too_bright(
+                self, self._show_all_stripes_done_while_held):
+            return
         try:
             self._show_all_stripes_done()
         finally:
@@ -19648,6 +19852,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         Never on top of another question (4.3.5 beta 5 review): a window
         already open is answered first, and this one follows it."""
+        if not TabMeasure._after_too_bright(
+                self, self._show_patches_left_pending):
+            return
         if (self._runner.is_running and getattr(self, "_session_live", False)
                 and self._a_question_is_open()):
             QTimer.singleShot(_QUESTION_WAIT_MS, self._show_patches_left_pending)
@@ -20518,6 +20725,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         "verification", exc_info=True)
 
         if not quiet:
+            self._say_verification_too_bright(dst)
             self._ask_how_printed(dst)
         # **THE AUTOMATIC REPORT FOLLOWS A VERIFICATION TOO (#182 K13, §13.10,
         # confirmed by Knut 2026-09-23).** A verification never emits

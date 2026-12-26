@@ -726,8 +726,8 @@ def _calculation_note(key) -> str:
         # which is the difference between one new catalogue key and seven.
         return tr(
             "\n\n"
-            "**Why this row has no readings per second:** the other "
-            "instruments keep measuring while you slide them. A CR30 takes "
+            "**Why this row has no readings per second:** the instruments you "
+            "slide over a strip keep measuring as they move. A CR30 takes "
             "exactly one reading each time you press its button, so the cell "
             "shows N/A.\n\n"
             "Driven from a computer over the cable, a CR30 can do about 3.2 "
@@ -794,7 +794,8 @@ def explanation_for(key) -> "tuple[str, str]":
             "for a full strip.\n\n"
             "**Where the numbers come from:** 6 seconds give 600 readings. A "
             "tightly packed i1Pro chart has about 29 patches in a strip, so "
-            "that is about 20 readings for each patch."
+            "that is about 20 readings for each patch. The row starts at 5.0 "
+            "seconds, because it counts a strip of 25 patches."
         ) + closing + _calculation_note(key)
     if key == "i1pro2":
         return tr("i1Pro 2"), tr(
@@ -804,7 +805,9 @@ def explanation_for(key) -> "tuple[str, str]":
             "**Where the numbers come from:** 3 seconds give 600 readings. A "
             "tightly packed chart has 27 to 29 patches in a strip, so that is "
             "about 20 readings for each patch. At 2.5 seconds it would be "
-            "about 17, which is a little thin."
+            "only about 17. The row starts at 2.5 seconds, because it counts "
+            "a strip of 25 patches, and for that length 2.5 seconds are "
+            "enough."
         ) + closing + _calculation_note(key)
     if key == "i1pro3":
         return tr("i1Pro 3"), tr(
@@ -816,7 +819,8 @@ def explanation_for(key) -> "tuple[str, str]":
             "seconds for a full strip.\n\n"
             "**Where the numbers come from:** 2.5 seconds give 1000 readings. "
             "With 29 patches in a strip, that is about 34 readings for each "
-            "patch; with 33 patches, about 30."
+            "patch. A strip of 33 patches needs a little longer, about 2.8 "
+            "seconds, to reach the 33 readings this row starts with."
         ) + closing + _calculation_note(key)
     if key == "i1pro3plus":
         return tr("i1Pro 3 Plus"), tr(

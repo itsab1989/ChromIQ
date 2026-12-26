@@ -6772,6 +6772,112 @@ M_BUILD_INCOMPLETE_CAL = _m(
     count_key="missing", title_one="One patch of this chart has no reading",
     approved=False)
 
+# --- PROPOSED: a measurement brighter than paper can be (4.3.131) ----------
+#: Basti, 2026-12-26: a tester's whole chart was filed 1.55 times too bright
+#: and nothing said so. workflow/too_bright.py decides (and says why it cannot
+#: be set off by brightener or neon paper). M-TOO-BRIGHT is asked while
+#: ChromIQ's engine measures, the M-BUILD ones before a profile or a
+#: calibration is built, M-TOO-BRIGHT-VERIFICATION is a note after a
+#: verification nothing was asked about while it was read. {recalibrate} is
+#: one of the two sentences below; the other three carry the second one, after
+#: a space, only while the option is ticked (:func:`too_bright_no_cal`).
+_TOO_BRIGHT_STARTS_WITH_CAL = (
+    "The new measurement begins with a white tile calibration.")
+_TOO_BRIGHT_UNTICK_NO_CAL = (
+    "Untick “Skip initial calibration (-N)”, so that the new measurement "
+    "begins with a white tile calibration.")
+
+
+def too_bright_no_cal(ticked: bool) -> str:
+    """{recalibrate} of M-BUILD-TOO-BRIGHT, -CAL and -VERIFICATION."""
+    from core.i18n import tr
+    return " " + tr(_TOO_BRIGHT_UNTICK_NO_CAL) if ticked else ""
+
+
+M_TOO_BRIGHT = _m(
+    "M-TOO-BRIGHT",
+    "These readings are too bright for paper",
+    "{n} patches without ink have been read since the last calibration. They "
+    "are at least {value} % as bright as a perfect white, at every colour of "
+    "light. Even very white paper with brighteners does not reach 100 % at "
+    "every colour.\n\n"
+    "The likely reason is the white tile calibration: the instrument may not "
+    "have sat fully on its white tile, or the tile was covered or dirty. Then "
+    "every patch read since that calibration is too bright, and everything "
+    "worked out from these readings would be wrong.\n\n"
+    "What each button does:\n"
+    "•  Stop measuring: the right choice for ordinary paper. In the next "
+    "window, choose “Discard and stop”. It sets aside everything read since "
+    "you pressed Start, good strips too, and a measurement you had before "
+    "comes back. “Save and stop” would keep the wrong readings. {recalibrate} "
+    "Clean the tile, place the instrument flat and fully on it, and start the "
+    "measurement again.\n"
+    "•  Continue anyway: all readings stay, and you carry on. This is right "
+    "if your material really is this bright. Brushed metal or holographic "
+    "foil may be; a paper is not. ChromIQ will not ask about these readings "
+    "again.",
+    approved=False)
+M_BUILD_TOO_BRIGHT = _m(
+    "M-BUILD-TOO-BRIGHT",
+    "This measurement is too bright for paper",
+    "{n} patches without ink in this measurement are at least {value} % as "
+    "bright as a perfect white, at every colour of light. Even very white "
+    "paper with brighteners does not reach 100 % at every colour.\n\n"
+    "The likely reason is the white tile calibration before the measurement: "
+    "the instrument may not have sat fully on its white tile, or the tile was "
+    "covered or dirty. A profile built from these readings would then be "
+    "wrong.\n\n"
+    "What each button does:\n"
+    "•  Go back and measure: the right choice for ordinary paper. Nothing is "
+    "built, and this measurement stays as it is. ChromIQ takes you to the "
+    "Measure tab. Leave “Refine / resume existing measurement (-r)” unticked "
+    "there.{recalibrate} Clean the white tile, place the instrument flat and "
+    "fully on it for the calibration, and measure the whole chart again. "
+    "Readings from another program: calibrate and measure there, then import "
+    "them again.\n"
+    "•  Build anyway: the profile is built from these readings. This is right "
+    "if your material really is this bright. Brushed metal or holographic "
+    "foil may be; a paper is not. ChromIQ will not ask about these readings "
+    "again.",
+    approved=False)
+M_BUILD_TOO_BRIGHT_CAL = _m(
+    "M-BUILD-TOO-BRIGHT-CAL",
+    "This measurement is too bright for paper",
+    "{n} patches without ink in this measurement are at least {value} % as "
+    "bright as a perfect white, at every colour of light. Even very white "
+    "paper with brighteners does not reach 100 % at every colour.\n\n"
+    "The likely reason is the instrument's own calibration before the "
+    "measurement: it may not have sat fully on its white tile, or the tile "
+    "was covered or dirty. A printer calibration made from these readings "
+    "would then be wrong.\n\n"
+    "What each button does:\n"
+    "•  Go back and measure: the right choice for ordinary paper. Nothing is "
+    "made, and this measurement stays as it is. ChromIQ takes you to the "
+    "Measure tab. Leave “Refine / resume existing measurement (-r)” unticked "
+    "there.{recalibrate} Clean the white tile, place the instrument flat and "
+    "fully on it for the calibration, and measure the whole chart again.\n"
+    "•  Build anyway: the printer calibration is made from these readings. "
+    "This is right if your material really is this bright. Brushed metal or "
+    "holographic foil may be; a paper is not. ChromIQ will not ask about "
+    "these readings again.",
+    approved=False)
+M_TOO_BRIGHT_VERIFICATION = _m(
+    "M-TOO-BRIGHT-VERIFICATION",
+    "This verification is too bright for paper",
+    "{n} patches without ink in this measurement are at least {value} % as "
+    "bright as a perfect white, at every colour of light. Even very white "
+    "paper with brighteners does not reach 100 % at every colour.\n\n"
+    "The likely reason is the white tile calibration before the measurement: "
+    "the instrument may not have sat fully on its white tile, or the tile was "
+    "covered or dirty. The report would then show differences that are not on "
+    "your print.\n\n"
+    "The measurement is saved. If you printed on ordinary paper, do not trust "
+    "the result yet.{recalibrate} Clean the white tile, place the instrument "
+    "flat and fully on it for the calibration, and measure the chart again. "
+    "If your material really is this bright, as brushed metal or holographic "
+    "foil may be, you do not need to do anything.",
+    approved=False)
+
 # --- PROPOSED: the Check & Refine result window (#182, the redesign) -------
 #: Knut approved the design on the pictures (#182 5963903650 on 5963737221):
 #: two lists, worst first, a reason for each strip listed first, the choice
@@ -17687,9 +17793,9 @@ M_I1IO_DRIVE_STRIP_OPTION = _m(
     "Now and then a row had to be read again. ChromIQ never guesses a value: "
     "a row that cannot be cut cleanly into its patches is not kept, and you "
     "can read it again, or read it patch by patch. A row that is too long for "
-    "one strip move is read patch by patch by itself. If a strip move might "
-    "still be waiting at the end, ChromIQ tells you to switch the table off "
-    "with its power switch.\n\n"
+    "one strip move is read patch by patch by itself. If the table may still "
+    "have a movement left to make at the end, ChromIQ tells you to switch it "
+    "off with its power switch.\n\n"
     "Every table chart starts ticked, unless you saved another choice for the "
     "table: Save as Defaults on this tab keeps your choice for every table "
     "chart, and Preferences > Beta can change it as well. A project that "
@@ -17713,10 +17819,10 @@ M_I1IO_DRIVE_STRIP_FIRST_TRY = _m(
     "“Patch-by-patch mode (-p)” is off, so the table reads each row as a "
     "strip: the arm drives along the row while the i1Pro 2 reads all the "
     "time, as i1Profiler does. One table owner has read many charts this way. "
-    "Now and then a row had to be read again. ChromIQ offers you every row "
-    "that it cannot cut cleanly into its patches again, or patch by patch. To "
-    "read patch by patch instead, press Not now, tick “Patch-by-patch mode "
-    "(-p)” and press START MEASUREMENT again.",
+    "Now and then a row had to be read again. When ChromIQ cannot cut a row "
+    "cleanly into its patches, it offers to read that row again, or to read "
+    "it patch by patch. To read patch by patch instead, press Not now, tick "
+    "“Patch-by-patch mode (-p)” and press START MEASUREMENT again.",
     approved=False)
 
 #: THE X-Rite i1Pro 2 DUAL SCAN ON THE i1iO 2 TABLE (2026-11-18, a first try; the owner: "you
@@ -20535,6 +20641,8 @@ PIECE_MESSAGES.update({m.id: t for m, t in (
     (M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD, M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD_PIECE))})
 
 CATALOGUE = {m.id: m for m in (
+    M_TOO_BRIGHT, M_BUILD_TOO_BRIGHT, M_BUILD_TOO_BRIGHT_CAL,
+    M_TOO_BRIGHT_VERIFICATION,
     *VERIFY_MODE_MESSAGES,
     M_SCAN_TCA_HINT,
     *SCAN_LONG_BUILD_MESSAGES,

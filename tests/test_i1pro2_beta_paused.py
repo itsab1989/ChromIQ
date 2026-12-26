@@ -355,5 +355,7 @@ def test_the_help_claims_only_what_is_true_about_the_moments():
     h = i1pro2_lights_help()
     assert "each at the moment i1Profiler sent it" not in h
     assert "sends the light patterns that i1Profiler was recorded sending" in h
-    assert "In a few situations the recordings did not show" in h
-    assert "before a second white tile calibration" in h
+    assert "sometimes also at moments when i1Profiler was not seen to send them" in h
+    # facts review 4, D5: what no recording shows is named
+    assert "Three things were not recorded: the blue light on the right-hand side" in h
+    assert "comes from ArgyllCMS" in h and "the shorter red light" in h

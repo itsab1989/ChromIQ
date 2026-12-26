@@ -415,6 +415,8 @@ class MainWindow(QMainWindow):
         self._tab_profile.cal_file_created.connect(self._on_cal_file_created)
         self._tab_profile.cal_chart_requested.connect(self._on_cal_chart_requested)
         self._tab_profile.measure_requested.connect(self._on_measure_requested)
+        self._tab_profile.skips_first_calibration = (
+            self._tab_measure.skips_first_calibration)
         self._tab_measure.proceed_to_profile.connect(self._on_proceed_to_profile)
         self._tab_measure.measurement_active.connect(self._on_measurement_active)
         self._tab_profile.profile_active.connect(self._on_profile_active)

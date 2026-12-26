@@ -225,7 +225,8 @@ def test_the_preferences_row_its_help_and_its_confirmation(qapp, monkeypatch):
         assert not box.isChecked()
         assert "(beta)" in box.text()
         help_text = sd.ruler_check_help()
-        for must in ("never changed", "nothing new is sent", "diagnostics",
+        for must in ("never changes your readings because of the ruler",
+                     "has not been tested", "nothing new is sent", "diagnostics",
                      "serial number", "**Default:** off"):
             assert must in help_text, must
         assert "—" not in help_text + sd.ruler_check_confirmation()

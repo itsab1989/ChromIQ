@@ -391,6 +391,10 @@ DEFAULTS: dict[str, Any] = {
     #: of its own, on purpose: an "i1pro2_red_at_once" = on stored by 4.3.130 is
     #: never read, so the person decides again.
     "i1pro2_red_short_at_once":  False,
+    #: 4.3.131: readings brighter than paper can be that were seen, and those
+    #: the person kept anyway, so nothing is asked twice
+    #: (workflow/too_bright.py). No control in Preferences.
+    "too_bright_marks":          "",
     #: ...and (4.3.53; the owner, 2026-11-20: "repurpose the one waiting time
     #: option to all of the waiting times") the other waits around a reading,
     #: in seconds, each default written once in core/instrument_waits.py: after

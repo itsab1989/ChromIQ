@@ -56,3 +56,33 @@ def test_the_patch_lengths_in_the_help_are_the_ones_create_chart_warns_at(
     assert P.judge(instrument, [min_mm]) is None or P.judge(instrument, [min_mm]).pace
     short = P.judge(instrument, [min_mm - 0.5])
     assert short is not None and not short.pace
+
+
+def test_the_right_button_of_a_too_bright_measurement_is_named():
+    """Facts review 4, W1, and beginner review 4, F1: the next window
+    highlights "Save and stop", which keeps the wrong readings; and a
+    mirror-like foil reads dark at 45/0, not bright."""
+    from workflow import measurement_messages as M
+    asked = M.M_TOO_BRIGHT.body
+    assert "choose “Discard and stop”" in asked
+    assert "“Save and stop” would keep the wrong readings" in asked
+    for m in (M.M_TOO_BRIGHT, M.M_BUILD_TOO_BRIGHT, M.M_BUILD_TOO_BRIGHT_CAL):
+        assert "the right choice for ordinary paper" in m.body
+    for m in (M.M_TOO_BRIGHT, M.M_BUILD_TOO_BRIGHT, M.M_BUILD_TOO_BRIGHT_CAL,
+              M.M_TOO_BRIGHT_VERIFICATION):
+        assert "mirror" not in m.body and "holographic foil" in m.body
+        # unticking -N comes before the instruction to measure
+        measure = max(m.body.find(s) for s in (
+            "measure the whole chart again", "measure the chart again",
+            "start the measurement again"))
+        assert 0 < m.body.index("{recalibrate}") < measure
+
+
+def test_the_verification_limit_says_when_it_applies():
+    """Facts review 4, W2: only a sheet the profile can be asked about gets
+    the limit of 5 (workflow/verify_expected.py)."""
+    from ui.dialogs import settings_dialog as sd
+    from ui.tabs import tab_measure as tm
+    for t in (sd.LIMITS_PURPOSE_HELP, tm.LIMITS_PURPOSE_HELP):
+        assert "for a sheet that ChromIQ itself printed" in t
+        assert "one of the two limits for profiling charts" in t
