@@ -3,8 +3,8 @@ saved before keeps the 220 mm strips it was laid out with.
 
 The ruler takes a scan of 515 mm; the instrument needs 20 mm of clear paper
 before the first and after the last patch (printtarg.c), so patches and spacers
-may take 475 mm. Until 4.3.131 "auto" stopped at 220 mm, the standard ruler's
-number, with "Prioritise patch size" and in Guided. `LayoutRecipe.auto_strip_mm`
+may take 475 mm. Until 4.3.131 "auto" stopped at 220 mm, where ArgyllCMS
+stops, with "Prioritise patch size" and in Guided. `LayoutRecipe.auto_strip_mm`
 says which rule a chart has: absent = saved before = 220 mm.
 """
 from __future__ import annotations

@@ -535,8 +535,8 @@ def hex_capable_instruments() -> "list[str]":
 
 
 #: The i1Pro 3+'s XL scanning ruler (Knut, 2026-09-17): the longest scan, run-up
-#: included. The standard ruler the `260 - lcar - tspa` expression describes
-#: would give it 220 mm of patches.
+#: included. It is the only ruler that comes with it. ArgyllCMS reckons with
+#: the i1Pro's 260 mm (`260 - lcar - tspa`) and so stops at 220 mm of patches.
 P3_XL_RULER_MM = 515.0
 #: The clear paper an i1Pro 3+ needs before the first and after the last patch
 #: (printtarg.c, `lcar` and `tspa` of the i1Pro 3+).

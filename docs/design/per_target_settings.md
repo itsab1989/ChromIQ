@@ -389,6 +389,20 @@ strip of this length has been read with a real i1Pro 3 Plus for it.
   means before: 220 mm**, so a chart, run, preset or saved default of an earlier
   version is laid out as it was, also after an edit and a new save, and a new run
   seeded from an old one (§4a) keeps its 220 too.
+* **One answer for every way Manual comes to the instrument.** A record may hold
+  the Guided row, the recipe, the parameter rows, or only some of them, and
+  Manual's layout may have stood on another instrument. Where the panel or Guided
+  has no value of its own (it follows the other mode or -i, opens on saved
+  defaults, or the layout engine is ticked on), it takes the target's
+  (`_strip_of_target`), absent = 220, never the defaults' and never "a chart begun
+  now". The same for a chart drawn by printtarg in a target with nothing stored.
+* **20 mm of bare paper before the first and after the last patch.** With "Use
+  instrument margins" the page margins decide where a strip starts and ends (9 mm
+  on an A3 or A2 sheet). A chart that carries `auto_strip_mm` keeps at least the
+  instrument's 20 mm at both ends instead, at "auto" with "Prioritise patch size"
+  (`Geom.end_free_mm`). Guided's strips have that paper by their own margins.
+  Decided on 2026-12-26, with the A4 sheet: it takes the long strips too, because
+  the long ruler is the one that comes with the instrument.
 * **Guided** has no control for it and stores it in its row
   (`guided.auto_strip_mm`), Save as Defaults in `chart_auto_strip_mm`; both absent
   in an older store, which means 220 there as well.
@@ -396,8 +410,9 @@ strip of this length has been read with a real i1Pro 3 Plus for it.
   "Prioritise chart area" decide as before; printtarg's own layout keeps
   ArgyllCMS's 220 mm unless its "-P" is ticked; imported pages are drawn again
   with the whole 515 mm, as before.
-* **The way out of an old 220:** type 475 at "Max strip length", or restore the
-  factory defaults.
+* **The way out of an old 220:** in Manual, type 475 at "Max strip length". For
+  new charts, from defaults saved before 4.3.131: choose another instrument, Save
+  as Defaults, start ChromIQ again, choose the i1Pro 3 Plus, Save as Defaults.
 
 (`tests/test_the_i1pro3plus_strips_use_the_long_ruler.py`)
 
