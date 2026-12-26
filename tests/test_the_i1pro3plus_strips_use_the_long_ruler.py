@@ -84,6 +84,7 @@ def test_a_typed_length_and_dont_cap_stand():
     for kw in ({"max_strip_mm": 150.0}, {"max_strip_mm": 500.0},
                {"nolimit": True}):
         new = _patch_first("A2", **kw)
+        new.letters_clear_patches = False       # (a rule of its own)
         assert _laid_out(new.build_kwargs()) == \
             _laid_out(_old(new).build_kwargs()), kw
 
@@ -568,18 +569,21 @@ def _ends(kw):
 
 
 @pytest.mark.parametrize("paper,top,old,new", [
-    ("A3", 9.0, (9, 9.0, 211.0), (17, 20.0, 24.0)),
-    ("594x420", 9.0, (9, 9.0, 211.0), (17, 20.0, 24.0)),
-    ("329x483", 9.0, (9, 9.0, 274.0), (20, 20.0, 21.0)),
+    ("A3", 9.0, (9, 9.0, 211.0), (16, 32.7, 33.3)),
+    ("594x420", 9.0, (9, 9.0, 211.0), (16, 32.7, 33.3)),
+    ("329x483", 9.0, (9, 9.0, 274.0), (19, 32.7, 30.3)),
     ("A4", 40.0, (9, 40.0, 57.0), (10, 40.0, 35.0))])
 def test_a_new_strip_keeps_20_mm_of_bare_paper_at_both_ends(
         paper, top, old, new):
+    """At the top they count from the letters (12.5 mm of paper on A3)."""
     r = _patch_first(paper, use_instrument_margins=True, margin_top=top,
                      margin_right=9.0, margin_bottom=9.0, margin_left=9.0,
                      patch_area_align="top-left")
     assert _ends(r.build_kwargs()) == new
     assert _ends(_old(r).build_kwargs()) == old
     r.letters_clear_patches = False         # (a rule of its own)
+    if top == 9.0:      # …without which they count from the paper's edge
+        assert _ends(r.build_kwargs())[1] == 20.0
     # a typed length, "Don't cap" and "Prioritise chart area" keep the margins
     typed = _ends({**r.build_kwargs(), "max_strip": 475.0})
     assert typed == _ends({**_old(r).build_kwargs(), "max_strip": 475.0})

@@ -205,6 +205,7 @@ def test_a_strip_letter_that_lands_on_a_patch_really_changes_it(tmp_path):
             for _ in range(300)]
     R.write_ti1(R.ChartSpec.new("i1", "A4"), prog, tmp_path / "s.ti1")
     rec = default_recipe("i1", "A4"); rec.randomize = True; rec.seed = 777
+    rec.letters_clear_patches = False      # as a chart saved before 4.3.131
     kw = rec.build_kwargs(); kw["dpi"] = 200
     res = le_chart.build_chart(str(tmp_path / "s.ti1"), tmp_path / "chart", **kw)
     spec = R.ChartSpec.from_ti2(tmp_path / "chart.ti2")

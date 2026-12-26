@@ -1792,6 +1792,11 @@ class ChartCreator:
             kw["clip_content_mode"] = "off" if suppress else "notes"
             if params.instrument == "p3" and params.auto_strip_mm:
                 kw["auto_strip"] = float(params.auto_strip_mm)
+                if not params.is_manual:
+                    # …and the full white below its strip letters (4.3.131,
+                    # `geometry.letters_white_mm`): the letters reach a little
+                    # past the band the layout reserves for them
+                    kw["letters_clear_patches"] = True
         elif params.instrument == "CM":
             density = 3 if params.triple_density else (
                 2 if params.double_density else 1)

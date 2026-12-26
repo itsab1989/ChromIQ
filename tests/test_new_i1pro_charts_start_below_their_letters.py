@@ -1,11 +1,12 @@
-"""A Manual i1Pro or i1Pro 3 Plus chart begun from 4.3.131 on starts its strips
-below its strip letters (decided on 2026-12-26), and no other chart
-moves.
+"""A Manual i1Pro or i1Pro 3 Plus chart begun from 4.3.131 on keeps bare paper
+between its strip letters and its strips, to put the instrument down on
+(decided on 2026-12-26), and no other chart moves.
 
 With "Use instrument margins" the letters hang 4 mm from the paper's edge and
-the strip starts at the top margin. Where the instrument's row says 9 mm (A3,
-A2 and the small papers) the letters were printed on the first spacer, on an
-i1Pro 3 Plus on the first patch too. `letters_clear_patches` in the build
+the strip starts at the top margin. Where the instrument's row says 9 or 6 mm
+(A3, A2 and the small papers) the letters were printed on the first spacer, on
+an i1Pro 3 Plus on the first patch too. The white is the clear length
+ArgyllCMS keeps there (printtarg.c, `lcar`): 10 mm, i1Pro 3 Plus 20 mm. `letters_clear_patches` in the build
 arguments says that a chart was begun since; `instruments.letters_rule_on` when
 it counts, `geometry._law_ends` what it does.
 """
@@ -31,6 +32,8 @@ from workflow.layout_engine.presets import (                    # noqa: E402
 
 BOTH = ("i1", "p3")
 MODES = ("area_first", "patch_first")
+#: printtarg.c, "Leading clear area before first patch"
+WHITE = {"i1": 10.0, "p3": 20.0}
 
 
 def _new(inst, paper, mode, **over):
@@ -74,18 +77,49 @@ def _laid(kw):
 # --- on paper ---------------------------------------------------------------
 @pytest.mark.parametrize("mode", MODES)
 @pytest.mark.parametrize("inst", BOTH)
-def test_no_letter_lies_on_a_patch_or_a_spacer(tmp_path, inst, mode):
+def test_the_full_white_is_below_the_letters(tmp_path, inst, mode):
     """Every paper of the list, one full page, the renderer's own pixels. The
-    helper finds letters on patches; the edge spacer before the first patch is
-    white between black patches, so it is checked by its length."""
+    helper measures from the letters to the first patch; the edge spacer before
+    it is white between black patches, so its length is taken off."""
     for paper in PAPER_SIZES:
         kw = _new(inst, paper, mode).build_kwargs()
         n = _laid(kw)[0]
-        got = measure(dict(kw, dpi=150), n, tmp_path / paper)
+        got = measure(dict(kw, dpi=300), n, tmp_path / paper)
         spacer = instruments.geom_from_build_kwargs(kw).pspa
         assert not got.touches, paper
-        assert got.clear_mm - spacer > 0.0, (paper, got.clear_mm, spacer)
+        assert got.clear_mm - spacer >= WHITE[inst], (
+            paper, got.clear_mm, spacer)
         assert got.patches == n, paper
+
+
+@pytest.mark.parametrize("inst", BOTH)
+def test_guided_charts_have_the_full_white_too(tmp_path, inst):
+    for paper in PAPER_SIZES:
+        kw = engine_build_kwargs(ChartParams(
+            instrument=inst, paper=paper, disable_left_border=False,
+            auto_strip_mm=475.0 if inst == "p3" else 0.0))
+        got = measure(dict(kw, dpi=300), _laid(kw)[0], tmp_path / paper)
+        spacer = instruments.geom_from_build_kwargs(kw).pspa
+        assert got.clear_mm - spacer >= WHITE[inst], (paper, got.clear_mm)
+
+
+@pytest.mark.parametrize("margins", ["row", "6 mm, nobody typed them"])
+@pytest.mark.parametrize("inst", BOTH)
+def test_a_calibration_chart_of_few_patches_has_it_too(tmp_path, inst,
+                                                       margins):
+    """The number of patches decides their size with "Prioritise chart area".
+    The second case is a target whose stored layout has the tick off and the
+    6 mm every recipe starts with (a chart made without choosing margins),
+    after its instrument was changed."""
+    over = {} if margins == "row" else dict(
+        use_instrument_margins=False, margin_top=6.0, margin_right=6.0,
+        margin_bottom=6.0, margin_left=6.0, patch_area_align="center-left")
+    for paper in ("A3", "A4", "4x6"):
+        for n in (12, 63, 70):
+            kw = _new(inst, paper, "area_first", **over).build_kwargs()
+            got = measure(dict(kw, dpi=300), n, tmp_path / f"{paper}{n}")
+            spacer = instruments.geom_from_build_kwargs(kw).pspa
+            assert got.clear_mm - spacer >= WHITE[inst], (paper, n)
 
 
 def test_the_same_charts_without_the_rule_do_have_letters_on_the_strip(
@@ -98,7 +132,7 @@ def test_the_same_charts_without_the_rule_do_have_letters_on_the_strip(
         assert bool(got.touches) == on_patch or inst == "i1", inst
 
 
-# --- only where they would touch ----------------------------------------------
+# --- only where the white is too short ----------------------------------------
 _STYLES = {
     "factory": {},
     "helper markers": {"helper_markers": True},
@@ -112,7 +146,7 @@ _STYLES = {
 
 @pytest.mark.parametrize("style", list(_STYLES))
 @pytest.mark.parametrize("inst", BOTH)
-def test_only_a_chart_whose_letters_touch_is_moved(inst, style):
+def test_only_a_chart_with_too_little_white_is_moved(inst, style):
     moved = 0
     for paper in PAPER_SIZES:
         for mode in MODES:
@@ -122,11 +156,12 @@ def test_only_a_chart_whose_letters_touch_is_moved(inst, style):
             n0, s0, top0, _ends0 = _laid(without)
             n1, s1, top1, ends1 = _laid(kw)
             # (the letters as the rule reckons them: a "Q" among them)
-            if ends1 + geometry.LETTERS_TOUCH_MM <= top0:
+            white = WHITE[inst]
+            if ends1 + white <= top0:
                 assert (n1, s1, top1) == (n0, s0, top0), (paper, mode)
             else:
                 moved += 1
-                assert top1 >= ends1 + geometry.LABEL_INK_CLEARANCE_MM - 1e-3
+                assert top1 >= ends1 + white - 1e-3
                 assert top1 > top0
     assert moved, "this style shows nothing"
 
@@ -141,7 +176,7 @@ def test_letters_switched_off_move_nothing():
 
 
 @pytest.mark.parametrize("typed", [
-    {"use_instrument_margins": False}, {"text_edge_top_mm": 6.0},
+    {"text_edge_top_mm": 6.0},
     {"indicator_size_mm": 5.0}, {"strip_label_offset_mm": 1.0},
     {"strip_label_offset_mm": -1.0}, {"strip_indicator_gap_mm": 1.0}])
 @pytest.mark.parametrize("mode", MODES)
@@ -153,6 +188,76 @@ def test_what_somebody_typed_is_not_overruled(inst, mode, typed):
         without = {k: v for k, v in kw.items() if k != "letters_clear_patches"}
         assert instruments.geom_from_build_kwargs(kw) == \
             instruments.geom_from_build_kwargs(without), (paper, typed)
+
+
+@pytest.mark.parametrize("inst", BOTH)
+def test_a_typed_top_margin_stands_and_one_nobody_typed_does_not(inst):
+    for mode in MODES:
+        r = _new(inst, "A3", mode, use_instrument_margins=False,
+                 margin_top_typed=True)
+        assert "letters_clear_patches" not in r.build_kwargs()
+        assert LayoutRecipe.from_dict(r.to_dict()) == r
+    free = _new(inst, "A3", "area_first", use_instrument_margins=False)
+    assert "margin_top_typed" not in free.to_dict()
+    ticked = _new(inst, "A3", "area_first", margin_top_typed=True)
+    for x in (free, ticked):
+        _n, _s, top, letters = _laid(x.build_kwargs())
+        assert top >= letters + WHITE[inst]
+    old = replace(ticked, letters_clear_patches=False)
+    assert "margin_top_typed" not in old.to_dict()
+
+
+@pytest.mark.parametrize("inst", BOTH)
+def test_the_panel_knows_who_wrote_the_top_margin(qapp, store,
+                                                  session, inst):  # noqa: F811
+    """Typed counts, also beside a layout mode somebody picked and after Save
+    and load; the app's own number, or typing that very number, does not."""
+    store.set("use_chromiq_layout_engine", True)
+    store.set("chart_mode", "manual")
+    t = session()
+    panel = t._manual_layout_panel
+    _pick(panel.instr, inst)
+    _pick(panel.paper, "A3")
+    says = lambda: "letters_clear_patches" in panel.get_recipe().build_kwargs()
+    assert says()
+    panel.use_instr_margins.setChecked(False)
+    own = panel._as_box_shows("t", panel.instrument_row_now()["t"])
+    panel.margins["t"].setValue(own)
+    panel.margins["l"].setValue(12.0)
+    assert says()                                     # only "Left" was typed
+    panel.margins["t"].setValue(own + 1.0)
+    assert not says()
+    _pick(panel.layout_mode, "patch_first")
+    _pick(panel.layout_mode, "area_first")
+    saved = panel.get_recipe()
+    assert saved.margin_top_typed and saved.letters_clear_patches
+    panel.set_recipe(default_recipe("CM", "A4"))
+    assert not panel._top_margin_typed
+    panel.set_recipe(LayoutRecipe.from_dict(saved.to_dict()))
+    assert not says()
+    panel.use_instr_margins.setChecked(True)          # the tick: not typed
+    assert says()
+
+
+def test_a_layout_of_another_instrument_with_typed_margins(qapp, store,
+                                                           session):  # noqa: F811
+    """Turned into an i1Pro's: its typed margins stand, untouched 6 mm do
+    not."""
+    store.set("use_chromiq_layout_engine", True)
+    store.set("chart_mode", "manual")
+    t = session()
+    panel = t._manual_layout_panel
+    for typed in (True, False):
+        cm = replace(default_recipe("CM", "A3"), use_instrument_margins=False,
+                     margins_explicit=typed)
+        panel.set_recipe(cm)
+        _pick(panel.instr, "i1")
+        assert panel.margins["t"].value() == 6.0
+        kw = panel.get_recipe().build_kwargs()
+        assert ("letters_clear_patches" in kw) is not typed
+        t._target_i1_letters = None
+        kw = t._retargeted(cm, "i1", "A3").build_kwargs()
+        assert ("letters_clear_patches" in kw) is not typed
 
 
 # --- no fewer patches -------------------------------------------------------
@@ -170,23 +275,30 @@ def test_no_i1pro3plus_chart_holds_fewer_patches_than_before():
         for kw in guided + manual:
             now, was = _laid(kw), _laid(_before(kw))
             assert now[0] >= was[0], paper
-            if now[1] == was[1]:
-                assert now == was, paper
+            if now[1] == was[1]:        # (but for the "Q" both reckon with)
+                assert now[:3] == was[:3], paper
 
 
-#: what the letters' room costs a sheet that is already full to the last row
-#: (the i1Pro 3 Plus's three smallest papers are not offered in Create Chart)
+#: what the white below the letters costs: (4.3.130, now) per sheet, every
+#: paper that loses patches (the i1Pro 3 Plus's smallest papers are not offered
+#: in Create Chart). White comes before the patch count.
 _COST = {
     ("p3", "patch_first"): {
-        "4x6": (24, 20), "10x15cm": (24, 20), "postcard": (24, 20)},
+        "127x178": (35, 30), "4x6": (24, 20), "10x15cm": (24, 16),
+        "postcard": (24, 16)},
     ("p3", "area_first"): {
-        "483x329": (476, 448), "Legal": (198, 187), "4x6": (28, 24),
-        "10x15cm": (28, 24), "postcard": (28, 24)},
-    ("i1", "patch_first"): {"127x178": (165, 154), "postcard": (96, 88)},
+        "A2": (744, 720), "594x420": (714, 680), "329x483": (450, 414),
+        "483x329": (476, 420), "A3": (336, 320), "11x17": (330, 315),
+        "Legal": (198, 176), "203x254": (120, 110), "127x178": (35, 30),
+        "4x6": (28, 20), "10x15cm": (28, 20), "postcard": (28, 20)},
+    ("i1", "patch_first"): {
+        "203x254": (441, 420), "127x178": (165, 143), "4x6": (96, 88),
+        "10x15cm": (96, 88), "postcard": (96, 80)},
     ("i1", "area_first"): {
-        "594x420": (3036, 2967), "11x17": (1350, 1320),
-        "203x254": (546, 525), "127x178": (187, 176), "4x6": (112, 104),
-        "10x15cm": (112, 104), "postcard": (112, 104)},
+        "A2": (3024, 2976), "594x420": (3036, 2898), "329x483": (1800, 1764),
+        "483x329": (1904, 1848), "A3": (1376, 1344), "11x17": (1350, 1290),
+        "Legal": (792, 770), "203x254": (546, 504), "127x178": (187, 165),
+        "4x6": (112, 96), "10x15cm": (112, 96), "postcard": (112, 96)},
 }
 
 
@@ -200,6 +312,20 @@ def test_what_the_room_for_the_letters_costs(inst, mode):
         if now < was:
             lost[paper] = (was, now)
     assert lost == _COST[inst, mode]
+
+
+@pytest.mark.parametrize("inst", BOTH)
+def test_a4_letter_and_every_guided_sheet_lose_no_patch(inst):
+    for paper in ("A4", "A4R", "Letter", "LetterR"):
+        for mode in MODES:
+            kw = _new(inst, paper, mode).build_kwargs()
+            assert _laid(kw)[0] >= _laid(_before(kw))[0], (paper, mode)
+    for paper in PAPER_SIZES:
+        for lb in (False, True):
+            kw = engine_build_kwargs(ChartParams(
+                instrument=inst, paper=paper, disable_left_border=lb,
+                auto_strip_mm=475.0 if inst == "p3" else 0.0))
+            assert _laid(kw)[0] >= _laid(_before(kw))[0], paper
 
 
 def test_no_offered_i1pro3plus_sheet_has_fewer_patches_by_patch_size(
@@ -304,11 +430,14 @@ def test_the_patch_set_editor_never_begins_a_chart_with_it(
         src.count("rec.letters_clear_patches = False") == 4
 
 
-def test_guided_and_the_built_in_presets_never_ask_for_it():
+def test_the_built_in_presets_and_an_old_guided_chart_never_ask_for_it():
+    """Guided asks for it on a new i1Pro 3 Plus chart only: the i1Pro's has
+    the white anyway."""
     import ui.tabs.tab_chart as T
-    for inst in BOTH:
-        assert "letters_clear_patches" not in engine_build_kwargs(
-            ChartParams(instrument=inst, paper="A3", auto_strip_mm=475.0))
+    for inst, mm in (("i1", 475.0), ("i1", 0.0), ("p3", 0.0), ("p3", 475.0)):
+        assert ("letters_clear_patches" in engine_build_kwargs(ChartParams(
+            instrument=inst, paper="A3", auto_strip_mm=mm))) == (
+                inst == "p3" and mm > 0)
     seen = 0
     for val in vars(T).values():
         for p in (val.values() if isinstance(val, dict) else
@@ -441,7 +570,7 @@ def test_an_old_target_is_opened_and_then_a_new_one_begun(
     if inst == "p3":
         assert r.auto_strip_mm == 475.0
         _pick(panel.layout_mode, "patch_first")
-        assert _laid(panel.get_recipe().build_kwargs())[1] == 17
+        assert _laid(panel.get_recipe().build_kwargs())[1] == 16
     # …and the old one opened again is what it was
     _open(t, old_ui(), row)
     assert "letters_clear_patches" not in panel.get_recipe().build_kwargs()

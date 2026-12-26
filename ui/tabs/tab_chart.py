@@ -9827,6 +9827,7 @@ class TabChart(QWidget):
         # (Knut: don't transfer the non-1:1 field when it would clobber).
         cur_m = float(g("-m", 6) or 6)
         snap_m = getattr(self, "_pt_margin_at_switch", None)
+        top_typed = None
         if snap_m is not None and int(round(cur_m)) == int(snap_m):
             margins = dict(
                 margin_top=cur.margin_top, margin_right=cur.margin_right,
@@ -9837,6 +9838,8 @@ class TabChart(QWidget):
             margins = dict(
                 margin_top=cur_m, margin_right=cur_m, margin_bottom=cur_m,
                 margin_left=cur_m, border=cur_m, use_instrument_margins=False)
+            # typed, unless it is the 6 mm printtarg's box starts with
+            top_typed = abs(cur_m - 6.0) > 1e-6
 
         recipe = replace(
             cur,
@@ -9862,8 +9865,12 @@ class TabChart(QWidget):
             recipe = replace(recipe, auto_strip_mm=self._auto_strip_here())
         if (recipe.instrument in ("i1", "p3")
                 and getattr(cur, "instrument", None) != recipe.instrument):
-            recipe = replace(recipe, letters_clear_patches=self.
-                             _strip_letters_here(recipe.instrument))
+            from workflow.layout_engine.presets import with_strip_letters_mark
+            recipe = with_strip_letters_mark(
+                replace(recipe, letters_clear_patches=False),
+                self._strip_letters_here(recipe.instrument))
+        if top_typed is not None and recipe.instrument in ("i1", "p3"):
+            recipe = replace(recipe, margin_top_typed=top_typed)
         return recipe
 
     def _convert_engine_to_printtarg(self) -> None:
@@ -10614,6 +10621,7 @@ class TabChart(QWidget):
         0 mm gaps or a ColorMunki's patch width are no FD-9 layout, the same
         rule as choosing the FD-9 in the panel (review of #214, H1)."""
         from dataclasses import replace
+        from workflow.layout_engine.presets import with_strip_letters_mark
         eng = _engine_instrument(instr)
         paper = str(paper or recipe.paper)
         if eng == "FD9" and getattr(recipe, "instrument", None) != "FD9":
@@ -10637,12 +10645,16 @@ class TabChart(QWidget):
                     self._on_log_line(said)
             return out
         if eng == "p3" and getattr(recipe, "instrument", None) != "p3":
-            return replace(recipe, instrument=eng, paper=paper,
-                           auto_strip_mm=self._auto_strip_here(),
-                           letters_clear_patches=self._strip_letters_here(eng))
+            return with_strip_letters_mark(
+                replace(recipe, instrument=eng, paper=paper,
+                        auto_strip_mm=self._auto_strip_here(),
+                        letters_clear_patches=False),
+                self._strip_letters_here(eng))
         if eng == "i1" and getattr(recipe, "instrument", None) != "i1":
-            return replace(recipe, instrument=eng, paper=paper,
-                           letters_clear_patches=self._strip_letters_here(eng))
+            return with_strip_letters_mark(
+                replace(recipe, instrument=eng, paper=paper,
+                        letters_clear_patches=False),
+                self._strip_letters_here(eng))
         return replace(recipe, instrument=eng, paper=paper)
 
     def _sync_engine_panel_selection(self, instr: "str | None" = None,
@@ -11055,10 +11067,10 @@ class TabChart(QWidget):
             d["clip_content_when_on"] = "notes"
         # what "auto" means for an i1Pro 3 Plus strip (4.3.131) is a
         # difference only where "auto" is what decides, and the strip letters'
-        # rule that came with it only under "Use instrument margins"
-        if not d.get("use_instrument_margins"):
-            if d.get("instrument") in ("i1", "p3"):
-                d.pop("letters_clear_patches", None)
+        # rule that came with it only where no "Top" margin was typed
+        if d.pop("margin_top_typed", None) and not d.get(
+                "use_instrument_margins"):
+            d.pop("letters_clear_patches", None)
         if (d.get("layout_mode") == "area_first" or d.get("max_strip_mm")
                 or d.get("nolimit")):
             d.pop("auto_strip_mm", None)
@@ -13503,13 +13515,15 @@ class TabChart(QWidget):
             own = vars(self).get("_target_i1_letters")
             if own is None:
                 return recipe
-            from dataclasses import replace
-            return replace(recipe, letters_clear_patches=bool(own))
+            from workflow.layout_engine.presets import with_strip_letters_mark
+            return with_strip_letters_mark(recipe, bool(own))
         mm = vars(self).get("_target_auto_strip_mm")
         if mm is None or getattr(recipe, "instrument", None) != "p3":
             return recipe
         from dataclasses import replace
-        return replace(recipe, auto_strip_mm=mm, letters_clear_patches=mm > 0)
+        from workflow.layout_engine.presets import with_strip_letters_mark
+        return with_strip_letters_mark(replace(recipe, auto_strip_mm=mm),
+                                       mm > 0)
 
     def _guided_long_strips(self, instrument) -> bool:
         """A Guided i1Pro 3 Plus chart begun from 4.3.131 on. The grey, white
@@ -21254,6 +21268,7 @@ class TabChart(QWidget):
             if instr == "p3" and guided and self._guided_auto_strip():
                 # as the build has it (`_engine_build_kwargs`)
                 kw["auto_strip"] = self._guided_auto_strip()
+                kw["letters_clear_patches"] = True
         elif instr == "CM":
             kw["density"] = 3 if td else (2 if dd else 1)
             if dd and not td:

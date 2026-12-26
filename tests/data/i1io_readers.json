@@ -357,6 +357,11 @@
    }
   },
   "workflow/layout_engine/area_fit.py": {
+   "_derive_below_the_letters: piece_mm_of": {
+    "calls": 1,
+    "is": "piece",
+    "XRISIS": "piece"
+   },
    "_derive_area_patch_size: piece_mm_of": {
     "calls": 1,
     "is": "piece",
@@ -490,6 +495,11 @@
     "XRISIS": "piece"
    },
    "clip_lines_cut_across: piece_mm_of": {
+    "calls": 1,
+    "is": "piece",
+    "XRISIS": "piece"
+   },
+   "_strips_on_a_page: piece_mm_of": {
     "calls": 1,
     "is": "piece",
     "XRISIS": "piece"

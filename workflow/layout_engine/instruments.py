@@ -1154,19 +1154,18 @@ def letters_rule_on(kw: dict) -> bool:
 
     Guided CR30 / SpectroScan: since 4.3.96. The i1Pro and i1Pro 3+ since
     4.3.131, and there only while nobody typed what decides where the letters
-    and the strip meet: "Use instrument margins" is ticked (the margins come
-    from the instrument's row, not from the four boxes), and "T" under "Text
-    distance from edge", the label's size, its offset and the gap below the
-    letters are at the values a new chart has. A value typed equal to that one
-    is the same chart and counts as not typed. Otherwise the chart is laid out
-    as typed and "Measured from Preview" warns."""
+    and the strip meet: "T" under "Text distance from edge", the label's size,
+    its offset and the gap below the letters are at the values a new chart has.
+    A value typed equal to that one is the same chart and counts as not typed.
+    A typed "Top" margin is answered before (`LayoutRecipe.margin_top_typed`):
+    such a recipe hands the mark on to no layout. Otherwise the chart is laid
+    out as typed and "Measured from Preview" warns."""
     if kw.get("letters_clear_patches") is not True:
         return False
     inst = str(kw.get("instrument") or "")
     if inst in LETTERS_CLEAR_INSTRUMENTS:
         return True
     return (inst in ("i1", "p3")
-            and kw.get("use_instrument_margins") is True
             and abs(float(kw.get("text_edge_top") or 4.0) - 4.0) < 1e-6
             and not float(kw.get("indicator_size_mm") or 0.0)
             and not float(kw.get("strip_label_offset_mm") or 0.0)

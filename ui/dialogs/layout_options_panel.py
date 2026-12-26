@@ -1412,6 +1412,8 @@ class LayoutOptionsPanel(QWidget):
         #: replace margins nobody chose and never ones somebody did (Basti,
         #: 2026-09-24, B8-965).
         self._margins_chosen = False
+        #: The same for the "Top" box alone (`LayoutRecipe.margin_top_typed`)
+        self._top_margin_typed = False
         #: The margin boxes a PERSON typed into, by edge ("t", "r", "b", "l";
         #: Basti's ruling P7 of 2026-12-05, "untyped boxes follow"): on an
         #: i1iO change of patch shape with "Use instrument margins" off, only
@@ -2050,14 +2052,16 @@ class LayoutOptionsPanel(QWidget):
                        "is not always filled. “Max strip length” and “Don't "
                        "cap strip length” change this.\n\n"
                        "**Strip letters on an i1Pro or i1Pro 3 Plus chart:** "
-                       "on a large or a very small sheet the instrument's "
-                       "top margin is too small for the letters. With “Use "
-                       "instrument margins” ticked, a new chart then starts "
-                       "its strips a little lower, just below the letters. "
-                       "If you type a margin, a text distance, or a size or "
-                       "an offset for the letters, your numbers are kept, "
-                       "and “Measured from Preview” tells you when letters "
-                       "lie on the patches.\n\n"
+                       "you put the instrument down on the paper between the "
+                       "letters and the first patch, so a new chart keeps "
+                       "that paper empty: 10 mm for the i1Pro, 20 mm for the "
+                       "i1Pro 3 Plus. On a large or a very small sheet the "
+                       "top margin alone is too small for this. The strips "
+                       "then start lower, and the sheet may hold fewer "
+                       "patches. If you type a “Top” margin, a text distance, "
+                       "or a size or an offset for the letters, your numbers "
+                       "are kept, and “Measured from Preview” tells you when "
+                       "letters lie on the patches.\n\n"
                        "With both, “Measured from Preview” shows the margins "
                        "the sheet really has."), self))
         # PATCH-FIRST FIELDS, IN BASIC, BESIDE THE MODE THAT NEEDS THEM.
@@ -4467,6 +4471,8 @@ class LayoutOptionsPanel(QWidget):
                      if b is box), None)
         if not self._loading:
             self._margins_chosen = True
+            if edge == "t":
+                self._top_margin_typed = True
             if edge is not None:
                 self._i1io_typed_edges.add(edge)
         elif edge is not None:
@@ -7530,6 +7536,16 @@ class LayoutOptionsPanel(QWidget):
         box = self.margins[k]
         shown = float(f"{float(v):.{box.decimals()}f}")
         return min(max(shown, box.minimum()), box.maximum())
+
+    def _top_is_the_rows(self) -> bool:
+        """Whether the "Top" box holds the instrument's own number: typed or
+        not, that is the chart the tick makes."""
+        try:
+            row = self._instrument_margins_now().get("t")
+            return (row is not None and abs(self._as_box_shows("t", row)
+                                            - self.margins["t"].value()) < 1e-6)
+        except Exception:      # noqa: BLE001 -- no row: it was typed
+            return False
 
     def _sync_instr_margins(self, *_a) -> None:
         """When "Use instrument margins" is on, fill the four margins from the
@@ -10804,6 +10820,14 @@ class LayoutOptionsPanel(QWidget):
         # them chosen (B8-965): typed 6/6/6/6 is still typed tomorrow.
         _lx = bool(getattr(r, "layout_explicit", False))
         self._margins_chosen = _lx or bool(getattr(r, "margins_explicit", False))
+        # a chart with the strip letters' mark says it for its "Top" box; any
+        # other recipe somebody chose may have a typed one (`presets.
+        # with_strip_letters_mark`)
+        self._top_margin_typed = (
+            bool(getattr(r, "margin_top_typed", False))
+            if (r.instrument in ("i1", "p3")
+                and getattr(r, "letters_clear_patches", False) is True)
+            else self._margins_chosen)
         # P7 (Basti, 2026-12-05): the boxes the save's person typed into
         self._i1io_typed_edges = set(str(getattr(r, "i1io_margins_typed", "")
                                          or ""))
@@ -11214,6 +11238,9 @@ class LayoutOptionsPanel(QWidget):
                 r.letters_clear_patches = _said[1]
             elif _here is not None:
                 r.letters_clear_patches = bool(_here(r.instrument))
+            r.margin_top_typed = bool(
+                r.letters_clear_patches and not r.use_instrument_margins
+                and self._top_margin_typed and not self._top_is_the_rows())
         if getattr(self, "_isis_support", False):
             # the i1iSis chart's own options (a Beta), for its recipe only
             self._isis_apply_to_recipe(r)

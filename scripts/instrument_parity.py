@@ -187,6 +187,11 @@ NOT_A_CANDIDATE = {
                      "for on an i1Pro 3 Plus chart begun from 4.3.131 on, "
                      "never an option a person sets; tests/test_the_"
                      "i1pro3plus_strips_use_the_long_ruler.py",
+    "margin_top_typed": "bookkeeping: whether a person typed the Top margin "
+                        "of an i1Pro / i1Pro 3 Plus chart whose strip starts "
+                        "below its letters, never an option a person sets; "
+                        "tests/test_new_i1pro_charts_start_below_their_"
+                        "letters.py",
     "letters_clear_patches": "bookkeeping: a Guided CR30 / SpectroScan chart "
                              "begun from 4.3.96 on, and a Manual i1Pro / "
                              "i1Pro 3 Plus one from 4.3.131 on, keeps its "

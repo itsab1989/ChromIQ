@@ -401,9 +401,10 @@ strip of this length has been read with a real i1Pro 3 Plus for it.
   on an A3 or A2 sheet). A chart that carries `auto_strip_mm` keeps at least the
   instrument's 20 mm at both ends instead, at "auto" with "Prioritise patch size"
   (`Geom.end_free_mm`), **where its strip is longer than 4.3.130 would have made
-  it**. Where the 20 mm would leave no more patches than the old strip had, the
-  sheet is the one of 4.3.130, in the same place (A4 landscape 112, Letter
-  landscape 105): the rule never costs a patch. Guided's strips have that paper by their own margins.
+  it**. Where the 20 mm would leave no more patches than the old strip has, the
+  strip is that one, in its place (A4 landscape 112, Letter landscape 105): this
+  rule never costs a patch. At the top the 20 mm count from the strip letters
+  (§1.13), not from the paper's edge. Guided's strips have that paper by their own margins.
   Decided on 2026-12-26, with the A4 sheet: it takes the long strips too, because
   the long ruler is the one that comes with the instrument.
 * **Guided** has no control for it and stores it in its row
@@ -419,40 +420,54 @@ strip of this length has been read with a real i1Pro 3 Plus for it.
 
 (`tests/test_the_i1pro3plus_strips_use_the_long_ruler.py`)
 
-### 1.13 ⏳ Awaiting confirmation: a new i1Pro chart starts below its strip letters (4.3.131)
+### 1.13 ⏳ Awaiting confirmation: a new i1Pro chart keeps white below its strip letters (4.3.131)
 
 **Confirmed by:** *nobody yet.*
 
 With "Use instrument margins" the strip letters hang 4 mm from the paper's edge
 and the strips start at the top margin of the instrument's row in Preferences.
-Where that row says 9 mm (i1Pro and i1Pro 3 Plus: A3 and Tabloid portrait, A2,
-A3+, Legal, 8 x 10 in and smaller) a new chart at its factory settings printed
-the letters on the first spacer, on an i1Pro 3 Plus on the first patch too.
-Decided on 2026-12-26 for 4.3.131, not yet confirmed: new charts are to be clear.
+Where that is 9 mm (i1Pro and i1Pro 3 Plus: A3 and Tabloid portrait, A2, A3+,
+Legal) or 6 mm (8 x 10 in and smaller) a new chart at its factory settings
+printed the letters on the first spacer, on an i1Pro 3 Plus on the first patch
+too. Sebastian, 2026-12-26: *"there should be space between the labels and the
+patches so the instrument starts on paper white"*. That asks for it; the result
+has not been confirmed.
 
-* **Which charts.** New MANUAL charts of Create Chart for the i1Pro and the i1Pro
-  3 Plus, "Prioritise chart area" and "Prioritise patch size". The recipe says it
+* **How much white.** The clear length ArgyllCMS keeps before the first patch
+  (printtarg.c, `lcar`; `Geom.lcar`): 10 mm for the i1Pro with its 4.5 mm opening,
+  20 mm for the i1Pro 3 Plus with its 8 mm one, from the lowest ink of the letters
+  to the first spacer or patch (`geometry.letters_white_mm`). White comes before
+  the patch count.
+* **Which charts.** New charts of Create Chart for the i1Pro and the i1Pro 3 Plus,
+  both layout modes, Profiling, Verification and Calibration. The recipe says it
   with `letters_clear_patches` (4.3.96's field for Guided CR30 / SpectroScan);
-  absent = as before. Guided keeps clear by its own margins. The patch set editor
-  begins its charts without it.
-* **What moves.** Only the top of the strips, only where a letter's ink would come
-  within 0.1 mm of the strip, its first spacer included; the strip then starts
-  0.5 mm below the ink (`LABEL_INK_CLEARANCE_MM`). A chart whose letters are clear
-  is the same to the last number. The letters are reckoned with a "Q" among
-  them whatever the number of strips, so the patch count of a full page, asked
-  before the number is known, is the one that is built (as 4.3.96).
-* **What somebody typed stands** (`instruments.letters_rule_on`), and "Measured
-  from Preview" warns as before: the rule is off when "Use instrument margins" is
-  not ticked (the four boxes are typed then), and when "T" under "Text distance
-  from edge", the letters' size, their offset or the gap below them is not what a
-  new chart has. A typed value that equals the factory one cannot be told from it
-  and counts as not typed. The margins of the Preferences row count as the
-  instrument's, also where a person changed that row.
-* **The price.** Most sheets keep their number of patches. A sheet that was full
-  to the last row loses one row: with "Prioritise chart area" the i1Pro on A2
-  landscape, Tabloid, 8 x 10 in and smaller and the i1Pro 3 Plus on A3+ landscape
-  and Legal; with "Prioritise patch size" the i1Pro on 5 x 7 in and the postcard,
-  the i1Pro 3 Plus on no paper it is offered. The test file lists the numbers.
+  absent = as before. The patch set editor begins its charts without it. A Guided
+  i1Pro chart has the white by its own margins and does not carry it; a Guided
+  i1Pro 3 Plus chart begun since does.
+* **What moves.** Only the top of the strips, only where there is less white. A
+  chart that has it is the same to the last number. The letters are reckoned with
+  a "Q" among them whatever the number of strips, so the patch count of a full
+  page, asked before the number is known, is the one that is built (as 4.3.96).
+* **One exception, open.** Guided on A4 landscape and 203 x 254 mm with the i1Pro
+  3 Plus keeps the sheet of 4.3.130 (112 and 90 patches): every letter of page 1
+  has 20.0 mm there, but a "Q" on a later page has 18.8 mm, and the full 20 mm
+  would cost a row (96 and 80 patches).
+* **What somebody typed stands**, and "Measured from Preview" warns as before when
+  letters lie on patches. The rule is off when "T" under "Text distance from edge",
+  the letters' size, their offset or the gap below them is not what a new chart has
+  (`instruments.letters_rule_on`), and when a person typed the "Top" margin with
+  "Use instrument margins" not ticked (`LayoutRecipe.margin_top_typed`). A typed
+  value that equals the factory one, or a "Top" that equals the instrument's row,
+  is the same chart and counts as not typed. Margins nobody typed do not switch it
+  off: a target begun without choosing any (6 mm all round, not ticked) whose
+  instrument is changed gets the white. A layout somebody chose for another
+  instrument counts as typed, because it cannot say. The Preferences row counts as
+  the instrument's, also where a person changed it.
+* **The price.** With "Prioritise patch size" the i1Pro loses a row on 8 x 10 in and
+  smaller, the i1Pro 3 Plus on no paper it is offered. With "Prioritise chart area"
+  every sheet with a 9 or 6 mm top margin loses 2 to 14 percent (i1Pro A3 1376,
+  now 1344; i1Pro 3 Plus A3 336, now 320). A4 and Letter lose none. The test file
+  lists every number.
 * **The target's own answer** takes the same ways as §1.12's strip length: recipe,
   else the target's record (`_i1_letters_of_target`; the i1Pro 3 Plus's own
   `auto_strip_mm`, both rules being of the same version), absent = no, else a

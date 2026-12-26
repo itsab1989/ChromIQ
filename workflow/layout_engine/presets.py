@@ -462,9 +462,16 @@ class LayoutRecipe:
     #: Written only for these two, "i1" and "p3", and only when True.
     #: i1Pro and i1Pro 3 Plus: a MANUAL chart begun from 4.3.131 on (decided
     #: on 2026-12-26), never one of the patch set editor; its patches
-    #: move only where a letter would touch them and only while nothing that
-    #: decides it was typed (`instruments.letters_rule_on`).
+    #: move only where the white below the letters would be too short to put
+    #: the instrument down on (`geometry.letters_white_mm`) and only while
+    #: nothing that decides it was typed (`instruments.letters_rule_on`).
     letters_clear_patches: bool = False
+    #: …and whether a person typed the "Top" margin of such a chart (i1Pro and
+    #: i1Pro 3 Plus with the mark above): then it is not overruled, under an
+    #: unticked "Use instrument margins". Its own field, because
+    #: `margins_explicit` is not written beside `layout_explicit`. Written only
+    #: beside the mark and only when True.
+    margin_top_typed: bool = False
     #: i1iO: which pieces a sheet larger than the table is divided into, "" =
     #: automatic. A STORED CHART's recipe holds the division it was made with
     #: (`workflow.i1io.pieces.Plan.token`); read from a chart without one it is
@@ -864,6 +871,9 @@ class LayoutRecipe:
         if (self.instrument not in ("CR30", "SS", "i1", "p3")
                 or not self.letters_clear_patches):
             d.pop("letters_clear_patches", None)
+        if (self.instrument not in ("i1", "p3") or not self.margin_top_typed
+                or not self.letters_clear_patches):
+            d.pop("margin_top_typed", None)
         if not auto_strip_of(self.auto_strip_mm, self.instrument):
             d.pop("auto_strip_mm", None)
         if self.instrument != "IO2" or not str(
@@ -947,6 +957,8 @@ class LayoutRecipe:
                 kw["i1io_i1profiler_grid_refused"])
         if "letters_clear_patches" in kw:
             kw["letters_clear_patches"] = kw["letters_clear_patches"] is True
+        if "margin_top_typed" in kw:
+            kw["margin_top_typed"] = kw["margin_top_typed"] is True
         if "auto_strip_mm" in kw:
             kw["auto_strip_mm"] = auto_strip_of(kw["auto_strip_mm"],
                                                 str(kw.get("instrument")))
@@ -1436,7 +1448,10 @@ class LayoutRecipe:
             kw["i1io_i1profiler_grid_refused"] = _refused_code_of(
                 self.i1io_i1profiler_grid_refused)
         if (self.instrument in ("CR30", "SS", "i1", "p3")
-                and self.letters_clear_patches):
+                and self.letters_clear_patches
+                and not (self.margin_top_typed
+                         and self.instrument in ("i1", "p3")
+                         and not self.use_instrument_margins)):
             kw["letters_clear_patches"] = True
         # i1Pro 3+: only for a chart begun from 4.3.131 on (see the field).
         _auto = auto_strip_of(self.auto_strip_mm, self.instrument)
@@ -1524,6 +1539,20 @@ BARBIERI_FIELD_DEFAULTS: dict = {
     "barbieri_marks": True,
     "barbieri_size": "",
 }
+
+
+def with_strip_letters_mark(recipe: LayoutRecipe, on: bool) -> LayoutRecipe:
+    """*recipe*, an i1Pro's or i1Pro 3 Plus's, with the target's answer about
+    its strip letters (`LayoutRecipe.letters_clear_patches`). A recipe that did
+    not have the mark cannot say whether its "Top" margin was typed; one whose
+    layout or margins somebody chose counts as typed, so nothing a person
+    entered is overruled."""
+    from dataclasses import replace
+    if on and not recipe.letters_clear_patches:
+        recipe = replace(recipe, margin_top_typed=bool(
+            recipe.margin_top_typed or recipe.margins_explicit
+            or recipe.layout_explicit))
+    return replace(recipe, letters_clear_patches=bool(on))
 
 
 def default_recipe(instrument: str = "i1", paper: str = "A4", *, mode: str | None = None

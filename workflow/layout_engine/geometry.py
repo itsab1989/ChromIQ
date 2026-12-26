@@ -400,9 +400,10 @@ def _top_reserve_for_the_letters(g, mints: float, *,
     labels, Q included, below the band's anchor. Patch-first hangs that anchor
     from the top margin (`strip_label_leader_top_mm`), and the white the
     letters keep from the first patch is `LABEL_INK_CLEARANCE_MM`, as on a
-    turned honeycomb.
+    turned honeycomb. (An i1Pro or i1Pro 3+ asks `_top_below_the_letters`.)
     """
-    if not getattr(g, "letters_clear_patches", False) or margins_are_law:
+    if (not getattr(g, "letters_clear_patches", False) or margins_are_law
+            or g.key in ("i1", "p3")):
         return mints
     reach = float(getattr(g, "label_ink_reach_mm", 0.0) or 0.0)
     if reach <= 0.0:                      # letters off: nothing to keep clear
@@ -411,9 +412,49 @@ def _top_reserve_for_the_letters(g, mints: float, *,
                + LABEL_INK_CLEARANCE_MM)
 
 
-#: Letters closer to the strip than this would meet it on the page (about one
-#: pixel at 300 dpi, where both are drawn on whole pixels).
-LETTERS_TOUCH_MM = 0.1
+#: Added to the white below the letters where a strip of the i1Pro or the
+#: i1Pro 3+ has to move, so that the letters, the spacer and the patches, each
+#: drawn on whole pixels, never leave less than the white itself. A strip that
+#: has the white already stays where it is.
+LETTERS_WHITE_SLACK_MM = 0.2
+
+
+def letters_white_mm(g) -> float:
+    """The bare paper an i1Pro or i1Pro 3+ chart keeps between the lowest ink
+    of its strip letters and its first patch or edge spacer, where the
+    instrument is put down and calms before the first patch: the clear length
+    ArgyllCMS keeps there itself (printtarg.c, `lcar`: 10 mm for the i1Pro's
+    4.5 mm opening, 20 mm for the i1Pro 3+'s 8 mm one)."""
+    return g.lcar
+
+
+def _top_below_the_letters(g, ph: float, top: float, bottom: float,
+                           cap: float) -> float:
+    """The top reserve of an i1Pro or i1Pro 3+ strip of at most *cap* mm
+    between *top* and *bottom*: *top* itself, or, where the strip would start
+    less than `letters_white_mm` below the ink of its letters, the place that
+    much below them (`Geom.letters_clear_patches`, new charts from 4.3.131 on,
+    `instruments.letters_rule_on`; every other chart gets *top* back). White
+    comes before the patch count."""
+    if not (getattr(g, "letters_clear_patches", False)
+            and g.key in ("i1", "p3") and g.label_ink_reach_mm > 0.0):
+        return top
+    # from the page's edge, without the chart's own offset, which moves the
+    # letters and the strip together
+    ends = (strip_label_leader_top_mm(g) - g.offset_y + g.label_ink_reach_mm
+            + letters_white_mm(g))
+    begins = top
+    if not g.fill_beyond_ruler:
+        # (a strip that does not fill the room is placed in it, as `placement`
+        # places it; "Prioritise chart area" fills it)
+        steps = _steps_in(g, min(cap, ph - top - bottom))
+        block = (steps * (g.plen + g.pspa)
+                 + (g.pspa if g.edge_spacers else -g.pspa))
+        begins += _align_fractions(g.patch_area_align)[0] * (
+            ph - top - block - bottom)
+    if ends <= begins + 1e-6:
+        return top
+    return max(top, ends + LETTERS_WHITE_SLACK_MM)
 
 
 def _steps_in(g, arowl: float) -> int:
@@ -425,6 +466,24 @@ def _steps_in(g, arowl: float) -> int:
                g.mxpprow)
 
 
+def _top_with_a_band(g, ph: float, mints: float, minbs: float) -> float:
+    """The same where the letters have a band of their own above the strip
+    (Guided, and "Prioritise patch size" with typed margins). That band and
+    `lcar` leave the white already, but for the letters' real ink, which
+    reaches a little lower than the band.
+
+    An i1Pro 3+ strip is not shortened below the one of 4.3.130 for that: A4
+    Landscape and 203 x 254 mm would lose a whole row (112 patches would be 96)
+    for the tail of a "Q" on a later page, 18.8 mm above its strip where every
+    letter of the first page has 20.0 mm."""
+    top = _top_below_the_letters(g, ph, mints, minbs, g.mxrowl)
+    if g.end_free_mm > 0.0 and (
+            _steps_in(g, min(g.mxrowl, ph - top - minbs))
+            < _steps_in(g, min(g.short_strip_mm, ph - mints - minbs))):
+        return mints
+    return top
+
+
 def _law_ends(g, ph: float, mints: float, minbs: float
               ) -> "tuple[float, float, float]":
     """``(top, bottom, longest)`` of a strip where the margins are the law:
@@ -432,44 +491,30 @@ def _law_ends(g, ph: float, mints: float, minbs: float
     changes them, and the most a strip may take of the room between them (mm).
     Every chart saved before has neither rule and gets its margins back.
 
-    1. THE i1Pro 3+'s 20 mm (`Geom.end_free_mm`). They are kept only by a strip
-       that is longer than 4.3.130 would have made it. Where they would leave
-       no more patches than its short strip had (A4 and Letter Landscape), the
-       strip is that one, in its place: no sheet holds fewer patches.
-    2. THE STRIP LETTERS OF THE i1Pro AND THE i1Pro 3+
-       (`Geom.letters_clear_patches`, `instruments.letters_rule_on`). They hang
-       from the page's edge here and used to be printed on the first spacer or
-       patch where the top margin is small (A3, A2). Only then the strip starts
-       below them, by the same white as on every other chart.
+    1. WHITE BELOW THE STRIP LETTERS of the i1Pro and the i1Pro 3+
+       (`_top_below_the_letters`). The letters hang from the page's edge here,
+       and where the top margin is small (A3, A2) they were printed on the
+       first spacer or patch, or left no white to put the instrument down on.
+    2. THE i1Pro 3+'s 20 mm at both ends (`Geom.end_free_mm`), at the top
+       counted from the letters by rule 1. They are kept only by a strip that
+       is longer than 4.3.130 would have made it. Where that leaves no more
+       patches than its short strip (A4 and Letter Landscape), the strip is the
+       short one, in its place.
     """
     longest = math.inf if g.fill_beyond_ruler else g.mxrowl
-    if g.end_free_mm > 0.0:
-        top, bottom = max(mints, g.end_free_mm), max(minbs, g.end_free_mm)
-        both = 2.0 * g.hxeh
-        if (_steps_in(g, min(longest, ph - top - bottom - both))
-                > _steps_in(g, min(g.short_strip_mm,
-                                   ph - mints - minbs - both))):
-            mints, minbs = top, bottom
-        else:
-            longest = g.short_strip_mm
-    if (getattr(g, "letters_clear_patches", False)
-            and g.key in ("i1", "p3") and g.label_ink_reach_mm > 0.0):
-        # both from the page's edge, without the chart's own offset, which
-        # moves the letters and the strip together
-        ends = (strip_label_leader_top_mm(g) - g.offset_y
-                + g.label_ink_reach_mm)
-        begins = mints
-        if not g.fill_beyond_ruler:
-            # (a strip that does not fill the room is placed in it, as
-            # `placement` places it; "Prioritise chart area" fills it)
-            steps = _steps_in(g, min(longest, ph - mints - minbs))
-            block = (steps * (g.plen + g.pspa)
-                     + (g.pspa if g.edge_spacers else -g.pspa))
-            fv = _align_fractions(g.patch_area_align)[0]
-            begins = mints + fv * (ph - mints - block - minbs)
-        if ends + LETTERS_TOUCH_MM > begins:
-            mints = max(mints, ends + LABEL_INK_CLEARANCE_MM)
-    return mints, minbs, longest
+    if g.end_free_mm <= 0.0:
+        return (_top_below_the_letters(g, ph, mints, minbs, longest), minbs,
+                longest)
+    both = 2.0 * g.hxeh
+    bottom = max(minbs, g.end_free_mm)
+    top = _top_below_the_letters(g, ph, max(mints, g.end_free_mm), bottom,
+                                 longest)
+    short_top = _top_below_the_letters(g, ph, mints, minbs, g.short_strip_mm)
+    if (_steps_in(g, min(longest, ph - top - bottom - both))
+            > _steps_in(g, min(g.short_strip_mm,
+                               ph - short_top - minbs - both))):
+        return top, bottom, longest
+    return short_top, minbs, g.short_strip_mm
 
 
 def _is_fd9(geom) -> bool:
@@ -567,6 +612,7 @@ def compute(geom: Geom, paper_w_mm: float, paper_h_mm: float, npat: int,
         mints = _top_reserve_for_the_letters(
             g, mints + g.strip_indicator_gap,
             margins_are_law=False) - g.strip_indicator_gap
+        mints = _top_with_a_band(g, ph, mints, minbs)
         arowl = ph - mints - minbs - 2.0 * g.hxeh - g.strip_indicator_gap
     # The physical ruler cap (i1Pro 240 mm jig etc.) applies in patch-first mode —
     # ALSO when "Use instrument margins" makes the margins the law (its "max strip
@@ -755,6 +801,7 @@ def placement(geom: Geom, paper_w_mm: float, paper_h_mm: float, layout: Layout) 
                                               margins_are_law=False)
         # mirrors `compute()` (Guided CR30 / SS from 4.3.96)
         mints = _top_reserve_for_the_letters(g, mints, margins_are_law=False)
+        mints = _top_with_a_band(g, ph, mints, minbs)
     # The strip block carries a leading + trailing spacer only when edge spacers
     # are on; off, those gaps are reclaimed (matching compute()), so the first
     # patch sits at the block top. _lead is the leading gap.
