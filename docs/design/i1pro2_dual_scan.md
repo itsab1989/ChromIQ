@@ -329,7 +329,7 @@ never on a real instrument. Code: `workflow/dual_scan/session.py` (the rules),
 `tests/test_i1pro2_dual_scan_ui.py`.
 
 * **Where it is switched on.** Preferences > Beta, "X-Rite i1Pro 2: also M1 and M2, by a dual
-  scan (beta, first try)", indented under "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan" and
+  scan (beta)", indented under "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan" and
   greyed (keeping its value) while that is off, because the dual scan ends in that Beta's files.
   Turning it on asks for the own-risk confirmation, as the other instrument Betas do. Its (i)
   holds the cost sentence of section 6. Off (either switch): no `--dual-*` argument, no note, no

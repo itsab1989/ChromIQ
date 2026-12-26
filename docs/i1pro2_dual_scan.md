@@ -57,7 +57,7 @@ measurement: with it on, ChromIQ does not start the measurement and says why (si
 
 Open **Preferences > Beta** and switch on **"X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from
 every scan (beta)"**, then the switch under it, **"X-Rite i1Pro 2: also M1 and M2, by a dual scan
-(beta, first try)"**. A window first says what the option does and asks you to confirm it. The ⓘ
+(beta)"**. A window first says what the option does and asks you to confirm it. The ⓘ
 beside each switch explains it in more detail.
 
 Beside the switch, in the same line, a list chooses **when the dual scan runs** (since 4.3.54):
@@ -97,7 +97,7 @@ build from M1 or M2).
 after each other, and all three conditions come from that one measurement.
 
 The line under the log says what will happen. When the dual scan will run, it says **"Dual scan
-(beta, first try): each strip is read twice, on the ruler"**, and the log explains it: first as
+(beta): each strip is read twice, on the ruler"**, and the log explains it: first as
 usual with the lamp, then once more over the same strip with the UV light, without lifting the
 instrument. When it will not run, the line says why, for example **"Dual scan: not used, because
 M0 is chosen"**, **"Dual scan: cannot run while “High resolution spectral mode (-H)” is on"**, or

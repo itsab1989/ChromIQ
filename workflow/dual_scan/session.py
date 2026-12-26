@@ -434,8 +434,7 @@ def calibration_ok(ev: dict) -> bool:
 
 def switch_label() -> str:
     """The Preferences > Beta switch, as it is named everywhere."""
-    return tr("X-Rite i1Pro 2: also M1 and M2, by a dual scan (beta, first "
-              "try)")
+    return tr("X-Rite i1Pro 2: also M1 and M2, by a dual scan (beta)")
 
 
 def parent_label() -> str:
