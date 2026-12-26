@@ -5777,16 +5777,23 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             label=tr("XRGA instrument correction (-A)"),
             tooltip_title=tr("XRGA Correction (-A)"),
             tooltip_body=(
-                tr("Applies a colorimetric correction to convert between\n"
-                "spectrophotometer calibration standards.\n\n"
-                "Different instrument generations use slightly different white\n"
-                "references. XRGA standardisation corrects for these offsets:\n\n"
-                "  N = No correction   (default — use for modern instruments)\n"
-                "  A = XRGA   (X-Rite Global Reference Architecture)\n"
-                "  X = XRDI   (older X-Rite reference)\n"
-                "  G = GMDI   (GretagMacbeth reference)\n\n"
-                "Only change this if you are combining measurements from\n"
-                "instruments of different generations or manufacturers.")
+                tr("X-Rite and Gretag-Macbeth once used slightly different "
+                   "calibration standards for their instruments. After the two "
+                   "companies joined, X-Rite made one common standard from them, "
+                   "called XRGA. This option converts your readings from one "
+                   "standard to another.\n\n"
+                   "**If unsure:** leave it at None. The readings then stay as your "
+                   "instrument gives them.\n\n"
+                   "• **None:** no conversion.\n"
+                   "• **XRGA:** the standard of the i1Pro 2, i1Pro 3, "
+                   "ColorMunki and i1Studio.\n"
+                   "• **XRDI:** the older X-Rite standard.\n"
+                   "• **GMDI:** the older Gretag-Macbeth standard, "
+                   "used by the first i1Pro (Rev A to D) and the SpectroScan.\n\n"
+                   "**When to change it:** if you put readings of an older and a "
+                   "newer instrument side by side, for example a first i1Pro and an "
+                   "i1Pro 3. Choose XRGA for both. The conversion is not perfect, but "
+                   "it brings the two closer together.")
             ),
             widget=xrga_combo,
         ))
