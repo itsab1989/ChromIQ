@@ -489,6 +489,9 @@ def compute(geom: Geom, paper_w_mm: float, paper_h_mm: float, npat: int,
         # the band. Margins are still law: this only ever pushes the ink DOWN.
         mints = _top_reserve_for_a_turned_hex(g, mints, txhi,
                                               margins_are_law=True)
+        # (the i1Pro 3+'s run-up, `Geom.end_free_mm`; `placement` agrees)
+        mints = max(mints, g.end_free_mm)
+        minbs = max(minbs, g.end_free_mm)
         arowl = ph - mints - minbs - 2.0 * g.hxeh
     else:
         # Default (printtarg-style): the margins are floored by the instrument's
@@ -684,6 +687,8 @@ def placement(geom: Geom, paper_w_mm: float, paper_h_mm: float, layout: Layout) 
         # 0.978 mm off the bottom margin on A4 Rotated.
         mints = _top_reserve_for_a_turned_hex(g, mints, txhi,
                                               margins_are_law=True)
+        mints = max(mints, g.end_free_mm)
+        minbs = max(minbs, g.end_free_mm)
     else:
         mints = max(g.margin_t + txhi + g.lcar, eff_lspa) + g.strip_indicator_gap
         minbs = max(g.margin_b, g.tspa, g.bottom_reserve_mm)
