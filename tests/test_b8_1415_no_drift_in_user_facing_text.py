@@ -226,7 +226,7 @@ def test_the_collector_sees_the_surfaces_it_claims():
                             "truly neutral") for s in en), "tr() literals"
     assert any("whose instrument slid off the strip" in s for s in en), \
         "the measurement-windows help (core/measure_windows.py)"
-    assert any("randomises patch positions" in s for s in en), \
+    assert any("the patches are mixed on the sheet" in s for s in en), \
         "data/parameters.yaml"
     de = german_texts()
     assert any("von echt neutral entfernt haben" in s for s in de), \
