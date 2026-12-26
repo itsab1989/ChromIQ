@@ -197,25 +197,80 @@ def previous_unusable_text(path: "str | Path") -> str:
     ).format(path=path)
 
 
-def result_spoiled_text(kept: "str | Path | None") -> str:
-    """printcal finished, but its new curves would spoil every print."""
+def result_spoiled_text(state: "str | None") -> str:
+    """printcal finished, but its new curves would spoil every print. *state*
+    says what is on the disk now (one of the texts below)."""
     from core.i18n import tr
     text = tr(
         "ArgyllCMS finished, but ChromIQ checked the new calibration and it "
         "is wrong: at least one curve does not get stronger from light to "
         "dark. Every print made with it would have been spoiled, so ChromIQ "
-        "has thrown the new file away.")
-    if kept is not None:
-        text += " " + tr("Your earlier calibration file is still there, "
-                         "unchanged:\n{path}").format(path=kept)
+        "does not use it.")
+    if state:
+        text += "\n\n" + state
     return text + "\n\n" + tr(
         "**The usual reason** is the measurement: the wrong chart was "
         "measured, the chart was printed with colour management switched on, "
-        "or an ink was missing.\n\n"
+        "or an ink was missing. It also happens when a goal of 0 % is set for "
+        "an ink, or when the chart was made for Video RGB instead of Print "
+        "RGB.\n\n"
         "**What to do now:** look at the printed calibration chart. Each ink "
         "should run evenly from light to dark. If it does not, print the "
         "chart again and measure it again. If it does, check that the "
-        "measurement chosen above belongs to this chart.")
+        "measurement chosen above belongs to this chart, and that no ink has "
+        "a goal of 0 %.")
+
+
+def stopped_early_text() -> str:
+    from core.i18n import tr
+    return tr("ArgyllCMS stopped before the new calibration file was "
+              "finished. The lines in the log above may say why.")
+
+
+def no_file_text() -> str:
+    from core.i18n import tr
+    return tr("ChromIQ has deleted the unusable new file. There was no "
+              "calibration file here before.")
+
+
+def old_file_back_text(path: "str | Path") -> str:
+    from core.i18n import tr
+    return tr("Your earlier calibration file is still there, "
+              "unchanged:\n{path}").format(path=path)
+
+
+def old_file_is_a_copy_text(path: "str | Path", copy: "str | Path") -> str:
+    from core.i18n import tr
+    return tr(
+        "**Your earlier calibration is safe, but not in its usual place.** "
+        "ChromIQ could not put it back, because the disk is full or another "
+        "program has the file open. Please do not use this file, if it is "
+        "there:\n{path}\n\n"
+        "Your earlier calibration is here:\n{copy}\n\n"
+        "Close the other program or make some room on the disk. Then copy "
+        "the earlier file over the first one.").format(path=path, copy=copy)
+
+
+def bad_file_stays_text(path: "str | Path") -> str:
+    from core.i18n import tr
+    return tr(
+        "ChromIQ could not delete the unusable new file, probably because "
+        "another program has it open. Please do not use it, and delete it "
+        "yourself:\n{path}").format(path=path)
+
+
+def no_copy_text(path: "str | Path", folder: "str | Path",
+                 reason: object) -> str:
+    """The old .cal could not be copied, so printcal is not started."""
+    from core.i18n import tr
+    return tr(
+        "Before a calibration file is replaced, ChromIQ keeps a copy of it. "
+        "That copy could not be made, so nothing was started and your "
+        "calibration file is unchanged:\n{path}\n\n"
+        "**The reason:** {reason}\n\n"
+        "**What to do now:** check that your disk is not full and that "
+        "ChromIQ may write to this folder, then try again:\n{folder}"
+    ).format(path=path, reason=reason, folder=folder)
 
 
 def backwards_text(path: "str | Path") -> str:

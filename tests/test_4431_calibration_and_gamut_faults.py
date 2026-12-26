@@ -15,6 +15,7 @@ The real-ArgyllCMS half is skipped without it; every call has a timeout.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -80,6 +81,10 @@ def _cal(tag: str) -> str:
             'END_DATA\nCAL\nBEGIN_DATA_FORMAT\nCMY_I_DE CMY_C_DE CMY_M_DE '
             'CMY_Y_DE\nEND_DATA_FORMAT\nBEGIN_DATA\n0 0 0 0\n1 60 70 80\n'
             'END_DATA\n')
+
+
+#: One whose curves turn light into dark.
+BAD = _cal("bad").replace("0 0 0 0\n1 1 1 1\n", "0 1 1 1\n1 0 0 0\n")
 
 
 # --- a ---------------------------------------------------------------------
@@ -187,6 +192,134 @@ def test_nothing_is_kept_when_nothing_was_replaced(ti3):
     r, _ = _run(ti3, _Runner(), mode="initial", dry_run=True)
     assert r.kept_cal is None
     assert not (ti3.parent / "old").exists()
+
+
+class _Ends:
+    """printcal that does *act* to the .cal and ends with *code*."""
+
+    is_running = False
+
+    def __init__(self, act, code=0):
+        self.act, self.code, self.saw, self.ran = act, code, None, False
+
+    def run(self, tool, args, cwd, on_line, on_finish):
+        self.ran = True
+        cal = Path(cwd) / (args[-1] + ".cal")
+        # what is on the disk while printcal works
+        self.saw = [p.read_text() for p in cal.parent.glob("old/*/*.cal")]
+        self.act(cal)
+        on_finish(self.code)
+
+
+@pytest.mark.parametrize("mode", ["recalibrate", "initial", "imitation"])
+def test_the_copy_is_there_before_printcal_starts(ti3, mode):
+    """ChromIQ killed, or the power gone, in the middle: an old whole file
+    is on the disk."""
+    cal = ti3.with_suffix(".cal")
+    cal.write_text(_cal("old"))
+    run = _Ends(lambda p: p.write_text(_cal("new")))
+    r, _ = _run(ti3, run, mode=mode, prev_cal=str(cal))
+    assert run.saw == [_cal("old")]
+    assert r.kept_cal.read_text() == _cal("old")
+
+
+@pytest.mark.parametrize("act,code,changed", [
+    (lambda p: p.write_text(_cal("new")[:90]), 1, True),   # half a file
+    (lambda p: p.write_text(_cal("new")), -15, True),   # cancelled at the end
+    (lambda p: p.unlink(), 1, True),
+    (lambda p: None, 1, False),                         # nothing done
+    (lambda p: None, -15, False),                       # cancelled
+    (lambda p: p.write_text(BAD), 0, True),             # wrong result
+], ids=["half", "cancelled", "deleted", "untouched", "stopped", "wrong"])
+def test_a_run_that_fails_leaves_everything_as_it_was(ti3, act, code,
+                                                      changed):
+    cal = ti3.with_suffix(".cal")
+    cal.write_text(_cal("old"))
+    os.utime(cal, (1e9, 1e9))
+    r, got = _run(ti3, _Ends(act, code), mode="recalibrate", prev_cal=str(cal))
+    assert got is None and r.outcome is None and r.kept_cal is None
+    assert cal.read_text() == _cal("old") and cal.stat().st_mtime == 1e9
+    assert not (ti3.parent / "old").exists()
+    said = r.primary_failure()
+    assert bool(said) == changed
+    if said:
+        assert f"still there, unchanged:\n{cal}" in said[1]
+
+
+def test_an_old_folder_with_other_copies_stays(ti3):
+    cal = ti3.with_suffix(".cal")
+    cal.write_text(_cal("old"))
+    other = ti3.parent / "old" / "2026-01-01_000000" / "x.cal"
+    other.parent.mkdir(parents=True)
+    other.write_text("mine")
+    _run(ti3, _Ends(lambda p: None, 1), mode="recalibrate", prev_cal=str(cal))
+    assert [p.name for p in (ti3.parent / "old").rglob("*.cal")] == ["x.cal"]
+
+
+def test_no_copy_no_start(ti3):
+    cal = ti3.with_suffix(".cal")
+    cal.write_text(_cal("old"))
+    (ti3.parent / "old").write_text("a file in the way")
+    run = _Ends(lambda p: p.write_text(_cal("new")))
+    r, got = _run(ti3, run, mode="recalibrate", prev_cal=str(cal))
+    assert not run.ran and not r.started and got is None
+    assert cal.read_text() == _cal("old")
+    assert "nothing was started" in r.primary_failure()[1]
+    assert (ti3.parent / "old").read_text() == "a file in the way"
+
+
+@pytest.mark.parametrize("act,code", [
+    (lambda p: p.write_text(BAD), 0), (lambda p: p.write_text("half"), 1)])
+def test_when_the_old_file_cannot_be_put_back(ti3, monkeypatch, act, code):
+    """Full disk or open elsewhere: the copy stays, and the window says so."""
+    cal = ti3.with_suffix(".cal")
+    cal.write_text(_cal("old"))
+
+    def no(*_a, **_k):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(PC.os, "replace", no)
+    monkeypatch.setattr(PC.Path, "write_bytes", no)
+    r, _ = _run(ti3, _Ends(act, code), mode="recalibrate", prev_cal=str(cal))
+    copy = next((ti3.parent / "old").rglob("*.cal"))
+    assert copy.read_text() == _cal("old") and r.kept_cal == copy
+    text = r.primary_failure()[1]
+    assert str(copy) in text and "not in its usual place" in text
+    assert "unchanged" not in text and "thrown" not in text
+
+
+def test_a_file_that_is_open_elsewhere_is_written_instead(ti3, monkeypatch):
+    """Windows: moving over an open file fails, writing into it may not."""
+    cal = ti3.with_suffix(".cal")
+    cal.write_text(_cal("old"))
+
+    def no(*_a, **_k):
+        raise PermissionError(13, "in use")
+    monkeypatch.setattr(PC.os, "replace", no)
+    r, _ = _run(ti3, _Ends(lambda p: p.write_text(BAD)), mode="recalibrate",
+                prev_cal=str(cal))
+    assert cal.read_text() == _cal("old")
+    assert "still there, unchanged" in r.primary_failure()[1]
+    assert not (ti3.parent / "old").exists()
+
+
+def test_a_first_calibration_that_fails_leaves_no_file(ti3, monkeypatch):
+    cal = ti3.with_suffix(".cal")
+    r, _ = _run(ti3, _Ends(lambda p: p.write_text("half"), 1), mode="initial")
+    assert not cal.exists()
+    assert "no calibration file here before" in r.primary_failure()[1]
+
+    def no(*_a, **_k):
+        raise PermissionError(13, "in use")
+    monkeypatch.setattr(PC.Path, "unlink", no)
+    r, _ = _run(ti3, _Ends(lambda p: p.write_text("half"), 1), mode="initial")
+    text = r.primary_failure()[1]
+    assert cal.exists() and "could not delete" in text and str(cal) in text
+
+
+def test_the_wrong_result_window_names_the_other_two_causes(ti3):
+    r, _ = _run(ti3, _Ends(lambda p: p.write_text(BAD)), mode="initial")
+    text = r.primary_failure()[1]
+    assert "when a goal of 0 % is set" in text and "Video RGB" in text
 
 
 @pytest.mark.parametrize("outcome,window,writes", [

@@ -2407,7 +2407,10 @@ class TabProfile(QWidget):
             self._pc_progress.set_value(0)
             self._pc_run_btn.setEnabled(True)
             if cal_path is None:
-                self._pc_log.appendPlainText("\n[ERROR] printcal failed — see output above.")
+                self._pc_log.appendPlainText(
+                    "\n[ERROR] printcal failed — see output above."
+                    if self._printcal_runner.started else
+                    tr("[ERROR] Nothing was started. No file was changed."))
                 self._pc_log.ensureCursorVisible()
                 failure = self._printcal_runner.primary_failure()
                 if failure is not None:
