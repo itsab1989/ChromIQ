@@ -1075,15 +1075,17 @@ TRIED_NOTE = (
     "With a real instrument, two printed A4 sheets have been compared so far, "
     "each with 22 strips of 30 patches, read by hand with one i1Pro 2. "
     "i1Profiler put all 660 patches of each sheet in the right place, and its "
-    "readings agreed closely with ChromIQ's. An i1Pro 3 has not been tried "
-    "yet. Please check the result before you rely on it.")
+    "readings agreed closely with ChromIQ's, in M0 and also in M1 and M2 "
+    "(with ChromIQ's dual scan): the typical difference was 0.1 to 0.3 ΔE00. "
+    "An i1Pro 3 has not been tried yet. Please check the result before you "
+    "rely on it.")
 
 #: The rule for spacers (both notes and the tooltip).
 SPACERS_RULE = (
-    "Spacers between the patches are fine as long as they are at most 1 mm "
-    "wide. i1Profiler does not draw them in its own chart, but that does no "
-    "harm: only the number of patches in a row and their order have to match "
-    "your sheet.")
+    "Spacers, the narrow bars between two patches, are fine as long as they "
+    "are at most 1 mm wide. i1Profiler does not draw them in its own chart, "
+    "but that does no harm: only the number of patches in a row and their "
+    "order have to match your sheet.")
 
 #: How far that rule has been tried (the note of a chart with spacers, and
 #: the tooltip).
