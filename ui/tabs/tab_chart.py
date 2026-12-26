@@ -8543,19 +8543,18 @@ class TabChart(QWidget):
         m_notes_row.addWidget(self._manual_chart_notes_insert_btn)
         m_notes_row.addWidget(TooltipButton(
             tr("Chart Notes"),
-            tr("Optional free-text label stamped onto the right edge of the chart "
-            "TIFFs alongside the targen and printtarg commands that produced them. "
-            "Useful for recording the exact printer/paper combination this chart "
-            "was made for, so you can match it to the right ICC profile months "
-            "later. Patch pixels are not modified: only the white margin to the "
-            "right of the patches is stamped.\n\n"
-            "IT IS PRINTED IN THE “SHEET TEXT” FONT AND SIZE, under Expert "
-            "Options, so you control how it looks. With Size on “auto” it "
-            "shrinks to fit the right margin and stops at 7 pt; with a size "
-            "set it is printed at exactly that size and never shrinks. Either "
-            "way, if the margin is too narrow for it the note is still printed, "
-            "over the patches if it must be, and the message under the measured "
-            "margins says by how much to widen the right margin.")
+            tr("Your own line of text, printed along the right edge of every "
+               "sheet. Use it, for example, to note the printer and the "
+               "paper, so that you still know months later which profile a "
+               "sheet belongs to.\n\n**If unsure:** leave it empty.\n\n"
+               "IT IS PRINTED IN THE “SHEET TEXT” FONT AND SIZE, under Expert "
+               "Options, so you control how it looks. With Size on “auto” it "
+               "shrinks to fit the right margin and stops at 7 pt; with a "
+               "size set it is printed at exactly that size and never "
+               "shrinks. Either way, if the margin is too narrow for it the "
+               "note is still printed, over the patches if it must be, and "
+               "the message under the measured margins says by how much to "
+               "widen the right margin.")
             + "\n\n" + tr(
             "You can use the Sheet text's placeholders here too, for example "
             "{page}, {date}, {seed} or {project}, and {logo} for the ChromIQ "

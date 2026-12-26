@@ -3163,29 +3163,27 @@ class SettingsDialog(QDialog):
         i1_preset_row.addStretch()
         i1_preset_row.addWidget(TooltipButton(
             tr("i1Pro margin and patch scale (Guided, and Manual with printtarg)"),
-            tr("Sets the default printtarg layout flags (−m / −M margin and −a patch "
-            "scale) used by the Create Chart tab whenever the active instrument is "
-            "an i1Pro (i1Pro / i1Pro 2 / i1Pro 3).\n\n"
-            "  • −m 10  −a 0.95: recommended. Wider margin protects strip optics "
-            "from sliding onto the paper at the trailing edge; smaller patches let "
-            "~9% more colours fit per sheet.\n"
-            "  • −m 10  −a 1.0: full-size patches with the wider margin.\n"
-            "  • −m 6   −a 1.0: tightest layout. Higher risk of 'not enough "
-            "patches read' errors on some printers when the strip's last patch "
-            "lands too close to the bare paper edge.\n\n"
-            "Other instruments (i1Pro 3 Plus, ColorMunki, SpectroScan) are not "
-            "affected by this setting: they keep their own defaults.\n\n"
-            # K51-E (Knut, #182 5846297769, K50-5: "approved"): replaces
-            # "Changes apply to both Guided and Manual mode.", which was not
-            # true of Manual with the layout engine on.
-            "Used by Guided mode, and by Manual mode when the ChromIQ layout "
-            "engine is off. With the layout engine on, Manual takes the "
-            "margins from Instrument Limits and the patch scale from the Chart "
-            "Layout presets above, which you can set for each paper.\n\n"
-            "A custom margin or "
-            "patch-scale you set manually is preserved: switching instruments "
-            "only updates the value if it currently matches one of the three "
-            "preset values above."),
+            tr("The empty border around the patches (margin) and the size of "
+               "the patches (patch scale) that a new i1Pro chart starts with.\n\n"
+               "**If unsure:** keep “−m 10  −a 0.95”, the recommended choice.\n\n"
+               "• **−m 10  −a 0.95:** a border of 10 mm, and slightly smaller "
+               "patches, so more of them fit on a sheet. The border gives the "
+               "instrument white paper at the end of every strip.\n"
+               "• **−m 10  −a 1.0:** the same border with patches in full "
+               "size. Choose it if strips are hard to read.\n"
+               "• **−m 6  −a 1.0:** full size with a narrow border of 6 mm. "
+               "If the last patch lies too close to the edge of the paper, "
+               "some strips may stop with “not enough patches read”.\n\n"
+               "Used by Guided mode, and by Manual mode "
+               "when the ChromIQ layout engine is off. With the layout engine "
+               "on, Manual takes the margins from Instrument Limits and the "
+               "patch scale from the Chart Layout presets above, which you "
+               "can set for each paper.\n\n"
+               "**For which instruments:** the i1Pro, i1Pro 2 and i1Pro 3. "
+               "The i1Pro 3 Plus, the ColorMunki and the SpectroScan keep "
+               "values of their own.\n\n"
+               "If you typed a margin or a patch scale of your own in Create "
+               "Chart, ChromIQ keeps it."),
             self,
             min_width=620,
         ))
@@ -3200,27 +3198,25 @@ class SettingsDialog(QDialog):
         i1_clip_row.addStretch()
         i1_clip_row.addWidget(TooltipButton(
             tr("ChromIQ-Style Clipping Border"),
-            tr("Replaces printtarg's plain white i1Pro clip strip with a "
-            "ChromIQ-branded version that includes a spectrum accent and "
-            "three columns of useful info (chart summary + print reminders, "
-            "a fill-in-the-blank form for archival notes, and scanning-table "
-            "orientation instructions).\n\n"
-            "**How it works behind the scenes:**\n"
-            "  1. printtarg is always told to suppress the native clip strip "
-            "(-L), so it can use the whole page width for patches.\n"
-            "  2. ChromIQ then shifts the patch block to the right inside the "
-            "TIFF, opening up roughly the same amount of space on the LEFT as "
-            "printtarg would have reserved natively (~28 mm).\n"
-            "  3. The ChromIQ left-strip content is stamped into that new "
-            "white area.\n\n"
-            "**Trade-off:** Argyll's small vertical ID line on the RIGHT edge of "
-            "the chart gets pushed off the page by the shift, so the right-"
-            "margin command/notes stamp is disabled while this is on (those "
-            "options are hidden in the Create Chart tab).\n\n"
-            "Only takes effect when the chart uses an i1Pro / i1Pro 2 / "
-            "i1Pro 3 / i1Pro 3 Plus AND paper is A4 / Letter or larger. "
-            "On smaller paper or other instruments the setting is silently "
-            "ignored and the chart is generated normally."),
+            tr("A chart for an i1Pro has an empty strip on its left side, for "
+               "the clip of the ruler. With this option, ChromIQ prints "
+               "something useful into it: how to print the chart, your chart "
+               "notes, and a line where you can write down the date, printer, "
+               "inks, paper and driver by hand. A narrow band in ChromIQ's "
+               "colours stands beside them.\n\n"
+               "**If unsure:** leave it off. It does not change how the chart "
+               "is measured.\n\n"
+               "**When it works:** only for charts that ArgyllCMS's printtarg "
+               "lays out, that is in Manual with the ChromIQ layout engine "
+               "switched off. The instrument must be an i1Pro of any kind, "
+               "the paper A4, Letter or larger, and “Suppress left clip "
+               "border (-L)” must be off. Otherwise ChromIQ makes the chart "
+               "as usual. The layout engine has “Clip-border content” for the "
+               "same purpose.\n\n"
+               "**What it changes on the page:** all patches move to the "
+               "right to make room. The small line of text that printtarg "
+               "prints along the right edge is cut off by this. Your notes "
+               "and settings then stand in the strip on the left instead."),
             self,
             min_width=620,
         ))

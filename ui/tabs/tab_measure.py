@@ -4183,7 +4183,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                "patch or a strip has been read, when something looks wrong, "
                "and when the chart is finished. You can then keep your eyes "
                "on the paper.\n\n"
-               "**If unsure:** leave it on.\n\n"
+               "**If unsure:** try it with your next chart. It changes "
+               "nothing about the readings.\n\n"
                "You choose the sound for each event in Preferences → Sounds, "
                "and can add your own there. ChromIQ remembers this switch."),
             btn_outer, min_width=460)
