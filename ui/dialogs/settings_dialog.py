@@ -11493,7 +11493,8 @@ def i1pro2_lights_help() -> str:
         tr("**Where it works:** when you measure a chart by hand, in strips "
            "or patch by patch, with the ChromIQ chart-reading engine "
            "(Preferences > Measurement; it is on unless you switched it off). "
-           "Everything else is left as it is."),
+           "Everything else, for example “Read single patches”, is left as it "
+           "is."),
         tr("**Default:** off. A change applies from the next measurement you "
            "start.")))
 
