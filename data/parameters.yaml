@@ -747,7 +747,7 @@ parameters:
       tooltip_title: "Don't Limit Strip Length (-P)"
       tooltip_min_width: 480
       tooltip_body: |
-        For the i1Pro family, ArgyllCMS makes strips no longer than the ruler that comes with these instruments: about 240 mm of patches, or 220 mm for the i1Pro 3 Plus. With this option the strips may be as long as the paper allows.
+        For the i1Pro family, ArgyllCMS ends a strip at a fixed length: about 240 mm of patches, which is what fits on the ruler of an i1Pro, and 220 mm for the i1Pro 3 Plus, although its own ruler is longer. With this option the strips may be as long as the paper allows.
 
         **If unsure:** leave it off.
 

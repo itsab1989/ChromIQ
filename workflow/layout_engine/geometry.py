@@ -411,6 +411,20 @@ def _top_reserve_for_the_letters(g, mints: float, *,
                + LABEL_INK_CLEARANCE_MM)
 
 
+def _longest_strip(g, ph: float, top: float) -> float:
+    """The longest a strip may become, mm, on a page of height *ph* whose strips
+    begin at *top* ("Prioritise patch size").
+
+    `Geom.mxrowl`, except where "auto" stands for the i1Pro 3+'s long ruler
+    (`Geom.short_strip_mm`, charts begun from 4.3.131 on): there a strip becomes
+    longer than the 220 mm of before only while it leaves the clear paper the
+    instrument needs after it (`tspa`, 20 mm). It limits the gain and nothing
+    else: never fewer patches than 4.3.130, and nothing is moved."""
+    if not g.short_strip_mm:
+        return g.mxrowl
+    return max(g.short_strip_mm, min(g.mxrowl, ph - top - g.tspa))
+
+
 def _is_fd9(geom) -> bool:
     """An FD-9 geometry, and FD-9 support on (review r2 S2). Off, `build`
     refuses the FD-9 as an unknown instrument, so this is never True then;
@@ -510,8 +524,8 @@ def compute(geom: Geom, paper_w_mm: float, paper_h_mm: float, npat: int,
     # length" must still protect the jig). Only area-first fills past the ruler and
     # flags a too-long strip with a warning, so the cap is keyed on fill_beyond_ruler
     # (area-first), not on margins_are_law (Knut).
-    if not g.fill_beyond_ruler and arowl > g.mxrowl:
-        arowl = g.mxrowl
+    if not g.fill_beyond_ruler:
+        arowl = min(arowl, _longest_strip(g, ph, mints))
 
     # Patches per pass. n patches need (n-1) between-spacers, plus a leading and
     # trailing spacer when edge spacers are on (printtarg always reserves these).

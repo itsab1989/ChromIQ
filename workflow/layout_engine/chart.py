@@ -664,6 +664,10 @@ def build_chart(
     #: starts below the strip letters' real ink (`LayoutRecipe.
     #: letters_clear_patches`). Absent = as every older chart was laid out.
     letters_clear_patches: bool = False,
+    #: i1Pro 3+ only: what "auto" stands for in "Max strip length" on this
+    #: chart (`LayoutRecipe.auto_strip_mm`). Absent = 220 mm, as every chart
+    #: before 4.3.131.
+    auto_strip: float | None = None,
     i1io_clip_content_edge_mm: "float | None" = None,
     i1io_clip_ends_mm: "float | None" = None,
     i1io_letters_align_edge_mm: "float | None" = None,
@@ -1154,6 +1158,7 @@ def build_chart(
         "hex_flat_top": hex_flat_top,
         **({"letters_clear_patches": True}
            if letters_clear_patches is True else {}),
+        **({"auto_strip": auto_strip} if auto_strip else {}),
         "density": density, "cm_stagger": cm_stagger,
         "spacer_on": spacer_on, "pscale": pscale,
         "sscale": sscale, "border": border, "margins": margins,

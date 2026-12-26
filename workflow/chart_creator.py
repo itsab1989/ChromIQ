@@ -802,6 +802,10 @@ class ChartParams:
     # -n via the widget build_args path, so this field must NOT be re-emitted.
     no_spacers: bool = False
     no_strip_limit: bool = False
+    #: i1Pro 3+: `LayoutRecipe.auto_strip_mm` for a chart without a recipe
+    #: (Guided). 0 = 220 mm, as every chart before 4.3.131: a built-in preset
+    #: without a recipe and every caller that does not say so keep it.
+    auto_strip_mm: float = 0.0
     extra_printtarg_args: str = ""
 
     # ChromIQ-only synthetic option (ColorMunki + rig only). When True we
@@ -1786,6 +1790,8 @@ class ChartCreator:
             # kept, fill it with the ChromIQ notes record instead of leaving it
             # blank (Manual already defaults to this via the recipe) (#93).
             kw["clip_content_mode"] = "off" if suppress else "notes"
+            if params.instrument == "p3" and params.auto_strip_mm:
+                kw["auto_strip"] = float(params.auto_strip_mm)
         elif params.instrument == "CM":
             density = 3 if params.triple_density else (
                 2 if params.double_density else 1)
