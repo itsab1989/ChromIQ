@@ -57,6 +57,7 @@ from core.preset_store import (
 from core.resource_path import resource_path
 from core.strip_utils import letter_to_idx, parse_passes_per_page
 from ui.cr30_calibration import Cr30CalibrationMixin
+from ui import option_help
 from ui.fade_scroll import (OPTIONS_VIEW, FadeScrollArea, OptionsScroll,
                             RoomWatch, YieldingGroup, banner_shown,
                             count_only_the_page_on_show)
@@ -4369,14 +4370,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         instr_row.addStretch()
         instr_row.addWidget(TooltipButton(
             tr("Instrument Port"),
-            tr("Port index passed to chartread via -c.\n\n"
-            "Most setups use 1. When chartread starts it prints a numbered\n"
-            "list of detected instruments — set this to the number shown\n"
-            "next to your spectrophotometer in that list.\n\n"
-            "Only change it if you have more than one instrument connected\n"
-            "at the same time."),
-            left,
-        ))
+            option_help.instrument_port(),
+            left, min_width=480))
         ig.addLayout(instr_row)
         ll.addWidget(instr_grp)
         instr_grp.setVisible(False)
@@ -4416,15 +4411,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._nocal_cb, _nocal_tip = _bool_row(
             tr("Skip initial calibration (-N)"), False,
             tr("Skip Initial Calibration (-N)"),
-            tr("Skips the automatic white-tile calibration at chartread startup.\n\n"
-            "Normally chartread prompts you to place the instrument on its\n"
-            "white calibration tile before measuring begins. This ensures\n"
-            "accurate absolute reflectance values and takes only a few seconds.\n\n"
-            "For a chart ChromIQ reads itself — a CR30 — there is no chartread\n"
-            "prompt, and this option instead decides whether ChromIQ offers\n"
-            "you its own calibration window before the measurement starts.\n\n"
-            "Enable this only if you have already calibrated the instrument\n"
-            "earlier in the same session and do not want to repeat the step."),
+            option_help.skip_calibration(),
         )
         self._nocal_cb.setVisible(False)
         # NOT PERSISTED, DELIBERATELY. Guided hides this control outright, and a
@@ -4489,14 +4476,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         resume_row.addStretch()
         self._resume_tip = TooltipButton(
             tr("Refine / Resume Existing Measurement (-r)"),
-            tr("Reuses the existing .ti3 file in the same folder as the\n"
-            ".ti2 file. Previously measured strips are kept — you only need\n"
-            "to scan the strips you want to update or add.\n\n"
-            "Use this after a quality check to re-measure problem strips,\n"
-            "or to continue a measurement that was interrupted.\n\n"
-            "This option appears only when a matching .ti3 file is found."),
-            left,
-        )
+            option_help.refine_resume(),
+            left, min_width=480)
         self._resume_tip.setVisible(False)
         resume_row.addWidget(self._resume_tip)
         cg.addLayout(resume_row)
@@ -4958,22 +4939,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         presets_row.addWidget(self._m_preset_reveal_btn)
         presets_row.addWidget(TooltipButton(
             tr("Manual Presets"),
-            tr("Save and recall named snapshots of all Manual mode settings.\n\n"
-            "  +  Save current parameter values as a new named preset.\n"
-            "  −  Delete the currently selected preset.\n"
-            "  ▢  Open this tab's presets folder in {manager}.\n\n"
-            "Select a preset from the dropdown to instantly restore all\n"
-            "values. The Default entry always resets to built-in defaults.\n\n"
-            "Presets are stored as plain .json files — one per preset —\n"
-            "in a ChromIQ folder under your system's Preferences / AppData\n"
-            "/ config location. Use the folder button (▢) on the right of\n"
-            "the preset row to open it. To share a preset, copy the .json\n"
-            "out of that folder and send it to a colleague; to install a\n"
-            "shared preset, drop the .json into the matching folder on the\n"
-            "target machine and ChromIQ will pick it up on the next launch.\n\n"
-            "Presets persist between sessions.").format(manager=file_manager_name()),
+            option_help.presets(),
             container,
-            min_width=600,
+            min_width=480,
         ))
         self._m_preset_combo.currentIndexChanged.connect(self._on_m_preset_selected)
         self._m_preset_add_btn.clicked.connect(self._on_m_preset_save)
@@ -5008,14 +4976,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         m_instr_row.addStretch()
         m_instr_row.addWidget(TooltipButton(
             tr("Instrument Port"),
-            tr("Port index passed to chartread via -c.\n\n"
-            "Most setups use 1. When chartread starts it prints a numbered\n"
-            "list of detected instruments — set this to the number shown\n"
-            "next to your spectrophotometer in that list.\n\n"
-            "Only change it if you have more than one instrument connected\n"
-            "at the same time."),
-            left,
-        ))
+            option_help.instrument_port(),
+            left, min_width=480))
         mig.addLayout(m_instr_row)
         ll.addWidget(m_instr_grp)
 
@@ -5051,15 +5013,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._m_nocal_cb = _bool_row_m(
             tr("Skip initial calibration (-N)"), False,
             tr("Skip Initial Calibration (-N)"),
-            tr("Skips the automatic white-tile calibration at chartread startup.\n\n"
-            "Normally chartread prompts you to place the instrument on its\n"
-            "white calibration tile before measuring begins. This ensures\n"
-            "accurate absolute reflectance values and takes only a few seconds.\n\n"
-            "For a chart ChromIQ reads itself — a CR30 — there is no chartread\n"
-            "prompt, and this option instead decides whether ChromIQ offers\n"
-            "you its own calibration window before the measurement starts.\n\n"
-            "Enable this only if you have already calibrated the instrument\n"
-            "earlier in the same session and do not want to repeat the step."),
+            option_help.skip_calibration(),
         )
         self._m_nocal_cb.toggled.connect(self._persist_skip_calibration)
         self._m_pbp_cb = _bool_row_m(
@@ -5108,14 +5062,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         m_resume_row.addStretch()
         self._m_resume_tip = TooltipButton(
             tr("Refine / Resume Existing Measurement (-r)"),
-            tr("Reuses the existing .ti3 file in the same folder as the\n"
-            ".ti2 file. Previously measured strips are kept — you only need\n"
-            "to scan the strips you want to update or add.\n\n"
-            "Use this after a quality check to re-measure problem strips,\n"
-            "or to continue a measurement that was interrupted.\n\n"
-            "This option appears only when a matching .ti3 file is found."),
-            left,
-        )
+            option_help.refine_resume(),
+            left, min_width=480)
         self._m_resume_tip.setVisible(False)
         m_resume_row.addWidget(self._m_resume_tip)
         mcg.addLayout(m_resume_row)
@@ -5740,11 +5688,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             label=tr("Save L*a*b* instead of XYZ (-l)"),
             tooltip_title=tr("Save L*a*b* Values (-l)"),
             tooltip_body=(
-                tr("Saves measurement data as D50 L*a*b* instead of XYZ in the\n"
-                "output .ti3 file.\n\n"
-                "Standard ArgyllCMS tools (including colprof) work with XYZ.\n"
-                "This option is almost never needed — enable it only if a\n"
-                "downstream tool explicitly requires D50 L*a*b* input.")
+                tr("Stores the readings as L*a*b* values instead of XYZ values. Both "
+                   "describe the same colours under the standard light D50; only the "
+                   "way of writing them differs.\n\n"
+                   "**If unsure:** leave it off. ChromIQ and ArgyllCMS work with the "
+                   "normal XYZ values.\n\n"
+                   "**When to use it:** only if another program that will read the "
+                   "file asks for L*a*b*.")
             ),
         ))
 

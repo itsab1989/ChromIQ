@@ -317,11 +317,13 @@ class DeviceLinkDialog(_ToolDialogBase):
         self._label_row(
             form, tr("Source profile — the colour space your images are in:"),
             tr("Source profile"),
-            with_drop_hint(tr("The colour space your photos are saved in — most often sRGB, "
-            "AdobeRGB (1998) or ProPhoto/ROMM. This tells the device-link where "
-            "the colours are coming from. If the file is an ICC version-4 profile, "
-            "ChromIQ converts a copy to version 2 automatically, because the "
-            "ArgyllCMS engine only reads version 2.")))
+            with_drop_hint(tr("The colour space your photos are saved in, most often sRGB, "
+                              "AdobeRGB (1998) or ProPhoto RGB. It tells the device link where "
+                              "the colours come from.\n\n"
+                              "If you choose the wrong one, all colours of your prints are "
+                              "wrong, so look in your photo program if you are not sure.\n\n"
+                              "If the file is an ICC version 4 profile, ChromIQ makes a version "
+                              "2 copy by itself, because ArgyllCMS only reads version 2.")))
         self._src_field = self._file_row(
             form, tr("Pick an ICC profile (e.g. sRGB, AdobeRGB)…"),
             self._pick_source, drop=(_ICC_SUFFIXES, self._use_source))
@@ -329,71 +331,75 @@ class DeviceLinkDialog(_ToolDialogBase):
         self._label_row(
             form, tr("Destination profile — your printer profile:"),
             tr("Destination (printer) profile"),
-            with_drop_hint(tr("The printer profile you built in ChromIQ for this printer, ink and "
-            "paper. The device-link maps your source colours straight onto what "
-            "this printer can reproduce. If you have a current project open, "
-            "ChromIQ fills this in for you.")))
+            with_drop_hint(tr("The profile of your printer, ink and paper, normally one you "
+                              "built in ChromIQ. The link leads the colours of your photos "
+                              "straight to what this printer can print, so it only fits this one "
+                              "combination.\n\n"
+                              "If you have a project open, ChromIQ fills this in for you.")))
         self._dst_field = self._file_row(
             form, tr("Pick your printer .icc (auto-filled from the current project)…"),
             self._pick_destination, drop=(_ICC_SUFFIXES, self._set_destination))
 
         self._intent_combo = self._combo_row(
             form, tr("Rendering style:"), tr("Rendering style"),
-            tr("How colours that fall outside the printer's range are handled.\n\n"
-            "• Photographic (perceptual) gently squeezes the whole picture so "
-            "relationships between colours stay natural — the best default for "
-            "photos.\n"
-            "• Accurate keeps in-range colours exact and clips the rest — good for "
-            "logos and spot colours.\n"
-            "• Punchy favours vivid saturation.\n"
-            "• Proof reproduces another device's colours as-is, for proofing.\n"
-            "• The remaining entries are collink's finer gamut-mapping intents. "
-            "Luminance-preserving perceptual is well worth a try on matte fine-art "
-            "paper, where the standard perceptual and relative intents often "
-            "disappoint.\n\n"
-            "Note: perceptual and its variants can nudge very saturated colours — "
-            "magenta especially — a few degrees warmer to keep gradations smooth; "
-            "if a hue must stay exact, choose Accurate colours.\n\n"
-            "The choice is baked into the link — when you apply it in Photoshop the "
-            "intent dropdown no longer matters (pick the link under any intent)."),
+            tr("How colours that your printer cannot print are handled.\n\n"
+               "• **Photographic (perceptual):** gently squeezes the whole "
+               "picture, so that the colours keep their relation to each other. "
+               "The best start for photos.\n"
+               "• **Accurate:** keeps the colours the printer can print, and "
+               "moves the others to the nearest one it can. Good for logos and "
+               "spot colours.\n"
+               "• **Punchy:** favours vivid colours.\n"
+               "• **Proof:** shows the colours of another device as they are, for "
+               "proofing.\n"
+               "• The other entries are finer variants from ArgyllCMS. "
+               "Luminance-preserving perceptual is worth a try on matte fine art "
+               "paper.\n\n"
+               "**Good to know:** the perceptual styles can shift very strong "
+               "colours a little in hue, to keep gradations smooth. If a hue has "
+               "to stay exact, choose Accurate colours.\n\n"
+               "The choice is fixed in the link. When you use the link in "
+               "Photoshop, the intent you choose there no longer matters."),
             self._INTENTS)
 
         self._src_view_combo = self._combo_row(
             form, tr("Screen viewing conditions:"), tr("Screen viewing conditions"),
-            tr("This tells the device-link how bright the room is where you look at "
-            "your images on screen, so it can match the print to what your eyes are "
-            "adapted to while editing.\n\n"
-            "• Monitor in a typical room — normal home or office lighting. This is "
-            "the safe default for most people.\n"
-            "• Bright monitor in a bright room — a daylight-bright workspace, or a "
-            "monitor turned up high.\n"
-            "• Monitor in a darkened room — a dim editing suite with the lights "
-            "down low.\n\n"
-            "If you're not sure, leave it on 'typical room' — the difference is "
-            "subtle and only matters for very precise work."),
+            tr("How bright the room is in which you look at your pictures on "
+               "screen. The same picture looks different in a dark room and in a "
+               "bright one, and the link allows for that.\n\n"
+               "• **Monitor in a typical room:** normal light at home or in an "
+               "office. The safe choice for most people.\n"
+               "• **Bright monitor in a bright room:** beside a window, or with "
+               "the monitor turned up high.\n"
+               "• **Monitor in a darkened room:** an editing room with the lights "
+               "down.\n\n"
+               "**If unsure:** take the typical room. The differences are small."),
             self._SRC_VIEWCONDS)
 
         self._dst_view_combo = self._combo_row(
             form, tr("Print viewing conditions:"), tr("Print viewing conditions"),
-            tr("This tells the device-link the light your finished print will be "
-            "seen under, so its colours are adapted to that setting.\n\n"
-            "• Normal indoor light — everyday viewing on a wall or desk under "
-            "typical room lighting (the ISO 3664 P2 standard). The best default.\n"
-            "• D50 viewing booth (critical) — a colour-managed proofing booth set "
-            "to the D50 standard (ISO 3664 P1). Choose this when prints are judged "
-            "in a booth, e.g. exhibition or reproduction work.\n"
-            "• Print evaluation (CIE 116-1995) — an alternative standard print-"
-            "viewing setting, for matching that specification.\n"
-            "• Print, partial mid-tone adaptation — adapts the mid-tones only part "
-            "of the way; occasionally helps in critical colour-matching cases.\n\n"
-            "If in doubt, use 'Normal indoor light'."),
+            tr("The light in which your finished print will be looked at. The "
+               "link adapts its colours to it.\n\n"
+               "• **Normal indoor light:** prints on a wall or a desk in ordinary "
+               "room light (the standard ISO 3664, condition P2).\n"
+               "• **D50 viewing booth (critical):** prints judged under the very "
+               "bright light of a viewing booth (ISO 3664, condition P1), for "
+               "example for reproductions.\n"
+               "• **Print evaluation (CIE 116-1995):** another standard for "
+               "judging prints. Take it only if someone asks for it.\n"
+               "• **Print, partial mid-tone adaptation:** a special case, for "
+               "papers with optical brighteners in a room whose light is much "
+               "warmer than the paper.\n\n"
+               "**If unsure:** take Normal indoor light."),
             self._DST_VIEWCONDS)
 
         self._quality_combo = self._combo_row(
             form, tr("Quality:"), tr("Quality"),
-            tr("How finely the conversion table is computed. High is the right "
-            "choice for a saved link you'll reuse. Ultra is a touch finer but much "
-            "slower; Medium is faster if you're just experimenting."),
+            tr("How finely the table in the link is worked out. A finer table "
+               "takes longer and makes a larger file.\n\n"
+               "• **High:** the right choice for a link you will keep.\n"
+               "• **Medium:** faster, for trying things out.\n"
+               "• **Ultra:** much slower, and hardly any better."),
             self._QUALITIES)
 
         self._black_cb = self._check_row(
@@ -483,15 +489,16 @@ class DeviceLinkDialog(_ToolDialogBase):
         detail_row.addWidget(self._detail_spin)
         detail_row.addWidget(self._tip(
             tr("Image-gamut detail"),
-            tr("How tightly the link hugs the colours in your images.\n\n"
-            "• Favour the main colours — tightens the gamut around the image's "
-            "popular colours so their saturation is held best (Argyll's suggested "
-            "starting point).\n"
-            "• Preserve all gradations — keeps even rarely-used colours, at the "
-            "cost of compressing the gamut more.\n"
-            "• Custom — set the exact popularity filter yourself (0–100).\n\n"
-            "Only used when 'Optimise for specific images' is on. If unsure, leave "
-            "it on 'Favour the main colours'."), 500), 0,
+            tr("How closely the link follows the colours that are really in your "
+               "images.\n\n"
+               "• **Favour the main colours:** makes room for the colours that "
+               "appear often, so that they stay vivid. ArgyllCMS suggests this as "
+               "a start.\n"
+               "• **Preserve all gradations:** also makes room for rare colours. "
+               "All colours are then squeezed a little more.\n"
+               "• **Custom:** set the limit yourself, from 0 to 100.\n\n"
+               "It is only used when “Optimise for specific images” is on. **If "
+               "unsure:** Favour the main colours."), 500), 0,
             Qt.AlignmentFlag.AlignVCenter)
         body.addLayout(detail_row)
         self._detail_combo.setEnabled(False)
@@ -501,10 +508,12 @@ class DeviceLinkDialog(_ToolDialogBase):
         self._label_row(
             body, tr("Abstract 'tweak' profile (optional):"),
             tr("Abstract profile"),
-            with_drop_hint(tr("An optional creative adjustment baked into the link — for example a "
-            "profile that warms the whole image slightly or lifts contrast. Leave "
-            "empty unless you've made one on purpose; it changes every colour the "
-            "link touches.")))
+            with_drop_hint(tr("A small extra profile that changes colours on purpose, for "
+                              "example one that makes every picture a little warmer. It becomes "
+                              "part of the link and changes every colour that passes through "
+                              "it.\n\n"
+                              "**If unsure:** leave it empty. You only need it if you have made "
+                              "such a profile yourself.")))
         self._abstract_field = self._file_row(
             body, tr("Pick an abstract profile…"), self._pick_abstract,
             drop=(_ICC_SUFFIXES, self._use_abstract))
@@ -513,10 +522,15 @@ class DeviceLinkDialog(_ToolDialogBase):
         self._label_row(
             body, tr("Bake in calibration curves (optional):"),
             tr("Bake-in calibration"),
-            with_drop_hint(tr("If your printer was calibrated to a known state (a .cal file), "
-            "folding those curves into the link keeps the printer on that target "
-            "without a separate calibration step. Only use the .cal that belongs to "
-            "this exact printer/paper — the wrong one will skew every colour.")))
+            with_drop_hint(tr("Puts the curves of a calibration file (.cal) into the link, so "
+                              "that every print made through it is calibrated as well.\n\n"
+                              "**When to use it:** only if your printer was calibrated and "
+                              "cannot apply the calibration itself, and the printer profile "
+                              "above does not contain it yet.\n\n"
+                              "**Leave it empty** if you do not use a calibration, or if your "
+                              "printer or its print software (RIP) already applies it. The "
+                              "colours would then be corrected twice. Take only the .cal file "
+                              "that belongs to this printer, ink and paper.")))
         self._cal_field = self._file_row(
             body, tr("Pick a calibration (.cal) file…"), self._pick_cal,
             drop=((".cal",), self._use_cal))
@@ -524,9 +538,11 @@ class DeviceLinkDialog(_ToolDialogBase):
         # 4 — 3DLUT export.
         self._lut3d_combo = self._combo_row(
             body, tr("Also export a 3DLUT:"), tr("3DLUT export"),
-            tr("As well as the ICC device-link, write a 3D look-up table in a "
-            "format that hardware boxes and some RIPs use. Leave it Off unless your "
-            "workflow specifically asks for a .cube, eeColor or MadVR file."),
+            tr("Besides the link, also writes the same conversion as a 3D look-up "
+               "table (3DLUT). Some video devices, players and RIPs work with "
+               "such a file instead of a profile.\n\n"
+               "**If unsure:** leave it Off. You only need it if your device or "
+               "program asks for a .cube, eeColor or MadVR file."),
             self._LUT3D)
 
         # 5 — inverse-A2B gamut mode.

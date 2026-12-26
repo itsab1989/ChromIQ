@@ -43,6 +43,7 @@ from core.preset_store import (
     tab_dir,
 )
 from core.resource_path import resource_path
+from ui import option_help
 from ui.fade_scroll import (OPTIONS_VIEW, OptionsScroll, RoomWatch,
                             YieldingGroup, banner_shown,
                             count_only_the_page_on_show)
@@ -908,11 +909,8 @@ class TabCheckRefine(QWidget):
         de_row.addStretch()
         de_row.addWidget(TooltipButton(
             tr("Delta E Formula"),
-            tr("Selects the colour-difference formula used to compute errors.\n"
-            "CIEDE2000 is the most perceptually accurate and is recommended\n"
-            "for modern RGB printer profiling workflows."),
-            _de_w,
-        ))
+            option_help.delta_e(),
+            _de_w, min_width=480))
         og.addWidget(_de_w)
         _de_w.setVisible(False)
 
@@ -928,12 +926,8 @@ class TabCheckRefine(QWidget):
         intent_row.addStretch()
         intent_row.addWidget(TooltipButton(
             tr("Rendering Intent"),
-            tr("Absolute colorimetric checks the profile's absolute colour\n"
-            "accuracy including white-point, which is the standard for\n"
-            "printer profiling. Relative colorimetric normalises to\n"
-            "the media white point."),
-            _intent_w,
-        ))
+            option_help.check_intent(),
+            _intent_w, min_width=480))
         og.addWidget(_intent_w)
         _intent_w.setVisible(False)
 
@@ -946,10 +940,8 @@ class TabCheckRefine(QWidget):
         sort_row.addStretch()
         sort_row.addWidget(TooltipButton(
             tr("Sort by ΔE"),
-            tr("Sorts profcheck output so the worst-performing patches appear\n"
-            "first. Useful for quickly identifying problem areas."),
-            _sort_w,
-        ))
+            option_help.check_sort(),
+            _sort_w, min_width=480))
         og.addWidget(_sort_w)
         _sort_w.setVisible(False)
 
@@ -965,11 +957,8 @@ class TabCheckRefine(QWidget):
         verb_row.addStretch()
         verb_row.addWidget(TooltipButton(
             tr("Verbosity"),
-            tr("Per-patch mode outputs each patch's individual ΔE value,\n"
-            "which is required for strip-level analysis and guided\n"
-            "refinement. Summary mode only shows average and peak errors."),
-            _verb_w,
-        ))
+            option_help.check_verbosity(),
+            _verb_w, min_width=480))
         og.addWidget(_verb_w)
         _verb_w.setVisible(False)
 
@@ -993,18 +982,7 @@ class TabCheckRefine(QWidget):
         threshold_row.addStretch()
         threshold_row.addWidget(TooltipButton(
             tr("Re-measurement Threshold (ΔE)"),
-            tr("Sets how sensitive the quality check is when deciding which strips\n"
-            "need to be re-measured.\n\n"
-            "A strip is flagged if any single patch on it has a colour error (ΔE)\n"
-            "higher than this value.\n\n"
-            "Lower value (e.g. 1.0) — more strict: flags strips with even small\n"
-            "errors. Use this for critical colour work where accuracy matters most.\n\n"
-            "Higher value (e.g. 3.0 or 4.0) — more lenient: only flags strips with\n"
-            "clearly visible errors. Use this to limit re-measurement to the worst\n"
-            "offenders only.\n\n"
-            "The default of 2.0 is a good balance for most RGB printer profiles.\n"
-            "Note: this does not affect the profcheck analysis itself — only which\n"
-            "strips appear in the re-measurement recommendation.")
+            option_help.check_threshold()
             # THE PURPOSE (Knut, #182 5980560281): every high error counts,
             # whatever the Measure tab's outlines say.
             + "\n\n" + tr("Check & Refine checks your measurement through the profile built "
@@ -1013,8 +991,7 @@ class TabCheckRefine(QWidget):
             "in yellow: those outlines compare a reading with the colour the "
             "chart expects, while this check compares it with what the profile "
             "predicts."),
-            inner,
-        ))
+            inner, min_width=560))
         og.addLayout(threshold_row)
 
         inner_layout.addWidget(opts_grp)
@@ -1056,13 +1033,8 @@ class TabCheckRefine(QWidget):
         illum_row.addStretch()
         illum_row.addWidget(TooltipButton(
             tr("Illuminant (-i)"),
-            tr("Selects the light source used when converting spectral measurements\n"
-            "to colour values. Only relevant if your .ti3 contains spectral data.\n\n"
-            "D50 is the standard for print profiling and the right choice for most\n"
-            "workflows. D65 is used in some video and photography contexts.\n\n"
-            "Leave at D50 unless you have a specific reason to change it."),
-            inner,
-        ))
+            option_help.check_illuminant(),
+            inner, min_width=480))
         adv_layout.addLayout(illum_row)
 
         # Observer
@@ -1075,15 +1047,8 @@ class TabCheckRefine(QWidget):
         obs_row.addStretch()
         obs_row.addWidget(TooltipButton(
             tr("CIE Observer (-o)"),
-            tr("Defines the mathematical model used to represent how the human eye\n"
-            "sees colour.\n\n"
-            "1931 2° is the international standard for print and ICC profiling\n"
-            "and the correct choice for virtually all printer profiling work.\n\n"
-            "The 1964 10° observer can be used for large-area colour matching,\n"
-            "but is rarely needed here. Leave at 1931 2° unless specifically\n"
-            "requested by your colour management workflow."),
-            inner,
-        ))
+            option_help.check_observer(),
+            inner, min_width=480))
         adv_layout.addLayout(obs_row)
 
         # Prune
@@ -1102,16 +1067,8 @@ class TabCheckRefine(QWidget):
         prune_row.addStretch()
         prune_row.addWidget(TooltipButton(
             tr("Prune .ti3 (-P)"),
-            tr("Creates a reduced copy of your .ti3 file containing only patches\n"
-            "whose colour error is at or below the threshold you set.\n\n"
-            "Useful if a small number of badly measured patches are pulling\n"
-            "the profile down. Pruning them out lets you build a cleaner\n"
-            "profile from the remaining good patches — at the cost of\n"
-            "having fewer data points overall.\n\n"
-            "The pruned file is saved next to the original .ti3 and can be\n"
-            "loaded directly in the Build Profile tab."),
-            inner,
-        ))
+            option_help.check_prune(),
+            inner, min_width=560))
         adv_layout.addLayout(prune_row)
 
         # X3DOM visualisation
@@ -1121,14 +1078,8 @@ class TabCheckRefine(QWidget):
         x3d_row.addStretch()
         x3d_row.addWidget(TooltipButton(
             tr("X3DOM Visualisation (-w)"),
-            tr("Generates an interactive 3D visualisation of your profile's colour\n"
-            "errors and saves it as an HTML file next to your .ti3.\n\n"
-            "Open the .x3d.html file in any modern web browser to explore a\n"
-            "3D diagram showing where errors are largest — useful for seeing\n"
-            "which parts of the colour gamut your profile handles well and\n"
-            "which areas need improvement."),
-            inner,
-        ))
+            option_help.check_3d(),
+            inner, min_width=480))
         adv_layout.addLayout(x3d_row)
 
         inner_layout.addWidget(adv_grp)
@@ -1184,22 +1135,9 @@ class TabCheckRefine(QWidget):
         presets_row.addWidget(self._m_preset_reveal_btn)
         presets_row.addWidget(TooltipButton(
             tr("Manual Presets"),
-            tr("Save and recall named snapshots of all Manual mode settings.\n\n"
-            "  +  Save current parameter values as a new named preset.\n"
-            "  −  Delete the currently selected preset.\n"
-            "  ▢  Open this tab's presets folder in {manager}.\n\n"
-            "Select a preset from the dropdown to instantly restore all\n"
-            "values. The Default entry always resets to built-in defaults.\n\n"
-            "Presets are stored as plain .json files — one per preset —\n"
-            "in a ChromIQ folder under your system's Preferences / AppData\n"
-            "/ config location. Use the folder button (▢) on the right of\n"
-            "the preset row to open it. To share a preset, copy the .json\n"
-            "out of that folder and send it to a colleague; to install a\n"
-            "shared preset, drop the .json into the matching folder on the\n"
-            "target machine and ChromIQ will pick it up on the next launch.\n\n"
-            "Presets persist between sessions.").format(manager=file_manager_name()),
+            option_help.presets(),
             container,
-            min_width=600,
+            min_width=480,
         ))
         self._m_preset_combo.currentIndexChanged.connect(self._on_m_preset_selected)
         self._m_preset_add_btn.clicked.connect(self._on_m_preset_save)
@@ -1238,11 +1176,8 @@ class TabCheckRefine(QWidget):
         de_row.addStretch()
         de_row.addWidget(TooltipButton(
             tr("Delta E Formula"),
-            tr("Selects the colour-difference formula used to compute errors.\n"
-            "CIEDE2000 is the most perceptually accurate and is recommended\n"
-            "for modern RGB printer profiling workflows."),
-            inner,
-        ))
+            option_help.delta_e(),
+            inner, min_width=480))
         mog.addLayout(de_row)
 
         intent_row = QHBoxLayout()
@@ -1257,12 +1192,8 @@ class TabCheckRefine(QWidget):
         intent_row.addStretch()
         intent_row.addWidget(TooltipButton(
             tr("Rendering Intent"),
-            tr("Absolute colorimetric checks the profile's absolute colour\n"
-            "accuracy including white-point, which is the standard for\n"
-            "printer profiling. Relative colorimetric normalises to\n"
-            "the media white point."),
-            inner,
-        ))
+            option_help.check_intent(),
+            inner, min_width=480))
         mog.addLayout(intent_row)
 
         m_sort_row = QHBoxLayout()
@@ -1271,10 +1202,8 @@ class TabCheckRefine(QWidget):
         m_sort_row.addStretch()
         m_sort_row.addWidget(TooltipButton(
             tr("Sort by ΔE"),
-            tr("Sorts profcheck output so the worst-performing patches appear\n"
-            "first. Useful for quickly identifying problem areas."),
-            inner,
-        ))
+            option_help.check_sort(),
+            inner, min_width=480))
         mog.addLayout(m_sort_row)
 
         verb_row = QHBoxLayout()
@@ -1289,11 +1218,8 @@ class TabCheckRefine(QWidget):
         verb_row.addStretch()
         verb_row.addWidget(TooltipButton(
             tr("Verbosity"),
-            tr("Per-patch mode outputs each patch's individual ΔE value,\n"
-            "which is required for strip-level analysis and guided\n"
-            "refinement. Summary mode only shows average and peak errors."),
-            inner,
-        ))
+            option_help.check_verbosity(),
+            inner, min_width=480))
         mog.addLayout(verb_row)
 
         m_threshold_row = QHBoxLayout()
@@ -1310,18 +1236,7 @@ class TabCheckRefine(QWidget):
         m_threshold_row.addStretch()
         m_threshold_row.addWidget(TooltipButton(
             tr("Re-measurement Threshold (ΔE)"),
-            tr("Sets how sensitive the quality check is when deciding which strips\n"
-            "need to be re-measured.\n\n"
-            "A strip is flagged if any single patch on it has a colour error (ΔE)\n"
-            "higher than this value.\n\n"
-            "Lower value (e.g. 1.0) — more strict: flags strips with even small\n"
-            "errors. Use this for critical colour work where accuracy matters most.\n\n"
-            "Higher value (e.g. 3.0 or 4.0) — more lenient: only flags strips with\n"
-            "clearly visible errors. Use this to limit re-measurement to the worst\n"
-            "offenders only.\n\n"
-            "The default of 2.0 is a good balance for most RGB printer profiles.\n"
-            "Note: this does not affect the profcheck analysis itself — only which\n"
-            "strips appear in the re-measurement recommendation.")
+            option_help.check_threshold()
             # THE PURPOSE (Knut, #182 5980560281): every high error counts,
             # whatever the Measure tab's outlines say.
             + "\n\n" + tr("Check & Refine checks your measurement through the profile built "
@@ -1330,8 +1245,7 @@ class TabCheckRefine(QWidget):
             "in yellow: those outlines compare a reading with the colour the "
             "chart expects, while this check compares it with what the profile "
             "predicts."),
-            inner,
-        ))
+            inner, min_width=560))
         mog.addLayout(m_threshold_row)
 
         layout.addWidget(m_opts_grp)
@@ -1376,13 +1290,8 @@ class TabCheckRefine(QWidget):
         m_illum_row.addStretch()
         m_illum_row.addWidget(TooltipButton(
             tr("Illuminant (-i)"),
-            tr("Selects the light source used when converting spectral measurements\n"
-            "to colour values. Only relevant if your .ti3 contains spectral data.\n\n"
-            "D50 is the standard for print profiling and the right choice for most\n"
-            "workflows. D65 is used in some video and photography contexts.\n\n"
-            "Leave at D50 unless you have a specific reason to change it."),
-            inner,
-        ))
+            option_help.check_illuminant(),
+            inner, min_width=480))
         madv.addLayout(m_illum_row)
 
         m_obs_row = QHBoxLayout()
@@ -1397,15 +1306,8 @@ class TabCheckRefine(QWidget):
         m_obs_row.addStretch()
         m_obs_row.addWidget(TooltipButton(
             tr("CIE Observer (-o)"),
-            tr("Defines the mathematical model used to represent how the human eye\n"
-            "sees colour.\n\n"
-            "1931 2° is the international standard for print and ICC profiling\n"
-            "and the correct choice for virtually all printer profiling work.\n\n"
-            "The 1964 10° observer can be used for large-area colour matching,\n"
-            "but is rarely needed here. Leave at 1931 2° unless specifically\n"
-            "requested by your colour management workflow."),
-            inner,
-        ))
+            option_help.check_observer(),
+            inner, min_width=480))
         madv.addLayout(m_obs_row)
 
         m_prune_row = QHBoxLayout()
@@ -1426,16 +1328,8 @@ class TabCheckRefine(QWidget):
         m_prune_row.addStretch()
         m_prune_row.addWidget(TooltipButton(
             tr("Prune .ti3 (-P)"),
-            tr("Creates a reduced copy of your .ti3 file containing only patches\n"
-            "whose colour error is at or below the threshold you set.\n\n"
-            "Useful if a small number of badly measured patches are pulling\n"
-            "the profile down. Pruning them out lets you build a cleaner\n"
-            "profile from the remaining good patches — at the cost of\n"
-            "having fewer data points overall.\n\n"
-            "The pruned file is saved next to the original .ti3 and can be\n"
-            "loaded directly in the Build Profile tab."),
-            inner,
-        ))
+            option_help.check_prune(),
+            inner, min_width=560))
         madv.addLayout(m_prune_row)
 
         m_x3d_row = QHBoxLayout()
@@ -1444,14 +1338,8 @@ class TabCheckRefine(QWidget):
         m_x3d_row.addStretch()
         m_x3d_row.addWidget(TooltipButton(
             tr("X3DOM Visualisation (-w)"),
-            tr("Generates an interactive 3D visualisation of your profile's colour\n"
-            "errors and saves it as an HTML file next to your .ti3.\n\n"
-            "Open the .x3d.html file in any modern web browser to explore a\n"
-            "3D diagram showing where errors are largest — useful for seeing\n"
-            "which parts of the colour gamut your profile handles well and\n"
-            "which areas need improvement."),
-            inner,
-        ))
+            option_help.check_3d(),
+            inner, min_width=480))
         madv.addLayout(m_x3d_row)
 
         layout.addWidget(m_adv_grp)

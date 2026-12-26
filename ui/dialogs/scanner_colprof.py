@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox,
 
 from core.i18n import tr
 from workflow.profile_builder import COLPROF_DARK_EMPHASIS_MAX
+from ui import option_help
 from ui.styles import SPEC_GREEN
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (NoScrollDoubleSpinBox, ValueWidthComboBox,
@@ -707,129 +708,19 @@ def ptype_advice(printer: bool, ptype: str, n_patches: "int | None") -> str:
 
 # Shared tooltip bodies — copied verbatim from tab 4's Manual module so the two
 # windows explain each option in exactly the same words (and share translations).
-_TIP_GAMUT = (
-    "When printing, colours that fall outside your printer's range must "
-    "be compressed to fit. This setting tells ChromIQ which colour "
-    "space your images live in, so the compression is tuned to that "
-    "space and looks natural in prints.\n\n"
-    "None — colprof uses a large internal default. Works, but the "
-    "perceptual intent is not optimised for any real working space.\n\n"
-    "Perceptual only (-s) — applies the source gamut to the perceptual "
-    "rendering intent only.\n\n"
-    "Perceptual + Saturation (-S, recommended) — applies it to both "
-    "intents. Use this unless you have a specific reason to treat them "
-    "differently.\n\n"
-    "Which source profile to point at:\n\n"
-    "• ClayRGB1998.icm (the default) — this is Argyll's bit-for-bit "
-    "AdobeRGB 1998 equivalent. The rename is a trademark workaround; "
-    "Adobe doesn't license the \"AdobeRGB1998.icc\" name for "
-    "redistribution, so Argyll ships the same profile under a different "
-    "name. AdobeRGB is the right default for most photographic "
-    "workflows — Lightroom, Photoshop, Capture One, and most pro RAW "
-    "converters all default to AdobeRGB (or a wider space like "
-    "ProPhoto). An AdobeRGB source profile also handles sRGB-tagged "
-    "images correctly, since sRGB fits entirely inside AdobeRGB.\n\n"
-    "• sRGB.icm — pick this if your source images are sRGB-tagged "
-    "(web exports, smartphone JPEGs, most consumer images). It's a "
-    "smaller working space, so the perceptual mapping is slightly "
-    "tighter for sRGB sources than the AdobeRGB-sourced profile would "
-    "be.\n\n"
-    "• ProPhoto.icm or a wider space — only if you specifically edit "
-    "in ProPhoto. The wider the source space, the more compression "
-    "the perceptual intent has to do, which can desaturate colours "
-    "that would have printed fine.\n\n"
-    "Browse to the file in Argyll's ref folder, or use any standard "
-    "RGB working-space ICC profile you have installed.")
-_TIP_PERC_INTENT = (
-    "The perceptual rendering intent is what most photo printing uses: colours "
-    "your printer can't reproduce are gently eased inwards so the whole picture "
-    "still looks natural, rather than a few colours being clipped harshly. This "
-    "lets you swap in a different recipe for doing that easing.\n\n"
-    "Leave it unchecked to use ChromIQ's built-in perceptual mapping — it's "
-    "well-tuned for photographs and right for almost everyone. Tick it only if "
-    "you want to experiment: the named recipes trade off how strongly colours "
-    "are pulled in against how faithfully lightness and hue are kept, and the "
-    "differences are usually subtle.")
-_TIP_SAT_INTENT = (
-    "The saturation rendering intent is meant for charts, business graphics and "
-    "bold artwork, where vivid, punchy colour matters more than an exact match. "
-    "This lets you choose a different recipe for it.\n\n"
-    "Leave it unchecked unless you mainly print graphics and want to fine-tune "
-    "how vivid colours are handled. For photographic and fine-art printing you "
-    "can safely ignore this.")
-_TIP_B2A = (
-    "A profile holds tables that run in two directions. The “forward” tables "
-    "(set by the main Quality) describe what colour each ink combination "
-    "produces. The “back” tables — set here — do the reverse: they work out "
-    "which ink numbers to send to get a colour you asked for, and are used "
-    "whenever you print with the perceptual or saturation intent, or soft-proof "
-    "on screen.\n\n"
-    "Leave this unchecked to keep the back tables at the same quality as the "
-    "main setting — normally what you want. Tick it and pick a lower quality to "
-    "build faster and make a smaller profile if you mostly use colorimetric "
-    "intents, or “None” to leave the back tables out of a measurement-only "
-    "profile.")
-_TIP_SMOOTH = (
-    "Measuring the same patch twice never gives exactly the same reading — there "
-    "is always a little noise. This tells ChromIQ how much to trust the overall "
-    "trend versus each individual reading, smoothing the profile so a few noisy "
-    "patches don't turn into bumps.\n\n"
-    "The value is a percentage of ΔE (a standard measure of how different two "
-    "colours look):\n"
-    "• 0.5 % — clean, repeatable readings from a well-behaved instrument (the "
-    "default).\n"
-    "• 1–2 % — noisier measurements: textured or matte papers, or a camera "
-    "shot.\n"
-    "• 3–5 % — very noisy; smooths hard, which can blur genuine fine detail.\n\n"
-    "Leave it at 0.5 % unless your measurements are visibly noisy.")
-_TIP_DARK = (
-    "Printers and papers are least predictable in their darkest tones, where a "
-    "lot of ink piles up. This packs more of the profile's internal detail into "
-    "the shadows so deep tones are described more accurately — at the cost of a "
-    "little precision in the lighter tones.\n\n"
-    "• 1.0 — spread evenly, no special emphasis (the default).\n"
-    "• 1.5–2.0 — a good choice for glossy or baryta papers with deep, rich "
-    "blacks.\n"
-    "• up to 4.0 — strong shadow emphasis.\n\n"
-    "This only affects look-up-table (cLUT) profile types. Leave it at 1.0 "
-    "unless you see problems in the shadows.")
-_TIP_MFR = (
-    "Manufacturer name embedded in the ICC profile header — for example "
-    "“Epson” or “Canon”. Optional metadata only: colour-managed apps may show "
-    "it, but it doesn't change how the profile converts colour.")
-_TIP_MODEL = (
-    "Model name embedded in the ICC profile header — for example “SC-P900” or "
-    "“PRO-300”. Optional metadata only; it doesn't change the colour conversion.")
-_TIP_COPY = (
-    "Copyright notice embedded in the ICC profile, e.g. “© 2026 Your Studio”. "
-    "Metadata only — it doesn't affect the colour conversion.")
-_TIP_NI = (
-    "Before the main colour table, colprof normally fits a set of gentle "
-    "per-channel curves that even out the device's tone response, so the table "
-    "has a well-spread range of values to work with. They almost always improve "
-    "accuracy.\n\n"
-    "Leave this unchecked for normal profiling. Tick it only to force a plainer "
-    "model — handy for troubleshooting, or for a device you already know behaves "
-    "in a straight, linear way.")
-_TIP_NO = (
-    "After the main colour table, colprof normally fits a second set of "
-    "per-channel curves that fine-tune the final values and keep the highlights "
-    "and shadows smooth. They almost always improve the result.\n\n"
-    "Leave this unchecked for normal profiling. Tick it only to force a plainer "
-    "model when troubleshooting.")
-_TIP_NP = (
-    "The colour table is a grid of sample points. Normally colprof places those "
-    "points cleverly, putting more of them where colours change quickly and "
-    "accuracy matters most. This forces an evenly-spaced grid instead.\n\n"
-    "This is an advanced troubleshooting option — leave it unchecked for normal "
-    "profiling.")
-_TIP_NC = (
-    "By default colprof tucks a copy of the .ti3 measurements inside the "
-    "finished ICC profile. Keeping them with the profile is handy if you ever "
-    "want to rebuild or audit it later, and only makes the file a little "
-    "larger.\n\n"
-    "Tick this to leave the measurement data out and produce a smaller profile. "
-    "Most people can leave it unchecked.")
+_TIP_GAMUT = option_help.GAMUT_SOURCE
+_TIP_PERC_INTENT = option_help.PERCEPTUAL_OVERRIDE
+_TIP_SAT_INTENT = option_help.SATURATION_OVERRIDE
+_TIP_B2A = option_help.B2A_QUALITY
+_TIP_SMOOTH = option_help.MEASUREMENT_NOISE
+_TIP_DARK = option_help.DARK_EMPHASIS
+_TIP_MFR = option_help.PROFILE_MAKER
+_TIP_MODEL = option_help.PROFILE_MODEL
+_TIP_COPY = option_help.PROFILE_COPYRIGHT
+_TIP_NI = option_help.NO_INPUT_CURVES
+_TIP_NO = option_help.NO_OUTPUT_CURVES
+_TIP_NP = option_help.NO_GRID_CURVES
+_TIP_NC = option_help.NO_EMBEDDED_DATA
 # Every claim below is a measurement from `beta 9/knut-whitepoint/REPORT.md` or
 # `beta 9/printer-from-scan/measure/`, or a quotation from ArgyllCMS's own
 # colprof.html. The text this replaced was accurate about `-u` and `-uc` and

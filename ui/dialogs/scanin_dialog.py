@@ -3279,14 +3279,14 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._avg_row.addWidget(self._tip(
             tr("Averaging method"),
             tr("How repeated scans of a page are combined into one reading per "
-            "patch:\n\n"
-            "• Mean — the plain average. A good default.\n\n"
-            "• Geometric mean — multiplies the readings and takes the root; a "
-            "single unusually bright or dark scan pulls the result less than the "
-            "plain mean. A good choice for scans.\n\n"
-            "• Trimmed mean — throws away the highest and lowest reading of each "
-            "patch, then averages the rest. Needs at least three scans; best when "
-            "one scan might be off.")), 0, Qt.AlignmentFlag.AlignVCenter)
+               "patch:\n\n"
+               "• **Mean:** the plain average. A good default.\n\n"
+               "• **Geometric mean:** multiplies the readings and takes the root. "
+               "A single unusually bright scan pulls the result less than with "
+               "the plain mean. A good choice for scans.\n\n"
+               "• **Trimmed mean:** throws away the highest and the lowest "
+               "reading of each patch, then averages the rest. It needs at least "
+               "three scans, and is best when one scan might be off.")), 0, Qt.AlignmentFlag.AlignVCenter)
         self._avg_row_w = QWidget(self)
         self._avg_row_w.setLayout(self._avg_row)
         self._avg_row_w.setVisible(False)
@@ -3664,30 +3664,30 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         row_sa.addStretch(1)
         row_sa.addWidget(self._tip(
             tr("Patch sample area"),
-            tr("How much of each patch ChromIQ reads — shown as the filled green "
-            "inner square inside every cell of the grid above.\n\n"
-            "It always reads the middle of a patch and leaves the edges out, "
-            "because the edges are where ink can bleed, a thin border may show, or "
-            "the grid may sit a hair off. Reading only the clean centre keeps the "
-            "measured colour honest.\n\n"
-            "60% is a safe default. Lower it (a smaller square) if your patches are "
-            "small or the grid isn't perfectly aligned, so you stay well clear of "
-            "the edges. Raise it (a bigger square) only for large, cleanly-printed "
-            "patches with the grid sitting exactly right, to average over more of "
-            "each colour for a touch less noise. 80% is the maximum — beyond that "
-            "the square would always take in the patches' soft borders, and the "
-            "reading would no longer be the pure colour.\n\n"
-            "On a chart with hexagonal patches the ceiling is lower, and ChromIQ "
-            "works it out from the shape of your patches and sets it for you. A "
-            "square is a comfortable fit inside a rectangle and a tight one "
-            "inside a hexagon, whose sides slant away above and below; past that "
-            "point the square would reach through them into the patch next door "
-            "— on every patch at once, not just here and there.\n\n"
-            "The misalignment checks look after themselves whatever you pick "
-            "here: the placement agreement always judges the very area you "
-            "chose, and the edge detector watches a thin ring just outside "
-            "that same area — it moves in and out with this setting, so "
-            "neither needs adjusting when you change it.")), 0, Qt.AlignmentFlag.AlignVCenter)
+            tr("How much of each patch ChromIQ reads. It is shown as the filled "
+               "green inner square inside every cell of the grid above.\n\n"
+               "ChromIQ always reads the middle of a patch and leaves the edges "
+               "out, because at the edges ink can bleed, a thin border may show, "
+               "or the grid may sit a hair off.\n\n"
+               "**If unsure:** leave it at 60 %.\n\n"
+               "**Lower:** a smaller square, if your patches are small or the "
+               "grid is not perfectly aligned, so that you stay well clear of the "
+               "edges.\n\n"
+               "**Higher:** a bigger square, only for large, cleanly printed "
+               "patches with the grid sitting exactly right. It averages over "
+               "more of each colour, for a little less noise. 80 % is the "
+               "maximum: beyond that the square would always take in the soft "
+               "borders of the patches.\n\n"
+               "On a chart with hexagonal patches the limit is lower. ChromIQ "
+               "works it out from the shape of your patches and sets it for you. "
+               "A square fits comfortably inside a rectangle but only tightly "
+               "inside a hexagon, whose sides slant away above and below. Beyond "
+               "that limit the square would reach into the patch next door, on "
+               "every patch at once.\n\n"
+               "The checks for a misplaced grid follow this setting by "
+               "themselves. One judges exactly the area you chose, the other "
+               "watches a thin ring just outside it. Neither needs to be adjusted "
+               "when you change it.")), 0, Qt.AlignmentFlag.AlignVCenter)
         form.addLayout(row_sa)
 
         self._build_shot_bar(form)
