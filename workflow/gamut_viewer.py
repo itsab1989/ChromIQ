@@ -235,6 +235,35 @@ def _patch_html(html_path: Path, themed: bool = True, bg: str = "#111111") -> No
         pass
 
 
+_EDGE_LINES_RE = re.compile(
+    r"<Shape>\s*<IndexedLineSet\b.*?</IndexedLineSet>\s*</Shape>", re.DOTALL)
+_EDGE_COLOR_RE = re.compile(r"<Color\b.*?</Color>", re.DOTALL)
+#: Lines as ArgyllCMS writes them carry the surface's own colours, so on the
+#: surface they cannot be seen. One dark colour for all of them instead.
+_EDGE_LOOK = ("<Shape><Appearance><Material diffuseColor='0 0 0' "
+              "emissiveColor='0 0 0'></Material></Appearance>")
+
+
+def _add_edge_plot(html_path: Path, edge_path: Path) -> None:
+    """Put the lines of ``iccgamut -e`` into the page that is shown.
+
+    iccgamut writes them to a page of their own (``<profile>_e.x3d.html``),
+    in the same coordinates as the surface's page."""
+    try:
+        lines = _EDGE_LINES_RE.findall(edge_path.read_text(encoding="utf-8"))
+        text = html_path.read_text(encoding="utf-8")
+        head, end, tail = text.rpartition("</Scene>")
+        if not lines or not end:
+            log.warning("iccgamut: no edge lines in %s", edge_path)
+            return
+        lines = [_EDGE_COLOR_RE.sub("", ln).replace("<Shape>", _EDGE_LOOK, 1)
+                 for ln in lines]
+        html_path.write_text(head + "\n".join(lines) + "\n" + end + tail,
+                             encoding="utf-8")
+    except OSError:
+        log.warning("iccgamut: edge plot not added", exc_info=True)
+
+
 _CHROMIQ_BG_RE = re.compile(
     r"(html, body \{ background: )#[0-9A-Fa-f]{3,8}", re.IGNORECASE
 )
@@ -358,6 +387,8 @@ class GamutViewer(QObject):
             if not html_path:
                 log.warning("iccgamut: HTML not found at %s", html)
             else:
+                if self._params.edges:
+                    _add_edge_plot(html, icc_copy.parent / f"{stem}_e.x3d.html")
                 _patch_html(html, self._themed, self._bg)
             log.info("iccgamut: volume=%.1f cc, html=%s, gam=%s", volume, html_path, gam_path)
             self.finished.emit(volume, html_path, gam_path)

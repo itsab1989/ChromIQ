@@ -796,15 +796,16 @@ class GamutPanel(QWidget):
             )),
             (self._edges_cb, TooltipButton(
                 tr("Show Edge Plot"),
-                tr("Overlays the triangle edges of the gamut mesh on the 3D model\n"
-                "(iccgamut -e flag).\n\n"
-                "Instead of only showing the solid shaded surface, this draws lines along every\n"
-                "triangle edge, giving a wireframe-like appearance that can reveal:\n"
-                "  • The resolution and density of the underlying mesh\n"
-                "  • Sharp corners or unusual topology in the gamut shape\n"
-                "  • Areas where the boundary has been smoothed or interpolated\n\n"
-                "Most useful at higher surface resolution values where the mesh structure\n"
-                "is meaningful."),
+                tr("Draws black lines on the 3D shape: the paths the colours take when "
+                   "one ink or colour channel goes from nothing to full, while each of "
+                   "the others stays at nothing or at full (iccgamut -e).\n\n"
+                   "For an RGB profile these are the 12 edges of the shape, for example "
+                   "from black to red or from yellow to white. They show where the "
+                   "corners of the gamut are and how straight or bent the way between "
+                   "them is. With CMYK there are more lines, and some of them run "
+                   "inside the shape, where the surface hides them.\n\n"
+                   "The volume does not change. A smaller surface resolution number "
+                   "makes the lines smoother."),
                 opts_grp,
                 min_width=460,
             )),
