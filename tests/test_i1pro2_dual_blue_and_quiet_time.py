@@ -1040,7 +1040,7 @@ def test_the_right_blue_is_the_left_with_argylls_blue_right_mask_in_the_programs
 
 def test_the_helper_logs_the_blues_side_and_its_ruler_count():
     h = _helper()
-    assert '"blue_right" };' in h
+    assert '"blue_right",\t/* 4.3.53 */' in h
     assert '\\"side\\":\\"%s\\"' in h and "ruler_net" in h and "direction_known" in h
 
 
