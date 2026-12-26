@@ -141,14 +141,17 @@ def numbers_help(side: "dict | None" = None) -> str:
 
 def _numbers_help_base() -> str:
     return tr(
-        "Spectro32 asks for the grid as one line: R, then two offsets (0 here, "
-        "because you aim the head by hand at the upper-right patch and save "
-        "that position), then the span across and the span down, from the "
-        "centre of the first patch to the centre of the last one, in 0.1 mm, "
-        "then the number of columns and of rows. Barbieri Gateway asks "
-        "instead for the patches across and down and the target size, the "
-        "number of patches times the pitch in whole millimetres (the patch "
-        "area from edge to edge when the patches have no gaps), and is aimed "
-        "at three corners of the patch area. A chart "
-        "of several pages has one line per page. The reading time is worked "
-        "out from the datasheet's pace of about 1.9 seconds a patch.")
+        "The numbers you type into Barbieri's own program, so that it knows "
+        "where the patches are.\n\n"
+        "**For Spectro32:** one line for each page. It reads R, then two "
+        "zeros, then the distance across and the distance down, then the "
+        "number of patches across and down. The two distances run from the "
+        "centre of the first patch to the centre of the last one, in tenths "
+        "of a millimetre. The zeros are right, because you aim the instrument "
+        "by hand at the upper right patch and save that position.\n\n"
+        "**For Gateway:** the number of patches across and down, and the size "
+        "of the patch area in whole millimetres. Gateway then asks you to aim "
+        "at three corners of that area.\n\n"
+        "**Reading time:** worked out from the 1.9 seconds for each patch "
+        "that Barbieri's datasheet gives. We have not checked it on a real "
+        "instrument.")

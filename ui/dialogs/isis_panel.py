@@ -94,67 +94,93 @@ def isis_option_help(which: str) -> str:
     """The (i) of each control in the i1iSis group."""
     return {
         "model": tr(
-            "“i1iSis / i1iSis 2” takes sheets up to 230 mm wide and reads the "
-            "right markers up to 218 mm from the sheet's left edge; “XL "
-            "models” (i1iSis XL, i1iSis 2 XL) take sheets up to 330 mm wide "
-            "and read up to 318 mm. i1Profiler draws the same chart for both "
-            "generations. **Default:** i1iSis / i1iSis 2."),
+            "Choose the model you have, because the two take sheets of "
+            "different widths:\n\n"
+            "• **i1iSis / i1iSis 2:** sheets up to 230 mm wide, such as A4 "
+            "and Letter.\n"
+            "• **XL models** (i1iSis XL and i1iSis 2 XL): sheets up to 330 mm "
+            "wide, such as A3 and A3+.\n\n"
+            "**If unsure:** choose the first one. An XL model takes the "
+            "narrower sheets as well.\n\n"
+            "The instrument also has to see the marks at the right end of "
+            "each row. They can be up to 218 mm from the left edge of the "
+            "sheet, or 318 mm on an XL model. ChromIQ keeps to this for you, "
+            "or tells you when the sheet must be cut."),
         "header": tr(
-            "The distance from the chart's top edge to the black bar, 32 to "
-            "80 mm (X-Rite's range; i1Profiler's own default is 32 mm). A "
-            "longer header gives room for notes; the 20 mm right above the "
-            "bar always stay blank. If the bar ends up more than 80 mm below "
-            "the paper's top edge, the sheet must be cut along the dashed "
-            "outline before it is fed. **Default:** 32 mm."),
+            "The empty space at the top of the chart, from its upper edge to "
+            "the black bar. The instrument looks for that bar.\n\n"
+            "**When to change it:** make it longer if you want room for "
+            "notes. The last 20 mm above the bar always stay blank.\n\n"
+            "**If unsure:** leave it at 32 mm, which is also what i1Profiler "
+            "uses.\n\n"
+            "The longest possible header is 80 mm. If the bar is more than 80 "
+            "mm below the upper edge of the paper, you have to cut the sheet "
+            "along the dashed outline before you feed it in. ChromIQ tells "
+            "you when that is the case."),
         "tight": tr(
-            "Moves the diamonds closer to the chart edge and the patches "
-            "(4 mm and 3 mm instead of 5 mm and 5 mm), as i1Profiler's "
-            "“tight margins”. On A4 one more column fits. **Default:** off."),
+            "Makes the chart a little narrower at the sides, so that one more "
+            "column of patches fits on A4: 1044 instead of 1008 patches of 6 "
+            "mm. The small diamonds at both ends of each row move closer to "
+            "the patches (3 mm instead of 5 mm) and to the edge of the chart "
+            "(4 mm instead of 5 mm). i1Profiler has the same option.\n\n"
+            "**If unsure:** leave it off."),
         "barcode": tr(
-            "Prints X-Rite's Code 39 barcode under the bar: it names the "
-            "rows, columns, patch size, page and the chart's name, so "
-            "i1Profiler can recognise the sheet. The patch size must then be "
-            "a multiple of 0.25 mm. This has not yet been read by a real "
-            "i1iSis. **Default:** off."),
+            "Prints a barcode under the black bar, so that i1Profiler can "
+            "recognise the sheet by itself. The barcode holds the number of "
+            "rows and columns, the patch size, the page and the name of the "
+            "chart.\n\n"
+            "**If unsure:** leave it off. You then choose the chart in "
+            "i1Profiler yourself.\n\n"
+            "With the barcode, the patch size has to be a multiple of 0.25 "
+            "mm. No real i1iSis has read a barcode printed by ChromIQ yet."),
         "trailer": tr(
-            "The blank paper after the last row, at least 25.5 mm (X-Rite "
-            "asks for 25). The chart is never shorter than 171 mm, so a "
-            "short chart gets a longer trailer by itself. **Default:** "
-            "25.5 mm."),
+            "The empty space at the bottom of the chart, after the last row. "
+            "The instrument needs at least 25 mm there to finish reading.\n\n"
+            "**If unsure:** leave it at 25.5 mm.\n\n"
+            "A chart is always at least 171 mm long, so a chart with few rows "
+            "gets a longer trailer by itself."),
         "arrows": tr(
-            "Two arrows at the top that show which edge goes into the "
-            "instrument first. i1Profiler always prints them; they are for "
-            "you, the instrument does not need them. **Default:** on."),
+            "Prints two arrows at the top of the chart that show which edge "
+            "goes into the instrument first. They are there for you. The "
+            "instrument does not need them.\n\n"
+            "**If unsure:** leave it on."),
         "outline": tr(
-            "The dashed line around the chart. Cut along it when ChromIQ says "
-            "the sheet must be cut. **Default:** on."),
+            "Prints a dashed line around the chart. If ChromIQ tells you that "
+            "the sheet must be cut, cut along this line.\n\n"
+            "**If unsure:** leave it on."),
         "corners": tr(
-            "The names of the first and last patch in each corner, as "
-            "i1Profiler prints them, in the text band at the top and the "
-            "last 3.5 mm at the bottom. **Default:** on."),
+            "Prints the name of the patch that stands in each corner of the "
+            "chart, as i1Profiler does. That makes it easy to see which way "
+            "up the sheet is and to find a patch by its name.\n\n"
+            "**If unsure:** leave it on."),
         "letters": tr(
-            "Where the strip letters go when “Show strip indicators” is "
-            "ticked: the text band at the top of the chart, or the trailer "
-            "(which grows to hold them). Only these two places, because the "
-            "i1iSis looks everywhere else. The letters take the label style "
-            "under “Labels” (typeface, size, bold, italic, rotation, "
-            "alignment, underline and offsets), held inside their place; a "
-            "label that would be smaller than 1.5 mm there is left off, and "
-            "the log says so. “Show row indicators” prints the row numbers "
-            "to the right of the right diamonds, with 3 mm of blank paper "
-            "between, inside the chart's outline (the chart grows wider to "
-            "hold them when the paper allows). A tester has measured "
-            "ChromIQ i1iSis charts on a real i1iSis XL with i1Profiler; "
-            "whether a chart with either of these has been read is not known "
-            "yet, and other models and paper sizes have not been tried. "
-            "**Default:** top text band; both off."),
+            "Where the strip letters are printed when you tick “Show strip "
+            "indicators”: in the empty band at the top of the chart, or in "
+            "the trailer at the bottom, which then grows to hold them. There "
+            "are only these two places, because the instrument looks at "
+            "everything in between.\n\n"
+            "**If unsure:** keep the top text band. Both the letters and the "
+            "row numbers are off by default, and the instrument needs "
+            "neither.\n\n"
+            "**How they look:** set the typeface, size and position under "
+            "“Strip and row indicators”. A letter that would be smaller than "
+            "1.5 mm is left out, and the log says so.\n\n"
+            "**Row numbers:** “Show row indicators” prints them at the right, "
+            "beside the diamonds, with 3 mm of blank paper between. The chart "
+            "grows wider for them if the paper has room.\n\n"
+            "We do not know yet whether a real i1iSis reads a chart with "
+            "letters or row numbers as well as one without."),
         "band": tr(
-            "A band for notes in the header (the header grows by the band's "
-            "height, up to 80 mm) or in the trailer (the trailer grows). It "
-            "is filled with the content chosen under “Clip border content”: "
-            "the Notes box by default, your text, the ChromIQ branding or an "
-            "image. Nothing is ever printed in the 20 mm above the bar or "
-            "in the first 22 mm after the last row. **Default:** off."),
+            "Prints a band for notes on the chart, either in the header at "
+            "the top or in the trailer at the bottom. The header or the "
+            "trailer grows to hold it.\n\n"
+            "**What is in it:** what you choose under “Clip-border content”. "
+            "That is the Notes box to begin with, or your own text, the "
+            "ChromIQ branding or an image.\n\n"
+            "**If unsure:** leave it off.\n\n"
+            "Nothing is printed in the last 20 mm above the black bar or in "
+            "the first 22 mm after the last row, because the instrument needs "
+            "that paper blank."),
     }.get(which, "")
 
 
