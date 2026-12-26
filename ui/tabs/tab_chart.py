@@ -8166,10 +8166,15 @@ class TabChart(QWidget):
         self._nsl_check.toggled.connect(self._update_patch_count)
         self._nsl_tooltip = TooltipButton(
             tr("Don't Limit Strip Length (-P)"),
-            tr("For the i1Pro family, ArgyllCMS makes strips no longer than "
-               "the ruler that comes with these instruments: about 240 mm of "
-               "patches, or 220 mm for the i1Pro 3 Plus. With this option "
-               "the strips may be as long as the paper allows.\n\n"
+            tr("For the i1Pro family, a strip becomes no longer than the "
+               "ruler that comes with these instruments: about 240 mm of "
+               "patches, or 475 mm for the i1Pro 3 Plus with its long ruler "
+               "(220 mm in a chart begun before ChromIQ 4.3.131). With this "
+               "option the strips may be as long as the paper allows.\n\n"
+               "The 475 mm are worked out from the length of that ruler. We "
+               "have not tried them with a real i1Pro 3 Plus yet. If you do "
+               "not have the long ruler, make the chart in Manual and type "
+               "220 at “Max strip length”.\n\n"
                "**If unsure:** leave it off.\n\n"
                "**When to use it:** on paper longer than A4, such as A3 or "
                "A2, if you can guide the instrument over the whole length, "
@@ -9840,6 +9845,11 @@ class TabChart(QWidget):
                                else cur.clip_content_mode),
             **margins,
         )
+        if (recipe.instrument == "p3"
+                and getattr(cur, "instrument", None) != "p3"):
+            # begun on the i1Pro 3 Plus now (`LayoutRecipe.auto_strip_mm`)
+            from workflow.layout_engine.instruments import auto_strip_now
+            recipe = replace(recipe, auto_strip_mm=auto_strip_now("p3"))
         return recipe
 
     def _convert_engine_to_printtarg(self) -> None:
@@ -10610,6 +10620,11 @@ class TabChart(QWidget):
                 if getattr(self, "_log", None) is not None:
                     self._on_log_line(said)
             return out
+        if eng == "p3" and getattr(recipe, "instrument", None) != "p3":
+            # begun on the i1Pro 3 Plus now (`LayoutRecipe.auto_strip_mm`)
+            from workflow.layout_engine.instruments import auto_strip_now
+            return replace(recipe, instrument=eng, paper=paper,
+                           auto_strip_mm=auto_strip_now(eng))
         return replace(recipe, instrument=eng, paper=paper)
 
     def _sync_engine_panel_selection(self, instr: "str | None" = None,
@@ -11020,6 +11035,11 @@ class TabChart(QWidget):
             pass
         if (d.get("clip_content_when_on") or "") == "":
             d["clip_content_when_on"] = "notes"
+        # what "auto" means for an i1Pro 3 Plus strip (4.3.131) is a
+        # difference only where "auto" is what decides
+        if (d.get("layout_mode") == "area_first" or d.get("max_strip_mm")
+                or d.get("nolimit")):
+            d.pop("auto_strip_mm", None)
         if "spacer_mode" in d:
             d["spacer_on"] = d.get("spacer_mode") != "none"
         # TICKED MARGINS COUNT (review S5): since the lessons fixes (F4) the
@@ -13379,6 +13399,34 @@ class TabChart(QWidget):
                 return bool(pw.is_enabled_by_user)
         return False
 
+    def _guided_auto_strip(self) -> float:
+        """What "auto" allows a strip of a Guided i1Pro 3 Plus chart, in mm
+        (`LayoutRecipe.auto_strip_mm`); 0 = 220 mm, for a target or a saved
+        default of before 4.3.131. Guided has no control for it: it is the
+        target's own, stored in its Guided row (`auto_strip_mm`)."""
+        from workflow.layout_engine.instruments import auto_strip_now
+        mm = vars(self).get("_guided_auto_strip_mm")
+        return auto_strip_now("p3") if mm is None else float(mm)
+
+    def _guided_long_strips(self, instrument) -> bool:
+        """A Guided i1Pro 3 Plus chart begun from 4.3.131 on. The grey, white
+        and black patches follow the size of the page; the patch database's
+        table without the strip limit is the one that matches it (every Guided
+        sheet's strip stays below 475 mm)."""
+        return instrument == "p3" and self._guided_auto_strip() > 0
+
+    def _set_guided_auto_strip(self, instrument, value) -> None:
+        """Take the value a loaded i1Pro 3 Plus row, default or chart carries.
+        With another instrument loaded there is none: the i1Pro 3 Plus picked
+        afterwards begins a chart now."""
+        from workflow.layout_engine.instruments import auto_strip_of
+        before = self._guided_auto_strip()
+        self._guided_auto_strip_mm = (auto_strip_of(value, "p3")
+                                      if instrument == "p3" else None)
+        if (self._guided_auto_strip() != before
+                and self._instr_combo.currentData() == "p3"):
+            self._update_patch_count()      # no widget moved to say so
+
     def _shared_get(self, tab: str) -> "dict[str, Any]":
         """Current value of every shared setting for *tab* ('guided'|'manual')."""
         if tab == "guided":
@@ -13393,6 +13441,11 @@ class TabChart(QWidget):
                 "left_border": self._lb_check.isChecked(),
                 "no_strip_limit": self._nsl_check.isChecked(),
                 "precond": precond,
+                # the i1Pro 3 Plus's strip length (4.3.131), only for a chart
+                # begun with it, so an older target's record stays as it was
+                **({"auto_strip_mm": TabChart._guided_auto_strip(self)}
+                   if (self._instr_combo.currentData() == "p3"
+                       and TabChart._guided_auto_strip(self)) else {}),
                 # the i1iO's "Aiming marks" (Beta): only for an i1iO row,
                 # so every other target's record is the one it was
                 **({"i1io_crosses": self._i1io_marks_box.isChecked()}
@@ -21059,6 +21112,9 @@ class TabChart(QWidget):
             kw["edge_spacers"] = True
         if instr in ("i1", "p3"):
             kw["nolpcbord"] = bool(eff_lb)
+            if instr == "p3" and guided and self._guided_auto_strip():
+                # as the build has it (`_engine_build_kwargs`)
+                kw["auto_strip"] = self._guided_auto_strip()
         elif instr == "CM":
             kw["density"] = 3 if td else (2 if dd else 1)
             if dd and not td:
@@ -21576,7 +21632,8 @@ class TabChart(QWidget):
         # "Save as defaults", which collapsed -e/-B toward the floor of 2.
         grey_steps, wp, bp = guided_neutrals(
             instr, paper, pages, GUIDED_NEUTRAL_BASE, GUIDED_NEUTRAL_BASE, eff_lb,
-            double_density=dd, triple_density=td, no_strip_limit=nsl_eff,
+            double_density=dd, triple_density=td,
+            no_strip_limit=nsl_eff or self._guided_long_strips(instr),
             ref_budget=int(self._settings.get("grey_ramp_reference", REF_BUDGET)),
         )
         # -L only matters for strip instruments; -h only for CM/SS. Hide
@@ -25406,6 +25463,12 @@ class TabChart(QWidget):
             # a run that never asked for one.
             _saved = self._settings.get("chart_instrument", "i1")
             _off = _saved_beta_instrument_is_off(_saved)
+            # (the i1Pro 3 Plus's strip length: the saved default's own; a
+            # record with other things in it but no Guided row is an old
+            # target, which keeps what it had)
+            self._set_guided_auto_strip(
+                _saved, 0.0 if stored
+                else self._settings.get("chart_auto_strip_mm", 0.0))
             guided = {"instrument": "i1" if _off else _saved,
                       "paper": ("A4" if _off
                                 else self._settings.get("chart_paper", "A4")),
@@ -25460,6 +25523,11 @@ class TabChart(QWidget):
             if _saved_beta_instrument_is_off(guided.get("instrument")):
                 guided = {k: v for k, v in guided.items()
                           if k not in ("instrument", "paper")}
+            # an i1Pro 3 Plus row without its strip length was laid out with
+            # 220 mm (before 4.3.131) and stays so
+            self._set_guided_auto_strip(guided.get("instrument"),
+                                        guided.get("auto_strip_mm"))
+            guided = {k: v for k, v in guided.items() if k != "auto_strip_mm"}
             if (getattr(self, "_i1io_marks_box", None) is not None
                     and "i1io_crosses" not in guided):
                 # a row without the i1iO's crosses answer had them on
@@ -33597,6 +33665,12 @@ class TabChart(QWidget):
         # L5, after M1).
         if fd9_recipe and for_guided:
             self._fd9_remember_guided(recipe)
+        if for_guided and recipe is not None:
+            # a chart or a target being loaded says how long its strips may be
+            # (one of another instrument: nothing left over from an old one)
+            self._set_guided_auto_strip(
+                getattr(recipe, "instrument", None),
+                getattr(recipe, "auto_strip_mm", 0.0))
         panel = getattr(self, "_manual_layout_panel", None)
         if panel is None:
             return
@@ -35519,6 +35593,8 @@ class TabChart(QWidget):
                            else bool(self._nsl_check.isChecked()
                                      and (params.instrument in {"i1", "p3"})))
         s.set("chart_no_strip_limit", guided_nsl_save)
+        if params.instrument == "p3":        # i1Pro 3 Plus only: no new keys
+            s.set("chart_auto_strip_mm", self._guided_auto_strip())
         s.set("targen_device_type",        params.device_type)
         s.set("targen_good_mode",          params.good_mode)
         s.set("printtarg_dpi",             params.tiff_dpi)
@@ -35693,7 +35769,7 @@ class TabChart(QWidget):
         grey_steps, white_patches, black_patches = guided_neutrals(
             instr, paper, pages, GUIDED_NEUTRAL_BASE, GUIDED_NEUTRAL_BASE, eff_lb,
             double_density=dd, triple_density=td,
-            no_strip_limit=no_strip_limit,
+            no_strip_limit=no_strip_limit or self._guided_long_strips(instr),
             ref_budget=int(self._settings.get("grey_ramp_reference", REF_BUDGET)),
         )
 
@@ -35738,6 +35814,8 @@ class TabChart(QWidget):
             patch_scale          = patch_scale,
             margin_mm            = margin,
             no_strip_limit       = no_strip_limit,
+            auto_strip_mm        = (self._guided_auto_strip()
+                                    if instr == "p3" else 0.0),
             left_clip_info       = bool(self._settings.get("chart_left_clip_info", False)),
             chromiq_clip_style   = bool(self._settings.get("i1pro_chromiq_clip_style", False)),
             # k42 (Knut #182 6059912998 Q3, confirmed by Basti): Guided has
@@ -36225,6 +36303,9 @@ class TabChart(QWidget):
         self._td_check.setChecked(bool(s.get("chart_triple_density", False)))
         self._lb_check.setChecked(bool(s.get("chart_disable_left_border", True)))
         self._nsl_check.setChecked(bool(s.get("chart_no_strip_limit", False)))
+        # a default saved on the i1Pro 3 Plus before 4.3.131 has no such key
+        # and keeps 220 mm
+        self._set_guided_auto_strip(instr, s.get("chart_auto_strip_mm", 0.0))
         if getattr(self, "_i1io_marks_box", None) is not None:
             self._i1io_marks_box.setChecked(
                 bool(s.get("chart_i1io_crosses", True)))

@@ -56,6 +56,10 @@ DEFAULTS: dict[str, Any] = {
     # Step 1 — chart creation
     "chart_mode":                "guided",
     "chart_instrument":          "i1",
+    # What "Save as Defaults" stored with the i1Pro 3 Plus: how long a strip
+    # Guided may make it (`LayoutRecipe.auto_strip_mm`); 0 = saved before
+    # 4.3.131, 220 mm.
+    "chart_auto_strip_mm":       0.0,
     # Which reader Tools ▸ "Read single patches" uses: "auto", "argyll" or
     # "cr30". A NEW key, defaulting to the behaviour that already ran, so
     # nothing moves for anybody and there is no migration to write. "auto"
@@ -1142,7 +1146,8 @@ def upgrade_i1pro3_ruler_description(
 ) -> tuple[dict[str, dict[str, Any]], bool]:
     """Give every i1Pro 3+ row the XL scanning ruler's name (schema 24).
 
-    Knut, 2026-09-17, with the strip-length limit going from 220 mm to 515 mm:
+    Knut, 2026-09-17, with the strip-length limit going from 220 mm to 515 mm
+    (475 mm since 4.3.131: the same ruler less the run-up):
     *"At the same time, change the description for the paper and instrument
     combinations mentioned to 'i1Pro 3+ XL scanning ruler / jig'."*
 

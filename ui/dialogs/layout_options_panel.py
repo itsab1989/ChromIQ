@@ -2039,10 +2039,11 @@ class LayoutOptionsPanel(QWidget):
                        "margins already hold all this, and nothing is added "
                        "at the top.\n"
                        "• With an i1Pro, a strip ends at about 240 mm, "
-                       "because its ruler is no longer; with an i1Pro 3 Plus, "
-                       "at about 220 mm. So a large page is not always "
-                       "filled. “Max strip length” and “Don't cap strip "
-                       "length” change this.\n\n"
+                       "because its ruler is no longer; with an i1Pro 3 Plus "
+                       "and its long ruler, at about 475 mm (220 mm in a "
+                       "chart begun before ChromIQ 4.3.131). So a large page "
+                       "is not always filled. “Max strip length” and “Don't "
+                       "cap strip length” change this.\n\n"
                        "With both, “Measured from Preview” shows the margins "
                        "the sheet really has."), self))
         # PATCH-FIRST FIELDS, IN BASIC, BESIDE THE MODE THAT NEEDS THEM.
@@ -3285,8 +3286,17 @@ class LayoutOptionsPanel(QWidget):
                     tr("Max strip length"),
                     tr("The longest a strip may become, in millimetres.\n\n"
                        "**If unsure:** leave it at “auto”. A strip then ends "
-                       "at about 240 mm for an i1Pro and at about 220 mm for "
+                       "at about 240 mm for an i1Pro and at about 475 mm for "
                        "an i1Pro 3 Plus. A ColorMunki has no such limit.\n\n"
+                       "**i1Pro 3 Plus:** 475 mm is what fits on its long "
+                       "ruler (515 mm), with the 20 mm of paper the "
+                       "instrument needs before and after a strip. This is "
+                       "worked out, and we have not tried it with a real "
+                       "instrument yet. If you do not have the long ruler, "
+                       "type 220. "
+                       "A chart, preset or default saved before ChromIQ "
+                       "4.3.131 keeps its 220 mm at “auto”; type 475 there "
+                       "if you want the longer strips.\n\n"
                        "**When to change it:** type a smaller number if you "
                        "find long strips hard to read in one movement. Fewer "
                        "patches then fit on a page. A larger number allows "
@@ -10571,6 +10581,13 @@ class LayoutOptionsPanel(QWidget):
         # `LayoutRecipe.clip_border_free_space`).
         self._clip_border_free_space = bool(
             getattr(r, "clip_border_free_space", True))
+        # …AND HOW LONG AN i1Pro 3 PLUS STRIP "auto" ALLOWS (`LayoutRecipe.
+        # auto_strip_mm`, 4.3.131): an i1Pro 3 Plus recipe brings its own, so
+        # one saved before keeps 220 mm through every edit and re-save; with
+        # any other recipe loaded, a person who then picks the i1Pro 3 Plus
+        # begins a chart now.
+        self._auto_strip_mm = (float(getattr(r, "auto_strip_mm", 0.0) or 0.0)
+                               if r.instrument == "p3" else None)
         # The ruler helper markers are ordinary controls in this panel since
         # #158 — they used to be carried as plain state because their widgets
         # lived under the preview, and that split is exactly what let a loaded
@@ -11145,6 +11162,11 @@ class LayoutOptionsPanel(QWidget):
         # into makes new recipes, which get the 4.3.14 rule.
         r.clip_border_free_space = bool(
             getattr(self, "_clip_border_free_space", True))
+        # …and what "auto" stands for on its i1Pro 3 Plus chart
+        from workflow.layout_engine.instruments import auto_strip_now
+        _auto = getattr(self, "_auto_strip_mm", None)
+        r.auto_strip_mm = (auto_strip_now(r.instrument)
+                           if _auto is None or r.instrument != "p3" else _auto)
         if getattr(self, "_isis_support", False):
             # the i1iSis chart's own options (a Beta), for its recipe only
             self._isis_apply_to_recipe(r)

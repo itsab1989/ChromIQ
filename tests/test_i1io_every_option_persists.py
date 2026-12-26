@@ -171,6 +171,9 @@ NOT_AN_I1IO_OPTION = {
                           "ruling P7 of 2026-12-05), read only by the panel "
                           "on a change of shape; its round trip through a "
                           "save is in tests/test_knut_4391_i1io_fixes.py",
+    "auto_strip_mm": "bookkeeping of an i1Pro 3 Plus chart begun from "
+                     "4.3.131 on, never on an i1iO recipe; tests/test_the_"
+                     "i1pro3plus_strips_use_the_long_ruler.py",
     "letters_clear_patches": "bookkeeping of a Guided CR30 / SpectroScan "
                              "chart begun from 4.3.96 on, never on an i1iO "
                              "recipe; tests/test_guided_strip_letters_never_"
