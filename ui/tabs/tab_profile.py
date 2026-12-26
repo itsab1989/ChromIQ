@@ -1317,8 +1317,7 @@ class TabProfile(QWidget):
                               .calibrated_icc.name))
         args = ApplycalRunner._build_args(
             Path(cal or ph_cal), Path(in_icc or ph_icc), Path(out_icc),
-            self._ac_mode_combo.currentData() or "apply",
-            self._ac_verbose_cb.isChecked())
+            self._ac_mode_combo.currentData() or "apply")
         lines = [tr("Apply Calibration runs this ArgyllCMS command:"),
                  command_line("applycal", args, (ph_cal, ph_icc, ph_dir))]
         if not cal or not in_icc:
@@ -2471,13 +2470,6 @@ class TabProfile(QWidget):
         out_row.addWidget(ac_out_browse)
         g.addLayout(out_row)
 
-        # ---- Verbose ----
-        opt_row = QHBoxLayout()
-        self._ac_verbose_cb = QCheckBox(tr("Verbose"), grp)
-        opt_row.addWidget(self._ac_verbose_cb)
-        opt_row.addStretch()
-        g.addLayout(opt_row)
-
         cc.addWidget(grp)
         self._ac_cmd_box = self._make_argyll_command_box(container)
         cc.addWidget(self._ac_cmd_box)
@@ -2518,7 +2510,6 @@ class TabProfile(QWidget):
         idx = self._ac_mode_combo.findData(saved_mode)
         if idx >= 0:
             self._ac_mode_combo.setCurrentIndex(idx)
-        self._ac_verbose_cb.setChecked(bool(s.get("applycal_verbose", False)))
         # THE BUTTON SAYS WHAT THE MODE DOES (4.3.57, item 12): it read
         # "Apply Calibration" in Remove and Check mode too.
         self._ac_mode_combo.currentIndexChanged.connect(self._ac_sync_run_label)
@@ -2591,7 +2582,6 @@ class TabProfile(QWidget):
     def _on_ac_save_defaults(self) -> None:
         s = self._settings
         s.set("applycal_mode", self._ac_mode_combo.currentData() or "apply")
-        s.set("applycal_verbose", self._ac_verbose_cb.isChecked())
 
     def _applycal_output(self, in_icc: str) -> str:
         """Where applycal writes: the Output field, or, left blank,
@@ -2688,7 +2678,6 @@ class TabProfile(QWidget):
             in_icc=Path(in_icc),
             out_icc=Path(out_icc),
             mode=mode,
-            verbose=self._ac_verbose_cb.isChecked(),
             on_line=_on_line,
             on_finish=_on_finish,
         )

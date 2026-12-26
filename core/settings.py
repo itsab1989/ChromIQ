@@ -286,7 +286,6 @@ DEFAULTS: dict[str, Any] = {
     "printcal_verbosity":        1,
     "printcal_mode":             "initial",
     "applycal_mode":             "apply",
-    "applycal_verbose":          False,
     # ChromIQ-style refinement: merge a pre-conditioning profile's measurement
     # data into the freshly measured chart before building (see workflow/ti3_merge.py)
     "chromiq_refinement":        False,
