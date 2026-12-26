@@ -308,6 +308,25 @@ def test_a_default_saved_on_the_p3_before_keeps_220(qapp, store, session):
     assert (r.instrument, r.auto_strip_mm) == ("p3", 0.0)
 
 
+def test_a_target_without_a_guided_row(qapp, store, session):
+    """Nothing stored at all: the saved default's own rule. Something stored,
+    but no Guided row: an old target, 220 mm whatever the default says."""
+    store.set("chart_mode", "guided")
+    store.set("chart_instrument", "p3")
+    t = session()
+    t._apply_ui_state({"mode": "guided", "guided": _guided_row(
+        "p3", "A4", auto_strip_mm=475.0)})
+    t._apply_ui_state({})                        # an old default: no key
+    assert t._instr_combo.currentData() == "p3"
+    assert t._guided_auto_strip() == 0.0
+    store.set("chart_auto_strip_mm", 475.0)      # a default saved now
+    t._apply_ui_state({})
+    assert t._guided_auto_strip() == 475.0
+    t._apply_ui_state({"mode": "guided"})
+    assert t._instr_combo.currentData() == "p3"
+    assert t._guided_auto_strip() == 0.0
+
+
 def test_save_as_defaults_keeps_what_the_chart_has(qapp, store, session):
     store.set("chart_mode", "guided")
     t = session()
