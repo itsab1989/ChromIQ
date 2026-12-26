@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import functools
 import json
 import math
 import re
@@ -9,6 +10,7 @@ import shlex
 import shutil
 import tempfile
 import unicodedata
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -6835,6 +6837,18 @@ def _chart_note_key(ti2) -> str:
         return f"{ti2}|{st.st_mtime_ns}|{st.st_size}"
     except OSError:
         return str(ti2)
+
+
+def _puts_stored_values_on_screen(method):
+    """The method runs inside `TabChart._stored_values_go_in`."""
+    @functools.wraps(method)
+    def inside(self, *args, **kw):
+        around = getattr(self, "_stored_values_go_in", None)
+        if around is None:                      # (lifted onto a test double)
+            return method(self, *args, **kw)
+        with around():
+            return method(self, *args, **kw)
+    return inside
 
 
 class TabChart(QWidget):
@@ -14611,8 +14625,104 @@ class TabChart(QWidget):
         k, i = self._manual_cal_k_pw, self._manual_cal_i_pw
         if k is None or i is None:
             return
-        k.value_changed.connect(lambda: i.set_user_enabled(False) if k.is_enabled_by_user else None)
-        i.value_changed.connect(lambda: k.set_user_enabled(False) if i.is_enabled_by_user else None)
+        # ONLY A PERSON'S CHOICE SWITCHES THE OTHER ONE OFF. A stored value
+        # that is put back is not a choice: with both paths filled in, as
+        # ChromIQ offers them, the path of -I ticked -I for a moment and a
+        # stored -K was gone, without a word, at the next Generate (4.3.131).
+        # Two that are stored as on are settled in `_settle_the_calibration`.
+
+        def _only_one(mine, other) -> None:
+            if mine.is_enabled_by_user and not mine.changed_by_program:
+                self._cal_choice_lost = False
+                other.set_user_enabled(False)
+
+        k.value_changed.connect(lambda: _only_one(k, i))
+        i.value_changed.connect(lambda: _only_one(i, k))
+
+    @contextmanager
+    def _stored_values_go_in(self):
+        """Around everything that puts stored values on screen (a run, its
+        defaults, a preset, a chart's own record, the start): the rows that
+        rule each other out are looked at once, when all of them are in, and
+        not after each single one."""
+        self._stored_depth = getattr(self, "_stored_depth", 0) + 1
+        if self._stored_depth == 1:
+            self._cal_choice_lost = False
+        try:
+            yield
+        finally:
+            self._stored_depth -= 1
+            if not self._stored_depth:
+                for settle in (self._apply_spacer_mutex,
+                               self._settle_the_calibration):
+                    try:
+                        settle()
+                    except Exception:  # noqa: BLE001 — never block a load
+                        log.warning("%s failed after a load",
+                                    settle.__name__, exc_info=True)
+
+    def _settle_the_calibration(self) -> None:
+        """-K and -I both on after a load: only one can be, and only the user
+        knows which. A path in just one of them decides it. Otherwise both
+        are switched off, the files stay, and the user is told here and asked
+        at Generate (`_refuse_a_lost_calibration_choice`)."""
+        k, i = self._manual_cal_k_pw, self._manual_cal_i_pw
+        if k is None or i is None or not (
+                k.is_enabled_by_user and i.is_enabled_by_user):
+            return
+        has_k, has_i = (bool(str(pw.get_raw_value() or "").strip())
+                        for pw in (k, i))
+        if has_k != has_i:
+            (i if has_k else k).set_user_enabled(False)
+            return
+        k.set_user_enabled(False)
+        i.set_user_enabled(False)
+        if not has_k:
+            return
+        self._cal_choice_lost = True
+        log.warning("Create Chart: the stored settings have -K and -I both "
+                    "on; both switched off")
+        # Said when the whole load is through: a run's settings are followed
+        # by its chart's own record, which may hold a clear choice.
+        QTimer.singleShot(0, self._tell_the_lost_calibration_choice)
+
+    def _tell_the_lost_calibration_choice(self) -> None:
+        if not getattr(self, "_cal_choice_lost", False):
+            return
+        view = getattr(self, "_log", None)
+        # (with the ChromIQ layout engine these two rows do nothing; Generate
+        # asks if the engine is switched off later)
+        text = self._lost_calibration_text()
+        if (view is not None and not self._manual_panel_lays_out()
+                # (the run and its chart's record can both say it: once is
+                # enough)
+                and not view.toPlainText().rstrip().endswith(text)):
+            view.appendPlainText(text)
+
+    @staticmethod
+    def _lost_calibration_text() -> str:
+        return tr(
+            "The stored settings have both “Apply Calibration File” and "
+            "“Include Calibration File” switched on, and only one of them can "
+            "be used. ChromIQ cannot know which one you want, so both are "
+            "switched off now. The files are still filled in: switch on the "
+            "one you want. If you leave both off, the chart is made without a "
+            "calibration.")
+
+    def _refuse_a_lost_calibration_choice(self) -> bool:
+        """Asked once at Generate, and only where printtarg lays the chart
+        out: these two rows are its own."""
+        if not getattr(self, "_cal_choice_lost", False) \
+                or self._current_mode() == "guided" \
+                or self._manual_panel_lays_out():
+            return False
+        self._cal_choice_lost = False
+        InfoDialog(tr("Which Calibration Option Do You Want?"),
+                   self._lost_calibration_text() + "\n\n" + tr(
+                       "No chart has been made yet. Choose, then press "
+                       "Generate Chart again."),
+                   self, min_width=520).exec()
+        return True
 
     def _connect_spacer_mutex(self) -> None:
         n = self._manual_n_pw
@@ -14627,8 +14737,8 @@ class TabChart(QWidget):
 
     def _apply_spacer_mutex(self) -> None:
         n = self._manual_n_pw
-        if n is None:
-            return
+        if n is None or getattr(self, "_stored_depth", 0):
+            return              # (looked at once, when everything is in)
         suppress = n.is_enabled_by_user
         b, c, A = self._manual_b_pw, self._manual_c_pw, self._manual_A_pw
 
@@ -16074,6 +16184,7 @@ class TabChart(QWidget):
                 log.warning("preset undo: could not restore %s", attr,
                             exc_info=True)
 
+    @_puts_stored_values_on_screen
     def _restore_preset_state(self, snap: dict) -> None:
         """Put back everything :meth:`_snapshot_preset_state` took.
 
@@ -16650,39 +16761,40 @@ class TabChart(QWidget):
             if index == 0:
                 # Returning to Default builds a fresh chart via targen. The
                 # Printer-profile name is the user's own and is left untouched (#70).
-                for tool, widgets in self._manual_widgets.items():
-                    for pw in widgets:
-                        if pw in self._d_cascade_widgets:
-                            continue
-                        # THE INSTRUMENT STAYS (Basti, 2026-11-14, agreed to
-                        # the question of the small-fixes round): "none"
-                        # takes the preset away, not the instrument. Reset
-                        # to the saved default or the i1Pro, this row moved
-                        # Guided with it (the two are linked) while the
-                        # layout panel kept the chosen one, so the three
-                        # disagreed (driven on screen: ColorMunki, a preset,
-                        # "none" -> Guided and -i on i1Pro, panel ColorMunki).
-                        if tool == "printtarg" and pw.flag == "-i":
-                            continue
-                        # Use the same case-disambiguated key that _on_save_defaults
-                        # writes, so single-char flags (-l, -g, …) round-trip here too.
-                        key = _pw_settings_key(tool, pw.flag)
-                        v = s.get(key)
-                        if v is None:
-                            # No saved default for this row → revert to its factory
-                            # default (and clear any expert enable-checkbox). Without
-                            # this, picking "Default" would leave a row the user
-                            # changed but never saved untouched — the reported bug.
-                            pw.reset_to_default()
-                            continue
-                        pw.set_value(v)
-                        if pw.has_separate_enable:
-                            pw.set_user_enabled(bool(s.get(f"{key}_enabled", False)))
-                for idx, pw in enumerate(self._d_cascade_widgets):
-                    v = s.get(f"manual_targen_-D_{idx}")
-                    if v is not None:
-                        pw.set_value(v)
-                    pw.set_user_enabled(bool(s.get(f"manual_targen_-D_{idx}_enabled", False)))
+                with self._stored_values_go_in():
+                    for tool, widgets in self._manual_widgets.items():
+                        for pw in widgets:
+                            if pw in self._d_cascade_widgets:
+                                continue
+                            # THE INSTRUMENT STAYS (Basti, 2026-11-14, agreed to
+                            # the question of the small-fixes round): "none"
+                            # takes the preset away, not the instrument. Reset
+                            # to the saved default or the i1Pro, this row moved
+                            # Guided with it (the two are linked) while the
+                            # layout panel kept the chosen one, so the three
+                            # disagreed (driven on screen: ColorMunki, a preset,
+                            # "none" -> Guided and -i on i1Pro, panel ColorMunki).
+                            if tool == "printtarg" and pw.flag == "-i":
+                                continue
+                            # Use the same case-disambiguated key that _on_save_defaults
+                            # writes, so single-char flags (-l, -g, …) round-trip here too.
+                            key = _pw_settings_key(tool, pw.flag)
+                            v = s.get(key)
+                            if v is None:
+                                # No saved default for this row → revert to its factory
+                                # default (and clear any expert enable-checkbox). Without
+                                # this, picking "Default" would leave a row the user
+                                # changed but never saved untouched — the reported bug.
+                                pw.reset_to_default()
+                                continue
+                            pw.set_value(v)
+                            if pw.has_separate_enable:
+                                pw.set_user_enabled(bool(s.get(f"{key}_enabled", False)))
+                    for idx, pw in enumerate(self._d_cascade_widgets):
+                        v = s.get(f"manual_targen_-D_{idx}")
+                        if v is not None:
+                            pw.set_value(v)
+                        pw.set_user_enabled(bool(s.get(f"manual_targen_-D_{idx}_enabled", False)))
                 self._rebuild_d_cascade_visibility()
                 self._builtin_ti1_path = None     # Default builds via targen
                 # "Default" BUILDS A FRESH targen CHART, SO IT HAS NO DESIGN —
@@ -16806,6 +16918,7 @@ class TabChart(QWidget):
         finally:
             self._settle_live_preview()
 
+    @_puts_stored_values_on_screen
     def _restore_user_preset(self, data: dict) -> None:
         """Apply a saved user preset's stored values to the manual widgets."""
         for tool, widgets in self._manual_widgets.items():
@@ -19333,6 +19446,7 @@ class TabChart(QWidget):
         self._own_values_before_chart = None
         self._release_imposed_connections()
 
+    @_puts_stored_values_on_screen
     def _restore_chart_settings(self, ti2_path: Path) -> bool:
         """Fill the Create-Chart options with the settings the loaded chart
         was actually made with, so what's on screen matches the chart —
@@ -22372,7 +22486,8 @@ class TabChart(QWidget):
                 return
             if self._refuse_two_instruments():              # Knut 4.3.90 p.10
                 return
-            if self._refuse_backwards_calibration():        # 4.3.131
+            if (self._refuse_a_lost_calibration_choice()     # 4.3.131
+                    or self._refuse_backwards_calibration()):
                 return
             self._log_chart_build("Generate Chart", "targen")
             # an explicit Generate is what "Use the current layout" waits for
@@ -24160,6 +24275,7 @@ class TabChart(QWidget):
             if en is not None:
                 pw.set_user_enabled(en)
 
+    @_puts_stored_values_on_screen
     def _open_this_target_on_its_defaults(self, every_row: bool = False
                                           ) -> None:
         """§4 S4-S7: a target with nothing stored opens on its OWN defaults.
@@ -24414,6 +24530,7 @@ class TabChart(QWidget):
         self.forget_target_store()
         self._store_put_aside = held
 
+    @_puts_stored_values_on_screen
     def load_target_settings(self) -> bool:
         """Put the selected target's stored settings on screen (§2 L1).
 
@@ -36052,6 +36169,7 @@ class TabChart(QWidget):
             return "p3"
         return None
 
+    @_puts_stored_values_on_screen
     def _restore_defaults_impl(self) -> None:
         s = self._settings
 
