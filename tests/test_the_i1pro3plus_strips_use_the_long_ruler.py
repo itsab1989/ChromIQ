@@ -145,26 +145,67 @@ def test_params_that_say_nothing_build_the_old_chart():
     assert "auto_strip" not in engine_build_kwargs(q)
 
 
-def test_the_built_chart_is_the_one_that_was_counted(tmp_path):
-    """The build takes the mark by name; a page more or less would show it."""
-    from workflow.layout_engine import chart
-    from pathlib import Path
-    kw = _patch_first("A3").build_kwargs()
-    n, steps, _length = _laid_out(kw)
-    ti1 = tmp_path / "c.ti1"
+def _ti1(path, n):
     rows = "\n".join(f"{i + 1} {i % 101} {(i * 7) % 101} {(i * 13) % 101} "
-                     f"40 41 35" for i in range(n + 5))
-    ti1.write_text(
+                     f"{20 + i % 60} {21 + i % 59} {15 + i % 53}"
+                     for i in range(n))
+    path.write_text(
         'CTI1\n\nDESCRIPTOR "x"\nORIGINATOR "x"\nCOLOR_REP "iRGB"\n'
         "NUMBER_OF_FIELDS 7\nBEGIN_DATA_FORMAT\n"
         "SAMPLE_ID RGB_R RGB_G RGB_B XYZ_X XYZ_Y XYZ_Z\nEND_DATA_FORMAT\n"
-        f"NUMBER_OF_SETS {n + 5}\nBEGIN_DATA\n{rows}\nEND_DATA\n",
+        f"NUMBER_OF_SETS {n}\nBEGIN_DATA\n{rows}\nEND_DATA\n",
         encoding="utf-8")
+    return path
+
+
+def test_the_built_chart_is_the_one_that_was_counted(tmp_path):
+    """The build takes the mark by name; a page more or less would show it."""
+    from workflow.layout_engine import chart
+    kw = _patch_first("A3").build_kwargs()
+    n, steps, _length = _laid_out(kw)
     kw["dpi"] = 72
-    chart.build_chart(ti1, tmp_path / "c", **kw)
-    text = Path(tmp_path / "c.ti2").read_text(encoding="utf-8")
+    chart.build_chart(_ti1(tmp_path / "c.ti1", n + 5), tmp_path / "c", **kw)
+    text = (tmp_path / "c.ti2").read_text(encoding="utf-8")
     assert f'STEPS_IN_PASS "{steps}"' in text
     assert len(list(tmp_path.glob("c*.tif"))) == 2
+
+
+@pytest.mark.parametrize("paper,patch_h,steps", [("A2", 0.0, 21),
+                                                 ("A2", 16.0, 26)])
+def test_the_longest_strips_are_read_to_the_end(tmp_path, paper, patch_h,
+                                                steps):
+    """Every strip of a two-page chart through ChromIQ's own reader, whose
+    instrument is a replay: the strip's length in patches is no obstacle.
+    (That an i1Pro 3 Plus reads 475 mm in one movement is not proved here.)"""
+    from tests.helpers.replay_tools import (HELPER, ReplaySession,
+                                            parse_ti2_rows,
+                                            write_replay_script)
+    from workflow.layout_engine import chart
+    if not HELPER.exists():
+        pytest.skip("the chart-reading helper is not built")
+    kw = _patch_first(paper, patch_h_mm=patch_h).build_kwargs()
+    n, s, length = _laid_out(kw)
+    assert s == steps and length <= 475.0
+    total = n + 2 * s                               # two strips on page 2
+    kw.update(dpi=72, seed=3)
+    chart.build_chart(_ti1(tmp_path / "c.ti1", total), tmp_path / "c", **kw)
+    per, rows = parse_ti2_rows(tmp_path / "c.ti2")
+    assert per == steps and len(rows) == total // s
+    replay = tmp_path / "replay.txt"
+    write_replay_script(tmp_path / "c.ti2", replay)
+    with ReplaySession(tmp_path / "c", replay) as sess:
+        sess.wait_event("strip_ready")
+        for _ in rows:
+            at = sess.event_index()
+            sess.send(cmd="swipe")
+            ev = sess.wait_event("strip_read", after=at, timeout=30)
+            assert len(ev["patches"]) == steps
+            assert max(p["de"] for p in ev["patches"]) < 5.0
+            sess.wait_event("saved", after=at, timeout=30)
+        sess.send(cmd="done")
+        sess.wait_event("done", timeout=30)
+    assert f"NUMBER_OF_SETS {total}" in (
+        tmp_path / "c.ti3").read_text(encoding="utf-8")
 
 
 # --- the app's state --------------------------------------------------------

@@ -365,6 +365,42 @@ with the box ticked loads as before (`tests/test_4406_frame_only_with_the_engine
   (its `camera/` folder, its `.ti3`, `<name>.camera.json`), never into a
   per-target setting.
 
+### 1.12 ⏳ Awaiting confirmation: how long the strips of an i1Pro 3 Plus chart may be (4.3.131)
+
+**Confirmed by:** *nobody yet.*
+
+Sebastian approved the plan on 2026-12-26 (*"yes to both, usual workflow, but
+already in 131"*: longer strips for new charts, and the warning at the matching
+length). That approves building it. What was built has not been confirmed, and no
+strip of this length has been read with a real i1Pro 3 Plus for it.
+
+* **The number.** The long ruler takes a scan of 515 mm (Knut, 2026-09-17;
+  `instruments.P3_XL_RULER_MM`, unchanged). The instrument needs 20 mm before the
+  first and 20 mm after the last patch (printtarg.c), so patches and spacers may
+  take 475 mm (`P3_STRIP_MAX_MM`). It is the reckoning that gives the i1Pro its
+  240 mm (260 - 10 - 10).
+* **The warning.** "Strip length limit" (Preferences, Instrument Limits) is
+  compared with the strip without its run-up, for every instrument. The built-in
+  value for the i1Pro 3 Plus is therefore 475 mm, no longer 515. A value a person
+  stored stays. It is global, and it lays nothing out.
+* **The layout is the target's own.** What "auto" at "Max strip length" stands for
+  on an i1Pro 3 Plus chart is part of its layout recipe: `auto_strip_mm`, written
+  only for that instrument. A chart begun from 4.3.131 on carries 475. **Absent
+  means before: 220 mm**, so a chart, run, preset or saved default of an earlier
+  version is laid out as it was, also after an edit and a new save, and a new run
+  seeded from an old one (§4a) keeps its 220 too.
+* **Guided** has no control for it and stores it in its row
+  (`guided.auto_strip_mm`), Save as Defaults in `chart_auto_strip_mm`; both absent
+  in an older store, which means 220 there as well.
+* **Nothing else listens to it.** A typed length, "Don't cap strip length" and
+  "Prioritise chart area" decide as before; printtarg's own layout keeps
+  ArgyllCMS's 220 mm unless its "-P" is ticked; imported pages are drawn again
+  with the whole 515 mm, as before.
+* **The way out of an old 220:** type 475 at "Max strip length", or restore the
+  factory defaults.
+
+(`tests/test_the_i1pro3plus_strips_use_the_long_ruler.py`)
+
 ## 2. When settings are loaded
 
 Knut asked for this to be pinned down and checked:
