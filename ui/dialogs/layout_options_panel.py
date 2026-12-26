@@ -2051,13 +2051,12 @@ class LayoutOptionsPanel(QWidget):
                        "defaults saved before it). So a large page "
                        "is not always filled. “Max strip length” and “Don't "
                        "cap strip length” change this.\n\n"
-                       "**Strip letters on an i1Pro or i1Pro 3 Plus chart:** "
-                       "you put the instrument down on the paper between the "
-                       "letters and the first patch, so a new chart keeps "
-                       "that paper empty: 10 mm for the i1Pro, 20 mm for the "
-                       "i1Pro 3 Plus. On a large or a very small sheet the "
-                       "top margin alone is too small for this. The strips "
-                       "then start lower, and the sheet may hold fewer "
+                       "**Strip letters on an i1Pro 3 Plus chart:** you put "
+                       "the instrument down on the paper between the letters "
+                       "and the first patch, so a new chart keeps 20 mm of "
+                       "that paper empty. On a large or a very small sheet "
+                       "the top margin alone is too small for this. The "
+                       "strips then start lower, and the sheet may hold fewer "
                        "patches. If you type a “Top” margin, a text distance, "
                        "or a size or an offset for the letters, your numbers "
                        "are kept, and “Measured from Preview” tells you when "
@@ -7537,6 +7536,12 @@ class LayoutOptionsPanel(QWidget):
         shown = float(f"{float(v):.{box.decimals()}f}")
         return min(max(shown, box.minimum()), box.maximum())
 
+    def nobody_typed_the_top_margin(self) -> None:
+        """The recipe just loaded is of a chart whose record says that nobody
+        chose its margins (`margins_chosen_by_user` False, every Guided
+        chart), although its layout as a whole counts as chosen."""
+        self._top_margin_typed = False
+
     def _top_is_the_rows(self) -> bool:
         """Whether the "Top" box holds the instrument's own number: typed or
         not, that is the chart the tick makes."""
@@ -10623,12 +10628,11 @@ class LayoutOptionsPanel(QWidget):
         # begins a chart now.
         self._auto_strip_mm = (float(getattr(r, "auto_strip_mm", 0.0) or 0.0)
                                if r.instrument == "p3" else None)
-        # …and, the same way, whether the patches of a chart of either i1Pro
-        # keep off its strip letters (`LayoutRecipe.letters_clear_patches`,
-        # 4.3.131), with the instrument it was said for
+        # …and, the same way, whether its patches keep off its strip letters
+        # (`LayoutRecipe.letters_clear_patches`, 4.3.131)
         self._strip_letters_clear = (
-            (r.instrument, getattr(r, "letters_clear_patches", False) is True)
-            if r.instrument in ("i1", "p3") else None)
+            getattr(r, "letters_clear_patches", False) is True
+            if r.instrument == "p3" else None)
         # The ruler helper markers are ordinary controls in this panel since
         # #158 — they used to be carried as plain state because their widgets
         # lived under the preview, and that split is exactly what let a loaded
@@ -10825,7 +10829,7 @@ class LayoutOptionsPanel(QWidget):
         # with_strip_letters_mark`)
         self._top_margin_typed = (
             bool(getattr(r, "margin_top_typed", False))
-            if (r.instrument in ("i1", "p3")
+            if (r.instrument == "p3"
                 and getattr(r, "letters_clear_patches", False) is True)
             else self._margins_chosen)
         # P7 (Basti, 2026-12-05): the boxes the save's person typed into
@@ -11229,15 +11233,15 @@ class LayoutOptionsPanel(QWidget):
             _here = getattr(self, "auto_strip_here", None)
             _auto = _here() if _here is not None else auto_strip_now("p3")
         r.auto_strip_mm = _auto
-        # …and its letters: the loaded recipe's answer for this instrument,
-        # else the window's (Create Chart, the patch set editor), else *r*'s
-        if r.instrument in ("i1", "p3"):
+        # …and its letters: the loaded recipe's answer, else the window's (Create
+        # Chart, the patch set editor), else *r*'s
+        if r.instrument == "p3":
             _said = getattr(self, "_strip_letters_clear", None)
             _here = getattr(self, "strip_letters_here", None)
-            if _said is not None and _said[0] == r.instrument:
-                r.letters_clear_patches = _said[1]
+            if _said is not None:
+                r.letters_clear_patches = _said
             elif _here is not None:
-                r.letters_clear_patches = bool(_here(r.instrument))
+                r.letters_clear_patches = bool(_here())
             r.margin_top_typed = bool(
                 r.letters_clear_patches and not r.use_instrument_margins
                 and self._top_margin_typed and not self._top_is_the_rows())

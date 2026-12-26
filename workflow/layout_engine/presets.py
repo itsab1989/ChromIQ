@@ -459,15 +459,15 @@ class LayoutRecipe:
     #: and the chart's stored recipe carries it, so Restore Used Chart draws the
     #: same sheet; a save of 4.3.95 or before, a Manual chart and every
     #: built-in preset have no such key and are laid out as they were.
-    #: Written only for these two, "i1" and "p3", and only when True.
-    #: i1Pro and i1Pro 3 Plus: a MANUAL chart begun from 4.3.131 on (decided
+    #: Written only for these two and "p3", and only when True.
+    #: i1Pro 3 Plus: a chart begun from 4.3.131 on (decided
     #: on 2026-12-26), never one of the patch set editor; its patches
     #: move only where the white below the letters would be too short to put
     #: the instrument down on (`geometry.letters_white_mm`) and only while
     #: nothing that decides it was typed (`instruments.letters_rule_on`).
     letters_clear_patches: bool = False
-    #: …and whether a person typed the "Top" margin of such a chart (i1Pro and
-    #: i1Pro 3 Plus with the mark above): then it is not overruled, under an
+    #: …and whether a person typed the "Top" margin of such an i1Pro 3 Plus
+    #: chart: then it is not overruled, under an
     #: unticked "Use instrument margins". Its own field, because
     #: `margins_explicit` is not written beside `layout_explicit`. Written only
     #: beside the mark and only when True.
@@ -868,10 +868,10 @@ class LayoutRecipe:
                 or not str(self.i1io_i1profiler_grid_refused
                            or "").isidentifier()):
             d.pop("i1io_i1profiler_grid_refused", None)
-        if (self.instrument not in ("CR30", "SS", "i1", "p3")
+        if (self.instrument not in ("CR30", "SS", "p3")
                 or not self.letters_clear_patches):
             d.pop("letters_clear_patches", None)
-        if (self.instrument not in ("i1", "p3") or not self.margin_top_typed
+        if (self.instrument != "p3" or not self.margin_top_typed
                 or not self.letters_clear_patches):
             d.pop("margin_top_typed", None)
         if not auto_strip_of(self.auto_strip_mm, self.instrument):
@@ -1054,7 +1054,7 @@ class LayoutRecipe:
             i1io_i1profiler_grid_refused=_refused_code_of(
                 d.get("i1io_i1profiler_grid_refused")),
             letters_clear_patches=(d.get("letters_clear_patches") is True
-                                   and inst in ("CR30", "SS", "i1", "p3")),
+                                   and inst in ("CR30", "SS", "p3")),
             # build kwargs are in the upright page's words (a landscape
             # recipe hands its 4.3.83 form on, `build_kwargs`) UNLESS they say
             # "Strip label position" Left: those are the landscape sheet's own
@@ -1447,10 +1447,10 @@ class LayoutRecipe:
                 self.i1io_i1profiler_grid_refused):
             kw["i1io_i1profiler_grid_refused"] = _refused_code_of(
                 self.i1io_i1profiler_grid_refused)
-        if (self.instrument in ("CR30", "SS", "i1", "p3")
+        if (self.instrument in ("CR30", "SS", "p3")
                 and self.letters_clear_patches
                 and not (self.margin_top_typed
-                         and self.instrument in ("i1", "p3")
+                         and self.instrument == "p3"
                          and not self.use_instrument_margins)):
             kw["letters_clear_patches"] = True
         # i1Pro 3+: only for a chart begun from 4.3.131 on (see the field).
@@ -1542,7 +1542,7 @@ BARBIERI_FIELD_DEFAULTS: dict = {
 
 
 def with_strip_letters_mark(recipe: LayoutRecipe, on: bool) -> LayoutRecipe:
-    """*recipe*, an i1Pro's or i1Pro 3 Plus's, with the target's answer about
+    """*recipe*, an i1Pro 3 Plus's, with the target's answer about
     its strip letters (`LayoutRecipe.letters_clear_patches`). A recipe that did
     not have the mark cannot say whether its "Top" margin was typed; one whose
     layout or margins somebody chose counts as typed, so nothing a person
@@ -1560,7 +1560,7 @@ def default_recipe(instrument: str = "i1", paper: str = "A4", *, mode: str | Non
     """A sensible default recipe for *instrument*/*paper* (and optional *mode*)."""
     r = LayoutRecipe(instrument=instrument, paper=paper,
                      auto_strip_mm=auto_strip_now(instrument),
-                     letters_clear_patches=(instrument in ("i1", "p3")))
+                     letters_clear_patches=(instrument == "p3"))
     if instrument == "FD9":
         from workflow.fd9.support import fd9_enabled
         if fd9_enabled():

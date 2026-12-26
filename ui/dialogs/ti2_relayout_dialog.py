@@ -66,7 +66,7 @@ def _acc() -> str:
     return accent_for(SPEC_MAGENTA)
 
 
-def _editor_letters_clear(_instrument: str) -> bool:
+def _editor_letters_clear() -> bool:
     """`LayoutOptionsPanel.strip_letters_here` of this window: a chart begun
     here never moves its strips for their letters."""
     return False
@@ -6257,7 +6257,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             panel, with_selectors=True, with_calibration=True)
         # the editor's charts are laid out as in 4.3.130, on their letters
         # where the margin is small (`LayoutRecipe.letters_clear_patches` is
-        # for a Manual chart of Create Chart)
+        # for an i1Pro 3 Plus chart of Create Chart)
         self._engine_panel.strip_letters_here = _editor_letters_clear
         self._engine_panel.changed.connect(self._engine_preview_timer.start)
         # i1Profiler's grid as this window's Save asks for it (a bound method)

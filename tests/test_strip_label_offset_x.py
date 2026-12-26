@@ -284,9 +284,6 @@ def _recipe(x=0.0, **kw):
     r.seed = 7
     r.layout_mode = "patch_first"
     r.strip_label_offset_x_mm = x
-    # as a chart saved before 4.3.131: a new one keeps 10 mm of white below
-    # its letters, and these tests are about letters on the patches
-    r.letters_clear_patches = False
     for k, v in kw.items():
         setattr(r, k, v)
     return r
@@ -585,6 +582,7 @@ def test_the_notice_predicts_the_printed_shift_to_the_pixel(tmp_path, inst,
         r.indicator_rotation = rot
         r.strip_label_offset_x_mm = x
         # the letters are found by a sheet without them, which must not move
+        # (an i1Pro 3 Plus chart from 4.3.131 on does)
         r.letters_clear_patches = False
         return r
     _b, m0 = _letters_of(tmp_path, rec(0.0))

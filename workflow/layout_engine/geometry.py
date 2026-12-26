@@ -400,10 +400,10 @@ def _top_reserve_for_the_letters(g, mints: float, *,
     labels, Q included, below the band's anchor. Patch-first hangs that anchor
     from the top margin (`strip_label_leader_top_mm`), and the white the
     letters keep from the first patch is `LABEL_INK_CLEARANCE_MM`, as on a
-    turned honeycomb. (An i1Pro or i1Pro 3+ asks `_top_below_the_letters`.)
+    turned honeycomb. (An i1Pro 3+ asks `_top_below_the_letters`.)
     """
     if (not getattr(g, "letters_clear_patches", False) or margins_are_law
-            or g.key in ("i1", "p3")):
+            or g.key == "p3"):
         return mints
     reach = float(getattr(g, "label_ink_reach_mm", 0.0) or 0.0)
     if reach <= 0.0:                      # letters off: nothing to keep clear
@@ -412,32 +412,31 @@ def _top_reserve_for_the_letters(g, mints: float, *,
                + LABEL_INK_CLEARANCE_MM)
 
 
-#: Added to the white below the letters where a strip of the i1Pro or the
-#: i1Pro 3+ has to move, so that the letters, the spacer and the patches, each
-#: drawn on whole pixels, never leave less than the white itself. A strip that
-#: has the white already stays where it is.
+#: Added to the white below the letters where a strip of the i1Pro 3+ has to
+#: move, so that the letters, the spacer and the patches, each drawn on whole
+#: pixels, never leave less than the white itself. A strip that has the white
+#: already stays where it is.
 LETTERS_WHITE_SLACK_MM = 0.2
 
 
 def letters_white_mm(g) -> float:
-    """The bare paper an i1Pro or i1Pro 3+ chart keeps between the lowest ink
-    of its strip letters and its first patch or edge spacer, where the
-    instrument is put down and calms before the first patch: the clear length
-    ArgyllCMS keeps there itself (printtarg.c, `lcar`: 10 mm for the i1Pro's
-    4.5 mm opening, 20 mm for the i1Pro 3+'s 8 mm one)."""
+    """The bare paper an i1Pro 3+ chart keeps between the lowest ink of its
+    strip letters and its first patch or edge spacer, where the instrument is
+    put down and calms before the first patch: the clear length ArgyllCMS
+    keeps there itself (printtarg.c, `lcar`: 20 mm, for its 8 mm opening)."""
     return g.lcar
 
 
 def _top_below_the_letters(g, ph: float, top: float, bottom: float,
                            cap: float) -> float:
-    """The top reserve of an i1Pro or i1Pro 3+ strip of at most *cap* mm
+    """The top reserve of an i1Pro 3+ strip of at most *cap* mm
     between *top* and *bottom*: *top* itself, or, where the strip would start
     less than `letters_white_mm` below the ink of its letters, the place that
     much below them (`Geom.letters_clear_patches`, new charts from 4.3.131 on,
     `instruments.letters_rule_on`; every other chart gets *top* back). White
     comes before the patch count."""
     if not (getattr(g, "letters_clear_patches", False)
-            and g.key in ("i1", "p3") and g.label_ink_reach_mm > 0.0):
+            and g.key == "p3" and g.label_ink_reach_mm > 0.0):
         return top
     # from the page's edge, without the chart's own offset, which moves the
     # letters and the strip together
@@ -491,8 +490,9 @@ def _law_ends(g, ph: float, mints: float, minbs: float
     changes them, and the most a strip may take of the room between them (mm).
     Every chart saved before has neither rule and gets its margins back.
 
-    1. WHITE BELOW THE STRIP LETTERS of the i1Pro and the i1Pro 3+
-       (`_top_below_the_letters`). The letters hang from the page's edge here,
+    1. WHITE BELOW THE STRIP LETTERS of the i1Pro 3+
+       (`_top_below_the_letters`; the other instruments are laid out as they
+       always were, testers read their charts). The letters hang from the page's edge here,
        and where the top margin is small (A3, A2) they were printed on the
        first spacer or patch, or left no white to put the instrument down on.
     2. THE i1Pro 3+'s 20 mm at both ends (`Geom.end_free_mm`), at the top

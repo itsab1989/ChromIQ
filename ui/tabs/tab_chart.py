@@ -9384,7 +9384,7 @@ class TabChart(QWidget):
         # …and how long an i1Pro 3 Plus strip may be where no recipe said it
         # (a bound method)
         self._manual_layout_panel.auto_strip_here = self._auto_strip_here
-        # …and whether the patches of either i1Pro keep off its strip letters
+        # …and whether its patches keep off its strip letters
         self._manual_layout_panel.strip_letters_here = self._strip_letters_here
         # A newly chosen FD-9 takes its own stored layout (H1). A bound method,
         # never a lambda that captures self (CLAUDE.md).
@@ -9863,13 +9863,11 @@ class TabChart(QWidget):
         if (recipe.instrument == "p3"
                 and getattr(cur, "instrument", None) != "p3"):
             recipe = replace(recipe, auto_strip_mm=self._auto_strip_here())
-        if (recipe.instrument in ("i1", "p3")
-                and getattr(cur, "instrument", None) != recipe.instrument):
             from workflow.layout_engine.presets import with_strip_letters_mark
             recipe = with_strip_letters_mark(
                 replace(recipe, letters_clear_patches=False),
-                self._strip_letters_here(recipe.instrument))
-        if top_typed is not None and recipe.instrument in ("i1", "p3"):
+                self._strip_letters_here())
+        if top_typed is not None and recipe.instrument == "p3":
             recipe = replace(recipe, margin_top_typed=top_typed)
         return recipe
 
@@ -10649,12 +10647,7 @@ class TabChart(QWidget):
                 replace(recipe, instrument=eng, paper=paper,
                         auto_strip_mm=self._auto_strip_here(),
                         letters_clear_patches=False),
-                self._strip_letters_here(eng))
-        if eng == "i1" and getattr(recipe, "instrument", None) != "i1":
-            return with_strip_letters_mark(
-                replace(recipe, instrument=eng, paper=paper,
-                        letters_clear_patches=False),
-                self._strip_letters_here(eng))
+                self._strip_letters_here())
         return replace(recipe, instrument=eng, paper=paper)
 
     def _sync_engine_panel_selection(self, instr: "str | None" = None,
@@ -13457,33 +13450,12 @@ class TabChart(QWidget):
                 return float(mm)
         return auto_strip_now("p3")
 
-    def _strip_letters_here(self, instr: str) -> bool:
-        """Whether the patches of a Manual chart of *instr* ("i1" or "p3") keep
-        off its strip letters when no recipe in the panel says it
-        (`LayoutRecipe.letters_clear_patches`): the target's own answer, absent
-        = no (it was begun before 4.3.131), else yes, the chart begins now. The
-        same routes as `_auto_strip_here`, which answers for the i1Pro 3 Plus:
-        both rules came with 4.3.131."""
-        if instr == "p3":
-            return self._auto_strip_here() > 0
-        own = vars(self).get("_target_i1_letters")
-        return True if own is None else bool(own)
-
-    @staticmethod
-    def _i1_letters_of_target(ui: dict, rows: dict) -> "bool | None":
-        """`_strip_letters_here` of the i1Pro for the target whose record is *ui* and *rows*
-        (see `_strip_of_target`). None when the record is empty or names other
-        instruments only."""
-        named = [(str(b["instrument"]), b.get("letters_clear_patches"))
-                 for b in (ui.get("guided"), ui.get("engine_recipe"))
-                 if isinstance(b, dict) and b.get("instrument")]
-        row = rows.get("printtarg-i")
-        if isinstance(row, dict) and row.get("value"):
-            named.append((str(row["value"]), None))
-        for instr, clear in named:
-            if instr == "i1":
-                return clear is True
-        return None if named or not (ui or rows) else False
+    def _strip_letters_here(self) -> bool:
+        """Whether the patches of an i1Pro 3 Plus chart keep off its strip
+        letters when no recipe in the panel says it (`LayoutRecipe.
+        letters_clear_patches`): both rules came with 4.3.131, so the target
+        that has the long strips has this one."""
+        return self._auto_strip_here() > 0
 
     @staticmethod
     def _strip_of_target(ui: dict, rows: dict) -> "float | None":
@@ -13510,13 +13482,7 @@ class TabChart(QWidget):
     def _with_the_targets_strip(self, recipe):
         """*recipe*, a saved default or preset that opens a target without a
         layout of its own, with the target's strip length, not the default's
-        (and, for the i1Pro, its answer about the strip letters)."""
-        if getattr(recipe, "instrument", None) == "i1":
-            own = vars(self).get("_target_i1_letters")
-            if own is None:
-                return recipe
-            from workflow.layout_engine.presets import with_strip_letters_mark
-            return with_strip_letters_mark(recipe, bool(own))
+        (and its answer about the strip letters)."""
         mm = vars(self).get("_target_auto_strip_mm")
         if mm is None or getattr(recipe, "instrument", None) != "p3":
             return recipe
@@ -13563,12 +13529,6 @@ class TabChart(QWidget):
                 **({"auto_strip_mm": TabChart._guided_auto_strip(self)}
                    if (self._instr_combo.currentData() == "p3"
                        and TabChart._guided_auto_strip(self)) else {}),
-                # …and the i1Pro's strip letters (4.3.131): Guided keeps clear
-                # of them by itself, but the row says for Manual whether the
-                # target was begun since
-                **({"letters_clear_patches": True}
-                   if (self._instr_combo.currentData() == "i1"
-                       and TabChart._strip_letters_here(self, "i1")) else {}),
                 # the i1iO's "Aiming marks" (Beta): only for an i1iO row,
                 # so every other target's record is the one it was
                 **({"i1io_crosses": self._i1io_marks_box.isChecked()}
@@ -13874,6 +13834,8 @@ class TabChart(QWidget):
         before = panel.get_recipe()
         try:
             self._set_engine_recipe(recipe)
+            if recipe.instrument != "p3":       # (Guided has no margin boxes)
+                panel.nobody_typed_the_top_margin()
             return True
         except Exception:  # noqa: BLE001 — never block the mode switch
             log.warning("Guided→Manual engine-recipe transfer failed",
@@ -19716,6 +19678,9 @@ class TabChart(QWidget):
                     self._set_engine_recipe(
                         _replace_rec(recipe, layout_explicit=True),
                         for_guided=True)
+                    if (layout.get("margins_chosen_by_user") is False
+                            and recipe.instrument != "p3"):
+                        self._manual_layout_panel.nobody_typed_the_top_margin()
                     # -i and -p follow the chart, as after a preset. On its
                     # own the recipe mirrors only when it changes the
                     # INSTRUMENT, so a chart of the instrument already in the
@@ -19859,23 +19824,18 @@ class TabChart(QWidget):
         (`_strip_of_target`). Without this, a target with nothing stored kept
         the saved defaults' length, and ticking the ChromIQ layout engine on
         laid its chart out again with longer strips."""
-        instr = str(self._manual_get("printtarg", "-i", "") or "")
-        if instr not in ("i1", "p3"):
+        if str(self._manual_get("printtarg", "-i", "") or "") != "p3":
             return
-        says = (self._strip_of_target if instr == "p3"
-                else self._i1_letters_of_target)
         try:
             meta = self._settings_store.load_meta()
-            own = says(getattr(meta, "create_chart_ui", None) or {},
-                       getattr(meta, "create_chart_settings", None) or {})
+            own = self._strip_of_target(
+                getattr(meta, "create_chart_ui", None) or {},
+                getattr(meta, "create_chart_settings", None) or {})
         except Exception:      # noqa: BLE001 - no store: a chart from a file
             own = None
-        if instr == "i1":      # (the same for its strip letters)
-            self._target_i1_letters = bool(own)
-        else:
-            own = 0.0 if own is None else own
-            self._target_auto_strip_mm = own
-            self._set_guided_auto_strip(self._instr_combo.currentData(), own)
+        own = 0.0 if own is None else own
+        self._target_auto_strip_mm = own
+        self._set_guided_auto_strip(self._instr_combo.currentData(), own)
         panel = getattr(self, "_manual_layout_panel", None)
         if panel is not None:
             panel.forget_auto_strip()
@@ -25487,7 +25447,6 @@ class TabChart(QWidget):
                 # change of it below is seen: `_set_guided_auto_strip`)
                 self._guided_auto_strip_mm = self._guided_auto_strip()
             self._target_auto_strip_mm = self._strip_of_target(stored, rows)
-            self._target_i1_letters = self._i1_letters_of_target(stored, rows)
         # TARGET INFORMATION (4.3.94): the record's own, and ABSENT MEANS
         # EMPTY (the rule below for every bucket: never the previous run's).
         # Not while a build owns the panel: the build used what is on screen.
@@ -25697,8 +25656,7 @@ class TabChart(QWidget):
             # 220 mm (before 4.3.131) and stays so
             self._set_guided_auto_strip(guided.get("instrument"),
                                         guided.get("auto_strip_mm"))
-            guided = {k: v for k, v in guided.items()
-                      if k not in ("auto_strip_mm", "letters_clear_patches")}
+            guided = {k: v for k, v in guided.items() if k != "auto_strip_mm"}
             if (getattr(self, "_i1io_marks_box", None) is not None
                     and "i1io_crosses" not in guided):
                 # a row without the i1iO's crosses answer had them on

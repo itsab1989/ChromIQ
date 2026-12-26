@@ -420,38 +420,37 @@ strip of this length has been read with a real i1Pro 3 Plus for it.
 
 (`tests/test_the_i1pro3plus_strips_use_the_long_ruler.py`)
 
-### 1.13 ⏳ Awaiting confirmation: a new i1Pro chart keeps white below its strip letters (4.3.131)
+### 1.13 ⏳ Awaiting confirmation: a new i1Pro 3 Plus chart keeps white below its strip letters (4.3.131)
 
 **Confirmed by:** *nobody yet.*
 
 With "Use instrument margins" the strip letters hang 4 mm from the paper's edge
 and the strips start at the top margin of the instrument's row in Preferences.
-Where that is 9 mm (i1Pro and i1Pro 3 Plus: A3 and Tabloid portrait, A2, A3+,
-Legal) or 6 mm (8 x 10 in and smaller) a new chart at its factory settings
-printed the letters on the first spacer, on an i1Pro 3 Plus on the first patch
-too. Sebastian, 2026-12-26: *"there should be space between the labels and the
-patches so the instrument starts on paper white"*. That asks for it; the result
-has not been confirmed.
+Where that is 9 mm (A3 and Tabloid portrait, A2, A3+, Legal) or 6 mm (8 x 10 in
+and smaller) a new i1Pro 3 Plus chart at its factory settings printed the letters
+on the first spacer and the first patch. Sebastian, 2026-12-26: *"there should be
+space between the labels and the patches so the instrument starts on paper
+white"*, and, the same day, that the other instruments are left alone: testers own
+them and read their charts, nobody who tests ChromIQ owns an i1Pro 3 Plus. That
+asks for it; the result has not been confirmed.
 
 * **How much white.** The clear length ArgyllCMS keeps before the first patch
-  (printtarg.c, `lcar`; `Geom.lcar`): 10 mm for the i1Pro with its 4.5 mm opening,
-  20 mm for the i1Pro 3 Plus with its 8 mm one, from the lowest ink of the letters
-  to the first spacer or patch (`geometry.letters_white_mm`). White comes before
-  the patch count.
-* **Which charts.** New charts of Create Chart for the i1Pro and the i1Pro 3 Plus,
+  (printtarg.c, `lcar`; `Geom.lcar`): 20 mm, for its 8 mm opening, from the lowest
+  ink of the letters to the first spacer or patch (`geometry.letters_white_mm`).
+  White comes before the patch count.
+* **Which charts.** New i1Pro 3 Plus charts of Create Chart, Guided and Manual,
   both layout modes, Profiling, Verification and Calibration. The recipe says it
   with `letters_clear_patches` (4.3.96's field for Guided CR30 / SpectroScan);
-  absent = as before. The patch set editor begins its charts without it. A Guided
-  i1Pro chart has the white by its own margins and does not carry it; a Guided
-  i1Pro 3 Plus chart begun since does.
+  absent = as before. The patch set editor begins its charts without it. **No
+  other instrument is laid out differently**, and none has a new warning.
 * **What moves.** Only the top of the strips, only where there is less white. A
   chart that has it is the same to the last number. The letters are reckoned with
   a "Q" among them whatever the number of strips, so the patch count of a full
   page, asked before the number is known, is the one that is built (as 4.3.96).
-* **One exception, open.** Guided on A4 landscape and 203 x 254 mm with the i1Pro
-  3 Plus keeps the sheet of 4.3.130 (112 and 90 patches): every letter of page 1
-  has 20.0 mm there, but a "Q" on a later page has 18.8 mm, and the full 20 mm
-  would cost a row (96 and 80 patches).
+* **One exception, open.** Guided on A4 landscape and 203 x 254 mm keeps the sheet
+  of 4.3.130 (112 and 90 patches): every letter of page 1 has 20.0 mm there, but a
+  "Q" on a later page has 18.8 mm, and the full 20 mm would cost a row (96 and 80
+  patches).
 * **What somebody typed stands**, and "Measured from Preview" warns as before when
   letters lie on patches. The rule is off when "T" under "Text distance from edge",
   the letters' size, their offset or the gap below them is not what a new chart has
@@ -459,22 +458,20 @@ has not been confirmed.
   "Use instrument margins" not ticked (`LayoutRecipe.margin_top_typed`). A typed
   value that equals the factory one, or a "Top" that equals the instrument's row,
   is the same chart and counts as not typed. Margins nobody typed do not switch it
-  off: a target begun without choosing any (6 mm all round, not ticked) whose
-  instrument is changed gets the white. A layout somebody chose for another
-  instrument counts as typed, because it cannot say. The Preferences row counts as
-  the instrument's, also where a person changed it.
-* **The price.** With "Prioritise patch size" the i1Pro loses a row on 8 x 10 in and
-  smaller, the i1Pro 3 Plus on no paper it is offered. With "Prioritise chart area"
-  every sheet with a 9 or 6 mm top margin loses 2 to 14 percent (i1Pro A3 1376,
-  now 1344; i1Pro 3 Plus A3 336, now 320). A4 and Letter lose none. The test file
-  lists every number.
-* **The target's own answer** takes the same ways as §1.12's strip length: recipe,
-  else the target's record (`_i1_letters_of_target`; the i1Pro 3 Plus's own
-  `auto_strip_mm`, both rules being of the same version), absent = no, else a
-  chart begun now. The Guided row of an i1Pro target begun now carries the key too,
-  so that Manual knows it later.
+  off: a chart begun without choosing any (6 mm all round, not ticked; every Guided
+  chart, whose record says `margins_chosen_by_user: false`) whose instrument is
+  changed to the i1Pro 3 Plus gets the white. Any other layout somebody chose for
+  another instrument counts as typed, because it cannot say. The Preferences row
+  counts as the instrument's, also where a person changed it.
+* **The price.** With "Prioritise patch size" and in Guided no sheet it is offered
+  holds fewer patches than in 4.3.130 (the longer strips of §1.12 outweigh it).
+  With "Prioritise chart area" every sheet with a 9 or 6 mm top margin loses 3 to
+  12 percent (A3 336, now 320; A2 744, now 720; Legal 198, now 176). A4 and Letter
+  lose none. The test file lists every number.
+* **The target's own answer** is §1.12's: a target with the long strips has this
+  rule, a target without them has not (`_strip_letters_here`).
 
-(`tests/test_new_i1pro_charts_start_below_their_letters.py`)
+(`tests/test_new_i1pro3plus_charts_keep_white_below_their_letters.py`)
 
 ## 2. When settings are loaded
 

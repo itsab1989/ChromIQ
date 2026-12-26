@@ -1,12 +1,13 @@
-"""A Manual i1Pro or i1Pro 3 Plus chart begun from 4.3.131 on keeps bare paper
-between its strip letters and its strips, to put the instrument down on
-(decided on 2026-12-26), and no other chart moves.
+"""An i1Pro 3 Plus chart begun from 4.3.131 on keeps bare paper between its
+strip letters and its strips, to put the instrument down on (decided on
+2026-12-26), and no other chart moves: not an older one, and not one of any
+other instrument.
 
 With "Use instrument margins" the letters hang 4 mm from the paper's edge and
 the strip starts at the top margin. Where the instrument's row says 9 or 6 mm
-(A3, A2 and the small papers) the letters were printed on the first spacer, on
-an i1Pro 3 Plus on the first patch too. The white is the clear length
-ArgyllCMS keeps there (printtarg.c, `lcar`): 10 mm, i1Pro 3 Plus 20 mm. `letters_clear_patches` in the build
+(A3, A2 and the small papers) the letters were printed on the first spacer and
+the first patch. The white is the clear length ArgyllCMS keeps there
+(printtarg.c, `lcar`), 20 mm. `letters_clear_patches` in the build
 arguments says that a chart was begun since; `instruments.letters_rule_on` when
 it counts, `geometry._law_ends` what it does.
 """
@@ -30,10 +31,10 @@ from workflow.layout_engine import geometry, instruments, papers  # noqa: E402
 from workflow.layout_engine.presets import (                    # noqa: E402
     LayoutRecipe, PresetStore, default_recipe)
 
-BOTH = ("i1", "p3")
+BOTH = ("p3",)
 MODES = ("area_first", "patch_first")
 #: printtarg.c, "Leading clear area before first patch"
-WHITE = {"i1": 10.0, "p3": 20.0}
+WHITE = {"p3": 20.0}
 
 
 def _new(inst, paper, mode, **over):
@@ -97,7 +98,7 @@ def test_guided_charts_have_the_full_white_too(tmp_path, inst):
     for paper in PAPER_SIZES:
         kw = engine_build_kwargs(ChartParams(
             instrument=inst, paper=paper, disable_left_border=False,
-            auto_strip_mm=475.0 if inst == "p3" else 0.0))
+            auto_strip_mm=475.0))
         got = measure(dict(kw, dpi=300), _laid(kw)[0], tmp_path / paper)
         spacer = instruments.geom_from_build_kwargs(kw).pspa
         assert got.clear_mm - spacer >= WHITE[inst], (paper, got.clear_mm)
@@ -125,11 +126,32 @@ def test_a_calibration_chart_of_few_patches_has_it_too(tmp_path, inst,
 def test_the_same_charts_without_the_rule_do_have_letters_on_the_strip(
         tmp_path):
     """The proof that the test above can fail."""
-    for inst, spacer, on_patch in (("i1", 1.0, False), ("p3", 2.0, True)):
-        kw = _before(_new(inst, "A3", "area_first").build_kwargs())
-        got = measure(dict(kw, dpi=150), _laid(kw)[0], tmp_path / inst)
-        assert got.clear_mm < spacer, inst
-        assert bool(got.touches) == on_patch or inst == "i1", inst
+    kw = _before(_new("p3", "A3", "area_first").build_kwargs())
+    got = measure(dict(kw, dpi=150), _laid(kw)[0], tmp_path / "p3")
+    assert got.clear_mm < 2.0 and got.touches
+
+
+@pytest.mark.parametrize("inst", ["i1", "CM", "CR30", "SS", "41", "51"])
+def test_every_other_instrument_is_laid_out_as_before(inst):
+    """Testers own them and read their charts. A recipe that carries the mark
+    all the same (written by hand) changes nothing for them either; the
+    SpectroScan and the CR30 have their own rule of 4.3.96 in Guided."""
+    for paper in ("A4", "A3", "A2", "4x6"):
+        r = default_recipe(inst, paper)
+        assert not r.letters_clear_patches and not r.margin_top_typed
+        assert "letters_clear_patches" not in r.build_kwargs()
+        if inst in ("CR30", "SS"):
+            continue
+        for mode in MODES:
+            r = replace(default_recipe(inst, paper), layout_mode=mode,
+                        use_instrument_margins=True)
+            marked = replace(r, letters_clear_patches=True,
+                             margin_top_typed=True)
+            assert marked.build_kwargs() == r.build_kwargs()
+            assert marked.to_dict() == r.to_dict()
+            assert instruments.geom_from_build_kwargs(
+                {**r.build_kwargs(), "letters_clear_patches": True}) == \
+                instruments.geom_from_build_kwargs(r.build_kwargs())
 
 
 # --- only where the white is too short ----------------------------------------
@@ -241,7 +263,7 @@ def test_the_panel_knows_who_wrote_the_top_margin(qapp, store,
 
 def test_a_layout_of_another_instrument_with_typed_margins(qapp, store,
                                                            session):  # noqa: F811
-    """Turned into an i1Pro's: its typed margins stand, untouched 6 mm do
+    """Turned into an i1Pro 3 Plus's: its typed margins stand, untouched 6 mm do
     not."""
     store.set("use_chromiq_layout_engine", True)
     store.set("chart_mode", "manual")
@@ -251,12 +273,12 @@ def test_a_layout_of_another_instrument_with_typed_margins(qapp, store,
         cm = replace(default_recipe("CM", "A3"), use_instrument_margins=False,
                      margins_explicit=typed)
         panel.set_recipe(cm)
-        _pick(panel.instr, "i1")
+        _pick(panel.instr, "p3")
         assert panel.margins["t"].value() == 6.0
         kw = panel.get_recipe().build_kwargs()
         assert ("letters_clear_patches" in kw) is not typed
-        t._target_i1_letters = None
-        kw = t._retargeted(cm, "i1", "A3").build_kwargs()
+        t._target_auto_strip_mm = None
+        kw = t._retargeted(cm, "p3", "A3").build_kwargs()
         assert ("letters_clear_patches" in kw) is not typed
 
 
@@ -280,8 +302,8 @@ def test_no_i1pro3plus_chart_holds_fewer_patches_than_before():
 
 
 #: what the white below the letters costs: (4.3.130, now) per sheet, every
-#: paper that loses patches (the i1Pro 3 Plus's smallest papers are not offered
-#: in Create Chart). White comes before the patch count.
+#: paper that loses patches (the smallest papers are not offered in Create
+#: Chart). White comes before the patch count.
 _COST = {
     ("p3", "patch_first"): {
         "127x178": (35, 30), "4x6": (24, 20), "10x15cm": (24, 16),
@@ -291,14 +313,6 @@ _COST = {
         "483x329": (476, 420), "A3": (336, 320), "11x17": (330, 315),
         "Legal": (198, 176), "203x254": (120, 110), "127x178": (35, 30),
         "4x6": (28, 20), "10x15cm": (28, 20), "postcard": (28, 20)},
-    ("i1", "patch_first"): {
-        "203x254": (441, 420), "127x178": (165, 143), "4x6": (96, 88),
-        "10x15cm": (96, 88), "postcard": (96, 80)},
-    ("i1", "area_first"): {
-        "A2": (3024, 2976), "594x420": (3036, 2898), "329x483": (1800, 1764),
-        "483x329": (1904, 1848), "A3": (1376, 1344), "11x17": (1350, 1290),
-        "Legal": (792, 770), "203x254": (546, 504), "127x178": (187, 165),
-        "4x6": (112, 96), "10x15cm": (112, 96), "postcard": (112, 96)},
 }
 
 
@@ -324,7 +338,7 @@ def test_a4_letter_and_every_guided_sheet_lose_no_patch(inst):
         for lb in (False, True):
             kw = engine_build_kwargs(ChartParams(
                 instrument=inst, paper=paper, disable_left_border=lb,
-                auto_strip_mm=475.0 if inst == "p3" else 0.0))
+                auto_strip_mm=475.0))
             assert _laid(kw)[0] >= _laid(_before(kw))[0], paper
 
 
@@ -378,10 +392,10 @@ def test_the_estimate_and_the_built_chart_agree(tmp_path):
 def test_who_carries_the_mark():
     for inst in ("i1", "p3", "CM", "SS", "CR30"):
         kw = default_recipe(inst, "A4").build_kwargs()
-        assert (kw.get("letters_clear_patches") is True) == (inst in BOTH)
+        assert (kw.get("letters_clear_patches") is True) == (inst == "p3")
         d = replace(default_recipe(inst, "A4"),
                     letters_clear_patches=True).to_dict()
-        assert ("letters_clear_patches" in d) == (inst != "CM")
+        assert ("letters_clear_patches" in d) == (inst in ("p3", "SS", "CR30"))
 
 
 @pytest.mark.parametrize("inst", BOTH)
@@ -420,7 +434,7 @@ def test_the_patch_set_editor_never_begins_a_chart_with_it(
             r = panel.get_recipe()
             assert (r.instrument, r.letters_clear_patches) == (inst, False)
         for new in (True, False):
-            panel.set_recipe(LayoutRecipe.from_dict(_recipe("i1", new)))
+            panel.set_recipe(LayoutRecipe.from_dict(_recipe("p3", new)))
             assert panel.get_recipe().letters_clear_patches is new
     finally:
         dlg.deleteLater()
@@ -431,8 +445,7 @@ def test_the_patch_set_editor_never_begins_a_chart_with_it(
 
 
 def test_the_built_in_presets_and_an_old_guided_chart_never_ask_for_it():
-    """Guided asks for it on a new i1Pro 3 Plus chart only: the i1Pro's has
-    the white anyway."""
+    """Guided asks for it on a new i1Pro 3 Plus chart only."""
     import ui.tabs.tab_chart as T
     for inst, mm in (("i1", 475.0), ("i1", 0.0), ("p3", 0.0), ("p3", 475.0)):
         assert ("letters_clear_patches" in engine_build_kwargs(ChartParams(
@@ -443,7 +456,7 @@ def test_the_built_in_presets_and_an_old_guided_chart_never_ask_for_it():
         for p in (val.values() if isinstance(val, dict) else
                   val if isinstance(val, (list, tuple)) else ()):
             r = getattr(p, "layout_recipe", None)
-            if isinstance(r, dict) and r.get("instrument") in BOTH:
+            if isinstance(r, dict) and r.get("instrument") in ("i1", "p3"):
                 seen += 1
                 assert "letters_clear_patches" not in \
                     LayoutRecipe.from_dict(r).build_kwargs()
@@ -454,9 +467,6 @@ def test_the_built_in_presets_and_an_old_guided_chart_never_ask_for_it():
 
 
 # --- the app: an old target keeps its sheet, a new one is clear ---------------
-_I1_ROW = {"printtarg-i": {"enabled": True, "value": "i1"}}
-
-
 def _recipe(inst, new):
     r = _new(inst, "A3", "area_first").to_dict()
     if not new:
@@ -465,177 +475,131 @@ def _recipe(inst, new):
     return r
 
 
-_OLD_I1 = {
-    "whole": lambda: (dict(
-        mode="manual", engine_on=True, guided=_guided_row("i1", "A3"),
-        engine_recipe=_recipe("i1", False)), _I1_ROW),
-    "no recipe": lambda: (dict(
-        mode="manual", engine_on=True, guided=_guided_row("i1", "A3")),
-        _I1_ROW),
-    "no Guided row": lambda: (dict(
-        mode="manual", engine_on=True,
-        engine_recipe=_recipe("i1", False)), _I1_ROW),
-    "rows only": lambda: ({}, _I1_ROW),
-    "mode only": lambda: (dict(mode="manual", engine_on=True), _I1_ROW),
-    "engine off, Manual on another": lambda: (dict(
-        mode="manual", engine_on=False, guided=_guided_row("i1", "A3"),
-        engine_recipe=default_recipe("CM", "A3").to_dict()), _I1_ROW),
-}
+def _p3_ui(new):
+    return dict(mode="manual", engine_on=True, guided=_guided_row("p3", "A3"),
+                engine_recipe=_recipe("p3", new))
 
 
-def _defaults(store, kind):
+def _begin(store):                                             # noqa: F811
     store.set("use_chromiq_layout_engine", True)
     store.set("chart_mode", "manual")
-    if kind == "factory":
-        return
-    inst = "CM" if kind == "CM" else "i1"
-    store.set("chart_instrument", inst)
-    store.set("chart_paper", "A3")
-    store.set("manual_printtarg_-i_l", inst)
-    store.set("manual_printtarg_-p_l", "A3")
-    store.set("manual_engine_recipe",
-              default_recipe("CM", "A3").to_dict() if inst == "CM"
-              else _recipe("i1", kind == "i1 now"))
 
 
-@pytest.mark.parametrize("defaults", ["factory", "CM", "i1 before", "i1 now"])
-@pytest.mark.parametrize("record", list(_OLD_I1))
-def test_an_old_i1pro_target_keeps_its_sheet_on_every_way(
-        qapp, store, session, defaults, record):              # noqa: F811
-    _defaults(store, defaults)
+@pytest.mark.parametrize("record", ["whole", "no recipe", "rows only"])
+def test_an_old_target_keeps_its_letters_where_they_were(
+        qapp, store, session, record):                        # noqa: F811
+    """On every way Manual takes to the instrument (the strip length has the
+    same ways, tested with every kind of default in its own file)."""
+    _begin(store)
+    ui = {"whole": _p3_ui(False), "rows only": {},
+          "no recipe": dict(mode="manual", engine_on=True,
+                            guided=_guided_row("p3", "A3"))}[record]
     t = session()
-    _open(t, *_OLD_I1[record]())
+    _open(t, ui, _P3_ROW)
     panel = t._manual_layout_panel
 
     def held(when):
         qapp.processEvents()
         r = panel.get_recipe()
-        assert r.instrument != "i1" or not r.letters_clear_patches, when
-        row = t._shared_get("guided")
-        assert "letters_clear_patches" not in row, when
+        assert r.instrument != "p3" or not r.letters_clear_patches, when
     held("opened")
     t._guided_btn.click()
-    held("Guided")
     t._manual_btn.click()
-    held("Manual")
+    held("Guided and Manual")
     t._set_engine_checked(False)
-    held("engine off")
     t._set_engine_checked(True)
-    held("engine on")
+    held("engine off and on")
     _pick(panel.instr, "CM")
-    _pick(panel.instr, "i1")
+    _pick(panel.instr, "p3")
     held("another instrument and back")
-    assert panel.get_recipe().instrument == "i1"
+    assert panel.get_recipe().instrument == "p3"
 
 
-def test_what_a_record_says_about_the_letters():
-    from ui.tabs.tab_chart import TabChart
-    says = TabChart._i1_letters_of_target
-    assert says({}, {}) is None                       # begins now
-    assert says({"guided": _guided_row("CM", "A4")},
-                {"printtarg-i": {"value": "CM"}}) is None
-    assert says({}, _I1_ROW) is False
-    assert says({"mode": "manual"}, {}) is False      # an old record, silent
-    assert says({"guided": _guided_row(
-        "i1", "A4", letters_clear_patches=True)}, _I1_ROW) is True
-    assert says({"engine_recipe": _recipe("i1", True)}, _I1_ROW) is True
-
-
-@pytest.mark.parametrize("inst,old_ui,row", [
-    ("i1", lambda: _OLD_I1["whole"]()[0], _I1_ROW),
-    ("p3", lambda: dict(mode="manual", engine_on=True,
-                        guided=_guided_row("p3", "A3"),
-                        engine_recipe=_recipe("p3", False)), _P3_ROW)])
 def test_an_old_target_is_opened_and_then_a_new_one_begun(
-        qapp, store, session, inst, old_ui, row):             # noqa: F811
+        qapp, store, session):                                # noqa: F811
     """The new target's chart has the long strips and the clear letters,
     whatever stood on screen before it."""
-    store.set("use_chromiq_layout_engine", True)
-    store.set("chart_mode", "manual")
+    _begin(store)
     t = session()
-    _open(t, old_ui(), row)
+    _open(t, _p3_ui(False), _P3_ROW)
     panel = t._manual_layout_panel
     _pick(panel.paper, "A3")
     assert "letters_clear_patches" not in panel.get_recipe().build_kwargs()
     t._open_on_saved_defaults_as_a_fresh_start()
     qapp.processEvents()
-    _pick(panel.instr, inst)
+    _pick(panel.instr, "p3")
     _pick(panel.paper, "A3")
     r = panel.get_recipe()
-    assert r.instrument == inst and r.use_instrument_margins
+    assert r.instrument == "p3" and r.use_instrument_margins
     kw = r.build_kwargs()
     assert kw["letters_clear_patches"] is True
     _n, _s, top, letters = _laid(kw)
-    assert top > letters
-    if inst == "p3":
-        assert r.auto_strip_mm == 475.0
-        _pick(panel.layout_mode, "patch_first")
-        assert _laid(panel.get_recipe().build_kwargs())[1] == 16
+    assert top >= letters + 20.0
+    assert r.auto_strip_mm == 475.0
+    _pick(panel.layout_mode, "patch_first")
+    assert _laid(panel.get_recipe().build_kwargs())[1] == 16
     # …and the old one opened again is what it was
-    _open(t, old_ui(), row)
+    _open(t, _p3_ui(False), _P3_ROW)
     assert "letters_clear_patches" not in panel.get_recipe().build_kwargs()
 
 
-def test_a_guided_i1pro_target_begun_now_is_clear_when_manual_takes_it(
-        qapp, store, session):                                # noqa: F811
-    _defaults(store, "CM")
-    t = session()
-    _pick(t._instr_combo, "i1")
-    row = t._shared_get("guided")
-    assert row["letters_clear_patches"] is True
-    _open(t, dict(mode="guided", engine_on=True, guided=row,
-                  engine_recipe=default_recipe("CM", "A3").to_dict()), _I1_ROW)
-    assert t._shared_get("guided")["letters_clear_patches"] is True
-    t._manual_btn.click()
-    r = t._manual_layout_panel.get_recipe()
-    assert (r.instrument, r.letters_clear_patches) == ("i1", True)
-
-
 def test_saved_defaults_and_their_target(qapp, store, session):  # noqa: F811
-    """A default saved before is a chart saved before; a target that has its
-    own answer takes that, not the default's."""
-    _defaults(store, "i1 before")
+    """A target that has its own answer takes that, not the default's."""
+    _begin(store)
     t = session()
-    assert t._manual_layout_panel.get_recipe().letters_clear_patches is False
-    new, old = (LayoutRecipe.from_dict(_recipe("i1", x)) for x in (True, False))
-    t._target_i1_letters = None
+    new, old = (LayoutRecipe.from_dict(_recipe("p3", x)) for x in (True, False))
+    t._target_auto_strip_mm = None
     assert t._with_the_targets_strip(new) is new
     assert t._with_the_targets_strip(old) is old
-    t._target_i1_letters = False
+    t._target_auto_strip_mm = 0.0
     assert t._with_the_targets_strip(new).letters_clear_patches is False
-    t._target_i1_letters = True
+    t._target_auto_strip_mm = 475.0
     assert t._with_the_targets_strip(old).letters_clear_patches is True
 
 
-def test_the_two_conversions_into_an_i1pro_layout(qapp, store,
-                                                  session):   # noqa: F811
-    _defaults(store, "CM")
+def test_the_conversions_into_the_i1pro3plus(qapp, store, session):  # noqa: F811
+    """…and into the i1Pro, which has no such rule."""
+    _begin(store)
     t = session()
     other = default_recipe("CM", "A3")
-    for own, want in ((None, True), (False, False), (True, True)):
-        t._target_i1_letters = own
-        assert t._retargeted(
-            other, "i1", "A3").letters_clear_patches is want
-        t._set_engine_checked(False)
-        _rows_say(t, "i1")
-        assert t._printtarg_as_engine_recipe(
-            other).letters_clear_patches is want
+    for own, want in ((None, True), (0.0, False), (475.0, True)):
+        t._target_auto_strip_mm = own
+        for inst in ("p3", "i1"):
+            says = want and inst == "p3"
+            t._set_engine_checked(True)
+            assert t._retargeted(
+                other, inst, "A3").letters_clear_patches is says
+            t._set_engine_checked(False)
+            _rows_say(t, inst)
+            assert t._printtarg_as_engine_recipe(
+                other).letters_clear_patches is says
 
 
-def test_a_printtarg_i1pro_chart_of_a_target_with_nothing_stored(
-        qapp, store, session):                                # noqa: F811
-    class Store:
-        def load_meta(self):
-            return self
-    _defaults(store, "i1 now")
+@pytest.mark.parametrize("chosen", [False, None])
+def test_a_restored_chart_whose_margins_nobody_chose(
+        qapp, store, session, chosen, tmp_path):              # noqa: F811
+    """A stored chart's layout counts as chosen as a whole. Its record says
+    when nobody chose the margins (`margins_chosen_by_user` False, every
+    Guided chart): the i1Pro 3 Plus picked then gets its white."""
+    import inspect
+    from ui.tabs.tab_chart import TabChart
+    _begin(store)
     t = session()
-    t._apply_ui_state({})
-    t._settings_store = Store()
-    t._set_engine_checked(False)
-    _rows_say(t, "i1")
-    t._take_the_strip_of_a_printtarg_chart()
-    assert t._strip_letters_here("i1") is False
-    assert t._manual_layout_panel._strip_letters_clear is None
+    panel = t._manual_layout_panel
+    r = replace(default_recipe("CM", "A3"), use_instrument_margins=False,
+                layout_explicit=True)
+    if chosen is False:
+        assert t._apply_guided_engine_recipe(r)
+    else:
+        t._set_engine_recipe(r)
+    _pick(panel.instr, "p3")
+    _pick(panel.layout_mode, "area_first")
+    kw = panel.get_recipe().build_kwargs()
+    assert ("letters_clear_patches" in kw) is (chosen is False)
+    # …and the way through the chart's own record asks the same
+    src = inspect.getsource(TabChart)
+    assert 'layout.get("margins_chosen_by_user") is False\n' \
+        '                            and recipe.instrument != "p3"' in src
 
 
 def test_a_redrawn_imported_page_has_neither_rule():

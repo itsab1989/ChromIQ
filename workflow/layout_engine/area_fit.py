@@ -302,12 +302,12 @@ def _derive_with_rule(kw: dict) -> "tuple[tuple[float, float] | None, bool]":
 
 def _derive_below_the_letters(kw: dict) -> "tuple[float, float] | None":
     """The patch size of a chart whose strips may have to start below their
-    letters (`geometry._law_ends`, i1Pro and i1Pro 3+ from 4.3.131). Where the
+    letters (`geometry._law_ends`, i1Pro 3+ from 4.3.131). Where the
     letters end depends on the patch width and the room for the patches on
     where the letters end, so it is asked again until the two agree; the second
     answer nearly always stands. Every other chart is derived once, as ever."""
     size = _derive_area_patch_size(kw)
-    if kw.get("instrument") not in ("i1", "p3") \
+    if kw.get("instrument") != "p3" \
             or not instruments.letters_rule_on(kw):
         return size
     top = 0.0
@@ -409,7 +409,7 @@ def _derive_area_patch_size(kw: dict, top_mm: float = 0.0
     base = {**kw, "layout_mode": "patch_first"}
     base.pop("patch_w", None)
     base.pop("patch_h", None)
-    if _instr in ("i1", "p3"):
+    if _instr == "p3":
         # (*top_mm* is that rule's answer; no candidate needs to ask again)
         base.pop("letters_clear_patches", None)
     try:

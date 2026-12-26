@@ -183,9 +183,7 @@ def test_the_marker_stays_out_of_other_instruments_recipes():
     field it does not own): its dict and its kwargs carry no marker."""
     from ui.tabs.tab_chart import TabChart
     from workflow.layout_engine.presets import default_recipe
-    from types import SimpleNamespace
-    tab = SimpleNamespace(_strip_letters_here=lambda instr: True)
-    out = TabChart._retargeted(tab, default_recipe("IO2", "A4"), "i1",
+    out = TabChart._retargeted(object(), default_recipe("IO2", "A4"), "i1",
                                "A4")
     assert out.instrument == "i1" and out.i1io_limits == C.LIMITS_NOW
     assert "i1io_limits" not in out.to_dict()
