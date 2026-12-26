@@ -1132,15 +1132,16 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
     was recorded taking light patterns at 5.65 to 5.76 ms per 64-byte packet (21 blues), against
     1.95 to 1.99 ms with the stream closed (24 writes). RED2 is 47 packets: 265 to 271 ms, more than
     the limit. Against it: only one length was ever recorded over the open stream, and an instrument
-    that takes none of the bytes gives the same error (4.3.130 did not log how many were taken).
+    that takes none of the bytes gives the same error (how many were taken is not known: ChromIQ's USB
+    layer reports 0 after every time-out).
   * *4.3.131: the SHORT RED.* The first 702 bytes of RED2, its red block, with the block count 2 set to
     1: two red pulses (1.24 s), then the program ends and the light is dark. As long as the blue
     (11 packets, 63 ms), and the blue's block byte for byte except for the LED mask. Time limit 0.5 s
     for the request and 0.5 s for the bytes. Every byte but the count is recorded, and one-block programs that
     end by themselves were recorded too (OFF_SLOW), but this program was never sent to a real
-    instrument. Used at this one moment only; every other red stays as recorded. The log also gets the
-    number of bytes written (`wrote`). Above 0 in a failed write, some were taken; 0 proves nothing,
-    since Windows may report 0 for a write cut off half way.
+    instrument. Used at this one moment only; every other red stays as recorded. The log also gets
+    how long the request and the bytes took (`request_ms`, `data_ms`) and, for a failed red, which of
+    the two failed (`failed_step`). It cannot say how many bytes were taken.
   * *The light afterwards.* Dark until the next light (the blue of the pass read again, or its red).
     Nothing is sent to light it again. The driver goes on treating it as lit once the stream is closed (dark
     before a calibration, off at the close), since nobody has seen yet that it ends dark. While the
@@ -1177,7 +1178,7 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   * *What the texts may say.* The engine sends nothing more by itself once it ends the session. No
     user text claims more than that.
   * *The app log* has the setting in the session line (`i1pro2_red_short_at_once`) and, per red: start,
-    sent or failed with the write's time and bytes, the time to the press, how long its trigger was held,
+    sent or failed with the time of each step, the time to the press, how long its trigger was held,
     the result code and whether the stream was closed.
   * *What is unknown.* What the instrument's firmware does with this write at this moment. The
     known worst case of an open stream is that the instrument needs a replug (section 21).

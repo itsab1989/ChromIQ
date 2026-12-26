@@ -246,7 +246,8 @@ stops if one no longer applies.
   opt-in** (ChromIQ 4.3.130, off by default; rebuilt for 4.3.131). One
   `#include "cq_i1pro2_red.h"` at the end of the file (ChromIQ's own, never
   written by this script), its prototypes, one more branch in the light
-  sender, a byte count for the log, and no "off" over the still open ruler
+  sender, the time of its two steps for the log (request, bytes; no byte
+  count, `usbio.c` returns 0 after a time-out), and no "off" over the still open ruler
   stream after this red. With `--lights-red-at-once` the helper may send one
   red in the wait after a refused first pass of a hand dual scan, while the
   ruler stream is open. 4.3.130 sent RED2 as recorded there; on a real
@@ -261,8 +262,8 @@ stops if one no longer applies.
 | `rspl1.c` | `5c7b0509abf97f44…` | `d53a8d37b30b6e14…` |
 | `conv.c` | `c6b04014888cb6f4…` | `1b88327ee6e6d9df…` |
 | `i1pro.c` | `ac75b6e3f47537b8…` | `833d46b27134f93e…` |
-| `i1pro_imp.h` | `c37813e4b43a9bff…` | `c0780dc6a769f304…` |
-| `i1pro_imp.c` | `8b8516cdd89e21de…` | `0d2b0753e09ce1b9…` |
+| `i1pro_imp.h` | `c37813e4b43a9bff…` | `048e5b596c0f9413…` |
+| `i1pro_imp.c` | `8b8516cdd89e21de…` | `36e135a4a1d4252f…` |
 | `i1pro3.c` | `9c4b1ac9f8af507a…` | `347235c6d10f9677…` |
 | `i1pro3_imp.h` | `190cceb46fe8bc33…` | `ef7245eb1a92eb5e…` |
 | `i1pro3_imp.c` | `42c684afa3bbb15d…` | `d78f1a6596886bf6…` |

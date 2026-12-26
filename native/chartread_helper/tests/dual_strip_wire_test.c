@@ -32,10 +32,14 @@
  * take, per 64-byte packet: 5.7 ms while the ruler stream runs (5.65 to 5.76 in
  * 21 recorded blues), 2.0 ms while it does not (1.95 to 1.99 in 24 writes), and
  * the driver's TIME LIMIT is real: a write that needs longer comes back at the
- * limit as timed out with the packets that fitted ("WIRE LIGHT-TIMEOUT <written>
- * of <size>"). CQ_WIRE_OPEN_US / CQ_WIRE_CLOSED_US=<n>: another rate, in
+ * limit as timed out. "WIRE LIGHT-TIMEOUT <taken> of <size> limit <ms>" is what
+ * the instrument took; the driver is told 0, as the real icoms_usb_rw (usbio.c)
+ * does after every time-out. CQ_WIRE_OPEN_US / CQ_WIRE_CLOSED_US=<n>: another rate, in
  * microseconds a packet. CQ_WIRE_RED=ctl | bulk | stall: the request of a red
  * over the open stream times out, or half of its bytes are taken, or none.
+ * CQ_WIRE_PRESS_LATE=1: the button is pressed in the wait for the first UV pass
+ * when a light is already due and before the helper sends it (the driver looks
+ * for lights before it looks at the button).
  * And ONE planted fault, modelled on a tester's i1Pro 2 (two lost connections
  * on 29 Nov 2026): a LIT trigger that does not carry "ruler end" sent while
  * the stream is open (a dark one before the UV pass is what i1Profiler sends
@@ -94,6 +98,7 @@ static int uv_readings = 0;			/* CQ_WIRE_UV_READINGS */
 static int uv_timeout = 0;				/* CQ_WIRE_UV=timeout */
 static const char *red_fault = "";		/* CQ_WIRE_RED */
 static int open_us = 5700;				/* CQ_WIRE_OPEN_US: a 64-byte packet over the open stream */
+static int press_late = 0;				/* CQ_WIRE_PRESS_LATE */
 static int closed_us = 2000;			/* CQ_WIRE_CLOSED_US: ...with the stream closed */
 static volatile int presses = 0;
 static volatile int scanning = 0;
@@ -129,6 +134,8 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 	if ((request & 0xff) == 0xD6 && rwsize == 4 && strcmp(red_fault, "ctl") == 0
 	 && (((rwbuf[2] << 8) | rwbuf[3]) == 2990 || ((rwbuf[2] << 8) | rwbuf[3]) == 702) && stream_open) {
 		msec_sleep((int)(tout * 1000.0));
+		fprintf(stderr, "WIRE LIGHT-TIMEOUT request limit %d\n", (int)(tout * 1000.0 + 0.5));
+		fflush(stderr);
 		return ICOM_TO;
 	}
 	if (xferred != NULL)
@@ -197,8 +204,9 @@ static int fake_write(icoms *p, usb_cancelt *c, int ep, unsigned char *wbuf,
 			if (take > limit / us)
 				take = limit / us;
 			msec_sleep(limit / 1000);
-			*bwritten = 64 * take;
-			fprintf(stderr, "WIRE LIGHT-TIMEOUT %d of %d\n", *bwritten, wsize);
+			*bwritten = 0;
+			fprintf(stderr, "WIRE LIGHT-TIMEOUT %d of %d limit %d\n", 64 * take, wsize,
+			        (limit + 500) / 1000);
 			fflush(stderr);
 			return ICOM_TO;
 		}
@@ -540,6 +548,23 @@ static inst_code fake_init_inst(inst *pp) {
 	return inst_ok;
 }
 
+/* CQ_WIRE_PRESS_LATE: the helper's own callback, and the press just before it */
+static inst_code (*real_ui)(void *cntx, inst_ui_purp purp) = NULL;
+static inst *the_inst = NULL;
+static inst_code late_press_ui(void *cntx, inst_ui_purp purp) {
+	static int calls = 0;
+	if (press_late && purp == inst_armed && the_m != NULL && stream_open
+	 && i1pro2_cq_dual_phase(the_inst) == CQ_DUAL_PHASE_UV && ++calls == 3) {
+		msec_sleep(700);		/* the light is due 0.55 s after the lamp pass */
+		fprintf(stderr, "WIRE PRESS\n");
+		fflush(stderr);
+		presses++;
+		the_m->switch_count++;
+		press_late = 0;
+	}
+	return real_ui(cntx, purp);
+}
+
 inst *cq_test_new_inst(a1log *log, inst_code (*uicallback)(void *cntx, inst_ui_purp purp),
                        void *cntx) {
 	static icompath path;
@@ -548,8 +573,10 @@ inst *cq_test_new_inst(a1log *log, inst_code (*uicallback)(void *cntx, inst_ui_p
 	path.name = "fake i1Pro 2 (dual_strip_wire_test)";
 	path.dtype = instI1Pro2;
 	path.dctype = icomt_usb | icomt_instrument;
-	if ((p = new_inst(&path, 0, log, uicallback, cntx)) == NULL)
+	real_ui = uicallback;
+	if ((p = new_inst(&path, 0, log, late_press_ui, cntx)) == NULL)
 		return NULL;
+	the_inst = p;
 	p->icom->usb_control = fake_control;
 	p->icom->usb_write = fake_write;
 	p->icom->usb_read = fake_read;
@@ -580,6 +607,8 @@ int main(int argc, char *argv[]) {
 		uv_timeout = 1;
 	if (getenv("CQ_WIRE_RED") != NULL)
 		red_fault = getenv("CQ_WIRE_RED");
+	if (getenv("CQ_WIRE_PRESS_LATE") != NULL)
+		press_late = 1;
 	if (getenv("CQ_WIRE_OPEN_US") != NULL)
 		open_us = atoi(getenv("CQ_WIRE_OPEN_US"));
 	if (getenv("CQ_WIRE_CLOSED_US") != NULL)

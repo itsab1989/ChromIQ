@@ -2921,11 +2921,14 @@ static void cq_red_send(void) {
 		cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"skipped\",\"why\":\"refused\"}");
 		return;
 	}
-	/* the bytes written tell a write cut short by the time limit from an
-	 * instrument that took nothing (4.3.131) */
-	cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"%s\",\"write_ms\":%d,"
-	            "\"wrote\":%d}", r > 0 ? "sent" : "failed", (int)(cq_red_end - t0),
-	            i1pro2_cq_lights_wrote);
+	/* 4.3.131: which of the two steps failed, and how long each took (-1: not
+	 * begun). How many bytes were taken is not known after a time-out:
+	 * icoms_usb_rw then reports 0 on every system. */
+	cq_emit_raw("{\"event\":\"lights\",\"red_at_once\":\"%s\",%s\"write_ms\":%d,"
+	            "\"request_ms\":%d,\"data_ms\":%d}", r > 0 ? "sent" : "failed",
+	            r > 0 ? "" : i1pro2_cq_lights_data_ms < 0 ? "\"failed_step\":\"request\","
+	            : "\"failed_step\":\"data\",", (int)(cq_red_end - t0),
+	            i1pro2_cq_lights_request_ms, i1pro2_cq_lights_data_ms);
 	if (r > 0) {
 		/* the closing press waits the ordinary quiet time, whatever the user
 		 * chose; put back in cq_dd_strip */

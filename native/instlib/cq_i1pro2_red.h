@@ -21,8 +21,9 @@
 
 #define CQ_RED2_SHORT_BYTES 702		/* 4 (block count) + 4 + 694 (the red block) */
 /* s, for the request and again for the bytes: about 8 times the 63 ms the
- * BLUE's 702 bytes take there. A press or a Stop during the write is kept and
- * taken after it. */
+ * BLUE's 702 bytes take there; at worst 1 s in all, the time the app waits before
+ * it ends the helper by force: do not raise it. A press or a Stop during the
+ * write is kept and taken after it. */
 #define CQ_RED2_SHORT_TOUT 0.5
 
 static const unsigned char *cq_lights_red2_short(int *size) {

@@ -2339,17 +2339,37 @@ I1PRO_IMP_C_RED_4431 = [
      "/* 4.3.131, the opt-in red at once (cq_i1pro2_red.h, included at the end) */\n"
      "static const unsigned char *cq_lights_red2_short(int *size);\n"
      "static int cq_lights_red_over_stream(i1proimp *m);\n"
-     "/* how many bytes of the last program the USB layer says it wrote (a log value) */\n"
-     "int i1pro2_cq_lights_wrote = 0;\n"
+     "/* log values: how long the last program's request and its bytes took, in ms (-1: not begun).\n"
+     " * No byte count: icoms_usb_rw (usbio.c) hands back 0 after every time-out. */\n"
+     "int i1pro2_cq_lights_request_ms = -1, i1pro2_cq_lights_data_ms = -1;\n"
      "\n"
      "/* Send one of the sequences. The only place a light request is made. */\n"),
     ("\t\tseq = cq_lights_seq_blue_right; size = (int)sizeof(cq_lights_seq_blue_right);\n",
      "\t\tseq = cq_lights_seq_blue_right; size = (int)sizeof(cq_lights_seq_blue_right);\n"
      "\t} else if (which == CQ_LIGHTS_RED2_SHORT) {\n"
      "\t\tseq = cq_lights_red2_short(&size);\n"),
-    ("\t/* RULE B (4.3.37): when the last write ENDED, done or not: a failed one\n",
-     "\ti1pro2_cq_lights_wrote = wbytes;\n"
-     "\t/* RULE B (4.3.37): when the last write ENDED, done or not: a failed one\n"),
+    ("\tint2buf(pbuf, size);\n"
+     "\tse = p->icom->usb_control(p->icom,\n"
+     "\t\t               IUSB_ENDPOINT_OUT | IUSB_REQ_TYPE_VENDOR | IUSB_REQ_RECIP_DEVICE,\n"
+     "\t                   0xD6, 0, 0, pbuf, 4, NULL, tout);\n"
+     "\tif (icoms2i1pro_err(se) == I1PRO_OK)\n"
+     "\t\tse = p->icom->usb_write(p->icom, NULL, 0x03, (unsigned char *)seq, size,\n"
+     "\t\t                        &wbytes, tout);\n",
+     "\tint2buf(pbuf, size);\n"
+     "\tt0 = msec_time();\n"
+     "\tse = p->icom->usb_control(p->icom,\n"
+     "\t\t               IUSB_ENDPOINT_OUT | IUSB_REQ_TYPE_VENDOR | IUSB_REQ_RECIP_DEVICE,\n"
+     "\t                   0xD6, 0, 0, pbuf, 4, NULL, tout);\n"
+     "\ti1pro2_cq_lights_request_ms = (int)(msec_time() - t0);\n"
+     "\ti1pro2_cq_lights_data_ms = -1;\n"
+     "\tif (icoms2i1pro_err(se) == I1PRO_OK) {\n"
+     "\t\tt0 = msec_time();\n"
+     "\t\tse = p->icom->usb_write(p->icom, NULL, 0x03, (unsigned char *)seq, size,\n"
+     "\t\t                        &wbytes, tout);\n"
+     "\t\ti1pro2_cq_lights_data_ms = (int)(msec_time() - t0);\n"
+     "\t}\n"),
+    ("\tint wbytes = 0;\n\tint se;\n\n\tif (which == CQ_LIGHTS_WHITE) {\n",
+     "\tint wbytes = 0;\n\tint se;\n\tunsigned int t0;\n\n\tif (which == CQ_LIGHTS_WHITE) {\n"),
     ("\tif (cq_lights_playing(m)) {\n"
      "\t\tif (cq_lights_trigger_pending(m))\n"
      "\t\t\toff = 0;\n",
@@ -2360,7 +2380,7 @@ I1PRO_IMP_C_RED_4431 = [
 I1PRO_IMP_H_RED_4431 = [
     ("void i1pro2_cq_lights_give_up(void *pp);\t/* 4.3.130: no light request any more in this session */\n",
      "void i1pro2_cq_lights_give_up(void *pp);\t/* 4.3.130: no light request any more in this session */\n"
-     "extern int i1pro2_cq_lights_wrote;\t/* 4.3.131: bytes written of the last light program, for the log */\n"),
+     "extern int i1pro2_cq_lights_request_ms, i1pro2_cq_lights_data_ms;\t/* 4.3.131: for the log; -1 = not begun */\n"),
 ]
 PATCHES["i1pro_imp.c"] = _fold_dual(PATCHES["i1pro_imp.c"], I1PRO_IMP_C_RED_4431)
 PATCHES["i1pro_imp.h"] = _fold_dual(PATCHES["i1pro_imp.h"], I1PRO_IMP_H_RED_4431)
@@ -2678,7 +2698,8 @@ prov.write_text(
     "  opt-in** (ChromIQ 4.3.130, off by default; rebuilt for 4.3.131). One\n"
     "  `#include \"cq_i1pro2_red.h\"` at the end of the file (ChromIQ's own, never\n"
     "  written by this script), its prototypes, one more branch in the light\n"
-    "  sender, a byte count for the log, and no \"off\" over the still open ruler\n"
+    "  sender, the time of its two steps for the log (request, bytes; no byte\n"
+    "  count, `usbio.c` returns 0 after a time-out), and no \"off\" over the still open ruler\n"
     "  stream after this red. With `--lights-red-at-once` the helper may send one\n"
     "  red in the wait after a refused first pass of a hand dual scan, while the\n"
     "  ruler stream is open. 4.3.130 sent RED2 as recorded there; on a real\n"

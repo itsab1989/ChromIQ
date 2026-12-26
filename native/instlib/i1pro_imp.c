@@ -12680,8 +12680,9 @@ static int cq_lights_trigger_pending(i1proimp *m) {
 /* 4.3.131, the opt-in red at once (cq_i1pro2_red.h, included at the end) */
 static const unsigned char *cq_lights_red2_short(int *size);
 static int cq_lights_red_over_stream(i1proimp *m);
-/* how many bytes of the last program the USB layer says it wrote (a log value) */
-int i1pro2_cq_lights_wrote = 0;
+/* log values: how long the last program's request and its bytes took, in ms (-1: not begun).
+ * No byte count: icoms_usb_rw (usbio.c) hands back 0 after every time-out. */
+int i1pro2_cq_lights_request_ms = -1, i1pro2_cq_lights_data_ms = -1;
 
 /* Send one of the sequences. The only place a light request is made. */
 static void cq_lights_send(i1pro *p, int which, double tout) {
@@ -12691,6 +12692,7 @@ static void cq_lights_send(i1pro *p, int which, double tout) {
 	unsigned char pbuf[4];
 	int wbytes = 0;
 	int se;
+	unsigned int t0;
 
 	if (which == CQ_LIGHTS_WHITE) {
 		seq = cq_lights_seq_white;    size = (int)sizeof(cq_lights_seq_white);
@@ -12714,14 +12716,19 @@ static void cq_lights_send(i1pro *p, int which, double tout) {
 	}
 
 	int2buf(pbuf, size);
+	t0 = msec_time();
 	se = p->icom->usb_control(p->icom,
 		               IUSB_ENDPOINT_OUT | IUSB_REQ_TYPE_VENDOR | IUSB_REQ_RECIP_DEVICE,
 	                   0xD6, 0, 0, pbuf, 4, NULL, tout);
-	if (icoms2i1pro_err(se) == I1PRO_OK)
+	i1pro2_cq_lights_request_ms = (int)(msec_time() - t0);
+	i1pro2_cq_lights_data_ms = -1;
+	if (icoms2i1pro_err(se) == I1PRO_OK) {
+		t0 = msec_time();
 		se = p->icom->usb_write(p->icom, NULL, 0x03, (unsigned char *)seq, size,
 		                        &wbytes, tout);
+		i1pro2_cq_lights_data_ms = (int)(msec_time() - t0);
+	}
 
-	i1pro2_cq_lights_wrote = wbytes;
 	/* RULE B (4.3.37): when the last write ENDED, done or not: a failed one
 	 * may still be arriving at the instrument. Never 0 once a write was made. */
 	if ((m->cq_lights_end_ms = msec_time()) == 0)
