@@ -509,10 +509,28 @@ def test_a_printtarg_chart_of_a_target_with_nothing_stored(
         t._set_engine_checked(False)
         _rows_say(t, "p3")
         t._take_the_strip_of_a_printtarg_chart()
+        # …also after Guided has gone to another instrument
+        assert t._target_auto_strip_mm == 0.0
+        t._set_guided_auto_strip("i1", None)
+        assert t._auto_strip_here() == 0.0
         t._set_engine_checked(True)
         t._convert_printtarg_to_engine()
         r = t._manual_layout_panel.get_recipe()
         assert (r.instrument, r.auto_strip_mm) == ("p3", 0.0), kind
+
+
+def test_what_a_targets_record_says():
+    """Its own number; 220 mm where a record of the i1Pro 3 Plus, or one that
+    names no instrument, is silent; nothing where the record is empty or of
+    another instrument, also when only the parameter rows say so."""
+    from ui.tabs.tab_chart import TabChart
+    says = TabChart._strip_of_target
+    p3, i1 = ({"printtarg-i": {"value": v}} for v in ("p3", "i1"))
+    assert says({}, {}) is None
+    assert says({}, p3) == 0.0 and says({}, i1) is None
+    assert says({"mode": "manual"}, {}) == 0.0
+    row = {"guided": {"instrument": "p3", "auto_strip_mm": 475.0}}
+    assert says(row, p3) == 475.0
 
 
 def test_a_new_chart_gets_the_long_strips_over_other_defaults(
