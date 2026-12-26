@@ -27,7 +27,7 @@ set it off, however fluorescent or metallic. All of these must hold:
    cannot exceed (all light from 300 to 700 nm) / (the light from 430 to
    700 nm): 1.02 under the lamp of M0, 1.09 under D50 (M1). That is the
    ideal surface that swallows nothing and turns all ultraviolet into evenly
-   spread visible light; a real white paper stays below about 0.93.
+   spread visible light; the brightest ordinary paper found: 0.96.
    ``LIMIT`` is the larger bound plus 5 % for differences between instruments
    and for a surface that does not scatter quite evenly.
 3. The patches agree with each other (:data:`SAME`) and each is even between
@@ -41,10 +41,11 @@ Only a reflection measurement of a printed chart with spectra is judged.
 Without spectra there is no safe rule (Y alone can pass 100 on a neon paper);
 a display, a scanned or photographed chart, and film have no such 100 %.
 
-WHAT IT CANNOT RULE OUT: a paper whose surface throws light like a mirror or a
-grating (holographic foil), read so that it is evenly 15 % brighter than a
-perfect white all over the spectrum and at every bare patch. No measured
-paper like that is known to us; metallic and pearl papers are DARKER than
+WHAT IT CANNOT RULE OUT: a surface that throws light one way, like a mirror or
+a grating: holographic foil, and brushed or grained metal under an instrument
+that lights it from one side only. It would have to read evenly 15 % brighter
+than a perfect white all over the spectrum and at every bare patch. No
+measured example is known to us; metallic and pearl PAPERS are darker than
 plain white at the angle these instruments look from. The limit and its
 evidence: ``docs/design/unified_measurement_management.md`` §3d.
 
@@ -136,6 +137,8 @@ def _bare_patches(text: str):
     head, fields = text[:fm.start()], fm.group(1).split()
     if (_keyword(head, "DEVICE_CLASS") or "").upper() != "OUTPUT":
         return None
+    if (_keyword(head, "INSTRUMENT_FILTER") or "").upper() == "D65":
+        return None         # its light has more ultraviolet: ceiling 115.8 %
     norm = _keyword(head, "SPECTRAL_NORM")
     try:
         if norm is not None and abs(float(norm) - 100.0) > 0.01:
@@ -289,16 +292,26 @@ def question(ti3: "Path | str | None", settings,
         return judge([p for p in patches if p[0] in only])
     found = judge(patches) or judge(
         [p for p, m in zip(patches, marks) if _SEEN + m in held])
-    if found is not None and _a_read_was_kept(Path(ti3), held):
+    if found is not None and _average_of_kept(Path(ti3), patches, held):
         return None
     return found
 
 
-def _a_read_was_kept(ti3: Path, held: "set[str]") -> bool:
-    """An average has values of its own: was one of its reads kept?"""
+def _average_of_kept(ti3: Path, patches, held: "set[str]") -> bool:
+    """An average has values of its own: is *ti3* the average of the reads
+    beside it, and was one of them kept? It is when every bare patch lies
+    between them in every band; a new measurement next to old reads does not."""
     try:
-        reads = sorted((ti3.parent / "reads").glob("*.ti3"))
+        reads = [_patches_of(r) or []
+                 for r in sorted((ti3.parent / "reads").glob("*.ti3"))]
     except OSError:
         return False
-    return any(_KEPT + mark_of(p[0], p[1]) in held
-               for r in reads for p in _patches_of(r) or ())
+    if not any(_KEPT + mark_of(p[0], p[1]) in held for r in reads for p in r):
+        return False
+    for loc, spec, _y in patches:
+        same = [p[1] for r in reads for p in r if p[0] == loc]
+        for w, v in spec.items():
+            vals = [s[w] for s in same if w in s]
+            if not vals or not min(vals) - 0.06 <= v <= max(vals) + 0.06:
+                return False
+    return True

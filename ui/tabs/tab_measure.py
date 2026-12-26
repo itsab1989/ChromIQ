@@ -2420,6 +2420,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._manager.calibration_prompt.connect(self._on_calibration_prompt)
         self._manager.calibration_wanted_again.connect(
             self._on_calibration_wanted_again)
+        # first, because the next line's window stays open: a strip read
+        # behind it belongs to the new calibration (workflow/too_bright.py)
+        self._manager.calibration_done.connect(self._too_bright_calibrated)
+        self._manager.calibration_request_result.connect(
+            self._too_bright_calibrated)
         self._manager.calibration_done.connect(self._on_calibration_done)
         # A typed engine event is an answer to the last key as much as a
         # prose line is (the helper answers a calibration with events only).
@@ -2489,16 +2494,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._manager.chart_measured.connect(self._on_chart_measured)
         self._manager.chart_reading.connect(self._on_chart_reading)
         self._manager.readings_saved.connect(self._on_readings_saved)
-        # 4.3.131: readings brighter than paper can be. Every calibration
-        # starts the count of readings afresh.
+        # 4.3.131: readings brighter than paper can be
         self._reset_too_bright()
         self._manager.strip_measured.connect(self._too_bright_strip)
         self._manager.patch_measured.connect(self._too_bright_patch)
         self._manager.chart_measured.connect(self._too_bright_strip)
         self._manager.readings_saved.connect(self._look_for_too_bright)
-        self._manager.calibration_done.connect(self._too_bright_calibrated)
-        self._manager.calibration_request_result.connect(
-            self._too_bright_calibrated)
         self._manager.autosave_failed.connect(self._on_autosave_failed)
         self._manager.instrument_disconnected.connect(self._on_instrument_disconnected)
         self._manager.device_busy.connect(self._on_device_busy)
@@ -12586,6 +12587,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         #: "" / "asked" (once per calibration) / "kept" (never again here)
         self._too_bright_state = ""
         self._too_bright_found = None      # a question that waits its turn
+        self._too_bright_open = False      # its window, and Stop's after it
+        self._ending_chosen = False        # Save / Discard and stop answered
 
     def _too_bright_calibrated(self, *_args) -> None:
         """A calibration, whatever came of it: only later readings count."""
@@ -12643,24 +12646,42 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._too_bright_found = None
         # as every window over a read: no keys to the engine meanwhile, and
         # "All Strips Read" waits its turn
-        self._pace_prompt_open = True
+        self._pace_prompt_open = self._too_bright_open = True
         QApplication.instance().removeEventFilter(self)
         try:
             choice = self._too_bright_window(found)
         finally:
-            self._pace_prompt_open = False
+            self._pace_prompt_open = self._too_bright_open = False
             QApplication.instance().installEventFilter(self)
         if choice == "keep":
             from workflow import too_bright
             self._too_bright_state = "kept"
             too_bright.remember(self._settings, found, kept=True)
         elif choice == "stop":
-            self._all_done_deferred = False
-            self._on_stop()
-            return
+            self._too_bright_open = True
+            try:
+                self._on_stop()
+            finally:
+                self._too_bright_open = False
         if getattr(self, "_all_done_deferred", False):
             self._all_done_deferred = False
-            self._on_all_stripes_done()
+            if not self._ending_chosen:
+                self._on_all_stripes_done()
+
+    def _after_too_bright(self, show) -> bool:
+        """The window that finishes the chart is due (*show*, a timer's slot).
+        True when it may open now. While the question about too bright readings
+        waits or is open it comes later; once that question led to "Save and
+        stop" or "Discard and stop" it does not come at all."""
+        if (getattr(self, "_too_bright_found", None) is not None
+                or getattr(self, "_too_bright_open", False)):
+            QTimer.singleShot(_QUESTION_WAIT_MS, show)
+            return False
+        if (getattr(self, "_too_bright_state", "")
+                and getattr(self, "_ending_chosen", False)):
+            self._release_reader_after_window()
+            return False
+        return True
 
     def _too_bright_window(self, found) -> "str | None":
         """M-TOO-BRIGHT, "These readings are too bright for paper".
@@ -12670,8 +12691,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from PyQt6.QtWidgets import QDialog, QLabel, QVBoxLayout
 
         from workflow import measurement_messages as M
-        no_cal = (self._current_mode() != "guided"
-                  and self._m_nocal_cb.isChecked())
+        no_cal = self.skips_first_calibration()
         title, body = M.M_TOO_BRIGHT.render(
             n=found.patches, value=int(found.lowest),
             recalibrate=tr(M._TOO_BRIGHT_UNTICK_NO_CAL if no_cal
@@ -12724,7 +12744,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             pass
         too_bright.remember(self._settings, found, kept=True)
         self._say_on_screen(*M.M_TOO_BRIGHT_VERIFICATION.render(
-            n=found.patches, value=int(found.lowest)))
+            n=found.patches, value=int(found.lowest),
+            recalibrate=M.too_bright_no_cal(self.skips_first_calibration())))
+
+    def skips_first_calibration(self) -> bool:
+        """Would the next Start leave the calibration out (-N)? Build Profile
+        asks too, for its own window about readings that are too bright."""
+        return self._dual_nocal_now()
 
     # ------------------------------------------------------------------
     # Was a strip read twice? (#182, Knut 5963903650 Q5)
@@ -13283,6 +13309,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """Carry out what :meth:`_confirm_end_of_session` returned."""
         if choice is None:
             return                       # the user is carrying on
+        self._ending_chosen = True
         # AN ENDING THE USER CHOSE NEVER CHANGES TAB.
         #
         # Moving to tab 4 by itself is the all-done window's accept button and
@@ -19805,6 +19832,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _show_all_stripes_done_while_held(self) -> None:
         """The timer's slot: the window, then the reader let go."""
+        if not TabMeasure._after_too_bright(
+                self, self._show_all_stripes_done_while_held):
+            return
         try:
             self._show_all_stripes_done()
         finally:
@@ -19815,6 +19845,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         Never on top of another question (4.3.5 beta 5 review): a window
         already open is answered first, and this one follows it."""
+        if not TabMeasure._after_too_bright(
+                self, self._show_patches_left_pending):
+            return
         if (self._runner.is_running and getattr(self, "_session_live", False)
                 and self._a_question_is_open()):
             QTimer.singleShot(_QUESTION_WAIT_MS, self._show_patches_left_pending)

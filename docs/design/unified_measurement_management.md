@@ -480,17 +480,19 @@ A tester's i1Pro 2 filed a whole chart 1.55 times too bright, every patch and ev
 
 **The rule** (`workflow/too_bright.py`). A missed case is acceptable, a false alarm is not; in doubt nothing is said. All of this must hold:
 
-1. A reflection measurement of a printed chart (`DEVICE_CLASS` OUTPUT) with spectra in percent. Never for a display, a scanned or photographed chart, film (a Barbieri import read in transmission), readings without spectra, or inks the file does not name clearly as RGB or CMY.
+1. A reflection measurement of a printed chart (`DEVICE_CLASS` OUTPUT) with spectra in percent. Never for a display, a scanned or photographed chart, film (a Barbieri import read in transmission), readings without spectra, readings through a D65 filter (`INSTRUMENT_FILTER` D65: its light has more ultraviolet, ceiling 115.8 %), or inks the file does not name clearly as RGB or CMY.
 2. Only patches with **no ink** are looked at. At least two were read, and every one is too bright.
-3. Too bright: the **smallest** value from 430 to 700 nm is at least **115 %**. A fluorescent surface sends out at most one particle of light for each it takes in, so over this range no surface that scatters light can have a smallest value above 102 % (lamp A, M0) or 109 % (D50, M1). 115 is 109 with 5 % for instruments and for uneven scatter. Real white papers reach about 93 % at most in our data.
+3. Too bright: the **smallest** value from 430 to 700 nm is at least **115 %**. A fluorescent surface sends out at most one particle of light for each it takes in, so over this range no surface that scatters light can have a smallest value above 102 % (lamp A, M0) or 109 % (D50, M1). 115 is 109 with 5 % for instruments and for uneven scatter. The brightest ordinary paper found in about 95,000 files, 234 published profiles among them, reads 95.7 %, a factor of 1.20 below the limit. One published canvas profile reads 96.8 to 104.1 %; seven others of the same canvas read 87 to 90, so it is probably mis-scaled itself. The rule is silent on it.
 4. The patches agree within 10 %, and each is even within 25 % from 500 to 700 nm.
 5. The file's own Y, if present, is also at least 115, and nothing is above 200.
 
-**Not covered by the proof:** a surface that throws light like a mirror or a grating (holographic foil). Metallic and pearl papers are darker than plain white at 45/0. **Missed on purpose:** a calibration less than about a quarter too dark, charts with fewer than two patches without ink, and a wrong part of a measurement ChromIQ did not see while it was taken.
+**Not covered by the proof:** a surface that throws light one way: holographic foil, and brushed or grained metal when the instrument lights it from one side only (an ideal one computes to several times a perfect white). No measured example is known. Metallic and pearl papers are darker than plain white at 45/0. **Missed on purpose:** a calibration less than about a quarter too dark, charts with fewer than two patches without ink, and a wrong part of a measurement ChromIQ did not see while it was taken. Also: one of two wrong bare patches read again well (the single one left is not enough, although other wrong strips remain), and new wrong readings added to a measurement of which some were kept with "anyway".
 
 **While measuring** (ChromIQ's engine; strips, single patches and whole sheets; every run type; averaging; the i1Pro 2 dual scan):
 
 * After each save, the readings taken **since the last calibration** are judged. The file is opened only when two of them have Y of 115 or more, so an ordinary measurement does nothing extra.
+* So the question comes **when the second bare patch has been read**, not at the first wrong strip. On a chart in random order with few bare patches that can be near the end: in the tester's case strip 21 of 22.
+* **"All Strips Read" and the window about patches left wait for this question**, and do not come at all when it led to "Save and stop" or "Discard and stop". Found on screen: the completion window opened on top of the question.
 * **M-TOO-BRIGHT** opens on its own, after any window the reading itself raised. Once per calibration.
 * **Stop measuring** is the Stop button: the one ending window ("Keep what you have measured so far?") decides about the readings. ChromIQ does not calibrate again inside the running measurement, because the strips read since the wrong calibration would then stand beside good ones.
 * **Continue anyway** keeps every reading; these readings are never asked about again. Closing the window (X, Escape) changes nothing and goes on; Build Profile asks then.
@@ -499,7 +501,9 @@ A tester's i1Pro 2 filed a whole chart 1.55 times too bright, every patch and ev
 
 **A verification** builds nothing. One read without the question while measuring gets the note **M-TOO-BRIGHT-VERIFICATION** once, when it is filed.
 
-**What is remembered:** marks of the single readings (place, and values from 600 nm up, which M0, M1 and M2 share) in the preferences, "seen" or "kept". Nothing is written into a measurement or its folder. So the answer holds after a quit, after more strips and in a copy of the project; and readings that were **seen** as too bright are still found before a build when good ones were added later ("Save and stop", then Continue Measurement).
+**What is remembered:** marks of the single readings (place, and values from 600 nm up, which M0, M1 and M2 share) in the preferences, "seen" or "kept". Nothing is written into a measurement or its folder. So the answer holds after a quit, after more strips and in a copy of the project; and readings that were **seen** as too bright are still found before a build when good ones were added later ("Save and stop", then Continue Measurement), as long as two of the seen bare patches are still there. A kept read in `reads/` answers only for the average made of the reads there, not for a new measurement beside them.
+
+**A new calibration really follows:** without -N every ArgyllCMS driver concerned (i1Pro and i1Pro 2, i1Pro 3, ColorMunki) wants a white calibration each time the instrument is opened. With -N it may use the stored one again (up to 1 hour, ColorMunki 24 hours), so every text then says to untick it first.
 
 **The i1iO table:** nothing new while it measures, and nothing that moves the arm. The question comes at Build Profile, the verification note after the table's own ending.
 
@@ -13321,59 +13325,59 @@ The choices paragraph under it reads:
 
 > **These readings are too bright for paper**
 >
-> {n} patches without ink have been read since the last calibration. They are at least {value} % as bright as a perfect white, at every colour of light. Real white paper stays below about 95 %.
+> {n} patches without ink have been read since the last calibration. They are at least {value} % as bright as a perfect white, at every colour of light. Even very white paper with brighteners does not reach 100 % at every colour.
 >
 > The likely reason is the calibration: the instrument may not have sat fully on its white tile, or the tile was covered or dirty. Then every patch read since that calibration is too bright, and everything worked out from these readings would be wrong.
 >
 > What each button does:
 >
-> •  Stop measuring: ChromIQ asks what to do with the readings. “Discard and stop” keeps none of them, and a measurement you had before comes back. Then clean the tile, place the instrument flat and fully on it, and start the measurement again. {recalibrate}
+> •  Stop measuring: ChromIQ asks what to do with the readings. “Discard and stop” sets aside everything read since you pressed Start, good strips too, and a measurement you had before comes back. Then clean the tile, place the instrument flat and fully on it, and start the measurement again. {recalibrate}
 >
 > •  Continue anyway: all readings stay, and you carry on. This is right if your paper really is this bright, for example a mirror-like foil. ChromIQ will not ask about these readings again.
 
 ### M-BUILD-TOO-BRIGHT · PROPOSED · asked by Build Profile, 2026-12-26
 
-*New 2026-12-26 (ChromIQ 4.3.131), §3d. Buttons Go back and measure (the default, and Escape) and Build anyway. Asked after M-BUILD-INCOMPLETE, before anything is archived or built. Shown while awaiting approval.*
+*New 2026-12-26 (ChromIQ 4.3.131), §3d. Buttons Go back and measure (the default, and Escape) and Build anyway. Asked after M-BUILD-INCOMPLETE, before anything is archived or built. {recalibrate} is empty, or, with “Skip initial calibration (-N)” ticked in Manual, a space and the sentence that says to untick it. Shown while awaiting approval.*
 
 > **This measurement is too bright for paper**
 >
-> {n} patches without ink in this measurement are at least {value} % as bright as a perfect white, at every colour of light. Real white paper stays below about 95 %.
+> {n} patches without ink in this measurement are at least {value} % as bright as a perfect white, at every colour of light. Even very white paper with brighteners does not reach 100 % at every colour.
 >
 > The likely reason is the calibration before the measurement: the instrument may not have sat fully on its white tile, or the tile was covered or dirty. A profile built from these readings would then be wrong.
 >
 > What each button does:
 >
-> •  Go back and measure: nothing is built, and this measurement stays as it is. ChromIQ takes you to the Measure tab. Leave “Refine / resume existing measurement (-r)” unticked there, calibrate the instrument fully on its clean tile and measure the whole chart again. Readings from another program: calibrate and measure there, then import them again.
+> •  Go back and measure: nothing is built, and this measurement stays as it is. ChromIQ takes you to the Measure tab. Leave “Refine / resume existing measurement (-r)” unticked there, calibrate the instrument fully on its clean tile and measure the whole chart again.{recalibrate} Readings from another program: calibrate and measure there, then import them again.
 >
 > •  Build anyway: the profile is built from these readings. This is right if your paper really is this bright, for example a mirror-like foil. ChromIQ will not ask about these readings again.
 
 ### M-BUILD-TOO-BRIGHT-CAL · PROPOSED · asked by Run printcal, Run type = Calibration, 2026-12-26
 
-*New 2026-12-26 (ChromIQ 4.3.131), §3d. The same two buttons. It tells the printer calibration (what is made) from the instrument's own (what probably went wrong). Shown while awaiting approval.*
+*New 2026-12-26 (ChromIQ 4.3.131), §3d. The same two buttons. It tells the printer calibration (what is made) from the instrument's own (what probably went wrong). {recalibrate} is empty, or, with “Skip initial calibration (-N)” ticked in Manual, a space and the sentence that says to untick it. Shown while awaiting approval.*
 
 > **This measurement is too bright for paper**
 >
-> {n} patches without ink in this measurement are at least {value} % as bright as a perfect white, at every colour of light. Real white paper stays below about 95 %.
+> {n} patches without ink in this measurement are at least {value} % as bright as a perfect white, at every colour of light. Even very white paper with brighteners does not reach 100 % at every colour.
 >
 > The likely reason is the instrument's own calibration before the measurement: it may not have sat fully on its white tile, or the tile was covered or dirty. A printer calibration made from these readings would then be wrong.
 >
 > What each button does:
 >
-> •  Go back and measure: nothing is made, and this measurement stays as it is. ChromIQ takes you to the Measure tab. Leave “Refine / resume existing measurement (-r)” unticked there, calibrate the instrument fully on its clean tile and measure the whole chart again.
+> •  Go back and measure: nothing is made, and this measurement stays as it is. ChromIQ takes you to the Measure tab. Leave “Refine / resume existing measurement (-r)” unticked there, calibrate the instrument fully on its clean tile and measure the whole chart again.{recalibrate}
 >
 > •  Build anyway: the printer calibration is made from these readings. This is right if your paper really is this bright, for example a mirror-like foil. ChromIQ will not ask about these readings again.
 
 ### M-TOO-BRIGHT-VERIFICATION · PROPOSED · a note when a verification is filed, Measure tab, 2026-12-26
 
-*New 2026-12-26 (ChromIQ 4.3.131), §3d. One button, OK, shown once, only when nothing was asked while the sheet was read. Shown while awaiting approval.*
+*New 2026-12-26 (ChromIQ 4.3.131), §3d. One button, OK, shown once, only when nothing was asked while the sheet was read. {recalibrate} is empty, or, with “Skip initial calibration (-N)” ticked in Manual, a space and the sentence that says to untick it. Shown while awaiting approval.*
 
 > **This verification is too bright for paper**
 >
-> {n} patches without ink in this measurement are at least {value} % as bright as a perfect white, at every colour of light. Real white paper stays below about 95 %.
+> {n} patches without ink in this measurement are at least {value} % as bright as a perfect white, at every colour of light. Even very white paper with brighteners does not reach 100 % at every colour.
 >
 > The likely reason is the calibration before the measurement: the instrument may not have sat fully on its white tile, or the tile was covered or dirty. The report would then show differences that are not on your print.
 >
-> The measurement is saved. Before you trust it, calibrate the instrument fully on its clean tile and measure the chart again. If your paper really is this bright, for example a mirror-like foil, you do not need to do anything.
+> The measurement is saved. Before you trust it, calibrate the instrument fully on its clean tile and measure the chart again.{recalibrate} If your paper really is this bright, for example a mirror-like foil, you do not need to do anything.
 
 ### M-INSTRUMENT-NO-ANSWER · PROPOSED · the instrument did not answer when the measurement started, Measure, 2026-12-20
 

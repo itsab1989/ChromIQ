@@ -27,13 +27,14 @@ def paper(w):
 
 
 def write(path: Path, patches, *, fields="RGB_R RGB_G RGB_B", cls="OUTPUT",
-          scale=1.0, y=True, spectra=True, extra="", start=0) -> Path:
+          scale=1.0, y=True, spectra=True, extra="", start=0, nm=None) -> Path:
     """patches: [(device values, spectrum function)]"""
     names = ["SAMPLE_ID", "SAMPLE_LOC", *fields.split()]
+    shown = nm or NM
     if y:
         names += ["XYZ_X", "XYZ_Y", "XYZ_Z"]
     if spectra:
-        names += [f"SPEC_{w}" for w in NM]
+        names += [f"SPEC_{w}" for w in shown]
     rows = []
     for i, (dev, f) in enumerate(patches):
         s = [f(w) * scale for w in NM]
@@ -43,7 +44,7 @@ def write(path: Path, patches, *, fields="RGB_R RGB_G RGB_B", cls="OUTPUT",
         if y:
             row += [f"{yy * 0.96:.4f}", f"{yy:.4f}", f"{yy * 0.82:.4f}"]
         if spectra:
-            row += [f"{v:.4f}" for v in s]
+            row += [f"{v:.4f}" for w, v in zip(NM, s) if w in shown]
         rows.append(" ".join(row))
     head = f'CTI3\n\nDEVICE_CLASS "{cls}"\n' if cls else "CTI3\n\n"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -84,6 +85,14 @@ def test_cmyk_paper_is_the_patch_with_all_inks_at_zero(tmp_path):
                               fields="CMYK_C CMYK_M CMYK_Y CMYK_K"))
 
 
+def test_the_limit_and_the_harmless_filters(tmp_path):
+    assert T.check_file(write(tmp_path / "a.ti3", chart(lambda w: 115.1)))
+    for f in ("UVCUT", "POLARIZED"):
+        assert T.check_file(write(
+            tmp_path / "b.ti3", chart(times(paper, 1.5)),
+            extra=f'KEYWORD "INSTRUMENT_FILTER"\nINSTRUMENT_FILTER "{f}"\n'))
+
+
 # --- what must stay silent --------------------------------------------------
 
 def sparkle(k):
@@ -117,6 +126,13 @@ SILENT = {
     "one damaged patch": [(WHITE, times(paper, 1.6))] + [(WHITE, paper)] * 3,
     "a fold through half of them": (
         [(WHITE, times(paper, 1.6))] * 2 + [(WHITE, paper)] * 2),
+    "just under the limit": chart(lambda w: 114.9),
+    # a yellowish stock: only the blue end stays below the limit
+    "bright from 500 nm up only": chart(lambda w: 113.0 if w < 500 else 130.0),
+    "bright but rising by a third to the red": chart(
+        lambda w: 120.0 + max(0, w - 500) * 0.2),
+    "a band above two hundred": chart(
+        lambda w: 130.0 + bump(w, 450, 12, 90)),
     "a single bare patch": chart(times(paper, 1.5), n=1),
     "no bare patch at all": [(RED, times(paper, 1.5))] * 5,
 }
@@ -129,6 +145,8 @@ def test_legitimately_bright_things_stay_silent(tmp_path, name):
 
 @pytest.mark.parametrize("kw", [
     dict(cls="DISPLAY"), dict(cls="INPUT"), dict(cls=""),
+    dict(extra='KEYWORD "INSTRUMENT_FILTER"\nINSTRUMENT_FILTER "D65"\n'),
+    dict(nm=NM[2::3]), dict(nm=NM[:28]), dict(nm=NM[7:]),
     dict(spectra=False), dict(scale=0.01), dict(scale=2.55),
     dict(extra='KEYWORD "SPECTRAL_NORM"\nSPECTRAL_NORM "1.000000"\n'),
     dict(extra='KEYWORD "CHROMIQ_BARBIERI_MODE"\n'
@@ -201,13 +219,25 @@ def test_seen_readings_are_found_beside_good_ones(tmp_path):
     assert got is not None and got.patches == 2
 
 
-def test_an_average_of_kept_reads_is_kept(tmp_path):
+def test_an_average_of_kept_reads_is_kept_but_a_new_measurement_is_not(tmp_path):
     s = Settings()
     r1 = write(tmp_path / "reads" / "read1.ti3", chart(times(paper, 1.50)))
-    avg = write(tmp_path / "x.ti3", chart(times(paper, 1.52)))
+    write(tmp_path / "reads" / "read2.ti3", chart(times(paper, 1.52)))
+    avg = write(tmp_path / "x.ti3", chart(times(paper, 1.51)))
     assert T.question(avg, s) is not None
     T.remember(s, T.check_file(r1), kept=True)
     assert T.question(avg, s) is None
+    new = write(tmp_path / "x.ti3", chart(times(paper, 1.60)))
+    assert T.question(new, s) is not None        # beside the old kept reads
+    more = write(tmp_path / "x.ti3", chart(times(paper, 1.51), n=5))
+    assert T.question(more, s) is not None       # not the average of these
+
+
+def test_kept_readings_do_not_silence_another_measurement(tmp_path):
+    s = Settings()
+    T.remember(s, T.check_file(write(tmp_path / "a.ti3",
+                                     chart(times(paper, 1.5)))), kept=True)
+    assert T.question(write(tmp_path / "b.ti3", chart(times(paper, 1.6))), s)
 
 
 def test_the_conditions_of_one_reading_share_its_mark():
@@ -216,6 +246,8 @@ def test_the_conditions_of_one_reading_share_its_mark():
     assert T.mark_of("A1", m0) == T.mark_of("A1", m1)
     assert T.mark_of("A1", m0) != T.mark_of("A2", m0)
 
+
+SKIP = "Untick “Skip initial calibration (-N)” first"
 
 # --- the Measure tab --------------------------------------------------------
 
@@ -233,11 +265,13 @@ def tab(qapp, monkeypatch):
     t._on_all_stripes_done = lambda: t.done.append(1)
     for n in ("_reset_too_bright", "_too_bright_calibrated", "_too_bright_strip",
               "_too_bright_patch", "_look_for_too_bright", "_ask_too_bright",
-              "_say_verification_too_bright"):
+              "_say_verification_too_bright", "_after_too_bright",
+              "_show_all_stripes_done_while_held"):
         setattr(t, n, types.MethodType(getattr(TabMeasure, n), t))
     t._a_question_is_open = lambda: False
     t._too_bright_window = lambda f: (t.asked.append(f), t.answer)[1]
     t._on_stop = lambda: t.stopped.append(1)
+    t.skips_first_calibration = lambda: False
     t._say_on_screen = lambda title, body: t.said.append((title, body))
     monkeypatch.setattr("ui.tabs.tab_measure.QTimer.singleShot",
                         lambda ms, f: t.later.append(f) if ms else f())
@@ -316,22 +350,45 @@ def test_it_waits_for_an_open_window_and_dies_with_the_session(tab, tmp_path):
     assert not tab.asked and tab._too_bright_found is None
 
 
-def test_the_completion_window_comes_after_it(tab, tmp_path):
-    """The last strip shows it: "All Strips Read" waits, and is not raised
-    at all when the answer is Stop measuring."""
+@pytest.mark.parametrize("answer, ends, shown", [
+    ("keep", False, 1), ("stop", False, 1), ("stop", True, 0)])
+def test_the_completion_window_comes_after_it(tab, tmp_path, answer, ends,
+                                              shown):
+    """The last strip shows it. "All Strips Read" was already on its way and
+    opened on top of the question (seen on screen, 2026-12-26). It waits, and
+    does not come at all once the person has ended the measurement."""
+    p = write(tmp_path / "a.ti3", chart(times(paper, 1.5), n=2))
+    windows = []
+    tab._show_all_stripes_done = lambda: windows.append("done")
+    tab._release_reader_after_window = lambda: None
+
+    def window(_f):
+        tab._show_all_stripes_done_while_held()     # its timer runs out now
+        assert not windows and tab._pace_prompt_open
+        return answer
+
+    def stop():
+        due, tab.later[:] = list(tab.later), []     # over the ending window
+        assert due
+        for slot in due:
+            slot()
+        assert not windows
+        tab._ending_chosen = ends
+    tab._too_bright_window, tab._on_stop = window, stop
+    read(tab, p)
+    while tab.later:
+        tab.later.pop()()
+    assert len(windows) == shown and not tab._pace_prompt_open
+
+
+def test_a_completion_that_was_held_back_comes_after_it(tab, tmp_path):
     p = write(tmp_path / "a.ti3", chart(times(paper, 1.5), n=2))
 
-    def window(f):
-        assert tab._pace_prompt_open
+    def window(_f):
         tab._all_done_deferred = True
-        return tab.answer
     tab._too_bright_window = window
     read(tab, p)
-    assert tab.done == [1] and not tab._pace_prompt_open
-    tab._too_bright_calibrated()
-    tab.answer = "stop"
-    read(tab, p)
-    assert tab.done == [1] and tab.stopped == [1]
+    assert tab.done == [1]
 
 
 def test_a_verification_says_it_once_and_not_after_the_question(tab, tmp_path):
@@ -339,6 +396,10 @@ def test_a_verification_says_it_once_and_not_after_the_question(tab, tmp_path):
     tab._say_verification_too_bright(p)
     tab._say_verification_too_bright(p)
     assert len(tab.said) == 1 and "132 %" in tab.said[0][1]
+    assert SKIP not in tab.said[0][1]
+    tab._settings, tab.skips_first_calibration = Settings(), lambda: True
+    tab._say_verification_too_bright(p)
+    assert SKIP in tab.said.pop()[1]
     q = write(tmp_path / "b.ti3", chart(times(paper, 1.4), n=2))
     read(tab, q)
     tab._say_verification_too_bright(q)
@@ -347,8 +408,9 @@ def test_a_verification_says_it_once_and_not_after_the_question(tab, tmp_path):
 
 # --- before a build ---------------------------------------------------------
 
+@pytest.mark.parametrize("skip", [False, True])
 @pytest.mark.parametrize("cal", [False, True])
-def test_build_asks_once_and_builds_nothing_by_default(qapp, tmp_path, cal,
+def test_build_asks_once_and_builds_nothing_by_default(qapp, tmp_path, cal, skip,
                                                        monkeypatch):
     from PyQt6.QtWidgets import QMessageBox, QWidget
     from ui.tabs.tab_profile import TabProfile
@@ -358,6 +420,7 @@ def test_build_asks_once_and_builds_nothing_by_default(qapp, tmp_path, cal,
         ask = TabProfile._confirm_build_from_too_bright
     w = Host()
     w._settings, went = Settings(), []
+    w.skips_first_calibration = lambda: skip
     w.measure_requested = types.SimpleNamespace(emit=lambda: went.append(1))
     pick, seen = ["Go back and measure"], []
 
@@ -370,7 +433,8 @@ def test_build_asks_once_and_builds_nothing_by_default(qapp, tmp_path, cal,
     pick[0] = "Build anyway"
     assert w.ask(p, calibration=cal) is True
     assert w.ask(p, calibration=cal) is True and len(seen) == 2
-    assert "{" not in seen[0]
+    assert "{" not in seen[0] and "  " not in seen[0].replace("•  ", "")
+    assert (SKIP in seen[0]) is skip
     assert ("printer calibration" in seen[0]) is cal
     assert p.read_text(encoding="utf-8") == write(tmp_path / "same.ti3",
                                   chart(times(paper, 1.5))).read_text(encoding="utf-8")
@@ -386,3 +450,159 @@ def test_both_builds_ask_before_anything_is_archived():
             < src.index("_confirm_rebuild_over_verifications():"))
     src = inspect.getsource(TabProfile._on_printcal_run)
     assert "_confirm_build_from_too_bright(" in src
+
+
+# --- the real tab: is everything connected? ---------------------------------
+
+@pytest.fixture
+def real(qapp, tmp_path):
+    from PyQt6.QtCore import QSettings
+
+    from core.argyll_runner import ArgyllRunner
+    from core.file_manager import FileManager, Project
+    from core.settings import AppSettings
+    from ui.measurement_target_bar import MeasurementTargetController
+    from ui.tabs.tab_measure import TabMeasure
+    s = AppSettings()
+    s._qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
+    s.set("custom_output_path", str(tmp_path))
+    fm = FileManager(s)
+    run = Project.create(tmp_path / "P", "P").current_run()
+    run.ensure_dir()
+    fm.set_target_name("P")
+    t = TabMeasure(ArgyllRunner(s), s)
+    t.set_target_controller(MeasurementTargetController(fm))
+    t._session_live = True
+    t.asked = []
+    t._ask_too_bright = lambda: t.asked.append(t._too_bright_found)
+    yield t, run
+    t._session_live = False
+    t.deleteLater()
+
+
+def strip(n0, y):
+    return {"strip": "A", "patches": [
+        {"loc": f"A{n0 + i}", "xyz": [y * .96, y, y * .82]} for i in (1, 2)]}
+
+
+def test_the_engines_events_reach_the_check(real, tmp_path, qtbot,
+                                            monkeypatch):
+    from PyQt6.QtWidgets import QDialog, QMessageBox
+    t, _run = real
+    behind = []                  # what counts while the calibration's window is up
+
+    def window(_dlg):
+        behind.append(dict(t._too_bright_read))
+        return 0
+    monkeypatch.setattr(QDialog, "exec", window)
+    monkeypatch.setattr(QMessageBox, "exec", window)
+    p = write(tmp_path / "a.ti3",
+              [(WHITE, paper)] * 2 + [(WHITE, times(paper, 1.5))] * 2)
+    m = t._manager
+    for signal, args in ((m.calibration_done, ()),
+                         (m.calibration_request_result, ("done", False, "", False))):
+        t._reset_too_bright()
+        t.asked.clear()
+        t._too_bright_strip(strip(0, 88.0))        # read before it
+        t._too_bright_strip(strip(2, 132.0))
+        t._look_for_too_bright(str(p))
+        assert not t._too_bright_found             # good ones among them
+        signal.emit(*args)
+        assert not t._too_bright_read, signal
+    assert behind and not any(behind)
+    m.strip_measured.emit(strip(2, 132.0))
+    m.readings_saved.emit(str(p), 4)
+    assert t._too_bright_found.locs == ("A3", "A4")
+    qtbot.waitUntil(lambda: bool(t.asked), timeout=5000)
+
+
+def test_single_patches_and_whole_sheets_are_connected(real):
+    t, _run = real
+    t._manager.patch_measured.emit({"loc": "B7", "xyz": [1, 99.5, 1]})
+    t._manager.chart_measured.emit(strip(0, 99.0))
+    assert t._too_bright_read == {"B7": 99.5, "A1": 99.0, "A2": 99.0}
+
+
+def test_a_waiting_question_comes_when_a_window_closes(real, qtbot):
+    t, _run = real
+    t._release_held_strip_move()
+    qtbot.wait(30)
+    assert not t.asked
+    t._too_bright_found = "waiting"
+    t._release_held_strip_move()
+    qtbot.waitUntil(lambda: t.asked == ["waiting"], timeout=5000)
+
+
+def test_start_forgets_the_last_measurement(real, monkeypatch):
+    """The reset stands where the session begins, before the engine runs."""
+    import inspect
+    import textwrap
+
+    from ui.tabs import tab_measure
+    t, _run = real
+
+    class Reached(Exception):
+        pass
+
+    def stop():
+        raise Reached
+    monkeypatch.setattr(t, "_say_short_patches", stop)
+    src = inspect.getsource(type(t)._on_start)
+    body = src[src.index("        self._session_live = True\n"):]
+    body = body[:body.index("self._say_short_patches()")] + "self._say_short_patches()\n"
+    t._too_bright_state, t._too_bright_read = "kept", {"A1": 132.0}
+    with pytest.raises(Reached):
+        exec(textwrap.dedent(body), {**vars(tab_measure), "self": t})
+    assert t._too_bright_state == "" and t._too_bright_read == {}
+
+
+@pytest.mark.parametrize("mode, ticked, said", [
+    ("manual", True, True), ("manual", False, False), ("guided", True, False)])
+def test_the_live_question_says_how_to_get_a_calibration(
+        real, monkeypatch, mode, ticked, said):
+    from PyQt6.QtWidgets import QLabel
+    t, _run = real
+    t._switch_mode(mode)
+    t._m_nocal_cb.setChecked(ticked)
+    seen = []
+    monkeypatch.setattr(t, "_exec_measurement_window", lambda d: seen.append(
+        " ".join(x.text() for x in d.findChildren(QLabel))))
+    t._too_bright_window(T.TooBright(2, 132.0, 133.0))
+    assert (SKIP in seen[0]) is said
+    assert ("It begins with a new calibration." in seen[0]) is not said
+
+
+def test_a_filed_verification_calls_the_note(real, tmp_path, monkeypatch):
+    t, run = real
+    said = []
+    monkeypatch.setattr(t, "_say_verification_too_bright", said.append)
+    monkeypatch.setattr(t, "_ask_how_printed", lambda *_a: None)
+    monkeypatch.setattr(t, "_say_on_screen", lambda *_a: None)
+    from PyQt6.QtWidgets import QMessageBox
+    monkeypatch.setattr(QMessageBox, "exec", lambda _b: 0)
+    v = run.dir / "verifications"
+    ti3 = write(v / "P-verify.ti3", chart(times(paper, 1.5)))
+    (v / "P-verify.ti2").write_text("CTI2\n", encoding="utf-8")
+    t._ti1_path = v / "P-verify.ti2"
+    t._finalize_verification(ti3)
+    assert len(said) == 1 and Path(said[0]).is_file()
+
+
+def test_the_build_tab_asks_the_measure_tab_about_skipping():
+    import inspect
+
+    from ui.main_window import MainWindow
+    src = "".join(inspect.getsource(MainWindow).split())
+    assert ("self._tab_profile.skips_first_calibration=("
+            "self._tab_measure.skips_first_calibration)") in src
+
+
+def test_an_answered_ending_is_known(real, monkeypatch):
+    t, _run = real
+    monkeypatch.setattr(t._manager, "send_save_partial_and_quit", lambda: None)
+    t._end_session(None)
+    assert not t._ending_chosen
+    t._end_session("save")
+    assert t._ending_chosen
+    t._reset_too_bright()
+    assert not t._ending_chosen

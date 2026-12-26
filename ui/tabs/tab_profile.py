@@ -6955,6 +6955,12 @@ class TabProfile(QWidget):
         self.measure_requested.emit()
         return False
 
+    @staticmethod
+    def skips_first_calibration() -> bool:
+        """Is "Skip initial calibration (-N)" on in the Measure tab? The main
+        window puts that tab's own answer here."""
+        return False
+
     def _confirm_build_from_too_bright(self, ti3, calibration: bool = False
                                        ) -> bool:
         """M-BUILD-TOO-BRIGHT (-CAL for printcal): the bare paper in this
@@ -6978,7 +6984,9 @@ class TabProfile(QWidget):
         _line("too bright", when="before a build", **found.log_pairs())
         too_bright.remember(self._settings, found, kept=False)
         msg = M.M_BUILD_TOO_BRIGHT_CAL if calibration else M.M_BUILD_TOO_BRIGHT
-        title, body = msg.render(n=found.patches, value=int(found.lowest))
+        title, body = msg.render(
+            n=found.patches, value=int(found.lowest),
+            recalibrate=M.too_bright_no_cal(self.skips_first_calibration()))
         box = QMessageBox(self)
         box.setObjectName("build_too_bright_window")
         box.setIcon(QMessageBox.Icon.NoIcon)
