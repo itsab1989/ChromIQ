@@ -8603,23 +8603,19 @@ class TabChart(QWidget):
         stamp_row.addStretch()
         stamp_row.addWidget(TooltipButton(
             tr("Stamp Commands"),
-            tr("Prints the exact settings that produced this chart along its "
-            "right edge, so the sheet explains itself.\n\n"
-            "What is stamped depends on how the chart was laid out: with the "
-            "ChromIQ layout engine it is the targen command and the engine's "
-            "own layout settings, and with printtarg it is the targen and "
-            "printtarg command lines. The ChromIQ version is included either "
-            "way, beside Argyll's own vertical ID line.\n\n"
-            "**WHY YOU MIGHT WANT IT:** months later you can read the printed "
-            "sheet and make exactly the same chart again, without having to "
-            "remember what you chose.\n\n"
-            "Switch it off if you would rather keep the right margin clean and "
-            "print only your own chart notes. Clear the notes box as well to "
-            "leave the sheet completely unmarked.\n\n"
-            "IT IS PRINTED IN THE “SHEET TEXT” FONT AND SIZE, under Expert "
-            "Options, on the same line as your chart notes. With Size on "
-            "“auto” it shrinks to fit the right margin and stops at 7 pt; with "
-            "a size set it is printed at exactly that size and never shrinks."),
+            tr("Prints, along the right edge of the sheet, how this chart was "
+               "made: the version of ChromIQ, the settings the colours were "
+               "chosen with, and the settings of the page layout.\n\n"
+               "**If unsure:** switch it on if you keep your printed charts. "
+               "Months later, the sheet itself tells you how it was made.\n\n"
+               "**Leave it off** if you would like the right margin to show "
+               "only your own chart notes. If you clear the Notes box as "
+               "well, nothing at all is printed there.\n\n"
+               "**How it looks:** it is one line together with your chart "
+               "notes, in the font and size of “Sheet text” under Expert "
+               "Options. With the size on “auto”, it becomes smaller to fit "
+               "the margin, but never smaller than 7 pt. A size you set "
+               "yourself is used exactly."),
             self._manual_stamp_cmd_row,
             min_width=540,
         ))
@@ -8656,26 +8652,20 @@ class TabChart(QWidget):
         left_clip_row.addStretch()
         left_clip_row.addWidget(TooltipButton(
             tr("Left Clip Info"),
-            tr("Fills the wide blank strip on the LEFT side of the chart — the "
-            "space printtarg reserves for the i1Pro 2 / i1Pro 3 Plus scanning-"
-            "table clip — with two rotated text columns:\n\n"
-            "• Outer column: a one-line chart summary (patch count + paper "
-            "size), a print-driver reminder (borderless, no expansion, retain "
-            "size, color management off), and a fill-in-the-blank form line "
-            "for date, printer, ink set, profile name, paper and driver "
-            "settings.\n"
-            "• Inner column: orientation instructions for the i1Pro scanning "
-            "table — which edge faces up and how to seat the sheet in the "
-            "clip.\n\n"
-            "**This option is only available when:**\n"
-            "  • The instrument is i1Pro / i1Pro 2 or i1Pro 3 Plus.\n"
-            "  • 'Suppress left clip border' is OFF (so the clip strip is "
-            "actually reserved).\n"
-            "  • The paper size is A4 / Letter or larger — smaller sheets "
-            "have no room for legible rotated text.\n\n"
-            "The row hides automatically when these conditions aren't met. "
-            "Patch pixels are never modified — only the otherwise-empty left "
-            "clip strip is stamped."),
+            tr("Uses the empty strip on the left side of the sheet, which "
+               "printtarg keeps free for the clip of the ruler, to print two "
+               "things there, turned to read up the page:\n\n"
+               "• how to print the chart: borderless, at 100 % size, with "
+               "colour management off\n"
+               "• a line to fill in by hand: date, printer, ink set, profile "
+               "name, paper type, and driver with resolution\n\n"
+               "**If unsure:** leave it off. It changes nothing about the "
+               "patches. It is useful if you keep your printed charts and "
+               "want to note on the sheet how each one was printed.\n\n"
+               "**When you see this option:** only for an i1Pro or i1Pro 3 "
+               "Plus chart that printtarg lays out, on A4, Letter or larger, "
+               "with “Suppress left clip border” switched off. ChromIQ's own "
+               "layout engine has “Clip-border content” for this."),
             self._manual_left_clip_row,
             min_width=560,
         ))

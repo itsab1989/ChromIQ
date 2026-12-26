@@ -10289,8 +10289,8 @@ class LayoutOptionsPanel(QWidget):
             # "…at least one edge ABOVE" was true of a label printed under the
             # two boxes and is false of an ⓘ that sits on the row above them.
             # A notice that can move has to stop pointing with a finger.
-            return tr("No dashes will be printed — tick at least one of the "
-                      "two edge boxes, or turn the markers off.")
+            return tr("No dashes will be printed. Tick at least one of the "
+                      "two boxes for the edges, or switch the markers off.")
         return ""
 
     def set_helper_markers_supported(self, supported: bool,
@@ -10332,8 +10332,8 @@ class LayoutOptionsPanel(QWidget):
         supported = bool(supported) or bool(one_axis_only)
         grp.setEnabled(supported)
         tip = "" if supported else (reason or tr(
-            "This chart's patches are hexagons, which have no rows to lay a "
-            "ruler against — so helper markers cannot be printed on it."))
+            "The patches of this chart are hexagons. They have no straight "
+            "rows for a ruler, so helper markers cannot be printed."))
         for w in (grp, self.helper_markers_cb, self.helper_marker_edge,
                   self.helper_marker_len, self.helper_marker_per_patch,
                   self.helper_markers_top_bottom, self.helper_markers_sides):

@@ -12321,13 +12321,13 @@ def page_output_help() -> str:
     """The (i) of Preferences > Beta > "Custom page size in inches or pixels,
     and high resolution (beta)"."""
     return "\n\n".join((
-        tr("This option is for charts that are not printed on an ordinary "
-           "sheet of paper, or that need an exact size: for example a chart "
-           "that is imaged on film by a film recorder. A film recorder takes "
-           "a picture of an exact number of pixels at an exact resolution, "
-           "such as 4096 x 2730 pixels at 2731 pixels per inch, reads the "
-           "resolution from the file, and scales the picture when it is "
-           "different."),
+        tr("**If unsure:** leave it off. You need it only for charts that are "
+           "not printed on ordinary paper, or that need an exact size.\n\n"
+           "An example is a chart that a film recorder draws on film. A film "
+           "recorder takes a picture of an exact number of pixels at an exact "
+           "resolution, such as 4096 × 2730 pixels at 2731 pixels per inch. "
+           "It reads the resolution from the file, and makes the picture "
+           "larger or smaller if the number is a different one."),
         # the first two bullets name the Units choice (after 4.3.43); the
         # others are as they were, in a key of their own
         tr("What turning this on adds, after a restart of ChromIQ, in Create "

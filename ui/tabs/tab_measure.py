@@ -3889,27 +3889,32 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             tr("STEP 03 · MEASURE CHART"), tr("Measure printed chart"), "#56d6a5", top_widget,
             tooltip_title=tr("Step 3 — Measure the print"),
             tooltip_body=(
-                tr("On this screen, your spectrophotometer reads every colour patch "
-                "on the printed chart and records what colour your printer actually "
-                "produced. ChromIQ pairs each measurement with the RGB value that "
-                "was requested in step 1, and saves the result as a .ti3 file.\n\n"
-                "**Before you start:**\n"
-                "• Your measurement device (e.g. i1Pro, ColorMunki, ColorMeter) "
-                "MUST be plugged in via USB before you open this tab. If ChromIQ "
-                "doesn't see it, unplug and replug, then restart the app.\n"
-                "• The print must be fully dry — wet ink gives wrong readings.\n"
-                "• Have the printed chart in front of you, well-lit, on a flat "
-                "surface. Avoid direct sunlight.\n\n"
-                "**How to use this screen:**\n"
-                "• Guided mode walks you through reading the chart one strip (row) "
-                "at a time. Recommended for first-timers.\n"
-                "• Manual mode exposes every chartread option for advanced users.\n"
-                "• Follow the on-screen prompts: place the device on the indicated "
-                "patch or strip, press the button on the device, and wait for the "
-                "beep before moving to the next.\n\n"
-                "If you misread a patch, you can usually re-do that strip from the "
-                "prompt. Don't rush — accurate reads now mean an accurate profile.\n\n"
-                "**Next step:** build the ICC profile on tab 4.")
+                tr("Here you read the printed chart with your measuring "
+                   "instrument. ChromIQ asked your printer for certain "
+                   "colours in step 1. Now the instrument finds out which "
+                   "colours really came out on the paper. The readings are "
+                   "saved in a file ending in .ti3, and the profile is made "
+                   "from it.\n\n"
+                   "**Before you start:**\n"
+                   "• Let the print dry completely. Wet ink gives wrong "
+                   "readings.\n"
+                   "• Connect your instrument before you press START "
+                   "MEASUREMENT. Most instruments use a USB cable. If ChromIQ "
+                   "does not find yours, unplug it, plug it in again, and "
+                   "start once more.\n"
+                   "• Lay the chart on a flat surface, out of direct "
+                   "sunlight.\n\n"
+                   "**Guided or Manual:**\n"
+                   "• **Guided** shows only what you need, and suits most "
+                   "people.\n"
+                   "• **Manual** shows every option.\n\n"
+                   "**While you measure:** do what the messages ask. The "
+                   "preview marks the strip or the patch to read next. A "
+                   "strip is one line of patches that you read in one "
+                   "movement. If a reading goes wrong, you can read that "
+                   "strip again at once. Take your time: good readings make a "
+                   "good profile.\n\n"
+                   "**Next step:** make the profile on tab 4.")
                 + "\n\n" + tr(MEASURE_OUTLINES_HELP)
             ),
             trailing_widget=_hdr_trailing,
@@ -4174,14 +4179,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             btn_outer, min_width=460)
         self._sound_tip = TooltipButton(
             tr("Play sounds during measurement"),
-            tr("Plays a short sound at each step of a measurement — a tick as "
-               "each patch is read, a bell when a strip is finished, a warning "
-               "if a reading looks off, and a fanfare when the whole chart is "
-               "done. It's a hands-free way to follow the measurement without "
-               "watching the screen.\n\n"
-               "Choose which sound plays for each event, and add your own, in "
-               "Preferences → Sounds. This switch is remembered between "
-               "sessions."),
+            tr("Plays short sounds while you measure, for example when a "
+               "patch or a strip has been read, when something looks wrong, "
+               "and when the chart is finished. You can then keep your eyes "
+               "on the paper.\n\n"
+               "**If unsure:** leave it on.\n\n"
+               "You choose the sound for each event in Preferences → Sounds, "
+               "and can add your own there. ChromIQ remembers this switch."),
             btn_outer, min_width=460)
         sound_row.add_group(self._sound_cb, self._sound_tip)
         sound_row.add_group(self._save_report_cb, self._save_report_tip)
@@ -4424,34 +4428,27 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._pbp_cb, _pbp_tip = _bool_row(
             tr("Patch-by-patch mode (-p)"), False,
             tr("Patch-by-Patch Mode (-p)"),
-            tr("Switches from strip reading to single-patch measurement mode.\n\n"
-            "Instead of scanning entire strips, chartread guides you patch\n"
-            "by patch across the chart. This is significantly slower (one\n"
-            "reading per patch) but more reliable on heavily textured\n"
-            "surfaces or when strip reading consistently fails on a\n"
-            "particular chart layout.\n\n"
-            "RED OUTLINES WORK DIFFERENTLY HERE\n"
-            "While you measure, a patch that looks like a misread is outlined "
-            "in red. The two reading modes decide that differently, and "
-            "deliberately so.\n\n"
-            "Reading a STRIP, the whole strip arrives at once, so ChromIQ can "
-            "ask two questions: is this patch past your colour-error limit "
-            "(Preferences → Measurement), AND does it stand out from the other patches "
-            "of its own strip? Both must be true. That second question matters "
-            "because a chart's expected colours are design values and a printer "
-            "does not reproduce them: on a good print, vivid patches sit far "
-            "from their design colour quite legitimately, and without the "
-            "comparison half a normal chart would light up red.\n\n"
-            "Reading PATCH BY PATCH, there is no strip to compare against: the "
-            "patch you have just read is the only one that has arrived. So this "
-            "mode asks the plainer question on its own: is this patch past your "
-            "limit?\n\n"
-            "**What that means in practice:** patch by patch flags MORE patches "
-            "than strip reading does on the same chart, and vivid colours are "
-            "among them. That is the honest consequence of having no "
-            "neighbours to compare with, not a fault, and not something to "
-            "read as \u201cyour printer is worse than the strips suggested\u201d. If it "
-            "flags more than you want, raise the limit in Preferences → Measurement."),
+            tr("Reads the chart one patch at a time, instead of whole strips. "
+               "You place the instrument on a patch, press its button, and go "
+               "on to the next.\n\n"
+               "**If unsure:** leave it off. Reading strips is much faster.\n\n"
+               "**When to switch it on:** if strips fail again and again, for "
+               "example on canvas or other rough paper, or to read a few "
+               "single patches again.\n\n"
+               "RED OUTLINES WORK DIFFERENTLY HERE ChromIQ draws a red "
+               "outline around a patch that may have been misread. How it "
+               "decides depends on how you read:\n\n"
+               "• **In strips:** the patch must be further from its expected "
+               "colour than your limit in Preferences → Measurement. With the "
+               "strip test on, it must also stand out from the other patches "
+               "of its strip. That leaves out strong colours that are simply "
+               "hard to print.\n"
+               "• **Patch by patch:** there is no strip to compare against, "
+               "so only the limit counts.\n\n"
+               "Reading patch by patch therefore flags MORE patches on the "
+               "same chart, strong colours among them. This does not mean "
+               "that your print is worse. If there are too many outlines, "
+               "raise the limit in Preferences → Measurement."),
         )
         # round B (i1iO table, Beta): what the box means for a table chart, shown only then
         self._pbp_table_note = self._pbp_table_note_label(left)
@@ -4735,32 +4732,34 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                            shrink_groups=True)
         only_tip = TooltipButton(
             tr("Show only measured patches"),
-            tr("Turn this on to see your progress through the chart at a glance: "
-            "every patch you have already read keeps its colour (or split), and "
-            "every patch you have NOT read yet is blanked to white with a thin "
-            "outline.\n\nAs you work down the strips, the white area shrinks and "
-            "the coloured, measured area grows — so it's instantly clear how far "
-            "you've come and which rows are still to do. Turn it off to see the "
-            "whole printed chart again. It only changes the preview, never your "
-            "readings."),
+            tr("Shows how far you are. Patches you have read keep their "
+               "colour in the preview, and patches you have not read yet are "
+               "white with a thin outline.\n\n"
+               "**If unsure:** leave it off to see the whole chart as it was "
+               "printed, and switch it on whenever you want to know what is "
+               "still missing. It changes only the preview, never your "
+               "readings."),
             row)
         om_row.add_group(only, only_tip)
         tile_tip = TooltipButton(
             tr("Show patch values on hover"),
-            tr("Turn this on to inspect any patch you've already measured: point "
-            "at it and a small card appears next to your mouse with the exact "
-            "numbers behind the two colours in the split — what the chart "
-            "expected, and what your instrument actually read.\n\n"
-            "For each colour the card shows RGB (roughly the colour you see on "
-            "screen) and L*a*b* (the exact measurement), plus the ΔE between "
-            "them — how far the print landed from the target for that single "
-            "patch. A large ΔE on a strong, saturated colour is normal (paper "
-            "simply can't reach every colour a screen can); what you're really "
-            "looking for is one patch that sits far off its neighbours.\n\n"
-            "The card follows the 'Each patch shows' setting above: with "
-            "'Expected & measured (split)' you get both colours and the ΔE; with "
-            "'Expected colour only' or 'Measured colour only' you get just that "
-            "one. It only reads out numbers — it never changes your readings.")
+            tr("Shows the numbers of a patch when you point at it in the "
+               "preview: the colour the chart expected, the colour your "
+               "instrument read, and the difference between them.\n\n"
+               "**How to read the card:**\n"
+               "• **RGB** is roughly the colour you see on the screen.\n"
+               "• **L*a*b*** describes the colour as the eye sees it: how "
+               "light it is, and how red, green, yellow or blue.\n"
+               "• **ΔE** is the size of the difference between the two "
+               "colours. A large ΔE on a strong colour is normal, because "
+               "paper cannot show every colour a screen can. Look for a "
+               "single patch that differs far more than the patches around "
+               "it.\n\n"
+               "The card follows the choice “Each patch shows” above. If you "
+               "show only one of the two colours, the card names only that "
+               "one.\n\n"
+               "**If unsure:** switch it on when a patch looks odd to you. It "
+               "never changes your readings.")
             + "\n\n" + tr(
             # Knut, #182 5956210745: "it is not always correct to say
             # 'likely misread'"; the help names both causes and what to do.
@@ -4847,31 +4846,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             lambda _on, p=prefix: self._on_view_control_changed(p))
         aim_tip = TooltipButton(
             tr("Show where the instrument will sit"),
-            tr("Turn this on and the patch you are being asked to read gets a "
-            "dashed circle around it, drawn to scale: it is exactly how much "
-            "of your chart the body of your CR30 will cover when you put it "
-            "down.\n\nThat sounds like a small thing, and it is the whole "
-            "difficulty of measuring by hand. The instrument is 33 mm across "
-            "and completely hides the patch the moment you lower it onto the "
-            "paper — so you cannot look at what you are aiming at while you "
-            "aim. What you CAN do is line the circle up on screen first and "
-            "note which neighbouring patches it touches, then place the "
-            "instrument so those same neighbours are evenly covered. The "
-            "circle is dashed so the patch edges you are aiming by stay "
-            "visible through it.\n\nA second, much smaller circle appears "
-            "only when there is a problem: it is the 4 mm measuring opening, "
-            "and you will see it if the patch is too small for it. Then part "
-            "of what the instrument reads is the neighbouring patch, and that "
-            "reading will be wrong no matter how carefully you aim — build the "
-            "chart again with larger patches — in Create Chart, either raise "
-            "the patch size or ask for fewer patches, depending on which "
-            "layout method you are using.\n\nThe circles appear while a "
-            "measurement is running, on the patch you are being asked for. "
-            "Before you press Start there is nothing to point at, so you "
-            "will not see them yet.\n\nIt changes nothing about your "
-            "measurements; it only draws on the preview. This option appears "
-            "for the CR30 only — it is the one instrument ChromIQ always "
-            "reads one patch at a time, by hand."),
+            tr("Draws a dashed circle around the patch you are asked to read. "
+               "It shows exactly how much of the chart your CR30 will cover "
+               "once you put it down.\n\n"
+               "**If unsure:** leave it on.\n\n"
+               "**Why it helps:** the CR30 is 33 mm across and hides the "
+               "patch as soon as it stands on it. So look at the circle "
+               "first, and note which neighbouring patches it touches. Then "
+               "place the CR30 so that it covers those same neighbours "
+               "evenly.\n\n"
+               "**If you see a second, small circle,** the patch is too "
+               "small. That circle is the 4 mm opening the CR30 reads "
+               "through, and here it also covers a part of the neighbouring "
+               "patch. The reading will then be wrong, however carefully you "
+               "aim. Make the chart again with larger patches in Create "
+               "Chart.\n\n"
+               "You see the circles only while a measurement is running. They "
+               "are drawn in the preview only and change nothing about your "
+               "measurement. The option is shown only for a CR30 chart."),
             row)
         aim_tip.setVisible(False)
         aim_row = QHBoxLayout()
@@ -5019,34 +5011,27 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._m_pbp_cb = _bool_row_m(
             tr("Patch-by-patch mode (-p)"), False,
             tr("Patch-by-Patch Mode (-p)"),
-            tr("Switches from strip reading to single-patch measurement mode.\n\n"
-            "Instead of scanning entire strips, chartread guides you patch\n"
-            "by patch across the chart. This is significantly slower (one\n"
-            "reading per patch) but more reliable on heavily textured\n"
-            "surfaces or when strip reading consistently fails on a\n"
-            "particular chart layout.\n\n"
-            "RED OUTLINES WORK DIFFERENTLY HERE\n"
-            "While you measure, a patch that looks like a misread is outlined "
-            "in red. The two reading modes decide that differently, and "
-            "deliberately so.\n\n"
-            "Reading a STRIP, the whole strip arrives at once, so ChromIQ can "
-            "ask two questions: is this patch past your colour-error limit "
-            "(Preferences → Measurement), AND does it stand out from the other patches "
-            "of its own strip? Both must be true. That second question matters "
-            "because a chart's expected colours are design values and a printer "
-            "does not reproduce them: on a good print, vivid patches sit far "
-            "from their design colour quite legitimately, and without the "
-            "comparison half a normal chart would light up red.\n\n"
-            "Reading PATCH BY PATCH, there is no strip to compare against: the "
-            "patch you have just read is the only one that has arrived. So this "
-            "mode asks the plainer question on its own: is this patch past your "
-            "limit?\n\n"
-            "**What that means in practice:** patch by patch flags MORE patches "
-            "than strip reading does on the same chart, and vivid colours are "
-            "among them. That is the honest consequence of having no "
-            "neighbours to compare with, not a fault, and not something to "
-            "read as \u201cyour printer is worse than the strips suggested\u201d. If it "
-            "flags more than you want, raise the limit in Preferences → Measurement."),
+            tr("Reads the chart one patch at a time, instead of whole strips. "
+               "You place the instrument on a patch, press its button, and go "
+               "on to the next.\n\n"
+               "**If unsure:** leave it off. Reading strips is much faster.\n\n"
+               "**When to switch it on:** if strips fail again and again, for "
+               "example on canvas or other rough paper, or to read a few "
+               "single patches again.\n\n"
+               "RED OUTLINES WORK DIFFERENTLY HERE ChromIQ draws a red "
+               "outline around a patch that may have been misread. How it "
+               "decides depends on how you read:\n\n"
+               "• **In strips:** the patch must be further from its expected "
+               "colour than your limit in Preferences → Measurement. With the "
+               "strip test on, it must also stand out from the other patches "
+               "of its strip. That leaves out strong colours that are simply "
+               "hard to print.\n"
+               "• **Patch by patch:** there is no strip to compare against, "
+               "so only the limit counts.\n\n"
+               "Reading patch by patch therefore flags MORE patches on the "
+               "same chart, strong colours among them. This does not mean "
+               "that your print is worse. If there are too many outlines, "
+               "raise the limit in Preferences → Measurement."),
         )
         # round B (i1iO table, Beta): what the box means for a table chart, shown only then
         self._m_pbp_table_note = self._pbp_table_note_label(left)
@@ -5204,8 +5189,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _tip_row.setContentsMargins(0, 4, 0, 0)
         _tip_row.setSpacing(6)
         _tip_lbl = QLabel(
-            tr("Tip: click any strip in the chart preview to jump straight "
-               "to it — for example to measure a strip again."),
+            tr("Tip: click any strip in the chart preview to go straight to "
+               "it, for example to read a strip again."),
             self._m_engine_tip)
         _tip_lbl.setWordWrap(True)
         _tip_row.addWidget(_tip_lbl, stretch=1)
@@ -5530,15 +5515,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             label=tr("High resolution spectral mode (-H)"),
             tooltip_title=tr("High Resolution Spectral Mode (-H)"),
             tooltip_body=(
-                tr("Enables high-resolution spectral sampling on instruments that\n"
-                "support it (i1Pro 2 and i1Pro 3).\n\n"
-                "Standard mode samples the spectrum at 10 nm intervals.\n"
-                "High-resolution mode uses 5 nm intervals, capturing finer\n"
-                "spectral detail and improving colour accuracy for profiling,\n"
-                "particularly on saturated or fluorescent colours.\n\n"
-                "The measurement time increase is small (roughly 10–20% per\n"
-                "strip). Leave this off unless you specifically need the\n"
-                "extra spectral resolution.")
+                tr("An instrument measures how much light a patch reflects at "
+                   "many wavelengths, from violet to red. Normally it saves "
+                   "one value every 10 nanometres. With this option on, it "
+                   "saves one about every 3.3 nanometres.\n\n"
+                   "**If unsure:** leave it off. For printed charts, it does "
+                   "not make the colours more accurate. ArgyllCMS itself "
+                   "advises the normal mode if you want the best agreement "
+                   "with the maker's own colour values.\n\n"
+                   "**When to switch it on:** if you want to look at the "
+                   "curve of the reflected light in finer steps.\n\n"
+                   "It works with the i1Pro family and the ColorMunki. The "
+                   "dual scan of the i1Pro 2 needs it off.")
             ),
         ))
 
@@ -5701,11 +5689,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             label=tr("Save L*a*b* AND XYZ (-L)"),
             tooltip_title=tr("Save L*a*b* AND XYZ (-L)"),
             tooltip_body=(
-                tr("Saves both D50 L*a*b* values and XYZ values in the output\n"
-                ".ti3 file.\n\n"
-                "Use this when you need the .ti3 to be compatible with tools\n"
-                "that require L*a*b* while keeping the XYZ data that colprof\n"
-                "and other ArgyllCMS tools expect.")
+                tr("Saves each colour in the measurement file (.ti3) in two "
+                   "ways of writing: as XYZ values, which ChromIQ and "
+                   "ArgyllCMS work with, and as L*a*b* values as well.\n\n"
+                   "**If unsure:** leave it off. The profile is the same "
+                   "either way.\n\n"
+                   "**When to switch it on:** if you want to open the file in "
+                   "another program that needs L*a*b* values.")
             ),
         ))
 
@@ -5715,53 +5705,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             label=tr("Don't save spectral data (-n)"),
             tooltip_title=tr("Don't Save Spectral Data (-n)"),
             tooltip_body=(
-                tr("What this does\n"
-                "\n"
-                "When you measure a chart, your instrument records two kinds of\n"
-                "numbers for every patch:\n"
-                "\n"
-                "  •  The colour values (XYZ, or L*a*b*) — a small handful of\n"
-                "     numbers that describe the colour your eye sees.\n"
-                "\n"
-                "  •  The full spectrum — how much light the patch reflects at\n"
-                "     each wavelength, measured in roughly 10 nm steps across\n"
-                "     the visible range. That is around 36 extra numbers for\n"
-                "     every single patch.\n"
-                "\n"
-                "Tick this box to keep only the colour values and leave the\n"
-                "spectrum out of the measurement (.ti3) file.\n"
-                "\n"
-                "Why you might want it\n"
-                "\n"
-                "The spectral numbers make the .ti3 file several times longer. If\n"
-                "you ever open the file to check a reading by eye, all those extra\n"
-                "columns make it hard to find what you are looking for. Switching\n"
-                "this on gives you a short, tidy file with just the colour data —\n"
-                "much easier to scan and review.\n"
-                "\n"
-                "Does it change my profile?\n"
-                "\n"
-                "No. Building the ICC profile only needs the XYZ colour values,\n"
-                "and those are always kept. A profile made with this option on is\n"
-                "identical to one made with it off.\n"
-                "\n"
-                "When to leave it OFF\n"
-                "\n"
-                "Keep the spectral data if you plan to:\n"
-                "\n"
-                "  •  use optical-brightener (FWA) compensation when building the\n"
-                "     profile — that feature reads the spectrum to model the\n"
-                "     brighteners in modern photo papers,\n"
-                "\n"
-                "  •  re-calculate your colours under a different illuminant\n"
-                "     later on, or\n"
-                "\n"
-                "  •  hand the file to other tools that expect spectral data.\n"
-                "\n"
-                "If none of that applies — and for everyday printer profiling it\n"
-                "usually doesn't — this option is perfectly safe to turn on. It is\n"
-                "off by default, so the spectrum is always kept unless you ask for\n"
-                "it to be dropped.")
+                tr("For every patch, the instrument saves two things: the "
+                   "colour itself, as three numbers, and the spectrum, that "
+                   "is how much light the patch reflects at each wavelength. "
+                   "The spectrum is about 36 more numbers. This option leaves "
+                   "it out.\n\n"
+                   "**If unsure:** leave it off, so that the spectrum is "
+                   "kept. You cannot get it back later without measuring the "
+                   "chart again.\n\n"
+                   "**You need the spectrum if you want to:**\n"
+                   "• use the correction for optical brighteners (FWA) when "
+                   "you build the profile. Brighteners are dyes in many "
+                   "papers that make them look whiter.\n"
+                   "• work out the colours for another kind of light than the "
+                   "usual D50\n"
+                   "• give the file to a program that asks for the spectrum\n\n"
+                   "**When to switch it on:** if you want a short file that "
+                   "is easy to read by eye. Without one of the choices above, "
+                   "the profile is the same.")
             ),
         ))
 
@@ -6712,46 +6673,26 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         row.addSpacing(12)
         row.addWidget(TooltipButton(
             tr("Strip recognition"),
-            tr("When you measure a chart you slide the instrument along each row\n"
-            "of colour patches — that row is called a \"strip\". You can slide\n"
-            "it either way: left-to-right or right-to-left. This setting tells\n"
-            "the measuring tool which sliding directions to accept.\n\n"
-            "**Why it matters:** if the tool expects one direction but you slide\n"
-            "the other way, it can't tell which patch is which, so it rejects\n"
-            "the read and makes you scan the strip again. The right setting\n"
-            "here lets a strip be accepted however you happen to slide it.\n\n"
-            "The three choices:\n\n"
-            "  • Argyll default\n"
-            "      Don't force anything — hand the decision to ArgyllCMS's own\n"
-            "      built-in rule. That rule looks only at how the chart was\n"
-            "      printed: if the patches are in a shuffled (randomised) order\n"
-            "      it accepts both directions, and if they are in plain order it\n"
-            "      accepts one direction only. This is a fixed rule inside the\n"
-            "      tool — it is NOT the same as ChromIQ's \"Auto\" (see the note\n"
-            "      at the end).\n\n"
-            "  • Bidirectional disabled\n"
-            "      Always accept one direction only. Choose this if your\n"
-            "      instrument can read one way only — the ColorMunki (and the\n"
-            "      i1Studio / ColorChecker Studio, which are the same hardware)\n"
-            "      work like this. It also helps if you keep getting false\n"
-            "      \"wrong direction\" errors.\n\n"
-            "  • Bidirectional forced\n"
-            "      Always accept a strip slid either way, even on a plain-order\n"
-            "      chart. Choose this for the i1 Pro family (i1 Pro / Pro 2 /\n"
-            "      Pro 3), which reads both directions happily. It saves you\n"
-            "      having to slide every strip the same way, and rescues charts\n"
-            "      the tool would otherwise only read in one direction.\n\n"
-            "\"Auto\" is not the same as \"Argyll default\":\n"
-            "  • \"Argyll default\" is one of the three fixed choices above. It\n"
-            "      simply forwards your chart to ArgyllCMS and lets the tool's\n"
-            "      built-in rule decide.\n"
-            "  • \"Auto\" (the switch next to this menu) is ChromIQ's helper. It\n"
-            "      reads the instrument saved in your chart and picks whichever\n"
-            "      of the three choices suits it — \"Bidirectional forced\" for an\n"
-            "      i1 Pro, \"Argyll default\" for a ColorMunki and most others.\n"
-            "      While Auto is on, the menu is locked and shows the choice it\n"
-            "      made.\n\n"
-            "Leave Auto on unless you specifically want to choose by hand."),
+            tr("A strip is the line of patches you read in one movement. This "
+               "setting says whether ChromIQ accepts a strip in both "
+               "directions, or only from its beginning to its end.\n\n"
+               "**If unsure:** leave “Auto” beside this menu switched on. "
+               "ChromIQ then chooses for your instrument, and the menu only "
+               "shows what it has chosen.\n\n"
+               "• **Argyll default:** ArgyllCMS decides by the chart. If the "
+               "patches are in mixed order, you may read in both directions. "
+               "If they are in fixed order, only in one.\n"
+               "• **Bidirectional disabled (-B):** one direction only. Choose "
+               "it if strips are taken for backward ones although you read "
+               "them the right way.\n"
+               "• **Bidirectional forced (-b):** both directions, on every "
+               "chart.\n\n"
+               "**What can go wrong:** the direction is recognised by the "
+               "colours of the strip. On a chart in fixed order, strips can "
+               "look much the same from both ends. A strip can then be saved "
+               "the wrong way round, and the profile learns wrong colours. If "
+               "your chart is in fixed order, read every strip in the same "
+               "direction."),
             parent,
             min_width=560,
         ))
@@ -6763,19 +6704,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         row.addSpacing(18)
         row.addWidget(TooltipButton(
             tr("Auto (recommended)"),
-            tr("Lets ChromIQ choose the \"Strip recognition\" option for you, based\n"
-            "on the measuring instrument saved in the chart you loaded:\n\n"
-            "  • i1 Pro / i1 Pro 2 / i1 Pro 3 — reads strips in both\n"
-            "      directions, so Auto chooses \"Bidirectional forced\".\n"
-            "  • ColorMunki / i1Studio / ColorChecker Studio — Argyll's\n"
-            "      default already reads these correctly, so Auto chooses\n"
-            "      \"Argyll default\".\n"
-            "  • Any other or unknown instrument — uses \"Argyll default\".\n\n"
-            "While Auto is on, the menu on the left is locked and simply shows\n"
-            "the option Auto has chosen, so you can always see what will be\n"
-            "used. Switch Auto off to pick the option yourself.\n\n"
-            "Auto is the recommended setting — most people never need to\n"
-            "change it."),
+            tr("ChromIQ chooses “Strip recognition” for you. The menu is then "
+               "locked and shows the choice.\n\n"
+               "**If unsure:** leave it on. Hardly anybody needs to change "
+               "it.\n\n"
+               "**What it chooses:**\n"
+               "• for an i1Pro of any kind: “Bidirectional forced”, so that "
+               "you can read every strip in both directions\n"
+               "• for every other instrument: “Argyll default”\n\n"
+               "ChromIQ goes by the instrument the chart was made for. If the "
+               "chart names no i1Pro, it goes by the instrument you measure "
+               "with.\n\n"
+               "Switch it off if you want to choose yourself."),
             parent,
             min_width=520,
         ))
@@ -24819,9 +24759,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._update_engine_read_map()
         if any(not s.get("verifiable", True) for s in strips):
             self._log.appendPlainText(
-                tr("[Engine] Note: some rows of this chart are too similar "
-                   "for automatic row identification — for those, take the "
-                   "usual care to swipe the row shown in the preview."))
+                tr("[Engine] Some strips of this chart look very much alike, "
+                   "so ChromIQ cannot always tell which one you have read. "
+                   "Please take care to read the strip that is marked in the "
+                   "preview."))
 
     def _on_preview_page_changed(self, page: int) -> None:
         """Re-point the clickable strip rects at the page now on screen.
@@ -27005,10 +26946,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 log.warning("no geometry for patch %r; the chart has %d boxes",
                             loc, sum(len(d) for d in self._patch_boxes))
                 self._log.appendPlainText(
-                    tr("[Engine] This chart records where its patches are, but "
-                       "not where “{loc}” is, so that patch is left out of the "
-                       "live preview. Your measurement is unaffected — every "
-                       "patch is still saved and checked.").format(loc=loc))
+                    tr("[Engine] The chart does not say where patch “{loc}” "
+                       "is on the page, so its measured colour cannot be "
+                       "shown in the preview. Your measurement is not "
+                       "affected: every patch is still saved and checked.").format(loc=loc))
             return
         from PyQt6.QtGui import QColor as _QC
         from workflow.icc_info import xyz_to_lab
@@ -28946,8 +28887,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                    "and the overlay will show what you read as you go."))
         elif reason == "no_geometry":
             box.setWindowTitle(tr("This chart doesn't record where its patches are"))
-            box.setText(tr("Your measurement is fine — this chart just can't "
-                           "display it on the patches"))
+            box.setText(tr("Your measurement is fine, but this chart cannot "
+                           "show it on the patches"))
             box.setInformativeText(
                 tr("Nothing is wrong with the measurement: it belongs to this "
                    "chart, and you can build a profile from it.\n\n"
