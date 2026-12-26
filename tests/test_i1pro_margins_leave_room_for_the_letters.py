@@ -469,13 +469,15 @@ def test_a_guided_chart_stays_its_sheet_in_manual(combo):
     assert _report(again.build_kwargs()) == _report(kw)
 
 
-def test_margins_somebody_typed_are_not_moved_down():
-    """Manual, "Use instrument margins" off: the page and the numbers typed
-    decide, not the row."""
+@pytest.mark.parametrize("top,align", [(4.0, "center-left"),
+                                       (6.0, "top-left")])
+def test_what_somebody_chose_is_not_moved_down(top, align):
+    """Manual, "Use instrument margins" off: the numbers typed and the place
+    chosen on the page decide, not the row."""
     r = replace(default_recipe("p3", "A4"), layout_mode="patch_first",
-                use_instrument_margins=False, margin_top=4.0,
+                use_instrument_margins=False, margin_top=top,
                 margin_right=9.0, margin_bottom=9.0, margin_left=9.0,
-                patch_area_align="center-left")
+                patch_area_align=align)
     assert _report(r.build_kwargs())[1].top_mm == pytest.approx(33.0)
 
 
