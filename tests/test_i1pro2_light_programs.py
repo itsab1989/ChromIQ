@@ -154,6 +154,8 @@ def test_the_send_function_knows_exactly_seven_programs():
                     "cq_lights_seq_blue",
                     # 4.3.53: the same blue on the right (only its side bytes differ)
                     "cq_lights_seq_blue_right"}
+    # 4.3.131, opt-in: the short red, cut from RED2 (tests/test_4430_red_at_once.py)
+    assert re.findall(r"seq = (?!cq_lights_seq_)([^;]+);", block) == ["cq_lights_red2_short(&size)"]
     # one request (0xD6) and its bulk write on 0x03, nothing else
     assert block.count("usb_control(") == 1 and block.count("usb_write(") == 1
     assert "0xD6" in block and "0x03" in block

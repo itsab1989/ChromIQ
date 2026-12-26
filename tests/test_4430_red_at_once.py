@@ -1,20 +1,27 @@
 """4.3.130: the OPT-IN red at once after a refused first pass of an i1Pro 2 dual
 scan by hand (Preferences > Beta, off by default; the owner, 25 Dec 2026).
 
+4.3.131: the SHORT red in its place. 4.3.130 sent RED2 (2990 bytes) with a time
+limit of 0.25 s, and on a real i1Pro 2 it timed out 3 of 3 times. The fake USB
+layer now takes light programs at the rate recorded over the open ruler stream
+and keeps the driver's time limit: there 4.3.130's red fails and the short one
+goes out (``test_4_3_130s_red_fails_here_...``). That shows the arithmetic, not
+the cause: only a real instrument can prove it.
+
 Proved on the REAL helper through the REAL vendored driver on the fake USB layer
 (``native/chartread_helper/tests/dual_strip_wire_test.c``):
 
 * OFF: every request, in order, is what the helper of 4.3.129 sent, and so are
   the lights' and the dual scan's events (``tests/data/red_at_once_43129.json``,
   recorded from the source of the tag v4.3.129 with this same fake);
-* ON: the red goes out once, byte for byte RED2, 0.55 s after the refused pass,
+* ON: the red goes out once, RED2's first block alone, 0.55 s after the refused pass,
   never after a press and never with a Stop kept; the trigger after it waits
   2.1 s; there is no second red after the closing press;
 * the safety net: a failed write, and a closing read that fails or leaves the
   stream open, end the session with the readings saved, and nothing more is
   sent: no light, no trigger over the open stream.
 
-Nobody has tried this on an instrument.
+Nobody has tried the short red on an instrument.
 """
 from __future__ import annotations
 
@@ -63,7 +70,8 @@ def _short(line: str) -> str:
     return line
 
 
-RED2 = "WR 03 2990 bytes 813a0add"
+RED2 = "WR 03 2990 bytes 813a0add"           # after a misread, as recorded
+SHORT = "WR 03 702 bytes c76f6f9f0edd4d3c"   # at once: its red block, played twice
 
 
 class Run:
@@ -159,7 +167,7 @@ def run(exe: Path, chart: Path, work: Path, passes, flags=(), env=None,
         with lock:
             new, seen = events[seen:], len(events)
             wnew, wseen = wire[wseen:], len(wire)
-        if on_red and any(w.startswith("WR 03") and len(w) > 5000 for _t, w in wnew):
+        if on_red and any(w.startswith("WR 03") and len(w) > 1400 for _t, w in wnew):
             do(on_red.pop(0))
         for _t, ev in new:
             k = ev.get("event")
@@ -249,26 +257,34 @@ def _first_pass_end(r: Run) -> float:
 
 
 def _reds(r: Run):
-    return [(t, w) for t, w in r.wire if w.startswith(RED2)]
+    return [(t, w) for t, w in r.wire if w == SHORT]
+
+
+def _ordinary_reds(r: Run):
+    return [w for w in r.lines if w.startswith(RED2)]
 
 
 @pytest.mark.parametrize("readings", ["5", "300"])
 def test_on_a_press_after_the_flash_tap_and_full_pass(exe, chart, tmp_path, readings):
     r = run(exe, chart, tmp_path / "r", [[(4.0, "press")]], RED,
-            {"CQ_WIRE_UV_READINGS": readings, "CQ_WIRE_RED_MS": "93"})
+            {"CQ_WIRE_UV_READINGS": readings})
     _clean(r)
     assert r.kinds("dual_pass")[0]["red_at_once"] is True
     assert len(_reds(r)) == 1, "one red, and none after the closing press"
+    assert not _ordinary_reds(r)
     assert _reds(r)[0][0] - _first_pass_end(r) >= 0.5
     sent = [w for _t, w in r.after_first_pass()]
-    assert sent[0] == "CTL d6 00000bae" and sent[1].startswith(RED2)
+    assert sent[0] == "CTL d6 000002be" and sent[1] == SHORT
     assert sent[2:4] == [DARK_209, UV_209]
     over = r.red("over")
     assert len(over) == 1 and over[0]["stream_closed"] is True
     assert over[0]["ends_session"] is False and over[0]["held_ms"] == 0
     assert over[0]["press_after_ms"] > 2100
     assert len(r.red("no_second_red")) == 1
-    assert r.red("sent")[0]["write_ms"] >= 90
+    assert r.red("sent")[0]["write_ms"] >= 60
+    sent = r.red("sent")[0]
+    assert sent["data_ms"] >= 60 and sent["request_ms"] >= 0 and "failed_step" not in sent
+    assert sent["request_ms"] + sent["data_ms"] <= sent["write_ms"] + 5
     # the strip is read again as before
     assert [e["kind"] for e in r.kinds("error")] == ["misread"]
 
@@ -281,7 +297,7 @@ def test_on_a_press_during_the_flash_waits_and_still_closes_the_stream(
     the wait after a light change to 0. No second press is needed."""
     flags = RED if quiet is None else [*RED, "--lights-quiet-ms", quiet]
     r = run(exe, chart, tmp_path / "r", [[(when, "press")]], flags,
-            {"CQ_WIRE_UV_READINGS": "5", "CQ_WIRE_RED_MS": "300"})
+            {"CQ_WIRE_UV_READINGS": "5", "CQ_WIRE_OPEN_US": "27300"})     # 11 packets: 0.3 s
     _clean(r)
     red = _reds(r)
     assert len(red) == 1
@@ -305,14 +321,25 @@ def test_on_a_press_before_the_flash_leaves_the_red_out(exe, chart, tmp_path):
     # ...so the red comes after the press, as without the option
     sent = [w for _t, w in r.after_first_pass()]
     assert sent[:3] == [DARK_209, UV_209, "CTL d8 in4"]
-    assert len(_reds(r)) == 1 and not r.red("no_second_red")
+    assert len(_ordinary_reds(r)) == 1 and not _reds(r) and not r.red("no_second_red")
+
+
+def test_on_no_red_goes_out_once_the_button_is_pressed(exe, chart, tmp_path):
+    """The red is due and the button is already pressed, but the wait has not
+    seen the press yet (the last 0.1 s before the red)."""
+    r = run(exe, chart, tmp_path / "r", [[]], RED, {"CQ_WIRE_PRESS_LATE": "1"})
+    _clean(r)
+    assert [e["why"] for e in r.red("skipped")] == ["refused"]
+    assert r.red("start") and not r.red("sent") and not _reds(r)
+    assert [w for _t, w in r.after_first_pass()][:2] == [DARK_209, UV_209]
 
 
 def test_on_a_stop_before_the_flash_leaves_the_red_out(exe, chart, tmp_path):
     r = run(exe, chart, tmp_path / "r", [[(0.1, QUIT), (1.6, "press")]], RED)
     _clean(r)
     assert [e["why"] for e in r.red("skipped")] == ["stop"]
-    assert not _reds(r) and r.kinds("dual_press_to_end") and r.kinds("strip_interrupted")
+    assert not _reds(r) and not _ordinary_reds(r)
+    assert r.kinds("dual_press_to_end") and r.kinds("strip_interrupted")
 
 
 def test_on_a_stop_after_the_flash_waits_for_the_press(exe, chart, tmp_path):
@@ -341,7 +368,7 @@ def test_on_an_accepted_strip_after_a_refused_one_is_untouched(exe, chart, tmp_p
     r = run(exe, chart, tmp_path / "r", [[(3.0, "press")], [(0.1, "press")]], RED)
     _clean(r)
     # the second refusal had no red at once (early press), so it gets the ordinary one
-    assert len(_reds(r)) == 2 and len(r.red("no_second_red")) == 1
+    assert len(_reds(r)) == len(_ordinary_reds(r)) == len(r.red("no_second_red")) == 1
 
 
 def test_on_a_jump_in_the_wait_is_held_and_the_red_still_comes_once(exe, chart, tmp_path):
@@ -360,20 +387,79 @@ def _nothing_after_the_red(r: Run) -> None:
     assert "WEDGED" not in r.lines
     assert r.lines[-2:] == ["STATE uv_en 0 lit 0 stream open", "CLOSE"], r.lines[-4:]
     sent = [w for _t, w in r.after_first_pass()]
-    assert sent[0] == "CTL d6 00000bae"
-    assert [w for w in sent[1:] if not w.startswith(RED2)] == [], sent
+    assert sent[0] in ("CTL d6 000002be", "CTL d6 00000bae")      # the second: 4.3.130's own
+    assert [w for w in sent[1:] if w != SHORT and not w.startswith(RED2)] == [], sent
 
 
-@pytest.mark.parametrize("fault", ["ctl", "bulk"])
-@pytest.mark.parametrize("presses", [[], [("red", "press"), (0.8, "press")]])
+@pytest.mark.parametrize("fault,took", [("ctl", "request"), ("bulk", "320 of 702"), ("stall", "0 of 702")])
+@pytest.mark.parametrize("presses", [[], [("red", "press"), (0.8, "press")], [("red", QUIT)]])
 def test_a_failed_red_ends_the_session_at_once_and_sends_nothing_more(
-        exe, chart, tmp_path, fault, presses):
+        exe, chart, tmp_path, fault, took, presses):
+    """Also with a press or a Stop while the write is stuck. Each step has 0.5 s,
+    1 s in all at worst: the app ends the engine by force 1 s after asking."""
     r = run(exe, chart, tmp_path / "r", [presses], RED, {"CQ_WIRE_RED": fault})
     assert r.code == 0
     assert [(e["what"], e["strip"]) for e in r.kinds("dual_red_replug")] == [("write", "A")]
-    assert r.red("failed") and not r.kinds("dual_end_without_press")
-    assert [e["step"] for e in r.kinds("lights") if e.get("state") == "failed"] == ["red2"]
+    failed = r.red("failed")[0]
+    assert [w for w in r.lines if "LIGHT-TIMEOUT" in w] == [f"LIGHT-TIMEOUT {took} limit 500"]
+    # the log says which step failed and how long each took; never how many bytes
+    step = "request" if fault == "ctl" else "data"
+    assert failed["failed_step"] == step and failed[step + "_ms"] >= 450 and "wrote" not in failed
+    assert (failed["data_ms"] == -1) == (fault == "ctl")
+    assert not r.kinds("dual_end_without_press")
+    assert [e["step"] for e in r.kinds("lights") if e.get("state") == "failed"] == ["red2_short"]
     _nothing_after_the_red(r)
+
+
+def test_4_3_130s_red_fails_here_as_on_the_real_i1pro_2(chart, tmp_path, tmp_path_factory):
+    """Only the program and its limit are put back; the rate and the time limit
+    are the fake's. A tester's log: err 16384 after 265 ms, no press, rv 0xa0000,
+    the stream open, the session ended (3 of 3)."""
+    native = tmp_path / "native"
+    for d in ("chartread_helper", "instlib"):
+        shutil.copytree(ROOT / "native" / d, native / d, ignore=shutil.ignore_patterns("build"))
+    for f in ("win_version.cmake", "win_version.rc.in"):
+        shutil.copy(ROOT / "native" / f, native / f)
+    h = native / "instlib" / "cq_i1pro2_red.h"
+    t = h.read_text(encoding="utf-8")
+    for a, b in (("cq_lights_send(p, CQ_LIGHTS_RED2_SHORT, CQ_RED2_SHORT_TOUT);",
+                  "cq_lights_send(p, CQ_LIGHTS_RED2, CQ_LIGHTS_TOUT);"),
+                 ("m->cq_lights_prog == CQ_LIGHTS_RED2_SHORT ? 1 : -1", "m->cq_lights_prog == CQ_LIGHTS_RED2 ? 1 : -1")):
+        assert t.count(a) == 1
+        t = t.replace(a, b)
+    h.write_text(t, encoding="utf-8")
+    old = build(tmp_path_factory, native / "chartread_helper")
+    r = run(old, chart, tmp_path / "r", [[]], RED)
+    failed = r.red("failed")[0]
+    assert "LIGHT-TIMEOUT 2752 of 2990 limit 250" in r.lines and failed["failed_step"] == "data"
+    assert 245 <= failed["write_ms"] < 2000
+    assert [(e["step"], e["err"]) for e in r.kinds("lights") if e.get("state") == "failed"] == [
+        ("red2", 16384)]
+    over = r.red("over")[0]
+    assert (over["rv"], over["press_after_ms"], over["stream_closed"], over["ends_session"]) == (
+        "0xa0000", -1, False, True)
+    assert [e["what"] for e in r.kinds("dual_red_replug")] == ["write"]
+    _nothing_after_the_red(r)
+    # ...and with the stream closed the same fake takes RED2 and GREEN2, as recorded
+    ok = run(old, chart, tmp_path / "ok", [[(0.1, "press")]], RED)
+    _clean(ok)
+    assert len(_ordinary_reds(ok)) == 1 and not [w for w in ok.lines if "LIGHT-TIMEOUT" in w]
+
+
+def test_ending_the_engine_by_force_after_the_red_writes_no_off_over_the_stream(
+        exe, chart, tmp_path):
+    """The app's courtesy before it ends the engine ("lights_off_exit"). The
+    short red ends dark by itself, so nothing is written over the open stream;
+    the app is told that the lights are not known to be off."""
+    r = run(exe, chart, tmp_path / "r", [[(2.6, {"cmd": "lights_off_exit"})]], RED)
+    assert len(_reds(r)) == 1
+    assert [w for _t, w in r.after_first_pass()] == ["CTL d6 000002be", SHORT]
+    assert [e["state"] for e in r.kinds("lights") if "state" in e] == ["unknown"]
+    # without the option, with the blue showing, the off goes out as before
+    b = run(exe, chart, tmp_path / "b", [[(2.6, {"cmd": "lights_off_exit"})]], LIGHTS, LAMP_OK)
+    assert [w for _t, w in b.after_first_pass()][-2:] == ["CTL d6 0000000f", b.lines[b.lines.index(
+        "CTL d6 0000000f") + 1]]
+    assert [e["state"] for e in b.kinds("lights") if "state" in e] == ["off"]
 
 
 @pytest.mark.parametrize("env", [{"CQ_WIRE_UV": "timeout"}, {"CQ_WIRE_SHORT_AT": "2"}])
@@ -405,10 +491,30 @@ def test_the_red_is_opt_in_and_only_for_the_i1pro_2():
     drv = (ROOT / "native/instlib/cq_i1pro2_red.h").read_text(encoding="utf-8")
     assert "cq_lights_m(p)" in drv                            # dtype instI1Pro2, or nothing
     assert "eeprom" not in drv.split("*/", 1)[1].lower()
+    imp = (ROOT / "native/instlib/i1pro_imp.c").read_text(encoding="utf-8")
+    assert (drv + imp).count("CQ_LIGHTS_RED2_SHORT, CQ_RED2_SHORT_TOUT") == 1    # one sender
     ext = (ROOT / "native/chartread_helper/chromiq_ext.h").read_text(encoding="utf-8")
-    assert '"chromiq-chartread 2026-12-25b ' in ext and "+red-at-once" in ext
+    assert '"chromiq-chartread 2026-12-26b ' in ext and "+red-at-once+red-short" in ext
     data = (ROOT / "native/chromiq-chartread").read_bytes()
-    assert b"chromiq-chartread 2026-12-25b " in data and b"i1pro2_red_at_once" in data
+    assert b"chromiq-chartread 2026-12-26b " in data and b"i1pro2_red_short" in data
+    assert b"i1pro2_red_at_once" not in data       # an older app never switches this one on
+
+
+def test_the_short_red_is_recorded_bytes_with_one_block_instead_of_two():
+    """What the fake received is SHORT (its sha256); this is what those bytes are."""
+    from tests.test_i1pro2_light_programs import _c_array, _header
+    red, blue = (_c_array(_header(), "cq_lights_seq_" + n) for n in ("red2", "blue"))
+    short = bytes.fromhex("00000001") + red[4:702]
+    assert hashlib.sha256(short).hexdigest().startswith(SHORT.split()[-1])
+    assert red[:4] == bytes.fromhex("00000002") and red[4:12] == bytes.fromhex("000002b600000002")
+    # the blue's block, step for step, with the red LEDs' mask; twice instead of for ever
+    assert len(short) == len(blue) and short[:8] == blue[:8]
+    for i in range(12, 702, 3):
+        assert short[i + 1:i + 3] == blue[i + 1:i + 3]
+        assert (short[i], blue[i]) in ((0x09, 0x20), (0, 0))
+    assert short[699] == 0                                   # it ends dark
+    # over before the quiet time (0x3640 clocks are about 1 s)
+    assert 2 * sum(int.from_bytes(short[i + 1:i + 3], "big") for i in range(12, 702, 3)) / 0x3640 < 2.0
 
 
 def test_argyll_cannot_write_the_instruments_memory():
@@ -428,7 +534,7 @@ def _args(tmp_path, monkeypatch, *, red=True, dual=True, signals=True, lights=Tr
     from workflow.measure_manager import MeasureManager, MeasureParams
     caps = CAPS | {"i1pro2_dual_scan", "i1pro2_dual_conditions"}
     if cap:
-        caps |= {"i1pro2_red_at_once"}
+        caps |= {"i1pro2_red_short"}
     monkeypatch.setattr(chartread_engine, "helper_caps", lambda helper=None: frozenset(caps))
     monkeypatch.setattr(MeasureManager, "_refuse_system_port", lambda self, *a, **k: False)
     runner = _Runner()
@@ -458,22 +564,36 @@ def test_the_session_line_names_the_setting(caplog):
     with caplog.at_level("INFO"):
         log_start(p, reader="engine", lights=True, red_at_once=True)
         log_start(p, reader="engine", lights=True)
-    said = [r.getMessage() for r in caplog.records if "i1pro2_red_at_once=" in r.getMessage()]
+    said = [r.getMessage() for r in caplog.records if "i1pro2_red_short_at_once=" in r.getMessage()]
     assert len(said) == 2
-    assert "i1pro2_red_at_once=on" in said[0] and "i1pro2_red_at_once=off" in said[1]
+    assert "i1pro2_red_short_at_once=on" in said[0] and "i1pro2_red_short_at_once=off" in said[1]
+
+
+def test_the_short_red_is_said_in_the_measure_log_like_every_red(qapp):
+    from tests.test_i1pro2_dual_blue_and_quiet_time import _events
+    long, short = (_events(qapp, [{"event": "lights", "sent": s}]) for s in ("red2", "red2_short"))
+    assert short == long and "red twice" in short[0]
+
+
+def test_a_choice_stored_by_4_3_130_never_reaches_the_engine():
+    """The old key is read nowhere; it stands in core/settings.py's note only."""
+    for d in ("core", "ui", "workflow"):
+        for f in (ROOT / d).rglob("*.py"):
+            for ln in f.read_text(encoding="utf-8").splitlines():
+                assert '"i1pro2_red_at_once"' not in ln or ln.lstrip().startswith("#"), (f, ln)
 
 
 def test_every_step_of_the_red_is_in_the_app_log_and_none_in_the_measure_log(qapp, caplog):
     from tests.test_i1pro2_dual_blue_and_quiet_time import _events
     with caplog.at_level("INFO"):
         out = _events(qapp, [
-            {"event": "lights", "red_at_once": "sent", "write_ms": 93},
+            {"event": "lights", "red_at_once": "sent", "write_ms": 63, "request_ms": 0, "data_ms": 63},
             {"event": "lights", "red_at_once": "over", "strip": "A", "press_after_ms": 700,
              "held_ms": 1400, "stream_closed": True, "rv": "0x0", "ruler_ended": 1,
              "ends_session": False}])
     assert out == []
     text = "\n".join(r.getMessage() for r in caplog.records)
-    assert "red_at_once=sent write_ms=93" in text
+    assert "red_at_once=sent write_ms=63 request_ms=0 data_ms=63" in text
     assert "press_after_ms=700 held_ms=1400" in text and "stream_closed=" in text
 
 
@@ -488,8 +608,9 @@ def test_a_red_that_did_not_go_out_never_says_measuring_carries_on(qapp, caplog)
     m.dual_red_replug.connect(replug.append)
     with caplog.at_level("INFO"):
         for ev in ({"event": "lights", "red_at_once": "start"},
-                   {"event": "lights", "state": "failed", "step": "red2", "err": 16384},
-                   {"event": "lights", "red_at_once": "failed", "write_ms": 2},
+                   {"event": "lights", "state": "failed", "step": "red2_short", "err": 16384},
+                   {"event": "lights", "red_at_once": "failed", "failed_step": "data", "write_ms": 500,
+                    "request_ms": 0, "data_ms": 500},
                    {"event": "dual_red_replug", "strip": "A", "what": "write"}):
             m._handle_engine_line(json.dumps(ev), out.append)
     assert not [x for x in out if "carries on as usual" in x], out
@@ -594,7 +715,7 @@ def test_strips_read_before_a_failure_are_kept_and_the_measurement_goes_on(
         s.finish()
         failed = _names(s.events[i:])
     assert [e for e in again if e[0] == "lights"] == [
-        ("lights", "start"), ("lights", "red2"), ("lights", "sent"), ("lights", "held"),
+        ("lights", "start"), ("lights", "red2_short"), ("lights", "sent"), ("lights", "held"),
         ("lights", "over"), ("lights", "no_second_red")]
     assert ("dual_red_replug", None) in failed and failed[-1][0] in ("saved", "aborted")
     kept = rows()
@@ -680,10 +801,11 @@ def test_preferences_has_the_box_off_greyed_with_its_parents_and_saved(qapp, tmp
     from ui.dialogs.settings_dialog import SettingsDialog
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "p.ini"), QSettings.Format.IniFormat)
-    assert s.get("i1pro2_red_at_once") is False
+    assert s.get("i1pro2_red_short_at_once") is False
+    s._qs.setValue("i1pro2_red_at_once", True)           # 4.3.130's choice, stored as "on"
     dlg = SettingsDialog(s)
     box = dlg._lights_red_check
-    assert not box.isEnabled() and not box.isChecked() and box.toolTip()
+    assert not box.isEnabled() and not box.isChecked() and box.toolTip()   # off: decided again
     dlg._i1pro2_lights_check.setChecked(True)
     dlg._lights_signals_combo.setCurrentIndex(1)
     dlg._i1pro3_conditions_check.setChecked(True)
@@ -701,14 +823,15 @@ def test_preferences_has_the_box_off_greyed_with_its_parents_and_saved(qapp, tmp
         on()
         assert box.isEnabled()
     dlg._save_and_close()
-    assert s.get("i1pro2_red_at_once") is True
+    assert s.get("i1pro2_red_short_at_once") is True
     dlg.deleteLater()
 
 
 def test_the_texts_say_what_a_tester_must_know():
     from ui.dialogs.settings_dialog import i1pro2_red_at_once_help, red_at_once_label
     h = i1pro2_red_at_once_help()
-    for part in ("Nobody has tried this on a real instrument yet", "unplug it and plug it in again",
+    for part in ("The first version did not work", "has not been tried on a real instrument yet",
+                 "off after the update", "unplug it and plug it in again",
                  "already read are kept", "**Default:** off", "app log"):
         assert part in h
     for code in LANGS:

@@ -12549,6 +12549,7 @@ i1pro2_indLEDoff(void *pp) {
 #define CQ_LIGHTS_RED2     6
 #define CQ_LIGHTS_BLUE     7	/* 4.3.52: dual scan, "the second pass is due" */
 #define CQ_LIGHTS_BLUE_RIGHT 8	/* 4.3.53: the same on the right, after a right-to-left pass 1 */
+#define CQ_LIGHTS_RED2_SHORT 9	/* 4.3.131, opt-in: RED2's red block alone (cq_i1pro2_red.h) */
 /* 4.3.53: either blue (the side follows pass 1's direction) */
 #define CQ_LIGHTS_IS_BLUE(w) ((w) == CQ_LIGHTS_BLUE || (w) == CQ_LIGHTS_BLUE_RIGHT)
 
@@ -12676,7 +12677,14 @@ static int cq_lights_trigger_pending(i1proimp *m) {
 	return m->trig_thread != NULL && m->tr_t2 == 0;
 }
 
-/* Send one of the six sequences. The only place a light request is made. */
+/* 4.3.131, the opt-in red at once (cq_i1pro2_red.h, included at the end) */
+static const unsigned char *cq_lights_red2_short(int *size);
+static int cq_lights_red_over_stream(i1proimp *m);
+/* log values: how long the last program's request and its bytes took, in ms (-1: not begun).
+ * No byte count: icoms_usb_rw (usbio.c) hands back 0 after every time-out. */
+int i1pro2_cq_lights_request_ms = -1, i1pro2_cq_lights_data_ms = -1;
+
+/* Send one of the sequences. The only place a light request is made. */
 static void cq_lights_send(i1pro *p, int which, double tout) {
 	i1proimp *m = (i1proimp *)p->m;
 	const unsigned char *seq;
@@ -12684,6 +12692,7 @@ static void cq_lights_send(i1pro *p, int which, double tout) {
 	unsigned char pbuf[4];
 	int wbytes = 0;
 	int se;
+	unsigned int t0;
 
 	if (which == CQ_LIGHTS_WHITE) {
 		seq = cq_lights_seq_white;    size = (int)sizeof(cq_lights_seq_white);
@@ -12699,18 +12708,26 @@ static void cq_lights_send(i1pro *p, int which, double tout) {
 		seq = cq_lights_seq_blue;     size = (int)sizeof(cq_lights_seq_blue);
 	} else if (which == CQ_LIGHTS_BLUE_RIGHT) {
 		seq = cq_lights_seq_blue_right; size = (int)sizeof(cq_lights_seq_blue_right);
+	} else if (which == CQ_LIGHTS_RED2_SHORT) {
+		seq = cq_lights_red2_short(&size);
 	} else {
 		which = CQ_LIGHTS_OFF_NOW;
 		seq = cq_lights_seq_off_now;  size = (int)sizeof(cq_lights_seq_off_now);
 	}
 
 	int2buf(pbuf, size);
+	t0 = msec_time();
 	se = p->icom->usb_control(p->icom,
 		               IUSB_ENDPOINT_OUT | IUSB_REQ_TYPE_VENDOR | IUSB_REQ_RECIP_DEVICE,
 	                   0xD6, 0, 0, pbuf, 4, NULL, tout);
-	if (icoms2i1pro_err(se) == I1PRO_OK)
+	i1pro2_cq_lights_request_ms = (int)(msec_time() - t0);
+	i1pro2_cq_lights_data_ms = -1;
+	if (icoms2i1pro_err(se) == I1PRO_OK) {
+		t0 = msec_time();
 		se = p->icom->usb_write(p->icom, NULL, 0x03, (unsigned char *)seq, size,
 		                        &wbytes, tout);
+		i1pro2_cq_lights_data_ms = (int)(msec_time() - t0);
+	}
 
 	/* RULE B (4.3.37): when the last write ENDED, done or not: a failed one
 	 * may still be arriving at the instrument. Never 0 once a write was made. */
@@ -13032,7 +13049,7 @@ int i1pro2_cq_lights_end(void *pp) {
 	if (m == NULL)
 		return 0;
 	if (cq_lights_playing(m)) {
-		if (cq_lights_trigger_pending(m))
+		if (cq_lights_trigger_pending(m) || cq_lights_red_over_stream(m))
 			off = 0;
 		else {
 			cq_lights_send(p, CQ_LIGHTS_OFF_NOW, CQ_LIGHTS_TOUT_CLOSE);

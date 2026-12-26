@@ -1115,19 +1115,42 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   sent: one light write fewer, nothing new on the wire; the app log says `second_pass=skipped
   why=lamp_refused` (`chromiq_chartread.c` `cq_lights_second_pass_due(lamp_ok)`). The red after
   the misread is unchanged.
-* **Red at once after a refused first pass: an extra option, OFF by default (4.3.130; awaiting
+* **Red at once after a refused first pass: an extra option, OFF by default (4.3.130, rebuilt for 4.3.131; awaiting
   confirmation).** A tester thought the connection was lost, because no light comes until the
   press. On 2026-12-25 a red at that moment was looked at and not built as normal behaviour,
   because no recording covers it. The same day Basti asked for a way in which one tester can try
   it "without any regression for others". So: Preferences > Beta, "Dual scan, red light at once
-  when the first pass did not read (never tried)" (`i1pro2_red_at_once`), under the lights option
+  when the first pass did not read (new version, not tried yet)" (`i1pro2_red_short_at_once`),
+  under the lights option
   with the other dual scan rows, greyed unless the lights with result signals and the dual scan
   are on. Off, the command line and every request sent are those of 4.3.129.
+  * *4.3.130 failed on a real i1Pro 2 (2026-12-26, firmware 634, Windows, a tester's app log).* It
+    sent RED2 (2990 bytes) with a time limit of 0.25 s. 3 of 3 writes ended as timed out after
+    0.265 s; each time the safety net below ended the session, the strips read were kept, and the
+    instrument was plugged in again. In the same log 78 of 78 blues went out at this moment.
+  * *Most likely cause, NOT PROVEN: ChromIQ's own time limit.* While the ruler stream runs, an i1Pro 2
+    was recorded taking light patterns at 5.65 to 5.76 ms per 64-byte packet (21 blues), against
+    1.95 to 1.99 ms with the stream closed (24 writes). RED2 is 47 packets: 265 to 271 ms, more than
+    the limit. Against it: only one length was ever recorded over the open stream, and an instrument
+    that takes none of the bytes gives the same error (how many were taken is not known: ChromIQ's USB
+    layer reports 0 after every time-out).
+  * *4.3.131: the SHORT RED.* The first 702 bytes of RED2, its red block, with the block count 2 set to
+    1: two red pulses (1.24 s), then the program ends and the light is dark. As long as the blue
+    (11 packets, 63 ms), and the blue's block byte for byte except for the LED mask. Time limit 0.5 s
+    for the request and 0.5 s for the bytes. Every byte but the count is recorded, and one-block programs that
+    end by themselves were recorded too (OFF_SLOW), but this program was never sent to a real
+    instrument. Used at this one moment only; every other red stays as recorded. The log also gets
+    how long the request and the bytes took (`request_ms`, `data_ms`) and, for a failed red, which of
+    the two failed (`failed_step`). It cannot say how many bytes were taken.
+  * *The light afterwards.* Dark until the next light (the blue of the pass read again, or its red).
+    Nothing is sent to light it again. The driver goes on treating it as lit once the stream is closed (dark
+    before a calibration, off at the close), since nobody has seen yet that it ends dark. While the
+    stream is still open no "off" is sent for it.
+  * *Switched on by hand again.* 4.3.130's stored choice (`i1pro2_red_at_once`) is not read any more.
   * *What no recording shows.* i1Profiler's red (request `0xD6` + 2990 bytes) was recorded 7
     times, 6 times after a refused single scan and once after the return pass, never while a
     ruler stream was open. After an unrecognised first pass i1Profiler shows its blue (21 of 21
-    over the open stream). The one trigger recorded after a red came 3.69 s later. The bytes are
-    those already sent after a misread; only the moment is new.
+    over the open stream). The one trigger recorded after a red came 3.69 s later.
   * *When.* Only a real i1Pro 2, a dual scan by hand in strips, lights with result signals, first
     pass refused. The red is sent once, 0.55 s after the lamp pass's data are in (the blue's
     default moment; the wait a user chooses for the blue does not move the red). If a press has come, a Stop is pending, or the engine is no longer in that
@@ -1152,11 +1175,10 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
     fewer readings than the driver needs to follow the ruler, the strip is read again and M1 and
     M2 can end for this measurement (seen on the fake USB layer with a pass of 5 readings, with
     this option off too); if the stream stays open, the safety net above applies.
-  * *What the texts may say.* The engine sends nothing more by itself once it ends the session.
-    If the app has to end the helper by force while the red's stream is open, the helper still
-    writes "lights off" first, so no user text claims that nothing more is sent.
-  * *The app log* has the setting in the session line (`i1pro2_red_at_once`) and, per red: start,
-    sent or failed with the write's time, the time to the press, how long its trigger was held,
+  * *What the texts may say.* The engine sends nothing more by itself once it ends the session. No
+    user text claims more than that.
+  * *The app log* has the setting in the session line (`i1pro2_red_short_at_once`) and, per red: start,
+    sent or failed with the time of each step, the time to the press, how long its trigger was held,
     the result code and whether the stream was closed.
   * *What is unknown.* What the instrument's firmware does with this write at this moment. The
     known worst case of an open stream is that the instrument needs a replug (section 21).

@@ -29663,7 +29663,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._settings.get("i1pro2_lights_during_reading", False))
         # 4.3.130: the opt-in red at once after a refused first pass
         p.engine_lights_red_at_once = bool(
-            self._settings.get("i1pro2_red_at_once", False))
+            self._settings.get("i1pro2_red_short_at_once", False))
         # 4.3.52: the i1Pro 2's quiet time before a reading (seconds)
         # (the stored value on the field's grid; not a number from 0 to 10 s
         # -> the default, written once in core/i1pro2_lights_quiet.py)

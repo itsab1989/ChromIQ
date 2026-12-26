@@ -469,7 +469,8 @@ class MeasureParams:
     engine_lights_quiet_s: float = LIGHTS_QUIET_DEFAULT_S
     #: ...and (4.3.130, opt-in, off): red at once after a refused first pass of
     #: an i1Pro 2 dual scan. Passed as --lights-red-at-once only together with
-    #: --lights-signals and the dual scan, to a helper whose caps name it.
+    #: --lights-signals and the dual scan, to a helper whose caps name the short
+    #: red (i1pro2_red_short, 4.3.131; an older one would send 4.3.130's).
     engine_lights_red_at_once: bool = False
     #: ...and (4.3.53) every wait around a reading, in ms, by name
     #: (core/instrument_waits.py: lights_quiet, blue_quiet, blue_after,
@@ -1530,7 +1531,7 @@ class MeasureManager(QObject):
                         eargs += ["--lights-signals"]
                         if (params.engine_lights_red_at_once
                                 and params.engine_dual_args
-                                and "i1pro2_red_at_once" in caps):
+                                and "i1pro2_red_short" in caps):
                             # 4.3.130, opt-in: never without it
                             eargs += ["--lights-red-at-once"]
                     if (params.engine_lights_during_reading
@@ -5055,7 +5056,7 @@ class MeasureManager(QObject):
                 on_line(tr(
                     "[Engine] Instrument lights (beta): green twice. ChromIQ "
                     "accepted this reading."))
-            elif sent == "red2":
+            elif sent in ("red2", "red2_short"):    # short: the red at once (4.3.131)
                 on_line(tr(
                     "[Engine] Instrument lights (beta): red twice. ChromIQ did "
                     "not accept this reading as it is: please look at the "
