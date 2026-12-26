@@ -14587,11 +14587,39 @@ class TabChart(QWidget):
 
         def _only_one(mine, other) -> None:
             if mine.is_enabled_by_user and not mine.changed_by_program:
-                self._cal_choice_lost = False
+                self._cal_choice_made()
                 other.set_user_enabled(False)
 
         k.value_changed.connect(lambda: _only_one(k, i))
         i.value_changed.connect(lambda: _only_one(i, k))
+
+    #: The runs that were stored with both rows on and nobody has chosen for
+    #: yet. By run, because a run is loaded twice when it is opened, with a
+    #: save in between: the second load brings back the "off, off" ChromIQ
+    #: wrote itself, and that answers nothing.
+    _cal_questions: frozenset = frozenset()
+
+    def _cal_question_key(self) -> tuple:
+        """The run on screen: its folder, and the folder's own number, since
+        a new run can get the name of a deleted one. What has no folder (a
+        New run, no project) is known only as long as it is shown."""
+        try:
+            folder = getattr(self._target_settings_store(), "dir", None)
+            if folder is not None:
+                return (str(folder), Path(folder).stat().st_ino)
+        except Exception:      # noqa: BLE001 — a question must not raise
+            log.debug("no folder for this run", exc_info=True)
+        return (None, getattr(self._file_mgr, "_target_name", ""),
+                self._target_settings_key())
+
+    @property
+    def _cal_choice_lost(self) -> bool:
+        return bool(self._cal_questions
+                    and self._cal_question_key() in self._cal_questions)
+
+    def _cal_choice_made(self) -> None:
+        if self._cal_questions:
+            self._cal_questions -= {self._cal_question_key()}
 
     @contextmanager
     def _stored_values_go_in(self):
@@ -14600,8 +14628,6 @@ class TabChart(QWidget):
         rule each other out are looked at once, when all of them are in, and
         not after each single one."""
         self._stored_depth = getattr(self, "_stored_depth", 0) + 1
-        if self._stored_depth == 1:
-            self._cal_choice_lost = False
         try:
             yield
         finally:
@@ -14620,20 +14646,30 @@ class TabChart(QWidget):
         knows which. A path in just one of them decides it. Otherwise both
         are switched off, the files stay, and the user is told here and asked
         at Generate (`_refuse_a_lost_calibration_choice`)."""
+        if self._cal_questions:
+            here = self._cal_question_key()
+            self._cal_questions = frozenset(
+                q for q in self._cal_questions if q == here or q[0])
         k, i = self._manual_cal_k_pw, self._manual_cal_i_pw
-        if k is None or i is None or not (
-                k.is_enabled_by_user and i.is_enabled_by_user):
+        if k is None or i is None:
+            return
+        if not (k.is_enabled_by_user and i.is_enabled_by_user):
+            if k.is_enabled_by_user or i.is_enabled_by_user:
+                self._cal_choice_made()
             return
         has_k, has_i = (bool(str(pw.get_raw_value() or "").strip())
                         for pw in (k, i))
         if has_k != has_i:
             (i if has_k else k).set_user_enabled(False)
+            self._cal_choice_made()
             return
         k.set_user_enabled(False)
         i.set_user_enabled(False)
         if not has_k:
             return
-        self._cal_choice_lost = True
+        if self._cal_choice_lost:
+            return                                  # (already said)
+        self._cal_questions |= {self._cal_question_key()}
         log.warning("Create Chart: the stored settings have -K and -I both "
                     "on; both switched off")
         # Said when the whole load is through: a run's settings are followed
@@ -14641,16 +14677,13 @@ class TabChart(QWidget):
         QTimer.singleShot(0, self._tell_the_lost_calibration_choice)
 
     def _tell_the_lost_calibration_choice(self) -> None:
-        if not getattr(self, "_cal_choice_lost", False):
+        if not self._cal_choice_lost:
             return
         view = getattr(self, "_log", None)
         # (with the ChromIQ layout engine these two rows do nothing; Generate
         # asks if the engine is switched off later)
         text = self._lost_calibration_text()
-        if (view is not None and not self._manual_panel_lays_out()
-                # (the run and its chart's record can both say it: once is
-                # enough)
-                and not view.toPlainText().rstrip().endswith(text)):
+        if view is not None and not self._manual_panel_lays_out():
             view.appendPlainText(text)
 
     @staticmethod
@@ -14666,11 +14699,11 @@ class TabChart(QWidget):
     def _refuse_a_lost_calibration_choice(self) -> bool:
         """Asked once at Generate, and only where printtarg lays the chart
         out: these two rows are its own."""
-        if not getattr(self, "_cal_choice_lost", False) \
+        if not self._cal_choice_lost \
                 or self._current_mode() == "guided" \
                 or self._manual_panel_lays_out():
             return False
-        self._cal_choice_lost = False
+        self._cal_choice_made()
         InfoDialog(tr("Which Calibration Option Do You Want?"),
                    self._lost_calibration_text() + "\n\n" + tr(
                        "No chart has been made yet. Choose, then press "

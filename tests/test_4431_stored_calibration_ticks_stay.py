@@ -178,6 +178,122 @@ def test_two_that_are_stored_as_on_are_asked_about(make, tmp_path, monkeypatch,
     assert tab._log.toPlainText().count(TabChart._lost_calibration_text()) == 1
 
 
+@pytest.mark.parametrize("record", [
+    {}, {"printtarg_fields": []},
+    {"printtarg_fields": [{"flag": "-C", "value": False, "enabled": False}]},
+    {"create_chart_settings": {"targen-e": {"enabled": True, "value": 4}}},
+], ids=["empty", "no fields", "other fields", "other settings"])
+def test_a_chart_record_that_does_not_name_them_answers_nothing(
+        make, tmp_path, qapp, monkeypatch, windows, record):
+    """A run is opened, then its chart. An older chart's record has no such
+    rows; the question was dropped and nothing was said or asked."""
+    tab = make()
+    _screen(tab, tmp_path, *BOTH)
+    _a_run(tab, tmp_path, monkeypatch)()
+    f = tmp_path / "c.channels.json"
+    f.write_text(json.dumps(record))
+    tab._apply_loaded_chart_settings(f)
+    qapp.processEvents()
+    assert _on(tab) == NONE and tab._cal_choice_lost
+    assert tab._log.toPlainText().count(TabChart._lost_calibration_text()) == 1
+    assert tab._refuse_a_lost_calibration_choice() and len(windows) == 1
+
+
+@pytest.fixture
+def runs(make, tmp_path, monkeypatch):
+    """A tab, two real runs (the first stored with both on), and the order the
+    app opens a run in: the main window loads it, then the tab saves the
+    screen into it and loads it again."""
+    tab = make()
+    tab._file_mgr.set_target_name("P")
+    project = tab._file_mgr.project()
+    one, two = project.new_run(), project.new_run()
+    for run, state in ((two, NONE), (one, BOTH)):
+        _screen(tab, tmp_path, *state)
+        meta = run.load_meta()
+        meta.create_chart_settings = snapshot(tab)
+        run.save_meta(meta)
+    _screen(tab, tmp_path, *NONE)
+    where = {"run": None}
+    monkeypatch.setattr(tab, "_target_settings_store", lambda: where["run"])
+    monkeypatch.setattr(tab, "_new_run_seed_path", lambda: None)
+
+    def open_(run):
+        where["run"] = run
+        tab.load_target_settings()
+        if run is not None:
+            tab.save_target_settings(run)
+        tab.load_target_settings()
+    return tab, one, two, open_
+
+
+def test_a_run_opened_as_the_app_opens_it_is_asked_about(runs, qapp, windows):
+    tab, one, _two, open_ = runs
+    open_(one)
+    qapp.processEvents()
+    stored = one.load_meta().create_chart_settings
+    assert not stored["printtarg-K"]["enabled"]       # its own "off, off"
+    assert not stored["printtarg-I"]["enabled"]
+    assert tab._log.toPlainText().count(TabChart._lost_calibration_text()) == 1
+    assert tab._refuse_a_lost_calibration_choice()
+    assert not tab._refuse_a_lost_calibration_choice() and len(windows) == 1
+    open_(one)                                        # answered is answered
+    assert not tab._cal_choice_lost
+
+
+def test_nobody_inherits_the_question(runs, tmp_path):
+    tab, one, two, open_ = runs
+    open_(one)
+    assert tab._cal_choice_lost
+    for other in (two, None):                         # another run, New run
+        open_(other)
+        assert not tab._cal_choice_lost
+    open_(one)
+    assert tab._cal_choice_lost                       # still its own
+    tab._manual_cal_k_pw._enable_check.click()
+    assert not tab._cal_choice_lost
+
+
+def test_a_new_run_leaves_its_question_behind(runs, tmp_path):
+    tab, _one, two, open_ = runs
+    open_(None)
+    _screen(tab, tmp_path, *BOTH)
+    with tab._stored_values_go_in():
+        pass
+    assert tab._cal_choice_lost
+    open_(two)
+    open_(None)
+    assert not tab._cal_choice_lost
+
+
+def test_a_run_with_the_name_of_a_deleted_one_is_another(runs):
+    import shutil
+    tab, one, two, open_ = runs
+    open_(one)
+    gone = one.dir.with_name("gone")          # (kept, so its number is taken)
+    one.dir.rename(gone)
+    shutil.copytree(gone, one.dir)
+    open_(one)
+    assert not tab._cal_choice_lost
+
+
+def test_real_values_for_the_run_end_the_question(runs, tmp_path):
+    tab, one, two, open_ = runs
+    open_(one)
+    meta = one.load_meta()
+    meta.create_chart_settings["printtarg-I"]["enabled"] = True
+    one.save_meta(meta)
+    tab.load_target_settings()
+    assert _on(tab) == I and not tab._cal_choice_lost
+
+
+def test_a_tick_set_by_the_program_is_not_a_users_choice(make, tmp_path):
+    tab = make()
+    _screen(tab, tmp_path, *I)
+    tab._manual_cal_k_pw.set_user_enabled(True)
+    assert tab._manual_cal_i_pw.is_enabled_by_user
+
+
 def test_a_chart_record_with_a_clear_choice_settles_it(make, tmp_path, qapp,
                                                        monkeypatch):
     """Opening a run loads its settings and then its chart's own record."""

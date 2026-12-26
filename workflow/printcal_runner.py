@@ -166,6 +166,7 @@ class PrintcalRunner:
         self._before: "bytes | None" = None
         self._copy: "Path | None" = None
         self._made: "list[Path]" = []
+        self._mode: "int | None" = None
         self._verify_failed = False
         self._prev_copy: "Path | None" = None
         self._matched_errors: list[tuple[str, str]] = []
@@ -380,16 +381,23 @@ class PrintcalRunner:
         while dest.exists():
             dest = old / f"{stamp}_{n}"
             n += 1
-        self._made = [d for d in (dest, old) if not d.exists()]
-        self._copy = dest / cal.name
+        self._made = []
         try:
             self._before = cal.read_bytes()
-            dest.mkdir(parents=True)
-            with open(self._copy, "xb") as f:
+            stat = cal.stat()
+            self._mode = stat.st_mode & 0o777
+            for folder in (old, dest):
+                if folder != old or not old.is_dir():
+                    folder.mkdir()
+                    self._made.insert(0, folder)
+            with open(dest / cal.name, "xb") as f:
+                self._copy = dest / cal.name       # (this very run made it)
                 f.write(self._before)
                 f.flush()
                 os.fsync(f.fileno())
-            shutil.copystat(cal, self._copy)
+            # Its date, and nothing else: a file locked in the Finder made a
+            # locked copy, which could not be removed again.
+            os.utime(self._copy, ns=(stat.st_atime_ns, stat.st_mtime_ns))
         except OSError as exc:
             log.warning("could not copy %s to %s; printcal is not started",
                         cal, dest, exc_info=True)
@@ -400,12 +408,16 @@ class PrintcalRunner:
         return True
 
     def _drop_the_copy(self) -> None:
-        """Nothing was replaced: the copy goes, and the folders made for it."""
-        copy, self._copy = self._copy, None
-        if copy is None:
+        """Nothing was replaced: the copy THIS run made goes, and the folders
+        made for it. Only while the live file is, byte for byte, the one that
+        was copied; and never anything that was there before."""
+        if (self._copy is not None
+                and self._read(self._out_cal) != self._before):
             return
+        copy, self._copy = self._copy, None
         try:
-            copy.unlink(missing_ok=True)
+            if copy is not None:
+                copy.unlink(missing_ok=True)
             for folder in self._made:
                 if folder.is_dir():
                     folder.rmdir()          # (only an empty one goes)
@@ -434,12 +446,17 @@ class PrintcalRunner:
             return None
         live = cal.resolve()
         try:
+            os.chmod(self._copy, self._mode)
+        except OSError:
+            log.debug("the copy keeps its own rights", exc_info=True)
+        try:
             os.replace(self._copy, live)       # needs no space, whole or not
         except OSError:
             log.warning("could not move %s back", self._copy, exc_info=True)
             try:                     # open elsewhere: Windows lets one write
                 live.write_bytes(self._before)
-                shutil.copystat(self._copy, live)
+                stat = self._copy.stat()
+                os.utime(live, ns=(stat.st_atime_ns, stat.st_mtime_ns))
             except OSError:
                 log.exception("could not put %s back", cal)
         if self._read(cal) == self._before:

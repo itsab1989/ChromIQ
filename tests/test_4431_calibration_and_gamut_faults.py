@@ -316,6 +316,94 @@ def test_a_first_calibration_that_fails_leaves_no_file(ti3, monkeypatch):
     assert cal.exists() and "could not delete" in text and str(cal) in text
 
 
+@pytest.mark.parametrize("kw", [{"mode": "verify"},
+                                {"mode": "recalibrate", "dry_run": True}])
+def test_a_run_that_writes_nothing_makes_no_copy(ti3, kw):
+    cal = ti3.with_suffix(".cal")
+    cal.write_text(_cal("old"))
+    run = _Ends(lambda p: None)
+    _run(ti3, run, prev_cal=str(cal), **kw)
+    assert run.ran and run.saw == []
+
+
+@pytest.mark.skipif(not hasattr(os, "chflags"), reason="macOS file locks")
+@pytest.mark.parametrize("tries", [1, 3])
+def test_a_locked_file_leaves_no_copies_behind(ti3, tries):
+    """Locked in the Finder: printcal cannot write, and the lock must not
+    travel to the copy, which then could not be removed."""
+    import stat
+    cal = ti3.with_suffix(".cal")
+    cal.write_text(_cal("old"))
+    older = ti3.parent / "old" / "2026-01-01_000000" / cal.name
+    older.parent.mkdir(parents=True)
+    older.write_text(_cal("old"))               # the same content, not ours
+    os.chflags(cal, stat.UF_IMMUTABLE)
+    try:
+        for _ in range(tries):
+            run = _Ends(lambda p: None, 1)
+            r, _ = _run(ti3, run, mode="recalibrate", prev_cal=str(cal))
+            assert len(run.saw) == 2 and r.outcome is None
+        assert list((ti3.parent / "old").rglob("*.cal")) == [older]
+        assert [p.name for p in (ti3.parent / "old").iterdir()] == [
+            "2026-01-01_000000"]
+    finally:
+        os.chflags(cal, 0)
+    assert cal.read_text() == _cal("old")
+
+
+def test_the_copy_stays_while_the_live_file_is_another(ti3):
+    """The one guard before a copy is removed."""
+    cal = ti3.with_suffix(".cal")
+    cal.write_text(_cal("old"))
+    r = PrintcalRunner(None, None)
+    r._out_cal = cal
+    assert r._copy_the_old_cal()
+    copy = r._copy
+    cal.write_text(_cal("other"))
+    r._drop_the_copy()
+    assert copy.read_text() == _cal("old")
+    cal.write_text(_cal("old"))
+    r._drop_the_copy()
+    assert not (ti3.parent / "old").exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links and rights")
+def test_a_link_stays_a_link_and_the_rights_stay(ti3, tmp_path):
+    real = tmp_path / "elsewhere.cal"
+    real.write_text(_cal("old"))
+    real.chmod(0o640)
+    cal = ti3.with_suffix(".cal")
+    cal.symlink_to(real)
+    _run(ti3, _Ends(lambda p: p.write_text(BAD)), mode="recalibrate",
+         prev_cal=str(cal))
+    assert cal.is_symlink() and real.read_text() == _cal("old")
+    assert real.stat().st_mode & 0o777 == 0o640
+
+
+@pytest.mark.parametrize("started,says", [
+    (False, "Nothing was started. No file was changed."),
+    (True, "printcal failed")])
+def test_the_log_says_whether_anything_was_started(tmp_path, qtbot,
+                                                   monkeypatch, started, says):
+    from tests.test_the_new_profile_engine_is_one_switch import _tab
+    tab = _tab(tmp_path, profile_engine_beta=False)
+    qtbot.addWidget(tab)
+    ti3 = tmp_path / "m.ti3"
+    ti3.write_text("CTI3\n")
+    tab._cal_ti3_path = ti3
+    monkeypatch.setattr(tab, "_confirm_build_from_incomplete",
+                        lambda *_a, **_k: True)
+
+    def fake_run(_params, on_line, on_finish):
+        tab._printcal_runner.started = started
+        on_finish(None)
+    monkeypatch.setattr(tab._printcal_runner, "run", fake_run)
+    tab._on_printcal_run()
+    log = tab._pc_log.toPlainText()
+    assert says in log
+    assert ("printcal failed" in log) is started
+
+
 def test_the_wrong_result_window_names_the_other_two_causes(ti3):
     r, _ = _run(ti3, _Ends(lambda p: p.write_text(BAD)), mode="initial")
     text = r.primary_failure()[1]
