@@ -54,8 +54,10 @@ def test_the_help_says_a_slipped_strip_does_not_end_a_confirmation():
     from ui.dialogs import settings_dialog as sd
     want = "“Warn me if a strip looks misaligned” flagged does not end it"
     assert want in tm._OVERLAY_TIP_LIMITS
-    # Preferences carries the same paragraph inline, one translation
-    assert want in _src(sd).replace('"\n            "', "")
+    # Preferences says the same in its own words since 4.3.131
+    import re
+    prefs = re.sub(r'"\s*"', "", _src(sd))
+    assert "“Warn me if a strip looks misaligned” flagged does not count here" in prefs
 
 
 def test_what_the_help_says_is_what_the_judge_does():

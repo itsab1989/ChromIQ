@@ -313,7 +313,7 @@ DEFAULTS: dict[str, Any] = {
     # chartread over a PTY (the classic path). Falls back to "argyll" at runtime
     # when the helper binary isn't present.
     "chartread_engine":          "chromiq",
-    # Opt-in (Settings → Beta): let the ChromIQ engine also drive XY tables
+    # Opt-in (Settings → Beta, "Also read the SpectroScan with the engine"): let the ChromIQ engine also drive XY tables
     # (GretagMacbeth SpectroScan) and autonomous chart readers (X-Rite i1iSis,
     # DTP70). Off by default → those modes route through stock chartread, which
     # is the proven path for them. Not yet verified on that hardware, so it's

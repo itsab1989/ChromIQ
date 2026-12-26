@@ -61,7 +61,7 @@ def _area_first_texts() -> "dict[str, str]":
     j = panel.index("PATCH-FIRST FIELDS", i)
     card = inspect.getsource(tab_chart)
     k = card.index('"• **Prioritise chart area, then fit patches to it:**')
-    m = card.index("Whichever route you take", k)
+    m = card.index("**A good project name**", k)
     # **JOINED AND COLLAPSED, OR A SENTENCE CAN HIDE IN THE GAPS.** These are
     # read out of the SOURCE, where a paragraph is a run of adjacent string
     # literals, so "... need " + "nothing there" carries a quote, a newline and

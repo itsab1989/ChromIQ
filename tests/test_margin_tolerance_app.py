@@ -168,15 +168,16 @@ def test_the_preferences_row_its_help_and_its_confirmation(qapp, monkeypatch):
         assert dlg._margin_tolerance_tip.objectName() == \
             dlg._ruler_check_tip.objectName()
         help_text = sd.margin_tolerance_help()
-        for must in ("never changes", "It needs the ruler check", "does nothing",
+        for must in ("never changes", "It works only with an i1Pro 2,", "check each strip with the ruler",
+                     "does nothing",
                      "not yet seen it keep a strip with a real instrument",
                      "tested only on the computer", "sessions of one tester",
-                     "it kept 10", "stood in for the expected colours",
-                     "moved forwards only", "taken together as a whole strip",
-                     "the ruler diagnostics file notes a few more details",
+                     "it kept 10",
+                     "steady movement in one direction",
+                     "clearly better than any other",
                      "**Default:** off",
                      "Not enough patches", "Too many patches",
-                     "Swipe didn't start and end on the media"):
+                     "the ruler diagnostics file, where every decision is recorded"):
             assert must in help_text, must
         # review 2026-11-16, MAJOR-2: no claim the tests cannot carry
         assert "100,000" not in help_text and "never kept a wrong" not in help_text

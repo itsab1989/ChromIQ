@@ -527,19 +527,20 @@ def i1io_shape_help() -> str:
     return tr(
         "Square patches, as on every ChromIQ chart, or hexagonal patches that "
         "fit together like a honeycomb.\n\n"
-        "**Hexagons fit more patches on a sheet:** about 10 to 14 % more than "
-        "squares of the same width without spacers, on A4 and Letter.\n\n"
+        "**Hexagons fit more patches on a sheet** than squares of the same "
+        "width without spacers: usually 8 to 18 % more, depending on the size "
+        "of the patches and the paper.\n\n"
         "**A chart of hexagons is measured patch by patch only.** The table "
-        "reads them one patch at a time, never as strips, so ChromIQ marks the "
-        "chart that way and keeps “Patch-by-patch mode” ticked for it on the "
-        "Measure tab. Hexagons touch each other, so there are no spacers.\n\n"
+        "reads them one patch at a time, never as strips, so ChromIQ marks "
+        "the chart that way and keeps “Patch-by-patch mode” ticked for it on "
+        "the Measure tab. Hexagons touch each other, so there are no spacers.\n\n"
         "**Size:** the hexagon is as wide across its flat sides as the larger "
         "of the two patch sizes above, from 5.5 mm, the same smallest width a "
         "square patch may have. A hexagon has a little less room towards its "
         "corners than a square of the same width, so careful aiming matters.\n\n"
         "**Aiming:** a chart of hexagons always has its corner brackets: a "
-        "thin bracket is printed just outside each of three corners of the patches, "
-        "and you aim at the corner of each bracket.\n\n"
+        "thin bracket is printed just outside each of three corners of the "
+        "patches, and you aim at the corner of each bracket.\n\n"
         "**Default:** Square.") + "\n\n" + i1io_hex_runs_help()
 
 
@@ -3586,8 +3587,9 @@ class LayoutOptionsPanel(QWidget):
             + "\n\n" + tr(
                "On a chart with hexagons, only one pair of edges can have "
                "dashes: the sides on a normal honeycomb, top and bottom with "
-               "“Straight strips”. The other pair is greyed, because its "
-               "dashes would point between two patches.\n\n"
+               "“Straight strips”. The other pair is greyed: along it, the "
+               "patches are shifted by half a patch, so its dashes would "
+               "point between two patches.\n\n"
                "**If unsure:** leave the pair that is offered ticked. If you "
                "untick it, no dashes are printed at all."), self), 0, 2)
         self._hm_tip = hmg.itemAtPosition(0, 2).widget()
@@ -3922,7 +3924,7 @@ class LayoutOptionsPanel(QWidget):
                "**An exception for “T”:** with “Prioritise patch size” and "
                "margins of your own, the strip letters stand just below the "
                "top margin, and “T” does not move them. To move them, change "
-               "“Top” under “Margins (mm)”.")
+               "“Top” under “Margins (mm)”, or use “Label offset”.")
             # Knut, 2026-12-01: the side box is shown as "Sides" (it was
             # "Clip"); what it does gets its own key, as the paragraph above.
             + "\n\n" + tr(
@@ -10346,7 +10348,10 @@ class LayoutOptionsPanel(QWidget):
             return
         supported = bool(supported) or bool(one_axis_only)
         grp.setEnabled(supported)
-        tip = "" if supported else reason
+        # No caller refuses the whole group today (a honeycomb keeps one pair of
+        # edges); if one does without a reason, the hover still says something.
+        tip = "" if supported else (reason or tr(
+            "Ruler helper markers cannot be printed on this chart."))
         for w in (grp, self.helper_markers_cb, self.helper_marker_edge,
                   self.helper_marker_len, self.helper_marker_per_patch,
                   self.helper_markers_top_bottom, self.helper_markers_sides):

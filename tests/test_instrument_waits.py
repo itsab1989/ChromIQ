@@ -506,7 +506,7 @@ def test_the_help_says_purpose_vendor_before_and_risk():
     # value, no vendor recording evaluated; the i1Pro 2's: i1Profiler's 1.06 s, 4.3.54's 1.5 s,
     # the tester's gaps from 1.03 s, the dual scan's second pass
     lamp = sd.i1pro_lamp_off_help()
-    for need in ("to make sure the lamp is dark for the dark measurement",
+    for need in ("The lamp goes on glowing for a moment after it is switched off",
                  "1.5 s, ArgyllCMS's own value", "No recording of X-Rite's software",
                  "original i1Pro", "EFI ES-1000", "The i1Pro 2 has its own field below",
                  "readings may be slightly wrong", "you cannot see it", "without a warning",

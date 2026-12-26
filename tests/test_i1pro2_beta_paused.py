@@ -296,7 +296,7 @@ def test_the_lights_help_says_the_order_and_what_was_tried():
     assert "keep the instrument still" in help_
     assert "start sliding when it beeps" in help_
     assert ("several hundred strips have been read with the lights on, with "
-            "two real i1Pro 2 (both with firmware 634, on Windows)") in help_
+            "two real i1Pro 2 (both on Windows)") in help_
     assert "paused" not in help_
     # the i1Pro 3: one honest sentence, and what to do
     assert ("With a real i1Pro 3, ChromIQ's lights have not been tried yet"
@@ -315,7 +315,7 @@ def test_the_ruler_help_and_confirmation_say_what_is_confirmed():
     from ui.dialogs.settings_dialog import (ruler_check_confirmation,
                                             ruler_check_help)
     help_ = ruler_check_help()
-    assert ("two real i1Pro 2 (both with firmware 634, on Windows) have "
+    assert ("two real i1Pro 2 (both on Windows) have "
             "reported their ruler over several hundred strips") in help_
     assert ("Nearly all of those were dual scans, so the two questions "
             "themselves have hardly been tried with this instrument.") in help_
@@ -356,4 +356,4 @@ def test_the_help_claims_only_what_is_true_about_the_moments():
     assert "each at the moment i1Profiler sent it" not in h
     assert "sends the light patterns that i1Profiler was recorded sending" in h
     assert "In a few situations the recordings did not show" in h
-    assert "before a second calibration" in h
+    assert "before a second white tile calibration" in h

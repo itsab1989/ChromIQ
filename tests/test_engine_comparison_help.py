@@ -47,8 +47,8 @@ def test_the_reading_help_admits_the_beeps_cannot_be_silenced_on_the_old_path():
 
 def test_the_layout_engine_help_compares_it_with_printtarg():
     assert "**What you can do only with the ChromIQ layout engine:**" in TAB_CHART
-    for item in ("a few more patches on a sheet", "set the size of the patches and each margin separately",
-                 "the size and the colours of the spacers", "462 instead of 441"):
+    for item in ("set the size of the patches and each margin separately",
+                 "the size and the colours of the spacers"):
         assert item in TAB_CHART, item
 
 

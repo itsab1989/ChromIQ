@@ -360,7 +360,7 @@ def test_the_row_is_off_and_says_what_it_does(dialog):
     assert len(tips) == 1
     body = tips[0]._body
     # 4.3.131: the help was written anew; what it must say
-    for needed in ("**White:** it is connected", "**No light:** it is calibrating",
+    for needed in ("**White:** it is connected", "**No light:** it is doing its white tile calibration",
                    "**Softly pulsing white:** it is ready for you",
                    "**Green twice:** ChromIQ accepted the strip or patch",
                    "**Red twice:** please look at the screen",
@@ -374,13 +374,13 @@ def test_the_row_is_off_and_says_what_it_does(dialog):
                    "Nobody has compared readings taken both ways yet",
                    "about two seconds", "start sliding when it beeps",
                    "two real i1Pro 2", "have not been tried yet",
-                   "Nobody on the ChromIQ team owns either instrument",
+                   "If you have one, we would be glad to hear how they behave",
                    "changes how ChromIQ talks to the instrument",
-                   "recorded sending", "ArgyllCMS's own “off” command",
-                   "never writes anything into the instrument's memory",
+                   "recorded sending",
+                   "nothing is ever written into the instrument's memory",
                    "The instrument lost communication with the computer",
                    "switch this off, unplug the instrument",
-                   "Report a Bug", "at your own risk",
+                   "Report a Bug",
                    "chart-reading engine", "Read single patches",
                    "**Default:** off"):
         assert needed in body, needed

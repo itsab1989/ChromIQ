@@ -103,21 +103,20 @@ def test_the_spacer_margin_is_forty_to_sixty_percent():
 
 def test_the_minimum_spacer_width_follows_the_new_margin():
     body = _munki_body()
-    assert "roughly 1.0 to 1.1 mm" in body
+    assert "about 1.1 to 1.2 mm wide" in body    # with 20 readings (Basti, 2026-12-26)
     assert "0.8 to 0.9 mm" not in body
 
 
 def test_the_worked_example_uses_the_new_margin():
     body = _munki_body()
-    assert "0.8 × 1.4 = 1.1" in body and "0.8 × 1.6 = 1.3" in body
-    assert "1.1 to 1.3 mm wide" in body
+    assert "spacers of about 1.1 to 1.3 mm" in body
     assert "1.2 = 0.96" not in body and "about 1 mm wide" not in body
 
 
 def test_the_user_is_told_to_verify_the_width_by_test():
     """His added line — the arithmetic gives a starting point, not a guarantee."""
     body = _munki_body()
-    assert "verif" in body.lower() and "test" in body.lower()
+    assert "try it with one printed chart first" in body
 
 
 # ---- 3. the three sentences that had to go ------------------------------
@@ -133,9 +132,9 @@ def test_a_default_is_no_longer_argued_for_in_prose(key, gone):
 def test_the_worked_examples_themselves_are_untouched():
     """He asked for the *conclusions* to go, not the arithmetic that leads to
     them: "then the example calculations can stand for them self"."""
-    assert "1000 readings per strip" in mp.explanation_for("i1pro3")[1]
-    assert "about 53 each" in mp.explanation_for("i1pro3plus")[1]
-    assert "250 ÷ 11 = 23 readings per patch" in _munki_body()
+    assert "2.5 seconds give 1000 readings" in mp.explanation_for("i1pro3")[1]
+    assert "about 53" in mp.explanation_for("i1pro3plus")[1]
+    assert "11 × 20 = 220 readings" in _munki_body()
 
 
 # ---- Knut's new defaults, and reaching users who have the old ones -------
