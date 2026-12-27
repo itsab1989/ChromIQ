@@ -163,7 +163,9 @@ def test_build_args_with_gamut_profile(tmp_path: Path):
         gamut_profile=prof,
     )
     args = ColverifyRunner(None)._build_args(p)
-    assert args == ["-v", "2", "-k", "-s", "-L", str(prof), "ref.ti3", "m.ti3"]
+    # no -s with a profile: colverify 3.5.0 then counts the wrong patches
+    # (4.3.132), so ChromIQ sorts the patch lines itself
+    assert args == ["-v", "2", "-k", "-L", str(prof), "ref.ti3", "m.ti3"]
 
 
 _FULL_LOG = (

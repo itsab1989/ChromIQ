@@ -496,7 +496,7 @@ class ColverifyParams:
     ref_ti3: Path                 # target (reference) — built by write_reference_ti3
     measured_ti3: Path            # the user's chartread measurement
     de_formula: str = "-k"        # "" = CIE76, "-c" = CIE94, "-k" = CIEDE2000
-    sort: bool = True             # -s : sort patches worst-first
+    sort: bool = True             # -s : sort patches worst-first (with a profile ChromIQ sorts)
     match_by_location: bool = False  # -l : pair by SAMPLE_LOC instead of SAMPLE_ID
     per_patch: bool = True        # -v 2 : print every patch's ΔE
     gamut_profile: Path | None = None  # -L : skip reference colours outside this profile's gamut
@@ -556,6 +556,131 @@ def _rejoin_split_patch_lines(lines: "list[str]") -> "list[str]":
     return out
 
 
+# ---------------------------------------------------------------------------
+# A run with a gamut profile (-L), 4.3.132
+# ---------------------------------------------------------------------------
+# colverify 3.5.0 leaves the colours outside the profile's gamut out of its
+# total average, peak, component means and patch lines, but with -s it asks the
+# flag of patch i while it counts patch sort[i] (colverify.c ~L1282): colours
+# the profile cannot print are counted and printable ones are dropped. Its
+# "Worst 10%" and "Best 90%" lines do that with AND without -s (~L1384, ~L1400).
+# Measured 2026-12-27: an average of 8.63 where .95 is right. So with a profile
+# ChromIQ does not pass -s, sorts the patch lines itself, and works those two
+# lines out from the patch lines by colverify's own rule. A colverify that has
+# this mended prints the same two numbers, and its lines are then left alone.
+
+#: The lines that matter, whole: colverify prints every number with six
+#: decimals (%f), so a line cut inside its last number is told from a whole one.
+_WHOLE_LINE_RES = (
+    re.compile(_PATCH_FULL_RE.pattern.removesuffix(r"([\d.]+)\s*$")
+               + r"\d+\.\d{6}$"),
+    re.compile(r"^(?:Total|Worst\s*10%|Best\s*90%)\s*errors[^:]*:"
+               r"\s*peak = \d+\.\d{6}, avg = \d+\.\d{6}$"),
+    re.compile(r"^avg err (?:X|L\*)\s.*(?:Z|b\*)\s+\d+\.\d{6}$"),
+)
+_ALL_PATCHES_RE = re.compile(r"^No of test patches = (\d+)$")
+_SHARE_COUNT_RE = re.compile(
+    r"^No of test patches in (?:worst 10|best 90)% are = \d+$")
+#: What is left of a patch line cut inside its number or its place on the
+#: sheet: "38" / "9: 17.4 …", "52 A" / "P8: 37.4 …".
+_PATCH_HEAD_RE = re.compile(r"^[^\s:]+(?: [^\s:]*)?$")
+
+
+def _rejoin_split_lines(lines: "list[str]") -> "list[str]":
+    """:func:`_rejoin_split_patch_lines` for a run whose output is worked on
+    before it is shown: the summary lines are put back together too, and a
+    patch line cut inside its patch number."""
+    total = next((m.group(1) for ln in lines
+                  if (m := _ALL_PATCHES_RE.match(ln.strip()))), None)
+
+    def whole(s: str) -> bool:
+        s = s.strip()
+        if s.startswith("No of test patches in gamut"):
+            m = _GAMUT_RE.search(s)
+            return m is not None and total in (None, m.group(2))
+        return any(r.match(s) for r in _WHOLE_LINE_RES)
+
+    out: list[str] = []
+    for ln in lines:
+        if out:
+            prev = out[-1]
+            if whole(prev):
+                join = False
+            elif whole(ln):
+                join = prev.isspace() or (_PATCH_HEAD_RE.match(prev)
+                                          and _PATCH_FULL_RE.match(ln.strip()))
+            else:
+                join = (whole(prev + ln)
+                        or _SHARE_COUNT_RE.match((prev + ln).strip()))
+            if join:
+                out[-1] = prev + ln
+                continue
+        out.append(ln)
+    return out
+
+
+def worst10_best90(des: "list[float]") -> "tuple[float, float, float, float]":
+    """``(worst peak, worst average, best peak, best average)`` of *des*, by
+    colverify's own rule (colverify.c ~L1381): the 10 % and the 90 % are each
+    rounded to whole patches, so in some counts one patch is in both, or in
+    neither. No patches give 0, as colverify prints it."""
+    des = sorted(des, reverse=True)
+    n = len(des)
+    n10 = int(n / 10.0 + 0.5)
+    n90 = int(n * 9.0 / 10.0 + 0.5)
+    worst, best = des[:n10], des[n - n90:]
+    return (max(worst, default=0.0), sum(worst) / n10 if n10 else 0.0,
+            max(best, default=0.0), sum(best) / n90 if n90 else 0.0)
+
+
+def gamut_run_log(lines: "list[str]", sort: bool) -> "list[str]":
+    """The output of a colverify run with ``-L`` and without ``-s``, as
+    ChromIQ shows and keeps it: the patch lines worst first when *sort*, and
+    the "Worst 10%" and "Best 90%" lines with the numbers of the patches that
+    were counted. When ArgyllCMS printed other numbers there, a sentence after
+    them says so."""
+    lines = _rejoin_split_lines(lines)
+    at = [i for i, ln in enumerate(lines) if _PATCH_FULL_RE.match(ln.strip())]
+    de = {i: float(_PATCH_FULL_RE.match(lines[i].strip()).group(8)) for i in at}
+    if sort:
+        worst_first = [lines[i] for i in sorted(at, key=lambda i: -de[i])]
+        for i, ln in zip(at, worst_first):
+            lines[i] = ln
+
+    counted = next((int(m.group(1)) for ln in lines
+                    if (m := _GAMUT_RE.search(ln))), None)
+    right = worst10_best90(list(de.values()))
+    summary = []                   # (line number, match, right peak, right average)
+    for i, ln in enumerate(lines):
+        if (m := _WORST10_RE.search(ln)) is not None:
+            summary.append((i, m, *right[:2]))
+        elif (m := _BEST90_RE.search(ln)) is not None:
+            summary.append((i, m, *right[2:]))
+    if counted != len(at):
+        # Not every counted patch has its line, so the right numbers are not
+        # known: better no number than one that may be wrong.
+        log.warning("colverify: %d patch lines for %s counted patches; its "
+                    "worst 10%% and best 90%% lines are left out",
+                    len(at), counted)
+        drop = {i for i, *_ in summary}
+        return [ln for i, ln in enumerate(lines) if i not in drop]
+    # The patch lines carry six decimals, so the last one may differ.
+    if all(abs(float(m.group(1)) - peak) < 5e-6
+           and abs(float(m.group(2)) - avg) < 5e-6
+           for _i, m, peak, avg in summary):
+        return lines
+    for i, m, peak, avg in summary:
+        ln = lines[i]
+        lines[i] = (f"{ln[:m.start(1)]}{peak:f}{ln[m.end(1):m.start(2)]}"
+                    f"{avg:f}{ln[m.end(2):]}")
+    from core.i18n import tr
+    lines.insert(summary[-1][0] + 1, tr(
+        "ChromIQ worked out the lines “Worst 10%” and “Best 90%” itself, from "
+        "the patches listed above. ArgyllCMS also counts the left-out colours "
+        "there, so its own numbers would be wrong."))
+    return lines
+
+
 def _path_from(target: Path, cwd: Path) -> str:
     """*target* as a program running in *cwd* can open it: its bare name when
     it sits in *cwd*, otherwise its path relative to *cwd*, the way
@@ -590,14 +715,14 @@ class ColverifyRunner:
 
     def _build_args(self, p: ColverifyParams) -> list[str]:
         args: list[str] = []
-        if p.per_patch:
-            args += ["-v", "2"]
+        if p.per_patch or p.gamut_profile is not None:
+            args += ["-v", "2"]    # gamut_run_log needs the patch lines
         if p.de_formula:
             args.append(p.de_formula)
         if p.match_by_location:
             args.append("-l")
-        if p.sort:
-            args.append("-s")
+        if p.sort and p.gamut_profile is None:
+            args.append("-s")      # with a profile: gamut_run_log sorts
         if p.vrml:
             args.append("-w")
         if p.gamut_profile is not None:
@@ -632,8 +757,25 @@ class ColverifyRunner:
             self._last_log += line + "\n"
             on_line(line)
 
+        if params.gamut_profile is None:
+            self._runner.run(
+                "colverify", args, cwd, on_line=_accumulate,
+                on_finish=on_finish,
+            )
+            return
+
+        # With a profile the lines are shown when colverify is through (it
+        # takes a second or two): the order and two of the numbers need all.
+        held: list[str] = []
+
+        def _finish(code: int) -> None:
+            for line in (gamut_run_log(held, params.sort) if code == 0
+                         else held):
+                _accumulate(line)
+            on_finish(code)
+
         self._runner.run(
-            "colverify", args, cwd, on_line=_accumulate, on_finish=on_finish,
+            "colverify", args, cwd, on_line=held.append, on_finish=_finish,
         )
 
     @property
