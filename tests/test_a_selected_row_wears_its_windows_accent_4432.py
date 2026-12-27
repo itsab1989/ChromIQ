@@ -276,6 +276,40 @@ def test_change_order_wears_the_open_tabs_accent(mode, index, tab, monkeypatch):
     assert seen
 
 
+@pytest.mark.parametrize("ground", ["#000000", "#ffffff", "#808080", "#ff4573", "#0000ff"])
+@pytest.mark.parametrize("mode", MODES)
+def test_the_frame_of_a_chosen_patch(mode, ground, tab):
+    """Magenta in Light and Dark. In Neutral no hue at all, the patch keeps its
+    own colour, and black and white together show on every patch."""
+    from PyQt6.QtCore import QRect, QSize, Qt
+    from PyQt6.QtGui import QIcon, QImage, QPainter, QPixmap
+    from PyQt6.QtWidgets import QListWidgetItem, QStyle, QStyleOptionViewItem
+
+    from ui.dialogs.ti2_relayout_dialog import _SwatchDelegate
+
+    host = QListWidget(tab(0, mode))
+    pm = QPixmap(QSize(40, 40))
+    pm.fill(QColor(ground))
+    host.addItem(QListWidgetItem(QIcon(pm), ""))
+    delegate = _SwatchDelegate(host, 40)
+    delegate.show_label = False
+    option = QStyleOptionViewItem()
+    option.rect = QRect(0, 0, 43, 43)
+    option.state = QStyle.StateFlag.State_Selected | QStyle.StateFlag.State_Enabled
+    img = QImage(43, 43, QImage.Format.Format_RGB32)
+    img.fill(Qt.GlobalColor.white)
+    p = QPainter(img)
+    delegate.paint(p, option, host.model().index(0, 0))
+    p.end()
+    seen = {img.pixelColor(x, 20).name() for x in range(6)}
+    if mode == "neutral":
+        assert seen <= {"#000000", "#ffffff", ground}, seen
+        assert {"#000000", "#ffffff"} <= seen
+        assert img.pixelColor(20, 20).name() == ground
+    else:
+        assert "#ff4573" in seen
+
+
 def test_every_list_of_the_app_is_known_here():
     found: Counter = Counter()
     for path in sorted(UI.rglob("*.py")):

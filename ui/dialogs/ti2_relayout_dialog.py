@@ -45,7 +45,7 @@ from ui.gradient_overlay import GradientOverlay
 from ui.tab_header import SpectrumStripe as _SpectrumStripe, TabHeader
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.dialogs.tools_dialogs import _popup_pair
-from ui.theme import accent_for, note_ink
+from ui.theme import APPEARANCE_NEUTRAL, accent_for, active_mode, note_ink
 from ui.widgets import (
     NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox,
     PrefixLockedLineEdit, RowWrappingCheckBox, disabled_primary_qss,
@@ -641,7 +641,7 @@ def _unchecked_indicator_css(settings) -> str:
     from ui.theme import resolve_mode
     light = resolve_mode(
         settings.get("appearance", "auto") if settings else "auto") == "light"
-    from ui.theme import APPEARANCE_NEUTRAL, by_mode
+    from ui.theme import by_mode
     from ui import neutral_styles as _n
     mode = resolve_mode(settings.get("appearance", "auto") if settings else "auto")
     return by_mode(
@@ -756,6 +756,27 @@ class _RegenWorker(QThread):
 # ---------------------------------------------------------------------------
 
 
+def _mark_selected(p: QPainter, draw, wash: int, width: int = 2,
+                   style=Qt.PenStyle.SolidLine) -> None:
+    """Mark something chosen ON the patches: call *draw* with the pens set.
+
+    Light and Dark: the magenta frame over a magenta wash of alpha *wash*.
+    Neutral has no colours (Basti, 2026-12-28, on a magenta frame there), and
+    no single grey shows on every patch, so the frame is white on black; and
+    no wash, which would change the colours being judged.
+    """
+    if active_mode() == APPEARANCE_NEUTRAL:
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(QColor("#000000"), width + 2))
+        draw()
+        p.setPen(QPen(QColor("#ffffff"), max(1, width - 1), style))
+        draw()
+        return
+    p.setBrush(QColor(255, 69, 115, wash))
+    p.setPen(QPen(QColor(SPEC_MAGENTA), width, style))
+    draw()
+
+
 class _SwatchDelegate(QStyledItemDelegate):
     """Paint a swatch (icon) above a Menlo-styled patch number, inside the
     grid cell sized by :meth:`sizeHint`.
@@ -763,11 +784,10 @@ class _SwatchDelegate(QStyledItemDelegate):
     The gap between swatches is independently settable per axis (h_gap / v_gap,
     px) and is the cell's trailing margin, so the grid's own spacing stays 0 and
     horizontal == vertical when both are equal (Knut #93). Selection is shown as a
-    pink border around the swatch so it's visible even with numbers + gaps off.
+    border around the swatch (:func:`_mark_selected`) so it's visible even with numbers + gaps off.
     """
 
     LABEL_H = 16
-    _SEL = QColor(255, 69, 115)         # SPEC_MAGENTA-ish selection pink
 
     def __init__(self, parent=None, swatch_size: int = _SWATCH) -> None:
         super().__init__(parent)
@@ -789,14 +809,12 @@ class _SwatchDelegate(QStyledItemDelegate):
         if isinstance(icon, QIcon) and not icon.isNull():
             icon.paint(painter, swatch)
         if selected:
-            # A pink border (and a faint pink wash) marks selection — visible even
-            # when numbers + gaps are off and the swatches touch (Knut #93).
-            painter.fillRect(swatch, QColor(255, 69, 115, 70))
-            from PyQt6.QtGui import QPen
-            pen = QPen(self._SEL)
-            pen.setWidth(2)
-            painter.setPen(pen)
-            painter.drawRect(swatch.adjusted(1, 1, -1, -1))
+            # Visible even when numbers + gaps are off and the swatches touch
+            # (Knut #93).
+            inner = swatch.adjusted(1, 1, -1, -1)
+            if active_mode() == APPEARANCE_NEUTRAL:
+                inner = swatch.adjusted(2, 2, -2, -2)
+            _mark_selected(painter, lambda: painter.drawRect(inner), 70)
         if self.show_label:
             f = QFont("Menlo")
             f.setPixelSize(10)
@@ -1020,9 +1038,8 @@ class _PreviewLabel(QLabel):
         super().paintEvent(ev)        # QLabel renders the pixmap centred
         if self._drag_rect is not None:
             p = QPainter(self)
-            p.setPen(QPen(QColor(SPEC_MAGENTA), 1, Qt.PenStyle.DashLine))
-            p.setBrush(QColor(255, 69, 115, 60))
-            p.drawRect(self._drag_rect)
+            _mark_selected(p, lambda: p.drawRect(self._drag_rect), 60, 1,
+                           Qt.PenStyle.DashLine)
             p.end()
 
 
@@ -8760,12 +8777,11 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             # the boundary crisp.
             p = QPainter(pm)
             p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-            p.setBrush(QColor(255, 69, 115, 120))
-            p.setPen(QPen(QColor(SPEC_MAGENTA), 2))
-            for i in self._sel_spacers:
-                if 0 <= i < len(self._spacers):
-                    x0, y0, x1, y1 = self._spacers[i].bbox
-                    self._draw_image_rect(p, x0, y0, x1 + 1, y1 + 1)
+            boxes = [self._spacers[i].bbox for i in self._sel_spacers
+                     if 0 <= i < len(self._spacers)]
+            for x0, y0, x1, y1 in boxes:
+                _mark_selected(p, lambda: self._draw_image_rect(
+                    p, x0, y0, x1 + 1, y1 + 1), 120)
             p.end()
         elif (self._mode_patches.isChecked() and self._hl_patches.isChecked()
                 and self._engine_active()):
@@ -8774,16 +8790,14 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             sel = [self._grid.row(it) for it in self._grid.selectedItems()]
             p = QPainter(pm)
             p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-            p.setBrush(QColor(255, 69, 115, 120))
-            p.setPen(QPen(QColor(SPEC_MAGENTA), 2))
             for i in sel:
                 if i < 0 or i >= len(self._engine_slots):
                     continue
                 d = self._engine_patch_rects.get((self._page, self._engine_slots[i]))
                 if d is None:
                     continue
-                self._draw_image_rect(p, d["x"], d["y"], d["x"] + d["w"],
-                                      d["y"] + d["h"])
+                _mark_selected(p, lambda: self._draw_image_rect(
+                    p, d["x"], d["y"], d["x"] + d["w"], d["y"] + d["h"]), 120)
             p.end()
         elif (self._mode_patches.isChecked()
                 and self._hl_patches.isChecked()
@@ -8793,14 +8807,13 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             if sel and geom:
                 p = QPainter(pm)
                 p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-                p.setBrush(QColor(255, 69, 115, 120))
-                p.setPen(QPen(QColor(SPEC_MAGENTA), 2))
                 for sid in sel:
                     box = geom.get(sid)
                     if box is None:
                         continue
                     x0, y0, x1, y1 = box
-                    self._draw_image_rect(p, x0, y0, x1 + 1, y1 + 1)
+                    _mark_selected(p, lambda: self._draw_image_rect(
+                        p, x0, y0, x1 + 1, y1 + 1), 120)
                 p.end()
         self._preview.set_base_pixmap(pm)
 
