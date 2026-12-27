@@ -7,7 +7,7 @@ parameters:
       labels:
         - "Druck Grau"
         - "Video Grau"
-        - "Druck RGB (empfohlen)"
+        - "Drucker-RGB (empfohlen)"
         - "Video RGB"
         - "CMYK"
         - "CMY"
@@ -25,10 +25,10 @@ parameters:
       tooltip_body: |
         Sagt ArgyllCMS, mit welchen Tinten (oder, bei einem Bildschirm, mit welchem Licht) dein Gerät arbeitet. Daraus wird jedes Messfeld gemischt, also jedes farbige Feld des Charts.
 
-        **Wenn du unsicher bist:** Wähle „Druck RGB“. Das ist für fast jeden üblichen Fotodrucker richtig, auch für einen mit acht oder zehn Tinten: Der Druckertreiber nimmt RGB-Farben entgegen und mischt die Tinten selbst.
+        **Wenn du unsicher bist:** Wähle „Drucker-RGB“. Das ist für fast jeden üblichen Fotodrucker richtig, auch für einen mit acht oder zehn Tinten: Der Druckertreiber nimmt RGB-Farben entgegen und mischt die Tinten selbst.
 
         **Die üblichen Möglichkeiten:**
-        • Druck RGB (-d2): ein Drucker, dem du über seinen normalen Treiber RGB-Bilder schickst.
+        • Drucker-RGB (-d2): ein Drucker, dem du über seinen normalen Treiber RGB-Bilder schickst.
         • CMYK (-d4): ein Drucker oder RIP (eine besondere Drucksoftware), dem du vier Tintenmengen schickst: Cyan, Magenta, Gelb und Schwarz. Stelle dann auch ein „Gesamt-Tintenlimit“ (-l) ein, sonst bekommen manche Messfelder bis zu 400 % Tinte.
         • CMY (-d5): drei Tinten, ohne eigenes Schwarz.
         • Druck Grau (-d0): ein einziger Graukanal.
@@ -67,13 +67,13 @@ parameters:
       tooltip_body: |
         Fügt dem Satz, den du unter „Gerätetyp“ (-d) gewählt hast, eine Tinte hinzu oder nimmt eine heraus: Eine Tinte, die schon im Satz ist, wird entfernt, eine andere wird hinzugefügt.
 
-        **Wenn du unsicher bist:** Lass es aus. Mit „Druck RGB“ brauchst du es nie.
+        **Wenn du unsicher bist:** Lass es aus. Mit „Drucker-RGB“ brauchst du es nie.
 
         **Wann du es brauchst:** nur wenn du bei deinem Drucker oder RIP (einer besonderen Drucksoftware) jede Tinte selbst ansteuern kannst und kein Eintrag unter „Gerätetyp“ genau deine Tinten hat. Ein Beispiel ist CMYK nur mit Orange dazu: Wähle CMYK und dann hier Orange.
 
         Jedes Farbmittel, das du einschaltest, öffnet eine weitere Zeile, insgesamt bis zu 11.
 
-        **Benutze es nicht mit „Druck RGB“.** Ein RGB-Drucker versteckt seine Tinten hinter dem Treiber, es gibt also nichts hinzuzufügen, und ArgyllCMS bricht dann mit einem Fehler ab, statt ein Chart zu erstellen.
+        **Benutze es nicht mit „Drucker-RGB“.** Ein RGB-Drucker versteckt seine Tinten hinter dem Treiber, es gibt also nichts hinzuzufügen, und ArgyllCMS bricht dann mit einem Fehler ab, statt ein Chart zu erstellen.
 
     "-f":
       name: "Gesamtanzahl Messfelder"
@@ -162,7 +162,7 @@ parameters:
 
         **Wenn du unsicher bist:** Lass es, wie es ist. Bei einem normalen Profil ist das 0. Steht „Lauftyp“ über den Tabs auf „Kalibrierung“, stellt ChromIQ es von selbst auf 20.
 
-        **Was du bekommst:** Mit „Druck RGB“ läuft jede Reihe vom Papierweiß zu einer vollen, reinen Farbe: zu Cyan, zu Magenta und zu Gelb. Mit CMYK bekommt jede Tinte ihre eigene Reihe, vom blanken Papier bis zur vollen Tinte.
+        **Was du bekommst:** Mit „Drucker-RGB“ läuft jede Reihe vom Papierweiß zu einer vollen, reinen Farbe: zu Cyan, zu Magenta und zu Gelb. Mit CMYK bekommt jede Tinte ihre eigene Reihe, vom blanken Papier bis zur vollen Tinte.
 
         **Wann du es benutzen würdest:** für ein Kalibrierungs-Chart, das nur aus diesen Reihen besteht, oder um jeden Kanal für sich anzusehen. Für eine feinere Kalibrierung schlägt ArgyllCMS 50 Stufen oder mehr vor. In einem normalen Chart beschreiben die gleichmäßig verteilten Messfelder auch diese Farben.
 
@@ -252,7 +252,7 @@ parameters:
       tooltip_body: |
         Wie viel Tinte ArgyllCMS höchstens auf ein Messfeld geben darf, alle Tinten zusammengezählt. Cyan und Schwarz mit je 100 % ergeben 200 %; volles CMYK wären 400 %.
 
-        **Mit „Druck RGB“ lass es aus.** Der Treiber begrenzt die Tinte selbst. Bei RGB zählt Papierweiß als 300 %, ein niedrigeres Limit macht hier also die weißen Messfelder des Charts grau, und das Profil ist verdorben.
+        **Mit „Drucker-RGB“ lass es aus.** Der Treiber begrenzt die Tinte selbst. Bei RGB zählt Papierweiß als 300 %, ein niedrigeres Limit macht hier also die weißen Messfelder des Charts grau, und das Profil ist verdorben.
 
         **Mit CMYK oder mehr Tinten stelle es ein.** Ohne Limit bekommen manche Messfelder bis zu 400 % Tinte, mehr als die meisten Papiere aufnehmen. Zu viel Tinte trocknet langsam, verschmiert, verläuft oder macht das Papier wellig, und solche Messfelder liefern auch schlechte Messwerte.
 
