@@ -71,7 +71,9 @@ def test_every_step_is_covered(qapp, step):
 def test_the_print_step_warns_about_colour_management(qapp):
     """The single most common way a first profile goes wrong."""
     html = getting_started_html()
-    assert "Colour management must be OFF" in html
+    assert "Print every page, without a profile" in html
+    assert "switch the printer's own colour adjustment off" in html
+    assert "leave the colour settings as they are" in html
 
 
 # ---- the alternative routes ---------------------------------------------

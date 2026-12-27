@@ -394,8 +394,8 @@ def test_the_offer_window_explains_its_buttons():
     from ui.tabs.tab_measure import TabMeasure
     src = inspect.getsource(TabMeasure._maybe_offer_existing_overlay)
     assert "What each button does" in src
-    assert "OK — applies the two choices" in src
-    assert "Cancel — changes nothing at all" in src
+    assert "OK: applies the two choices" in src
+    assert "Cancel: changes nothing at all" in src
 
 
 # --- 9. the overlay box is ON when it first appears ----------------------

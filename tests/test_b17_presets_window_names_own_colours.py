@@ -40,8 +40,8 @@ def test_the_help_explains_both_uses_of_own_colours():
                  "**From Profile Gamut:**", "**Why the two counts differ:**",
                  "**Which count applies:**",
                  "(Print Chart ▸ Colour: “Through the profile”)",
-                 "(Print Chart ▸ Colour: “Raw — no profile”)",
-                 "(“Raw — already converted”)",
+                 "(Print Chart ▸ Colour: “Raw”, with no profile)",
+                 "so it is printed raw; the Print Chart tab chooses that",
                  "this is one of the Verification charts",
                  "these are the Profiling charts with estimated colours"):
         assert part in h, part

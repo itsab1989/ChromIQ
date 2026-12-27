@@ -17,6 +17,16 @@ import pytest
 pytestmark = pytest.mark.usefixtures("qapp")
 
 
+def _english_keys():
+    """Every translatable English string of the code. Read from the code and
+    not from a catalogue, which can still hold an old text."""
+    import pathlib as _p
+    import sys
+    sys.path.insert(0, str(_p.Path(__file__).resolve().parent.parent / "scripts"))
+    import i18n_extract
+    return sorted(i18n_extract.extract_keys())
+
+
 def test_no_prebuilt_chart_offers_a_setup_to_load(prebuilt_bundles):
     """The invariant the sentence describes. If a prebuilt chart ever DOES
     carry a recipe this must fail, because the tooltip would then be lying.
@@ -39,22 +49,17 @@ def test_the_tooltip_explains_the_absence():
     Read from the CATALOGUE of translatable strings rather than by scanning
     source text, which found an unrelated comment with the same words.
     """
-    import json
-    import pathlib as _p
-
-    en = _p.Path(__file__).resolve().parent.parent / "data" / "i18n" / "de.json"
-    keys = json.loads(en.read_text(encoding="utf-8"))
-    tip = next((k for k in keys
-                if k.startswith("Load the full New-chart setup")), None)
+    tip = next((k for k in _english_keys()
+                if k.startswith("Loads the choices on this window")), None)
     assert tip, "the 'Load setup from preset' tooltip is not a translatable string"
 
     assert "by Pharmacist" not in tip, (
         "the tooltip says the by Pharmacist charts are not listed, and since "
         "4.3.1 all but one of them are (B8-1702)")
-    assert "layout but no editor setup" in tip, (
+    assert "has a page layout but no setup for this window" in tip, (
         "the tooltip does not say which presets it leaves out")
-    assert "no setup behind it" in tip, (
-        "the tooltip does not say WHY they are absent")
+    assert "that is missing here" in tip, (
+        "the tooltip does not say that this is about the missing ones")
     assert "Presets" in tip, "it does not say where to find them instead"
     for rotting in (" nine ", " ten ", " eight "):
         assert rotting not in tip, (
@@ -87,9 +92,8 @@ def test_the_tooltip_does_not_say_the_list_is_empty_while_built_ins_fill_it(qapp
     import pathlib as _p
     from ui.dialogs.ti2_relayout_dialog import _NewChartDialog
 
-    de = _p.Path(__file__).resolve().parent.parent / "data" / "i18n" / "de.json"
-    tip = next(k for k in json.loads(de.read_text(encoding="utf-8"))
-               if k.startswith("Load the full New-chart setup"))
+    tip = next(k for k in _english_keys()
+               if k.startswith("Loads the choices on this window"))
     assert "stays empty" not in tip, tip
     assert "built-in ones, marked ★" in tip, tip
     listed = _NewChartDialog._available_preset_recipes(
@@ -112,7 +116,7 @@ def test_every_translation_calls_a_preset_by_its_own_catalogue_word():
     checked = 0
     for f in sorted(root.glob("*.json")):
         cat = json.loads(f.read_text(encoding="utf-8"))
-        key = next((k for k in cat if k.startswith("Load the full New-chart setup")),
+        key = next((k for k in cat if k.startswith("Loads the choices on this window")),
                    None)
         if key is None or not cat.get("Preset"):
             continue

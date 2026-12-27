@@ -122,7 +122,11 @@ def test_the_english_text_never_says_print_through_the_profile():
 def test_the_english_text_says_print_it_like_a_profiling_chart(where):
     text = _english_texts()[where].lower()
     assert "same way as a profiling chart" in text
-    assert "colour management off" in text
+    # The help (4.3.132) says it in the words of the Print Chart tab: nothing
+    # to set on a Mac, the printer's own colour adjustment off on Windows.
+    assert ("colour management off" in text
+            or ("leave the colour settings as they are" in text
+                and "colour adjustment off" in text))
     assert "no profile" in text
 
 
