@@ -22,6 +22,7 @@ blocks the UI; large images are downsampled by the caller to bound runtime.
 """
 from __future__ import annotations
 
+import struct
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -126,6 +127,40 @@ def find_colorspace_profile(name: str, settings) -> Path | None:
     return None
 
 
+def _v4_as_v2(profile: Path, work_dir: Path) -> "Path | None":
+    """A version 4 picture profile rewritten as version 2 for ArgyllCMS, or
+    None when that cannot be done exactly.
+
+    iPhones save their pictures in Display P3 with a profile of version 4, and
+    those pictures used to be worked out as sRGB. The profile is not
+    recognised by its name or by its colours: its own primaries, white point
+    and tone curves are carried over (`icc_convert.to_v2`), so every profile
+    that consists of exactly these comes out right. One that holds a table of
+    colours as well (``A2B``, ``D2B``) may mean something else than its
+    primaries say, and is left alone."""
+    from workflow.icc_convert import NotConvertible, to_v2
+    from workflow.icc_info import IccParseError
+    try:
+        data = profile.read_bytes()
+        if data[20:24] != b"XYZ ":
+            return None
+        count = int.from_bytes(data[128:132], "big")
+        tags = [data[132 + 12 * i:136 + 12 * i] for i in range(min(count, 200))]
+        if any(t[:3] in (b"A2B", b"D2B") for t in tags):
+            return None
+        made = to_v2(profile)
+        out = work_dir / "source_v2.icc"
+        try:
+            out.write_bytes(made.read_bytes())
+        finally:
+            made.unlink(missing_ok=True)
+        return out
+    except (NotConvertible, IccParseError, OSError, ValueError,
+            IndexError, struct.error) as exc:
+        log.info("the picture's v4 profile cannot be carried over: %s", exc)
+        return None
+
+
 def resolve_source_profile(
     image_path: Path, source_choice: str, settings, work_dir: Path,
     custom_path: Path | None = None,
@@ -133,8 +168,10 @@ def resolve_source_profile(
     """Return ``(profile_path, note)`` for the image's source colour space.
 
     ``source_choice`` is "embedded", "srgb", "adobergb", "p3", "prophoto" or
-    "custom". For "embedded" we pull the image's embedded ICC; if it's absent or
-    ICC v4 (Argyll can't read v4) we fall back to sRGB and say so in ``note``.
+    "custom". For "embedded" we pull the image's embedded ICC; if it's absent we
+    fall back to sRGB and say so in ``note``. Argyll can't read ICC v4: such a
+    profile is rewritten as v2 (:func:`_v4_as_v2`), and only one that cannot be
+    carried over exactly falls back to sRGB.
     For "custom" we use ``custom_path`` (the profile the user browsed to).
     Named profiles are found in Argyll's ``ref`` folder or, failing that, in
     ChromIQ's bundled copy — so this works even when Argyll's ``ref`` is missing.
@@ -152,6 +189,9 @@ def resolve_source_profile(
         if not custom_path.exists():
             return srgb, tr("the colour-space profile you chose is missing — assumed sRGB")
         if is_v4(custom_path):
+            v2 = _v4_as_v2(custom_path, work_dir)
+            if v2 is not None:
+                return v2, tr("using the colour-space profile you chose")
             return srgb, tr("the colour-space profile you chose is ICC v4 (unreadable) — assumed sRGB")
         return custom_path, tr("using the colour-space profile you chose")
 
@@ -165,6 +205,9 @@ def resolve_source_profile(
             emb.write_bytes(profile_bytes)
             from workflow.icc_info import is_v4
             if is_v4(emb):
+                v2 = _v4_as_v2(emb, work_dir)
+                if v2 is not None:
+                    return v2, tr("using the image's embedded profile")
                 return srgb, tr("the image's embedded profile is ICC v4 (unreadable) — assumed sRGB")
             return emb, tr("using the image's embedded profile")
         return srgb, tr("no embedded profile — assumed sRGB")
