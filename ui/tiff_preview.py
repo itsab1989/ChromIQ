@@ -4983,8 +4983,8 @@ class TiffPreview(QWidget):
         for i, code in enumerate(codes):
             cb = QCheckBox(code.upper(), self._ink_row)
             cb.setChecked(True)
-            cb.setToolTip(tr("Show or hide this ink in the preview — the "
-                             "file itself is untouched."))
+            cb.setToolTip(tr("Show or hide this ink in the preview; the file "
+                             "itself is untouched."))
             cb.toggled.connect(self._on_ink_toggle)
             self._ink_checks_bar.addWidget(cb)
             self._ink_checks.append(cb)
@@ -8159,9 +8159,9 @@ class TiffPreview(QWidget):
                 if idx >= 0:
                     self.setCursor(Qt.CursorShape.PointingHandCursor)
                     if self._stripe_read_map.get(idx):
-                        self.setToolTip(tr("Click to jump to this strip. It "
-                                           "has already been read — clicking "
-                                           "lets you measure it again."))
+                        self.setToolTip(tr("Click to jump to this strip. It has "
+                                           "already been read; clicking lets you "
+                                           "measure it again."))
                     else:
                         self.setToolTip(tr("Click to jump to this strip and "
                                            "measure it next."))

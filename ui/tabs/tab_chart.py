@@ -4982,7 +4982,7 @@ _OVERRIDE_TARGEN_TIP = (
     "which colours get printed.\n\n"
     "Important: targen decides WHICH colours are on the chart. The moment you "
     "change anything here, ChromIQ can no longer reuse the preset's carefully "
-    "chosen patches — it will build a brand-new set of colours from scratch. The "
+    "chosen patches: it will build a brand-new set of colours from scratch. The "
     "chart is still perfectly valid, but it will NOT be the same as the preset, "
     "and the preset's hand-tuning no longer applies.\n\n"
     "Leave this unticked unless you specifically need a different patch set."
@@ -4991,14 +4991,14 @@ _OVERRIDE_PRINTTARG_TIP = (
     "Edit the page layout (printtarg settings)\n\n"
     "This preset is already arranged on the page for you, so the printtarg "
     "settings above are locked. Tick this box if you'd like to re-arrange the "
-    "same patches differently — for example a different paper size, margin or "
+    "same patches differently, for example a different paper size, margin or "
     "patch size.\n\n"
     "Good news: changing only these layout settings keeps the preset's exact "
     "colour patches. ChromIQ simply re-lays that same set of colours onto the "
     "page using your new settings.\n\n"
-    "(To change the colours themselves, use the \"Edit patch recipe\" box on the "
-    "targen panel instead — but note that produces a different, non-matching set "
-    "of patches.)"
+    "(To change the colours themselves, use the \"Edit patch recipe\" box on "
+    "the targen panel instead, but note that produces a different, non-matching "
+    "set of patches.)"
 )
 # Pop-up shown the moment the user ticks an override box.
 _OVERRIDE_TARGEN_POPUP_TITLE = "Editing the patch recipe"
@@ -5006,9 +5006,10 @@ _OVERRIDE_TARGEN_POPUP_BODY = (
     "You've unlocked the patch-recipe (targen) settings for this preset.\n\n"
     "What this means:\n"
     "The preset includes a carefully prepared set of colour patches. As long as "
-    "you don't touch the targen settings, ChromIQ keeps using that exact set.\n\n"
+    "you don't touch the targen settings, ChromIQ keeps using that exact set.\n"
+    "\n"
     "The moment you change a targen value, ChromIQ can no longer reuse the "
-    "preset's patches — when you click \"Generate Chart\" it will create a "
+    "preset's patches: when you click \"Generate Chart\" it will create a "
     "completely new set of colours from scratch. The new chart is perfectly "
     "valid, but it will be DIFFERENT from the preset, and the preset's careful "
     "tuning no longer applies.\n\n"
@@ -5018,13 +5019,13 @@ _OVERRIDE_TARGEN_POPUP_BODY = (
 _OVERRIDE_PRINTTARG_POPUP_TITLE = "Editing the page layout"
 _OVERRIDE_PRINTTARG_POPUP_BODY = (
     "You've unlocked the page-layout (printtarg) settings.\n\n"
-    "Changing these re-arranges the SAME colour patches on the page — a "
+    "Changing these re-arranges the SAME colour patches on the page: a "
     "different paper size, margins, patch size and so on. The colours "
     "themselves stay exactly as the preset intended, so this is safe to do.\n\n"
     "When you click \"Generate Chart\", ChromIQ re-lays the preset's patch set "
     "onto the page using your new layout settings.\n\n"
-    "(If you also unlock and change the patch-recipe settings, that's different "
-    "— it produces a new set of colours that won't match the preset.)"
+    "(If you also unlock and change the patch-recipe settings, that's "
+    "different: it produces a new set of colours that won't match the preset.)"
 )
 
 
@@ -6633,49 +6634,48 @@ def _gamut_size_help_body() -> str:
 
 _GAMUT_MARGIN_HELP_TITLE = "How close to the edge of the printable range to go"
 _GAMUT_MARGIN_HELP_BODY = (
-    "Your profile describes a range of printable colours, and that range "
-    "has an edge. Right at the edge, even a good profile struggles: the "
-    "maths gets less reliable, the printer lays down the most ink, and two "
-    "prints of the same patch differ the most. A colour can be technically "
-    "printable yet unreliable to hit.\n\n"
-    "**Stay safely inside (recommended).** Keeps targets "
-    "away from the very edge of what your printer and paper can do. Best "
-    "for judging profile quality: differences you measure are the "
-    "profile's doing, not the edge's.\n\n"
+    "Your profile describes a range of printable colours, and that range has an "
+    "edge. Right at the edge, even a good profile struggles: the maths gets "
+    "less reliable, the printer lays down the most ink, and two prints of the "
+    "same patch differ the most. A colour can be technically printable yet "
+    "unreliable to hit.\n\n"
+    "**Stay safely inside (recommended).** Keeps targets away from the very "
+    "edge of what your printer and paper can do. Best for judging profile "
+    "quality: differences you measure are the profile's doing, not the "
+    "edge's.\n\n"
     "**Use the full printable range.** Includes colours right up to the edge. "
-    "Useful when you want to know how the profile behaves at its limits — "
-    "expect higher errors there, and expect them to vary more between "
-    "prints.\n\n"
-    "Whichever you choose is written into the chart's stored reference and "
-    "onto the report, so two sets of figures are never compared without "
-    "knowing which rule made them.\n\n"
-    "The eight cube corners ignore this setting on purpose: they measure "
-    "how far your ink and paper reach, so pulling them inward would defeat "
-    "them. They are reported in their own section, never mixed into the "
-    "accuracy figures.\n\n"
+    "Useful when you want to know how the profile behaves at its limits: expect "
+    "higher errors there, and expect them to vary more between prints.\n\n"
+    "Whichever you choose is written into the chart's stored reference and onto "
+    "the report, so two sets of figures are never compared without knowing "
+    "which rule made them.\n\n"
+    "The eight cube corners ignore this setting on purpose: they measure how "
+    "far your ink and paper reach, so pulling them inward would defeat them. "
+    "They are reported in their own section, never mixed into the accuracy "
+    "figures.\n\n"
     "**Default:** stay safely inside."
 )
 
 _GAMUT_INTENT_HELP_TITLE = "Which rendering intent builds this chart"
 _GAMUT_INTENT_HELP_BODY = (
-    "When this chart is made, ChromIQ asks your profile for the ink "
-    "amounts that produce each reference colour, and the rendering intent "
-    "is the rule for that question — chosen here, once, and used both for "
-    "building the chart and for reading its measurement, so the two can "
-    "never disagree.\n\n"
+    "When this chart is made, ChromIQ asks your profile which colour values the "
+    "printer needs for each reference colour. The rendering intent is the rule "
+    "for that question. You choose it here, once, and it is used both for "
+    "building the chart and for reading its measurement, so the two can never "
+    "disagree.\n\n"
     "**Absolute colorimetric (recommended).** The paper's own shade counts as "
-    "part of every colour. A warm or blueish paper shows up in the "
-    "figures, exactly as it does in the commercial verification practice "
-    "this module replaces — so choose this when you want numbers you can "
-    "set beside figures produced that way.\n\n"
+    "part of every colour. A warm or blueish paper shows up in the figures, "
+    "exactly as it does in the commercial verification practice this module "
+    "replaces, so choose this when you want numbers you can set beside figures "
+    "produced that way.\n\n"
     "**Media-relative (relative colorimetric).** The paper's white is treated "
-    "as white, and every colour is judged relative to it. This isolates "
-    "the profile's accuracy from the paper's tint, so it best answers “is "
-    "my profile accurate?” on its own terms. The numbers come out lower on "
-    "warm or brightened papers — not because anything is better, but "
-    "because the paper is no longer counted against the profile.\n\n"
-    "Your choice is stored in the chart's reference file and printed on "
-    "the report.\n\n"
+    "as white, and every colour is judged relative to it. This isolates the "
+    "profile's accuracy from the paper's tint, so it best answers “is my "
+    "profile accurate?” on its own terms. The numbers come out lower on warm or "
+    "brightened papers, not because anything is better, but because the paper "
+    "is no longer counted against the profile.\n\n"
+    "Your choice is stored in the chart's reference file and printed on the "
+    "report.\n\n"
     "**Default:** absolute colorimetric."
 )
 
@@ -7053,7 +7053,7 @@ class TabChart(QWidget):
         self._load_ti1_btn.setToolTip(
             tr("Load patch set.\n"
                "Open an existing chart layout (its patch set) and lay it\n"
-               "out — targen is skipped. Accepts an Argyll .ti1, or an\n"
+               "out; targen is skipped. Accepts an Argyll .ti1, or an\n"
                "i1Profiler RGB set (.pxf or CGATS .txt), which are\n"
                "converted to .ti1 automatically."))
         self._load_ti1_btn.clicked.connect(self._on_load_ti1)
@@ -8368,39 +8368,22 @@ class TabChart(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
-        # Calibration target option (hidden until calibration mode is enabled)
-        self._cal_target_grp = QGroupBox(tr("Calibration Chart"), w)
-        cal_tgt_layout = QVBoxLayout(self._cal_target_grp)
-        cal_tgt_row = QHBoxLayout()
-        self._cal_target_check = QCheckBox(tr("Create chart for calibration"), w)
-        cal_tgt_row.addWidget(self._cal_target_check)
-        cal_tgt_row.addStretch()
-        cal_tgt_row.addWidget(TooltipButton(
-            tr("Create Chart for Calibration"),
-            tr("Use this before running printcal to create a printer linearisation curve.\n\n"
-            "**When enabled:**\n"
-            "  • Output files are prefixed with 'cal_' (e.g. cal_MyChart.ti1)\n"
-            "  • Patch count is set to 0 (auto), white and black patches set to 0\n"
-            "  • Single channel steps set to 20, randomisation disabled\n"
-            "  • Good distribution (-G) is disabled\n\n"
-            "Generate the chart, print it, and measure it. The resulting cal_*.ti3\n"
-            "file is automatically routed to the Create Calibration File module\n"
-            "in the Calibration & Profiling tab.\n\n"
-            "Existing cal_* files in your working folder are preserved when this\n"
-            "option is OFF, so your .cal file survives the next chart generation."),
-            w,
-            min_width=560,
-        ))
-        cal_tgt_layout.addLayout(cal_tgt_row)
-
+        # The line "Calibration file found: …" (`_check_for_cal_file`). It stood
+        # in the group "Create chart for calibration", which #137 retired for
+        # the bar's Run type and which has been hidden in every mode since;
+        # 4.3.132 removed that group. The line itself stays hidden as before:
+        # its holder is never shown.
+        self._cal_status_holder = QWidget(w)
+        cal_status_layout = QVBoxLayout(self._cal_status_holder)
+        cal_status_layout.setContentsMargins(0, 0, 0, 0)
         self._cal_status_lbl = QLabel("", w)
         self._cal_status_lbl.setWordWrap(True)
         set_ink(self._cal_status_lbl, "#56d6a5", " font-size: 11px;")
         self._cal_status_lbl.setVisible(False)
-        cal_tgt_layout.addWidget(self._cal_status_lbl)
+        cal_status_layout.addWidget(self._cal_status_lbl)
 
-        self._cal_target_grp.setVisible(False)
-        layout.addWidget(self._cal_target_grp)
+        self._cal_status_holder.setVisible(False)
+        layout.addWidget(self._cal_status_holder)
 
         # Output (target name)
         # COLLAPSIBLE, OPEN BY DEFAULT (Knut, #182 5845588201, B8-1311):
@@ -8763,8 +8746,8 @@ class TabChart(QWidget):
         self._preset_reveal_btn.setIconSize(QSize(14, 14))
         self._preset_reveal_btn.setToolTip(
             tr("Open this tab's presets folder in {manager}.\n"
-            "Each preset is a plain .json file — copy one to a colleague\n"
-            "and they can drop it into their own folder to share.").format(manager=file_manager_name())
+               "Each preset is a plain .json file: copy one to a colleague\n"
+               "and they can drop it into their own folder to share.").format(manager=file_manager_name())
         )
         self._preset_reveal_btn.clicked.connect(
             lambda: reveal_in_file_manager(tab_dir("create_chart"))
@@ -9368,9 +9351,6 @@ class TabChart(QWidget):
         self._preset_add_btn.clicked.connect(self._on_preset_save)
         self._preset_del_btn.clicked.connect(self._on_preset_delete)
         self._manual_target_name_edit.textChanged.connect(self._check_for_cal_file)
-        self._cal_target_check.toggled.connect(self._on_cal_target_toggled)
-        # Cal-target prefix changes the displayed name — refresh the preview too.
-        self._cal_target_check.toggled.connect(self._refresh_manual_command_preview)
 
         # ChromIQ layout panel (engine on): the full per-chart layout mirror,
         # replacing the printtarg controls. Hidden when the engine is off.
@@ -10273,7 +10253,7 @@ class TabChart(QWidget):
                 )
             else:
                 info = (
-                    tr("Manual mode — your current configuration ({notes}):").format(
+                    tr("Manual mode: your current configuration ({notes}):").format(
                         notes=" · ".join(notes))
                     + f"\ntargen {' '.join(targen_args)}"
                     + f"\n{_layout_cmd()}"
@@ -11257,15 +11237,12 @@ class TabChart(QWidget):
     def set_calibration_mode(self, enabled: bool) -> None:
         """Show/hide calibration-specific UI and lock to manual mode when enabled.
 
-        The "Create chart for calibration" checkbox is retired (#137): the bar's
-        Run type says whether a chart is a calibration chart, and two controls
-        for one state is the confusion this removes. Its group stays hidden in
-        both modes.
+        There is no checkbox "Create chart for calibration" any more (#137): the
+        bar's Run type says whether a chart is a calibration chart, and two
+        controls for one state is the confusion that removed.
         """
         self._cal_options_on = bool(enabled)
         self._mode_row_widget.setVisible(not enabled)
-        self._cal_target_grp.setVisible(False)
-        self._cal_target_check.setChecked(False)
         if enabled:
             self._switch_mode("manual")
             self._check_for_cal_file(self._manual_target_name_edit.text())
@@ -11454,16 +11431,10 @@ class TabChart(QWidget):
         """Return the file stem as it will appear in the targen/printtarg
         command preview.
 
-        Under the per-run folder layout the file stem is fixed: ``calibration``
-        when the Calibration Target checkbox is active (manual mode only),
-        otherwise ``chart``. The user's project name is the *folder* name, not
-        the file stem, so it no longer appears on the command line.
+        Under the per-run folder layout the file stem is fixed: ``chart``. The
+        user's project name is the *folder* name, not the file stem, so it no
+        longer appears on the command line.
         """
-        if mode == "manual" and getattr(self, "_cal_target_check", None) is not None:
-            grp = getattr(self, "_cal_target_grp", None)
-            if (self._cal_target_check.isChecked()
-                    and grp is not None and grp.isVisible()):
-                return "calibration"
         return "chart"
 
     #: What a calibration chart is: a plain ramp of one channel at a time.
@@ -11604,10 +11575,6 @@ class TabChart(QWidget):
         # Last row first, then the first — so the whole block lands in view.
         _reveal("-s", 140)
         _reveal("-f", 40)
-
-    def _on_cal_target_toggled(self, checked: bool) -> None:
-        """Kept for the retired checkbox's call sites; the run type drives it."""
-        self._apply_calibration_knobs(bool(checked))
 
     def _make_lineedit(self, text: str, parent: QWidget) -> Any:
         # Target-name fields support a locked, auto-updated descriptive prefix
@@ -11902,7 +11869,7 @@ class TabChart(QWidget):
         btn.setToolTip(
             tr("Load profile.\n"
                "Reopen a printer profile you started earlier to carry on\n"
-               "with it — its chart, measurements and any profile are\n"
+               "with it: its chart, measurements and any profile are\n"
                "all where you left them. Pick the project's “project.json”\n"
                "file under your ChromIQ folder."))
         btn.clicked.connect(self._load_existing_profile)
@@ -17276,19 +17243,21 @@ class TabChart(QWidget):
     @staticmethod
     def _auto_suffix_tooltip() -> str:
         return tr(
-            "Names this preset after its chart layout, so layout presets sort and read "
-            "clearly together. With this on, ChromIQ leads the name with the layout's "
-            "key details — instrument, paper size, patch count, pages and orientation — "
-            "as a locked prefix, then you add your own detail after. So the name begins "
-            "“i1Pro-A4-484p-1page-Portrait-” and you just add what tells this layout "
-            "apart from your others.\n\n"
-            "Add a detail about the layout itself — for example a variant or revision "
-            "(“v2”), how it was built (“denser”, “no-greys”), or a date. There's no need "
-            "to repeat printer or paper here: those name the finished profile, not the "
-            "chart layout.\n\n"
-            "The prefix updates on its own as you change the settings and can't be "
-            "edited directly — click the field and your cursor lands right after it, "
-            "ready to type. Turn the option off to name the preset entirely yourself."
+            "Names this preset after its chart layout, so layout presets sort "
+            "and read clearly together. With this on, ChromIQ leads the name "
+            "with the layout's key details (instrument, paper size, patch "
+            "count, pages and orientation) as a locked prefix, then you add "
+            "your own detail after. So the name begins "
+            "“i1Pro-A4-484p-1page-Portrait-” and you just add what tells this "
+            "layout apart from your others.\n\n"
+            "Add a detail about the layout itself, for example a variant or "
+            "revision (“v2”), how it was built (“denser”, “no-greys”), or a "
+            "date. There's no need to repeat printer or paper here: those name "
+            "the finished profile, not the chart layout.\n\n"
+            "The prefix updates on its own as you change the settings and can't "
+            "be edited directly: click the field and your cursor lands right "
+            "after it, ready to type. Turn the option off to name the preset "
+            "entirely yourself."
         ) + "\n\n" + tr(
             # Knut, 2026-09-10, asked for the rule to be implemented "and also
             # explain this in the help icon". This is that explanation, kept as
@@ -17310,24 +17279,23 @@ class TabChart(QWidget):
         deliberately says nothing about chart-layout naming (that lives in Save
         Preset and the editor's Save As)."""
         return tr(
-            "The name of this whole profiling project — think of it as the job's "
-            "title. It becomes the project folder on disk, the base name of every "
-            "file ChromIQ makes along the way (chart, measurements, the finished "
-            "ICC profile) and the profile's own embedded description — so what "
-            "you see later in, for example, macOS ColorSync Utility matches the "
-            "folder and files exactly.\n\n"
-            "(The “printer profile” itself is the .icc / .icm file this project "
-            "produces at the end. Naming the project after the printer and paper "
-            "keeps that file easy to recognise.)\n\n"
-            "Choose a name that identifies this printer and paper at a glance. "
-            "A good name describes the printer (name or abbreviation), the paper "
-            "(type/id and substrate such as glossy or matte), the colour space, "
-            "the measurement instrument and the profile quality — e.g. "
-            "Canon_Pro1000_PhotoRagBaryta_RGB_i1Pro3_High. Use underscores or "
-            "dashes instead of spaces.\n\n"
-            "You can rename it later: change the name here and ChromIQ offers to "
-            "rename the folder and files to match — until the profile has been "
-            "built, after which you copy it to a new name instead.")
+            "The name of the whole job. It becomes the name of the project "
+            "folder, of the chart, the measurement and the finished ICC "
+            "profile, and it is the name other programs show in their profile "
+            "lists.\n\n"
+            "**A good name** says what you will want to recognise later: the "
+            "printer, the paper and, if you use more than one, the ink set. For "
+            "example “Canon PRO-300 Hahnemuehle Photo Rag 308”.\n\n"
+            "**Spaces are fine:** they become hyphens in the folder name.\n\n"
+            "**Leave out** the date and the number of patches. ChromIQ records "
+            "both itself. What makes one run different from the next, such as "
+            "the print quality or the measuring instrument, belongs in the run "
+            "description.\n\n"
+            "**You can rename it later:** change the name here, and ChromIQ "
+            "offers to rename the folder and the files to match. Once the "
+            "profile has been built, its name is fixed, because it is written "
+            "inside the profile. You then copy the project to a new name "
+            "instead.")
 
     def _active_name_field(self):
         manual = self._manual_btn is not None and self._manual_btn.isChecked()
@@ -18168,8 +18136,8 @@ class TabChart(QWidget):
         self._toggle_name_prefix(edit, preset_suffix_cb.isChecked(), self._name_prefix())
         if prefilled_from_target:
             name_hint = QLabel(
-                tr("Suggested from this chart's layout — add a detail to tell it "
-                "apart from your other layout presets."),
+                tr("Suggested from this chart's layout: add a detail to tell it "
+                   "apart from your other layout presets."),
                 dlg)
             name_hint.setWordWrap(True)
             name_hint.setObjectName("info")
@@ -20114,7 +20082,7 @@ class TabChart(QWidget):
         lay.addWidget(heading)
         body = QLabel(
             tr("So every tab agrees on what you're working with, the Create "
-               "Chart tab now mirrors this loaded chart — “{name}”. Its patch "
+               "Chart tab now mirrors this loaded chart, “{name}”. Its patch "
                "recipe and page layout are shown locked, because the chart "
                "already exists; ChromIQ won't change it.\n\n"
                "Nothing you built before is lost: any chart you'd generated "
@@ -20124,12 +20092,11 @@ class TabChart(QWidget):
                "If you'd like to build a NEW chart starting from these "
                "settings, tick the “Edit patch recipe (override preset)” or "
                "“Edit page layout (override preset)” checkbox in the Create "
-               "Chart tab, make your changes, and click “Generate Chart” — the "
+               "Chart tab, make your changes, and click “Generate Chart”: the "
                "loaded chart stays untouched. For charts made with the ChromIQ "
-               "layout engine, "
-               "the panels really do show the chart's own creation settings "
-               "— patch size, spacers, margins, seed, notes and patch count "
-               "are all restored from the chart itself.").format(name=ti2_path.name),
+               "layout engine, the panels really do show the chart's own "
+               "creation settings: patch size, spacers, margins, seed, notes "
+               "and patch count are all restored from the chart itself.").format(name=ti2_path.name),
             dlg)
         body.setWordWrap(True)
         lay.addWidget(body)
@@ -22929,9 +22896,7 @@ class TabChart(QWidget):
             # current run folder (stem "chart"). The project folder is always
             # base_name; the file stem no longer carries a cal_ prefix.
             # WHERE THE BUILD GOES: cal/ or the run folder. Driven by the bar's Run
-            # type (#137); the old "Create chart for calibration" checkbox is kept
-            # only as a fallback for a window with no bar attached, so a build can
-            # never silently lose its calibration routing.
+            # type (#137).
             # The same answer `_cal_now` gave above every preset branch, asked
             # again here because the name and rename windows sit in between.
             cal_target_active = self._calibration_selected()
@@ -26126,14 +26091,12 @@ class TabChart(QWidget):
         and profile into ``old/`` (Knut #182 5964478612, his run4 at 02:27:01).
         calibration_run_type §4.2: Run type = Calibration sets ``cal_target``;
         §4.4: ``cal/`` gets a run's protection, and a run gets it from ``cal/``.
-        The old checkbox is the fallback for a window with no bar attached.
+        A window with no bar attached builds a profiling chart.
         """
         ctl = getattr(self, "_target_ctl", None)
-        if ctl is not None:
-            return bool(getattr(ctl.target, "is_calibration", bool)())
-        return bool(hasattr(self, "_cal_target_check")
-                    and self._cal_target_check.isChecked()
-                    and self._cal_target_grp.isVisible())
+        if ctl is None:
+            return False
+        return bool(getattr(ctl.target, "is_calibration", bool)())
 
     def _refuse_in_calibration(self, what: str) -> bool:
         """Say no to a build that can only go into a profiling run.
@@ -26603,9 +26566,9 @@ class TabChart(QWidget):
         _plus8 = QLabel(tr("+ 8"), count_w)
         set_ink(_plus8, "#909090", level="faint")
         _plus8.setToolTip(tr(
-            "The 8 cube corners — paper white, black and the six primary and "
-            "secondary ink corners — are always added on top of the number "
-            "you choose here, so the chart's total is this number + 8."))
+            "The 8 cube corners (paper white, black and the six primary and "
+            "secondary ink corners) are always added on top of the number you "
+            "choose here, so the chart's total is this number + 8."))
         cw.addWidget(_plus8)
         # Auto (Basti, 2026-08-09): fill the number of PAGES chosen in the
         # layout section below — the same idea as Manual's Auto patch count,
@@ -26670,9 +26633,9 @@ class TabChart(QWidget):
         nl.setContentsMargins(2, 0, 9, 0)
         nl.setSpacing(10)
         note = QLabel(tr(
-            "The sheet itself is laid out with the MANUAL module's settings — "
-            "printtarg or the ChromIQ layout engine, with every option you "
-            "set there. This module only chooses the colours."), note_row)
+            "The sheet itself is laid out with the MANUAL module's settings: "
+            "printtarg or the ChromIQ layout engine, with every option you set "
+            "there. This module only chooses the colours."), note_row)
         note.setWordWrap(True)
         note.setStyleSheet("color: #9a9a9a; background: transparent;")
         nl.addWidget(note, 1)
@@ -28321,7 +28284,7 @@ class TabChart(QWidget):
             "No chart for this profile run yet.\n\n"
             "Choose your chart options above and click “Generate Chart” to make "
             "it. (If you had a chart here before, its files may have been moved "
-            "or deleted — just create it again.)")
+            "or deleted; just create it again.)")
 
     def _on_target_changed(self) -> None:
         """Switch the tab to another run's chart, and leave the live preview

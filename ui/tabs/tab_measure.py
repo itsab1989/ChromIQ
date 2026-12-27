@@ -162,7 +162,7 @@ def make_scanner_target_row(parent, checked: bool, *, accent: str = "#56d6a5",
         0, Qt.AlignmentFlag.AlignVCenter)
     outer.addLayout(top)
 
-    hint = QLabel(tr("For scanning — or photographing — the printed chart to "
+    hint = QLabel(tr("For scanning (or photographing) the printed chart to "
                      "profile your scanner or camera; not needed for printer "
                      "profiling."), row)
     hint.setWordWrap(True)
@@ -401,9 +401,9 @@ def _REREAD_TOOLTIP() -> str:
     not properly explain the consequences when clicking them")."""
     return tr(
         "Goes back to the chart so you can read single strips again.\n\n"
-        "Everything you have already measured stays exactly as it is — a strip "
-        "you do not read again keeps the reading it has. Only the strips you "
-        "do read are replaced.\n\n"
+        "Everything you have already measured stays exactly as it is: a strip "
+        "you do not read again keeps the reading it has. Only the strips you do "
+        "read are replaced.\n\n"
         "Strips you re-read in this session are marked in the preview, so you "
         "can see what you have done. When you have finished, press Stop: your "
         "measurement is saved either way, and because the chart is already "
@@ -1585,10 +1585,10 @@ _PRECOND_TIP_BODY = (
 # #134: tooltip for the "Show overlay from existing measurement" toggle.
 _OVERLAY_TIP_BODY = (
     "Paints the colours from a measurement you already made onto the chart in "
-    "the preview — each patch split between the colour the chart EXPECTED and "
+    "the preview, each patch split between the colour the chart EXPECTED and "
     "what your instrument actually MEASURED, with the far-off ones outlined. It "
-    "reads the .ti3 measurement file sitting next to this chart, so you can look "
-    "back at how a print turned out without measuring it again.\n\n"
+    "reads the .ti3 measurement file sitting next to this chart, so you can "
+    "look back at how a print turned out without measuring it again.\n\n"
     "This option appears only when a measurement (.ti3) is found for the loaded "
     "chart. If the measurement came from a different chart (no matching patch "
     "layout), open it in Tools ▸ Inspect a measurement to see the numbers "
@@ -3625,7 +3625,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         continue
                     cb.setToolTip(tr(
                         "This chart was made for the CR30, and ChromIQ reads "
-                        "that instrument one patch at a time — it has no strip "
+                        "that instrument one patch at a time: it has no strip "
                         "reading to offer. So patch-by-patch is switched on for "
                         "you and cannot be turned off here; the box is ticked "
                         "so you can see the mode the measurement is really "
@@ -3883,10 +3883,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # here and the one on the Print tab. The reveal-folder icon stays.
         self._reveal_btn = RevealFolderButton(_TAB_COLOR, top_widget)
         self._reveal_btn.setToolTip(tr(
-            "Open this chart's folder in {manager} — where "
-            "the chart, its measurements and the finished profile all live. "
-            "Handy for finding the printable pages, or the ICC profile after "
-            "you build it.").format(manager=file_manager_name()))
+            "Open this chart's folder in {manager}, where the chart, its "
+            "measurements and the finished profile all live. Handy for finding "
+            "the printable pages, or the ICC profile after you build it.").format(manager=file_manager_name()))
         self._reveal_btn.clicked.connect(self._reveal_chart_folder)
         _hdr_trailing = QWidget(top_widget)
         _ht = QHBoxLayout(_hdr_trailing)
@@ -4930,8 +4929,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         set_folder_icon(self._m_preset_reveal_btn, "folder_measure")
         self._m_preset_reveal_btn.setToolTip(
             tr("Open this tab's presets folder in {manager}.\n"
-            "Each preset is a plain .json file — copy one to a colleague\n"
-            "and they can drop it into their own folder to share.").format(manager=file_manager_name())
+               "Each preset is a plain .json file: copy one to a colleague\n"
+               "and they can drop it into their own folder to share.").format(manager=file_manager_name())
         )
         self._m_preset_reveal_btn.clicked.connect(
             lambda: reveal_in_file_manager(tab_dir("measure"))
@@ -5479,8 +5478,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         lbl.setText(
             tr("Guided leaves these at their standard settings:") + "\n"
             + " · ".join(fixed) + "\n"
-            + tr("Need one of them? Switch to MANUAL at the top — "
-                 "it gives you every option."))
+            + tr("Need one of them? Switch to MANUAL at the top: it gives you "
+                 "every option."))
 
     def _make_manual_chartread_options(
             self, parent: QWidget,
@@ -6273,13 +6272,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         engine_on = self._engine_selected()
         intro = QLabel(tr(
             "A measurement (.ti3) already exists for this chart, so anything "
-            "you measure here builds on readings that are already saved. "
-            "Choose what you'd like to do — you can change either of these any "
-            "time from the options panel:") if engine_on else tr(
+            "you measure here builds on readings that are already saved. Choose "
+            "what you'd like to do; you can change either of these any time "
+            "from the options panel:") if engine_on else tr(
             "A measurement (.ti3) already exists for this chart, so anything "
-            "you measure here builds on readings that are already saved. "
-            "Choose what you'd like to do — you can change this any time from "
-            "the options panel:"), dlg)
+            "you measure here builds on readings that are already saved. Choose "
+            "what you'd like to do; you can change this any time from the "
+            "options panel:"), dlg)
         intro.setWordWrap(True)
         lay.addWidget(intro)
 
@@ -6324,8 +6323,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         show_cb.setChecked(bool(self._settings.get("overlay_prompt_show_overlay", True)))
         show_sub = QLabel(tr(
             "Each patch is split between the colour the chart EXPECTED and what "
-            "your instrument actually MEASURED, with the far-off ones outlined "
-            "— so you can see how the print turned out without measuring again."),
+            "your instrument actually MEASURED, with the far-off ones outlined, "
+            "so you can see how the print turned out without measuring again."),
             dlg)
         show_sub.setWordWrap(True); show_sub.setObjectName("overlay_note")
         show_sub.setStyleSheet(_info_css)
@@ -6359,7 +6358,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         resume_cb.setChecked(bool(_panel_resume) if _panel_resume is not None
                              else bool(self._settings.get("overlay_prompt_resume", False)))
         resume_sub = QLabel(tr(
-            "With this on, a new measurement re-uses the existing one — you only "
+            "With this on, a new measurement re-uses the existing one: you only "
             "scan the strips you want to update or add, and everything already "
             "measured is kept."), dlg)
         resume_sub.setWordWrap(True); resume_sub.setObjectName("overlay_note")
@@ -6382,18 +6381,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # for all windows."
         buttons_note = QLabel(tr(
             "What each button does:\n\n"
-            "•  OK — applies the two choices above to this chart. Nothing is "
+            "•  OK: applies the two choices above to this chart. Nothing is "
             "measured and nothing is written yet; you still press Start "
             "Measurement when you are ready.\n\n"
-            "•  Cancel — changes nothing at all. The chart stays loaded, your "
+            "•  Cancel: changes nothing at all. The chart stays loaded, your "
             "existing measurement is untouched, and both settings stay as they "
             "were. You can set either of them later in the options panel.")
             if engine_on else tr(
             "What each button does:\n\n"
-            "•  OK — applies the choice above to this chart. Nothing is "
-            "measured and nothing is written yet; you still press Start "
-            "Measurement when you are ready.\n\n"
-            "•  Cancel — changes nothing at all. The chart stays loaded, your "
+            "•  OK: applies the choice above to this chart. Nothing is measured "
+            "and nothing is written yet; you still press Start Measurement when "
+            "you are ready.\n\n"
+            "•  Cancel: changes nothing at all. The chart stays loaded, your "
             "existing measurement is untouched, and the setting stays as it "
             "was. You can set it later in the options panel."), dlg)
         buttons_note.setWordWrap(True)
@@ -10917,10 +10916,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         self._start_btn.setToolTip(tr(
             "There is no laid-out chart to measure. ChromIQ measures the "
-            "chart's .ti2 file, which says where every patch sits on the "
-            "sheet, and this run does not have one.\n\n"
-            "Create the chart in the “Create Chart” tab — or load a .ti2 with "
-            "“Open Chart File (.ti2)” — and this button becomes available."))
+            "chart's .ti2 file, which says where every patch sits on the sheet, "
+            "and this run does not have one.\n\n"
+            "Create the chart in the “Create Chart” tab, or load a .ti2 with "
+            "“Open Chart File (.ti2)”, and this button becomes available."))
 
     def _blocked_by_missing_chart_file(self) -> bool:
         """A last guard for the same thing, in case Start is reached anyway."""
@@ -20947,7 +20946,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         row.addWidget(self._import_file_lbl, stretch=1)
         from ui.file_drop import CONTEXT, FileDropTarget, with_drop_hint
         self._import_browse_btn = make_browse_button(grp, tooltip=with_drop_hint(tr(
-            "Choose the measurement file to import — i1Profiler's own "
+            "Choose the measurement file to import: i1Profiler's own "
             "measurement (.mxf or .cxf), its CGATS text export (.txt), or a "
             "measurement already in Argyll's .ti3 format.")),
             color=_TAB_COLOR)
@@ -21253,10 +21252,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         elif path is None:
             self._import_file_lbl.setText(tr("No file chosen yet"))
             parts.append(tr(
-                "Press the green folder button above and choose the "
-                "measurement you made in i1Profiler — its own measurement "
-                "file (.mxf or .cxf), its CGATS text export (.txt), or a "
-                "ready .ti3."))
+                "Press the green folder button above and choose the measurement "
+                "you made in i1Profiler: its own measurement file (.mxf or "
+                ".cxf), its CGATS text export (.txt), or a ready .ti3."))
         else:
             # THE SAME MARK THE BUILD ICC PROFILE TAB PUTS ON THE SAME FAULT,
             # on the label rather than in a tooltip nobody hovers over. One
@@ -21393,14 +21391,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     "changes.").format(name=chart.name))
         parts.append(self._import_destination_text(run))
         parts.append(tr(
-            "Your original file is not moved or changed — ChromIQ files a "
-            "copy."))
+            "Your original file is not moved or changed: ChromIQ files a copy."))
         self._import_box_body.setText("\n\n".join(parts))
 
         ok = path is not None and self._import_available()
         self._import_go_btn.setEnabled(ok)
         self._import_go_btn.setToolTip("" if ok else tr(
-            "Choose a measurement file first — press the green folder button "
+            "Choose a measurement file first: press the green folder button "
             "above."))
 
     def _import_chart_for(self, run) -> "Path | None":
@@ -21425,8 +21422,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return self._import_destination_text_profiling(run)
         if run is None:
             return tr(
-                "Pick a profile run in the bar above first — the measurement "
-                "is filed into that run's verifications folder.")
+                "Pick a profile run in the bar above first: the measurement is "
+                "filed into that run's verifications folder.")
         vid = ctl.target.verification_id if ctl is not None else ""
         if vid:
             v = run.verification(vid)
@@ -25278,12 +25275,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "One time for each strip you have read in this session, under "
                 "the strip it belongs to.\n\n"
                 "A time with an ✕ after it means that strip was swiped faster "
-                "than your instrument can measure reliably — read that strip "
-                "again, more slowly, and the ✕ disappears with the new time.\n\n"
+                "than your instrument can measure reliably: read that strip "
+                "again, more slowly, and the ✕ disappears with the new time.\n"
+                "\n"
                 "While you are refining an existing measurement this is also "
                 "how you see your own progress: every strip on the sheet "
                 "already has a reading, so the overlay looks the same whether "
-                "you have re-read a strip or not — but only the strips you have "
+                "you have re-read a strip or not, but only the strips you have "
                 "read now have a time here."))
             group.setVisible(bool(columns))
         panel.set_content("", sorted(columns), verdict, colour)

@@ -156,8 +156,10 @@ def test_calibration_mode_forces_manual(chart):
 def test_the_checkbox_is_retired(chart):
     """Two controls for one state is the confusion this feature removes."""
     tab, ctl = chart
-    assert not tab._cal_target_grp.isVisible()
-    assert not tab._cal_target_check.isChecked()
+    from PyQt6.QtWidgets import QCheckBox
+    assert not hasattr(tab, "_cal_target_check")
+    assert not [c for c in tab.findChildren(QCheckBox)
+                if "for calibration" in c.text()]
 
 
 # ---- Knut 2026-08-08: a calibration is not a starting point for a run -----

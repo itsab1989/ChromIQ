@@ -155,7 +155,7 @@ def main() -> int:
         check("the greyed boxes explain themselves",
               all("Single Channel Steps" in cb.toolTip() for cb in autos.values()))
         check("the calibration checkbox is gone",
-              not chart._cal_target_grp.isVisible())
+              not hasattr(chart, "_cal_target_check"))
 
         # ---- tab 4 --------------------------------------------------------
         win._tabs.setCurrentIndex(3)
