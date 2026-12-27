@@ -1579,12 +1579,11 @@ class MeasurementTargetBar(QWidget):
                "than deleted: making a new calibration chart moves the "
                "calibration you have measured into the project's “cal/old” "
                "folder, named with the date.\n\n"
-               "**Good to know:** what you confirm is moved to your {trash}, so "
-               "you can put it back from there until you empty it. Nothing is "
-               "kept in an “old” folder inside the project. The button is "
-               "greyed whenever there is nothing specific to delete: during a "
-               "measurement, or when the selection says “{new_run}” or "
-               "“{new_verification}”, which name nothing on disk yet."
+               "**Good to know:** nothing is kept in an “old” folder inside the "
+               "project. The button is greyed whenever there is nothing "
+               "specific to delete: during a measurement, or when the selection "
+               "says “{new_run}” or “{new_verification}”, because there is "
+               "nothing to delete yet."
                ).format(trash=trash_name(), new_run=tr("New run"),
                         new_verification=tr("New verification")),
             self)

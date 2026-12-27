@@ -151,15 +151,15 @@ def _print_how_note() -> "tuple[str, str]":
     return (tr("How to print it"),
             tr("1. On the Print Chart tab, click “{print_page}” or "
                "“{print_all}”.\n"
-               "2. In the print dialog, choose the printer, the paper size, "
-               "the paper type (media type) and the print quality you will "
-               "use for your photos. On a Mac, leave the colour settings as "
-               "they are: ChromIQ sets them itself.\n"
-               "3. Let the sheet dry before you measure it: at least an "
-               "hour, and 24 hours for the best accuracy with pigment inks.\n\n"
-               "Use the same printer, paper, paper type and quality every "
-               "time you print for this profile, and for your photos later. "
-               "The profile only fits that combination.").format(
+               "2. In the print dialog, choose the printer, the paper size, the "
+               "paper type (media type) and the print quality you will use for "
+               "your photos. On a Mac, leave the colour settings as they are: "
+               "ChromIQ sets them itself.\n"
+               "3. Let the print dry for at least 1 hour before you measure it. "
+               "With pigment inks, 24 hours give the most accurate result.\n\n"
+               "Use the same printer, paper, paper type and quality every time "
+               "you print for this profile, and for your photos later. The "
+               "profile only fits that combination.").format(
                 print_page=_ui("Print\nCurrent Page"),
                 print_all=_ui("Print All\nPages")))
 
@@ -604,8 +604,8 @@ WORKFLOWS: list[dict] = [
                   "to tell ArgyllCMS what the colours look like on your printer "
                   "and paper, so that it can spread the patches of the second "
                   "chart evenly for the eye. Save your paper, your ink and your "
-                  "reading time for that second pass, where they buy you "
-                  "something.")),)),
+                  "reading time for that second pass, where they make the "
+                  "profile better.")),)),
             (2, tr("Print it from the Print Chart tab, without a profile, then "
                    "measure it on the Measure tab exactly as you would any "
                    "chart."),
@@ -616,8 +616,8 @@ WORKFLOWS: list[dict] = [
                   "colour settings as they are: ChromIQ sets them itself. If a "
                   "Windows print dialog opens, switch the printer's own colour "
                   "adjustment off in the printer's Properties window. Second, "
-                  "lay the printed sheet on a white backing, because thin stock "
-                  "lets a coloured desk bleed into every reading.")), _hb.pointer_note)
+                  "lay the printed sheet on a white backing, because through "
+                  "thin paper a coloured desk changes every reading.")), _hb.pointer_note)
              + _print_notes(*_profiling_print_notes())),
             (4, tr("On the Build Profile tab click “Build Profile”, then in "
                 "the result popup (or in Check & Refine) click “← Use as "
@@ -718,8 +718,8 @@ WORKFLOWS: list[dict] = [
                   "ChromIQ sets them itself. If a Windows print dialog opens, "
                   "switch the printer's own colour adjustment off in the "
                   "printer's Properties window. Second, lay the sheet on a "
-                  "white backing, because thin stock lets a coloured surface "
-                  "bleed into every reading.")), _hb.pointer_note)
+                  "white backing, because through thin paper a coloured desk "
+                  "changes every reading.")), _hb.pointer_note)
              + _print_notes(_precond_note(), *_profiling_print_notes())),
             (4, tr("On the Build Profile tab the new .ti3 is already loaded. "
                 "Click “Build Profile”, then install the new .icc from the "
@@ -727,10 +727,10 @@ WORKFLOWS: list[dict] = [
              False,
              ((tr("What makes the new profile better"),
                tr("It is built from more patches, and they were spread evenly "
-                  "for the eye on this very printer and paper. The optional "
-                  "metadata boxes (Description, Manufacturer, Copyright) are "
-                  "embedded in the .icc header so a colour-managed program can "
-                  "name it back to you; they change nothing about the colour.")),)),
+                  "for the eye on this very printer and paper.\n\n"
+                  "The optional boxes Description, Manufacturer and Copyright "
+                  "are saved inside the profile, so that your programs can show "
+                  "its name. They change nothing about the colour.")),)),
             (5, tr("Optional: On the Check & Refine tab click “{analyse}”. "
                    "ChromIQ runs profcheck and flags any patches whose ΔE is "
                    "above your refinement threshold (2.0 is a sensible starting "
@@ -984,15 +984,16 @@ WORKFLOWS: list[dict] = [
             (5, tr("Click “{analyse}”.").format(analyse=tr('Analyse Profile Quality')),
              False,
              ((tr("What the threshold decides"),
-               tr("ChromIQ runs profcheck and lists every patch whose ΔE is "
-                  "above the refinement threshold in the panel. 2.0 is a "
-                  "sensible starting point: below about 1 you cannot see a "
-                  "difference, and between 2 and 4 you can see it side by side. "
-                  "Set it much lower and you will be measuring patches again "
-                  "that were already good enough. The threshold is for single "
-                  "patches; how good the whole profile is, you see from the "
-                  "average (under 1 is excellent, under 2 good, under 4 "
-                  "acceptable).")),)),
+               tr("ChromIQ compares your measurement with the profile and lists "
+                  "every patch whose colour error is above the number in “Flag "
+                  "strips for re-measurement above ΔE”. ΔE is the size of a "
+                  "colour difference: below about 1 you cannot see it, between "
+                  "2 and 4 you can see it side by side. If unsure, leave the "
+                  "number at 2.0. Set it much lower, and you will measure "
+                  "patches again that were already good enough. This number is "
+                  "for single patches. For the whole profile, look at the "
+                  "average: under 1 is excellent, under 2 good, under 4 "
+                  "acceptable.")),)),
             (5, tr("Accept the offer to go back to the Measure tab when "
                 "outliers are found."),
              False,
@@ -1249,7 +1250,7 @@ WORKFLOWS: list[dict] = [
              False,
              ((tr("Why that choice is the whole meaning of the check"),
                tr("Every patch is converted by the profile you are checking, so "
-                  "the sheet is the profile's own prediction made real. "
+                  "the sheet shows what the profile predicts, on real paper. "
                   "Measuring it answers “how accurate is this profile?”. "
                   "Whichever setting you pick, ChromIQ does all the colour work "
                   "itself. In the print dialog, do the same as for a profiling "

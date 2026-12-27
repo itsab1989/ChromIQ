@@ -101,11 +101,11 @@ def _steps() -> "list[tuple[str, str]]":
         (tr("1. Create Chart"),
          tr("Make the sheet of colour patches you are going to print. Type a "
             "name for the profile project, choose your instrument and paper, "
-            "and press “Generate Chart”, or take a ready-made chart from the "
-            "“Built-in presets” button beside the GUIDED / MANUAL switch. To "
-            "design the colours yourself, use Tools ▸ Charts & patch sets ▸ "
-            "“Edit / create chart patch set”. That first build also creates the "
-            "project folder.")),
+            "and press “Generate Chart”, or take a ready-made chart: click the "
+            "icon that looks like a small list, to the right of the heading "
+            "“Create test chart”. To design the colours yourself, use Tools ▸ "
+            "Charts & patch sets ▸ “Edit / create chart patch set”. That first "
+            "build also creates the project folder.")),
         (tr("2. Print Chart"),
          tr("Print every page, without a profile. On a Mac, leave the colour "
             "settings as they are: ChromIQ sets them itself. If a Windows print "
@@ -403,7 +403,7 @@ def getting_started_sections() -> "list[tuple[str | None, str]]":
         "the picture leaves out.")))
     sections.append(_rows_section("verify", _verifying(), lead=tr(
         "This is the picture's right-hand column: one FROM PROFILE GAMUT chart "
-        "made per run, then dated checks that repeat over time: each check "
+        "made per run, then dated checks that repeat over time. Each check "
         "lives in its own dated folder under verifications/, and the "
         "Measurement Report gathers them all into one trend.")))
     sections.append(("files", f"<h3>{esc(titles['files'])}</h3>"

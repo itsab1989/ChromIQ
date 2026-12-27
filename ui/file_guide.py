@@ -43,13 +43,13 @@ def _intro() -> str:
 
 def _outro() -> str:
     return tr(
-        "Safe to tidy: everything inside a cache folder is always safe to "
-        "delete: ChromIQ can recreate all of it. The reports folders are safe "
-        "to delete too, if you don't need the history of your quality checks. "
-        "Your measurements ({name}.ti3, reads/, cal/{name}-cal.ti3) are real "
-        "ink on real paper. Keep those: any profile can be rebuilt from them "
-        "later. The quickest big tidy-up is deleting whole runN folders you no "
-        "longer need.")
+        "Safe to tidy: you can always delete everything inside a cache folder, "
+        "because ChromIQ can make it again. The reports folders are safe to "
+        "delete too, if you don't need the history of your quality checks. Your "
+        "measurements ({name}.ti3, reads/, cal/{name}-cal.ti3) are real ink on "
+        "real paper. Keep those: any profile can be rebuilt from them later. "
+        "The quickest big tidy-up is deleting whole runN folders you no longer "
+        "need.")
 
 
 #: The connector pieces the tree is drawn from. Box-drawing characters rather
@@ -1031,7 +1031,7 @@ def _rows(turned: "bool | None" = None):
                 "starts. If you later change or re-create the chart, the "
                 "“Restore Used Chart” button beside the Profile run brings this "
                 "one back: your measurement is never touched. Only the chart's "
-                "own files are copied: never the measurement, the profile or "
+                "own files are copied, never the measurement, the profile or "
                 "ChromIQ's own book-keeping."), tr("Measure tab (Run type = Profiling)")),
             ("{name}-verify.ti1 / .ti2 / .channels.json …", "runs/runN/verifications/<date>/chart", tr(
                 "A copy of the verification chart this dated check was measured "
