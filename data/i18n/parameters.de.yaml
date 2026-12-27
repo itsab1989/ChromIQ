@@ -459,9 +459,9 @@ parameters:
       tooltip_body: |
         Lässt den leeren Rand weg, den ArgyllCMS für die i1Pro-Familie links auf dem Blatt freihält. Dieser Rand ist für einen Chart-Halter gedacht, dessen Klemme das Papier dort greift.
 
-        **Wenn du unsicher bist:** Lass das an. Du gewinnst dann je nach Rand etwa 16 bis 20 mm Breite, und es passen mehr Messfelder auf die Seite.
+        **Wenn du unsicher bist:** Schalte das aus. Der Rand bleibt dann frei, und das Chart passt auch in einen Halter oder auf ein Linealbrett mit Klemme.
 
-        **Schalte es aus,** wenn du das Chart in einen Halter oder auf ein Linealbrett mit Klemme legst. Sonst kann die Klemme die ersten Messfelder verdecken, und du musst das Chart noch einmal drucken.
+        **Lass es an,** wenn du nie eine solche Klemme benutzt. Du gewinnst dann je nach Rand etwa 16 bis 20 mm Breite, und es passen mehr Messfelder auf die Seite. Mit einer Klemme könnten die ersten Messfelder verdeckt sein, und du müsstest das Chart noch einmal drucken.
 
         Es betrifft nur die i1Pro-Messgeräte und ist bei den anderen ausgeblendet.
 

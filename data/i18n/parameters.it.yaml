@@ -436,9 +436,9 @@ parameters:
       tooltip_body: |
         Omette il bordo vuoto che ArgyllCMS lascia libero sul lato sinistro del foglio per la famiglia i1Pro. Quel bordo è pensato per un supporto del grafico con una pinza che lì trattiene la carta.
 
-        **Nel dubbio:** lascia l'opzione attiva. Guadagni circa 16-20 mm di larghezza, a seconda del margine, e in una pagina entrano più tasselli.
+        **Nel dubbio:** disattiva l'opzione. Il bordo resta così libero, e il grafico va bene anche per un supporto o una tavoletta con righello e fermaglio.
 
-        **Disattivala** se metti il grafico in un supporto o su una tavoletta con righello e fermaglio. Altrimenti il fermaglio può coprire i primi tasselli, e devi stampare di nuovo il grafico.
+        **Lasciala attiva** se non usi mai un fermaglio di questo tipo. Guadagni circa 16-20 mm di larghezza, a seconda del margine, e in una pagina entrano più tasselli. Con un fermaglio i primi tasselli potrebbero restare coperti, e dovresti stampare di nuovo il grafico.
 
         Riguarda solo gli strumenti i1Pro, ed è nascosta per gli altri.
     "-a":

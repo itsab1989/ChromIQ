@@ -436,9 +436,9 @@ parameters:
       tooltip_body: |
         Supprime le bord vide qu'ArgyllCMS garde libre sur le côté gauche de la feuille pour la famille i1Pro. Ce bord est prévu pour un support de mire dont la pince serre le papier à cet endroit.
 
-        **En cas de doute :** laisse l'option activée. Tu gagnes alors environ 16 à 20 mm de largeur, selon la marge, et il tient plus de plages sur la page.
+        **En cas de doute :** désactive l'option. Le bord reste alors libre, et la mire convient aussi à un support ou à une planche à règle avec une pince.
 
-        **Désactive-la** si tu poses la mire dans un support ou sur une planche à règle avec une pince. Sinon, la pince peut couvrir les premières plages, et tu dois imprimer la mire à nouveau.
+        **Laisse-la activée** si tu n'utilises jamais une telle pince. Tu gagnes alors environ 16 à 20 mm de largeur, selon la marge, et il tient plus de plages sur la page. Avec une pince, les premières plages pourraient être couvertes, et tu devrais imprimer la mire à nouveau.
 
         Elle ne concerne que les instruments i1Pro, et elle est masquée pour les autres.
     "-a":

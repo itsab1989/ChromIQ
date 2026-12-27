@@ -436,9 +436,9 @@ parameters:
       tooltip_body: |
         Utelämnar den tomma kanten som ArgyllCMS håller fri på arkets vänstra sida för i1Pro-familjen. Kanten är tänkt för en diagramhållare vars klämma griper om papperet där.
 
-        **Om du är osäker:** låt det vara på. Du vinner då ungefär 16 till 20 mm bredd, beroende på marginalen, och fler fält ryms på sidan.
+        **Om du är osäker:** stäng av det. Kanten förblir då fri, och diagrammet passar även i en hållare eller på en linjalplatta med klämma.
 
-        **Stäng av det** om du lägger diagrammet i en hållare eller på en linjalplatta med klämma. Annars kan klämman täcka de första fälten, och du måste skriva ut diagrammet igen.
+        **Låt det vara på** om du aldrig använder en sådan klämma. Du vinner då ungefär 16 till 20 mm bredd, beroende på marginalen, och fler fält ryms på sidan. Med en klämma kan de första fälten täckas, och då måste du skriva ut diagrammet igen.
 
         Det gäller bara i1Pro-instrumenten och är dolt för de andra.
     "-a":

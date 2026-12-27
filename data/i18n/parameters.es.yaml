@@ -436,9 +436,9 @@ parameters:
       tooltip_body: |
         Deja fuera el borde vacío que ArgyllCMS mantiene libre en el lado izquierdo de la hoja para la familia i1Pro. Ese borde está pensado para un soporte de cartas cuya pinza sujeta ahí el papel.
 
-        **Si no estás seguro:** déjalo activado. Ganas entonces de 16 a 20 mm de anchura aproximadamente, según el margen, y caben más parches en la página.
+        **Si no estás seguro:** desactívalo. El borde queda entonces libre, y la carta también sirve para un soporte o un tablero con regla y pinza.
 
-        **Desactívalo** si colocas la carta en un soporte o en un tablero con regla y pinza. Si no, la pinza puede tapar los primeros parches, y tienes que imprimir la carta otra vez.
+        **Déjalo activado** si nunca usas una pinza de ese tipo. Ganas entonces de 16 a 20 mm de anchura aproximadamente, según el margen, y caben más parches en la página. Con una pinza, los primeros parches podrían quedar tapados, y tendrías que imprimir la carta otra vez.
 
         Solo afecta a los instrumentos i1Pro, y está oculto para los demás.
     "-a":

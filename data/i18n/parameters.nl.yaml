@@ -436,9 +436,9 @@ parameters:
       tooltip_body: |
         Laat de lege rand weg die ArgyllCMS voor de i1Pro-familie links op het vel vrijhoudt. Die rand is bedoeld voor een kaarthouder waarvan de klem het papier daar vastpakt.
 
-        **Als je twijfelt:** laat dit aan. Je wint dan ongeveer 16 tot 20 mm breedte, afhankelijk van de marge, en er passen meer meetvelden op de pagina.
+        **Als je twijfelt:** zet dit uit. De rand blijft dan vrij, en de kaart past ook in een houder of op een liniaalplank met een klem.
 
-        **Zet dit uit** als je de kaart in een houder of op een liniaalplank met een klem legt. Anders kan de klem de eerste meetvelden bedekken, en moet je de kaart opnieuw afdrukken.
+        **Laat dit aan** als je zo'n klem nooit gebruikt. Je wint dan ongeveer 16 tot 20 mm breedte, afhankelijk van de marge, en er passen meer meetvelden op de pagina. Met een klem kunnen de eerste meetvelden bedekt zijn, en dan zou je de kaart opnieuw moeten afdrukken.
 
         Het gaat alleen om de i1Pro-instrumenten, en is voor de andere verborgen.
     "-a":
