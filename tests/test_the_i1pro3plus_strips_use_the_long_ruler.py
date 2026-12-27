@@ -519,6 +519,22 @@ def test_a_printtarg_chart_of_a_target_with_nothing_stored(
         assert (r.instrument, r.auto_strip_mm) == ("p3", 0.0), kind
 
 
+def test_a_preset_is_modified_only_where_auto_decides(qapp, session):
+    """What "auto" stands for is a difference to the person's preset only if
+    the strips are as long as "auto" says."""
+    from dataclasses import replace
+    values = session()._layout_recipe_values
+    for over, differs in ((dict(layout_mode="patch_first"), True),
+                          (dict(layout_mode="area_first"), False),
+                          (dict(layout_mode="patch_first",
+                                max_strip_mm=300.0), False),
+                          (dict(layout_mode="patch_first",
+                                nolimit=True), False)):
+        new = replace(default_recipe("p3", "A3"), **over)
+        assert new.auto_strip_mm == 475.0
+        assert (values(new) != values(_old(new))) is differs, over
+
+
 def test_what_a_targets_record_says():
     """Its own number; 220 mm where a record of the i1Pro 3 Plus, or one that
     names no instrument, is silent; nothing where the record is empty or of

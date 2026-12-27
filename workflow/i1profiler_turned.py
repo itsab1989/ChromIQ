@@ -489,8 +489,9 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
             "have to be measured in i1Profiler 3.8.6, the last version that "
             "works with the i1iO 2"))
     elif inst != "i1":
-        # "p3" is the i1Pro 3 Plus: its i1Profiler row holds 440 to 460 mm,
-        # twice a ChromIQ strip on A4 or A3 [measured on A2, test P].
+        # "p3" is the i1Pro 3 Plus: its i1Profiler row holds 440 to 460 mm
+        # [measured on A2, test P], other than ChromIQ's strips: 220 mm until
+        # 4.3.130, since then up to 475 mm, as long as the sheet allows.
         from workflow.layout_engine.chart import friendly_instrument
         name = "i1Pro 3 Plus" if inst == "p3" else friendly_instrument(inst)
         from workflow.isis.support import device_name, is_isis_code

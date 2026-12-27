@@ -11745,7 +11745,11 @@ def i1pro3_conditions_help() -> str:
            "average, far less than the eye can see. Other instruments and "
            "other papers have not been compared yet. If you have i1Profiler, "
            "measuring one chart in both programs and sending us the files "
-           "would help a lot."),
+           "would help a lot.\n\n"
+           "**An i1Pro 3 Plus** works the same way as an i1Pro 3 here, "
+           "because ArgyllCMS uses the same driver for both. Nobody has told "
+           "us yet that they tried it with one. If you do, we would be glad "
+           "to hear how it went."),
         tr("Nothing extra is sent to the instrument: it measures exactly as "
            "it does today. The option is read each time you start a "
            "measurement."),

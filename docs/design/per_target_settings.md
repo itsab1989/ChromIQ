@@ -421,7 +421,11 @@ strip of this length has been read with a real i1Pro 3 Plus for it.
   "Prioritise chart area" decide as before; printtarg's own layout keeps
   ArgyllCMS's 220 mm unless its "-P" is ticked; imported pages are drawn again
   with the whole 515 mm, as before.
-* **The way out of an old 220:** in Manual, type 475 at "Max strip length". For
+* **The way out of an old 220:** in Manual, type the length at "Max strip length":
+  paper height - top margin - 20 mm, never more than 475. Only "auto" keeps the 20 mm
+  after the strip by itself. On A3 portrait: untick and tick "Use instrument margins"
+  (Top 33), type 367: 16 patches a strip instead of 9, 33 mm free after it. Typing 475
+  there leaves 13 mm, and with the old Top of 9 mm the letters stay on the patches. For
   new charts, from defaults saved before 4.3.131: choose another instrument, Save
   as Defaults, start ChromIQ again, choose the i1Pro 3 Plus, Save as Defaults.
 
@@ -439,6 +443,9 @@ losing two rows on those five sheets is fine"*): one row a page on most of these
 sheets, two on A2 landscape and Tabloid portrait (i1Pro) and on A3+ portrait, A3+
 landscape and Legal portrait (i1Pro 3 Plus), with "Prioritise chart area". The rest
 of this section waits for confirmation.
+Those counts are with the clip border. Without it three more sheets lose two rows:
+A3+ landscape (1972 -> 1856) and Legal portrait (864 -> 816) on the i1Pro and A2
+landscape (792 -> 720) on the i1Pro 3 Plus. He agreed to these too, on 2026-12-27.
 
 * **The rows.** Preferences > Instrument Limits, i1Pro and i1Pro 3+, every sheet but
   A4, Letter, A3 landscape and Tabloid landscape: Top 22 mm (i1Pro) and 33 mm

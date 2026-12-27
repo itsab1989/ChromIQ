@@ -25,6 +25,7 @@ from core.settings import (                                     # noqa: E402
     _ALL_COMBOS, _PRIMARY_COMBOS, SETTINGS_SCHEMA, default_margin_thresholds,
     serialize_margin_thresholds, thresholds_for_combo,
     upgrade_i1pro_room_for_the_letters)
+from data.patch_db import INSTRUMENT_DEFAULT_MARGIN             # noqa: E402
 from tests._strip_letter_overlap import measure                 # noqa: E402
 from tests.test_the_i1pro3plus_strips_use_the_long_ruler import (  # noqa: E402,F401
     _guided_row, _pick, qapp, session, store)
@@ -385,6 +386,8 @@ def _guided(inst, combo, clip, auto=475.0):
     return engine_build_kwargs(ChartParams(
         instrument=inst, paper=papers.code_of(_dims(combo)),
         disable_left_border=not clip,
+        margin_mm=INSTRUMENT_DEFAULT_MARGIN[inst],
+        patch_scale=0.95 if inst == "i1" else 1.0,     # as Guided has them
         auto_strip_mm=auto if inst == "p3" else 0.0))
 
 
@@ -448,14 +451,45 @@ def test_a_strip_on_the_middle_of_the_page_is_moved_down_to_the_row():
     assert la.pprow == 10 and middle < 40.0 and top == pytest.approx(40.0)
 
 
-def test_the_persons_row_does_not_move_a_guided_strip(store):
-    """The shipped row counts: Guided does not read Preferences."""
-    before = _report(_guided("p3", "A4 Portrait", True))
+def test_the_persons_row_does_not_move_a_guided_strip(monkeypatch):
+    """The shipped row counts: Guided does not read Preferences, whichever
+    settings object is asked."""
+    from core.settings import AppSettings
+    kw = _guided("p3", "A4 Portrait", True)
+    before = _report(kw)
     table = default_margin_thresholds()
     table["i1Pro 3+|A4 Portrait"]["T"] = 70
-    store.set_margin_thresholds(table)
+    monkeypatch.setattr(AppSettings, "get_margin_thresholds",
+                        lambda self: copy.deepcopy(table))
     geometry._shipped_top_mm.cache_clear()
-    assert _report(_guided("p3", "A4 Portrait", True)) == before
+    try:
+        assert _report(kw) == before
+    finally:
+        geometry._shipped_top_mm.cache_clear()
+
+
+def test_the_length_the_help_works_out_for_an_older_chart(panel):
+    """"Max strip length", the example: A3 portrait, 420 - 33 - 20 = 367."""
+    old = replace(default_recipe("p3", "A3"), layout_mode="patch_first",
+                  use_instrument_margins=True, margin_top=9.0,
+                  margin_right=9.0, margin_bottom=9.0, margin_left=9.0,
+                  auto_strip_mm=0.0)
+    panel.set_recipe(old)
+
+    def sheet():
+        kw = panel.get_recipe().build_kwargs()
+        rep = _report(kw)[1]
+        g = instruments.geom_from_build_kwargs(kw)
+        return (geometry.compute(g, 297.0, 420.0, 100).steps_in_pass,
+                round(rep.top_mm), round(rep.bottom_mm))
+    assert sheet() == (9, 9, 211)
+    panel.use_instr_margins.setChecked(False)
+    panel.use_instr_margins.setChecked(True)
+    panel.max_strip.setValue(420 - 33 - 20)
+    assert sheet() == (16, 33, 33)
+    panel.set_recipe(old)
+    panel.max_strip.setValue(475)
+    assert sheet()[2] == 13
 
 
 @pytest.mark.parametrize("combo", ALL)
