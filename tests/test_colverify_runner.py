@@ -273,6 +273,29 @@ def test_interpret_flags_colour_lean():
     assert "difference is in colour (Δa*b* 5.0)" in text
 
 
+def test_interpret_says_most_only_when_it_is_clearly_most():
+    """Review of 4.3.132: "ΔL* +1.7 … the colour itself is much closer (2.9)"
+    and "in colour (1.6), not in lightness (+2.9)" were possible, because the
+    sizes were compared and other numbers shown."""
+    mixed_l = _said(*_moved(3.0, 2.9), *_moved(3.0, 2.9), *_moved(3.0, 2.9),
+                    *_moved(-2.2, 2.6))
+    mixed_c = _said(*_moved(2.9, 3.0), *_moved(2.9, 3.0), *_moved(2.9, 3.0),
+                    *_moved(2.9, -3.0))
+    equal = _said(*_moved(3.0, 2.9))
+    for text in (mixed_l, mixed_c, equal):
+        assert "Most of the difference" not in text, text
+    assert "darker than the reference (ΔL* -3.0)" in _said(*_moved(-3.0, 1.9))
+
+
+def test_an_id_of_several_words_is_a_patch_like_any_other():
+    """"Dark Skin" with a place on the sheet: three words before the colon."""
+    res = ColverifyRunner(None).parse_results(
+        "Dark Skin A1: 38.0 13.0 14.0 <=> 36.0 13.0 14.0  de 2.000000\n"
+        "Light Skin A2: 65.0 18.0 17.0 <=> 62.0 18.0 17.0  de 3.000000\n")
+    assert [p.dl for p in res.patches] == pytest.approx([-2.0, -3.0])
+    assert [e for _i, e in res.patch_errors] == [2.0, 3.0]
+
+
 def test_interpret_without_patch_lines_names_no_direction():
     text = interpret(ColverifyRunner(None).parse_results(
         "  Total errors (CIEDE2000):     peak = 9.0, avg = 3.0\n"

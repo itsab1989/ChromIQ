@@ -2807,6 +2807,13 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                             "[NOTE] A 3D map was requested but colverify produced no "
                             "plot file."
                         )
+            elif code == 0 and result.in_gamut == 0:
+                # every reference colour is outside the profile's gamut:
+                # colverify gives up, and the patches are not the reason
+                self._banner.setText(interpret(result))
+                self._log.appendPlainText(interpret(result))
+                self._show_banner()
+                self._finish(False)
             else:
                 self._log.appendPlainText(
                     "[ERROR] colverify did not return a result. Check that the "

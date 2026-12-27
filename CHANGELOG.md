@@ -15,8 +15,9 @@
 - **Create Chart:** when you returned to a run made in GUIDED, a red line could ask you to press "Generate Chart" although you had not changed anything, and MANUAL could show the layout of another instrument. Now MANUAL shows the layout of the run's own chart. Values you typed yourself are kept.
   - Some runs saved with an earlier version still show the red line until you generate their chart again.
 - **Create Chart:** with a chart made in GUIDED, the red line now also appears when you change the pages or the paper there, and it goes away when you set them back.
-- **Verify against reference:** the explanation of the result could say that a print is lighter than the reference when it was darker. The ΔE numbers were right. It now names the right direction, and only when most of the difference points that way. The explanation also appears in your language now, it was always in English.
+- **Verify against reference:** the explanation of the result could say that a print is lighter than the reference when it was darker. The ΔE numbers were right. It now names the right direction, and only when most of the difference points that way. It also says that most of the difference is in lightness, or in colour, only when that part is clearly the larger one. The explanation also appears in your language now, it was always in English.
 - **Verify against reference, with your profile chosen:** the ΔE could come out much too high or too low. ArgyllCMS counted some colours that your printer cannot print and left out others that it can. This happened with "List worst patches first", which is on by default, and for the worst 10% and the best 90% always. The numbers now cover exactly the patches in the list. If you used your profile in this check before, run it once more. Without a profile the numbers were right.
+  - When the profile cannot print any of the reference colours, ChromIQ now says so. It used to tell you to check the patches.
 - **Calibration:** when you switched to the calibration, the log called its chart a profiling chart.
 
 ## v4.3.131

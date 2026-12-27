@@ -63,8 +63,9 @@ _PATCH_RE = re.compile(r"^(\S+?)(?:\s+\S+?)?:.*?\bde\s+([\d.]+)\s*$")
 # its internal v[] which is Lab regardless of the file's PCS). Lets us split each
 # patch's error into lightness (ΔL*) vs colour (Δa*b*) without a second tool.
 # colverify.c ~L1303:  printf("%s%s%s: %f %f %f <=> %f %f %f  de %f\n", …)
+# An id may hold spaces itself ("Dark Skin A1: …"): any words before the colon.
 _PATCH_FULL_RE = re.compile(
-    r"^(\S+?)(?:\s+\S+?)?:\s*"
+    r"^(\S+?)(?:\s+\S.*?)?:\s*"
     r"(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*<=>\s*"
     r"(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+de\s+([\d.]+)\s*$"
 )
@@ -837,6 +838,9 @@ _AVG_THRESHOLDS = (1.0, 2.0, 4.0)
 # Below this, a mean signed component error is just measurement noise, not a
 # meaningful lightness/colour lean.
 _COMP_NOISE = 0.5
+# "Most of the difference is in …" is only said when the number it names is at
+# least this many times the other part.
+_CLEARLY = 1.5
 
 
 def _overall(avg_de: float) -> str:
@@ -866,6 +870,12 @@ def interpret(result: ColverifyResult) -> str:
     def num(x: float, form: str) -> str:
         return decimal_text(format(x, form))
 
+    if result.avg_de is None and result.in_gamut == 0:
+        return tr(
+            "There is nothing to compare: according to the chosen profile, "
+            "this printer and paper cannot reproduce any of the reference "
+            "colours. Please check that you chose the profile the chart was "
+            "printed with, and that the reference belongs to this chart.")
     if result.avg_de is None:
         return tr(
             "ArgyllCMS did not return a result. Please check that your "
@@ -901,7 +911,8 @@ def interpret(result: ColverifyResult) -> str:
     # (measured minus reference; colverify leaves patches outside the gamut
     # out of them), because its own component means are absolute and cannot
     # tell lighter from darker. How LARGE each part is comes from the sizes,
-    # and a direction is only named when most of the difference points that way.
+    # and a direction is only named when most of the difference points that way
+    # and the number shown for it is clearly the larger of the two shown.
     if result.patches:
         m = len(result.patches)
         size_l = sum(abs(p.dl) for p in result.patches) / m
@@ -910,7 +921,7 @@ def interpret(result: ColverifyResult) -> str:
         shift_c = math.hypot(
             sum(p.measured[1] - p.target[1] for p in result.patches) / m,
             sum(p.measured[2] - p.target[2] for p in result.patches) / m)
-        if size_l > size_c and abs(shift_l) > max(_COMP_NOISE, size_l / 2):
+        if abs(shift_l) > max(_COMP_NOISE, size_l / 2, _CLEARLY * size_c):
             values = {"light": num(shift_l, "+.1f"), "colour": num(size_c, ".1f")}
             if shift_l > 0:
                 said = tr(
@@ -929,7 +940,7 @@ def interpret(result: ColverifyResult) -> str:
                     "were made for another paper or surface: hue and "
                     "saturation match better than the ΔE alone suggests.")
             parts.append(said.format(**values))
-        elif size_c > size_l and shift_c > max(_COMP_NOISE, size_c / 2):
+        elif shift_c > max(_COMP_NOISE, size_c / 2, _CLEARLY * size_l):
             values = {"light": num(shift_l, "+.1f"), "colour": num(shift_c, ".1f")}
             parts.append(tr(
                 "Most of the difference is in colour (Δa*b* {colour}), not in "

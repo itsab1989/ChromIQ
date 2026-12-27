@@ -206,6 +206,49 @@ def test_the_window_and_its_report_show_the_right_numbers(
         dlg.done(0)
 
 
+class _GivesUp:
+    """colverify 3.5.0 when every colour is out of gamut, word for word."""
+    is_running = False
+
+    def run(self, _tool, _args, _cwd, on_line=None, on_finish=None):
+        for ln in ("No of test patches = 6",
+                   "File 0 Chose patch 4 as white, XYZ 0.762185 0.383961 1.6",
+                   "File 1 Chose patch 4 as white, XYZ 0.774708 0.373538 1.7",
+                   "No of test patches in gamut = 0/6",
+                   "No test patches in gamut - givig up"):
+            on_line(ln)
+        on_finish(0)
+
+
+def test_no_printable_colour_at_all_is_said_as_it_is(
+        tmp_path, qapp, monkeypatch):
+    """colverify gives up without a result (exit code 0). The window blamed
+    the patch numbers, which are right."""
+    own = tmp_path / "print" / "m.ti3"
+    own.parent.mkdir()
+    ref = write_reference_ti3(tmp_path / "ref.ti3", UNPRINTABLE)
+    write_reference_ti3(own, UNPRINTABLE)
+    dlg = _dialog(_GivesUp(), monkeypatch)
+    try:
+        dlg._measured = own
+        dlg._use_profile(ICC)
+        dlg._use_reference_file(ref)
+        dlg._execute()
+        for text in (dlg._banner.text(), _log(dlg)):
+            assert tr(
+                "There is nothing to compare: according to the chosen "
+                "profile, this printer and paper cannot reproduce any of the "
+                "reference colours. Please check that you chose the profile "
+                "the chart was printed with, and that the reference belongs "
+                "to this chart.") in text, text
+            assert "SAMPLE_ID" not in text
+        assert not [p for p in own.parent.rglob("*")
+                    if p.name.startswith("Verify_Reference")]
+    finally:
+        dlg.close()
+        dlg.done(0)
+
+
 # --- the rewriting alone ---------------------------------------------------
 
 def _raw(worst=(9.0, 9.0), best=(9.0, 9.0), n=12, counted=None):
@@ -232,6 +275,13 @@ def test_a_mended_colverify_is_left_alone():
     got = gamut_run_log(list(log), sort=True)
     assert sorted(got) == sorted(log) and NOTE not in got
     assert got[2].startswith("12 A12:") and got[13].startswith("1 A1:")
+
+
+def test_ids_of_several_words_are_counted_too():
+    log = [ln.replace(" A", " Skin A") if ": 50.0" in ln else ln
+           for ln in _raw()]
+    got = gamut_run_log(list(log), sort=True)
+    assert NOTE in got and got[2].startswith("12 Skin A12:")
 
 
 def test_only_the_two_lines_change():

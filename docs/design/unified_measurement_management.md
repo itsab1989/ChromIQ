@@ -796,6 +796,8 @@ So one tool degrades gracefully, one is unaffected, and one stops working outrig
 * **Only the patches in the list are counted.** colverify 3.5.0 counts the wrong patches with `-L` and `-s` together, and in its "Worst 10%" and "Best 90%" lines with `-L` always. With a profile ChromIQ therefore does not pass `-s`, sorts the patch lines itself when "List worst patches first" is ticked, and works those two lines out from the patch lines by colverify's own rule (`workflow/colverify_runner.py::gamut_run_log`). The log and the saved report say so in a sentence when the numbers of ArgyllCMS were different.
 * **Without a profile nothing changed**: the same arguments, and the lines as colverify prints them.
 * **Which colours are left out is still colverify's judgement** (`-L`).
+* **When every reference colour is left out, the window says that** and asks to check the profile and the reference, not the patch numbers (`interpret`).
+* **"Most of the difference is in lightness" (or "in colour") is said only when that number is at least 1.5 times the other one shown** and most of the difference points one way.
 
 #### 6c-1. Check & Refine is verification-aware (Basti's ruling, 2026-10-22)
 
