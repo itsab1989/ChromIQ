@@ -207,7 +207,7 @@ CANNOT_ROWS: "list[tuple[str, str]]" = [
         "“old”.").format(trash=trash_name())),
     (tr("Compare two runs or two profiles side by side"),
      tr("One measurement report can cover both runs, and the 3D viewer both "
-        "profiles. A possible future improvement.")),
+        "profiles. A command for this is a possible future improvement.")),
 ]
 
 
