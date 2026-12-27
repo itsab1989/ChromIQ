@@ -317,3 +317,22 @@ def test_a_label_style_that_changes_the_sheet_is_a_change(tab, tmp_path):
     assert tab._current_layout_recipe().indicator_bold is False
     tab._refresh_unapplied_warning()
     assert _showing(tab)
+
+
+@pytest.mark.parametrize("engine", [True, False])
+def test_preferences_label_style_counts_only_where_the_engine_draws(
+        tab, tmp_path, monkeypatch, engine):
+    """printtarg never uses the label style, so with the layout engine off a new
+    style in Preferences asks for no rebuild; with it on, the next chart differs."""
+    from dataclasses import replace
+    monkeypatch.setattr(tab, "_manual_panel_lays_out", lambda: engine)
+    _give_it_a_chart(tab, tmp_path)
+    panel = tab._manual_layout_panel
+    panel.set_recipe(replace(panel.get_recipe(), indicator_bold=False,
+                             label_style_explicit=False))
+    tab._settings.set("strip_indicator_bold", False)
+    tab._mark_settings_applied()
+    assert not _showing(tab)
+    tab._settings.set("strip_indicator_bold", True)
+    tab._refresh_unapplied_warning()
+    assert _showing(tab) is engine

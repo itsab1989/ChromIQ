@@ -35073,8 +35073,11 @@ class TabChart(QWidget):
                     self._settings.get("use_chromiq_layout_engine", False))
                 # As a build takes it: a label style nobody chose here is
                 # Preferences' (`apply_indicator_style`), so choosing one
-                # counts even where the box already showed that value.
-                rec = self._current_layout_recipe()
+                # counts even where the box already showed that value. Only the
+                # layout engine draws it: printtarg has no use for the style.
+                rec = (self._current_layout_recipe()
+                       if self._manual_panel_lays_out()
+                       else self._manual_layout_panel.get_recipe())
                 if rec is not None:
                     # Then without the marks of who chose a value: no build
                     # reads them after this step, and loading the same values
