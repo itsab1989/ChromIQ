@@ -473,6 +473,45 @@ landscape (792 -> 720) on the i1Pro 3 Plus. He agreed to these too, on 2026-12-2
 
 (`tests/test_i1pro_margins_leave_room_for_the_letters.py`)
 
+### 1.14 ⏳ Awaiting confirmation: which minimums a chart made in Guided is judged against (4.3.132)
+
+**Confirmed by:** *nobody yet.*
+
+Sebastian saw the red lines and agreed on 2026-12-27 to a second review and to what it
+recommends. What was built has not been confirmed.
+
+* **The fault.** Guided has no margin boxes and does not lay out from Preferences >
+  Instrument Limits (§1.13), but its charts were judged against those rows. ChromIQ
+  marked its own charts red: all of the CR30 and the SpectroScan, 6 of 9 sheets of the
+  i1Pro 3 Plus and 3 of 9 of the i1Pro (clip border on).
+* **The rule.** Where a row still holds the shipped number and the instrument needs
+  less, "min" is what the instrument needs:
+
+  | | Left | Right | Top | Bottom |
+  |---|---|---|---|---|
+  | i1Pro | row | row | 22 | row |
+  | i1Pro 3 Plus | 26 on the sheets of the ruler, else 6 | 6 | 33 | row |
+  | CR30 | 13 | 5 | row | 5 |
+  | SpectroScan | 11 | row | row | row |
+
+  Every other instrument keeps its row. No minimum is raised, and none is taken from
+  the chart itself. One place: `core.settings.minimums_of_a_guided_chart`, with the
+  derivation of each number.
+* **A number a person changed counts**, edge by edge, larger or smaller, as §1.12 and
+  §1.13 say. A person who types exactly the shipped number cannot be told from one who
+  typed nothing.
+* **What stays red**, because it is a real problem: the clip border switched off on a
+  sheet of the ruler board; the i1Pro with the layout "-m 6" of Preferences and less
+  than 9 mm at the right; an i1Pro strip longer than the ruler (Bottom of A4 portrait
+  and A3 landscape); the triple density of the ColorMunki (33 mm at the top, two knobs
+  under the instrument catch the edge of the sheet).
+* **Said to the reader:** the tooltip of such a "min", the ⓘ of "Measured from Preview"
+  and the ⓘ of Instrument Limits.
+* **Nothing else changes:** no chart, no row of the table, no chart made in MANUAL or
+  from a preset, no chart without the record that Guided made it.
+
+(`tests/test_a_guided_chart_is_judged_by_what_the_instrument_needs.py`)
+
 ## 2. When settings are loaded
 
 Knut asked for this to be pinned down and checked:

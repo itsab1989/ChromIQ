@@ -82,10 +82,26 @@ margin so those (practically-tested) presets read OK out of the box. i1Pro
 seeds use Knut's 11 mm scan run-up. These are *editable starting points*, not
 physical minima — rulers vary.
 
-## Known gap — a Guided chart continued in Manual is barely checked
+## Charts made in Guided (4.3.132)
 
-**Status: known, deliberately not fixed (Basti, 2026-08-26) — issue #171.
-Do not "fix" it without asking; it was decided, not overlooked.**
+Guided does not lay out from the table, so its charts are judged against what the
+instrument needs where the SHIPPED row asks for more
+(`core.settings.minimums_of_a_guided_chart`; the numbers and what stays red:
+`docs/design/per_target_settings.md` §1.14, awaiting confirmation). A number a
+person changed in Preferences counts. Never take the minimum from the chart's own
+margins: every chart would pass, also the i1Pro at 6 mm from the edge.
+
+## Known gap: a Guided chart continued in Manual is barely checked
+
+**Status: narrowed in 4.3.132 (Basti, 2026-12-27), the rest known and deliberately
+not fixed (Basti, 2026-08-26), issue #171. Do not "fix" the rest without asking.**
+
+The example below no longer flips: in Guided "Top" is now held against 22 mm, so both
+say "Margins: OK". What is left is the other half: after a Generate in Manual the chart
+is judged only against its own margins, so a real problem that Guided still marks (the
+clip border switched off on a sheet of the ruler board) is green there. Since 4.3.67
+those own margins are the ones the sheet was laid out to (10 mm for the i1Pro), not 6.
+The text below describes the state before both changes.
 
 Build a chart in Guided, click MANUAL, press Generate. The sheet is unchanged —
 the same measured margins to the tenth of a millimetre — but the verdict flips:
