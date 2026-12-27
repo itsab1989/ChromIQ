@@ -16469,7 +16469,7 @@ M_DUAL_BEFORE_START = _m(
     "ChromIQ works out M1 and M2 besides M0, and the profile is made from "
     "{chosen}. This needs the ruler (the guide the i1Pro 2 slides along): "
     "without it only M0 is measured. M1 and M2 are calculated. Testers have "
-    "read whole charts this way with real i1Pro 2.",
+    "read whole charts this way with real i1Pro 2 instruments.",
     approved=False)
 
 #: Shown in the calibration window and under the chart while the dual
