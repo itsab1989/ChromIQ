@@ -3605,7 +3605,7 @@
  "Skip initial calibration (-N)": "Omitir calibración inicial (-N)",
  "Skip this step": "Omitir este paso",
  "Skip unprintable colours": "Omitir colores no imprimibles",
- "Skipped {name}: its embedded profile is an ICC v4 profile ChromIQ can't convert — convert the image to the link's source space in your editor first.": "{name} omitida: su perfil incorporado es un perfil ICC v4 que ChromIQ no puede convertir — convierte primero la imagen al espacio de origen del device-link en tu editor.",
+ "Skipped {name}: its embedded profile is an ICC v4 profile ChromIQ can't convert — convert the image to the link's source space in your editor first.": "{name} omitida: su perfil incorporado es un perfil ICC v4 que ChromIQ no puede convertir: convierte primero la imagen al espacio de origen del device-link en tu editor.",
  "Skipped: {count}": "Líneas omitidas: {count}",
  "Slow down": "Más despacio",
  "Slow down, or Strip read failed — ChromIQ reads Argyll's own wording and picks the one that fits (see the third table)": "Más despacio, o Fallo al leer la tira — ChromIQ lee las propias palabras de Argyll y elige la que encaja (mira la tercera tabla)",
