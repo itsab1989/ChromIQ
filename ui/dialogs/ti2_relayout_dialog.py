@@ -303,7 +303,7 @@ _NEW_CHART_TIP_INTRO = (
     "**If unsure:** leave “Device type” on Print RGB, choose “Seed from targen” "
     "(targen is the ArgyllCMS program that spreads the colours for you) and "
     "enter 800 patches. 400 to 600 are enough for a quick first profile.\n\n"
-    "**Device:** what kind of printer the chart is for. Print RGB is the "
+    "**Device type:** what kind of printer the chart is for. Print RGB is the "
     "standard choice: any printer you print to through a normal driver, which "
     "is how ChromIQ profiles are usually made. CMYK and CMYK + extra inks are "
     "for printers you address ink by ink (typically through a RIP, a special "
