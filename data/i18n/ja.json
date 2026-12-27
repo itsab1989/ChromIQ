@@ -11654,5 +11654,7 @@
  "Pre-conditioning profile (refinement)": "プレコンディショニングプロファイル（改良）",
  "Something unclear or wrong? Please tell us.": "わかりにくい点や間違いがありますか？ぜひお知らせください。",
  "The print dialog may show a colour profile": "印刷ダイアログにカラープロファイルが表示されることがあります",
- "The print dialog may show “ColorSync” with a profile under Colour Matching. Leave it as it is: it does not change the chart.": "印刷ダイアログの「カラー・マッチング」に、「ColorSync」とプロファイルが表示されることがあります。そのままにしてください。チャートは変わりません。"
+ "The print dialog may show “ColorSync” with a profile under Colour Matching. Leave it as it is: it does not change the chart.": "印刷ダイアログの「カラー・マッチング」に、「ColorSync」とプロファイルが表示されることがあります。そのままにしてください。チャートは変わりません。",
+ "This is the smallest margin your instrument needs at this edge. ChromIQ chose the margins of this chart itself, because it was made in GUIDED, so the larger default value in Preferences > Instrument Limits is not used here. If you change that value, your own value counts here too.": "お使いの測定器がこの端で必要とする最小の余白です。このチャートは「ガイド」で作成されたため、余白は ChromIQ が決めました。そのため、環境設定 > 測定器の制限にある、より大きい既定値はここでは使われません。その値を変更すると、ここでもご自分の値が使われます。",
+ "**Charts made in GUIDED:** ChromIQ chooses their margins itself. It compares them with what your instrument needs, and at some edges that is less than the default value in Preferences > Instrument Limits. A value you have changed there always counts.": "**「ガイド」で作成したチャート:** 余白は ChromIQ が決めます。その余白を、お使いの測定器に必要な余白と比べます。端によっては、必要な余白は環境設定 > 測定器の制限の既定値より小さくなります。そこでご自分で変更した値は、必ず使われます。"
 }

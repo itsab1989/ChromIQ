@@ -11654,5 +11654,7 @@
  "Pre-conditioning profile (refinement)": "预调节配置文件（优化）",
  "Something unclear or wrong? Please tell us.": "有不清楚或不正确的地方吗？请告诉我们。",
  "The print dialog may show a colour profile": "打印对话框可能会显示一个颜色配置文件",
- "The print dialog may show “ColorSync” with a profile under Colour Matching. Leave it as it is: it does not change the chart.": "打印对话框的「颜色匹配」中可能会显示「ColorSync」和一个配置文件。保持原样即可：它不会改变色卡。"
+ "The print dialog may show “ColorSync” with a profile under Colour Matching. Leave it as it is: it does not change the chart.": "打印对话框的「颜色匹配」中可能会显示「ColorSync」和一个配置文件。保持原样即可：它不会改变色卡。",
+ "This is the smallest margin your instrument needs at this edge. ChromIQ chose the margins of this chart itself, because it was made in GUIDED, so the larger default value in Preferences > Instrument Limits is not used here. If you change that value, your own value counts here too.": "这是你的仪器在这一边所需的最小边距。这张色卡是在「引导」中制作的，边距由 ChromIQ 选定，因此这里不使用 偏好设置 > 仪器限制 中较大的默认数值。如果你修改了那个数值，这里也会采用你自己的数值。",
+ "**Charts made in GUIDED:** ChromIQ chooses their margins itself. It compares them with what your instrument needs, and at some edges that is less than the default value in Preferences > Instrument Limits. A value you have changed there always counts.": "**在「引导」中制作的色卡：** 边距由 ChromIQ 选定。ChromIQ 会把它们与你的仪器所需的边距比较，在某些边上，所需的边距比 偏好设置 > 仪器限制 中的默认数值小。你在那里修改过的数值始终有效。"
 }

@@ -7159,6 +7159,7 @@ class SettingsDialog(QDialog):
         v.setSpacing(10)
         v.setContentsMargins(12, 12, 12, 12)
 
+        from ui.margin_inspector_panel import guided_minimums_note
         intro_row = QHBoxLayout()
         intro = QLabel(tr(
             "The smallest margins and the longest strip that suit your "
@@ -7191,7 +7192,8 @@ class SettingsDialog(QDialog):
                "the value here. You can print the chart anyway. The two tick "
                "boxes above hide the panel or switch the warning off.\n\n"
                "**If you lay the sheet sideways into the ruler:** the values "
-               "always belong to the sheet as the preview shows it."),
+               "always belong to the sheet as the preview shows it.")
+            + "\n\n" + guided_minimums_note(),
             self,
         ))
         v.addLayout(intro_row)

@@ -30291,6 +30291,23 @@ class TabChart(QWidget):
                 # row keeps for the i1Pro's letters (4.3.131)
                 from core.settings import without_room_for_the_letters
                 thresholds = without_room_for_the_letters(key, thresholds)
+            elif thresholds:
+                # ChromIQ chose a Guided chart's margins itself
+                from workflow.guided_panel import made_in_guided
+                if made_in_guided(self._layout_record(self._margin_ti2)):
+                    from core.settings import minimums_of_a_guided_chart
+                    row = thresholds
+                    thresholds = minimums_of_a_guided_chart(key, row)
+                    tip = tr(
+                        "This is the smallest margin your instrument needs "
+                        "at this edge. ChromIQ chose the margins of this "
+                        "chart itself, because it was made in GUIDED, so "
+                        "the larger default value in Preferences > "
+                        "Instrument Limits is not used here. If you change "
+                        "that value, your own value counts here too.")
+                    thresholds["tips"] = {
+                        e: tip for e in "LRTB"
+                        if thresholds.get(e) != row.get(e)}
 
         if fd9_chart:
             # Fixed native geometry; never substitute i1Pro's ruler/margins.
