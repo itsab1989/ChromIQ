@@ -8547,8 +8547,8 @@ class SettingsDialog(QDialog):
         intro_row.addWidget(TooltipButton(
             tr("About chart layout"),
             tr("The layouts your new charts start with. Each combination of "
-               "instrument, paper size and mode has its own, so your i1Pro on "
-               "A4 can look different from your ColorMunki on A3.\n\n"
+               "instrument, paper size and mode has its own, so a chart for your i1Pro on "
+               "A4 can look different from one for your ColorMunki on A3.\n\n"
                "**If unsure:** you do not have to change anything here. "
                "ChromIQ's own layouts work well.\n\n"
                "**To set your own:**\n"
