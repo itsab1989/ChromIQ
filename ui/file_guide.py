@@ -967,7 +967,7 @@ def _rows(turned: "bool | None" = None):
                                           "keep it in {name}.channels.json), and "
                                           "the chart as a PostScript file. ChromIQ "
                                           "prints from the page images and does not "
-                                          "need the second one."), tr("Create Chart")),
+                                          "need the PostScript file."), tr("Create Chart")),
             ("{name}.cht / .cie", "runs/runN", tr("The recognition template + reference values for reading a scanned or photographed chart. They stay next to the chart so the scanner tool finds them."), tr("Create scanner/camera target")),
         ]),
         (tr("reports/: things ChromIQ tells you"), [

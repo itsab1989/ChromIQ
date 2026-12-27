@@ -221,7 +221,7 @@ _TT_BODY_PRINT_MACOS_NATIVE = (
     "the colours itself, as Photoshop does. So that macOS leaves the chart's "
     "colours unchanged, ChromIQ also marks the chart with the profile that the "
     "printer driver has for the media type you chose. That is why the right "
-    "media type matters. It is not the profile you are making. After printing, "
+    "media type matters. This driver profile is not the profile you are making. After printing, "
     "the Print Chart tab shows how the job was sent.\n\n"
     "This works with any printer. ChromIQ also remembers which driver profile "
     "belongs to the media type, so a Canon or Epson model it did not know can "

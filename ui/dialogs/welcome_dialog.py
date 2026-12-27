@@ -694,7 +694,7 @@ WORKFLOWS: list[dict] = [
                tr("ArgyllCMS reads from it what the colours look like on your "
                   "printer and paper, and spreads the new patches evenly for "
                   "the eye. Without it, ArgyllCMS has only a general idea of "
-                  "how printers behave. This often gives a better profile "
+                  "how printers behave. Using your profile this way often gives a better one "
                   "without needing more patches.\n\n"
                   "It does not aim the patches at colours that measured badly. "
                   "If some strips were misread, measure those strips again: the "

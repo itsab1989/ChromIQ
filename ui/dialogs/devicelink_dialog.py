@@ -517,7 +517,7 @@ class DeviceLinkDialog(_ToolDialogBase):
             tr("How many of the picture's colours count, in percent, starting "
                "with the most frequent ones. 0 switches this off, so every "
                "colour counts. Otherwise: the lower the number, the more the "
-               "link is made for the most frequent colours, which then stay "
+               "device link is made for the most frequent colours, which then stay "
                "stronger."))
         detail_row.addWidget(self._detail_spin)
         detail_row.addWidget(self._tip(
