@@ -961,10 +961,8 @@ class _ReorderListWidget(QListWidget):
         # photograph (`scripts/audit_interaction_state_rules.py`).
         #
         # It is drawn in the GAP between two swatches, on the view's own
-        # background, not over the user's colours — unlike the selection
-        # outlines further down this file, which sit on the chart preview and
-        # keep their hue for the same reason the TIFF preview does. So this one
-        # goes through `accent_for` like every other accent surface, resolved
+        # background, not over the user's colours, unlike the frames of
+        # `_mark_selected`. So this one goes through `accent_for` like every other accent surface, resolved
         # at paint time so a theme switched under an open editor reaches it.
         # Light and Dark get the magenta back untouched.
         p.setPen(QPen(QColor(accent_for(SPEC_MAGENTA)), 2))

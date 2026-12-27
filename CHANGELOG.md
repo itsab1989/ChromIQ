@@ -26,9 +26,9 @@
 - **Create Chart:** after a chart made in GUIDED, "Save as Defaults" or a changed row in Preferences > Instrument Limits could bring up the red line although nothing had changed for this chart.
 - **New patch set:** with CMYK and extra inks, part of the options was hidden behind a sideways scroll bar. The window is now wide enough.
 - **Update window** and the question about the measurement condition of a CxF file: tick, choice and main button now have the colour of their window.
-- **Lists:** the selected row now has the colour of its window. In the Tools it was cyan or blue, whatever colour the tool has. In Preferences, lists and dropdowns now use the window's own dark colour in Light and light colour in Dark. "Change Order" has the colour of the open tab. In the Neutral appearance, some selected rows and headings, and the frame around chosen patches in the patch set editor, were still coloured. They are not any more.
+- **Lists:** the selected row now has the colour of its window. In the Tools it was cyan or blue, whatever colour the tool has. In Preferences, lists and dropdowns now use the window's own dark colour in Light and light colour in Dark. "Change Order" has the colour of the open tab. In the Neutral appearance, some selected rows and headings, the step numbers in the guides and the frame around chosen patches in the patch set editor were still coloured. They are not any more.
 - **Soft-proof:** pictures from an iPhone (Display P3) are now shown in their real colours with "Embedded". Before, they were read as sRGB and strong colours looked duller. A picture in the HEIC format has to be saved as JPEG first.
-- **All Strips Read:** the window is now always wide enough for its buttons. In Ukrainian, the green button was cut off.
+- **All Strips Read:** the window is now always wide enough for its buttons. In Ukrainian, the green button could be cut off.
 
 ## v4.3.131
 

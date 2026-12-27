@@ -310,6 +310,21 @@ def test_the_frame_of_a_chosen_patch(mode, ground, tab):
         assert "#ff4573" in seen
 
 
+@pytest.mark.parametrize("optional", [False, True])
+@pytest.mark.parametrize("mode", MODES)
+def test_the_step_numbers_of_the_guides_have_no_hue_in_neutral(mode, optional, tab):
+    from ui.dialogs.welcome_dialog import StepBadge
+    from ui.styles import TAB_COLORS
+    parent = tab(0, mode)
+    for i, colour in enumerate(TAB_COLORS, 1):
+        sheet = StepBadge(i, i, parent, optional=optional).styleSheet()
+        if mode != "neutral":
+            assert colour in sheet
+            continue
+        found = re.findall(r"#[0-9a-fA-F]{6}", sheet)
+        assert found and all(QColor(c).hsvSaturation() < 12 for c in found), sheet
+
+
 def test_every_list_of_the_app_is_known_here():
     found: Counter = Counter()
     for path in sorted(UI.rglob("*.py")):

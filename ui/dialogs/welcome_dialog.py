@@ -3746,7 +3746,11 @@ class StepBadge(QLabel):
         self.setFixedSize(30, 30)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setText(str(step_number))
-        color = TAB_COLORS[(tab_index_1based - 1) % len(TAB_COLORS)]
+        # In Neutral no tab has a colour, so neither has its step.
+        from ui.neutral_styles import NM_ON_ACTION
+        from ui.theme import accent_for, by_mode
+        color = accent_for(TAB_COLORS[(tab_index_1based - 1) % len(TAB_COLORS)])
+        label = by_mode("#0a0a0a", "#0a0a0a", NM_ON_ACTION)
         f = QFont()
         f.setPixelSize(14)
         f.setWeight(QFont.Weight.Bold)
@@ -3760,7 +3764,7 @@ class StepBadge(QLabel):
             )
         else:
             self.setStyleSheet(
-                f"background: {color}; color: #0a0a0a; "
+                f"background: {color}; color: {label}; "
                 f"border-radius: 15px; border: none;"
             )
 
