@@ -268,14 +268,14 @@ parameters:
 
         **BCC-rooster (-i, -I):** een regelmatig rooster met een extra punt in het midden van elke cel. Heel gelijkmatig en snel; het aantal meetvelden kan een paar afwijken van wat je vroeg.
       labels:
-        - "OFPS — geoptimaliseerd (aanbevolen)"
+        - "OFPS: geoptimaliseerd (aanbevolen)"
         - "Incremental Far Point (-t)"
-        - "Willekeurig — apparaat (-r)"
-        - "Egaal willekeurig — perceptueel (-R)"
-        - "Quasi-willekeurig — apparaat (-q)"
-        - "Quasi-willekeurig — percept. (-Q)"
-        - "BCC-rooster — apparaatruimte (-i)"
-        - "BCC-rooster — perceptueel (-I)"
+        - "Willekeurig: apparaat (-r)"
+        - "Egaal willekeurig: perceptueel (-R)"
+        - "Quasi-willekeurig: apparaat (-q)"
+        - "Quasi-willekeurig: percept. (-Q)"
+        - "BCC-rooster: apparaatruimte (-i)"
+        - "BCC-rooster: perceptueel (-I)"
     "-A":
       name: "OFPS-adaptatie"
       tooltip_title: "OFPS-adaptatie (-A)"
@@ -672,8 +672,8 @@ parameters:
           voor complex printergedrag, maar sneller te berekenen.
         Gebruik voor een eerste RGB-printerprofiel altijd Lab-cLUT (-al).
       labels:
-        - "l — Lab-cLUT (aanbevolen voor RGB-printers)"
-        - "x — XYZ-cLUT"
+        - "l: Lab-cLUT (aanbevolen voor RGB-printers)"
+        - "x: XYZ-cLUT"
     "-q":
       name: "Profielkwaliteit"
       tooltip_title: "Profielkwaliteit (-q)"
@@ -836,8 +836,8 @@ parameters:
         vereist voor strookanalyse en begeleide verfijning.  De
         samenvattingsmodus toont alleen gemiddelde en piekfouten.
       labels:
-        - "2 — per meetveld (vereist voor strookanalyse)"
-        - "1 — alleen samenvatting"
+        - "2: per meetveld (vereist voor strookanalyse)"
+        - "1: alleen samenvatting"
     "-I":
       name: "Weergave-intentie"
       tooltip_title: "Weergave-intentie (-I)"
@@ -847,8 +847,8 @@ parameters:
         Relatief colorimetrisch normaliseert naar het witpunt van het
         medium.
       labels:
-        - "a — absoluut colorimetrisch (standaard)"
-        - "r — relatief colorimetrisch"
+        - "a: absoluut colorimetrisch (standaard)"
+        - "r: relatief colorimetrisch"
     "-s":
       name: "Slechtste ΔE eerst tonen"
       tooltip_title: "Sorteren op ΔE (-s)"

@@ -268,14 +268,14 @@ parameters:
 
         **Retícula BCC (-i, -I):** uma grelha regular com mais um ponto no meio de cada célula. Muito uniforme e rápida; o número de amostras pode diferir um pouco do que pediu.
       labels:
-        - "OFPS — otimizado (recomendado)"
+        - "OFPS: otimizado (recomendado)"
         - "Incremental Far Point (-t)"
-        - "Aleatória — dispositivo (-r)"
-        - "Aleatória — percetual (-R)"
-        - "Quase-aleatória — dispositivo (-q)"
-        - "Quase-aleatória — percetual (-Q)"
-        - "Retícula BCC — dispositivo (-i)"
-        - "Retícula BCC — percetual (-I)"
+        - "Aleatória: dispositivo (-r)"
+        - "Aleatória: percetual (-R)"
+        - "Quase-aleatória: dispositivo (-q)"
+        - "Quase-aleatória: percetual (-Q)"
+        - "Retícula BCC: dispositivo (-i)"
+        - "Retícula BCC: percetual (-I)"
     "-A":
       name: "Adaptação OFPS"
       tooltip_title: "Adaptação OFPS (-A)"
@@ -675,8 +675,8 @@ parameters:
         Para os primeiros perfis de impressoras RGB use sempre Lab
         cLUT (-al).
       labels:
-        - "l — Lab cLUT (recomendado para impressoras RGB)"
-        - "x — XYZ cLUT"
+        - "l: Lab cLUT (recomendado para impressoras RGB)"
+        - "x: XYZ cLUT"
     "-q":
       name: "Qualidade do perfil"
       tooltip_title: "Qualidade do perfil (-q)"
@@ -841,8 +841,8 @@ parameters:
         refinamento guiado.  O modo resumo só mostra os erros médio e
         máximo.
       labels:
-        - "2 — por amostra (necessário p/ análise de tiras)"
-        - "1 — só resumo"
+        - "2: por amostra (necessário p/ análise de tiras)"
+        - "1: só resumo"
     "-I":
       name: "Intenção de reprodução"
       tooltip_title: "Intenção de reprodução (-I)"
@@ -852,8 +852,8 @@ parameters:
         de impressoras.
         O colorimétrico relativo normaliza ao ponto branco do suporte.
       labels:
-        - "a — colorimétrico absoluto (predef.)"
-        - "r — colorimétrico relativo"
+        - "a: colorimétrico absoluto (predef.)"
+        - "r: colorimétrico relativo"
     "-s":
       name: "Piores ΔE primeiro"
       tooltip_title: "Ordenar por ΔE (-s)"

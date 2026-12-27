@@ -268,7 +268,7 @@ parameters:
 
         **Réseau BCC, cubique centré (-i, -I) :** une grille régulière avec un point de plus au milieu de chaque cellule. Très régulier et rapide ; le nombre de plages peut différer de quelques-unes de celui que tu as demandé.
       labels:
-        - "OFPS — optimisé (recommandé)"
+        - "OFPS : optimisé (recommandé)"
         - "Incremental Far Point (-t)"
         - "Aléatoire : périphérique (-r)"
         - "Aléatoire : perceptif (-R)"
@@ -677,8 +677,8 @@ parameters:
         Pour les premiers profils d'imprimantes RGB, utilise toujours
         Lab cLUT (-al).
       labels:
-        - "l — Lab cLUT (recommandé pour imprimantes RGB)"
-        - "x — XYZ cLUT"
+        - "l : Lab cLUT (recommandé pour imprimantes RGB)"
+        - "x : XYZ cLUT"
     "-q":
       name: "Qualité du profil"
       tooltip_title: "Qualité du profil (-q)"
@@ -847,8 +847,8 @@ parameters:
         guidé.  Le mode résumé ne montre que les erreurs moyenne et
         maximale.
       labels:
-        - "2 — par plage (requis pour l'analyse des bandes)"
-        - "1 — résumé seul"
+        - "2 : par plage (requis pour l'analyse des bandes)"
+        - "1 : résumé seul"
     "-I":
       name: "Intention de rendu"
       tooltip_title: "Intention de rendu (-I)"
@@ -858,8 +858,8 @@ parameters:
         profilage d'imprimantes.
         Le colorimétrique relatif normalise au point blanc du support.
       labels:
-        - "a — colorimétrique absolu (par défaut)"
-        - "r — colorimétrique relatif"
+        - "a : colorimétrique absolu (par défaut)"
+        - "r : colorimétrique relatif"
     "-s":
       name: "Pires ΔE en premier"
       tooltip_title: "Trier par ΔE (-s)"

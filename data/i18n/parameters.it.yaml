@@ -268,14 +268,14 @@ parameters:
 
         **Reticolo BCC (-i, -I):** una griglia regolare con un punto in più al centro di ogni cella. Molto uniforme e veloce; il numero di tasselli può scostarsi di qualcuno da quello che hai chiesto.
       labels:
-        - "OFPS — ottimizzato (consigliato)"
+        - "OFPS: ottimizzato (consigliato)"
         - "Incremental Far Point (-t)"
-        - "Casuale — dispositivo (-r)"
-        - "Casuale — percettivo (-R)"
-        - "Quasi-casuale — dispositivo (-q)"
-        - "Quasi-casuale — percettivo (-Q)"
-        - "Reticolo BCC — dispositivo (-i)"
-        - "Reticolo BCC — percettivo (-I)"
+        - "Casuale: dispositivo (-r)"
+        - "Casuale: percettivo (-R)"
+        - "Quasi-casuale: dispositivo (-q)"
+        - "Quasi-casuale: percettivo (-Q)"
+        - "Reticolo BCC: dispositivo (-i)"
+        - "Reticolo BCC: percettivo (-I)"
     "-A":
       name: "Adattamento OFPS"
       tooltip_title: "Adattamento OFPS (-A)"
@@ -349,7 +349,7 @@ parameters:
 
         • **i1Pro 3 Plus:** funziona allo stesso modo, ma guarda un'area più grande e ha bisogno di tasselli più grandi. In una pagina ne entra solo circa un quinto rispetto a un i1Pro.
 
-        • **ColorMunki / i1Studio / ColorChecker Studio:** anche questo legge strisce intere. I suoi tasselli sono grandi, quindi in una pagina ne entrano pochi. Con una guida di misura (una guida che tiene lo strumento sulla striscia) ne puoi far entrare circa il doppio, vedi Double density.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** anche questo legge strisce intere. I suoi tasselli sono grandi, quindi in una pagina ne entrano pochi. Con una guida di misura (una guida che tiene lo strumento sulla striscia) ne puoi far entrare circa il doppio, vedi «Densità doppia».
 
         • **SpectroScan:** un tavolo motorizzato che si sposta da solo su ogni tassello. I tasselli possono essere piccoli, e in una pagina ne entrano molti.
 
@@ -367,8 +367,8 @@ parameters:
         - "Famiglia i1iSis"
         - "Barbieri Spectro 100xy"
     "-h":
-      name: "Double density"
-      tooltip_title: "Double density (-h)"
+      name: "Densità doppia"
+      tooltip_title: "Densità doppia (-h)"
       tooltip_body: |
         Che cosa fa questa opzione dipende dal tuo strumento.
 
@@ -431,8 +431,8 @@ parameters:
 
         **8 bit o 16 bit:** 8 bit salva ogni canale di colore in 256 passi, e ogni programma e driver lo accetta. 16 bit salva passi molto più fini, e prima della compressione il file è grande il doppio. Scegli 16 bit solo se il programma da cui stampi trasmette davvero immagini a 16 bit. Altrimenti non guadagni nulla.
     "-L":
-      name: "Sopprimi bordo fermaglio sx"
-      tooltip_title: "Sopprimi bordo fermaglio sinistro (-L)"
+      name: "Senza bordo fermaglio sx"
+      tooltip_title: "Senza bordo fermaglio sinistro (-L)"
       tooltip_body: |
         Omette il bordo vuoto che ArgyllCMS lascia libero sul lato sinistro del foglio per la famiglia i1Pro. Quel bordo è pensato per un supporto del grafico con una pinza che lì trattiene la carta.
 
@@ -473,7 +473,7 @@ parameters:
 
         Il file TIFF ha sempre la dimensione piena della carta, con questo margine al suo interno. Per valori diversi da 6 e 10 mm ChromIQ calcola il numero di tasselli facendo delle prove, e questo può richiedere un momento.
     "-r":
-      name: "Mantieni ordine tasselli (no random)"
+      name: "Mantieni ordine tasselli (senza mescolare)"
       tooltip_title: "Mantieni ordine tasselli (-r)"
       tooltip_body: |
         Di norma i tasselli sono mescolati sul foglio. Con questa opzione restano nell'ordine in cui sono stati creati, quindi colori simili stanno uno accanto all'altro.
@@ -594,7 +594,7 @@ parameters:
 
         Un grafico che hai già creato puoi semplicemente stamparlo di nuovo. Per questo non ti serve nessun seme.
 
-        Non ha effetto quando è attivo "Mantieni ordine tasselli (no random)" (-r).
+        Non ha effetto quando è attivo "Mantieni ordine tasselli (senza mescolare)" (-r).
     "-Q":
       name: "Bit di quantizzazione"
       tooltip_title: "Quantizza valori tasselli (-Q)"
@@ -674,8 +674,8 @@ parameters:
           da calcolare.
         Per i primi profili di stampanti RGB usa sempre Lab cLUT (-al).
       labels:
-        - "l — Lab cLUT (consigliato per stampanti RGB)"
-        - "x — XYZ cLUT"
+        - "l: Lab cLUT (consigliato per stampanti RGB)"
+        - "x: XYZ cLUT"
     "-q":
       name: "Qualità profilo"
       tooltip_title: "Qualità profilo (-q)"
@@ -835,8 +835,8 @@ parameters:
         l'affinamento guidato.  La modalità riepilogo mostra solo errori
         medi e massimi.
       labels:
-        - "2 — per tassello (richiesto per analisi strisce)"
-        - "1 — solo riepilogo"
+        - "2: per tassello (richiesto per analisi strisce)"
+        - "1: solo riepilogo"
     "-I":
       name: "Intento di resa"
       tooltip_title: "Intento di resa (-I)"
@@ -847,8 +847,8 @@ parameters:
         Il colorimetrico relativo normalizza al punto di bianco del
         supporto.
       labels:
-        - "a — colorimetrico assoluto (predefinito)"
-        - "r — colorimetrico relativo"
+        - "a: colorimetrico assoluto (predefinito)"
+        - "r: colorimetrico relativo"
     "-s":
       name: "ΔE peggiori per primi"
       tooltip_title: "Ordina per ΔE (-s)"

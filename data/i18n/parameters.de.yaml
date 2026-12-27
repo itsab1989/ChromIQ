@@ -704,8 +704,8 @@ parameters:
     "-a":
       name: "Profil-Algorithmus"
       labels:
-        - "l — Lab cLUT (empfohlen für RGB-Drucker)"
-        - "x — XYZ cLUT"
+        - "l: Lab cLUT (empfohlen für RGB-Drucker)"
+        - "x: XYZ cLUT"
       tooltip_title: "Profil-Algorithmus (-a)"
       tooltip_body: |
         Wählt den Farbtransformations-Algorithmus:
@@ -886,8 +886,8 @@ parameters:
     "-v":
       name: "Ausführlichkeit"
       labels:
-        - "2 — Pro Messfeld (für Streifenanalyse erforderlich)"
-        - "1 — Nur Zusammenfassung"
+        - "2: Pro Messfeld (für Streifenanalyse erforderlich)"
+        - "1: Nur Zusammenfassung"
       tooltip_title: "Ausführlichkeit (-v)"
       tooltip_body: |
         Der Pro-Messfeld-Modus gibt den individuellen ΔE-Wert jedes Felds
@@ -898,8 +898,8 @@ parameters:
     "-I":
       name: "Wiedergabeabsicht"
       labels:
-        - "a — Absolut farbmetrisch (Standard)"
-        - "r — Relativ farbmetrisch"
+        - "a: Absolut farbmetrisch (Standard)"
+        - "r: Relativ farbmetrisch"
       tooltip_title: "Wiedergabeabsicht (-I)"
       tooltip_body: |
         Absolut farbmetrisch prüft die absolute Farbgenauigkeit

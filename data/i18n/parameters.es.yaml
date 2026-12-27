@@ -677,8 +677,8 @@ parameters:
         Para los primeros perfiles de impresoras RGB usa siempre Lab
         cLUT (-al).
       labels:
-        - "l — Lab cLUT (recomendado para impresoras RGB)"
-        - "x — XYZ cLUT"
+        - "l: Lab cLUT (recomendado para impresoras RGB)"
+        - "x: XYZ cLUT"
     "-q":
       name: "Calidad del perfil"
       tooltip_title: "Calidad del perfil (-q)"
@@ -842,8 +842,8 @@ parameters:
         parche — necesario para el análisis a nivel de tira y el refinado
         guiado.  El modo resumen muestra solo los errores medio y máximo.
       labels:
-        - "2 — por parche (necesario para análisis de tiras)"
-        - "1 — solo resumen"
+        - "2: por parche (necesario para análisis de tiras)"
+        - "1: solo resumen"
     "-I":
       name: "Propósito de render"
       tooltip_title: "Propósito de render (-I)"
@@ -853,8 +853,8 @@ parameters:
         perfilado de impresoras.
         El colorimétrico relativo normaliza al punto blanco del soporte.
       labels:
-        - "a — colorimétrico absoluto (predeterminado)"
-        - "r — colorimétrico relativo"
+        - "a: colorimétrico absoluto (predeterminado)"
+        - "r: colorimétrico relativo"
     "-s":
       name: "ΔE peores primero"
       tooltip_title: "Ordenar por ΔE (-s)"
