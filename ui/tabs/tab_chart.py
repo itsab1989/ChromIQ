@@ -12377,6 +12377,7 @@ class TabChart(QWidget):
         # And bring the option panels back to the settings this chart was
         # actually made with, so screen and chart tell one story.
         restored_full = self._restore_chart_settings(ti2)
+        self._panel_was_given_the_chart = True
         # THE RUN'S OWN CHART SETTINGS NOW STAND, NOT A PRESET'S (review of
         # 4.3.14): the dropdown may still show the preset picked on another
         # run, and `_on_preset_activated` ignores a re-pick of the entry it
@@ -13836,6 +13837,148 @@ class TabChart(QWidget):
         return (mine is not None and mine == own.get("_shown_chart_ti2")
                 and own.get("_guided_chart_stamp")
                 == own.get("_shown_chart_stamp"))
+
+    def _manual_waits_for_guideds_chart(self) -> bool:
+        """Whether the chart on screen is the one Guided made for the target
+        whose settings are on screen, and Manual has not been opened since: its
+        panel holds something else, which nobody chose for this target."""
+        own = vars(self)
+        if not (own.get("_guided_transfer_pending")
+                and not own.get("_panel_was_given_the_chart")
+                and self._shows_a_guided_chart()
+                and self._mode_name() == "guided"):
+            return False
+        # (a change of run names the new target's store first, while the chart
+        # of the one just left is still on screen)
+        where = getattr(own.get("_settings_store"), "dir", None)
+        return (where is not None
+                and Path(self._guided_chart_ti2).parent == Path(where))
+
+    @staticmethod
+    def _layout_record(ti2) -> dict:
+        """The layout block a chart recorded beside itself, {} without one."""
+        try:
+            doc = json.loads(read_text(
+                Path(ti2).with_suffix(".channels.json")))
+            layout = doc.get("layout")
+            return layout if isinstance(layout, dict) else {}
+        except (OSError, ValueError, AttributeError, TypeError):
+            return {}
+
+    def _shown_guided_seed(self) -> "int | None":
+        """The shuffle of the chart on screen when Guided made it."""
+        ti2 = vars(self).get("_shown_chart_ti2")
+        if ti2 is None:
+            return None
+        key = (str(ti2), vars(self).get("_shown_chart_stamp"))
+        held = vars(self).get("_guided_seed_of")
+        if held is None or held[0] != key:
+            from workflow.guided_panel import made_in_guided
+            layout = self._layout_record(ti2)
+            seed = layout.get("seed") if made_in_guided(layout) else None
+            held = (key, seed if isinstance(seed, int) else None)
+            self._guided_seed_of = held
+        return held[1]
+
+    def _with_the_guided_charts_layout(self, ui_state: dict, rows: dict,
+                                       store) -> dict:
+        """*ui_state* of a target whose chart Guided made, with the chart's
+        layout where the stored one is only what Manual's panel happened to
+        hold (every run made in Guided until 4.3.132). Anything a person can
+        have chosen stays as it is stored (`guided_panel.never_chosen`)."""
+        stored = ui_state.get("engine_recipe")
+        if not isinstance(stored, dict) or _is_unseen_panel_recipe(stored):
+            return ui_state
+        try:
+            from workflow import guided_panel as G
+            chart = self._resolve_target_chart()
+            if (chart is None
+                    or Path(chart[0]).parent != Path(store.dir)):
+                return ui_state
+            layout = self._layout_record(chart[0])
+            made = G.recipe_of_the_chart(layout)
+            if made is None or _saved_beta_instrument_is_off(made.instrument):
+                return ui_state
+            guided = (ui_state.get("guided") or {}).get("instrument")
+            if guided != made.instrument:
+                return ui_state         # another instrument chosen since
+            # both modes show one instrument, so a panel on another one was
+            # never set by hand; on the same one Manual must not have been
+            # the mode in use
+            if (ui_state.get("mode") != "guided"
+                    and stored.get("instrument") == made.instrument):
+                return ui_state
+            others = []
+            project = self._file_mgr.project()
+            for side in sorted(Path(project.root).glob(
+                    "runs/*/*.channels.json")):
+                if side.parent == Path(store.dir):
+                    continue
+                other = self._layout_record(side.with_name(
+                    side.name.replace(".channels.json", ".ti2")))
+                if isinstance(other.get("recipe"), dict):
+                    of = G.recipe_of_the_chart(other)
+                    others.append(of.to_dict() if of is not None
+                                  else other["recipe"])
+            if not G.never_chosen(stored, made.to_dict(),
+                                  self._panel_openings(
+                                      stored, guided), others):
+                return ui_state
+            log.info("%s: the stored Manual layout (%s) was never chosen; "
+                     "the layout of its Guided chart (%s) stands",
+                     Path(store.dir).name, stored.get("instrument"),
+                     made.instrument)
+            return {**ui_state, "engine_recipe": made.to_dict()}
+        except Exception:      # noqa: BLE001 - the stored values stand
+            log.warning("could not compare the stored layout with the chart",
+                        exc_info=True)
+            return ui_state
+
+    def _panel_openings(self, stored: dict, guided: str) -> "list[dict]":
+        """What the layout panel opens on by itself for the instrument and
+        paper of *stored* (`_init_manual_layout_panel`)."""
+        from workflow.layout_engine.presets import LayoutRecipe
+        instr, paper = stored.get("instrument"), stored.get("paper")
+        mode = LayoutRecipe.from_dict(stored).mode()
+        out = [self._layout_store().get(instr, paper, mode).to_dict()]
+        saved = self._stored_defaults_recipe()
+        if saved is not None:
+            rec = LayoutRecipe.from_dict(saved)
+            if not _recipe_is_for(saved, instr, paper):
+                rec = self._retargeted(rec, instr, paper)
+            out.append(rec.to_dict())
+        if instr != guided:
+            # moved there from another instrument, the panel keeps that one's
+            # clip border text
+            was = self._layout_store().get("i1", paper, "clip")
+            out += [{**o, "clip_content_mode": was.clip_content_mode}
+                    for o in out]
+        return out
+
+    def _keep_rows_manual_took(self, ti2: Path) -> None:
+        """A Guided chart has just been put on screen with the rows its record
+        holds. Manual took the chart's own values into some of them when it was
+        opened, and the target stored those: they say the same chart, so they
+        stay (its refinement profile among them) and nothing has changed."""
+        try:
+            from workflow import guided_panel as G
+            store = self._target_settings_store()
+            if store is None or Path(ti2).parent != Path(store.dir):
+                return
+            made = G.recipe_of_the_chart(self._layout_record(ti2))
+            if made is None:
+                return
+            stored = getattr(store.load_meta(), "create_chart_settings",
+                             None) or {}
+            from workflow.per_target_settings import apply as _apply_rows
+            _apply_rows(self, {
+                key: stored[key]
+                for key, says in G.rows_manual_took(made, store.dir).items()
+                if isinstance(stored.get(key), dict)
+                and says(stored[key].get("value"))})
+        except Exception:      # noqa: BLE001 - never block a load
+            log.warning("could not keep the rows Manual took",
+                        exc_info=True)
 
     def _manual_has_the_guided_chart(self) -> bool:
         """Whether Manual has taken the chart on screen over from Guided, and
@@ -19768,6 +19911,7 @@ class TabChart(QWidget):
             try:
                 from workflow.per_target_settings import apply as _apply_reg
                 _apply_reg(self, reg)
+                self._keep_rows_manual_took(Path(ti2_path))
             except Exception:  # noqa: BLE001 — never block a load
                 log.warning("could not apply the chart's recorded registry",
                             exc_info=True)
@@ -24781,6 +24925,10 @@ class TabChart(QWidget):
                 if isinstance(ui_state, dict):
                     # (the parameter rows beside it, for `_strip_of_target`)
                     self._rows_of_the_target = stored
+                    _theirs = getattr(self, "_with_the_guided_charts_layout",
+                                      None)                     # (liftable)
+                    if _theirs is not None:
+                        ui_state = _theirs(ui_state, stored, store)
                     self._apply_ui_state(
                         _with_auto_patches_derived(ui_state, stored))
             except Exception:      # noqa: BLE001
@@ -25345,6 +25493,11 @@ class TabChart(QWidget):
                           i1io_number_fit=bool(getattr(
                               self._manual_layout_panel,
                               "_i1io_number_fit_before", False)))
+            if rec is not None and self._manual_waits_for_guideds_chart():
+                # the run's layout is its chart's, never a panel nobody chose
+                from workflow.guided_panel import recipe_of_the_chart
+                rec = recipe_of_the_chart(
+                    self._layout_record(self._guided_chart_ti2)) or rec
             if rec is not None:
                 out["engine_recipe"] = rec.to_dict()
         except Exception:      # noqa: BLE001
@@ -25513,6 +25666,10 @@ class TabChart(QWidget):
         if isinstance(rec_d, dict) and built_here:
             log.debug("ui-state: kept the layout this build used "
                       "(the run's stored copy is the older one)")
+        elif isinstance(rec_d, dict) and (
+                self._manual_waits_for_guideds_chart()
+                and self._its_chart_is_on_screen(self._settings_store)):
+            log.debug("ui-state: Manual takes Guided's chart when it is opened")
         elif isinstance(rec_d, dict):
             try:
                 from workflow.layout_engine.presets import LayoutRecipe
@@ -25799,6 +25956,19 @@ class TabChart(QWidget):
                 and self._target_store_key() == where
                 and not self._target_has_stored_settings()
                 and self._target_own_snapshot() == shown)
+
+    def _calibration_holds_a_runs_boxes(self) -> bool:
+        """Whether the main window has loaded the run just selected while the
+        calibration's values are still in place (`_apply_calibration_knobs`)."""
+        if vars(self).get("_pre_cal_snapshot") is None:
+            return False
+        now = self._target_settings_store()
+        held = vars(self).get("_settings_store")
+        ctl = getattr(self, "_target_ctl", None)
+        return (now is not None and held is not None and ctl is not None
+                and not ctl.target.is_calibration()
+                and str(getattr(now, "dir", now))
+                == str(getattr(held, "dir", held)))
 
     def _its_chart_is_on_screen(self, store) -> bool:
         """Whether the panel is on the target *store* already, with its chart
@@ -28417,7 +28587,11 @@ class TabChart(QWidget):
             # this run's own, "Number of pages: 1" among them, before its
             # chart had been shown, and the next return to the tab put them on
             # screen with the §2.2 warning (4.3.129; §4 S9, §4c D-4).
-            if not self._only_the_defaults_are_on_screen():
+            # …NOR WHILE THE CALIBRATION STILL HOLDS THE AUTO BOXES OFF and the
+            # store is a run's: the run was loaded round them, so writing now
+            # filed "Auto" off into the run just selected (4.3.132).
+            if (not self._only_the_defaults_are_on_screen()
+                    and not self._calibration_holds_a_runs_boxes()):
                 self.save_target_settings(
                     getattr(self, "_settings_store", _NO_STORE_GIVEN),
                     getattr(self, "_settings_key", _NO_STORE_GIVEN))
@@ -28990,6 +29164,7 @@ class TabChart(QWidget):
                                       else None)
             self._guided_chart_stamp = self._chart_stamp(ti2)
             self._guided_chart_taken = False
+            self._panel_was_given_the_chart = False
             self._guided_chart_params = (
                 copy.copy(getattr(self._creator, "_pending_params", None))
                 if self._guided_transfer_pending else None)
@@ -35085,6 +35260,13 @@ class TabChart(QWidget):
                     parts["recipe"] = {
                         k: v for k, v in rec.to_dict().items()
                         if k not in _NOT_IN_THE_BUILD or k.startswith("seed")}
+                    if parts["recipe"].get("seed") is None:
+                        # Guided draws its own shuffle: a seed left open and
+                        # the one it drew say the same chart
+                        drawn = self._shown_guided_seed()
+                        if drawn is not None:
+                            parts["recipe"].update(seed=drawn,
+                                                   seed_fixed=True)
             except Exception:      # noqa: BLE001 — a block that cannot be read
                 pass               # is left out rather than blocking the answer
             try:
