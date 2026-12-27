@@ -457,8 +457,9 @@ one it was made with.
 
 **When the printer has changed a little,** you can keep your profile: print and measure the
 calibration chart again, and choose the mode **Re-calibrate** on tab 4. Then apply the new
-file to your profile, or load it into the printer or RIP. Another paper, inks of another
-kind, or a new **Initial calibration** need a new profile as well.
+file to your profile, or load it into the printer or RIP. Inks of another kind, or a new
+**Initial calibration**, need a new profile as well. For another paper, make a new project,
+with a calibration of its own.
 
 The help behind the (i) button on tab 4 explains every step. The work is done by
 ArgyllCMS's `printcal` and `applycal`.
