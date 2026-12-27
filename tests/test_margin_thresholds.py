@@ -32,8 +32,9 @@ def test_seed_table_matches_knut_values():
                                            "desc": "i1Pro ruler / jig"}
     assert seeds["i1Pro|Letter Portrait"]["B"] == 9      # shorter sheet, stays 9
     assert seeds["i1Pro|A3 Landscape"]["T"] == 38
-    # Other i1Pro paper/orientations: plain 9 mm all round.
-    assert seeds["i1Pro|A3 Portrait"] == {"L": 9, "R": 9, "T": 9, "B": 9,
+    # Other i1Pro paper/orientations: 9 mm, and 22 mm at the top for the strip
+    # letters and the instrument (4.3.131).
+    assert seeds["i1Pro|A3 Portrait"] == {"L": 9, "R": 9, "T": 22, "B": 9,
                                           "desc": "i1Pro ruler / jig"}
     # ColorMunki: 6 mm sides, 33 mm top, 10 mm bottom — every page size.
     # The top is 33 rather than 30 because of the two knobs on the instrument's

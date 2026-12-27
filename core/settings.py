@@ -56,6 +56,10 @@ DEFAULTS: dict[str, Any] = {
     # Step 1 — chart creation
     "chart_mode":                "guided",
     "chart_instrument":          "i1",
+    # What "Save as Defaults" stored with the i1Pro 3 Plus: how long a strip
+    # Guided may make it (`LayoutRecipe.auto_strip_mm`); 0 = saved before
+    # 4.3.131, 220 mm.
+    "chart_auto_strip_mm":       0.0,
     # Which reader Tools ▸ "Read single patches" uses: "auto", "argyll" or
     # "cr30". A NEW key, defaulting to the behaviour that already ran, so
     # nothing moves for anybody and there is no migration to write. "auto"
@@ -1071,6 +1075,25 @@ def _i1_primary(combo: str) -> dict[str, Any]:
     return d
 
 
+# THE i1Pro AND THE i1Pro 3+ ON EVERY OTHER SHEET: ROOM FOR THE STRIP LETTERS
+# AND FOR THE INSTRUMENT (4.3.131). These rows held 9 mm at the top like on the
+# other sides, while the letters hang from "T" under "Text distance from edge"
+# and end below that: a new chart on A3 or A2 printed them onto the first row,
+# and there was no bare paper to put the instrument down on. Derivation, as for
+# the CR30 below, over every sheet, both layout modes and charts of any number
+# of patches (`tests/test_i1pro_margins_leave_room_for_the_letters.py` measures
+# it again): the letters end at 11.26 mm, a Q at 12.45 mm. Add the clear paper
+# ArgyllCMS keeps before a strip (`lcar`) and round up to the whole millimetre.
+#   i1Pro 3+: 12.45 + 20 -> 33.
+#   i1Pro: 11.26 + 10 -> 22. (A Q has 9.4 mm there, and only on a chart that
+#   does not fill its page, whose patches and letters are larger; on a full
+#   page the Q ends at 9.99 mm. 23 would cost two more sheets a second row.)
+# Schema 40 brings a stored row along only while it is still the shipped
+# 9 / 9 / 9 / 9.
+_I1_PLAIN = {"L": 9, "R": 9, "T": 9, "B": 9}
+_I1_LETTERS_TOP = {"i1Pro": 22, "i1Pro 3+": 33}
+
+
 # THE CR30 AND THE SPECTROSCAN: ROOM FOR THE STRIP LETTERS (4.3.95). Until
 # then neither had a row, so "Use instrument margins" filled the boxes from the
 # engine's own 6 mm top, and a fresh chart at the defaults printed every strip
@@ -1127,9 +1150,10 @@ def _cr30_ss_seed_rows() -> dict[str, dict[str, Any]]:
 
 
 _MARGIN_SEED: dict[str, dict[str, Any]] = {
-    **_seed_rows("i1Pro", _I1_DESC, 9, 9, _ALL_COMBOS),
+    **_seed_rows("i1Pro", _I1_DESC, 9, _I1_LETTERS_TOP["i1Pro"], _ALL_COMBOS),
     **{f"i1Pro|{c}": _i1_primary(c) for c in _PRIMARY_COMBOS},
-    **_seed_rows("i1Pro 3+", _I1P3_DESC, 9, 9, _ALL_COMBOS),
+    **_seed_rows("i1Pro 3+", _I1P3_DESC, 9, _I1_LETTERS_TOP["i1Pro 3+"],
+                 _ALL_COMBOS),
     **{f"i1Pro 3+|{c}": dict(_I1P3_PRIMARY) for c in _PRIMARY_COMBOS},
     # Knut, #151 2026-08-14: 33 mm at the top on every page size, not 30. The
     # ColorMunki has two knobs on its underside that catch on the edge of the
@@ -1146,7 +1170,8 @@ def upgrade_i1pro3_ruler_description(
 ) -> tuple[dict[str, dict[str, Any]], bool]:
     """Give every i1Pro 3+ row the XL scanning ruler's name (schema 24).
 
-    Knut, 2026-09-17, with the strip-length limit going from 220 mm to 515 mm:
+    Knut, 2026-09-17, with the strip-length limit going from 220 mm to 515 mm
+    (475 mm since 4.3.131: the same ruler less the run-up):
     *"At the same time, change the description for the paper and instrument
     combinations mentioned to 'i1Pro 3+ XL scanning ruler / jig'."*
 
@@ -1171,6 +1196,42 @@ def upgrade_i1pro3_ruler_description(
             row["desc"] = _I1P3_DESC
             changed = True
     return table, changed
+
+
+def upgrade_i1pro_room_for_the_letters(
+    table: dict[str, dict[str, Any]]
+) -> tuple[dict[str, dict[str, Any]], bool]:
+    """Raise the top of the i1Pro and i1Pro 3+ rows that are still the shipped
+    9 / 9 / 9 / 9 (schema 40, 4.3.131), returning ``(table, changed)``.
+
+    Not a row whose numbers a person changed, not one that holds a strip length
+    limit of its own ("ruler"), not the sheets that have the jig's margins, and
+    no row is added: Preferences drops one a person emptied. Pure, so the rule
+    is unit-tested directly.
+    """
+    changed = False
+    for instr, top in _I1_LETTERS_TOP.items():
+        for paper, orient in _ALL_COMBOS:
+            combo = f"{paper} {orient}"
+            row = table.get(f"{instr}|{combo}")
+            if (combo not in _PRIMARY_COMBOS and isinstance(row, dict)
+                    and "ruler" not in row and all(k in row for k in "LRTB")
+                    and _same_margin(row, _I1_PLAIN)):
+                row["T"] = top
+                changed = True
+    return table, changed
+
+
+def without_room_for_the_letters(key: str, row: dict[str, Any]
+                                 ) -> dict[str, Any]:
+    """A shipped i1Pro row as it was before 4.3.131, for a chart of another
+    instrument that is judged against it. A row a person changed stays."""
+    label, _, combo = key.partition("|")
+    shipped = dict(_I1_PLAIN, T=_I1_LETTERS_TOP.get(label))
+    if (label in _I1_LETTERS_TOP and combo not in _PRIMARY_COMBOS
+            and _same_margin(row, shipped)):
+        return dict(row, T=_I1_PLAIN["T"])
+    return row
 
 
 def add_cr30_spectroscan_rows(
@@ -1531,7 +1592,7 @@ def thresholds_for_combo(
 # Bump when a shipped default changes in a way that must reach users who have
 # the OLD default persisted. Settings → Save writes every key, so a stored
 # value otherwise pins a user to the old behaviour for good.
-SETTINGS_SCHEMA = 39
+SETTINGS_SCHEMA = 40
 
 # key → the old default(s) it must no longer be stuck on. Only a stored value
 # EQUAL to one of the old defaults is dropped (so it falls through to the new
@@ -1810,6 +1871,10 @@ class AppSettings:
             written.append("margin_thresholds: CR30 (top 13, left 33.5 mm) and "
                            "SpectroScan (top 10, left 30.2 mm) rows added where "
                            "none was stored")
+        if stored_schema < 40 and self._migrate_i1pro_room_for_the_letters():
+            written.append(f"margin_thresholds: Top {_I1_LETTERS_TOP['i1Pro']} "
+                           f"mm (i1Pro) and {_I1_LETTERS_TOP['i1Pro 3+']} mm "
+                           "(i1Pro 3+) in the rows that were still 9 / 9 / 9 / 9")
         if stored_schema < 38 and self._migrate_one_camera_beta():
             written.append("camera_profiles_beta = true (one of the three "
                            "camera Betas it replaces was on; they are one "
@@ -2358,6 +2423,27 @@ class AppSettings:
         except Exception:  # noqa: BLE001
             return False
         table, changed = upgrade_colormunki_margins(table)
+        if changed:
+            self._qs.setValue("margin_thresholds",
+                              serialize_margin_thresholds(table))
+        return changed
+
+    def _migrate_i1pro_room_for_the_letters(self) -> bool:
+        """schema 40 (4.3.131): the i1Pro and i1Pro 3+ rows get room for the
+        strip letters (:func:`upgrade_i1pro_room_for_the_letters`) in a STORED
+        table. Nothing stored: nothing to do, the seed carries them. True when
+        it wrote."""
+        raw = self._qs.value("margin_thresholds", None)
+        if not raw:
+            return False
+        try:
+            import json
+            doc = json.loads(str(raw))
+        except (ValueError, TypeError):
+            return False           # corrupt: parse falls back to the seeds
+        if not isinstance(doc, dict):
+            return False
+        table, changed = upgrade_i1pro_room_for_the_letters(doc)
         if changed:
             self._qs.setValue("margin_thresholds",
                               serialize_margin_thresholds(table))

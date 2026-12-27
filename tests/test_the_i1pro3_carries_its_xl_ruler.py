@@ -27,8 +27,12 @@ from workflow.layout_engine import instruments
 
 
 def test_the_i1pro3_ruler_is_the_xl_length():
-    assert instruments.default_ruler_mm("p3") == 515.0
-    assert instruments.default_ruler_mm("i1Pro 3+") == 515.0, (
+    """The ruler is 515 mm long; the LIMIT is what the patches may take on it,
+    515 - 20 - 20, as the i1Pro's 240 is its 260 mm ruler less 10 and 10
+    (4.3.131; the bare 515 let the warning come 40 mm too late)."""
+    assert instruments.P3_XL_RULER_MM == 515.0
+    assert instruments.default_ruler_mm("p3") == 475.0
+    assert instruments.default_ruler_mm("i1Pro 3+") == 475.0, (
         "the friendly Settings label must resolve to the same number as the "
         "device key, or Preferences and the warning disagree")
 
@@ -48,10 +52,11 @@ def test_the_layout_cap_is_not_the_ruler():
     220 mm, which is not what was asked for.
     """
     g = instruments.build("p3")
-    assert g.ruler_mm == 515.0
+    assert g.ruler_mm == 475.0
     assert g.mxrowl == pytest.approx(220.0), (
-        f"the layout cap moved with the ruler ({g.mxrowl} mm); raising the "
-        f"warning threshold must not re-lay-out a single chart")
+        f"the layout cap moved with the ruler ({g.mxrowl} mm); a chart that "
+        f"does not carry `auto_strip` was saved before 4.3.131 and must not "
+        f"be laid out again")
 
 
 def test_every_i1pro3_row_names_the_xl_ruler():

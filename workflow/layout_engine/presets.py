@@ -21,6 +21,7 @@ from pathlib import Path
 
 from . import permutation
 from .. import text_edge_fit as _tef
+from .instruments import auto_strip_now, auto_strip_of
 
 SUPPORTED_INSTRUMENTS = ("i1", "p3", "CM", "41", "51", "SS", "CR30")
 
@@ -581,6 +582,15 @@ class LayoutRecipe:
     inter_patch_mm: float = 0.0    # extra gap between patches
     strip_gap_mm: float = 0.0      # extra gap BETWEEN strips (adds to row pitch)
     max_strip_mm: float = 0.0      # 0 = no explicit cap
+    #: i1Pro 3+: what "auto" in "Max strip length" stands for on THIS chart, in
+    #: mm. A chart begun from 4.3.131 on carries 475 (`instruments.
+    #: P3_STRIP_MAX_MM`, Basti 2026-12-26: "only for new charts"); a recipe
+    #: without the key (0) was saved before, and "auto" stays the 220 mm it was
+    #: laid out with, in charts, runs, presets and saved defaults alike. Carried
+    #: by the panel without a control, like `clip_border_free_space`; no say
+    #: beside a typed length, "Don't cap" or "Prioritise chart area". Written
+    #: only for "p3" and only when set.
+    auto_strip_mm: float = 0.0
     strip_indicator_gap_mm: float = 0.0
     offset_x_mm: float = 0.0       # whole-chart offset
     offset_y_mm: float = 0.0
@@ -850,6 +860,8 @@ class LayoutRecipe:
         if (self.instrument not in ("CR30", "SS")
                 or not self.letters_clear_patches):
             d.pop("letters_clear_patches", None)
+        if not auto_strip_of(self.auto_strip_mm, self.instrument):
+            d.pop("auto_strip_mm", None)
         if self.instrument != "IO2" or not str(
                 self.i1io_pieces or "").startswith("v1;"):
             d.pop("i1io_pieces", None)
@@ -931,6 +943,9 @@ class LayoutRecipe:
                 kw["i1io_i1profiler_grid_refused"])
         if "letters_clear_patches" in kw:
             kw["letters_clear_patches"] = kw["letters_clear_patches"] is True
+        if "auto_strip_mm" in kw:
+            kw["auto_strip_mm"] = auto_strip_of(kw["auto_strip_mm"],
+                                                str(kw.get("instrument")))
         if "strip_label_side" in kw:
             kw["strip_label_side"] = _strip_side_of(kw["strip_label_side"])
         # a division is read back only from a chart's record (`from_stored`),
@@ -995,6 +1010,8 @@ class LayoutRecipe:
             inter_patch_mm=float(d.get("inter_patch") or 0.0),
             strip_gap_mm=float(d.get("strip_gap") or 0.0),
             max_strip_mm=float(d.get("max_strip") or 0.0),
+            # absent in every kwargs written before 4.3.131 -> 220 mm
+            auto_strip_mm=auto_strip_of(d.get("auto_strip"), inst),
             strip_indicator_gap_mm=float(d.get("strip_indicator_gap") or 0.0),
             offset_x_mm=float(d.get("offset_x", 0.0)),
             offset_y_mm=float(d.get("offset_y", 0.0)),
@@ -1416,6 +1433,10 @@ class LayoutRecipe:
                 self.i1io_i1profiler_grid_refused)
         if self.instrument in ("CR30", "SS") and self.letters_clear_patches:
             kw["letters_clear_patches"] = True
+        # i1Pro 3+: only for a chart begun from 4.3.131 on (see the field).
+        _auto = auto_strip_of(self.auto_strip_mm, self.instrument)
+        if _auto:
+            kw["auto_strip"] = _auto
         # The i1iSis chart's own options, only those that differ from its
         # defaults (see the fields).
         if self.instrument == "XRISIS":
@@ -1503,7 +1524,8 @@ BARBIERI_FIELD_DEFAULTS: dict = {
 def default_recipe(instrument: str = "i1", paper: str = "A4", *, mode: str | None = None
                    ) -> LayoutRecipe:
     """A sensible default recipe for *instrument*/*paper* (and optional *mode*)."""
-    r = LayoutRecipe(instrument=instrument, paper=paper)
+    r = LayoutRecipe(instrument=instrument, paper=paper,
+                     auto_strip_mm=auto_strip_now(instrument))
     if instrument == "FD9":
         from workflow.fd9.support import fd9_enabled
         if fd9_enabled():

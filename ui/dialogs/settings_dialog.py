@@ -7322,8 +7322,9 @@ class SettingsDialog(QDialog):
                "in Create Chart.\n\n"
                "**The built-in values:**\n"
                "• **i1Pro, i1Pro 2, i1Pro 3:** 240 mm\n"
-               "• **i1Pro 3 Plus:** 515 mm, the longest scan X-Rite gives for "
-               "its long ruler\n"
+               "• **i1Pro 3 Plus:** 475 mm. X-Rite gives 515 mm as the "
+               "longest scan on its long ruler, and the instrument needs "
+               "20 mm of it before and 20 mm after the patches\n"
                "• **ColorMunki, i1Studio:** None, because it has no ruler of "
                "a fixed length\n"
                "• **SpectroScan:** None, because the table moves to each "
@@ -7561,7 +7562,7 @@ class SettingsDialog(QDialog):
             tr("e.g. which ruler / jig these margins are for"))
         # Strip-length limit: show the EFFECTIVE value — the user's override
         # if set, otherwise the instrument's own built-in ruler (240 mm i1Pro,
-        # 220 mm i1Pro 3+, None for ColorMunki / SpectroScan). No hidden
+        # 475 mm i1Pro 3+, None for ColorMunki / SpectroScan). No hidden
         # hardcoded "instrument default" any more (Knut).
         from workflow.layout_engine.instruments import default_ruler_mm
         instr = self._margin_instr.currentText()
@@ -11744,7 +11745,11 @@ def i1pro3_conditions_help() -> str:
            "average, far less than the eye can see. Other instruments and "
            "other papers have not been compared yet. If you have i1Profiler, "
            "measuring one chart in both programs and sending us the files "
-           "would help a lot."),
+           "would help a lot.\n\n"
+           "**An i1Pro 3 Plus** works the same way as an i1Pro 3 here, "
+           "because ArgyllCMS uses the same driver for both. Nobody has told "
+           "us yet that they tried it with one. If you do, we would be glad "
+           "to hear how it went."),
         tr("Nothing extra is sent to the instrument: it measures exactly as "
            "it does today. The option is read each time you start a "
            "measurement."),
