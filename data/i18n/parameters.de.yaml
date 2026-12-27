@@ -23,23 +23,22 @@ parameters:
         - "CMYK + Light CM + Medium CM"
       tooltip_title: "Gerätetyp (-d)"
       tooltip_body: |
-        Legt die Farbmittel-Kombination deines Ausgabegeräts fest.
+        Sagt ArgyllCMS, mit welchen Tinten (oder, bei einem Bildschirm, mit welchem Licht) dein Gerät arbeitet. Daraus wird jedes Messfeld gemischt, also jedes farbige Feld des Charts.
 
-        **Druck-Farbräume sind subtraktiv:** Gerätewert 0 = Weiß (keine Tinte),
-        Maximum = Schwarz (volle Tinte).  Video-/Display-Farbräume sind
-        additiv: Gerätewert 0 = Schwarz, Maximum = Weiß.
+        **Wenn du unsicher bist:** Wähle „Druck RGB“. Das ist für fast jeden üblichen Fotodrucker richtig, auch für einen mit acht oder zehn Tinten: Der Druckertreiber nimmt RGB-Farben entgegen und mischt die Tinten selbst.
 
-        **Übliche Auswahl:**
-          • Druck Grau (-d 0)  — einkanaliger Graustufen-Drucker
-          • Video Grau (-d 1)  — einkanaliges Display/Monitor
-          • Druck RGB (-d 2)   — üblicher RGB-Tintenstrahler (Standard, empfohlen)
-          • Video RGB (-d 3)   — RGB-Display/Monitor
-          • CMYK (-d 4)        — Vierfarb-Tintenstrahler oder Offsetdruck
-          • CMY (-d 5)         — dreifarbig, ohne separaten Schwarzkanal
+        **Die üblichen Möglichkeiten:**
+        • Druck RGB (-d2): ein Drucker, dem du über seinen normalen Treiber RGB-Bilder schickst.
+        • CMYK (-d4): ein Drucker oder RIP (eine besondere Drucksoftware), dem du vier Tintenmengen schickst: Cyan, Magenta, Gelb und Schwarz. Stelle dann auch ein „Gesamt-Tintenlimit“ (-l) ein, sonst bekommen manche Messfelder bis zu 400 % Tinte.
+        • CMY (-d5): drei Tinten, ohne eigenes Schwarz.
+        • Druck Grau (-d0): ein einziger Graukanal.
+        • Video Grau und Video RGB (-d1, -d3): Bildschirme und Projektoren, keine Drucker.
 
-        Die Optionen 6–15 sind für Spezial-Mehrkanal-Tintenstrahler mit
-        zusätzlichen Tinten (Light Cyan/Magenta, Orange, Grün, Violett usw.).
-        Mit -D (Experte) lässt sich der Farbmittelsatz bei Bedarf feinjustieren.
+        **Die längeren Tintenlisten** sind für einen Drucker oder ein RIP, bei dem du jede zusätzliche Tinte selbst ansteuern kannst, etwa Orange, Grün oder Light Cyan. ArgyllCMS kann solche Charts erstellen und messen, Druckerprofile erstellt es aber nur für RGB, CMY und CMYK. Für mehr als vier Tinten brauchst du außerdem „ChromIQ-Profil-Engine (Beta)“ unter Einstellungen > Beta.
+
+        **Was die Zahlen bedeuten:** Bei RGB ist 0/0/0 Schwarz, und volle Werte sind Papierweiß. Bei CMYK, CMY, Druck Grau und den Tintenlisten ist es umgekehrt: 0 ist blankes Papier, und volle Werte sind volle Tinte.
+
+        **Wählst du falsch,** lässt sich das Chart nicht wie gedacht drucken, und sein Profil ist unbrauchbar. Du musst dann ein neues Chart erstellen und drucken.
 
     "-D":
       name: "Farbmittel ändern"
@@ -66,268 +65,202 @@ parameters:
         - "Light Light Schwarz"
       tooltip_title: "Farbmittel hinzufügen/entfernen (-D)"
       tooltip_body: |
-        Verändert den durch den Gerätetyp (-d) festgelegten Farbmittelsatz,
-        indem ein einzelnes Farbmittel hinzugefügt oder entfernt wird.  Ist
-        das gewählte Farbmittel bereits im Satz, wird es entfernt; fehlt es,
-        wird es hinzugefügt.
+        Fügt dem Satz, den du unter „Gerätetyp“ (-d) gewählt hast, eine Tinte hinzu oder nimmt eine heraus: Eine Tinte, die schon im Satz ist, wird entfernt, eine andere wird hinzugefügt.
 
-        **Typische Verwendungen:**
-          • Orange (-D 5) zu Standard-CMYK für erweiterten Farbumfang
-          • Light Cyan (-D 11) / Light Magenta (-D 12) zu CMYK
-            für weichere Verläufe in den Lichtern
+        **Wenn du unsicher bist:** Lass es aus. Mit „Druck RGB“ brauchst du es nie.
 
-        Aktiviere mehrere Plätze, um weitere Farbmittel zu stapeln
-        (jeder aktivierte Platz blendet den nächsten ein, bis zu 11
-        Änderungen insgesamt).
+        **Wann du es brauchst:** nur wenn du bei deinem Drucker oder RIP (einer besonderen Drucksoftware) jede Tinte selbst ansteuern kannst und kein Eintrag unter „Gerätetyp“ genau deine Tinten hat. Ein Beispiel ist CMYK nur mit Orange dazu: Wähle CMYK und dann hier Orange.
 
-        Für die Standard-Gerätetypen 0–5 deaktiviert lassen.
+        Jedes Farbmittel, das du einschaltest, öffnet eine weitere Zeile, insgesamt bis zu 11.
+
+        **Benutze es nicht mit „Druck RGB“.** Ein RGB-Drucker versteckt seine Tinten hinter dem Treiber, es gibt also nichts hinzuzufügen, und ArgyllCMS bricht dann mit einem Fehler ab, statt ein Chart zu erstellen.
 
     "-f":
       name: "Gesamtanzahl Messfelder"
       tooltip_title: "Gesamtanzahl Messfelder (-f)"
       tooltip_body: |
-        Legt die Gesamtzahl der Farb-Messfelder fest.  Mehr Felder = höhere
-        Profilgenauigkeit, aber längere Druck- und Messzeit.
-        Typische Bereiche für RGB-Tintenstrahler:
-          • Schnelltest: 400–600
-          • Standard:    800–1200
-          • Hohe Qualität: 1500–2000
-          • Sehr hoch:   2500–3000
+        Wie viele Messfelder (farbige Felder) das ganze Chart enthält. Mehr Messfelder beschreiben deinen Drucker genauer, kosten aber mehr Papier, mehr Tinte und mehr Zeit beim Messen.
 
-        **Auto (neben dem Zahlenfeld):** Wenn angekreuzt, wird die Feldanzahl
-        live aus Papier, Messgerät, Double-Density, linkem Rand, Feldgröße,
-        Rand und dem Seiten-Feld im printtarg-Bereich berechnet — als der
-        größte Wert, der genau diese Blattzahl ohne Leerraum füllt.  Das
-        Zahlenfeld ist ausgegraut, solange Auto an ist, und zeigt die
-        aktuelle Schätzung.  Bei eigenen Layouts (abweichende Feldgröße
-        oder Rand) führt Auto eine kurze binäre Suche gegen targen aus —
-        der Wert kann daher eine Sekunde brauchen.
+        **Wenn du unsicher bist:** Lass „Auto“ angehakt und wähle die Anzahl der Seiten.
 
-        Im geführten Modus wird dieser Wert automatisch aus der
-        Felder-pro-Seite-Datenbank × gewählter Seitenzahl berechnet.
-        Im geführten Modus 0 setzen, um die automatische Berechnung zu nutzen.
+        **Auto (Kästchen neben der Zahl):** ChromIQ berechnet, wie viele Messfelder höchstens auf die gewünschten Seiten passen, mit deinem Papier, Messgerät und Layout. Die Zahl ist dann ausgegraut und zeigt das aktuelle Ergebnis. Bei ungewöhnlichem Rand oder ungewöhnlicher Messfeldgröße kann das einen Moment dauern, weil ChromIQ es ausprobieren muss.
+
+        **Unser Vorschlag für einen RGB-Fotodrucker:**
+        • 400 bis 600: ein schnelles erstes Profil
+        • 800 bis 1200: ein gutes Profil für jeden Tag
+        • 1500 bis 3000: für hohe Ansprüche oder einen Drucker, der sich schwer profilieren lässt
+
+        ArgyllCMS nennt für Tintenstrahldrucker ähnliche Zahlen: ein paar Hundert für einen ersten Versuch, 500 bis 1000 für ein mittleres Profil, 3000 oder mehr für das beste.
+
+        **Wählst du zu wenige,** funktioniert das Profil trotzdem und ist nur weniger genau. Sorgfältiges Messen ist genauso wichtig wie eine hohe Zahl.
+
+        **Was gezählt wird:** In der Gesamtzahl sind die weißen, schwarzen, grauen und Einzelkanal-Messfelder und die unten eingestellten Raster enthalten. Den Rest füllt ArgyllCMS mit Farben auf, die über den ganzen Bereich verteilt sind. Sind die Messfelder, die du unten verlangst, schon mehr als diese Zahl, wird das Chart größer als die Gesamtzahl. Mit 0 enthält das Chart nur diese Messfelder und gar keine verteilten Farben.
 
     "-e":
       name: "Weiß-Messfelder"
       tooltip_title: "Weiß-Messfelder (-e)"
       tooltip_body: |
-        Wie viele reine Papierweiß-Felder dem Chart hinzugefügt werden. Das
-        Messgerät misst sie, um genau zu lernen, wie weiß dein Papier ist —
-        das verankert das helle Ende des Profils. 4 ist ein guter Standard;
-        sehr glänzende Papiere profitieren von ein paar mehr.
+        Wie viele Messfelder aus blankem Papier das Chart enthält. Sie sagen dem Profil, wie hell dein Papier ist und welche Farbe es hat. Jede andere Farbe wird im Vergleich zu diesem Weiß beurteilt.
 
-        **Auto (Kästchen):**
-        Schalte „Auto“ ein und ChromIQ wählt die Zahl für dich — anhand
-        der Gesamtgröße des Charts. Ein kleines einseitiges Chart bekommt
-        wenige Weißfelder, ein großes mehrseitiges mehr, ohne dass du
-        darüber nachdenken musst.
+        **Wenn du unsicher bist:** Lass „Auto“ angehakt. ChromIQ nimmt dann 2 bis 8 Messfelder, je nach Größe des Charts.
 
-        So wird die Auto-Zahl bestimmt:
-          • Ein Chart mit etwa 560 Feldern bekommt 4 Weißfelder.
-          • Verdoppelt sich das Chart ungefähr, wächst die Zahl um 50 %
-            (4 → 6 → 8 …).
-          • Sie steigt nie über 8 (mehr verschwendet nur Platz)
-            und fällt nie unter 2.
+        **Wenn du es von Hand einstellst:** Schalte zuerst „Auto“ aus. 4 ist für die meisten Charts eine gute Zahl. Mehrere sind besser als eines, weil ein einzelnes schmutziges Messfeld dann weniger schadet.
 
-        Solange Auto an ist, ist das Feld ausgegraut und zeigt „Auto“.
-        Schalte es jederzeit aus, um selbst eine Zahl einzutragen.
+        **Nimm nicht 0** bei einem Chart, aus dem du ein Profil erstellen willst. Das Weiß deines Papiers wird dann nur einmal oder gar nicht gemessen, und alle Farben des Profils können etwas falsch herauskommen.
+
+        Sie sind Teil der Gesamtanzahl und kommen nicht dazu. Wie „Auto“ mit dem Chart wächst, kannst du in den Einstellungen unter „Graureihen-Referenz“ festlegen.
 
     "-B":
       name: "Schwarz-Messfelder"
       tooltip_title: "Schwarz-Messfelder (-B)"
       tooltip_body: |
-        Wie viele Felder mit maximalem Tintenauftrag (Geräteschwarz) dem
-        Chart hinzugefügt werden. Das Messgerät misst sie, um den dunkelsten
-        Ton zu lernen, den dein Drucker erzeugen kann — das verankert das
-        Schattenende des Profils. 4 ist für RGB-Drucker ein guter Standard.
+        Wie viele Messfelder der dunkelsten Farbe das Chart enthält. Sie sagen dem Profil, wie dunkel dein Drucker auf diesem Papier drucken kann.
 
-        **Auto (Kästchen):**
-        Schalte „Auto“ ein und ChromIQ wählt die Zahl für dich — anhand
-        der Gesamtgröße des Charts. Ein kleines Chart bekommt wenige
-        Schwarzfelder, ein großes mehr.
+        **Wenn du unsicher bist:** Lass „Auto“ angehakt. ChromIQ nimmt dann 2 bis 8 Messfelder, je nach Größe des Charts.
 
-        So wird die Auto-Zahl bestimmt:
-          • Ein Chart mit etwa 560 Feldern bekommt 4 Schwarzfelder.
-          • Verdoppelt sich das Chart ungefähr, wächst die Zahl um 50 %
-            (4 → 6 → 8 …).
-          • Sie steigt nie über 8 und fällt nie unter 2.
+        **Bei CMYK oder mehr Tinten stelle zuerst ein „Gesamt-Tintenlimit“ (-l) ein.** Dieses Messfeld besteht aus allen Tinten zusammen. Ohne Limit bekommt es bis zu 400 % Tinte, mehr als die meisten Papiere aufnehmen: Sie kann verlaufen, verschmieren und den Drucker verschmutzen.
 
-        Solange Auto an ist, ist das Feld ausgegraut und zeigt „Auto“.
-        Schalte es jederzeit aus, um selbst eine Zahl einzutragen.
+        **Wenn du es von Hand einstellst:** Schalte zuerst „Auto“ aus. 4 ist für einen RGB-Drucker eine gute Zahl. Mehrere sind besser als eines, weil ein einzelner schlechter Messwert dann weniger schadet. Mit 0 oder 1 können die dunkelsten Töne des Profils ungenauer werden.
+
+        Sie sind Teil der Gesamtanzahl und kommen nicht dazu. Wie „Auto“ mit dem Chart wächst, kannst du in den Einstellungen unter „Graureihen-Referenz“ festlegen.
 
     "-g":
       name: "Graustufen-Schritte"
       tooltip_title: "Graustufen-Schritte (-g)"
       tooltip_body: |
-        Zusätzliche neutrale Graufelder, gleichmäßig von Weiß bis Schwarz
-        verteilt. Sie helfen dem Profil, Grautöne sauber und ohne Farbstich
-        wiederzugeben — wichtig für Schwarzweiß-Fotos und neutrale Töne.
-        Faustregel bei Handeingabe: 0 für ein schnelles Profil,
-        50–100 für ein normales, 128+ für hohe Qualität.
+        Eine Reihe von Messfeldern von Schwarz bis Weiß in gleichmäßigen Stufen, jede mit gleichen Werten für Rot, Grün und Blau. Sie hilft dem Profil, Grautöne ohne Farbstich zu drucken, den du in Schwarzweißfotos als Erstes bemerkst.
 
-        **Auto (Kästchen):**
-        Schalte „Auto“ ein und ChromIQ wählt die Zahl für dich —
-        skaliert mit der Gesamtgröße des Charts. Ein größeres Chart bekommt
-        eine längere, feinere Graureihe.
+        **Wenn du unsicher bist:** Lass „Auto“ angehakt. ChromIQ nimmt dann 8 bis 128 Stufen, je nach Größe des Charts; ein Chart mit etwa 560 Messfeldern bekommt 32.
 
-        So wird die Auto-Zahl bestimmt:
-          • Ein Chart mit etwa 560 Feldern bekommt 32 Graustufen.
-          • Verdoppelt sich das Chart ungefähr, verdoppeln sich auch die
-            Stufen (32 → 64 → 128).
-          • Sie steigen nie über 128 und fallen nie unter 8.
+        **Wenn du es von Hand einstellst:** Schalte zuerst „Auto“ aus. Als Vorschlag passen 16 bis 32 Stufen zu einem Chart mit einer Seite und 32 bis 64 zu einem größeren. 0 lässt die Reihe weg.
 
-        Solange Auto an ist, ist das Feld ausgegraut und zeigt „Auto“.
-        Schalte es jederzeit aus, um selbst eine Zahl einzutragen.
+        **Eine falsche Zahl schadet wenig.** Die Stufen sind Teil der Gesamtanzahl: Eine sehr lange Reihe lässt weniger Messfelder für die Farben übrig, eine sehr kurze macht Grautöne etwas unsicherer.
 
-        (Der geführte Modus setzt diesen Wert immer automatisch — nach
-        derselben Idee.)
+        **Gut zu wissen:** Gleiche Werte ergeben selten ein vollkommen neutrales Grau. Hast du für dieses Papier schon ein Profil, legt „Neutralachsen-Stufen“ (-n) die Stufen dorthin, wo dein Drucker wirklich neutral druckt.
+
+        Wie „Auto“ mit dem Chart wächst, kannst du in den Einstellungen unter „Graureihen-Referenz“ festlegen.
 
     "-G":
       name: "Gründliche Optimierung"
       tooltip_title: "Gründliche Optimierung (-G)"
       tooltip_body: |
-        Lässt targen zusätzliche Zeit darauf verwenden, die Messfelder so
-        gleichmäßig wie möglich über den Farbumfang deines Druckers zu
-        verteilen. Die Art des Feldsatzes bleibt gleich (OFPS — Optimised
-        Farthest Point Sampling, die Standardverteilung); dieser Schalter
-        wechselt nur von „schnell“ auf „gut“.
+        Lässt ArgyllCMS mehr Zeit dafür, die farbigen Messfelder gleichmäßig über alle Farben zu verteilen, die der Drucker erzeugen kann. Das Verfahren bleibt dasselbe (OFPS, der Standard bei „Messfeld-Verteilung“); es wird nur sorgfältiger gerechnet.
 
-        Empfohlen EIN für jedes Chart, das du wirklich druckst und misst:
-        Ein paar Sekunden mehr Rechenzeit bei der Chart-Erzeugung bringen
-        ein messbar besseres Profil.
+        **Wenn du unsicher bist:** Lass es an. Bei einem Chart mit einer oder zwei Seiten kostet es meist nur ein paar Sekunden.
 
-        Nur AUS schalten, wenn du schnell an Chart-Einstellungen feilst
-        und die absolute Feldqualität gerade egal ist (z. B. Drucklayouts
-        testen, bevor das finale Chart entsteht).
+        **Wann du es ausschaltest:** wenn das Erstellen eines Charts zu lange dauert. Das kann bei sehr vielen Messfeldern vorkommen oder bei einem „Vorkonditionierungs-Profil“ (-c), das ungleichmäßig ist. Dauert es sehr lange, fragt ChromIQ, ob du weiter warten, die Messfelder auf eine schnellere Art verteilen oder abbrechen willst.
 
-        Hat keine Wirkung, wenn die „Messfeld-Verteilung“ auf etwas anderem
-        als OFPS steht — die Alternativen (zufällig, quasi-zufällig,
-        kubisch-raumzentriert, …) ignorieren diesen Schalter.
+        Auch ausgeschaltet ist das Chart gut; seine Messfelder sind nur etwas weniger gleichmäßig verteilt.
+
+        Es hat keine Wirkung, wenn du unter „Messfeld-Verteilung“ ein anderes Verfahren wählst.
 
     "-s":
       name: "Einzelkanal-Stufen"
       tooltip_title: "Einzelkanal-Stufen (-s)"
       tooltip_body: |
-        Fügt zusätzliche Einzelkanal-Rampenfelder hinzu (R, G, B getrennt).
-        Nützlich, um das Verhalten einzelner Tinten zu charakterisieren.
-        Typisch: 0 für schnell, 20–50 für Standard, 50–100 für hoch.
+        Fügt für jeden Farbkanal einzeln eine Reihe von Stufen hinzu. Ein Kanal ist eine der Farben, die dein Drucker bekommt: Rot, Grün und Blau oder jede einzelne Tinte.
+
+        **Wenn du unsicher bist:** Lass es, wie es ist. Bei einem normalen Profil ist das 0. Steht „Lauftyp“ über den Tabs auf „Kalibrierung“, stellt ChromIQ es von selbst auf 20.
+
+        **Was du bekommst:** Mit „Druck RGB“ läuft jede Reihe vom Papierweiß zu einer vollen, reinen Farbe: zu Cyan, zu Magenta und zu Gelb. Mit CMYK bekommt jede Tinte ihre eigene Reihe, vom blanken Papier bis zur vollen Tinte.
+
+        **Wann du es benutzen würdest:** für ein Kalibrierungs-Chart, das nur aus diesen Reihen besteht, oder um jeden Kanal für sich anzusehen. Für eine feinere Kalibrierung schlägt ArgyllCMS 50 Stufen oder mehr vor. In einem normalen Chart beschreiben die gleichmäßig verteilten Messfelder auch diese Farben.
+
+        **Achte auf die Zahl:** Sie gilt für jeden Kanal. 20 Stufen sind etwa 60 Messfelder mit RGB und etwa 80 mit CMYK. Sie sind Teil der Gesamtanzahl. Stellst du zu viele ein, geht nichts kaputt, aber für die anderen Farben bleiben weniger Messfelder.
 
     "-c":
       name: "Vorkonditionierungs-Profil"
       tooltip_title: "Vorkonditionierungs-Profil (-c)"
       tooltip_body: |
-        Ein vorhandenes ICC-Profil für diese Drucker-Papier-Kombination,
-        mit dem die Messfeld-Verteilung im perzeptiven Raum vorkonditioniert
-        wird.  Ein früheres Profil erzeugt hier Felder, die gleichmäßiger
-        im Ausgabe-Gamut verteilt sind — für höhere Genauigkeit in einem
-        zweiten Profilierungsdurchlauf.  Beim allerersten Profil leer lassen.
+        Damit machst du mit Hilfe eines Profils, das du schon hast, ein besseres zweites Chart. ArgyllCMS fragt dieses Profil, wie die Farben des Druckers aussehen, und verteilt die neuen Messfelder gleichmäßig für das Auge statt gleichmäßig in RGB-Zahlen.
+
+        **Wenn du unsicher bist:** Lass das Feld leer. Das ist für ein erstes Profil richtig: ArgyllCMS verteilt die Messfelder dann nach einer allgemeinen Vorstellung davon, wie sich Drucker verhalten.
+
+        **Wann du es benutzt:** wenn du für diesen Drucker und dieses Papier ein erstes Profil hast und es mit einem neuen Chart verfeinern willst. Auch ein Profil für ein ähnliches Papier auf demselben Drucker hilft. Mit einem Profil, das nicht passt, funktioniert das Chart trotzdem, aber seine Messfelder liegen nicht dort, wo sie am meisten helfen.
+
+        **Zusammen mit anderen Optionen:**
+        • Es funktioniert mit jeder „Messfeld-Verteilung“ außer denen mit „Geräteraum“ im Namen.
+        • „Neutralachsen-Stufen“ (-n) braucht dieses Profil.
+        • Bei CMYK wird das Tintenlimit aus diesem Profil genommen, wenn du „Gesamt-Tintenlimit“ (-l) nicht selbst einstellst.
+
+        **Dauert das Erstellen des Charts sehr lange,** ist das Profil vielleicht ungleichmäßig, zum Beispiel weil es aus wenigen oder falsch gemessenen Messfeldern erstellt wurde. Versuche dann unter „Messfeld-Verteilung“ die Wahl „Quasi-zufällig raumfüllend: perzeptiver Raum (-Q)“ oder erstelle das Chart ohne Profil.
 
     "-C":
       name: "Kalibrier-Override"
       tooltip_title: "Kalibrierungs-Übersteuerung (-C)"
       tooltip_body: |
-        Optionale .cal-Datei, deren Kalibrierungskurven beim Schätzen des
-        Tintenlimits für die Feldgenerierung angewendet werden.  Übersteuert
-        eine im ICC-Ziel (.ti3 eines früheren Durchlaufs) eingebettete .cal.
+        Betrifft nur das Tintenlimit, und nur wenn du ein „Vorkonditionierungs-Profil“ (-c) benutzt.
 
-        Verwende dies, wenn du eine validierte Geräte-Kalibrierung
-        hast (z. B. aus printcal/applycal) und targen sie beim Berechnen
-        der nötigen Feldanzahl im Schattenbereich berücksichtigen soll.
+        **Wenn du unsicher bist:** Lass das Feld leer. Du brauchst es nur, wenn alle drei Punkte zutreffen: Du druckst mit CMYK oder mehr Tinten, du benutzt ein Vorkonditionierungs-Profil, und du hast seit dem Erstellen dieses Profils eine neue Kalibrierung gemacht.
 
-        Tippe „none“ in das Feld (ohne Anführungszeichen), um die
-        Nutzung jeder .cal ausdrücklich zu verhindern — auch einer in der
-        .ti3 eingebetteten.
+        **Was es tut:** ArgyllCMS berechnet aus diesem Profil, wie viel Tinte das Papier verträgt. Wurde der Drucker kalibriert, gehört seine Kalibrierungsdatei (.cal) in diese Rechnung. Hier gibst du die neuere Datei an, die statt der im Profil gespeicherten benutzt werden soll. Um gar keine Kalibrierung zu benutzen, gib „none“ ein (ohne die Anführungszeichen).
 
-        Für die meisten Workflows leer lassen — nur nötig, wenn du eine
-        separate Kalibrierungskurve unabhängig vom Profil verwaltest.
+        **Gibst du die falsche Datei an,** wird das Chart vielleicht mit zu viel oder zu wenig Tinte erstellt. Stelle „Gesamt-Tintenlimit“ (-l) selbst ein, wenn du sichergehen willst.
+
+        Die Farben des Charts ändert es nicht. Dafür ist „.cal-Datei anwenden“ (-K) da.
     "-n":
       name: "Neutralachsen-Stufen"
       tooltip_title: "Neutralachsen-Stufen (-n)"
       tooltip_body: |
-        Fügt zusätzliche Keilfelder entlang der wahrnehmungsbezogen echten
-        Neutralachse deines Druckers + Papiers hinzu — wie sie das über -c
-        geladene Vorkonditionierungs-Profil definiert.
+        Fügt eine Reihe von Messfeldern hinzu, die dein Drucker als wirklich neutrales Grau drucken sollte, von hell bis dunkel. ArgyllCMS fragt das „Vorkonditionierungs-Profil“ (-c), welche RGB-Werte dafür nötig sind, deshalb ist diese Option erst verfügbar, wenn du eines gewählt hast.
 
-        Unterschied zu -g (Graustufen-Schritte):
-          • -g läuft RGB-Gerätewerte ab (R = G = B): 0/0/0, 32/32/32,
-            64/64/64 … Das setzt voraus, dass gleiche Gerätewerte als
-            neutrales Grau drucken — was nur auf einem perfekt
-            linearisierten Drucker stimmt.  Auf einem echten Drucker
-            hat die „Geräte-Graureihe“ meist einen Farbstich.
-          • -n fragt das angegebene Profil: „Welche RGB-Werte braucht
-            DIESER Drucker tatsächlich, um auf jeder Helligkeitsstufe
-            ein neutrales L*a*b*-Feld (a* = b* = 0) zu erzeugen?“  Diese
-            (meist ungleichen) RGB-Werte werden als Felder ergänzt.
+        **Wenn du unsicher bist:** Lass es aus und benutze „Graustufen-Schritte“ (-g).
 
-        Unterschied zu -N (Neutralachsen-Gewichtung):
-          • -N ist ein 0–1-Regler, der die vorhandene OFPS-Verteilung
-            zur Neutralregion hin verschiebt.  Er fügt keine eigenen
-            Stufen hinzu.
-          • -n ergänzt explizite, vom Profil abgeleitete Neutralfelder —
-            zusätzlich zu dem, was der Rest der Verteilung erzeugt.
+        **Wann du es benutzt:** wenn du ein vorhandenes Profil verfeinerst und dir saubere Grautöne wichtig sind, zum Beispiel für Schwarzweißdrucke. Nimm als Vorschlag 32 Stufen oder 64, wenn dir neutrale Grautöne am wichtigsten sind.
 
-        **Wann verwenden:**
-          • Du hast bereits ein Erstprofil für dieses Papier und baust
-            ein Verfeinerungs-Chart.  Lade das Profil unter
-            Vorkonditionierungs-Profil (-c) und setze -n auf 32–64,
-            um die korrigierte Neutralachse dicht zu charakterisieren.
-          • Bei einem Erst-Chart ohne -c bei 0 lassen — ohne
-            Vorkonditionierungs-Profil gibt es keine „echte“ Neutralachse
-            zum Abtasten, und -g deckt die Geräteraum-Rampe bereits ab.
+        **Eine falsche Zahl schadet wenig.** Die Stufen sind Teil der Gesamtanzahl, eine lange Reihe nimmt also nur den anderen Farben Platz weg.
 
-        **Typische Verfeinerungswerte:** 32 für Routinearbeit, 64 für
-        Fine-Art / Proofing, wo Neutralität kritisch ist.
-
-        Erfordert ein gesetztes -c; sonst ohne Wirkung.
+        **Worin es sich von seinen beiden Nachbarn unterscheidet:**
+        • „Graustufen-Schritte“ (-g) nimmt gleiche Werte wie 64/64/64. Die meisten Drucker geben ihnen einen leichten Farbstich.
+        • „Neutralachsen-Stufen“ (-n) nimmt die Werte, die laut deinem Profil neutral sind. Sie sind meist etwas ungleich.
+        • „Neutral-Gewichtung“ (-N) fügt keine Reihe hinzu. Es rückt nur einige der gleichmäßig verteilten Messfelder näher an Grau.
 
     "-N":
       name: "Neutral-Gewichtung"
       tooltip_title: "Neutralachsen-Gewichtung (-N)"
       tooltip_body: |
-        Steuert, wie stark sich Messfelder nahe der Neutralachse häufen.
-        0.0 = keine Gewichtung, 1.0 = maximale Häufung um Grau.
-        Der Standard 0.5 passt für die meisten Drucker.
+        Rückt einige der gleichmäßig verteilten Messfelder näher an neutrales Grau, wo das Auge einen leichten Farbstich am ehesten bemerkt. Das Chart wird nicht größer; die kräftigsten Farben bekommen ein paar Messfelder weniger.
+
+        **Wenn du unsicher bist:** Lass das Häkchen weg. Das bedeutet nicht „keine“: ArgyllCMS nimmt dann seinen normalen Wert, 0,5.
+
+        **Setzt du das Häkchen:** 0,0 verschiebt keine Messfelder, 1,0 die meisten. Ein falscher Wert schadet wenig: Die Messfelder sind nur etwas anders verteilt.
+
+        **Wann es wirkt,** hängt von „Messfeld-Verteilung“ ab:
+        • Mit OFPS, dem Standard, siehst du kaum eine Änderung, außer du benutzt auch ein „Vorkonditionierungs-Profil“ (-c).
+        • Die Verteilungen mit „perzeptiver Raum“ im Namen richten sich in jedem Fall danach.
+        • Die mit „Geräteraum“ im Namen ignorieren es.
+
+        Willst du stattdessen eine feste Reihe grauer Messfelder, benutze „Graustufen-Schritte“ (-g) oder, mit einem Profil, „Neutralachsen-Stufen“ (-n).
 
     "-V":
       name: "Schatten-Gewichtung"
       tooltip_title: "Schattenbereich-Gewichtung (-V)"
       tooltip_body: |
-        Fügt zusätzliche Messfelder in dunklen (Schatten-)Bereichen des
-        Gamuts hinzu.  1.0 = keine Gewichtung (Standard).  Auf 2.0–3.0
-        erhöhen bei Druckern mit komplexem Schattenverhalten
-        (z. B. matte Fine-Art-Papiere).
+        Legt die Messfelder in den dunklen Farben dichter zusammen und in den hellen weiter auseinander. Die Anzahl der Messfelder bleibt gleich: Was die Schatten gewinnen, verlieren die hellen Farben.
+
+        **Wenn du unsicher bist:** Lass es aus (1,0 bedeutet keine Gewichtung). Es ist vor allem für Bildschirme und Projektoren gemacht, die in einem dunklen Raum Filme zeigen. Dort schlägt ArgyllCMS 1,5 bis 2,0 als Anfang vor.
+
+        **Bei einem Drucker raten wir davon ab.** Brauchen deine Schatten mehr Sorgfalt, erstelle ein Chart mit mehr Messfeldern. Zwei Dinge arbeiten hier gegen dich:
+        • Mit OFPS, dem Standard bei „Messfeld-Verteilung“, richten sich die gleichmäßig verteilten Messfelder nur dann nach dieser Einstellung, wenn du auch ein „Vorkonditionierungs-Profil“ (-c) benutzt.
+        • Die Graureihe, die Einzelkanal-Reihen und die Raster richten sich danach, drängen sich aber am hellen Ende und nicht in den Schatten.
+
+        **Probierst du es trotzdem,** funktioniert das Profil weiterhin, kann aber in den hellen Farben ungenauer werden. Die Einstellung ändert nur das Chart; an das Profil wird davon nichts weitergegeben.
 
     "-l":
       name: "Gesamt-Tintenlimit (%)"
       tooltip_title: "Gesamt-Tintenlimit (-l)"
       tooltip_body: |
-        Die maximale Gesamtmenge an Tinte, die der Drucker aufs Papier
-        bringen darf, in Prozent. 100 % = eine volle Tintenschicht,
-        200 % = zwei volle Schichten (z. B. 100C + 100K) und so weiter.
+        Wie viel Tinte ArgyllCMS höchstens auf ein Messfeld geben darf, alle Tinten zusammengezählt. Cyan und Schwarz mit je 100 % ergeben 200 %; volles CMYK wären 400 %.
 
-        Warum das wichtig ist (besonders für CMYK / CMYK+N):
-        Ohne Limit erzeugt targen munter Felder wie 100C + 100M + 100Y +
-        100K = 400 %. So viel nasse Tinte kann Pfützen bilden, langsam
-        trocknen, fleckig werden oder sogar das Papier aufreißen — und
-        das daraus gebaute Profil sagt Farben voraus, die dein Drucker
-        gar nicht erzeugen kann.
+        **Mit „Druck RGB“ lass es aus.** Der Treiber begrenzt die Tinte selbst. Bei RGB zählt Papierweiß als 300 %, ein niedrigeres Limit macht hier also die weißen Messfelder des Charts grau, und das Profil ist verdorben.
 
-        **So wähle einen Wert:**
-          • Die meisten CMYK-Tintenstrahler: 260 – 320 %
-          • Gestrichene / glänzende Papiere: 320 – 360 %
-          • Zeitungspapier, geringe Qualität: 220 – 260 %
-          • Erweiterter Gamut (CMYKOGV):     400 – 500 %  (mehr Tinten
-                                             teilen sich das Gesamtbudget)
+        **Mit CMYK oder mehr Tinten stelle es ein.** Ohne Limit bekommen manche Messfelder bis zu 400 % Tinte, mehr als die meisten Papiere aufnehmen. Zu viel Tinte trocknet langsam, verschmiert, verläuft oder macht das Papier wellig, und solche Messfelder liefern auch schlechte Messwerte.
 
-        Im Zweifel: Drucker-Dokumentation oder Papierprofil-Hinweise
-        prüfen — oder messen: einen kleinen Tintenlimit-Testkeil drucken
-        und den höchsten Wert wählen, der sauber und ohne Verlaufen trocknet.
+        **So findest du den Wert:** Sieh in den Unterlagen zu deinem Drucker, Papier oder RIP (einer besonderen Drucksoftware) nach. Steht dort nichts, drucke ein Testblatt mit steigenden Tintenmengen und nimm die höchste, die sauber trocknet. Der Wert ist von Papier zu Papier sehr verschieden.
 
-        **Für RGB-Workflows:** in der Regel deaktiviert lassen — RGB-
-        Tintenstrahler regeln ihr Tintenlimit intern, targen muss hier
-        nicht über Kanäle hinweg haushalten.
+        Stelle genau die größte Tintenmenge ein, die du in deinen Drucken haben willst. ChromIQ benutzt dieselbe Zahl für das fertige Profil. (ArgyllCMS empfiehlt für das Chart ein um 10 % höheres Limit als für das Profil, aber ChromIQ hat dafür zurzeit keine eigene Einstellung.)
 
-        Zum Aktivieren das Kästchen ankreuzen.
+        **Gut zu wissen:** Benutzt du ein „Vorkonditionierungs-Profil“ (-c) und stellst hier nichts ein, nimmt ArgyllCMS das Limit aus diesem Profil und schlägt 10 % auf. Diese höhere Zahl kommt dann auch in dein neues Profil, und sie wächst bei jedem Verfeinern weiter. Stelle das Limit bei CMYK oder mehr Tinten deshalb hier selbst ein.
 
     "__targen_distribution__":
       name: "Messfeld-Verteilung"
@@ -342,142 +275,82 @@ parameters:
         - "Kubisch-raumzentriertes Gitter — perzeptiver Raum (-I)"
       tooltip_title: "Messfeld-Verteilung (-t / -r / -R / -q / -Q / -i / -I)"
       tooltip_body: |
-        Wie targen entscheidet, wo jedes Farbfeld im Gamut des Druckers
-        platziert wird. Die Algorithmen tauschen Abdeckung, Gleichmäßigkeit
-        und Geschwindigkeit unterschiedlich gegeneinander ab.
+        Nach den weißen, schwarzen, grauen und anderen festen Messfeldern füllt ArgyllCMS den Rest des Charts mit Farben aus dem ganzen Bereich. Hier wählst du, wie es sie verteilt. Die festen Messfelder bleiben dieselben.
 
-        Wähle EINEN. Die Optionen schließen sich gegenseitig aus —
-        jede Auswahl ersetzt die Standard-OFPS-Platzierung vollständig.
+        **Wenn du unsicher bist:** Bleib bei OFPS. Die anderen Verfahren sind vor allem für den Fall da, dass OFPS zu lange dauert, und für Versuche. **Keine Wahl verdirbt das Chart:** Mit einem weniger gleichmäßigen Verfahren wird das Profil nur etwas ungenauer.
 
-        **OFPS (Standard, empfohlen):**
-        Optimised Farthest Point Sampling. Platziert jedes neue Feld
-        iterativ so weit wie möglich von allen vorhandenen entfernt —
-        die gleichmäßigste Abdeckung aller Algorithmen hier. Langsamer
-        als die Alternativen, aber der Goldstandard für Profilqualität.
-        Für beste Ergebnisse mit „Gründliche Optimierung (-G)“ kombinieren.
+        **Zwei Begriffe, die dir begegnen:** „Geräteraum“ heißt gleichmäßig verteilt in RGB- oder Tintenzahlen. „Perzeptiver Raum“ heißt gleichmäßig verteilt für das Auge; das funktioniert am besten mit einem „Vorkonditionierungs-Profil“ (-c), und ohne eines benutzt ArgyllCMS eine allgemeine Vorstellung von einem Drucker.
 
-        **Inkrementeller Fernpunkt (-t):**
-        Eine einfachere Fernpunkt-Methode. Schneller als OFPS, etwas
-        weniger gleichmäßig. Verwenden, wenn OFPS bei sehr großen
-        Feldzahlen zu langsam ist und ein kleiner Qualitätsverlust
-        akzeptabel ist.
+        **OFPS (optimierter Fernpunkt):** verschiebt die Messfelder, bis jedes so weit wie möglich von seinen Nachbarn entfernt ist. So bleiben die wenigsten Lücken. „Gründliche Optimierung“ funktioniert nur mit diesem Verfahren.
 
-        **Zufällig — Geräteraum (-r):**
-        Gleichverteilt zufällige Felder in rohen Gerätewerten (z. B. RGB).
-        Am schnellsten, aber die Abdeckung der *wahrgenommenen* Farben ist
-        ungleichmäßig — Felder werden in Regionen verschwendet, die das
-        Auge kaum unterscheidet.
+        **Inkrementeller Fernpunkt (-t):** fügt ein Messfeld nach dem anderen hinzu, immer in die größte Lücke. Etwas weniger gleichmäßig. ArgyllCMS benutzt es von selbst bei mehr als vier Tinten.
 
-        **Zufällig — perzeptiver Raum (-R):**
-        Gleichverteilt zufällig in wahrgenommener Farbe (Lab). Besser als
-        -r, wenn es zufällig sein muss, weil die Felder nach dem verteilt
-        werden, was das Auge sieht. Bei gleicher Anzahl trotzdem schlechter
-        als OFPS.
+        **Gleichmäßig zufällig (-r, -R):** wählt Farben nach dem Zufall. Manche landen dicht beieinander, und manche Lücken bleiben, deshalb braucht ein zufälliges Chart für dasselbe Ergebnis mehr Messfelder.
 
-        **Quasi-zufällig raumfüllend (-q / -Q):**
-        Sequenzen geringer Diskrepanz (Sobol-artig), die den Raum
-        gleichmäßiger füllen als echter Zufall — ohne die iterativen
-        Kosten von OFPS. -q im Geräteraum, -Q im perzeptiven Raum.
-        Ein guter Mittelweg, wenn OFPS zu langsam ist.
+        **Quasi-zufällig raumfüllend (-q, -Q):** folgt einer Zahlenreihe, die Häufungen und große Lücken vermeidet. Es ist sehr schnell. Mit -Q ist es ein guter Ausweg, wenn OFPS mit einem Vorkonditionierungs-Profil zu lange dauert.
 
-        **Kubisch-raumzentriertes Gitter (-i / -I):**
-        Ein festes regelmäßiges Gitter (jedes Feld von 8 Nachbarn im
-        Würfelmuster umgeben). Deterministisch und sehr gleichmäßig, aber
-        unflexibel — nur bestimmte Feldzahlen passen ins Gitter. -i im
-        Geräteraum, -I im perzeptiven Raum.
-
-        Die meisten sollten bei OFPS bleiben.
+        **Kubisch-raumzentriertes Gitter (-i, -I):** ein regelmäßiges Gitter mit einem zusätzlichen Punkt in der Mitte jeder Zelle. Sehr gleichmäßig und schnell; die Anzahl der Messfelder kann um ein paar von der gewünschten abweichen.
 
     "-A":
       name: "OFPS-Anpassung"
       tooltip_title: "OFPS-Anpassung (-A)"
       tooltip_body: |
-        Wie stark OFPS seine Gleichverteilungs-Regel beugt, um der Form
-        eines Vorkonditionierungs-Profils (-c) zu folgen. Nur sinnvoll,
-        wenn OFPS die gewählte Messfeld-Verteilung ist UND ein -c-Profil
-        gesetzt ist.
+        Gehört zu OFPS, der üblichen Art, die Messfelder über alle Farben zu verteilen (siehe „Messfeld-Verteilung“). Es bestimmt, was „gleichmäßig verteilt“ heißt: 0,0 ist gleichmäßig in den RGB- oder Tintenzahlen, 1,0 ist gleichmäßig für das Auge.
 
-        0.0 = das Profil völlig ignorieren — reine Gleichverteilung im
-              Geräteraum, als gäbe es kein -c.
-        1.0 = dem Profil voll folgen — Felder dort konzentrieren, wo das
-              Profil den Gamut des Druckers für interessant erklärt
-              (also der Form des tatsächlichen Farbraums).
+        **Wenn du unsicher bist:** Lass es aus. ArgyllCMS wählt dann selbst einen guten Wert, einen höheren, wenn du ein „Vorkonditionierungs-Profil“ (-c) benutzt.
 
-        Der targen-Standard ist 0.10 (mild) für einen ersten Durchlauf
-        und 1.0 bei gesetztem -c; ChromIQ lässt den Wert bei 0.10, sofern
-        du ihn nicht ausdrücklich änderst — damit es keinen überraschenden
-        Verhaltenswechsel gibt.
+        **Wann du es ändern würdest:** wenn ein Chart mit einem Vorkonditionierungs-Profil sehr lange dauert oder nicht fertig wird. Versuche 0,5, dann 0,0. Das Chart lässt sich dann leichter erstellen, nutzt aber weniger von dem, was das Profil weiß. Bei CMYK geht ArgyllCMS nicht unter 0,5.
 
-        Für Verfeinerungsdurchläufe Richtung 1.0 erhöhen, wenn du dem
-        Erstprofil vertraust und das zweite Chart den echten Gamut des
-        Druckers dicht abtasten soll statt leerer Ecken des Geräteraums.
+        **Ein falscher Wert schadet wenig:** Das Chart ist in jedem Fall brauchbar, nur liegen seine Messfelder nicht ganz so gut. Ohne Vorkonditionierungs-Profil bringt ein hoher Wert nichts.
 
-        Zum Aktivieren das Kästchen ankreuzen.
+        Bei jeder anderen „Messfeld-Verteilung“ hat es keine Wirkung.
 
     "-m":
       name: "Würfel-Innenraster"
       tooltip_title: "Würfel-Innenraster (-m)"
       tooltip_body: |
-        Fügt ein regelmäßiges Raster von Feldern *im Inneren* des
-        Farbwürfels des Druckers hinzu — N Stufen je Achse (N×N×N bei
-        RGB usw.). Sie kommen *zusätzlich* zu den mit -f, -g, -s und den
-        anderen Zählern gewählten Feldern.
+        Fügt ein regelmäßiges Raster von Farben hinzu. Die Zahl ist die Anzahl der Stufen für jeden Kanal (jede der Farben, die dein Drucker bekommt: Rot, Grün und Blau oder jede einzelne Tinte). Das Raster enthält jede Mischung daraus, von den Ecken des Farbbereichs bis zu seiner Mitte.
 
-        Auf 0 lassen (Standard) — fast immer die richtige Wahl.
-        OFPS deckt das Würfelinnere bereits effizienter ab.
+        **Wenn du unsicher bist:** Lass es aus oder auf 0. Bei einem normalen Profil decken die gleichmäßig verteilten Messfelder die Farben mit weniger Lücken ab.
 
-        **Wann verwenden:**
-          • Wiederholbarkeit über Maschinen hinweg: Ein festes Raster ist
-            jedes Mal identisch, unabhängig davon, welche OFPS-Plätze
-            targen gewählt hat — das hilft beim Vergleichen von Profilen
-            über Läufe hinweg.
-          • Diagnose-Charts mit vorhersagbaren, benannten Würfelpositionen.
+        **Wann du es benutzt:** wenn du feste Farbwerte brauchst, die in jedem Chart gleich sind, zum Beispiel um Papiere oder Drucker Feld für Feld zu vergleichen.
 
-        **Typische Werte, falls genutzt:** 3 – 6 (Stufen je Achse). Die Zahlen
-        wachsen schnell — 6 Stufen in RGB sind 216 Felder, 8 sind 512.
+        **Die Zahl wächst schnell.** Mit RGB ergeben 3 Stufen 27 Messfelder, 6 Stufen 216 und 8 Stufen 512. Mit CMYK ergeben schon 6 Stufen 1296. Sie sind Teil der Gesamtanzahl; sind es mehr, als sie erlaubt, wird das Chart größer.
 
-        Zum Aktivieren das Kästchen ankreuzen.
+        **Stellst du zu viele ein,** braucht das Chart mehr Papier und mehr Zeit beim Messen, und für die anderen Farben bleiben weniger Messfelder. Dem Profil schadet das nicht.
+
+        **Benutze nur eines der beiden Raster.** Ist auch „Würfel-Oberflächenraster“ (-M) an, erstellt ArgyllCMS nur jenes und lässt dieses hier weg.
 
     "-M":
       name: "Würfel-Oberflächenraster"
       tooltip_title: "Würfel-Oberflächenraster (-M)"
       tooltip_body: |
-        Fügt ein regelmäßiges Raster von Feldern auf der *Oberfläche* des
-        Farbwürfels des Druckers hinzu — N Stufen je Fläche. Die Felder
-        liegen außen (Primärfarben, Sekundärfarben, Gamut-Kante), nicht
-        im Inneren.
+        Fügt wie „Würfel-Innenraster“ (-m) ein regelmäßiges Raster von Farben hinzu, aber nur dessen Außenseite. Das sind die kräftigsten Farben und die hellsten und dunkelsten; die sanfteren Mischungen in der Mitte fehlen.
 
-        Auf 0 lassen (Standard), um es zu überspringen.
+        **Wenn du unsicher bist:** Lass es aus oder auf 0. Bei einem normalen Profil reichen die gleichmäßig verteilten Messfelder auch bis zur Außenseite.
 
-        **Wann verwenden:**
-          • Du willst gezielt die Gamut-Grenze und die Primär-/Sekundär-
-            Ecken festnageln, ohne den Innenraum-Aufwand von -m.
-          • Vergleich, wie verschiedene Tinten/Papiere die Gamut-Hülle
-            verschieben — Oberflächenfelder sind davon am stärksten betroffen.
+        **Wann du es benutzt:** wenn du sehen willst, wie weit die Farben eines Druckers oder Papiers reichen, oder mehrere vergleichen willst.
+
+        Die Zahl ist die Anzahl der Stufen für jeden Kanal (Rot, Grün und Blau oder jede einzelne Tinte). Mit RGB ergeben 4 Stufen 56 Messfelder, 6 Stufen 152 und 8 Stufen 296. Sie sind Teil der Gesamtanzahl; sind es mehr, als sie erlaubt, wird das Chart größer.
+
+        **Stellst du zu viele ein,** braucht das Chart mehr Papier und mehr Zeit beim Messen, und für die anderen Farben bleiben weniger Messfelder. Dem Profil schadet das nicht.
+
+        **Benutze nur eines der beiden Raster.** Ist auch „Würfel-Innenraster“ (-m) an, erstellt ArgyllCMS nur dieses hier und lässt jenes weg.
     "-b":
       name: "BCC-Gitterstufen"
       tooltip_title: "Kubisch-raumzentrierte Stufen (-b)"
       tooltip_body: |
-        Fügt Felder auf einem kubisch-raumzentrierten Gitter (BCC) hinzu —
-        dichter als ein einfaches Würfelraster, weil Punkte sowohl an den
-        Würfelecken als auch in den Würfelzentren liegen. N ist die Zahl
-        der Unterteilungen je Achse.
+        Fügt ein regelmäßiges Raster von Farben hinzu, mit einer zusätzlichen Farbe in der Mitte jeder Zelle. Das füllt die Lücken eines einfachen Rasters, die Farben sind also gleichmäßiger abgedeckt.
 
-        Auf 0 lassen (Standard) — ein Nischen-Regler.
+        **Wenn du unsicher bist:** Lass es aus oder auf 0. Ein normales Profil braucht es nicht.
 
-        **Wann verwenden:**
-          • Du willst regelmäßige, gitterausgerichtete Feldpositionen,
-            aber dichter gepackt als mit -m — ohne gleich auf OFPS zu
-            wechseln.
-          • Forschungs-/Wiederholbarkeits-Szenarien, in denen die
-            BCC-Struktur selbst der Zweck ist.
+        **Wann du es benutzt:** wenn du feste Farbwerte willst, die in jedem Chart gleich sind, und eine gleichmäßigere Abdeckung, als „Würfel-Innenraster“ (-m) sie bietet.
 
-        **Hinweis:** Dies ist die *Stufenzähler*-Form (sie ergänzt deine
-        Feldliste); soll die *gesamte* Verteilung BCC sein, nutze
-        oben die „Messfeld-Verteilung“ und wählen dort die kubisch-
-        raumzentrierte Option.
+        Die Zahl ist die Anzahl der Stufen für jeden Kanal (Rot, Grün und Blau oder jede einzelne Tinte), ohne die zusätzlichen Punkte dazwischen. Mit RGB ergeben 3 Stufen 35 Messfelder, 4 Stufen 91 und 5 Stufen 189. Sie sind Teil der Gesamtanzahl; sind es mehr, als sie erlaubt, wird das Chart größer.
 
-        Zum Aktivieren das Kästchen ankreuzen.
+        **Stellst du zu viele ein,** braucht das Chart mehr Papier und mehr Zeit beim Messen, und für die anderen Farben bleiben weniger Messfelder. Dem Profil schadet das nicht.
+
+        **Nicht dasselbe wie das Gitter unter „Messfeld-Verteilung“:** Diese Option fügt deinem Chart ein kleines Raster hinzu. Die Einträge „Kubisch-raumzentriertes Gitter“ unter „Messfeld-Verteilung“ (-i, -I) ordnen alle übrigen Messfelder des Charts so an.
 
   printtarg:
 
@@ -495,64 +368,39 @@ parameters:
         - "Barbieri Spectro 100xy"
       tooltip_title: "Messgerät (-i)"
       tooltip_body: |
-        Teilt dem Chart-Generator mit, mit welchem Spektralfotometer du
-        das gedruckte Chart einlesen wirst. Das Messfeldraster wird um
-        Streifenbreite, Feldgröße und Abstände dieses Geräts herum gebaut,
-        daher ist die richtige Wahl entscheidend.
+        Das Messgerät, mit dem du das gedruckte Chart misst. Größe der Messfelder, Breite der Streifen und Abstände werden darauf abgestimmt, diese Wahl muss also stimmen. Ein Streifen ist eine Reihe von Messfeldern, die das Messgerät in einer Bewegung misst.
 
-          •  i1Pro / i1Pro 2 / i1Pro 3: handgeführter Streifenleser, die
-             häufigste Wahl. Liest eine Spalte Messfelder in einem Durchzug.
+        **Wenn du unsicher bist:** Sieh nach, welcher Name auf deinem Messgerät steht, und wähle hier denselben.
 
-          •  i1Pro 3 Plus: Version des i1Pro 3 mit größerer Blende.
-             Liest größere Felder, daher passen deutlich weniger pro Blatt
-             (~5× weniger als beim normalen i1Pro).
+        **Wählst du das falsche Messgerät,** passt das Chart nicht zu deinem. Streifen werden dann abgelehnt oder Messfelder falsch gemessen, und das Chart muss noch einmal gedruckt werden.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio: Einsteigergerät.
-             Liest allein jeweils ein Feld; mit der optionalen Messschiene
-             werden sie gepaart (siehe Double Density).
+        • **i1Pro / i1Pro 2 / i1Pro 3:** Du führst es von Hand an einem Streifen entlang, und es misst unterwegs alle Messfelder des Streifens.
 
-          •  SpectroScan: XY-Flachbettscanner. Ein motorisierter Arm liest
-             jedes Feld einzeln und packt daher weit mehr Farben pro Blatt
-             als jeder Streifenleser.
+        • **i1Pro 3 Plus:** funktioniert genauso, sieht aber eine größere Fläche und braucht größere Messfelder. Auf eine Seite passen nur etwa ein Fünftel so viele wie beim i1Pro.
 
-          •  CR30 (ChnSpec): kleines Handfarbmessgerät, das jeweils EIN
-             Feld liest. Du setzt es auf ein Feld und drückst die Taste am
-             Gerät; ChromIQ speichert dieses Feld und hebt das nächste
-             hervor. Das Chart ist ein einfaches Raster mit Zeilennummern
-             und Spaltenbuchstaben, damit du das gefragte Feld findest. Die
-             Feldgröße ist VORLÄUFIG (Quadrate von 12 mm, ein begründeter
-             Ausgangswert und kein gemessenes Minimum), und jedes Feld ist
-             ein Aufsetzen und ein Tastendruck von etwa zwei Sekunden, ein
-             volles A4-Blatt mit ~345 Feldern ist also eine lange Sitzung.
-             Ein CR30-Chart wird IMMER von ChromIQs eigener Layout-Engine
-             gesetzt und kann nur von ChromIQ gelesen werden: Das normale
-             chartread von ArgyllCMS kennt dieses Gerät nicht und lehnt das
-             Chart ab.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** misst ebenfalls ganze Streifen. Seine Messfelder sind groß, deshalb passen nur wenige auf eine Seite. Mit einer Messschiene (einer Führung, die das Messgerät auf dem Streifen hält) kannst du etwa doppelt so viele unterbringen, siehe „Double Density“.
 
-        Die falsche Gerätewahl ergibt ein Chart, an dem sich dein Gerät
-        nicht ausrichten kann oder das es nicht zuverlässig liest, und beim
-        Messen erscheinen dann „patches not found“- oder Ausrichtungsfehler.
-        Im geführten Modus passt sich das Layout dieser Wahl automatisch an.
+        • **SpectroScan:** ein Tisch mit Motor, der jedes Messfeld selbst anfährt. Die Messfelder können klein sein, und viele passen auf eine Seite.
+
+        • **CR30 (ChnSpec):** ein kleines Messgerät, das ein Messfeld nach dem anderen misst. Du setzt es auf ein Messfeld und drückst seine Taste; ChromIQ zeigt dir dann das nächste. Eine volle A4-Seite hat etwa 345 Messfelder, plane also etwas Zeit ein. Triffst du oft daneben, mach die Messfelder größer als die 12 mm, die sie am Anfang haben. Nur ChromIQ kann dieses Chart messen, ArgyllCMS selbst nicht.
+
+        Zeigt die Liste weitere Einträge, sind das Beta-Messgeräte, die du unter Einstellungen > Beta eingeschaltet hast.
 
     "-h":
       name: "Double Density"
       tooltip_title: "Double Density (-h)"
       tooltip_body: |
-        Verändert die Felddichte pro Streifen im printtarg-Layout.
-        Die genaue Bedeutung hängt vom aktiven Messgerät ab:
+        Was diese Option tut, hängt von deinem Messgerät ab.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — verdoppelt die
-             Zahl der Felder, die in jeden Messstreifen passen.
-             ERFORDERT das physische Messschienen-Zubehör; ohne kann sich
-             das Gerät nicht auf den engeren Abstand ausrichten und misst
-             falsch.
+        **Wenn du unsicher bist:** Lass es aus, außer du hast die hier beschriebene Messschiene.
 
-          •  SpectroScan — stellt das Chart-Layout von rechteckigen auf
-             sechseckige Felder um. Sechsecke fügen sich enger zusammen,
-             ~14 % mehr Felder passen pro Blatt. Keine Zusatzhardware nötig.
+        **ColorMunki / i1Studio / ColorChecker Studio: schmalere Streifen.** Die Streifen werden halb so breit, es passen also etwa doppelt so viele Messfelder auf eine Seite.
 
-        Hat keine Wirkung bei i1Pro oder i1Pro 3 Plus und ist normalerweise
-        ausgeblendet, wenn eines davon gewählt ist.
+        Dafür brauchst du die Messschiene: eine Führung, die das Messgerät auf dem Streifen hält. Von Hand, ohne sie, bleibt man schwer auf einem so schmalen Streifen, und Messfelder werden falsch gemessen. Das Chart muss dann ohne diese Option noch einmal gedruckt werden.
+
+        **SpectroScan: sechseckige Messfelder.** Die Messfelder werden zu Sechsecken, die ohne verschwendeten Platz ineinandergreifen. Auf A4 und Letter passt etwa ein Zehntel bis ein Sechstel mehr. Sonst brauchst du nichts.
+
+        Bei der i1Pro-Familie hat es keine Wirkung, und die Option ist ausgeblendet.
 
     "-p":
       name: "Papiergröße"
@@ -577,293 +425,260 @@ parameters:
         - "Eigene Größe (Maße eingeben)"
       tooltip_title: "Papiergröße (-p)"
       tooltip_body: |
-        Legt die Maße jedes Blatts im gedruckten Chart fest. Das Chart
-        füllt die Seite immer von Kante zu Kante: größeres Papier fasst
-        mehr Messfelder, also ein detaillierteres Profil aus weniger
-        Blättern.
+        Die Größe der Blätter, auf die du das Chart druckst. Ein größeres Blatt fasst mehr Messfelder, du brauchst also weniger Blätter für dasselbe Chart.
 
-        Wähle genau die Größe, auf der du wirklich druckst,
-        einschließlich Ausrichtung. Streifenleser (i1Pro-Familie) lesen
-        von oben nach unten, daher:
+        **Wenn du unsicher bist:** Wähle die Größe des Papiers, das du in den Drucker legst, im Hochformat.
 
-          •  Hochformat: längere Streifen, dafür weniger. Die Standardwahl.
+        • **Hochformat:** weniger, längere Streifen. Das ist die übliche Wahl.
 
-          •  Querformat (A4R, LetterR, 420×297…): kürzere Streifen, dafür
-             mehr. Verwenden, wenn dein Drucker quer zuverlässiger einzieht
-             oder ein Hochformatblatt den letzten Streifen zu nah an die
-             Papierkante legen würde.
+        • **Querformat:** mehr, kürzere Streifen. Wähle es, wenn dein Drucker das Papier so einzieht oder wenn sich lange Streifen schwer in einer Bewegung messen lassen.
 
-        Wähle „Eigene Größe“, um exakte Breite und Höhe in Millimetern
-        einzugeben, wenn keine der benannten Größen zu deinem Papier passt.
+        • **Eigene Größe:** Gib Breite und Höhe in Millimetern ein, wenn dein Papier nicht in der Liste steht.
 
-        Ändere die Papiergröße, aktualisieren sich Messfeld- und
-        Seitenzahl in der Befehlsvorschau automatisch.
+        Ist „Auto“ unter „Gesamtanzahl Messfelder“ an, richtet sich die Anzahl der Messfelder nach dem Papier. Mit deiner eigenen Zahl bleibt die Anzahl gleich, und stattdessen ändert sich die Zahl der Seiten.
 
-        DRUCKER FÜR FOTOS IM FORMAT 4 × 6 ZOLL
-        Viele von ihnen drucken nicht genau 4 × 6 Zoll (101,6 × 152,4 mm).
-        Manche drucken 10 × 15 cm (100 × 150 mm), und Postkartendrucker
-        wie der Canon SELPHY drucken 100 × 148 mm. Wähle die Größe, die
-        die Papiereinstellung deines Druckers nennt: 4 × 6 Zoll, 10 × 15
-        cm oder Postkarte. Wenn du unsicher bist, sieh nach, welche
-        Papiergrößen sein Druckdialog anbietet. Ein Chart, das für
-        etwas größeres Papier angelegt ist, als der Drucker nimmt,
-        wird ohne Rückfrage mit genau 100 % gedruckt, wenn alles, was
-        nicht auf das Papier passt, leerer Rand ist, das Ende der
-        dünnen Zeile Kleingedrucktes, die ArgyllCMS am Rand schreibt,
-        oder die kurzen Linealmarken. Würde mehr abgeschnitten, sagt
-        ChromIQ dir das und warum. Über den Druckdialog von macOS oder
-        Windows wird das Chart dann nicht gedruckt; mit dem eigenen
-        Drucken von ChromIQ kannst du es trotzdem drucken, dann fehlt
-        dieser Teil. Besser ist es, das Chart für das kleinere Papier
-        neu anzulegen: Wähle hier dieses Papier und erstelle das Chart
-        neu.
+        **Kleine Fotodrucker (4 × 6 Zoll):** Viele drucken nicht genau 4 × 6 Zoll (101,6 × 152,4 mm). Manche drucken 10 × 15 cm (100 × 150 mm), und Postkartendrucker wie der Canon SELPHY drucken 100 × 148 mm. Sieh dir die Papiergrößen im Druckdialog deines Druckers an und wähle hier dieselbe.
+
+        **Wählst du falsch** und ein Teil des Charts würde abgeschnitten, sagt dir ChromIQ das vor dem Drucken. Wähle dann hier das kleinere Papier und erzeuge das Chart noch einmal.
 
     "-t":
       name: "TIFF-Ausgabe-DPI"
       tooltip_title: "TIFF-Auflösung (-t)"
       tooltip_body: |
-        Ausgabeauflösung für die TIFF-Raster-Chartdateien.
-        300 DPI wird für Streifenlese-Geräte empfohlen und bietet ein
-        gutes Verhältnis von Dateigröße und Feldschärfe.
-        200 DPI bei sehr großen Charts, um die Dateigröße zu senken.
-        Höhere Werte (600+) braucht man selten — sie erzeugen große Dateien.
+        Wie fein das Chart gezeichnet wird, in Punkten pro Zoll (dpi), und wie genau seine Farben gespeichert werden.
+
+        **Wenn du unsicher bist:** Nimm 300 dpi und 8 Bit.
+
+        **Auflösung:** 300 dpi ist für fast alle richtig. Messfelder sind einfache Flächen in einer Farbe, eine höhere Zahl macht also nicht die Messung besser, sondern nur die Datei größer. Werden die Dateien eines großen Charts zu groß, reichen auch 200 dpi.
+
+        **8 Bit oder 16 Bit:** 8 Bit speichert jeden Farbkanal in 256 Stufen, das nimmt jedes Programm und jeder Treiber an. 16 Bit speichert viel feinere Stufen, und die Datei ist vor der Kompression doppelt so groß. Wähle 16 Bit nur, wenn das Programm, aus dem du druckst, 16-Bit-Bilder wirklich weitergibt. Sonst gewinnst du nichts.
 
     "-L":
       name: "Ohne linken Klemmrand"
       tooltip_title: "Linken Klemmrand unterdrücken (-L)"
       tooltip_body: |
-        Entfernt den Klemmrand-Streifen an der linken Kante und gewinnt
-        ~15 mm Seitenbreite für zusätzliche Messfeld-Spalten.
-        Aktivieren, sofern du keine physische Blattklemm-Vorrichtung
-        verwendest. Alle Werte in der Felddatenbank setzen dieses Flag
-        als EIN voraus.
+        Lässt den leeren Rand weg, den ArgyllCMS für die i1Pro-Familie links auf dem Blatt freihält. Dieser Rand ist für einen Chart-Halter gedacht, dessen Klemme das Papier dort greift.
+
+        **Wenn du unsicher bist:** Lass das an. Du gewinnst dann je nach Rand etwa 16 bis 20 mm Breite, und es passen mehr Messfelder auf die Seite.
+
+        **Schalte es aus,** wenn du das Chart in einen Halter oder auf ein Linealbrett mit Klemme legst. Sonst kann die Klemme die ersten Messfelder verdecken, und du musst das Chart noch einmal drucken.
+
+        Es betrifft nur die i1Pro-Messgeräte und ist bei den anderen ausgeblendet.
 
     "-a":
       name: "Feldgrößen-Skalierung"
       tooltip_title: "Feldgrößen-Skalierung (-a)"
       tooltip_body: |
-        Skaliert Feld- und Trennfeld-Maße gleichmäßig.
-        1.0 ist der Standard (geräteoptimierte Größe).
-        Auf 1.5–2.0 erhöhen bei rauen / strukturierten Papieren, wo das
-        Messgerät eine größere Messfläche braucht.
-        Werte unter 1.0 bringen mehr Felder pro Seite, können aber bei
-        manchen Geräten Lesefehler verursachen.
-        Hinweis: Ein vom Standard abweichender Wert löst eine
-        Live-Neuberechnung per binärer Suche aus statt der schnellen
-        Datenbank-Abfrage.
+        Macht die Messfelder größer oder kleiner, zusammen mit den Balken dazwischen. 1,0 ist die Größe, die ArgyllCMS für dein Messgerät vorsieht.
+
+        **Wenn du unsicher bist:** Lass den Wert, den ChromIQ einstellt. Für das i1Pro, i1Pro 2 und i1Pro 3 ist das normalerweise 0,95, etwas kleiner, damit neben dem breiten Rand mehr auf die Seite passt. Das kannst du in den Einstellungen unter „i1Pro-Rand und Feldgröße (geführt, und manuell mit printtarg)“ wählen. Für alle anderen Messgeräte, auch das i1Pro 3 Plus, ist es 1,0.
+
+        **Größer, zum Beispiel 1,2 bis 1,5:** wenn Messfelder oft falsch gemessen werden oder auf rauem Papier, Leinwand und Stoff, wo eine größere Fläche einen ruhigeren Messwert ergibt. Auf eine Seite passen dann weniger Messfelder.
+
+        **Kleiner:** Auf eine Seite passen mehr Messfelder, aber das Messgerät kann sie schwerer voneinander unterscheiden, und du musst es genauer führen. Werden Streifen dann abgelehnt, geh zum vorigen Wert zurück und drucke das Chart noch einmal.
+
+        Bei einem ungewöhnlichen Wert muss ChromIQ die Anzahl der Messfelder durch Ausprobieren ermitteln, die Vorschau kann also einen Moment länger dauern.
 
     "-m":
       name: "Rand (mm)"
       tooltip_title: "Rand (-m / -M)"
       tooltip_body: |
-        Setzt den Rand in Millimetern, sowohl für den bedruckbaren
-        Bereich (-m) als auch für die TIFF-Dateimaße (-M).  Beide bleiben
-        synchron.  6 mm entspricht den Mindesträndern der meisten Drucker.
-        Nur verringern, wenn dein Drucker randlos drucken kann.
+        Wie viel Papier an jeder Seite des Charts leer bleibt, in Millimetern. Kaum ein Drucker erreicht die Blattkante, und ein Messgerät braucht vor und nach einem Streifen etwas Papier zum Gleiten.
 
-        Die Wahl eines i1Pro / i1Pro 2 / i1Pro 3 / i1Pro 3 Plus hebt den
-        Wert automatisch auf 10 mm an, damit die Streifenleser-Optik nicht
-        auf die nackte Papierkante gerät („not enough patches read“-Fehler).
-        Der Wechsel zu ColorMunki / SpectroScan stellt 6 mm wieder her.
-        Ein eigener Wert (alles außer 6 oder 10) bleibt über Gerätewechsel
-        hinweg erhalten.
+        **Wenn du unsicher bist:** Lass den Wert, den ChromIQ für dein Messgerät einstellt.
+        • i1Pro / i1Pro 2 / i1Pro 3: normalerweise 10 mm. Mit weniger kann das Ende eines Streifens so nah an der Kante liegen, dass das Messgerät vom Papier rutscht. Diesen Wert kannst du in den Einstellungen wählen.
+        • CR30: 5 mm.
+        • Die anderen: 6 mm.
 
-        Felder-pro-Seite-Tabellen existieren nur für 6 und 10 mm. Andere
-        Werte lösen eine Live-Neuberechnung per binärer Suche aus.
+        Wechselst du das Messgerät, stellt ChromIQ den passenden Wert ein. Eine eigene Zahl bleibt, wie sie ist, außer sie ist 5, 6 oder 10: Das sind die Werte von ChromIQ, und sie wechseln mit dem Messgerät.
+
+        **Kleiner:** Es passen mehr Messfelder, aber dein Drucker schneidet die äußeren vielleicht ab. Prüfe den ersten Druck.
+
+        **Größer:** wenn der Druck abgeschnitten ist oder wenn Streifen nahe der Papierkante fehlschlagen. Auf eine Seite passen dann weniger Messfelder.
+
+        Die TIFF-Datei hat immer die volle Größe des Papiers, mit diesem Rand darin. Bei anderen Werten als 6 und 10 mm ermittelt ChromIQ die Anzahl der Messfelder durch Ausprobieren, das kann einen Moment dauern.
 
     "-r":
       name: "Reihenfolge beibehalten"
-      tooltip_title: "Keine Randomisierung (-r)"
+      tooltip_title: "Reihenfolge beibehalten (-r)"
       tooltip_body: |
-        Standardmäßig randomisiert printtarg die Feldpositionen, um
-        Artefakte durch Messwerte zu verringern, die sich während einer
-        Messung langsam verändern.  Aktiviere dieses Flag nur, wenn du
-        eine bestimmte Feldsequenz testest oder dein Gerät geordnete
-        Felder verlangt.
+        Normalerweise werden die Messfelder auf dem Blatt gemischt. Mit dieser Option bleiben sie in der Reihenfolge, in der sie erstellt wurden, ähnliche Farben liegen also nebeneinander.
+
+        **Wenn du unsicher bist:** Lass es aus. Die gemischte Reihenfolge hilft auf drei Arten:
+        • Benachbarte Messfelder unterscheiden sich deutlich, das Messgerät erkennt also, wo eines endet und das nächste beginnt.
+        • ArgyllCMS kann bemerken, wenn du den falschen Streifen oder einen Streifen rückwärts misst.
+        • Druckt der Drucker einen Teil des Blatts etwas anders, verteilt sich der Fehler auf alle Farben, statt eine einzige zu treffen.
+
+        **Wann du es einschaltest:** wenn du das Blatt mit dem Auge vergleichen willst oder für einen eigenen Versuch eine feste Reihenfolge brauchst. Miss dann jeden Streifen in derselben Richtung, denn hin und her zu messen ist nicht mehr zuverlässig.
+
+        Charts für eine Kalibrierung behalten immer ihre Reihenfolge; darum kümmert sich ChromIQ.
 
     "-b":
       name: "S&&W-Trennfelder erzwingen"
       tooltip_title: "S&W-Trennfelder erzwingen (-b)"
       tooltip_body: |
-        Erzwingt schwarz/weiße statt farbiger Trennfelder zwischen den
-        Streifen.  Feldanzahl und Layout-Geometrie bleiben unverändert.
+        ArgyllCMS setzt zwischen die Messfelder eines Streifens schmale Balken, die Trennfelder heißen, damit das Messgerät sieht, wo ein Messfeld endet und das nächste beginnt. Normalerweise sind sie farbig. Diese Option macht sie schwarz und weiß.
 
-        Hat keine Wirkung, wenn „Keine Trennfelder“ (-n) aktiv ist — die
-        Option ist dann ausgegraut und wird aus dem printtarg-Befehl
-        ausgeschlossen.
+        **Wenn du unsicher bist:** Lass es aus. ArgyllCMS empfiehlt farbige Trennfelder, weil sie sich meist besser von den Messfeldern abheben.
+
+        **Wann du es ausprobieren solltest:** wenn Streifen oft abgelehnt werden, obwohl du das Messgerät sorgfältig führst, und die farbigen Trennfelder auf deinem Papier den Messfeldern daneben zu ähnlich sehen.
+
+        Es ändert weder die Messfelder noch, wie viele auf eine Seite passen. Es ist ausgegraut, wenn „Keine Trennfelder“ (-n) oder „Farbige Trennfelder erzwingen“ (-c) an ist.
     "-P":
       name: "Streifenlänge nicht begrenzen"
       tooltip_title: "Streifenlänge nicht begrenzen (-P)"
       tooltip_body: |
-        Standardmäßig begrenzt printtarg die Streifenlänge so, dass jeder
-        Streifen ohne Überlauf aufs Papier passt.  Dieses Flag hebt die
-        Grenze auf und erlaubt sehr lange Streifen.
-        Nützlich für schmales Rollenpapier oder wenn du möglichst wenige
-        Streifen für eine gegebene Feldanzahl möchtest.
-        Achtung: Bei hoher Feldanzahl können Streifen über die Papierkante
-        hinausreichen — prüfe das erzeugte TIFF vor dem Drucken.
+        Bei der i1Pro-Familie beendet ArgyllCMS einen Streifen bei einer festen Länge: bei etwa 240 mm Messfeldern, so viel passt auf das Lineal eines i1Pro, und beim i1Pro 3 Plus bei 220 mm, obwohl dessen eigenes Lineal länger ist. Mit dieser Option dürfen die Streifen so lang sein, wie es das Papier erlaubt.
+
+        **Wenn du unsicher bist:** Lass es aus.
+
+        **Wann du es benutzt:** auf Papier, das länger als A4 ist, etwa A3 oder A2, wenn du das Messgerät über die ganze Länge führen kannst, zum Beispiel an einem längeren Lineal. Dann passen mehr Messfelder auf eine Seite. Auf A4 gibt es wenig zu gewinnen.
+
+        **Worauf du achten musst:** Ein langer Streifen muss in einer gleichmäßigen Bewegung gemessen werden. Kommst du von der Linie ab, musst du den ganzen Streifen noch einmal messen. Ein Druck wird nie größer als das Papier.
+
+        Bei der ColorMunki-Familie und dem SpectroScan hat es keine Wirkung, weil ArgyllCMS für sie keine solche Grenze setzt.
 
     "-N":
       name: "N-Kanal-TIFF (>4 Tinten)"
       tooltip_title: "N-Kanal-TIFF (-N)"
       tooltip_body: |
-        Für Drucker mit mehr als 4 Tintenkanälen (z. B. CMYK plus
-        zusätzliche Sonderfarben): Standard-TIFF unterstützt nur bis zu
-        4 Kanäle.  Dieses Flag lässt printtarg die zusätzlichen Kanäle in
-        den Alphakanal-Plätzen des TIFF ablegen, sodass alle Tintenwerte
-        in einer Datei erhalten bleiben.
+        Nur für Charts mit mehr als vier Tinten. Es ändert eine Kennzeichnung in der TIFF-Datei, nicht die Tinten darin.
 
-        Nur aktivieren, wenn dein Druckertreiber oder RIP ein
-        Mehrkanal-TIFF erwartet.  Für normale RGB- oder CMYK-Profilierung
-        brauchst du diese Option nicht.
+        **Wenn du unsicher bist:** Lass es aus. ChromIQ braucht es zum Drucken nicht.
+
+        **Jede Tinte steht in jedem Fall in der Datei.** Wie eine fünfte, sechste oder siebte Tinte in einer TIFF-Datei benannt wird, ist nicht genormt. Diese Option kennzeichnet die zusätzlichen als „Alphakanäle“, und danach suchen manche Druckprogramme.
+
+        **Wann du es einschaltest:** nur wenn die Anleitung deiner Drucksoftware (RIP) verlangt, dass die zusätzlichen Tinten so gekennzeichnet sind.
+
+        **Schaltest du es unnötig ein,** halten manche Programme die zusätzlichen Tinten für Transparenz, und das Chart wird falsch gedruckt. Schalte es dann aus, erstelle das Chart neu und drucke es noch einmal.
 
     "-K":
       name: ".cal-Datei anwenden"
-      tooltip_title: "Kalibrierung auf Messfelder anwenden (-K)"
+      tooltip_title: ".cal-Datei anwenden (-K)"
       tooltip_body: |
-        Verwende dies, wenn dein Drucker kein eingebautes
-        Kalibrierungssystem hat, der Treiber oder RIP also keine
-        Kalibrierungskurve selbst anwenden kann.
+        Eine Kalibrierung gleicht den Drucker aus, bevor ein Profil erstellt wird: Gleiche Schritte in den Zahlen ergeben dann gleiche Schritte auf dem Papier. Sie wird in einer kleinen Datei gespeichert, die auf .cal endet. Mit dieser Option ändert ChromIQ jedes Messfeld nach den Kurven dieser Datei, das gedruckte Chart zeigt also schon den kalibrierten Drucker.
 
-        Du erzeugst zuerst mit Argylls printcal eine .cal-Datei, die
-        beschreibt, wie der Drucker zu linearisieren ist.  Diese .cal
-        gib hier an: printtarg rechnet jeden Feldfarbwert vor der
-        Chart-Erzeugung durch die Kalibrierungskurven um, das gedruckte
-        Chart zeigt dann bereits das kalibrierte Druckerverhalten.
-        Die .cal wird außerdem im Chart vermerkt, damit die
-        Tintenlimits des Profils auf den echten Tintenmengen berechnet
-        werden.
+        **Wenn du unsicher bist:** Lass es aus. Du brauchst es nur, wenn du für diesen Drucker und dieses Papier eine Kalibrierung gemacht hast. Fast niemand, der Fotos über den normalen Druckertreiber druckt, muss das.
 
-        **Klicke nach dem Erstellen des Profils auf „Kalibrierung anwenden“.**
-        colprof von ArgyllCMS bringt die Kalibrierung nicht ins Profil.
-        „Kalibrierung anwenden“ (applycal) tut das, damit jeder Druck
-        über das kalibrierte Profil ebenfalls kalibriert ist.  Ohne
-        diesen Schritt gehen deine Drucke unkalibriert hinaus.
+        **Du hast eine Kalibrierungsdatei? Dann ist das hier die sichere Wahl** von beiden, solange du diese Datei nicht selbst in deinen Drucker oder seine Drucksoftware (ein RIP) geladen hast. Nur wenn du das getan hast, benutze stattdessen „Kalibrierung nur einbetten“ (-I). Beide können nicht gleichzeitig an sein.
 
-        **Typische Verwendung:** Desktop-Tintenstrahler ohne eingebaute
-        Linearisierung, direkt aus einem TIFF und ohne RIP angesteuert.
+        **Wichtig, nachdem du das Profil erstellt hast:** Klicke in Tab 4 (Kalibrierung & Profil) auf „Kalibrierung anwenden“ und installiere und benutze das neue Profil, das dabei entsteht (calibrated.icc). ArgyllCMS bringt die Kalibrierung nicht von selbst in das Profil. Ohne diesen Schritt sind deine Drucke nicht kalibriert, und ihre Farben stimmen nicht.
 
-        Schließt sich mit „Kalibrierung einbetten“ (-I) gegenseitig aus:
-        nur eine Kalibrierungsoption kann gleichzeitig aktiv sein.
+        Die Kalibrierung wird auch im Chart vermerkt, damit die Tintenlimits des Profils mit den echten Tintenmengen berechnet werden.
+
+        Legst du das Chart mit der ChromIQ-Layout-Engine an, heißt dieselbe Wahl „Anwenden & einbetten (-K)“.
 
     "-I":
       name: "Kalibrierung nur einbetten"
-      tooltip_title: "Kalibrierung einbetten, nicht anwenden (-I)"
+      tooltip_title: "Kalibrierung nur einbetten (-I)"
       tooltip_body: |
-        Verwende dies, wenn dein Drucker oder RIP bereits selbst eine
-        Kalibrierungskurve anwendet, etwa ein Produktions-RIP mit eigener
-        Linearisierungs-LUT oder ein Drucker mit eingebauter
-        Dichtekalibrierung.
+        Eine Kalibrierung gleicht den Drucker aus, bevor ein Profil erstellt wird: Gleiche Schritte in den Zahlen ergeben dann gleiche Schritte auf dem Papier. Sie wird in einer kleinen Datei gespeichert, die auf .cal endet. Mit dieser Option wird die Datei nur im Chart vermerkt. Kein Messfeld wird verändert.
 
-        In diesem Fall soll printtarg die Feldwerte nicht umrechnen (das
-        erledigt der Drucker selbst), aber colprof soll von der
-        Kalibrierung wissen.  -I bettet die .cal-Datei nur als Metadaten
-        in die .ti2 ein und lässt alle Feldwerte unangetastet.
+        **Wenn du unsicher bist:** Lass es aus. Du brauchst es nur, wenn du für diesen Drucker und dieses Papier eine Kalibrierung gemacht hast.
 
-        **Klicke danach NICHT auf „Kalibrierung anwenden“ für das Profil.**
-        Der Drucker wendet die Kalibrierung bereits an, und sie
-        zusätzlich ins Profil zu bringen, würde die Farbe doppelt
-        korrigieren.
+        **Wann du es benutzt:** nur wenn du die Kalibrierung selbst in deinen Drucker oder seine Drucksoftware (ein RIP) geladen hast, sodass dort schon jeder Druck korrigiert wird. Die Messfelder dürfen dann nicht auch noch verändert werden. ArgyllCMS will die Kalibrierung trotzdem kennen, um die Tintenlimits des Profils mit den echten Tintenmengen zu berechnen.
 
-        **Typische Verwendung:** professionelle Inkjet-RIPs (z. B. EFI Fiery,
-        Wasatch, ColorBurst) oder Drucker mit eingebauter Linearisierung,
-        die während des Profilierungs-Drucks aktiv ist.
+        **Du bist nicht sicher, ob dein Drucker das tut?** Dann tut er es nicht: Nichts benutzt die Datei, solange du sie nicht dort geladen hast. Benutze stattdessen „.cal-Datei anwenden“ (-K). Beide können nicht gleichzeitig an sein.
 
-        Schließt sich mit „.cal-Datei anwenden“ (-K) gegenseitig aus:
-        nur eine Kalibrierungsoption kann gleichzeitig aktiv sein.
+        **Klicke danach beim Profil nicht auf „Kalibrierung anwenden“.** Der Drucker wendet die Kalibrierung schon an, und sie zusätzlich in das Profil zu bringen, würde die Farbe doppelt korrigieren.
+
+        Legst du das Chart mit der ChromIQ-Layout-Engine an, heißt dieselbe Wahl „Nur einbetten (-I)“.
 
     "-C":
       name: "TIFF-Kompression deaktivieren"
       tooltip_title: "TIFF-Kompression deaktivieren (-C)"
       tooltip_body: |
-        Erzeugt unkomprimierte TIFF-Dateien statt der standardmäßigen
-        LZW-Kompression.  Unkomprimierte Dateien sind größer, aber mit
-        allen RIPs und Druckertreibern uneingeschränkt kompatibel.
-        Aktivieren, wenn dein Druck-Workflow komprimierte TIFFs ablehnt
-        oder beschädigt.
+        Speichert die Chart-Dateien, ohne sie zu verkleinern. Normalerweise packt ArgyllCMS sie mit LZW, einem Verfahren, bei dem nichts verloren geht: Die Farben sind in beiden Fällen genau gleich.
+
+        **Wenn du unsicher bist:** Lass es aus. Fast jedes Programm öffnet gepackte TIFF-Dateien.
+
+        **Wann du es einschaltest:** wenn das Programm oder RIP, aus dem du druckst, das Chart ablehnt oder beschädigt anzeigt. Die Dateien werden dann größer, aber der Druck ist derselbe.
 
     "-D":
       name: "8 Bit aus 16 Bit dithern"
       tooltip_title: "8-Bit-Ausgabe dithern (-D)"
       tooltip_body: |
-        Verwendet beim Erzeugen eines 8-Bit-TIFFs Fehlerdiffusions-
-        Dithering, um von der internen 16-Bit-Präzision herunterzurechnen.
-        Das verringert Streifenbildung in glatten Verläufen, die sonst
-        durch Quantisierung entstünde.
-        Wirkt nur, wenn 8-Bit-TIFF-Ausgabe gewählt ist.
+        Eine 8-Bit-Datei hat 256 Stufen für jeden Farbkanal. Braucht ein Messfeld einen Wert zwischen zwei Stufen, mischt diese Option die beiden benachbarten Stufen in einem feinen Punktmuster, sodass das Messfeld im Durchschnitt stimmt. Ohne sie wird der Wert auf die nächste Stufe gerundet.
+
+        **Wenn du unsicher bist:** Lass es aus. Die Rundung ist sehr klein, und ChromIQ speichert den gerundeten Wert mit dem Chart, das Profil weiß also, was wirklich gedruckt wurde.
+
+        Das feine Muster kann dir auch schaden: Der Drucker legt sein eigenes Punktmuster darüber, und beide zusammen können die Messfelder ungleichmäßig machen. Vielen Druckern bringt es nichts.
+
+        Bei 16-Bit-Dateien hat es keine Wirkung, denn sie haben schon genug Stufen.
 
     "-U":
       name: "CUPS-CMM-Header weglassen"
       tooltip_title: "CUPS-CMM-Header unterdrücken (-U)"
       tooltip_body: |
-        Entfernt den Kommentar 'cupsJobTicket: cups-disable-cmm' aus
-        PostScript- und EPS-Ausgabedateien.  Manche CUPS-Versionen
-        reagieren unterschiedlich auf diesen Kommentar.
-        Diese Option betrifft nur PS-/EPS-Ausgabe und hat keine Wirkung
-        auf TIFF-Dateien.  Nur aktivieren, wenn beim Drucken unerwartet
-        Farbmanagement angewendet wird.
+        Lässt in PostScript- und EPS-Dateien eine Zeile weg, die das Drucksystem (CUPS) bittet, die Farben nicht zu verändern.
+
+        **In ChromIQ hat es keine Wirkung:** ChromIQ erstellt immer TIFF-Charts, und die enthalten diese Zeile nicht. Die Option gibt es hier nur, weil ArgyllCMS sie hat. Lass sie aus.
+
+        Um ein Chart ohne Farbänderungen zu drucken, benutze die Druckeinstellungen, die ChromIQ dir beim Drucken zeigt.
 
     "-R":
       name: "Zufalls-Startwert"
       tooltip_title: "Randomisierungs-Startwert (-R)"
       tooltip_body: |
-        Setzt den Startwert für den Feld-Randomisierungsalgorithmus.
-        Derselbe Startwert mit derselben Feldanzahl erzeugt immer
-        dasselbe Layout — Charts werden damit voll reproduzierbar.
-        Nützlich für Forschung oder wenn du später ein identisches
-        Chart neu erzeugen musst.
-        Hat keine Wirkung, wenn „Feldreihenfolge beibehalten“ (-r)
-        aktiv ist.
+        Die Messfelder werden auf dem Blatt zufällig gemischt. Der Startwert ist die Zahl, mit der dieser Zufall beginnt: Dieselbe Zahl ergibt wieder dieselbe Reihenfolge.
+
+        **Wenn du unsicher bist:** Lass es aus. ArgyllCMS nimmt dann jedes Mal eine neue Zahl, druckt sie auf das Chart und speichert sie in der Chart-Datei.
+
+        **Wann du es benutzt:** wenn du genau dasselbe Chart ein zweites Mal brauchst. Gib die Zahl des ersten Charts ein. Auch die Messfelder, das Papier, das Messgerät und alle Layout-Einstellungen müssen dieselben sein; sonst ändert sich die Reihenfolge trotz des Startwerts.
+
+        Ein schon erstelltes Chart kannst du einfach noch einmal drucken. Dafür brauchst du keinen Startwert.
+
+        Es hat keine Wirkung, wenn „Reihenfolge beibehalten“ (-r) an ist.
 
     "-Q":
       name: "Quantisierungs-Bits"
       tooltip_title: "Feldwerte quantisieren (-Q)"
       tooltip_body: |
-        Rundet alle Feldfarbwerte vor der Chart-Erzeugung auf die
-        angegebene Bittiefe.  Beispiel: -Q 8 rundet alle Werte auf
-        8-Bit-Präzision (256 Stufen).
-        Verwenden, wenn deine Druck-Pipeline bei einer bestimmten
-        Bittiefe Streifenbildung zeigt und du genau auf dieser
-        Präzisionsstufe testen möchtest.
+        Rundet die Farbwerte aller Messfelder auf das, was dein Druckweg wirklich weitergeben kann, und speichert diese gerundeten Werte mit dem Chart. Das Profil wird dann aus den Werten erstellt, die beim Drucker angekommen sind.
+
+        **Wenn du unsicher bist:** Lass es aus. ArgyllCMS rundet dann von selbst passend zur TIFF-Datei: auf 8 Bit bei einer 8-Bit-Datei und auf 16 Bit bei einer 16-Bit-Datei oder einer mit Dithering.
+
+        Die Zahl ist in Bit: 8 Bit sind 256 Stufen für jeden Kanal (Rot, Grün und Blau oder jede einzelne Tinte), 16 Bit sind 65.536.
+
+        **Wann du es benutzt:** wenn du 16-Bit-Charts erstellst, der Druckertreiber oder deine Drucksoftware (RIP) aber nur 8 Bit weitergibt. Wähle dann 8.
+
+        **Wählst du falsch:** 8 statt 16 macht einen Unterschied, den du kaum finden wirst. Zahlen unter 8 machen die Farben gröber und das Profil ungenauer; sie taugen nur für Versuche.
 
     "-A":
       name: "Trennfeld-Skalierung"
       tooltip_title: "Trennfeld-Skalierung (-A)"
       tooltip_body: |
-        Skaliert nur die Trennbalken zusätzlich, ohne die mit -a gesetzten
-        Feldmaße zu ändern.
-        Werte über 1.0 machen Trennfelder breiter, unter 1.0 schmaler.
-        Nützlich für Geräte, die mehr Abstand zwischen den Streifen
-        brauchen — oder um Platz zu gewinnen, indem die Trennfelder
-        schmaler werden, während die Feldgröße konstant bleibt.
+        Macht die schmalen Balken zwischen den Messfeldern eines Streifens (die Trennfelder) länger oder kürzer. Die Messfelder behalten die Größe, die unter „Feldgrößen-Skalierung“ eingestellt ist. 1,0 ist die normale Größe.
 
-        Hat keine Wirkung, wenn „Keine Trennfelder“ (-n) aktiv ist — die
-        Option ist dann ausgegraut und wird aus dem printtarg-Befehl
-        ausgeschlossen.
+        **Länger, über 1,0:** wenn Streifen abgelehnt werden, weil das Messgerät nicht sieht, wo ein Messfeld endet und das nächste beginnt. In einen Streifen passen dann weniger Messfelder.
+
+        **Kürzer, unter 1,0:** In einen Streifen passen ein paar Messfelder mehr, aber das Messgerät übersieht vielleicht den Wechsel von einem Messfeld zum nächsten.
+
+        **Wenn du unsicher bist:** Lass es aus.
+
+        Es ist ausgegraut, wenn „Keine Trennfelder“ (-n) an ist. Der SpectroScan hat keine Trennfelder, dort macht es also keinen Unterschied.
 
     "-n":
       name: "Keine Trennfelder"
       tooltip_title: "Keine Trennfelder (-n)"
       tooltip_body: |
-        Entfernt alle Trennbalken zwischen Feldern und Streifen.  Trennfelder
-        helfen dem Messgerät normalerweise, Streifengrenzen und -richtung
-        zu erkennen.
-        Nur deaktivieren, wenn dein Mess-Workflow ausdrücklich nicht darauf
-        angewiesen ist (z. B. manche Flachbettscanner-Setups).
+        Lässt die Balken zwischen den Messfeldern (die Trennfelder) weg, sodass ein Messfeld das nächste berührt. In einen Streifen passen dann mehr Messfelder.
 
-        Ist die Option aktiv, werden „S&W-Trennfelder erzwingen“ (-b) und
-        „Trennfeld-Skalierung“ (-A) automatisch deaktiviert, da beide nur
-        Trennfelder betreffen.
+        **Wenn du unsicher bist:** Lass das aus. Die Trennfelder zeigen dem Messgerät, wo ein Messfeld endet. Ohne sie können zwei ähnliche Messfelder nebeneinander für eines gehalten werden, und der Streifen wird abgelehnt oder falsch gemessen.
+
+        **Wann es funktionieren kann:** bei einem kleinen Chart mit gemischten Messfeldern. ArgyllCMS rät bei Charts mit mehr als 200 Messfeldern davon ab und auch dann, wenn die Messfelder ihre Reihenfolge behalten.
+
+        Solange das an ist, sind „S&W-Trennfelder erzwingen“ (-b), „Farbige Trennfelder erzwingen“ (-c) und „Trennfeld-Skalierung“ (-A) ausgegraut, weil es keine Trennfelder mehr gibt, die sich ändern ließen.
 
     "-c":
       name: "Farbige Trennfelder erzwingen"
       tooltip_title: "Farbige Trennfelder erzwingen (-c)"
       tooltip_body: |
-        Erzwingt farbige Trennbereiche zwischen den Feldern statt des
-        Standards (der je nach Geräteprofil schwarz/weiß sein kann).
-        Kann die Streifenerkennung auf manchen Farb-Tintenstrahlern
-        verbessern, wenn schwarze Trennfelder gegen dunkle Felder zu
-        wenig Kontrast haben.
+        Verlangt von ArgyllCMS farbige Balken (Trennfelder) zwischen den Messfeldern eines Streifens.
+
+        **Wenn du unsicher bist:** Lass es aus. Für Messgeräte, die Streifen messen, macht ArgyllCMS ohnehin farbige Trennfelder, bei so einem Chart ändert das Einschalten also nichts. Bei einem Drucker, der nur einen Graukanal hat, bleiben die Trennfelder in jedem Fall schwarz und weiß.
+
+        Es ist ausgegraut, wenn „Keine Trennfelder“ (-n) an ist. Willst du stattdessen schwarze und weiße Balken, benutze „S&W-Trennfelder erzwingen“ (-b).
 
   colprof:
 

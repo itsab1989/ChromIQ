@@ -4,25 +4,23 @@ parameters:
     "-d":
       name: "Tipo dispositivo"
       tooltip_title: "Tipo dispositivo (-d)"
-      tooltip_body: |-
-        Definisce la combinazione di coloranti del tuo dispositivo di output.
+      tooltip_body: |
+        Dice ad ArgyllCMS quali inchiostri (o, per uno schermo, quale luce) usa il tuo dispositivo. Ogni tassello, cioè ogni campo colorato del grafico, è mescolato a partire da questi.
 
-        **Gli spazi di stampa sono sottrattivi:** valore dispositivo 0 = bianco
-        (niente inchiostro), massimo = nero (inchiostro pieno).  Gli spazi
-        video/schermo sono additivi: valore 0 = nero, massimo = bianco.
+        **Nel dubbio:** scegli Stampa RGB. È giusto per quasi ogni stampante fotografica da tavolo, anche per una con otto o dieci inchiostri: il driver della stampante riceve colori RGB e mescola gli inchiostri da solo.
 
-        **Scelte comuni:**
-          • Stampa grigio (-d 0)  — stampante in scala di grigi monocanale
-          • Video grigio (-d 1)   — schermo/monitor monocanale
-          • Stampa RGB (-d 2)     — inkjet RGB standard (predefinito,
-                                    consigliato)
-          • Video RGB (-d 3)      — schermo/monitor RGB
-          • CMYK (-d 4)           — inkjet quadricromia o macchina offset
-          • CMY (-d 5)            — tre colori, senza canale nero separato
+        **Le scelte comuni:**
+        • Stampa RGB (-d2): una stampante a cui invii immagini RGB, attraverso il suo normale driver.
+        • CMYK (-d4): una stampante o un RIP (software di stampa speciale) a cui invii quattro quantità di inchiostro: ciano, magenta, giallo e nero. Imposta anche un Limite inchiostro totale (-l), altrimenti alcuni tasselli ricevono fino al 400 % di inchiostro.
+        • CMY (-d5): tre inchiostri, senza un nero separato.
+        • Stampa grigio (-d0): un solo canale grigio.
+        • Video grigio e Video RGB (-d1, -d3): schermi e proiettori, non stampanti.
 
-        Le opzioni 6–15 sono per inkjet multicanale speciali con inchiostri
-        aggiuntivi (ciano/magenta chiaro, arancio, verde, viola, ecc.).
-        Usa -D (esperti) per affinare il set di coloranti se necessario.
+        **Gli elenchi di inchiostri più lunghi** sono per una stampante o un RIP che ti lascia controllare da te ogni inchiostro aggiuntivo, come arancio, verde o ciano chiaro. ArgyllCMS può creare e misurare grafici del genere, ma crea profili stampante solo per RGB, CMY e CMYK. Per più di quattro inchiostri ti serve anche "Motore di profili ChromIQ (beta)" in Preferenze > Beta.
+
+        **Che cosa significano i numeri:** in RGB, 0/0/0 è nero e i valori pieni sono il bianco della carta. In CMYK, CMY, stampa grigio e negli elenchi di inchiostri è il contrario: 0 è la carta nuda, e i valori pieni sono inchiostro pieno.
+
+        **Se sbagli scelta,** il grafico non si può stampare come previsto e il suo profilo non serve a nulla. Devi allora creare e stampare un nuovo grafico.
       labels:
         - "Stampa grigio"
         - "Video grigio"
@@ -43,20 +41,16 @@ parameters:
     "-D":
       name: "Colorante +/−"
       tooltip_title: "Aggiungi/rimuovi colorante (-D)"
-      tooltip_body: |-
-        Modifica il set di coloranti stabilito dal Tipo dispositivo (-d)
-        aggiungendo o rimuovendo un singolo colorante.  Se il colorante
-        scelto è già nel set viene rimosso; se è assente viene aggiunto.
+      tooltip_body: |
+        Aggiunge un inchiostro al set scelto in Tipo dispositivo (-d), o ne toglie uno: un inchiostro che è già nel set viene rimosso, uno che non c'è viene aggiunto.
 
-        **Usi tipici:**
-          • Aggiungere arancio (-D 5) al CMYK standard per un gamut esteso
-          • Aggiungere ciano chiaro (-D 11) / magenta chiaro (-D 12) al
-            CMYK per gradienti più morbidi nelle alte luci
+        **Nel dubbio:** lascia l'opzione disattivata. Con Stampa RGB non ti serve mai.
 
-        Attiva più posizioni per impilare coloranti aggiuntivi (ogni
-        posizione attivata rivela la successiva, fino a 11 modifiche totali).
+        **Quando ti serve:** solo se la tua stampante o il tuo RIP (software di stampa speciale) ti lascia controllare da te ogni inchiostro, e nessuna voce dell'elenco Tipo dispositivo ha esattamente i tuoi inchiostri. Un esempio è CMYK più il solo arancio: scegli CMYK, poi qui Arancio.
 
-        Lascia disattivato per i tipi dispositivo standard 0–5.
+        Ogni colorante che attivi apre un'altra riga, fino a 11 in tutto.
+
+        **Non usarla con Stampa RGB.** Una stampante RGB nasconde i suoi inchiostri dietro il driver, quindi non c'è nulla da aggiungere, e ArgyllCMS si ferma allora con un errore invece di creare un grafico.
       labels:
         - "Additivo"
         - "Ciano"
@@ -81,294 +75,198 @@ parameters:
     "-f":
       name: "Numero totale tasselli"
       tooltip_title: "Numero totale tasselli (-f)"
-      tooltip_body: |-
-        Imposta il numero totale di tasselli colorati.  Più tasselli =
-        profilo più preciso, ma tempi di stampa e misurazione più lunghi.
-        Intervalli tipici per inkjet RGB:
-          • Test rapido: 400–600
-          • Standard:    800–1200
-          • Alta qualità: 1500–2000
-          • Altissima:   2500–3000
+      tooltip_body: |
+        Quanti tasselli (campi colorati) contiene l'intero grafico. Più tasselli descrivono la tua stampante in modo più dettagliato, ma richiedono più carta, più inchiostro e più tempo per misurarli.
 
-        **Auto (accanto alla casella numerica):** se spuntato, il numero di
-        tasselli viene calcolato in tempo reale da carta, strumento, double
-        density, bordo sinistro, scala tasselli, margine e dalla casella
-        Pagine nella sezione printtarg — scegliendo il valore più grande
-        che riempie esattamente quel numero di fogli senza spazi vuoti.  La
-        casella è disattivata finché Auto è attivo e mostra la stima
-        corrente.  Per layout personalizzati (scala tasselli o margine non
-        predefiniti) Auto esegue una breve ricerca binaria con targen — il
-        valore può richiedere un secondo per aggiornarsi.
+        **Nel dubbio:** lascia "Auto" spuntato e scegli il numero di pagine.
 
-        In modalità guidata viene calcolato automaticamente dal database
-        tasselli-per-pagina × il numero di pagine scelto.
-        In modalità guidata imposta 0 per il calcolo automatico.
+        **Auto (casella accanto al numero):** ChromIQ calcola il numero più alto di tasselli che entra nelle pagine che hai chiesto, con la tua carta, il tuo strumento e il tuo layout. Il numero è allora in grigio e mostra il risultato attuale. Con un margine o una dimensione dei tasselli insoliti può volerci un momento, perché ChromIQ deve fare delle prove.
+
+        **Il nostro suggerimento per una stampante fotografica RGB:**
+        • da 400 a 600: un primo profilo veloce
+        • da 800 a 1200: un buon profilo per tutti i giorni
+        • da 1500 a 3000: per lavori esigenti, o per una stampante difficile da profilare
+
+        ArgyllCMS indica numeri simili per le stampanti a getto d'inchiostro: qualche centinaio per una prima prova, da 500 a 1000 per un profilo medio, 3000 o più per il migliore.
+
+        **Se ne scegli troppo pochi,** il profilo funziona comunque ed è solo meno preciso. Misurare con cura conta quanto un numero alto.
+
+        **Che cosa viene contato:** il totale comprende i tasselli bianchi, neri, grigi e a canale singolo e le griglie impostate qui sotto. ArgyllCMS riempie il resto con colori distribuiti su tutta la gamma. Se i tasselli che chiedi qui sotto sono già più di questo numero, il grafico diventa più grande del totale. Con 0 il grafico contiene solo quei tasselli, e nessun colore distribuito.
     "-e":
       name: "Tasselli bianchi"
       tooltip_title: "Tasselli bianchi (-e)"
-      tooltip_body: |-
-        Quanti tasselli di puro bianco carta aggiungere al grafico. Lo
-        strumento li misura per imparare esattamente quanto è bianca la tua
-        carta — ancorando l'estremo chiaro del profilo. 4 è un buon
-        predefinito; carte molto lucide possono trarre vantaggio da qualche
-        tassello in più.
+      tooltip_body: |
+        Quanti tasselli di carta nuda contiene il grafico. Dicono al profilo quanto è chiara la tua carta e che colore ha. Ogni altro colore viene valutato rispetto a quel bianco.
 
-        **Auto (casella):**
-        Attiva "Auto" e ChromIQ sceglie il numero per te, in base a quanti
-        tasselli contiene l'intero grafico — un piccolo grafico monopagina
-        riceve pochi tasselli bianchi e un grande grafico multipagina di
-        più, senza che tu debba pensarci.
+        **Nel dubbio:** lascia Auto spuntato. ChromIQ prende allora da 2 a 8 tasselli, a seconda della dimensione del grafico.
 
-        Come viene calcolato il numero Auto:
-          • Un grafico di circa 560 tasselli riceve 4 tasselli bianchi.
-          • Ogni volta che il grafico circa raddoppia, il numero cresce
-            del 50 % (4 → 6 → 8 …).
-          • Non supera mai 8 (di più spreca solo spazio) e non scende
-            mai sotto 2.
+        **Se lo imposti a mano:** prima disattiva Auto. 4 è un buon numero per la maggior parte dei grafici. Averne diversi è meglio di uno solo, perché un singolo tassello sporco fa allora meno danni.
 
-        Con Auto attivo la casella è disattivata e mostra \"Auto\".
-        Disattivalo in qualsiasi momento per inserire il tuo numero.
+        **Non scegliere 0** per un grafico da cui vuoi creare un profilo. Il bianco della tua carta viene allora misurato una volta sola o per niente, e tutti i colori del profilo possono risultare leggermente sbagliati.
+
+        Fanno parte del numero totale di tasselli, non si aggiungono ad esso. Come Auto cresce con il grafico si può impostare in "Riferimento scala di grigi" nelle Preferenze.
     "-B":
       name: "Tasselli neri"
       tooltip_title: "Tasselli neri (-B)"
-      tooltip_body: |-
-        Quanti tasselli a inchiostro massimo (nero dispositivo) aggiungere
-        al grafico. Lo strumento li misura per imparare il tono più scuro
-        che la stampante può produrre — ancorando l'estremo scuro del
-        profilo. 4 è un buon predefinito per stampanti RGB.
+      tooltip_body: |
+        Quanti tasselli del colore più scuro contiene il grafico. Dicono al profilo quanto scuro può stampare la tua stampante su questa carta.
 
-        **Auto (casella):**
-        Attiva "Auto" e ChromIQ sceglie il numero per te, in base a quanti
-        tasselli contiene l'intero grafico — un grafico piccolo riceve
-        pochi tasselli neri, uno grande di più.
+        **Nel dubbio:** lascia Auto spuntato. ChromIQ prende allora da 2 a 8 tasselli, a seconda della dimensione del grafico.
 
-        Come viene calcolato il numero Auto:
-          • Un grafico di circa 560 tasselli riceve 4 tasselli neri.
-          • Ogni volta che il grafico circa raddoppia, il numero cresce
-            del 50 % (4 → 6 → 8 …).
-          • Non supera mai 8 e non scende mai sotto 2.
+        **Con CMYK o più inchiostri imposta prima un Limite inchiostro totale (-l).** Questo tassello è formato da tutti gli inchiostri insieme. Senza un limite riceve fino al 400 % di inchiostro, più di quanto la maggior parte delle carte può assorbire: può colare, sbavare e sporcare la stampante.
 
-        Con Auto attivo la casella è disattivata e mostra \"Auto\".
-        Disattivalo in qualsiasi momento per inserire il tuo numero.
+        **Se lo imposti a mano:** prima disattiva Auto. 4 è un buon numero per una stampante RGB. Averne diversi è meglio di uno solo, perché una singola lettura sbagliata fa allora meno danni. Con 0 o 1 i toni più scuri del profilo possono diventare meno precisi.
+
+        Fanno parte del numero totale di tasselli, non si aggiungono ad esso. Come Auto cresce con il grafico si può impostare in "Riferimento scala di grigi" nelle Preferenze.
     "-g":
       name: "Passi asse grigi"
       tooltip_title: "Passi asse grigi (-g)"
-      tooltip_body: |-
-        Tasselli grigi neutri extra distribuiti uniformemente dal bianco al
-        nero. Aiutano il profilo a riprodurre i grigi in modo pulito, senza
-        dominanti di colore — importante per foto in bianco e nero e toni
-        neutri. Guida approssimativa se lo imposti a mano: 0 per un profilo
-        rapido, 50–100 per uno standard, 128+ per alta qualità.
+      tooltip_body: |
+        Una fila di tasselli dal nero al bianco a passi uguali, ognuno con valori uguali di rosso, verde e blu. Aiuta il profilo a stampare i grigi senza una dominante (una leggera tinta), che si nota per prima nelle foto in bianco e nero.
 
-        **Auto (casella):**
-        Attiva "Auto" e ChromIQ sceglie il numero per te, in scala con
-        quanti tasselli contiene l'intero grafico — un grafico più grande
-        riceve una scala di grigi più lunga e fine.
+        **Nel dubbio:** lascia Auto spuntato. ChromIQ prende allora da 8 a 128 passi, a seconda della dimensione del grafico; un grafico di circa 560 tasselli ne riceve 32.
 
-        Come viene calcolato il numero Auto:
-          • Un grafico di circa 560 tasselli riceve 32 passi di grigio.
-          • Ogni volta che il grafico circa raddoppia, anche i passi
-            raddoppiano (32 → 64 → 128).
-          • Non supera mai 128 e non scende mai sotto 8.
+        **Se lo imposti a mano:** prima disattiva Auto. Come suggerimento, da 16 a 32 passi vanno bene per un grafico di una pagina, e da 32 a 64 per uno più grande. 0 omette la fila.
 
-        Con Auto attivo la casella è disattivata e mostra \"Auto\".
-        Disattivalo in qualsiasi momento per inserire il tuo numero.
+        **Un numero sbagliato fa pochi danni.** I passi fanno parte del numero totale di tasselli: una fila molto lunga lascia meno tasselli per i colori, una molto corta rende i grigi un po' meno sicuri.
 
-        (La modalità guidata lo imposta sempre automaticamente con la
-        stessa logica.)
+        **Buono a sapersi:** valori uguali danno raramente un grigio perfettamente neutro sulla stampa. Se hai già un profilo per questa carta, Passi asse neutro (-n) mette i passi dove la tua stampante stampa davvero in modo neutro.
+
+        Come Auto cresce con il grafico si può impostare in "Riferimento scala di grigi" nelle Preferenze.
     "-G":
       name: "Ottimizzazione accurata (lenta)"
       tooltip_title: "Ottimizzazione accurata (-G)"
-      tooltip_body: |-
-        Fa spendere a targen tempo extra per posizionare i tasselli nel
-        modo più uniforme possibile sul gamut della tua stampante. Il set
-        di tasselli è dello stesso tipo (OFPS — Optimised Farthest Point
-        Sampling, la distribuzione predefinita) in entrambi i casi; questo
-        passa solo dalla modalità \"veloce\" a quella \"accurata\".
+      tooltip_body: |
+        Lascia ad ArgyllCMS più tempo per distribuire i tasselli colorati in modo uniforme su tutti i colori che la stampante può produrre. Il metodo resta lo stesso (OFPS, la Distribuzione tasselli standard); viene solo calcolato con più cura.
 
-        Consigliato ATTIVO per ogni grafico che stamperai e misurerai
-        davvero: pochi secondi di calcolo extra alla generazione danno un
-        profilo misurabilmente migliore.
+        **Nel dubbio:** lascia l'opzione attiva. Per un grafico di una o due pagine di solito non costa più di qualche secondo.
 
-        Disattivalo solo se stai iterando rapidamente sulle impostazioni
-        del grafico e la qualità assoluta dei tasselli non ti interessa
-        (es. test di layout prima del grafico definitivo).
+        **Quando disattivarla:** quando la creazione di un grafico dura troppo. Può succedere con moltissimi tasselli, o con un Profilo di precondizionamento (-c) irregolare. Se dura molto a lungo, ChromIQ ti chiede se vuoi continuare ad aspettare, usare un modo più veloce di disporre i tasselli o annullare.
 
-        Non ha effetto quando \"Distribuzione tasselli\" è impostata su
-        qualcosa di diverso da OFPS — le distribuzioni alternative
-        (casuale, quasi-casuale, reticolo BCC, …) ignorano questa opzione.
+        Con l'opzione disattivata il grafico è comunque buono; i suoi tasselli sono solo distribuiti in modo un po' meno uniforme.
+
+        Non ha effetto se scegli un altro metodo in Distribuzione tasselli.
     "-s":
       name: "Passi a canale singolo"
       tooltip_title: "Passi a canale singolo (-s)"
-      tooltip_body: |-
-        Aggiunge tasselli extra a rampa per singolo canale (R, G, B
-        separatamente). Utile per caratterizzare il comportamento dei
-        singoli inchiostri.
-        Tipico: 0 per veloce, 20–50 per standard, 50–100 per alto.
+      tooltip_body: |
+        Aggiunge una fila di passi per ogni canale di colore da solo. Un canale è uno dei colori che vengono comunicati alla tua stampante: rosso, verde e blu, oppure ogni inchiostro.
+
+        **Nel dubbio:** lascia il valore com'è. Per un normale profilo è 0. Quando "Tipo di esecuzione" sopra le schede è Calibrazione, ChromIQ lo imposta da solo su 20.
+
+        **Che cosa ottieni:** con Stampa RGB ogni fila va dal bianco della carta a un colore pieno e puro: al ciano, al magenta e al giallo. Con CMYK ogni inchiostro ha la sua fila, dalla carta nuda all'inchiostro pieno.
+
+        **Quando usarlo:** per un grafico di calibrazione, che è fatto proprio di queste file, o per osservare ogni canale da solo. Per una calibrazione più fine ArgyllCMS suggerisce 50 passi o più. In un grafico normale anche i tasselli distribuiti in modo uniforme descrivono questi colori.
+
+        **Attenzione al numero:** vale per ogni canale. 20 passi sono circa 60 tasselli con RGB e circa 80 con CMYK. Fanno parte del numero totale di tasselli. Se ne imposti troppi non si rompe nulla, ma restano meno tasselli per gli altri colori.
     "-c":
       name: "Profilo precondizion."
       tooltip_title: "Profilo di precondizionamento (-c)"
-      tooltip_body: |-
-        Un profilo ICC esistente per questa combinazione stampante/carta,
-        usato per precondizionare la distribuzione dei tasselli nello
-        spazio percettivo.  Usare qui un profilo precedente produce
-        tasselli distribuiti più uniformemente nel gamut di output, con
-        maggiore precisione in un secondo passaggio di profilazione.
-        Lascia vuoto per un primo profilo.
+      tooltip_body: |
+        Ti permette di creare un secondo grafico migliore con l'aiuto di un profilo che hai già. ArgyllCMS chiede a quel profilo che aspetto hanno i colori della stampante, e dispone i nuovi tasselli in modo uniforme per l'occhio invece che nei numeri RGB.
+
+        **Nel dubbio:** lascia vuoto il campo. È giusto per un primo profilo: ArgyllCMS distribuisce allora i tasselli secondo un'idea generale di come si comportano le stampanti.
+
+        **Quando usarlo:** quando hai un primo profilo per questa stampante e questa carta, e vuoi affinarlo con un nuovo grafico. Aiuta anche un profilo per una carta simile sulla stessa stampante. Con un profilo non adatto il grafico funziona comunque, ma i suoi tasselli non si trovano dove aiutano di più.
+
+        **Insieme ad altre opzioni:**
+        • Funziona con ogni Distribuzione tasselli tranne quelle con "dispositivo" nel nome.
+        • Passi asse neutro (-n) ha bisogno di questo profilo.
+        • Per CMYK, il limite di inchiostro viene preso da questo profilo se non imposti tu Limite inchiostro totale (-l).
+
+        **Se la creazione del grafico dura molto a lungo,** il profilo può essere irregolare, per esempio perché è stato creato da pochi tasselli o con tasselli letti male. Prova allora la voce "Quasi-casuale" con "percettivo" nel nome (-Q) in Distribuzione tasselli, oppure crea il grafico senza un profilo.
     "-C":
       name: "Sostituzione calibrazione"
       tooltip_title: "Sostituzione calibrazione (-C)"
-      tooltip_body: |-
-        File .cal facoltativo le cui curve di calibrazione vengono
-        applicate nella stima del limite d'inchiostro per la generazione
-        dei tasselli.  Sostituisce qualsiasi .cal incorporato nel file
-        .ti3 target ICC di un passaggio di profilazione precedente.
+      tooltip_body: |
+        Riguarda solo il limite di inchiostro, e solo se usi un Profilo di precondizionamento (-c).
 
-        Usalo quando hai una calibrazione del dispositivo validata (es. da
-        printcal/applycal) e vuoi che targen ne tenga conto nel calcolare
-        quanti tasselli servono nella zona delle ombre.
+        **Nel dubbio:** lascia vuoto il campo. Ti serve solo se sono vere tutte e tre le cose: stampi con CMYK o più inchiostri, usi un Profilo di precondizionamento, e hai fatto una nuova calibrazione da quando quel profilo è stato creato.
 
-        Digita \"none\" nel campo (senza virgolette) per impedire
-        esplicitamente l'uso di qualsiasi .cal, anche se incorporato nel
-        .ti3.
+        **Che cosa fa:** ArgyllCMS calcola da quel profilo quanto inchiostro regge la carta. Se la stampante era calibrata, il suo file di calibrazione (.cal) fa parte di quel calcolo. Qui indichi il file più recente da usare al posto di quello salvato nel profilo. Per non usare nessuna calibrazione, scrivi "none" (senza le virgolette).
 
-        Lascia vuoto nella maggior parte dei flussi — serve solo quando
-        gestisci una curva di calibrazione separata, indipendente dal
-        profilo.
+        **Se indichi il file sbagliato,** il grafico può essere creato con troppo o troppo poco inchiostro. Imposta tu Limite inchiostro totale (-l) se vuoi essere sicuro.
+
+        Non cambia i colori del grafico. Per quello c'è "Applica file di calibrazione" (-K).
     "-n":
       name: "Passi asse neutro"
       tooltip_title: "Passi asse neutro (-n)"
-      tooltip_body: |-
-        Aggiunge tasselli a cuneo extra lungo l'asse neutro percettivamente
-        vero della tua stampante + carta, come definito dal profilo di
-        precondizionamento caricato tramite -c.
+      tooltip_body: |
+        Aggiunge una fila di tasselli che la tua stampante dovrebbe stampare in un grigio davvero neutro, dal chiaro allo scuro. ArgyllCMS chiede al Profilo di precondizionamento (-c) quali valori RGB servono per questo, quindi l'opzione è disponibile solo dopo che ne hai scelto uno.
 
-        Differenza da -g (passi asse grigi):
-          • -g percorre valori RGB del dispositivo (R = G = B): 0/0/0,
-            32/32/32, 64/64/64 … Presuppone che valori uguali stampino un
-            grigio neutro — vero solo su una stampante perfettamente
-            linearizzata.  Su una stampante reale la \"rampa di grigi del
-            dispositivo\" ha di solito una dominante.
-          • -n chiede al profilo fornito: \"quali valori RGB servono
-            davvero a QUESTA stampante per riprodurre un tassello L*a*b*
-            neutro (a* = b* = 0) a ogni passo di luminosità?\"  Quei valori
-            RGB (tipicamente non uguali) vengono aggiunti come tasselli.
+        **Nel dubbio:** lascia l'opzione disattivata e usa Passi asse grigi (-g).
 
-        Differenza da -N (enfasi asse neutro):
-          • -N è una manopola 0–1 che inclina la distribuzione OFPS
-            esistente verso la zona neutra.  Non aggiunge passi nominati.
-          • -n aggiunge tasselli neutri espliciti, derivati dal profilo,
-            in aggiunta a quello che il resto della distribuzione produce.
+        **Quando usarla:** quando affini un profilo che hai già e tieni a grigi puliti, per esempio per stampe in bianco e nero. Come suggerimento usa 32 passi, o 64 se i grigi neutri sono la cosa più importante per te.
 
-        **Quando usarlo:**
-          • Hai già un profilo ICC di primo passaggio per questa carta e
-            stai creando un grafico di affinamento.  Carica quel profilo
-            in Profilo di precondizionamento (-c), poi imposta -n a 32–64
-            per caratterizzare densamente l'asse neutro corretto.
-          • Per un primo grafico senza -c, lascialo a 0 — senza profilo di
-            precondizionamento non esiste un asse neutro \"vero\" da
-            campionare, e -g copre già la rampa nello spazio dispositivo.
+        **Un numero sbagliato fa pochi danni.** I passi fanno parte del numero totale di tasselli, quindi una fila lunga toglie solo spazio agli altri colori.
 
-        **Valori tipici di affinamento:** 32 per lavoro ordinario, 64 per
-        fine-art / prove colore dove la neutralità è critica.
-
-        Richiede che -c sia impostato; altrimenti non ha effetto.
+        **In che cosa si distingue dalle sue due vicine:**
+        • Passi asse grigi (-g) usa valori uguali, come 64/64/64. La maggior parte delle stampanti dà a questi una leggera tinta.
+        • Passi asse neutro (-n) usa i valori che il tuo profilo indica come neutri. Di solito sono leggermente disuguali.
+        • Enfasi asse neutro (-N) non aggiunge nessuna fila. Avvicina solo al grigio alcuni dei tasselli distribuiti in modo uniforme.
     "-N":
       name: "Enfasi asse neutro"
       tooltip_title: "Enfasi asse neutro (-N)"
-      tooltip_body: |-
-        Controlla quanto i tasselli si raggruppano vicino all'asse neutro.
-        0.0 = nessuna enfasi, 1.0 = massimo raggruppamento sul grigio.
-        Il predefinito 0.5 va bene per la maggior parte delle stampanti.
+      tooltip_body: |
+        Avvicina al grigio neutro alcuni dei tasselli distribuiti in modo uniforme, lì dove l'occhio nota di più una leggera tinta. Il grafico non diventa più grande; i colori più vivaci ricevono qualche tassello in meno.
+
+        **Nel dubbio:** non spuntarla. Questo non significa "nessuna": ArgyllCMS usa allora il suo valore normale, 0.5.
+
+        **Se la spunti:** 0.0 non sposta nessun tassello, 1.0 ne sposta il massimo. Un valore sbagliato fa pochi danni: i tasselli vengono solo ripartiti in modo un po' diverso.
+
+        **Quando funziona** dipende da Distribuzione tasselli:
+        • Con OFPS, lo standard, non vedi quasi nessun cambiamento, a meno che tu non usi anche un Profilo di precondizionamento (-c).
+        • Le distribuzioni con "percettivo" nel nome la seguono in ogni caso.
+        • Quelle con "dispositivo" nel nome la ignorano.
+
+        Per aggiungere invece una fila fissa di tasselli grigi, usa Passi asse grigi (-g) o, con un profilo, Passi asse neutro (-n).
     "-V":
       name: "Enfasi zone scure"
       tooltip_title: "Enfasi zone scure (-V)"
-      tooltip_body: |-
-        Aggiunge tasselli extra nelle zone scure (ombre) del gamut.
-        1.0 = nessuna enfasi (predefinito).  Aumenta a 2.0–3.0 per
-        stampanti con comportamento complesso nelle ombre (es. carte
-        fine-art opache).
+      tooltip_body: |
+        Avvicina di più i tasselli tra loro nei colori scuri e li distanzia in quelli chiari. Il numero di tasselli resta lo stesso: ciò che guadagnano le ombre lo perdono i colori chiari.
+
+        **Nel dubbio:** lascia l'opzione disattivata (1.0 significa nessuna enfasi). È pensata soprattutto per schermi e proiettori che mostrano film in una stanza buia. Lì ArgyllCMS suggerisce di iniziare con valori da 1.5 a 2.0.
+
+        **Per una stampante la sconsigliamo.** Se le tue ombre richiedono più cura, crea un grafico con più tasselli. Qui due cose ti sono contrarie:
+        • Con OFPS, la Distribuzione tasselli standard, i tasselli distribuiti in modo uniforme seguono questa impostazione solo se usi anche un Profilo di precondizionamento (-c).
+        • La fila dei grigi, le file a canale singolo e le griglie la seguono, ma si addensano all'estremità chiara e non nelle ombre.
+
+        **Se la provi comunque,** il profilo funziona, ma può diventare meno preciso nei colori chiari. L'impostazione cambia solo il grafico; al profilo non ne passa nulla.
     "-l":
       name: "Limite inchiostro totale (%)"
       tooltip_title: "Limite inchiostro totale (-l)"
-      tooltip_body: |-
-        La quantità massima totale di inchiostro che la stampante può
-        depositare sulla carta, in percentuale. 100 % = uno strato pieno,
-        200 % = due strati pieni (es. 100C + 100K), e così via.
+      tooltip_body: |
+        La quantità massima di inchiostro che ArgyllCMS può mettere su un tassello, sommando tutti gli inchiostri. Ciano e nero al 100 % ciascuno fanno 200 %; CMYK pieno sarebbe 400 %.
 
-        Perché conta (soprattutto per CMYK / CMYK+N):
-        Senza limite, targen genera allegramente tasselli come 100C +
-        100M + 100Y + 100K = 400 %. Tanto inchiostro bagnato può formare
-        pozze, asciugare lentamente, chiazzare o perfino strappare la
-        carta — e il profilo costruito da quei tasselli prevede colori che
-        la stampante in realtà non può produrre.
+        **Con Stampa RGB lascia l'opzione disattivata.** Il driver limita l'inchiostro da solo. In RGB il bianco della carta conta come 300 %, quindi un limite più basso qui fa diventare grigi i tasselli bianchi del grafico, e il profilo è rovinato.
 
-        **Come scegliere un valore:**
-          • Maggior parte delle inkjet CMYK: 260 – 320 %
-          • Carte patinate / lucide:         320 – 360 %
-          • Carta da giornale, bassa qualità: 220 – 260 %
-          • Gamut esteso (CMYKOGV):          400 – 500 %  (più inchiostri
-                                              condividono il budget totale)
+        **Con CMYK o più inchiostri impostalo.** Senza un limite alcuni tasselli ricevono fino al 400 % di inchiostro, più di quanto la maggior parte delle carte può assorbire. Troppo inchiostro asciuga lentamente, sbava, cola o fa ondulare la carta, e tasselli del genere danno anche misure scadenti.
 
-        Nel dubbio: consulta la documentazione della stampante o le linee
-        guida del profilo carta, o misura: stampa un piccolo cuneo di test
-        del limite d'inchiostro e scegli il valore più alto che asciuga
-        pulito senza sbavare.
+        **Come trovare il valore:** guarda nei documenti della tua stampante, della carta o del RIP (software di stampa speciale). Se non dicono nulla, stampa un foglio di prova con quantità crescenti di inchiostro e prendi la più alta che asciuga in modo pulito. Cambia molto da una carta all'altra.
 
-        **Per flussi RGB:** di solito lascialo disattivato — le inkjet RGB
-        gestiscono internamente la limitazione dell'inchiostro, quindi
-        targen non deve fare budget tra i canali.
+        Imposta esattamente la quantità massima di inchiostro che vuoi nelle tue stampe. ChromIQ usa lo stesso numero per il profilo finito. (ArgyllCMS consiglia per il grafico un limite del 10 % più alto di quello del profilo, ma al momento ChromIQ non ha un'impostazione separata per questo.)
 
-        Spunta la casella per attivare.
+        **Buono a sapersi:** se usi un Profilo di precondizionamento (-c) e qui non imposti nulla, ArgyllCMS prende il limite da quel profilo e aggiunge il 10 %. Quel numero più alto finisce poi anche nel tuo nuovo profilo, e cresce ancora ogni volta che affini. Con CMYK o più inchiostri imposta tu il limite qui.
     "__targen_distribution__":
       name: "Distribuzione tasselli"
       tooltip_title: "Distribuzione tasselli (-t / -r / -R / -q / -Q / -i / -I)"
-      tooltip_body: |-
-        Come targen decide dove collocare ogni tassello colorato nel gamut
-        della stampante. Algoritmi diversi offrono compromessi diversi tra
-        copertura, uniformità e velocità.
+      tooltip_body: |
+        Dopo i tasselli bianchi, neri, grigi e gli altri tasselli fissi, ArgyllCMS riempie il resto del grafico con colori di tutta la gamma. Qui scegli come li dispone. I tasselli fissi restano gli stessi.
 
-        Scegline UNO. Si escludono a vicenda — selezionarne uno sostituisce
-        completamente il posizionamento OFPS predefinito.
+        **Nel dubbio:** lascia OFPS. Gli altri metodi servono soprattutto quando OFPS dura troppo, e per esperimenti. **Nessuna scelta rovina il grafico:** con un metodo meno uniforme il profilo diventa solo un po' meno preciso.
 
-        **OFPS (predefinito, consigliato):**
-        Optimised Farthest Point Sampling. Posiziona iterativamente ogni
-        nuovo tassello il più lontano possibile da ogni tassello esistente
-        — la copertura più uniforme di tutti gli algoritmi qui elencati.
-        Più lento delle alternative, ma il riferimento per la qualità del
-        profilo. Abbinalo a \"Ottimizzazione accurata (-G)\" per il
-        risultato migliore.
+        **Due parole che incontrerai:** "dispositivo" significa distribuito in modo uniforme nei numeri RGB o negli inchiostri. "Percettivo" significa distribuito in modo uniforme per l'occhio; funziona al meglio con un Profilo di precondizionamento (-c), e senza ArgyllCMS usa un'idea generale di stampante.
 
-        **Incremental Far Point (-t):**
-        Un metodo del punto più lontano più semplice. Più veloce di OFPS,
-        leggermente meno uniforme. Usalo quando OFPS è troppo lento con
-        numeri di tasselli molto alti e accetti un piccolo calo di qualità.
+        **OFPS (ottimizzato):** sposta i tasselli finché ognuno è il più lontano possibile dai suoi vicini. È il metodo che lascia meno vuoti. "Ottimizzazione accurata" funziona solo con questo metodo.
 
-        **Casuale — spazio dispositivo (-r):**
-        Tasselli uniformemente casuali nei valori grezzi del dispositivo
-        (es. RGB). Il più veloce possibile, ma la copertura nel colore
-        *percepito* è disuguale — spreca tasselli in zone che l'occhio
-        distingue appena.
+        **Incremental Far Point (-t):** aggiunge un tassello dopo l'altro, sempre nel vuoto più grande. Un po' meno uniforme. ArgyllCMS lo usa da solo con più di quattro inchiostri.
 
-        **Casuale — spazio percettivo (-R):**
-        Uniformemente casuale nel colore percepito (Lab). Meglio di -r se
-        proprio dev'essere casuale, perché i tasselli sono distribuiti
-        uniformemente secondo ciò che l'occhio vede. Comunque meno ottimale
-        di OFPS a parità di numero.
+        **Casuale (-r, -R):** sceglie i colori a caso. Alcuni finiscono vicini tra loro e restano dei vuoti, quindi un grafico casuale ha bisogno di più tasselli per lo stesso risultato.
 
-        **Quasi-casuale riempi-spazio (-q / -Q):**
-        Sequenze a bassa discrepanza (tipo Sobol) che riempiono lo spazio
-        più uniformemente del vero casuale, senza il costo iterativo di
-        OFPS. -q nello spazio dispositivo, -Q nello spazio percettivo. Un
-        buon compromesso quando OFPS è troppo lento.
+        **Quasi-casuale (-q, -Q):** segue una serie di numeri che evita addensamenti e grandi vuoti. È molto veloce. Con -Q è una buona soluzione quando OFPS dura troppo con un Profilo di precondizionamento.
 
-        **Reticolo cubico a corpo centrato (-i / -I):**
-        Un reticolo regolare fisso (ogni tassello circondato da 8 vicini
-        in un motivo cubico). Deterministico e molto uniforme, ma rigido —
-        solo certi numeri di tasselli entrano nel reticolo. -i nello
-        spazio dispositivo, -I nello spazio percettivo.
-
-        La maggior parte degli utenti dovrebbe lasciarlo su OFPS.
+        **Reticolo BCC (-i, -I):** una griglia regolare con un punto in più al centro di ogni cella. Molto uniforme e veloce; il numero di tasselli può scostarsi di qualcuno da quello che hai chiesto.
       labels:
         - "OFPS — ottimizzato (consigliato)"
         - "Incremental Far Point (-t)"
@@ -381,125 +279,83 @@ parameters:
     "-A":
       name: "Adattamento OFPS"
       tooltip_title: "Adattamento OFPS (-A)"
-      tooltip_body: |-
-        Quanto OFPS piega la sua regola di copertura uniforme per seguire
-        la forma di un profilo di precondizionamento (-c). Significativo
-        solo quando OFPS è la distribuzione scelta E un profilo -c è
-        impostato.
+      tooltip_body: |
+        Appartiene a OFPS, il modo standard di distribuire i tasselli su tutti i colori (vedi Distribuzione tasselli). Decide che cosa significa "distribuito in modo uniforme": 0.0 è uniforme nei numeri RGB o negli inchiostri, 1.0 è uniforme per l'occhio.
 
-        0.0 = ignora completamente il profilo — pura copertura uniforme
-              nello spazio dispositivo, come se -c non fosse fornito.
-        1.0 = segui completamente il profilo — concentra i tasselli dove
-              il profilo dice che il gamut della stampante è interessante
-              (cioè la forma dello spazio colore reale).
+        **Nel dubbio:** lascia l'opzione disattivata. ArgyllCMS sceglie allora da sé un buon valore, più alto se usi un Profilo di precondizionamento (-c).
 
-        Il predefinito di targen è 0.10 (blando) per un primo passaggio e
-        1.0 quando -c è impostato; ChromIQ lo lascia a 0.10 a meno che tu
-        non lo cambi esplicitamente — così non hai cambi di comportamento
-        a sorpresa.
+        **Quando cambiarlo:** se la creazione di un grafico con un Profilo di precondizionamento dura molto a lungo o non finisce. Prova 0.5, poi 0.0. Il grafico si crea allora più facilmente, ma sfrutta meno ciò che il profilo sa. Con CMYK ArgyllCMS non scende sotto 0.5.
 
-        Aumenta verso 1.0 nei passaggi di affinamento dove ti fidi del
-        primo profilo e vuoi che il secondo grafico campioni densamente il
-        gamut reale della stampante invece di angoli vuoti dello spazio
-        dispositivo.
+        **Un valore sbagliato fa pochi danni:** il grafico si può usare in ogni caso, solo i suoi tasselli non sono disposti altrettanto bene. Senza un Profilo di precondizionamento un valore alto non fa guadagnare nulla.
 
-        Spunta la casella per attivare.
+        Non ha effetto con nessun'altra Distribuzione tasselli.
     "-m":
       name: "Passi interni cubo"
       tooltip_title: "Passi interni cubo (-m)"
-      tooltip_body: |-
-        Aggiunge una griglia regolare di tasselli *dentro* il cubo colore
-        della stampante — N passi lungo ogni asse (N×N×N per RGB, ecc.).
-        Si aggiungono *in più* ai tasselli scelti con -f, -g, -s e gli
-        altri contatori.
+      tooltip_body: |
+        Aggiunge una griglia regolare di colori. Il numero indica quanti passi ha ogni canale (ognuno dei colori che vengono comunicati alla tua stampante: rosso, verde e blu, oppure ogni inchiostro). La griglia contiene ogni loro miscela, dagli angoli della gamma di colori fino al suo centro.
 
-        Imposta a 0 (predefinito) per saltare — quasi sempre la scelta
-        giusta. OFPS copre già l'interno del cubo in modo più efficiente.
+        **Nel dubbio:** lascia l'opzione disattivata o su 0. Per un normale profilo i tasselli distribuiti in modo uniforme coprono i colori con meno vuoti.
 
-        **Quando usarlo:**
-          • Ripetibilità tra macchine: una griglia fissa è uguale ogni
-            volta, indipendentemente dai posizionamenti OFPS scelti da
-            targen — utile per confrontare profili tra esecuzioni.
-          • Grafici diagnostici con posizioni del cubo prevedibili e
-            nominate.
+        **Quando usarla:** quando ti servono valori di colore fissi, uguali in ogni grafico, per esempio per confrontare carte o stampanti tassello per tassello.
 
-        **Valori tipici quando usato:** 3 – 6 (passi per asse). I numeri
-        crescono in fretta — 6 passi in RGB sono 216 tasselli, 8 sono 512.
+        **Il numero cresce in fretta.** Con RGB, 3 passi danno 27 tasselli, 6 passi ne danno 216 e 8 passi ne danno 512. Con CMYK, già 6 passi ne danno 1296. Fanno parte del numero totale di tasselli; se sono più di quanti ne consente il totale, il grafico diventa più grande.
 
-        Spunta la casella per attivare.
+        **Se ne imposti troppi,** il grafico richiede più carta e più tempo per misurarlo, e restano meno tasselli per gli altri colori. Il profilo non ne viene danneggiato.
+
+        **Usa solo una delle due griglie.** Se è attivo anche Passi superficie cubo (-M), ArgyllCMS crea solo quella griglia e omette questa.
     "-M":
       name: "Passi superficie cubo"
       tooltip_title: "Passi superficie cubo (-M)"
-      tooltip_body: |-
-        Aggiunge una griglia regolare di tasselli sulla *superficie* del
-        cubo colore della stampante — N passi per faccia. I tasselli vanno
-        all'esterno (primari, secondari, bordo del gamut), non all'interno.
+      tooltip_body: |
+        Aggiunge una griglia regolare di colori come Passi interni cubo (-m), ma solo la sua parte esterna. Sono i colori più vivaci e quelli più chiari e più scuri; le miscele più tenui nel mezzo vengono omesse.
 
-        Imposta a 0 (predefinito) per saltare.
+        **Nel dubbio:** lascia l'opzione disattivata o su 0. Per un normale profilo i tasselli distribuiti in modo uniforme raggiungono anche l'esterno.
 
-        **Quando usarlo:**
-          • Vuoi inchiodare specificamente il confine del gamut e gli
-            angoli primari/secondari senza il sovraccarico interno di -m.
-          • Confrontare come inchiostri/carte diversi spostano l'inviluppo
-            del gamut — i tasselli di superficie sono i più colpiti.
+        **Quando usarla:** quando vuoi vedere fin dove arrivano i colori di una stampante o di una carta, o confrontarne diverse.
 
-        **Valori tipici quando usato:** 4 – 8 passi per faccia.
+        Il numero indica quanti passi ha ogni canale (rosso, verde e blu, oppure ogni inchiostro). Con RGB, 4 passi danno 56 tasselli, 6 passi ne danno 152 e 8 passi ne danno 296. Fanno parte del numero totale di tasselli; se sono più di quanti ne consente il totale, il grafico diventa più grande.
 
-        Spunta la casella per attivare.
+        **Se ne imposti troppi,** il grafico richiede più carta e più tempo per misurarlo, e restano meno tasselli per gli altri colori. Il profilo non ne viene danneggiato.
+
+        **Usa solo una delle due griglie.** Se è attivo anche Passi interni cubo (-m), ArgyllCMS crea solo questa griglia e omette quella.
     "-b":
       name: "Passi reticolo BCC"
       tooltip_title: "Passi reticolo BCC (-b)"
-      tooltip_body: |-
-        Aggiunge tasselli su un reticolo cubico a corpo centrato (BCC) —
-        più denso di una semplice griglia cubica perché i punti stanno sia
-        sugli angoli che nei centri dei cubi. N è il numero di suddivisioni
-        per asse.
+      tooltip_body: |
+        Aggiunge una griglia regolare di colori con un colore in più al centro di ogni cella. Questo riempie i vuoti di una griglia semplice, così i colori vengono coperti in modo più uniforme.
 
-        Imposta a 0 (predefinito) per saltare — è una manopola di nicchia.
+        **Nel dubbio:** lascia l'opzione disattivata o su 0. Un normale profilo non ne ha bisogno.
 
-        **Quando usarlo:**
-          • Vuoi posizioni dei tasselli regolari, allineate al reticolo,
-            ma con un impaccamento migliore di -m, senza arrivare a OFPS.
-          • Scenari di ricerca / ripetibilità dove la struttura BCC stessa
-            è il punto.
+        **Quando usarla:** quando vuoi valori di colore fissi, uguali in ogni grafico, e una copertura più uniforme di quella che dà Passi interni cubo (-m).
 
-        **Nota:** questa è la forma a *contatore di passi* (aggiunge alla tua
-        lista di tasselli); per un grafico la cui *intera* distribuzione è
-        BCC, usa il selettore \"Distribuzione tasselli\" qui sopra e scegli
-        lì l'opzione cubica a corpo centrato.
+        Il numero indica quanti passi ha ogni canale (rosso, verde e blu, oppure ogni inchiostro), senza i punti aggiuntivi in mezzo. Con RGB, 3 passi danno 35 tasselli, 4 passi ne danno 91 e 5 passi ne danno 189. Fanno parte del numero totale di tasselli; se sono più di quanti ne consente il totale, il grafico diventa più grande.
 
-        Spunta la casella per attivare.
+        **Se ne imposti troppi,** il grafico richiede più carta e più tempo per misurarlo, e restano meno tasselli per gli altri colori. Il profilo non ne viene danneggiato.
+
+        **Non è la stessa cosa del reticolo in Distribuzione tasselli:** questa opzione aggiunge una piccola griglia al tuo grafico. Le voci Reticolo BCC in Distribuzione tasselli (-i, -I) dispongono invece in quel modo tutti i tasselli restanti del grafico.
   printtarg:
     "-i":
       name: "Strumento di misura"
       tooltip_title: "Strumento di misura (-i)"
-      tooltip_body: |-
-        Dice al generatore di grafici con quale spettrofotometro leggerai
-        il grafico stampato. La griglia di tasselli viene costruita attorno
-        a larghezza striscia, dimensione tasselli e spaziatura di quello
-        strumento — impostarlo correttamente è essenziale.
+      tooltip_body: |
+        Lo strumento con cui misurerai il grafico stampato. Dimensione dei tasselli, larghezza delle strisce e distanze vengono scelte in base ad esso, quindi questa scelta deve essere giusta. Una striscia è una fila di tasselli che lo strumento legge con un solo movimento.
 
-          •  i1Pro / i1Pro 2 / i1Pro 3 — lettore a strisce portatile, la
-             scelta più comune. Legge una colonna di tasselli in una
-             passata.
+        **Nel dubbio:** guarda il nome stampato sul tuo strumento e scegli qui lo stesso.
 
-          •  i1Pro 3 Plus — versione dell'i1Pro 3 con apertura maggiore.
-             Legge tasselli più grandi, quindi ne entrano molti meno per
-             foglio (~5× meno del normale i1Pro).
+        **Se scegli lo strumento sbagliato,** il grafico non è adatto al tuo. Le strisce vengono allora rifiutate o i tasselli letti male, e il grafico va stampato di nuovo.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — dispositivo
-             entry-level. Da solo legge un tassello alla volta; con la
-             guida di misura facoltativa due insieme (vedi Double density).
+        • **i1Pro / i1Pro 2 / i1Pro 3:** lo guidi a mano lungo una striscia, e lungo il percorso legge tutti i tasselli della striscia.
 
-          •  SpectroScan — scanner XY a piano. Un braccio motorizzato
-             legge ogni tassello individualmente, stipando molti più
-             colori per foglio di qualsiasi lettore a strisce.
+        • **i1Pro 3 Plus:** funziona allo stesso modo, ma guarda un'area più grande e ha bisogno di tasselli più grandi. In una pagina ne entra solo circa un quinto rispetto a un i1Pro.
 
-        Scegliere lo strumento sbagliato produce un grafico che il tuo
-        dispositivo non può allineare o leggere in modo affidabile —
-        durante la misura vedrai \"patches not found\" o errori di
-        allineamento. In modalità guidata il layout si adatta
-        automaticamente a questa scelta.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** anche questo legge strisce intere. I suoi tasselli sono grandi, quindi in una pagina ne entrano pochi. Con una guida di misura (una guida che tiene lo strumento sulla striscia) ne puoi far entrare circa il doppio, vedi Double density.
+
+        • **SpectroScan:** un tavolo motorizzato che si sposta da solo su ogni tassello. I tasselli possono essere piccoli, e in una pagina ne entrano molti.
+
+        • **CR30 (ChnSpec):** un piccolo strumento che legge un tassello alla volta. Lo appoggi su un tassello e premi il suo pulsante; ChromIQ ti mostra poi il successivo. Una pagina A4 piena contiene circa 345 tasselli, quindi metti in conto un po' di tempo. Se manchi spesso un tassello, fai i tasselli più grandi dei 12 mm iniziali. Solo ChromIQ può leggere questo grafico, non ArgyllCMS stesso.
+
+        Se l'elenco mostra altre voci, sono strumenti beta che hai attivato in Preferenze > Beta.
       labels:
         - "i1Pro / i1Pro 2 / i1Pro 3"
         - "i1Pro 3 Plus"
@@ -513,71 +369,37 @@ parameters:
     "-h":
       name: "Double density"
       tooltip_title: "Double density (-h)"
-      tooltip_body: |-
-        Modifica la densità di tasselli per striscia del layout printtarg.
-        Il significato esatto dipende dallo strumento attivo:
+      tooltip_body: |
+        Che cosa fa questa opzione dipende dal tuo strumento.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — raddoppia il
-             numero di tasselli che entrano in ogni striscia di misura.
-             RICHIEDE l'accessorio fisico guida di misura; senza, il
-             dispositivo non riesce ad allinearsi alla spaziatura più
-             fitta e legge male.
+        **Nel dubbio:** lasciala disattivata, a meno che tu non abbia la guida di misura descritta qui.
 
-          •  SpectroScan — passa il layout del grafico da tasselli
-             rettangolari a esagonali. Gli esagoni si incastrano più
-             fittamente, quindi ~14 % di tasselli in più per foglio.
-             Nessun hardware extra necessario.
+        **ColorMunki / i1Studio / ColorChecker Studio: strisce più strette.** Le strisce diventano larghe la metà, quindi in una pagina entra circa il doppio dei tasselli.
 
-        Non ha effetto su i1Pro o i1Pro 3 Plus ed è normalmente nascosto
-        quando uno di essi è selezionato.
+        Per questo ti serve la guida di misura: una guida che tiene lo strumento sulla striscia. A mano, senza guida, è difficile restare su una striscia così stretta, e i tasselli vengono letti male. Il grafico va allora stampato di nuovo senza questa opzione.
+
+        **SpectroScan: tasselli a sei lati.** I tasselli diventano esagoni, che si incastrano senza sprecare spazio. Su A4 e Letter entra da circa un decimo a un sesto di tasselli in più. Non serve nient'altro.
+
+        Con la famiglia i1Pro non ha effetto, e l'opzione è nascosta.
     "-p":
       name: "Formato carta"
       tooltip_title: "Formato carta (-p)"
-      tooltip_body: |-
-        Imposta le dimensioni di ogni foglio del grafico stampato. Il
-        grafico riempie sempre la pagina da bordo a bordo: carta più
-        grande significa più tasselli e quindi un profilo più dettagliato
-        da meno fogli.
+      tooltip_body: |
+        Il formato dei fogli su cui stamperai il grafico. Un foglio più grande contiene più tasselli, quindi per lo stesso grafico ti servono meno fogli.
 
-        Scegli lo stesso formato su cui stamperai davvero, orientamento
-        incluso. I lettori a strisce (famiglia i1Pro) leggono dall'alto
-        verso il basso, quindi:
+        **Nel dubbio:** scegli il formato della carta che metterai nella stampante, in verticale.
 
-          •  Verticale: strisce più lunghe, in numero minore. La scelta
-             standard.
+        • **Verticale:** meno strisce, più lunghe. È la scelta consueta.
 
-          •  Orizzontale (A4R, LetterR, 420×297…): strisce più corte, in
-             numero maggiore. Usalo quando la stampante alimenta
-             l'orizzontale più affidabilmente, o quando un foglio
-             verticale lascerebbe l'ultima striscia troppo vicina al bordo
-             carta.
+        • **Orizzontale:** più strisce, più corte. Scegli questo formato se la tua stampante prende la carta in quel verso, o se le strisce lunghe sono difficili da leggere con un solo movimento.
 
-        Scegli \"Personalizzato\" per inserire larghezza e altezza esatte
-        in millimetri quando nessun formato nominato corrisponde alla tua
-        carta.
+        • **Personalizzato:** scrivi larghezza e altezza in millimetri se la tua carta non è nell'elenco.
 
-        Se cambi formato carta, il numero di tasselli e di pagine
-        nell'anteprima comandi si aggiorna automaticamente.
+        Con "Auto" attivo in Numero totale tasselli, il numero di tasselli segue la carta. Con un numero tuo il numero resta, e cambia invece quello delle pagine.
 
-        STAMPANTI PER FOTO 4 × 6 POLLICI
-        Molte non stampano esattamente 4 × 6 pollici (101,6 × 152,4 mm).
-        Alcune stampano 10 × 15 cm (100 × 150 mm), e le stampanti per
-        cartoline come la Canon SELPHY stampano 100 × 148 mm. Scegli il
-        formato indicato dall'impostazione della carta della tua
-        stampante: 4 × 6 pollici, 10 × 15 cm o Cartolina. Se non sei
-        sicuro, guarda quali formati di carta offre la sua finestra di
-        stampa. Un grafico impaginato per una carta un po' più grande
-        di quella che la stampante accetta viene stampato esattamente
-        al 100 %, senza domande, quando tutto ciò che non entra nella
-        carta è margine vuoto, la fine della sottile riga in caratteri
-        piccoli che ArgyllCMS scrive sul bordo, o i brevi segni di
-        righello. Se si dovesse tagliare di più, ChromIQ te lo dice e
-        ti spiega perché. Dalla finestra di stampa di macOS o di
-        Windows il grafico allora non viene stampato; con la stampa
-        propria di ChromIQ puoi stamparlo comunque, senza quella
-        parte. La cosa migliore è impaginare di nuovo il grafico per
-        la carta più piccola: scegli qui quella carta e genera di
-        nuovo il grafico.
+        **Piccole stampanti fotografiche (4 × 6 pollici):** molte non stampano esattamente 4 × 6 pollici (101,6 × 152,4 mm). Alcune stampano 10 × 15 cm (100 × 150 mm), e le stampanti per cartoline come la Canon SELPHY stampano 100 × 148 mm. Guarda i formati di carta nella finestra di stampa della tua stampante e scegli qui lo stesso.
+
+        **Se sbagli scelta** e una parte del grafico verrebbe tagliata, ChromIQ te lo dice prima di stampare. Scegli allora qui la carta più piccola e genera di nuovo il grafico.
       labels:
         - "A2 verticale (420 × 594 mm)"
         - "A2 orizzontale (594 × 420 mm)"
@@ -600,234 +422,225 @@ parameters:
     "-t":
       name: "DPI di uscita TIFF"
       tooltip_title: "Risoluzione TIFF (-t)"
-      tooltip_body: |-
-        Risoluzione di uscita dei file raster TIFF del grafico.
-        300 DPI è consigliato per gli strumenti a lettura di strisce e dà
-        un buon equilibrio tra dimensione file e nitidezza dei tasselli.
-        Usa 200 DPI per grafici molto grandi per ridurre la dimensione.
-        Valori più alti (600+) servono raramente e producono file grandi.
+      tooltip_body: |
+        Con quanta finezza viene disegnato il grafico, in punti per pollice (dpi), e con quanta precisione vengono salvati i suoi colori.
+
+        **Nel dubbio:** usa 300 dpi e 8 bit.
+
+        **Risoluzione:** 300 dpi va bene per quasi tutti. I tasselli sono semplici superfici di un solo colore, quindi un numero più alto non migliora la misurazione, rende solo il file più grande. Se i file di un grafico grande diventano troppo pesanti, bastano anche 200 dpi.
+
+        **8 bit o 16 bit:** 8 bit salva ogni canale di colore in 256 passi, e ogni programma e driver lo accetta. 16 bit salva passi molto più fini, e prima della compressione il file è grande il doppio. Scegli 16 bit solo se il programma da cui stampi trasmette davvero immagini a 16 bit. Altrimenti non guadagni nulla.
     "-L":
       name: "Sopprimi bordo fermaglio sx"
       tooltip_title: "Sopprimi bordo fermaglio sinistro (-L)"
-      tooltip_body: |-
-        Rimuove la striscia per fermaglio sul lato sinistro, recuperando
-        ~15 mm di larghezza pagina per colonne di tasselli extra.
-        Attivalo a meno che tu non usi una pinza fermacarta fisica.
-        Tutti i valori del database tasselli presumono questa opzione
-        ATTIVA.
+      tooltip_body: |
+        Omette il bordo vuoto che ArgyllCMS lascia libero sul lato sinistro del foglio per la famiglia i1Pro. Quel bordo è pensato per un supporto del grafico con una pinza che lì trattiene la carta.
+
+        **Nel dubbio:** lascia l'opzione attiva. Guadagni circa 16-20 mm di larghezza, a seconda del margine, e in una pagina entrano più tasselli.
+
+        **Disattivala** se metti il grafico in un supporto o su una tavoletta con righello e fermaglio. Altrimenti il fermaglio può coprire i primi tasselli, e devi stampare di nuovo il grafico.
+
+        Riguarda solo gli strumenti i1Pro, ed è nascosta per gli altri.
     "-a":
       name: "Scala dimensione tasselli"
       tooltip_title: "Scala dimensione tasselli (-a)"
-      tooltip_body: |-
-        Scala uniformemente le dimensioni di tasselli e spaziatori.
-        1.0 è il predefinito (dimensione ottimizzata per lo strumento).
-        Aumenta a 1.5–2.0 su carte ruvide / testurizzate dove lo strumento
-        ha bisogno di un'area di misura più grande.
-        Sotto 1.0 entrano più tasselli per pagina, ma possono verificarsi
-        errori di lettura su alcuni strumenti.
-        Nota: un valore diverso dal predefinito attiva un ricalcolo con
-        ricerca binaria in tempo reale invece della consultazione rapida
-        in tabella.
+      tooltip_body: |
+        Ingrandisce o rimpicciolisce i tasselli, insieme alle barre che li separano. 1.0 è la dimensione che ArgyllCMS prevede per il tuo strumento.
+
+        **Nel dubbio:** lascia il valore impostato da ChromIQ. Per i1Pro, i1Pro 2 e i1Pro 3 di norma è 0.95, leggermente più piccolo, così nella pagina entra di più accanto al margine largo. Puoi sceglierlo in "Margine i1Pro e scala dei tasselli (modalità guidata, e manuale con printtarg)" nelle Preferenze. Per tutti gli altri strumenti, anche l'i1Pro 3 Plus, è 1.0.
+
+        **Più grande, per esempio da 1.2 a 1.5:** quando i tasselli vengono letti male spesso, o su carta ruvida, tela e tessuto, dove una superficie più grande dà una lettura più stabile. In una pagina entrano meno tasselli.
+
+        **Più piccolo:** in una pagina entrano più tasselli, ma per lo strumento diventa più difficile distinguerli uno dall'altro, e devi guidarlo con più precisione. Se poi le strisce vengono rifiutate, torna al valore normale e stampa di nuovo il grafico.
+
+        Con un valore insolito ChromIQ deve calcolare il numero di tasselli facendo delle prove, quindi l'anteprima può richiedere un momento in più.
     "-m":
       name: "Margine (mm)"
       tooltip_title: "Margine (-m / -M)"
-      tooltip_body: |-
-        Imposta il margine in millimetri sia per l'area stampabile (-m)
-        che per le dimensioni del file TIFF (-M).  I due restano
-        sincronizzati.
-        6 mm corrisponde ai margini minimi della maggior parte delle
-        stampanti.  Riduci solo se la stampante supporta la stampa senza
-        bordi.
+      tooltip_body: |
+        Quanta carta resta vuota su ogni lato del grafico, in millimetri. Quasi nessuna stampante arriva fino al bordo del foglio, e uno strumento ha bisogno di un po' di carta su cui scorrere prima e dopo una striscia.
 
-        Selezionare un i1Pro / i1Pro 2 / i1Pro 3 / i1Pro 3 Plus alza
-        automaticamente il valore a 10 mm, così l'ottica del lettore a
-        strisce non scivola sul bordo nudo della carta (errori \"not
-        enough patches read\").  Tornare a ColorMunki / SpectroScan lo
-        riporta a 6 mm.  Un valore personalizzato (diverso da 6 o 10)
-        viene preservato nei cambi di strumento.
+        **Nel dubbio:** lascia il valore che ChromIQ imposta per il tuo strumento.
+        • i1Pro / i1Pro 2 / i1Pro 3: di norma 10 mm. Con meno, la fine di una striscia può trovarsi così vicina al bordo che lo strumento scivola fuori dalla carta. Puoi scegliere questo valore nelle Preferenze.
+        • CR30: 5 mm.
+        • Gli altri: 6 mm.
 
-        Le tabelle tasselli-per-pagina esistono solo per 6 e 10 mm — altri
-        valori attivano un ricalcolo con ricerca binaria in tempo reale.
+        Quando cambi lo strumento, ChromIQ imposta il valore adatto. Un numero tuo resta com'è, a meno che non sia 5, 6 o 10: questi sono i valori di ChromIQ stesso e cambiano con lo strumento.
+
+        **Più piccolo:** entrano più tasselli, ma la tua stampante può tagliare quelli esterni. Controlla la prima stampa.
+
+        **Più grande:** quando la stampa viene tagliata, o quando le strisce falliscono vicino al bordo della carta. In una pagina entrano meno tasselli.
+
+        Il file TIFF ha sempre la dimensione piena della carta, con questo margine al suo interno. Per valori diversi da 6 e 10 mm ChromIQ calcola il numero di tasselli facendo delle prove, e questo può richiedere un momento.
     "-r":
       name: "Mantieni ordine tasselli (no random)"
-      tooltip_title: "Nessuna randomizzazione (-r)"
-      tooltip_body: |-
-        Per impostazione predefinita printtarg randomizza le posizioni dei
-        tasselli per ridurre gli artefatti dovuti a letture dello
-        strumento che cambiano lentamente durante una misura.
-        Attiva questa opzione solo se stai testando una sequenza specifica
-        di tasselli o se il tuo strumento richiede tasselli ordinati.
+      tooltip_title: "Mantieni ordine tasselli (-r)"
+      tooltip_body: |
+        Di norma i tasselli sono mescolati sul foglio. Con questa opzione restano nell'ordine in cui sono stati creati, quindi colori simili stanno uno accanto all'altro.
+
+        **Nel dubbio:** lascia l'opzione disattivata. L'ordine mescolato aiuta in tre modi:
+        • I tasselli vicini si distinguono chiaramente, quindi lo strumento riconosce dove finisce uno e dove inizia il successivo.
+        • ArgyllCMS può accorgersi se leggi la striscia sbagliata, o se ne leggi una al contrario.
+        • Se la stampante stampa una parte del foglio in modo un po' diverso, il difetto si distribuisce su tutti i colori invece di colpirne uno.
+
+        **Quando attivarla:** quando vuoi confrontare il foglio a occhio, o ti serve un ordine fisso per una tua prova. Leggi allora ogni striscia nella stessa direzione, perché leggere avanti e indietro non è più affidabile.
+
+        I grafici per una calibrazione mantengono sempre il loro ordine; se ne occupa ChromIQ.
     "-b":
       name: "Forza spaziatori B/N"
       tooltip_title: "Forza spaziatori B/N (-b)"
-      tooltip_body: |-
-        Forza gli spaziatori tra le strisce a essere in bianco e nero
-        anziché colorati.  Non influisce sul numero di tasselli né sulla
-        geometria del layout.
+      tooltip_body: |
+        ArgyllCMS mette tra i tasselli di una striscia delle barre sottili, chiamate spaziatori, così lo strumento vede dove finisce un tassello e dove inizia il successivo. Di norma sono colorate. Questa opzione le rende in bianco e nero.
 
-        Non ha effetto quando \"Nessuno spaziatore\" (-n) è attivo — in
-        quel caso l'opzione è disattivata ed esclusa dal comando printtarg.
+        **Nel dubbio:** lascia l'opzione disattivata. ArgyllCMS consiglia gli spaziatori colorati, perché di solito si distinguono meglio dai tasselli.
+
+        **Quando provarla:** se le strisce vengono rifiutate spesso anche se guidi lo strumento con cura, e sulla tua carta gli spaziatori colorati somigliano troppo ai tasselli accanto.
+
+        Non cambia né i tasselli né quanti ne entrano in una pagina. È in grigio quando è attivo "Nessuno spaziatore" (-n) o "Forza spaziatori colorati" (-c).
     "-P":
       name: "Non limitare lunghezza strisce"
       tooltip_title: "Non limitare lunghezza strisce (-P)"
-      tooltip_body: |-
-        Per impostazione predefinita printtarg limita la lunghezza delle
-        strisce così che ognuna rientri nella carta senza sbordare.
-        Questa opzione rimuove il limite, consentendo strisce molto lunghe.
-        Utile per carta in rotolo stretta o quando vuoi il minor numero
-        possibile di strisce per un dato numero di tasselli.
-        Attenzione: con molti tasselli le strisce possono estendersi oltre
-        il bordo carta — verifica il TIFF generato prima di stampare.
+      tooltip_body: |
+        Per la famiglia i1Pro, ArgyllCMS termina una striscia a una lunghezza fissa: circa 240 mm di tasselli, cioè quanto entra sul righello di un i1Pro, e 220 mm per l'i1Pro 3 Plus, anche se il suo righello è più lungo. Con questa opzione le strisce possono essere lunghe quanto la carta permette.
+
+        **Nel dubbio:** lascia l'opzione disattivata.
+
+        **Quando usarla:** su carta più lunga dell'A4, come A3 o A2, se riesci a guidare lo strumento per tutta la lunghezza, per esempio lungo un righello più lungo. In una pagina entrano allora più tasselli. Su A4 c'è poco da guadagnare.
+
+        **A che cosa fare attenzione:** una striscia lunga va letta con un solo movimento regolare. Se esci dalla linea, va riletta l'intera striscia. Una stampa non diventa mai più grande della carta.
+
+        Non ha effetto sulla famiglia ColorMunki e sullo SpectroScan, perché per questi ArgyllCMS non impone nessun limite del genere.
     "-N":
       name: "TIFF N-canale (>4 inchiostri)"
       tooltip_title: "TIFF N-canale (-N)"
-      tooltip_body: |-
-        Per stampanti con più di 4 canali d'inchiostro (es. CMYK più tinte
-        piatte aggiuntive): il TIFF standard supporta al massimo 4 canali.
-        Questa opzione fa codificare a printtarg i canali extra negli slot
-        del canale alfa del TIFF, così tutti i valori d'inchiostro vengono
-        preservati in un unico file.
+      tooltip_body: |
+        Solo per grafici con più di quattro inchiostri. Cambia un'etichetta nel file TIFF, non gli inchiostri che contiene.
 
-        Attivala solo se il driver della stampante o il RIP si aspetta un
-        TIFF multicanale.  Per la normale profilazione RGB o CMYK non ti
-        serve.
+        **Nel dubbio:** lascia l'opzione disattivata. La stampa di ChromIQ non ne ha bisogno.
+
+        **In ogni caso ogni inchiostro viene scritto nel file.** Un file TIFF non ha un modo standard di dare un nome a un quinto, sesto o settimo inchiostro. Questa opzione contrassegna quelli aggiuntivi come "canali alfa", ed è ciò che alcuni programmi di stampa cercano.
+
+        **Quando attivarla:** solo se le istruzioni del tuo software di stampa (RIP) chiedono che gli inchiostri aggiuntivi siano contrassegnati in questo modo.
+
+        **Se la attivi senza bisogno,** alcuni programmi scambiano gli inchiostri aggiuntivi per trasparenza, e il grafico viene stampato in modo sbagliato. Disattivala allora, crea di nuovo il grafico e stampalo un'altra volta.
     "-K":
       name: "Applica file di calibrazione"
-      tooltip_title: "Applica calibrazione ai tasselli (-K)"
-      tooltip_body: |-
-        Usalo quando la stampante non ha alcun sistema di calibrazione
-        integrato, cioè il driver o il RIP non può applicare da sé una
-        curva di calibrazione.
+      tooltip_title: "Applica file di calibrazione (-K)"
+      tooltip_body: |
+        Una calibrazione rende uniforme la stampante prima di creare un profilo: passi uguali nei numeri danno allora passi uguali sulla carta. È salvata in un piccolo file che finisce con .cal. Con questa opzione ChromIQ modifica ogni tassello secondo le curve di quel file, quindi il grafico stampato mostra già la stampante calibrata.
 
-        Prima esegui printcal di Argyll per produrre un file .cal che
-        descrive come linearizzare la stampante.  Poi lo passi qui:
-        printtarg ricalcola ogni valore colore dei tasselli attraverso le
-        curve di calibrazione prima di generare il grafico, così il target
-        stampato riflette già il comportamento calibrato del dispositivo.
-        Il .cal viene anche registrato nel grafico, così i limiti
-        d'inchiostro del profilo vengono calcolati sulle quantità
-        d'inchiostro reali.
+        **Nel dubbio:** lascia l'opzione disattivata. Ti serve solo se hai fatto una calibrazione per questa stampante e questa carta. Quasi nessuno che stampa foto con il normale driver della stampante ne ha bisogno.
 
-        **Dopo aver creato il profilo, fai clic su Applica calibrazione.**
-        colprof di ArgyllCMS non inserisce la calibrazione nel
-        profilo.  Applica calibrazione (applycal) lo fa, così ogni
-        stampa fatta attraverso il profilo calibrato è calibrata
-        anch'essa.  Senza questo passo le tue stampe escono non
-        calibrate.
+        **Hai un file di calibrazione? Allora questa è la scelta sicura** delle due, purché tu non abbia caricato quel file nella stampante o nel suo software di stampa (un RIP). Solo se l'hai fatto, usa invece "Incorpora solo calibrazione" (-I). Le due opzioni non possono essere attive insieme.
 
-        **Uso tipico:** inkjet desktop senza linearizzazione integrata,
-        pilotate direttamente da un TIFF senza RIP intermedio.
+        **Importante, dopo aver creato il profilo:** fai clic su Applica calibrazione nella scheda 4 (Calibrazione e profilo), e installa e usa il nuovo profilo che ne risulta (calibrated.icc). ArgyllCMS non inserisce da sé la calibrazione nel profilo. Senza questo passo le tue stampe non sono calibrate e i loro colori sono sbagliati.
 
-        Si esclude a vicenda con \"Incorpora calibrazione\" (-I): solo
-        un'opzione di calibrazione può essere attiva alla volta.
+        La calibrazione viene anche annotata nel grafico, così i limiti di inchiostro del profilo vengono calcolati sulle quantità reali di inchiostro.
+
+        Quando impagini il grafico con il motore di layout ChromIQ, la stessa scelta si chiama "Applica e incorpora (-K)".
     "-I":
       name: "Incorpora solo calibrazione"
-      tooltip_title: "Incorpora calibrazione senza applicarla (-I)"
-      tooltip_body: |-
-        Usalo quando la stampante o il RIP applica già una curva di
-        calibrazione in modo nativo, per esempio un RIP inkjet di
-        produzione con la sua LUT di linearizzazione, o una stampante con
-        calibrazione di densità integrata.
+      tooltip_title: "Incorpora solo calibrazione (-I)"
+      tooltip_body: |
+        Una calibrazione rende uniforme la stampante prima di creare un profilo: passi uguali nei numeri danno allora passi uguali sulla carta. È salvata in un piccolo file che finisce con .cal. Con questa opzione il file viene solo annotato nel grafico. Nessun tassello viene modificato.
 
-        In quel caso non vuoi che printtarg ricalcoli i valori dei
-        tasselli (lo fa la stampante), ma vuoi che colprof sappia della
-        calibrazione.  -I incorpora il file .cal nel .ti2 di output solo
-        come metadati, lasciando tutti i valori intatti.
+        **Nel dubbio:** lascia l'opzione disattivata. Ti serve solo se hai fatto una calibrazione per questa stampante e questa carta.
 
-        **Non fare poi clic su Applica calibrazione sul profilo.**
-        La stampante applica già la calibrazione, e inserirla anche nel
-        profilo correggerebbe il colore due volte.
+        **Quando usarla:** solo se hai caricato tu stesso la calibrazione nella stampante o nel suo software di stampa (un RIP), così ogni stampa viene già corretta lì. I tasselli non devono allora essere modificati anche qui. ArgyllCMS vuole comunque conoscere la calibrazione, per calcolare i limiti di inchiostro del profilo sulle quantità reali di inchiostro.
 
-        **Uso tipico:** RIP inkjet professionali (es. EFI Fiery, Wasatch,
-        ColorBurst) o stampanti con linearizzazione integrata attiva
-        durante la stampa di profilazione.
+        **Non sei sicuro che la tua stampante lo faccia?** Allora non lo fa: nulla usa il file se non l'hai caricato lì. Usa invece "Applica file di calibrazione" (-K). Le due opzioni non possono essere attive insieme.
 
-        Si esclude a vicenda con \"Applica calibrazione\" (-K): solo
-        un'opzione di calibrazione può essere attiva alla volta.
+        **Dopo, non fare clic su Applica calibrazione per il profilo.** La stampante applica già la calibrazione, e inserirla anche nel profilo correggerebbe il colore due volte.
+
+        Quando impagini il grafico con il motore di layout ChromIQ, la stessa scelta si chiama "Solo incorpora (-I)".
     "-C":
       name: "Disattiva compressione TIFF"
       tooltip_title: "Disattiva compressione TIFF (-C)"
-      tooltip_body: |-
-        Produce file TIFF non compressi invece della compressione LZW
-        predefinita.  I file non compressi sono più grandi ma
-        universalmente compatibili con tutti i RIP e i driver.
-        Attivalo se il tuo flusso di stampa rifiuta o danneggia i TIFF
-        compressi.
+      tooltip_body: |
+        Salva i file del grafico senza ridurli. Di norma ArgyllCMS li comprime con LZW, un metodo che non perde nulla: i colori sono esattamente gli stessi in entrambi i casi.
+
+        **Nel dubbio:** lascia l'opzione disattivata. Quasi ogni programma apre i file TIFF compressi.
+
+        **Quando attivarla:** se il programma o il RIP da cui stampi rifiuta il grafico, o lo mostra danneggiato. I file diventano allora più grandi, ma la stampa è la stessa.
     "-D":
       name: "Dithering 8 bit da 16 bit"
       tooltip_title: "Dithering uscita 8 bit (-D)"
-      tooltip_body: |-
-        Quando genera un TIFF a 8 bit, usa il dithering a diffusione
-        d'errore per ridurre dalla precisione interna a 16 bit.  Questo
-        riduce il banding nei gradienti morbidi che altrimenti la
-        quantizzazione causerebbe.
-        Ha effetto solo quando l'uscita TIFF a 8 bit è selezionata.
+      tooltip_body: |
+        Un file a 8 bit ha 256 passi per ogni canale di colore. Se un tassello richiede un valore tra due passi, questa opzione mescola i due passi vicini in un fine disegno di punti, così in media il tassello risulta giusto. Senza, il valore viene arrotondato al passo più vicino.
+
+        **Nel dubbio:** lascia l'opzione disattivata. L'arrotondamento è piccolissimo, e ChromIQ salva il valore arrotondato con il grafico, quindi il profilo sa che cosa è stato davvero stampato.
+
+        Il disegno fine può anche giocare a tuo sfavore: la stampante ci sovrappone il proprio disegno di punti, e i due insieme possono rendere i tasselli irregolari. Molte stampanti non ne traggono alcun vantaggio.
+
+        Non ha effetto con i file a 16 bit, che hanno già abbastanza passi.
     "-U":
       name: "Sopprimi header gestione colore CUPS"
       tooltip_title: "Sopprimi header CMM CUPS (-U)"
-      tooltip_body: |-
-        Rimuove il commento 'cupsJobTicket: cups-disable-cmm' dai file di
-        output PostScript ed EPS.  Alcune versioni di CUPS reagiscono
-        diversamente a questo commento.
-        L'opzione riguarda solo l'output PS/EPS e non ha effetto sui file
-        TIFF.  Attivala solo se durante la stampa viene applicata una
-        gestione colore inattesa.
+      tooltip_body: |
+        Omette nei file PostScript ed EPS una riga che chiede al sistema di stampa (CUPS) di non modificare i colori.
+
+        **In ChromIQ non ha effetto:** ChromIQ crea sempre grafici TIFF, e questi non contengono quella riga. L'opzione è qui solo perché esiste in ArgyllCMS. Lasciala disattivata.
+
+        Per stampare un grafico senza modifiche ai colori, usa le impostazioni di stampa che ChromIQ ti mostra quando stampi.
     "-R":
       name: "Seme di randomizzazione"
       tooltip_title: "Seme di randomizzazione (-R)"
-      tooltip_body: |-
-        Imposta il seme iniziale dell'algoritmo di randomizzazione dei
-        tasselli.  Lo stesso seme con lo stesso numero di tasselli produce
-        sempre lo stesso layout — i grafici diventano completamente
-        riproducibili.
-        Utile per la ricerca o quando devi rigenerare un grafico identico
-        in seguito.
-        Non ha effetto quando \"Mantieni ordine tasselli\" (-r) è attivo.
+      tooltip_body: |
+        I tasselli vengono mescolati a caso sul foglio. Il seme è il numero da cui parte il caso: lo stesso numero dà di nuovo lo stesso ordine.
+
+        **Nel dubbio:** lascia l'opzione disattivata. ArgyllCMS prende allora ogni volta un nuovo numero, lo scrive sul grafico stampato e lo salva nel file del grafico.
+
+        **Quando usarla:** quando ti serve una seconda volta esattamente lo stesso grafico. Scrivi il numero del primo grafico. Anche i tasselli, la carta, lo strumento e tutte le impostazioni di layout devono essere gli stessi; altrimenti l'ordine cambia nonostante il seme.
+
+        Un grafico che hai già creato puoi semplicemente stamparlo di nuovo. Per questo non ti serve nessun seme.
+
+        Non ha effetto quando è attivo "Mantieni ordine tasselli (no random)" (-r).
     "-Q":
       name: "Bit di quantizzazione"
       tooltip_title: "Quantizza valori tasselli (-Q)"
-      tooltip_body: |-
-        Arrotonda tutti i valori colore dei tasselli alla profondità di
-        bit specificata prima di generare il grafico.  Per esempio, -Q 8
-        arrotonda tutti i valori alla precisione di 8 bit (256 livelli).
-        Usalo quando la tua catena di stampa introduce banding a una
-        specifica profondità di bit e vuoi testare esattamente a quel
-        livello di precisione.
+      tooltip_body: |
+        Arrotonda i valori di colore di tutti i tasselli a ciò che il tuo modo di stampare può davvero trasmettere, e salva questi valori arrotondati con il grafico. Il profilo viene allora creato dai valori che sono arrivati alla stampante.
+
+        **Nel dubbio:** lascia l'opzione disattivata. ArgyllCMS arrotonda allora da sé in base al file TIFF: a 8 bit per un file a 8 bit, e a 16 bit per un file a 16 bit o con dithering.
+
+        Il numero è in bit: 8 bit sono 256 passi per ogni canale (rosso, verde e blu, oppure ogni inchiostro), 16 bit sono 65.536.
+
+        **Quando usarla:** se crei grafici a 16 bit, ma il driver della stampante o il tuo software di stampa (RIP) trasmette solo 8 bit. Scegli allora 8.
+
+        **Se sbagli scelta:** 8 invece di 16 fa una differenza che difficilmente noterai. Numeri sotto 8 rendono i colori più grossolani e il profilo meno preciso; servono solo per esperimenti.
     "-A":
       name: "Scala solo spaziatori"
       tooltip_title: "Scala solo spaziatori (-A)"
-      tooltip_body: |-
-        Applica un fattore di scala aggiuntivo solo alle barre spaziatrici,
-        senza cambiare le dimensioni dei tasselli impostate con -a.
-        Valori sopra 1.0 allargano gli spaziatori; sotto 1.0 li
-        restringono.  Utile per strumenti che hanno bisogno di più
-        separazione tra le strisce, o per recuperare spazio restringendo
-        gli spaziatori mantenendo costante la dimensione dei tasselli.
+      tooltip_body: |
+        Allunga o accorcia le barre sottili tra i tasselli di una striscia (gli spaziatori). I tasselli mantengono la dimensione impostata in Scala dimensione tasselli. 1.0 è la dimensione normale.
 
-        Non ha effetto quando \"Nessuno spaziatore\" (-n) è attivo — in
-        quel caso l'opzione è disattivata ed esclusa dal comando printtarg.
+        **Più lunghe, sopra 1.0:** se le strisce vengono rifiutate perché lo strumento non vede dove finisce un tassello e dove inizia il successivo. In una striscia entrano allora meno tasselli.
+
+        **Più corte, sotto 1.0:** in una striscia entra qualche tassello in più, ma allo strumento può sfuggire il passaggio da un tassello al successivo.
+
+        **Nel dubbio:** lascia l'opzione disattivata.
+
+        È in grigio quando è attivo "Nessuno spaziatore" (-n). Lo SpectroScan non ha spaziatori, quindi lì non fa differenza.
     "-n":
       name: "Nessuno spaziatore"
       tooltip_title: "Nessuno spaziatore (-n)"
-      tooltip_body: |-
-        Rimuove tutte le barre spaziatrici tra tasselli e strisce.  Gli
-        spaziatori normalmente aiutano lo strumento a riconoscere i
-        confini e la direzione delle strisce.
-        Disattivali solo se il tuo flusso di misura non vi fa affidamento
-        esplicitamente (es. alcune configurazioni con scanner a piano).
+      tooltip_body: |
+        Omette le barre tra i tasselli (gli spaziatori), così un tassello tocca il successivo. In una striscia entrano allora più tasselli.
 
-        Quando è attivo, \"Forza spaziatori B/N\" (-b) e \"Scala solo
-        spaziatori\" (-A) vengono disattivati automaticamente — entrambi
-        riguardano solo gli spaziatori.
+        **Nel dubbio:** lascia l'opzione disattivata. Gli spaziatori mostrano allo strumento dove finisce un tassello. Senza, due tasselli simili uno accanto all'altro possono essere scambiati per uno solo, e la striscia viene rifiutata o letta male.
+
+        **Quando può funzionare:** con un grafico piccolo i cui tasselli sono mescolati. ArgyllCMS la sconsiglia per i grafici con più di 200 tasselli, e quando i tasselli mantengono il loro ordine.
+
+        Finché è attiva, "Forza spaziatori B/N" (-b), "Forza spaziatori colorati" (-c) e "Scala solo spaziatori" (-A) sono in grigio, perché non restano spaziatori da modificare.
     "-c":
       name: "Forza spaziatori colorati"
       tooltip_title: "Forza spaziatori colorati (-c)"
-      tooltip_body: |-
-        Forza le aree spaziatrici tra i tasselli a essere disegnate a
-        colori anziché con il predefinito (che a seconda del profilo
-        strumento può essere bianco e nero).  Può migliorare il
-        riconoscimento delle strisce su alcune inkjet a colori dove gli
-        spaziatori neri hanno poco contrasto con i tasselli scuri.
+      tooltip_body: |
+        Chiede ad ArgyllCMS barre colorate (spaziatori) tra i tasselli di una striscia.
+
+        **Nel dubbio:** lascia l'opzione disattivata. Per gli strumenti che leggono strisce ArgyllCMS crea già spaziatori colorati, quindi attivarla non cambia un grafico del genere. Per una stampante con il solo canale grigio, gli spaziatori restano comunque in bianco e nero.
+
+        È in grigio quando è attivo "Nessuno spaziatore" (-n). Se vuoi invece barre in bianco e nero, usa "Forza spaziatori B/N" (-b).
   colprof:
     "-D":
       name: "Descrizione profilo"

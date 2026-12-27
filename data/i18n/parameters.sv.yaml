@@ -4,25 +4,23 @@ parameters:
     "-d":
       name: "Enhetstyp"
       tooltip_title: "Enhetstyp (-d)"
-      tooltip_body: |-
-        Definierar färgmedelskombinationen för din utdataenhet.
+      tooltip_body: |
+        Talar om för ArgyllCMS vilka bläck (eller vilket ljus, för en skärm) din enhet använder. Varje fält, det vill säga varje färgad ruta i diagrammet, blandas av dem.
 
-        **Tryckrymder är subtraktiva:** enhetsvärde 0 = vitt (inget bläck),
-        max = svart (fullt bläck).  Video-/skärmrymder är additiva:
-        enhetsvärde 0 = svart, max = vitt.
+        **Om du är osäker:** välj Tryck RGB. Det är rätt för nästan alla vanliga fotoskrivare, även för en med åtta eller tio bläck: skrivardrivrutinen tar emot RGB-färger och blandar bläcken själv.
 
-        **Vanliga val:**
-          • Tryck grå (-d 0)   — enkanals gråskaleskrivare
-          • Video grå (-d 1)   — enkanals bildskärm/monitor
-          • Tryck RGB (-d 2)   — vanlig RGB-bläckstråle (standard, rekommenderas)
-          • Video RGB (-d 3)   — RGB-bildskärm/monitor
-          • CMYK (-d 4)        — fyrfärgsbläckstråle eller offsetpress
-          • CMY (-d 5)         — trefärgs, utan separat svartkanal
+        **De vanliga valen:**
+        • Tryck RGB (-d2): en skrivare som du skickar RGB-bilder till, genom dess vanliga drivrutin.
+        • CMYK (-d4): en skrivare eller RIP (ett särskilt utskriftsprogram) som du skickar fyra bläckmängder till: cyan, magenta, gult och svart. Ställ då också in en Total bläckgräns (-l), annars får en del fält upp till 400 % bläck.
+        • CMY (-d5): tre bläck, utan separat svart.
+        • Tryck grå (-d0): en enda gråkanal.
+        • Video grå och Video RGB (-d1, -d3): skärmar och projektorer, inte skrivare.
 
-        Alternativ 6–15 är för speciella flerkanalsbläckstråleskrivare med
-        extra bläck (ljus cyan/magenta, orange, grön, violett osv.).
-        Använd -D (expert) för att finjustera färgmedelsuppsättningen vid
-        behov.
+        **De längre bläcklistorna** är för en skrivare eller RIP där du själv kan styra varje extra bläck, till exempel orange, grönt eller ljus cyan. ArgyllCMS kan göra och mäta sådana diagram, men det bygger skrivarprofiler bara för RGB, CMY och CMYK. För fler än fyra bläck behöver du också "ChromIQ-profilmotor (beta)" i Inställningar > Beta.
+
+        **Vad talen betyder:** i RGB är 0/0/0 svart, och fulla värden är pappersvitt. I CMYK, CMY, Tryck grå och bläcklistorna är det tvärtom: 0 är tomt papper, och fulla värden är fullt med bläck.
+
+        **Om du väljer fel** kan diagrammet inte skrivas ut som det är tänkt, och dess profil är oanvändbar. Du måste då göra och skriva ut ett nytt diagram.
       labels:
         - "Tryck grå"
         - "Video grå"
@@ -43,20 +41,16 @@ parameters:
     "-D":
       name: "Färgmedel +/−"
       tooltip_title: "Lägg till/ta bort färgmedel (-D)"
-      tooltip_body: |-
-        Ändrar färgmedelsuppsättningen från enhetstypen (-d) genom att lägga
-        till eller ta bort ett enskilt färgmedel.  Finns det valda färgmedlet
-        redan i uppsättningen tas det bort; saknas det läggs det till.
+      tooltip_body: |
+        Lägger till ett bläck i uppsättningen som valts under Enhetstyp (-d), eller tar bort ett: ett bläck som redan finns i uppsättningen tas bort, ett som inte finns läggs till.
 
-        **Typisk användning:**
-          • Lägg till orange (-D 5) i standard-CMYK för vidare gamut
-          • Lägg till ljus cyan (-D 11) / ljus magenta (-D 12) i CMYK
-            för mjukare övergångar i högdagrarna
+        **Om du är osäker:** låt det vara av. Med Tryck RGB behöver du det aldrig.
 
-        Aktivera flera positioner för att stapla fler färgmedel (varje
-        aktiverad position visar nästa, upp till 11 ändringar totalt).
+        **När du behöver det:** bara om din skrivare eller RIP (ett särskilt utskriftsprogram) låter dig styra varje bläck själv, och ingen post i listan Enhetstyp har exakt dina bläck. Ett exempel är CMYK plus enbart orange: välj CMYK, och sedan Orange här.
 
-        Låt vara avstängt för standard-enhetstyperna 0–5.
+        Varje färgmedel som du slår på öppnar en rad till, upp till 11 sammanlagt.
+
+        **Använd det inte med Tryck RGB.** En RGB-skrivare döljer sina bläck bakom drivrutinen, så det finns inget att lägga till, och ArgyllCMS avbryter då med ett fel i stället för att göra ett diagram.
       labels:
         - "Additiv"
         - "Cyan"
@@ -81,280 +75,198 @@ parameters:
     "-f":
       name: "Totalt fältantal"
       tooltip_title: "Totalt fältantal (-f)"
-      tooltip_body: |-
-        Anger totalt antal färgfält.  Fler fält = noggrannare profil, men
-        längre utskrifts- och mättid.
-        Typiska intervall för RGB-bläckstråle:
-          • Snabbtest: 400–600
-          • Standard:  800–1200
-          • Hög kvalitet: 1500–2000
-          • Mycket hög: 2500–3000
+      tooltip_body: |
+        Hur många fält (färgade rutor) hela diagrammet rymmer. Fler fält beskriver din skrivare mer i detalj, men kräver mer papper, mer bläck och mer tid att mäta.
 
-        **Auto (bredvid talrutan):** ibockat beräknas fältantalet löpande från
-        valt papper, instrument, double density, vänsterkant, fältskala,
-        marginal och sid-talrutan i printtarg-avsnittet — det största värdet
-        som fyller exakt så många ark utan tomrum.  Talrutan är nedtonad
-        medan Auto är på och visar aktuell uppskattning.  Vid egna layouter
-        (annan fältskala eller marginal) kör Auto en kort binärsökning mot
-        targen — värdet kan då ta en sekund att uppdateras.
+        **Om du är osäker:** låt "Auto" vara ibockat och välj antalet sidor.
 
-        I guidat läge beräknas detta automatiskt från fält-per-sida-
-        databasen × valt sidantal.
-        Sätt till 0 i guidat läge för automatisk beräkning.
+        **Auto (kryssrutan bredvid talet):** ChromIQ räknar ut det största antalet fält som ryms på sidorna du bad om, med ditt papper, ditt instrument och din layout. Talet är då gråtonat och visar det aktuella resultatet. Med en ovanlig marginal eller fältstorlek kan det ta en stund, eftersom ChromIQ måste prova sig fram.
+
+        **Vårt förslag för en RGB-fotoskrivare:**
+        • 400 till 600: en snabb första profil
+        • 800 till 1200: en bra vardagsprofil
+        • 1500 till 3000: för krävande arbete, eller en skrivare som är svår att profilera
+
+        ArgyllCMS anger liknande tal för bläckstråleskrivare: några hundra för ett första försök, 500 till 1000 för en profil av medelgod kvalitet, 3000 eller fler för den bästa.
+
+        **Om du väljer för få** fungerar profilen ändå och är bara mindre exakt. Noggrann mätning betyder lika mycket som ett högt antal.
+
+        **Vad som räknas:** i totalen ingår de vita, svarta, grå och enkanaliga fälten och rutnäten som ställs in nedan. ArgyllCMS fyller resten med färger spridda över hela omfånget. Om fälten du ber om nedan redan är fler än det här antalet blir diagrammet större än totalen. Med 0 innehåller diagrammet bara de fälten, och inga spridda färger alls.
     "-e":
       name: "Vita fält"
       tooltip_title: "Vita fält (-e)"
-      tooltip_body: |-
-        Hur många rent pappersvita fält som läggs till diagrammet.
-        Instrumentet mäter dessa för att lära sig exakt hur vitt ditt papper
-        är — det förankrar profilens ljusa ände. 4 är en bra standard;
-        mycket glättade papper kan gynnas av några fler.
+      tooltip_body: |
+        Hur många fält med tomt papper diagrammet innehåller. De talar om för profilen hur ljust ditt papper är och vilken färg det har. Alla andra färger bedöms mot det vitet.
 
-        **Auto (kryssruta):**
-        Slå på "Auto" så väljer ChromIQ talet åt dig, utifrån hur många
-        fält hela diagrammet rymmer — ett litet ensidesdiagram får några få
-        vitfält och ett stort flersidesdiagram fler, utan att du behöver
-        tänka på det.
+        **Om du är osäker:** låt Auto vara ibockat. ChromIQ tar då 2 till 8 fält, beroende på diagrammets storlek.
 
-        Så beräknas Auto-talet:
-          • Ett diagram på cirka 560 fält får 4 vitfält.
-          • Varje gång diagrammet ungefär fördubblas växer antalet
-            med 50 % (4 → 6 → 8 …).
-          • Det går aldrig över 8 (mer slösar bara utrymme)
-            och aldrig under 2.
+        **Om du ställer in det för hand:** stäng först av Auto. 4 är ett bra antal för de flesta diagram. Flera är bättre än ett, eftersom ett enda smutsigt fält då gör mindre skada.
 
-        Med Auto på är rutan nedtonad och visar "Auto". Stäng av när som
-        helst för att skriva in ett eget tal.
+        **Ta inte 0** för ett diagram som du vill bygga en profil av. Vitet på ditt papper mäts då bara en gång eller inte alls, och alla färger i profilen kan bli lite fel.
+
+        De ingår i det totala fältantalet, de kommer inte utöver det. Hur Auto växer med diagrammet ställer du in under "Gråtrappereferens" i Inställningar.
     "-B":
       name: "Svarta fält"
       tooltip_title: "Svarta fält (-B)"
-      tooltip_body: |-
-        Hur många fält med maximalt bläck (enhetssvart) som läggs till
-        diagrammet. Instrumentet mäter dessa för att lära sig den mörkaste
-        ton din skrivare kan göra — det förankrar profilens skuggände.
-        4 är en bra standard för RGB-skrivare.
+      tooltip_body: |
+        Hur många fält med den mörkaste färgen diagrammet innehåller. De talar om för profilen hur mörkt din skrivare kan skriva ut på det här papperet.
 
-        **Auto (kryssruta):**
-        Slå på "Auto" så väljer ChromIQ talet åt dig, utifrån hur många
-        fält hela diagrammet rymmer — ett litet diagram får några få
-        svartfält, ett stort diagram fler.
+        **Om du är osäker:** låt Auto vara ibockat. ChromIQ tar då 2 till 8 fält, beroende på diagrammets storlek.
 
-        Så beräknas Auto-talet:
-          • Ett diagram på cirka 560 fält får 4 svartfält.
-          • Varje gång diagrammet ungefär fördubblas växer antalet
-            med 50 % (4 → 6 → 8 …).
-          • Det går aldrig över 8 och aldrig under 2.
+        **Med CMYK eller fler bläck ställer du först in en Total bläckgräns (-l).** Det här fältet är alla bläck tillsammans. Utan gräns får det upp till 400 % bläck, mer än de flesta papper klarar: det kan rinna, smeta och smutsa ned skrivaren.
 
-        Med Auto på är rutan nedtonad och visar "Auto". Stäng av när som
-        helst för att skriva in ett eget tal.
+        **Om du ställer in det för hand:** stäng först av Auto. 4 är ett bra antal för en RGB-skrivare. Flera är bättre än ett, eftersom en enda dålig avläsning då gör mindre skada. Med 0 eller 1 kan profilens mörkaste toner bli mindre exakta.
+
+        De ingår i det totala fältantalet, de kommer inte utöver det. Hur Auto växer med diagrammet ställer du in under "Gråtrappereferens" i Inställningar.
     "-g":
       name: "Gråaxelsteg"
       tooltip_title: "Gråaxelsteg (-g)"
-      tooltip_body: |-
-        Extra neutralgrå fält jämnt fördelade från vitt till svart.
-        De hjälper profilen att återge gråtoner rent, utan färgstick —
-        viktigt för svartvita foton och neutrala toner.
-        Tumregel vid manuell inställning: 0 för en snabb profil,
-        50–100 för en standard, 128+ för hög kvalitet.
+      tooltip_body: |
+        En rad fält från svart till vitt i jämna steg, alla med lika värden för rött, grönt och blått. Den hjälper profilen att skriva ut grått utan färgstick (en svag färgton), som du märker först i svartvita foton.
 
-        **Auto (kryssruta):**
-        Slå på "Auto" så väljer ChromIQ talet åt dig, skalat efter hur
-        många fält hela diagrammet rymmer — ett större diagram får en
-        längre, finare gråtrappa.
+        **Om du är osäker:** låt Auto vara ibockat. ChromIQ tar då 8 till 128 steg, beroende på diagrammets storlek; ett diagram med ungefär 560 fält får 32.
 
-        Så beräknas Auto-talet:
-          • Ett diagram på cirka 560 fält får 32 grå steg.
-          • Varje gång diagrammet ungefär fördubblas fördubblas
-            stegen också (32 → 64 → 128).
-          • Det går aldrig över 128 och aldrig under 8.
+        **Om du ställer in det för hand:** stäng först av Auto. Som ett förslag passar 16 till 32 steg ett diagram på en sida, och 32 till 64 ett större. 0 utelämnar raden.
 
-        Med Auto på är rutan nedtonad och visar "Auto". Stäng av när som
-        helst för att skriva in ett eget tal.
+        **Ett fel tal gör liten skada.** Stegen ingår i det totala fältantalet: en mycket lång rad lämnar färre fält till färgerna, en mycket kort gör gråtonerna lite mindre säkra.
 
-        (Guidat läge ställer alltid in detta automatiskt enligt samma idé.)
+        **Bra att veta:** lika värden blir sällan ett helt neutralt grått på papperet. Om du redan har en profil för det här papperet placerar Neutralaxelsteg (-n) stegen där din skrivare verkligen skriver ut neutralt.
+
+        Hur Auto växer med diagrammet ställer du in under "Gråtrappereferens" i Inställningar.
     "-G":
       name: "Grundlig optimering (långsam)"
       tooltip_title: "Grundlig optimering (-G)"
-      tooltip_body: |-
-        Låter targen lägga extra tid på att placera fälten så jämnt som
-        möjligt över skrivarens färggamut. Fältuppsättningen är av samma
-        slag (OFPS — Optimised Farthest Point Sampling, standard-
-        fördelningen) oavsett; detta växlar bara från "snabbt" till "bra"
-        läge.
+      tooltip_body: |
+        Låter ArgyllCMS ta längre tid på sig för att sprida färgfälten jämnt över alla färger som skrivaren kan återge. Metoden är densamma (OFPS, som är standard för Fältfördelning); den räknas bara ut noggrannare.
 
-        Rekommenderas PÅ för varje diagram du faktiskt ska skriva ut och
-        mäta: några sekunder extra datortid vid genereringen ger en mätbart
-        bättre profil.
+        **Om du är osäker:** låt det vara på. För ett diagram på en eller två sidor kostar det oftast bara några sekunder.
 
-        Stäng AV bara om du snabbt itererar på diagraminställningar och
-        inte bryr dig om absolut fältkvalitet (t.ex. testning av
-        utskriftslayouter före det slutliga diagrammet).
+        **När du kan stänga av det:** när ett diagram tar för lång tid att göra. Det kan hända med väldigt många fält, eller med en Förkonditioneringsprofil (-c) som är ojämn. Om det tar mycket lång tid frågar ChromIQ om du vill fortsätta vänta, använda ett snabbare sätt att placera fälten eller avbryta.
 
-        Har ingen effekt när "Fältfördelning" står på något annat än OFPS —
-        de alternativa fördelningarna (slumpmässig, kvasislumpmässig,
-        BCC, …) ignorerar denna flagga.
+        Med det avstängt är diagrammet fortfarande bra; dess fält är bara lite mindre jämnt spridda.
+
+        Det har ingen effekt om du väljer en annan metod under Fältfördelning.
     "-s":
       name: "Enkanalssteg"
       tooltip_title: "Enkanalssteg (-s)"
-      tooltip_body: |-
-        Lägger till extra enkanals-rampfält (R, G, B var för sig).
-        Användbart för att karakterisera enskilda bläcks beteende.
-        Typiskt: 0 för snabbt, 20–50 för standard, 50–100 för högt.
+      tooltip_body: |
+        Lägger till en rad steg för varje färgkanal för sig. En kanal är en av färgerna som din skrivare får uppgift om: rött, grönt och blått, eller varje bläck.
+
+        **Om du är osäker:** låt det vara som det är. För en vanlig profil är det 0. När "Körningstyp" ovanför flikarna är Kalibrering ställer ChromIQ det på 20 av sig självt.
+
+        **Vad du får:** med Tryck RGB går varje rad från pappersvitt till en full, ren färg: till cyan, till magenta och till gult. Med CMYK får varje bläck sin egen rad, från tomt papper till fullt med bläck.
+
+        **När du skulle använda det:** för ett kalibreringsdiagram, som består av just de här raderna, eller för att titta på varje kanal för sig. För en finare kalibrering föreslår ArgyllCMS 50 steg eller fler. I ett vanligt diagram beskriver de jämnt spridda fälten också de här färgerna.
+
+        **Se upp med antalet:** det räknas för varje kanal. 20 steg är ungefär 60 fält med RGB och ungefär 80 med CMYK. De ingår i det totala fältantalet. Ställer du in för många går inget sönder, men det blir färre fält kvar till de andra färgerna.
     "-c":
       name: "Förkonditioneringsprofil"
       tooltip_title: "Förkonditioneringsprofil (-c)"
-      tooltip_body: |-
-        En befintlig ICC-profil för denna skrivar- och papperskombination,
-        som används för att förkonditionera fältfördelningen i perceptuell
-        rymd.  En tidigare profil här ger fält som är jämnare fördelade i
-        utgångsgamuten — och därmed bättre noggrannhet i en andra
-        profileringsomgång.  Lämna tom för en förstagångsprofil.
+      tooltip_body: |
+        Låter dig göra ett bättre andra diagram med hjälp av en profil som du redan har. ArgyllCMS frågar den profilen hur skrivarens färger ser ut och placerar de nya fälten jämnt för ögat i stället för jämnt i RGB-tal.
+
+        **Om du är osäker:** lämna det tomt. Det är rätt för en första profil: ArgyllCMS sprider då fälten utifrån en allmän bild av hur skrivare beter sig.
+
+        **När du använder det:** när du har en första profil för den här skrivaren och det här papperet och vill förbättra den med ett nytt diagram. En profil för ett liknande papper på samma skrivare hjälper också. Med en profil som inte passar fungerar diagrammet ändå, men fälten hamnar inte där de hjälper mest.
+
+        **Tillsammans med andra alternativ:**
+        • Det fungerar med alla val under Fältfördelning utom dem där det står "enhetsrymd".
+        • Neutralaxelsteg (-n) behöver den här profilen.
+        • För CMYK tas bläckgränsen från den här profilen om du inte själv ställer in Total bläckgräns (-l).
+
+        **Om diagrammet tar mycket lång tid att göra** kan profilen vara ojämn, till exempel för att den byggdes av få fält eller av felaktigt lästa fält. Prova då "Kvasislumpad fyllande: perceptuell (-Q)" under Fältfördelning, eller gör diagrammet utan profil.
     "-C":
       name: "Kalibrerings-åsidosättning"
       tooltip_title: "Kalibrerings-åsidosättning (-C)"
-      tooltip_body: |-
-        Valfri .cal-fil vars kalibreringskurvor tillämpas när bläckgränsen
-        för fältgenerering uppskattas.  Åsidosätter en eventuell .cal
-        inbäddad i ICC-mål-.ti3-filen från en tidigare profileringsomgång.
+      tooltip_body: |
+        Gäller bara bläckgränsen, och bara om du använder en Förkonditioneringsprofil (-c).
 
-        Använd detta när du har en validerad enhetskalibrering (t.ex. från
-        printcal/applycal) och targen ska ta hänsyn till den när antalet
-        fält i skuggområdet beräknas.
+        **Om du är osäker:** lämna det tomt. Du behöver det bara om alla tre stämmer: du skriver ut med CMYK eller fler bläck, du använder en Förkonditioneringsprofil, och du har gjort en ny kalibrering sedan den profilen byggdes.
 
-        Skriv "none" i fältet (utan citattecken) för att uttryckligen
-        hindra att någon .cal används, även om en finns inbäddad i .ti3.
+        **Vad det gör:** ArgyllCMS räknar ut från den profilen hur mycket bläck papperet tål. Om skrivaren var kalibrerad hör dess kalibreringsfil (.cal) till den uträkningen. Här anger du den nyare filen, som ska användas i stället för den som är lagrad i profilen. För att inte använda någon kalibrering alls skriver du "none" (utan citattecken).
 
-        Lämna tom i de flesta arbetsflöden — behövs bara när du hanterar en
-        separat kalibreringskurva oberoende av profilen.
+        **Om du anger fel fil** kan diagrammet göras med för mycket eller för lite bläck. Ställ in Total bläckgräns (-l) själv om du vill vara säker.
+
+        Det ändrar inte diagrammets färger. Till det finns "Använd kalibreringsfil" (-K).
     "-n":
       name: "Neutralaxelsteg"
       tooltip_title: "Neutralaxelsteg (-n)"
-      tooltip_body: |-
-        Lägger till extra kilformade fält längs den perceptuellt sanna
-        neutralaxeln hos din skrivare + papper, så som den definieras av
-        förkonditioneringsprofilen inläst via -c.
+      tooltip_body: |
+        Lägger till en rad fält som din skrivare bör skriva ut som helt neutralt grått, från ljust till mörkt. ArgyllCMS frågar Förkonditioneringsprofilen (-c) vilka RGB-värden som behövs för det, så det här alternativet är tillgängligt först när du har valt en.
 
-        Skillnaden mot -g (gråaxelsteg):
-          • -g går igenom RGB-enhetsvärden (R = G = B): 0/0/0, 32/32/32,
-            64/64/64 … Det förutsätter att lika enhetsvärden trycks som
-            neutralgrått — vilket bara stämmer på en perfekt lineariserad
-            skrivare.  På en riktig skrivare har "enhets-gråtrappan"
-            oftast ett färgstick.
-          • -n frågar den angivna profilen: "vilka RGB-värden behöver DEN
-            HÄR skrivaren faktiskt för att återge ett neutralt L*a*b*-fält
-            (a* = b* = 0) vid varje ljushetssteg?"  De (typiskt olika)
-            RGB-värdena läggs till som fält.
+        **Om du är osäker:** låt det vara av och använd Gråaxelsteg (-g).
 
-        Skillnaden mot -N (neutralaxelvikt):
-          • -N är ett reglage 0–1 som böjer den befintliga OFPS-fält-
-            fördelningen mot neutralzonen.  Det lägger inte till namngivna
-            steg.
-          • -n lägger till explicita, profilhärledda neutralfält utöver
-            vad resten av fördelningen ger.
+        **När du använder det:** när du förbättrar en profil som du redan har och är mån om rena gråtoner, till exempel för svartvita utskrifter. Som ett förslag använder du 32 steg, eller 64 om neutralt grått är det viktigaste för dig.
 
-        **När du bör använda det:**
-          • Du har redan en ICC-profil från första omgången för detta
-            papper och bygger ett förbättringsdiagram.  Läs in den profilen
-            under Förkonditioneringsprofil (-c) och sätt -n till 32–64 för
-            att tätt sampla den korrigerade neutralaxeln.
-          • För ett förstagångsdiagram utan -c: låt stå på 0 — utan
-            förkonditioneringsprofil finns ingen "sann" neutralaxel att
-            sampla från, och -g täcker redan enhetsrymdens ramp.
+        **Ett fel tal gör liten skada.** Stegen ingår i det totala fältantalet, så en lång rad tar bara plats från de andra färgerna.
 
-        **Typiska förbättringsvärden:** 32 för vanligt arbete, 64 för
-        fine-art / provtryck där neutralitet är kritisk.
-
-        Kräver att -c är angiven; har annars ingen effekt.
+        **Hur det skiljer sig från sina två grannar:**
+        • Gråaxelsteg (-g) använder lika värden, till exempel 64/64/64. De flesta skrivare ger dem en svag färgton.
+        • Neutralaxelsteg (-n) använder värdena som din profil säger är neutrala. De är oftast lite olika.
+        • Neutralaxelvikt (-N) lägger inte till någon rad. Den flyttar bara en del av de jämnt spridda fälten närmare grått.
     "-N":
       name: "Neutralaxelvikt"
       tooltip_title: "Neutralaxelvikt (-N)"
-      tooltip_body: |-
-        Styr hur starkt fält klungar sig kring neutralaxeln.
-        0.0 = ingen vikt, 1.0 = maximal klungning kring grått.
-        Standarden 0.5 passar de flesta skrivare.
+      tooltip_body: |
+        Flyttar en del av de jämnt spridda fälten närmare neutralt grått, där ögat lättast märker en svag färgton. Diagrammet blir inte större; de mest livfulla färgerna får några fält färre.
+
+        **Om du är osäker:** låt det vara utan bock. Det betyder inte "ingen": ArgyllCMS använder då sitt vanliga värde, 0,5.
+
+        **Om du bockar i det:** 0,0 flyttar inga fält, 1,0 flyttar flest. Ett fel värde gör liten skada: fälten fördelas bara lite annorlunda.
+
+        **När det fungerar** beror på Fältfördelning:
+        • Med OFPS, som är standard, ser du knappt någon ändring om du inte också använder en Förkonditioneringsprofil (-c).
+        • Fördelningarna där det står "perceptuell" följer det i alla fall.
+        • De där det står "enhetsrymd" bryr sig inte om det.
+
+        För att i stället lägga till en fast rad med grå fält använder du Gråaxelsteg (-g) eller, med en profil, Neutralaxelsteg (-n).
     "-V":
       name: "Skuggområdesvikt"
       tooltip_title: "Skuggområdesvikt (-V)"
-      tooltip_body: |-
-        Lägger till extra fält i mörka (skugg)områden av gamuten.
-        1.0 = ingen vikt (standard).  Öka till 2.0–3.0 för skrivare med
-        komplicerat skuggbeteende (t.ex. matta fine-art-papper).
+      tooltip_body: |
+        Placerar fälten tätare i de mörka färgerna och glesare i de ljusa. Antalet fält är detsamma: det skuggorna vinner förlorar de ljusa färgerna.
+
+        **Om du är osäker:** låt det vara av (1,0 betyder ingen extra vikt). Det är främst gjort för skärmar och projektorer som visar film i ett mörkt rum. Där föreslår ArgyllCMS att börja med 1,5 till 2,0.
+
+        **För en skrivare avråder vi från det.** Om dina skuggor behöver mer omsorg gör du ett diagram med fler fält. Två saker arbetar mot dig här:
+        • Med OFPS, som är standard för Fältfördelning, följer de jämnt spridda fälten den här inställningen bara om du också använder en Förkonditioneringsprofil (-c).
+        • Den grå raden, enkanalsraderna och rutnäten följer den, men de trängs ihop i den ljusa änden och inte i skuggorna.
+
+        **Om du provar det ändå** fungerar profilen fortfarande, men den kan bli mindre exakt i de ljusa färgerna. Inställningen ändrar bara diagrammet; inget av den förs vidare till profilen.
     "-l":
       name: "Total bläckgräns (%)"
       tooltip_title: "Total bläckgräns (-l)"
-      tooltip_body: |-
-        Den maximala totala mängd bläck skrivaren får lägga på papperet,
-        som procent. 100 % = ett fullt bläcklager, 200 % = två fulla lager
-        (t.ex. 100C + 100K), och så vidare.
+      tooltip_body: |
+        Så mycket bläck som ArgyllCMS högst får lägga på ett fält, alla bläck sammanräknade. Cyan och svart med 100 % vardera blir 200 %; full CMYK skulle vara 400 %.
 
-        Varför det spelar roll (särskilt för CMYK / CMYK+N):
-        Utan gräns genererar targen glatt fält som 100C + 100M + 100Y +
-        100K = 400 %. Så mycket vått bläck kan bilda pölar, torka långsamt,
-        flamma eller till och med riva papperet — och profilen byggd av
-        sådana fält förutsäger färger skrivaren faktiskt inte kan göra.
+        **Med Tryck RGB låter du det vara av.** Drivrutinen begränsar själv bläcket. I RGB räknas pappersvitt som 300 %, så en lägre gräns här gör diagrammets vita fält grå, och profilen förstörs.
 
-        **Så väljer du ett värde:**
-          • De flesta CMYK-bläckstråle:   260 – 320 %
-          • Bestruket / glättat papper:   320 – 360 %
-          • Tidningspapper, låg kvalitet: 220 – 260 %
-          • Utökad gamut (CMYKOGV):       400 – 500 %  (fler bläck delar
-                                           på totalbudgeten)
+        **Med CMYK eller fler bläck ställer du in den.** Utan gräns får en del fält upp till 400 % bläck, mer än de flesta papper klarar. För mycket bläck torkar långsamt, smetar, rinner eller gör papperet vågigt, och sådana fält ger också dåliga mätningar.
 
-        Vid osäkerhet: kolla skrivarens dokumentation eller pappersprofil-
-        vägledning, eller mät: skriv ut en liten bläckgräns-testkil och
-        välj det högsta värde som torkar rent utan att flyta ut.
+        **Så hittar du värdet:** titta i dokumentationen till din skrivare, ditt papper eller din RIP (ett särskilt utskriftsprogram). Står det inget där skriver du ut ett testark med ökande bläckmängder och tar den högsta som torkar rent. Det skiljer sig mycket från papper till papper.
 
-        **För RGB-arbetsflöden:** låt vanligen vara avstängt — RGB-bläckstråle-
-        skrivare sköter sin bläckbegränsning internt, så targen behöver
-        inte budgetera över kanaler.
+        Ställ in exakt så mycket bläck som du högst vill ha i dina utskrifter. ChromIQ använder samma tal för den färdiga profilen. (ArgyllCMS råder till en gräns för diagrammet som är 10 % högre än profilens, men ChromIQ har för närvarande ingen separat inställning för det.)
 
-        Bocka i rutan för att aktivera.
+        **Bra att veta:** om du använder en Förkonditioneringsprofil (-c) och inte ställer in något här tar ArgyllCMS gränsen från den profilen och lägger till 10 %. Det högre talet hamnar då också i din nya profil, och det växer igen varje gång du förbättrar den. Med CMYK eller fler bläck ställer du själv in gränsen här.
     "__targen_distribution__":
       name: "Fältfördelning"
       tooltip_title: "Fältfördelning (-t / -r / -R / -q / -Q / -i / -I)"
-      tooltip_body: |-
-        Hur targen avgör var varje färgfält placeras i skrivarens gamut.
-        Olika algoritmer ger olika avvägningar mellan täckning, jämnhet
-        och hastighet.
+      tooltip_body: |
+        Efter de vita, svarta, grå och andra fasta fälten fyller ArgyllCMS resten av diagrammet med färger ur hela omfånget. Här väljer du hur det placerar dem. De fasta fälten är desamma.
 
-        Välj EN. De utesluter varandra — att välja någon av dem ersätter
-        standard-OFPS-placeringen helt.
+        **Om du är osäker:** behåll OFPS. De andra metoderna är främst till för de fall då OFPS tar för lång tid, och för experiment. **Inget val förstör diagrammet:** med en mindre jämn metod blir profilen bara lite mindre exakt.
 
-        **OFPS (standard, rekommenderas):**
-        Optimised Farthest Point Sampling. Placerar varje nytt fält
-        iterativt så långt som möjligt från varje befintligt fält — den
-        jämnaste täckningen av alla algoritmer här. Långsammare än
-        alternativen, men guldstandarden för profilkvalitet. Kombinera
-        med "Grundlig optimering (-G)" för bästa resultat.
+        **Två uttryck som du kommer att möta:** "enhetsrymd" betyder jämnt spridd i RGB- eller bläcktal. "Perceptuell" (perceptuell rymd) betyder jämnt spridd för ögat; det fungerar bäst med en Förkonditioneringsprofil (-c), och utan en sådan använder ArgyllCMS en allmän bild av en skrivare.
 
-        **Incremental Far Point (-t):**
-        En enklare fjärrpunktsmetod. Snabbare än OFPS, något mindre jämn.
-        Använd när OFPS är för långsam vid mycket stora fältantal och du
-        accepterar en liten kvalitetsförlust.
+        **OFPS (optimerad fjärrpunkt):** flyttar fälten tills vart och ett är så långt som möjligt från sina grannar. Det lämnar minst luckor. "Grundlig optimering" fungerar bara med den här metoden.
 
-        **Slumpmässig — enhetsrymd (-r):**
-        Likformigt slumpade fält i råa enhetsvärden (t.ex. RGB). Snabbast
-        möjligt, men täckningen i *upplevd* färg är ojämn — slösar fält i
-        områden ögat knappt skiljer på.
+        **Incremental Far Point (-t):** lägger till ett fält efter det andra, alltid i den största luckan. Lite mindre jämn. ArgyllCMS använder den av sig självt för fler än fyra bläck.
 
-        **Slumpmässig — perceptuell rymd (-R):**
-        Likformigt slumpad i upplevd färg (Lab). Bättre än -r om det måste
-        vara slumpmässigt, eftersom fälten sprids jämnt efter vad ögat ser.
-        Fortfarande mindre optimal än OFPS för samma antal.
+        **Jämnt slumpad (-r, -R):** väljer färger på måfå. En del hamnar tätt ihop och en del luckor blir kvar, så ett slumpat diagram behöver fler fält för samma resultat.
 
-        **Kvasislumpmässig rymdfyllande (-q / -Q):**
-        Lågdiskrepanssekvenser (Sobol-liknande) som fyller rymden jämnare
-        än äkta slump, utan OFPS iterativa kostnad.
-        -q i enhetsrymd, -Q i perceptuell rymd. En bra medelväg när OFPS
-        är för långsam.
+        **Kvasislumpad fyllande (-q, -Q):** följer en talserie som undviker klungor och stora luckor. Den är mycket snabb. Med -Q är den en bra utväg när OFPS tar för lång tid med en Förkonditioneringsprofil.
 
-        **Kubiskt rymdcentrerat gitter (-i / -I):**
-        Ett fast regelbundet gitter (varje fält omgivet av 8 grannar i ett
-        kubmönster). Deterministiskt och mycket jämnt, men oflexibelt —
-        bara vissa fältantal passar gittret. -i i enhetsrymd,
-        -I i perceptuell rymd.
-
-        De flesta bör låta detta stå på OFPS.
+        **BCC-gitter (rymdcentrerat kubiskt gitter) (-i, -I):** ett regelbundet rutnät med ytterligare en punkt mitt i varje cell. Mycket jämnt och snabbt; antalet fält kan avvika med några få från det du bad om.
       labels:
         - "OFPS — optimerad fjärrpunkt (rekommenderas)"
         - "Incremental Far Point (-t) — snabbare, mindre jämn"
@@ -367,117 +279,83 @@ parameters:
     "-A":
       name: "OFPS-adaption"
       tooltip_title: "OFPS-adaption (-A)"
-      tooltip_body: |-
-        Hur starkt OFPS böjer sin regel om jämn täckning för att följa
-        formen hos en förkonditioneringsprofil (-c). Bara meningsfullt när
-        OFPS är vald fältfördelning OCH en -c-profil är angiven.
+      tooltip_body: |
+        Hör till OFPS, standardsättet att sprida fälten över alla färger (se Fältfördelning). Det avgör vad "jämnt spridd" betyder: 0,0 är jämnt spridd i RGB- eller bläcktalen, 1,0 är jämnt spridd för ögat.
 
-        0.0 = ignorera profilen helt — ren jämn täckning i enhetsrymd,
-              som om ingen -c gavs.
-        1.0 = följ profilen fullt ut — koncentrera fält där profilen säger
-              att skrivarens gamut är intressant (dvs. formen hos den
-              faktiska färgrymden).
+        **Om du är osäker:** låt det vara av. ArgyllCMS väljer då själv ett bra värde, högre om du använder en Förkonditioneringsprofil (-c).
 
-        targen-standarden är 0.10 (mild) för en första omgång och 1.0 när
-        -c är angiven; ChromIQ låter detta stå på 0.10 om du inte
-        uttryckligen ändrar det — så slipper du en överraskande
-        beteendeväxling.
+        **När du skulle ändra det:** om ett diagram med en Förkonditioneringsprofil tar mycket lång tid eller aldrig blir klart. Prova 0,5 och sedan 0,0. Diagrammet blir då lättare att göra, men använder mindre av det som profilen vet. Med CMYK går ArgyllCMS inte under 0,5.
 
-        Öka mot 1.0 i förbättringsomgångar där du litar på den första
-        profilen och vill att det andra diagrammet tätt ska sampla
-        skrivarens verkliga gamut i stället för tomma hörn av enhetsrymden.
+        **Ett fel värde gör liten skada:** diagrammet går att använda i båda fallen, bara placeras fälten inte riktigt lika bra. Utan en Förkonditioneringsprofil vinner du inget på ett högt värde.
 
-        Bocka i rutan för att aktivera.
+        Det har ingen effekt med någon annan Fältfördelning.
     "-m":
       name: "Kubinre steg"
       tooltip_title: "Kubinre steg (-m)"
-      tooltip_body: |-
-        Lägger till ett regelbundet rutnät av fält *inuti* skrivarens
-        färgkub — N steg längs varje axel (N×N×N för RGB osv.). De kommer
-        *utöver* fälten du valt med -f, -g, -s och de andra räknarna.
+      tooltip_body: |
+        Lägger till ett regelbundet rutnät av färger. Talet är antalet steg för varje kanal (var och en av färgerna som din skrivare får uppgift om: rött, grönt och blått, eller varje bläck). Rutnätet innehåller alla blandningar av dem, från färgomfångets hörn till dess mitt.
 
-        Sätt till 0 (standard) för att hoppa över — nästan alltid rätt
-        val. OFPS täcker redan kubens inre effektivare.
+        **Om du är osäker:** låt det vara av eller på 0. För en vanlig profil täcker de jämnt spridda fälten färgerna med färre luckor.
 
-        **När du bör använda det:**
-          • Repeterbarhet mellan maskiner: ett fast rutnät är likadant
-            varje gång, oavsett vilka OFPS-placeringar targen valde —
-            det underlättar jämförelser av profiler mellan körningar.
-          • Diagnosdiagram med förutsägbara, namngivna kubpositioner.
+        **När du använder det:** när du behöver fasta färgvärden som är desamma i varje diagram, till exempel för att jämföra papper eller skrivare fält för fält.
 
-        **Typiska värden vid användning:** 3 – 6 (steg per axel). Talen växer
-        snabbt — 6 steg i RGB är 216 fält, 8 är 512.
+        **Antalet växer snabbt.** Med RGB ger 3 steg 27 fält, 6 steg ger 216 och 8 steg ger 512. Med CMYK ger 6 steg redan 1296. De ingår i det totala fältantalet; är de fler än totalen tillåter blir diagrammet större.
 
-        Bocka i rutan för att aktivera.
+        **Om du ställer in för många** kräver diagrammet mer papper och mer tid att mäta, och det blir färre fält kvar till de andra färgerna. Profilen tar ingen skada.
+
+        **Använd bara ett av de två rutnäten.** Om Kubytssteg (-M) också är på gör ArgyllCMS bara det rutnätet och utelämnar det här.
     "-M":
       name: "Kubytssteg"
       tooltip_title: "Kubytssteg (-M)"
-      tooltip_body: |-
-        Lägger till ett regelbundet rutnät av fält på *ytan* av skrivarens
-        färgkub — N steg per yta. Fälten hamnar på utsidan (primär- och
-        sekundärfärger, gamutkanten), inte i det inre.
+      tooltip_body: |
+        Lägger till ett regelbundet rutnät av färger som Kubinre steg (-m), men bara dess utsida. Det är de mest livfulla färgerna och de ljusaste och mörkaste; de mjukare blandningarna i mitten utelämnas.
 
-        Sätt till 0 (standard) för att hoppa över.
+        **Om du är osäker:** låt det vara av eller på 0. För en vanlig profil når de jämnt spridda fälten också ut till utsidan.
 
-        **När du bör använda det:**
-          • Du vill specifikt spika gamutgränsen och primär-/sekundär-
-            hörnen utan -m:s inre kostnad.
-          • Jämförelser av hur olika bläck/papper förskjuter gamuthöljet —
-            ytfält påverkas mest.
+        **När du använder det:** när du vill se hur långt färgerna hos en skrivare eller ett papper når, eller jämföra flera av dem.
 
-        **Typiska värden vid användning:** 4 – 8 steg per yta.
+        Talet är antalet steg för varje kanal (rött, grönt och blått, eller varje bläck). Med RGB ger 4 steg 56 fält, 6 steg ger 152 och 8 steg ger 296. De ingår i det totala fältantalet; är de fler än totalen tillåter blir diagrammet större.
 
-        Bocka i rutan för att aktivera.
+        **Om du ställer in för många** kräver diagrammet mer papper och mer tid att mäta, och det blir färre fält kvar till de andra färgerna. Profilen tar ingen skada.
+
+        **Använd bara ett av de två rutnäten.** Om Kubinre steg (-m) också är på gör ArgyllCMS bara det här rutnätet och utelämnar det andra.
     "-b":
       name: "BCC-gittersteg"
       tooltip_title: "BCC-gittersteg (-b)"
-      tooltip_body: |-
-        Lägger till fält på ett kubiskt rymdcentrerat (BCC-)gitter — tätare
-        än ett vanligt kubrutnät eftersom punkter ligger både på kubhörnen
-        och i kubcentrumen. N är antalet indelningar per axel.
+      tooltip_body: |
+        Lägger till ett regelbundet rutnät av färger med ytterligare en färg mitt i varje cell. Det fyller luckorna i ett vanligt rutnät, så att färgerna täcks jämnare.
 
-        Sätt till 0 (standard) för att hoppa över — detta är en nischratt.
+        **Om du är osäker:** låt det vara av eller på 0. En vanlig profil behöver det inte.
 
-        **När du bör använda det:**
-          • Du vill ha regelbundna, gitterjusterade fältpositioner men med
-            bättre packning än -m ger, utan att gå hela vägen till OFPS.
-          • Forsknings-/repeterbarhetsscenarier där själva BCC-strukturen
-            är poängen.
+        **När du använder det:** när du vill ha fasta färgvärden som är desamma i varje diagram, och en jämnare täckning än den som Kubinre steg (-m) ger.
 
-        **Obs:** detta är *stegräknar*-formen (lägger till i din fältlista);
-        för ett diagram vars *hela* fördelning är BCC, använd väljaren
-        "Fältfördelning" ovan och välj BCC-alternativet där.
+        Talet är antalet steg för varje kanal (rött, grönt och blått, eller varje bläck), utan de extra punkterna däremellan. Med RGB ger 3 steg 35 fält, 4 steg ger 91 och 5 steg ger 189. De ingår i det totala fältantalet; är de fler än totalen tillåter blir diagrammet större.
 
-        Bocka i rutan för att aktivera.
+        **Om du ställer in för många** kräver diagrammet mer papper och mer tid att mäta, och det blir färre fält kvar till de andra färgerna. Profilen tar ingen skada.
+
+        **Inte samma sak som gittret under Fältfördelning:** det här alternativet lägger till ett litet rutnät i ditt diagram. BCC-posterna under Fältfördelning (-i, -I) placerar alla återstående fält i diagrammet på det sättet.
   printtarg:
     "-i":
       name: "Mätinstrument"
       tooltip_title: "Mätinstrument (-i)"
-      tooltip_body: |-
-        Berättar för diagramgeneratorn vilken spektrofotometer du ska läsa
-        det utskrivna diagrammet med. Fältrutnätet byggs runt instrumentets
-        remsbredd, fältstorlek och avstånd — att ställa in detta rätt är
-        därför avgörande.
+      tooltip_body: |
+        Instrumentet som du ska mäta det utskrivna diagrammet med. Fältstorlek, remsbredd och avstånd görs för att passa det, så det här valet måste stämma. En remsa är en rad fält som instrumentet läser i en rörelse.
 
-          •  i1Pro / i1Pro 2 / i1Pro 3 — handhållen remsläsare, det
-             vanligaste valet. Läser en kolumn fält i ett svep.
+        **Om du är osäker:** titta på namnet som står på ditt instrument och välj samma här.
 
-          •  i1Pro 3 Plus — version av i1Pro 3 med större mätöppning.
-             Läser större fält, så betydligt färre ryms per ark (~5×
-             färre än vanlig i1Pro).
+        **Om du väljer fel instrument** passar diagrammet inte ditt. Remsor avvisas då eller fält läses fel, och diagrammet måste skrivas ut igen.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — instegsenhet.
-             Läser ett fält i taget på egen hand; med den valfria
-             mätskenan två och två (se Double density).
+        • **i1Pro / i1Pro 2 / i1Pro 3:** du för den för hand längs en remsa, och den läser alla remsans fält på vägen.
 
-          •  SpectroScan — XY-flatbäddsskanner. En motoriserad arm läser
-             varje fält individuellt och packar därmed betydligt fler
-             färger per ark än någon remsläsare.
+        • **i1Pro 3 Plus:** fungerar på samma sätt, men ser en större yta och behöver större fält. Bara ungefär en femtedel så många fält som för en i1Pro ryms på en sida.
 
-        Fel instrument ger ett diagram din enhet inte kan rikta in sig mot
-        eller läsa tillförlitligt — du ser \"patches not found\" eller
-        inriktningsfel vid mätning. I guidat läge anpassas layouten
-        automatiskt efter detta val.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** läser också hela remsor. Dess fält är stora, så få ryms på en sida. Med en mätskena (en skena som håller instrumentet på remsan) får du plats med ungefär dubbelt så många, se Double density.
+
+        • **SpectroScan:** ett motordrivet bord som själv går till varje fält. Fälten kan vara små, och många ryms på en sida.
+
+        • **CR30 (ChnSpec):** ett litet instrument som läser ett fält i taget. Du ställer det på ett fält och trycker på dess knapp; ChromIQ visar dig sedan nästa. En hel A4-sida rymmer ungefär 345 fält, så räkna med att det tar en stund. Om du ofta missar ett fält gör du fälten större än de 12 mm som de har från början. Bara ChromIQ kan läsa det här diagrammet, inte ArgyllCMS självt.
+
+        Om listan visar fler poster är det betainstrument som du har slagit på i Inställningar > Beta.
       labels:
         - "i1Pro / i1Pro 2 / i1Pro 3"
         - "i1Pro 3 Plus"
@@ -491,63 +369,37 @@ parameters:
     "-h":
       name: "Double density"
       tooltip_title: "Double density (-h)"
-      tooltip_body: |-
-        Ändrar fälttätheten per remsa i printtarg-layouten.
-        Den exakta innebörden beror på aktivt instrument:
+      tooltip_body: |
+        Vad det här alternativet gör beror på ditt instrument.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — fördubblar
-             antalet fält som ryms i varje mätremsa.
-             KRÄVER det fysiska mätskenetillbehöret; utan det kan enheten
-             inte träffa det tätare avståndet och läser fel.
+        **Om du är osäker:** låt det vara av, om du inte har mätskenan som beskrivs här.
 
-          •  SpectroScan — byter diagramlayouten från rektangulära till
-             sexkantiga fält. Sexkanter packas tätare, så ~14 % fler fält
-             per ark. Ingen extra hårdvara behövs.
+        **ColorMunki / i1Studio / ColorChecker Studio: smalare remsor.** Remsorna blir hälften så breda, så ungefär dubbelt så många fält ryms på en sida.
 
-        Har ingen effekt på i1Pro eller i1Pro 3 Plus och är normalt dolt
-        när någon av dem är vald.
+        Du behöver mätskenan för det här: en skena som håller instrumentet på remsan. För hand, utan den, är det svårt att hålla sig på en så smal remsa, och fält läses fel. Diagrammet måste då skrivas ut igen utan det här alternativet.
+
+        **SpectroScan: sexkantiga fält.** Fälten blir sexhörningar, som passar ihop utan att slösa plats. På A4 och Letter ryms ungefär en tiondel till en sjättedel fler fält. Inget annat behövs.
+
+        Med i1Pro-familjen har det ingen effekt, och alternativet är dolt.
     "-p":
       name: "Pappersstorlek"
       tooltip_title: "Pappersstorlek (-p)"
-      tooltip_body: |-
-        Anger måtten på varje ark i det utskrivna diagrammet. Diagrammet
-        fyller alltid sidan kant till kant: större papper rymmer fler
-        fält, vilket ger en mer detaljerad profil från färre ark.
+      tooltip_body: |
+        Storleken på arken som du ska skriva ut diagrammet på. Ett större ark rymmer fler fält, så du behöver färre ark för samma diagram.
 
-        Välj samma storlek du faktiskt ska skriva ut på, inklusive
-        orienteringen. Remsläsare (i1Pro-familjen) läser uppifrån och ner,
-        så:
+        **Om du är osäker:** välj storleken på papperet som du ska lägga i skrivaren, stående.
 
-          •  Stående: längre remsor, färre till antalet. Standardvalet.
+        • **Stående:** färre, längre remsor. Det är det vanliga valet.
 
-          •  Liggande (A4R, LetterR, 420×297…): kortare remsor, fler till
-             antalet. Använd detta när skrivaren matar liggande mer
-             tillförlitligt, eller när ett stående ark skulle placera
-             sista remsan för nära papperskanten.
+        • **Liggande:** fler, kortare remsor. Välj det om din skrivare tar papperet på det hållet, eller om långa remsor är svåra att läsa i en rörelse.
 
-        Välj "Anpassad" för att ange exakt bredd och höjd i millimeter när
-        ingen av de namngivna storlekarna passar ditt papper.
+        • **Anpassad:** skriv in bredd och höjd i millimeter om ditt papper inte finns i listan.
 
-        Ändrar du pappersstorlek uppdateras fältantal och sidantal i
-        kommandoförhandsvisningen automatiskt.
+        Med "Auto" på under Totalt fältantal följer antalet fält papperet. Med ett eget tal förblir antalet detsamma, och i stället ändras antalet sidor.
 
-        SKRIVARE FÖR FOTON I 4 × 6 TUM
-        Många av dem skriver inte ut exakt 4 × 6 tum (101,6 × 152,4 mm).
-        Vissa skriver ut 10 × 15 cm (100 × 150 mm), och vykortsskrivare
-        som Canon SELPHY skriver ut 100 × 148 mm. Välj den storlek som
-        skrivarens egen pappersinställning anger: 4 × 6 tum, 10 × 15 cm
-        eller Vykort. Om du är osäker, titta på vilka pappersstorlekar
-        dess utskriftsfönster erbjuder. Ett diagram som lagts ut för
-        något större papper än skrivaren tar skrivs ut med exakt 100 %
-        utan fråga när allt som inte får plats på papperet är tom
-        marginal, slutet av den tunna raden med liten text som
-        ArgyllCMS skriver längs kanten, eller de korta
-        linjalmarkeringarna. Skulle mer skäras bort säger ChromIQ till
-        och förklarar varför. Genom utskriftsfönstret i macOS eller
-        Windows skrivs diagrammet då inte ut; med ChromIQs egen
-        utskrift kan du skriva ut det ändå, utan den delen. Bäst är
-        att lägga ut diagrammet igen för det mindre papperet: välj det
-        papperet här och skapa diagrammet igen.
+        **Små fotoskrivare (4 × 6 tum):** många skriver inte ut exakt 4 × 6 tum (101,6 × 152,4 mm). En del skriver ut 10 × 15 cm (100 × 150 mm), och vykortsskrivare som Canon SELPHY skriver ut 100 × 148 mm. Titta på pappersstorlekarna i skrivarens utskriftsdialog och välj samma här.
+
+        **Om du väljer fel** och en del av diagrammet skulle skäras bort säger ChromIQ till innan det skriver ut. Välj då det mindre papperet här och generera diagrammet igen.
       labels:
         - "A2 stående (420 × 594 mm)"
         - "A2 liggande (594 × 420 mm)"
@@ -570,225 +422,225 @@ parameters:
     "-t":
       name: "TIFF-utdata-DPI"
       tooltip_title: "TIFF-upplösning (-t)"
-      tooltip_body: |-
-        Utdataupplösning för TIFF-rasterdiagramfilerna.
-        300 DPI rekommenderas för remsläsande instrument och ger en bra
-        balans mellan filstorlek och fältskärpa.
-        Använd 200 DPI för mycket stora diagram för att minska
-        filstorleken.
-        Högre värden (600+) behövs sällan och ger stora filer.
+      tooltip_body: |
+        Hur fint diagrammet ritas, i punkter per tum (dpi), och hur exakt dess färger lagras.
+
+        **Om du är osäker:** ta 300 dpi och 8-bit.
+
+        **Upplösning:** 300 dpi är rätt för nästan alla. Fält är jämna ytor med en enda färg, så ett högre tal gör inte mätningen bättre, bara filen större. Om filerna till ett stort diagram blir för stora räcker 200 dpi också.
+
+        **8-bit eller 16-bit:** 8-bit lagrar varje färgkanal i 256 steg, vilket alla program och drivrutiner godtar. 16-bit lagrar mycket finare steg, och filen är dubbelt så stor före komprimering. Välj 16-bit bara om programmet du skriver ut från verkligen skickar vidare 16-bitarsbilder. Annars vinner du inget.
     "-L":
       name: "Undertryck vänster klämkant"
       tooltip_title: "Undertryck vänster klämkant (-L)"
-      tooltip_body: |-
-        Tar bort klämkantremsan på vänster sida och vinner ~15 mm
-        sidbredd för extra fältkolumner.
-        Aktivera om du inte använder en fysisk pappersklämma.
-        Alla värden i fältdatabasen förutsätter att detta är PÅ.
+      tooltip_body: |
+        Utelämnar den tomma kanten som ArgyllCMS håller fri på arkets vänstra sida för i1Pro-familjen. Kanten är tänkt för en diagramhållare vars klämma griper om papperet där.
+
+        **Om du är osäker:** låt det vara på. Du vinner då ungefär 16 till 20 mm bredd, beroende på marginalen, och fler fält ryms på sidan.
+
+        **Stäng av det** om du lägger diagrammet i en hållare eller på en linjalplatta med klämma. Annars kan klämman täcka de första fälten, och du måste skriva ut diagrammet igen.
+
+        Det gäller bara i1Pro-instrumenten och är dolt för de andra.
     "-a":
       name: "Fältstorleksskala"
       tooltip_title: "Fältstorleksskala (-a)"
-      tooltip_body: |-
-        Skalar fält- och mellanfältsmåtten likformigt.
-        1.0 är standard (instrumentoptimerad storlek).
-        Öka till 1.5–2.0 på grova / texturerade papper där instrumentet
-        behöver en större mätyta.
-        Under 1.0 ryms fler fält per sida, men det kan ge läsfel på vissa
-        instrument.
-        Obs: ett annat värde än standard utlöser en löpande binärsöknings-
-        omberäkning i stället för det snabba tabelluppslaget.
+      tooltip_body: |
+        Gör fälten större eller mindre, tillsammans med listerna mellan dem. 1,0 är storleken som ArgyllCMS har tänkt för ditt instrument.
+
+        **Om du är osäker:** låt värdet som ChromIQ ställer in stå kvar. För i1Pro, i1Pro 2 och i1Pro 3 är det normalt 0,95, lite mindre, så att mer ryms på sidan bredvid den breda marginalen. Du kan välja det under "i1Pro-marginal och fältskala (Guidat, och Manuellt med printtarg)" i Inställningar. För alla andra instrument, även i1Pro 3 Plus, är det 1,0.
+
+        **Större, till exempel 1,2 till 1,5:** när fält ofta läses fel, eller på strävt papper, canvas och tyg, där en större yta ger en stadigare avläsning. Färre fält ryms på en sida.
+
+        **Mindre:** fler fält ryms på en sida, men det blir svårare för instrumentet att skilja det ena från det andra, och du måste föra det mer exakt. Om remsor då avvisas går du tillbaka till en större storlek och skriver ut diagrammet igen.
+
+        Med ett ovanligt värde måste ChromIQ räkna ut fältantalet genom att prova sig fram, så förhandsvisningen kan ta lite längre tid.
     "-m":
       name: "Marginal (mm)"
       tooltip_title: "Marginal (-m / -M)"
-      tooltip_body: |-
-        Anger marginalen i millimeter för både utskriftsytan (-m) och
-        TIFF-filmåtten (-M).  Båda hålls synkroniserade.
-        6 mm matchar de flesta skrivares minimimarginaler.  Minska bara om
-        din skrivare klarar kantlös utskrift.
+      tooltip_body: |
+        Hur mycket papper som förblir tomt på varje sida av diagrammet, i millimeter. Knappt någon skrivare når arkets kant, och ett instrument behöver lite papper att glida på före och efter en remsa.
 
-        Att välja en i1Pro / i1Pro 2 / i1Pro 3 / i1Pro 3 Plus höjer detta
-        automatiskt till 10 mm, så att remsläsaroptiken inte glider ut på
-        den bara papperskanten (fel som "not enough patches read").
-        Byte till ColorMunki / SpectroScan återställer den till 6 mm.
-        Ett eget värde (annat än 6 eller 10) bevaras vid instrumentbyten.
+        **Om du är osäker:** låt värdet som ChromIQ ställer in för ditt instrument stå kvar.
+        • i1Pro / i1Pro 2 / i1Pro 3: normalt 10 mm. Med mindre kan slutet av en remsa ligga så nära kanten att instrumentet glider av papperet. Du kan välja det här värdet i Inställningar.
+        • CR30: 5 mm.
+        • De andra: 6 mm.
 
-        Fält-per-sida-uppslagstabeller finns bara för 6 och 10 mm — andra
-        värden utlöser en löpande binärsökningsomberäkning.
+        När du byter instrument ställer ChromIQ in värdet som passar. Ett eget tal förblir som det är, om det inte är 5, 6 eller 10: det är ChromIQ:s egna värden, och de ändras med instrumentet.
+
+        **Mindre:** fler fält ryms, men din skrivare kan skära bort de yttersta. Kontrollera den första utskriften.
+
+        **Större:** när utskriften skärs av, eller när remsor misslyckas nära papperets kant. Färre fält ryms på en sida.
+
+        TIFF-filen har alltid papperets fulla storlek, med den här marginalen inräknad. För andra värden än 6 och 10 mm räknar ChromIQ ut fältantalet genom att prova sig fram, vilket kan ta en stund.
     "-r":
       name: "Behåll fältordning (blanda inte)"
-      tooltip_title: "Ingen randomisering (-r)"
-      tooltip_body: |-
-        Som standard randomiserar printtarg fältpositionerna för att
-        minska artefakter från mätvärden som ändras långsamt under en
-        mätning.  Aktivera denna flagga
-        bara om du testar en specifik fältsekvens eller om ditt instrument
-        kräver ordnade fält.
+      tooltip_title: "Behåll fältordning (-r)"
+      tooltip_body: |
+        Normalt blandas fälten på arket. Med det här alternativet ligger de kvar i den ordning de gjordes, så att liknande färger hamnar bredvid varandra.
+
+        **Om du är osäker:** låt det vara av. Den blandade ordningen hjälper på tre sätt:
+        • Fält bredvid varandra skiljer sig tydligt, så instrumentet kan avgöra var ett slutar och nästa börjar.
+        • ArgyllCMS kan märka när du läser fel remsa, eller läser en baklänges.
+        • Om skrivaren skriver ut en del av arket lite annorlunda sprids felet över alla färger i stället för att drabba en enda.
+
+        **När du kan slå på det:** när du vill jämföra arket med ögat, eller behöver en fast ordning för ett eget test. Läs då varje remsa åt samma håll, eftersom det inte längre är tillförlitligt att läsa fram och tillbaka.
+
+        Diagram för en kalibrering behåller alltid sin ordning; det ser ChromIQ till.
     "-b":
       name: "Tvinga S/V-mellanfält"
       tooltip_title: "Tvinga S/V-mellanfält (-b)"
-      tooltip_body: |-
-        Tvingar mellanfälten mellan remsorna att vara svartvita i stället
-        för färgade.  Påverkar inte fältantalet eller layoutgeometrin.
+      tooltip_body: |
+        ArgyllCMS lägger smala lister, som kallas mellanfält, mellan fälten i en remsa, så att instrumentet ser var ett fält slutar och nästa börjar. Normalt är de färgade. Det här alternativet gör dem svartvita.
 
-        Har ingen effekt när "Inga mellanfält" (-n) är aktiverat — detta
-        alternativ är då nedtonat och utelämnas ur printtarg-kommandot.
+        **Om du är osäker:** låt det vara av. ArgyllCMS rekommenderar färgade mellanfält, eftersom de oftast skiljer sig bättre från fälten.
+
+        **När du kan prova det:** om remsor ofta avvisas trots att du för instrumentet noggrant, och de färgade mellanfälten ser för lika ut fälten bredvid dem på ditt papper.
+
+        Det ändrar varken fälten eller hur många som ryms på en sida. Det är gråtonat när "Inga mellanfält" (-n) eller "Tvinga färgade mellanfält" (-c) är på.
     "-P":
       name: "Begränsa inte remslängd"
       tooltip_title: "Begränsa inte remslängd (-P)"
-      tooltip_body: |-
-        Som standard begränsar printtarg remslängden så att varje remsa
-        ryms inom papperet utan spill.  Denna flagga tar bort gränsen och
-        tillåter mycket långa remsor.
-        Användbart för smalt rullpapper eller när du vill ha så få remsor
-        som möjligt för ett givet fältantal.
-        Varning: vid högt fältantal kan remsor sträcka sig utanför
-        papperskanten — kontrollera den genererade TIFF-filen före
-        utskrift.
+      tooltip_body: |
+        För i1Pro-familjen avslutar ArgyllCMS en remsa vid en bestämd längd: ungefär 240 mm fält, vilket är vad som ryms på linjalen till en i1Pro, och 220 mm för i1Pro 3 Plus, trots att dess egen linjal är längre. Med det här alternativet får remsorna vara så långa som papperet tillåter.
+
+        **Om du är osäker:** låt det vara av.
+
+        **När du använder det:** på papper som är längre än A4, till exempel A3 eller A2, om du kan föra instrumentet över hela längden, till exempel längs en längre linjal. Fler fält ryms då på en sida. På A4 finns inte mycket att vinna.
+
+        **Vad du bör tänka på:** en lång remsa måste läsas i en enda jämn rörelse. Hamnar du utanför linjen måste hela remsan läsas om. En utskrift blir aldrig större än papperet.
+
+        Det har ingen effekt på ColorMunki-familjen och SpectroScan, eftersom ArgyllCMS inte sätter någon sådan gräns för dem.
     "-N":
       name: "N-kanals-TIFF (>4 bläck)"
       tooltip_title: "N-kanals-TIFF (-N)"
-      tooltip_body: |-
-        För skrivare med fler än 4 bläckkanaler (t.ex. CMYK plus extra
-        dekorfärger): standard-TIFF stöder bara upp till 4 kanaler.  Denna
-        flagga får printtarg att koda de extra kanalerna i TIFF:ens
-        alfakanalplatser, så att alla bläckvärden bevaras i en enda fil.
+      tooltip_body: |
+        Bara för diagram med fler än fyra bläck. Det ändrar en märkning i TIFF-filen, inte bläcken i den.
 
-        Aktivera bara om din skrivardrivrutin eller RIP förväntar sig en
-        flerkanals-TIFF.  För vanlig RGB- eller CMYK-profilering behöver
-        du inte detta alternativ.
+        **Om du är osäker:** låt det vara av. ChromIQ:s egen utskrift behöver det inte.
+
+        **Varje bläck skrivs till filen i båda fallen.** En TIFF-fil har inget standardsätt att namnge ett femte, sjätte eller sjunde bläck. Det här alternativet märker de extra som "alfakanaler", vilket är vad en del utskriftsprogram letar efter.
+
+        **När du kan slå på det:** bara om instruktionerna till ditt utskriftsprogram (RIP) säger att de extra bläcken ska märkas så.
+
+        **Om du slår på det i onödan** tar en del program de extra bläcken för genomskinlighet, och diagrammet skrivs ut fel. Stäng då av det, gör om diagrammet och skriv ut det en gång till.
     "-K":
       name: "Använd kalibreringsfil"
-      tooltip_title: "Använd kalibrering på fälten (-K)"
-      tooltip_body: |-
-        Använd detta när din skrivare saknar inbyggt kalibreringssystem,
-        dvs. skrivardrivrutinen eller RIP:en kan inte själv tillämpa en
-        kalibreringskurva.
+      tooltip_title: "Använd kalibreringsfil (-K)"
+      tooltip_body: |
+        En kalibrering jämnar ut skrivaren innan en profil görs: lika stora steg i talen ger då lika stora steg på papperet. Den sparas i en liten fil som slutar på .cal. Med det här alternativet ändrar ChromIQ varje fält enligt kurvorna i den filen, så att det utskrivna diagrammet redan visar den kalibrerade skrivaren.
 
-        Du kör först Argylls printcal för att skapa en .cal-fil som
-        beskriver hur skrivaren lineariseras.  Den .cal-filen anger du
-        här: printtarg räknar varje fältfärgvärde genom kalibrerings-
-        kurvorna innan diagrammet genereras, så att det utskrivna
-        diagrammet redan återspeglar kalibrerat enhetsbeteende.
-        .cal-filen registreras också i diagrammet, så att profilens
-        bläckgränser beräknas utifrån de verkliga bläckmängderna.
+        **Om du är osäker:** låt det vara av. Du behöver det bara om du har gjort en kalibrering för den här skrivaren och det här papperet. Nästan ingen som skriver ut foton genom den vanliga skrivardrivrutinen behöver göra det.
 
-        **När du har byggt profilen klickar du på Använd kalibrering.**
-        ArgyllCMS colprof för inte in kalibreringen i profilen.
-        Använd kalibrering (applycal) gör det, så att varje utskrift
-        genom den kalibrerade profilen också blir kalibrerad.  Utan det
-        går dina utskrifter ut okalibrerade.
+        **Har du en kalibreringsfil? Då är det här det säkra valet** av de två, så länge du inte själv har läst in den filen i din skrivare eller dess utskriftsprogram (en RIP). Bara om du har gjort det använder du "Bädda endast in kalibrering" (-I) i stället. De två kan inte vara på samtidigt.
 
-        **Typisk användning:** skrivbordsbläckstråleskrivare utan inbyggd
-        linearisering, styrda direkt från en TIFF utan mellanliggande RIP.
+        **Viktigt, när du har byggt profilen:** klicka på Använd kalibrering på flik 4 (Kalibrering & profil), och installera och använd den nya profilen som det skapar (calibrated.icc). ArgyllCMS lägger inte in kalibreringen i profilen av sig självt. Utan det här steget är dina utskrifter inte kalibrerade, och färgerna stämmer inte.
 
-        Utesluter "Bädda in kalibrering" (-I): bara ett kalibrerings-
-        alternativ kan vara aktivt åt gången.
+        Kalibreringen noteras också i diagrammet, så att profilens bläckgränser räknas ut på de verkliga bläckmängderna.
+
+        När du lägger ut diagrammet med ChromIQ-layoutmotorn heter samma val "Tillämpa och bädda in (-K)".
     "-I":
       name: "Bädda endast in kalibrering"
-      tooltip_title: "Bädda in kalibrering utan att använda den (-I)"
-      tooltip_body: |-
-        Använd detta när din skrivare eller RIP redan tillämpar en
-        kalibreringskurva själv, till exempel en produktions-RIP med egen
-        lineariserings-LUT, eller en skrivare med inbyggd densitets-
-        kalibrering.
+      tooltip_title: "Bädda endast in kalibrering (-I)"
+      tooltip_body: |
+        En kalibrering jämnar ut skrivaren innan en profil görs: lika stora steg i talen ger då lika stora steg på papperet. Den sparas i en liten fil som slutar på .cal. Med det här alternativet noteras filen bara i diagrammet. Inget fält ändras.
 
-        I så fall vill du inte att printtarg räknar om fältvärdena (det
-        sköter skrivaren själv), men du vill att colprof känner till
-        kalibreringen.  -I bäddar in .cal-filen i .ti2-utdata enbart som
-        metadata och lämnar alla fältvärden orörda.
+        **Om du är osäker:** låt det vara av. Du behöver det bara om du har gjort en kalibrering för den här skrivaren och det här papperet.
 
-        **Klicka inte på Använd kalibrering för profilen efteråt.**
-        Skrivaren tillämpar redan kalibreringen, och att även föra in
-        den i profilen skulle korrigera färgen två gånger.
+        **När du använder det:** bara om du själv har läst in kalibreringen i din skrivare eller dess utskriftsprogram (en RIP), så att varje utskrift redan korrigeras där. Fälten får då inte ändras också. ArgyllCMS vill ändå känna till kalibreringen, för att räkna ut profilens bläckgränser på de verkliga bläckmängderna.
 
-        **Typisk användning:** professionella bläckstråle-RIP:ar (t.ex. EFI
-        Fiery, Wasatch, ColorBurst) eller skrivare med inbyggd
-        linearisering som är aktiv under profileringsutskriften.
+        **Är du inte säker på om din skrivare gör det?** Då gör den det inte: ingenting använder filen om du inte har läst in den där. Använd "Använd kalibreringsfil" (-K) i stället. De två kan inte vara på samtidigt.
 
-        Utesluter "Använd kalibrering" (-K): bara ett kalibrerings-
-        alternativ kan vara aktivt åt gången.
+        **Klicka inte på Använd kalibrering för profilen efteråt.** Skrivaren tillämpar redan kalibreringen, och om den läggs in i profilen också korrigeras färgen två gånger.
+
+        När du lägger ut diagrammet med ChromIQ-layoutmotorn heter samma val "Bädda bara in (-I)".
     "-C":
       name: "Stäng av TIFF-komprimering"
       tooltip_title: "Stäng av TIFF-komprimering (-C)"
-      tooltip_body: |-
-        Skriver okomprimerade TIFF-filer i stället för standard-LZW-
-        komprimeringen.  Okomprimerade filer är större men universellt
-        kompatibla med alla RIP:ar och skrivardrivrutiner.
-        Aktivera om ditt utskriftsflöde vägrar eller förstör komprimerade
-        TIFF-filer.
+      tooltip_body: |
+        Sparar diagramfilerna utan att göra dem mindre. Normalt packar ArgyllCMS dem med LZW, en metod som inte förlorar något: färgerna är exakt desamma i båda fallen.
+
+        **Om du är osäker:** låt det vara av. Nästan alla program öppnar packade TIFF-filer.
+
+        **När du kan slå på det:** om programmet eller RIP:en som du skriver ut från inte godtar diagrammet, eller visar det skadat. Filerna blir då större, men utskriften är densamma.
     "-D":
       name: "8-bit dithering från 16-bit"
       tooltip_title: "Dithra 8-bit-utdata (-D)"
-      tooltip_body: |-
-        Använder feldiffusions-dithering vid generering av en 8-bit-TIFF
-        för att skala ner från intern 16-bit-precision.  Det minskar
-        ränder (banding) i mjuka övergångar som annars skulle uppstå av
-        kvantisering.
-        Har bara effekt när 8-bit-TIFF-utdata är valt.
+      tooltip_body: |
+        En 8-bitarsfil har 256 steg för varje färgkanal. Om ett fält behöver ett värde mellan två steg blandar det här alternativet de två närmaste stegen i ett fint punktmönster, så att fältet i genomsnitt blir rätt. Utan det avrundas värdet till närmaste steg.
+
+        **Om du är osäker:** låt det vara av. Avrundningen är mycket liten, och ChromIQ sparar det avrundade värdet med diagrammet, så profilen vet vad som verkligen skrevs ut.
+
+        Det fina mönstret kan också arbeta mot dig: skrivaren lägger sitt eget punktmönster ovanpå, och de två tillsammans kan göra fälten ojämna. Många skrivare vinner inget på det.
+
+        Det har ingen effekt med 16-bitarsfiler, som redan har tillräckligt många steg.
     "-U":
       name: "Undertryck CUPS-färghanteringshuvud"
       tooltip_title: "Undertryck CUPS-CMM-huvud (-U)"
-      tooltip_body: |-
-        Tar bort kommentaren 'cupsJobTicket: cups-disable-cmm' från
-        PostScript- och EPS-utdatafiler.  Vissa CUPS-versioner reagerar
-        olika på denna kommentar.
-        Alternativet gäller bara PS-/EPS-utdata och påverkar inte TIFF-
-        filer.  Aktivera bara om oväntad färghantering tillämpas vid
-        utskrift.
+      tooltip_body: |
+        Utelämnar en rad i PostScript- och EPS-filer som ber utskriftssystemet (CUPS) att inte ändra färgerna.
+
+        **I ChromIQ har det ingen effekt:** ChromIQ gör alltid TIFF-diagram, och de innehåller inte den raden. Alternativet finns här bara för att ArgyllCMS har det. Låt det vara av.
+
+        För att skriva ut ett diagram utan färgändringar använder du utskriftsinställningarna som ChromIQ visar när du skriver ut.
     "-R":
       name: "Randomiseringsfrö"
       tooltip_title: "Randomiseringsfrö (-R)"
-      tooltip_body: |-
-        Anger startvärdet (fröet) för fältrandomiserings-algoritmen.
-        Samma frö med samma fältantal ger alltid samma diagramlayout —
-        diagram blir därmed helt reproducerbara.
-        Användbart för forskning eller när du senare behöver återskapa
-        ett identiskt diagram.
-        Har ingen effekt när "Behåll fältordning" (-r) är aktiverat.
+      tooltip_body: |
+        Fälten blandas slumpmässigt på arket. Fröet är talet som slumpen utgår från: samma tal ger samma ordning igen.
+
+        **Om du är osäker:** låt det vara av. ArgyllCMS tar då ett nytt tal varje gång, skriver ut det på diagrammet och sparar det i diagramfilen.
+
+        **När du använder det:** när du behöver exakt samma diagram en andra gång. Skriv in talet från det första diagrammet. Fälten, papperet, instrumentet och alla layoutinställningar måste också vara desamma; annars ändras ordningen trots fröet.
+
+        Ett diagram som du redan har gjort kan du helt enkelt skriva ut igen. För det behöver du inget frö.
+
+        Det har ingen effekt när "Behåll fältordning (blanda inte)" (-r) är på.
     "-Q":
       name: "Kvantiseringsbitar"
       tooltip_title: "Kvantisera fältvärden (-Q)"
-      tooltip_body: |-
-        Avrundar alla fältfärgvärden till angivet bitdjup innan diagrammet
-        genereras.  Till exempel avrundar -Q 8 alla värden till 8-bitars
-        precision (256 nivåer).
-        Använd detta när din skrivarkedja ger banding vid ett visst
-        bitdjup och du vill testa på exakt den precisionsnivån.
+      tooltip_body: |
+        Avrundar alla fälts färgvärden till det som ditt sätt att skriva ut verkligen kan skicka vidare, och sparar de avrundade värdena med diagrammet. Profilen byggs då av värdena som nådde skrivaren.
+
+        **Om du är osäker:** låt det vara av. ArgyllCMS avrundar då av sig självt så att det passar TIFF-filen: till 8 bitar för en 8-bitarsfil, och till 16 bitar för en 16-bitarsfil eller en med dithering.
+
+        Talet anges i bitar: 8 bitar är 256 steg för varje kanal (rött, grönt och blått, eller varje bläck), 16 bitar är 65 536.
+
+        **När du använder det:** om du gör 16-bitarsdiagram men skrivardrivrutinen eller ditt utskriftsprogram (RIP) bara skickar vidare 8 bitar. Välj då 8.
+
+        **Om du väljer fel:** 8 i stället för 16 gör en skillnad som du knappast kommer att hitta. Tal under 8 gör färgerna grövre och profilen mindre exakt; de är bara till nytta för experiment.
     "-A":
       name: "Mellanfältsskala"
       tooltip_title: "Endast-mellanfältsskala (-A)"
-      tooltip_body: |-
-        Tillämpar en extra skalfaktor enbart på mellanfältsstaplarna, utan
-        att ändra fältmåtten som satts med -a.
-        Värden över 1.0 gör mellanfälten bredare; under 1.0 smalare.
-        Användbart för instrument som behöver extra avstånd mellan remsor,
-        eller för att vinna utrymme genom att smalna av mellanfälten medan
-        fältstorleken hålls konstant.
+      tooltip_body: |
+        Gör de smala listerna mellan fälten i en remsa (mellanfälten) längre eller kortare. Fälten behåller storleken som ställts in under Fältstorleksskala. 1,0 är normal storlek.
 
-        Har ingen effekt när "Inga mellanfält" (-n) är aktiverat — detta
-        alternativ är då nedtonat och utelämnas ur printtarg-kommandot.
+        **Längre, över 1,0:** om remsor avvisas för att instrumentet inte ser var ett fält slutar och nästa börjar. Färre fält ryms då i en remsa.
+
+        **Kortare, under 1,0:** några fler fält ryms i en remsa, men instrumentet kan missa övergången från ett fält till nästa.
+
+        **Om du är osäker:** låt det vara av.
+
+        Det är gråtonat när "Inga mellanfält" (-n) är på. SpectroScan har inga mellanfält, så där gör det ingen skillnad.
     "-n":
       name: "Inga mellanfält"
       tooltip_title: "Inga mellanfält (-n)"
-      tooltip_body: |-
-        Tar bort alla mellanfältsstaplar mellan fält och remsor.
-        Mellanfält hjälper normalt instrumentet att känna igen remsgränser
-        och -riktning.
-        Stäng av dem bara om ditt mätarbetsflöde uttryckligen inte bygger
-        på dem (t.ex. vissa flatbäddsskanner-uppsättningar).
+      tooltip_body: |
+        Utelämnar listerna mellan fälten (mellanfälten), så att det ena fältet rör vid nästa. Fler fält ryms då i en remsa.
 
-        När aktiverat stängs "Tvinga S/V-mellanfält" (-b) och
-        "Mellanfältsskala" (-A) av automatiskt — båda gäller ju bara
-        mellanfält.
+        **Om du är osäker:** låt det vara av. Mellanfälten visar instrumentet var ett fält slutar. Utan dem kan två liknande fält bredvid varandra tas för ett, och remsan avvisas eller läses fel.
+
+        **När det kan fungera:** med ett litet diagram vars fält är blandade. ArgyllCMS avråder från det för diagram med fler än 200 fält, och när fälten behåller sin ordning.
+
+        Medan det här är på är "Tvinga S/V-mellanfält" (-b), "Tvinga färgade mellanfält" (-c) och "Mellanfältsskala" (-A) gråtonade, eftersom det inte finns några mellanfält kvar att ändra.
     "-c":
       name: "Tvinga färgade mellanfält"
       tooltip_title: "Tvinga färgade mellanfält (-c)"
-      tooltip_body: |-
-        Tvingar mellanfältsytorna mellan fälten att ritas i färg i stället
-        för standarden (som beroende på instrumentprofilen kan vara
-        svartvit).  Kan förbättra remsidentifieringen på vissa färgbläck-
-        stråleskrivare där svarta mellanfält har låg kontrast mot mörka
-        fält.
+      tooltip_body: |
+        Ber ArgyllCMS om färgade lister (mellanfält) mellan fälten i en remsa.
+
+        **Om du är osäker:** låt det vara av. Färgade mellanfält är redan vad ArgyllCMS gör för instrument som läser remsor, så ett sådant diagram ändras inte av att du slår på det här. För en skrivare med bara en gråkanal förblir mellanfälten svartvita i alla fall.
+
+        Det är gråtonat när "Inga mellanfält" (-n) är på. Vill du ha svartvita lister i stället använder du "Tvinga S/V-mellanfält" (-b).
   colprof:
     "-D":
       name: "Profilbeskrivning"

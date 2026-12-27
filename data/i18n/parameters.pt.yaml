@@ -4,29 +4,23 @@ parameters:
     "-d":
       name: "Tipo de dispositivo"
       tooltip_title: "Tipo de dispositivo (-d)"
-      tooltip_body: |-
-        Define a combinação de corantes do dispositivo de saída.
+      tooltip_body: |
+        Diz ao ArgyllCMS que tintas (ou que luz, no caso de um ecrã) o seu dispositivo usa. Cada amostra, ou seja, cada campo de cor da carta, é misturada a partir delas.
 
-        **Os espaços de impressão são subtrativos:** valor do dispositivo 0 =
-        branco (sem tinta), máximo = preto (tinta plena).  Os espaços de
-        vídeo/ecrã são aditivos: valor 0 = preto, máximo = branco.
+        **Na dúvida:** escolha Impressão RGB. É o certo para quase todas as impressoras fotográficas de secretária, também para uma com oito ou dez tintas: o controlador da impressora recebe cores RGB e mistura ele próprio as tintas.
 
-        **Escolhas comuns:**
-          • Impressão cinzenta (-d 0) — impressora monocanal em tons de
-                                        cinzento
-          • Vídeo cinzento (-d 1)     — ecrã/monitor monocanal
-          • Impressão RGB (-d 2)      — jato de tinta RGB padrão
-                                        (predefinição, recomendado)
-          • Vídeo RGB (-d 3)          — ecrã/monitor RGB
-          • CMYK (-d 4)               — jato de tinta de quadricromia ou
-                                        máquina offset
-          • CMY (-d 5)                — três cores, sem canal preto
-                                        separado
+        **As escolhas habituais:**
+        • Impressão RGB (-d2): uma impressora a que envia imagens RGB, através do seu controlador normal.
+        • CMYK (-d4): uma impressora ou um RIP (software de impressão especial) a que envia quatro quantidades de tinta: ciano, magenta, amarelo e preto. Defina também um Limite total de tinta (-l), senão algumas amostras recebem até 400 % de tinta.
+        • CMY (-d5): três tintas, sem um preto separado.
+        • Impressão cinzenta (-d0): um só canal de cinzento.
+        • Vídeo cinzento e Vídeo RGB (-d1, -d3): ecrãs e projetores, não impressoras.
 
-        As opções 6–15 são para jatos de tinta multicanal especiais com
-        tintas adicionais (ciano/magenta claro, laranja, verde, violeta,
-        etc.).  Use -D (especialistas) para afinar o conjunto de corantes
-        se necessário.
+        **As listas de tintas mais longas** são para uma impressora ou um RIP que lhe permita controlar cada tinta extra, como laranja, verde ou ciano claro. O ArgyllCMS consegue criar e medir essas cartas, mas só cria perfis de impressora para RGB, CMY e CMYK. Para mais de quatro tintas precisa também de "Motor de perfis ChromIQ (beta)" em Preferências > Beta.
+
+        **O que significam os números:** em RGB, 0/0/0 é preto e os valores máximos são o branco do papel. Em CMYK, CMY, impressão cinzenta e nas listas de tintas é ao contrário: 0 é o papel sem tinta, e os valores máximos são tinta plena.
+
+        **Se escolher mal,** a carta não pode ser impressa como previsto e o seu perfil não serve para nada. Tem então de criar e imprimir uma carta nova.
       labels:
         - "Impressão cinzenta"
         - "Vídeo cinzento"
@@ -47,21 +41,16 @@ parameters:
     "-D":
       name: "Corante +/−"
       tooltip_title: "Adicionar/remover corante (-D)"
-      tooltip_body: |-
-        Modifica o conjunto de corantes definido pelo Tipo de dispositivo
-        (-d), adicionando ou removendo um corante específico.  Se o
-        corante escolhido já está no conjunto é removido; se falta, é
-        adicionado.
+      tooltip_body: |
+        Acrescenta uma tinta ao conjunto escolhido em Tipo de dispositivo (-d), ou retira uma: uma tinta que já esteja no conjunto é retirada, uma que não esteja é acrescentada.
 
-        **Usos típicos:**
-          • Adicionar laranja (-D 5) ao CMYK padrão para gama estendida
-          • Adicionar ciano claro (-D 11) / magenta claro (-D 12) ao CMYK
-            para gradações mais suaves nas luzes
+        **Na dúvida:** deixe desligado. Com Impressão RGB nunca precisa disto.
 
-        Ative várias posições para empilhar corantes adicionais (cada
-        posição ativada revela a seguinte, até 11 alterações no total).
+        **Quando precisa:** só se a sua impressora ou RIP (software de impressão especial) lhe permitir controlar cada tinta, e nenhuma entrada da lista Tipo de dispositivo tiver exatamente as suas tintas. Um exemplo é CMYK mais laranja apenas: escolha CMYK, e depois Laranja aqui.
 
-        Deixe desligado para os tipos de dispositivo padrão 0–5.
+        Cada corante que liga abre mais uma linha, até 11 no total.
+
+        **Não use isto com Impressão RGB.** Uma impressora RGB esconde as suas tintas por trás do controlador, por isso não há nada para acrescentar, e o ArgyllCMS para então com um erro em vez de criar uma carta.
       labels:
         - "Aditivo"
         - "Ciano"
@@ -86,295 +75,198 @@ parameters:
     "-f":
       name: "Número total de amostras"
       tooltip_title: "Número total de amostras (-f)"
-      tooltip_body: |-
-        Define o número total de amostras de cor.  Mais amostras = perfil
-        mais preciso, mas mais tempo de impressão e medição.
-        Intervalos típicos para jato de tinta RGB:
-          • Teste rápido:   400–600
-          • Padrão:         800–1200
-          • Alta qualidade: 1500–2000
-          • Altíssima:      2500–3000
+      tooltip_body: |
+        Quantas amostras (campos de cor) tem a carta inteira. Mais amostras descrevem a sua impressora com mais detalhe, mas gastam mais papel, mais tinta e mais tempo a medir.
 
-        **Auto (ao lado do campo numérico):** se marcado, o número de amostras
-        é calculado em tempo real a partir do papel, instrumento, double
-        density, margem esquerda, escala de amostra, margem e do campo
-        Páginas na secção printtarg — escolhendo o maior valor que
-        preenche exatamente esse número de folhas sem espaços vazios.  O
-        campo fica desativado enquanto o Auto está ativo e mostra a
-        estimativa atual.  Para disposições personalizadas (escala de
-        amostra ou margem não predefinidas), o Auto faz uma breve pesquisa
-        binária com o targen — o valor pode demorar um segundo a
-        atualizar-se.
+        **Na dúvida:** deixe "Automático" marcado e escolha o número de páginas.
 
-        No modo guiado é calculado automaticamente a partir da base de
-        dados de amostras-por-página × o número de páginas escolhido.
-        No modo guiado defina 0 para o cálculo automático.
+        **Automático (a caixa de seleção ao lado do número):** o ChromIQ calcula o maior número de amostras que cabe nas páginas que pediu, com o seu papel, o seu instrumento e a sua disposição. O número fica então esbatido e mostra o resultado atual. Com uma margem ou um tamanho de amostra invulgar isto pode demorar um momento, porque o ChromIQ tem de experimentar.
+
+        **A nossa sugestão para uma impressora fotográfica RGB:**
+        • 400 a 600: um primeiro perfil rápido
+        • 800 a 1200: um bom perfil para o dia a dia
+        • 1500 a 3000: para trabalho exigente, ou para uma impressora difícil de perfilar
+
+        O ArgyllCMS indica números semelhantes para impressoras de jato de tinta: algumas centenas para uma primeira tentativa, 500 a 1000 para um perfil médio, 3000 ou mais para o melhor.
+
+        **Se escolher poucas,** o perfil funciona na mesma e é apenas menos exato. Medir com cuidado é tão importante como um número alto.
+
+        **O que é contado:** o total inclui as amostras brancas, pretas, cinzentas e de canal único e as grelhas definidas abaixo. O ArgyllCMS preenche o resto com cores distribuídas por toda a gama. Se as amostras que pede abaixo já forem mais do que este número, a carta fica maior do que o total. Com 0, a carta contém só essas amostras, e nenhuma cor distribuída.
     "-e":
       name: "Amostras brancas"
       tooltip_title: "Amostras brancas (-e)"
-      tooltip_body: |-
-        Quantas amostras de branco puro de papel adicionar à carta. O
-        instrumento mede-as para aprender exatamente quão branco é o
-        papel — ancorando a ponta clara do perfil. 4 é uma boa
-        predefinição; papéis muito brilhantes podem beneficiar de mais
-        algumas.
+      tooltip_body: |
+        Quantas amostras de papel sem tinta tem a carta. Dizem ao perfil quão claro é o seu papel e que cor tem. Todas as outras cores são avaliadas em relação a esse branco.
 
-        **Auto (caixa):**
-        Ligue o \"Automático\" e o ChromIQ escolhe o número por si, conforme as
-        amostras de toda a carta — uma carta pequena de uma página recebe
-        poucas amostras brancas e uma grande de várias páginas mais, sem
-        que tenha de pensar nisso.
+        **Na dúvida:** deixe Automático marcado. O ChromIQ usa então 2 a 8 amostras, conforme o tamanho da carta.
 
-        Como o número Auto é calculado:
-          • Uma carta de cerca de 560 amostras recebe 4 brancas.
-          • Sempre que a carta praticamente duplica, o número cresce 50%
-            (4 → 6 → 8 …).
-          • Nunca passa de 8 (mais só desperdiça espaço) e nunca desce
-            abaixo de 2.
+        **Se definir à mão:** desligue primeiro Automático. 4 é um bom número para a maioria das cartas. Várias são melhores do que uma, porque uma única amostra suja faz então menos estragos.
 
-        Com o Auto ativo, o campo fica desativado e mostra \"Auto\".
-        Desligue-o a qualquer momento para introduzir o seu número.
+        **Não use 0** numa carta a partir da qual quer criar um perfil. O branco do seu papel é então medido só uma vez ou nenhuma, e todas as cores do perfil podem sair ligeiramente erradas.
+
+        Fazem parte do número total de amostras, não se somam a ele. Como Automático cresce com a carta pode ser definido em "Referência da rampa de cinzentos", nas Preferências.
     "-B":
       name: "Amostras pretas"
       tooltip_title: "Amostras pretas (-B)"
-      tooltip_body: |-
-        Quantas amostras de tinta máxima (preto do dispositivo) adicionar
-        à carta. O instrumento mede-as para aprender o tom mais escuro que
-        a impressora consegue produzir — ancorando a ponta escura do
-        perfil. 4 é uma boa predefinição para impressoras RGB.
+      tooltip_body: |
+        Quantas amostras da cor mais escura tem a carta. Dizem ao perfil até que ponto a sua impressora consegue imprimir escuro neste papel.
 
-        **Auto (caixa):**
-        Ligue o \"Automático\" e o ChromIQ escolhe o número por si, conforme as
-        amostras de toda a carta — uma carta pequena recebe poucas
-        amostras pretas, uma grande mais.
+        **Na dúvida:** deixe Automático marcado. O ChromIQ usa então 2 a 8 amostras, conforme o tamanho da carta.
 
-        Como o número Auto é calculado:
-          • Uma carta de cerca de 560 amostras recebe 4 pretas.
-          • Sempre que a carta praticamente duplica, o número cresce 50%
-            (4 → 6 → 8 …).
-          • Nunca passa de 8 e nunca desce abaixo de 2.
+        **Com CMYK ou mais tintas, defina primeiro um Limite total de tinta (-l).** Esta amostra junta todas as tintas. Sem limite recebe até 400 % de tinta, mais do que a maioria dos papéis aguenta: pode escorrer, esborratar e sujar a impressora.
 
-        Com o Auto ativo, o campo fica desativado e mostra \"Auto\".
-        Desligue-o a qualquer momento para introduzir o seu número.
+        **Se definir à mão:** desligue primeiro Automático. 4 é um bom número para uma impressora RGB. Várias são melhores do que uma, porque uma única leitura má faz então menos estragos. Com 0 ou 1, os tons mais escuros do perfil podem ficar menos exatos.
+
+        Fazem parte do número total de amostras, não se somam a ele. Como Automático cresce com a carta pode ser definido em "Referência da rampa de cinzentos", nas Preferências.
     "-g":
       name: "Passos do eixo de cinzentos"
       tooltip_title: "Passos do eixo de cinzentos (-g)"
-      tooltip_body: |-
-        Amostras neutras cinzentas extra distribuídas uniformemente do
-        branco ao preto. Ajudam o perfil a reproduzir cinzentos limpos,
-        sem dominantes de cor — importante para fotografia a preto e
-        branco e tons neutros. Guia aproximado se definir à mão: 0 para um
-        perfil rápido, 50–100 para um padrão, 128+ para alta qualidade.
+      tooltip_body: |
+        Uma série de amostras do preto ao branco em passos regulares, cada uma com valores iguais de vermelho, verde e azul. Ajuda o perfil a imprimir cinzentos sem dominante de cor (uma ligeira tonalidade), que se nota primeiro nas fotografias a preto e branco.
 
-        **Auto (caixa):**
-        Ligue o \"Automático\" e o ChromIQ escolhe o número por si, em proporção
-        às amostras de toda a carta — uma carta maior recebe uma rampa de
-        cinzentos mais longa e fina.
+        **Na dúvida:** deixe Automático marcado. O ChromIQ usa então 8 a 128 passos, conforme o tamanho da carta; uma carta com cerca de 560 amostras recebe 32.
 
-        Como o número Auto é calculado:
-          • Uma carta de cerca de 560 amostras recebe 32 passos de
-            cinzento.
-          • Sempre que a carta praticamente duplica, os passos também
-            duplicam (32 → 64 → 128).
-          • Nunca passa de 128 e nunca desce abaixo de 8.
+        **Se definir à mão:** desligue primeiro Automático. Como sugestão, 16 a 32 passos servem para uma carta de uma página, e 32 a 64 para uma maior. 0 omite a série.
 
-        Com o Auto ativo, o campo fica desativado e mostra \"Auto\".
-        Desligue-o a qualquer momento para introduzir o seu número.
+        **Um número errado faz pouco mal.** Os passos fazem parte do número total de amostras: uma série muito comprida deixa menos amostras para as cores, uma muito curta torna os cinzentos um pouco menos seguros.
 
-        (O modo guiado define-o sempre automaticamente com a mesma
-        lógica.)
+        **Bom saber:** valores iguais raramente saem impressos como um cinzento perfeitamente neutro. Se já tiver um perfil para este papel, Passos do eixo neutro (-n) coloca os passos onde a sua impressora imprime realmente neutro.
+
+        Como Automático cresce com a carta pode ser definido em "Referência da rampa de cinzentos", nas Preferências.
     "-G":
       name: "Otimização precisa (lenta)"
       tooltip_title: "Otimização precisa (-G)"
-      tooltip_body: |-
-        Faz o targen gastar tempo extra a colocar as amostras o mais
-        uniformemente possível na gama da impressora. O conjunto de
-        amostras é do mesmo tipo (OFPS — Optimised Farthest Point
-        Sampling, a distribuição predefinida) em ambos os casos; isto só
-        muda do modo \"rápido\" para o \"preciso\".
+      tooltip_body: |
+        Permite que o ArgyllCMS demore mais tempo a distribuir as amostras de cor uniformemente por todas as cores que a impressora consegue produzir. O método continua o mesmo (OFPS, a Distribuição de amostras padrão); só é calculado com mais cuidado.
 
-        Recomendado LIGADO para toda a carta que vai realmente imprimir e
-        medir: alguns segundos extra de cálculo na geração dão um perfil
-        mensuravelmente melhor.
+        **Na dúvida:** deixe ligado. Para uma carta de uma ou duas páginas, normalmente não custa mais do que alguns segundos.
 
-        Desligue apenas se está a iterar depressa sobre as definições da
-        carta e a qualidade absoluta das amostras não interessa (p. ex.
-        testes de disposição antes da carta definitiva).
+        **Quando desligar:** quando uma carta demora demasiado a ser criada. Isso pode acontecer com muitas amostras, ou com um Perfil de pré-condicionamento (-c) irregular. Se demorar muito, o ChromIQ pergunta se quer continuar a esperar, usar uma forma mais rápida de colocar as amostras, ou cancelar.
 
-        Não tem efeito quando a \"Distribuição de amostras\" está noutra
-        coisa que não OFPS — as distribuições alternativas (aleatória,
-        quase-aleatória, retícula BCC, …) ignoram esta opção.
+        Desligado, a carta continua a ser boa; as suas amostras ficam apenas distribuídas de forma um pouco menos uniforme.
+
+        Não tem efeito se escolher outro método em Distribuição de amostras.
     "-s":
       name: "Passos de canal único"
       tooltip_title: "Passos de canal único (-s)"
-      tooltip_body: |-
-        Adiciona amostras extra em rampa por canal individual (R, G, B em
-        separado). Útil para caracterizar o comportamento de cada tinta.
-        Típico: 0 para rápido, 20–50 para padrão, 50–100 para alto.
+      tooltip_body: |
+        Acrescenta uma série de passos para cada canal de cor em separado. Um canal é uma das cores que são indicadas à sua impressora: vermelho, verde e azul, ou cada tinta.
+
+        **Na dúvida:** deixe como está. Para um perfil normal, é 0. Quando "Tipo de execução", acima dos separadores, está em Calibração, o ChromIQ põe-no em 20 automaticamente.
+
+        **O que obtém:** com Impressão RGB, cada série vai do branco do papel a uma cor plena e pura: ao ciano, ao magenta e ao amarelo. Com CMYK, cada tinta recebe a sua própria série, do papel sem tinta à tinta plena.
+
+        **Quando usaria isto:** para uma carta de calibração, que é feita justamente destas séries, ou para observar cada canal por si. Para uma calibração mais fina, o ArgyllCMS sugere 50 passos ou mais. Numa carta normal, as amostras distribuídas uniformemente também descrevem estas cores.
+
+        **Atenção ao número:** conta para cada canal. 20 passos são cerca de 60 amostras com RGB e cerca de 80 com CMYK. Fazem parte do número total de amostras. Se definir demasiados, nada se estraga, mas ficam menos amostras para as outras cores.
     "-c":
       name: "Perfil de pré-condicion."
       tooltip_title: "Perfil de pré-condicionamento (-c)"
-      tooltip_body: |-
-        Um perfil ICC existente para esta combinação de impressora/papel,
-        usado para pré-condicionar a distribuição das amostras no espaço
-        percetual.  Usar aqui um perfil anterior produz amostras
-        distribuídas mais uniformemente na gama de saída, com maior
-        precisão numa segunda passagem de perfilamento.
-        Deixe vazio para um primeiro perfil.
+      tooltip_body: |
+        Permite criar uma segunda carta melhor com a ajuda de um perfil que já tem. O ArgyllCMS pergunta a esse perfil que aspeto têm as cores da impressora, e coloca as novas amostras de forma uniforme para o olho, em vez de uniforme nos números RGB.
+
+        **Na dúvida:** deixe vazio. É o certo para um primeiro perfil: o ArgyllCMS distribui então as amostras com uma ideia geral de como as impressoras se comportam.
+
+        **Quando usar:** quando tem um primeiro perfil para esta impressora e este papel, e o quer refinar com uma nova carta. Um perfil para um papel semelhante na mesma impressora também ajuda. Com um perfil que não corresponde, a carta funciona na mesma, mas as suas amostras não ficam onde mais ajudam.
+
+        **Juntamente com outras opções:**
+        • Funciona com todas as Distribuições de amostras, exceto as que dizem "dispositivo".
+        • Passos do eixo neutro (-n) precisa deste perfil.
+        • Em CMYK, o limite de tinta é tirado deste perfil se não definir por si o Limite total de tinta (-l).
+
+        **Se a carta demorar muito a ser criada,** o perfil pode ser irregular, por exemplo porque foi criado com poucas amostras ou com amostras mal lidas. Experimente então "Quase-aleatória — percetual (-Q)" em Distribuição de amostras, ou crie a carta sem perfil.
     "-C":
       name: "Sobrepor calibração"
       tooltip_title: "Sobreposição de calibração (-C)"
-      tooltip_body: |-
-        Ficheiro .cal opcional cujas curvas de calibração são aplicadas na
-        estimativa do limite de tinta para a geração das amostras.
-        Substitui qualquer .cal incorporado no .ti3 do perfil ICC de uma
-        passagem de perfilamento anterior.
+      tooltip_body: |
+        Diz respeito apenas ao limite de tinta, e só se usar um Perfil de pré-condicionamento (-c).
 
-        Use quando tem uma calibração do dispositivo validada (p. ex. do
-        printcal/applycal) e quer que o targen a tenha em conta ao
-        calcular quantas amostras são precisas na zona das sombras.
+        **Na dúvida:** deixe vazio. Só precisa disto se as três condições se verificarem: imprime com CMYK ou mais tintas, usa um Perfil de pré-condicionamento, e fez uma nova calibração depois de esse perfil ter sido criado.
 
-        Escreva \"none\" no campo (sem aspas) para impedir explicitamente
-        o uso de qualquer .cal, mesmo incorporado no .ti3.
+        **O que faz:** a partir desse perfil, o ArgyllCMS calcula quanta tinta o papel aguenta. Se a impressora foi calibrada, o seu ficheiro de calibração (.cal) faz parte desse cálculo. Aqui indica o ficheiro mais recente a usar em vez do que está guardado no perfil. Para não usar nenhuma calibração, escreva "none" (sem as aspas).
 
-        Deixe vazio na maioria dos fluxos — só é preciso quando gere uma
-        curva de calibração separada, independente do perfil.
+        **Se indicar o ficheiro errado,** a carta pode ser criada com tinta a mais ou a menos. Defina por si o Limite total de tinta (-l) se quiser ter a certeza.
+
+        Não altera as cores da carta. Para isso existe "Aplicar ficheiro .cal" (-K).
     "-n":
       name: "Passos do eixo neutro"
       tooltip_title: "Passos do eixo neutro (-n)"
-      tooltip_body: |-
-        Adiciona amostras em cunha extra ao longo do eixo neutro
-        percetualmente verdadeiro da impressora + papel, tal como o define
-        o perfil de pré-condicionamento carregado por -c.
+      tooltip_body: |
+        Acrescenta uma série de amostras que a sua impressora deve imprimir como cinzento realmente neutro, do claro ao escuro. O ArgyllCMS pergunta ao Perfil de pré-condicionamento (-c) que valores RGB são precisos para isso, por isso esta opção só fica disponível depois de escolher um.
 
-        Diferença em relação a -g (passos do eixo de cinzentos):
-          • -g percorre valores RGB do dispositivo (R = G = B): 0/0/0,
-            32/32/32, 64/64/64 … Assume que valores iguais imprimem um
-            cinzento neutro — verdade só numa impressora perfeitamente
-            linearizada.  Numa impressora real, a \"rampa de cinzentos do
-            dispositivo\" costuma ter uma dominante.
-          • -n pergunta ao perfil fornecido: \"que valores RGB precisa
-            ESTA impressora de verdade para reproduzir uma amostra
-            L*a*b* neutra (a* = b* = 0) em cada passo de luminosidade?\"
-            Esses valores RGB (tipicamente desiguais) são adicionados
-            como amostras.
+        **Na dúvida:** deixe desligado, e use Passos do eixo de cinzentos (-g).
 
-        Diferença em relação a -N (ênfase do eixo neutro):
-          • -N é um botão 0–1 que inclina a distribuição OFPS existente
-            para a zona neutra.  Não adiciona passos com nome.
-          • -n adiciona amostras neutras explícitas, derivadas do perfil, além do que o resto da distribuição produz.
+        **Quando usar:** quando refina um perfil que já tem e dá importância a cinzentos limpos, por exemplo para impressões a preto e branco. Como sugestão, use 32 passos, ou 64 se os cinzentos neutros forem o mais importante para si.
 
-        **Quando usar:**
-          • Já tem um perfil ICC de primeira passagem para este papel e
-            está a criar uma carta de refinamento.  Carregue esse perfil
-            em Perfil de pré-condicionamento (-c) e ponha -n em 32–64
-            para caracterizar densamente o eixo neutro correto.
-          • Para uma primeira carta sem -c, deixe em 0 — sem perfil de
-            pré-condicionamento não existe um eixo neutro \"verdadeiro\"
-            para amostrar, e o -g já cobre a rampa no espaço do
-            dispositivo.
+        **Um número errado faz pouco mal.** Os passos fazem parte do número total de amostras, por isso uma série comprida só tira lugar às outras cores.
 
-        **Valores de refinamento típicos:** 32 para trabalho comum, 64 para
-        fine-art / provas onde a neutralidade é crítica.
-
-        Exige -c definido; caso contrário não tem efeito.
+        **Em que difere das suas duas vizinhas:**
+        • Passos do eixo de cinzentos (-g) usa valores iguais, como 64/64/64. A maioria das impressoras dá-lhes uma ligeira tonalidade.
+        • Passos do eixo neutro (-n) usa os valores que o seu perfil diz serem neutros. São normalmente um pouco desiguais.
+        • Ênfase do eixo neutro (-N) não acrescenta nenhuma série. Só aproxima do cinzento algumas das amostras distribuídas uniformemente.
     "-N":
       name: "Ênfase do eixo neutro"
       tooltip_title: "Ênfase do eixo neutro (-N)"
-      tooltip_body: |-
-        Controla quanto as amostras se agrupam perto do eixo neutro.
-        0.0 = sem ênfase, 1.0 = agrupamento máximo no cinzento.
-        A predefinição 0.5 serve para a maioria das impressoras.
+      tooltip_body: |
+        Aproxima do cinzento neutro, onde o olho mais nota uma ligeira tonalidade, algumas das amostras distribuídas uniformemente. A carta não fica maior; as cores mais vivas ficam com algumas amostras a menos.
+
+        **Na dúvida:** deixe por marcar. Isso não significa "nenhuma": o ArgyllCMS usa então o seu valor normal, 0,5.
+
+        **Se marcar:** 0,0 não desloca nenhuma amostra, 1,0 desloca o máximo. Um valor errado faz pouco mal: as amostras ficam apenas repartidas de forma um pouco diferente.
+
+        **Quando funciona** depende da Distribuição de amostras:
+        • Com OFPS, a distribuição padrão, quase não vê diferença, a menos que use também um Perfil de pré-condicionamento (-c).
+        • As distribuições que dizem "percetual" seguem esta definição em qualquer caso.
+        • As que dizem "dispositivo" ignoram-na.
+
+        Para acrescentar antes uma série fixa de amostras cinzentas, use Passos do eixo de cinzentos (-g) ou, com um perfil, Passos do eixo neutro (-n).
     "-V":
       name: "Ênfase nas zonas escuras"
       tooltip_title: "Ênfase nas zonas escuras (-V)"
-      tooltip_body: |-
-        Adiciona amostras extra nas zonas escuras (sombras) da gama.
-        1.0 = sem ênfase (predefinição).  Aumente para 2.0–3.0 em
-        impressoras com comportamento complexo nas sombras (p. ex. papéis
-        fine-art mate).
+      tooltip_body: |
+        Coloca as amostras mais juntas nas cores escuras e mais afastadas nas claras. O número de amostras continua o mesmo: o que as sombras ganham, perdem as cores claras.
+
+        **Na dúvida:** deixe desligado (1,0 significa sem ênfase). Foi feito sobretudo para ecrãs e projetores que mostram filmes numa sala escura. Para esses, o ArgyllCMS sugere começar com 1,5 a 2,0.
+
+        **Para uma impressora, não o aconselhamos.** Se as suas sombras precisarem de mais cuidado, crie uma carta com mais amostras. Aqui, duas coisas jogam contra si:
+        • Com OFPS, a Distribuição de amostras padrão, as amostras distribuídas uniformemente só seguem esta definição se usar também um Perfil de pré-condicionamento (-c).
+        • A série de cinzentos, as séries de canal único e as grelhas seguem-na, mas juntam-se na ponta clara e não nas sombras.
+
+        **Se experimentar mesmo assim,** o perfil continua a funcionar, mas pode ficar menos exato nas cores claras. A definição só altera a carta; nada dela passa para o perfil.
     "-l":
       name: "Limite total de tinta (%)"
       tooltip_title: "Limite total de tinta (-l)"
-      tooltip_body: |-
-        A quantidade máxima total de tinta que a impressora pode depositar
-        no papel, em percentagem. 100% = uma camada completa, 200% = duas
-        camadas completas (p. ex. 100C + 100K), e assim por diante.
+      tooltip_body: |
+        A maior quantidade de tinta que o ArgyllCMS pode pôr numa amostra, somando todas as tintas. Ciano e preto a 100 % cada um dão 200 %; CMYK pleno seriam 400 %.
 
-        Porque importa (sobretudo em CMYK / CMYK+N):
-        Sem limite, o targen gera alegremente amostras como 100C + 100M +
-        100Y + 100K = 400%. Tanta tinta húmida pode empoçar, secar
-        devagar, borrar ou até ondular o papel — e o perfil criado com
-        essas amostras prevê cores que a impressora na verdade não
-        consegue produzir.
+        **Com Impressão RGB, deixe desligado.** O próprio controlador limita a tinta. Em RGB, o branco do papel conta como 300 %, por isso um limite mais baixo aqui torna cinzentas as amostras brancas da carta, e o perfil fica estragado.
 
-        **Como escolher um valor:**
-          • Maioria dos jatos de tinta CMYK:  260 – 320%
-          • Papéis couché / brilhantes:       320 – 360%
-          • Papel de jornal, baixa qualidade: 220 – 260%
-          • Gama estendida (CMYKOGV):         400 – 500%  (mais tintas
-                                              partilham o orçamento)
+        **Com CMYK ou mais tintas, defina-o.** Sem limite, algumas amostras recebem até 400 % de tinta, mais do que a maioria dos papéis aguenta. Tinta a mais seca devagar, esborrata, escorre ou deixa o papel ondulado, e essas amostras dão também más medições.
 
-        Na dúvida: consulte a documentação da impressora ou as diretrizes
-        do perfil do papel, ou meça: imprima uma pequena cunha de teste do
-        limite de tinta e escolha o valor mais alto que seca limpo sem
-        borrar.
+        **Como encontrar o valor:** procure na documentação da sua impressora, do seu papel ou do seu RIP (software de impressão especial). Se não disserem nada, imprima uma folha de teste com quantidades crescentes de tinta e use a mais alta que seque bem. Varia muito de papel para papel.
 
-        **Para fluxos RGB:** normalmente deixe desligado — os jatos de tinta
-        RGB gerem o limite de tinta internamente, e o targen não precisa
-        de dividir orçamento entre canais.
+        Defina exatamente a quantidade máxima de tinta que quer nas suas impressões. O ChromIQ usa o mesmo número para o perfil final. (O ArgyllCMS aconselha para a carta um limite 10 % mais alto do que o do perfil, mas de momento o ChromIQ não tem uma definição separada para isso.)
 
-        Marque a caixa para ativar.
+        **Bom saber:** se usar um Perfil de pré-condicionamento (-c) e não definir nada aqui, o ArgyllCMS tira o limite desse perfil e soma-lhe 10 %. Esse número mais alto passa também para o seu novo perfil, e cresce de novo cada vez que refina. Com CMYK ou mais tintas, defina aqui o limite por si.
     "__targen_distribution__":
       name: "Distribuição de amostras"
       tooltip_title: "Distribuição de amostras (-t / -r / -R / -q / -Q / -i / -I)"
-      tooltip_body: |-
-        Como o targen decide onde colocar cada amostra de cor na gama da
-        impressora. Algoritmos diferentes oferecem compromissos diferentes
-        entre cobertura, uniformidade e velocidade.
+      tooltip_body: |
+        Depois das amostras brancas, pretas, cinzentas e das outras amostras fixas, o ArgyllCMS enche o resto da carta com cores de toda a gama. Aqui escolhe como as coloca. As amostras fixas continuam as mesmas.
 
-        Escolha UM. Excluem-se mutuamente — selecionar um substitui por
-        completo a colocação OFPS predefinida.
+        **Na dúvida:** mantenha OFPS. Os outros métodos servem sobretudo para o caso de o OFPS demorar demais, e para experiências. **Nenhuma escolha estraga a carta:** com um método menos uniforme, o perfil fica apenas um pouco menos exato.
 
-        **OFPS (predefinição, recomendado):**
-        Optimised Farthest Point Sampling. Coloca iterativamente cada
-        nova amostra o mais longe possível de todas as existentes — a
-        cobertura mais uniforme de todos os algoritmos listados aqui.
-        Mais lento do que as alternativas, mas a referência em qualidade
-        de perfil. Combine com a \"Otimização precisa (-G)\" para o melhor
-        resultado.
+        **Duas palavras que vai encontrar:** "dispositivo" significa distribuído uniformemente nos números RGB ou de tinta. "Percetual" significa distribuído uniformemente para o olho; funciona melhor com um Perfil de pré-condicionamento (-c), e sem ele o ArgyllCMS usa uma ideia geral de uma impressora.
 
-        **Incremental Far Point (-t):**
-        Um método de ponto mais distante mais simples. Mais rápido do que
-        o OFPS, ligeiramente menos uniforme. Use quando o OFPS é lento
-        demais com números de amostras muito altos e aceita uma pequena
-        perda de qualidade.
+        **OFPS (otimizado):** desloca as amostras até cada uma estar o mais longe possível das suas vizinhas. É o que deixa menos lacunas. "Otimização precisa" só funciona com este método.
 
-        **Aleatória — espaço do dispositivo (-r):**
-        Amostras uniformemente aleatórias nos valores brutos do
-        dispositivo (p. ex. RGB). O mais rápido possível, mas a cobertura
-        em cor *percebida* é desigual — desperdiça amostras em zonas que
-        o olho mal distingue.
+        **Incremental Far Point (-t):** acrescenta uma amostra após outra, sempre na maior lacuna. Um pouco menos uniforme. O ArgyllCMS usa-o por si para mais de quatro tintas.
 
-        **Aleatória — espaço percetual (-R):**
-        Uniformemente aleatória em cor percebida (Lab). Melhor do que -r
-        se tiver mesmo de ser aleatória, porque as amostras se distribuem
-        uniformemente segundo o que o olho vê. Ainda assim menos ótima do
-        que o OFPS para o mesmo número.
+        **Aleatória (-r, -R):** escolhe as cores ao acaso. Algumas ficam muito juntas e restam algumas lacunas, por isso uma carta aleatória precisa de mais amostras para o mesmo resultado.
 
-        **Quase-aleatória de preenchimento (-q / -Q):**
-        Sequências de baixa discrepância (tipo Sobol) que preenchem o
-        espaço mais uniformemente do que o acaso puro, sem o custo
-        iterativo do OFPS. -q no espaço do dispositivo, -Q no percetual.
-        Um bom compromisso quando o OFPS é lento demais.
+        **Quase-aleatória (-q, -Q):** segue uma série de números que evita aglomerados e grandes lacunas. É muito rápida. Com -Q é uma boa saída quando o OFPS demora demais com um Perfil de pré-condicionamento.
 
-        **Retícula cúbica de corpo centrado (-i / -I):**
-        Uma retícula regular fixa (cada amostra rodeada de 8 vizinhas num
-        padrão cúbico). Determinista e muito uniforme, mas rígida — só
-        certos números de amostras encaixam na retícula. -i no espaço do
-        dispositivo, -I no percetual.
-
-        A maioria dos utilizadores deve deixar em OFPS.
+        **Retícula BCC (-i, -I):** uma grelha regular com mais um ponto no meio de cada célula. Muito uniforme e rápida; o número de amostras pode diferir um pouco do que pediu.
       labels:
         - "OFPS — otimizado (recomendado)"
         - "Incremental Far Point (-t)"
@@ -387,124 +279,83 @@ parameters:
     "-A":
       name: "Adaptação OFPS"
       tooltip_title: "Adaptação OFPS (-A)"
-      tooltip_body: |-
-        Quanto o OFPS dobra a sua regra de cobertura uniforme para seguir
-        a forma de um perfil de pré-condicionamento (-c). Só é relevante
-        quando o OFPS é a distribuição escolhida E há um perfil -c
-        definido.
+      tooltip_body: |
+        Pertence ao OFPS, a forma padrão de distribuir as amostras por todas as cores (veja Distribuição de amostras). Decide o que significa "distribuído uniformemente": 0,0 é uniforme nos números RGB ou de tinta, 1,0 é uniforme para o olho.
 
-        0.0 = ignora o perfil por completo — pura cobertura uniforme no
-              espaço do dispositivo, como se -c não existisse.
-        1.0 = segue o perfil por completo — concentra as amostras onde o
-              perfil diz que a gama da impressora é interessante (ou
-              seja, a forma do espaço de cor real).
+        **Na dúvida:** deixe desligado. O ArgyllCMS escolhe então ele próprio um bom valor, mais alto se usar um Perfil de pré-condicionamento (-c).
 
-        A predefinição do targen é 0.10 (suave) para uma primeira
-        passagem e 1.0 quando -c está definido; o ChromIQ deixa em 0.10
-        salvo se o mudar explicitamente — sem mudanças de comportamento
-        surpresa.
+        **Quando o alteraria:** se uma carta com um Perfil de pré-condicionamento demorar muito ou não terminar. Experimente 0,5 e depois 0,0. A carta é então criada mais facilmente, mas aproveita menos do que o perfil sabe. Com CMYK, o ArgyllCMS não desce abaixo de 0,5.
 
-        Aumente para 1.0 nas passagens de refinamento em que confia no
-        primeiro perfil e quer que a segunda carta amostre densamente a
-        gama real da impressora em vez de cantos vazios do espaço do
-        dispositivo.
+        **Um valor errado faz pouco mal:** a carta pode ser usada em qualquer caso, só as suas amostras não ficam tão bem colocadas. Sem um Perfil de pré-condicionamento, um valor alto não traz nenhum ganho.
 
-        Marque a caixa para ativar.
+        Não tem efeito com nenhuma outra Distribuição de amostras.
     "-m":
       name: "Passos do interior do cubo"
       tooltip_title: "Passos do interior do cubo (-m)"
-      tooltip_body: |-
-        Adiciona uma grelha regular de amostras *dentro* do cubo de cor
-        da impressora — N passos por eixo (N×N×N para RGB, etc.).
-        Acrescem *para além* das amostras escolhidas por -f, -g, -s e os
-        outros contadores.
+      tooltip_body: |
+        Acrescenta uma grelha regular de cores. O número é a quantidade de passos para cada canal (cada uma das cores que são indicadas à sua impressora: vermelho, verde e azul, ou cada tinta). A grelha contém todas as misturas entre eles, dos cantos da gama de cores até ao seu centro.
 
-        Ponha 0 (predefinição) para saltar — quase sempre a escolha
-        certa. O OFPS já cobre o interior do cubo de forma mais
-        eficiente.
+        **Na dúvida:** deixe desligado ou em 0. Para um perfil normal, as amostras distribuídas uniformemente cobrem as cores com menos lacunas.
 
-        **Quando usar:**
-          • Repetibilidade entre máquinas: uma grelha fixa é igual de
-            cada vez, sejam quais forem as colocações OFPS escolhidas
-            pelo targen — útil para comparar perfis entre execuções.
-          • Cartas de diagnóstico com posições do cubo previsíveis e com
-            nome.
+        **Quando usar:** quando precisa de valores de cor fixos que sejam iguais em todas as cartas, por exemplo para comparar papéis ou impressoras amostra a amostra.
 
-        **Valores típicos quando usado:** 3 – 6 (passos por eixo). Os números
-        crescem depressa — 6 passos em RGB são 216 amostras, 8 são 512.
+        **O número cresce depressa.** Com RGB, 3 passos dão 27 amostras, 6 passos dão 216 e 8 passos dão 512. Com CMYK, 6 passos já dão 1296. Fazem parte do número total de amostras; se forem mais do que o total permite, a carta fica maior.
 
-        Marque a caixa para ativar.
+        **Se definir demasiados,** a carta precisa de mais papel e de mais tempo a medir, e ficam menos amostras para as outras cores. O perfil não sofre com isso.
+
+        **Use só uma das duas grelhas.** Se Passos da superfície do cubo (-M) também estiver ligado, o ArgyllCMS cria só essa grelha e deixa esta de fora.
     "-M":
       name: "Passos superfície do cubo"
       tooltip_title: "Passos da superfície do cubo (-M)"
-      tooltip_body: |-
-        Adiciona uma grelha regular de amostras na *superfície* do cubo
-        de cor da impressora — N passos por face. As amostras vão para o
-        exterior (primárias, secundárias, fronteira da gama), não para o
-        interior.
+      tooltip_body: |
+        Acrescenta uma grelha regular de cores como Passos do interior do cubo (-m), mas só a sua parte exterior. São as cores mais vivas e as mais claras e mais escuras; as misturas mais suaves do meio são deixadas de fora.
 
-        Ponha 0 (predefinição) para saltar.
+        **Na dúvida:** deixe desligado ou em 0. Para um perfil normal, as amostras distribuídas uniformemente também chegam ao exterior.
 
-        **Quando usar:**
-          • Quer cravar especificamente a fronteira da gama e os cantos
-            primários/secundários sem o custo interior do -m.
-          • Comparar como tintas/papéis diferentes deslocam o envelope da
-            gama — as amostras de superfície são as mais afetadas.
+        **Quando usar:** quando quer ver até onde chegam as cores de uma impressora ou de um papel, ou comparar vários.
 
-        **Valores típicos quando usado:** 4 – 8 passos por face.
+        O número é a quantidade de passos para cada canal (vermelho, verde e azul, ou cada tinta). Com RGB, 4 passos dão 56 amostras, 6 passos dão 152 e 8 passos dão 296. Fazem parte do número total de amostras; se forem mais do que o total permite, a carta fica maior.
 
-        Marque a caixa para ativar.
+        **Se definir demasiados,** a carta precisa de mais papel e de mais tempo a medir, e ficam menos amostras para as outras cores. O perfil não sofre com isso.
+
+        **Use só uma das duas grelhas.** Se Passos do interior do cubo (-m) também estiver ligado, o ArgyllCMS cria só esta grelha e deixa aquela de fora.
     "-b":
       name: "Passos de retícula BCC"
       tooltip_title: "Passos de retícula BCC (-b)"
-      tooltip_body: |-
-        Adiciona amostras numa retícula cúbica de corpo centrado (BCC) —
-        mais densa do que uma grelha cúbica simples porque os pontos
-        ficam tanto nos cantos como nos centros dos cubos. N é o número
-        de subdivisões por eixo.
+      tooltip_body: |
+        Acrescenta uma grelha regular de cores com mais uma cor no meio de cada célula. Isso preenche as lacunas de uma grelha simples, por isso as cores ficam cobertas de forma mais uniforme.
 
-        Ponha 0 (predefinição) para saltar — é um botão de nicho.
+        **Na dúvida:** deixe desligado ou em 0. Um perfil normal não precisa disto.
 
-        **Quando usar:**
-          • Quer posições de amostras regulares, alinhadas à retícula,
-            mas com melhor empacotamento do que -m, sem chegar ao OFPS.
-          • Cenários de investigação / repetibilidade em que a própria
-            estrutura BCC é o objetivo.
+        **Quando usar:** quando quer valores de cor fixos que sejam iguais em todas as cartas, e uma cobertura mais uniforme do que a de Passos do interior do cubo (-m).
 
-        **Nota:** esta é a forma de *contador de passos* (acresce à lista de
-        amostras); para uma carta cuja distribuição *inteira* é BCC, use
-        o seletor \"Distribuição de amostras\" acima e escolha aí a opção
-        cúbica de corpo centrado.
+        O número é a quantidade de passos para cada canal (vermelho, verde e azul, ou cada tinta), sem os pontos adicionais no meio. Com RGB, 3 passos dão 35 amostras, 4 passos dão 91 e 5 passos dão 189. Fazem parte do número total de amostras; se forem mais do que o total permite, a carta fica maior.
 
-        Marque a caixa para ativar.
+        **Se definir demasiados,** a carta precisa de mais papel e de mais tempo a medir, e ficam menos amostras para as outras cores. O perfil não sofre com isso.
+
+        **Não é o mesmo que a retícula em Distribuição de amostras:** esta opção acrescenta uma pequena grelha à sua carta. As entradas Retícula BCC em Distribuição de amostras (-i, -I) colocam dessa forma todas as restantes amostras da carta.
   printtarg:
     "-i":
       name: "Instrumento de medição"
       tooltip_title: "Instrumento de medição (-i)"
-      tooltip_body: |-
-        Diz ao gerador de cartas com que espetrofotómetro vai ler a carta
-        impressa. A grelha de amostras é construída em torno da largura
-        de tira, tamanho de amostra e espaçamento desse instrumento —
-        acertar aqui é essencial.
+      tooltip_body: |
+        O instrumento com que vai medir a carta impressa. O tamanho das amostras, a largura das tiras e os espaços são feitos à medida dele, por isso esta escolha tem de estar certa. Uma tira é uma linha de amostras que o instrumento lê num só movimento.
 
-          •  i1Pro / i1Pro 2 / i1Pro 3 — leitor de tiras de mão, a
-             escolha mais comum. Lê uma coluna de amostras numa passagem.
+        **Na dúvida:** veja o nome impresso no seu instrumento e escolha aqui o mesmo.
 
-          •  i1Pro 3 Plus — versão do i1Pro 3 com maior abertura. Lê
-             amostras maiores, cabendo muito menos por folha (~5× menos
-             do que o i1Pro normal).
+        **Se escolher o instrumento errado,** a carta não serve para o seu. As tiras são então recusadas ou as amostras mal lidas, e a carta tem de ser impressa de novo.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — dispositivo de
-             entrada. Sozinho lê uma amostra de cada vez; com a guia de
-             medição opcional, duas a duas (veja Double density).
+        • **i1Pro / i1Pro 2 / i1Pro 3:** guia-o à mão ao longo de uma tira, e ele lê pelo caminho todas as amostras da tira.
 
-          •  SpectroScan — scanner plano XY. Um braço motorizado lê cada
-             amostra individualmente, levando muito mais cores por folha
-             do que qualquer leitor de tiras.
+        • **i1Pro 3 Plus:** funciona da mesma forma, mas olha para uma área maior e precisa de amostras maiores. Numa página cabe apenas cerca de um quinto das amostras que cabem com o i1Pro.
 
-        Escolher o instrumento errado produz uma carta que o dispositivo
-        não consegue alinhar nem ler de forma fiável — na medição verá erros de \"patches not found\" ou de alinhamento. No modo guiado,
-        a disposição adapta-se automaticamente a esta escolha.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** também lê tiras inteiras. As suas amostras são grandes, por isso cabem poucas numa página. Com uma guia de medição (que mantém o instrumento sobre a tira) cabe cerca do dobro, veja Densidade dupla.
+
+        • **SpectroScan:** uma mesa com um motor que se desloca sozinha para cada amostra. As amostras podem ser pequenas, e cabem muitas numa página.
+
+        • **CR30 (ChnSpec):** um instrumento pequeno que lê uma amostra de cada vez. Pousa-o numa amostra e prime o botão; o ChromIQ mostra-lhe então a seguinte. Uma página A4 cheia leva cerca de 345 amostras, por isso conte com algum tempo. Se falhar muitas vezes uma amostra, aumente as amostras para mais do que os 12 mm que têm de início. Só o ChromIQ consegue ler esta carta, não o próprio ArgyllCMS.
+
+        Se a lista mostrar mais entradas, são instrumentos beta que ligou em Preferências > Beta.
       labels:
         - "i1Pro / i1Pro 2 / i1Pro 3"
         - "i1Pro 3 Plus"
@@ -518,70 +369,37 @@ parameters:
     "-h":
       name: "Double density"
       tooltip_title: "Double density (-h)"
-      tooltip_body: |-
-        Muda a densidade de amostras por tira da disposição do printtarg.
-        O significado exato depende do instrumento ativo:
+      tooltip_body: |
+        O que esta opção faz depende do seu instrumento.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — duplica o
-             número de amostras que cabem em cada tira de medição.
-             REQUER o acessório físico de guia de medição; sem ele, o
-             dispositivo não se alinha ao espaçamento mais apertado e lê
-             mal.
+        **Na dúvida:** deixe desligado, a menos que tenha a guia de medição aqui descrita.
 
-          •  SpectroScan — muda a disposição da carta de amostras
-             retangulares para hexagonais. Os hexágonos encaixam mais
-             apertados, logo ~14% mais amostras por folha. Sem hardware
-             extra.
+        **ColorMunki / i1Studio / ColorChecker Studio: tiras mais estreitas.** As tiras ficam com metade da largura, por isso cabe numa página cerca do dobro das amostras.
 
-        Não tem efeito em i1Pro e i1Pro 3 Plus, e está normalmente oculto
-        quando um deles está selecionado.
+        Para isso precisa da guia de medição, que mantém o instrumento sobre a tira. À mão, sem ela, é difícil manter-se numa tira tão estreita, e as amostras são mal lidas. A carta tem então de ser impressa de novo sem esta opção.
+
+        **SpectroScan: amostras de seis lados.** As amostras passam a hexágonos, que encaixam uns nos outros sem desperdiçar espaço. Em A4 e Letter cabem cerca de um décimo a um sexto mais amostras. Não é preciso mais nada.
+
+        Com a família i1Pro não tem efeito, e a opção fica oculta.
     "-p":
       name: "Formato do papel"
       tooltip_title: "Formato do papel (-p)"
-      tooltip_body: |-
-        Define as dimensões de cada folha da carta impressa. A carta
-        preenche sempre a página de borda a borda: papel maior significa
-        mais amostras e, portanto, um perfil mais detalhado com menos
-        folhas.
+      tooltip_body: |
+        O tamanho das folhas em que vai imprimir a carta. Uma folha maior leva mais amostras, por isso precisa de menos folhas para a mesma carta.
 
-        Escolha o formato em que realmente vai imprimir, incluindo a
-        orientação. Os leitores de tiras (família i1Pro) leem de cima
-        para baixo, por isso:
+        **Na dúvida:** escolha o tamanho do papel que vai pôr na impressora, em Vertical.
 
-          •  Vertical: tiras mais longas, em menor número. A escolha
-             padrão.
+        • **Vertical:** menos tiras, mais compridas. É a escolha habitual.
 
-          •  Horizontal (A4R, LetterR, 420×297…): tiras mais curtas, em
-             maior número. Use quando a impressora alimenta o papel
-             horizontal de forma mais fiável, ou quando uma folha
-             vertical deixaria a última tira demasiado perto da borda do
-             papel.
+        • **Horizontal:** mais tiras, mais curtas. Escolha isto se a sua impressora receber o papel dessa forma, ou se tiras compridas forem difíceis de ler num só movimento.
 
-        Escolha \"Personalizado\" para introduzir a largura e a altura
-        exatas em milímetros quando nenhum formato com nome corresponde
-        ao seu papel.
+        • **Personalizado:** escreva a largura e a altura em milímetros se o seu papel não estiver na lista.
 
-        Se mudar de formato, o número de amostras e de páginas na
-        pré-visualização de comandos atualiza-se automaticamente.
+        Com "Automático" ligado em Número total de amostras, o número de amostras segue o papel. Com um número seu, a quantidade mantém-se, e muda antes o número de páginas.
 
-        IMPRESSORAS PARA FOTOS DE 4 × 6 POLEGADAS
-        Muitas não imprimem exatamente 4 × 6 polegadas (101,6 × 152,4 mm).
-        Algumas imprimem 10 × 15 cm (100 × 150 mm), e as impressoras de
-        postais como a Canon SELPHY imprimem 100 × 148 mm. Escolha o
-        tamanho que a definição de papel da sua impressora indica: 4 × 6
-        polegadas, 10 × 15 cm ou Postal. Se não tiver a certeza, veja que
-        tamanhos de papel a janela de impressão oferece. Uma carta
-        disposta para um papel um pouco maior do que o que a
-        impressora aceita é impressa exatamente a 100 %, sem
-        perguntas, quando tudo o que não cabe no papel é margem vazia,
-        o fim da fina linha de letra pequena que o ArgyllCMS escreve
-        na margem, ou as marcas curtas de régua. Se fosse cortado mais
-        do que isso, o ChromIQ avisa-o e explica porquê. Pela janela
-        de impressão do macOS ou do Windows, a carta não é então
-        impressa; com a impressão própria do ChromIQ, pode imprimi-la
-        mesmo assim, sem essa parte. O melhor é voltar a dispor a
-        carta para o papel mais pequeno: escolha aqui esse papel e
-        gere a carta de novo.
+        **Impressoras fotográficas pequenas (4 × 6 in):** muitas não imprimem exatamente 4 × 6 in (101,6 × 152,4 mm). Algumas imprimem 10 × 15 cm (100 × 150 mm), e impressoras de postais como a Canon SELPHY imprimem 100 × 148 mm. Veja os tamanhos de papel no diálogo de impressão da sua impressora e escolha aqui o mesmo.
+
+        **Se escolher mal** e uma parte da carta vier a ficar cortada, o ChromIQ avisa-o antes de imprimir. Escolha então aqui o papel mais pequeno e gere a carta de novo.
       labels:
         - "A2 vertical (420 × 594 mm)"
         - "A2 horizontal (594 × 420 mm)"
@@ -604,234 +422,225 @@ parameters:
     "-t":
       name: "DPI de saída do TIFF"
       tooltip_title: "Resolução do TIFF (-t)"
-      tooltip_body: |-
-        Resolução de saída dos ficheiros raster TIFF da carta.
-        300 DPI é o recomendado para instrumentos de leitura de tiras e
-        dá um bom equilíbrio entre tamanho de ficheiro e nitidez das
-        amostras.
-        Use 200 DPI em cartas muito grandes para reduzir o tamanho.
-        Valores mais altos (600+) raramente são necessários e produzem
-        ficheiros grandes.
+      tooltip_body: |
+        Com que finura a carta é desenhada, em pontos por polegada (dpi), e com que exatidão são guardadas as suas cores.
+
+        **Na dúvida:** use 300 dpi e 8 bits.
+
+        **Resolução:** 300 dpi é o certo para quase toda a gente. As amostras são áreas lisas de uma só cor, por isso um número mais alto não melhora a medição, só aumenta o ficheiro. Se os ficheiros de uma carta grande ficarem grandes demais, 200 dpi também chegam.
+
+        **8 bits ou 16 bits:** 8 bits guardam cada canal de cor em 256 passos, o que todos os programas e controladores aceitam. 16 bits guardam passos muito mais finos, e o ficheiro tem o dobro do tamanho antes da compressão. Escolha 16 bits só se o programa a partir do qual imprime realmente passar imagens de 16 bits. Caso contrário, não ganha nada.
     "-L":
       name: "Suprimir faixa de fixação esq."
       tooltip_title: "Suprimir faixa de fixação esquerda (-L)"
-      tooltip_body: |-
-        Remove a faixa de fixação do lado esquerdo, recuperando ~15 mm de
-        largura de página para colunas de amostras extra.
-        Ative, a menos que use um suporte físico de fixação de página.
-        Todos os valores da base de dados de amostras assumem esta opção
-        LIGADA.
+      tooltip_body: |
+        Omite a margem vazia que o ArgyllCMS deixa livre do lado esquerdo da folha para a família i1Pro. Essa margem destina-se a um suporte de cartas cujo grampo prende o papel aí.
+
+        **Na dúvida:** deixe isto ligado. Ganha então cerca de 16 a 20 mm de largura, conforme a margem, e cabem mais amostras na página.
+
+        **Desligue** se colocar a carta num suporte ou numa base com régua e grampo. Caso contrário, o grampo pode tapar as primeiras amostras, e tem de imprimir a carta de novo.
+
+        Só diz respeito aos instrumentos i1Pro, e fica oculto para os outros.
     "-a":
       name: "Escala do tamanho de amostra"
       tooltip_title: "Escala do tamanho de amostra (-a)"
-      tooltip_body: |-
-        Escala uniformemente o tamanho das amostras e dos separadores.
-        1.0 é a predefinição (tamanho otimizado para o instrumento).
-        Aumente para 1.5–2.0 em papéis rugosos / texturados onde o
-        instrumento precisa de uma área de medição maior.
-        Abaixo de 1.0 cabem mais amostras por página, mas podem ocorrer
-        erros de leitura nalguns instrumentos.
-        Nota: um valor diferente da predefinição aciona um recálculo por
-        pesquisa binária em tempo real, em vez da consulta rápida em
-        tabela.
+      tooltip_body: |
+        Torna as amostras maiores ou menores, juntamente com as barras entre elas. 1,0 é o tamanho que o ArgyllCMS prevê para o seu instrumento.
+
+        **Na dúvida:** deixe o valor que o ChromIQ define. Para o i1Pro, o i1Pro 2 e o i1Pro 3 é normalmente 0,95, ligeiramente mais pequeno, para que caiba mais na página ao lado da margem larga. Pode escolhê-lo em "Margem do i1Pro e escala de amostra (Guiado, e Manual com printtarg)", nas Preferências. Para todos os outros instrumentos, também o i1Pro 3 Plus, é 1,0.
+
+        **Maiores, por exemplo 1,2 a 1,5:** quando há muitas amostras mal lidas, ou em papel rugoso, tela e tecido, onde uma área maior dá uma leitura mais estável. Cabem menos amostras numa página.
+
+        **Menores:** cabem mais amostras numa página, mas é mais difícil para o instrumento distinguir uma da seguinte, e tem de o guiar com mais exatidão. Se as tiras forem então recusadas, volte a um tamanho maior e imprima a carta de novo.
+
+        Com um valor invulgar, o ChromIQ tem de determinar o número de amostras por tentativas, por isso a pré-visualização pode demorar um pouco mais.
     "-m":
       name: "Margem (mm)"
       tooltip_title: "Margem (-m / -M)"
-      tooltip_body: |-
-        Define a margem em milímetros tanto para a área de impressão (-m)
-        como para as dimensões do ficheiro TIFF (-M).  As duas mantêm-se
-        sincronizadas.
-        6 mm corresponde às margens mínimas da maioria das impressoras.
-        Reduza apenas se a impressora suporta impressão sem margens.
+      tooltip_body: |
+        Quanto papel fica vazio de cada lado da carta, em milímetros. Quase nenhuma impressora chega à borda da folha, e um instrumento precisa de um pouco de papel onde deslizar antes e depois de uma tira.
 
-        Selecionar um i1Pro / i1Pro 2 / i1Pro 3 / i1Pro 3 Plus sobe
-        automaticamente o valor para 10 mm, para a ótica do leitor de
-        tiras não deslizar para a borda nua do papel (erros \"not enough
-        patches read\").  Voltar a ColorMunki / SpectroScan repõe 6 mm.
-        Um valor personalizado (diferente de 6 ou 10) é preservado nas
-        mudanças de instrumento.
+        **Na dúvida:** deixe o valor que o ChromIQ define para o seu instrumento.
+        • i1Pro / i1Pro 2 / i1Pro 3: normalmente 10 mm. Com menos, o fim de uma tira pode ficar tão perto da borda que o instrumento escorrega para fora do papel. Pode escolher este valor nas Preferências.
+        • CR30: 5 mm.
+        • Os outros: 6 mm.
 
-        As tabelas de amostras-por-página só existem para 6 e 10 mm —
-        outros valores acionam um recálculo por pesquisa binária em tempo
-        real.
+        Quando muda de instrumento, o ChromIQ define o valor correspondente. Um número seu fica como está, a menos que seja 5, 6 ou 10: esses são os valores do próprio ChromIQ e mudam com o instrumento.
+
+        **Menor:** cabem mais amostras, mas a sua impressora pode cortar as exteriores. Verifique a primeira impressão.
+
+        **Maior:** quando a impressão fica cortada, ou quando as tiras falham perto da borda do papel. Cabem menos amostras numa página.
+
+        O ficheiro TIFF tem sempre o tamanho completo do papel, com esta margem lá dentro. Para valores diferentes de 6 e 10 mm, o ChromIQ determina o número de amostras por tentativas, o que pode demorar um momento.
     "-r":
       name: "Manter ordem (sem aleatorizar)"
-      tooltip_title: "Sem aleatorização (-r)"
-      tooltip_body: |-
-        Por omissão, o printtarg aleatoriza as posições das amostras para
-        reduzir os artefactos de leituras do instrumento que mudam
-        lentamente durante uma medição.
-        Ative esta opção apenas se está a testar uma sequência de
-        amostras específica ou se o instrumento exige amostras ordenadas.
+      tooltip_title: "Manter ordem das amostras (-r)"
+      tooltip_body: |
+        Normalmente as amostras são misturadas na folha. Com esta opção ficam na ordem em que foram criadas, por isso cores parecidas ficam lado a lado.
+
+        **Na dúvida:** deixe desligado. A ordem misturada ajuda de três formas:
+        • As amostras vizinhas diferem claramente, por isso o instrumento consegue ver onde uma acaba e a seguinte começa.
+        • O ArgyllCMS consegue notar quando lê a tira errada, ou lê uma ao contrário.
+        • Se a impressora imprimir uma parte da folha de forma um pouco diferente, o erro reparte-se por todas as cores em vez de atingir uma só.
+
+        **Quando ligar:** quando quer comparar a folha a olho, ou precisa de uma ordem fixa para um teste seu. Leia então todas as tiras no mesmo sentido, porque ler para trás e para a frente deixa de ser fiável.
+
+        As cartas para uma calibração mantêm sempre a sua ordem; o ChromIQ trata disso.
     "-b":
       name: "Forçar separadores P/B"
       tooltip_title: "Forçar separadores P/B (-b)"
-      tooltip_body: |-
-        Força os separadores entre tiras a serem a preto e branco em vez
-        de coloridos.  Não afeta o número de amostras nem a geometria da
-        disposição.
+      tooltip_body: |
+        O ArgyllCMS põe barras estreitas, chamadas separadores, entre as amostras de uma tira, para que o instrumento veja onde uma amostra acaba e a seguinte começa. Normalmente são coloridos. Esta opção torna-os pretos e brancos.
 
-        Não tem efeito quando \"Sem separadores\" (-n) está ativo — nesse
-        caso a opção fica desativada e excluída do comando printtarg.
+        **Na dúvida:** deixe desligado. O ArgyllCMS aconselha separadores coloridos, porque normalmente se destacam melhor das amostras.
+
+        **Quando experimentar:** se as tiras forem recusadas muitas vezes embora guie o instrumento com cuidado, e os separadores coloridos forem, no seu papel, parecidos demais com as amostras ao lado.
+
+        Não altera as amostras nem quantas cabem numa página. Fica esbatido quando "Sem separadores" (-n) ou "Forçar separadores coloridos" (-c) está ligado.
     "-P":
       name: "Não limitar as tiras"
       tooltip_title: "Não limitar o comprimento das tiras (-P)"
-      tooltip_body: |-
-        Por omissão, o printtarg limita o comprimento das tiras para cada
-        uma caber no papel sem transbordar.
-        Esta opção remove o limite, permitindo tiras muito longas.
-        Útil para papel em rolo estreito ou quando quer o menor número
-        possível de tiras para um dado número de amostras.
-        Atenção: com muitas amostras as tiras podem ultrapassar a borda
-        do papel — verifique o TIFF gerado antes de imprimir.
+      tooltip_body: |
+        Para a família i1Pro, o ArgyllCMS termina uma tira num comprimento fixo: cerca de 240 mm de amostras, que é o que cabe na régua de um i1Pro, e 220 mm para o i1Pro 3 Plus, embora a régua deste seja mais comprida. Com esta opção, as tiras podem ser tão compridas quanto o papel permitir.
+
+        **Na dúvida:** deixe desligado.
+
+        **Quando usar:** em papel mais comprido do que A4, como A3 ou A2, se conseguir guiar o instrumento em todo o comprimento, por exemplo ao longo de uma régua maior. Cabem então mais amostras numa página. Em A4 há pouco a ganhar.
+
+        **A que deve prestar atenção:** uma tira comprida tem de ser lida num só movimento regular. Se se desviar do trajeto, a tira inteira tem de ser lida de novo. Uma impressão nunca fica maior do que o papel.
+
+        Não tem efeito na família ColorMunki nem no SpectroScan, porque o ArgyllCMS não define para eles esse limite.
     "-N":
       name: "TIFF N-canais (>4 tintas)"
       tooltip_title: "TIFF N-canais (-N)"
-      tooltip_body: |-
-        Para impressoras com mais de 4 canais de tinta (p. ex. CMYK mais
-        cores diretas adicionais): o TIFF padrão suporta no máximo 4
-        canais.  Esta opção faz o printtarg codificar os canais extra nas
-        ranhuras do canal alfa do TIFF, preservando todos os valores de
-        tinta num único ficheiro.
+      tooltip_body: |
+        Só para cartas com mais de quatro tintas. Altera uma indicação no ficheiro TIFF, não as tintas que ele contém.
 
-        Ative apenas se o controlador da impressora ou o RIP esperam um
-        TIFF multicanal.  Para o perfilamento RGB ou CMYK normal não é
-        preciso.
+        **Na dúvida:** deixe desligado. A impressão do próprio ChromIQ não precisa disto.
+
+        **Todas as tintas são escritas no ficheiro em qualquer caso.** Um ficheiro TIFF não tem uma forma padronizada de nomear uma quinta, sexta ou sétima tinta. Esta opção marca as tintas extra como "canais alfa", que é o que alguns programas de impressão procuram.
+
+        **Quando ligar:** só se as instruções do seu software de impressão (RIP) pedirem que as tintas extra sejam marcadas desta forma.
+
+        **Se ligar sem necessidade,** alguns programas tomam as tintas extra por transparência, e a carta é impressa de forma errada. Desligue então, crie a carta de novo e imprima-a outra vez.
     "-K":
       name: "Aplicar ficheiro .cal"
-      tooltip_title: "Aplicar calibração às amostras (-K)"
-      tooltip_body: |-
-        Use quando a impressora não tem nenhum sistema de calibração
-        integrado, ou seja, o controlador ou o RIP não consegue aplicar
-        por si uma curva de calibração.
+      tooltip_title: "Aplicar ficheiro .cal (-K)"
+      tooltip_body: |
+        Uma calibração uniformiza a impressora antes de se criar um perfil: passos iguais nos números dão então passos iguais no papel. Fica guardada num pequeno ficheiro que termina em .cal. Com esta opção, o ChromIQ altera cada amostra segundo as curvas desse ficheiro, por isso a carta impressa já mostra a impressora calibrada.
 
-        Primeiro execute o printcal do Argyll para produzir um ficheiro
-        .cal que descreve como linearizar a impressora.  Depois passe-o
-        aqui: o printtarg recalcula cada valor de cor das amostras pelas
-        curvas de calibração antes de gerar a carta, o alvo impresso já
-        reflete o comportamento calibrado do dispositivo.  O .cal também
-        fica registado na carta, para que os limites de tinta do perfil
-        sejam calculados com as quantidades reais de tinta.
+        **Na dúvida:** deixe desligado. Só precisa disto se fez uma calibração para esta impressora e este papel. Quase ninguém que imprima fotografias com o controlador normal da impressora tem de o fazer.
 
-        **Depois de criar o perfil, clique em Aplicar calibração.**
-        O colprof do ArgyllCMS não coloca a calibração no perfil.  O
-        Aplicar calibração (applycal) coloca, para que cada impressão
-        feita através do perfil calibrado também fique calibrada.  Sem
-        isso, as suas impressões saem sem calibração.
+        **Tem um ficheiro de calibração? Então esta é a escolha segura** das duas, desde que não tenha carregado esse ficheiro na sua impressora nem no respetivo software de impressão (um RIP). Só se o fez é que deve usar antes "Só incorporar calibração" (-I). As duas não podem estar ligadas ao mesmo tempo.
 
-        **Uso típico:** jatos de tinta de secretária sem linearização
-        integrada, comandados diretamente por um TIFF sem RIP intermédio.
+        **Importante, depois de criar o perfil:** clique em Aplicar calibração no separador 4 (Calibração e perfilamento), e instale e use o novo perfil que daí resulta (calibrated.icc). O ArgyllCMS não põe por si a calibração no perfil. Sem este passo, as suas impressões não ficam calibradas e as suas cores saem erradas.
 
-        Mutuamente exclusivo com \"Incorporar a calibração\" (-I): só
-        uma opção de calibração pode estar ativa de cada vez.
+        A calibração é também anotada na carta, para que os limites de tinta do perfil sejam calculados com as quantidades reais de tinta.
+
+        Quando dispõe a carta com o motor de disposição do ChromIQ, a mesma escolha chama-se "Aplicar e incorporar (-K)".
     "-I":
       name: "Só incorporar calibração"
-      tooltip_title: "Incorporar a calibração sem aplicar (-I)"
-      tooltip_body: |-
-        Use quando a impressora ou o RIP já aplica uma curva de
-        calibração nativamente, por exemplo um RIP de jato de tinta de
-        produção com a sua própria LUT de linearização, ou uma impressora
-        com calibração de densidade integrada.
+      tooltip_title: "Só incorporar calibração (-I)"
+      tooltip_body: |
+        Uma calibração uniformiza a impressora antes de se criar um perfil: passos iguais nos números dão então passos iguais no papel. Fica guardada num pequeno ficheiro que termina em .cal. Com esta opção, o ficheiro é apenas anotado na carta. Nenhuma amostra é alterada.
 
-        Nesse caso não quer que o printtarg recalcule os valores das
-        amostras (a impressora trata disso), mas quer que o colprof saiba
-        da calibração.  O -I incorpora o ficheiro .cal no .ti2 de saída
-        apenas como metadados, deixando todos os valores intactos.
+        **Na dúvida:** deixe desligado. Só precisa disto se fez uma calibração para esta impressora e este papel.
 
-        **Não clique depois em Aplicar calibração no perfil.**
-        A impressora já aplica a calibração, e colocá-la também no
-        perfil corrigiria a cor duas vezes.
+        **Quando usar:** só se tiver carregado a calibração na sua impressora ou no respetivo software de impressão (um RIP), de modo que cada impressão já seja corrigida aí. As amostras não devem então ser alteradas também. O ArgyllCMS quer ainda assim conhecer a calibração, para calcular os limites de tinta do perfil com as quantidades reais de tinta.
 
-        **Uso típico:** RIPs de jato de tinta profissionais (p. ex. EFI
-        Fiery, Wasatch, ColorBurst) ou impressoras com linearização
-        integrada ativa durante a impressão de perfilamento.
+        **Não tem a certeza se a sua impressora o faz?** Então não faz: nada usa o ficheiro, a menos que o tenha carregado lá. Use antes "Aplicar ficheiro .cal" (-K). As duas não podem estar ligadas ao mesmo tempo.
 
-        Mutuamente exclusivo com \"Aplicar calibração\" (-K): só uma
-        opção de calibração pode estar ativa de cada vez.
+        **Depois, não clique em Aplicar calibração no perfil.** A impressora já aplica a calibração, e pô-la também no perfil corrigiria a cor duas vezes.
+
+        Quando dispõe a carta com o motor de disposição do ChromIQ, a mesma escolha chama-se "Só incorporar (-I)".
     "-C":
       name: "Desativar compressão TIFF"
       tooltip_title: "Desativar compressão TIFF (-C)"
-      tooltip_body: |-
-        Produz ficheiros TIFF sem compressão em vez da compressão LZW
-        predefinida.  Os ficheiros sem compressão são maiores, mas
-        universalmente compatíveis com todos os RIPs e controladores.
-        Ative se o seu circuito de impressão rejeita ou danifica TIFFs
-        comprimidos.
+      tooltip_body: |
+        Guarda os ficheiros da carta sem os tornar mais pequenos. Normalmente o ArgyllCMS comprime-os com LZW, um método que não perde nada: as cores são exatamente as mesmas em ambos os casos.
+
+        **Na dúvida:** deixe desligado. Quase todos os programas abrem ficheiros TIFF comprimidos.
+
+        **Quando ligar:** se o programa ou o RIP a partir do qual imprime recusar a carta, ou a mostrar danificada. Os ficheiros ficam então maiores, mas a impressão é a mesma.
     "-D":
       name: "Pontilhamento 16 → 8 bits"
       tooltip_title: "Pontilhamento da saída de 8 bits (-D)"
-      tooltip_body: |-
-        Ao gerar um TIFF de 8 bits, usa pontilhamento por difusão de erro
-        para reduzir da precisão interna de 16 bits.  Reduz o banding em
-        gradações suaves que a quantização causaria.
-        Só tem efeito quando a saída TIFF de 8 bits está selecionada.
+      tooltip_body: |
+        Um ficheiro de 8 bits tem 256 passos para cada canal de cor. Se uma amostra precisar de um valor entre dois passos, esta opção mistura os dois passos vizinhos num padrão fino de pontos, para que a amostra fique certa em média. Sem ela, o valor é arredondado para o passo mais próximo.
+
+        **Na dúvida:** deixe desligado. O arredondamento é muito pequeno, e o ChromIQ guarda o valor arredondado com a carta, por isso o perfil sabe o que foi realmente impresso.
+
+        O padrão fino também pode jogar contra si: a impressora põe por cima o seu próprio padrão de pontos, e os dois juntos podem tornar as amostras irregulares. Muitas impressoras não ganham nada com isto.
+
+        Não tem efeito com ficheiros de 16 bits, que já têm passos suficientes.
     "-U":
       name: "Suprimir cabeçalho de cor CUPS"
       tooltip_title: "Suprimir cabeçalho CMM do CUPS (-U)"
-      tooltip_body: |-
-        Remove o comentário 'cupsJobTicket: cups-disable-cmm' dos
-        ficheiros de saída PostScript e EPS.  Algumas versões do CUPS
-        reagem de forma diferente a este comentário.
-        A opção só afeta a saída PS/EPS e não tem efeito nos ficheiros
-        TIFF.  Ative apenas se for aplicada gestão de cor inesperada na
-        impressão.
+      tooltip_body: |
+        Omite nos ficheiros PostScript e EPS uma linha que pede ao sistema de impressão (CUPS) que não altere as cores.
+
+        **No ChromIQ não tem efeito:** o ChromIQ cria sempre cartas TIFF, e estas não contêm essa linha. A opção só está aqui porque o ArgyllCMS a tem. Deixe desligado.
+
+        Para imprimir uma carta sem alterações de cor, use as definições de impressão que o ChromIQ lhe mostra quando imprime.
     "-R":
       name: "Semente de aleatorização"
       tooltip_title: "Semente de aleatorização (-R)"
-      tooltip_body: |-
-        Define a semente inicial do algoritmo de aleatorização das
-        amostras.  A mesma semente com o mesmo número de amostras produz
-        sempre a mesma disposição — as cartas tornam-se totalmente
-        reproduzíveis.
-        Útil para investigação ou quando precisa de regenerar uma carta
-        idêntica mais tarde.
-        Não tem efeito quando \"Manter ordem\" (-r) está ativo.
+      tooltip_body: |
+        As amostras são misturadas na folha ao acaso. A semente é o número de que esse acaso parte: o mesmo número dá de novo a mesma ordem.
+
+        **Na dúvida:** deixe desligado. O ArgyllCMS usa então de cada vez um número novo, escreve-o na carta impressa e guarda-o no ficheiro da carta.
+
+        **Quando usar:** quando precisa exatamente da mesma carta uma segunda vez. Escreva o número da primeira carta. As amostras, o papel, o instrumento e todas as definições da disposição também têm de ser os mesmos; caso contrário, a ordem muda apesar da semente.
+
+        Uma carta que já criou pode simplesmente ser impressa de novo. Para isso não precisa de nenhuma semente.
+
+        Não tem efeito quando "Manter ordem (sem aleatorizar)" (-r) está ligado.
     "-Q":
       name: "Bits de quantização"
       tooltip_title: "Quantizar valores de amostra (-Q)"
-      tooltip_body: |-
-        Arredonda todos os valores de cor das amostras à profundidade de
-        bits indicada antes de gerar a carta.  Por exemplo, -Q 8
-        arredonda todos os valores a precisão de 8 bits (256 níveis).
-        Use quando o seu circuito de impressão introduz banding a uma
-        profundidade de bits específica e quer testar exatamente a esse
-        nível de precisão.
+      tooltip_body: |
+        Arredonda os valores de cor de todas as amostras ao que a sua forma de imprimir consegue realmente transmitir, e guarda estes valores arredondados com a carta. O perfil é então criado a partir dos valores que chegaram à impressora.
+
+        **Na dúvida:** deixe desligado. O ArgyllCMS arredonda então por si de acordo com o ficheiro TIFF: para 8 bits num ficheiro de 8 bits, e para 16 bits num ficheiro de 16 bits ou num com pontilhamento.
+
+        O número é em bits: 8 bits são 256 passos para cada canal (vermelho, verde e azul, ou cada tinta), 16 bits são 65 536.
+
+        **Quando usar:** se criar cartas de 16 bits, mas o controlador da impressora ou o seu software de impressão (RIP) só transmitir 8 bits. Escolha então 8.
+
+        **Se escolher mal:** 8 em vez de 16 faz uma diferença que dificilmente vai encontrar. Números abaixo de 8 tornam as cores mais grosseiras e o perfil menos exato; só servem para experiências.
     "-A":
       name: "Escalar só os separadores"
       tooltip_title: "Escalar só os separadores (-A)"
-      tooltip_body: |-
-        Aplica um fator de escala adicional apenas às barras separadoras,
-        sem alterar o tamanho de amostra definido por -a.
-        Valores acima de 1.0 alargam os separadores; abaixo de 1.0
-        estreitam-nos.  Útil para instrumentos que precisam de mais
-        separação entre tiras, ou para recuperar espaço estreitando os
-        separadores mantendo o tamanho de amostra constante.
+      tooltip_body: |
+        Torna mais compridas ou mais curtas as barras estreitas entre as amostras de uma tira (os separadores). As amostras mantêm o tamanho definido em Escala do tamanho de amostra. 1,0 é o tamanho normal.
 
-        Não tem efeito quando \"Sem separadores\" (-n) está ativo — nesse
-        caso a opção fica desativada e excluída do comando printtarg.
+        **Mais compridas, acima de 1,0:** se as tiras forem recusadas porque o instrumento não vê onde uma amostra acaba e a seguinte começa. Cabem então menos amostras numa tira.
+
+        **Mais curtas, abaixo de 1,0:** cabem mais algumas amostras numa tira, mas o instrumento pode não notar a passagem de uma amostra para a seguinte.
+
+        **Na dúvida:** deixe desligado.
+
+        Fica esbatido quando "Sem separadores" (-n) está ligado. O SpectroScan não tem separadores, por isso aí não faz diferença.
     "-n":
       name: "Sem separadores"
       tooltip_title: "Sem separadores (-n)"
-      tooltip_body: |-
-        Remove todas as barras separadoras entre amostras e tiras.  Os
-        separadores normalmente ajudam o instrumento a reconhecer os
-        limites e o sentido das tiras.
-        Desative apenas se o seu fluxo de medição não depende
-        explicitamente deles (p. ex. algumas configurações com scanner
-        plano).
+      tooltip_body: |
+        Omite as barras entre as amostras (os separadores), de modo que uma amostra toca na seguinte. Cabem então mais amostras numa tira.
 
-        Quando ativo, \"Forçar separadores P/B\" (-b) e \"Escalar só os
-        separadores\" (-A) são desativados automaticamente — ambos só
-        dizem respeito aos separadores.
+        **Na dúvida:** deixe isto desligado. Os separadores mostram ao instrumento onde uma amostra acaba. Sem eles, duas amostras parecidas lado a lado podem ser tomadas por uma só, e a tira é recusada ou mal lida.
+
+        **Quando pode funcionar:** com uma carta pequena cujas amostras estão misturadas. O ArgyllCMS desaconselha isto em cartas com mais de 200 amostras, e quando as amostras mantêm a sua ordem.
+
+        Enquanto isto estiver ligado, "Forçar separadores P/B" (-b), "Forçar separadores coloridos" (-c) e "Escalar só os separadores" (-A) ficam esbatidos, porque já não há separadores para alterar.
     "-c":
       name: "Forçar separadores coloridos"
       tooltip_title: "Forçar separadores coloridos (-c)"
-      tooltip_body: |-
-        Força as zonas separadoras entre as amostras a serem desenhadas a
-        cores em vez da predefinição (que conforme o perfil do
-        instrumento pode ser a preto e branco).  Pode melhorar o
-        reconhecimento das tiras nalguns jatos de tinta a cores onde os
-        separadores pretos têm pouco contraste com amostras escuras.
+      tooltip_body: |
+        Pede ao ArgyllCMS barras coloridas (separadores) entre as amostras de uma tira.
+
+        **Na dúvida:** deixe desligado. Os separadores coloridos já são o que o ArgyllCMS cria para instrumentos que leem tiras, por isso ligar isto não altera uma carta dessas. Numa impressora só com um canal de cinzento, os separadores ficam pretos e brancos em qualquer caso.
+
+        Fica esbatido quando "Sem separadores" (-n) está ligado. Se quiser antes barras pretas e brancas, use "Forçar separadores P/B" (-b).
   colprof:
     "-D":
       name: "Descrição do perfil"

@@ -4,28 +4,23 @@ parameters:
     "-d":
       name: "Typ urządzenia"
       tooltip_title: "Typ urządzenia (-d)"
-      tooltip_body: |-
-        Określa kombinację barwników urządzenia wyjściowego.
+      tooltip_body: |
+        Mówi ArgyllCMS, jakich atramentów (a przy ekranie, jakiego światła) używa Twoje urządzenie. Z nich mieszane jest każde pole, czyli każda kolorowa powierzchnia wzorca.
 
-        **Przestrzenie druku są subtraktywne:** wartość urządzenia 0 = biel
-        (brak atramentu), maksimum = czerń (pełny atrament).  Przestrzenie
-        wideo/ekranowe są addytywne: wartość 0 = czerń, maksimum = biel.
+        **Jeśli nie masz pewności:** wybierz „Druk RGB”. To właściwe dla prawie każdej biurkowej drukarki fotograficznej, także takiej z ośmioma lub dziesięcioma atramentami: sterownik drukarki przyjmuje kolory RGB i sam miesza atramenty.
 
-        **Częste wybory:**
-          • Druk szary (-d 0)    — monochromatyczna drukarka w skali
-                                   szarości
-          • Wideo szare (-d 1)   — jednokanałowy ekran/monitor
-          • Druk RGB (-d 2)      — standardowa drukarka atramentowa RGB
-                                   (domyślnie, zalecane)
-          • Wideo RGB (-d 3)     — ekran/monitor RGB
-          • CMYK (-d 4)          — atramentówka czterokolorowa lub maszyna
-                                   offsetowa
-          • CMY (-d 5)           — trzy kolory, bez osobnego kanału czerni
+        **Najczęstsze możliwości:**
+        • Druk RGB (-d2): drukarka, do której wysyłasz obrazy RGB przez jej zwykły sterownik.
+        • CMYK (-d4): drukarka lub RIP (specjalne oprogramowanie drukujące), do których wysyłasz cztery ilości atramentu: cyjanu, magenty, żółtego i czarnego. Ustaw też „Łączny limit atramentu (-l)”, bo inaczej niektóre pola dostaną nawet 400 % atramentu.
+        • CMY (-d5): trzy atramenty, bez osobnego czarnego.
+        • Druk szary (-d0): jeden kanał szarości.
+        • Wideo szare i Wideo RGB (-d1, -d3): ekrany i projektory, nie drukarki.
 
-        Opcje 6–15 są dla specjalnych atramentówek wielokanałowych z
-        dodatkowymi atramentami (jasny cyjan/magenta, pomarańczowy,
-        zielony, fioletowy itd.).  Użyj -D (eksperci), aby doprecyzować
-        zestaw barwników w razie potrzeby.
+        **Dłuższe listy atramentów** są przeznaczone dla drukarki lub RIP-a, w których samodzielnie sterujesz każdym dodatkowym atramentem, takim jak pomarańczowy, zielony lub jasny cyjan. ArgyllCMS potrafi tworzyć i mierzyć takie wzorce, ale profile drukarek buduje tylko dla RGB, CMY i CMYK. Przy więcej niż czterech atramentach potrzebujesz też „Silnik profili ChromIQ (beta)” w Preferencje > Beta.
+
+        **Co znaczą liczby:** w RGB 0/0/0 to czerń, a pełne wartości to biel papieru. W CMYK, CMY, druku szarym i na listach atramentów jest odwrotnie: 0 to goły papier, a pełne wartości to pełny atrament.
+
+        **Przy złym wyborze** wzorca nie da się wydrukować zgodnie z przeznaczeniem i jego profil jest bezużyteczny. Trzeba wtedy utworzyć i wydrukować nowy wzorzec.
       labels:
         - "Druk szary"
         - "Wideo szare"
@@ -46,22 +41,16 @@ parameters:
     "-D":
       name: "Barwnik +/−"
       tooltip_title: "Dodaj/usuń barwnik (-D)"
-      tooltip_body: |-
-        Modyfikuje zestaw barwników ustalony przez Typ urządzenia (-d),
-        dodając lub usuwając pojedynczy barwnik.  Jeśli wybrany barwnik
-        jest już w zestawie — zostaje usunięty; jeśli go brakuje —
-        zostaje dodany.
+      tooltip_body: |
+        Dodaje jeden atrament do zestawu wybranego w „Typ urządzenia (-d)” albo jeden z niego usuwa: atrament, który już jest w zestawie, zostaje usunięty, a taki, którego nie ma, zostaje dodany.
 
-        **Typowe zastosowania:**
-          • Dodanie pomarańczowego (-D 5) do standardowego CMYK dla
-            rozszerzonego gamutu
-          • Dodanie jasnego cyjanu (-D 11) / jasnej magenty (-D 12) do
-            CMYK dla gładszych przejść w światłach
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. Przy „Druk RGB” nigdy jej nie potrzebujesz.
 
-        Włącz kilka pozycji, aby nawarstwić dodatkowe barwniki (każda
-        włączona pozycja odsłania następną, do 11 zmian łącznie).
+        **Kiedy jest potrzebna:** tylko wtedy, gdy w drukarce lub RIP-ie (specjalnym oprogramowaniu drukującym) samodzielnie sterujesz każdym atramentem, a żadna pozycja listy „Typ urządzenia” nie ma dokładnie Twoich atramentów. Przykładem jest CMYK z samym pomarańczowym: wybierz CMYK, a potem tutaj pomarańczowy.
 
-        Dla standardowych typów urządzeń 0–5 zostaw wyłączone.
+        Każdy włączony barwnik otwiera kolejny wiersz, łącznie do 11.
+
+        **Nie używaj tego z „Druk RGB”.** Drukarka RGB ukrywa swoje atramenty za sterownikiem, więc nie ma czego dodawać, a ArgyllCMS przerywa wtedy pracę z błędem, zamiast utworzyć wzorzec.
       labels:
         - "Addytywny"
         - "Cyjan"
@@ -86,291 +75,198 @@ parameters:
     "-f":
       name: "Łączna liczba pól"
       tooltip_title: "Łączna liczba pól (-f)"
-      tooltip_body: |-
-        Ustala łączną liczbę pól kolorów.  Więcej pól = dokładniejszy
-        profil, ale dłuższy druk i pomiar.
-        Typowe zakresy dla atramentówki RGB:
-          • Szybki test:     400–600
-          • Standard:        800–1200
-          • Wysoka jakość:   1500–2000
-          • Najwyższa:       2500–3000
+      tooltip_body: |
+        Ile pól (kolorowych powierzchni) ma cały wzorzec. Więcej pól dokładniej opisuje Twoją drukarkę, ale wymaga więcej papieru, więcej atramentu i więcej czasu na pomiar.
 
-        **Auto (obok pola liczbowego):** gdy zaznaczone, liczba pól jest
-        liczona na bieżąco z papieru, przyrządu, double density, lewej
-        krawędzi, skali pól, marginesu i pola Strony w sekcji printtarg —
-        wybierana jest największa wartość wypełniająca dokładnie tę
-        liczbę arkuszy bez pustych miejsc.  Pole jest wyłączone, dopóki
-        Auto działa, i pokazuje bieżące oszacowanie.  Dla układów
-        niestandardowych (nie-domyślna skala pól lub margines) Auto
-        wykonuje krótkie wyszukiwanie binarne z targen — wartość może
-        aktualizować się z sekundowym opóźnieniem.
+        **Jeśli nie masz pewności:** zostaw zaznaczone „Auto” i wybierz liczbę stron.
 
-        W trybie prowadzonym liczona automatycznie z bazy pól-na-stronę ×
-        wybrana liczba stron.
-        W trybie prowadzonym ustaw 0 dla obliczenia automatycznego.
+        **Auto (pole wyboru obok liczby):** ChromIQ oblicza największą liczbę pól, która mieści się na żądanych stronach przy Twoim papierze, przyrządzie i układzie. Liczba jest wtedy wyszarzona i pokazuje bieżący wynik. Przy nietypowym marginesie lub rozmiarze pola może to chwilę potrwać, bo ChromIQ musi to wypróbować.
+
+        **Nasza propozycja dla drukarki fotograficznej RGB:**
+        • 400 do 600: szybki pierwszy profil
+        • 800 do 1200: dobry profil na co dzień
+        • 1500 do 3000: do wymagających zadań albo dla drukarki, którą trudno sprofilować
+
+        ArgyllCMS podaje podobne liczby dla drukarek atramentowych: kilkaset na pierwszą próbę, 500 do 1000 na średni profil, 3000 lub więcej na najlepszy.
+
+        **Jeśli wybierzesz za mało,** profil nadal działa i jest tylko mniej dokładny. Staranny pomiar jest równie ważny jak duża liczba pól.
+
+        **Co jest liczone:** suma obejmuje pola białe, czarne, szare i pojedynczych kanałów oraz siatki ustawione poniżej. Resztę ArgyllCMS wypełnia kolorami rozłożonymi w całym zakresie. Jeśli samych pól zażądanych poniżej jest już więcej niż ta liczba, wzorzec staje się większy niż suma. Przy 0 wzorzec zawiera tylko te pola i żadnych rozłożonych kolorów.
     "-e":
       name: "Pola białe"
       tooltip_title: "Pola białe (-e)"
-      tooltip_body: |-
-        Ile pól czystej bieli papieru dodać do wzorca. Przyrząd mierzy
-        je, aby nauczyć się, jak biały dokładnie jest twój papier —
-        kotwicząc jasny koniec profilu. 4 to dobre domyślne; bardzo
-        błyszczące papiery mogą zyskać na kilku polach więcej.
+      tooltip_body: |
+        Ile pól z gołym papierem ma wzorzec. Mówią one profilowi, jak jasny jest Twój papier i jaki ma kolor. Każdy inny kolor jest oceniany względem tej bieli.
 
-        **Auto (pole wyboru):**
-        Włącz „Auto”, a ChromIQ dobierze liczbę za ciebie, według liczby
-        pól całego wzorca — mały jednostronicowy wzorzec dostaje mało
-        pól białych, duży wielostronicowy więcej, bez twojego udziału.
+        **Jeśli nie masz pewności:** zostaw zaznaczone „Auto”. ChromIQ bierze wtedy od 2 do 8 pól, zależnie od wielkości wzorca.
 
-        Jak liczona jest wartość Auto:
-          • Wzorzec około 560 pól dostaje 4 pola białe.
-          • Za każdym mniej więcej podwojeniem wzorca liczba rośnie
-            o 50% (4 → 6 → 8 …).
-          • Nigdy nie przekracza 8 (więcej tylko marnuje miejsce) i
-            nigdy nie spada poniżej 2.
+        **Jeśli ustawiasz to ręcznie:** najpierw wyłącz „Auto”. 4 to dobra liczba dla większości wzorców. Kilka pól jest lepsze niż jedno, bo pojedyncze zabrudzone pole mniej wtedy szkodzi.
 
-        Z włączonym Auto pole jest wyłączone i pokazuje „Auto”.
-        Wyłącz w każdej chwili, aby wpisać własną liczbę.
+        **Nie ustawiaj 0** dla wzorca, z którego chcesz zbudować profil. Biel papieru jest wtedy mierzona tylko raz albo wcale i wszystkie kolory profilu mogą wyjść lekko błędne.
+
+        Pola te wliczają się do łącznej liczby pól, a nie są do niej dodawane. To, jak „Auto” rośnie razem z wzorcem, ustawisz w „Odniesienie rampy szarości” w Preferencjach.
     "-B":
       name: "Pola czarne"
       tooltip_title: "Pola czarne (-B)"
-      tooltip_body: |-
-        Ile pól o maksymalnym ataramencie (czerń urządzenia) dodać do
-        wzorca. Przyrząd mierzy je, aby nauczyć się najciemniejszego
-        tonu, jaki drukarka potrafi wytworzyć — kotwicząc ciemny koniec
-        profilu. 4 to dobre domyślne dla drukarek RGB.
+      tooltip_body: |
+        Ile pól najciemniejszego koloru ma wzorzec. Mówią one profilowi, jak ciemno Twoja drukarka potrafi drukować na tym papierze.
 
-        **Auto (pole wyboru):**
-        Włącz „Auto”, a ChromIQ dobierze liczbę za ciebie, według liczby
-        pól całego wzorca — mały wzorzec dostaje mało pól czarnych, duży
-        więcej.
+        **Jeśli nie masz pewności:** zostaw zaznaczone „Auto”. ChromIQ bierze wtedy od 2 do 8 pól, zależnie od wielkości wzorca.
 
-        Jak liczona jest wartość Auto:
-          • Wzorzec około 560 pól dostaje 4 pola czarne.
-          • Za każdym mniej więcej podwojeniem wzorca liczba rośnie
-            o 50% (4 → 6 → 8 …).
-          • Nigdy nie przekracza 8 i nigdy nie spada poniżej 2.
+        **Przy CMYK lub większej liczbie atramentów ustaw najpierw „Łączny limit atramentu (-l)”.** To pole to wszystkie atramenty naraz. Bez limitu dostaje do 400 % atramentu, więcej, niż przyjmie większość papierów: może się rozlać, rozmazać i zabrudzić drukarkę.
 
-        Z włączonym Auto pole jest wyłączone i pokazuje „Auto”.
-        Wyłącz w każdej chwili, aby wpisać własną liczbę.
+        **Jeśli ustawiasz to ręcznie:** najpierw wyłącz „Auto”. 4 to dobra liczba dla drukarki RGB. Kilka pól jest lepsze niż jedno, bo pojedynczy zły odczyt mniej wtedy szkodzi. Przy 0 lub 1 najciemniejsze tony profilu mogą stać się mniej dokładne.
+
+        Pola te wliczają się do łącznej liczby pól, a nie są do niej dodawane. To, jak „Auto” rośnie razem z wzorcem, ustawisz w „Odniesienie rampy szarości” w Preferencjach.
     "-g":
       name: "Kroki osi szarości"
       tooltip_title: "Kroki osi szarości (-g)"
-      tooltip_body: |-
-        Dodatkowe neutralne szare pola rozłożone równomiernie od bieli do
-        czerni. Pomagają profilowi czysto odtwarzać szarości, bez
-        przebarwień — ważne dla fotografii czarno-białej i tonów
-        neutralnych. Przybliżona wskazówka przy ręcznym ustawianiu: 0 dla
-        szybkiego profilu, 50–100 dla standardowego, 128+ dla wysokiej
-        jakości.
+      tooltip_body: |
+        Szereg pól od czerni do bieli w równych krokach, każde z jednakowymi wartościami czerwieni, zieleni i błękitu. Pomaga profilowi drukować szarości bez przebarwienia (lekkiego zabarwienia), które najszybciej widać na zdjęciach czarno-białych.
 
-        **Auto (pole wyboru):**
-        Włącz „Auto”, a ChromIQ dobierze liczbę za ciebie, proporcjonalnie
-        do liczby pól całego wzorca — większy wzorzec dostaje dłuższą i
-        drobniejszą rampę szarości.
+        **Jeśli nie masz pewności:** zostaw zaznaczone „Auto”. ChromIQ bierze wtedy od 8 do 128 kroków, zależnie od wielkości wzorca; wzorzec z około 560 polami dostaje 32.
 
-        Jak liczona jest wartość Auto:
-          • Wzorzec około 560 pól dostaje 32 kroki szarości.
-          • Za każdym mniej więcej podwojeniem wzorca kroki też się
-            podwajają (32 → 64 → 128).
-          • Nigdy nie przekracza 128 i nigdy nie spada poniżej 8.
+        **Jeśli ustawiasz to ręcznie:** najpierw wyłącz „Auto”. Nasza propozycja: 16 do 32 kroków dla wzorca jednostronicowego, a 32 do 64 dla większego. 0 pomija ten szereg.
 
-        Z włączonym Auto pole jest wyłączone i pokazuje „Auto”.
-        Wyłącz w każdej chwili, aby wpisać własną liczbę.
+        **Zła liczba niewiele szkodzi.** Kroki wliczają się do łącznej liczby pól: bardzo długi szereg zostawia mniej pól na kolory, a przy bardzo krótkim szarości są trochę mniej pewne.
 
-        (Tryb prowadzony ustawia to zawsze automatycznie według tej samej
-        logiki.)
+        **Warto wiedzieć:** jednakowe wartości rzadko dają na wydruku idealnie neutralną szarość. Jeśli masz już profil dla tego papieru, „Kroki osi neutralnej (-n)” umieszczają kroki tam, gdzie Twoja drukarka naprawdę drukuje neutralnie.
+
+        To, jak „Auto” rośnie razem z wzorcem, ustawisz w „Odniesienie rampy szarości” w Preferencjach.
     "-G":
       name: "Dokładna optymalizacja"
       tooltip_title: "Dokładna optymalizacja (-G)"
-      tooltip_body: |-
-        Każe targen poświęcić dodatkowy czas na rozmieszczenie pól tak
-        równomiernie, jak to możliwe, na gamucie drukarki. Zestaw pól
-        jest tego samego rodzaju (OFPS — Optimised Farthest Point
-        Sampling, domyślna dystrybucja) w obu przypadkach; to tylko
-        przełącza z trybu „szybkiego” na „dokładny”.
+      tooltip_body: |
+        Daje ArgyllCMS więcej czasu na równomierne rozłożenie kolorowych pól na wszystkie kolory, które potrafi uzyskać drukarka. Metoda pozostaje ta sama (OFPS, standardowa „Dystrybucja pól”); jest tylko staranniej obliczana.
 
-        Zalecane WŁĄCZONE dla każdego wzorca, który naprawdę wydrukujesz
-        i zmierzysz: kilka sekund dodatkowych obliczeń przy generowaniu
-        daje mierzalnie lepszy profil.
+        **Jeśli nie masz pewności:** zostaw tę opcję włączoną. Przy wzorcu na jedną lub dwie strony zajmuje to zwykle najwyżej kilka sekund.
 
-        Wyłącz tylko, gdy szybko iterujesz nad ustawieniami wzorca i nie
-        zależy ci na absolutnej jakości pól (np. testy układu przed
-        ostatecznym wzorcem).
+        **Kiedy ją wyłączyć:** gdy tworzenie wzorca trwa zbyt długo. Może się tak zdarzyć przy bardzo wielu polach albo przy nierównym profilu wstępnym (-c). Jeśli trwa to bardzo długo, ChromIQ pyta, czy chcesz dalej czekać, użyć szybszego sposobu rozmieszczania pól, czy anulować.
 
-        Nie ma efektu, gdy „Dystrybucja pól” ustawiona jest na coś innego
-        niż OFPS — dystrybucje alternatywne (losowa, quasi-losowa, siatka
-        BCC, …) ignorują tę opcję.
+        Po wyłączeniu wzorzec nadal jest dobry; jego pola są tylko trochę mniej równomiernie rozłożone.
+
+        Nie ma to żadnego efektu, jeśli w „Dystrybucja pól” wybierzesz inną metodę.
     "-s":
       name: "Kroki pojedynczego kanału"
       tooltip_title: "Kroki pojedynczego kanału (-s)"
-      tooltip_body: |-
-        Dodaje dodatkowe pola w rampach dla pojedynczych kanałów (R, G, B
-        osobno). Przydatne do scharakteryzowania zachowania poszczególnych
-        atramentów.
-        Typowo: 0 dla szybkiego, 20–50 dla standardu, 50–100 dla
-        wysokiego.
+      tooltip_body: |
+        Dodaje szereg kroków dla każdego kanału koloru osobno. Kanał to jeden z kolorów, które dostaje Twoja drukarka: czerwony, zielony i niebieski albo każdy z atramentów.
+
+        **Jeśli nie masz pewności:** zostaw tak, jak jest. Dla zwykłego profilu jest to 0. Gdy „Typ przebiegu” nad kartami to „Kalibracja”, ChromIQ sam ustawia 20.
+
+        **Co otrzymujesz:** przy „Druk RGB” każdy szereg biegnie od bieli papieru do jednego pełnego, czystego koloru: do cyjanu, do magenty i do żółtego. Przy CMYK każdy atrament dostaje własny szereg, od gołego papieru do pełnego atramentu.
+
+        **Kiedy się przydaje:** dla wzorca kalibracyjnego, który składa się właśnie z takich szeregów, albo aby przyjrzeć się każdemu kanałowi z osobna. Do dokładniejszej kalibracji ArgyllCMS zaleca 50 kroków lub więcej. W zwykłym wzorcu kolory te opisują też pola rozłożone równomiernie.
+
+        **Uważaj na liczbę:** dotyczy ona każdego kanału. 20 kroków to około 60 pól przy RGB i około 80 przy CMYK. Wliczają się do łącznej liczby pól. Jeśli ustawisz ich za dużo, nic się nie zepsuje, ale na pozostałe kolory zostanie mniej pól.
     "-c":
       name: "Profil wstępny"
       tooltip_title: "Profil wstępny (-c)"
-      tooltip_body: |-
-        Istniejący profil ICC dla tej kombinacji drukarki/papieru, użyty
-        do wstępnego ukształtowania rozkładu pól w przestrzeni
-        percepcyjnej.  Użycie tu wcześniejszego profilu daje pola
-        rozłożone równomierniej w gamucie wyjściowym, z większą
-        dokładnością w drugim przejściu profilowania.
-        Dla pierwszego profilu zostaw puste.
+      tooltip_body: |
+        Pozwala utworzyć lepszy drugi wzorzec z pomocą profilu, który już masz. ArgyllCMS pyta ten profil, jak wyglądają kolory drukarki, i rozmieszcza nowe pola równomiernie dla oka, a nie równomiernie w liczbach RGB.
+
+        **Jeśli nie masz pewności:** zostaw to pole puste. Tak jest dobrze dla pierwszego profilu: ArgyllCMS rozkłada wtedy pola według ogólnego wyobrażenia o tym, jak zachowują się drukarki.
+
+        **Kiedy tego używać:** gdy masz pierwszy profil dla tej drukarki i tego papieru i chcesz go dopracować nowym wzorcem. Pomaga też profil dla podobnego papieru na tej samej drukarce. Z niepasującym profilem wzorzec nadal działa, ale jego pola nie leżą tam, gdzie pomagają najbardziej.
+
+        **Razem z innymi opcjami:**
+        • Działa z każdą pozycją „Dystrybucja pól” oprócz tych, które mają w nazwie „urządzenie”.
+        • „Kroki osi neutralnej (-n)” wymagają tego profilu.
+        • Dla CMYK limit atramentu jest brany z tego profilu, jeśli nie ustawisz samodzielnie łącznego limitu atramentu (-l).
+
+        **Jeśli tworzenie wzorca trwa bardzo długo,** profil może być nierówny, na przykład dlatego, że zbudowano go z niewielu pól albo z polami odczytanymi błędnie. Wypróbuj wtedy w „Dystrybucja pól” metodę quasi-losową percepcyjną (-Q) albo utwórz wzorzec bez profilu.
     "-C":
       name: "Nadpisanie kalibracji"
       tooltip_title: "Nadpisanie kalibracji (-C)"
-      tooltip_body: |-
-        Opcjonalny plik .cal, którego krzywe kalibracji są stosowane przy
-        szacowaniu limitu atramentu podczas generowania pól.  Zastępuje
-        każdy .cal osadzony w pliku .ti3 profilu ICC z wcześniejszego
-        przejścia profilowania.
+      tooltip_body: |
+        Dotyczy tylko limitu atramentu i tylko wtedy, gdy używasz profilu wstępnego (-c).
 
-        Użyj, gdy masz zweryfikowaną kalibrację urządzenia (np. z
-        printcal/applycal) i chcesz, aby targen uwzględnił ją przy
-        obliczaniu, ile pól potrzeba w strefie cieni.
+        **Jeśli nie masz pewności:** zostaw to pole puste. Potrzebujesz go tylko wtedy, gdy spełnione są wszystkie trzy warunki: drukujesz z CMYK lub większą liczbą atramentów, używasz profilu wstępnego i od zbudowania tego profilu powstała nowa kalibracja.
 
-        Wpisz w pole „none” (bez cudzysłowów), aby jawnie zablokować
-        użycie jakiegokolwiek .cal, nawet osadzonego w .ti3.
+        **Co robi:** ArgyllCMS oblicza z tego profilu, ile atramentu przyjmuje papier. Jeśli drukarka była skalibrowana, do tego obliczenia należy jej plik kalibracji (.cal). Tutaj wskazujesz nowszy plik, którego należy użyć zamiast zapisanego w profilu. Aby w ogóle nie używać kalibracji, wpisz „none” (bez cudzysłowu).
 
-        W większości przepływów zostaw puste — potrzebne tylko, gdy
-        zarządzasz osobną krzywą kalibracji, niezależną od profilu.
+        **Jeśli wskażesz niewłaściwy plik,** wzorzec może powstać ze zbyt dużą lub zbyt małą ilością atramentu. Jeśli chcesz mieć pewność, samodzielnie ustaw łączny limit atramentu (-l).
+
+        Nie zmienia to kolorów wzorca. Do tego służy „Zastosuj plik kalibracji” (-K).
     "-n":
       name: "Kroki osi neutralnej"
       tooltip_title: "Kroki osi neutralnej (-n)"
-      tooltip_body: |-
-        Dodaje dodatkowe pola klinowe wzdłuż percepcyjnie prawdziwej osi
-        neutralnej twojej drukarki + papieru, zdefiniowanej przez profil
-        wstępny wczytany przez -c.
+      tooltip_body: |
+        Dodaje szereg pól, które Twoja drukarka powinna wydrukować jako naprawdę neutralną szarość, od jasnej do ciemnej. ArgyllCMS pyta profil wstępny (-c), jakie wartości RGB są do tego potrzebne, więc ta opcja jest dostępna dopiero po wybraniu takiego profilu.
 
-        Różnica względem -g (kroki osi szarości):
-          • -g idzie po wartościach RGB urządzenia (R = G = B): 0/0/0,
-            32/32/32, 64/64/64 … Zakłada, że równe wartości drukują
-            neutralną szarość — prawda tylko na idealnie zlinearyzowanej
-            drukarce.  Na prawdziwej drukarce „rampa szarości urządzenia”
-            ma zwykle przebarwienie.
-          • -n pyta dostarczony profil: „jakich wartości RGB TA drukarka
-            naprawdę potrzebuje, aby odtworzyć neutralne pole L*a*b*
-            (a* = b* = 0) na każdym kroku jasności?”  Te (zwykle nierówne)
-            wartości RGB są dodawane jako pola.
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną i użyj „Kroki osi szarości (-g)”.
 
-        Różnica względem -N (nacisk na oś neutralną):
-          • -N to pokrętło 0–1 przechylające istniejącą dystrybucję OFPS
-            ku strefie neutralnej.  Nie dodaje nazwanych kroków.
-          • -n dodaje jawne pola neutralne, wyprowadzone z profilu, jako
-            uzupełnienie tego, co daje reszta dystrybucji.
+        **Kiedy jej używać:** gdy dopracowujesz profil, który już masz, i zależy Ci na czystych szarościach, na przykład do wydruków czarno-białych. Nasza propozycja: 32 kroki albo 64, jeśli neutralne szarości są dla Ciebie najważniejsze.
 
-        **Kiedy używać:**
-          • Masz już profil ICC pierwszego przejścia dla tego papieru i
-            tworzysz wzorzec dopracowujący.  Wczytaj ten profil w Profil
-            wstępny (-c), a potem ustaw -n na 32–64, aby gęsto
-            scharakteryzować właściwą oś neutralną.
-          • Dla pierwszego wzorca bez -c zostaw 0 — bez profilu wstępnego
-            nie istnieje „prawdziwa” oś neutralna do próbkowania, a -g
-            i tak pokrywa rampę w przestrzeni urządzenia.
+        **Zła liczba niewiele szkodzi.** Kroki wliczają się do łącznej liczby pól, więc długi szereg zabiera tylko miejsce innym kolorom.
 
-        **Typowe wartości dopracowania:** 32 do zwykłej pracy, 64 dla
-        fine-art / prób, gdzie neutralność jest krytyczna.
-
-        Wymaga ustawionego -c; inaczej nie działa.
+        **Czym różni się od dwóch sąsiednich opcji:**
+        • „Kroki osi szarości (-g)” używają jednakowych wartości, takich jak 64/64/64. Większość drukarek nadaje im lekkie zabarwienie.
+        • „Kroki osi neutralnej (-n)” używają wartości, które według Twojego profilu są neutralne. Zwykle są one trochę niejednakowe.
+        • „Nacisk na oś neutralną (-N)” nie dodaje szeregu. Przesuwa tylko część równomiernie rozłożonych pól bliżej szarości.
     "-N":
       name: "Nacisk na oś neutralną"
       tooltip_title: "Nacisk na oś neutralną (-N)"
-      tooltip_body: |-
-        Steruje tym, jak mocno pola skupiają się przy osi neutralnej.
-        0.0 = bez nacisku, 1.0 = maksymalne skupienie na szarości.
-        Domyślne 0.5 pasuje do większości drukarek.
+      tooltip_body: |
+        Przesuwa część równomiernie rozłożonych pól bliżej neutralnej szarości, gdzie oko najłatwiej zauważa lekkie zabarwienie. Wzorzec się nie powiększa; najbardziej żywe kolory dostają o kilka pól mniej.
+
+        **Jeśli nie masz pewności:** zostaw tę opcję niezaznaczoną. Nie oznacza to „wcale”: ArgyllCMS używa wtedy swojej zwykłej wartości, 0,5.
+
+        **Jeśli ją zaznaczysz:** 0,0 nie przesuwa żadnych pól, 1,0 przesuwa ich najwięcej. Zła wartość niewiele szkodzi: pola są tylko trochę inaczej rozdzielone.
+
+        **Kiedy działa,** zależy od metody wybranej w „Dystrybucja pól”:
+        • Przy OFPS, czyli standardzie, prawie nie widać zmiany, chyba że używasz też profilu wstępnego (-c).
+        • Pozycje z „percepcyjna” w nazwie uwzględniają ją w każdym przypadku.
+        • Pozycje z „urządzenie” w nazwie ją pomijają.
+
+        Aby zamiast tego dodać stały szereg szarych pól, użyj „Kroki osi szarości (-g)” albo, jeśli masz profil, „Kroki osi neutralnej (-n)”.
     "-V":
       name: "Nacisk na ciemne obszary"
       tooltip_title: "Nacisk na ciemne obszary (-V)"
-      tooltip_body: |-
-        Dodaje dodatkowe pola w ciemnych obszarach (cieniach) gamutu.
-        1.0 = bez nacisku (domyślnie).  Zwiększ do 2.0–3.0 dla drukarek
-        o złożonym zachowaniu w cieniach (np. matowe papiery fine-art).
+      tooltip_body: |
+        Zagęszcza pola w ciemnych kolorach, a rozrzedza w jasnych. Liczba pól pozostaje taka sama: co zyskują cienie, to tracą jasne kolory.
+
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną (1,0 oznacza brak nacisku). Powstała głównie z myślą o ekranach i projektorach, na których ogląda się filmy w ciemnym pomieszczeniu. ArgyllCMS zaleca tam zacząć od 1,5 do 2,0.
+
+        **Dla drukarki jej nie polecamy.** Jeśli Twoje cienie wymagają większej staranności, utwórz wzorzec z większą liczbą pól. Dwie rzeczy działają tu na Twoją niekorzyść:
+        • Przy OFPS, standardowej metodzie w „Dystrybucja pól”, równomiernie rozłożone pola uwzględniają to ustawienie tylko wtedy, gdy używasz też profilu wstępnego (-c).
+        • Szereg szarości, szeregi pojedynczych kanałów i siatki je uwzględniają, ale zagęszczają się po jasnej stronie, a nie w cieniach.
+
+        **Jeśli mimo to spróbujesz,** profil nadal działa, ale może stać się mniej dokładny w jasnych kolorach. Ustawienie zmienia tylko wzorzec; nic z niego nie przechodzi do profilu.
     "-l":
       name: "Łączny limit atramentu (%)"
       tooltip_title: "Łączny limit atramentu (-l)"
-      tooltip_body: |-
-        Maksymalna łączna ilość atramentu, jaką drukarka może nałożyć na
-        papier, w procentach. 100% = jedna pełna warstwa, 200% = dwie
-        pełne warstwy (np. 100C + 100K), i tak dalej.
+      tooltip_body: |
+        Najwięcej atramentu, ile ArgyllCMS może dać na jedno pole, licząc wszystkie atramenty razem. Cyjan i czarny po 100 % dają 200 %; pełny CMYK to 400 %.
 
-        Dlaczego to ważne (zwłaszcza dla CMYK / CMYK+N):
-        Bez limitu targen radośnie generuje pola typu 100C + 100M +
-        100Y + 100K = 400%. Tyle mokrego atramentu może tworzyć kałuże,
-        schnąć wolno, rozmazywać się, a nawet falować papier — a profil
-        zbudowany z takich pól przewiduje kolory, których drukarka w
-        rzeczywistości nie wytworzy.
+        **Przy „Druk RGB” zostaw tę opcję wyłączoną.** Sterownik sam ogranicza atrament. W RGB biel papieru liczy się jako 300 %, więc niższy limit zamienia białe pola wzorca w szare i profil jest zepsuty.
 
-        **Jak dobrać wartość:**
-          • Większość atramentówek CMYK:    260 – 320%
-          • Papiery powlekane / błyszczące: 320 – 360%
-          • Papier gazetowy, niska jakość:  220 – 260%
-          • Rozszerzony gamut (CMYKOGV):    400 – 500%  (więcej atramentów
-                                            dzieli wspólny budżet)
+        **Przy CMYK lub większej liczbie atramentów ustaw ją.** Bez limitu niektóre pola dostają do 400 % atramentu, więcej, niż przyjmie większość papierów. Nadmiar atramentu wolno schnie, rozmazuje się, rozlewa albo marszczy papier, a takie pola dają też złe pomiary.
 
-        W razie wątpliwości: zajrzyj do dokumentacji drukarki lub
-        wytycznych profilu papieru, albo zmierz: wydrukuj mały klin
-        testowy limitu atramentu i wybierz najwyższą wartość, która
-        schnie czysto bez rozmazywania.
+        **Jak znaleźć wartość:** zajrzyj do dokumentacji drukarki, papieru lub RIP-a (specjalnego oprogramowania drukującego). Jeśli nic nie podaje, wydrukuj arkusz testowy z rosnącą ilością atramentu i wybierz największą, która czysto wysycha. Między papierami różni się ona bardzo.
 
-        **Dla przepływów RGB:** zwykle zostaw wyłączone — atramentówki RGB
-        zarządzają limitem atramentu wewnętrznie, więc targen nie musi
-        dzielić budżetu między kanały.
+        Ustaw dokładnie tyle atramentu, ile najwięcej chcesz mieć w swoich wydrukach. ChromIQ używa tej samej liczby dla gotowego profilu. (ArgyllCMS zaleca dla wzorca limit o 10 % wyższy niż dla profilu, ale ChromIQ nie ma na razie do tego osobnego ustawienia.)
 
-        Zaznacz pole, aby włączyć.
+        **Warto wiedzieć:** jeśli używasz profilu wstępnego (-c) i nic tu nie ustawisz, ArgyllCMS bierze limit z tego profilu i dodaje 10 %. Ta wyższa liczba trafia potem także do nowego profilu i rośnie przy każdym kolejnym dopracowaniu. Przy CMYK lub większej liczbie atramentów ustaw tu limit samodzielnie.
     "__targen_distribution__":
       name: "Dystrybucja pól"
       tooltip_title: "Dystrybucja pól (-t / -r / -R / -q / -Q / -i / -I)"
-      tooltip_body: |-
-        Jak targen decyduje, gdzie umieścić każde pole koloru w gamucie
-        drukarki. Różne algorytmy oferują różne kompromisy między
-        pokryciem, równomiernością a szybkością.
+      tooltip_body: |
+        Po polach białych, czarnych, szarych i innych stałych polach ArgyllCMS wypełnia resztę wzorca kolorami z całego zakresu. Tutaj wybierasz, jak je rozmieszcza. Stałe pola pozostają takie same.
 
-        Wybierz JEDEN. Wykluczają się wzajemnie — wybór jednego całkiem
-        zastępuje domyślne rozmieszczanie OFPS.
+        **Jeśli nie masz pewności:** pozostań przy OFPS. Pozostałe metody są głównie na wypadek, gdyby OFPS trwał zbyt długo, i do eksperymentów. **Żaden wybór nie psuje wzorca:** przy mniej równomiernej metodzie profil staje się tylko trochę mniej dokładny.
 
-        **OFPS (domyślny, zalecany):**
-        Optimised Farthest Point Sampling. Iteracyjnie umieszcza każde
-        nowe pole możliwie najdalej od wszystkich istniejących —
-        najrównomierniejsze pokrycie ze wszystkich wymienionych tu
-        algorytmów. Wolniejszy od alternatyw, ale to wzorzec jakości
-        profilu. Połącz z „Dokładną optymalizacją (-G)” dla najlepszego
-        wyniku.
+        **Dwa słowa, które tu spotkasz:** „urządzenie” znaczy równomiernie rozłożone w liczbach RGB lub atramentu. „Percepcyjna” znaczy równomiernie rozłożone dla oka; działa najlepiej z profilem wstępnym (-c), a bez niego ArgyllCMS używa ogólnego wyobrażenia o drukarce.
 
-        **Incremental Far Point (-t):**
-        Prostsza metoda najdalszego punktu. Szybsza od OFPS, nieco mniej
-        równomierna. Użyj, gdy OFPS jest za wolny przy bardzo dużych
-        liczbach pól i akceptujesz mały spadek jakości.
+        **OFPS (optymalizowany najdalszy punkt):** przesuwa pola, aż każde leży możliwie daleko od swoich sąsiadów. Zostaje wtedy najmniej luk. „Dokładna optymalizacja” działa tylko z tą metodą.
 
-        **Losowa — przestrzeń urządzenia (-r):**
-        Pola jednostajnie losowe w surowych wartościach urządzenia (np.
-        RGB). Najszybsza możliwa, ale pokrycie w kolorze *postrzeganym*
-        jest nierówne — marnuje pola w strefach, które oko ledwo
-        rozróżnia.
+        **Incremental Far Point (-t):** dodaje pole po polu, zawsze w największej luce. Trochę mniej równomiernie. Przy więcej niż czterech atramentach ArgyllCMS sam używa tej metody.
 
-        **Losowa — przestrzeń percepcyjna (-R):**
-        Jednostajnie losowa w kolorze postrzeganym (Lab). Lepsza od -r,
-        jeśli już ma być losowo, bo pola rozkładają się równomiernie
-        według tego, co widzi oko. Nadal mniej optymalna od OFPS przy tej
-        samej liczbie.
+        **Losowa (-r, -R):** wybiera kolory przypadkowo. Niektóre leżą blisko siebie, a niektóre luki zostają, więc losowy wzorzec potrzebuje na ten sam wynik więcej pól.
 
-        **Quasi-losowa wypełniająca (-q / -Q):**
-        Ciągi o niskiej rozbieżności (typu Sobol), wypełniające przestrzeń
-        równomierniej niż prawdziwy los, bez iteracyjnego kosztu OFPS.
-        -q w przestrzeni urządzenia, -Q w percepcyjnej. Dobry kompromis,
-        gdy OFPS jest za wolny.
+        **Quasi-losowa (-q, -Q):** podąża za ciągiem liczb, który unika skupisk i dużych luk. Jest bardzo szybka. Z -Q to dobre wyjście, gdy OFPS z profilem wstępnym trwa zbyt długo.
 
-        **Siatka regularna centrowana (BCC) (-i / -I):**
-        Stała regularna siatka (każde pole otoczone 8 sąsiadami w
-        sześciennym wzorze). Deterministyczna i bardzo równomierna, ale
-        sztywna — tylko niektóre liczby pól pasują do siatki. -i w
-        przestrzeni urządzenia, -I w percepcyjnej.
-
-        Większość użytkowników powinna zostawić OFPS.
+        **Siatka BCC (-i, -I):** regularna siatka z jeszcze jednym punktem pośrodku każdej komórki. Bardzo równomierna i szybka; liczba pól może różnić się o kilka od żądanej.
       labels:
         - "OFPS — optymalizowany (zalecany)"
         - "Incremental Far Point (-t)"
@@ -383,119 +279,83 @@ parameters:
     "-A":
       name: "Adaptacja OFPS"
       tooltip_title: "Adaptacja OFPS (-A)"
-      tooltip_body: |-
-        Jak mocno OFPS nagina swoją zasadę równomiernego pokrycia, aby
-        podążać za kształtem profilu wstępnego (-c). Ma znaczenie tylko,
-        gdy wybraną dystrybucją jest OFPS ORAZ ustawiono profil -c.
+      tooltip_body: |
+        Należy do OFPS, standardowego sposobu rozkładania pól na wszystkie kolory (patrz „Dystrybucja pól”). Decyduje, co znaczy „równomiernie rozłożone”: 0,0 to równomiernie w liczbach RGB lub atramentu, 1,0 to równomiernie dla oka.
 
-        0.0 = całkiem ignoruj profil — czyste równomierne pokrycie w
-              przestrzeni urządzenia, jakby -c nie podano.
-        1.0 = całkiem podążaj za profilem — skup pola tam, gdzie profil
-              mówi, że gamut drukarki jest interesujący (czyli kształt
-              rzeczywistej przestrzeni barw).
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. ArgyllCMS sam wybiera wtedy dobrą wartość, wyższą, jeśli używasz profilu wstępnego (-c).
 
-        Domyślne targen to 0.10 (łagodne) dla pierwszego przejścia i 1.0,
-        gdy ustawiono -c; ChromIQ zostawia 0.10, chyba że zmienisz jawnie
-        — bez niespodziewanych zmian zachowania.
+        **Kiedy to zmienić:** gdy tworzenie wzorca z profilem wstępnym trwa bardzo długo albo się nie kończy. Wypróbuj 0,5, a potem 0,0. Wzorzec powstaje wtedy łatwiej, ale korzysta z mniejszej części tego, co wie profil. Przy CMYK ArgyllCMS nie schodzi poniżej 0,5.
 
-        Zwiększaj ku 1.0 w przejściach dopracowujących, gdy ufasz
-        pierwszemu profilowi i chcesz, aby drugi wzorzec gęsto próbkował
-        rzeczywisty gamut drukarki zamiast pustych zakątków przestrzeni
-        urządzenia.
+        **Zła wartość niewiele szkodzi:** wzorca można użyć w każdym przypadku, tylko jego pola nie są rozmieszczone aż tak dobrze. Bez profilu wstępnego wysoka wartość nic nie daje.
 
-        Zaznacz pole, aby włączyć.
+        Przy innych metodach w „Dystrybucja pól” nie ma to żadnego efektu.
     "-m":
       name: "Kroki wnętrza kostki"
       tooltip_title: "Kroki wnętrza kostki (-m)"
-      tooltip_body: |-
-        Dodaje regularną siatkę pól *wewnątrz* kostki kolorów drukarki —
-        N kroków na oś (N×N×N dla RGB itd.).  Dochodzą *dodatkowo* do pól
-        wybranych przez -f, -g, -s i pozostałe liczniki.
+      tooltip_body: |
+        Dodaje regularną siatkę kolorów. Liczba to ilość kroków dla każdego kanału (każdego z kolorów, które dostaje Twoja drukarka: czerwonego, zielonego i niebieskiego albo każdego atramentu). Siatka zawiera każdą ich mieszankę, od rogów zakresu kolorów po jego środek.
 
-        Ustaw 0 (domyślnie), aby pominąć — niemal zawsze właściwy wybór.
-        OFPS pokrywa wnętrze kostki wydajniej.
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną lub na 0. W zwykłym profilu równomiernie rozłożone pola pokrywają kolory z mniejszą liczbą luk.
 
-        **Kiedy używać:**
-          • Powtarzalność między maszynami: stała siatka jest identyczna
-            za każdym razem, niezależnie od rozmieszczeń OFPS wybranych
-            przez targen — przydatne do porównywania profili między
-            uruchomieniami.
-          • Wzorce diagnostyczne z przewidywalnymi, nazwanymi pozycjami
-            kostki.
+        **Kiedy tego używać:** gdy potrzebujesz stałych wartości kolorów, takich samych w każdym wzorcu, na przykład aby porównywać papiery lub drukarki pole po polu.
 
-        **Typowe wartości przy użyciu:** 3 – 6 (kroków na oś). Liczby szybko
-        rosną — 6 kroków w RGB to 216 pól, 8 to 512.
+        **Liczba szybko rośnie.** Przy RGB 3 kroki dają 27 pól, 6 kroków 216, a 8 kroków 512. Przy CMYK już 6 kroków daje 1296. Wliczają się do łącznej liczby pól; jeśli jest ich więcej, niż pozwala suma, wzorzec się powiększa.
 
-        Zaznacz pole, aby włączyć.
+        **Jeśli ustawisz za dużo,** wzorzec wymaga więcej papieru i więcej czasu na pomiar, a na pozostałe kolory zostaje mniej pól. Profilowi to nie szkodzi.
+
+        **Użyj tylko jednej z dwóch siatek.** Jeśli włączone są też „Kroki powierzchni kostki (-M)”, ArgyllCMS tworzy tylko tamtą siatkę, a tę pomija.
     "-M":
       name: "Kroki powierzchni kostki"
       tooltip_title: "Kroki powierzchni kostki (-M)"
-      tooltip_body: |-
-        Dodaje regularną siatkę pól na *powierzchni* kostki kolorów
-        drukarki — N kroków na ścianę. Pola trafiają na zewnątrz
-        (podstawowe, pochodne, brzeg gamutu), nie do środka.
+      tooltip_body: |
+        Dodaje regularną siatkę kolorów, tak jak „Kroki wnętrza kostki (-m)”, ale tylko jej zewnętrzną część. To najbardziej żywe kolory oraz najjaśniejsze i najciemniejsze; łagodniejsze mieszanki ze środka są pominięte.
 
-        Ustaw 0 (domyślnie), aby pominąć.
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną lub na 0. W zwykłym profilu równomiernie rozłożone pola też sięgają zewnętrznej części.
 
-        **Kiedy używać:**
-          • Chcesz przypilnować konkretnie granicy gamutu i narożników
-            podstawowych/pochodnych bez wewnętrznego narzutu -m.
-          • Porównanie, jak różne atramenty/papiery przesuwają obwiednię
-            gamutu — pola powierzchniowe są najbardziej dotknięte.
+        **Kiedy tego używać:** gdy chcesz zobaczyć, jak daleko sięgają kolory drukarki lub papieru, albo porównać kilka z nich.
 
-        **Typowe wartości przy użyciu:** 4 – 8 kroków na ścianę.
+        Liczba to ilość kroków dla każdego kanału (czerwonego, zielonego i niebieskiego albo każdego atramentu). Przy RGB 4 kroki dają 56 pól, 6 kroków 152, a 8 kroków 296. Wliczają się do łącznej liczby pól; jeśli jest ich więcej, niż pozwala suma, wzorzec się powiększa.
 
-        Zaznacz pole, aby włączyć.
+        **Jeśli ustawisz za dużo,** wzorzec wymaga więcej papieru i więcej czasu na pomiar, a na pozostałe kolory zostaje mniej pól. Profilowi to nie szkodzi.
+
+        **Użyj tylko jednej z dwóch siatek.** Jeśli włączone są też „Kroki wnętrza kostki (-m)”, ArgyllCMS tworzy tylko tę siatkę, a tamtą pomija.
     "-b":
       name: "Kroki siatki BCC"
       tooltip_title: "Kroki siatki BCC (-b)"
-      tooltip_body: |-
-        Dodaje pola na siatce regularnej centrowanej (BCC) — gęstszej niż
-        zwykła siatka sześcienna, bo punkty siedzą zarówno w narożach,
-        jak i w środkach sześcianów. N to liczba podziałów na oś.
+      tooltip_body: |
+        Dodaje regularną siatkę kolorów z jeszcze jednym kolorem pośrodku każdej komórki. Wypełnia to luki zwykłej siatki, więc kolory są pokryte równomierniej.
 
-        Ustaw 0 (domyślnie), aby pominąć — to pokrętło niszowe.
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną lub na 0. Zwykły profil jej nie potrzebuje.
 
-        **Kiedy używać:**
-          • Chcesz regularnych, dopasowanych do siatki pozycji pól, ale z
-            lepszym upakowaniem niż -m, bez sięgania po OFPS.
-          • Scenariusze badawcze / powtarzalności, gdzie sama struktura
-            BCC jest celem.
+        **Kiedy tego używać:** gdy chcesz mieć stałe wartości kolorów, takie same w każdym wzorcu, i pokrycie równomierniejsze niż to, które dają „Kroki wnętrza kostki (-m)”.
 
-        **Uwaga:** to forma *licznika kroków* (dodaje do listy pól); dla
-        wzorca, którego *cała* dystrybucja jest BCC, użyj selektora
-        „Dystrybucja pól” powyżej i tam wybierz opcję siatki centrowanej.
+        Liczba to ilość kroków dla każdego kanału (czerwonego, zielonego i niebieskiego albo każdego atramentu), bez dodatkowych punktów pośrodku. Przy RGB 3 kroki dają 35 pól, 4 kroki 91, a 5 kroków 189. Wliczają się do łącznej liczby pól; jeśli jest ich więcej, niż pozwala suma, wzorzec się powiększa.
 
-        Zaznacz pole, aby włączyć.
+        **Jeśli ustawisz za dużo,** wzorzec wymaga więcej papieru i więcej czasu na pomiar, a na pozostałe kolory zostaje mniej pól. Profilowi to nie szkodzi.
+
+        **To nie to samo co siatka w „Dystrybucja pól”:** ta opcja dodaje do wzorca małą siatkę. Pozycje „Siatka BCC” w „Dystrybucja pól” (-i, -I) rozmieszczają w ten sposób wszystkie pozostałe pola wzorca.
   printtarg:
     "-i":
       name: "Przyrząd pomiarowy"
       tooltip_title: "Przyrząd pomiarowy (-i)"
-      tooltip_body: |-
-        Mówi generatorowi wzorców, którym spektrofotometrem odczytasz
-        wydrukowany wzorzec. Siatka pól jest budowana wokół szerokości
-        paska, rozmiaru pola i rozstawu tego przyrządu — trafny wybór
-        jest kluczowy.
+      tooltip_body: |
+        Przyrząd, którym zmierzysz wydrukowany wzorzec. Rozmiar pól, szerokość pasków i odstępy są do niego dopasowane, więc ten wybór musi być właściwy. Pasek to linia pól, którą przyrząd odczytuje jednym ruchem.
 
-          •  i1Pro / i1Pro 2 / i1Pro 3 — ręczny czytnik pasków,
-             najczęstszy wybór. Czyta kolumnę pól jednym przejazdem.
+        **Jeśli nie masz pewności:** sprawdź nazwę nadrukowaną na przyrządzie i wybierz tutaj tę samą.
 
-          •  i1Pro 3 Plus — wersja i1Pro 3 z większą aperturą. Czyta
-             większe pola, więc mieści się ich znacznie mniej na arkusz
-             (~5× mniej niż zwykły i1Pro).
+        **Jeśli wybierzesz niewłaściwy przyrząd,** wzorzec nie będzie pasował do Twojego. Paski będą wtedy odrzucane albo pola błędnie odczytywane i wzorzec trzeba będzie wydrukować ponownie.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — urządzenie
-             podstawowe. Samo czyta jedno pole naraz; z opcjonalną
-             prowadnicą po dwa (zobacz Double density).
+        • **i1Pro / i1Pro 2 / i1Pro 3:** prowadzisz go ręcznie wzdłuż paska, a on po drodze odczytuje wszystkie pola paska.
 
-          •  SpectroScan — płaski skaner XY. Zmotoryzowane ramię czyta
-             każde pole z osobna, upychając znacznie więcej kolorów na
-             arkusz niż jakikolwiek czytnik pasków.
+        • **i1Pro 3 Plus:** działa tak samo, ale patrzy na większą powierzchnię i potrzebuje większych pól. Na stronie mieści się tylko około jednej piątej tej liczby pól, co przy i1Pro.
 
-        Wybór złego przyrządu daje wzorzec, do którego urządzenie nie
-        umie się wyrównać ani go pewnie odczytać — przy pomiarze
-        zobaczysz „patches not found” albo błędy wyrównania. W trybie
-        prowadzonym układ dostosowuje się do tego wyboru automatycznie.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** także odczytuje całe paski. Jego pola są duże, więc na stronie mieści się ich niewiele. Z prowadnicą pomiarową (utrzymuje ona przyrząd na pasku) zmieścisz ich około dwa razy więcej, patrz Double density.
+
+        • **SpectroScan:** stół z silnikiem, który sam podjeżdża do każdego pola. Pola mogą być małe i na stronie mieści się ich dużo.
+
+        • **CR30 (ChnSpec):** mały przyrząd, który odczytuje po jednym polu. Stawiasz go na polu i naciskasz jego przycisk, a ChromIQ pokazuje Ci następne. Pełna strona A4 mieści około 345 pól, więc zaplanuj na to trochę czasu. Jeśli często nie trafiasz w pole, zrób pola większe niż początkowe 12 mm. Ten wzorzec potrafi odczytać tylko ChromIQ, a nie sam ArgyllCMS.
+
+        Jeśli lista pokazuje więcej pozycji, są to przyrządy beta włączone przez Ciebie w Preferencje > Beta.
       labels:
         - "i1Pro / i1Pro 2 / i1Pro 3"
         - "i1Pro 3 Plus"
@@ -509,66 +369,37 @@ parameters:
     "-h":
       name: "Double density"
       tooltip_title: "Double density (-h)"
-      tooltip_body: |-
-        Zmienia gęstość pól na pasek w układzie printtarg. Dokładne
-        znaczenie zależy od aktywnego przyrządu:
+      tooltip_body: |
+        Działanie tej opcji zależy od Twojego przyrządu.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — podwaja liczbę
-             pól mieszczących się w każdym pasku pomiarowym. WYMAGA
-             fizycznej prowadnicy pomiarowej; bez niej urządzenie nie
-             wyrówna się do ciaśniejszego rozstawu i czyta błędnie.
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną, chyba że masz opisaną tu prowadnicę pomiarową.
 
-          •  SpectroScan — przełącza układ wzorca z pól prostokątnych na
-             sześciokątne. Sześciokąty układają się ciaśniej, więc ~14%
-             więcej pól na arkusz. Bez dodatkowego sprzętu.
+        **ColorMunki / i1Studio / ColorChecker Studio: węższe paski.** Paski stają się o połowę węższe, więc na stronie mieści się około dwa razy więcej pól.
 
-        Nie ma wpływu na i1Pro i i1Pro 3 Plus i jest zwykle ukryte, gdy
-        któryś z nich jest wybrany.
+        Potrzebujesz do tego prowadnicy pomiarowej, która utrzymuje przyrząd na pasku. Bez niej, prowadząc ręką, trudno utrzymać się na tak wąskim pasku i pola są błędnie odczytywane. Wzorzec trzeba wtedy wydrukować ponownie bez tej opcji.
+
+        **SpectroScan: pola o sześciu bokach.** Pola stają się sześciokątami, które łączą się ze sobą bez marnowania miejsca. Na A4 i Letter mieści się ich więcej o około jedną dziesiątą do jednej szóstej. Nic więcej nie jest potrzebne.
+
+        Dla rodziny i1Pro nie ma ona żadnego efektu i jest ukryta.
     "-p":
       name: "Format papieru"
       tooltip_title: "Format papieru (-p)"
-      tooltip_body: |-
-        Ustala wymiary każdego arkusza drukowanego wzorca. Wzorzec zawsze
-        wypełnia stronę od krawędzi do krawędzi: większy papier mieści
-        więcej pól, czyli bardziej szczegółowy profil z mniejszej liczby
-        arkuszy.
+      tooltip_body: |
+        Rozmiar arkuszy, na których wydrukujesz wzorzec. Na większym arkuszu mieści się więcej pól, więc na ten sam wzorzec potrzeba mniej arkuszy.
 
-        Wybierz format, na którym faktycznie będziesz drukować, łącznie
-        z orientacją. Czytniki pasków (rodzina i1Pro) czytają z góry na
-        dół, więc:
+        **Jeśli nie masz pewności:** wybierz rozmiar papieru, który włożysz do drukarki, w orientacji pionowej.
 
-          •  Pionowo: dłuższe paski, mniej ich. Standardowy wybór.
+        • **Pionowo:** mniej pasków, za to dłuższych. To zwykły wybór.
 
-          •  Poziomo (A4R, LetterR, 420×297…): krótsze paski, więcej
-             ich. Użyj, gdy drukarka pewniej podaje papier poziomo albo
-             gdy arkusz pionowy zostawiłby ostatni pasek zbyt blisko
-             krawędzi papieru.
+        • **Poziomo:** więcej pasków, za to krótszych. Wybierz to, jeśli Twoja drukarka tak pobiera papier albo jeśli długie paski trudno odczytać jednym ruchem.
 
-        Wybierz „Niestandardowy”, aby wpisać dokładną szerokość i
-        wysokość w milimetrach, gdy żaden nazwany format nie pasuje do
-        twojego papieru.
+        • **Niestandardowy:** wpisz szerokość i wysokość w milimetrach, jeśli Twojego papieru nie ma na liście.
 
-        Po zmianie formatu liczba pól i stron w podglądzie poleceń
-        aktualizuje się automatycznie.
+        Przy włączonym „Auto” w „Łączna liczba pól” liczba pól dostosowuje się do papieru. Przy własnej liczbie pozostaje ona taka sama, a zmienia się liczba stron.
 
-        DRUKARKI DO ZDJĘĆ 4 × 6 CALI
-        Wiele z nich nie drukuje dokładnie 4 × 6 cali (101,6 × 152,4 mm).
-        Niektóre drukują 10 × 15 cm (100 × 150 mm), a drukarki do
-        pocztówek, takie jak Canon SELPHY, drukują 100 × 148 mm. Wybierz
-        rozmiar, który podaje ustawienie papieru twojej drukarki: 4 × 6
-        cali, 10 × 15 cm albo Pocztówka. Jeśli nie masz pewności, sprawdź,
-        jakie rozmiary papieru oferuje jej okno drukowania. Wzorzec
-        rozłożony na trochę większy papier, niż przyjmuje drukarka,
-        jest drukowany dokładnie w 100 % bez pytania, gdy wszystko, co
-        nie mieści się na papierze, jest pustym marginesem, końcem
-        cienkiej linii drobnego druku, którą ArgyllCMS pisze wzdłuż
-        krawędzi, albo krótkimi znacznikami linijki. Gdyby miało
-        zostać obcięte coś więcej, ChromIQ powie ci o tym i wyjaśni
-        dlaczego. Przez okno drukowania systemu macOS lub Windows
-        wzorzec nie zostanie wtedy wydrukowany; własnym drukowaniem
-        ChromIQ możesz go mimo to wydrukować, bez tej części.
-        Najlepiej rozłożyć wzorzec na nowo na mniejszy papier: wybierz
-        tu ten papier i wygeneruj wzorzec ponownie.
+        **Małe drukarki fotograficzne (4 × 6 cali):** wiele z nich nie drukuje dokładnie 4 × 6 cali (101,6 × 152,4 mm). Niektóre drukują 10 × 15 cm (100 × 150 mm), a drukarki pocztówek, takie jak Canon SELPHY, 100 × 148 mm. Sprawdź formaty papieru w oknie drukowania swojej drukarki i wybierz tutaj ten sam.
+
+        **Jeśli przy złym wyborze** część wzorca miałaby zostać obcięta, ChromIQ informuje o tym przed drukowaniem. Wybierz wtedy tutaj mniejszy papier i wygeneruj wzorzec ponownie.
       labels:
         - "A2 pionowo (420 × 594 mm)"
         - "A2 poziomo (594 × 420 mm)"
@@ -591,225 +422,225 @@ parameters:
     "-t":
       name: "DPI wyjściowego TIFF-a"
       tooltip_title: "Rozdzielczość TIFF (-t)"
-      tooltip_body: |-
-        Rozdzielczość wyjściowa rastrowych plików TIFF wzorca.
-        300 DPI jest zalecane dla przyrządów czytających paski i daje
-        dobry kompromis między rozmiarem pliku a ostrością pól.
-        Dla bardzo dużych wzorców użyj 200 DPI, aby zmniejszyć rozmiar.
-        Wyższe wartości (600+) rzadko są potrzebne i dają duże pliki.
+      tooltip_body: |
+        Jak drobno rysowany jest wzorzec, w punktach na cal (dpi), i jak dokładnie zapisywane są jego kolory.
+
+        **Jeśli nie masz pewności:** wybierz 300 dpi i 8 bitów.
+
+        **Rozdzielczość:** 300 dpi jest właściwe prawie dla każdego. Pola to jednolite powierzchnie jednego koloru, więc większa liczba nie poprawia pomiaru, a tylko powiększa plik. Jeśli pliki dużego wzorca robią się za duże, wystarczy też 200 dpi.
+
+        **8 lub 16 bitów:** 8 bitów zapisuje każdy kanał koloru w 256 stopniach, co przyjmuje każdy program i sterownik. 16 bitów zapisuje znacznie drobniejsze stopnie, a plik przed kompresją jest dwa razy większy. Wybierz 16 bitów tylko wtedy, gdy program, z którego drukujesz, naprawdę przekazuje dalej obrazy 16-bitowe. W przeciwnym razie nic nie zyskujesz.
     "-L":
       name: "Ukryj lewy pas mocowania"
       tooltip_title: "Ukryj lewy pas mocowania (-L)"
-      tooltip_body: |-
-        Usuwa pas mocowania po lewej stronie, odzyskując ~15 mm
-        szerokości strony na dodatkowe kolumny pól.
-        Włącz, chyba że używasz fizycznego uchwytu strony.
-        Wszystkie wartości bazy danych pól zakładają tę opcję WŁĄCZONĄ.
+      tooltip_body: |
+        Pomija pusty brzeg, który ArgyllCMS zostawia po lewej stronie arkusza dla rodziny i1Pro. Ten brzeg jest przeznaczony dla uchwytu wzorca, którego zacisk chwyta tam papier.
+
+        **Jeśli nie masz pewności:** zostaw tę opcję włączoną. Zyskujesz wtedy około 16 do 20 mm szerokości, zależnie od marginesu, i na stronie mieści się więcej pól.
+
+        **Wyłącz ją,** jeśli wkładasz wzorzec do uchwytu albo kładziesz go na podkładce z linijką i zaciskiem. Inaczej zacisk może zakryć pierwsze pola i trzeba będzie wydrukować wzorzec ponownie.
+
+        Dotyczy to tylko przyrządów i1Pro, a dla innych jest ukryte.
     "-a":
       name: "Skala rozmiaru pól"
       tooltip_title: "Skala rozmiaru pól (-a)"
-      tooltip_body: |-
-        Skaluje równomiernie rozmiar pól i separatorów.
-        1.0 to domyślne (rozmiar zoptymalizowany pod przyrząd).
-        Zwiększ do 1.5–2.0 na papierach szorstkich / fakturowanych,
-        gdzie przyrząd potrzebuje większej powierzchni pomiaru.
-        Poniżej 1.0 mieści się więcej pól na stronę, ale na niektórych
-        przyrządach mogą pojawić się błędy odczytu.
-        Uwaga: wartość inna niż domyślna uruchamia przeliczenie metodą
-        wyszukiwania binarnego na żywo zamiast szybkiego odczytu z
-        tabeli.
+      tooltip_body: |
+        Powiększa lub pomniejsza pola razem z belkami pomiędzy nimi. 1,0 to rozmiar, który ArgyllCMS przewiduje dla Twojego przyrządu.
+
+        **Jeśli nie masz pewności:** zostaw wartość ustawioną przez ChromIQ. Dla i1Pro, i1Pro 2 i i1Pro 3 jest to zwykle 0,95, czyli nieco mniej, aby obok szerokiego marginesu zmieściło się na stronie więcej. Możesz to wybrać w Preferencjach, w „Margines i skala pól i1Pro (tryb prowadzony oraz ręczny z printtarg)”. Dla wszystkich pozostałych przyrządów, także dla i1Pro 3 Plus, jest to 1,0.
+
+        **Większa, na przykład 1,2 do 1,5:** gdy pola są często błędnie odczytywane albo na szorstkim papierze, płótnie i tkaninie, gdzie większa powierzchnia daje spokojniejszy odczyt. Na stronie mieści się wtedy mniej pól.
+
+        **Mniejsza:** na stronie mieści się więcej pól, ale przyrządowi trudniej odróżnić jedno od drugiego i trzeba prowadzić go dokładniej. Jeśli paski są potem odrzucane, wróć do większej wartości i wydrukuj wzorzec ponownie.
+
+        Przy nietypowej wartości ChromIQ musi ustalić liczbę pól metodą prób, więc podgląd może pojawić się chwilę później.
     "-m":
       name: "Margines (mm)"
       tooltip_title: "Margines (-m / -M)"
-      tooltip_body: |-
-        Ustala margines w milimetrach zarówno dla obszaru zadruku (-m),
-        jak i wymiarów pliku TIFF (-M).  Oba pozostają zsynchronizowane.
-        6 mm odpowiada minimalnym marginesom większości drukarek.
-        Zmniejszaj tylko, jeśli drukarka obsługuje druk bez marginesów.
+      tooltip_body: |
+        Ile papieru pozostaje puste z każdej strony wzorca, w milimetrach. Prawie żadna drukarka nie sięga do krawędzi arkusza, a przyrząd potrzebuje przed paskiem i za nim trochę papieru, po którym może się przesuwać.
 
-        Wybranie i1Pro / i1Pro 2 / i1Pro 3 / i1Pro 3 Plus automatycznie
-        podnosi wartość do 10 mm, aby optyka czytnika pasków nie
-        zjeżdżała na goły brzeg papieru (błędy „not enough patches
-        read”).  Powrót do ColorMunki / SpectroScan przywraca 6 mm.
-        Wartość własna (inna niż 6 lub 10) jest zachowywana przy zmianach
-        przyrządu.
+        **Jeśli nie masz pewności:** zostaw wartość, którą ChromIQ ustawia dla Twojego przyrządu.
+        • i1Pro / i1Pro 2 / i1Pro 3: zwykle 10 mm. Przy mniejszej wartości koniec paska może leżeć tak blisko krawędzi, że przyrząd zsunie się z papieru. Tę wartość możesz wybrać w Preferencjach.
+        • CR30: 5 mm.
+        • Pozostałe: 6 mm.
 
-        Tabele pól-na-stronę istnieją tylko dla 6 i 10 mm — inne wartości
-        uruchamiają przeliczenie wyszukiwaniem binarnym na żywo.
+        Gdy zmieniasz przyrząd, ChromIQ ustawia pasującą wartość. Twoja własna liczba pozostaje bez zmian, chyba że jest to 5, 6 lub 10: to własne wartości ChromIQ i zmieniają się razem z przyrządem.
+
+        **Mniejszy:** mieści się więcej pól, ale drukarka może obciąć te skrajne. Sprawdź pierwszy wydruk.
+
+        **Większy:** gdy wydruk jest obcięty albo gdy paski nie udają się blisko krawędzi papieru. Na stronie mieści się wtedy mniej pól.
+
+        Plik TIFF ma zawsze pełny rozmiar papieru, razem z tym marginesem. Przy wartościach innych niż 6 i 10 mm ChromIQ ustala liczbę pól metodą prób, co może chwilę potrwać.
     "-r":
       name: "Zachowaj kolejność (bez losowania)"
-      tooltip_title: "Bez losowania (-r)"
-      tooltip_body: |-
-        Domyślnie printtarg losuje pozycje pól, aby zmniejszyć artefakty
-        odczytów przyrządu, które zmieniają się powoli w trakcie pomiaru.
-        Włącz tę opcję tylko, gdy testujesz konkretną sekwencję pól albo
-        gdy przyrząd wymaga pól uporządkowanych.
+      tooltip_title: "Zachowaj kolejność pól (-r)"
+      tooltip_body: |
+        Zwykle pola są na arkuszu wymieszane. Z tą opcją pozostają w kolejności, w jakiej powstały, więc podobne kolory leżą obok siebie.
+
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. Wymieszana kolejność pomaga na trzy sposoby:
+        • Sąsiednie pola wyraźnie się różnią, więc przyrząd rozpoznaje, gdzie kończy się jedno, a zaczyna następne.
+        • ArgyllCMS może zauważyć, że odczytano niewłaściwy pasek albo że odczytano go od tyłu.
+        • Jeśli drukarka drukuje jedną część arkusza trochę inaczej, błąd rozkłada się na wszystkie kolory, zamiast trafić w jeden.
+
+        **Kiedy ją włączyć:** gdy chcesz porównać arkusz na oko albo potrzebujesz stałej kolejności do własnego testu. Odczytuj wtedy każdy pasek w tym samym kierunku, bo odczyt tam i z powrotem przestaje być wiarygodny.
+
+        Wzorce do kalibracji zawsze zachowują swoją kolejność; dba o to ChromIQ.
     "-b":
       name: "Wymuś separatory cz-b"
       tooltip_title: "Wymuś separatory czarno-białe (-b)"
-      tooltip_body: |-
-        Wymusza czarno-białe separatory między paskami zamiast
-        kolorowych.  Nie wpływa na liczbę pól ani geometrię układu.
+      tooltip_body: |
+        ArgyllCMS umieszcza między polami paska wąskie belki, zwane separatorami, aby przyrząd widział, gdzie kończy się jedno pole, a zaczyna następne. Zwykle są kolorowe. Z tą opcją są czarno-białe.
 
-        Nie ma efektu, gdy działa „Bez separatorów” (-n) — wtedy opcja
-        jest wyłączona i pomijana w poleceniu printtarg.
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. ArgyllCMS zaleca separatory kolorowe, bo zwykle lepiej odróżniają się od pól.
+
+        **Kiedy ją wypróbować:** gdy paski są często odrzucane, choć prowadzisz przyrząd starannie, a kolorowe separatory na Twoim papierze za bardzo przypominają pola obok nich.
+
+        Nie zmienia to pól ani tego, ile ich mieści się na stronie. Opcja jest wyszarzona, gdy włączono „Bez separatorów” (-n) lub „Wymuś separatory kolorowe” (-c).
     "-P":
       name: "Nie ograniczaj pasków"
       tooltip_title: "Nie ograniczaj długości pasków (-P)"
-      tooltip_body: |-
-        Domyślnie printtarg ogranicza długość pasków, aby każdy mieścił
-        się w papierze bez wystawania.
-        Ta opcja usuwa limit, pozwalając na bardzo długie paski.
-        Przydatne dla wąskiego papieru w roli albo gdy chcesz możliwie
-        mało pasków przy danej liczbie pól.
-        Uwaga: przy wielu polach paski mogą wyjść poza krawędź papieru —
-        sprawdź wygenerowany TIFF przed drukiem.
+      tooltip_body: |
+        Dla rodziny i1Pro ArgyllCMS kończy pasek przy stałej długości: przy około 240 mm pól, bo tyle mieści się na linijce i1Pro, a dla i1Pro 3 Plus przy 220 mm, choć jego własna linijka jest dłuższa. Z tą opcją paski mogą być tak długie, jak pozwala papier.
+
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną.
+
+        **Kiedy jej używać:** na papierze dłuższym niż A4, takim jak A3 lub A2, jeśli potrafisz prowadzić przyrząd na całej długości, na przykład wzdłuż dłuższej linijki. Na stronie mieści się wtedy więcej pól. Na A4 niewiele można zyskać.
+
+        **Na co uważać:** długi pasek trzeba odczytać jednym równym ruchem. Jeśli zjedziesz z linii, trzeba odczytać ponownie cały pasek. Wydruk nigdy nie staje się większy niż papier.
+
+        Nie ma to żadnego efektu dla rodziny ColorMunki i SpectroScan, bo ArgyllCMS nie ustala dla nich takiego limitu.
     "-N":
       name: "TIFF N-kanałowy (>4 atram.)"
       tooltip_title: "TIFF N-kanałowy (-N)"
-      tooltip_body: |-
-        Dla drukarek z więcej niż 4 kanałami atramentu (np. CMYK plus
-        dodatkowe kolory dodatkowe): standardowy TIFF obsługuje najwyżej
-        4 kanały.  Ta opcja każe printtarg kodować dodatkowe kanały w
-        slotach kanału alfa TIFF-a, zachowując wszystkie wartości
-        atramentów w jednym pliku.
+      tooltip_body: |
+        Tylko dla wzorców z więcej niż czterema atramentami. Zmienia oznaczenie w pliku TIFF, a nie atramenty w nim.
 
-        Włącz tylko, jeśli sterownik drukarki lub RIP oczekuje TIFF-a
-        wielokanałowego.  Do zwykłego profilowania RGB lub CMYK nie jest
-        potrzebne.
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. Własne drukowanie ChromIQ jej nie potrzebuje.
+
+        **Każdy atrament jest zapisywany w pliku w obu przypadkach.** Plik TIFF nie ma standardowego sposobu nazwania piątego, szóstego czy siódmego atramentu. Ta opcja oznacza dodatkowe atramenty jako „kanały alfa”, a tego właśnie szukają niektóre programy do drukowania.
+
+        **Kiedy ją włączyć:** tylko wtedy, gdy instrukcja Twojego oprogramowania drukującego (RIP) wymaga takiego oznaczenia dodatkowych atramentów.
+
+        **Jeśli włączysz ją bez potrzeby,** niektóre programy uznają dodatkowe atramenty za przezroczystość i wzorzec zostanie źle wydrukowany. Wyłącz ją wtedy, utwórz wzorzec ponownie i wydrukuj go jeszcze raz.
     "-K":
       name: "Zastosuj plik kalibracji"
-      tooltip_title: "Zastosuj kalibrację do pól (-K)"
-      tooltip_body: |-
-        Użyj, gdy drukarka nie ma żadnego wbudowanego systemu kalibracji,
-        czyli sterownik lub RIP nie potrafi sam zastosować krzywej
-        kalibracji.
+      tooltip_title: "Zastosuj plik kalibracji (-K)"
+      tooltip_body: |
+        Kalibracja wyrównuje drukarkę, zanim powstanie profil: równe kroki w liczbach dają wtedy równe kroki na papierze. Jest przechowywana w małym pliku z końcówką .cal. Z tą opcją ChromIQ zmienia każde pole według krzywych tego pliku, więc wydrukowany wzorzec pokazuje już skalibrowaną drukarkę.
 
-        Najpierw uruchom printcal Argylla, aby wytworzyć plik .cal
-        opisujący, jak zlinearyzować drukarkę.  Potem przekaż go tutaj:
-        printtarg przelicza każdą wartość koloru pól przez krzywe
-        kalibracji przed wygenerowaniem wzorca, wydrukowany wzorzec już
-        odzwierciedla skalibrowane zachowanie urządzenia.  Plik .cal jest
-        też zapisywany we wzorcu, aby limity atramentu profilu były
-        wyliczane na rzeczywistych ilościach atramentu.
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. Potrzebujesz jej tylko wtedy, gdy masz kalibrację dla tej drukarki i tego papieru. Prawie nikt, kto drukuje zdjęcia zwykłym sterownikiem drukarki, jej nie potrzebuje.
 
-        **Po zbudowaniu profilu kliknij Zastosuj kalibrację.**
-        colprof z ArgyllCMS nie umieszcza kalibracji w profilu.  Robi to
-        Zastosuj kalibrację (applycal), dzięki czemu każdy wydruk
-        wykonany przez skalibrowany profil też jest skalibrowany.  Bez
-        tego Twoje wydruki wychodzą nieskalibrowane.
+        **Masz plik kalibracji? Wtedy to bezpieczny wybór** z tych dwóch, o ile ten plik nie został przez Ciebie wczytany do drukarki lub jej oprogramowania drukującego (RIP). Tylko jeśli został, użyj zamiast tego „Tylko osadź kalibrację” (-I). Obie opcje nie mogą być włączone jednocześnie.
 
-        **Typowe zastosowanie:** biurkowe atramentówki bez wbudowanej
-        linearyzacji, sterowane bezpośrednio TIFF-em bez pośredniego RIP.
+        **Ważne, po zbudowaniu profilu:** kliknij „Zastosuj kalibrację” na karcie 4 (Kalibracja i profilowanie), a potem zainstaluj nowy profil, który z tego powstaje (calibrated.icc), i używaj go. ArgyllCMS sam nie wstawia kalibracji do profilu. Bez tego kroku Twoje wydruki nie są skalibrowane i ich kolory się nie zgadzają.
 
-        Wyklucza się wzajemnie z „Osadź kalibrację” (-I): tylko jedna
-        opcja kalibracji może być aktywna naraz.
+        Kalibracja jest też zanotowana we wzorcu, aby limity atramentu profilu były obliczane na podstawie rzeczywistych ilości atramentu.
+
+        Gdy wzorzec układa silnik układu ChromIQ, ten sam wybór nazywa się „Zastosuj i osadź (-K)”.
     "-I":
       name: "Tylko osadź kalibrację"
-      tooltip_title: "Osadź kalibrację bez stosowania (-I)"
-      tooltip_body: |-
-        Użyj, gdy drukarka lub RIP już natywnie stosuje krzywą kalibracji,
-        na przykład produkcyjny RIP atramentowy z własną tablicą LUT
-        linearyzacji albo drukarka z wbudowaną kalibracją gęstości.
+      tooltip_title: "Tylko osadź kalibrację (-I)"
+      tooltip_body: |
+        Kalibracja wyrównuje drukarkę, zanim powstanie profil: równe kroki w liczbach dają wtedy równe kroki na papierze. Jest przechowywana w małym pliku z końcówką .cal. Z tą opcją plik zostaje tylko zanotowany we wzorcu. Żadne pole się nie zmienia.
 
-        Wtedy nie chcesz, aby printtarg przeliczał wartości pól (robi to
-        drukarka), ale chcesz, aby colprof wiedział o kalibracji.  -I
-        osadza plik .cal w wyjściowym .ti2 wyłącznie jako metadane,
-        zostawiając wszystkie wartości nietknięte.
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. Potrzebujesz jej tylko wtedy, gdy masz kalibrację dla tej drukarki i tego papieru.
 
-        **Nie klikaj potem Zastosuj kalibrację dla profilu.**
-        Drukarka już stosuje kalibrację, a umieszczenie jej także
-        w profilu skorygowałoby kolor dwa razy.
+        **Kiedy jej używać:** tylko wtedy, gdy kalibracja została przez Ciebie wczytana do drukarki lub jej oprogramowania drukującego (RIP), więc każdy wydruk jest już tam korygowany. Pól nie wolno wtedy zmieniać dodatkowo. ArgyllCMS i tak chce znać kalibrację, aby obliczyć limity atramentu profilu na podstawie rzeczywistych ilości atramentu.
 
-        **Typowe zastosowanie:** profesjonalne RIP-y atramentowe (np. EFI
-        Fiery, Wasatch, ColorBurst) lub drukarki z aktywną wbudowaną
-        linearyzacją podczas druku profilującego.
+        **Nie wiesz, czy Twoja drukarka to robi?** W takim razie nie robi: nic nie używa tego pliku, dopóki go tam nie wczytasz. Użyj zamiast tego „Zastosuj plik kalibracji” (-K). Obie opcje nie mogą być włączone jednocześnie.
 
-        Wyklucza się wzajemnie z „Zastosuj kalibrację” (-K): tylko jedna
-        opcja kalibracji może być aktywna naraz.
+        **Nie klikaj potem przy tym profilu „Zastosuj kalibrację”.** Drukarka już stosuje kalibrację, a wstawienie jej także do profilu skorygowałoby kolor dwa razy.
+
+        Gdy wzorzec układa silnik układu ChromIQ, ten sam wybór nazywa się „Tylko osadź (-I)”.
     "-C":
       name: "Wyłącz kompresję TIFF"
       tooltip_title: "Wyłącz kompresję TIFF (-C)"
-      tooltip_body: |-
-        Tworzy nieskompresowane pliki TIFF zamiast domyślnej kompresji
-        LZW.  Pliki nieskompresowane są większe, ale uniwersalnie zgodne
-        ze wszystkimi RIP-ami i sterownikami.
-        Włącz, jeśli twój tor druku odrzuca lub psuje skompresowane
-        TIFF-y.
+      tooltip_body: |
+        Zapisuje pliki wzorca bez ich zmniejszania. Zwykle ArgyllCMS pakuje je metodą LZW, która niczego nie traci: kolory są w obu przypadkach dokładnie takie same.
+
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. Prawie każdy program otwiera spakowane pliki TIFF.
+
+        **Kiedy ją włączyć:** gdy program lub RIP, z którego drukujesz, odrzuca wzorzec albo pokazuje go uszkodzonego. Pliki są wtedy większe, ale wydruk jest taki sam.
     "-D":
       name: "Dithering 16 → 8 bitów"
       tooltip_title: "Dithering wyjścia 8-bitowego (-D)"
-      tooltip_body: |-
-        Przy generowaniu 8-bitowego TIFF-a używa ditheringu z dyfuzją
-        błędu do redukcji z wewnętrznej precyzji 16-bitowej.  Zmniejsza
-        to pasmowanie w gładkich przejściach, które inaczej powodowałaby
-        kwantyzacja.
-        Działa tylko, gdy wybrano wyjście TIFF 8-bitowe.
+      tooltip_body: |
+        Plik 8-bitowy ma 256 stopni dla każdego kanału koloru. Jeśli pole wymaga wartości między dwoma stopniami, ta opcja miesza dwa sąsiednie stopnie w drobny wzór punktów, dzięki czemu pole wychodzi średnio właściwie. Bez niej wartość jest zaokrąglana do najbliższego stopnia.
+
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. Zaokrąglenie jest bardzo małe, a ChromIQ zapisuje zaokrągloną wartość razem z wzorcem, więc profil wie, co naprawdę wydrukowano.
+
+        Drobny wzór może też działać na Twoją niekorzyść: drukarka nakłada na niego własny wzór punktów, a oba razem mogą sprawić, że pola będą nierówne. Wiele drukarek nic na tym nie zyskuje.
+
+        Przy plikach 16-bitowych nie ma to żadnego efektu, bo mają one już wystarczająco dużo stopni.
     "-U":
       name: "Pomiń nagłówek kolorów CUPS"
       tooltip_title: "Pomiń nagłówek CMM CUPS (-U)"
-      tooltip_body: |-
-        Usuwa komentarz 'cupsJobTicket: cups-disable-cmm' z wyjściowych
-        plików PostScript i EPS.  Niektóre wersje CUPS reagują na ten
-        komentarz różnie.
-        Opcja dotyczy tylko wyjścia PS/EPS i nie ma wpływu na pliki TIFF.
-        Włącz tylko, jeśli podczas druku stosowane jest nieoczekiwane
-        zarządzanie kolorem.
+      tooltip_body: |
+        Pomija w plikach PostScript i EPS wiersz, który prosi system drukowania (CUPS), aby nie zmieniał kolorów.
+
+        **W ChromIQ nie ma to żadnego efektu:** ChromIQ zawsze tworzy wzorce TIFF, a one nie zawierają tego wiersza. Opcja jest tu tylko dlatego, że ma ją ArgyllCMS. Zostaw ją wyłączoną.
+
+        Aby wydrukować wzorzec bez zmian kolorów, użyj ustawień druku, które ChromIQ pokazuje podczas drukowania.
     "-R":
       name: "Ziarno losowania"
       tooltip_title: "Ziarno losowania (-R)"
-      tooltip_body: |-
-        Ustala początkowe ziarno algorytmu losowania pól.  To samo ziarno
-        z tą samą liczbą pól zawsze daje ten sam układ — wzorce stają się
-        w pełni odtwarzalne.
-        Przydatne w badaniach albo gdy później musisz odtworzyć
-        identyczny wzorzec.
-        Nie ma efektu, gdy działa „Zachowaj kolejność” (-r).
+      tooltip_body: |
+        Pola są mieszane na arkuszu przypadkowo. Ziarno to liczba, od której zaczyna się ten przypadek: ta sama liczba daje znów tę samą kolejność.
+
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. ArgyllCMS bierze wtedy za każdym razem nową liczbę, drukuje ją na wzorcu i zapisuje w pliku wzorca.
+
+        **Kiedy jej używać:** gdy potrzebujesz drugi raz dokładnie tego samego wzorca. Wpisz liczbę z pierwszego wzorca. Pola, papier, przyrząd i wszystkie ustawienia układu też muszą być takie same; w przeciwnym razie kolejność zmieni się mimo ziarna.
+
+        Wzorzec, który już istnieje, możesz po prostu wydrukować ponownie. Nie potrzebujesz do tego ziarna.
+
+        Nie ma to żadnego efektu, gdy włączono „Zachowaj kolejność (bez losowania)” (-r).
     "-Q":
       name: "Bity kwantyzacji"
       tooltip_title: "Kwantyzuj wartości pól (-Q)"
-      tooltip_body: |-
-        Zaokrągla wszystkie wartości kolorów pól do podanej głębi bitowej
-        przed wygenerowaniem wzorca.  Na przykład -Q 8 zaokrągla
-        wszystkie wartości do precyzji 8 bitów (256 poziomów).
-        Użyj, gdy twój tor druku wprowadza pasmowanie przy konkretnej
-        głębi bitowej i chcesz testować dokładnie na tym poziomie
-        precyzji.
+      tooltip_body: |
+        Zaokrągla wartości kolorów wszystkich pól do tego, co Twój sposób drukowania naprawdę potrafi przekazać, i zapisuje te zaokrąglone wartości razem z wzorcem. Profil powstaje wtedy z wartości, które dotarły do drukarki.
+
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. ArgyllCMS sam zaokrągla wtedy odpowiednio do pliku TIFF: do 8 bitów dla pliku 8-bitowego i do 16 bitów dla pliku 16-bitowego lub z ditheringiem.
+
+        Liczbę podaje się w bitach: 8 bitów to 256 stopni dla każdego kanału (czerwonego, zielonego i niebieskiego albo każdego atramentu), 16 bitów to 65 536.
+
+        **Kiedy jej używać:** gdy tworzysz wzorce 16-bitowe, ale sterownik drukarki lub oprogramowanie drukujące (RIP) przekazuje dalej tylko 8 bitów. Wybierz wtedy 8.
+
+        **Przy złym wyborze:** 8 zamiast 16 daje różnicę, której prawie nie zauważysz. Liczby poniżej 8 dają większe skoki między kolorami i mniej dokładny profil; przydają się tylko do eksperymentów.
     "-A":
       name: "Skaluj tylko separatory"
       tooltip_title: "Skaluj tylko separatory (-A)"
-      tooltip_body: |-
-        Stosuje dodatkowy współczynnik skali tylko do pasków
-        separatorów, bez zmiany rozmiaru pól ustawionego przez -a.
-        Wartości powyżej 1.0 poszerzają separatory; poniżej 1.0 je
-        zwężają.  Przydatne dla przyrządów potrzebujących większego
-        odstępu między paskami albo do odzyskania miejsca przez zwężenie
-        separatorów przy stałym rozmiarze pól.
+      tooltip_body: |
+        Wydłuża lub skraca wąskie belki między polami paska (separatory). Pola zachowują rozmiar ustawiony w „Skala rozmiaru pól”. 1,0 to zwykły rozmiar.
 
-        Nie ma efektu, gdy działa „Bez separatorów” (-n) — wtedy opcja
-        jest wyłączona i pomijana w poleceniu printtarg.
+        **Dłuższe, powyżej 1,0:** gdy paski są odrzucane, bo przyrząd nie widzi, gdzie kończy się jedno pole, a zaczyna następne. Na pasku mieści się wtedy mniej pól.
+
+        **Krótsze, poniżej 1,0:** na pasku mieści się o kilka pól więcej, ale przyrząd może przeoczyć przejście z jednego pola na następne.
+
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną.
+
+        Jest wyszarzona, gdy włączono „Bez separatorów” (-n). SpectroScan nie ma separatorów, więc tam niczego nie zmienia.
     "-n":
       name: "Bez separatorów"
       tooltip_title: "Bez separatorów (-n)"
-      tooltip_body: |-
-        Usuwa wszystkie paski separatorów między polami i paskami.
-        Separatory zwykle pomagają przyrządowi rozpoznawać granice i
-        kierunek pasków.
-        Wyłącz je tylko, jeśli twój przepływ pomiarowy jawnie na nich
-        nie polega (np. niektóre konfiguracje ze skanerem płaskim).
+      tooltip_body: |
+        Pomija belki między polami (separatory), tak że pola stykają się ze sobą. Na pasku mieści się wtedy więcej pól.
 
-        Gdy działa, „Wymuś separatory cz-b” (-b) i „Skaluj tylko
-        separatory” (-A) są automatycznie wyłączane — obie dotyczą tylko
-        separatorów.
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. Separatory pokazują przyrządowi, gdzie kończy się pole. Bez nich dwa podobne sąsiednie pola mogą zostać uznane za jedno, a pasek zostanie odrzucony lub błędnie odczytany.
+
+        **Kiedy może się udać:** przy małym wzorcu, którego pola są wymieszane. ArgyllCMS odradza to przy wzorcach z więcej niż 200 polami oraz wtedy, gdy pola zachowują swoją kolejność.
+
+        Gdy ta opcja jest włączona, „Wymuś separatory cz-b” (-b), „Wymuś separatory kolorowe” (-c) i „Skaluj tylko separatory” (-A) są wyszarzone, bo nie ma już separatorów, które można by zmieniać.
     "-c":
       name: "Wymuś separatory kolorowe"
       tooltip_title: "Wymuś separatory kolorowe (-c)"
-      tooltip_body: |-
-        Wymusza rysowanie obszarów separatorów między polami w kolorze
-        zamiast domyślnego (które zależnie od profilu przyrządu bywa
-        czarno-białe).  Może poprawić rozpoznawanie pasków na niektórych
-        kolorowych atramentówkach, gdzie czarne separatory mają mały
-        kontrast z ciemnymi polami.
+      tooltip_body: |
+        Prosi ArgyllCMS o kolorowe belki (separatory) między polami paska.
+
+        **Jeśli nie masz pewności:** zostaw tę opcję wyłączoną. ArgyllCMS i tak tworzy kolorowe separatory dla przyrządów odczytujących paski, więc jej włączenie nie zmienia takiego wzorca. Przy drukarce tylko z kanałem szarości separatory i tak pozostają czarno-białe.
+
+        Jest wyszarzona, gdy włączono „Bez separatorów” (-n). Jeśli wolisz czarno-białe belki, użyj „Wymuś separatory cz-b” (-b).
   colprof:
     "-D":
       name: "Opis profilu"

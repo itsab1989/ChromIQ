@@ -4,24 +4,23 @@ parameters:
     "-d":
       name: "Enhetstype"
       tooltip_title: "Enhetstype (-d)"
-      tooltip_body: |-
-        Definerer fargestoffkombinasjonen til utdataenheten din.
+      tooltip_body: |
+        Forteller ArgyllCMS hvilke blekk (eller hvilket lys, for en skjerm) enheten din bruker. Hvert felt, det vil si hvert fargede område på kartet, blandes av disse.
 
-        **Trykkrom er subtraktive:** enhetsverdi 0 = hvit (uten blekk),
-        maksimum = svart (fullt blekk).  Video-/skjermrom er additive:
-        enhetsverdi 0 = svart, maksimum = hvit.
+        **Er du usikker:** velg Trykk RGB. Det er riktig for nesten alle fotoskrivere for hjem og kontor, også for en med åtte eller ti blekk: skriverdriveren tar imot RGB-farger og blander blekkene selv.
 
-        **Vanlige valg:**
-          • Trykk grå (-d 0)   — énkanals gråtoneskriver
-          • Video grå (-d 1)   — énkanals skjerm/monitor
-          • Trykk RGB (-d 2)   — vanlig RGB-blekkskriver (standard, anbefalt)
-          • Video RGB (-d 3)   — RGB-skjerm/monitor
-          • CMYK (-d 4)        — firefargers blekkskriver eller offsetpresse
-          • CMY (-d 5)         — trefargers, uten egen svartkanal
+        **De vanlige valgene:**
+        • Trykk RGB (-d2): en skriver du sender RGB-bilder til, gjennom den vanlige driveren.
+        • CMYK (-d4): en skriver eller RIP (spesialprogram for utskrift) du sender fire blekkmengder til: cyan, magenta, gult og svart. Sett også en Total blekkgrense (-l), ellers får noen felt opptil 400 % blekk.
+        • CMY (-d5): tre blekk, uten eget svart.
+        • Trykk grå (-d0): én gråkanal.
+        • Video grå og Video RGB (-d1, -d3): skjermer og projektorer, ikke skrivere.
 
-        Valg 6–15 er for spesielle flerkanals-blekkskrivere med ekstra
-        blekk (lys cyan/magenta, oransje, grønn, fiolett osv.).
-        Bruk -D (ekspert) for å finjustere fargestoffsettet ved behov.
+        **De lengre blekklistene** er for en skriver eller RIP som lar deg styre hvert ekstra blekk selv, som oransje, grønt eller lys cyan. ArgyllCMS kan lage og måle slike kart, men bygger skriverprofiler bare for RGB, CMY og CMYK. For mer enn fire blekk trenger du også "ChromIQ-profilmotor (beta)" i Innstillinger > Beta.
+
+        **Hva tallene betyr:** i RGB er 0/0/0 svart, og fulle verdier er papirhvitt. I CMYK, CMY, Trykk grå og blekklistene er det omvendt: 0 er bart papir, og fulle verdier er fullt blekk.
+
+        **Velger du feil,** kan ikke kartet skrives ut som tenkt, og profilen fra det er ubrukelig. Du må da lage og skrive ut et nytt kart.
       labels:
         - "Trykk grå"
         - "Video grå"
@@ -42,20 +41,16 @@ parameters:
     "-D":
       name: "Fargestoff +/−"
       tooltip_title: "Legg til/fjern fargestoff (-D)"
-      tooltip_body: |-
-        Endrer fargestoffsettet fra enhetstypen (-d) ved å legge til eller
-        fjerne ett enkelt fargestoff.  Er det valgte fargestoffet allerede i
-        settet, fjernes det; mangler det, legges det til.
+      tooltip_body: |
+        Legger ett blekk til settet du har valgt under Enhetstype (-d), eller tar ett ut: et blekk som allerede er i settet, fjernes, og et som ikke er der, legges til.
 
-        **Typisk bruk:**
-          • Legg til oransje (-D 5) i standard-CMYK for et videre gamut
-          • Legg til lys cyan (-D 11) / lys magenta (-D 12) i CMYK
-            for jevnere overganger i høylysene
+        **Er du usikker:** la det være av. Med Trykk RGB trenger du det aldri.
 
-        Aktiver flere posisjoner for å stable ekstra fargestoffer (hver
-        aktiverte posisjon viser den neste, opptil 11 endringer totalt).
+        **Når du trenger det:** bare hvis skriveren eller RIP-en din (spesialprogram for utskrift) lar deg styre hvert blekk selv, og ingen av valgene i listen Enhetstype har nøyaktig dine blekk. Et eksempel er CMYK med bare oransje i tillegg: velg CMYK, og så Oransje her.
 
-        La stå av for standard-enhetstypene 0–5.
+        Hvert fargestoff du slår på, åpner en linje til, opptil 11 i alt.
+
+        **Ikke bruk det med Trykk RGB.** En RGB-skriver skjuler blekkene sine bak driveren, så det er ingenting å legge til, og ArgyllCMS stopper da med en feil i stedet for å lage et kart.
       labels:
         - "Additiv"
         - "Cyan"
@@ -80,279 +75,198 @@ parameters:
     "-f":
       name: "Totalt feltantall"
       tooltip_title: "Totalt feltantall (-f)"
-      tooltip_body: |-
-        Angir totalt antall fargefelt.  Flere felt = bedre profilnøyaktighet,
-        men lengre utskrifts- og måletid.
-        Typiske områder for RGB-blekkskrivere:
-          • Rask test: 400–600
-          • Standard:  800–1200
-          • Høy kvalitet: 1500–2000
-          • Svært høy: 2500–3000
+      tooltip_body: |
+        Hvor mange felt (fargede områder) hele kartet har. Flere felt beskriver skriveren din mer detaljert, men krever mer papir, mer blekk og mer tid til måling.
 
-        **Auto (ved siden av tallfeltet):** avkrysset beregnes feltantallet
-        fortløpende ut fra valgt papir, instrument, double density,
-        venstrekant, feltskala, marg og side-tallfeltet i printtarg-
-        seksjonen — den største verdien som fyller nøyaktig så mange ark
-        uten tomrom.  Tallfeltet er nedtonet mens Auto er på og viser
-        gjeldende anslag.  Ved egendefinerte oppsett (annen feltskala
-        eller marg) kjører Auto et kort binærsøk mot targen — verdien kan
-        da bruke et sekund på å oppdateres.
+        **Er du usikker:** la "Auto" være krysset av og velg antallet sider.
 
-        I veiledet modus beregnes dette automatisk fra felt-per-side-
-        databasen × valgt sideantall.
-        Sett til 0 i veiledet modus for automatisk beregning.
+        **Auto (avkrysningsboksen ved siden av tallet):** ChromIQ regner ut det største antallet felt det er plass til på sidene du ba om, med papiret, instrumentet og oppsettet ditt. Tallet er da nedtonet og viser det nåværende resultatet. Med en uvanlig marg eller feltstørrelse kan dette ta et øyeblikk, fordi ChromIQ må prøve seg fram.
+
+        **Vårt forslag for en RGB-fotoskriver:**
+        • 400 til 600: en rask første profil
+        • 800 til 1200: en god hverdagsprofil
+        • 1500 til 3000: for krevende arbeid, eller en skriver som er vanskelig å profilere
+
+        ArgyllCMS nevner lignende tall for blekkskrivere: noen hundre til et første forsøk, 500 til 1000 for en middels profil, 3000 eller mer for den beste.
+
+        **Velger du for få,** virker profilen likevel og er bare mindre nøyaktig. Nøyaktig måling betyr like mye som et høyt antall.
+
+        **Hva som telles med:** det totale antallet omfatter de hvite, svarte og grå feltene, enkeltkanalfeltene og rutenettene som settes nedenfor. ArgyllCMS fyller resten med farger spredt over hele området. Er feltene du ber om nedenfor, allerede flere enn dette tallet, blir kartet større enn det totale antallet. Med 0 inneholder kartet bare disse feltene og ingen spredte farger i det hele tatt.
     "-e":
       name: "Hvite felt"
       tooltip_title: "Hvite felt (-e)"
-      tooltip_body: |-
-        Hvor mange rent papirhvite felt som legges til kartet. Instrumentet
-        måler disse for å lære nøyaktig hvor hvitt papiret ditt er — det
-        forankrer den lyse enden av profilen. 4 er en god standard; svært
-        glanset papir kan dra nytte av noen flere.
+      tooltip_body: |
+        Hvor mange felt med bart papir kartet har. De forteller profilen hvor lyst papiret ditt er, og hvilken farge det har. Alle andre farger vurderes i forhold til det hvite.
 
-        **Auto (avkrysning):**
-        Slå på "Auto", så velger ChromIQ tallet for deg ut fra hvor mange
-        felt hele kartet rommer — et lite énsideskart får noen få hvitfelt
-        og et stort flersideskart flere, uten at du må tenke på det.
+        **Er du usikker:** la Auto være krysset av. ChromIQ tar da 2 til 8 felt, avhengig av størrelsen på kartet.
 
-        Slik beregnes Auto-tallet:
-          • Et kart på omtrent 560 felt får 4 hvitfelt.
-          • Hver gang kartet omtrent dobles, vokser antallet
-            med 50 % (4 → 6 → 8 …).
-          • Det går aldri over 8 (mer sløser bare plass)
-            og aldri under 2.
+        **Hvis du setter det for hånd:** slå først av Auto. 4 er et godt tall for de fleste kart. Flere er bedre enn ett, fordi et enkelt skittent felt da gjør mindre skade.
 
-        Med Auto på er feltet nedtonet og viser "Auto". Slå det av når som
-        helst for å skrive inn ditt eget tall.
+        **Ikke velg 0** for et kart du vil bygge en profil fra. Papirhvitten blir da målt bare én gang eller ikke i det hele tatt, og alle farger i profilen kan bli litt feil.
+
+        De er en del av det totale feltantallet, ikke i tillegg til det. Hvordan Auto vokser med kartet, kan settes under "Gråtrapp-referanse" i Innstillinger.
     "-B":
       name: "Svarte felt"
       tooltip_title: "Svarte felt (-B)"
-      tooltip_body: |-
-        Hvor mange felt med maksimalt blekk (enhetssvart) som legges til
-        kartet. Instrumentet måler disse for å lære den mørkeste tonen
-        skriveren din kan lage — det forankrer skyggeenden av profilen.
-        4 er en god standard for RGB-skrivere.
+      tooltip_body: |
+        Hvor mange felt med den mørkeste fargen kartet har. De forteller profilen hvor mørkt skriveren din kan skrive ut på dette papiret.
 
-        **Auto (avkrysning):**
-        Slå på "Auto", så velger ChromIQ tallet for deg ut fra hvor mange
-        felt hele kartet rommer — et lite kart får noen få svartfelt, et
-        stort kart flere.
+        **Er du usikker:** la Auto være krysset av. ChromIQ tar da 2 til 8 felt, avhengig av størrelsen på kartet.
 
-        Slik beregnes Auto-tallet:
-          • Et kart på omtrent 560 felt får 4 svartfelt.
-          • Hver gang kartet omtrent dobles, vokser antallet
-            med 50 % (4 → 6 → 8 …).
-          • Det går aldri over 8 og aldri under 2.
+        **Med CMYK eller flere blekk setter du først en Total blekkgrense (-l).** Dette feltet er alle blekkene sammen. Uten en grense får det opptil 400 % blekk, mer enn de fleste papirer tåler: det kan renne, smitte av og skitne til skriveren.
 
-        Med Auto på er feltet nedtonet og viser "Auto". Slå det av når som
-        helst for å skrive inn ditt eget tall.
+        **Hvis du setter det for hånd:** slå først av Auto. 4 er et godt tall for en RGB-skriver. Flere er bedre enn ett, fordi en enkelt dårlig avlesning da gjør mindre skade. Med 0 eller 1 kan de mørkeste tonene i profilen bli mindre nøyaktige.
+
+        De er en del av det totale feltantallet, ikke i tillegg til det. Hvordan Auto vokser med kartet, kan settes under "Gråtrapp-referanse" i Innstillinger.
     "-g":
       name: "Gråakse-trinn"
       tooltip_title: "Gråakse-trinn (-g)"
-      tooltip_body: |-
-        Ekstra nøytrale gråfelt jevnt fordelt fra hvitt til svart.
-        De hjelper profilen å gjengi gråtoner rent, uten fargestikk —
-        viktig for svart-hvitt-bilder og nøytrale toner.
-        Tommelfingerregel ved manuell innstilling: 0 for en rask profil,
-        50–100 for en standard, 128+ for høy kvalitet.
+      tooltip_body: |
+        En rekke felt fra svart til hvitt i jevne trinn, hvert med like verdier for rødt, grønt og blått. Den hjelper profilen å skrive ut gråtoner uten fargestikk (et svakt fargeskjær), som du først legger merke til i svart-hvitt-bilder.
 
-        **Auto (avkrysning):**
-        Slå på "Auto", så velger ChromIQ tallet for deg, skalert etter hvor
-        mange felt hele kartet rommer — et større kart får en lengre,
-        finere gråtrapp.
+        **Er du usikker:** la Auto være krysset av. ChromIQ tar da 8 til 128 trinn, avhengig av størrelsen på kartet; et kart på omtrent 560 felt får 32.
 
-        Slik beregnes Auto-tallet:
-          • Et kart på omtrent 560 felt får 32 grå trinn.
-          • Hver gang kartet omtrent dobles, dobles trinnene
-            også (32 → 64 → 128).
-          • Det går aldri over 128 og aldri under 8.
+        **Hvis du setter det for hånd:** slå først av Auto. Et forslag er 16 til 32 trinn for et kart på én side, og 32 til 64 for et større. 0 utelater rekken.
 
-        Med Auto på er feltet nedtonet og viser "Auto". Slå det av når som
-        helst for å skrive inn ditt eget tall.
+        **Et feil tall gjør liten skade.** Trinnene er en del av det totale feltantallet: en svært lang rekke gir færre felt til fargene, og en svært kort gjør gråtonene litt mindre sikre.
 
-        (Veiledet modus setter dette alltid automatisk etter samme idé.)
+        **Greit å vite:** like verdier gir sjelden en helt nøytral grå på papiret. Har du allerede en profil for dette papiret, plasserer Nøytralakse-trinn (-n) trinnene der skriveren din virkelig skriver ut nøytralt.
+
+        Hvordan Auto vokser med kartet, kan settes under "Gråtrapp-referanse" i Innstillinger.
     "-G":
       name: "Grundig optimalisering (treg)"
       tooltip_title: "Grundig optimalisering (-G)"
-      tooltip_body: |-
-        Lar targen bruke ekstra tid på å plassere feltene så jevnt som
-        mulig over skriverens fargegamut. Feltsettet er av samme type
-        (OFPS — Optimised Farthest Point Sampling, standardfordelingen)
-        uansett; dette bytter bare fra "rask" til "god" modus.
+      tooltip_body: |
+        Lar ArgyllCMS bruke mer tid på å spre fargefeltene jevnt over alle fargene skriveren kan lage. Metoden er den samme (OFPS, standardvalget under Feltfordeling); den regnes bare ut mer nøyaktig.
 
-        Anbefalt PÅ for hvert kart du faktisk skal skrive ut og måle: noen
-        sekunder ekstra datatid under genereringen gir en målbart bedre
-        profil.
+        **Er du usikker:** la det være på. For et kart på én eller to sider koster det vanligvis ikke mer enn noen få sekunder.
 
-        Slå AV bare hvis du raskt prøver ut kartinnstillinger og ikke bryr
-        deg om absolutt feltkvalitet (f.eks. testing av utskriftsoppsett
-        før det endelige kartet).
+        **Når du kan slå det av:** når det tar for lang tid å lage et kart. Det kan skje med svært mange felt, eller med en Forkondisjoneringsprofil (-c) som er ujevn. Tar det svært lang tid, spør ChromIQ om du vil fortsette å vente, bruke en raskere måte å plassere feltene på eller avbryte.
 
-        Har ingen effekt når "Feltfordeling" står på noe annet enn OFPS —
-        de alternative fordelingene (tilfeldig, kvasi-tilfeldig, BCC, …)
-        ignorerer dette valget.
+        Med dette av er kartet fortsatt bra; feltene er bare litt mindre jevnt spredt.
+
+        Det har ingen virkning hvis du velger en annen metode under Feltfordeling.
     "-s":
       name: "Enkeltkanal-trinn"
       tooltip_title: "Enkeltkanal-trinn (-s)"
-      tooltip_body: |-
-        Legger til ekstra enkeltkanal-rampefelt (R, G, B hver for seg).
-        Nyttig for å karakterisere enkeltblekkets oppførsel.
-        Typisk: 0 for raskt, 20–50 for standard, 50–100 for høyt.
+      tooltip_body: |
+        Legger til en rekke trinn for hver fargekanal for seg. En kanal er en av fargene skriveren din får beskjed om: rødt, grønt og blått, eller hvert blekk.
+
+        **Er du usikker:** la det være som det er. For en vanlig profil er det 0. Når "Kjøringstype" over fanene står på Kalibrering, setter ChromIQ det til 20 av seg selv.
+
+        **Hva du får:** med Trykk RGB går hver rekke fra papirhvitt til én full, ren farge: til cyan, til magenta og til gult. Med CMYK får hvert blekk sin egen rekke, fra bart papir til fullt blekk.
+
+        **Når du ville brukt det:** til et kalibreringskart, som består av nettopp disse rekkene, eller for å se på hver kanal for seg. Til en finere kalibrering foreslår ArgyllCMS 50 trinn eller mer. I et vanlig kart beskriver de jevnt spredte feltene også disse fargene.
+
+        **Pass på tallet:** det gjelder for hver kanal. 20 trinn er omtrent 60 felt med RGB og omtrent 80 med CMYK. De er en del av det totale feltantallet. Setter du for mange, går ingenting i stykker, men det blir færre felt igjen til de andre fargene.
     "-c":
       name: "Forkondisjoneringsprofil"
       tooltip_title: "Forkondisjoneringsprofil (-c)"
-      tooltip_body: |-
-        En eksisterende ICC-profil for denne skriver- og papirkombinasjonen,
-        brukt til å forkondisjonere feltfordelingen i perseptuelt rom.
-        En tidligere profil her gir felt som er jevnere fordelt i
-        utgangsgamuten — og dermed bedre nøyaktighet i en andre
-        profileringsrunde.  La stå tom for en førstegangsprofil.
+      tooltip_body: |
+        Lar deg lage et bedre andre kart ved hjelp av en profil du allerede har. ArgyllCMS spør den profilen hvordan fargene til skriveren ser ut, og plasserer de nye feltene jevnt for øyet i stedet for jevnt i RGB-tall.
+
+        **Er du usikker:** la det være tomt. Det er riktig for en første profil: ArgyllCMS sprer da feltene ut fra en generell forestilling om hvordan skrivere oppfører seg.
+
+        **Når du bruker det:** når du har en første profil for denne skriveren og dette papiret, og vil forbedre den med et nytt kart. En profil for et lignende papir på den samme skriveren hjelper også. Med en profil som ikke passer, virker kartet likevel, men feltene plasseres ikke der de hjelper mest.
+
+        **Sammen med andre valg:**
+        • Det virker med alle valgene under Feltfordeling unntatt dem der det står "enhetsrom".
+        • Nøytralakse-trinn (-n) krever denne profilen.
+        • For CMYK hentes blekkgrensen fra denne profilen hvis du ikke selv setter Total blekkgrense (-l).
+
+        **Hvis det tar svært lang tid å lage kartet,** kan profilen være ujevn, for eksempel fordi den ble bygget fra få felt eller med feilleste felt. Prøv da "Kvasi-tilfeldig, persept. (-Q)" under Feltfordeling, eller lag kartet uten en profil.
     "-C":
       name: "Kalibrerings-overstyring"
       tooltip_title: "Kalibrerings-overstyring (-C)"
-      tooltip_body: |-
-        Valgfri .cal-fil hvis kalibreringskurver brukes når blekkgrensen
-        for feltgenerering anslås.  Overstyrer en eventuell .cal innebygd
-        i ICC-mål-.ti3-filen fra en tidligere profileringsrunde.
+      tooltip_body: |
+        Gjelder bare blekkgrensen, og bare hvis du bruker en Forkondisjoneringsprofil (-c).
 
-        Bruk dette når du har en validert enhetskalibrering (f.eks. fra
-        printcal/applycal) og targen skal ta hensyn til den når antall
-        felt i skyggeområdet beregnes.
+        **Er du usikker:** la det være tomt. Du trenger det bare hvis alt dette stemmer: du skriver ut med CMYK eller flere blekk, du bruker en Forkondisjoneringsprofil, og du har laget en ny kalibrering siden den profilen ble bygget.
 
-        Skriv "none" i feltet (uten anførselstegn) for uttrykkelig å hindre
-        at noen .cal brukes, selv om én er innebygd i .ti3-filen.
+        **Hva det gjør:** ArgyllCMS regner ut fra den profilen hvor mye blekk papiret tåler. Ble skriveren kalibrert, hører kalibreringsfilen (.cal) med til den beregningen. Her oppgir du den nyere filen som skal brukes i stedet for den som er lagret i profilen. Vil du ikke bruke noen kalibrering i det hele tatt, skriver du "none" (uten anførselstegnene).
 
-        La stå tom i de fleste arbeidsflyter — bare nødvendig når du
-        forvalter en egen kalibreringskurve uavhengig av profilen.
+        **Oppgir du feil fil,** kan kartet bli laget med for mye eller for lite blekk. Sett Total blekkgrense (-l) selv hvis du vil være sikker.
+
+        Det endrer ikke fargene i kartet. Det er det "Bruk kalibreringsfil" (-K) er til.
     "-n":
       name: "Nøytralakse-trinn"
       tooltip_title: "Nøytralakse-trinn (-n)"
-      tooltip_body: |-
-        Legger til ekstra kilefelt langs den perseptuelt sanne nøytralaksen
-        til skriveren + papiret ditt, slik den defineres av forkondisjonerings-
-        profilen lastet via -c.
+      tooltip_body: |
+        Legger til en rekke felt som skriveren din skal skrive ut som virkelig nøytral grå, fra lyst til mørkt. ArgyllCMS spør Forkondisjoneringsprofilen (-c) hvilke RGB-verdier som trengs til det, så dette valget er bare tilgjengelig når du har valgt en.
 
-        Forskjellen fra -g (gråakse-trinn):
-          • -g går gjennom RGB-enhetsverdier (R = G = B): 0/0/0, 32/32/32,
-            64/64/64 … Det forutsetter at like enhetsverdier trykkes som
-            nøytral grå — noe som bare stemmer på en perfekt linearisert
-            skriver.  På en ekte skriver har "enhets-gråtrappen" som regel
-            et fargestikk.
-          • -n spør den angitte profilen: "hvilke RGB-verdier trenger DENNE
-            skriveren faktisk for å gjengi et nøytralt L*a*b*-felt
-            (a* = b* = 0) ved hvert lyshetstrinn?"  De (typisk ulike)
-            RGB-verdiene legges til som felt.
+        **Er du usikker:** la det være av, og bruk Gråakse-trinn (-g).
 
-        Forskjellen fra -N (nøytralakse-vekting):
-          • -N er en regulator fra 0–1 som bøyer den eksisterende OFPS-
-            feltfordelingen mot nøytralsonen.  Den legger ikke til navngitte
-            trinn.
-          • -n legger til eksplisitte, profilavledede nøytralfelt i tillegg
-            til det resten av fordelingen gir.
+        **Når du bruker det:** når du forbedrer en profil du allerede har, og er opptatt av rene gråtoner, for eksempel til svart-hvitt-utskrifter. Et forslag er 32 trinn, eller 64 hvis nøytrale gråtoner er det viktigste for deg.
 
-        **Når du bør bruke det:**
-          • Du har allerede en ICC-profil fra første runde for dette papiret
-            og bygger et forbedringskart.  Last den profilen under
-            Forkondisjoneringsprofil (-c) og sett -n til 32–64 for å
-            bemonstre den korrigerte nøytralaksen tett.
-          • For et førstegangskart uten -c: la stå på 0 — uten
-            forkondisjoneringsprofil finnes ingen "sann" nøytralakse å
-            prøveta fra, og -g dekker allerede enhetsrommets rampe.
+        **Et feil tall gjør liten skade.** Trinnene er en del av det totale feltantallet, så en lang rekke tar bare plass fra de andre fargene.
 
-        **Typiske forbedringsverdier:** 32 for vanlig arbeid, 64 for
-        fine-art / prøvetrykk der nøytralitet er kritisk.
-
-        Krever at -c er angitt; har ellers ingen effekt.
+        **Slik skiller det seg fra de to naboene sine:**
+        • Gråakse-trinn (-g) bruker like verdier, som 64/64/64. De fleste skrivere gir disse et svakt fargeskjær.
+        • Nøytralakse-trinn (-n) bruker verdiene profilen din sier er nøytrale. De er vanligvis litt ulike.
+        • Nøytralakse-vekting (-N) legger ikke til noen rekke. Det flytter bare noen av de jevnt spredte feltene nærmere grått.
     "-N":
       name: "Nøytralakse-vekting"
       tooltip_title: "Nøytralakse-vekting (-N)"
-      tooltip_body: |-
-        Styrer hvor sterkt felt klynger seg rundt nøytralaksen.
-        0.0 = ingen vekting, 1.0 = maksimal klyngning rundt grått.
-        Standarden 0.5 passer de fleste skrivere.
+      tooltip_body: |
+        Flytter noen av de jevnt spredte feltene nærmere nøytral grå, der øyet lettest ser et svakt fargeskjær. Kartet blir ikke større; de mest fargesterke fargene får noen få felt færre.
+
+        **Er du usikker:** la det være uten hake. Det betyr ikke "ingen": ArgyllCMS bruker da sin normale verdi, 0.5.
+
+        **Hvis du krysser av:** 0.0 flytter ingen felt, 1.0 flytter flest. En feil verdi gjør liten skade: feltene fordeles bare litt annerledes.
+
+        **Når det virker,** avhenger av Feltfordeling:
+        • Med OFPS, som er standard, ser du nesten ingen endring med mindre du også bruker en Forkondisjoneringsprofil (-c).
+        • Fordelingene der det står "perseptuelt" eller "persept.", følger det uansett.
+        • De der det står "enhetsrom", ser bort fra det.
+
+        Vil du heller legge til en fast rekke med gråfelt, bruker du Gråakse-trinn (-g) eller, med en profil, Nøytralakse-trinn (-n).
     "-V":
       name: "Skyggeområde-vekting"
       tooltip_title: "Skyggeområde-vekting (-V)"
-      tooltip_body: |-
-        Legger til ekstra felt i mørke (skygge)områder av gamuten.
-        1.0 = ingen vekting (standard).  Øk til 2.0–3.0 for skrivere
-        med komplisert skyggeoppførsel (f.eks. matt fine-art-papir).
+      tooltip_body: |
+        Plasserer feltene tettere i de mørke fargene og lenger fra hverandre i de lyse. Antallet felt er det samme: det skyggene får, mister de lyse fargene.
+
+        **Er du usikker:** la det være av (1.0 betyr ingen vekting). Det er først og fremst laget for skjermer og projektorer som viser film i et mørkt rom. Der foreslår ArgyllCMS å begynne med 1.5 til 2.0.
+
+        **For en skriver fraråder vi det.** Trenger skyggene dine mer oppmerksomhet, lager du et kart med flere felt. To ting arbeider mot deg her:
+        • Med OFPS, standardvalget under Feltfordeling, følger de jevnt spredte feltene denne innstillingen bare hvis du også bruker en Forkondisjoneringsprofil (-c).
+        • Grårekken, enkeltkanalrekkene og rutenettene følger den, men de samler seg i den lyse enden og ikke i skyggene.
+
+        **Hvis du prøver det likevel,** virker profilen fortsatt, men den kan bli mindre nøyaktig i de lyse fargene. Innstillingen endrer bare kartet; ingenting av den føres videre til profilen.
     "-l":
       name: "Total blekkgrense (%)"
       tooltip_title: "Total blekkgrense (-l)"
-      tooltip_body: |-
-        Den maksimale totale blekkmengden skriveren får legge på papiret,
-        som prosent. 100 % = ett fullt blekklag, 200 % = to fulle lag
-        (f.eks. 100C + 100K), og så videre.
+      tooltip_body: |
+        Det meste blekket ArgyllCMS får legge på ett felt, med alle blekk lagt sammen. Cyan og svart på 100 % hver blir 200 %; full CMYK ville vært 400 %.
 
-        Hvorfor det betyr noe (særlig for CMYK / CMYK+N):
-        Uten grense genererer targen gladelig felt som 100C + 100M +
-        100Y + 100K = 400 %. Så mye vått blekk kan danne dammer, tørke
-        sakte, flekke eller til og med rive papiret — og profilen bygget
-        av slike felt forutsier farger skriveren faktisk ikke kan lage.
+        **Med Trykk RGB lar du det være av.** Driveren begrenser blekket selv. I RGB regnes papirhvitt som 300 %, så en lavere grense her gjør de hvite feltene i kartet grå, og profilen blir ødelagt.
 
-        **Slik velger du en verdi:**
-          • De fleste CMYK-blekkskrivere:  260 – 320 %
-          • Bestrøket / glanset papir:     320 – 360 %
-          • Avispapir, lav kvalitet:       220 – 260 %
-          • Utvidet gamut (CMYKOGV):       400 – 500 %  (flere blekk
-                                            deler totalbudsjettet)
+        **Med CMYK eller flere blekk setter du den.** Uten en grense får noen felt opptil 400 % blekk, mer enn de fleste papirer tåler. For mye blekk tørker langsomt, smitter av, renner eller gjør papiret bølgete, og slike felt gir også dårlige målinger.
 
-        Er du usikker: sjekk skriverens dokumentasjon eller papirprofil-
-        veiledning, eller mål det — skriv ut en liten blekkgrense-testkile
-        og velg den høyeste verdien som tørker rent uten å flyte ut.
+        **Slik finner du verdien:** se i dokumentasjonen til skriveren, papiret eller RIP-en din (spesialprogram for utskrift). Står det ingenting der, skriver du ut et testark med stigende blekkmengder og tar den høyeste som tørker rent. Den varierer mye fra papir til papir.
 
-        **For RGB-arbeidsflyter:** la vanligvis stå av — RGB-blekkskrivere
-        håndterer blekkbegrensningen internt, så targen trenger ikke
-        budsjettere over kanaler.
+        Sett nøyaktig den største blekkmengden du vil ha i utskriftene dine. ChromIQ bruker det samme tallet for den ferdige profilen. (ArgyllCMS anbefaler en grense for kartet som er 10 % høyere enn den for profilen, men ChromIQ har for tiden ingen egen innstilling for det.)
 
-        Kryss av boksen for å aktivere.
+        **Greit å vite:** bruker du en Forkondisjoneringsprofil (-c) og setter ingenting her, tar ArgyllCMS grensen fra den profilen og legger til 10 %. Det høyere tallet går da også inn i den nye profilen din, og det vokser igjen hver gang du forbedrer. Med CMYK eller flere blekk setter du grensen selv her.
     "__targen_distribution__":
       name: "Feltfordeling"
       tooltip_title: "Feltfordeling (-t / -r / -R / -q / -Q / -i / -I)"
-      tooltip_body: |-
-        Hvordan targen avgjør hvor hvert fargefelt plasseres i skriverens
-        gamut. Ulike algoritmer gir ulike avveininger mellom dekning,
-        jevnhet og hastighet.
+      tooltip_body: |
+        Etter de hvite, svarte, grå og andre faste feltene fyller ArgyllCMS resten av kartet med farger fra hele området. Her velger du hvordan det plasserer dem. De faste feltene er de samme.
 
-        Velg ÉN. De utelukker hverandre — å velge en av dem erstatter
-        standard-OFPS-plasseringen fullstendig.
+        **Er du usikker:** behold OFPS. De andre metodene er først og fremst for det tilfellet at OFPS tar for lang tid, og for eksperimenter. **Ingen av valgene ødelegger kartet:** med en mindre jevn metode blir profilen bare litt mindre nøyaktig.
 
-        **OFPS (standard, anbefalt):**
-        Optimised Farthest Point Sampling. Plasserer hvert nye felt
-        iterativt så langt som mulig fra hvert eksisterende felt — den
-        jevneste dekningen av alle algoritmene her. Tregere enn
-        alternativene, men gullstandarden for profilkvalitet. Kombiner
-        med "Grundig optimalisering (-G)" for best resultat.
+        **To ord du vil møte:** "enhetsrom" betyr jevnt spredt i RGB- eller blekktall. "Perseptuelt" (forkortet "persept.") betyr jevnt spredt for øyet; det virker best med en Forkondisjoneringsprofil (-c), og uten en slik bruker ArgyllCMS en generell forestilling om en skriver.
 
-        **Incremental Far Point (-t):**
-        En enklere fjernpunkt-metode. Raskere enn OFPS, litt mindre jevn.
-        Bruk når OFPS er for treg ved svært store feltantall og du godtar
-        et lite kvalitetstap.
+        **OFPS (optimalisert fjerneste punkt):** flytter feltene til hvert av dem er så langt som mulig fra naboene sine. Dette etterlater færrest hull. "Grundig optimalisering" virker bare med denne metoden.
 
-        **Tilfeldig — enhetsrom (-r):**
-        Jevnt tilfeldige felt i rå enhetsverdier (f.eks. RGB). Raskest
-        mulig, men dekningen i *opplevd* farge er ujevn — sløser felt i
-        områder øyet knapt skiller.
+        **Incremental Far Point (-t):** legger til ett felt etter det andre, alltid i det største hullet. Litt mindre jevnt. ArgyllCMS bruker den av seg selv for mer enn fire blekk.
 
-        **Tilfeldig — perseptuelt rom (-R):**
-        Jevnt tilfeldig i opplevd farge (Lab). Bedre enn -r hvis det må
-        være tilfeldig, siden feltene spres jevnt etter det øyet ser.
-        Fortsatt mindre optimalt enn OFPS for samme antall.
+        **Jevnt tilfeldig (-r, -R):** velger farger på måfå. Noen havner tett sammen, og noen hull blir stående, så et tilfeldig kart trenger flere felt for det samme resultatet.
 
-        **Kvasi-tilfeldig romfyllende (-q / -Q):**
-        Lav-diskrepans-sekvenser (Sobol-aktige) som fyller rommet jevnere
-        enn ekte tilfeldighet, uten OFPS' iterative kostnad.
-        -q i enhetsrom, -Q i perseptuelt rom. En god mellomvei når OFPS
-        er for treg.
+        **Kvasi-tilfeldig (-q, -Q):** følger en tallrekke som unngår klynger og store hull. Den er svært rask. Med -Q er den en god utvei når OFPS tar for lang tid med en Forkondisjoneringsprofil.
 
-        **Kubisk romsentrert gitter (-i / -I):**
-        Et fast regelmessig gitter (hvert felt omgitt av 8 naboer i et
-        kubemønster). Deterministisk og svært jevnt, men lite fleksibelt
-        — bare bestemte feltantall passer gitteret. -i i enhetsrom,
-        -I i perseptuelt rom.
-
-        De fleste bør la dette stå på OFPS.
+        **BCC-gitter (-i, -I):** et regelmessig gitter med ett punkt til i midten av hver celle. Svært jevnt og raskt; antallet felt kan avvike med noen få fra det du ba om.
       labels:
         - "OFPS — optimalisert (anbefalt)"
         - "Incremental Far Point (-t)"
@@ -365,117 +279,83 @@ parameters:
     "-A":
       name: "OFPS-adaptasjon"
       tooltip_title: "OFPS-adaptasjon (-A)"
-      tooltip_body: |-
-        Hvor sterkt OFPS bøyer regelen om jevn dekning for å følge formen
-        til en forkondisjoneringsprofil (-c). Bare meningsfullt når OFPS er
-        valgt feltfordeling OG en -c-profil er angitt.
+      tooltip_body: |
+        Hører til OFPS, standardmåten å spre feltene over alle farger på (se Feltfordeling). Det bestemmer hva "jevnt spredt" betyr: 0.0 er jevnt spredt i RGB- eller blekktallene, 1.0 er jevnt spredt for øyet.
 
-        0.0 = ignorer profilen fullstendig — ren jevn dekning i enhetsrom,
-              som om ingen -c var gitt.
-        1.0 = følg profilen fullt ut — konsentrer felt der profilen sier
-              skriverens gamut er interessant (dvs. formen på det
-              faktiske fargerommet).
+        **Er du usikker:** la det være av. ArgyllCMS velger da en god verdi selv, høyere hvis du bruker en Forkondisjoneringsprofil (-c).
 
-        targen-standarden er 0.10 (mild) for en første runde og 1.0 når -c
-        er angitt; ChromIQ lar dette stå på 0.10 med mindre du uttrykkelig
-        endrer det — så du ikke får en overraskende atferdsendring.
+        **Når du kan endre det:** hvis et kart med en Forkondisjoneringsprofil tar svært lang tid eller ikke blir ferdig. Prøv 0.5, og så 0.0. Kartet lages da lettere, men bruker mindre av det profilen vet. Med CMYK går ArgyllCMS ikke under 0.5.
 
-        Øk mot 1.0 i forbedringsrunder der du stoler på den første profilen
-        og vil at det andre kartet skal bemonstre skriverens reelle gamut
-        tett i stedet for tomme hjørner av enhetsrommet.
+        **En feil verdi gjør liten skade:** kartet kan brukes uansett, bare er feltene ikke fullt så godt plassert. Uten en Forkondisjoneringsprofil gir en høy verdi ingen gevinst.
 
-        Kryss av boksen for å aktivere.
+        Det har ingen virkning med noe annet valg under Feltfordeling.
     "-m":
       name: "Kube-indre trinn"
       tooltip_title: "Kube-indre trinn (-m)"
-      tooltip_body: |-
-        Legger til et regelmessig gitter av felt *inni* skriverens
-        fargekube — N trinn langs hver akse (N×N×N for RGB osv.). De
-        kommer *i tillegg til* feltene du har valgt med -f, -g, -s og de
-        andre tellerne.
+      tooltip_body: |
+        Legger til et regelmessig rutenett av farger. Tallet er antallet trinn for hver kanal (hver av fargene skriveren din får beskjed om: rødt, grønt og blått, eller hvert blekk). Rutenettet inneholder alle blandinger av dem, fra hjørnene av fargeområdet til midten.
 
-        Sett til 0 (standard) for å hoppe over — nesten alltid riktig
-        valg. OFPS dekker kubens indre mer effektivt allerede.
+        **Er du usikker:** la det være av eller stå på 0. For en vanlig profil dekker de jevnt spredte feltene fargene med færre hull.
 
-        **Når du bør bruke det:**
-          • Reproduserbarhet mellom maskiner: et fast gitter er likt hver
-            gang, uansett hvilke OFPS-plasseringer targen valgte — det
-            hjelper med å sammenligne profiler mellom kjøringer.
-          • Diagnosekart med forutsigbare, navngitte kubeposisjoner.
+        **Når du bruker det:** når du trenger faste fargeverdier som er de samme i hvert kart, for eksempel for å sammenligne papirer eller skrivere felt for felt.
 
-        **Typiske verdier ved bruk:** 3 – 6 (trinn per akse). Tallene vokser
-        raskt — 6 trinn i RGB er 216 felt, 8 er 512.
+        **Tallet vokser raskt.** Med RGB gir 3 trinn 27 felt, 6 trinn gir 216 og 8 trinn gir 512. Med CMYK gir 6 trinn allerede 1296. De er en del av det totale feltantallet; er de flere enn totalen tillater, blir kartet større.
 
-        Kryss av boksen for å aktivere.
+        **Setter du for mange,** trenger kartet mer papir og mer tid til måling, og det blir færre felt igjen til de andre fargene. Profilen tar ikke skade av det.
+
+        **Bruk bare ett av de to rutenettene.** Er Kube-overflatetrinn (-M) også på, lager ArgyllCMS bare det rutenettet og utelater dette.
     "-M":
       name: "Kube-overflatetrinn"
       tooltip_title: "Kube-overflatetrinn (-M)"
-      tooltip_body: |-
-        Legger til et regelmessig gitter av felt på *overflaten* av
-        skriverens fargekube — N trinn per flate. Feltene havner på
-        utsiden (primær- og sekundærfarger, gamutkanten), ikke i det indre.
+      tooltip_body: |
+        Legger til et regelmessig rutenett av farger som Kube-indre trinn (-m), men bare utsiden av det. Det er de mest fargesterke fargene og de lyseste og mørkeste; de mykere blandingene i midten utelates.
 
-        Sett til 0 (standard) for å hoppe over.
+        **Er du usikker:** la det være av eller stå på 0. For en vanlig profil når de jevnt spredte feltene også utsiden.
 
-        **Når du bør bruke det:**
-          • Du vil spesifikt fastlegge gamutgrensen og primær-/sekundær-
-            hjørnene uten den indre kostnaden til -m.
-          • Sammenligning av hvordan ulike blekk/papirer forskyver
-            gamutomhyllingen — overflatefelt påvirkes mest.
+        **Når du bruker det:** når du vil se hvor langt fargene til en skriver eller et papir når, eller sammenligne flere av dem.
 
-        **Typiske verdier ved bruk:** 4 – 8 trinn per flate.
+        Tallet er antallet trinn for hver kanal (rødt, grønt og blått, eller hvert blekk). Med RGB gir 4 trinn 56 felt, 6 trinn gir 152 og 8 trinn gir 296. De er en del av det totale feltantallet; er de flere enn totalen tillater, blir kartet større.
 
-        Kryss av boksen for å aktivere.
+        **Setter du for mange,** trenger kartet mer papir og mer tid til måling, og det blir færre felt igjen til de andre fargene. Profilen tar ikke skade av det.
+
+        **Bruk bare ett av de to rutenettene.** Er Kube-indre trinn (-m) også på, lager ArgyllCMS bare dette rutenettet og utelater det andre.
     "-b":
       name: "BCC-gittertrinn"
       tooltip_title: "BCC-gittertrinn (-b)"
-      tooltip_body: |-
-        Legger til felt på et kubisk romsentrert (BCC-)gitter — tettere
-        enn et vanlig kubegitter, fordi punkter ligger både på kubehjørnene
-        og i kubesentrene. N er antall inndelinger per akse.
+      tooltip_body: |
+        Legger til et regelmessig rutenett av farger med én farge til i midten av hver celle. Det fyller hullene i et enkelt rutenett, så fargene dekkes jevnere.
 
-        Sett til 0 (standard) for å hoppe over — dette er en nisjeknapp.
+        **Er du usikker:** la det være av eller stå på 0. En vanlig profil trenger det ikke.
 
-        **Når du bør bruke det:**
-          • Du vil ha regelmessige, gitterjusterte feltposisjoner, men med
-            bedre pakking enn -m gir, uten å gå helt til OFPS.
-          • Forsknings-/reproduserbarhetsscenarioer der selve BCC-
-            strukturen er poenget.
+        **Når du bruker det:** når du vil ha faste fargeverdier som er de samme i hvert kart, og en jevnere dekning enn Kube-indre trinn (-m) gir.
 
-        **Merk:** dette er *trinnteller*-formen (legger til i feltlisten din);
-        for et kart der *hele* fordelingen er BCC, bruk velgeren
-        "Feltfordeling" ovenfor og velg BCC-valget der.
+        Tallet er antallet trinn for hver kanal (rødt, grønt og blått, eller hvert blekk), uten de ekstra punktene imellom. Med RGB gir 3 trinn 35 felt, 4 trinn gir 91 og 5 trinn gir 189. De er en del av det totale feltantallet; er de flere enn totalen tillater, blir kartet større.
 
-        Kryss av boksen for å aktivere.
+        **Setter du for mange,** trenger kartet mer papir og mer tid til måling, og det blir færre felt igjen til de andre fargene. Profilen tar ikke skade av det.
+
+        **Ikke det samme som gitteret under Feltfordeling:** dette valget legger et lite rutenett til kartet ditt. BCC-gitter-valgene under Feltfordeling (-i, -I) plasserer alle de gjenværende feltene i kartet på den måten.
   printtarg:
     "-i":
       name: "Måleinstrument"
       tooltip_title: "Måleinstrument (-i)"
-      tooltip_body: |-
-        Forteller kartgeneratoren hvilket spektrofotometer du skal lese det
-        utskrevne kartet med. Feltrutenettet bygges rundt instrumentets
-        stripebredde, feltstørrelse og avstand — å sette dette riktig er
-        derfor essensielt.
+      tooltip_body: |
+        Instrumentet du skal måle det utskrevne kartet med. Feltstørrelse, stripebredde og avstander lages slik at de passer til det, så dette valget må være riktig. En stripe er en rekke felt som instrumentet leser i én bevegelse.
 
-          •  i1Pro / i1Pro 2 / i1Pro 3 — håndholdt stripeleser, det
-             vanligste valget. Leser en kolonne felt i én skanning.
+        **Er du usikker:** se på navnet som står på instrumentet ditt, og velg det samme her.
 
-          •  i1Pro 3 Plus — versjon av i1Pro 3 med større måleåpning.
-             Leser større felt, så langt færre får plass per ark (~5×
-             færre enn vanlig i1Pro).
+        **Velger du feil instrument,** passer ikke kartet til ditt. Striper blir da avvist eller felt feillest, og kartet må skrives ut på nytt.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — instegsenhet.
-             Leser ett felt om gangen alene; med den valgfrie måleskinnen
-             to og to (se Double density).
+        • **i1Pro / i1Pro 2 / i1Pro 3:** du fører den for hånd langs en stripe, og den leser alle feltene i stripen underveis.
 
-          •  SpectroScan — XY-planskanner. En motorisert arm leser hvert
-             felt enkeltvis og pakker dermed langt flere farger per ark
-             enn noen stripeleser.
+        • **i1Pro 3 Plus:** virker på samme måte, men ser på et større område og trenger større felt. Det er bare plass til omtrent en femtedel så mange på en side som med en i1Pro.
 
-        Feil instrument gir et kart enheten din ikke klarer å justere seg
-        etter eller lese pålitelig — du ser \"patches not found\" eller
-        justeringsfeil ved måling. I veiledet modus tilpasser oppsettet
-        seg dette valget automatisk.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** leser også hele striper. Feltene er store, så det er plass til få på en side. Med en måleskinne (en føring som holder instrumentet på stripen) får du plass til omtrent dobbelt så mange, se Double density.
+
+        • **SpectroScan:** et bord med en motor som beveger seg til hvert felt av seg selv. Feltene kan være små, og det er plass til mange på en side.
+
+        • **CR30 (ChnSpec):** et lite instrument som leser ett felt om gangen. Du setter det på et felt og trykker på knappen; ChromIQ viser deg så det neste. En full A4-side har plass til omtrent 345 felt, så sett av litt tid. Bommer du ofte på et felt, gjør du feltene større enn de 12 mm de har til å begynne med. Bare ChromIQ kan lese dette kartet, ikke ArgyllCMS selv.
+
+        Viser listen flere valg, er det Beta-instrumenter du har slått på i Innstillinger > Beta.
       labels:
         - "i1Pro / i1Pro 2 / i1Pro 3"
         - "i1Pro 3 Plus"
@@ -489,63 +369,37 @@ parameters:
     "-h":
       name: "Double density"
       tooltip_title: "Double density (-h)"
-      tooltip_body: |-
-        Endrer felttettheten per stripe i printtarg-oppsettet.
-        Den nøyaktige betydningen avhenger av det aktive instrumentet:
+      tooltip_body: |
+        Hva dette valget gjør, avhenger av instrumentet ditt.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — dobler antall
-             felt som får plass i hver målestripe.
-             KREVER det fysiske måleskinne-tilbehøret; uten det klarer
-             ikke enheten å treffe den tettere avstanden og leser feil.
+        **Er du usikker:** la det være av, med mindre du har måleskinnen som beskrives her.
 
-          •  SpectroScan — bytter kartoppsettet fra rektangulære til
-             sekskantede felt. Sekskanter pakker tettere, så ~14 % flere
-             felt per ark. Ingen ekstra maskinvare nødvendig.
+        **ColorMunki / i1Studio / ColorChecker Studio: smalere striper.** Stripene blir halvparten så brede, så det blir plass til omtrent dobbelt så mange felt på en side.
 
-        Har ingen effekt på i1Pro eller i1Pro 3 Plus og er normalt skjult
-        når en av dem er valgt.
+        Du trenger måleskinnen til dette: en føring som holder instrumentet på stripen. For hånd, uten den, er det vanskelig å holde seg på en så smal stripe, og felt blir feillest. Kartet må da skrives ut på nytt uten dette valget.
+
+        **SpectroScan: sekskantede felt.** Feltene blir sekskanter, som passer inn i hverandre uten å sløse med plass. På A4 og Letter blir det plass til omtrent en tidel til en sjettedel flere felt. Du trenger ikke noe annet.
+
+        Med i1Pro-familien har det ingen virkning, og valget er skjult.
     "-p":
       name: "Papirstørrelse"
       tooltip_title: "Papirstørrelse (-p)"
-      tooltip_body: |-
-        Angir målene til hvert ark i det utskrevne kartet. Kartet fyller
-        alltid siden fra kant til kant: større papir gir plass til flere
-        felt, som betyr en mer detaljert profil fra færre ark.
+      tooltip_body: |
+        Størrelsen på arkene du skal skrive ut kartet på. Et større ark har plass til flere felt, så du trenger færre ark til det samme kartet.
 
-        Velg størrelsen du faktisk skal skrive ut på, inkludert retningen.
-        Stripelesere (i1Pro-familien) leser ovenfra og ned, så:
+        **Er du usikker:** velg størrelsen på papiret du skal legge i skriveren, stående.
 
-          •  Stående: lengre striper, færre av dem. Standardvalget.
+        • **Stående:** færre, lengre striper. Dette er det vanlige valget.
 
-          •  Liggende (A4R, LetterR, 420×297…): kortere striper, flere av
-             dem. Bruk dette når skriveren mater liggende mer pålitelig,
-             eller når et stående ark ville plassert siste stripe for nær
-             papirkanten.
+        • **Liggende:** flere, kortere striper. Velg det hvis skriveren din tar papiret den veien, eller hvis lange striper er vanskelige å lese i én bevegelse.
 
-        Velg "Egendefinert" for å skrive inn nøyaktig bredde og høyde i
-        millimeter når ingen av de navngitte størrelsene passer papiret
-        ditt.
+        • **Egendefinert:** skriv inn bredde og høyde i millimeter hvis papiret ditt ikke er i listen.
 
-        Endrer du papirstørrelse, oppdateres feltantallet og sideantallet
-        i kommandoforhåndsvisningen automatisk.
+        Med "Auto" på under Totalt feltantall følger antallet felt papiret. Med ditt eget tall er antallet det samme, og antallet sider endres i stedet.
 
-        SKRIVERE FOR BILDER I 4 × 6 TOMMER
-        Mange av dem skriver ikke ut nøyaktig 4 × 6 tommer (101,6 × 152,4
-        mm). Noen skriver ut 10 × 15 cm (100 × 150 mm), og
-        postkortskrivere som Canon SELPHY skriver ut 100 × 148 mm. Velg
-        størrelsen som skriverens egen papirinnstilling nevner: 4 × 6
-        tommer, 10 × 15 cm eller Postkort. Er du usikker, se hvilke
-        papirstørrelser utskriftsvinduet tilbyr. Et kart som er satt
-        opp for litt større papir enn skriveren tar, skrives ut med
-        nøyaktig 100 % uten spørsmål når alt som ikke får plass på
-        papiret, er tom marg, slutten av den tynne linjen med liten
-        skrift som ArgyllCMS skriver langs kanten, eller de korte
-        linjalmerkene. Ville mer bli kuttet bort, sier ChromIQ fra og
-        forklarer hvorfor. Gjennom utskriftsvinduet i macOS eller
-        Windows blir kartet da ikke skrevet ut; med ChromIQs egen
-        utskrift kan du likevel skrive det ut, uten den delen. Det
-        beste er å sette opp kartet på nytt for det mindre papiret:
-        velg det papiret her og lag kartet på nytt.
+        **Små fotoskrivere (4 × 6 tommer):** mange skriver ikke ut nøyaktig 4 × 6 tommer (101,6 × 152,4 mm). Noen skriver ut 10 × 15 cm (100 × 150 mm), og postkortskrivere som Canon SELPHY skriver ut 100 × 148 mm. Se på papirstørrelsene i utskriftsdialogen til skriveren din og velg den samme her.
+
+        **Velger du feil** og en del av kartet ville blitt kuttet, sier ChromIQ fra før det skriver ut. Velg da det mindre papiret her og generer kartet på nytt.
       labels:
         - "A2 stående (420 × 594 mm)"
         - "A2 liggende (594 × 420 mm)"
@@ -568,223 +422,225 @@ parameters:
     "-t":
       name: "TIFF-utdata-DPI"
       tooltip_title: "TIFF-oppløsning (-t)"
-      tooltip_body: |-
-        Utdataoppløsning for TIFF-rasterkartfilene.
-        300 DPI anbefales for stripelesende instrumenter og gir en god
-        balanse mellom filstørrelse og feltskarphet.
-        Bruk 200 DPI for svært store kart for å redusere filstørrelsen.
-        Høyere verdier (600+) trengs sjelden og gir store filer.
+      tooltip_body: |
+        Hvor fint kartet tegnes, i punkter per tomme (dpi), og hvor nøyaktig fargene lagres.
+
+        **Er du usikker:** velg 300 dpi og 8-bit.
+
+        **Oppløsning:** 300 dpi er riktig for nesten alle. Felt er rene flater med én farge, så et høyere tall gjør ikke målingen bedre, bare filen større. Blir filene til et stort kart for store, er 200 dpi også nok.
+
+        **8-bit eller 16-bit:** 8-bit lagrer hver fargekanal i 256 trinn, og det godtar alle programmer og drivere. 16-bit lagrer mye finere trinn, og filen er dobbelt så stor før komprimering. Velg 16-bit bare hvis programmet du skriver ut fra, virkelig sender 16-bits bilder videre. Ellers vinner du ingenting.
     "-L":
       name: "Fjern venstre klemmekant"
       tooltip_title: "Undertrykk venstre klemmekant (-L)"
-      tooltip_body: |-
-        Fjerner klemmekant-stripen på venstre side og vinner ~15 mm
-        sidebredde til ekstra feltkolonner.
-        Slå på med mindre du bruker en fysisk papirklemme.
-        Alle verdier i feltdatabasen forutsetter at dette er PÅ.
+      tooltip_body: |
+        Utelater den tomme kanten som ArgyllCMS holder fri på venstre side av arket for i1Pro-familien. Den kanten er ment for en kartholder med en klemme som griper papiret der.
+
+        **Er du usikker:** la dette være på. Du vinner da omtrent 16 til 20 mm i bredden, avhengig av margen, og det blir plass til flere felt på siden.
+
+        **Slå det av** hvis du legger kartet i en holder eller på en linjalplate med klemme. Ellers kan klemmen dekke de første feltene, og du må skrive ut kartet på nytt.
+
+        Det gjelder bare i1Pro-instrumentene, og er skjult for de andre.
     "-a":
       name: "Feltstørrelse-skala"
       tooltip_title: "Feltstørrelse-skala (-a)"
-      tooltip_body: |-
-        Skalerer felt- og skillefeltmålene jevnt.
-        1.0 er standard (instrumentoptimalisert størrelse).
-        Øk til 1.5–2.0 på rue / teksturerte papirer der instrumentet
-        trenger et større måleområde.
-        Under 1.0 får flere felt plass per side, men det kan gi lesefeil
-        på noen instrumenter.
-        Merk: en annen verdi enn standard utløser en fortløpende binærsøk-
-        omberegning i stedet for det raske tabelloppslaget.
+      tooltip_body: |
+        Gjør feltene større eller mindre, sammen med strekene mellom dem. 1.0 er størrelsen ArgyllCMS har tenkt for instrumentet ditt.
+
+        **Er du usikker:** la det stå på verdien ChromIQ setter. For i1Pro, i1Pro 2 og i1Pro 3 er det normalt 0.95, litt mindre, slik at det blir plass til mer ved siden av den brede margen. Du kan velge dette under "i1Pro-marg og feltskala (Veiledet, og Manuell med printtarg)" i Innstillinger. For alle andre instrumenter, også i1Pro 3 Plus, er det 1.0.
+
+        **Større, for eksempel 1.2 til 1.5:** når felt ofte blir feillest, eller på ru papir, lerret og stoff, der en større flate gir en mer stabil avlesning. Det blir plass til færre felt på en side.
+
+        **Mindre:** det blir plass til flere felt på en side, men det blir vanskeligere for instrumentet å skille det ene fra det neste, og du må føre det mer nøyaktig. Blir striper da avvist, går du tilbake til en større verdi og skriver ut kartet på nytt.
+
+        Med en uvanlig verdi må ChromIQ prøve seg fram til feltantallet, så forhåndsvisningen kan ta litt lenger tid.
     "-m":
       name: "Marg (mm)"
       tooltip_title: "Marg (-m / -M)"
-      tooltip_body: |-
-        Angir margen i millimeter for både utskriftsområdet (-m) og
-        TIFF-filmålene (-M).  Begge holdes synkronisert.
-        6 mm passer minimumsmargene til de fleste skrivere.  Reduser bare
-        hvis skriveren din kan skrive kantløst.
+      tooltip_body: |
+        Hvor mye papir som forblir tomt på hver side av kartet, i millimeter. Nesten ingen skriver når kanten av arket, og et instrument trenger litt papir å gli på før og etter en stripe.
 
-        Å velge en i1Pro / i1Pro 2 / i1Pro 3 / i1Pro 3 Plus setter dette
-        automatisk til 10 mm, slik at stripeleser-optikken ikke glir ut på
-        den bare papirkanten (feil som "not enough patches read").
-        Bytte til ColorMunki / SpectroScan setter den tilbake til 6 mm.
-        En egendefinert verdi (annet enn 6 eller 10) bevares ved
-        instrumentbytter.
+        **Er du usikker:** la det stå på verdien ChromIQ setter for instrumentet ditt.
+        • i1Pro / i1Pro 2 / i1Pro 3: normalt 10 mm. Med en smalere marg kan enden av en stripe ligge så nær kanten at instrumentet glir utenfor papiret. Du kan velge denne verdien i Innstillinger.
+        • CR30: 5 mm.
+        • De andre: 6 mm.
 
-        Felt-per-side-oppslagstabeller finnes bare for 6 og 10 mm — andre
-        verdier utløser en fortløpende binærsøk-omberegning.
+        Når du bytter instrument, setter ChromIQ verdien som passer. Et tall du har satt selv, består, med mindre det er 5, 6 eller 10: disse er ChromIQs egne verdier og endres med instrumentet.
+
+        **Mindre:** det blir plass til flere felt, men skriveren din kan kutte de ytterste. Kontroller den første utskriften.
+
+        **Større:** når utskriften blir kuttet, eller når striper mislykkes nær kanten av papiret. Det blir plass til færre felt på en side.
+
+        TIFF-filen har alltid papirets fulle størrelse, med denne margen innenfor. For andre verdier enn 6 og 10 mm må ChromIQ prøve seg fram til feltantallet, og det kan ta et øyeblikk.
     "-r":
       name: "Behold feltrekkefølge (ikke stokk)"
-      tooltip_title: "Ingen randomisering (-r)"
-      tooltip_body: |-
-        Som standard randomiserer printtarg feltposisjonene for å redusere
-        artefakter fra måleverdier som endrer seg langsomt under en
-        måling.  Slå på dette valget bare hvis
-        du tester en bestemt feltrekkefølge eller instrumentet ditt krever
-        ordnede felt.
+      tooltip_title: "Behold feltrekkefølge (-r)"
+      tooltip_body: |
+        Normalt blandes feltene på arket. Med dette valget beholder de rekkefølgen de ble laget i, så lignende farger ligger side om side.
+
+        **Er du usikker:** la det være av. Den blandede rekkefølgen hjelper på tre måter:
+        • Felt ved siden av hverandre er tydelig forskjellige, så instrumentet kan se hvor det ene slutter og det neste begynner.
+        • ArgyllCMS kan merke når du leser feil stripe, eller leser en baklengs.
+        • Hvis skriveren trykker en del av arket litt annerledes, spres feilen over alle farger i stedet for å ramme én.
+
+        **Når du kan slå det på:** når du vil sammenligne arket med øyet, eller trenger en fast rekkefølge til en egen test. Les da alle striper i samme retning, for det er ikke lenger pålitelig å lese fram og tilbake.
+
+        Kart for en kalibrering beholder alltid rekkefølgen sin; det tar ChromIQ seg av.
     "-b":
       name: "Tving S/H-skillefelt"
       tooltip_title: "Tving S/H-skillefelt (-b)"
-      tooltip_body: |-
-        Tvinger skillefeltene mellom stripene til å være svart-hvite i
-        stedet for fargede.  Påvirker ikke feltantallet eller oppsetts-
-        geometrien.
+      tooltip_body: |
+        ArgyllCMS legger smale streker, kalt skillefelt, mellom feltene i en stripe, slik at instrumentet ser hvor ett felt slutter og det neste begynner. Normalt er de fargede. Dette valget gjør dem svarte og hvite.
 
-        Har ingen effekt når "Ingen skillefelt" (-n) er aktivert — valget
-        er da nedtonet og utelates fra printtarg-kommandoen.
+        **Er du usikker:** la det være av. ArgyllCMS anbefaler fargede skillefelt, fordi de vanligvis skiller seg bedre ut fra feltene.
+
+        **Når du kan prøve det:** hvis striper ofte blir avvist selv om du fører instrumentet forsiktig, og de fargede skillefeltene ser for like ut som feltene ved siden av dem på papiret ditt.
+
+        Det endrer verken feltene eller hvor mange det er plass til på en side. Det er nedtonet når "Ingen skillefelt" (-n) eller "Tving fargede skillefelt" (-c) er på.
     "-P":
       name: "Ikke begrens stripelengde"
       tooltip_title: "Ikke begrens stripelengde (-P)"
-      tooltip_body: |-
-        Som standard begrenser printtarg stripelengden slik at hver stripe
-        passer innenfor papiret uten overløp.  Dette valget fjerner den
-        grensen og tillater svært lange striper.
-        Nyttig for smalt rullepapir eller når du vil ha så få striper som
-        mulig for et gitt feltantall.
-        Advarsel: ved høyt feltantall kan striper strekke seg utenfor
-        papirkanten — kontroller den genererte TIFF-en før utskrift.
+      tooltip_body: |
+        For i1Pro-familien avslutter ArgyllCMS en stripe ved en fast lengde: omtrent 240 mm med felt, som er det linjalen til en i1Pro har plass til, og 220 mm for i1Pro 3 Plus, selv om dens egen linjal er lengre. Med dette valget kan stripene være så lange som papiret tillater.
+
+        **Er du usikker:** la det være av.
+
+        **Når du bruker det:** på papir som er lengre enn A4, som A3 eller A2, hvis du kan føre instrumentet over hele lengden, for eksempel langs en lengre linjal. Det blir da plass til flere felt på en side. På A4 er det lite å vinne.
+
+        **Hva du må passe på:** en lang stripe må leses i én jevn bevegelse. Kommer du utenfor stripen, må hele stripen leses på nytt. En utskrift blir aldri større enn papiret.
+
+        Det har ingen virkning på ColorMunki-familien og SpectroScan, fordi ArgyllCMS ikke setter noen slik grense for dem.
     "-N":
       name: "N-kanals TIFF (>4 blekk)"
       tooltip_title: "N-kanals TIFF (-N)"
-      tooltip_body: |-
-        For skrivere med mer enn 4 blekkanaler (f.eks. CMYK pluss ekstra
-        spotfarger): standard-TIFF støtter bare opptil 4 kanaler.  Dette
-        valget får printtarg til å kode de ekstra kanalene i TIFF-ens
-        alfakanalplasser, slik at alle blekkverdier bevares i én fil.
+      tooltip_body: |
+        Bare for kart med mer enn fire blekk. Det endrer en merking i TIFF-filen, ikke blekkene i den.
 
-        Slå på bare hvis skriverdriveren eller RIP-en forventer en
-        flerkanals-TIFF.  For vanlig RGB- eller CMYK-profilering trenger
-        du ikke dette valget.
+        **Er du usikker:** la det være av. ChromIQs egen utskrift trenger det ikke.
+
+        **Alle blekk skrives til filen uansett.** En TIFF-fil har ingen standardmåte å navngi et femte, sjette eller sjuende blekk på. Dette valget merker de ekstra som "alfakanaler", og det er det noen utskriftsprogrammer ser etter.
+
+        **Når du kan slå det på:** bare hvis bruksanvisningen til utskriftsprogrammet ditt (RIP) krever at de ekstra blekkene merkes på denne måten.
+
+        **Slår du det på uten at det trengs,** oppfatter noen programmer de ekstra blekkene som gjennomsiktighet, og kartet skrives ut feil. Slå det da av, lag kartet på nytt og skriv det ut en gang til.
     "-K":
       name: "Bruk kalibreringsfil"
-      tooltip_title: "Bruk kalibrering på feltene (-K)"
-      tooltip_body: |-
-        Bruk dette når skriveren din ikke har noe innebygd kalibrerings-
-        system, dvs. skriverdriveren eller RIP-en kan ikke selv bruke en
-        kalibreringskurve.
+      tooltip_title: "Bruk kalibreringsfil (-K)"
+      tooltip_body: |
+        En kalibrering jevner ut skriveren før en profil lages: like store trinn i tallene gir da like store trinn på papiret. Den lagres i en liten fil som slutter på .cal. Med dette valget endrer ChromIQ hvert felt etter kurvene i den filen, så det utskrevne kartet viser allerede den kalibrerte skriveren.
 
-        Du kjører først Argylls printcal for å lage en .cal-fil som
-        beskriver hvordan skriveren lineariseres.  Den .cal-filen angir du
-        her: printtarg regner hver feltfargeverdi gjennom kalibrerings-
-        kurvene før kartet genereres, slik at det utskrevne kartet allerede
-        gjenspeiler kalibrert enhetsoppførsel.  .cal-filen registreres også
-        i kartet, slik at profilens blekkgrenser beregnes ut fra de faktiske
-        blekkmengdene.
+        **Er du usikker:** la det være av. Du trenger det bare hvis du har laget en kalibrering for denne skriveren og dette papiret. Nesten ingen som skriver ut bilder gjennom den vanlige skriverdriveren, trenger det.
 
-        **Når du har bygget profilen, klikker du Bruk kalibrering.**
-        ArgyllCMS' colprof legger ikke kalibreringen inn i profilen.
-        Bruk kalibrering (applycal) gjør det, slik at hver utskrift
-        gjennom den kalibrerte profilen også blir kalibrert.  Uten den
-        går utskriftene dine ut ukalibrert.
+        **Har du en kalibreringsfil? Da er dette det trygge valget** av de to, så lenge du ikke selv har lastet den filen inn i skriveren eller utskriftsprogrammet (en RIP). Bare hvis du har gjort det, bruker du "Bygg kun inn kalibrering" (-I) i stedet. De to kan ikke være på samtidig.
 
-        **Typisk bruk:** skrivebords-blekkskrivere uten innebygd linearisering,
-        styrt direkte fra en TIFF uten mellomliggende RIP.
+        **Viktig når du har bygget profilen:** klikk på Bruk kalibrering i fane 4 (Kalibrering & profil), og installer og bruk den nye profilen det lager (calibrated.icc). ArgyllCMS legger ikke kalibreringen inn i profilen av seg selv. Uten dette trinnet er ikke utskriftene dine kalibrert, og fargene blir feil.
 
-        Utelukker "Bygg inn kalibrering" (-I): bare ett kalibreringsvalg
-        kan være aktivt om gangen.
+        Kalibreringen noteres også i kartet, slik at blekkgrensene for profilen regnes ut fra de virkelige blekkmengdene.
+
+        Når du setter opp kartet med ChromIQ-oppsettsmotoren, heter det samme valget "Bruk og bygg inn (-K)".
     "-I":
       name: "Bygg kun inn kalibrering"
-      tooltip_title: "Bygg inn kalibrering uten å bruke den (-I)"
-      tooltip_body: |-
-        Bruk dette når skriveren eller RIP-en allerede bruker en
-        kalibreringskurve selv, for eksempel en produksjons-RIP med egen
-        lineariserings-LUT, eller en skriver med innebygd tetthets-
-        kalibrering.
+      tooltip_title: "Bygg kun inn kalibrering (-I)"
+      tooltip_body: |
+        En kalibrering jevner ut skriveren før en profil lages: like store trinn i tallene gir da like store trinn på papiret. Den lagres i en liten fil som slutter på .cal. Med dette valget noteres filen bare i kartet. Ingen felt endres.
 
-        I så fall vil du ikke at printtarg skal regne om feltverdiene
-        (det gjør skriveren selv), men du vil at colprof skal vite om
-        kalibreringen.  -I bygger .cal-filen inn i .ti2-utdataene kun som
-        metadata og lar alle feltverdier være urørt.
+        **Er du usikker:** la det være av. Du trenger det bare hvis du har laget en kalibrering for denne skriveren og dette papiret.
 
-        **Ikke klikk Bruk kalibrering på profilen etterpå.**
-        Skriveren bruker allerede kalibreringen, og å legge den inn i
-        profilen i tillegg ville korrigere fargene to ganger.
+        **Når du bruker det:** bare hvis du selv har lastet kalibreringen inn i skriveren eller utskriftsprogrammet (en RIP), slik at hver utskrift allerede korrigeres der. Feltene må da ikke endres i tillegg. ArgyllCMS vil likevel vite om kalibreringen, for å regne ut blekkgrensene for profilen fra de virkelige blekkmengdene.
 
-        **Typisk bruk:** profesjonelle blekkskriver-RIP-er (f.eks. EFI Fiery,
-        Wasatch, ColorBurst) eller skrivere med innebygd linearisering som
-        er aktiv under profilerings-utskriften.
+        **Er du ikke sikker på om skriveren din gjør det?** Da gjør den det ikke: ingenting bruker filen med mindre du har lastet den inn der. Bruk "Bruk kalibreringsfil" (-K) i stedet. De to kan ikke være på samtidig.
 
-        Utelukker "Bruk kalibrering" (-K): bare ett kalibreringsvalg kan
-        være aktivt om gangen.
+        **Ikke klikk på Bruk kalibrering for profilen etterpå.** Skriveren bruker allerede kalibreringen, og å legge den inn i profilen også ville korrigert fargen to ganger.
+
+        Når du setter opp kartet med ChromIQ-oppsettsmotoren, heter det samme valget "Bare bygg inn (-I)".
     "-C":
       name: "Slå av TIFF-komprimering"
       tooltip_title: "Slå av TIFF-komprimering (-C)"
-      tooltip_body: |-
-        Skriver ukomprimerte TIFF-filer i stedet for standard LZW-
-        komprimering.  Ukomprimerte filer er større, men universelt
-        kompatible med alle RIP-er og skriverdrivere.
-        Slå på hvis utskriftsløpet ditt avviser eller ødelegger
-        komprimerte TIFF-er.
+      tooltip_body: |
+        Lagrer kartfilene uten å gjøre dem mindre. Normalt pakker ArgyllCMS dem med LZW, en metode der ingenting går tapt: fargene er nøyaktig de samme uansett.
+
+        **Er du usikker:** la det være av. Nesten alle programmer åpner pakkede TIFF-filer.
+
+        **Når du kan slå det på:** hvis programmet eller RIP-en du skriver ut fra, avviser kartet eller viser det ødelagt. Filene blir da større, men utskriften er den samme.
     "-D":
       name: "8-bit dithering fra 16-bit"
       tooltip_title: "Dither 8-bit-utdata (-D)"
-      tooltip_body: |-
-        Bruker feilspredning-dithering ved generering av en 8-bit-TIFF for
-        å nedskalere fra intern 16-bit-presisjon.  Det reduserer striper
-        (banding) i jevne overganger som ellers ville oppstått ved
-        kvantisering.
-        Har bare effekt når 8-bit-TIFF-utdata er valgt.
+      tooltip_body: |
+        En 8-bits fil har 256 trinn for hver fargekanal. Trenger et felt en verdi mellom to trinn, blander dette valget de to nabotrinnene i et fint mønster av punkter, slik at feltet blir riktig i snitt. Uten det rundes verdien av til det nærmeste trinnet.
+
+        **Er du usikker:** la det være av. Avrundingen er svært liten, og ChromIQ lagrer den avrundede verdien sammen med kartet, så profilen vet hva som virkelig ble skrevet ut.
+
+        Det fine mønsteret kan også arbeide mot deg: skriveren legger sitt eget mønster av punkter over det, og de to sammen kan gjøre feltene ujevne. Mange skrivere har ingen nytte av det.
+
+        Det har ingen virkning med 16-bits filer, som allerede har nok trinn.
     "-U":
       name: "Undertrykk CUPS-fargestyringsheader"
       tooltip_title: "Undertrykk CUPS-CMM-header (-U)"
-      tooltip_body: |-
-        Fjerner kommentaren 'cupsJobTicket: cups-disable-cmm' fra
-        PostScript- og EPS-utdatafiler.  Noen CUPS-versjoner reagerer
-        ulikt på denne kommentaren.
-        Valget gjelder bare PS-/EPS-utdata og har ingen effekt på TIFF-
-        filer.  Slå på bare hvis uventet fargestyring brukes under
-        utskrift.
+      tooltip_body: |
+        Utelater en linje i PostScript- og EPS-filer som ber utskriftssystemet (CUPS) om ikke å endre fargene.
+
+        **I ChromIQ har det ingen virkning:** ChromIQ lager alltid TIFF-kart, og de inneholder ikke den linjen. Valget er bare her fordi ArgyllCMS har det. La det være av.
+
+        For å skrive ut et kart uten fargeendringer bruker du utskriftsinnstillingene ChromIQ viser deg når du skriver ut.
     "-R":
       name: "Randomiserings-seed"
       tooltip_title: "Randomiserings-seed (-R)"
-      tooltip_body: |-
-        Angir startverdien (seed) for felt-randomiseringsalgoritmen.
-        Samme seed med samme feltantall gir alltid samme kartoppsett —
-        kart blir dermed fullt reproduserbare.
-        Nyttig for forskning eller når du senere må gjenskape et identisk
-        kart.
-        Har ingen effekt når "Behold feltrekkefølge" (-r) er aktivert.
+      tooltip_body: |
+        Feltene blandes på arket ved tilfeldighet. Frøet (engelsk: seed) er tallet tilfeldigheten starter fra: det samme tallet gir den samme rekkefølgen igjen.
+
+        **Er du usikker:** la det være av. ArgyllCMS tar da et nytt tall hver gang, skriver det på det utskrevne kartet og lagrer det i kartfilen.
+
+        **Når du bruker det:** når du trenger nøyaktig det samme kartet en gang til. Skriv inn tallet fra det første kartet. Feltene, papiret, instrumentet og alle oppsettsinnstillinger må også være de samme; ellers endres rekkefølgen til tross for frøet.
+
+        Et kart du allerede har laget, kan du ganske enkelt skrive ut på nytt. Du trenger ikke noe frø til det.
+
+        Det har ingen virkning når "Behold feltrekkefølge (ikke stokk)" (-r) er på.
     "-Q":
       name: "Kvantiseringsbits"
       tooltip_title: "Kvantiser feltverdier (-Q)"
-      tooltip_body: |-
-        Avrunder alle feltfargeverdier til angitt bitdybde før kartet
-        genereres.  For eksempel avrunder -Q 8 alle verdier til 8-bit-
-        presisjon (256 nivåer).
-        Bruk dette når skriverløpet ditt gir banding ved en bestemt
-        bitdybde og du vil teste på nøyaktig det presisjonsnivået.
+      tooltip_body: |
+        Runder av fargeverdiene til alle felt til det utskriftsmåten din virkelig kan sende videre, og lagrer disse avrundede verdiene sammen med kartet. Profilen bygges da fra verdiene som nådde skriveren.
+
+        **Er du usikker:** la det være av. ArgyllCMS runder da av så det passer til TIFF-filen av seg selv: til 8 bits for en 8-bits fil, og til 16 bits for en 16-bits fil eller en med dithering.
+
+        Tallet er i bits: 8 bits er 256 trinn for hver kanal (rødt, grønt og blått, eller hvert blekk), 16 bits er 65 536.
+
+        **Når du bruker det:** hvis du lager 16-bits kart, men skriverdriveren eller utskriftsprogrammet ditt (RIP) bare sender 8 bits videre. Velg da 8.
+
+        **Velger du feil:** 8 i stedet for 16 gjør en forskjell du knapt vil finne. Tall under 8 gjør fargene grovere og profilen mindre nøyaktig; de er bare til nytte for eksperimenter.
     "-A":
       name: "Skillefelt-skala"
       tooltip_title: "Kun-skillefelt-skala (-A)"
-      tooltip_body: |-
-        Bruker en ekstra skaleringsfaktor bare på skillefeltbjelkene, uten
-        å endre feltmålene satt med -a.
-        Verdier over 1.0 gjør skillefelt bredere; under 1.0 smalere.
-        Nyttig for instrumenter som trenger ekstra avstand mellom striper,
-        eller for å vinne plass ved å smalne skillefeltene mens felt-
-        størrelsen holdes konstant.
+      tooltip_body: |
+        Gjør de smale strekene mellom feltene i en stripe (skillefeltene) lengre eller kortere. Feltene beholder størrelsen som er satt under Feltstørrelse-skala. 1.0 er den normale størrelsen.
 
-        Har ingen effekt når "Ingen skillefelt" (-n) er aktivert — valget
-        er da nedtonet og utelates fra printtarg-kommandoen.
+        **Lengre, over 1.0:** hvis striper blir avvist fordi instrumentet ikke ser hvor ett felt slutter og det neste begynner. Det blir da plass til færre felt i en stripe.
+
+        **Kortere, under 1.0:** det blir plass til noen flere felt i en stripe, men instrumentet kan gå glipp av overgangen fra ett felt til det neste.
+
+        **Er du usikker:** la det være av.
+
+        Det er nedtonet når "Ingen skillefelt" (-n) er på. SpectroScan har ingen skillefelt, så der gjør det ingen forskjell.
     "-n":
       name: "Ingen skillefelt"
       tooltip_title: "Ingen skillefelt (-n)"
-      tooltip_body: |-
-        Fjerner alle skillefeltbjelker mellom felt og striper.
-        Skillefelt hjelper normalt instrumentet med å gjenkjenne
-        stripegrenser og -retning.
-        Slå dem av bare hvis målearbeidsflyten din uttrykkelig ikke
-        bygger på dem (f.eks. enkelte planskanner-oppsett).
+      tooltip_body: |
+        Utelater strekene mellom feltene (skillefeltene), slik at det ene feltet berører det neste. Det blir da plass til flere felt i en stripe.
 
-        Når aktivert slås "Tving S/H-skillefelt" (-b) og "Skillefelt-
-        skala" (-A) av automatisk — begge gjelder jo bare skillefelt.
+        **Er du usikker:** la dette være av. Skillefeltene viser instrumentet hvor et felt slutter. Uten dem kan to lignende felt ved siden av hverandre bli oppfattet som ett, og stripen blir avvist eller feillest.
+
+        **Når det kan virke:** med et lite kart der feltene er blandet. ArgyllCMS fraråder det for kart med mer enn 200 felt, og når feltene beholder rekkefølgen sin.
+
+        Mens dette er på, er "Tving S/H-skillefelt" (-b), "Tving fargede skillefelt" (-c) og "Skillefelt-skala" (-A) nedtonet, fordi det ikke er noen skillefelt igjen å endre.
     "-c":
       name: "Tving fargede skillefelt"
       tooltip_title: "Tving fargede skillefelt (-c)"
-      tooltip_body: |-
-        Tvinger skillefeltområdene mellom feltene til å tegnes i farger i
-        stedet for standarden (som avhengig av instrumentprofilen kan være
-        svart-hvit).  Kan forbedre stripegjenkjenningen på enkelte farge-
-        blekkskrivere der svarte skillefelt har lav kontrast mot mørke felt.
+      tooltip_body: |
+        Ber ArgyllCMS om fargede streker (skillefelt) mellom feltene i en stripe.
+
+        **Er du usikker:** la det være av. Fargede skillefelt er allerede det ArgyllCMS lager for instrumenter som leser striper, så å slå dette på endrer ikke et slikt kart. For en skriver med bare en gråkanal er skillefeltene svarte og hvite uansett.
+
+        Det er nedtonet når "Ingen skillefelt" (-n) er på. Vil du ha svarte og hvite streker i stedet, bruker du "Tving S/H-skillefelt" (-b).
   colprof:
     "-D":
       name: "Profilbeskrivelse"
