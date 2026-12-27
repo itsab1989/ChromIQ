@@ -96,8 +96,8 @@ def _structure():
     """
     return [
         (0, "{name}/", tr(
-            "Your project folder, named after the profile. One per printer, "
-            "paper and instrument combination you profile.")),
+            "Your project folder, named after the profile. Make one project "
+            "for each printer and paper you profile.")),
         (1, "project.json", tr(
             "ChromIQ's own note of which runs exist and which one you are "
             "working on. Small, and best left alone.")),
@@ -1044,7 +1044,7 @@ def _rows(turned: "bool | None" = None):
                 "as well when the chart carries no layout recipe to rebuild "
                 "them from."), tr("Measure tab (Run type = Verification)")),
             ("Quality_Check_N_{name}-verify.txt, Refine_Strips_N_{name}-verify.txt", "runs/runN/verifications/<date>/reports", tr("Check & Refine's report on that dated check (Run type Verification) and its list of strips to re-read. Numbered so checks don't overwrite each other."), tr("Check & Refine (Run type = Verification)")),
-            ("{name}-verify.ti3", "runs/runN/verifications/<date>", tr("One dated verification measurement: the verification chart printed THROUGH the profile (colour management ON) and measured, to see how accurate the profile still is. Each check lands in its own date-stamped folder, so nothing is overwritten. Tagged internally so it never builds a profile and never mixes with your profiling measurement."), tr("Measure tab (Run type = Verification)")),
+            ("{name}-verify.ti3", "runs/runN/verifications/<date>", tr("One dated verification measurement: the verification chart printed THROUGH the profile (ChromIQ does this for you) and measured, to see how accurate the profile still is. Each check lands in its own date-stamped folder, so nothing is overwritten. Tagged internally so it never builds a profile and never mixes with your profiling measurement."), tr("Measure tab (Run type = Verification)")),
             ("{name}-verify.control-strip.json", "runs/runN/verifications", tr("The chart's own declaration of which patches stand in for a printing control strip, written beside the chart the moment a verification chart is generated. It is what lets a report fill the three control-strip rows of its limit set instead of marking them N-A, and it is written ONLY beside a verification chart, never beside a profiling one. It travels into each dated check's chart/ copy, comes back with “Restore Used Chart”, and is archived and deleted with the chart it belongs to."), tr("Create Chart (Run type = Verification)")),
             ("{name}-verify-reference.ti3", "runs/runN/verifications", tr("The colours this chart is SUPPOSED to be, written when the chart was built From Profile Gamut. Its presence is what tells ChromIQ the patches were already converted through the profile at build time, which is why such a chart prints Raw, and it is the yardstick the report measures against."), tr("Create Chart (From Profile Gamut)")),
             ("{name}-verify.print.json", "runs/runN/verifications", tr("How that sheet was printed: through the profile or raw, with which rendering intent, by which route, and which profile file. ChromIQ writes one beside any chart you print, and on a verification run the Measurement Report reads it so that it can state how a check was produced rather than assuming it. A dated check keeps its own copy in that date's chart/ folder."), tr("Print Chart")),

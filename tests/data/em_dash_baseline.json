@@ -13,26 +13,16 @@
   "1 phrase changed a placeholder — keep the parts in curly braces exactly as in the English text:",
   "1 reversal — possible misread",
   "<b>A USB-to-serial bridge is connected, and Windows has no working driver for it.</b> No COM port has appeared for it, which means nothing on this computer can talk to it — ChromIQ included. The CR30 is reached through a bridge of exactly this kind, so if your CR30 is plugged in and you cannot measure with it, this is very likely the reason.",
-  "<b>All strips of your calibration chart have been read successfully.</b><br><br>The measurement data has been saved. The next step is to turn it into a <b>calibration file (.cal)</b> — click <b>Create Calibration File</b> to go directly to the <b>4. Calibration &amp; Profiling</b> tab, where the file path is already filled in and ready to go.<br><br>If you would like to re-read any strip first, click <b>Re-read Individual Strips</b>. Use <b>f</b>&nbsp;/&nbsp;<b>b</b> to move forward and back between strips, <b>n</b> to jump to the next unread strip, and press <b>d</b> when you are done.<br><br><span style='color:#909090;'>These instructions are always visible in the output log below.</span>",
-  "<b>All strips read — {n} reads of this chart are now saved.</b><br><br>Combining repeated reads of the same chart averages out instrument noise and can improve profile accuracy.<br><br>&nbsp;&nbsp;•&nbsp; <b>Average all reads &amp; build</b> — combine all {n} reads into one measurement, then continue to Build Profile.<br>&nbsp;&nbsp;•&nbsp; <b>{measure_again}</b> — read the whole chart once more and add it to the set.<br>&nbsp;&nbsp;•&nbsp; <b>Use last read only</b> — build from this most recent read and ignore the others.<br><br><span style='color:#909090;'>After <b>{measure_again}</b> the instrument is set up again — this can take a few seconds and may ask you to recalibrate before the next read starts, so a brief pause here is normal.</span>",
   "<b>ArgyllCMS could not be found on your system.</b><br><br>ChromIQ requires ArgyllCMS to create and measure ICC profiles. It was not detected in any of the usual locations.<br><br><b>To install ArgyllCMS:</b><br>&nbsp;&nbsp;1. Download ArgyllCMS from <a href='{url}'>argyllcms.com</a><br>&nbsp;&nbsp;2. {where}<br>&nbsp;&nbsp;3. Restart ChromIQ — it will detect the installation automatically.<br><br>ChromIQ also finds it anywhere else you may have put it, as long as you point it there: click <b>Open Preferences</b> to set the path manually.",
-  "<b>Calibration complete. The app will guide you to each strip.</b><br><br>There are <b>{n} strips</b> to re-measure. The app will automatically navigate chartread to each one — <b>you do not need to press f or b yourself.</b>",
-  "<b>Calibration complete. The app will guide you to the strip.</b><br><br>There is <b>1 strip</b> to re-measure. The app will navigate chartread to it for you — <b>you do not need to press f or b yourself.</b>",
-  "<b>Calibration complete. You are ready to re-measure strips manually.</b><br><br>chartread is resuming from your existing measurement. Re-scan any strip to overwrite it, or scan unread strips to fill them in — follow the steps below to pick which one.",
   "<b>Measurement complete — your readings have been saved.</b><br><br>Reading the same chart a second time and averaging the two results reduces instrument noise and can improve profile accuracy.<br><br>&nbsp;&nbsp;•&nbsp; <b>Go to {tab} Tab</b> — use this single measurement as it is, and open the {tab} tab. The profile is built there, when you press <i>Build Profile</i>.<br>&nbsp;&nbsp;•&nbsp; <b>{measure_again}</b> — read the same chart once more; the results will be averaged together.<br>&nbsp;&nbsp;•&nbsp; <b>Close</b> — keep this measurement and go nowhere; you can build the profile whenever you like.",
   "<b>Measurement complete — {n} reads of this chart are saved.</b><br><br>Combining repeated reads of the same chart averages out instrument noise and can improve profile accuracy.<br><br>&nbsp;&nbsp;•&nbsp; <b>Average all reads &amp; build</b> — combine all {n} reads into one measurement, then continue to Build Profile.<br>&nbsp;&nbsp;•&nbsp; <b>Use last read only</b> — build from the most recent read and ignore the others.<br>&nbsp;&nbsp;•&nbsp; <b>Measure again</b> — read the chart once more and add it to the set.",
   "<b>Note:</b> saving needs one last response from the instrument. Unplug the USB cable and plug it back in — directly into the computer if possible, not through a hub — and only then click <i>{save_partial}</i>. If the instrument stays silent, the readings from this session cannot be saved.",
   "<b>Strip {name} was accepted, but it was read quickly.</b><br><br>It took {secs} s for {n} patches — about <b>{ms} ms</b> on each patch, where this instrument is set to want at least <b>{target} ms</b>. Reading the whole strip in about <b>{good} s</b> would sit comfortably above that.",
-  "<b>The chart is not fully measured yet.</b><br><br>At least one patch is still unread: <b>{patch_info}</b>.<br><br>&nbsp;&nbsp;<b>Save Partial</b> — save what's been measured so far. You can resume later by ticking <i>Refine / resume existing measurement (-r)</i>.<br><br>&nbsp;&nbsp;<b>Keep Measuring</b> — return to the strip menu and continue.",
   "<b>The installation was stopped at the Windows permission prompt.</b> Nothing was installed and nothing on your computer was changed — which is exactly what choosing No there is supposed to do.",
-  "<b>The instrument could not be initialised.</b><br><br>Argyll reported: <i>{_b_init_msg}</i><br><br><b>Try again first.</b> This often happens for a few seconds straight after a measurement ends, while the instrument is still letting go of the previous session — waiting a moment and pressing <b>Start Measurement</b> again is usually all it takes.<br><br>If it keeps happening:<br>&nbsp;&nbsp;• Unplug and replug the USB cable<br>&nbsp;&nbsp;• Make sure the instrument is switched on<br>&nbsp;&nbsp;• Close any other application that might be using it",
-  "<b>The instrument could not be opened — it is already in use by another process.</b><br><br>This usually happens when a previous measurement session was not stopped properly before closing the app. ChromIQ automatically tries to free the device when starting a new measurement.<br><br>Please click OK and then press <b>Start Measurement</b> again.",
-  "<b>The measurement device is in the wrong position.</b><br><br>It looks like the instrument is still in its <b>calibration position</b> (sensor facing up or to the side). To scan a strip, it needs to be switched to <b>measuring position</b> (sensor facing down, resting on the paper).<br><br>How to fix it:<br>&nbsp;&nbsp;1. Flip or slide the sensor head so it faces <b>downward</b>.<br>&nbsp;&nbsp;2. Place the instrument at the beginning of the strip.<br>&nbsp;&nbsp;3. Press <b>OK</b> — chartread is still waiting and you can scan straight away.",
   "<b>This is an ICC v{ver} profile.</b> ArgyllCMS — which ChromIQ uses for the 3D gamut viewer and the soft-proof tool — only reads ICC v2 profiles, so this profile can't be visualised in those tools. It still works normally in ColorSync and other colour-managed applications.",
   "<b>Two things ChromIQ cannot promise, and would rather say so.</b> These files are yours, not ChromIQ's — it did not fetch them and cannot tell you where they came from, so every check above is a check on what is in that folder and never a statement about where it was obtained. And nothing here removes or replaces a driver — the package is added alongside whatever Windows already has, so there is nothing to undo afterwards.",
   "<b>Two things ChromIQ cannot promise, and would rather say so.</b> WCH publishes no checksum and no fixed link to a particular version, so there is no way to know in advance which version of the package will arrive. Every check above is a check on what did arrive, never a guarantee of what was asked for. And nothing here removes or replaces a driver — the package is added alongside whatever Windows already has, so there is nothing to undo afterwards.",
   "<b>What ChromIQ can do about it.</b> WCH, the company that makes the chip, publishes the driver for it. ChromIQ can fetch that package, check what arrived — that it is signed, that it genuinely contains support for this computer's kind of processor, and that none of the files it needs are missing — and then ask Windows to install it. Windows shows its own permission prompt before anything is installed, and saying No there stops everything with nothing changed. ChromIQ only ever adds a driver: nothing is removed, and nothing you already have is overwritten.",
-  "<b>Your measurement device could not be opened — it appears to be connected to a virtual machine.</b><br><br>When a device is assigned to a VM (Parallels, VMware, VirtualBox, etc.), the host operating system cannot access it at the same time.<br><br>To fix this:<br>&nbsp;&nbsp;1. In your VM software, disconnect the device from the virtual machine<br>&nbsp;&nbsp;2. Reconnect the USB cable if needed<br>&nbsp;&nbsp;3. Press <b>Start Measurement</b> again",
   "A covered by B: —",
   "A measurement is filed against the chart it was made from, and “{name}” has no chart in it yet.\n\nMake or load the chart first, then import the measurement — ChromIQ can then tell you whether the two match.",
   "A measuring device that samples the whole visible spectrum of a patch — the standard instrument for printer profiling.",
@@ -71,9 +61,6 @@
   "Built-in preset — patch recipe changed ({notes}):\nBuilds a fresh chart from your settings — the patches will NOT match the preset.",
   "Built-in preset — re-laid out ({notes}):\nRe-arranges the preset's exact patches on the page (targen skipped).",
   "Built-in preset — ready-made chart:\nCopies the bundled patch set as-is (targen and printtarg skipped).\nUnlock \"Edit page layout\" to re-arrange the same patches, or \"Edit patch recipe\" to build a different chart.",
-  "Calibration Complete — Guided Refinement Ready",
-  "Calibration Complete — How to Measure",
-  "Calibration Complete — Manual Re-measurement",
   "Calibration file found: {name} — filled into the “Apply Calibration File” and “Include Calibration File” fields below. Neither is switched on yet: turn on the one you want. “Apply” reprints every patch through the calibration; “Include” only records it in the chart file. They cannot both be used at once.",
   "Carrying on. Read the highlighted patch again — and check there is no magnet under your paper this time.",
   "Chart instrument: this chart does not name one. ChromIQ will measure it with whichever instrument you have connected. ArgyllCMS may still say the chart is for a GretagMacbeth i1 Pro further down — that is its own assumption when a chart is silent, not something written in your file.",
@@ -124,7 +111,6 @@
   "Filed — and it is a partial measurement",
   "Filled to {p} pages — added {n} patches. Updating preview…",
   "For a chart i1Profiler arranged — e.g. to drive an i1iSis or i1iO. Pick the three things below and ChromIQ reads the layout off the saved chart. New to this? Open the ⓘ for the full walkthrough.",
-  "Forcing bidirectional reading lets you scan each strip in either direction. To do that reliably, chartread depends on the patches being printed in a shuffled (randomised) order — that is what gives every strip a unique colour signature.<br><br>On a fixed-order chart the strips can look alike, so chartread may lock onto the <i>wrong</i> strip or the wrong direction. That usually produces no error message — just a measurement file that builds a profile with colour casts.<br><br><b>What to do:</b><br>• Safest: set Strip recognition to <b>Argyll default</b> (turn <i>Auto</i> off and pick it), then scan every strip the same way.<br>• Or regenerate this chart with randomisation enabled, then measure that copy.<br>• If you know this chart's patch order is already well mixed, it is safe to continue.",
   "Forward — output gamut (default)",
   "From now on, the chart preview will refresh automatically whenever you change a layout setting — margins, patch size, columns, spacers, the clip border, and so on — once you've generated or loaded a chart.\n\nTo keep it quick, ChromIQ re-lays-out the patches already in your chart; it does not pick new colours or re-run the patch generator. While this is on, the “there's a little room left on the last page” reminder is hidden so it doesn't interrupt you — you can still open the patch-set editor whenever you like to add or remove patches.\n\nTurn the option off any time to go back to refreshing the preview only when you click Generate Chart.",
   "Getting the best result\n\n• Average several scans. Scanning the same sheet two or three times and averaging the reads cancels out the random noise every scanner adds, for a cleaner profile. Pick your first scan and place its four corners, then use “Add another scan to average” for each extra scan — each keeps its own placement, so it's fine if the sheet shifted a little. Pick how they're combined under “Combine repeated scans by”.\n\n• Multi-page ChromIQ charts. When a chart spans several pages, a Page selector appears. Pick and place each page's scan in turn — and you can add several scans per page too. ChromIQ averages each page's scans, then builds one profile from all the pages together.\n\n• A standard target is a single sheet. A bought IT8, ColorChecker or similar target has no pages (even a two-area target like the Wolf Faust IT8 is one sheet, read from one scan) — just scan it once, or a few times to average.",
@@ -169,7 +155,6 @@
   "Measure this chart first — the report compares your measurement against the chart's design colours.",
   "Measurement sounds folder — your own sounds for the Sounds tab (leave blank to use the sounds that come with ChromIQ). It should contain the sub-folders “measurement-events”, “slow-down” and “task-complete”; each .wav file inside becomes a choice in the matching dropdown.",
   "Measures without touching the stored copy — for trying a chart out. The copy will no longer describe this run's measurement.",
-  "Median — needs 3+ reads",
   "Misread — that reading was inconsistent and has been discarded, usually because the instrument moved while it was measuring. Place it on the colour again and click Take reading. The button on the instrument cannot clear this.",
   "Newer ChromIQ versions keep each project folder tidy by grouping the extra paperwork into a few sub-folders — reports (quality checks and measurement reports), exports (files for other programs) and cache (temporary tool files). Older projects, made before this tidy-up existed, keep everything loose in one folder.\n\nWhen this option is ON (the default), opening a file from such an old folder — a profile, a chart, a measurement, a scan target — quietly sorts those loose ChromIQ files into the right sub-folders first, creating them if needed, so the folder ends up as neat as a brand-new project. Then the file you asked for opens as usual.\n\nIt is completely safe: only files ChromIQ itself made are moved, and only into sub-folders — nothing is renamed, nothing is deleted, your own files and the chart's core files are never touched, and a folder with nothing to tidy is left exactly as it was.\n\nTurn it OFF if you'd rather ChromIQ never rearrange anything when you open a file.",
   "No TIFF files found matching the selected .ti2 file.\n\nThe chart's pages live beside it as “{stem}_01.tif” and so on. If they were moved or renamed, put them back next to the .ti2 — or open the chart again from the project it belongs to.",
@@ -202,7 +187,6 @@
   "Open or create a project first — there is nothing to delete until a profile project is loaded.",
   "Opening argyllcms.com — download the latest version ({hint}), then unpack and set the bin path above.",
   "Optional — browse a second ICC/ICM",
-  "Or follow the <b>output field</b> below — it will name the strip.",
   "Out of gamut: —",
   "Page {n}: the patches in {groups} read like their neighbours' colours — a grid edge probably sits about one cell off there. Check that edge of the grid on this page's scan.",
   "Patch colours can only be edited on RGB charts — this chart stores multi-ink values.",
@@ -248,8 +232,6 @@
   "Restoring replaces everything in the run with the stored copy. The stored copy has no page images, and this chart carries no layout recipe for ChromIQ to redraw them from — so the following images would be removed and can not be recreated:\n\n{names}\n\nPlease look at both folders before you decide:\n\n    the run:           {run}\n    the stored chart:  {stored}\n\nWhat each button does:\n\n•  Restore chart files anyway — the stored chart files are put back and the page images listed above are deleted. You would need to create the chart again to print it.\n\n•  Cancel and keep the current chart files — nothing is changed. The run keeps the chart and the pages it has now.",
   "Run {n} is the only run in “{name}”. A project always has at least one run, so this run cannot be deleted on its own — deleting it would leave a project with nowhere to work.",
   "Same as No Perceptual Gamut above, but applies to the saturation rendering\nintent. Disables the gamut source for the saturation intent, forcing it to\nuse the printer's own colorimetric gamut boundaries.\n\nAdvanced diagnostic option — leave unchecked for normal profiling.",
-  "Saves the measurement and opens the Build Profile tab. The profile is not built yet — press “Build Profile” there when your settings are how you want them.",
-  "Saves the measurement and opens the {tab} tab. The profile is not built yet — press “Build Profile” there when your settings are how you want them.",
   "Saves two small extra files (.cht + .cie) alongside your chart. Later, you can build a colour profile for your scanner — or your camera — from this exact chart, with no need to print or measure anything again. You just scan the printed chart (or photograph it with a camera), and ChromIQ compares how your device saw each patch against the real colours the spectrophotometer measured here.\n\nSo the same two files work for both: scan the chart to profile a scanner, or photograph it to profile a camera.\n\nLeave this off if you're only profiling your printer. You can always turn it on later from Tools ▸ Create scanner or camera target.",
   "Select an existing profile run to delete. “New run” is not a run yet — there is nothing on disk to remove",
   "Select the printer to send the chart to.  Only printers installed in\nthe system CUPS print queue are listed.\n\nChromIQ converts the chart to PostScript and sends it via lp —\nbypassing ColorSync entirely.  If CUPS rejects PostScript (e.g.\nAirPrint or Driverless drivers), it automatically retries by sending\nthe TIFF directly with colour-space-aware raster options.\nColour management is always disabled automatically.",
@@ -363,7 +345,6 @@
   "Use colorimetric gamut — perceptual (-nP)",
   "Use colorimetric gamut — saturation (-nS)",
   "Using the spectral data, the paper white recomputed as if lit by different standard light sources. Shows how your paper's tint and contrast change with the lighting it's viewed in — useful if prints are shown under shop or gallery lights rather than daylight.",
-  "Verification Measurement — All Strips Read",
   "Volume: —",
   "Waiting — the instrument is not in its calibration position.",
   "Warning — missing cube colours.",
@@ -379,7 +360,6 @@
   "Windows accepted the driver, and nothing on your computer was removed or replaced. Plug the instrument in, then use <b>{button}</b> — ChromIQ will look for its COM port and say what it finds.",
   "Windows' driver installer is still working after {seconds} seconds. ChromIQ has stopped waiting, but it has <b>not</b> stopped the installation — nothing was undone. Give it a moment, then use <b>{button}</b>.",
   "Workflow files are RGB-only — this chart is {kind}, so only the patch set will be written.",
-  "Working out the ink amounts your profile predicts — page {n} of {total}…",
   "Yes — Stop",
   "You can also fetch it yourself and hand it over. Open <b>{url}</b>, download the CH341SER <b>ZIP</b> package — the ZIP, not the .EXE installer, which contains an older version that cannot work on ARM-based computers — unpack it anywhere you like, and then use <b>{button}</b>. ChromIQ runs exactly the same checks on your copy as it would on its own.",
   "You can go ahead and create the chart — the files will be ready and waiting for you. Printing and measuring it will have to wait for the profile, though: a verification chart is printed through your finished profile, and that's the whole point of it. Measuring one without a profile is turned off for the same reason.\n\nTo get there: set Run type to Profiling, then create, print and measure the profiling chart as usual and build the profile on the Build Profile tab. Come back here afterwards and everything will be ready for you.",
@@ -457,7 +437,6 @@
   "• cLUT — Lab table — the default here, and what a printer profile should normally be. “cLUT” means a look-up table: instead of reducing your printer to a formula, the profile stores your measurements and interpolates between them. It also carries something the formula types cannot — the perceptual and saturation rendering intents, which are what decide how colours your printer cannot reach are eased inwards when you print a photograph. Everything under Advanced… ▸ Gamut Mapping describes those two intents, so it has nothing to act on unless the profile is a table. “Lab” is simply the internal form the table keeps colour in; it is ArgyllCMS's own default for this job, and it is what ChromIQ's Build Profile tab builds as well.",
   "• cLUT — XYZ table — the same kind of table, keeping colour in the other internal form. It is worth knowing why this window points at the XYZ table on the scanner side and not here. A Lab table cannot describe anything lighter than the white patch of the chart it was built from, and a scanner meets paper brighter than a scanning target's white board all the time. A printer never does — nothing it prints is lighter than the paper it prints on — so that reason does not apply here, and the Lab default stands.",
   "• cLUT — XYZ table — “cLUT” means a look-up table. Instead of a formula, the profile stores your measurements and interpolates between them, so it can follow a device that does not behave like tidy maths. That freedom has to be paid for in patches: with too few of them there is nothing much to interpolate between, and the table will happily fit the noise in a scan rather than the colour. Take it when your target has roughly two hundred patches or more — a full IT8 has 288, a three-page ISO 12641-2 set has 864 — and the scan is clean and correctly exposed. At that size it measured about a third more accurate than Shaper + matrix on a real IT8 scan. “XYZ” is simply the internal form the table keeps colour in, and it is the one to use here — the next entry says why.",
-  "→ This file is for verification only — do not build a profile from it. Open it in Tools ▸ Inspect a measurement to check the profile.",
   "⚠ Choose your target first, then the scan. Under “A chart I made in ChromIQ”, pick the .ti3 of a chart you built here (it needs its .channels.json alongside). An older .ti3 from a plain scanin run won't work — for a bought target, switch to “A standard target I own” above and load its .cht.",
   "⚠ No chart layout found: the chart “{name}” has no .channels.json with usable geometry next to it. ChromIQ writes that sidecar when it creates a chart — pick the chart inside its original folder (or copy the .channels.json along with it).",
   "⚠ Not every patch on this page could be read — the grid placement is probably off. Check the diagnostic image (if saved), realign the grid on this page's scan and build again; a profile from a partial read will be wrong.",
@@ -513,14 +492,6 @@
   [
    "de",
    "28c7084586d32bc3"
-  ],
-  [
-   "de",
-   "296be98abec62ce2"
-  ],
-  [
-   "de",
-   "3096b51dcff0f38b"
   ],
   [
    "de",
@@ -652,10 +623,6 @@
   ],
   [
    "de",
-   "ad7bab84bff621cd"
-  ],
-  [
-   "de",
    "b010c6b95997f6ed"
   ],
   [
@@ -740,10 +707,6 @@
   ],
   [
    "es",
-   "296be98abec62ce2"
-  ],
-  [
-   "es",
    "3944fc04375eb327"
   ],
   [
@@ -785,10 +748,6 @@
   [
    "es",
    "eb01a5d3af8cdc11"
-  ],
-  [
-   "fr",
-   "296be98abec62ce2"
   ],
   [
    "fr",
@@ -848,10 +807,6 @@
   ],
   [
    "it",
-   "296be98abec62ce2"
-  ],
-  [
-   "it",
    "3944fc04375eb327"
   ],
   [
@@ -952,10 +907,6 @@
   ],
   [
    "nl",
-   "296be98abec62ce2"
-  ],
-  [
-   "nl",
    "3096b51dcff0f38b"
   ],
   [
@@ -992,10 +943,6 @@
   ],
   [
    "nl",
-   "ad7bab84bff621cd"
-  ],
-  [
-   "nl",
    "b53861ab84b95961"
   ],
   [
@@ -1025,10 +972,6 @@
   [
    "no",
    "28c7084586d32bc3"
-  ],
-  [
-   "no",
-   "296be98abec62ce2"
   ],
   [
    "no",
@@ -1068,10 +1011,6 @@
   ],
   [
    "no",
-   "ad7bab84bff621cd"
-  ],
-  [
-   "no",
    "b53861ab84b95961"
   ],
   [
@@ -1101,10 +1040,6 @@
   [
    "pl",
    "1b972fe62d4cb8b7"
-  ],
-  [
-   "pl",
-   "296be98abec62ce2"
   ],
   [
    "pl",
@@ -1148,10 +1083,6 @@
   ],
   [
    "pl",
-   "ad7bab84bff621cd"
-  ],
-  [
-   "pl",
    "b2a5a227b90a08d6"
   ],
   [
@@ -1188,10 +1119,6 @@
   ],
   [
    "pt",
-   "296be98abec62ce2"
-  ],
-  [
-   "pt",
    "3944fc04375eb327"
   ],
   [
@@ -1209,10 +1136,6 @@
   [
    "pt",
    "8bffe1411201ba10"
-  ],
-  [
-   "pt",
-   "ad7bab84bff621cd"
   ],
   [
    "pt",
@@ -1245,10 +1168,6 @@
   [
    "ru",
    "02182b0bf31dee1f"
-  ],
-  [
-   "ru",
-   "0b0ab1bcb63af523"
   ],
   [
    "ru",
@@ -1300,10 +1219,6 @@
   ],
   [
    "ru",
-   "296be98abec62ce2"
-  ],
-  [
-   "ru",
    "2b3c646a60913f3c"
   ],
   [
@@ -1345,10 +1260,6 @@
   [
    "ru",
    "40627156ea102cf6"
-  ],
-  [
-   "ru",
-   "426510fde5a84b8a"
   ],
   [
    "ru",
@@ -1500,18 +1411,6 @@
   ],
   [
    "ru",
-   "a9ed8467d8843d10"
-  ],
-  [
-   "ru",
-   "ad7bab84bff621cd"
-  ],
-  [
-   "ru",
-   "ae208d4eed3666af"
-  ],
-  [
-   "ru",
    "b2a5a227b90a08d6"
   ],
   [
@@ -1624,10 +1523,6 @@
   ],
   [
    "ru",
-   "db4d0d3ea9ac3175"
-  ],
-  [
-   "ru",
    "dc1afc6ec90703e5"
   ],
   [
@@ -1649,14 +1544,6 @@
   [
    "ru",
    "e46454b6968cec5a"
-  ],
-  [
-   "ru",
-   "e4eb2b661c6665c9"
-  ],
-  [
-   "ru",
-   "e9e6b0753b79a030"
   ],
   [
    "ru",
@@ -1712,10 +1599,6 @@
   ],
   [
    "sv",
-   "296be98abec62ce2"
-  ],
-  [
-   "sv",
    "3944fc04375eb327"
   ],
   [
@@ -1744,10 +1627,6 @@
   ],
   [
    "sv",
-   "ad7bab84bff621cd"
-  ],
-  [
-   "sv",
    "b53861ab84b95961"
   ],
   [
@@ -1769,10 +1648,6 @@
   [
    "sv",
    "eb01a5d3af8cdc11"
-  ],
-  [
-   "zh_CN",
-   "296be98abec62ce2"
   ],
   [
    "zh_CN",

@@ -196,7 +196,8 @@ def _keeping() -> "list[tuple[str, str]]":
          tr("Set “Profile run” to “New run” before you build a new chart. Your "
             "earlier run keeps its own chart, measurement and profile. To "
             "build on what you already have rather than start over, use "
-            "“← Use as Pre-conditioning”.")),
+            "“← Use as Pre-conditioning”. A new run is for the same paper "
+            "with other settings. For another paper, make a new project.")),
         # docs/design/per_target_settings.md §2.2, confirmed by Knut and
         # Sebastian on 2026-09-10: the second of the two things he asked for is
         # that this fact be readable BEFORE it bites, not only in the red line
@@ -383,8 +384,9 @@ def getting_started_sections() -> "list[tuple[str | None, str]]":
         f"<h3>{esc(titles['workflow'])}</h3>",
         "<p>" + esc(tr(
             "The picture below shows one complete project exactly as it lands "
-            "on your disk. The example profiles one printer with three "
-            "paper-and-quality variants: each variant is its own profile run, "
+            "on your disk. The example profiles one printer and one "
+            "paper in three variants, with another print quality or another "
+            "instrument: each variant is its own profile run, "
             "and each run has its profiling steps on the left and its repeated "
             "dated checks on the right. Every tag ending in a slash (runs/, "
             "run1/, verifications/) is a real folder inside your working "

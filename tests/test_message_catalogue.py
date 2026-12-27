@@ -120,6 +120,15 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    # 2026-12-27, 4.3.132: Measure tab windows that were older than the catalogue
+    "M-BIDIR-FIXED-ORDER", "M-SENSOR-WRONG-POSITION",
+    "M-CHART-NOT-FULLY-MEASURED", "M-CAL-DONE-GUIDED",
+    "M-CAL-DONE-MANUAL", "M-VERIFY-ALL-STRIPS-READ",
+    "M-CAL-ALL-STRIPS-READ", "M-ALL-STRIPS-READ-AGAIN",
+    "M-INSTRUMENT-IN-VM", "M-INSTRUMENT-IN-USE",
+    "M-INSTRUMENT-NOT-INITIALISED",
+    "M-VERIFY-ALL-PATCHES-READ",  # approved 2026-10-15; names the Measurement report since 4.3.132
+    "M-PRINT-DIALOG-COLOUR-MATCHING-SHORT",
     # 2026-12-26, 4.3.131: a measurement brighter than paper can be
     "M-TOO-BRIGHT", "M-BUILD-TOO-BRIGHT", "M-BUILD-TOO-BRIGHT-CAL",
     "M-TOO-BRIGHT-VERIFICATION",

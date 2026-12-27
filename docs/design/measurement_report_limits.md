@@ -4180,6 +4180,12 @@ proof `~/Desktop/ChromIQ-beta38-proof/fixes/`.
 
 ### 18.12 Run type Calibration makes reports (beta 39)
 
+> **⏳ Awaiting confirmation (2026-12-27):** what a calibration's report offers
+> today is in §32.2. Where this section, and the rows on Calibration in the
+> index at the top (§13.10, §18.1, §18.12), say something else, they record the
+> state of their own date. Nothing in them is changed by this note.
+> **Confirmed by:** *nobody yet.*
+
 #### ⏳ Awaiting confirmation
 
 **Confirmed by:** *nobody yet.* The RULE is Knut's and he confirmed it

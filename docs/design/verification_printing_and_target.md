@@ -108,7 +108,7 @@ whether your *profile* is any good.
 ### The two features, and how they differ
 
 **Feature A — print the verification chart through your profile.**
-ChromIQ works out, for every patch, the exact ink amounts your profile says will
+ChromIQ works out, for every patch, the exact colour values your profile says will
 produce that colour, and prints those. The sheet is your profile's own promise,
 made real. Measuring it tells you how close the promise came. **This makes the
 verification you already have actually mean something.**
@@ -648,18 +648,11 @@ of the choice, not behind an ⓘ, because it is a **state** and not an option:
 
 > **This chart already has your profile applied, so it prints exactly as it is.**
 >
-> When you created it, ChromIQ asked your profile which ink amounts would
-> produce each of the colours being tested, and stored the answer in the chart
-> itself. The sheet is your profile's prediction already — there is nothing left
-> to convert.
+> When you created it, ChromIQ asked your profile which colour values would produce each of the colours being tested, and stored the answer in the chart itself. The sheet is your profile’s prediction already: there is nothing left to convert.
 >
-> That is why "Through this run's profile" is switched off here. Applying the
-> profile a second time would print different colours from the ones being
-> tested, your measurement would faithfully describe those different colours,
-> and nothing afterwards could tell that it had happened.
+> That is why “Through the profile” is switched off here. Applying the profile a second time would print different colours from the ones being tested, your measurement would faithfully describe those different colours, and nothing afterwards could tell that it had happened.
 >
-> You do not need to change anything. Print as usual, and if you print from
-> another application, simply make sure it does not convert the colours either.
+> You do not need to convert anything. On a Mac, leave the colour settings in the print dialog as they are: ChromIQ sets them itself. On Linux there is nothing to set. If a Windows print dialog opens, switch the printer’s own colour adjustment off in the printer’s Properties window. If you print from another application, make sure it does not convert the colours either.
 
 **Test T11** (added to §9): a chart with a colorimetric reference disables the
 option, and the disabled control cannot be re-enabled by switching run type
@@ -1123,7 +1116,7 @@ Basti, 2026-10-12, on D1: *"personally i think giving the user the choice here i
 | P4 | the row M-PRINT-PS-FORM-CHOICE | shown on macOS, dialog route, chart loaded, a profiling or verification run (not the calibration, which follows the project, nor a new run), **only when a choice applies to it** (P3: its own, its parent's or the project's), with M-PRINT-PS-FORM-APPLIES under it (approved by Basti 2026-10-13); changing it gives the run its own choice, the project's stays; never decided from the printer the dialog opens on (2026-10-13; was: "the dialog's printer a PostScript queue"). Since 4.3.5 beta 4 its label and choices are M-PRINT-PS-FORM-CHOICE-EXPLAINED (“Colours to the printer”: “Send the colours unchanged (like Photoshop)”, “Let the printer adjust the colours (like Preview)”), its ⓘ M-PRINT-PS-FORM-HELP-PROJECT-EXPLAINED and the line under it M-PRINT-PS-FORM-APPLIES-PROJECT, all approved by Knut on 2026-10-13 (#182 6152691121); before that M-PRINT-PS-FORM-CHOICE, M-PRINT-PS-FORM-HELP-TITLE and M-PRINT-PS-FORM-APPLIES | `tab_print._update_ps_form_row` |
 | P5 | a run on `macos`, or with no stored choice that can still be asked (P10) | M-PRINT-VERIFY-PS-EARLIER is left out (untrue there, or not known yet); M-PRINT-VERIFY-DIALOG-AS-IS / -THROUGH are not shown on the dialog route at all since 2026-10-13 (P12) | `tab_print._update_verify_route_note` |
 | P6 | the dialog route's notice | the same for every printer since 2026-10-13: the approved notice without its paper-profile sentences and "This works with any printer…" (untrue on a PostScript or CMYK raster printer, combined review item a), as a CMYK raster printer got it since B2. M-PRINT-CMYK-RASTER-ROUTE is no longer put into it (P11 says it after the job); M-PRINT-PS-ROUTE-OWN-RGB / -AS-MACOS are RETIRED (2026-10-13): after the dialog their advice comes too late and the status line already says what they said (M-PRINT-JOB-DEVICE-RGB, M-PRINT-JOB-TAGGED-INTENT) | `tab_print._macos_dialog_notice` |
-| P7 | the Through notice (S6) where the colours may be converted on the way (CMYK raster queue on the direct route; the dialog route always, since the printer is chosen only in the dialog) | its sentence "The printer’s own colour adjustment stays switched off, so nothing between here and the paper changes the colours." is left out (combined review, item b) | `tab_print._colours_converted_on_the_way` |
+| P7 | the Through notice (S6) where the colours may be converted on the way (CMYK raster queue on the direct route; the dialog route always, since the printer is chosen only in the dialog) | its sentence "Nothing between here and the paper may change these colours." is left out (combined review, item b; the notice's words as the app has them since 4.3.132, awaiting confirmation) | `tab_print._colours_converted_on_the_way` |
 | P8 | D1, the dialog's paper neither listed by the PPD nor within its custom size | M-PRINT-PS-PAPER-NOT-LISTED, nothing sent (combined review, item c: an A3 job whose ticket said Letter; approved by Basti 2026-10-13) | `native_print_macos.ppd_takes_paper`, `PaperNotOnPrinter` |
 | P9 | D1's job | carries the chart's file name as its title and "ChromIQ" as its application (combined review, item d) | `native_print_macos._name_the_job` |
 | P10 | the dialog closed with Print, the printer chosen IN the dialog a PostScript queue, no choice applies (P3: none of the run's own, its parent's or the project's), any chart: calibration, profiling or verification | before anything is sent, M-PRINT-PS-ASK-EXPLAINED (since 4.3.5 beta 4, approved by Knut 2026-10-13; M-PRINT-PS-ASK before): line 1 (default) and line 2 of M-PRINT-PS-FORM-CHOICE-EXPLAINED as its buttons, Cancel. The answer is stored **for the project** and that job goes in it; Cancel sends nothing, stores nothing, records no print. A choice that applies is used without asking, an inherited one included; any other printer is never asked (Basti, 2026-10-13, "go with 2", and the project rule the same day) | `native_print_macos.form_after_dialog`, `print_frames(ask_postscript_form=…)`, `tab_print._ask_ps_form` |
@@ -1425,7 +1418,7 @@ cannot drift. S9–S12 are drafted below.
 
 > **This sheet could not be prepared**
 >
-> ChromIQ was working out the ink amounts your profile predicts for page {n} of
+> ChromIQ was working out the colour values your profile predicts for page {n} of
 > {total}, and that did not finish. Nothing has been printed and nothing has
 > been changed.
 >

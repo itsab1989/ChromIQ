@@ -153,4 +153,6 @@ def test_the_verification_completion_path_survives():
     from ui.tabs.tab_measure import TabMeasure
     src = inspect.getsource(TabMeasure)
     assert "_finalize_verification" in src
-    assert "Verification Measurement — All Strips Read" in src
+    from workflow import measurement_messages as MM
+    assert "M_VERIFY_ALL_STRIPS_READ" in src
+    assert MM.M_VERIFY_ALL_STRIPS_READ.title == "Verification Measurement: All Strips Read"

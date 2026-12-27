@@ -1593,8 +1593,8 @@ class LayoutOptionsPanel(QWidget):
                    "more accurate, but it also takes more paper, more ink and "
                    "more time to measure.\n\n"
                    "A profile is only right for the kind of paper the chart "
-                   "was printed on. For another paper you need a chart and a "
-                   "profile of its own."), self)
+                   "was printed on. For another paper, make a new project, "
+                   "with a chart and a profile of its own."), self)
             sel.addWidget(self._paper_tip, 1, 4)
             # Custom paper W×H (shown only when Paper = "Custom…").
             self._custom_paper_w = QWidget(self)

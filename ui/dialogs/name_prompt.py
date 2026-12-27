@@ -73,6 +73,8 @@ def _tooltip_body() -> str:
         "Put in what you will want to recognise later: the printer, the paper, "
         "and, if you use more than one, the ink set. For example “Canon PRO-300 "
         "Hahnemuehle Photo Rag 308” or “Epson P900 Baryta Gloss”.\n\n"
+        "For another paper, make a new project. Use a new run to try the same "
+        "paper again with other settings.\n\n"
         "Leave out the date and the number of patches. ChromIQ records both by "
         "itself, and a date in the name only makes the folder look out of date "
         "later.\n\n"

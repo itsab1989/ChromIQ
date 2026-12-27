@@ -929,7 +929,17 @@ class TabPrint(QWidget):
         self._warn_lbl = QLabel("", scroll_content)
         self._warn_lbl.setObjectName("warning")
         self._warn_lbl.setWordWrap(True)
-        scl.addWidget(self._warn_lbl)
+        # Why the macOS dialog shows a colour profile: one sentence in the
+        # notice, the whole reason behind this ⓘ (4.3.132). Only on that route.
+        from workflow.measurement_messages import M_PRINT_DIALOG_COLOUR_MATCHING
+        _cm_title, _cm_body = M_PRINT_DIALOG_COLOUR_MATCHING.render()
+        self._warn_tip = TooltipButton(_cm_title, _cm_body, scroll_content)
+        self._warn_tip.setVisible(False)
+        warn_row = QHBoxLayout()
+        warn_row.setSpacing(6)
+        warn_row.addWidget(self._warn_lbl, 1)
+        warn_row.addWidget(self._warn_tip, 0, Qt.AlignmentFlag.AlignTop)
+        scl.addLayout(warn_row)
 
         # M-PRINT-VERIFY-ROUTE (approved by Basti, 2026-10-10): what a
         # verification print needs, under the notice above, on macOS, for a
@@ -2334,7 +2344,7 @@ class TabPrint(QWidget):
             try:
                 def _progress(n: int, total: int) -> None:
                     self._set_status(tr(
-                        "Working out the ink amounts your profile predicts — "
+                        "Working out the colour values your profile predicts: "
                         "page {n} of {total}…").format(n=n, total=total))
                     QApplication.processEvents()
 
@@ -5069,6 +5079,7 @@ class TabPrint(QWidget):
             native = bool(self._settings.get("use_native_print_dialog", False))
         if native and is_macos():
             self._warn_lbl.setText(self._macos_dialog_notice())
+            self._warn_tip.setVisible(True)
 
     def _macos_dialog_notice(self) -> str:
         """The notice of the macOS print dialog route, the same for every
@@ -5111,12 +5122,13 @@ class TabPrint(QWidget):
         kept = tr("ChromIQ asks for application colour matching, as Photoshop does. "
                   "Afterwards the Print Chart tab says what the printing system holds "
                   "for the job.")
-        # Why the dialog shows a colour profile it will not let you switch
-        # off (Knut, #182 6144104040, M-PRINT-DIALOG-COLOUR-MATCHING):
-        # measured, the dialog's Colour Matching choice does not change the
-        # job (report folder 2026-10-13_b3_knut/item3).
+        # The dialog shows a colour profile it will not let you switch off
+        # (Knut, #182 6144104040). Measured, the dialog's Colour Matching
+        # choice does not change the job (report folder
+        # 2026-10-13_b3_knut/item3). One sentence here, the reason behind
+        # the ⓘ beside the notice (M-PRINT-DIALOG-COLOUR-MATCHING).
         from workflow import measurement_messages as _MM
-        cm = _MM.M_PRINT_DIALOG_COLOUR_MATCHING
+        cm = _MM.M_PRINT_DIALOG_COLOUR_MATCHING_SHORT
         kept = kept + "\n\n" + cm.render()[1]
         return "\n\n".join([paras[0], kept, paras[3], paras[4]])
 
@@ -5149,6 +5161,7 @@ class TabPrint(QWidget):
         # panel went to pure emptiness while the warning was pushed out of
         # the viewport, invisible behind macOS's overlay scrollbar.
         self._native_warn_spacer.setVisible(False)
+        self._warn_tip.setVisible(bool(enabled) and is_macos())
         if enabled:
             if _sys.platform == "win32":
                 self._warn_lbl.setText(

@@ -493,7 +493,8 @@ WORKFLOWS: list[dict] = [
                   "It is the name you will read in {manager} and in every "
                   "colour-managed program months from now. Put in the printer "
                   "and the paper, and the ink set if you use more than one, for "
-                  "example “Epson P900 Hahnemuehle Photo Rag”. Spaces are fine: "
+                  "example “Epson P900 Hahnemuehle Photo Rag”. For another "
+                  "paper, make a new project. Spaces are fine: "
                   "they become hyphens in the folder name. Leave out the date "
                   "and the number of patches, because ChromIQ records both "
                   "itself. Beside the chart TIFF, ChromIQ also writes a .ti2 "
@@ -686,7 +687,8 @@ WORKFLOWS: list[dict] = [
         "subtitle": tr("Seed ChromIQ with a current profile to build a sharper one."),
         "steps": [
             (1, tr("On the Create Chart tab, open the “Refinement "
-                "(Optional)” section, tick “Refinement profile”, click "
+                "(Optional)” section, tick “Pre-conditioning profile "
+                "(refinement)”, click "
                 "“Select pre-conditioning profile” and pick the existing "
                 ".icc for this printer and paper."),
              False,
@@ -1917,7 +1919,7 @@ GLOSSARY += [
      tr("The saved design of a chart's colour set (which generators, how many "
         "patches, in what order), carried with the chart so the same design can "
         "be reloaded, edited or reused later.")),
-    (tr("Preconditioning profile"),
+    (tr("Pre-conditioning profile"),
      tr("A quick first profile used to make a better second chart: ArgyllCMS "
         "reads from it what the colours look like on your printer and paper, "
         "and spreads the new patches evenly for the eye. See the two-pass "
@@ -2080,7 +2082,8 @@ GLOSSARY += [
 GLOSSARY += [
     (tr("Printer profile project name"),
      tr("The name of a whole profiling job: the title you type in the Create "
-        "Chart tab. It is the same as the project folder on disk and the base "
+        "Chart tab. A project is for one printer and one paper; for another "
+        "paper, make a new project. The name is the same as the project folder on disk and the base "
         "name of every file inside it (chart, measurements, the finished "
         "profile). Rename it and ChromIQ offers to rename the folder and files "
         "to match. Saved measurement reports that name the project follow the "
@@ -2104,7 +2107,8 @@ GLOSSARY += [
         "everything that belongs to one profile: its chart, the profiling "
         "measurement of that chart, the profile built from it, and its "
         "verification run. A project can hold several profile runs, so you "
-        "can try again without losing earlier work. With “Run type” set to "
+        "can try the same paper again with other settings and keep your "
+        "earlier work. For another paper, make a new project. With “Run type” set to "
         "Profiling you work on the profile run itself, and a measurement "
         "report of it is a Printing record of its profiling measurement, "
         "which is never judged.")
@@ -2124,8 +2128,8 @@ GLOSSARY += [
         "its dated measurements against a limit set and can follow them over "
         "time. A verification run never changes the profile.")),
     (tr("Run description"),
-     tr("Your own words for what one particular run is: the paper, the finish, "
-        "the chart size, whatever makes it different from the other runs in the "
+     tr("Your own words for what one particular run is: the print quality, "
+        "the chart size, the instrument, whatever makes it different from the other runs in the "
         "project. It is optional and stays empty until you fill it in. You type "
         "it in the “Run N Description” box on the Create Chart tab, and it "
         "stays with that run, so bringing back an earlier chart with “Restore "
@@ -3894,12 +3898,10 @@ class WelcomeDialog(QDialog):
         self._stack.currentChanged.connect(self._on_page_changed)
         outer.addWidget(self._stack, stretch=1)
 
-        # Work-in-progress disclaimer. Persistent across both pages; small,
+        # An invitation to report faults. Persistent across both pages; small,
         # italic, dimmed text — visible but not noisy.
         self._wip_note = QLabel(
-            tr("These guides are still being polished: some details may not be "
-               "fully accurate yet. When in doubt, trust what you see in the "
-               "app over what you read here."),
+            tr("Something unclear or wrong? Please tell us."),
             self,
         )
         self._wip_note.setObjectName("welcome_wip_note")

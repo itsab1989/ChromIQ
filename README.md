@@ -460,7 +460,7 @@ When you print a photo, choose your new profile in Photoshop, Lightroom or
 whatever you print from, and use the same paper type and quality as for the
 chart. Switch the printer's own colour correction off, so that the colours are
 not corrected twice. A profile belongs to one combination of printer, ink,
-paper and settings: for another paper, make another profile.
+paper and settings: for another paper, make a new project.
 [How to do it in Photoshop and Lightroom](docs/guides/printer-profile.md#6-print-a-photo-with-your-profile)
 
 ### More than one profile, and checking it again

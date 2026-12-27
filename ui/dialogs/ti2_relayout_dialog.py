@@ -275,7 +275,7 @@ _GEN_SETS_HELP = (
     "disappearing. The look-based sets (Skin tones, Oceans, Foliage, Sunrises, "
     "Flamingos, Highlights & shadows, Pastels, From image) describe how colours "
     "look, not which inks to use: they unlock as soon as you set a "
-    "preconditioning profile that matches the chart's ink set, because only a "
+    "pre-conditioning profile that matches the chart's ink set, because only a "
     "profile can tell ChromIQ which ink mix produces each look. The same "
     "profile also re-centres the Near-neutral grey rings on your printer's true "
     "neutral, and brings the 3D preview back (as a view of the patches' real "
@@ -309,7 +309,7 @@ _NEW_CHART_TIP_INTRO = (
     "for printers you address ink by ink (typically through a RIP, a special "
     "print program). The chart is then designed in ink values: you can add your "
     "printer's extra inks (orange, green, violet, light inks, …), set an ink "
-    "limit, and optionally choose a preconditioning profile. The colour sets "
+    "limit, and optionally choose a pre-conditioning profile. The colour sets "
     "below adapt to the device; the overview at the end explains which sets are "
     "available when.\n\n"
     "**Patches:** how to fill the chart to begin with. There are three ways:\n"
@@ -1290,7 +1290,7 @@ class _NewChartDialog(QDialog):
                "**For anything other than RGB, two more settings appear:**\n"
                "• Ink limit: stops patches from laying down more total ink than "
                "the paper can take (see its own ⓘ).\n"
-               "• Preconditioning profile: optional. It unlocks the colour sets "
+               "• Pre-conditioning profile: optional. It unlocks the colour sets "
                "that go by how colours look; its own ⓘ explains the way "
                "there.\n\n"
                "**Printing such a chart:** give the files to your RIP, or let "
@@ -1372,11 +1372,11 @@ class _NewChartDialog(QDialog):
         prow = QGridLayout(self._nch_prof_row)
         prow.setContentsMargins(0, 0, 0, 0)
         prow.setHorizontalSpacing(6)
-        _prof_lbl = QLabel(tr("Preconditioning profile (optional):"),
+        _prof_lbl = QLabel(tr("Pre-conditioning profile (optional):"),
                            self._nch_prof_row)
         prow.addWidget(_prof_lbl, 0, 0, 1, 4)
         prow.addWidget(_magenta_tip(
-            tr("Preconditioning profile (optional)"),
+            tr("Pre-conditioning profile (optional)"),
             tr("Optional. A profile you already have for this printer turns on "
                "the colour sets that go by how colours look: skin tones, blues, "
                "greens, sunrises, pastels, From image and others. It is only "
@@ -1720,7 +1720,7 @@ class _NewChartDialog(QDialog):
 
     def _nch_state(self) -> int:
         """1 = RGB (everything as today), 2 = multi-ink without a usable
-        profile, 3 = multi-ink + channel-matching preconditioning profile."""
+        profile, 3 = multi-ink + channel-matching pre-conditioning profile."""
         if self._nch_device_type() == "2":
             return 1
         return 3 if (self._precond_path
@@ -1784,7 +1784,7 @@ class _NewChartDialog(QDialog):
         start = (self._settings.get("custom_output_path", "")
                  if self._settings else "") or str(default_output_root())
         path = open_file_dialog(
-            self, tr("Choose preconditioning profile"),
+            self, tr("Choose pre-conditioning profile"),
             tr("ICC profiles (*.icc *.icm)"), start_dir=start,
             extra_paths=icc_profile_paths())
         # macOS can hand focus to the editor window underneath when the file
@@ -1926,9 +1926,9 @@ class _NewChartDialog(QDialog):
             "combination your device can print.")
         tip_profile = tr(
             "This set places patches by how colours look (skin, sky, foliage…). "
-            "On a multi-ink printer the app first needs a preconditioning "
+            "On a multi-ink printer the app first needs a pre-conditioning "
             "profile, so it knows which ink mix produces each colour. Add one "
-            "in the Preconditioning profile field above; its ⓘ explains the way "
+            "in the Pre-conditioning profile field above; its ⓘ explains the way "
             "there, and the field accepts any profile made for this exact "
             "printer and ink set. On RGB printers this set is always available.")
         tip_rings_nch = tr(
@@ -1937,14 +1937,14 @@ class _NewChartDialog(QDialog):
             "axis, so the profile learns exactly how much cyan, magenta and "
             "yellow your printer needs for a clean, cast-free neutral: the "
             "classic \"grey balance\" chart, built in.\n\n"
-            "Without a preconditioning profile the rings are centred on "
+            "Without a pre-conditioning profile the rings are centred on "
             "equal amounts of C, M and Y. On a real printer that mix "
             "usually looks slightly warm or green. That's expected, and "
             "it's exactly why the rings exist: they bracket the neutral "
             "region generously, and the measurement finds the true neutral "
             "inside them. Tip: keep the ring offset at its default or "
             "larger here.\n\n"
-            "With a preconditioning profile (see the field above) the same "
+            "With a pre-conditioning profile (see the field above) the same "
             "rings are re-centred on your printer's actual neutral, so "
             "every patch lands closer to where it matters most. Same "
             "checkbox: the app simply aims better once it knows your "
@@ -2933,7 +2933,7 @@ class _NewChartDialog(QDialog):
             "splits each colour into the inks that print it, seldom uses "
             "more than four inks at once. Inks on opposite sides of the "
             "colour circle are put together less often: with a "
-            "preconditioning profile ChromIQ reads where each ink really "
+            "pre-conditioning profile ChromIQ reads where each ink really "
             "prints, otherwise it goes by the ink's name (cyan with orange "
             "or red, magenta with green, yellow with violet or blue). A "
             "light ink counts together with its dark ink.\n"
@@ -3078,7 +3078,7 @@ class _NewChartDialog(QDialog):
                "covered without wasteful clumps, always staying inside the ink "
                "limit above. \"Patches\" is simply how many you want: more "
                "patches, finer coverage, longer measuring.\n\n"
-               "With a preconditioning profile set, the patches are spread "
+               "With a pre-conditioning profile set, the patches are spread "
                "evenly for the eye on your printer, instead of evenly in ink "
                "numbers. For a first CMYK chart (no profile yet), this set plus "
                "the ramps below is a good starting point.\n\n"
@@ -4057,7 +4057,7 @@ class _NewChartDialog(QDialog):
 
     def _nch_complementary_pairs(self, codes, state: int) -> set:
         """Ink pairs on opposite sides of the hue circle, for the pair grids
-        and the 3-4-ink fill. In state 3 the preconditioning profile says
+        and the 3-4-ink fill. In state 3 the pre-conditioning profile says
         where each solid really prints (one xicclu run); a user's "orange"
         may be a red-orange, and FOGRA55's yellow and violet are only 142
         degrees apart. Otherwise, or if the lookup fails, the ink letters
@@ -4145,7 +4145,7 @@ class _NewChartDialog(QDialog):
             return f"unhashable-{id(px)}"
 
     def _precond_key(self) -> str:
-        """What the preconditioning profile IS, not where it is.
+        """What the pre-conditioning profile IS, not where it is.
 
         **colprof OVERWRITES AN ICC IN PLACE, AND THE CACHE IS PROCESS-WIDE.**
         Keying on the path alone made ChromIQ's own refine loop serve a program
@@ -4637,7 +4637,7 @@ class _NewChartDialog(QDialog):
 
     def _push_lab_cloud(self) -> None:
         """State-3 3D preview (#72): the generated ink patches as a Lab-space
-        scatter, positions from the preconditioning profile (``xicclu -ff``),
+        scatter, positions from the pre-conditioning profile (``xicclu -ff``),
         each point painted its display-approximation colour.
 
         Heavy (targen + xicclu subprocesses), so it only runs when the cube

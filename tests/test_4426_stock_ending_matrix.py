@@ -29,7 +29,7 @@ KEEP = "Keep what you have measured so far?"
 CAL = "Calibration Required"
 FAILED = "Strip Read Failed"
 ERROR = "Instrument Error"
-HOW = "Calibration Complete \u2014 How to Measure"
+HOW = "Calibration Complete: How to Measure"
 UNSAVED = "Your measurement is not saved yet"
 ANSWERS = {CAL: "Start Calibration", HOW: ""}
 

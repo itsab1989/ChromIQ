@@ -501,6 +501,9 @@ Make one when something changes that the profile describes:
 - another media type or quality in the print settings,
 - another printer, even of the same model.
 
+**For another paper, make a new project**, so that each paper keeps its own name and its
+own files. A **new run** is for trying the same paper again with other settings.
+
 If nothing has changed but the prints look different, run a nozzle check first. Then
 print a [verification](#is-it-still-right-verification). If its numbers are clearly
 worse than last time, it is time for a new profile. Your old one stays in the project.
