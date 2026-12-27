@@ -396,7 +396,7 @@ CHECK_3D = (
     "change.\n\n"
     "It is saved as an extra file beside the profile you check, with the "
     "name of the profile and the ending .x3d.html. Open it with any web "
-    "browser. It is not made for printers with more than four inks.")
+    "browser. ChromIQ does not create this file for printers with more than four inks.")
 
 
 SKIP_CALIBRATION = (

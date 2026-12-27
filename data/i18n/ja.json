@@ -7604,7 +7604,7 @@
  "FD-9: {count} of {total} patches measured.": "FD-9: {total} パッチ中 {count} パッチを測定しました。",
  "If a sheet from an earlier measurement is still in or at the FD-9, take it out completely. Keep this chart outside until the FD-9 is ready for it.": "以前の測定の用紙がまだ FD-9 の中や入口にある場合は、完全に取り出してください。FD-9 の準備ができるまで、このチャートは外に置いておいてください。",
  "If the sheet is still in the FD-9, take it out with the FD-9's own controls.": "用紙がまだ FD-9 の中にある場合は、FD-9 本体の操作で取り出してください。",
- "If you turn this off again, an FD-9 chart stays as it is, and when you press Start, ChromIQ tells you that it needs FD-9 support to measure it.": "これを再びオフにしても FD-9 チャートはそのまま残り、「開始」を押したときに、測定には FD-9 対応が必要であることを ChromIQ が知らせます。",
+ "If you turn this off again, an FD-9 chart stays as it is, and when you press START MEASUREMENT, ChromIQ tells you that it needs FD-9 support to measure it.": "これを再びオフにしても FD-9 チャートはそのまま残り、「測定を開始」を押したときに、測定には FD-9 対応が必要であることを ChromIQ が知らせます。",
  "Insert the chart into the FD-9": "チャートを FD-9 に差し込んでください",
  "Konica Minolta FD-9 support (beta)": "Konica Minolta FD-9 対応（ベータ）",
  "M0, M1 and M2 are the measurement conditions of the ISO 13655 standard. They differ in how much ultraviolet light is in the light the FD-9 measures with, and that matters for papers with optical brighteners (OBAs). Brighteners are added to many papers to make them look whiter: they turn invisible ultraviolet light into visible blue light, so the paper looks bluer and brighter the more ultraviolet there is.": "M0、M1、M2 は ISO 13655 規格の測定条件です。FD-9 が測定に使う光にどれだけ紫外線が含まれるかが異なり、蛍光増白剤（OBA）を含む用紙ではそれが重要になります。多くの用紙には白く見せるために蛍光増白剤が加えられています。増白剤は目に見えない紫外線を目に見える青い光に変えるので、紫外線が多いほど用紙は青みがかって明るく見えます。",

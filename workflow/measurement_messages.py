@@ -6808,7 +6808,7 @@ M_TOO_BRIGHT = _m(
     "What each button does:\n"
     "•  Stop measuring: the right choice for ordinary paper. In the next "
     "window, choose “Discard and stop”. It sets aside everything read since "
-    "you pressed Start, good strips too, and a measurement you had before "
+    "you pressed START MEASUREMENT, good strips too, and a measurement you had before "
     "comes back. “Save and stop” would keep the wrong readings. {recalibrate} "
     "Clean the tile, place the instrument flat and fully on it, and start the "
     "measurement again.\n"

@@ -4335,7 +4335,7 @@ class SettingsDialog(QDialog):
                    "tab's preview: if many patches are far off, the wrong "
                    "sheet or the wrong way round is the likely reason."),
                 tr("If you turn this off again, an FD-9 chart stays as it is, "
-                   "and when you press Start, ChromIQ tells you that it needs "
+                   "and when you press START MEASUREMENT, ChromIQ tells you that it needs "
                    "FD-9 support to measure it."),
                 tr("With this off (the default), nothing changes: the FD-9 is "
                    "not offered anywhere and ChromIQ works exactly as before."),
@@ -4815,7 +4815,7 @@ class SettingsDialog(QDialog):
             tr("Faster instrument connection"),
             tr("Makes the connection to your instrument faster. Without it, "
                "there can be a pause of about ten seconds between pressing "
-               "Start and the first question about calibration.\n\n"
+               "START MEASUREMENT and the first question about calibration.\n\n"
                "**If unsure:** leave it on.\n\n"
                "**Switch it off if ChromIQ does not find your instrument,** "
                "although it is plugged in. On some computers, mostly older "
@@ -12031,7 +12031,7 @@ def i1io_support_help() -> str:
            "3.8.7 (July 2026). ChromIQ may become a way to keep using your "
            "table."),
         tr("**If you turn this off again,** an i1iO chart stays as it is, and "
-           "when you press Start, ChromIQ tells you that it needs i1iO "
+           "when you press START MEASUREMENT, ChromIQ tells you that it needs i1iO "
            "support. Everything else works as it does without this option."),
         tr("The change takes effect the next time you start ChromIQ."),
         tr("**Default:** off")))
@@ -12211,7 +12211,7 @@ def isis_charts_help() -> str:
            "own program i1Profiler measures it, and ChromIQ builds the "
            "profile. This option on its own sends nothing to the instrument.\n"
            "1. Make the chart on the Create Chart tab and print it.\n"
-           "2. Press Start on the Measure tab. ChromIQ explains step by step "
+           "2. Press START MEASUREMENT on the Measure tab. ChromIQ explains step by step "
            "how to measure the sheet in i1Profiler, with the test chart file "
            "(.txf) it has written for it.\n"
            "3. Bring the measurement back with Import Measurement, also for a "
@@ -12237,7 +12237,7 @@ def isis_charts_help() -> str:
            "you try it, please tell us in the project's GitHub issues how it "
            "went, with a photo of the sheet and a screenshot of any message."),
         tr("**If you turn this off again,** an i1iSis chart stays as it is, "
-           "and when you press Start, ChromIQ tells you that it needs this "
+           "and when you press START MEASUREMENT, ChromIQ tells you that it needs this "
            "option. With this off, nothing else changes."),
         tr("The change takes effect the next time you start ChromIQ."),
         tr("**Default:** off")))
@@ -12332,7 +12332,7 @@ def barbieri_charts_help() -> str:
            "1. Make the chart on the Create Chart tab and print it. Beside "
            "the chart, ChromIQ shows the numbers that Spectro32 (or "
            "Barbieri's later program Gateway) asks for.\n"
-           "2. Press Start on the Measure tab. ChromIQ explains step by step "
+           "2. Press START MEASUREMENT on the Measure tab. ChromIQ explains step by step "
            "how to measure the sheet in Spectro32.\n"
            "3. Bring the files that Spectro32 saves back with the IMPORT "
            "module on the Measure tab. Their names end in "
@@ -12359,7 +12359,7 @@ def barbieri_charts_help() -> str:
            "the project's GitHub issues how it went, with a photo of the "
            "sheet on the table."),
         tr("**If you turn this off again,** a Barbieri chart stays as it is, "
-           "and when you press Start, ChromIQ tells you that it needs this "
+           "and when you press START MEASUREMENT, ChromIQ tells you that it needs this "
            "option. With this off, nothing else changes."),
         tr("The change takes effect the next time you start ChromIQ."),
         tr("**Default:** off")))

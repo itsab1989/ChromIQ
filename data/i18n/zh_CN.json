@@ -7604,7 +7604,7 @@
  "FD-9: {count} of {total} patches measured.": "FD-9：已测量 {count}/{total} 个色块。",
  "If a sheet from an earlier measurement is still in or at the FD-9, take it out completely. Keep this chart outside until the FD-9 is ready for it.": "如果之前测量的纸还在 FD-9 里或停在入口处，请把它完全取出。在 FD-9 准备好之前，先把这张色卡放在外面。",
  "If the sheet is still in the FD-9, take it out with the FD-9's own controls.": "如果纸还在 FD-9 里，请用 FD-9 本身的按键把它取出。",
- "If you turn this off again, an FD-9 chart stays as it is, and when you press Start, ChromIQ tells you that it needs FD-9 support to measure it.": "如果你再次关闭此项，FD-9 色卡会保持原样，当你按「开始」时，ChromIQ 会告诉你测量它需要 FD-9 支持。",
+ "If you turn this off again, an FD-9 chart stays as it is, and when you press START MEASUREMENT, ChromIQ tells you that it needs FD-9 support to measure it.": "如果你再次关闭此项，FD-9 色卡会保持原样，当你按「开始测量」时，ChromIQ 会告诉你测量它需要 FD-9 支持。",
  "Insert the chart into the FD-9": "将色卡送入 FD-9",
  "Konica Minolta FD-9 support (beta)": "Konica Minolta FD-9 支持（测试版）",
  "M0, M1 and M2 are the measurement conditions of the ISO 13655 standard. They differ in how much ultraviolet light is in the light the FD-9 measures with, and that matters for papers with optical brighteners (OBAs). Brighteners are added to many papers to make them look whiter: they turn invisible ultraviolet light into visible blue light, so the paper looks bluer and brighter the more ultraviolet there is.": "M0、M1 和 M2 是 ISO 13655 标准中的测量条件。它们的区别在于 FD-9 用来测量的光中含有多少紫外线，这对含光学增白剂（OBA）的纸张很重要。许多纸张会加入增白剂，让纸看起来更白：增白剂把看不见的紫外线转换成看得见的蓝光，所以紫外线越多，纸看起来越偏蓝、越亮。",

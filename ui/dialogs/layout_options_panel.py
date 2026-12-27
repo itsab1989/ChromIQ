@@ -7430,7 +7430,7 @@ class LayoutOptionsPanel(QWidget):
                   "ChromIQ uses its built-in values. They are filled in when "
                   "you tick this, when you choose another instrument or "
                   "paper, and when you change the row in Preferences.\n\n"
-                  "A chart, a preset or a target that you open keeps the "
+                  "A chart, a preset or a project that you open keeps the "
                   "margins it was saved with. A chart is always built with "
                   "exactly the numbers in the boxes.")
 
