@@ -3479,7 +3479,10 @@ class _NewChartDialog(QDialog):
     def _install_magenta_accents(self) -> None:
         """Scope the editor's magenta accent onto this dialog's checked /
         focused controls (shared by the New-chart dialog and the Add dialog)
-        so they don't fall back to the app-wide cyan."""
+        so they don't fall back to the app-wide cyan. Their main button,
+        "Create" and "Add to chart", is filled in it too (Basti, 2026-12-27),
+        as in the other windows that have an accent."""
+        from ui.theme import default_button_qss
         self.setStyleSheet(f"""
             QCheckBox::indicator:checked {{
                 background: {_acc()}; border-color: {_acc()};
@@ -3513,7 +3516,8 @@ class _NewChartDialog(QDialog):
             QSpinBox:focus, QDoubleSpinBox:focus {{
                 border-color: {_acc()};
             }}
-        """ + combo_popup_qss(*_popup_pair(SPEC_MAGENTA)))
+        """ + combo_popup_qss(*_popup_pair(SPEC_MAGENTA))
+            + default_button_qss(SPEC_MAGENTA))
         # The dropdown's hovered row defaulted to the app-wide cyan. It needs
         # BOTH of combo_popup_qss's rules: a `selection-background-color` alone
         # (all this used to set) leaves the native menu-drawn popup rendering

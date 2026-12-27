@@ -841,7 +841,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         reserve_button_labels(self._del_btn, (tr("Delete"), tr("Undo delete")))
         reserve_button_labels(self._clear_btn, (tr("Clear"), tr("Undo clear")))
 
-        # Neutral indicators, but the dropdown wears this tool's own green…
+        # Boxes, focus ring and dropdown wear this tool's own green…
         #
         # …AND SO DO THE LIST'S SELECTED ROW AND ITS RIGHT-CLICK MENU. Both
         # wore the appearance's own selection colour, blue in Light and cyan

@@ -1449,8 +1449,7 @@ class Ti1ToI1ProfilerDialog(_ToolDialogBase):
         self._ti1: Path | None = None
         self._ti1_kind: str | None = None   # "RGB" | "CMYK" | "CMYKPLUSN"
         # This dialog uses its masthead magenta as the live accent for checkboxes
-        # and focused inputs (not the neutral indicator the other tool dialogs
-        # keep). Appended after the base QSS so the magenta rules win.
+        # and focused inputs. Appended after the base QSS so its rules win.
         self.setStyleSheet(self.styleSheet() + neutral_controls_qss(self._accent))
         self._build_inputs()
         self._refresh()
