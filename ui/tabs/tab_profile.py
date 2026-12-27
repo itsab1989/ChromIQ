@@ -2015,7 +2015,7 @@ class TabProfile(QWidget):
                "The price is a slightly smaller range of colours.\n"
                "• **White ΔE (-n):** adds a trace of this ink even where the "
                "picture is white, to imitate a darker or tinted paper. Leave "
-               "it alone otherwise, because Verify will then probably report "
+               "it empty otherwise: with a value here, Verify will probably report "
                "differences.\n"
                "• **50% (-t):** how strong the ink should look at half its "
                "value. 50 is an even scale. Above 50 the middle tones become "
