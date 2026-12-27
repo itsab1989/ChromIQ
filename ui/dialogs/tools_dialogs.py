@@ -611,6 +611,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         # …but never wider than the work area: the clamp only MOVES a window
         # sideways, so a too-wide one would hang off the right edge
         width = max(self.MIN_WIDTH, min(width, self._work_area_width_cap(width)))
+        width = max(width, self._hold_the_rows_width())
         lack = self._rows_lack()
         height = max(floor_h, min(self.height() + lack, cap_h))
         if (width, height) != (self.width(), self.height()):
@@ -621,6 +622,22 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
             self.resize(self.width(), max(floor_h,
                                           min(self.height() + lack, cap_h)))
             self._keep_inside_the_work_area()
+
+    def _hold_the_rows_width(self) -> int:
+        """Pin the minimum width to what the rows inside the scroll area need,
+        with the vertical bar that comes when the window is made low. The
+        scroll area hides that need from the layout, so "Verify a profile"
+        could be dragged to 660 px and lost the right end of its option row,
+        in every language with longer labels (4.3.132). Never wider than the
+        work area. Returns the minimum width."""
+        bar = self._scroll.verticalScrollBar()
+        need = (self.width() - self._scroll.viewport().width()
+                + self._scroll.widget().minimumSizeHint().width())
+        if not bar.isVisible():
+            need += bar.sizeHint().width()
+        self.setMinimumWidth(max(self.MIN_WIDTH,
+                                 min(need, self._work_area_width_cap(need))))
+        return self.minimumWidth()
 
     def _work_area_width_cap(self, fallback: int) -> int:
         """The widest CLIENT width that still fits the screen's work area,
