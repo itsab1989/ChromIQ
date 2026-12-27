@@ -328,7 +328,7 @@ def test_the_none_variant_says_nothing_untrue():
     title, body = M.M_NO_INSTRUMENT_NONE.render()
     assert "replied" not in body and "Faster" not in body
     assert "—" not in title + body
-    assert "Start again" in body
+    assert "press START MEASUREMENT again" in body
     # approved by Knut, #182 5979780372 ("all are ok")
     assert M.CATALOGUE["M-NO-INSTRUMENT-NONE"].approved
 

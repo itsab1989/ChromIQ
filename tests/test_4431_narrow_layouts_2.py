@@ -226,15 +226,17 @@ def test_every_welcome_card_shows_its_whole_text(qapp, tmp_path, lang):
         wd.WORKFLOWS = old
     for c in dlg._cards:
         assert not _cut(c), (lang, c._key)
-    # …and a card is higher than the others only where it has to be.
-    common = min(c.height() for c in dlg._cards)
-    grown = [c for c in dlg._cards if c.height() > common]
-    if lang == "ja":
-        assert grown, "the texts this test is about were not laid out"
-    for c in grown:
-        c.setFixedHeight(common)
+    # …the rows stay even, and they are higher than the common height exactly
+    # where a text would be cut at it (Japanese by a line, Russian by 4 px).
+    heights = {c.height() for c in dlg._cards}
+    assert len(heights) == 1, (lang, heights)
+    for c in dlg._cards:
+        c.setFixedHeight(dlg._tile_h)
         c.layout().activate()
-        assert _cut(c), (lang, c._key, "grew without need")
+    short = [c._key for c in dlg._cards if _cut(c)]
+    assert (heights != {dlg._tile_h}) == bool(short), (lang, heights, short)
+    if lang == "ja":
+        assert short, "the texts this test is about were not laid out"
 
 
 # -- 4. the tick boxes -----------------------------------------------------

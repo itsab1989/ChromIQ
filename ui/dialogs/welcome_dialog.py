@@ -4060,25 +4060,30 @@ class WelcomeDialog(QDialog):
             self._fit_cards()
 
     def _fit_cards(self) -> None:
-        """A card whose text is cut at the common height grows by what it
-        lacks; every other card stays as it is.
+        """Where the text of a card is cut at the common height, ALL cards grow
+        to what the fullest one needs, so the rows stay even.
 
         `required_height` works with the font's own line height. A Japanese
         line is drawn with another font and is 3 px higher, so a text of five
-        lines lost the last one (4.3.131). Asked here, of the laid-out
-        labels; the texts of the other languages are whole as they are."""
+        lines lost the last one; Russian was 4 px short (4.3.131). Asked
+        here, of the laid-out labels; where every text is whole at the
+        common height, nothing grows."""
         grid = self._cards[0].parentWidget().layout()
         for c in self._cards:
             c.setFixedHeight(self._tile_h)
         grid.activate()
+        need = self._tile_h
         for c in self._cards:
             c.layout().activate()
             if all(lb.height() >= lb.heightForWidth(lb.width())
                    for lb in (c._title, c._subtitle)):
                 continue
             inside = c.contentsRect()           # the border is not the text's
-            c.setFixedHeight(c.layout().minimumHeightForWidth(inside.width())
-                             + c.height() - inside.height())
+            need = max(need, c.layout().minimumHeightForWidth(inside.width())
+                       + c.height() - inside.height())
+        if need > self._tile_h:
+            for c in self._cards:
+                c.setFixedHeight(need)
 
     def _save_current_card_pdf(self) -> None:
         """Write the card on screen to a PDF the user names (#164)."""
@@ -4211,8 +4216,6 @@ class WelcomeDialog(QDialog):
         tile_h = max(190, max(c.required_height(text_w) for c in self._cards))
         for c in self._cards:
             c.setFixedHeight(tile_h)
-            # beside a higher one it keeps its place, not the row's middle
-            grid.setAlignment(c, Qt.AlignmentFlag.AlignTop)
         self._tile_h = tile_h
 
         self._menu_scroll = FadeScrollArea(page, surface="dialog")
