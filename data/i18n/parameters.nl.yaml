@@ -273,7 +273,7 @@ parameters:
         - "Willekeurig: apparaat (-r)"
         - "Egaal willekeurig: perceptueel (-R)"
         - "Quasi-willekeurig: apparaat (-q)"
-        - "Quasi-willekeurig: percept. (-Q)"
+        - "Quasi-willekeurig: perceptueel (-Q)"
         - "BCC-rooster: apparaatruimte (-i)"
         - "BCC-rooster: perceptueel (-I)"
     "-A":
@@ -349,7 +349,7 @@ parameters:
 
         • **i1Pro 3 Plus:** werkt op dezelfde manier, maar kijkt naar een groter oppervlak en heeft grotere meetvelden nodig. Op een pagina past maar ongeveer een vijfde van het aantal meetvelden dat er bij een i1Pro op past.
 
-        • **ColorMunki / i1Studio / ColorChecker Studio:** leest ook hele stroken. De meetvelden zijn groot, dus er passen er weinig op een pagina. Met een meetrail (een geleider die het instrument op de strook houdt) passen er ongeveer twee keer zoveel, zie Double density.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** leest ook hele stroken. De meetvelden zijn groot, dus er passen er weinig op een pagina. Met een meetrail (een geleider die het instrument op de strook houdt) passen er ongeveer twee keer zoveel, zie “Dubbele dichtheid”.
 
         • **SpectroScan:** een tafel met een motor die zelf naar elk meetveld gaat. De meetvelden kunnen klein zijn, en er passen er veel op een pagina.
 
@@ -367,8 +367,8 @@ parameters:
         - "i1iSis-familie"
         - "Barbieri Spectro 100xy"
     "-h":
-      name: "Double density"
-      tooltip_title: "Double density (-h)"
+      name: "Dubbele dichtheid"
+      tooltip_title: "Dubbele dichtheid (-h)"
       tooltip_body: |
         Wat deze optie doet, hangt af van je instrument.
 
@@ -678,7 +678,7 @@ parameters:
       name: "Profielkwaliteit"
       tooltip_title: "Profielkwaliteit (-q)"
       tooltip_body: |-
-        Bepaalt de cLUT-rasterresolutie en het aantal gladmakings-iteraties:
+        Bepaalt de cLUT-rasterresolutie en het aantal afvlakkings-iteraties:
         • Laag: 17³-raster, een snelle test, niet voor productie
         • Middel: 33³-raster, een goede balans en de aanbevolen standaard
         • Hoog: 45³-raster, productiekwaliteit
@@ -762,15 +762,15 @@ parameters:
         - "u: ultra"
         - "n: geen (B2A-tabellen weglaten)"
     "-r":
-      name: "Gladmaking/ruis (% ΔE)"
+      name: "Afvlakking/ruis (% ΔE)"
       tooltip_title: "Gemiddelde apparaatruis (-r)"
       tooltip_body: |-
         Geschatte gemiddelde meet- of apparaatruis als percentage ΔE.
-        Hogere waarden verhogen de profielgladmaking en verminderen het
+        Hogere waarden verhogen de profielafvlakking en verminderen het
         effect van uitschietermeetvelden.
         • 0,5%: schone metingen, goed onderhouden printer
         • 1,0–2,0%: ruisige metingen of gestructureerd papier
-        • 3,0–5,0%: zeer ruisig; verhoogt de gladmaking aanzienlijk
+        • 3,0–5,0%: zeer ruisig; verhoogt de afvlakking aanzienlijk
     "-s":
       name: "Gamut-bron (perceptueel)"
       tooltip_title: "Perceptuele gamut-mapping-bron (-s)"
@@ -913,10 +913,10 @@ parameters:
           2 = gedetailleerde per-kanaal-info
           3 = debuguitvoer
     "-s":
-      name: "Curve-gladmaking"
-      tooltip_title: "Curve-gladmaking (-s)"
+      name: "Curve-afvlakking"
+      tooltip_title: "Curve-afvlakking (-s)"
       tooltip_body: |-
-        Bepaalt hoeveel extra gladmaking op de kalibratiecurves wordt
+        Bepaalt hoeveel extra afvlakking op de kalibratiecurves wordt
         toegepast.  Hogere waarden geven gladdere maar minder precieze
         curves.
 
