@@ -233,3 +233,66 @@ def test_the_slots_are_bound_methods_and_not_closures():
         "PyQt6 6.11 segfaults on a self-capturing closure parked on a signal "
         "a child widget emits. Use a bound method.")
     assert "self._on_chart_settings_touched)" in src
+
+
+# --------------------------------------------------------------------------
+# What ChromIQ puts there itself is not a change (4.3.131)
+# --------------------------------------------------------------------------
+
+def test_an_offered_calibration_file_is_not_a_pending_change(tab, tmp_path):
+    """Creating a calibration file, or coming back to a finished calibration a
+    year later, fills the path into -K and -I and leaves both off. The red line
+    then asked for Generate Chart, which would have replaced the calibration
+    chart, although nobody had changed anything."""
+    _give_it_a_chart(tab, tmp_path)
+    tab._mark_settings_applied()
+    cal = tmp_path / "some-project-cal.cal"
+    cal.write_text("CAL\n", encoding="utf-8")
+    tab.set_cal_file_paths(cal)
+    tab._refresh_unapplied_warning()
+    for pw in (tab._manual_cal_k_pw, tab._manual_cal_i_pw):
+        assert pw.get_raw_value() == str(cal)
+        assert not pw.is_enabled_by_user
+    assert not _showing(tab)
+
+
+@pytest.mark.parametrize("which", ["_manual_cal_k_pw", "_manual_cal_i_pw"])
+def test_switching_the_calibration_on_is_one(tab, tmp_path, which):
+    _give_it_a_chart(tab, tmp_path)
+    cal = tmp_path / "some-project-cal.cal"
+    cal.write_text("CAL\n", encoding="utf-8")
+    tab.set_cal_file_paths(cal)
+    tab._mark_settings_applied()
+    getattr(tab, which).set_user_enabled(True)
+    tab._refresh_unapplied_warning()
+    assert _showing(tab)
+    # ...and so is another file while it is on
+    tab._mark_settings_applied()
+    assert not _showing(tab)
+    other = tmp_path / "other.cal"
+    other.write_text("CAL\n", encoding="utf-8")
+    getattr(tab, which).set_value(str(other))
+    tab._refresh_unapplied_warning()
+    assert _showing(tab)
+
+
+def test_who_chose_a_value_is_not_part_of_the_chart(tab, tmp_path):
+    """The same recipe loaded back with other "somebody chose this" marks."""
+    from dataclasses import replace
+    _give_it_a_chart(tab, tmp_path)
+    panel = tab._manual_layout_panel
+    rec = panel.get_recipe()
+    panel.set_recipe(replace(rec, layout_explicit=True, label_style_explicit=True))
+    tab._mark_settings_applied()
+    before = panel.get_recipe()
+    panel.set_recipe(replace(before, layout_explicit=False, label_style_explicit=False))
+    after = panel.get_recipe()
+    assert (before.layout_explicit, after.layout_explicit) == (True, False)
+    assert {k: v for k, v in before.to_dict().items() if not k.endswith("_explicit")} == \
+        {k: v for k, v in after.to_dict().items() if not k.endswith("_explicit")}
+    tab._refresh_unapplied_warning()
+    assert not _showing(tab)
+    # a real change of the recipe still counts
+    panel.set_recipe(replace(after, margin_top=after.margin_top + 3.0))
+    tab._refresh_unapplied_warning()
+    assert _showing(tab)

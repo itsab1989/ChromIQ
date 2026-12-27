@@ -35057,6 +35057,13 @@ class TabChart(QWidget):
         try:
             from workflow.per_target_settings import snapshot
             parts: dict = {"reg": snapshot(self)}
+            # A calibration file ChromIQ offers is not a change: it writes the
+            # path into -K and -I and leaves both off (`set_cal_file_paths`),
+            # and an option that is off is not in the chart.
+            for key in ("printtarg-K", "printtarg-I"):
+                row = parts["reg"].get(key)
+                if isinstance(row, dict) and not row.get("enabled"):
+                    parts["reg"][key] = {**row, "value": ""}
             try:
                 # The BOX, as `_collect_ui_state` stores it (what a run
                 # change puts back), not the predicate: see there (B8-1300).
@@ -35066,7 +35073,11 @@ class TabChart(QWidget):
                     self._settings.get("use_chromiq_layout_engine", False))
                 rec = self._manual_layout_panel.get_recipe()
                 if rec is not None:
-                    parts["recipe"] = rec.to_dict()
+                    # Without the marks of who chose a value: no build reads
+                    # them, and loading the same values back can move them.
+                    parts["recipe"] = {
+                        k: v for k, v in rec.to_dict().items()
+                        if k not in _NOT_IN_THE_BUILD or k.startswith("seed")}
             except Exception:      # noqa: BLE001 — a block that cannot be read
                 pass               # is left out rather than blocking the answer
             try:
