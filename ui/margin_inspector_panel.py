@@ -69,6 +69,16 @@ def _edges():
             ("B", tr("Bottom (to first patch)")))
 
 
+def guided_minimums_note() -> str:
+    """Why "min" can be less than Preferences says, for the two help texts
+    about these numbers (this panel's and Preferences > Instrument Limits')."""
+    return tr("**Charts made in GUIDED:** ChromIQ chooses their margins "
+              "itself. It compares them with what your instrument needs, "
+              "and at some edges that is less than the default value in "
+              "Preferences > Instrument Limits. A value you have changed "
+              "there always counts.")
+
+
 class MarginInspectorPanel(QGroupBox):
     """Read-only margin readout + violation status + guide-line checkbox."""
 
@@ -227,6 +237,7 @@ class MarginInspectorPanel(QGroupBox):
             # rotations have to be told apart. Appended rather than written into
             # the paragraph above for the reason `hex_two_heights_note` gives:
             # that string is long, shipped and translated twelve times.
+            + "\n\n" + guided_minimums_note()
             + "\n\n" + hex_patch_width_row_note(), self)
         grid.addWidget(self._panel_tip, 0, 4,
                        Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
