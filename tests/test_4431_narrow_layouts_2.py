@@ -137,6 +137,44 @@ def test_the_rows_own_tooltip_is_not_lost(qapp):
     assert _hover(qapp, combo) == ""        # Qt asks the row then
 
 
+def test_a_kept_tooltip_is_the_apps_own(qapp):
+    """The Measure tab greys the filter box for a table chart, keeps its
+    tooltip and puts it back. With a shortened entry chosen it kept that
+    entry's text, and every later entry showed it on hover (review)."""
+    from ui.widgets import SameSizeComboBox, own_tooltip
+    box = SameSizeComboBox()
+    long = "A very long entry that can never fit into a box this narrow"
+    box.addItems([long, "short"])
+    box.resize(120, 26)
+    box.show()
+    _settle(qapp)
+    box._refresh_elide_tooltip()
+    assert box.toolTip() == long
+    kept = own_tooltip(box)
+    assert kept == ""
+    box.setToolTip("why it is greyed")
+    assert own_tooltip(box) == "why it is greyed"
+    box.setToolTip(kept)
+    box.setCurrentIndex(1)
+    box._refresh_elide_tooltip()
+    assert box.toolTip() == ""
+    box.close()
+
+
+def test_code_that_puts_a_tooltip_back_asks_for_the_apps_own():
+    """Every place that keeps the tooltip of controls among which a shortening
+    list box can be."""
+    import re
+    from pathlib import Path
+    ui = Path(__file__).resolve().parent.parent / "ui"
+    for name in ("tabs/tab_measure.py", "fd9_measurement.py",
+                 "dialogs/barbieri_panel.py", "dialogs/isis_panel.py",
+                 "dialogs/layout_options_panel.py"):
+        src = (ui / name).read_text(encoding="utf-8")
+        assert "own_tooltip(" in src, name
+        assert not re.search(r"isEnabled\(\),\s*(?:w|c|control)\.toolTip\(\)", src), name
+
+
 @pytest.mark.parametrize("custom", [False, True])
 def test_the_row_asks_for_the_room_it_always_did(qapp, custom):
     from ui.widgets import NoScrollComboBox

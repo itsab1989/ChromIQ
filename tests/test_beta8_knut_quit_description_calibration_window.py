@@ -325,7 +325,7 @@ def test_the_k_window_and_the_start_window_agree(mtab, monkeypatch):
 # ---- 5. no instrument connected at all ---------------------------------------
 def test_the_none_variant_says_nothing_untrue():
     from workflow import measurement_messages as M
-    title, body = M.M_NO_INSTRUMENT_NONE.render()
+    title, body = M.M_NO_INSTRUMENT_NONE.render(start="START MEASUREMENT")
     assert "replied" not in body and "Faster" not in body
     assert "—" not in title + body
     assert "press START MEASUREMENT again" in body
@@ -363,13 +363,33 @@ def test_the_window_picks_its_text(mtab, monkeypatch, refused, fast, expected):
     mtab._show_no_instrument_window()
     box = shown["box"]
     want_title, want_body = M.CATALOGUE[expected].render(
-        n=mtab._NO_INSTRUMENT_DELAY_S)
+        n=mtab._NO_INSTRUMENT_DELAY_S,
+        start=mtab._start_button_name().upper())
     assert box.text() == want_title          # (macOS ignores a box title)
     # issue #225: on Windows the driver paragraph follows (it is "" elsewhere)
     from ui.windows_driver_hint import with_windows_driver_hint
     assert box.informativeText() == with_windows_driver_hint(want_body)
     has_switch = any("faster" in b.text().lower() for b in box.buttons())
     assert has_switch is (expected == "M-NO-INSTRUMENT-FAST")
+
+
+@pytest.mark.parametrize("label", ["Start Measurement", "Continue Measurement"])
+def test_the_none_variant_names_the_button_on_screen(mtab, monkeypatch, label):
+    """With "Refine / resume" ticked the button reads CONTINUE MEASUREMENT;
+    the window named START MEASUREMENT all the same (4.3.131, review)."""
+    shown = {}
+    monkeypatch.setattr(mtab, "_exec_measurement_window",
+                        lambda box: shown.setdefault("box", box))
+    monkeypatch.setattr(mtab, "_cue_window", lambda *_: None)
+    mtab._manager.start_refused_port = "/dev/cu.Bluetooth-Incoming-Port"
+    mtab._no_instrument_shown = False
+    before = mtab._start_btn.text()
+    mtab._start_btn.setText(label)
+    try:
+        mtab._show_no_instrument_window()
+    finally:
+        mtab._start_btn.setText(before)
+    assert f"press {label.upper()} again" in shown["box"].informativeText()
 
 
 # ---- 6. -K needs Apply Calibration afterwards, -I must not have it ----------

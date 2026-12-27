@@ -6266,7 +6266,7 @@
  "“{loc}”, the first location, is not a label they make": "「{loc}」是第一个位置，却不是它们会生成的标签",
  "“{loc}” is printed where they would place another patch": "「{loc}」印在它们本应放置另一个色块的地方",
  "“{a}” and “{b}” would be read as the same patch": "「{a}」和「{b}」会被读成同一个色块",
- "ChromIQ cannot find a measuring instrument connected to this computer, so the measurement has not started.\n\nConnect your instrument with its USB cable, give the computer a moment to recognise it, and press START MEASUREMENT again.\n\nNothing has been lost: any measurement you already had is kept exactly as it was.": "ChromIQ 找不到连接到这台电脑的测量仪器，因此测量没有开始。\n\n请用 USB 线连接你的仪器，稍等片刻让电脑识别它，然后再次点击「开始测量」。\n\n什么都没有丢失。如果你已有测量，它会原样保留。",
+ "ChromIQ cannot find a measuring instrument connected to this computer, so the measurement has not started.\n\nConnect your instrument with its USB cable, give the computer a moment to recognise it, and press {start} again.\n\nNothing has been lost: any measurement you already had is kept exactly as it was.": "ChromIQ 找不到连接到这台电脑的测量仪器，因此测量没有开始。\n\n请用 USB 线连接你的仪器，稍等片刻让电脑识别它，然后再次点击「{start}」。\n\n什么都没有丢失。如果你已有测量，它会原样保留。",
  "No Instrument Connected": "未连接测量仪器",
  "Quit ChromIQ": "退出 ChromIQ",
  "Quit ChromIQ (asks first if a measurement is running)": "退出 ChromIQ（如果正在测量，会先询问）",

@@ -142,7 +142,9 @@ VARIANTS = [("/dev/cu.Bluetooth-Incoming-Port", True, "M-NO-INSTRUMENT-NONE"),
 def test_the_measure_window_is_unchanged_off_windows(mtab, monkeypatch, platform,
                                                      refused, fast, mid):
     box = _measure_window(mtab, monkeypatch, platform, refused, fast)
-    title, body = M.CATALOGUE[mid].render(n=mtab._NO_INSTRUMENT_DELAY_S)
+    title, body = M.CATALOGUE[mid].render(
+        n=mtab._NO_INSTRUMENT_DELAY_S,
+        start=mtab._start_button_name().upper())
     assert box.text() == title
     assert box.informativeText() == body
     assert "USB driver" not in box.informativeText()
@@ -177,7 +179,9 @@ def test_the_spot_window_keeps_its_log_id(spot, monkeypatch, fast):
 def test_the_measure_window_ends_with_the_paragraph_on_windows(mtab, monkeypatch,
                                                                refused, fast, mid):
     box = _measure_window(mtab, monkeypatch, "win32", refused, fast)
-    title, body = M.CATALOGUE[mid].render(n=mtab._NO_INSTRUMENT_DELAY_S)
+    title, body = M.CATALOGUE[mid].render(
+        n=mtab._NO_INSTRUMENT_DELAY_S,
+        start=mtab._start_button_name().upper())
     assert box.text() == title
     assert box.informativeText() == (
         body + "\n\n" + no_instrument_driver_paragraph("win32"))

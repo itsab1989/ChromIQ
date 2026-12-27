@@ -407,6 +407,7 @@ class BarbieriPanelMixin:
         greys what a Barbieri chart cannot use (each with its reason), shows
         the values that apply and lets the patch size step in 0.1 mm;
         leaving puts back exactly what was there."""
+        from ui.widgets import own_tooltip
         grp = getattr(self, "_barbieri_group", None)
         if grp is None:
             return
@@ -422,7 +423,7 @@ class BarbieriPanelMixin:
             try:
                 for c, why in BarbieriPanelMixin._barbieri_greyed_controls(
                         self):
-                    saved["controls"].append((c, c.isEnabled(), c.toolTip()))
+                    saved["controls"].append((c, c.isEnabled(), own_tooltip(c)))
                     c.setEnabled(False)
                     c.setToolTip(barbieri_greyed_reason(why))
                 sm = getattr(self, "spacer_mode", None)

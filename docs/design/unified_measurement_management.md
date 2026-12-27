@@ -1320,11 +1320,11 @@ the standard way.*
 >
 > ChromIQ cannot find a measuring instrument connected to this computer, so the measurement has not started.
 >
-> Connect your instrument with its USB cable, give the computer a moment to recognise it, and press START MEASUREMENT again.
+> Connect your instrument with its USB cable, give the computer a moment to recognise it, and press {start} again.
 >
 > Nothing has been lost: any measurement you already had is kept exactly as it was.
 
-*Wording changed on 2026-12-27 (4.3.131), approved by Basti: the text names the button as the Measure tab shows it, START MEASUREMENT, instead of “Start”.*
+*Wording changed on 2026-12-27 (4.3.131), approved by Basti: the text names the button as the Measure tab shows it, START MEASUREMENT, instead of “Start”. {start} is the name the button has at that moment: with “Refine / resume” ticked it reads CONTINUE MEASUREMENT.*
 
 ### M-CAL-REPLACE-CHART · replacing a calibration chart nobody measured — Create Chart, Run type = Calibration
 

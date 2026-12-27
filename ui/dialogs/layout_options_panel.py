@@ -24,6 +24,7 @@ from core.i18n import decimal_text, tr
 from core.logger import get_logger
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (
+    own_tooltip,
     CollapsibleGroupBox,
     ElidingComboBox,
     NoScrollDoubleSpinBox,
@@ -4650,7 +4651,7 @@ class LayoutOptionsPanel(QWidget):
             for control in self._fd9_greyable_controls():
                 # A box outlined red keeps its own tooltip under the reason
                 # (`_set_field_conflict`): that one is the one to give back.
-                tip = flagged.get(id(control), (control.toolTip(),))[0]
+                tip = flagged.get(id(control), (own_tooltip(control),))[0]
                 saved["controls"].append((control, control.isEnabled(), tip))
                 control.setEnabled(False)
                 control.setToolTip(why)
@@ -4917,7 +4918,7 @@ class LayoutOptionsPanel(QWidget):
                 c.setEnabled(True)
             else:
                 if i is None:
-                    saved["controls"].append((c, c.isEnabled(), c.toolTip()))
+                    saved["controls"].append((c, c.isEnabled(), own_tooltip(c)))
                 c.setEnabled(False)
                 c.setToolTip(self._i1io_reason_for(c))
         # RULE 2 (Knut's check of 4.3.90, point 3; Basti's ruling Q1): the
@@ -4934,7 +4935,7 @@ class LayoutOptionsPanel(QWidget):
             else:
                 if i is None:
                     saved["controls"].append(
-                        (stamp, stamp.isEnabled(), stamp.toolTip()))
+                        (stamp, stamp.isEnabled(), own_tooltip(stamp)))
                 stamp.setEnabled(False)
                 stamp.setToolTip(self._i1io_reason_for(stamp))
         self._i1io_sync_side_list()
@@ -5241,7 +5242,7 @@ class LayoutOptionsPanel(QWidget):
             saved = {"controls": [], "ranges": [], "shown": None}
             for control in self._i1io_greyable_controls():
                 saved["controls"].append((control, control.isEnabled(),
-                                          control.toolTip()))
+                                          own_tooltip(control)))
                 control.setEnabled(False)
                 control.setToolTip(self._i1io_reason_for(control))
             (alo, ahi), (clo, chi) = patch_limits_mm()
@@ -5268,7 +5269,7 @@ class LayoutOptionsPanel(QWidget):
                 c.setValue(value)
             # The two gaps, in the i1iO's words (`i1io_gap_help`): upwards
             # only the page (the reach, for the boxes).
-            saved["gap_tips"] = [(c, c.toolTip()) for c in
+            saved["gap_tips"] = [(c, own_tooltip(c)) for c in
                                  (self.strip_gap, self.inter_patch)]
             for c, lo, hi in ((self.strip_gap, 0.0, chi),
                               (self.inter_patch, 0.0, ahi)):
@@ -5285,7 +5286,7 @@ class LayoutOptionsPanel(QWidget):
                               ("ind_align_right", i1io_letter_align_help())):
                 c = getattr(self, name, None)
                 if c is not None:
-                    saved["gap_tips"].append((c, c.toolTip()))
+                    saved["gap_tips"].append((c, own_tooltip(c)))
                     c.setToolTip(tip)
             # The spacer size, inside the table's limits
             # (`table_facts.spacer_width_mm`): from half a millimetre;
@@ -5648,7 +5649,7 @@ class LayoutOptionsPanel(QWidget):
             why = i1io_hex_idle_reason()
             for w in self._i1io_hex_idle_widgets():
                 if id(w) not in held:
-                    held[id(w)] = (w, w.isEnabled(), w.toolTip())
+                    held[id(w)] = (w, w.isEnabled(), own_tooltip(w))
                 if w.isEnabled():
                     w.setEnabled(False)
                 if w.toolTip() != why:
@@ -6199,7 +6200,7 @@ class LayoutOptionsPanel(QWidget):
         index = {id(c): i for i, (c, _e, _t) in enumerate(saved["controls"])}
         for control in self._i1io_greyable_controls():
             why = self._i1io_reason_for(control)
-            enabled, tip = control.isEnabled(), control.toolTip()
+            enabled, tip = control.isEnabled(), own_tooltip(control)
             i = index.get(id(control))
             if i is None:
                 saved["controls"].append((control, enabled, tip))
@@ -6458,7 +6459,7 @@ class LayoutOptionsPanel(QWidget):
         why = fd9_greyed_reason()
         index = {id(c): i for i, (c, _e, _t) in enumerate(saved["controls"])}
         for control in self._fd9_greyable_controls():
-            enabled, tip = control.isEnabled(), control.toolTip()
+            enabled, tip = control.isEnabled(), own_tooltip(control)
             i = index.get(id(control))
             if i is None:                 # built since the FD-9 was chosen
                 saved["controls"].append((control, enabled, tip))
@@ -7767,7 +7768,7 @@ class LayoutOptionsPanel(QWidget):
         wid = id(widget)
         if message:
             if wid not in self._field_conflict_orig:
-                self._field_conflict_orig[wid] = (widget.toolTip(),
+                self._field_conflict_orig[wid] = (own_tooltip(widget),
                                                   widget.styleSheet())
             _tip, orig_qss = self._field_conflict_orig[wid]
             widget.setStyleSheet(orig_qss + (qss if qss is not None
@@ -7788,7 +7789,7 @@ class LayoutOptionsPanel(QWidget):
             self._field_hint_orig: dict[int, str] = {}
         wid = id(widget)
         if message:
-            self._field_hint_orig.setdefault(wid, widget.toolTip())
+            self._field_hint_orig.setdefault(wid, own_tooltip(widget))
             widget.setToolTip(message)
         elif wid in self._field_hint_orig:
             widget.setToolTip(self._field_hint_orig.pop(wid))

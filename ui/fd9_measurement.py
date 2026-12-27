@@ -687,12 +687,13 @@ class FD9MeasureMixin:
         directions by itself. Only the TOOLTIP changes, and it comes back on
         leaving: the choice itself is a per-target setting, and an FD-9
         chart must not write another value into its record."""
+        from ui.widgets import own_tooltip
         saved = getattr(self, "_fd9_bidir_tips", None)
         combos = [c for c in (getattr(self, "_bidir_combo", None),
                               getattr(self, "_m_bidir_combo", None))
                   if c is not None]
         if active and saved is None:
-            self._fd9_bidir_tips = [(c, c.toolTip()) for c in combos]
+            self._fd9_bidir_tips = [(c, own_tooltip(c)) for c in combos]
             why = tr(
                 "Not used for the FD-9. The FD-9 moves its measuring head "
                 "along each row of patches by itself, one row one way and "

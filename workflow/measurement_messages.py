@@ -7419,7 +7419,7 @@ M_NO_INSTRUMENT_NONE = _m(
     "ChromIQ cannot find a measuring instrument connected to this computer, "
     "so the measurement has not started.\n\n"
     "Connect your instrument with its USB cable, give the computer a moment "
-    "to recognise it, and press START MEASUREMENT again.\n\n"
+    "to recognise it, and press {start} again.\n\n"
     "Nothing has been lost: any measurement you already had is kept exactly "
     "as it was.",
     # Approved in full by Knut, #182 5979780372 ("all are ok", question 1 of

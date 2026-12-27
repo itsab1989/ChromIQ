@@ -669,10 +669,10 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         layout = self.layout()
         layout.activate()
         hint = layout.sizeHint()
-        floor = layout.minimumSize()
+        floor = self._floor_height(self.width())
         cap_h = self._work_area_cap(hint.height())
-        self.setMinimumHeight(floor.height())  # never below the no-overlap floor
-        self.resize(self.width(), max(floor.height(), min(hint.height(), cap_h)))
+        self.setMinimumHeight(floor)  # never below the no-overlap floor
+        self.resize(self.width(), max(floor, min(hint.height(), cap_h)))
         self._keep_inside_the_work_area()
 
     # ------------------------------------------------------------------
@@ -708,7 +708,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
             # a scroll area's own size hint is bounded (QScrollArea), so the
             # rows inside it are asked what they lack at this width
             need = max(need, self.height() + self._rows_lack())
-            floor = layout.minimumSize().height()
+            floor = self._floor_height(self.width())
             cap_h = self._work_area_cap(need)
             self.setMinimumHeight(floor)
             want = max(floor, min(need, cap_h))

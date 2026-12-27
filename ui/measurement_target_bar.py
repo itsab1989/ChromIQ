@@ -22,7 +22,7 @@ from core.measurement_target import (
     RUN_TYPE_CALIBRATION, RUN_TYPE_PROFILING, RUN_TYPE_VERIFICATION,
     MeasurementTarget, coerce_run_type)
 from ui.tooltip_button import TooltipButton
-from ui.widgets import NoScrollComboBox, SameSizeComboBox
+from ui.widgets import NoScrollComboBox, SameSizeComboBox, own_tooltip
 from ui.warning_sign import inform, warn
 
 log = get_logger(__name__)
@@ -3079,7 +3079,7 @@ class MeasurementTargetBar(QWidget):
             # tooltip is put back the moment the bar is live again.
             for w in (self._run_combo, self._type_combo, self._verify_combo):
                 if not hasattr(w, "_cq_tip"):
-                    w._cq_tip = w.toolTip()
+                    w._cq_tip = own_tooltip(w)
                 w.setToolTip(note if locked else w._cq_tip)
             # …and the run box goes quiet while Calibration is selected: there
             # is exactly one calibration, so there is nothing to choose. AFTER

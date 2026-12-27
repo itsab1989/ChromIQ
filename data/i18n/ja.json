@@ -6266,7 +6266,7 @@
  "“{loc}”, the first location, is not a label they make": "「{loc}」（最初の位置）は、これらのパターンが作るラベルではありません",
  "“{loc}” is printed where they would place another patch": "「{loc}」は、これらのパターンなら別のパッチを置く場所に印刷されています",
  "“{a}” and “{b}” would be read as the same patch": "「{a}」と「{b}」が同じパッチとして読み取られます",
- "ChromIQ cannot find a measuring instrument connected to this computer, so the measurement has not started.\n\nConnect your instrument with its USB cable, give the computer a moment to recognise it, and press START MEASUREMENT again.\n\nNothing has been lost: any measurement you already had is kept exactly as it was.": "ChromIQ はこのコンピューターに接続された測定器を見つけられないため、測定は開始されていません。\n\n測定器を USB ケーブルで接続し、コンピューターが認識するまで少し待ってから、もう一度「測定を開始」を押してください。\n\n失われたものはありません。すでに測定がある場合は、そのまま保持されています。",
+ "ChromIQ cannot find a measuring instrument connected to this computer, so the measurement has not started.\n\nConnect your instrument with its USB cable, give the computer a moment to recognise it, and press {start} again.\n\nNothing has been lost: any measurement you already had is kept exactly as it was.": "ChromIQ はこのコンピューターに接続された測定器を見つけられないため、測定は開始されていません。\n\n測定器を USB ケーブルで接続し、コンピューターが認識するまで少し待ってから、もう一度「{start}」を押してください。\n\n失われたものはありません。すでに測定がある場合は、そのまま保持されています。",
  "No Instrument Connected": "測定器が接続されていません",
  "Quit ChromIQ": "ChromIQ を終了",
  "Quit ChromIQ (asks first if a measurement is running)": "ChromIQ を終了（測定中の場合は先に確認します）",

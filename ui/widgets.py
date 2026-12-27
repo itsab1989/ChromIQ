@@ -2766,6 +2766,15 @@ class ElidingComboBox(NoScrollComboBox):
         self._refresh_elide_tooltip()
 
 
+def own_tooltip(widget) -> str:
+    """The tooltip the APP gave *widget*, for code that keeps it and puts it
+    back later. `toolTip()` of a combo box with a shortened entry is that
+    entry's full text: kept and put back, it would stay on every later entry
+    (4.3.131)."""
+    own = getattr(widget, "_explicit_tooltip", None)
+    return widget.toolTip() if own is None else own
+
+
 class WideListComboBox(ElidingComboBox):
     """An :class:`ElidingComboBox` whose open list still shows every entry
     whole: the list is made wider than the box where an entry needs it, and
