@@ -38,7 +38,7 @@ with its messages, are hidden in the pictures.</sub>
 - **A few sheets of plain white paper**, or of the paper you profile, to lay under the
   chart while you measure.
 - **Time.** Making the chart takes a moment, and so does pressing Print. Then the
-  print has to dry, at least an hour, better a whole day. So it is easiest to print on
+  print has to dry, at least 1 hour, and with pigment inks better 24. So it is easiest to print on
   one day and measure on the next.
 
 **Windows:** your instrument may need a driver first. Open **Preferences →
@@ -162,7 +162,8 @@ there, without "fit to page", and with every colour correction off.
 > combination, and you will need it for every photo. The run description in Create
 > Chart is a good place.
 
-**Let it dry**, flat and not in a stack: at least an hour, better a whole day.
+**Let it dry**, flat and not in a stack, for at least 1 hour before you measure it.
+With pigment inks, 24 hours give the most accurate result.
 The colours still change while the ink dries.
 
 **Did it work?** Look at the sheet before you measure it:

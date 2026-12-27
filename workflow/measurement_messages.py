@@ -4090,14 +4090,17 @@ M_EARLIER_NOT_ALL_MOVED = (
 # verification_printing_and_target.md §5 A0.1) gives the instruction a real
 # control to name: the Print Chart tab's "Colour" row. The revised step is
 # proposed in §M-PROPOSED and awaits approval; only that one step changed.
+# 4.3.132: that step no longer says that ChromIQ keeps the printer's own colour
+# management off, which is not true for a Windows print dialog; the em dashes
+# of both texts are gone.
 M_VERIFY_NO_PROFILE = _m(
     "M-VERIFY-NO-PROFILE",
     "This run has no profile to verify yet",
-    "A verification checks a finished profile — but this profile run doesn't "
+    "A verification checks a finished profile, but this profile run doesn't "
     "have a built profile yet.\n\n"
     "To build the profile first:\n"
     "  1. Set “Run type” to “Profiling”.\n"
-    "  2. Create, print and measure the profiling chart as normal — its "
+    "  2. Create, print and measure the profiling chart as normal. Its "
     "measurement is stored in the run folder.\n"
     "  3. Build the profile on the Build Profile tab (this makes the profile's "
     ".icc / .icm file).\n\n"
@@ -4105,9 +4108,10 @@ M_VERIFY_NO_PROFILE = _m(
     "  4. Set “Run type” back to “Verification”.\n"
     "  5. Create a verification chart in the Create Chart tab.\n"
     "  6. Print that chart from the Print Chart tab with “Colour” set to "
-    "“Through the profile” — ChromIQ applies the profile for you and "
-    "keeps the printer's own colour management off.\n"
-    "  7. Measure it here with “Run type” = “Verification” — the result is "
+    "“Through the profile”: ChromIQ applies the profile for you. If a Windows "
+    "print dialog opens, switch the printer's own colour adjustment off in the "
+    "printer's Properties window.\n"
+    "  7. Measure it here with “Run type” = “Verification”. The result is "
     "kept in a dated folder under this run's “verifications” folder.",
     approved=False)
 
@@ -4119,9 +4123,10 @@ M_VERIFY_NO_CHART = _m(
     "  1. Go to the Create Chart tab and, with “Run type” = “Verification”, "
     "create the verification chart (a smaller chart is fine).\n"
     "  2. Print it from the Print Chart tab with “Colour” set to "
-    "“Through the profile” — ChromIQ applies the profile for you and keeps "
-    "the printer's own colour management off.\n"
-    "  3. Come back here with “Run type” = “Verification” and measure it — the "
+    "“Through the profile”: ChromIQ applies the profile for you. If a Windows "
+    "print dialog opens, switch the printer's own colour adjustment off in the "
+    "printer's Properties window.\n"
+    "  3. Come back here with “Run type” = “Verification” and measure it. The "
     "result is stored in a dated folder under this run's “verifications” "
     "folder.",
     approved=False)

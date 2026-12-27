@@ -4219,22 +4219,24 @@ tab's "Colour" row instead of instructing colour management on. Raised when Run
 type = Verification and the selected run has no built profile; also what the
 greyed Start button's tooltip says. The numbers below are escaped so both
 halves of the list line up exactly as they do on screen — Knut, beta.132: "the
-numbered list from 4 to 7 does not have the same indent as points 1 to 3".*
+numbered list from 4 to 7 does not have the same indent as points 1 to 3". Changed in 4.3.132, still a
+proposal: step 6 no longer says that ChromIQ keeps the printer's own colour management off (not true for a
+Windows print dialog), and the em dashes are gone.*
 
 > **This run has no profile to verify yet**
 >
-> A verification checks a finished profile — but this profile run doesn't have a built profile yet.
+> A verification checks a finished profile, but this profile run doesn't have a built profile yet.
 >
 > To build the profile first:
 > &nbsp;&nbsp;1\. Set "Run type" to "Profiling".
-> &nbsp;&nbsp;2\. Create, print and measure the profiling chart as normal — its measurement is stored in the run folder.
+> &nbsp;&nbsp;2\. Create, print and measure the profiling chart as normal. Its measurement is stored in the run folder.
 > &nbsp;&nbsp;3\. Build the profile on the Build Profile tab (this makes the profile's .icc / .icm file).
 >
 > Once the profile exists, you can verify it:
 > &nbsp;&nbsp;4\. Set "Run type" back to "Verification".
 > &nbsp;&nbsp;5\. Create a verification chart in the Create Chart tab.
-> &nbsp;&nbsp;6\. Print that chart from the Print Chart tab with "Colour" set to "Through the profile" — ChromIQ applies the profile for you and keeps the printer's own colour management off.
-> &nbsp;&nbsp;7\. Measure it here with "Run type" = "Verification" — the result is kept in a dated folder under this run's "verifications" folder.
+> &nbsp;&nbsp;6\. Print that chart from the Print Chart tab with "Colour" set to "Through the profile": ChromIQ applies the profile for you. If a Windows print dialog opens, switch the printer's own colour adjustment off in the printer's Properties window.
+> &nbsp;&nbsp;7\. Measure it here with "Run type" = "Verification". The result is kept in a dated folder under this run's "verifications" folder.
 
 ### M-VERIFY-NO-CHART · PROPOSED revision · a verification with no chart to measure — §S1.3
 
@@ -4242,15 +4244,16 @@ numbered list from 4 to 7 does not have the same indent as points 1 to 3".*
 tab's "Colour" row instead of instructing colour management on. Since beta.128
 Start Measurement needs a `.ti2`, so a run without its verification chart meets
 this as the greyed button's tooltip; the window remains for the case where a
-chart exists but the profile does not.*
+chart exists but the profile does not. Changed in 4.3.132, still a proposal: step 2 like step 6 above, and
+the em dashes are gone.*
 
 > **No verification chart for this run yet**
 >
 > This run has a finished profile, but you haven't created its verification chart.
 >
 > &nbsp;&nbsp;1\. Go to the Create Chart tab and, with "Run type" = "Verification", create the verification chart (a smaller chart is fine).
-> &nbsp;&nbsp;2\. Print it from the Print Chart tab with "Colour" set to "Through the profile" — ChromIQ applies the profile for you and keeps the printer's own colour management off.
-> &nbsp;&nbsp;3\. Come back here with "Run type" = "Verification" and measure it — the result is stored in a dated folder under this run's "verifications" folder.
+> &nbsp;&nbsp;2\. Print it from the Print Chart tab with "Colour" set to "Through the profile": ChromIQ applies the profile for you. If a Windows print dialog opens, switch the printer's own colour adjustment off in the printer's Properties window.
+> &nbsp;&nbsp;3\. Come back here with "Run type" = "Verification" and measure it. The result is stored in a dated folder under this run's "verifications" folder.
 
 ### M-CHART-WITHOUT-PAGES · PROPOSED · a chart file without page pictures: the empty preview of Create Chart, Print Chart and Measure, 2026-12-25
 

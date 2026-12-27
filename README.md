@@ -373,7 +373,7 @@ be off, because the chart has to show what the printer does by itself. ChromIQ
 takes care of that where it can, and the tab tells you what to check on your
 system.
 
-Then let the print dry: at least an hour, better a whole day.
+Let the print dry for at least 1 hour before you measure it. With pigment inks, 24 hours give the most accurate result.
 [More about this step](docs/guides/printer-profile.md#2-print-it)
 
 <p align="center">
