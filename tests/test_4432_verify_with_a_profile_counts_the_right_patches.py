@@ -71,7 +71,8 @@ def made_up(tmp_path_factory):
            for _ in range(30)]
     out = subprocess.run(
         [XICCLU, "-ff", "-ir", "-pl", str(ICC)], capture_output=True, text=True,
-        input="".join("%f %f %f\n" % d for d in dev), timeout=240).stdout
+        input="".join("%f %f %f\n" % d for d in dev), encoding="utf-8",
+        timeout=240).stdout
     labs = [tuple(float(x) for x in ln.split("->")[-1].split("[")[0].split())
             for ln in out.splitlines() if "->" in ln]
     assert len(labs) == len(dev), out
@@ -91,6 +92,18 @@ def made_up(tmp_path_factory):
     return ref, meas, truth
 
 
+@pytest.fixture(scope="module")
+def mended(made_up):
+    """Whether this colverify counts the right patches itself. 3.5.0 does
+    not; one that does needs no sentence, and the numbers stay the same."""
+    ref, meas, _truth = made_up
+    out = subprocess.run(
+        [COLVERIFY, "-v", "2", "-L", str(ICC), ref.name, meas.name],
+        cwd=ref.parent, capture_output=True, text=True,
+        encoding="utf-8", timeout=240).stdout
+    return "30.0000" not in out
+
+
 def _run(ref, meas, runner=None, **kw):
     shown, codes = [], []
     cv = ColverifyRunner(runner or _SyncRunner())
@@ -103,7 +116,8 @@ def _run(ref, meas, runner=None, **kw):
 @needs_argyll
 @pytest.mark.parametrize("vrml", [False, True])
 @pytest.mark.parametrize("sort", [True, False])
-def test_the_numbers_are_those_of_the_printable_patches(made_up, sort, vrml):
+def test_the_numbers_are_those_of_the_printable_patches(
+        made_up, mended, sort, vrml):
     ref, meas, truth = made_up
     cv, shown = _run(ref, meas, gamut_profile=ICC, sort=sort, vrml=vrml)
     res = cv.parse_results()
@@ -127,22 +141,8 @@ def test_the_numbers_are_those_of_the_printable_patches(made_up, sort, vrml):
     # what is shown is what is kept, and it says whose numbers these are
     assert shown == res.raw_log.splitlines()
     best = next(i for i, ln in enumerate(shown) if "Best  90%" in ln)
-    assert shown[best + 1] == NOTE
+    assert (shown[best + 1] == NOTE) is not mended
     assert "30.0000" not in res.raw_log
-
-
-@needs_argyll
-def test_the_tool_itself_still_counts_the_wrong_ones(made_up):
-    """Why gamut_run_log exists. When this goes red, ArgyllCMS has mended it,
-    and nothing needs doing: the tests above hold with a mended tool too."""
-    ref, meas, _truth = made_up
-    if "Version 3.5.0" not in subprocess.run(
-            [COLVERIFY], capture_output=True, text=True, timeout=60).stderr:
-        pytest.skip("another ArgyllCMS than 3.5.0")
-    out = subprocess.run(
-        [COLVERIFY, "-v", "2", "-s", "-L", str(ICC), ref.name, meas.name],
-        cwd=ref.parent, capture_output=True, text=True, timeout=240).stdout
-    assert ColverifyRunner(None).parse_results(out).avg_de > 4
 
 
 @needs_argyll
@@ -154,7 +154,8 @@ def test_without_a_profile_nothing_is_touched(made_up):
     (_tool, args, cwd), = runner.calls
     assert args == ["-v", "2", "-s", "ref.ti3", "m.ti3"]
     raw = subprocess.run([COLVERIFY, *args], cwd=cwd, capture_output=True,
-                         text=True, timeout=240)
+                         text=True,
+        encoding="utf-8", timeout=240)
     want = (raw.stdout + raw.stderr).splitlines()
     assert shown == want
     assert cv.last_log == "\n".join(want) + "\n"
@@ -178,7 +179,7 @@ def test_without_a_profile_the_lines_are_shown_as_they_arrive(tmp_path):
 
 @needs_argyll
 def test_the_window_and_its_report_show_the_right_numbers(
-        made_up, tmp_path, qapp, monkeypatch):
+        made_up, mended, tmp_path, qapp, monkeypatch):
     ref, meas, truth = made_up
     own = tmp_path / "print" / "m.ti3"
     own.parent.mkdir()
@@ -192,12 +193,12 @@ def test_the_window_and_its_report_show_the_right_numbers(
         dlg._execute()
         text = _log(dlg)
         assert "avg = 1.516" in text, text
-        assert NOTE in text and "30.0000" not in text, text
+        assert (NOTE in text) is not mended and "30.0000" not in text, text
         assert "1.52" in dlg._banner.text() and "1.37" in dlg._banner.text()
         report, = (p for p in own.parent.rglob("*") if p.is_file()
                    and p.name.startswith("Verify_Reference"))
         saved = report.read_text(encoding="utf-8")
-        assert NOTE in saved and "30.0000" not in saved
+        assert (NOTE in saved) is not mended and "30.0000" not in saved
         ids = re.findall(r"^(\d+): .*<=>", saved, re.M)
         assert ids == sorted(truth, key=lambda k: -truth[k]), ids
     finally:
