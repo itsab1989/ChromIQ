@@ -39,8 +39,9 @@ def test_the_card_becomes_a_real_ordered_list(qapp):
     assert html, "the CMYK+N body was not recognised as a numbered list"
     assert html.count("<ol") == 1
     assert html.count("<ul>") == 1, "item 5's sub-points are not a nested list"
-    # Six items, plus the three sub-points inside one of them.
-    assert html.count("<li>") == 9
+    # Six items, plus the two sub-points inside one of them (the third,
+    # "Extra-ink handling", named a setting that does not exist; 4.3.132).
+    assert html.count("<li>") == 8
 
 
 @pytest.mark.parametrize("bad,why", [

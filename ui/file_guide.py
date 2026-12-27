@@ -485,8 +485,14 @@ def _folders():
         ("cal/reports/", tr("The measurement reports of this project's calibration (Run type Calibration). “Delete Selected Report” moves one to cal/reports/old/<date>/.")),
         ("exports/", tr("Files made for other programs from the Tools menu (project-wide, not tied to one run).")),
         ("runs/runN/verifications/<date>/reports/old/", tr("Earlier versions of that dated check's reports, each in a folder named with the moment it happened. An Update keeps the version it replaces here, and \u201cDelete Selected Report\u201d moves a report here rather than deleting it. A report of one date that an Update widened to more dates leaves its old file here too. The current report keeps its own name.")),
-        ("compliance/  (in ChromIQ's settings folder, not in a project)", tr("The limit values of a paid standard, for a licence holder who has typed them in: one file, iso12647.json, holding your own ISO 12647-7 and 12647-8 numbers. A number in it takes the place of the value ChromIQ ships for that row; a row that standard puts no limit on reads “–” in the Report limits table, and the file does not change that. Put it in place from the Report limits window, under “Reference values…”; it is the same file on every machine you own, and deleting it simply puts back what ChromIQ ships.")),
-        ("reference_sets/  (in ChromIQ's settings folder, not in a project)", tr("Your own copies of printing-condition reference data, which ChromIQ prefers, set by set, over the eleven Fogra files it ships. A copy is stored under ChromIQ's own name for the set, never under the name of the file you picked, and SUPPLIED.json beside it records where each one came from, when, and its checksum. “Stop using it” removes ChromIQ's copy and leaves your original download alone.")),
+        ("compliance/  (in ChromIQ's settings folder, not in a project)", tr(
+            "Your own ISO 12647-7 and 12647-8 limit values, if you typed them "
+            "in: one file, iso12647.json. The section on standards, limits and "
+            "reference data below says how it works.")),
+        ("reference_sets/  (in ChromIQ's settings folder, not in a project)", tr(
+            "Your own copies of printing-condition reference data. ChromIQ "
+            "prefers them, set by set, over the eleven Fogra files it ships. "
+            "More about them in the same section below.")),
     ]
 
 
@@ -954,15 +960,14 @@ def _rows(turned: "bool | None" = None):
                                                      "reopening restores everything and the "
                                                      "Measure preview can show the arrow, the "
                                                      "split patches and the strip you click."), tr("Create Chart")),
-            ("{name}.strips.json", "runs/runN", tr("The place of every strip and patch, if "
-                                                   "this file is there at all. Newer charts "
-                                                   "keep it in {name}.channels.json."), tr("Create Chart (engine)")),
             ("{name}.pdf", "runs/runN", tr("The chart as a vector PDF, only when "
                                            "“Also export a PDF” is ticked."), tr("Create Chart")),
-            ("{name}.ps", "runs/runN", tr("The chart as a PostScript file, if an "
-                                          "older project holds one. ChromIQ prints "
-                                          "from the page images and does not need "
-                                          "it."), tr("Print Chart")),
+            ("{name}.strips.json, {name}.ps", "runs/runN", tr("Only in some older projects: the place "
+                                          "of every strip and patch (newer charts "
+                                          "keep it in {name}.channels.json), and "
+                                          "the chart as a PostScript file. ChromIQ "
+                                          "prints from the page images and does not "
+                                          "need the second one."), tr("Create Chart")),
             ("{name}.cht / .cie", "runs/runN", tr("The recognition template + reference values for reading a scanned or photographed chart. They stay next to the chart so the scanner tool finds them."), tr("Create scanner/camera target")),
         ]),
         (tr("reports/: things ChromIQ tells you"), [

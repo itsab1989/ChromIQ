@@ -210,8 +210,10 @@ def test_the_orphan_rule_is_what_is_saving_those_sheets(qapp, tmp_path,
     # Re-measured 2026-12-24 (4.3.126): the CMYK+N card now names the engine's
     # switch in Preferences, two lines more. With the rule off it wastes a
     # sheet on A4 instead of US Letter, and so does main_actions/Letter.
-    assert "cmyk_n/A4" in found, (
-        "cmyk_n on A4 is the case measured on 2026-12-24 and it no "
+    # Re-measured 2026-12-27 (4.3.132): the card lost the line about a setting
+    # that does not exist, and the case is US Letter again.
+    assert "cmyk_n/Letter" in found, (
+        "cmyk_n on US Letter is the case measured on 2026-12-27 and it no "
         f"longer needs the rule; re-measure before editing this: {found}")
 
 
