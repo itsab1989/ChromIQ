@@ -23,8 +23,8 @@ def file_guide_card_title() -> str:
 
 
 def file_guide_card_subtitle() -> str:
-    return tr("Every file a ChromIQ project folder can contain — what "
-              "created it, when, and what it's for.")
+    return tr("Every file a ChromIQ project folder can contain: what created "
+              "it, when, and what it's for.")
 
 
 def _intro() -> str:
@@ -44,12 +44,12 @@ def _intro() -> str:
 def _outro() -> str:
     return tr(
         "Safe to tidy: everything inside a cache folder is always safe to "
-        "delete — ChromIQ can recreate all of it. The reports folders are "
-        "safe to delete too, if you don't need the history of your quality "
-        "checks. Your measurements ({name}.ti3, reads/, cal/{name}-cal.ti3) "
-        "are real ink on real paper — keep those; any profile can be rebuilt "
-        "from them later. The quickest big tidy-up is deleting whole runN "
-        "folders you no longer need.")
+        "delete: ChromIQ can recreate all of it. The reports folders are safe "
+        "to delete too, if you don't need the history of your quality checks. "
+        "Your measurements ({name}.ti3, reads/, cal/{name}-cal.ti3) are real "
+        "ink on real paper. Keep those: any profile can be rebuilt from them "
+        "later. The quickest big tidy-up is deleting whole runN folders you no "
+        "longer need.")
 
 
 #: The connector pieces the tree is drawn from. Box-drawing characters rather
@@ -102,19 +102,20 @@ def _structure():
             "ChromIQ's own note of which runs exist and which one you are "
             "working on. Small, and best left alone.")),
         (1, "Where are my files.txt", tr(
-            "This guide, as a plain text file, refreshed whenever the layout "
-            "changes. Yours to read, edit or delete.")),
+            "This guide, as a plain text file, written when the project is made "
+            "and again when you rename it. Yours to read, edit or delete; if it "
+            "is missing, ChromIQ writes it again when you open the project.")),
         (1, "cal/", tr(
             "The optional printer-calibration target and the curves measured "
             "from it, shared by every run in this project.")),
         (2, "chart/", tr(
             "A copy of the calibration chart exactly as it was printed, kept "
-            "from the moment you start measuring it — “Restore Used Chart” "
-            "puts it back.")),
+            "from the moment you start measuring it. “Restore Used Chart” puts "
+            "it back.")),
         (2, "old/", tr(
-            "Earlier calibrations, each in a folder named with its date. "
-            "Making a new calibration chart moves what was here rather than "
-            "deleting it, so you can always go back to one.")),
+            "Earlier measured calibrations, each in a folder named with its "
+            "date. Making a new calibration chart moves what was here rather "
+            "than deleting it, so you can always go back to one.")),
         (2, "exports/", tr(
             "That calibration chart's hand-off files for other programs.")),
         # #182 beta 39 (Knut 5794078008): a calibration's reports live in
@@ -130,7 +131,7 @@ def _structure():
             "the whole project rather than to one run.")),
         (1, "reports/", tr(
             "Measurement reports that cover the whole profile rather than one "
-            "run — see the Measurement Report row in the next section for which "
+            "run. See the Measurement Report row in the next section for which "
             "reports folder a report lands in.")),
         # #182 K28 (Knut, 2026-09-23): where "Delete Selected Report" puts a
         # report that covers several runs of this project.
@@ -142,9 +143,9 @@ def _structure():
             "One folder per profile build. This is where nearly everything "
             "lives.")),
         (2, "run1/", tr(
-            "The first build: its chart, its measurement, its profile. "
-            "run2, run3 … follow the same shape, and the newest is the one "
-            "ChromIQ is working on.")),
+            "The first build: its chart, its measurement, its profile. run2, "
+            "run3 … follow the same shape. ChromIQ works on the one you choose "
+            "under “Profile run”.")),
         (3, "chart/", tr(
             "The copy of the chart this run was measured with, kept the moment "
             "measuring starts. “Restore Used Chart” puts this back.")),
@@ -155,23 +156,24 @@ def _structure():
             "What ChromIQ tells you about this build: quality checks, the "
             "re-measure list, and the dated measurement reports.")),
         (3, "exports/", tr(
-            "This chart's files for other programs — the i1Profiler patch set "
+            "This chart's files for other programs: the i1Profiler patch set "
             "and the plain colour list.")),
         (3, "cache/", tr(
             "Working files from the tools. Always safe to delete: ChromIQ can "
             "make all of it again.")),
         (3, "old/", tr(
-            "Measurements a new chart displaced. Kept rather than deleted, so "
-            "a re-generate can never cost you ink on paper.")),
+            "Measurements, profiles and reports that something newer replaced. "
+            "Kept rather than deleted, so making a chart again can never cost "
+            "you a measurement.")),
         (4, "2026-07-15_103000/", tr(
-            "One displacement, stamped with the moment it happened — so several "
-            "re-generations never overwrite each other's history.")),
+            "One such replacement, in a folder named with the moment it "
+            "happened, so that they never overwrite each other.")),
         (3, "verifications/", tr(
             "Checks of the FINISHED profile, over time. The shared "
             "verification chart lives here, and each check gets its own dated "
             "folder, which is what lets a report show how the profile holds "
             "up, or changes, month after month.")),
-        (4, "2026-07-15_1030/", tr(
+        (4, "2026-07-15_103000/", tr(
             "One dated check: its measurement, and the folders below.")),
         (5, "chart/", tr(
             "A copy of the chart that check was measured with, so its numbers "
@@ -194,7 +196,7 @@ def _structure():
         (4, "exports/", tr(
             "The verification chart's hand-off files for other programs.")),
         (4, "reports/", tr(
-            "Reports that cover SEVERAL of this run's checks at once — the trend "
+            "Reports that cover SEVERAL of this run's checks at once: the trend "
             "across dates, rather than any single one of them.")),
         (4, "old/", tr(
             "Earlier verification charts, archived when the chart was "
@@ -432,15 +434,54 @@ def _folders():
     guide since #127. Six short explanations replace thirty file-by-file
     'safe to delete?' judgments."""
     return [
-        ("runs/run1, run2 …", tr("One folder per profile build; the newest is current. Old runs are your history — delete a whole runN if not needed.")),
+        ("runs/run1, run2 …", tr("One folder per profile build; you choose the "
+                                 "current one under “Profile run”. The other "
+                                 "runs are your history. Delete a whole runN if "
+                                 "you do not need it.")),
         ("runs/runN/reports/", tr("Things ChromIQ tells you about your PROFILING work: quality-check reports, the re-measure list, and the dated measurement reports for the profile build.")),
-        ("runs/runN/verifications/", tr("Checks of a FINISHED profile over time. The shared verification chart lives here, and each check gets its own dated sub-folder (verifications/2026-07-15_1030/ …) holding its measurement, its report, and (in a chart/ folder) a copy of the chart that check was measured with, so the results always stay tied to the sheet they came from. Kept apart from your profiling measurement, so the two never mix: this is what lets the Measurement Report trend how a profile holds up, or changes, month after month. Replacing the verification chart archives the old one to verifications/old/; your dated results stay where they are.")),
-        ("runs/runN/exports/", tr("Files made for use in other programs — the i1Profiler patch set and the plain colour list.")),
-        ("runs/runN/cache/", tr("Temporary working files from the tools. Always safe to delete — ChromIQ can recreate everything in here.")),
+        ("runs/runN/verifications/", tr("Checks of a FINISHED profile over time. "
+                                        "The shared verification chart lives "
+                                        "here, and each check gets its own dated "
+                                        "sub-folder "
+                                        "(verifications/2026-07-15_103000/ …) "
+                                        "holding its measurement, its report, and "
+                                        "(in a chart/ folder) a copy of the chart "
+                                        "that check was measured with, so the "
+                                        "results always stay tied to the sheet "
+                                        "they came from. Kept apart from your "
+                                        "profiling measurement, so the two never "
+                                        "mix: this is what lets the Measurement "
+                                        "Report trend how a profile holds up, or "
+                                        "changes, month after month. Replacing "
+                                        "the verification chart archives the old "
+                                        "one to verifications/old/; your dated "
+                                        "results stay where they are.")),
+        ("runs/runN/exports/", tr("Files made for use in other programs: the "
+                                  "i1Profiler patch set and the plain colour "
+                                  "list.")),
+        ("runs/runN/cache/", tr("Temporary working files from the tools. Always "
+                                "safe to delete: ChromIQ can recreate "
+                                "everything in here.")),
         ("runs/runN/reads/", tr("Your individual readings when you measure a chart more than once to average.")),
-        ("cal/", tr("The optional printer-calibration target and its curves, shared by every run of this project. A project can contain this folder even when calibration options are switched off in Preferences — nothing is using it then, your charts and profiles are built without it, and switching calibration options back on makes it available again exactly as you left it. Nothing needs deleting.")),
+        ("cal/", tr("The optional printer-calibration target and its curves, "
+                    "shared by every run of this project. A project can contain "
+                    "this folder even when calibration options are switched off "
+                    "in Preferences. Nothing is using it then: your charts and "
+                    "profiles are built without it, and switching calibration "
+                    "options back on makes it available again exactly as you "
+                    "left it. Nothing needs deleting.")),
         ("cal/chart/", tr("A copy of the calibration chart exactly as it was printed, kept from the moment you start measuring it. “Restore Used Chart” puts this back, so you can reprint the sheet or read it again even after the chart has been regenerated.")),
-        ("cal/old/", tr("Earlier calibrations. Once a calibration has been measured, making a new calibration chart moves it here into a folder named with the date rather than deleting it, so an earlier .cal can always be read back — which is also what printcal's “Re-calibrate” and “Verify” modes compare against. A chart you never measured is replaced instead, in the same way a profile run's chart is. Each run also records which calibration it was built with, so ChromIQ can tell you which of them a given profile came from; runs made before ChromIQ started recording that simply say it is unknown.")),
+        ("cal/old/", tr("Earlier calibrations. Once a calibration has been "
+                        "measured, making a new calibration chart moves it here "
+                        "into a folder named with the date rather than deleting "
+                        "it, so an earlier .cal can always be read back. That "
+                        "is also what printcal's “Re-calibrate” and “Verify” "
+                        "modes compare against. A chart you never measured is "
+                        "replaced instead, in the same way a profile run's "
+                        "chart is. Each run also records which calibration it "
+                        "was built with, so ChromIQ can tell you which of them "
+                        "a given profile came from; runs made before ChromIQ "
+                        "started recording that simply say it is unknown.")),
         ("cal/reports/", tr("The measurement reports of this project's calibration (Run type Calibration). “Delete Selected Report” moves one to cal/reports/old/<date>/.")),
         ("exports/", tr("Files made for other programs from the Tools menu (project-wide, not tied to one run).")),
         ("runs/runN/verifications/<date>/reports/old/", tr("Earlier versions of that dated check's reports, each in a folder named with the moment it happened. An Update keeps the version it replaces here, and \u201cDelete Selected Report\u201d moves a report here rather than deleting it. A report of one date that an Update widened to more dates leaves its old file here too. The current report keeps its own name.")),
@@ -457,13 +498,13 @@ def _features():
     return [
         (tr("Create Chart"),
          tr("Your settings (or a loaded patch set / preset)"),
-         tr("{name}.ti1, {name}.ti2, {name}.channels.json, {name}.strips.json, "
-            "{name}_01.tif …; optional {name}.pdf; the exports/ sidecars")),
+         tr("{name}.ti1, {name}.ti2, {name}.channels.json, {name}_01.tif …; "
+            "optional {name}.pdf; the exports/ sidecars")),
         (tr("Print Chart"),
          tr("{name}_01.tif … (the chart pages)"),
-         tr("{name}.ps (only on the PostScript print path)")),
+         tr("{name}.print.json, the print record (see below)")),
         (tr("Measure (profiling)"),
-         tr("{name}.ti2 (+ {name}.strips.json / .channels.json for the preview)"),
+         tr("{name}.ti2 (+ {name}.channels.json for the preview)"),
          tr("{name}.ti3; reads/readN.ti3 when averaging; "
             "reports/report_*.json when a measurement report is saved; plus "
             "chart/, a copy of the chart this run was measured with, saved the "
@@ -472,7 +513,7 @@ def _features():
          tr("{name}-verify.ti2 (the shared verification chart, printed through "
             "the profile)"),
          tr("verifications/<date>/{name}-verify.ti3 and its "
-            "verifications/<date>/reports/report_*.json — one dated check, kept "
+            "verifications/<date>/reports/report_*.json: one dated check, kept "
             "as history and never built into a profile; plus "
             "verifications/<date>/chart/, a copy of the chart that check was "
             "measured with, saved the moment the measurement starts")),
@@ -502,10 +543,10 @@ def _features():
          # 4.3.100: profcheck needs the chart printed unconverted, like a
          # profiling chart; a sheet printed through the profile is meaningless
          # here (tests/test_4400_verify_help_prints_like_a_profiling_chart.py)
-         tr("{name}.icc and the measurement of a separate chart printed the same "
-            "way as a profiling chart (colour management off, no profile "
-            "applied), for example a verification {name}-verify.ti3 printed "
-            "with “Raw” (no profile)"),
+         tr("{name}.icc and the measurement of a separate chart printed the "
+            "same way as a profiling chart (with no profile), for example a "
+            "verification {name}-verify.ti3 printed with “{raw}”").format(
+                name="{name}", raw=tr("Raw — no profile")),
          tr("reports/Verify_Profile_N_{name}.txt")
          + " " + tr("(beside the measurement when it is not in a ChromIQ project)")),
         (tr("Verify against reference (Tools)"),
@@ -847,8 +888,12 @@ def _rows(turned: "bool | None" = None):
     if turned is None:
         turned = turned_rows_wanted()
     _exports = [
-        ("{name}-colours.txt", "runs/runN/exports", tr("The chart's colours as a plain hex list (RGB charts). Can be pasted back into the New-chart dialog."), tr("Create Chart (best-effort)")),
-        ("{name}-i1profiler.txt / .pxf", "runs/runN/exports", tr("The patch set in i1Profiler's formats, for measuring with an i1iSis in i1Profiler."), tr("Create Chart (best-effort)")),
+        ("{name}-colours.txt", "runs/runN/exports", tr("The chart's colours as a plain hex list "
+                                                       "(RGB charts). You can paste it into the "
+                                                       "“New patch set” window later."), tr("Create Chart (best-effort)")),
+        ("{name}-i1profiler.txt / .pxf", "runs/runN/exports", tr(
+            "The patch set in i1Profiler's formats, for measuring the chart in "
+            "i1Profiler, for example with an i1iSis."), tr("Create Chart (best-effort)")),
     ]
     if turned:
         _exports += _turned_rows()
@@ -893,23 +938,44 @@ def _rows(turned: "bool | None" = None):
     return [
         (tr("The three files that matter"), [
             ("{name}_01.tif, {name}_02.tif …", "runs/runN", tr("The printable chart pages. Print these."), tr("Create Chart")),
-            ("{name}.ti3", "runs/runN", tr("Your measurements — the file the profile is built from. Keep it; any profile can be rebuilt later."), tr("Measure tab (on completion)")),
-            ("{name}.icc", "runs/runN", tr("Your finished ICC profile — the file you install or share."), tr("Build Profile tab")),
+            ("{name}.ti3", "runs/runN", tr("Your measurements: the file the profile "
+                                           "is built from. Keep it; any profile can "
+                                           "be rebuilt later."), tr("Measure tab (on completion)")),
+            ("{name}.icc", "runs/runN", tr("Your finished ICC profile: the file you "
+                                           "install or share."), tr("Build Profile tab")),
         ]),
         (tr("The working files of a chart (run folder, top level)"), [
             ("{name}.ti1", "runs/runN", tr("The list of patch colours (the recipe, before it's laid out on paper)."), tr("Create Chart (targen / generators)")),
             ("{name}.ti2", "runs/runN", tr("The laid-out chart: which colour sits where. Measuring needs it."), tr("Create Chart")),
-            ("{name}.channels.json", "runs/runN", tr("Records the ink channels and (for engine charts) the exact layout + recipe, so reopening restores everything."), tr("Create Chart")),
-            ("{name}.strips.json", "runs/runN", tr("Exact per-strip and per-patch pixel positions, used by the Measure preview (arrow, click-to-jump, split patches)."), tr("Create Chart (engine)")),
-            ("{name}.pdf", "runs/runN", tr("The chart as a vector PDF — only when “Also export a PDF” is ticked."), tr("Create Chart")),
-            ("{name}.ps", "runs/runN", tr("A PostScript copy for printing (bypasses colour management)."), tr("Print Chart")),
+            ("{name}.channels.json", "runs/runN", tr("Records the ink channels. For a chart "
+                                                     "from ChromIQ's layout engine it also "
+                                                     "holds all its settings and the exact "
+                                                     "place of every strip and patch, so that "
+                                                     "reopening restores everything and the "
+                                                     "Measure preview can show the arrow, the "
+                                                     "split patches and the strip you click."), tr("Create Chart")),
+            ("{name}.strips.json", "runs/runN", tr("The place of every strip and patch, if "
+                                                   "this file is there at all. Newer charts "
+                                                   "keep it in {name}.channels.json."), tr("Create Chart (engine)")),
+            ("{name}.pdf", "runs/runN", tr("The chart as a vector PDF, only when "
+                                           "“Also export a PDF” is ticked."), tr("Create Chart")),
+            ("{name}.ps", "runs/runN", tr("The chart as a PostScript file, if an "
+                                          "older project holds one. ChromIQ prints "
+                                          "from the page images and does not need "
+                                          "it."), tr("Print Chart")),
             ("{name}.cht / .cie", "runs/runN", tr("The recognition template + reference values for reading a scanned or photographed chart. They stay next to the chart so the scanner tool finds them."), tr("Create scanner/camera target")),
         ]),
-        (tr("reports/ — things ChromIQ tells you"), [
-            ("Quality_Check_1_{name}.txt", "runs/runN/reports", tr("A readable quality report — grade, explanation, worst strips, full output. Numbered so checks don't overwrite each other."), tr("Check & Refine")),
+        (tr("reports/: things ChromIQ tells you"), [
+            ("Quality_Check_1_{name}.txt", "runs/runN/reports", tr(
+                "A readable quality report: grade, explanation, worst strips, "
+                "full output. Numbered so checks don't overwrite each other."), tr("Check & Refine")),
             ("Refine_Strips_N_{name}.txt", "runs/runN/reports", tr("The list of strips to re-measure after a check; the guided refinement reads it back."), tr("Check & Refine")),
-            ("Verify_Profile_1_{name}.txt", "runs/runN/reports", tr("A readable report from “Verify a profile” — verdict, scores, full output. Numbered so repeated checks keep a history."), tr("Verify a profile (Tools)")),
-            ("Verify_Reference_1_{name}.txt", "runs/runN/reports", tr("A readable report from “Verify against reference” — result summary and full output."), tr("Verify against reference (Tools)")),
+            ("Verify_Profile_1_{name}.txt", "runs/runN/reports", tr(
+                "A readable report from “Verify a profile”: verdict, scores, "
+                "full output. Numbered so repeated checks keep a history."), tr("Verify a profile (Tools)")),
+            ("Verify_Reference_1_{name}.txt", "runs/runN/reports", tr(
+                "A readable report from “Verify against reference”: result "
+                "summary and full output."), tr("Verify against reference (Tools)")),
             # #182 B1/B2 and Knut 5950106034 (2026-10-02).
             (tr("Measurement inspection") + " - {name} - <date_time>.txt", "runs/runN/reports", tr("Saved by Tools \u25b8 Inspect a measurement when you press \u201cSave inspection\u2026\u201d."), tr("Inspect a measurement (Tools)")),
             (tr("Profile inspection") + " - {name} - <date_time>.txt", "runs/runN/reports", tr("The text of Tools \u25b8 Inspect a profile, saved the same way. For a profile in the system's profile folders the save window opens in your ChromIQ folder."), tr("Inspect a profile (Tools)")),
@@ -925,12 +991,15 @@ def _rows(turned: "bool | None" = None):
             # Report function's files and folders?"* (#130, 2026-07-30). He is
             # right: the diagram should show the folders, and the rule for
             # choosing between them belongs with the tool that applies it.
-            ("<report title> - <date_time>.pdf", "reports/ — the one that matches the report's scope", tr("A printable PDF of a measurement report, written when you press “Save report as PDF”. Its name is the report's own title, which you set in Preferences → Reports, followed by the moment it was written. It is filed with whatever the report covers, whichever window it was made in, so a report always sits beside the measurements it describes: ONE PROFILING RUN goes in that run's reports folder (runs/runN/reports/). ONE DATED CHECK goes in that date's own folder (runs/runN/verifications/<date>/reports/). SEVERAL CHECKS OF ONE RUN (the trend across dates) go in runs/runN/verifications/reports/. SEVERAL RUNS, or the whole profile, go in the project's own reports folder next to runs/. A CALIBRATION goes in cal/reports/. SEVERAL PROJECTS go in the reports folder beside them, or in your ChromIQ folder's when they are not side by side. A file from outside a project gets a reports folder beside it."), tr("Measurement Report tool")),
+            ("<report title> - <date_time>.pdf", "reports/ (the one that matches the "
+                                                 "report's scope)", tr("A printable PDF of a measurement report, written when you press “Save report as PDF”. Its name is the report's own title, which you set in Preferences → Reports, followed by the moment it was written. It is filed with whatever the report covers, whichever window it was made in, so a report always sits beside the measurements it describes: ONE PROFILING RUN goes in that run's reports folder (runs/runN/reports/). ONE DATED CHECK goes in that date's own folder (runs/runN/verifications/<date>/reports/). SEVERAL CHECKS OF ONE RUN (the trend across dates) go in runs/runN/verifications/reports/. SEVERAL RUNS, or the whole profile, go in the project's own reports folder next to runs/. A CALIBRATION goes in cal/reports/. SEVERAL PROJECTS go in the reports folder beside them, or in your ChromIQ folder's when they are not side by side. A file from outside a project gets a reports folder beside it."), tr("Measurement Report tool")),
         ]),
-        (tr("exports/ — files for other programs"), _exports),
-        (tr("cache/ — temporary tool files (always safe to delete)"), [
+        (tr("exports/: files for other programs"), _exports),
+        (tr("cache/: temporary tool files (always safe to delete)"), [
             ("*-patchbox.cht, *-sample.cht", "runs/runN/cache", tr("Prepared working copies of the recognition template the scanner tool reads instead of your original."), tr("Scanner/camera profiling")),
-            ("*-diag.tif", "runs/runN/cache", tr("A diagnostic image showing where the tool found each patch — handy if recognition went wrong."), tr("Scanner/camera profiling")),
+            ("*-diag.tif", "runs/runN/cache", tr("A diagnostic image showing where the "
+                                                 "tool found each patch, handy if "
+                                                 "recognition went wrong."), tr("Scanner/camera profiling")),
         ]),
         (tr("Measuring, refining and verification"), [
             ("reads/read1.ti3, read2.ti3 …", "runs/runN/reads", tr("Individual readings when you use “Measure again to average”; averaged back into {name}.ti3 when you finish."), tr("Measure tab")),
@@ -943,10 +1012,32 @@ def _rows(turned: "bool | None" = None):
                                                "work with a calibration."), tr("Build Profile")),
             ("{name}.x3d.html + x3dom.css / x3dom.js", "runs/runN", tr("The 3D difference map Check & Refine writes when \u201cCreate X3DOM 3D visualisation (-w)\u201d is ticked, next to the measurement it checked (the three files reference each other)."), tr("Check & Refine")),
         ]),
-        (tr("Verification runs — checking a finished profile over time"), [
-            ("{name}-verify.ti1 / .ti2 / .cht …", "runs/runN/verifications", tr("The shared verification chart for this profile — usually smaller than the profiling chart (one page is plenty). You make it once on the Create Chart tab with Run type = Verification, and every future check reuses it, so results always compare like with like."), tr("Create Chart (Run type = Verification)")),
-            ("{name}.ti1 / .ti2 / .channels.json …", "runs/runN/chart", tr("A copy of the chart this profile run was measured with, kept so the measurement always describes a chart you still have. ChromIQ saves it automatically the moment a measurement starts. If you later change or re-create the chart, the “Restore Used Chart” button beside the Profile run brings this one back — your measurement is never touched. Only the chart's own files are copied: never the measurement, the profile or ChromIQ's own book-keeping."), tr("Measure tab (Run type = Profiling)")),
-            ("{name}-verify.ti1 / .ti2 / .channels.json …", "runs/runN/verifications/<date>/chart", tr("A copy of the verification chart this dated check was measured with, kept so the results always describe a chart you still have. ChromIQ saves it automatically the moment a verification measurement starts. If you later change the verification chart, the “Restore Used Chart” button beside the Verification date puts this one back — your measurements are never touched. Page images are rebuilt from these files, and are stored here as well when the chart carries no layout recipe to rebuild them from."), tr("Measure tab (Run type = Verification)")),
+        (tr("Verification runs: checking a finished profile over time"), [
+            ("{name}-verify.ti1 / .ti2 / .cht …", "runs/runN/verifications", tr(
+                "The shared verification chart for this profile, usually "
+                "smaller than the profiling chart (one page is plenty). You "
+                "make it once on the Create Chart tab with Run type = "
+                "Verification, and every future check reuses it, so results "
+                "always compare like with like."), tr("Create Chart (Run type = Verification)")),
+            ("{name}.ti1 / .ti2 / .channels.json …", "runs/runN/chart", tr(
+                "A copy of the chart this profile run was measured with, kept "
+                "so the measurement always describes a chart you still have. "
+                "ChromIQ saves it automatically the moment a measurement "
+                "starts. If you later change or re-create the chart, the "
+                "“Restore Used Chart” button beside the Profile run brings this "
+                "one back: your measurement is never touched. Only the chart's "
+                "own files are copied: never the measurement, the profile or "
+                "ChromIQ's own book-keeping."), tr("Measure tab (Run type = Profiling)")),
+            ("{name}-verify.ti1 / .ti2 / .channels.json …", "runs/runN/verifications/<date>/chart", tr(
+                "A copy of the verification chart this dated check was measured "
+                "with, kept so the results always describe a chart you still "
+                "have. ChromIQ saves it automatically the moment a verification "
+                "measurement starts. If you later change the verification "
+                "chart, the “Restore Used Chart” button beside the Verification "
+                "date puts this one back: your measurements are never touched. "
+                "Page images are rebuilt from these files, and are stored here "
+                "as well when the chart carries no layout recipe to rebuild "
+                "them from."), tr("Measure tab (Run type = Verification)")),
             ("Quality_Check_N_{name}-verify.txt, Refine_Strips_N_{name}-verify.txt", "runs/runN/verifications/<date>/reports", tr("Check & Refine's report on that dated check (Run type Verification) and its list of strips to re-read. Numbered so checks don't overwrite each other."), tr("Check & Refine (Run type = Verification)")),
             ("{name}-verify.ti3", "runs/runN/verifications/<date>", tr("One dated verification measurement: the verification chart printed THROUGH the profile (colour management ON) and measured, to see how accurate the profile still is. Each check lands in its own date-stamped folder, so nothing is overwritten. Tagged internally so it never builds a profile and never mixes with your profiling measurement."), tr("Measure tab (Run type = Verification)")),
             ("{name}-verify.control-strip.json", "runs/runN/verifications", tr("The chart's own declaration of which patches stand in for a printing control strip, written beside the chart the moment a verification chart is generated. It is what lets a report fill the three control-strip rows of its limit set instead of marking them N-A, and it is written ONLY beside a verification chart, never beside a profiling one. It travels into each dated check's chart/ copy, comes back with “Restore Used Chart”, and is archived and deleted with the chart it belongs to."), tr("Create Chart (Run type = Verification)")),
@@ -958,7 +1049,15 @@ def _rows(turned: "bool | None" = None):
           if beta_rows else []),
         (tr("Standards, limits and reference data, outside your projects"), [
             ("iso12647.json", "compliance/ (ChromIQ's settings folder)", tr("Your own ISO 12647-7 and 12647-8 limit values, if you hold a copy of the standards and typed them in. A number in it takes the place of the value ChromIQ ships for that row; a row that standard puts no limit on reads “–” in the Report limits table, and the file does not change that. Put it in place from the Report limits window, under “Reference values…”, which also writes you an empty template to fill in. Deleting it puts back what ChromIQ ships and changes nothing else."), tr("Reference values window")),
-            ("FOGRA39 … FOGRA60, SOURCE.json", "(inside the ChromIQ application)", tr("The eleven Fogra reference sets ChromIQ ships, named FOGRA39_MW3_Subset.txt through FOGRA60_MW3_Subset.txt: tables of the colours a named printing condition aims for. SOURCE.json records where each one came from, the terms it travels under, and its checksum, which is re-read on every run so “distributed unmodified” is checkable rather than promised. These are reference data, not limits: a reference says what a colour should BE, a limit set says how far off it may be."), tr("Bundled with ChromIQ")),
+            ("FOGRA39 … FOGRA60, SOURCE.json", "(inside the ChromIQ application)", tr(
+                "The eleven Fogra reference sets ChromIQ ships, named "
+                "FOGRA39_MW3_Subset.txt through FOGRA60_MW3_Subset.txt: tables "
+                "of the colours a named printing condition aims for. "
+                "SOURCE.json records where each one came from, the terms it "
+                "travels under, and its checksum, with which ChromIQ checks "
+                "that the file is unchanged. These are reference data, not "
+                "limits: a reference says what a colour should BE, a limit set "
+                "says how far off it may be."), tr("Bundled with ChromIQ")),
             ("FOGRAxx.txt, SUPPLIED.json", "reference_sets/ (ChromIQ's settings folder)", tr("Your own copies of reference data, which ChromIQ prefers over the shipped ones, set by set. It stores each file under its own name for the set rather than the name of the file you picked, and SUPPLIED.json records where it came from, when, and its checksum. This is how a set published after your copy of ChromIQ reaches it without waiting for an update. “Stop using it” removes ChromIQ's copy; your original download is never touched."), tr("Reference values window")),
         ]),
         (tr("Project-level files and folders"), [
@@ -966,8 +1065,16 @@ def _rows(turned: "bool | None" = None):
             ("meta.json", "runs/runN", tr("Remembers the run's settings so reopening restores them."), tr("Each run")),
             ("cal/{name}-cal.*", "cal", tr("The calibration chart, its measurement (-cal.ti3) and curves (-cal.cal); the chart's own exports live in cal/exports."), tr("Calibration workflow")),
             ("exports/{name}-i1profiler.*", "exports", tr("i1Profiler exports made from the Tools menu."), tr("Tools menu")),
-            ("Where are my files.txt", "(project root)", tr("This guide as a text file, updated when the folder layout changes. Edit or delete freely."), tr("Created on first use")),
-            ("scanner-test-targets/", "(output folder)", tr("Next to your projects: every standard scanner target's layout file (.cht), yours to inspect or tweak — ChromIQ prefers the files here over its built-in copies, puts missing ones back, and never overwrites your edits. Demo scans land here too."), tr("Scanner/camera profiling")),
+            ("Where are my files.txt", "(project root)", tr("This guide as a text file, written again "
+                                                            "when you rename the project. Edit or "
+                                                            "delete it freely."), tr("Created on first use")),
+            ("scanner-test-targets/", "(output folder)", tr("Next to your projects: every standard "
+                                                            "scanner target's layout file (.cht), "
+                                                            "yours to inspect or tweak. ChromIQ "
+                                                            "prefers the files here over its built-in "
+                                                            "copies, puts missing ones back, and "
+                                                            "never overwrites your edits. Demo scans "
+                                                            "land here too."), tr("Scanner/camera profiling")),
         ]),
     ]
 
