@@ -1950,7 +1950,8 @@ class I1ProfilerToTi3Dialog(_ToolDialogBase):
             # converts nothing.
             from ui.dialogs.cxf_condition_dialog import choose_cxf_condition
             condition = choose_cxf_condition(
-                self, self._txt, log=self._log.appendPlainText)
+                self, self._txt, log=self._log.appendPlainText,
+                accent=self._accent)
             if condition is None:
                 self._finish(False)
                 return

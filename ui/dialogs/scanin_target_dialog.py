@@ -576,7 +576,8 @@ class ScaninTargetDialog(_ToolDialogBase):
             # Which readings of a CxF (4.3.23, M-IMPORT-CXF-CONDITION).
             from ui.dialogs.cxf_condition_dialog import choose_cxf_condition
             condition = choose_cxf_condition(
-                self, self._meas_path, log=self._log.appendPlainText)
+                self, self._meas_path, log=self._log.appendPlainText,
+                accent=SPEC_GREEN)
             if condition is None:
                 self._finish(False)
                 return
