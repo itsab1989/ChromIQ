@@ -514,8 +514,11 @@ class DeviceLinkDialog(_ToolDialogBase):
         self._detail_spin.setSuffix(" %")
         self._detail_spin.setFixedWidth(78)
         self._detail_spin.setToolTip(
-            tr("Exact popularity filter: 0 keeps every colour; a lower value "
-               "favours the main colours' saturation."))
+            tr("How many of the picture's colours count, in percent, starting "
+               "with the most frequent ones. 0 switches this off, so every "
+               "colour counts. Otherwise: the lower the number, the more the "
+               "link is made for the most frequent colours, which then stay "
+               "stronger."))
         detail_row.addWidget(self._detail_spin)
         detail_row.addWidget(self._tip(
             tr("Image-gamut detail"),

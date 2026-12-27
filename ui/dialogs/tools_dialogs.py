@@ -1252,8 +1252,8 @@ class MergeMeasurementsDialog(_ToolDialogBase):
         self._refresh()
 
     def _build_inputs(self) -> None:
-        self._primary_lbl = QLabel(tr("Primary measurement (.ti3), its header "
-                                      "is kept:"), self)
+        self._primary_lbl = QLabel(tr("Primary measurement (.ti3; its header is "
+                                      "kept):"), self)
         self._content.addWidget(self._primary_lbl)
         row = QHBoxLayout()
         self._primary_field = QLineEdit(self)
@@ -1267,7 +1267,7 @@ class MergeMeasurementsDialog(_ToolDialogBase):
                                             self._use_primary)
 
         self._additional_lbl = QLabel(
-            tr("Additional measurements (.ti3), their patches are appended:"), self
+            tr("Additional measurements (.ti3; their patches are appended):"), self
         )
         self._content.addWidget(self._additional_lbl)
 
@@ -2232,24 +2232,28 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
         "paper physically can't reproduce, so they stop dominating the score.\n\n"
         "It's a quick way to sanity-check a profile, compare one paper or ink "
         "batch against another, or keep an eye on how a printer changes over time, "
-        "all without building anything."))
-    MIN_WIDTH   = 660
-    DESCRIPTION = (
-        tr("Compare a measured chart against a set of expected colour values "
-           "and report the colour error (ΔE) per patch, without building a "
-           "profile. Use this to check how closely a print matches known target "
-           "values, e.g. a profile-evaluation target someone shared with you.\n"
-           "\n"
-           "Load a reference file, or paste the expected values, one patch per "
-           "line. Pick your measured .ti3, and optionally the chart's .ti1/.ti2 "
-           "so the patch count is cross-checked. ChromIQ then runs Argyll's "
-           "colverify.\n\n"
-           "Which value belongs to which patch: a reference file with patch "
+        "all without building anything.")
+        # behind the icon, not in the window: there it pushed the last row of
+        # the form out of sight (4.3.132)
+        + "\n\n" +
+        tr("**Which value belongs to which patch:** a reference file with patch "
            "numbers is matched by those numbers. Pasted values must stand in "
            "the order of the patch numbers, as in the chart's .ti1 file. That "
            "is usually not the order on the printed sheet, because the patches "
            "are shuffled there. A reference file without patch numbers is "
-           "matched line by line with your measurement file.")
+           "matched line by line with your measurement file."))
+    MIN_WIDTH   = 660
+    DESCRIPTION = (
+        tr("Compare a measured chart against a set of expected colour values "
+           "and report the colour error (ΔE) per patch, without building a "
+           "profile. If you only want to know how good your own profile is, use "
+           "“Verify a profile (independent check)” instead. Use this to check "
+           "how closely a print matches known target values, e.g. a "
+           "profile-evaluation target someone shared with you.\n\n"
+           "Load a reference file, or paste the expected values, one patch per "
+           "line. Pick your measured .ti3, and optionally the chart's .ti1/.ti2 "
+           "so that ChromIQ can check the number of patches. ArgyllCMS (its "
+           "program colverify) then works out the differences.")
     )
 
     def __init__(self, runner: "ArgyllRunner", settings: "AppSettings", parent: QWidget | None = None) -> None:
@@ -2371,7 +2375,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
         prof_row = QHBoxLayout()
         prof_row.addWidget(
             QLabel(
-                tr("Your profile (.icc), optional, skips reference colours this "
+                tr("Your profile (.icc, optional). Skips reference colours this "
                    "paper can't print:"), self
             )
         )
@@ -2826,14 +2830,13 @@ class VerifyProfileDialog(_ToolDialogBase):
     HELP = (
         tr("This is the most honest way to answer “is my profile any good?”.\n"
            "\n"
-           "Why a separate chart? When you build a profile, it is tuned to the "
-           "exact patches you measured, so checking it against those same "
+           "**Why a separate chart?** When you build a profile, it is tuned to "
+           "the exact patches you measured, so checking it against those same "
            "patches almost always looks great, even if the profile is weak "
            "elsewhere. Printing and measuring a different chart and checking "
            "the profile against that is a real test: the profile has to predict "
-           "colours it was never trained on. Colour managers call this a "
-           "round-trip or cross-check.\n\n"
-           "How to do it:\n\n"
+           "colours it was never trained on.\n\n"
+           "**How to do it:**\n\n"
            "1. In ChromIQ, create a small chart (a few hundred patches is "
            "plenty) that is different from the one you built the profile with. "
            "The Create Chart tab can make one for you.\n"
@@ -2846,7 +2849,7 @@ class VerifyProfileDialog(_ToolDialogBase):
            "you a .ti3 measurement file.\n"
            "3. Come back here, pick that profile and that measurement, and "
            "click Verify profile.\n\n"
-           "Why no profile when printing? This check sends each patch's own "
+           "**Why no profile when printing?** This check sends each patch's own "
            "colour values through the profile and compares the answer with what "
            "you measured. If the chart was printed through the profile, the "
            "printer received different values, and the numbers would mean "

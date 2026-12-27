@@ -146,15 +146,17 @@ _HELP = tr(
     "• Gamut fit shows your image's colours as a 3D shape sitting inside your "
     "printer's colour space, so you can see exactly where, and how far, colours "
     "fall outside it.\n\n"
+    "**If unsure:** keep the settings as they are. Only for a picture from an "
+    "iPhone, choose “Display P3” under “Colour space”.\n\n"
     "**The settings, in plain terms:**\n"
     "• Colour space: how the numbers in your image should be read. “Embedded” "
     "trusts the profile saved inside the file, which is right for most "
     "pictures. For a picture from an iPhone, choose “Display P3” (the ⓘ beside "
     "the setting says why). Pick “Other ICC profile…” to choose your own.\n"
-    "• Intent: how colours the printer can't reproduce are handled. Relative "
-    "colorimetric (the default) keeps everything else accurate and is what the "
-    "out-of-gamut check relies on; Perceptual gently squeezes the whole image "
-    "to fit.\n"
+    "• Intent: what happens to colours your printer cannot print. Relative "
+    "colorimetric (the default) keeps the colours it can print as they are, and "
+    "the out-of-gamut check relies on it. Perceptual squeezes all colours of "
+    "the picture a little, so that they fit.\n"
     "• Simulate paper white: shows the paper's real, often slightly warm white "
     "instead of bright screen white, for a more honest preview.\n"
     "• Monitor profile: set this to your display's own profile for a truer "
@@ -422,7 +424,10 @@ class SoftproofDialog(QDialog):
         grid.addWidget(self._source_combo, 0, 1)
         grid.addWidget(TooltipButton(
             tr("Soft-proof options"),
-            tr("Colour space: how the image's RGB numbers should be "
+            tr("**If unsure:** leave “Colour space” on “Embedded” (for a "
+               "picture from an iPhone: “Display P3”) and “Intent” on Relative "
+               "colorimetric.\n\n"
+               "**Colour space:** how the image's RGB numbers should be "
                "interpreted. “Embedded” uses the profile stored in the image "
                "(falling back to sRGB if there is none or it's ICC v4). "
                "Pictures from the web and from many phones are sRGB, and "
@@ -432,11 +437,12 @@ class SoftproofDialog(QDialog):
                "so in the line at the bottom left, and strong colours look "
                "duller than they are. Choose “Display P3” for such a picture.\n"
                "\n"
-               "Intent: how out-of-gamut colours are handled when mapping to "
-               "the printer. Relative colorimetric (recommended) keeps in-gamut "
-               "colours exact and clips the rest to the gamut boundary, which "
-               "is what the out-of-gamut detection relies on. Perceptual "
-               "compresses the whole image to fit."),
+               "**Intent:** what happens to colours your printer cannot print. "
+               "Relative colorimetric (recommended) keeps the colours it can "
+               "print as they are, and moves the others to the nearest colour "
+               "it can print. The out-of-gamut figure relies on this. "
+               "Perceptual squeezes all colours of the picture a little, so "
+               "that they fit."),
             self, min_width=520, color=self._pal()["accent"]), 0, 2)
 
         int_lbl = QLabel(tr("Intent:"), self)

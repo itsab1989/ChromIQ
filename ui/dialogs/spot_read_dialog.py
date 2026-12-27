@@ -350,20 +350,21 @@ _CONDITION_HELP = tr(
 _HELP = tr(
     "Read individual colour patches with your measuring instrument, off any "
     "material: printed sheets, fabric or paint chips.\n\n"
-    "Click Start session, calibrate the instrument if prompted, then place it "
-    "on a colour and click Take reading, or press the button on the instrument "
-    "itself, which does the same thing. Each reading is added to the table with "
-    "its L*a*b* value and an approximate on-screen colour. Save writes a CSV "
-    "(for a spreadsheet) and an Argyll .ti3 (for other tools).\n\n"
-    "For the colours of a screen, set Mode to Emissive (display); the "
+    "Click “Start session”, calibrate the instrument if prompted, then place it "
+    "on a colour and click “Take reading”, or press the button on the "
+    "instrument itself, which does the same thing. Each reading is added to the "
+    "table with its L*a*b* value and an approximate on-screen colour. “Save” "
+    "writes a CSV (for a spreadsheet) and an Argyll .ti3 (for other tools).\n\n"
+    "For the colours of a screen, set “Mode” to “Emissive (display)”; the "
     "instrument must be able to measure light.\n\n"
-    "With Mode set to Ambient (light), the window measures the light instead: "
-    "each light reading shows its brightness in lux and, where the instrument "
-    "can tell, its colour temperature, in a list of its own. Save writes light "
-    "readings as a CSV file of their own only, never as a .ti3.\n\n"
+    "With “Mode” set to “Ambient (light)”, the window measures the light "
+    "instead: each light reading shows its brightness in lux and, where the "
+    "instrument can tell, its colour temperature, in a list of its own. “Save” "
+    "writes light readings as a CSV file of their own only, never as a .ti3.\n"
+    "\n"
     "If a reading comes out inconsistent (usually because the instrument moved "
     "while it was measuring), it is discarded and the status line says so. "
-    "Click Take reading to clear that and measure again; the instrument's own "
+    "Click “Take reading” to clear that and measure again; the instrument's own "
     "button cannot clear it."
 ) + "\n\n" + tr(
     # 4.3.113: the homemade diffuser, its own paragraph (so the text above
@@ -589,6 +590,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             tr("Ticking this asks ArgyllCMS to start measuring without the "
                "white tile calibration that normally comes first. ChromIQ "
                "passes it on as the -N option.\n\n"
+               "**If unsure:** leave it unticked. Calibrating takes a few "
+               "seconds and is never the wrong thing to do.\n\n"
                "It is a request, not a command. ArgyllCMS skips the calibration "
                "only where the instrument allows it, and several do not: a "
                "ColorMunki or i1Studio will usually still ask the first time "
@@ -599,9 +602,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
                "instrument is calibrated, it stays calibrated for a while, so "
                "if you stop a session and start another one shortly after, "
                "ticking this lets you go straight to reading instead of "
-               "calibrating again.\n\n"
-               "If you are unsure, leave it unticked. Calibrating takes a few "
-               "seconds and is never the wrong thing to do."),
+               "calibrating again."),
             self, color=_ACCENT))
         controls.addStretch(1)
         outer.addLayout(controls)

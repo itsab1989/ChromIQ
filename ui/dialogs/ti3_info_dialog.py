@@ -243,17 +243,20 @@ class Ti3InfoDialog(QDialog):
         mode_row.setSpacing(10)
         mode_lbl = QLabel(tr("Mode:"), self)
         mode_tip = tr(
-            "Choose how to read this measurement: ChromIQ can't tell from the "
-            "file alone, so you decide:\n\n"
-            "• Inspect (raw chart): the chart was printed without a profile, "
-            "the normal profiling chart. The figures describe what your "
-            "paper-and-ink can do and the printer's uncorrected character.\n\n"
-            "• Verify (managed print): the chart was printed THROUGH a profile. "
-            "The greys are re-read as the cast left over AFTER correction, and "
-            "you can attach the profile or a reference to score colour "
-            "accuracy.\n\n"
-            "What it can't do: it can't judge accuracy in Verify mode without a "
-            "profile or reference attached: it can only show the residual cast.")
+            "How was this chart printed? ChromIQ cannot tell from the file, so "
+            "please choose.\n\n"
+            "**If unsure:** a chart you made to build a profile is “Inspect "
+            "(raw chart)”.\n\n"
+            "• **Inspect (raw chart):** the chart was printed without a "
+            "profile, as a profiling chart normally is. The figures show what "
+            "your paper and ink can do, and how the printer behaves without "
+            "correction.\n\n"
+            "• **Verify (managed print):** the chart was printed through a "
+            "profile. The greys then show the tint that is left after the "
+            "correction.\n\n"
+            "In Verify, attach a profile or a reference as well. Without one, "
+            "ChromIQ can only show the tint left in the greys, not how accurate "
+            "the colours are.")
         mode_lbl.setToolTip(mode_tip)
         mode_row.addWidget(mode_lbl)
         self._mode_group = QButtonGroup(self)
