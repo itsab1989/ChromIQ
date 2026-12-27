@@ -13919,7 +13919,7 @@ class TabChart(QWidget):
                     or Path(chart[0]).parent != Path(store.dir)):
                 return ui_state
             layout = self._layout_record(chart[0])
-            made = G.recipe_of_the_chart(layout)
+            made = G.recipe_of_the_chart(layout, chart[0])
             if made is None or _saved_beta_instrument_is_off(made.instrument):
                 return ui_state
             guided = (ui_state.get("guided") or {}).get("instrument")
@@ -13938,10 +13938,11 @@ class TabChart(QWidget):
                                 *root.glob("cal/*.channels.json"))):
                 if side.parent == Path(store.dir):
                     continue
-                other = self._layout_record(side.with_name(
-                    side.name.replace(".channels.json", ".ti2")))
+                other_ti2 = side.with_name(
+                    side.name.replace(".channels.json", ".ti2"))
+                other = self._layout_record(other_ti2)
                 if isinstance(other.get("recipe"), dict):
-                    of = G.recipe_of_the_chart(other)
+                    of = G.recipe_of_the_chart(other, other_ti2)
                     others.append(of.to_dict() if of is not None
                                   else other["recipe"])
             if not G.never_chosen(stored, made.to_dict(),
@@ -25572,7 +25573,8 @@ class TabChart(QWidget):
                 # the run's layout is its chart's, never a panel nobody chose
                 from workflow.guided_panel import recipe_of_the_chart
                 rec = recipe_of_the_chart(
-                    self._layout_record(self._guided_chart_ti2)) or rec
+                    self._layout_record(self._guided_chart_ti2),
+                    self._guided_chart_ti2) or rec
             if rec is not None:
                 out["engine_recipe"] = rec.to_dict()
         except Exception:      # noqa: BLE001

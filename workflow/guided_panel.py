@@ -29,15 +29,21 @@ def made_in_guided(layout) -> bool:
             and isinstance(layout.get("recipe"), dict))
 
 
-def recipe_of_the_chart(layout):
+def recipe_of_the_chart(layout, ti2=None):
     """The recipe of a Guided chart as the layout panel writes it once the
-    chart is shown there (its own shuffle included), or None."""
+    chart is shown there (its own shuffle included), or None. *ti2*: the
+    chart, whose own record says how an i1iO or i1iSis sheet was divided."""
     from workflow.layout_engine.presets import (LayoutRecipe, recipe_as_printed,
                                                 recipe_types_are_right)
-    if not made_in_guided(layout) or not recipe_types_are_right(
-            layout["recipe"]):
+    if not made_in_guided(layout):
         return None
-    made = LayoutRecipe.from_dict(recipe_as_printed(layout))
+    try:
+        printed = recipe_as_printed(layout)
+    except (TypeError, ValueError, AttributeError, KeyError):
+        return None                     # a damaged record
+    if not recipe_types_are_right(printed):
+        return None
+    made = LayoutRecipe.from_stored(printed, ti2)
     on, seed = made.clip_content_mode, layout.get("seed")
     return replace(
         made, layout_explicit=True, area_ratio=made.area_ratio or 1.0,

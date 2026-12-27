@@ -478,3 +478,18 @@ def test_an_old_leftover_of_a_verification_or_calibration(
     ui.pop("manual_panel")
     out = tc._with_the_guided_charts_layout(ui, first)
     assert (out is not ui) is (instrument == "CM")
+
+
+def test_a_damaged_record_is_no_recipe():
+    """Values of the wrong kind: None, never an error (the reader goes through
+    `recipe_as_printed` and `LayoutRecipe.from_stored`)."""
+    from workflow.guided_panel import recipe_of_the_chart
+    from workflow.layout_engine.presets import LayoutRecipe
+    good = LayoutRecipe(instrument="i1", paper="A4").to_dict()
+    six = {f"margin_{s}": 6.0 for s in ("top", "right", "bottom", "left")}
+    assert recipe_of_the_chart(
+        {"recipe": good, "margins_chosen_by_user": False}) is not None
+    for wrong in ({**six, "border": "wide"}, {"dpi": "many"},
+                  {**six, "border": [1]}):
+        assert recipe_of_the_chart({"recipe": {**good, **wrong},
+                                    "margins_chosen_by_user": False}) is None
