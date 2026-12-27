@@ -112,13 +112,13 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
         # Shipped in 4.0.0 (feature A) — moved here from the
         # future-improvements table at Knut's request (2026-08-13).
         tr("Print Chart ▸ set “Colour” to “Through the profile”: ChromIQ "
-           "converts every patch itself and keeps the printer's own colour "
-           "management off, so nothing is converted twice. You need a "
-           "verification run whose profile is already built; a chart from the "
-           "FROM PROFILE GAMUT module chooses Raw by itself, because its "
-           "colours are already the profile's own. How the sheet was printed is "
-           "recorded with the chart, and the measurement report judges it "
-           "accordingly."),
+           "converts every patch itself. If a Windows print dialog opens, "
+           "switch the printer's own colour adjustment off, so that nothing is "
+           "converted twice. You need a verification run whose profile is "
+           "already built; a chart from the FROM PROFILE GAMUT module chooses "
+           "Raw by itself, because its colours are already the profile's own. "
+           "How the sheet was printed is recorded with the chart, and the "
+           "measurement report judges it accordingly."),
     ]),
     (tr("Measure a chart"), [
         tr("Measure ▸ “Start Measurement”."),

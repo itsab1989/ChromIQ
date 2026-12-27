@@ -6482,34 +6482,33 @@ _GAMUT_MODULE_HELP_BODY = (
     "profile you have already made, instead of colours chosen by a patch "
     "generator.\n\n"
     "**Why that is worth doing:** an ordinary verification chart reprints the "
-    "very same colours your profiling chart used, so it answers “has "
-    "anything changed since I made this profile?”. That is a genuinely "
-    "useful question, but not the same as “how accurate is it?”. This module "
-    "answers the second one. It asks the profile which colours it claims it "
-    "can print, prints exactly those, measures them, and shows you how far "
-    "the print landed from what the profile promised.\n\n"
+    "very same colours your profiling chart used, so it answers “has anything "
+    "changed since I made this profile?”. That is a genuinely useful question, "
+    "but not the same as “how accurate is it?”. This module answers the second "
+    "one. It asks the profile which colours it claims it can print, prints "
+    "exactly those, measures them, and shows you how far the print landed from "
+    "what the profile promised.\n\n"
     "**The colours come from ChromIQ's reference set:** one fixed, published "
-    "list, spread evenly across light and dark, muted and saturated, with "
-    "extra attention on the greys where your eye is fussiest. For your "
-    "chart, ChromIQ keeps only the colours this profile can actually reach, "
-    "so no patch is wasted on a colour that was never possible on this "
-    "paper. Two profiles get two different charts, because their gamuts "
-    "differ, and repeated checks of the same profile always get the same "
-    "colours, so this month's figures compare patch by patch with last "
-    "month's.\n\n"
+    "list, spread evenly across light and dark, muted and saturated, with extra "
+    "attention on the greys where your eye is fussiest. For your chart, ChromIQ "
+    "keeps only the colours this profile can actually reach, so no patch is "
+    "wasted on a colour that was never possible on this paper. Two profiles get "
+    "two different charts, because their gamuts differ, and repeated checks of "
+    "the same profile always get the same colours, so this month's figures "
+    "compare patch by patch with last month's.\n\n"
     "**What stays the same:** everything below the colours. The sheet is laid "
-    "out by printtarg or by the ChromIQ layout engine exactly as in the "
-    "MANUAL module, with every option either of them gives you.\n\n"
+    "out by printtarg or by the ChromIQ layout engine exactly as in the MANUAL "
+    "module, with every option either of them gives you.\n\n"
     "**One thing to know before printing:** this chart already has your profile "
-    "applied. The Print Chart tab notices that by itself and selects "
-    "“Raw”, so you do not need to set anything.\n\n"
+    "applied. The Print Chart tab notices that by itself and selects “{raw}”, "
+    "so you do not need to set anything.\n\n"
     "**How this compares with the other checks:** this module is the everyday "
-    "accuracy check: it grades the profile against its own promise, colour "
-    "by colour. Printing an ordinary verification chart through the profile "
+    "accuracy check: it grades the profile against its own promise, colour by "
+    "colour. Printing an ordinary verification chart through the profile "
     "instead gives the strict as-measured reading professionals use, and "
     "printing one from your own application with the profile applied checks "
-    "your whole printing chain. The Dictionary entry “Which verification "
-    "should I use?” compares all three."
+    "your whole printing chain. The Dictionary entry “Which verification should "
+    "I use?” compares all three."
 )
 
 #: The eight cube corners — paper white, black and the six ink corners — that the
@@ -17282,7 +17281,8 @@ class TabChart(QWidget):
             "The name of the whole job. It becomes the name of the project "
             "folder, of the chart, the measurement and the finished ICC "
             "profile, and it is the name other programs show in their profile "
-            "lists.\n\n"
+            "lists, unless you type another “Profile description” on the Build "
+            "Profile tab.\n\n"
             "**A good name** says what you will want to recognise later: the "
             "printer, the paper and, if you use more than one, the ink set. For "
             "example “Canon PRO-300 Hahnemuehle Photo Rag 308”.\n\n"
@@ -26640,7 +26640,8 @@ class TabChart(QWidget):
         note.setStyleSheet("color: #9a9a9a; background: transparent;")
         nl.addWidget(note, 1)
         nl.addWidget(TooltipButton(tr(_GAMUT_MODULE_HELP_TITLE),
-                                   tr(_GAMUT_MODULE_HELP_BODY), note_row))
+                                   tr(_GAMUT_MODULE_HELP_BODY).format(
+                                       raw=tr("Raw — already converted")), note_row))
         self._gamut_layout_note = note_row
         v.addWidget(note_row)
 

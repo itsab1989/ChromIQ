@@ -2245,8 +2245,11 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
            "so the patch count is cross-checked. ChromIQ then runs Argyll's "
            "colverify.\n\n"
            "Which value belongs to which patch: a reference file with patch "
-           "numbers is matched by those numbers. Values without numbers, such "
-           "as a pasted list, must be in the same order as the chart.")
+           "numbers is matched by those numbers. Pasted values must stand in "
+           "the order of the patch numbers, as in the chart's .ti1 file. That "
+           "is usually not the order on the printed sheet, because the patches "
+           "are shuffled there. A reference file without patch numbers is "
+           "matched line by line with your measurement file.")
     )
 
     def __init__(self, runner: "ArgyllRunner", settings: "AppSettings", parent: QWidget | None = None) -> None:
@@ -2313,8 +2316,10 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
 
         self._ref_edit = QPlainTextEdit(self)
         self._ref_edit.setPlaceholderText(
-            tr("One patch per line, in chart order, e.g.:\n"
-            "100  0  0\n95.2  -1.1  2.3\n…")
+            tr("One patch per line, in the order of the patch numbers, e.g.:\n"
+               "100  0  0\n"
+               "95.2  -1.1  2.3\n"
+               "…")
         )
         self._ref_edit.setFixedHeight(110)
         self._ref_edit.textChanged.connect(self._refresh)
@@ -2810,13 +2815,13 @@ class VerifyProfileDialog(_ToolDialogBase):
     # which makes the result meaningless (that is Verify against reference's
     # job). tests/test_4400_verify_help_prints_like_a_profiling_chart.py
     DESCRIPTION = (
-        tr("Check how accurate a finished profile really is by testing it against a "
-        "chart it has never seen.\n\n"
-        "Pick your profile (.icc) and a measured chart (.ti3). Print that chart "
-        "the same way as a profiling chart, with colour management off and no "
-        "profile applied, then measure it. ChromIQ runs Argyll's profcheck, "
-        "which asks the profile what each patch should look like and compares that "
-        "to what you actually measured, then grades the result for you.")
+        tr("Check how accurate a finished profile really is by testing it "
+           "against a chart it has never seen.\n\n"
+           "Pick your profile (.icc) and a measured chart (.ti3). Print that "
+           "chart the same way as a profiling chart, with no profile, then "
+           "measure it. ChromIQ runs Argyll's profcheck, which asks the profile "
+           "what each patch should look like and compares that to what you "
+           "actually measured, then grades the result for you.")
     )
     HELP = (
         tr("This is the most honest way to answer “is my profile any good?”.\n"
@@ -2833,12 +2838,12 @@ class VerifyProfileDialog(_ToolDialogBase):
            "plenty) that is different from the one you built the profile with. "
            "The Create Chart tab can make one for you.\n"
            "2. Print it the same way as a profiling chart: on the Print Chart "
-           "tab, with no profile applied (in a Verification run, choose “Raw”, "
-           "with no profile, in the Colour row). On a Mac, leave the colour "
-           "settings as they are: ChromIQ sets them itself. If a Windows print "
-           "dialog opens, switch the printer's own colour adjustment off in the "
-           "printer's Properties window. Then measure it on the Measure tab. "
-           "That gives you a .ti3 measurement file.\n"
+           "tab, with no profile applied (in a Verification run, choose “{raw}” "
+           "in the Colour row). On a Mac, leave the colour settings as they "
+           "are: ChromIQ sets them itself. If a Windows print dialog opens, "
+           "switch the printer's own colour adjustment off in the printer's "
+           "Properties window. Then measure it on the Measure tab. That gives "
+           "you a .ti3 measurement file.\n"
            "3. Come back here, pick that profile and that measurement, and "
            "click Verify profile.\n\n"
            "Why no profile when printing? This check sends each patch's own "
@@ -2853,7 +2858,7 @@ class VerifyProfileDialog(_ToolDialogBase):
            "rather than a bad profile.\n\n"
            "Tip: this checks the profile itself. If you want to compare a print "
            "with colour targets (for example values someone else gave you), use "
-           "“Verify against reference”.")
+           "“Verify against reference”.").format(raw=tr("Raw — no profile"))
     )
 
     def __init__(self, runner: "ArgyllRunner", settings: "AppSettings",
@@ -2905,12 +2910,12 @@ class VerifyProfileDialog(_ToolDialogBase):
         self._content.addLayout(self._label_with_tip(
             tr("Measured chart (.ti3):"),
             tr("Measured chart: use a fresh one"),
-            tr("A chart you printed the same way as a profiling chart (colour "
-               "management off, no profile applied) and then measured on the "
-               "Measure tab. For a meaningful test use a chart that is DIFFERENT "
-               "from the one you built the profile with: checking a profile "
-               "against its own training patches almost always looks good even "
-               "when the profile isn't. A few hundred fresh patches are plenty."),
+            tr("A chart you printed the same way as a profiling chart (with no "
+               "profile) and then measured on the Measure tab. For a meaningful "
+               "test use a chart that is DIFFERENT from the one you built the "
+               "profile with: checking a profile against its own training "
+               "patches almost always looks good even when the profile isn't. A "
+               "few hundred fresh patches are plenty."),
         ))
         row, self._measured_field = self._file_row(self._pick_measured)
         self._measured_zone = self._drop_row(row, self._content, (".ti3",),

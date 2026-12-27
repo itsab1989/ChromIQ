@@ -528,8 +528,9 @@ WORKFLOWS: list[dict] = [
                   "printer driver, so there is nothing to set. In a Windows "
                   "print dialog, switch the printer's own colour adjustment off "
                   "yourself, in the printer's Properties window. The wording "
-                  "varies: look for “No colour adjustment”, “Application "
-                  "manages colours” or “ICM off”."))) + _print_notes(*_profiling_print_notes())),
+                  "varies: look for “No Color Adjustment”, “Application-Managed "
+                  "Colors”, “Off (No Color Management)” or, on a Canon, “Color "
+                  "Correction: None”."))) + _print_notes(*_profiling_print_notes())),
             (3, tr("On the Measure tab, connect and switch on your "
                 "spectrophotometer, lay the printed chart on a white "
                 "surface, then click “Start Measurement” and follow the "
@@ -574,16 +575,17 @@ WORKFLOWS: list[dict] = [
                    "strips.").format(analyse=tr('Analyse Profile Quality')),
                 True),
             (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
-                   "readings are merged into the .ti3; patches that were "
-                   "already good are kept as they are."),
+                   "readings are merged into the .ti3; the strips you do not "
+                   "read again stay as they are."),
                 True),
-            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
-                   "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The profile is then "
+                   "built from the corrected measurement."),
                 True),
-            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
-                   "worst outliers are now below threshold. Repeat the refine "
-                   "loop as often as you like: each pass should reduce ΔE "
-                   "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to see whether the "
+                   "worst outliers are now below the threshold. You can repeat "
+                   "these steps as long as reading again still helps. If the "
+                   "same strips stay marked, another reading will hardly change "
+                   "that.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
@@ -651,8 +653,10 @@ WORKFLOWS: list[dict] = [
                   "and patches spread evenly for the eye on your own printer. "
                   "As a rule the profile is more accurate than the one from the "
                   "first pass, and it is the one the result popup offers to "
-                  "install. To see how much you gained, compare both on the "
-                  "Check & Refine tab.")),)),
+                  "install. To see how much you gained, print and measure one "
+                  "more chart, without a profile and different from the two you "
+                  "used, and check both profiles against it with Tools ▸ "
+                  "“Verify a profile (independent check)”.")),)),
             (5, tr("Optional: On the Check & Refine tab click “{analyse}”. "
                    "ChromIQ runs profcheck and flags any patches whose ΔE is "
                    "above your refinement threshold. After a clean 2-pass build "
@@ -660,16 +664,17 @@ WORKFLOWS: list[dict] = [
                    "are for squeezing out the last few outliers.").format(analyse=tr('Analyse Profile Quality')),
                 True),
             (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
-                   "readings are merged into the .ti3; patches that were "
-                   "already good are kept as they are."),
+                   "readings are merged into the .ti3; the strips you do not "
+                   "read again stay as they are."),
                 True),
-            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
-                   "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The profile is then "
+                   "built from the corrected measurement."),
                 True),
-            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
-                   "worst outliers are now below threshold. Repeat the refine "
-                   "loop as often as you like: each pass should reduce ΔE "
-                   "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to see whether the "
+                   "worst outliers are now below the threshold. You can repeat "
+                   "these steps as long as reading again still helps. If the "
+                   "same strips stay marked, another reading will hardly change "
+                   "that.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
@@ -734,16 +739,17 @@ WORKFLOWS: list[dict] = [
                    "strips.").format(analyse=tr('Analyse Profile Quality')),
                 True),
             (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
-                   "readings are merged into the .ti3; patches that were "
-                   "already good are kept as they are."),
+                   "readings are merged into the .ti3; the strips you do not "
+                   "read again stay as they are."),
                 True),
-            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
-                   "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The profile is then "
+                   "built from the corrected measurement."),
                 True),
-            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
-                   "worst outliers are now below threshold. Repeat the refine "
-                   "loop as often as you like: each pass should reduce ΔE "
-                   "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to see whether the "
+                   "worst outliers are now below the threshold. You can repeat "
+                   "these steps as long as reading again still helps. If the "
+                   "same strips stay marked, another reading will hardly change "
+                   "that.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
@@ -812,16 +818,17 @@ WORKFLOWS: list[dict] = [
                    "strips.").format(analyse=tr('Analyse Profile Quality')),
                 True),
             (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
-                   "readings are merged into the .ti3; patches that were "
-                   "already good are kept as they are."),
+                   "readings are merged into the .ti3; the strips you do not "
+                   "read again stay as they are."),
                 True),
-            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
-                   "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The profile is then "
+                   "built from the corrected measurement."),
                 True),
-            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
-                   "worst outliers are now below threshold. Repeat the refine "
-                   "loop as often as you like: each pass should reduce ΔE "
-                   "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to see whether the "
+                   "worst outliers are now below the threshold. You can repeat "
+                   "these steps as long as reading again still helps. If the "
+                   "same strips stay marked, another reading will hardly change "
+                   "that.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
@@ -857,10 +864,11 @@ WORKFLOWS: list[dict] = [
              False,
              ((tr("Where that leaves you"),
                tr("The .ti3 is the measurement, and it is what the Build "
-                  "Profile tab turns into an .icc. ChromIQ saves each strip as "
-                  "soon as you have read it. If you have to stop part-way "
-                  "through, you can carry on with the same chart later; build "
-                  "the profile once every strip has been read.")),
+                  "Profile tab turns into an .icc. With ChromIQ's normal "
+                  "settings, each strip is saved as soon as you have read it. "
+                  "If you have to stop part-way through, you can carry on with "
+                  "the same chart later; build the profile once every strip has "
+                  "been read.")),
               _beep_note()) + _hb.measure_notes()),
             (3, tr("Optional: tick “Play sounds during measurement” for "
                 "audible feedback as you read."),
@@ -889,16 +897,17 @@ WORKFLOWS: list[dict] = [
                    "strips.").format(analyse=tr('Analyse Profile Quality')),
                 True),
             (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
-                   "readings are merged into the .ti3; patches that were "
-                   "already good are kept as they are."),
+                   "readings are merged into the .ti3; the strips you do not "
+                   "read again stay as they are."),
                 True),
-            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
-                   "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The profile is then "
+                   "built from the corrected measurement."),
                 True),
-            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
-                   "worst outliers are now below threshold. Repeat the refine "
-                   "loop as often as you like: each pass should reduce ΔE "
-                   "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to see whether the "
+                   "worst outliers are now below the threshold. You can repeat "
+                   "these steps as long as reading again still helps. If the "
+                   "same strips stay marked, another reading will hardly change "
+                   "that.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
@@ -943,16 +952,17 @@ WORKFLOWS: list[dict] = [
                    "strips.").format(analyse=tr('Analyse Profile Quality')),
                 True),
             (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
-                   "readings are merged into the .ti3; patches that were "
-                   "already good are kept as they are."),
+                   "readings are merged into the .ti3; the strips you do not "
+                   "read again stay as they are."),
                 True),
-            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
-                   "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The profile is then "
+                   "built from the corrected measurement."),
                 True),
-            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
-                   "worst outliers are now below threshold. Repeat the refine "
-                   "loop as often as you like: each pass should reduce ΔE "
-                   "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to see whether the "
+                   "worst outliers are now below the threshold. You can repeat "
+                   "these steps as long as reading again still helps. If the "
+                   "same strips stay marked, another reading will hardly change "
+                   "that.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
@@ -995,10 +1005,8 @@ WORKFLOWS: list[dict] = [
             (3, tr("Re-measure the strips ChromIQ marks."),
              False,
              ((tr("Nothing good is thrown away"),
-               tr("The new readings are merged into the existing .ti3, and "
-                  "patches that were already within threshold are kept "
-                  "exactly as they were. The file grows more accurate in "
-                  "place rather than being replaced.")),
+               tr("The new readings are merged into the existing .ti3, and all "
+                  "strips you do not read again stay exactly as they were.")),
               _hb.table_reread_note, _hb.dual_reread_note)),
             (4, tr("Click “Build Profile” again, and repeat the cycle until "
                 "the worst outliers are below threshold.")),
@@ -1240,12 +1248,14 @@ WORKFLOWS: list[dict] = [
                 "the profile”, and print."),
              False,
              ((tr("Why that choice is the whole meaning of the check"),
-               tr("Every patch is converted by the profile you are checking, "
-                  "so the sheet is the profile's own prediction made real. "
+               tr("Every patch is converted by the profile you are checking, so "
+                  "the sheet is the profile's own prediction made real. "
                   "Measuring it answers “how accurate is this profile?”. "
-                  "Whichever setting you pick, ChromIQ does all the colour "
-                  "work itself and keeps the printer's own colour management "
-                  "off, exactly as for a profiling chart.")),
+                  "Whichever setting you pick, ChromIQ does all the colour work "
+                  "itself. In the print dialog, do the same as for a profiling "
+                  "chart: nothing to change on a Mac or on Linux; in a Windows "
+                  "print dialog, switch the printer's own colour adjustment "
+                  "off.")),
               (tr("When “Raw — no profile” is the right answer instead"),
                tr("It prints the chart untouched, which asks whether the "
                   "PRINTER has changed rather than how good the profile is. "
@@ -1692,9 +1702,9 @@ WORKFLOWS: list[dict] = [
                   "where every patch sits and you have no .cht files to find. "
                   "A chart made elsewhere works too, as long as you have its "
                   ".ti2 and the .cht page files that came with it.")),)),
-            (2, tr("Print the chart from the Print Chart tab as usual, with "
-                "driver colour management OFF. You do NOT measure it: the "
-                "scanner is going to do that."),
+            (2, tr("Print the chart from the Print Chart tab as usual, without "
+                   "a profile. You do NOT measure it: the scanner is going to "
+                   "do that."),
              False,
              _print_notes(_print_how_note(), _print_raw_note(),
                           _scanner_cases_note(), _route_note(),
@@ -1912,8 +1922,10 @@ GLOSSARY += [
     (tr("Refinement (two-pass)"),
      tr("Building a profile in two rounds. A first, small chart describes the "
         "printer roughly; the second chart uses that to spread its patches "
-        "evenly for the eye. When both measurements fit together, ChromIQ "
-        "merges them for the final profile.")),
+        "evenly for the eye. The final profile is built from the second chart. "
+        "If you switch on “ChromIQ-style refinement process” in Preferences, "
+        "the Measure tab offers to use the measurement of the first chart as "
+        "well.")),
     (tr("Averaging (measurements)"),
      tr("Reading the same printed chart more than once and averaging the "
         "measurements. Evens out instrument noise and print unevenness; "
@@ -1956,7 +1968,8 @@ GLOSSARY += [
         "exactly those. Measuring the sheet then shows how far each printed "
         "colour landed from what the profile promised. The chart already has "
         "the profile applied when it is made, so it is printed exactly as it "
-        "is: the Print Chart tab selects “Raw” for it automatically.")),
+        "is: the Print Chart tab selects “{raw}” for it automatically.").format(
+        raw=tr("Raw — already converted"))),
     (tr("Reference colour set (verification)"),
      tr("The fixed, published list of colours ChromIQ draws from when building "
         "a chart from a profile's gamut. It is the same list for everyone, so "
@@ -2073,8 +2086,8 @@ GLOSSARY += [
         "profile itself.")),
     (tr("Printer profile (the file)"),
      tr("The finished .icc / .icm file a project produces, the thing you "
-        "install and pick in a print dialog. A project makes exactly one; it "
-        "takes the project's name so it's easy to recognise later.")),
+        "install and pick in a print dialog. Each profile run makes one. The "
+        "file takes the project's name, so it is easy to recognise later.")),
     # **THE THREE TERMS OF A REPORT'S SCOPE (K36-3).** Knut, #182
     # 5820871320: *"Maybe a the terms to differentiate between the different
     # reports' scope could be ... "profile run", "verification run" and
@@ -2635,7 +2648,7 @@ def _cmyk_n_body() -> str:
         "Because the chart is larger, budget more time. Everything in the "
         "Measure tab (auto-save, re-measuring a strip, the split-patch preview) "
         "works the same.\n\n"
-        "5) Build the profile (tab 4): the extra-ink settings.\n"
+        "5) Build the profile (tab 4): the ink settings.\n"
         "Building a CMYK+N profile needs a couple of choices a normal RGB "
         "profile doesn't:\n"
         "  • Total ink limit: the most ink the paper can hold before it floods "
@@ -2645,8 +2658,6 @@ def _cmyk_n_body() -> str:
         "  • Black generation (GCR/UCR): how much grey is built from black ink "
         "versus a C+M+Y mix. This affects neutrals, shadow detail and ink "
         "use.\n"
-        "  • Extra-ink handling: how orange/green/violet etc. are used at the "
-        "edges of the gamut.\n"
         "ChromIQ fills in sensible defaults; the tooltips on each field explain "
         "what to change and when. With more than four inks, ArgyllCMS colprof "
         "cannot build the profile, so ChromIQ uses its own profile engine. That "

@@ -1290,10 +1290,12 @@ class _NewChartDialog(QDialog):
                "that go by how colours look; its own ⓘ explains the way "
                "there.\n\n"
                "**Printing such a chart:** give the files to your RIP, or let "
-               "ChromIQ print them. On a Mac, first switch off “Use default "
-               "macOS printer dialog” in Preferences, because that dialog only "
-               "carries RGB. The values arrive unchanged only on a printer "
-               "whose driver takes these inks.")), 0, 2)
+               "ChromIQ print them. First switch off “Use default macOS printer "
+               "dialog” (on Windows: “Use default Windows printer dialog”) in "
+               "Preferences, because that dialog only carries RGB. On Windows, "
+               "ChromIQ can print such a chart only on a printer that "
+               "understands PostScript. The values arrive unchanged only on a "
+               "printer whose driver takes these inks.")), 0, 2)
         dvg.setColumnStretch(1, 1)
 
         # Extra-ink slots — inline progressive reveal like the Manual tab's -D
@@ -5505,11 +5507,11 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                "**A typical session:** load a patch set or start a new one, "
                "arrange and recolour the patches, then Overwrite to send the "
                "set to the Create Chart tab, or Save As to export it.\n\n"
-               "**When you export with Save As,** ChromIQ checks whether your "
-               "colours are well mixed. If they are, it marks the chart so that "
-               "your instrument may read each strip in either direction. If "
-               "they are not, the chart is measured in one direction only, "
-               "which is always safe."),
+               "**When you export with Save As,** the patches stay in the order "
+               "you see here, and the chart is normally measured in one "
+               "direction only, which is always safe. If you want them "
+               "shuffled, send the set to the Create Chart tab with Overwrite: "
+               "it shuffles them when it lays the chart out."),
             self, min_width=560))
         outer.addLayout(src)
         # 4.3.42 (i1iSis showcase, F1): the readout has its own row. Squeezed

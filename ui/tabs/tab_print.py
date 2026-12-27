@@ -416,18 +416,19 @@ _CM_COLOUR_HELP_BODY = (
     "made real, and when you measure it, the difference between what was "
     "promised and what landed on the paper is exactly the number you are "
     "looking for. Pick this one unless you have a particular reason not to.\n\n"
-    "**Raw (no profile).** The chart's own numbers go to the printer untouched, "
-    "with no profile involved anywhere. This is the right way to print a chart "
-    "you are going to build a profile from, because it shows the printer's raw "
+    "**{raw}.** The chart's own numbers go to the printer untouched, with no "
+    "profile involved anywhere. This is the right way to print a chart you are "
+    "going to build a profile from, because it shows the printer's raw "
     "behaviour. It is the wrong way to check a profile, because no profile took "
     "part: the measurement would describe your printer, not the profile you "
     "wanted to test.\n\n"
-    "You do not have to change anything in the print dialog. Whichever you "
-    "choose, ChromIQ does all of the colour work itself and hands the printer a "
-    "finished sheet, with the printer's own colour adjustment switched off. "
-    "That is deliberate: if the printer driver also tried to adjust the "
-    "colours, they would be converted twice, the sheet would be wrong, and "
-    "nothing afterwards could tell that it had happened.\n\n"
+    "**The print dialog.** Whichever you choose, ChromIQ does the colour work "
+    "itself and hands the printer a finished sheet. On a Mac, leave the colour "
+    "settings in the print dialog as they are: ChromIQ sets them itself. On "
+    "Linux there is nothing to set. If a Windows print dialog opens, switch the "
+    "printer's own colour adjustment off in the printer's Properties window. "
+    "Otherwise the colours are converted twice, the sheet is wrong, and nothing "
+    "afterwards can tell that it happened.\n\n"
     "Your choice is written onto the report next to the results, because two "
     "sheets printed different ways cannot be compared with each other, and six "
     "months from now, nobody remembers which way a sheet was printed.\n\n"
@@ -487,11 +488,12 @@ _CM_ROUTE_HELP_BODY = (
 _CM_NOTICE_THROUGH = (
     "ChromIQ will work out the colour values your profile gives for every patch "
     "and print exactly those, so the sheet is your profile’s own prediction "
-    "made real. The printer’s own colour adjustment stays switched off, so "
-    "nothing between here and the paper changes the colours.<br><br>You do not "
-    "need to change any colour setting in the print dialog. The finished sheets "
-    "are kept in the <b>cache</b> folder beside the chart, which is always safe "
-    "to delete."
+    "made real. Nothing between here and the paper may change these "
+    "colours.<br><br>On a Mac, leave the colour settings in the print dialog as "
+    "they are: ChromIQ sets them itself. On Linux there is nothing to set. If a "
+    "Windows print dialog opens, switch the printer’s own colour adjustment off "
+    "in the printer’s Properties window. The finished sheets are kept in the "
+    "<b>cache</b> folder beside the chart, which is always safe to delete."
 )
 
 #: S6 without its second sentence (combined review of 4.3.5, item b): where
@@ -504,9 +506,12 @@ _CM_NOTICE_THROUGH = (
 _CM_NOTICE_THROUGH_CONVERTED_ON_THE_WAY = (
     "ChromIQ will work out the colour values your profile gives for every patch "
     "and print exactly those, so the sheet is your profile’s own prediction "
-    "made real.<br><br>You do not need to change any colour setting in the "
-    "print dialog. The finished sheets are kept in the <b>cache</b> folder "
-    "beside the chart, which is always safe to delete."
+    "made real.<br><br>On a Mac, leave the colour settings in the print dialog "
+    "as they are: ChromIQ sets them itself. On Linux there is nothing to set. "
+    "If a Windows print dialog opens, switch the printer’s own colour "
+    "adjustment off in the printer’s Properties window. The finished sheets are "
+    "kept in the <b>cache</b> folder beside the chart, which is always safe to "
+    "delete."
 )
 
 #: S7 — the on-panel notice when the run has no built profile (§3.1 A4).
@@ -561,8 +566,11 @@ _CM_NOTICE_ALREADY_CONVERTED = (
     "profile” is switched off here. Applying the profile a second time would "
     "print different colours from the ones being tested, your measurement would "
     "faithfully describe those different colours, and nothing afterwards could "
-    "tell that it had happened.<br><br>You do not need to change anything. "
-    "Print as usual, and if you print from another application, simply make "
+    "tell that it had happened.<br><br>You do not need to convert anything. On "
+    "a Mac, leave the colour settings in the print dialog as they are: ChromIQ "
+    "sets them itself. On Linux there is nothing to set. If a Windows print "
+    "dialog opens, switch the printer’s own colour adjustment off in the "
+    "printer’s Properties window. If you print from another application, make "
     "sure it does not convert the colours either."
 )
 
@@ -1528,7 +1536,8 @@ class TabPrint(QWidget):
         cl.addStretch(1)
         self._cm_colour_row = row(tr("Colour"), choice,
                                   tr(_CM_COLOUR_HELP_TITLE),
-                                  tr(_CM_COLOUR_HELP_BODY))
+                                  tr(_CM_COLOUR_HELP_BODY).format(
+                                      raw=tr("Raw — no profile")))
         gl.addWidget(self._cm_colour_row)
 
         # -- Rendering intent (verification only, and only when converting) -

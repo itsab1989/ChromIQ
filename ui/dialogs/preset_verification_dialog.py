@@ -840,14 +840,14 @@ OWN_COLOURS_HELP = (
     "they are printed, and the measurement is compared with what the profile "
     "predicts. In Preferences ▸ Measurement this is one of the Verification "
     "charts.\n"
-    "  • Profiling: printed raw (Print Chart ▸ Colour: “Raw”, with no profile). "
-    "The measurement builds the profile. In Preferences ▸ Measurement these are "
-    "the Profiling charts with estimated colours.\n\n"
+    "  • Profiling: printed raw (Print Chart ▸ Colour: “{raw}”). The "
+    "measurement builds the profile. In Preferences ▸ Measurement these are the "
+    "Profiling charts with estimated colours.\n\n"
     "**From Profile Gamut:** for verification only. Create Chart ▸ FROM PROFILE "
     "GAMUT keeps the preset's layout and fills it with colours your profile can "
     "print, plus the 8 corners of the colour cube. The colours are converted "
     "when the chart is made, so it is printed raw; the Print Chart tab chooses "
-    "that by itself. It is a Verification chart too.\n\n"
+    "“{converted}” by itself. It is a Verification chart too.\n\n"
     "**Why the two counts differ:** printed through the profile, the solid "
     "colours (one ink at 100 %) are converted and no longer print as solids. "
     "Only a chart filled From Profile Gamut prints its solid patches as they "
@@ -1277,7 +1277,9 @@ class PresetVerificationDialog(WorkAreaClamped, QDialog):
         # 6082015002: "short in tool-tip and longer in help icon").
         from ui.tooltip_button import TooltipButton
         self._own_colours_help = TooltipButton(
-            tr(OWN_COLOURS_HELP_TITLE), tr(OWN_COLOURS_HELP), self,
+            tr(OWN_COLOURS_HELP_TITLE), tr(OWN_COLOURS_HELP).format(
+                raw=tr("Raw — no profile"),
+                converted=tr("Raw — already converted")), self,
             min_width=640)
         star_row.addWidget(self._own_colours_help)
         outer.addLayout(star_row)

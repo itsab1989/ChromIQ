@@ -335,8 +335,7 @@ def test_the_through_notice_drops_its_promise_only_where_it_is_untrue(
 def test_the_variant_is_the_approved_notice_less_one_sentence():
     from ui.tabs import tab_print as tp
     full, short = tp._CM_NOTICE_THROUGH, tp._CM_NOTICE_THROUGH_CONVERTED_ON_THE_WAY
-    gone = ("The printer’s own colour adjustment stays switched off, so nothing "
-            "between here and the paper changes the colours.")
+    gone = "Nothing between here and the paper may change these colours."
     assert gone in full and gone not in short
     assert full.replace(" " + gone, "") == short
 
