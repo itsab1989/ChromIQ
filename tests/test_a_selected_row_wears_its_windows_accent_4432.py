@@ -218,7 +218,8 @@ def test_the_real_windows_opened_from_a_tab(mode, tab, tmp_path, monkeypatch):
         return 0
 
     (tmp_path / "Demo").mkdir()
-    (tmp_path / "Demo" / "project.json").write_text("{}")
+    (tmp_path / "Demo" / "project.json").write_text(
+        "{}", encoding="utf-8")
     monkeypatch.setattr(QDialog, "exec", _exec)
     project_picker.choose_project(measure, tmp_path, title="Which project?",
                                   accent="#56d6a5")
