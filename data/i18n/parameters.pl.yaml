@@ -268,14 +268,14 @@ parameters:
 
         **Siatka BCC (-i, -I):** regularna siatka z jeszcze jednym punktem pośrodku każdej komórki. Bardzo równomierna i szybka; liczba pól może różnić się o kilka od żądanej.
       labels:
-        - "OFPS — optymalizowany (zalecany)"
+        - "OFPS: optymalizowany (zalecany)"
         - "Incremental Far Point (-t)"
-        - "Losowa — urządzenie (-r)"
-        - "Losowa — percepcyjna (-R)"
-        - "Quasi-losowa — urządzenie (-q)"
-        - "Quasi-losowa — percepcyjna (-Q)"
-        - "Siatka BCC — urządzenie (-i)"
-        - "Siatka BCC — percepcyjna (-I)"
+        - "Losowa: urządzenie (-r)"
+        - "Losowa: percepcyjna (-R)"
+        - "Quasi-losowa: urządzenie (-q)"
+        - "Quasi-losowa: percepcyjna (-Q)"
+        - "Siatka BCC: urządzenie (-i)"
+        - "Siatka BCC: percepcyjna (-I)"
     "-A":
       name: "Adaptacja OFPS"
       tooltip_title: "Adaptacja OFPS (-A)"
@@ -349,7 +349,7 @@ parameters:
 
         • **i1Pro 3 Plus:** działa tak samo, ale patrzy na większą powierzchnię i potrzebuje większych pól. Na stronie mieści się tylko około jednej piątej tej liczby pól, co przy i1Pro.
 
-        • **ColorMunki / i1Studio / ColorChecker Studio:** także odczytuje całe paski. Jego pola są duże, więc na stronie mieści się ich niewiele. Z prowadnicą pomiarową (utrzymuje ona przyrząd na pasku) zmieścisz ich około dwa razy więcej, patrz Double density.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** także odczytuje całe paski. Jego pola są duże, więc na stronie mieści się ich niewiele. Z prowadnicą pomiarową (utrzymuje ona przyrząd na pasku) zmieścisz ich około dwa razy więcej, patrz „Podwójna gęstość”.
 
         • **SpectroScan:** stół z silnikiem, który sam podjeżdża do każdego pola. Pola mogą być małe i na stronie mieści się ich dużo.
 
@@ -367,8 +367,8 @@ parameters:
         - "Rodzina i1iSis"
         - "Barbieri Spectro 100xy"
     "-h":
-      name: "Double density"
-      tooltip_title: "Double density (-h)"
+      name: "Podwójna gęstość"
+      tooltip_title: "Podwójna gęstość (-h)"
       tooltip_body: |
         Działanie tej opcji zależy od Twojego przyrządu.
 
@@ -393,7 +393,7 @@ parameters:
 
         • **Poziomo:** więcej pasków, za to krótszych. Wybierz to, jeśli Twoja drukarka tak pobiera papier albo jeśli długie paski trudno odczytać jednym ruchem.
 
-        • **Niestandardowy:** wpisz szerokość i wysokość w milimetrach, jeśli Twojego papieru nie ma na liście.
+        • **Własny:** wpisz szerokość i wysokość w milimetrach, jeśli Twojego papieru nie ma na liście.
 
         Przy włączonym „Auto” w „Łączna liczba pól” liczba pól dostosowuje się do papieru. Przy własnej liczbie pozostaje ona taka sama, a zmienia się liczba stron.
 
@@ -418,7 +418,7 @@ parameters:
         - "4×6\" (102 × 152 mm)"
         - "10 × 15 cm (100 × 150 mm)"
         - "Pocztówka (100 × 148 mm)"
-        - "Niestandardowy (wpisz wymiary)"
+        - "Własny (wpisz wymiary)"
     "-t":
       name: "DPI wyjściowego TIFF-a"
       tooltip_title: "Rozdzielczość TIFF (-t)"
@@ -431,8 +431,8 @@ parameters:
 
         **8 lub 16 bitów:** 8 bitów zapisuje każdy kanał koloru w 256 stopniach, co przyjmuje każdy program i sterownik. 16 bitów zapisuje znacznie drobniejsze stopnie, a plik przed kompresją jest dwa razy większy. Wybierz 16 bitów tylko wtedy, gdy program, z którego drukujesz, naprawdę przekazuje dalej obrazy 16-bitowe. W przeciwnym razie nic nie zyskujesz.
     "-L":
-      name: "Ukryj lewy pas mocowania"
-      tooltip_title: "Ukryj lewy pas mocowania (-L)"
+      name: "Bez lewego pasa mocowania"
+      tooltip_title: "Bez lewego pasa mocowania (-L)"
       tooltip_body: |
         Pomija pusty brzeg, który ArgyllCMS zostawia po lewej stronie arkusza dla rodziny i1Pro. Ten brzeg jest przeznaczony dla uchwytu wzorca, którego zacisk chwyta tam papier.
 
@@ -473,7 +473,7 @@ parameters:
 
         Plik TIFF ma zawsze pełny rozmiar papieru, razem z tym marginesem. Przy wartościach innych niż 6 i 10 mm ChromIQ ustala liczbę pól metodą prób, co może chwilę potrwać.
     "-r":
-      name: "Zachowaj kolejność (bez losowania)"
+      name: "Zachowaj kolejność pól (bez losowania)"
       tooltip_title: "Zachowaj kolejność pól (-r)"
       tooltip_body: |
         Zwykle pola są na arkuszu wymieszane. Z tą opcją pozostają w kolejności, w jakiej powstały, więc podobne kolory leżą obok siebie.
@@ -498,8 +498,8 @@ parameters:
 
         Nie zmienia to pól ani tego, ile ich mieści się na stronie. Opcja jest wyszarzona, gdy włączono „Bez separatorów” (-n) lub „Wymuś separatory kolorowe” (-c).
     "-P":
-      name: "Nie ograniczaj pasków"
-      tooltip_title: "Nie ograniczaj długości pasków (-P)"
+      name: "Nie ograniczaj długości paska"
+      tooltip_title: "Nie ograniczaj długości paska (-P)"
       tooltip_body: |
         Dla rodziny i1Pro ArgyllCMS kończy pasek przy stałej długości: przy około 240 mm pól, bo tyle mieści się na linijce i1Pro, a dla i1Pro 3 Plus przy 220 mm, choć jego własna linijka jest dłuższa. Z tą opcją paski mogą być tak długie, jak pozwala papier.
 
@@ -594,7 +594,7 @@ parameters:
 
         Wzorzec, który już istnieje, możesz po prostu wydrukować ponownie. Nie potrzebujesz do tego ziarna.
 
-        Nie ma to żadnego efektu, gdy włączono „Zachowaj kolejność (bez losowania)” (-r).
+        Nie ma to żadnego efektu, gdy włączono „Zachowaj kolejność pól (bez losowania)” (-r).
     "-Q":
       name: "Bity kwantyzacji"
       tooltip_title: "Kwantyzuj wartości pól (-Q)"
@@ -672,8 +672,8 @@ parameters:
           złożonego zachowania drukarek, ale szybszy w obliczeniach.
         Dla pierwszych profili drukarek RGB zawsze używaj Lab cLUT (-al).
       labels:
-        - "l — Lab cLUT (zalecane dla drukarek RGB)"
-        - "x — XYZ cLUT"
+        - "l: Lab cLUT (zalecane dla drukarek RGB)"
+        - "x: XYZ cLUT"
     "-q":
       name: "Jakość profilu"
       tooltip_title: "Jakość profilu (-q)"
@@ -719,7 +719,7 @@ parameters:
           do 3 ΔE00; zależy to od obrazu i od gamutu drukarki).
 
         Oceniaj cienie na wydrukowanym klinie schodkowym (rampie szarości od
-        bieli do czerni), a nie tylko na proofie ekranowym: ekran nie pokaże,
+        bieli do czerni), a nie tylko na softproofie: ekran nie pokaże,
         jak blisko siebie naprawdę leżą najciemniejsze wydrukowane stopnie.
       labels:
         - "l: niska (szybka, ~30 s)"
@@ -734,7 +734,7 @@ parameters:
         zamieniają kolory obrazu na ilości atramentu, więc to one są używane
         za każdym razem, gdy drukujesz przez ten profil: tablica
         kolorymetryczna dla sposobu Kolorymetryczny względny, a percepcyjna
-        dla sposobu Percepcyjny. Korzysta z nich też proof ekranowy wydruku.
+        dla sposobu Percepcyjny. Korzysta z nich też softproof wydruku.
 
         Zostaw „Jak jakość profilu” (domyślnie). ArgyllCMS zbuduje wtedy te
         tablice w jakości wybranej w ustawieniu Jakość profilu, a tego właśnie
@@ -834,8 +834,8 @@ parameters:
         dopracowania.  Tryb podsumowania pokazuje tylko błędy średni i
         maksymalny.
       labels:
-        - "2 — na pole (wymagane do analizy pasków)"
-        - "1 — tylko podsumowanie"
+        - "2: na pole (wymagane do analizy pasków)"
+        - "1: tylko podsumowanie"
     "-I":
       name: "Sposób odwzorowania"
       tooltip_title: "Sposób odwzorowania (-I)"
@@ -845,8 +845,8 @@ parameters:
         profilowaniu drukarek.
         Kolorymetryczny względny normalizuje do punktu bieli podłoża.
       labels:
-        - "a — kolorymetryczny bezwzgl. (domyślny)"
-        - "r — kolorymetryczny względny"
+        - "a: kolorymetryczny bezwzgl. (domyślny)"
+        - "r: kolorymetryczny względny"
     "-s":
       name: "Najgorsze ΔE najpierw"
       tooltip_title: "Sortuj wg ΔE (-s)"

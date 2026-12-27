@@ -268,14 +268,14 @@ parameters:
 
         **BCC-gitter (rymdcentrerat kubiskt gitter) (-i, -I):** ett regelbundet rutnät med ytterligare en punkt mitt i varje cell. Mycket jämnt och snabbt; antalet fält kan avvika med några få från det du bad om.
       labels:
-        - "OFPS — optimerad fjärrpunkt (rekommenderas)"
-        - "Incremental Far Point (-t) — snabbare, mindre jämn"
-        - "Jämnt slumpad — enhetsrymd (-r)"
-        - "Jämnt slumpad — perceptuell (-R)"
-        - "Kvasislumpad fyllande — enhetsrymd (-q)"
-        - "Kvasislumpad fyllande — perceptuell (-Q)"
-        - "BCC-gitter — enhetsrymd (-i)"
-        - "BCC-gitter — perceptuell (-I)"
+        - "OFPS: optimerad fjärrpunkt (rekommenderas)"
+        - "Incremental Far Point (-t): snabbare, mindre jämn"
+        - "Jämnt slumpad: enhetsrymd (-r)"
+        - "Jämnt slumpad: perceptuell (-R)"
+        - "Kvasislumpad fyllande: enhetsrymd (-q)"
+        - "Kvasislumpad fyllande: perceptuell (-Q)"
+        - "BCC-gitter: enhetsrymd (-i)"
+        - "BCC-gitter: perceptuell (-I)"
     "-A":
       name: "OFPS-adaption"
       tooltip_title: "OFPS-adaption (-A)"
@@ -349,7 +349,7 @@ parameters:
 
         • **i1Pro 3 Plus:** fungerar på samma sätt, men ser en större yta och behöver större fält. Bara ungefär en femtedel så många fält som för en i1Pro ryms på en sida.
 
-        • **ColorMunki / i1Studio / ColorChecker Studio:** läser också hela remsor. Dess fält är stora, så få ryms på en sida. Med en mätskena (en skena som håller instrumentet på remsan) får du plats med ungefär dubbelt så många, se Double density.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** läser också hela remsor. Dess fält är stora, så få ryms på en sida. Med en mätskena (en skena som håller instrumentet på remsan) får du plats med ungefär dubbelt så många, se Dubbel täthet.
 
         • **SpectroScan:** ett motordrivet bord som själv går till varje fält. Fälten kan vara små, och många ryms på en sida.
 
@@ -367,8 +367,8 @@ parameters:
         - "i1iSis-familjen"
         - "Barbieri Spectro 100xy"
     "-h":
-      name: "Double density"
-      tooltip_title: "Double density (-h)"
+      name: "Dubbel täthet"
+      tooltip_title: "Dubbel täthet (-h)"
       tooltip_body: |
         Vad det här alternativet gör beror på ditt instrument.
 
@@ -473,7 +473,7 @@ parameters:
 
         TIFF-filen har alltid papperets fulla storlek, med den här marginalen inräknad. För andra värden än 6 och 10 mm räknar ChromIQ ut fältantalet genom att prova sig fram, vilket kan ta en stund.
     "-r":
-      name: "Behåll fältordning (blanda inte)"
+      name: "Behåll fältordning (slumpa inte)"
       tooltip_title: "Behåll fältordning (-r)"
       tooltip_body: |
         Normalt blandas fälten på arket. Med det här alternativet ligger de kvar i den ordning de gjordes, så att liknande färger hamnar bredvid varandra.
@@ -537,7 +537,7 @@ parameters:
 
         Kalibreringen noteras också i diagrammet, så att profilens bläckgränser räknas ut på de verkliga bläckmängderna.
 
-        När du lägger ut diagrammet med ChromIQ-layoutmotorn heter samma val "Tillämpa och bädda in (-K)".
+        När du lägger ut diagrammet med ChromIQ-layoutmotorn heter samma val "Använd och bädda in (-K)".
     "-I":
       name: "Bädda endast in kalibrering"
       tooltip_title: "Bädda endast in kalibrering (-I)"
@@ -583,8 +583,8 @@ parameters:
 
         För att skriva ut ett diagram utan färgändringar använder du utskriftsinställningarna som ChromIQ visar när du skriver ut.
     "-R":
-      name: "Randomiseringsfrö"
-      tooltip_title: "Randomiseringsfrö (-R)"
+      name: "Slumpfrö"
+      tooltip_title: "Slumpfrö (-R)"
       tooltip_body: |
         Fälten blandas slumpmässigt på arket. Fröet är talet som slumpen utgår från: samma tal ger samma ordning igen.
 
@@ -594,7 +594,7 @@ parameters:
 
         Ett diagram som du redan har gjort kan du helt enkelt skriva ut igen. För det behöver du inget frö.
 
-        Det har ingen effekt när "Behåll fältordning (blanda inte)" (-r) är på.
+        Det har ingen effekt när "Behåll fältordning (slumpa inte)" (-r) är på.
     "-Q":
       name: "Kvantiseringsbitar"
       tooltip_title: "Kvantisera fältvärden (-Q)"
@@ -673,8 +673,8 @@ parameters:
         Använd alltid Lab-cLUT (-al) för förstagångsprofiler av RGB-
         skrivare.
       labels:
-        - "l — Lab-cLUT (rekommenderas för RGB-skrivare)"
-        - "x — XYZ-cLUT"
+        - "l: Lab-cLUT (rekommenderas för RGB-skrivare)"
+        - "x: XYZ-cLUT"
     "-q":
       name: "Profilkvalitet"
       tooltip_title: "Profilkvalitet (-q)"
@@ -830,8 +830,8 @@ parameters:
         krävs för remsanalys och guidad förbättring.  Sammanfattnings-
         läget visar bara medel- och toppfel.
       labels:
-        - "2 — per fält (krävs för remsanalys)"
-        - "1 — endast sammanfattning"
+        - "2: per fält (krävs för remsanalys)"
+        - "1: endast sammanfattning"
     "-I":
       name: "Återgivningsavsikt"
       tooltip_title: "Återgivningsavsikt (-I)"
@@ -840,8 +840,8 @@ parameters:
         inklusive vitpunkt — standarden för skrivarprofilering.
         Relativ kolorimetrisk normaliserar till mediets vitpunkt.
       labels:
-        - "a — absolut kolorimetrisk (standard)"
-        - "r — relativ kolorimetrisk"
+        - "a: absolut kolorimetrisk (standard)"
+        - "r: relativ kolorimetrisk"
     "-s":
       name: "Värsta ΔE först"
       tooltip_title: "Sortera efter ΔE (-s)"

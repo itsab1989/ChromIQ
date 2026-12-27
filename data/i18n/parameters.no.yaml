@@ -7,24 +7,24 @@ parameters:
       tooltip_body: |
         Forteller ArgyllCMS hvilke blekk (eller hvilket lys, for en skjerm) enheten din bruker. Hvert felt, det vil si hvert fargede område på kartet, blandes av disse.
 
-        **Er du usikker:** velg Trykk RGB. Det er riktig for nesten alle fotoskrivere for hjem og kontor, også for en med åtte eller ti blekk: skriverdriveren tar imot RGB-farger og blander blekkene selv.
+        **Er du usikker:** velg Utskrift RGB. Det er riktig for nesten alle fotoskrivere for hjem og kontor, også for en med åtte eller ti blekk: skriverdriveren tar imot RGB-farger og blander blekkene selv.
 
         **De vanlige valgene:**
-        • Trykk RGB (-d2): en skriver du sender RGB-bilder til, gjennom den vanlige driveren.
+        • Utskrift RGB (-d2): en skriver du sender RGB-bilder til, gjennom den vanlige driveren.
         • CMYK (-d4): en skriver eller RIP (spesialprogram for utskrift) du sender fire blekkmengder til: cyan, magenta, gult og svart. Sett også en Total blekkgrense (-l), ellers får noen felt opptil 400 % blekk.
         • CMY (-d5): tre blekk, uten eget svart.
-        • Trykk grå (-d0): én gråkanal.
+        • Utskrift grå (-d0): én gråkanal.
         • Video grå og Video RGB (-d1, -d3): skjermer og projektorer, ikke skrivere.
 
         **De lengre blekklistene** er for en skriver eller RIP som lar deg styre hvert ekstra blekk selv, som oransje, grønt eller lys cyan. ArgyllCMS kan lage og måle slike kart, men bygger skriverprofiler bare for RGB, CMY og CMYK. For mer enn fire blekk trenger du også "ChromIQ-profilmotor (beta)" i Innstillinger > Beta.
 
-        **Hva tallene betyr:** i RGB er 0/0/0 svart, og fulle verdier er papirhvitt. I CMYK, CMY, Trykk grå og blekklistene er det omvendt: 0 er bart papir, og fulle verdier er fullt blekk.
+        **Hva tallene betyr:** i RGB er 0/0/0 svart, og fulle verdier er papirhvitt. I CMYK, CMY, Utskrift grå og blekklistene er det omvendt: 0 er bart papir, og fulle verdier er fullt blekk.
 
         **Velger du feil,** kan ikke kartet skrives ut som tenkt, og profilen fra det er ubrukelig. Du må da lage og skrive ut et nytt kart.
       labels:
-        - "Trykk grå"
+        - "Utskrift grå"
         - "Video grå"
-        - "Trykk RGB (anbefalt)"
+        - "Utskrift RGB (anbefalt)"
         - "Video RGB"
         - "CMYK"
         - "CMY"
@@ -44,13 +44,13 @@ parameters:
       tooltip_body: |
         Legger ett blekk til settet du har valgt under Enhetstype (-d), eller tar ett ut: et blekk som allerede er i settet, fjernes, og et som ikke er der, legges til.
 
-        **Er du usikker:** la det være av. Med Trykk RGB trenger du det aldri.
+        **Er du usikker:** la det være av. Med Utskrift RGB trenger du det aldri.
 
         **Når du trenger det:** bare hvis skriveren eller RIP-en din (spesialprogram for utskrift) lar deg styre hvert blekk selv, og ingen av valgene i listen Enhetstype har nøyaktig dine blekk. Et eksempel er CMYK med bare oransje i tillegg: velg CMYK, og så Oransje her.
 
         Hvert fargestoff du slår på, åpner en linje til, opptil 11 i alt.
 
-        **Ikke bruk det med Trykk RGB.** En RGB-skriver skjuler blekkene sine bak driveren, så det er ingenting å legge til, og ArgyllCMS stopper da med en feil i stedet for å lage et kart.
+        **Ikke bruk det med Utskrift RGB.** En RGB-skriver skjuler blekkene sine bak driveren, så det er ingenting å legge til, og ArgyllCMS stopper da med en feil i stedet for å lage et kart.
       labels:
         - "Additiv"
         - "Cyan"
@@ -104,7 +104,7 @@ parameters:
 
         **Ikke velg 0** for et kart du vil bygge en profil fra. Papirhvitten blir da målt bare én gang eller ikke i det hele tatt, og alle farger i profilen kan bli litt feil.
 
-        De er en del av det totale feltantallet, ikke i tillegg til det. Hvordan Auto vokser med kartet, kan settes under "Gråtrapp-referanse" i Innstillinger.
+        De er en del av det totale feltantallet, ikke i tillegg til det. Hvordan Auto vokser med kartet, kan settes under "Gråramp-referanse" i Innstillinger.
     "-B":
       name: "Svarte felt"
       tooltip_title: "Svarte felt (-B)"
@@ -117,7 +117,7 @@ parameters:
 
         **Hvis du setter det for hånd:** slå først av Auto. 4 er et godt tall for en RGB-skriver. Flere er bedre enn ett, fordi en enkelt dårlig avlesning da gjør mindre skade. Med 0 eller 1 kan de mørkeste tonene i profilen bli mindre nøyaktige.
 
-        De er en del av det totale feltantallet, ikke i tillegg til det. Hvordan Auto vokser med kartet, kan settes under "Gråtrapp-referanse" i Innstillinger.
+        De er en del av det totale feltantallet, ikke i tillegg til det. Hvordan Auto vokser med kartet, kan settes under "Gråramp-referanse" i Innstillinger.
     "-g":
       name: "Gråakse-trinn"
       tooltip_title: "Gråakse-trinn (-g)"
@@ -132,7 +132,7 @@ parameters:
 
         **Greit å vite:** like verdier gir sjelden en helt nøytral grå på papiret. Har du allerede en profil for dette papiret, plasserer Nøytralakse-trinn (-n) trinnene der skriveren din virkelig skriver ut nøytralt.
 
-        Hvordan Auto vokser med kartet, kan settes under "Gråtrapp-referanse" i Innstillinger.
+        Hvordan Auto vokser med kartet, kan settes under "Gråramp-referanse" i Innstillinger.
     "-G":
       name: "Grundig optimalisering (treg)"
       tooltip_title: "Grundig optimalisering (-G)"
@@ -154,7 +154,7 @@ parameters:
 
         **Er du usikker:** la det være som det er. For en vanlig profil er det 0. Når "Kjøringstype" over fanene står på Kalibrering, setter ChromIQ det til 20 av seg selv.
 
-        **Hva du får:** med Trykk RGB går hver rekke fra papirhvitt til én full, ren farge: til cyan, til magenta og til gult. Med CMYK får hvert blekk sin egen rekke, fra bart papir til fullt blekk.
+        **Hva du får:** med Utskrift RGB går hver rekke fra papirhvitt til én full, ren farge: til cyan, til magenta og til gult. Med CMYK får hvert blekk sin egen rekke, fra bart papir til fullt blekk.
 
         **Når du ville brukt det:** til et kalibreringskart, som består av nettopp disse rekkene, eller for å se på hver kanal for seg. Til en finere kalibrering foreslår ArgyllCMS 50 trinn eller mer. I et vanlig kart beskriver de jevnt spredte feltene også disse fargene.
 
@@ -239,7 +239,7 @@ parameters:
       tooltip_body: |
         Det meste blekket ArgyllCMS får legge på ett felt, med alle blekk lagt sammen. Cyan og svart på 100 % hver blir 200 %; full CMYK ville vært 400 %.
 
-        **Med Trykk RGB lar du det være av.** Driveren begrenser blekket selv. I RGB regnes papirhvitt som 300 %, så en lavere grense her gjør de hvite feltene i kartet grå, og profilen blir ødelagt.
+        **Med Utskrift RGB lar du det være av.** Driveren begrenser blekket selv. I RGB regnes papirhvitt som 300 %, så en lavere grense her gjør de hvite feltene i kartet grå, og profilen blir ødelagt.
 
         **Med CMYK eller flere blekk setter du den.** Uten en grense får noen felt opptil 400 % blekk, mer enn de fleste papirer tåler. For mye blekk tørker langsomt, smitter av, renner eller gjør papiret bølgete, og slike felt gir også dårlige målinger.
 
@@ -268,14 +268,14 @@ parameters:
 
         **BCC-gitter (-i, -I):** et regelmessig gitter med ett punkt til i midten av hver celle. Svært jevnt og raskt; antallet felt kan avvike med noen få fra det du ba om.
       labels:
-        - "OFPS — optimalisert (anbefalt)"
+        - "OFPS: optimalisert (anbefalt)"
         - "Incremental Far Point (-t)"
-        - "Jevnt tilfeldig — enhetsrom (-r)"
-        - "Jevnt tilfeldig — perseptuelt (-R)"
-        - "Kvasi-tilfeldig — enhetsrom (-q)"
-        - "Kvasi-tilfeldig — persept. (-Q)"
-        - "BCC-gitter — enhetsrom (-i)"
-        - "BCC-gitter — perseptuelt (-I)"
+        - "Jevnt tilfeldig: enhetsrom (-r)"
+        - "Jevnt tilfeldig: perseptuelt (-R)"
+        - "Kvasi-tilfeldig: enhetsrom (-q)"
+        - "Kvasi-tilfeldig: persept. (-Q)"
+        - "BCC-gitter: enhetsrom (-i)"
+        - "BCC-gitter: perseptuelt (-I)"
     "-A":
       name: "OFPS-adaptasjon"
       tooltip_title: "OFPS-adaptasjon (-A)"
@@ -349,7 +349,7 @@ parameters:
 
         • **i1Pro 3 Plus:** virker på samme måte, men ser på et større område og trenger større felt. Det er bare plass til omtrent en femtedel så mange på en side som med en i1Pro.
 
-        • **ColorMunki / i1Studio / ColorChecker Studio:** leser også hele striper. Feltene er store, så det er plass til få på en side. Med en måleskinne (en føring som holder instrumentet på stripen) får du plass til omtrent dobbelt så mange, se Double density.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** leser også hele striper. Feltene er store, så det er plass til få på en side. Med en måleskinne (en føring som holder instrumentet på stripen) får du plass til omtrent dobbelt så mange, se Dobbel tetthet.
 
         • **SpectroScan:** et bord med en motor som beveger seg til hvert felt av seg selv. Feltene kan være små, og det er plass til mange på en side.
 
@@ -367,8 +367,8 @@ parameters:
         - "i1iSis-familien"
         - "Barbieri Spectro 100xy"
     "-h":
-      name: "Double density"
-      tooltip_title: "Double density (-h)"
+      name: "Dobbel tetthet"
+      tooltip_title: "Dobbel tetthet (-h)"
       tooltip_body: |
         Hva dette valget gjør, avhenger av instrumentet ditt.
 
@@ -672,8 +672,8 @@ parameters:
           for komplisert skriveroppførsel, men raskere å beregne.
         Bruk alltid Lab-cLUT (-al) for førstegangsprofiler av RGB-skrivere.
       labels:
-        - "l — Lab-cLUT (anbefalt for RGB-skrivere)"
-        - "x — XYZ-cLUT"
+        - "l: Lab-cLUT (anbefalt for RGB-skrivere)"
+        - "x: XYZ-cLUT"
     "-q":
       name: "Profilkvalitet"
       tooltip_title: "Profilkvalitet (-q)"
@@ -829,8 +829,8 @@ parameters:
         kreves for stripeanalyse og veiledet forbedring.  Sammendragsmodus
         viser bare snitt- og toppfeil.
       labels:
-        - "2 — per felt (kreves for stripeanalyse)"
-        - "1 — kun sammendrag"
+        - "2: per felt (kreves for stripeanalyse)"
+        - "1: kun sammendrag"
     "-I":
       name: "Gjengivelsesformål"
       tooltip_title: "Gjengivelsesformål (-I)"
@@ -839,8 +839,8 @@ parameters:
         hvitpunkt — standarden for skriverprofilering.
         Relativ kolorimetrisk normaliserer til mediets hvitpunkt.
       labels:
-        - "a — absolutt kolorimetrisk (standard)"
-        - "r — relativ kolorimetrisk"
+        - "a: absolutt kolorimetrisk (standard)"
+        - "r: relativ kolorimetrisk"
     "-s":
       name: "Verste ΔE først"
       tooltip_title: "Sorter etter ΔE (-s)"

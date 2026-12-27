@@ -78,7 +78,7 @@ def test_no_oem_text_overstates_what_is_known():
     for t in texts:
         assert not re.search(r"ES-2000[^.]{0,40}usually", t), t[:160]
     assert "may or may not have the UV light" in M.M_DUAL_MODEL_ASK.body
-    pref = [t for t in _english_texts() if t.startswith("**Not covered yet.**")]
+    pref = [t for t in _english_texts() if t.startswith("**If your instrument has no UV light:**")]
     assert len(pref) == 1 and "may or may not have the UV light" in pref[0]
 
 

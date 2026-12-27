@@ -31,6 +31,8 @@ LANGUAGES = ("de", "es", "fr", "it", "ja", "nl", "no", "pl", "pt", "ru",
 
 #: sha256 of CAMERA_HELP as v4.3.105 shipped it (English source, and each
 #: catalogue's translation of it), from `git show v4.3.105:...`.
+#: Translations only, re-pinned for 4.3.131, where labels and address were made
+#: uniform in every language (the English did not change): SHIPPED_4405 pl; FORMAT_HELP_OFF es, fr, ja, nl, pl, zh_CN; WELCOME_NOTE_OFF pl.
 SHIPPED_4405 = {
     "en": "340b184d6f254774d00bb3194d50284c346bf3257385a5a32d501166cc60224b",
     "de": "0fa0f0549688cf35db149427c896f6691c30294755512cf58bdd65519310414f",
@@ -40,7 +42,7 @@ SHIPPED_4405 = {
     "ja": "116f456e5e165845c766053f929e849f9aaa1db3a8851883317eeb30f4cb868d",
     "nl": "e73b17707c8a56c77c07bd80a2b31a89b70e6f71a237fbacc8343fba7d26c255",
     "no": "30e1361126de628e11afaf10d4acc9b8185f9947140696718895722a33f6cebe",
-    "pl": "04614a64cb5a2c12786cd4f3930adc9af706022bad52feb899b3a21682459327",
+    "pl": "cd59ed00647d68f0468ccf9a20d4ee9f61c5787a96618dc743f2eb846f855654",
     "pt": "e361725c9110871a56382946dd9106f564b23a2064ef36d56001fae98f5b59d9",
     "ru": "5378996a32099a80260280329c856b8a0ab72db76b359310397d58c982e0d380",
     "sv": "658a8bdf0eaea15d01649d2e534dfc7c7325c0e9b21618bfc68e1e119ba609c1",
@@ -72,18 +74,18 @@ CORRECTS_NEITHER = {
 FORMAT_HELP_OFF = {
     "en": "ffd900ad302ecf1eaba054ce7f8f0a49d2039d01720bbd367683200b82962592",
     "de": "023985b4c869026757feb940b5407e2ddfb4606bb3bee2cb9248522f04b129ef",
-    "es": "67acf0c0d8f2d89e3a1e6dec23aae88ed604e0ef6e4e9257fb8e8dd07196af95",
-    "fr": "5fe05683fe84bd552d474613e9c7b88e8f9134bcfe203a9fe6b6a1d2f3224a73",
+    "es": "3b10e4583917f414734f6540c1d27ef37fcb2669a48a1e884144382686991061",
+    "fr": "f8625a6f4a8afc6cc3815e9046bc8abb5380d3e341b426c8ad9f20f57bbf5de4",
     "it": "0f7f448a614bf76db4e7916b1cb4a5a30a0779f9f61454505264ad7fbfbbd109",
-    "ja": "3fb1600f09777a58f43b5aca85e40bebe214a311edd073aee4a7c7ed4ade71fd",
-    "nl": "a0a8f39ddf3ec2da975a03d5dc704ea6045e3ee179b171711a3d44ab8c78771e",
+    "ja": "4809f4adb1e16d2145d13be6ca16aa30ab21bb2e0a425a45c91831f7ffc383bb",
+    "nl": "4f48f46950644311eca5439a55c1141d8bd830773bc539404f61fd74287bc9ff",
     "no": "62fad3b318fd8f8f157ba289112557e919cfaa95a934d037f2cd88c95d043a42",
-    "pl": "f74a23acca352ceb451b6ddff1766d25e29f3220caab89f863f34667ebf19990",
+    "pl": "9bbec9fbfedefa05dfce4667848cf0614b4415a26089adbf66c16f34e00d9de5",
     "pt": "ccd67908fa18b2da3b3cbf12d7bef34539cc77edee00e047af3f103dfeb522ce",
     "ru": "a5eef90fee6c6eb40e60ac86aaa6b11544d29854a8c0407d0735c1355301d987",
     "sv": "65978b5eb1ed3a753217f6bfc1fafdd3668addb1fc733ff4dc493c79a3a5b52d",
     "uk": "199c10dec4de4510fa8c6882f934bde32cc33880d1b76ef49dce5a122df9e6cc",
-    "zh_CN": "c7acacce726a3a32ce35c279e46a74ce1ddfabbeffc1f2e50be07db4f617ab58",
+    "zh_CN": "ea1b8418d323c642598dc4870a7c0b4fd4967665a203539c9ceca5d685b4d4c2",
 }
 
 #: sha256 of ScannerProfileDialog.HELP (the class's text, the one shown with
@@ -301,7 +303,7 @@ WELCOME_NOTE_OFF = {
     "ja": "6e285129cd590cae2afe436da478d9a19eb4eb73b38fe6e33844d5a796dba103",
     "nl": "39f09910de287e5831578f6b011649841b2a374fdbba9c8a6e12c27fd6a59744",
     "no": "7d2ecd015de8f65ebbffbb7fcf4b4073a48bfa2acc06ead26cd137824c25512c",
-    "pl": "4f79cc86968272b17a48242451e0cbdee5eec76ecb0559a38fa5dffcebee87dc",
+    "pl": "495bfaed0f8d3b599d58fba6a487c39c652e2d335f3b0d7a488575758ca671d6",
     "pt": "3d9dfe5096f2720d533499620ea39861d585a47c8822c43428760da4f77a1f09",
     "ru": "36e4c9cf535a2e00d38a6b22b0aa130526ac4a17d18fd4270907883942834a0b",
     "sv": "7deaa091f0a7a440a8e3354082f18531bf1096990adce97c5f88a6d7867c3d6c",

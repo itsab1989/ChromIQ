@@ -11829,8 +11829,10 @@ def i1pro2_dual_scan_help() -> str:
         tr("**How far it has been tried:** testers have read whole charts "
            "with several real i1Pro 2 and with an EFI ES-2000, by hand and on "
            "the i1iO 2 table."),
-        tr("**If your instrument has no UV light:** some were built without "
-           "it, for example an ES-2000 with the part number EO2-XR-UF. "
+        tr("**If your instrument has no UV light:** a few were built without "
+           "it. ArgyllCMS names the part number EO2-XR-UF for them. An i1Pro 2 "
+           "sold under another name, such as the EFI ES-2000, may or may not "
+           "have the UV light. "
            "ChromIQ notices that by itself, measures as always, without the "
            "dual scan, and says why in the Measure log."),
         tr("**What else to know:** below this option you see which instrument "
