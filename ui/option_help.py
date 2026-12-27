@@ -175,7 +175,7 @@ GAMUT_SOURCE = (
     "range of your images is.\n\n"
     "**If unsure:** choose “Perceptual + Saturation (-S)” and keep "
     "ClayRGB1998.icm. This suits most photos. If all your images are sRGB, "
-    "as phone pictures and pictures from the web mostly are, choose sRGB.icm.\n\n"
+    "as pictures from the web mostly are, choose sRGB.icm.\n\n"
     "**If you choose wrongly,** your profile still works. Only prints made "
     "with Perceptual or Saturation look a little duller or less smooth than "
     "they could. Relative and Absolute Colorimetric are not affected.\n\n"
