@@ -4052,6 +4052,38 @@ class WelcomeDialog(QDialog):
         right edge, photographed 2026-11-20)."""
         super().showEvent(event)
         self._balance_footer()
+        self._fit_cards()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if self.isVisible():
+            self._fit_cards()
+
+    def _fit_cards(self) -> None:
+        """Where the text of a card is cut at the common height, ALL cards grow
+        to what the fullest one needs, so the rows stay even.
+
+        `required_height` works with the font's own line height. A Japanese
+        line is drawn with another font and is 3 px higher, so a text of five
+        lines lost the last one; Russian was 4 px short (4.3.131). Asked
+        here, of the laid-out labels; where every text is whole at the
+        common height, nothing grows."""
+        grid = self._cards[0].parentWidget().layout()
+        for c in self._cards:
+            c.setFixedHeight(self._tile_h)
+        grid.activate()
+        need = self._tile_h
+        for c in self._cards:
+            c.layout().activate()
+            if all(lb.height() >= lb.heightForWidth(lb.width())
+                   for lb in (c._title, c._subtitle)):
+                continue
+            inside = c.contentsRect()           # the border is not the text's
+            need = max(need, c.layout().minimumHeightForWidth(inside.width())
+                       + c.height() - inside.height())
+        if need > self._tile_h:
+            for c in self._cards:
+                c.setFixedHeight(need)
 
     def _save_current_card_pdf(self) -> None:
         """Write the card on screen to a PDF the user names (#164)."""
@@ -4184,6 +4216,7 @@ class WelcomeDialog(QDialog):
         tile_h = max(190, max(c.required_height(text_w) for c in self._cards))
         for c in self._cards:
             c.setFixedHeight(tile_h)
+        self._tile_h = tile_h
 
         self._menu_scroll = FadeScrollArea(page, surface="dialog")
         self._menu_scroll.setWidget(grid_host)
@@ -4317,6 +4350,10 @@ class WelcomeDialog(QDialog):
         self._current_card_key = key
         self._detail_title.setText(wf["title"])
         self._detail_subtitle.setText(wf["subtitle"])
+        # The page is shown BEFORE it is filled: a scroll area that is hidden
+        # while its rows are built misses the height a wrapped text needs, and
+        # the end of the CMYK+N page could not be reached (4.3.131).
+        self._stack.setCurrentIndex(1)
         # Clear previous step rows
         while self._steps_layout.count():
             item = self._steps_layout.takeAt(0)
@@ -4369,7 +4406,6 @@ class WelcomeDialog(QDialog):
                             self._steps_layout.addWidget(img)
                 self._steps_layout.addStretch(1)
                 self._apply_detail_text_colors()
-                self._stack.setCurrentIndex(1)
                 return
             elif wf.get("kind") == "main_actions":
                 from ui.main_actions import main_actions_html
@@ -4421,7 +4457,6 @@ class WelcomeDialog(QDialog):
                 self._steps_layout.addWidget(row)
         self._steps_layout.addStretch(1)
         self._apply_detail_text_colors()
-        self._stack.setCurrentIndex(1)
 
     # ------------------------------------------------------------------
     def _gs_workflow_diagram_label(self) -> "QWidget | None":

@@ -48,7 +48,8 @@ from ui.dialogs.tools_dialogs import _popup_pair
 from ui.theme import accent_for, note_ink
 from ui.widgets import (
     NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox,
-    PrefixLockedLineEdit, disabled_primary_qss, load_magenta_folder_icon,
+    PrefixLockedLineEdit, RowWrappingCheckBox, disabled_primary_qss,
+    load_magenta_folder_icon,
     open_dir_dialog, open_file_dialog, primary_hover, primary_label,
     save_file_dialog, set_ink, spectrum_cell, WorkAreaClamped,
 )
@@ -5616,12 +5617,15 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             f"QCheckBox::indicator:checked {{ background: {_acc()};"
             f" border-color: {_acc()}; }}"
             f"QCheckBox::indicator:hover {{ border-color: {_acc()}; }}")
-        self._show_numbers_check = QCheckBox(tr("Show patch number"), self)
+        # They wrap where the two names are wider than the grid (4.3.131).
+        self._show_numbers_check = RowWrappingCheckBox(
+            tr("Show patch number"), self)
         self._show_numbers_check.setChecked(True)
         self._show_numbers_check.setStyleSheet(_cb_magenta)
         self._show_numbers_check.toggled.connect(self._set_show_numbers)
         _crow2.addWidget(self._show_numbers_check)
-        self._show_gap_check = QCheckBox(tr("Show gap between patches"), self)
+        self._show_gap_check = RowWrappingCheckBox(
+            tr("Show gap between patches"), self)
         self._show_gap_check.setChecked(True)
         self._show_gap_check.setStyleSheet(_cb_magenta)
         self._show_gap_check.toggled.connect(self._set_show_gap)

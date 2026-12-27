@@ -3514,10 +3514,11 @@ M_REPLACE_COMPLETE = _m(
     "All {a} patches have been read, and this run's profile was built from "
     "that measurement.\n\n"
     "Starting a new measurement replaces it. The finished measurement is moved "
-    "to the run's “old” folder and nothing is deleted — but the profile in this "
+    "to the run's “old” folder and nothing is deleted, but the profile in this "
     "run will no longer match the measurement beside it until you build it "
     "again.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     # ONE AND TWO ARE SENTENCES OF THEIR OWN (4.3.11, Basti's count rule): a
@@ -3530,7 +3531,8 @@ M_REPLACE_COMPLETE = _m(
     "to the run's “old” folder and nothing is deleted, but the profile in this "
     "run will no longer match the measurement beside it until you build it "
     "again.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     body_two=
@@ -3540,7 +3542,8 @@ M_REPLACE_COMPLETE = _m(
     "to the run's “old” folder and nothing is deleted, but the profile in this "
     "run will no longer match the measurement beside it until you build it "
     "again.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}")
 
@@ -3557,7 +3560,8 @@ M_REPLACE_COMPLETE_NO_PROFILE = _m(
     "All {a} patches have been read.\n\n"
     "Starting a new measurement replaces this measurement. The finished "
     "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     count_key="a",
@@ -3565,14 +3569,16 @@ M_REPLACE_COMPLETE_NO_PROFILE = _m(
     "The chart's one patch has been read.\n\n"
     "Starting a new measurement replaces this measurement. The finished "
     "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     body_two=
     "Both of the chart's patches have been read.\n\n"
     "Starting a new measurement replaces this measurement. The finished "
     "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     approved=False)
@@ -7413,7 +7419,7 @@ M_NO_INSTRUMENT_NONE = _m(
     "ChromIQ cannot find a measuring instrument connected to this computer, "
     "so the measurement has not started.\n\n"
     "Connect your instrument with its USB cable, give the computer a moment "
-    "to recognise it, and press Start again.\n\n"
+    "to recognise it, and press {start} again.\n\n"
     "Nothing has been lost: any measurement you already had is kept exactly "
     "as it was.",
     # Approved in full by Knut, #182 5979780372 ("all are ok", question 1 of

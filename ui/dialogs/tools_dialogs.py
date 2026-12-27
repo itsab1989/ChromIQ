@@ -62,7 +62,7 @@ from ui.theme import (
 from ui.tab_header import dialog_masthead
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (
-    confirm, make_browse_button, NoScrollComboBox, NoScrollSpinBox, TailFollowLog,
+    confirm, lowest_height, make_browse_button, NoScrollComboBox, NoScrollSpinBox, TailFollowLog,
     open_dir_dialog, open_file_dialog, open_files_dialog, WorkAreaClamped,
 )
 from ui.window_place import open_centred
@@ -568,6 +568,11 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         # enough for rows to overlap. Only the *opening* size is capped to the
         # screen; the floor itself isn't, so it stays overlap-free.
         self.setMinimumHeight(floor.height())
+        # …and that height is right for the width it opens with. Where the
+        # texts need more lines, and so more height, in a narrower window (the
+        # i1Profiler converters, in most languages), it does not get narrower.
+        if self._floor_height(self.minimumWidth()) > floor.height():
+            self.setMinimumWidth(target_w)
         self.resize(target_w, max(floor.height(), min(hint.height(), cap_h)))
         self._keep_inside_the_work_area()
         if self._scroll is not None and self.FIT_ROWS_ON_OPEN:
@@ -582,11 +587,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         at that width, so a note between the rows was left out: "Apply a
         device-link" could be made 15 to 30 px too low, and cut its note and
         its file rows (4.3.131)."""
-        layout = self.layout()
-        floor = layout.minimumSize().height()
-        if layout.hasHeightForWidth():
-            floor = max(floor, layout.minimumHeightForWidth(width))
-        return floor
+        return lowest_height(self.layout(), width)
 
     def _hold_the_rows(self) -> None:
         """A wrapped note was set after the window opened: raise the minimum
@@ -668,10 +669,10 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         layout = self.layout()
         layout.activate()
         hint = layout.sizeHint()
-        floor = layout.minimumSize()
+        floor = self._floor_height(self.width())
         cap_h = self._work_area_cap(hint.height())
-        self.setMinimumHeight(floor.height())  # never below the no-overlap floor
-        self.resize(self.width(), max(floor.height(), min(hint.height(), cap_h)))
+        self.setMinimumHeight(floor)  # never below the no-overlap floor
+        self.resize(self.width(), max(floor, min(hint.height(), cap_h)))
         self._keep_inside_the_work_area()
 
     # ------------------------------------------------------------------
@@ -707,7 +708,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
             # a scroll area's own size hint is bounded (QScrollArea), so the
             # rows inside it are asked what they lack at this width
             need = max(need, self.height() + self._rows_lack())
-            floor = layout.minimumSize().height()
+            floor = self._floor_height(self.width())
             cap_h = self._work_area_cap(need)
             self.setMinimumHeight(floor)
             want = max(floor, min(need, cap_h))

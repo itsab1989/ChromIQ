@@ -1059,16 +1059,18 @@ Every window this specification can raise, in one place. **ID → where it is us
 >
 > All **{a} patches** have been read, and this run's profile was built from that measurement.
 >
-> Starting a new measurement replaces it. The finished measurement is moved to `old/{date}/` and nothing is deleted — but the profile in this run will no longer match the measurement beside it until you build it again.
+> Starting a new measurement replaces it. The finished measurement is moved to `old/{date}/` and nothing is deleted, but the profile in this run will no longer match the measurement beside it until you build it again.
 >
-> *Refine / resume is left exactly as you set it before pressing Start; this window does not change your choice.*
+> *Refine / resume is left exactly as you set it before pressing START MEASUREMENT; this window does not change your choice.*
+
+*Wording changed on 2026-12-27 (4.3.131), approved by Basti: the text names the button as the Measure tab shows it, START MEASUREMENT, instead of “Start”. The dash before “but the profile” became a comma.*
 
 
 #### ⏳ Awaiting confirmation: the one- and two-patch forms (4.3.11)
 
 **Confirmed by:** *nobody yet.*
 
-*Agent 35, Basti's count rule: a chart of one or two patches is rare, and "All 1 patches" / "All 2 patches" is still wrong. The approved text above is unchanged for three or more; these two forms are shown from 4.3.11 (without the dash the approved text still carries) and wait for approval.*
+*Agent 35, Basti's count rule: a chart of one or two patches is rare, and "All 1 patches" / "All 2 patches" is still wrong. The approved text above is unchanged for three or more; these two forms are shown from 4.3.11 and wait for approval.*
 
 *One ({a} = 1):*
 
@@ -1076,7 +1078,7 @@ Every window this specification can raise, in one place. **ID → where it is us
 >
 > Starting a new measurement replaces it. The finished measurement is moved to the run's “old” folder and nothing is deleted, but the profile in this run will no longer match the measurement beside it until you build it again.
 >
-> Refine / resume is left exactly as you set it before pressing Start; this window does not change your choice.
+> Refine / resume is left exactly as you set it before pressing START MEASUREMENT; this window does not change your choice.
 >
 > The measurement file is:
 > {path}
@@ -1087,7 +1089,7 @@ Every window this specification can raise, in one place. **ID → where it is us
 >
 > Starting a new measurement replaces it. The finished measurement is moved to the run's “old” folder and nothing is deleted, but the profile in this run will no longer match the measurement beside it until you build it again.
 >
-> Refine / resume is left exactly as you set it before pressing Start; this window does not change your choice.
+> Refine / resume is left exactly as you set it before pressing START MEASUREMENT; this window does not change your choice.
 >
 > The measurement file is:
 > {path}
@@ -1318,9 +1320,11 @@ the standard way.*
 >
 > ChromIQ cannot find a measuring instrument connected to this computer, so the measurement has not started.
 >
-> Connect your instrument with its USB cable, give the computer a moment to recognise it, and press Start again.
+> Connect your instrument with its USB cable, give the computer a moment to recognise it, and press {start} again.
 >
 > Nothing has been lost: any measurement you already had is kept exactly as it was.
+
+*Wording changed on 2026-12-27 (4.3.131), approved by Basti: the text names the button as the Measure tab shows it, START MEASUREMENT, instead of “Start”. {start} is the name the button has at that moment: with “Refine / resume” ticked it reads CONTINUE MEASUREMENT.*
 
 ### M-CAL-REPLACE-CHART · replacing a calibration chart nobody measured — Create Chart, Run type = Calibration
 
@@ -7590,7 +7594,7 @@ original text is unchanged.*
 >
 > Starting a new measurement replaces this measurement. The finished measurement is moved to the run's “old” folder and nothing is deleted.
 >
-> Refine / resume is left exactly as you set it before pressing Start; this window does not change your choice.
+> Refine / resume is left exactly as you set it before pressing START MEASUREMENT; this window does not change your choice.
 >
 > The measurement file is:
 > {path}

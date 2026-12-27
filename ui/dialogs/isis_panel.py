@@ -387,6 +387,7 @@ class IsisPanelMixin:
         greys what an i1iSis chart cannot use (each with its reason), shows
         the values that apply and holds the patch size inside 6 to 20 mm;
         leaving puts back exactly what was there."""
+        from ui.widgets import own_tooltip
         grp = getattr(self, "_isis_group", None)
         if grp is None:
             return
@@ -401,7 +402,7 @@ class IsisPanelMixin:
             self._loading = True
             try:
                 for c, why in IsisPanelMixin._isis_greyed_controls(self):
-                    saved["controls"].append((c, c.isEnabled(), c.toolTip()))
+                    saved["controls"].append((c, c.isEnabled(), own_tooltip(c)))
                     c.setEnabled(False)
                     c.setToolTip(isis_greyed_reason(why))
                 # what the greyed controls show: no spacers, no gaps

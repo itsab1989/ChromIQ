@@ -63,7 +63,7 @@ from ui.fade_scroll import (OPTIONS_VIEW, FadeScrollArea, OptionsScroll,
                             count_only_the_page_on_show)
 from ui.tab_header import TabHeader
 from ui.tooltip_button import TooltipButton
-from ui.widgets import TailFollowLog, log_can_give, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
+from ui.widgets import TailFollowLog, log_can_give, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, SameSizeComboBox, own_tooltip, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
 
 _TAB_COLOR = "#56d6a5"  # Measure tab accent
 from ui.styles import SPEC_GREEN, TAB_COLORS
@@ -3356,7 +3356,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 snap = self._table_options_snapshot = {}
             for w, why, opt in self._table_dead_widgets():
                 if id(w) not in snap:
-                    snap[id(w)] = (w, w.isEnabled(), w.toolTip())
+                    snap[id(w)] = (w, w.isEnabled(), own_tooltip(w))
                 w.setEnabled(False)
                 w.setToolTip(why)
                 if opt is not None:
@@ -5540,7 +5540,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         ))
 
         from workflow.measurement_condition import filter_choices
-        filter_combo = NoScrollComboBox(parent)
+        filter_combo = SameSizeComboBox(parent)
         filter_combo.setObjectName("compact_input")
         for code, lbl in filter_choices():
             filter_combo.addItem(lbl, code)
@@ -13995,7 +13995,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._settings.get("fast_instrument_connect", True))
         msg = (M_NO_INSTRUMENT_NONE if none
                else M_NO_INSTRUMENT_FAST if fast_on else M_NO_INSTRUMENT)
-        title, body = msg.render(n=self._NO_INSTRUMENT_DELAY_S)
+        # The button reads CONTINUE MEASUREMENT while the resume box is ticked.
+        title, body = msg.render(n=self._NO_INSTRUMENT_DELAY_S,
+                                 start=self._start_button_name().upper())
         # Issue #225: on Windows only, the paragraph about ArgyllCMS's own USB
         # driver (M-NO-INSTRUMENT-WINDOWS-DRIVER); elsewhere `body` is unchanged.
         from ui.windows_driver_hint import with_windows_driver_hint

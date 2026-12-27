@@ -30,7 +30,10 @@ def win(qapp, tmp_path_factory):
     # Stub the offscreen-incompatible edges only: the ArgyllCMS-missing modal and
     # the native Cocoa title-bar tint (does Objective-C messaging on a window with
     # no native handle under offscreen Qt → segfault). Neither is under test.
-    MainWindow._apply_title_bar = lambda self, mode: None
+    # Put back afterwards: left on the class it followed the worker into
+    # test_set_appearance_takes_three.py, which reads the method's source.
+    patch = pytest.MonkeyPatch()
+    patch.setattr(MainWindow, "_apply_title_bar", lambda self, mode: None)
     tmp = tmp_path_factory.mktemp("kbd")
     s = AppSettings()
     s._qs = QSettings(str(tmp / "t.ini"), QSettings.Format.IniFormat)
@@ -39,7 +42,9 @@ def win(qapp, tmp_path_factory):
     w = MainWindow(s)
     w.show()                                          # so button isVisible() is true
     qapp.processEvents()
-    return w                                          # never closed — see module docstring
+    w._apply_title_bar = lambda mode: None    # this window outlives the module
+    yield w                                          # never closed — see module docstring
+    patch.undo()
 
 
 def test_every_tab_resolves_a_primary_button(win):
