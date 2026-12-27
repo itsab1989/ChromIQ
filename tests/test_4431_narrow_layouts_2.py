@@ -336,3 +336,26 @@ def test_a_converter_is_never_too_narrow_for_its_text(qapp, tmp_path, key,
     dlg.resize(10, 10)
     _settle(qapp)
     assert not _cut(dlg), (key, dlg.size())
+
+
+def test_a_guide_page_is_on_show_while_it_is_filled(qapp, tmp_path, monkeypatch):
+    """Opened from the overview, the CMYK+N page got the height of the window
+    instead of its text's: its last paragraphs were cut and there was nothing
+    to scroll (also in 4.3.130). It happens in a real window only, measured on
+    screen; offscreen the page is right either way. So this looks at the
+    cause: the page was filled while it was hidden."""
+    from ui.dialogs import welcome_dialog as W
+    d = W.WelcomeDialog(_settings(tmp_path))
+    d.show()
+    _settle(qapp)
+    seen = []
+    colours = W.WelcomeDialog._apply_detail_text_colors
+    monkeypatch.setattr(W.WelcomeDialog, "_apply_detail_text_colors",
+                        lambda self: (seen.append(self._stack.currentIndex()), colours(self))[1])
+    for wf in W.WORKFLOWS:
+        d._stack.setCurrentIndex(0)
+        seen.clear()
+        d._on_card_clicked(wf["key"])
+        assert seen and set(seen) == {1}, wf["key"]
+        assert d._stack.currentIndex() == 1
+    d.close()

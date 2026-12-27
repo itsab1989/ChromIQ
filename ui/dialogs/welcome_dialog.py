@@ -4350,6 +4350,10 @@ class WelcomeDialog(QDialog):
         self._current_card_key = key
         self._detail_title.setText(wf["title"])
         self._detail_subtitle.setText(wf["subtitle"])
+        # The page is shown BEFORE it is filled: a scroll area that is hidden
+        # while its rows are built misses the height a wrapped text needs, and
+        # the end of the CMYK+N page could not be reached (4.3.131).
+        self._stack.setCurrentIndex(1)
         # Clear previous step rows
         while self._steps_layout.count():
             item = self._steps_layout.takeAt(0)
@@ -4402,7 +4406,6 @@ class WelcomeDialog(QDialog):
                             self._steps_layout.addWidget(img)
                 self._steps_layout.addStretch(1)
                 self._apply_detail_text_colors()
-                self._stack.setCurrentIndex(1)
                 return
             elif wf.get("kind") == "main_actions":
                 from ui.main_actions import main_actions_html
@@ -4454,7 +4457,6 @@ class WelcomeDialog(QDialog):
                 self._steps_layout.addWidget(row)
         self._steps_layout.addStretch(1)
         self._apply_detail_text_colors()
-        self._stack.setCurrentIndex(1)
 
     # ------------------------------------------------------------------
     def _gs_workflow_diagram_label(self) -> "QWidget | None":
