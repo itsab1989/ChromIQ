@@ -115,12 +115,9 @@ def neutral_controls_qss(color: str, popup: str | None = None,
     input), so every dialog in the app highlights its controls the same way.
 
     ``popup`` is the accent a combobox POPUP's hovered row wears — a tool's own,
-    normally the accent on its masthead. It is separate from ``color`` because a
-    tool dialog keeps NEUTRAL checkbox indicators while still wanting its own
-    colour under the dropdown (the owner: the rule, the ⓘ circles, the focus
-    ring and the checkboxes were green while the dropdown stayed the global
-    cyan). Left at ``None`` no popup rule is emitted at all, so Preferences —
-    which must stay neutral — is unaffected by this helper.
+    the accent on its masthead, which it also passes as ``color``. Left at
+    ``None`` no popup rule is emitted at all, so Preferences, which must stay
+    neutral, is unaffected by this helper.
     """
     # ONE ACCENT UNDER NEUTRAL. A tool's own hue under its dropdown is the
     # right answer in the two coloured appearances and has no meaning in a
@@ -498,14 +495,13 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         self._button_box = bb          # subclasses may add ActionRole buttons
         inner.addWidget(bb)
 
-        # Highlight checkboxes, focused inputs and combos with the same neutral
-        # indicator the Settings window uses, instead of the global tab-accent
-        # cyan/blue. (The TI2 layout editor is a plain QDialog, not a subclass of
-        # this base, so it deliberately keeps its own accent.)
-        # The indicators stay neutral; the DROPDOWN wears this tool's own accent
-        # — the same colour as the masthead stroke right above it.
+        # Ticked boxes, chosen radio buttons, the focus ring and the dropdown
+        # all wear this tool's own accent, the colour of the masthead stroke
+        # above them. The first two used to get Preferences' neutral indicator
+        # here, so a tool that did not ask again ticked in grey (Basti,
+        # 2026-12-27).
         qss = neutral_controls_qss(
-            _indicator_color(settings), popup=self.ACCENT,
+            self._accent, popup=self.ACCENT,
             mode=resolve_mode(settings.get("appearance", "auto")))
         if resolve_mode(settings.get("appearance", "auto")) == "dark":
             # Generic QPlainTextEdit (the status field, paste boxes) has no
@@ -2370,7 +2366,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                 "ChromIQ asks Argyll to leave those unreachable colours out of the "
                 "score, then tells you how many it skipped. What's left is a fair "
                 "measure of how well the colours your paper CAN make were reproduced.")),
-                self, min_width=520, color=_indicator_color(self._settings),
+                self, min_width=520, color=self._accent,
             ),
             0, Qt.AlignmentFlag.AlignVCenter,
         )
@@ -2396,7 +2392,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                 "standard and best matches what your eye sees — leave it on this "
                 "unless you need to match an older report. CIE94 and CIE76 are older "
                 "formulas kept for comparison."),
-                self, min_width=460, color=_indicator_color(self._settings),
+                self, min_width=460, color=self._accent,
             ),
             0, Qt.AlignmentFlag.AlignVCenter,
         )
@@ -2420,7 +2416,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                 "tell you the print has moved consistently in that direction; a few long "
                 "lines among short ones point to specific problem patches. Drag to "
                 "rotate, scroll to zoom."),
-                self, min_width=500, color=_indicator_color(self._settings),
+                self, min_width=500, color=self._accent,
             ),
             0, Qt.AlignmentFlag.AlignVCenter,
         )
@@ -2858,7 +2854,7 @@ class VerifyProfileDialog(_ToolDialogBase):
         row.addWidget(QLabel(text, self))
         tip = TooltipButton(
             tip_title, tip_body, self,
-            min_width=520, color=_indicator_color(self._settings),
+            min_width=520, color=self._accent,
         )
         row.addWidget(tip, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addStretch(1)
@@ -2904,7 +2900,7 @@ class VerifyProfileDialog(_ToolDialogBase):
             "and best matches what your eye sees — leave it on this unless you need "
             "to match an older report. CIE94 and CIE76 are older formulas kept for "
             "comparison."),
-            self, min_width=460, color=_indicator_color(self._settings),
+            self, min_width=460, color=self._accent,
         )
         opts.addWidget(formula_tip, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -2920,7 +2916,7 @@ class VerifyProfileDialog(_ToolDialogBase):
             "Absolute compares exact colours including the paper white, and is the "
             "usual choice for judging accuracy. Relative ignores the paper-white "
             "difference, which can look kinder on papers whose white isn't neutral."),
-            self, min_width=460, color=_indicator_color(self._settings),
+            self, min_width=460, color=self._accent,
         )
         opts.addWidget(intent_tip, 0, Qt.AlignmentFlag.AlignVCenter)
 

@@ -46,7 +46,7 @@ from PyQt6.QtWidgets import (
 
 from core.i18n import decimal_text, tr
 from ui.cr30_calibration import Cr30CalibrationMixin
-from ui.dialogs.tools_dialogs import _indicator_color, _popup_pair, neutral_controls_qss
+from ui.dialogs.tools_dialogs import _popup_pair, neutral_controls_qss
 from ui.styles import SPEC_GREEN
 from ui.tab_header import dialog_masthead
 from ui.warning_sign import inform, set_warning_icon, warn
@@ -855,7 +855,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._table.setItemDelegateForColumn(
             7, _SwatchCellDelegate(_sel_bg, self._table))
         self.setStyleSheet(
-            neutral_controls_qss(_indicator_color(settings), popup=_ACCENT)
+            neutral_controls_qss(_ACCENT, popup=_ACCENT)
             + f"QTableView, QMenu {{ selection-background-color: {_sel_bg};"
               f" selection-color: {_sel_fg}; }}")
         # Tint the Start button with the Measure tab's green accent — this tool
