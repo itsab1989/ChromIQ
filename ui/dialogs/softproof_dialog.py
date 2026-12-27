@@ -258,8 +258,7 @@ class SoftproofDialog(QDialog):
         self._inner.addLayout(split, 1)
 
         # This window is violet-themed throughout (masthead, primary button,
-        # metric), so its checkboxes / focus rings use the violet accent too,
-        # rather than the neutral indicator the other tool dialogs use.
+        # metric), so its checkboxes / focus rings use the violet accent too.
         # Flat-styled Preview / Gamut-fit toggle (the bottom-most control now
         # the Soft-proof button is gone). Native macOS push buttons clip under a
         # forced fixed height, so give them an explicit flat look; the active one

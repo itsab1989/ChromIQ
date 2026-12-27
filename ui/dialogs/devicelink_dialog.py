@@ -178,11 +178,9 @@ class DeviceLinkDialog(_ToolDialogBase):
         self._temp_files: list[Path] = []
         self._build_inputs()
         self._autofill_destination()
-        # The base styles interactive controls with the neutral indicator; this
-        # window is cyan-themed throughout, so re-tint checkboxes, focus rings,
-        # combos and the primary button to the masthead accent (appended so the
-        # cyan rules win over the base's neutral ones, keeping its dark-mode
-        # status-field fix intact).
+        # This window is cyan throughout, like its masthead: checkboxes, focus
+        # rings, combos and the primary button (appended, which keeps the base's
+        # dark-mode status-field fix intact).
         self._run_btn.setObjectName("primary")
         self.setStyleSheet(self.styleSheet() + neutral_controls_qss(SPEC_CYAN))
         self._style_primary_button()
