@@ -1108,8 +1108,8 @@ WORKFLOWS: list[dict] = [
                   "Calibration, Tools → “Measurement report (accuracy & "
                   "trends)” and the Measure tab's “Measurement report…” open "
                   "on that measurement. It can have every report type but "
-                  "the Printing record, and you can add other projects' "
-                  "calibrations to one report. The reports are named “Cal” "
+                  "the Printing record and the two ISO types, and you can add "
+                  "other projects' calibrations to one report. The reports are named “Cal” "
                   "for one project's calibration, and “Multiple cals” or "
                   "“All cals” when calibrations of several projects are "
                   "in one.")), _hb.calibration_pointer_note)),
