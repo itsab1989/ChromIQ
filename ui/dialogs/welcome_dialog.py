@@ -973,7 +973,7 @@ WORKFLOWS: list[dict] = [
              False,
              ((tr("Why only some strips are re-read"),
                tr("ChromIQ marks just the strips carrying the outlying "
-                  "patches, so you re-read a handful of rows rather than "
+                  "patches, so you re-read a handful of strips rather than "
                   "reprinting and re-measuring the whole chart. On a large "
                   "chart that is the difference between a minute and an "
                   "afternoon.")),)),

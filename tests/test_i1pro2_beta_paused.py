@@ -316,7 +316,7 @@ def test_the_ruler_help_and_confirmation_say_what_is_confirmed():
                                             ruler_check_help)
     help_ = ruler_check_help()
     assert ("two real i1Pro 2 (both on Windows) have "
-            "reported their ruler over several hundred strips") in help_
+            "sent their position on the ruler over several hundred strips") in help_
     assert ("Nearly all of those were dual scans, so the two questions "
             "themselves have hardly been tried with this instrument.") in help_
     assert "paused" not in help_

@@ -4781,8 +4781,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             "beside the patch error limit.\n\n"
             "A red outline is a reason to look, not proof of a mistake. It "
             "has two possible causes:\n"
-            "  • a misread: the instrument slipped, a strip was started on the "
-            "wrong row, or there was dust or a smudge. Reading the strip again "
+            "  • a misread: the instrument slipped or was set on the wrong "
+            "strip, or there was dust or a smudge. Reading the "
+            "strip again "
             "then gives a clearly different, smaller value;\n"
             "  • a real difference: the chart's design colours are sRGB "
             "values, and a vivid one (a deep blue, a strong green) can lie far "
@@ -14081,7 +14082,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setContentsMargins(24, 20, 24, 20)
 
         msg = QLabel(
-            tr("<b>This reading looks like strip {read}, but strip {expected} was expected.</b><br><br>This usually means the instrument was placed on the wrong row, or two rows simply look very similar. You have three options:<br><br>&nbsp;&nbsp;<b>{use_anyway}</b>: keep this reading and save it as strip {expected} (the row you were asked to scan). Only choose this if you are sure the instrument really was on strip {expected} and the warning is a false alarm: the reading is always filed under {expected}, not {read}.<br><br>&nbsp;&nbsp;<b>{retry}</b>: discard this reading and try again. Place your instrument on strip {expected} and re-scan.<br><br>&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement. "
+            tr("<b>This reading looks like strip {read}, but strip "
+               "{expected} was expected.</b><br><br>This usually means the "
+               "instrument was placed on the wrong strip, or two strips "
+               "simply look very similar. You have three "
+               "options:<br><br>&nbsp;&nbsp;<b>{use_anyway}</b>: keep this "
+               "reading and save it as strip {expected} (the strip you were "
+               "asked to scan). Only choose this if you are sure the "
+               "instrument really was on strip {expected} and the warning is "
+               "a false alarm: the reading is always filed under {expected}, "
+               "not {read}.<br><br>&nbsp;&nbsp;<b>{retry}</b>: discard this "
+               "reading and try again. Place your instrument on strip "
+               "{expected} and re-scan.<br><br>&nbsp;&nbsp;<b>{give_up}</b>: "
+               "stop the measurement. "
                "If anything has been measured, ChromIQ first asks "
                "whether to keep it.").format(read=read, expected=expected,
                     use_anyway=tr("Use Anyway"), retry=tr("Retry"),

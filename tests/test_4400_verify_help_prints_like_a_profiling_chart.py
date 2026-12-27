@@ -46,7 +46,7 @@ RIGHT = {
     "nl": ("profileringskaart", "kleurbeheer"),
     "no": ("profileringskart", "fargestyring"),
     "pl": ("wzorzec profilowania", "zarządzan"),
-    "pt": ("carta de perfilamento", "gestão de cores"),
+    "pt": ("carta de perfilagem", "gestão de cores"),
     "ru": ("мишень профилирования", "управлени"),
     "sv": ("profileringsdiagram", "färghantering"),
     "uk": ("профілювання", "керуван"),

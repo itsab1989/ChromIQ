@@ -172,7 +172,7 @@ def test_the_preferences_row_its_help_and_its_confirmation(qapp, monkeypatch):
                      "does nothing",
                      "not yet seen it keep a strip with a real instrument",
                      "tested only on the computer", "sessions of one tester",
-                     "it kept 10",
+                     "this option kept 10",
                      "steady movement in one direction",
                      "clearly better than any other",
                      "**Default:** off",

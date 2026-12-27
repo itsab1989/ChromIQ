@@ -4846,7 +4846,8 @@ class SettingsDialog(QDialog):
         _sn_row.addWidget(TooltipButton(
             tr("Misalignment safety net"),
             tr("A safety net for a reading slip that is easy to miss: sometimes "
-            "a hand-held instrument locks onto a row one patch too early or too "
+            "a hand-held instrument locks onto a strip one patch too early "
+            "or too "
             "late, for example when it starts on the blank paper before the "
             "first patch. Every patch in that strip is then filed one position "
             "out, and the last one reads the empty paper. The colours still get "
