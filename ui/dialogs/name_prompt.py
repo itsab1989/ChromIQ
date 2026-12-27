@@ -284,7 +284,7 @@ def ask_for_project_name(parent: QWidget | None, *, prefill: str = "",
     # THE SAME ACCENT AS THE LINE UNDER THE NAME BOX (Basti, 2026-08-31). It is
     # the same sentence about the same fact, so it must not arrive in a
     # different colour depending on which window the person is looking at.
-    exists_lbl.setStyleSheet(f"color: {SPEC_MAGENTA}; font-size: 11px;")
+    set_ink(exists_lbl, SPEC_MAGENTA, " font-size: 11px;")
     lay.addWidget(exists_lbl)
 
     folder_lbl = QLabel("", dlg)

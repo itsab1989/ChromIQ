@@ -54,6 +54,7 @@ from ui.widgets import (
     open_file_dialog,
     open_files_dialog,
     save_file_dialog,
+    set_ink,
 )
 from ui.window_place import open_centred
 from workflow.ti3_analysis import (
@@ -1841,9 +1842,8 @@ class Ti3InfoDialog(QDialog):
 
     def _section(self, title: str, tooltip: str = "") -> None:
         lbl = QLabel(title, self._details)
-        lbl.setStyleSheet(
-            f"color: {_ACCENT}; font-weight: 600; font-size: 12px;"
-            f" padding-top: {'10px' if self._row else '0px'}; padding-bottom: 2px;")
+        set_ink(lbl, _ACCENT, " font-weight: 600; font-size: 12px;"
+                f" padding-top: {'10px' if self._row else '0px'}; padding-bottom: 2px;")
         if tooltip:
             lbl.setToolTip(tooltip)
         self._grid.addWidget(lbl, self._row, 0, 1, 2)

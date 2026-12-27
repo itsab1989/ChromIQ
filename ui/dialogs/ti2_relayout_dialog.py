@@ -801,10 +801,10 @@ class _SwatchDelegate(QStyledItemDelegate):
             f = QFont("Menlo")
             f.setPixelSize(10)
             painter.setFont(f)
-            text_color = (opt.palette.color(opt.palette.ColorRole.HighlightedText)
-                          if selected
-                          else opt.palette.color(opt.palette.ColorRole.Text))
-            painter.setPen(text_color)
+            # The number stands on the window's own ground, selected or not
+            # (the border above is the mark), so it never takes the text
+            # colour made for a filled row: white on white in Light.
+            painter.setPen(opt.palette.color(opt.palette.ColorRole.Text))
             text_rect = QRect(sx, sy + size + 2, size, self.LABEL_H)
             painter.drawText(
                 text_rect,
@@ -5366,6 +5366,13 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._initial_chart = initial_chart
         self._bin_dir = Path(settings.get("argyll_bin_path", "/Applications/Argyll/bin"))
         self.setWindowTitle(tr("Edit / create chart patch set"))
+        # The window's magenta for what only its two panels had: the selected
+        # row and the dropdowns of the file windows it opens, and the focus
+        # ring of the fields beside the panels.
+        self.setStyleSheet(
+            combo_popup_qss(*_popup_pair(SPEC_MAGENTA))
+            + "QLineEdit:focus, QComboBox:focus, QSpinBox:focus,"
+              f" QDoubleSpinBox:focus {{ border-color: {accent_for(SPEC_MAGENTA)}; }}")
         # Wider default so the printtarg-options column doesn't clip its
         # row labels ("Margin (mm):", "Spacer -A:") or its combo content
         # ("A4 (210 × 297 mm) Portrait") on first open.

@@ -115,8 +115,9 @@ def neutral_controls_qss(color: str, popup: str | None = None,
     input), so every dialog in the app highlights its controls the same way.
 
     ``popup`` is the accent a combobox POPUP's hovered row wears — a tool's own,
-    the accent on its masthead, which it also passes as ``color``. Left at
-    ``None`` no popup rule is emitted at all, so Preferences, which must stay
+    the accent on its masthead, which it also passes as ``color``. The
+    selected row of the window's lists wears it too (``list_selection_qss``).
+    Left at ``None`` neither rule is emitted, so Preferences, which must stay
     neutral, is unaffected by this helper.
     """
     # ONE ACCENT UNDER NEUTRAL. A tool's own hue under its dropdown is the

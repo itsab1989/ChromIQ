@@ -3427,20 +3427,10 @@ class MeasurementReportDialog(QDialog):
         # **THE SELECTED ROW IS THE WINDOW'S OWN GREEN, NOT THE APP'S CYAN.**
         # Basti, 2026-09-18, on a photograph of this very list: *"when i click
         # the demo switching in the list it gets a cyan overlay. should be the
-        # green accent color instead"*. The cyan comes from one app-wide rule
-        # in `ui/styles.py` (`QListWidget::item:selected { background: ACCENT }`
-        # with `ACCENT = SPEC_CYAN`), and every other accent in this window is
-        # SPEC_GREEN already: the info icons, the tick boxes, the help buttons.
-        # Overridden here rather than app-wide, because that one line repaints
-        # every list in ChromIQ and that is his call, not this round's.
-        #
-        # Dark text on it, not white: SPEC_GREEN is a light colour and white on
-        # it is the contrast fault this project has already fixed twice in
-        # other places.
-        self._profile_list.setStyleSheet(
-            "QListWidget::item:selected {"
-            f" background: {SPEC_GREEN}; color: #0a0a0a; }}"
-            + self._list_tick_box_qss())
+        # green accent color instead"*. The window's own sheet says it now
+        # (`neutral_controls_qss`), as in every window with an accent. The rule
+        # that stood here was green in Neutral too, the one coloured row there.
+        self._profile_list.setStyleSheet(self._list_tick_box_qss())
         self._profile_list.itemSelectionChanged.connect(self._update_source_buttons)
         #: run keys the user unticked — session-only, nothing on disk changes.
         self._hidden_runs: "set[str]" = set()
