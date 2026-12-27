@@ -1326,8 +1326,9 @@ class MeasurementTargetBar(QWidget):
             "Which profile build this applies to. Every profile you make is a "
             "“run”, kept in its own folder. Pick an existing run to work on it "
             "again (that overwrites that run's files), or choose “New run” to "
-            "start a fresh profile alongside the ones you already have. Your "
-            "older runs are never touched unless you select them here.\n\n"
+            "start a fresh profile alongside the ones you already have, for "
+            "example to try the same paper again with other settings. For "
+            "another paper, make a new project. Your older runs are never touched unless you select them here.\n\n"
             "While “Run type” is set to Calibration this shows “Project "
             "calibration” and cannot be changed: a calibration describes your "
             "printer, your paper and your inks, not one particular profile, so "
@@ -1394,7 +1395,7 @@ class MeasurementTargetBar(QWidget):
             "• Profiling: measure a chart printed without a profile, so ChromIQ can learn "
             "your printer and build a profile from it. This is the normal choice.\n\n"
             "• Verification: measure a (usually smaller) chart printed THROUGH a finished "
-            "profile, with colour management ON, to check how accurate that profile still "
+            "profile (ChromIQ does this for you), to check how accurate that profile still "
             "is. A verification never builds a profile; it is kept as a dated record so you "
             "can watch a profile hold up, or change, over time."))
         self._type_combo.currentIndexChanged.connect(self._on_type_changed)

@@ -325,10 +325,11 @@ def test_no_printer_gets_the_wrong_claims_before_the_dialog(qapp, monkeypatch):
     assert paras[1] == ("ChromIQ asks for application colour matching, as Photoshop does. "
                         "Afterwards the Print Chart tab says what the printing system holds "
                         "for the job.")
-    # why the dialog shows a colour profile (M-PRINT-DIALOG-COLOUR-MATCHING,
-    # approved by Knut, #182 6152691121, 4.3.5 beta 4)
+    # The dialog shows a colour profile: what to do, in one line. Why it does
+    # (M-PRINT-DIALOG-COLOUR-MATCHING, approved by Knut, #182 6152691121) is
+    # behind the notice's ⓘ since 4.3.132.
     from workflow import measurement_messages as MM
-    assert paras[2] == MM.M_PRINT_DIALOG_COLOUR_MATCHING.render()[1]
+    assert paras[2] == MM.M_PRINT_DIALOG_COLOUR_MATCHING_SHORT.render()[1]
     assert paras[3].startswith("Prefer no dialog at all?")
     assert paras[4].startswith("Let the print dry for at least 1 hour")
 

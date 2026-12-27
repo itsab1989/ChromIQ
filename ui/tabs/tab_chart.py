@@ -8235,7 +8235,8 @@ class TabChart(QWidget):
         precond_row = QHBoxLayout(precond_grp)
         precond_row.setSpacing(6)
 
-        self._guided_precond_check = QCheckBox(tr("Refinement profile"), inner)
+        self._guided_precond_check = QCheckBox(
+            tr("Pre-conditioning profile (refinement)"), inner)
         self._guided_precond_check.toggled.connect(self._on_guided_precond_toggled)
         precond_row.addWidget(self._guided_precond_check)
 
@@ -8263,7 +8264,7 @@ class TabChart(QWidget):
             self._use_guided_precond)
 
         precond_row.addWidget(TooltipButton(
-            tr("Refinement Profile (Pre-conditioning)"),
+            tr("Pre-conditioning profile (refinement)"),
             # What ArgyllCMS targen -c really does (#182, Knut 5963903650 Q6,
             # the same correction as M-CR-PRECONDITIONING): it spreads the
             # patches evenly by how colours look, using the profile as a
@@ -14192,13 +14193,14 @@ class TabChart(QWidget):
             tail = tr("No new run was added. The steps Generate Chart had "
                       "already taken, such as a new project name or a chart "
                       "moved to the “old” folder, stay as they are. To make "
-                      "an ordinary chart instead, untick “Refinement "
-                      "profile” in Guided.")
+                      "an ordinary chart instead, untick “Pre-conditioning "
+                      "profile (refinement)” in Guided.")
         else:
             tail = tr("Nothing was changed: no run was added and no files "
                       "were moved. The refinement stays set up, so Generate "
                       "Chart tries again with {run}. To make an ordinary "
-                      "chart instead, untick “Refinement profile” in "
+                      "chart instead, untick “Pre-conditioning profile "
+                      "(refinement)” in "
                       "Guided.").format(run=name)
         body = (tr("ChromIQ could not start a new run for the refined chart "
                    "from {run}.").format(run=name)
@@ -17518,6 +17520,8 @@ class TabChart(QWidget):
             "**A good name** says what you will want to recognise later: the "
             "printer, the paper and, if you use more than one, the ink set. For "
             "example “Canon PRO-300 Hahnemuehle Photo Rag 308”.\n\n"
+            "**For another paper, make a new project.** Use a new run to try "
+            "the same paper again with other settings.\n\n"
             "**Spaces are fine:** they become hyphens in the folder name.\n\n"
             "**Leave out** the date and the number of patches. ChromIQ records "
             "both itself. What makes one run different from the next, such as "

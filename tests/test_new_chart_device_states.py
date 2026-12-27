@@ -245,7 +245,7 @@ def test_state3_unlocks_perceptual_rows(dlg):
     # Back to state 2: perceptual re-locks with the needs-profile tooltip.
     dlg._clear_precond()
     assert not dlg._gen_skin.isEnabled()
-    assert "preconditioning profile" in dlg._gen_skin.toolTip()
+    assert "pre-conditioning profile" in dlg._gen_skin.toolTip()
     # And back to RGB: original tooltips restored.
     _pick_device(dlg, "rgb")
     assert dlg._gen_cube.isEnabled() and dlg._gen_skin.isEnabled()

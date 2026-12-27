@@ -84,7 +84,7 @@ def _window(qapp, monkeypatch, instrument, *, spot=False, dual=None,
 # ---- the plain i1Pro strip window is unchanged -----------------------------
 def test_the_plain_i1pro_strip_window_is_unchanged(qapp, monkeypatch):
     w = _window(qapp, monkeypatch, I1PRO)
-    assert w["title"] == "Calibration Complete — How to Measure"
+    assert w["title"] == "Calibration Complete: How to Measure"
     assert I1PRO_STRIP_HOW in w["labels"]
     assert M._CAL_DONE_STEP_WHICH in w["labels"]
     assert M._CAL_DONE_STEP_FINISH in w["labels"]

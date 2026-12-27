@@ -78,7 +78,7 @@ def test_save_and_stop_writes_the_readings(sit, where, patch, way):
 @pytest.mark.parametrize("where,patch", WHERE)
 def test_keep_measuring_sends_nothing_and_the_reading_goes_on(sit, where, patch, quits):
     s = at(sit, where, patch, {KEEP: "Keep measuring",
-                               "Calibration Complete — How to Measure": ""})
+                               "Calibration Complete: How to Measure": ""})
     if quits:
         assert s.quit() is False
     else:
@@ -178,7 +178,7 @@ def test_keep_measuring_goes_back_to_the_calibration_window(sit):
     s.push_button()
     s.spin(lambda: KEEP in s.windows, what="the question")
     s.answers[CAL] = "Start Calibration"
-    s.answers["Calibration Complete — How to Measure"] = ""
+    s.answers["Calibration Complete: How to Measure"] = ""
     s.spin(lambda: s.text.count(s.MENU) == 3, what="the menu after the calibration")
     assert s.sent == ["\r"] and s.windows[:3] == [CAL, KEEP, CAL]
 

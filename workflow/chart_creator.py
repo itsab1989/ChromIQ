@@ -59,9 +59,9 @@ _TARGEN_ERROR_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
     # L824 / L863 — preconditioning profile mismatched
     (re.compile(r"ICC profile doesn't match device!"),
      "icc_profile_mismatch",
-     "The preconditioning ICC profile doesn't match the chart's colour space. "
+     "The pre-conditioning ICC profile doesn't match the chart's colour space. "
      "Pick a profile that was built for the same printer / colour space (RGB vs "
-     "CMYK), or clear the preconditioning profile setting."),
+     "CMYK), or clear the pre-conditioning profile setting."),
     (re.compile(r"MPP profile doesn't match device!"),
      "mpp_profile_mismatch",
      "The MPP profile doesn't match the chart's colour space. Choose an MPP "

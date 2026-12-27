@@ -3534,7 +3534,7 @@ class SettingsDialog(QDialog):
             "measurements from the first run are not used again.\n\n"
             "With this option ON, ChromIQ can carry those earlier measurements "
             "forward. Here is the whole journey, step by step:\n\n"
-            "  1. In Create Chart, you tick \"Refinement profile\" and pick the ICC "
+            "  1. In Create Chart, you tick \"Pre-conditioning profile (refinement)\" and pick the ICC "
             "profile from your earlier run. ChromIQ quietly keeps a copy of that "
             "profile's measurement data (a \"preconditioning.ti3\" file) inside the working folder, "
             "so it is not deleted when the new chart is generated.\n\n"

@@ -254,7 +254,7 @@ Choose the run of the chart you photographed.
    them with **Tools ▸ Verify a profile**, or print a test image through the
    profile and look at it under good light.
 4. For a second pass, make a further run whose chart uses this profile as
-   its **"Refinement profile"** (in **1. Create Chart**), and measure it the
+   its **"Pre-conditioning profile (refinement)"** (in **1. Create Chart**), and measure it the
    same way. One such pass may help; further ones usually add little.
 
 ---

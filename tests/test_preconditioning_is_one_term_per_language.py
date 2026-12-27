@@ -55,9 +55,10 @@ def test_the_field_and_the_button_use_the_same_word(lang):
     kept, _ = TERMS[lang]
     cat = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
     for key in (
-        "Preconditioning profile",
-        "Preconditioning profile (optional):",
-        "Choose preconditioning profile",
+        "Pre-conditioning profile",
+        "Pre-conditioning profile (refinement)",
+        "Pre-conditioning profile (optional):",
+        "Choose pre-conditioning profile",
         "Select pre-conditioning profile",
         "Use as pre-conditioning profile",
         "← Use as Pre-conditioning",

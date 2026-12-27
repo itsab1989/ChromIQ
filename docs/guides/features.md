@@ -372,8 +372,9 @@ back the settings it was made with.
   measurement or a profile, **Generate Chart** first tells you what would move and asks,
   with **Cancel** preselected. The old measurement and profile go to an `old`
   folder with the date.
-- **New run** starts another attempt with the settings of the current one. The run is
-  made when you press **Generate Chart**, not before.
+- **New run** starts another attempt with the settings of the current one. Use it to
+  try the same paper again with other settings. For another paper, make a new project.
+  The run is made when you press **Generate Chart**, not before.
 - **Duplicate** copies a run with its chart, measurement and profile, so that you can
   try something without touching the original.
 - **Restore Used Chart** brings back the chart a run was measured with, if you have
