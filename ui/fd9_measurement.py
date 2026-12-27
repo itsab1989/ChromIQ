@@ -171,7 +171,8 @@ def condition_help() -> "tuple[str, str]":
            "mostly in the paper white and the light colours."),
         tr("The FD-9 measures all three at once, but ChromIQ saves the "
            "measurement only for the condition chosen here. Choose it before "
-           "you press Start. Resume continues only with the same condition, so keep it "
+           "you press START MEASUREMENT. Resume continues only with the same "
+           "condition, so keep it "
            "the same until the chart is finished."),
         tr("**Default:** M1"),
     ))
@@ -1065,7 +1066,9 @@ class FD9MeasureMixin:
             settings.validate()
             prior_path, prior_rows, _ = resume_plan(chart, settings)
             if not instrument_lease.acquire(self, instrument_lease.MEASURE_TAB):
-                raise ValueError(tr("Another window is using the instrument. Close it, then press Start again."))
+                raise ValueError(tr("Another window is using the instrument. "
+                                    "Close it, then press START MEASUREMENT "
+                                    "again."))
             from workflow.fd9.sessions import new_session_dir
 
             session = new_session_dir(chart)

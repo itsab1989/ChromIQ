@@ -376,7 +376,7 @@ parameters:
 
         **ColorMunki / i1Studio / ColorChecker Studio: smalare remsor.** Remsorna blir hälften så breda, så ungefär dubbelt så många fält ryms på en sida.
 
-        Du behöver mätskenan för det här: en skena som håller instrumentet på remsan. För hand, utan den, är det svårt att hålla sig på en så smal remsa, och fält läses fel. Diagrammet måste då skrivas ut igen utan det här alternativet.
+        Du behöver mätskenan för det här: en skena som håller instrumentet på remsan. För hand, utan den, är det svårt att hålla sig på en så smal remsa, och fält läses fel. Diagrammet måste då skapas och skrivas ut igen utan det här alternativet.
 
         **SpectroScan: sexkantiga fält.** Fälten blir sexhörningar, som passar ihop utan att slösa plats. På A4 och Letter ryms ungefär en tiondel till en sjättedel fler fält. Inget annat behövs.
 

@@ -376,7 +376,7 @@ parameters:
 
         **ColorMunki / i1Studio / ColorChecker Studio: węższe paski.** Paski stają się o połowę węższe, więc na stronie mieści się około dwa razy więcej pól.
 
-        Potrzebujesz do tego prowadnicy pomiarowej, która utrzymuje przyrząd na pasku. Bez niej, prowadząc ręką, trudno utrzymać się na tak wąskim pasku i pola są błędnie odczytywane. Wzorzec trzeba wtedy wydrukować ponownie bez tej opcji.
+        Potrzebujesz do tego prowadnicy pomiarowej, która utrzymuje przyrząd na pasku. Bez niej, prowadząc ręką, trudno utrzymać się na tak wąskim pasku i pola są błędnie odczytywane. Wzorzec trzeba wtedy utworzyć i wydrukować ponownie bez tej opcji.
 
         **SpectroScan: pola o sześciu bokach.** Pola stają się sześciokątami, które łączą się ze sobą bez marnowania miejsca. Na A4 i Letter mieści się ich więcej o około jedną dziesiątą do jednej szóstej. Nic więcej nie jest potrzebne.
 

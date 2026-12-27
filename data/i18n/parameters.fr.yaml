@@ -376,7 +376,7 @@ parameters:
 
         **ColorMunki / i1Studio / ColorChecker Studio : des bandes plus étroites.** Les bandes deviennent deux fois plus étroites, il tient donc environ deux fois plus de plages sur une page.
 
-        Il te faut pour cela le rail de mesure : un guide qui maintient l'instrument sur la bande. À la main, sans lui, il est difficile de rester sur une bande aussi étroite, et des plages sont mal lues. La mire doit alors être imprimée à nouveau sans cette option.
+        Il te faut pour cela le rail de mesure : un guide qui maintient l'instrument sur la bande. À la main, sans lui, il est difficile de rester sur une bande aussi étroite, et des plages sont mal lues. La mire doit alors être créée et imprimée à nouveau sans cette option.
 
         **SpectroScan : des plages à six côtés.** Les plages deviennent des hexagones, qui s'emboîtent sans perdre de place. Sur A4 et Letter, il en tient environ un dixième à un sixième de plus. Rien d'autre n'est nécessaire.
 

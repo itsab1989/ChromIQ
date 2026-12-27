@@ -380,7 +380,6 @@
   "Raw — no profile",
   "Re-reading strip {name} — take it more slowly this time.",
   "Read the page shown above once, WITHOUT building anything, and show the result: the diagnostic image of what was read plus the misalignment checks' verdict. Uses a temporary folder that is deleted when you close the result — your files stay untouched.",
-  "Reading this chart has stopped before it finished.\n\nThis chart was made for the CR30, and ChromIQ reads that instrument itself. There is no second reader to try: standard ArgyllCMS chartread does not know the CR30 and would refuse the chart before reading a single patch, so ChromIQ has not started it and has ended the measurement here rather than showing you a second failure.\n\nNothing you have already measured is lost — every patch that was read is on disk, and you can carry on from it by ticking “Refine / resume existing measurement (-r)” before you press Start again.\n\nWhat went wrong: {reason}",
   "Ready — place the instrument on a colour, then click Take reading or press the button on the instrument.",
   "Recolour individual spacers (overrides the palette for those gaps): on the page preview in the centre, click a spacer to select it, or drag a box to select several. {add} adds to the selection, {remove} removes. Selected spacers get a magenta outline — then click “Paint…”.",
   "Recommended. Copies the whole project — every run, chart, measurement, profile and verification — into your working folder, then opens the copy. The original is left untouched.",
@@ -755,10 +754,6 @@
   ],
   [
    "de",
-   "09262d8a91f451ce"
-  ],
-  [
-   "de",
    "11dedd3094d035fa"
   ],
   [
@@ -835,10 +830,6 @@
   ],
   [
    "de",
-   "4a07f1d68ceb826b"
-  ],
-  [
-   "de",
    "519ab78981e1fb19"
   ],
   [
@@ -872,14 +863,6 @@
   [
    "de",
    "722c076e4c9fbb30"
-  ],
-  [
-   "de",
-   "74b9c5ac76de1b63"
-  ],
-  [
-   "de",
-   "75f2dcfba89e467d"
   ],
   [
    "de",
@@ -951,15 +934,7 @@
   ],
   [
    "de",
-   "b7d76acd822b7934"
-  ],
-  [
-   "de",
    "bc5181afa5f1ef5d"
-  ],
-  [
-   "de",
-   "be696b4bd6ad78eb"
   ],
   [
    "de",
@@ -1003,10 +978,6 @@
   ],
   [
    "de",
-   "e1b6d55685b6643a"
-  ],
-  [
-   "de",
    "e2f79e5b60330bba"
   ],
   [
@@ -1035,10 +1006,6 @@
   ],
   [
    "es",
-   "09262d8a91f451ce"
-  ],
-  [
-   "es",
    "296be98abec62ce2"
   ],
   [
@@ -1059,19 +1026,11 @@
   ],
   [
    "es",
-   "74b9c5ac76de1b63"
-  ],
-  [
-   "es",
    "8bffe1411201ba10"
   ],
   [
    "es",
    "b53861ab84b95961"
-  ],
-  [
-   "es",
-   "b7d76acd822b7934"
   ],
   [
    "es",
@@ -1092,10 +1051,6 @@
   [
    "es",
    "eb01a5d3af8cdc11"
-  ],
-  [
-   "fr",
-   "09262d8a91f451ce"
   ],
   [
    "fr",
@@ -1131,19 +1086,11 @@
   ],
   [
    "fr",
-   "74b9c5ac76de1b63"
-  ],
-  [
-   "fr",
    "8bffe1411201ba10"
   ],
   [
    "fr",
    "b53861ab84b95961"
-  ],
-  [
-   "fr",
-   "b7d76acd822b7934"
   ],
   [
    "fr",
@@ -1168,10 +1115,6 @@
   [
    "fr",
    "eb01a5d3af8cdc11"
-  ],
-  [
-   "it",
-   "09262d8a91f451ce"
   ],
   [
    "it",
@@ -1203,10 +1146,6 @@
   ],
   [
    "it",
-   "74b9c5ac76de1b63"
-  ],
-  [
-   "it",
    "8bffe1411201ba10"
   ],
   [
@@ -1216,14 +1155,6 @@
   [
    "it",
    "b53861ab84b95961"
-  ],
-  [
-   "it",
-   "b7d76acd822b7934"
-  ],
-  [
-   "it",
-   "be696b4bd6ad78eb"
   ],
   [
    "it",
@@ -1244,10 +1175,6 @@
   [
    "it",
    "eb01a5d3af8cdc11"
-  ],
-  [
-   "ja",
-   "09262d8a91f451ce"
   ],
   [
    "ja",
@@ -1279,10 +1206,6 @@
   ],
   [
    "ja",
-   "d903c67aa3d614f7"
-  ],
-  [
-   "ja",
    "d991666cd72a27a7"
   ],
   [
@@ -1292,10 +1215,6 @@
   [
    "ja",
    "eb01a5d3af8cdc11"
-  ],
-  [
-   "nl",
-   "09262d8a91f451ce"
   ],
   [
    "nl",
@@ -1339,10 +1258,6 @@
   ],
   [
    "nl",
-   "74b9c5ac76de1b63"
-  ],
-  [
-   "nl",
    "8bffe1411201ba10"
   ],
   [
@@ -1356,14 +1271,6 @@
   [
    "nl",
    "b53861ab84b95961"
-  ],
-  [
-   "nl",
-   "b7d76acd822b7934"
-  ],
-  [
-   "nl",
-   "be696b4bd6ad78eb"
   ],
   [
    "nl",
@@ -1388,10 +1295,6 @@
   [
    "nl",
    "ff7b39e4976dedde"
-  ],
-  [
-   "no",
-   "09262d8a91f451ce"
   ],
   [
    "no",
@@ -1435,10 +1338,6 @@
   ],
   [
    "no",
-   "74b9c5ac76de1b63"
-  ],
-  [
-   "no",
    "8bffe1411201ba10"
   ],
   [
@@ -1452,14 +1351,6 @@
   [
    "no",
    "b53861ab84b95961"
-  ],
-  [
-   "no",
-   "b7d76acd822b7934"
-  ],
-  [
-   "no",
-   "be696b4bd6ad78eb"
   ],
   [
    "no",
@@ -1480,10 +1371,6 @@
   [
    "no",
    "eb01a5d3af8cdc11"
-  ],
-  [
-   "pl",
-   "09262d8a91f451ce"
   ],
   [
    "pl",
@@ -1523,10 +1410,6 @@
   ],
   [
    "pl",
-   "4a07f1d68ceb826b"
-  ],
-  [
-   "pl",
    "519ab78981e1fb19"
   ],
   [
@@ -1543,10 +1426,6 @@
   ],
   [
    "pl",
-   "74b9c5ac76de1b63"
-  ],
-  [
-   "pl",
    "8bffe1411201ba10"
   ],
   [
@@ -1560,14 +1439,6 @@
   [
    "pl",
    "b53861ab84b95961"
-  ],
-  [
-   "pl",
-   "b7d76acd822b7934"
-  ],
-  [
-   "pl",
-   "be696b4bd6ad78eb"
   ],
   [
    "pl",
@@ -1599,10 +1470,6 @@
   ],
   [
    "pt",
-   "09262d8a91f451ce"
-  ],
-  [
-   "pt",
    "296be98abec62ce2"
   ],
   [
@@ -1627,10 +1494,6 @@
   ],
   [
    "pt",
-   "74b9c5ac76de1b63"
-  ],
-  [
-   "pt",
    "8bffe1411201ba10"
   ],
   [
@@ -1640,14 +1503,6 @@
   [
    "pt",
    "b53861ab84b95961"
-  ],
-  [
-   "pt",
-   "b7d76acd822b7934"
-  ],
-  [
-   "pt",
-   "be696b4bd6ad78eb"
   ],
   [
    "pt",
@@ -1672,10 +1527,6 @@
   [
    "ru",
    "0028edadaa6a2d5b"
-  ],
-  [
-   "ru",
-   "008af76d270e5642"
   ],
   [
    "ru",
@@ -1731,10 +1582,6 @@
   ],
   [
    "ru",
-   "25108c53d86bb6ed"
-  ],
-  [
-   "ru",
    "28c7084586d32bc3"
   ],
   [
@@ -1779,10 +1626,6 @@
   ],
   [
    "ru",
-   "3c5e9c5ce865b0e2"
-  ],
-  [
-   "ru",
    "3fd79bc3e2e59826"
   ],
   [
@@ -1808,14 +1651,6 @@
   [
    "ru",
    "488a1fed4fbd4815"
-  ],
-  [
-   "ru",
-   "49c875aeab7a4234"
-  ],
-  [
-   "ru",
-   "4a07f1d68ceb826b"
   ],
   [
    "ru",
@@ -1863,10 +1698,6 @@
   ],
   [
    "ru",
-   "6b47b81a75e4ebcf"
-  ],
-  [
-   "ru",
    "6e3d71c4372fa0cf"
   ],
   [
@@ -1884,10 +1715,6 @@
   [
    "ru",
    "733724b69511351b"
-  ],
-  [
-   "ru",
-   "74b9c5ac76de1b63"
   ],
   [
    "ru",
@@ -1927,10 +1754,6 @@
   ],
   [
    "ru",
-   "8fc926008ce353ad"
-  ],
-  [
-   "ru",
    "90e9fcb109819a16"
   ],
   [
@@ -1960,10 +1783,6 @@
   [
    "ru",
    "a16b1a180782f685"
-  ],
-  [
-   "ru",
-   "a7ffc529eca0a7f1"
   ],
   [
    "ru",
@@ -1999,10 +1818,6 @@
   ],
   [
    "ru",
-   "b7d76acd822b7934"
-  ],
-  [
-   "ru",
    "b8d7cbe3853cbba0"
   ],
   [
@@ -2015,15 +1830,7 @@
   ],
   [
    "ru",
-   "be696b4bd6ad78eb"
-  ],
-  [
-   "ru",
    "c01c440abf4bca70"
-  ],
-  [
-   "ru",
-   "c16fd0db4d78a925"
   ],
   [
    "ru",
@@ -2119,23 +1926,11 @@
   ],
   [
    "ru",
-   "de11d58aa5f50bc2"
-  ],
-  [
-   "ru",
-   "dee3278e5050478e"
-  ],
-  [
-   "ru",
    "e0fcad0597e83b76"
   ],
   [
    "ru",
    "e10f422c35831f04"
-  ],
-  [
-   "ru",
-   "e1b6d55685b6643a"
   ],
   [
    "ru",
@@ -2152,10 +1947,6 @@
   [
    "ru",
    "e9e6b0753b79a030"
-  ],
-  [
-   "ru",
-   "ea85bac5e6ea971d"
   ],
   [
    "ru",
@@ -2203,10 +1994,6 @@
   ],
   [
    "sv",
-   "09262d8a91f451ce"
-  ],
-  [
-   "sv",
    "25abac6e89d2a2ac"
   ],
   [
@@ -2247,10 +2034,6 @@
   ],
   [
    "sv",
-   "74b9c5ac76de1b63"
-  ],
-  [
-   "sv",
    "8bffe1411201ba10"
   ],
   [
@@ -2260,14 +2043,6 @@
   [
    "sv",
    "b53861ab84b95961"
-  ],
-  [
-   "sv",
-   "b7d76acd822b7934"
-  ],
-  [
-   "sv",
-   "be696b4bd6ad78eb"
   ],
   [
    "sv",
@@ -2319,10 +2094,6 @@
   ],
   [
    "zh_CN",
-   "99cd33168f7271df"
-  ],
-  [
-   "zh_CN",
    "b53861ab84b95961"
   ],
   [
@@ -2332,10 +2103,6 @@
   [
    "zh_CN",
    "d6b234f61bea1b3b"
-  ],
-  [
-   "zh_CN",
-   "d903c67aa3d614f7"
   ],
   [
    "zh_CN",

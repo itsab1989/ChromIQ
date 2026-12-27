@@ -1266,8 +1266,9 @@ class LayoutOptionsPanel(QWidget):
         that actually applies to *inst* — not every instrument's (#93, Knut)."""
         if inst in ("i1", "p3"):
             return (tr("Clip border"),
-                    tr("A clip border is an empty strip along one side of the "
-                       "sheet. The ruler board that comes with an i1Pro has a "
+                    tr("A clip border is an empty band along one side of the "
+                       "sheet. The ruler board that comes with an i1Pro has "
+                       "a "
                        "clip there that holds the sheet while you read it, "
                        "and the clip border keeps the patches out from under "
                        "that clip.\n\n"
@@ -1585,8 +1586,8 @@ class LayoutOptionsPanel(QWidget):
                 tr("**Paper** is the size of the sheet you will print on. "
                    "**Pages** is the number of sheets.\n\n"
                    "**If unsure:** on A4 or Letter paper, start with 2 pages "
-                   "for an i1Pro and 4 for a ColorMunki. Its patches are "
-                   "larger, so fewer fit on a page.\n\n"
+                   "for an i1Pro and 4 for a ColorMunki. The patches for a "
+                   "ColorMunki are larger, so fewer fit on a page.\n\n"
                    "More pages hold more patches. That can make the profile "
                    "more accurate, but it also takes more paper, more ink and "
                    "more time to measure.\n\n"
@@ -2017,8 +2018,9 @@ class LayoutOptionsPanel(QWidget):
                        "**If unsure:** keep the one that is already chosen. "
                        "To get more patches on a page, lower “Minimum patch "
                        "width” below.\n\n"
-                       "**Prioritise chart area, then fit patches to it** You "
-                       "say how much of the page may be used, and ChromIQ "
+                       "**Prioritise chart area, then fit patches to it:** "
+                       "You say how much of the page may be used, and "
+                       "ChromIQ "
                        "sizes the patches so that they fill it. Choose this "
                        "when you want exact margins and a full page. Under "
                        "“Calculation method” you say either how narrow a "
@@ -2033,7 +2035,7 @@ class LayoutOptionsPanel(QWidget):
                        "• Every strip runs from the top margin to the bottom "
                        "margin. On large paper, it can become longer than the "
                        "ruler of your instrument. ChromIQ warns you then too.\n\n"
-                       "**Prioritise patch size, then fit to page** You say "
+                       "**Prioritise patch size, then fit to page:** You say "
                        "how large a patch is, and ChromIQ puts as many on the "
                        "page as fit. Leave the size at “auto” to get the "
                        "usual size for your instrument. Choose this when the "
@@ -2487,9 +2489,10 @@ class LayoutOptionsPanel(QWidget):
                     tr("Adds room between the patches of a strip, in "
                        "millimetres.\n\n"
                        "**If unsure:** leave it at 0.\n\n"
-                       "With Coloured or Black & white spacers, the spacer "
-                       "becomes thicker by this much. With Spacers set to "
-                       "None, the patches are separated by white paper of "
+                       "With Coloured or Black & white spacers, every spacer "
+                       "becomes thicker by this number of millimetres. With "
+                       "Spacers set to None, the patches are separated by "
+                       "white paper of "
                        "this width. That can help if the ink of neighbouring "
                        "patches runs into each other. Fewer patches then fit "
                        "into a strip."),
@@ -3276,8 +3279,9 @@ class LayoutOptionsPanel(QWidget):
                        "letters.\n"
                        "• The row labels on the left need room, if they are "
                        "printed.\n"
-                       "• The clip border shares its side with the margin: "
-                       "the larger of the two counts. If the clip border is "
+                       "• The clip border and the margin on that side use "
+                       "the same space: they are not added together, the "
+                       "larger of the two counts. If the clip border is "
                        "the larger one, the margin box is outlined in red.\n\n"
                        "“Measured from Preview” shows the borders the sheet "
                        "really has.")
@@ -3959,8 +3963,7 @@ class LayoutOptionsPanel(QWidget):
             # "Clip"); what it does gets its own key, as the paragraph above.
             + "\n\n" + tr(
                "If “Sides” is so large that the text would leave the paper, "
-               "no chart is made, and ChromIQ tells you why. In earlier "
-               "versions this box was called Clip.")
+               "no chart is made, and ChromIQ tells you why.")
             + _i1io_para(i1io_text_edge_help),
             self)
         stg.addWidget(self._text_edge_tip, 6, 2)
@@ -4111,8 +4114,9 @@ class LayoutOptionsPanel(QWidget):
                        "**If unsure:** choose Notes box. It tells you later "
                        "what the sheet was.\n\n"
                        "“Export template (PNG + PDF)…” saves an empty picture "
-                       "of exactly the right size, in case you want to design "
-                       "the strip in another program."), self))
+                       "of exactly the right size, in case you want to "
+                       "design what is printed into the border in another "
+                       "program."), self))
         _clip_side_w = QWidget(self)
         _cs = QHBoxLayout(_clip_side_w)
         _cs.setContentsMargins(0, 0, 0, 0); _cs.setSpacing(8)
@@ -4134,8 +4138,9 @@ class LayoutOptionsPanel(QWidget):
                        "**If unsure:** choose the side on which your ruler "
                        "board holds the sheet, usually Left. The number of "
                        "patches is the same either way.\n\n"
-                       "The clip border shares its side with the page margin "
-                       "there, and the larger of the two counts. The smaller "
+                       "The clip border and the page margin on that side use "
+                       "the same space: they are not added together, the "
+                       "larger of the two counts. The smaller "
                        "one is outlined in red.")
                     + _i1io_para(i1io_clip_side_help), self))
         self._clip_text_row = add_row(
@@ -7018,8 +7023,9 @@ class LayoutOptionsPanel(QWidget):
                 "real sheets with a real FD-9, and the FD-9 found every sheet. "
                 "Switch it off if you would rather have the sheet without it."))
         return (tr("Clip border"),
-                tr("A clip border is an empty strip along one side of the "
-                   "sheet. This instrument does not need one, but you can use "
+                tr("A clip border is an empty band along one side of the "
+                   "sheet. This instrument does not need one, but you can "
+                   "use "
                    "it as a place for notes, your own text or a logo.\n\n"
                    "**If unsure:** switch it off. The patches then use the "
                    "whole page, and more of them fit.\n\n"
@@ -7027,7 +7033,7 @@ class LayoutOptionsPanel(QWidget):
                    "“Clip-border content”.\n\n"
                    "If you also print the ruler helper markers (the short "
                    "dashes along the page edges, switched on under the "
-                   "preview), a dash can cross this strip. That is on "
+                   "preview), a dash can cross this border. That is on "
                    "purpose: the dashes keep step with the patches wherever "
                    "they fall. If one is in the way, move it with its own "
                    "“Distance from page edge”, or make it shorter."))

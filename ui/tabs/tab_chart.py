@@ -8175,6 +8175,7 @@ class TabChart(QWidget):
                "(220 mm in a chart begun before ChromIQ 4.3.131, and with "
                "defaults saved before it). With this "
                "option the strips may be as long as the paper allows.\n\n"
+               "**If unsure:** leave it off.\n\n"
                "The 475 mm are worked out from the length of that ruler. We "
                "have not tried them with a real i1Pro 3 Plus yet. If you do "
                "not have the long ruler, make the chart in Manual and type "
@@ -8185,7 +8186,6 @@ class TabChart(QWidget):
                "Choose another instrument, press “Save as Defaults” and "
                "start ChromIQ again. Then choose the i1Pro 3 Plus and press "
                "“Save as Defaults” once more.\n\n"
-               "**If unsure:** leave it off.\n\n"
                "**When to use it:** on paper longer than A4, such as A3 or "
                "A2, if you can guide the instrument over the whole length, "
                "for example along a longer ruler. More patches then fit on a "
@@ -8640,7 +8640,7 @@ class TabChart(QWidget):
         left_clip_row.addStretch()
         left_clip_row.addWidget(TooltipButton(
             tr("Left Clip Info"),
-            tr("Uses the empty strip on the left side of the sheet, which "
+            tr("Uses the empty border on the left side of the sheet, which "
                "printtarg keeps free for the clip of the ruler, to print two "
                "things there, turned to read up the page:\n\n"
                "• how to print the chart: borderless, at 100 % size, with "

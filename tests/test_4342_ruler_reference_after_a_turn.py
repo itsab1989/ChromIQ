@@ -207,7 +207,7 @@ def test_without_a_turn_nothing_restarts():
 def test_the_ruler_help_says_what_happens_after_a_turn():
     from ui.dialogs.settings_dialog import ruler_check_help
     h = " ".join(ruler_check_help().split())
-    assert "Turning the sheet or the ruler round is fine" in h
+    assert "You may turn the sheet or the ruler by half a turn" in h
     assert "compares the strips after it with the new way round straight away" in h
     assert "Continue Anyway" in h and "for a few strips" in h
 

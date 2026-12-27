@@ -3158,7 +3158,8 @@ class SettingsDialog(QDialog):
         i1_clip_row.addStretch()
         i1_clip_row.addWidget(TooltipButton(
             tr("ChromIQ-Style Clipping Border"),
-            tr("A chart for an i1Pro has an empty strip on its left side, for "
+            tr("A chart for an i1Pro has an empty border on its left side, "
+               "for "
                "the clip of the ruler. With this option, ChromIQ prints "
                "something useful into it: how to print the chart, your chart "
                "notes, and a line where you can write down the date, printer, "
@@ -3176,7 +3177,7 @@ class SettingsDialog(QDialog):
                "**What it changes on the page:** all patches move to the "
                "right to make room. The small line of text that printtarg "
                "prints along the right edge is cut off by this. Your notes "
-               "and settings then stand in the strip on the left instead."),
+               "and settings then stand in the border on the left instead."),
             self,
             min_width=620,
         ))
@@ -3931,7 +3932,7 @@ class SettingsDialog(QDialog):
                   "text file without them, because the readings could land on "
                   "the wrong patches. Readings made with i1Profiler's measure "
                   "tool on an i1iO have no RGB values. If you want to read a "
-                  "chart that way, make it with this option off."),
+                  "chart that way, make the chart with this option off."),
                tr(
                   "Measurements without device values: a chart that has a "
                   "turned order file accepts only measurements that carry "
@@ -4301,7 +4302,8 @@ class SettingsDialog(QDialog):
                    "  •  Measure: when an FD-9 chart is loaded, a row with the "
                    "measurement condition (M0, M1 or M2), Resume and “FD-9 "
                    "setup…”, where you enter the FD-9's network address. "
-                   "Start then measures the sheet in the FD-9. On a chart "
+                   "START MEASUREMENT then measures the sheet in the FD-9. "
+                   "On a chart "
                    "with several sheets, ChromIQ tells you which sheet to "
                    "insert next, and the FD-9 takes it as soon as the "
                    "previous one is out."),
@@ -7325,8 +7327,8 @@ class SettingsDialog(QDialog):
                "• **i1Pro 3 Plus:** 475 mm. X-Rite gives 515 mm as the "
                "longest scan on its long ruler, and the instrument needs "
                "20 mm of it before and 20 mm after the patches\n"
-               "• **ColorMunki, i1Studio:** None, because it has no ruler of "
-               "a fixed length\n"
+               "• **ColorMunki, i1Studio:** None, because these instruments "
+               "have no ruler of a fixed length\n"
                "• **SpectroScan:** None, because the table moves to each "
                "patch by itself\n"
                "• **CR30:** None, because you place it on each patch by hand\n"
@@ -11153,8 +11155,9 @@ def i1pro2_blue_quiet_help() -> str:
     return "\n\n".join((
         tr("In a dual scan with the lights and result signals on, the "
            "instrument shows a blue light when the second pass is due. After "
-           "this light, ChromIQ waits this long before the instrument "
-           "measures the second pass. The wait after a light change above "
+           "this light, ChromIQ waits for the time in this field before the "
+           "instrument measures the second pass. The wait after a light "
+           "change above "
            "does not apply here.\n\n"
            "**If unsure:** leave it as it is. These waits are for testing: "
            "change one only if we ask you to. A shorter wait here gains "
@@ -11192,8 +11195,9 @@ def i1pro2_blue_after_help() -> str:
     from core import instrument_waits as _iw
     return "\n\n".join((
         tr("In a dual scan with the lights and result signals on, ChromIQ "
-           "sends the blue light this long after the first pass has ended. It "
-           "tells you that the second pass is due.\n\n"
+           "sends the blue light when the time in this field has passed "
+           "since the end of the first pass. The light tells you that the "
+           "second pass is due.\n\n"
            "**If unsure:** leave it as it is. If you press the button before "
            "the blue light comes, ChromIQ leaves it out for that strip. This "
            "wait changes only when the light is sent, never a reading."),
@@ -11225,8 +11229,8 @@ def i1pro_lamp_off_help() -> str:
         tr("An instrument also takes a reading with its lamp off, a dark "
            "reading, to know how much of a measurement is not light from the "
            "paper. The lamp goes on glowing for a moment after it is switched "
-           "off. This is how long ChromIQ waits after the lamp has gone off, "
-           "as ArgyllCMS does.\n\n"
+           "off. The time in this field is how long ChromIQ waits after the "
+           "lamp has gone off, as ArgyllCMS does.\n\n"
            "**If unsure:** leave it as it is. These waits are for testing: "
            "change one only if we ask you to.\n\n"
            "This field is for an original i1Pro (the instruments before the "
@@ -11266,7 +11270,8 @@ def i1pro2_lamp_off_help() -> str:
         tr("An instrument also takes a reading with its lamp off, a dark "
            "reading, to know how much of a measurement is not light from the "
            "paper. The lamp goes on glowing for a moment after it is switched "
-           "off. This is how long ChromIQ waits after the lamp has gone off.\n\n"
+           "off. The time in this field is how long ChromIQ waits after the "
+           "lamp has gone off.\n\n"
            "**If unsure:** leave it as it is. These waits are for testing: "
            "change one only if we ask you to.\n\n"
            "This field is for an i1Pro 2, also when sold under another name, "
@@ -11325,8 +11330,8 @@ def i1pro2_lights_quiet_help() -> str:
     from core import i1pro2_lights_quiet as _lq
     return "\n\n".join((
         tr("With the lights option on, ChromIQ does not let an i1Pro 2 "
-           "measure right after its light has changed. It waits this long "
-           "first.\n\n"
+           "measure right after its light has changed. It waits for the time "
+           "in this field first.\n\n"
            "**If unsure:** leave it as it is. These waits are for testing: "
            "change one only if we ask you to. A shorter wait lets you start a "
            "little sooner after a light change, but it can cost you readings.\n\n"
@@ -11476,10 +11481,12 @@ def i1pro2_lights_help() -> str:
            "an i1Pro 3, green and red then say only whether the instrument "
            "could take a reading, not whether ChromIQ accepted it: that is on "
            "the screen only."),
-        tr("**“During a reading”** matters only for the i1Pro 3. Keep “Off”, "
-           "the default: ChromIQ then makes sure that the lights are dark "
-           "while it measures. With “Left on”, it does not switch them off "
-           "before a strip or patch, as i1Profiler does. Nobody has compared "
+        tr("**“During a reading”** matters only for the i1Pro 3. Keep “Off "
+           "during a reading (the cautious choice)”, the default: ChromIQ "
+           "then makes sure that the lights are dark "
+           "while it measures. With “Left on during a reading (as i1Profiler "
+           "does by hand)”, ChromIQ does not switch them off before a strip "
+           "or patch. Nobody has compared "
            "readings taken both ways yet."),
         tr("**If something looks wrong,** for example “The instrument lost "
            "communication with the computer” appears, the instrument does not "
@@ -11525,9 +11532,10 @@ def i1pro2_lights_confirmation() -> str:
               "ChromIQ leaves a pause after every light change. Without that "
               "pause an i1Pro 2 could lose its connection.\n\n"
               "• This has been tried with two real i1Pro 2, on Windows. It has "
-              "not been tried with ChromIQ on a real i1Pro 3 yet. ChromIQ sends "
-              "light patterns recorded from X-Rite's i1Profiler and ArgyllCMS's "
-              "own “off”, and never writes anything into the instrument's "
+              "not been tried with ChromIQ on a real i1Pro 3 yet. ChromIQ "
+              "sends light patterns that were recorded while X-Rite's "
+              "i1Profiler was working, and ArgyllCMS's own “off”, and never "
+              "writes anything into the instrument's "
               "memory.\n\n"
               "• You use it at your own risk. If “The instrument lost "
               "communication with the computer” appears, the instrument does not "
@@ -11563,9 +11571,10 @@ def ruler_check_help() -> str:
            "front. That is when the instrument moved the same way as on your "
            "other strips, but the strip was saved the other way round.\n\n"
            "ChromIQ never changes your readings because of the ruler. Whether "
-           "an i1Pro 2 measures exactly the same while it reports its ruler "
-           "has not been tested."),
-        tr("**Turning the sheet or the ruler round is fine.** ChromIQ sees "
+           "an i1Pro 2 measures exactly the same while it sends its position "
+           "on the ruler has not been tested."),
+        tr("**You may turn the sheet or the ruler by half a turn.** ChromIQ "
+           "sees "
            "from the colours of the next strip that it was saved the right "
            "way round, and compares the strips after it with the new way "
            "round straight away. On a chart whose strips look alike in both "
@@ -11579,7 +11588,8 @@ def ruler_check_help() -> str:
            "it for the rest of the measurement and says so in the log. Your "
            "readings go on."),
         tr("**How far this has been tried:** two real i1Pro 2 (both on "
-           "Windows) have reported their ruler over several hundred strips, "
+           "Windows) have sent their position on the ruler over several "
+           "hundred strips, "
            "and that worked well. Nearly all of those were dual scans, so the "
            "two questions themselves have hardly been tried with this "
            "instrument. One owner of an i1Pro 3 has used the check as well."),
@@ -11593,9 +11603,10 @@ def ruler_check_help() -> str:
            "If you send it to us in the ChromIQ forum thread or on GitHub, it "
            "helps us to improve the check."),
         tr("**What is sent to the instrument:** nothing new is sent to an "
-           "i1Pro 3, because it already reports its ruler on every strip. An "
-           "i1Pro 2 is asked to report its ruler, in exactly the way "
-           "i1Profiler asks for it. Nothing is ever written into its memory."),
+           "i1Pro 3, because it already sends its position on every strip. "
+           "An i1Pro 2 is asked to send its position on the ruler, in "
+           "exactly the way i1Profiler asks for it. Nothing is ever written "
+           "into its memory."),
         tr("**Where it works:** for strips read by hand with the ChromIQ "
            "chart-reading engine. You can use it together with the instrument "
            "lights."),
@@ -11649,8 +11660,8 @@ def margin_tolerance_help() -> str:
         tr("**How far this has been tried:** we have not yet seen it keep a "
            "strip with a real instrument. It was tested only on the computer. "
            "Of the strips we damaged on purpose, it kept none. In the "
-           "recorded sessions of one tester, ArgyllCMS had refused 31 strips, "
-           "and it kept 10 of them, each correctly."),
+           "recorded sessions of one tester, ArgyllCMS had refused 31 "
+           "strips, and this option kept 10 of them, each correctly."),
         tr("**Default:** off")))
 
 
@@ -11851,8 +11862,9 @@ def i1pro3_conditions_confirmation() -> str:
         "You are switching on “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
         "from every scan”. Here is what that means.\n\n"
         "•  Every strip you measure with an i1Pro 3 in a profiling run is "
-        "saved in the condition chosen in the Measure tab, as today, and also "
-        "in the other two conditions, from the same pass.\n\n"
+        "saved in the condition chosen in the Measure tab, as it is without "
+        "this option, and also in the other two conditions, from the same "
+        "pass.\n\n"
         "•  In Build Profile you can then choose which condition the profile "
         "is made from.\n\n"
         "•  ArgyllCMS's M0, M1 and M2 values for the i1Pro 3 have been "
@@ -11876,12 +11888,14 @@ def ruler_check_confirmation() -> str:
               "ruler. ChromIQ asks about a strip that the ruler says was not "
               "read all the way, or that may have been saved back to front. "
               "ChromIQ never changes your readings because of the ruler. "
-              "Whether an i1Pro 2 measures exactly the same while it reports "
-              "its ruler has not been tested.\n\n"
-              "• An i1Pro 2 is asked to report its ruler while a strip is "
-              "read, as X-Rite's i1Profiler does. Two real i1Pro 2 have done "
+              "Whether an i1Pro 2 measures exactly the same while it sends "
+              "its position on the ruler has not been tested.\n\n"
+              "• An i1Pro 2 is asked to send its position on the ruler while "
+              "a strip is read, as X-Rite's i1Profiler does. Two real i1Pro "
+              "2 have done "
               "so over several hundred strips. An i1Pro 3 gets nothing new, "
-              "because it already reports its ruler on every strip. Nobody on "
+              "because it already sends its position on every strip. Nobody "
+              "on "
               "the ChromIQ team owns either instrument.\n\n"
               "• Each measurement writes a small diagnostics file into the "
               "run's “reports” folder (“ruler_diagnostics_” with the date and "
@@ -12031,8 +12045,9 @@ def i1io_support_help() -> str:
            "3.8.7 (July 2026). ChromIQ may become a way to keep using your "
            "table."),
         tr("**If you turn this off again,** an i1iO chart stays as it is, and "
-           "when you press START MEASUREMENT, ChromIQ tells you that it needs i1iO "
-           "support. Everything else works as it does without this option."),
+           "when you press START MEASUREMENT, ChromIQ tells you that i1iO "
+           "support is needed to measure it. Everything else works as it "
+           "does without this option."),
         tr("The change takes effect the next time you start ChromIQ."),
         tr("**Default:** off")))
 
@@ -12237,8 +12252,9 @@ def isis_charts_help() -> str:
            "you try it, please tell us in the project's GitHub issues how it "
            "went, with a photo of the sheet and a screenshot of any message."),
         tr("**If you turn this off again,** an i1iSis chart stays as it is, "
-           "and when you press START MEASUREMENT, ChromIQ tells you that it needs this "
-           "option. With this off, nothing else changes."),
+           "and when you press START MEASUREMENT, ChromIQ tells you that "
+           "this option is needed to measure it. With this off, nothing else "
+           "changes."),
         tr("The change takes effect the next time you start ChromIQ."),
         tr("**Default:** off")))
 
@@ -12359,8 +12375,9 @@ def barbieri_charts_help() -> str:
            "the project's GitHub issues how it went, with a photo of the "
            "sheet on the table."),
         tr("**If you turn this off again,** a Barbieri chart stays as it is, "
-           "and when you press START MEASUREMENT, ChromIQ tells you that it needs this "
-           "option. With this off, nothing else changes."),
+           "and when you press START MEASUREMENT, ChromIQ tells you that "
+           "this option is needed to measure it. With this off, nothing else "
+           "changes."),
         tr("The change takes effect the next time you start ChromIQ."),
         tr("**Default:** off")))
 
@@ -12394,7 +12411,8 @@ def isis_drive_help() -> str:
     """The help of "Measure with the i1iSis from ChromIQ (first try)"."""
     return "\n\n".join((
         tr("With this on, START MEASUREMENT on an i1iSis chart lets ChromIQ "
-           "drive the i1iSis itself, over USB, without i1Profiler.\n\n"
+           "measure with the i1iSis over USB by itself, without "
+           "i1Profiler.\n\n"
            "**This is a first try.** It was built from recordings of one "
            "i1iSis XL and has not yet measured on a real i1iSis. **If "
            "unsure:** leave it off and measure in i1Profiler."),
@@ -12418,8 +12436,8 @@ def isis_drive_help() -> str:
         tr("**If you try it,** please begin with an A4 or Letter chart, stay "
            "beside the instrument, and send us the app log. It keeps every "
            "command and answer, but never the serial number."),
-        tr("**Default:** off. START then shows the steps for measuring the "
-           "chart in i1Profiler.")))
+        tr("**Default:** off. START MEASUREMENT then shows the steps for "
+           "measuring the chart in i1Profiler.")))
 
 
 def isis_consent_text() -> str:

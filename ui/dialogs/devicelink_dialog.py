@@ -344,7 +344,8 @@ class DeviceLinkDialog(_ToolDialogBase):
             form, tr("Destination profile — your printer profile:"),
             tr("Destination (printer) profile"),
             with_drop_hint(tr("The profile of your printer, ink and paper, normally one you "
-                              "built in ChromIQ. The link leads the colours of your photos "
+                              "built in ChromIQ. The device link leads the "
+                              "colours of your photos "
                               "straight to what this printer can print, so it only fits this one "
                               "combination.\n\n"
                               "If you have a project open, ChromIQ fills this in for you.")))
@@ -363,7 +364,8 @@ class DeviceLinkDialog(_ToolDialogBase):
                "moves the others to the nearest one it can. Good for logos "
                "and other colours that must be exact.\n"
                "• **Punchy:** favours vivid colours.\n"
-               "• **Proof:** shows the colours of another device as they "
+               "• **Proof another device:** shows the colours of another "
+               "device as they "
                "are, to judge them before a print run.\n"
                "• The other entries are finer variants from ArgyllCMS. "
                "Luminance-preserving perceptual is worth a try on matte fine "
@@ -371,8 +373,9 @@ class DeviceLinkDialog(_ToolDialogBase):
                "**Good to know:** the perceptual styles can shift very "
                "strong colours a little in hue, to keep soft transitions "
                "smooth. If a colour has to stay exact, choose Accurate.\n\n"
-               "**If you do not like the result,** make the link again with "
-               "another style. The choice is fixed in the link: when you use "
+               "**If you do not like the result,** make the device link "
+               "again with another style. The choice is fixed in the link: "
+               "when you use "
                "it in Photoshop, the intent you choose there no longer "
                "matters."),
             self._INTENTS)
@@ -381,7 +384,7 @@ class DeviceLinkDialog(_ToolDialogBase):
             form, tr("Screen viewing conditions:"), tr("Screen viewing conditions"),
             tr("How bright the room is in which you look at your pictures on "
                "screen. The same picture looks different in a dark room and "
-               "in a bright one, and the link allows for that.\n\n"
+               "in a bright one, and the device link allows for that.\n\n"
                "**If unsure:** take the typical room. The differences are "
                "small.\n\n"
                "• **Monitor in a typical room:** normal light at home or in "
@@ -395,7 +398,7 @@ class DeviceLinkDialog(_ToolDialogBase):
         self._dst_view_combo = self._combo_row(
             form, tr("Print viewing conditions:"), tr("Print viewing conditions"),
             tr("The light in which your finished print will be looked at. "
-               "The link adapts its colours to it.\n\n"
+               "The device link adapts its colours to it.\n\n"
                "**If unsure:** take Normal indoor light. A wrong choice only "
                "makes the print look a little too light, too dark or too "
                "strong in its place, and you can make the link again.\n\n"
@@ -413,7 +416,8 @@ class DeviceLinkDialog(_ToolDialogBase):
 
         self._quality_combo = self._combo_row(
             form, tr("Quality:"), tr("Quality"),
-            tr("How finely the table in the link is worked out. A finer "
+            tr("How finely the table in the device link is worked out. A "
+               "finer "
                "table takes longer and makes a larger file.\n\n"
                "**If unsure:** choose High.\n\n"
                "• **High:** our suggestion for a link you will keep.\n"
@@ -510,8 +514,9 @@ class DeviceLinkDialog(_ToolDialogBase):
         detail_row.addWidget(self._detail_spin)
         detail_row.addWidget(self._tip(
             tr("Image-gamut detail"),
-            tr("Printers cannot print every colour, so the link has to make "
-               "room. This decides whether rare colours in your images count "
+            tr("Printers cannot print every colour, so the device link has "
+               "to make room. This decides whether rare colours in your "
+               "images count "
                "as much as frequent ones. It is only used when “Optimise for "
                "specific images” is on.\n\n"
                "**If unsure:** choose Favour the main colours.\n\n"
@@ -539,7 +544,8 @@ class DeviceLinkDialog(_ToolDialogBase):
             with_drop_hint(tr("A small extra profile that changes colours on "
                               "purpose, for example one that makes every "
                               "picture a little warmer. It becomes part of "
-                              "the link and changes every colour that passes "
+                              "the device link and changes every colour that "
+                              "passes "
                               "through it.\n\n"
                               "**If unsure:** leave it empty. You only need "
                               "it if you have made such a profile yourself.")))
@@ -552,7 +558,8 @@ class DeviceLinkDialog(_ToolDialogBase):
             body, tr("Bake in calibration curves (optional):"),
             tr("Printer calibration (optional)"),
             with_drop_hint(tr("Puts the curves of a printer calibration (a "
-                              "file ending in .cal) into the link, so that "
+                              "file ending in .cal) into the device link, so "
+                              "that "
                               "every print made through it is calibrated as "
                               "well.\n\n"
                               "**If unsure:** leave it empty. That is right "
@@ -577,7 +584,8 @@ class DeviceLinkDialog(_ToolDialogBase):
         # 4 — 3DLUT export.
         self._lut3d_combo = self._combo_row(
             body, tr("Also export a 3DLUT:"), tr("3DLUT export"),
-            tr("Besides the link, also writes the same conversion as a 3D "
+            tr("Besides the device link, also writes the same conversion as "
+               "a 3D "
                "look-up table (3DLUT). Some video devices, players and print "
                "programs (RIPs) work with such a file instead of a profile.\n\n"
                "**If unsure:** leave it Off. You only need it if your device "

@@ -3887,7 +3887,7 @@ for "it", 4.3.5 beta 5, #182 6167582807, confirmed by Knut 2026-10-15,
 >
 > The measurement mode is the light the instrument shines on the paper. “{m0}” is the instrument's own lamp, “{m1}” is like daylight with its ultraviolet, and “{m2}” leaves the ultraviolet out. Optical brighteners in the paper glow under ultraviolet light, so the same print reads differently in each mode.
 >
-> A verification compares a new print with what the profile expects. That is only a fair comparison when the print is measured in the same mode as the readings the profile was built from. So when you open a verification, the Measure tab starts on the profile's mode: {where_set}. You can still choose another mode, for example to see how this paper reads in it. ChromIQ then asks you once whether you mean it, and nothing is measured until you press Start.
+> A verification compares a new print with what the profile expects. That is only a fair comparison when the print is measured in the same mode as the readings the profile was built from. So when you open a verification, the Measure tab starts on the profile's mode: {where_set}. You can still choose another mode, for example to see how this paper reads in it. ChromIQ then asks you once whether you mean it, and nothing is measured until you press START MEASUREMENT.
 >
 > In Guided mode, the measurement mode cannot be chosen: the readings it saves as the measurement are always taken in “{m0}”. To measure in M1 or M2, switch to MANUAL mode at the top and choose the mode under “{filter_setting}”.
 >
@@ -4425,7 +4425,7 @@ same failure used to render as "unknown error".*
 >
 > This chart was made for the CR30, and ChromIQ reads that instrument itself. There is no second reader to try: standard ArgyllCMS chartread does not know the CR30 and would refuse the chart before reading a single patch, so ChromIQ has not started it and has ended the measurement here rather than showing you a second failure.
 >
-> Nothing you have already measured is lost — every patch that was read is on disk, and you can carry on from it by ticking "Refine / resume existing measurement (-r)" before you press Start again.
+> Nothing you have already measured is lost: every patch that was read is on disk, and you can carry on from it by ticking "Refine / resume existing measurement (-r)" before you press START MEASUREMENT again.
 >
 > What went wrong: {reason}
 
@@ -5092,7 +5092,7 @@ With one page kept:
 >
 > This chart was made for the X-Rite i1iO scanning table. i1iO support is a beta, and it is switched off at the moment, so ChromIQ does not measure this chart.
 >
-> To find out what you can do with it, open Preferences, go to the Beta tab, tick “X-Rite i1iO support (beta)” and restart ChromIQ. Then press Start again.
+> To find out what you can do with it, open Preferences, go to the Beta tab, tick “X-Rite i1iO support (beta)” and restart ChromIQ. Then press START MEASUREMENT again.
 >
 > Nothing is wrong with the chart, and nothing you have already measured is changed.
 
@@ -5477,7 +5477,7 @@ With one page kept:
 >
 > This chart was made for the Konica Minolta FD-9, an automatic chart reader that ChromIQ talks to over the network with its own driver. FD-9 support is a beta, and it is switched off at the moment, so ChromIQ cannot measure this chart.
 >
-> To measure it, open Preferences, go to the Beta tab, tick “Konica Minolta FD-9 support (beta)” and restart ChromIQ. Then press Start again.
+> To measure it, open Preferences, go to the Beta tab, tick “Konica Minolta FD-9 support (beta)” and restart ChromIQ. Then press START MEASUREMENT again.
 >
 > Nothing is wrong with the chart, and nothing you have already measured is changed.
 
@@ -5489,7 +5489,7 @@ With one page kept:
 >
 > ChromIQ measures with the FD-9 by connecting to it over your network, so it needs to know the FD-9's address there. No address has been entered yet.
 >
-> Choose “FD-9 setup…” beside the measurement condition, type the address the FD-9 has on your network (an IP address such as 192.168.1.50), and press Start again.
+> Choose “FD-9 setup…” beside the measurement condition, type the address the FD-9 has on your network (an IP address such as 192.168.1.50), and press START MEASUREMENT again.
 
 ### M-FD9-NEXT-PAGE · PROPOSED · between physical FD-9 pages
 
@@ -5515,7 +5515,7 @@ With one page kept:
 >
 > If a sheet is still in the FD-9 or lying in its exit, take it out completely. The FD-9 then goes on by itself.
 >
-> If the sheet is already out and the FD-9 still does not show its insertion screen, press Stop. The pages you have finished are kept: when ChromIQ asks what to do with them, keep them. Then tick “Resume” and press Start, and ChromIQ carries on with page {page}.
+> If the sheet is already out and the FD-9 still does not show its insertion screen, press Stop. The pages you have finished are kept: when ChromIQ asks what to do with them, keep them. Then tick “Resume” and press START MEASUREMENT, and ChromIQ carries on with page {page}.
 
 ### M-FD9-INSERT-SHEET · PROPOSED · the FD-9 is waiting for the sheet, Measure
 
@@ -5572,7 +5572,7 @@ With one page kept:
 >
 > The FD-9 looked at the sheet but could not find the four small black squares around the patch area, or they did not form a straight rectangle. That happens when the sheet went in crooked or printed side down, or when it is not a chart made for the FD-9.
 >
-> Take the sheet out of the FD-9 (with the FD-9's own controls if it does not come out by itself), check that it is the right chart, insert it straight, arrow first and printed side up, and press Start again.
+> Take the sheet out of the FD-9 (with the FD-9's own controls if it does not come out by itself), check that it is the right chart, insert it straight, arrow first and printed side up, and press START MEASUREMENT again.
 >
 > Nothing from this attempt was saved, and your previous measurement is unchanged.
 >
@@ -5633,7 +5633,7 @@ With one page kept:
 >
 > ChromIQ has not saved these readings, so nothing wrong has been filed.
 >
-> Take the sheet out of the FD-9 (with the FD-9's own controls if it does not come out by itself). Then press Start again and insert the sheet with the end with the arrow going in first and the printed side facing up.
+> Take the sheet out of the FD-9 (with the FD-9's own controls if it does not come out by itself). Then press START MEASUREMENT again and insert the sheet with the end with the arrow going in first and the printed side facing up.
 >
 > The technical reason was: {reason}
 
@@ -10097,7 +10097,7 @@ alone.
 >
 > The patch names on this chart contain a space (for example “{name}”). Only ChromIQ's own chart-reading engine, reading patch by patch, can follow such names. With ArgyllCMS chartread the readings could be filed under the wrong patches, so ChromIQ has not switched to it.
 >
-> Nothing you have already measured is lost: every patch that was read is on disk. To carry on with the engine, tick “Refine / resume existing measurement (-r)” and press Start again. If the engine keeps stopping, generate the chart again with strip and patch patterns without a space (the defaults are A-Z, A-Z for strips and 0-9,@-9,@-9;1-999 for patches) and print it again.
+> Nothing you have already measured is lost: every patch that was read is on disk. To carry on with the engine, tick “Refine / resume existing measurement (-r)” and press START MEASUREMENT again. If the engine keeps stopping, generate the chart again with strip and patch patterns without a space (the defaults are A-Z, A-Z for strips and 0-9,@-9,@-9;1-999 for patches) and print it again.
 >
 > What went wrong: {reason}
 
@@ -10123,7 +10123,7 @@ alone.
 >
 > This chart's labels were printed by an earlier version of ChromIQ in a way ArgyllCMS chartread cannot read, so there is no second reader to try, and ChromIQ has not started it.
 >
-> Nothing you have already measured is lost: every patch that was read is on disk, and you can carry on from it by ticking “Refine / resume existing measurement (-r)” before you press Start again.
+> Nothing you have already measured is lost: every patch that was read is on disk, and you can carry on from it by ticking “Refine / resume existing measurement (-r)” before you press START MEASUREMENT again.
 >
 > What went wrong: {reason}
 
@@ -12420,7 +12420,7 @@ alone.
 >
 > The measurement condition is the light the instrument shines on the paper. Optical brighteners in the paper read differently under each one, so new readings taken now would not belong with the ones already there.
 >
-> To continue this measurement, switch “Spectral filter type (-F)” on and set it to “{setting}” (the option is in Manual mode), then press Start again. Or untick “{box}” to measure the whole chart again under the new setting: your current measurement is then moved to the run's old folder, not deleted.
+> To continue this measurement, switch “Spectral filter type (-F)” on and set it to “{setting}” (the option is in Manual mode), then press START MEASUREMENT again. Or untick “{box}” to measure the whole chart again under the new setting: your current measurement is then moved to the run's old folder, not deleted.
 >
 > Nothing has been measured or changed.
 
@@ -12480,7 +12480,7 @@ alone.
 >
 > •  Measure {before}: continue the measurement as it was started. This applies to this measurement only; “{option}” in the Measure tab stays as you set it.
 >
-> •  Cancel: start nothing. If you want the whole chart {now}, untick “{box}” and press Start again: your current measurement is then moved to the run's old folder, not deleted.
+> •  Cancel: start nothing. If you want the whole chart {now}, untick “{box}” and press START MEASUREMENT again: your current measurement is then moved to the run's old folder, not deleted.
 >
 > Nothing has been measured or changed yet.
 
@@ -12494,7 +12494,7 @@ alone.
 >
 > All readings in one measurement file have to have the same spectral resolution. If they did not, the measurement could not be saved at the end, and the strips you read now would be lost.
 >
-> To continue this measurement, use an instrument that can measure in high resolution, such as an X-Rite i1Pro, i1Pro 2 or i1Pro 3, or a ColorMunki. If you want to measure the whole chart with this instrument instead, untick “{box}” and press Start again: your current measurement is then moved to the run's old folder, not deleted.
+> To continue this measurement, use an instrument that can measure in high resolution, such as an X-Rite i1Pro, i1Pro 2 or i1Pro 3, or a ColorMunki. If you want to measure the whole chart with this instrument instead, untick “{box}” and press START MEASUREMENT again: your current measurement is then moved to the run's old folder, not deleted.
 >
 > Nothing has been measured or changed.
 
@@ -12512,7 +12512,7 @@ alone.
 >
 > The measurement condition is the light the instrument shines on the paper. Optical brighteners in the paper read differently under each one, so new readings taken now would not belong with the ones already there.
 >
-> To continue this measurement, switch “Spectral filter type (-F)” off again (the option is in Manual mode), as it was when the measurement was started, then press Start again. Or untick “{box}” to measure the whole chart again under the new setting: your current measurement is then moved to the run's old folder, not deleted.
+> To continue this measurement, switch “Spectral filter type (-F)” off again (the option is in Manual mode), as it was when the measurement was started, then press START MEASUREMENT again. Or untick “{box}” to measure the whole chart again under the new setting: your current measurement is then moved to the run's old folder, not deleted.
 >
 > Nothing has been measured or changed.
 
@@ -13776,7 +13776,8 @@ With one attempt (no automatic retries) the first paragraph reads:
 > The dual scan is switched on (Preferences > Beta), so the table reads every row twice, as i1Profiler does: first forward with the lamp, then straight back over the same row with the UV light. ChromIQ works out M1 and M2 from the two passes and keeps M0 as well. Build Profile starts at {chosen}, the condition chosen in the filter row. The calibration also reads the white tile with the UV light, so keep the white tile clean and uncovered.
 >
 > One table owner has read a whole chart of 528 patches this way. Every command ChromIQ sends to
-> the table and to the i1Pro 2 was recorded from i1Profiler on a volunteer's table, and
+> the table and to the i1Pro 2 was recorded while i1Profiler was working
+> with a volunteer's table, and
 > ChromIQ keeps every reading of both passes in this measurement's folder so that it can be
 > checked. A row whose second pass does not match its first is offered to you again, as a row or patch by patch.
 
@@ -14213,7 +14214,7 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 > The instrument in the arm is an i1Pro of the first generation (Rev A to D). One of them
 > has read a whole chart in the arm of a real i1iO 2, and its values agreed well with those
 > of an i1Pro 2. That is still very little experience, so please watch the first rows, and
-> stop if anything looks odd.
+> stop the measurement if anything looks odd.
 >
 > {rows}
 >
@@ -15943,8 +15944,8 @@ For one (n = 1):
 > **The compact chart layout**
 >
 > Compact: patches of 8 × 8 mm, about a fifth more on a sheet. One table owner has read its
-> rows as strips with good results; now and then a row had to be read again. The arm then
-> moves more slowly. A row that lies too far from its place, about 1 to 2 mm, is refused and read again, or patch by patch. With the dual scan every patch is read by itself, which takes much longer.
+> rows as strips with good results; now and then a row had to be read again. On these smaller
+> patches the arm moves more slowly. A row that lies too far from its place, about 1 to 2 mm, is refused and read again, or patch by patch. With the dual scan every patch is read by itself, which takes much longer.
 
 *Revised 2026-11-25 (item 71): what has been read on a real table since.*
 

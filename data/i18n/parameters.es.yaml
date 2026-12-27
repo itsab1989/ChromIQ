@@ -376,7 +376,7 @@ parameters:
 
         **ColorMunki / i1Studio / ColorChecker Studio: tiras más estrechas.** Las tiras pasan a tener la mitad de ancho, así que en una página cabe más o menos el doble de parches.
 
-        Para esto necesitas el riel de medición: una guía que mantiene el instrumento sobre la tira. A mano, sin él, es difícil no salirse de una tira tan estrecha, y los parches se leen mal. Entonces hay que volver a imprimir la carta sin esta opción.
+        Para esto necesitas el riel de medición: una guía que mantiene el instrumento sobre la tira. A mano, sin él, es difícil no salirse de una tira tan estrecha, y los parches se leen mal. Entonces hay que volver a crear la carta sin esta opción e imprimirla de nuevo.
 
         **SpectroScan: parches de seis lados.** Los parches se convierten en hexágonos, que encajan entre sí sin desperdiciar espacio. En A4 y Letter caben entre una décima y una sexta parte más de parches, aproximadamente. No hace falta nada más.
 

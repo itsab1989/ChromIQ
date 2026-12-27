@@ -819,7 +819,7 @@ def explanation_for(key) -> "tuple[str, str]":
             "seconds for a full strip.\n\n"
             "**Where the numbers come from:** 2.5 seconds give 1000 readings. "
             "With 29 patches in a strip, that is about 34 readings for each "
-            "patch. A strip of 33 patches needs a little longer, about 2.8 "
+            "patch. A strip of 33 patches needs a little longer, about 2.7 "
             "seconds, to reach the 33 readings this row starts with."
         ) + closing + _calculation_note(key)
     if key == "i1pro3plus":

@@ -352,9 +352,9 @@ M_CR30_READ_ENDED = _m(
     "does not know the CR30 and would refuse the chart before reading a "
     "single patch, so ChromIQ has not started it and has ended the "
     "measurement here rather than showing you a second failure.\n\n"
-    "Nothing you have already measured is lost — every patch that was read is "
+    "Nothing you have already measured is lost: every patch that was read is "
     "on disk, and you can carry on from it by ticking “Refine / resume "
-    "existing measurement (-r)” before you press Start again.\n\n"
+    "existing measurement (-r)” before you press START MEASUREMENT again.\n\n"
     "What went wrong: {reason}",
     approved=False)
 
@@ -821,8 +821,8 @@ M_FD9_SUPPORT_OFF = _m(
     "support is a beta, and it is switched off at the moment, so ChromIQ "
     "cannot measure this chart.\n\n"
     "To measure it, open Preferences, go to the Beta tab, tick “Konica "
-    "Minolta FD-9 support (beta)” and restart ChromIQ. Then press Start "
-    "again.\n\n"
+    "Minolta FD-9 support (beta)” and restart ChromIQ. Then press START "
+    "MEASUREMENT again.\n\n"
     "Nothing is wrong with the chart, and nothing you have already measured "
     "is changed.",
     approved=False)
@@ -1073,7 +1073,7 @@ M_I1IO_SUPPORT_OFF = _m(
     "measure this chart.\n\n"
     "To find out what you can do with it, open Preferences, go to the Beta "
     "tab, tick “X-Rite i1iO support (beta)” and restart ChromIQ. Then press "
-    "Start again.\n\n"
+    "START MEASUREMENT again.\n\n"
     "Nothing is wrong with the chart, and nothing you have already measured "
     "is changed.",
     approved=False)
@@ -3179,7 +3179,7 @@ M_FD9_NO_ADDRESS = _m(
     "entered yet.\n\n"
     "Choose “FD-9 setup…” beside the measurement condition, type the "
     "address the FD-9 has on your network (an IP address such as "
-    "192.168.1.50), and press Start again.",
+    "192.168.1.50), and press START MEASUREMENT again.",
     approved=False)
 
 #: The FD-9 shows its insertion screen and waits for the sheet. Not modal:
@@ -3233,7 +3233,8 @@ M_FD9_SHEET_TURNED = _m(
         "ChromIQ has not saved these readings, so nothing wrong has been "
         "filed.\n\n"
         "Take the sheet out of the FD-9 (with the FD-9's own controls if it "
-        "does not come out by itself). Then press Start again and insert the "
+        "does not come out by itself). Then press START MEASUREMENT again "
+        "and insert the "
         "sheet with the end with the arrow going in first and the printed "
         "side facing up.\n\n"
         "The technical reason was: {reason}"),
@@ -3339,7 +3340,7 @@ M_FD9_STILL_WAITING = _m(
     "If the sheet is already out and the FD-9 still does not show its "
     "insertion screen, press Stop. The pages you have finished are kept: "
     "when ChromIQ asks what to do with them, keep them. Then tick “Resume” "
-    "and press Start, and ChromIQ carries on with page {page}.",
+    "and press START MEASUREMENT, and ChromIQ carries on with page {page}.",
     approved=False)
 
 #: The connection to the FD-9 could not be made or was lost.
@@ -3392,7 +3393,8 @@ M_FD9_MARKS_NOT_FOUND = _m(
     "when it is not a chart made for the FD-9.\n\n"
     "Take the sheet out of the FD-9 (with the FD-9's own controls if it does "
     "not come out by itself), check that it is the right chart, insert it "
-    "straight, arrow first and printed side up, and press Start again.\n\n"
+    "straight, arrow first and printed side up, and press START MEASUREMENT "
+    "again.\n\n"
     "Nothing from this attempt was saved, and your previous measurement is "
     "unchanged.\n\n"
     "The technical reason was: {reason}",
@@ -7319,7 +7321,8 @@ M_CHART_NAMES_SPACED_ENDED = _m(
     "under the wrong patches, so ChromIQ has not switched to it.\n\n"
     "Nothing you have already measured is lost: every patch that was read is "
     "on disk. To carry on with the engine, tick “Refine / resume existing "
-    "measurement (-r)” and press Start again. If the engine keeps stopping, "
+    "measurement (-r)” and press START MEASUREMENT again. If the engine "
+    "keeps stopping, "
     "generate the chart again with strip and patch patterns without a space "
     "(the defaults are A-Z, A-Z for strips and 0-9,@-9,@-9;1-999 for patches) "
     "and print it again.\n\n"
@@ -7354,7 +7357,7 @@ M_CHART_LEGACY_ENDED = _m(
     "try, and ChromIQ has not started it.\n\n"
     "Nothing you have already measured is lost: every patch that was read is "
     "on disk, and you can carry on from it by ticking “Refine / resume "
-    "existing measurement (-r)” before you press Start again.\n\n"
+    "existing measurement (-r)” before you press START MEASUREMENT again.\n\n"
     "What went wrong: {reason}",
     approved=False)
 
@@ -12219,7 +12222,8 @@ _I1IO_PIECES_NO_SHEETS = (
 _I1IO_COMPACT_INFO = (
     "Compact: patches of 8 × 8 mm, about a fifth more on a sheet. One table "
     "owner has read its rows as strips with good results; now and then a row "
-    "had to be read again. The arm then moves more slowly. A row that lies "
+    "had to be read again. On these smaller patches the arm moves more "
+    "slowly. A row that lies "
     "too far from its place, about 1 to 2 mm, is refused and read again, or "
     "patch by patch. With the dual scan every patch is read by itself, which "
     "takes much longer.")
@@ -14500,8 +14504,9 @@ M_RESUME_CONDITION = _m(
     "one, so new readings taken now would not belong with the ones already "
     "there.\n\n"
     "To continue this measurement, switch “Spectral filter type "
-    "(-F)” on and set it to “{setting}” (the option is in Manual "
-    "mode), then press Start again. Or untick “{box}” to measure the whole chart again "
+    "(-F)” on and set it to “{setting}” (the option is in Manual mode), then "
+    "press START MEASUREMENT again. Or untick “{box}” to measure the whole "
+    "chart again "
     "under the new setting: your current measurement is then moved to the "
     "run's old folder, not deleted.\n\n"
     "Nothing has been measured or changed.",
@@ -14524,7 +14529,8 @@ M_RESUME_CONDITION_DEFAULT = _m(
     "there.\n\n"
     "To continue this measurement, switch “Spectral filter type (-F)” off "
     "again (the option is in Manual mode), as it was when the measurement "
-    "was started, then press Start again. Or untick “{box}” to measure the "
+    "was started, then press START MEASUREMENT again. Or untick “{box}” to "
+    "measure the "
     "whole chart again under the new setting: your current measurement is "
     "then moved to the run's old folder, not deleted.\n\n"
     "Nothing has been measured or changed.",
@@ -15337,7 +15343,8 @@ M_RESUME_RESOLUTION = _m(
     "applies to this measurement only; “{option}” in the Measure tab stays "
     "as you set it.\n\n"
     "•  Cancel: start nothing. If you want the whole chart {now}, untick "
-    "“{box}” and press Start again: your current measurement is then moved to "
+    "“{box}” and press START MEASUREMENT again: your current measurement is "
+    "then moved to "
     "the run's old folder, not deleted.\n\n"
     "Nothing has been measured or changed yet.",
     approved=False)
@@ -15358,7 +15365,8 @@ M_RESUME_RESOLUTION_INSTRUMENT = _m(
     "To continue this measurement, use an instrument that can measure in "
     "high resolution, such as an X-Rite i1Pro, i1Pro 2 or i1Pro 3, or a "
     "ColorMunki. If you want to measure the whole chart with this "
-    "instrument instead, untick “{box}” and press Start again: your current "
+    "instrument instead, untick “{box}” and press START MEASUREMENT again: "
+    "your current "
     "measurement is then moved to the run's old folder, not deleted.\n\n"
     "Nothing has been measured or changed.",
     approved=False)
@@ -17840,8 +17848,9 @@ M_I1IO_DRIVE_DUAL_ROWS = _m(
     "reads the white tile with the UV light, so keep the white tile clean and "
     "uncovered.\n\n"
     "One table owner has read a whole chart of 528 patches this way. Every "
-    "command ChromIQ sends to the table and to the i1Pro 2 was recorded from "
-    "i1Profiler on a volunteer's table, and ChromIQ keeps every reading of "
+    "command ChromIQ sends to the table and to the i1Pro 2 was recorded "
+    "while i1Profiler was working with a volunteer's table, and ChromIQ "
+    "keeps every reading of "
     "both passes in this measurement's folder so that it can be checked. A "
     "row whose second pass does not match its first is offered to you again, "
     "as a row or patch by patch.",
@@ -18637,8 +18646,8 @@ M_I1IO_DRIVE_FIRST_I1PRO = _m(
     "The instrument in the arm is an i1Pro of the first generation (Rev A to "
     "D). One of them has read a whole chart in the arm of a real i1iO 2, and "
     "its values agreed well with those of an i1Pro 2. That is still very "
-    "little experience, so please watch the first rows, and stop if anything "
-    "looks odd.\n\n"
+    "little experience, so please watch the first rows, and stop the "
+    "measurement if anything looks odd.\n\n"
     "{rows}\n\n"
     "The readings are M0. M1 and M2 need an i1Pro 2.\n\n"
     "If something goes wrong, please send us the app log. Thank you for "
@@ -20508,8 +20517,8 @@ M_VERIFY_MODE_INFO = _m(
     "comparison when the print is measured in the same mode as the readings the profile was "
     "built from. So when you open a verification, the Measure tab starts on the profile's mode: "
     "{where_set}. You can still choose another mode, for example to see how "
-    "this paper reads in it. ChromIQ then asks you once whether you mean it, and nothing is "
-    "measured until you press Start.\n\n"
+    "this paper reads in it. ChromIQ then asks you once whether you mean it, "
+    "and nothing is measured until you press START MEASUREMENT.\n\n"
     "In Guided mode, the measurement mode cannot be chosen: the readings it saves as the "
     "measurement are always taken in “{m0}”. To measure in M1 or M2, switch to MANUAL mode at the "
     "top and choose the mode under “{filter_setting}”.\n\n"
