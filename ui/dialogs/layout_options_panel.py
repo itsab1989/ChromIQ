@@ -529,7 +529,7 @@ def i1io_shape_help() -> str:
     return tr(
         "Square patches, as on every ChromIQ chart, or hexagonal patches that "
         "fit together like a honeycomb.\n\n"
-        "**If unsure:** choose Square.\n\n"
+        "**If unsure:** choose Rectangular.\n\n"
         "**Hexagons fit more patches on a sheet** than squares of the same "
         "width without spacers: usually 8 to 18 % more, depending on the size "
         "of the patches and the paper.\n\n"
@@ -544,7 +544,7 @@ def i1io_shape_help() -> str:
         "**Aiming:** a chart of hexagons always has its corner brackets: a "
         "thin bracket is printed just outside each of three corners of the "
         "patches, and you aim at the corner of each bracket.\n\n"
-        "**Default:** Square.") + "\n\n" + i1io_hex_runs_help()
+        "**Default:** Rectangular.") + "\n\n" + i1io_hex_runs_help()
 
 
 def i1io_hex_idle_reason() -> str:
