@@ -6485,18 +6485,18 @@ _GAMUT_MODULE_HELP_BODY = (
     "same settings as your profiling chart prints the very same colours again, so it answers “has anything "
     "changed since I made this profile?”. That is a genuinely useful question, "
     "but not the same as “how accurate is it?”. This module answers the second "
-    "one. It asks the profile which colours it claims it can print, prints "
-    "exactly those, measures them, and shows you how far the print landed from "
+    "one. It asks the profile which colours your printer can print. You print "
+    "exactly those and measure them, and ChromIQ shows you how far the print landed from "
     "what the profile promised.\n\n"
     "**The colours come from ChromIQ's reference set:** one fixed, published "
     "list, spread evenly across light and dark, muted and saturated, with extra "
     "attention on the greys where your eye is fussiest. For your chart, ChromIQ "
-    "keeps only the colours this profile can actually reach, so no patch is "
+    "keeps only the colours your printer can really print according to this profile, so no patch is "
     "wasted on a colour that was never possible on this paper. Two profiles get "
     "two different charts, because their gamuts differ, and repeated checks of "
     "the same profile always get the same colours, so this month's figures "
     "compare patch by patch with last month's.\n\n"
-    "**What stays the same:** everything below the colours. The sheet is laid "
+    "**What stays the same:** everything except the colours. The sheet is laid "
     "out by printtarg or by the ChromIQ layout engine exactly as in the MANUAL "
     "module, with every option either of them gives you.\n\n"
     "**One thing to know before printing:** this chart already has your profile "
@@ -8157,12 +8157,12 @@ class TabChart(QWidget):
             tr("Leaves out the empty border that ArgyllCMS keeps free on the "
                "left side of the sheet for the i1Pro family. That border is "
                "meant for a chart holder whose clamp grips the paper there.\n\n"
-               "**If unsure:** leave this on. You then gain about 16 to 20 "
-               "mm of width, depending on the margin, and more patches fit "
-               "on the page.\n\n"
-               "**Switch it off** if you lay the chart into a holder or on a "
-               "ruler board with a clip. Otherwise the clip can cover the "
-               "first patches, and you have to print the chart again."),
+               "**If unsure:** leave this off. The border then stays free, and "
+               "the chart also fits a holder or a ruler board with a clip.\n\n"
+               "**Switch it on** if you never use such a clip. You then gain "
+               "about 16 to 20 mm of width, depending on the margin, and more "
+               "patches fit on the page. With a clip, the first patches could "
+               "be covered, and you would have to print the chart again."),
             inner, min_width=480)
         self._nsl_check = QCheckBox(tr("Don't limit strip length (-P)"), inner)
         self._nsl_check.toggled.connect(self._update_patch_count)
@@ -28529,10 +28529,15 @@ class TabChart(QWidget):
                 return
             self._shown_chart_ti2 = ti2              # set first so the dedup is robust
             self._shown_chart_stamp = stamp
-            kind = (tr("verification chart") if ctl.target.is_verification()
-                    else tr("profiling chart"))
-            self._log.appendPlainText(
-                tr("Switched to this run's {kind}.").format(kind=kind))
+            if ctl.target.is_calibration():
+                # the calibration belongs to the project, not to a run
+                said = tr("Showing the project's calibration chart.")
+            else:
+                said = tr("Switched to this run's {kind}.").format(
+                    kind=(tr("verification chart")
+                          if ctl.target.is_verification()
+                          else tr("profiling chart")))
+            self._log.appendPlainText(said)
             self._display_run_chart(ti2, tiffs, ti1)
         finally:
             # Note exactly which values the chart moved, so the write can tell

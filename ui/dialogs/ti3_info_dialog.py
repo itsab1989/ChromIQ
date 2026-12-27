@@ -254,8 +254,8 @@ class Ti3InfoDialog(QDialog):
             "• **Verify (managed print):** the chart was printed through a "
             "profile. The greys then show the tint that is left after the "
             "correction.\n\n"
-            "In Verify, attach a profile or a reference as well. Without one, "
-            "ChromIQ can only show the tint left in the greys, not how accurate "
+            "In Verify, attach a profile or a reference as well. Without either "
+            "of them, ChromIQ can only show the tint left in the greys, not how accurate "
             "the colours are.")
         mode_lbl.setToolTip(mode_tip)
         mode_row.addWidget(mode_lbl)

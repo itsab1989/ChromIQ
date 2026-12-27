@@ -643,9 +643,9 @@ parameters:
       tooltip_body: |
         Leaves out the empty border that ArgyllCMS keeps free on the left side of the sheet for the i1Pro family. That border is meant for a chart holder whose clamp grips the paper there.
 
-        **If unsure:** leave this on. You then gain about 16 to 20 mm of width, depending on the margin, and more patches fit on the page.
+        **If unsure:** switch this off. The border then stays free, and the chart also fits a holder or a ruler board with a clip.
 
-        **Switch it off** if you lay the chart into a holder or on a ruler board with a clip. Otherwise the clip can cover the first patches, and you have to print the chart again.
+        **Leave it on** if you never use such a clip. You then gain about 16 to 20 mm of width, depending on the margin, and more patches fit on the page. With a clip, the first patches could be covered, and you would have to print the chart again.
 
         It only concerns the i1Pro instruments, and is hidden for the others.
 

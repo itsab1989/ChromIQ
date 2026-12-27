@@ -690,22 +690,24 @@ class ColverifyRunner:
 # ---------------------------------------------------------------------------
 # Average-ΔE bands, kept in step with profcheck's quality grading so the two
 # verify paths speak the same language to the user.
-_GRADE_LABELS = ("excellent", "good", "acceptable", "in need of work")
 _AVG_THRESHOLDS = (1.0, 2.0, 4.0)
 # Below this, a mean signed component error is just measurement noise, not a
 # meaningful lightness/colour lean.
 _COMP_NOISE = 0.5
 
 
-def _grade(avg_de: float) -> str:
+def _overall(avg_de: float) -> str:
+    """The closing sentence: a whole sentence per grade, so that every
+    language can word it properly."""
+    from core.i18n import tr
     t1, t2, t3 = _AVG_THRESHOLDS
     if avg_de < t1:
-        return _GRADE_LABELS[0]
+        return tr("Overall, this match is excellent.")
     if avg_de < t2:
-        return _GRADE_LABELS[1]
+        return tr("Overall, this match is good.")
     if avg_de < t3:
-        return _GRADE_LABELS[2]
-    return _GRADE_LABELS[3]
+        return tr("Overall, this match is acceptable.")
+    return tr("Overall, this match needs work.")
 
 
 def interpret(result: ColverifyResult) -> str:
@@ -716,58 +718,75 @@ def interpret(result: ColverifyResult) -> str:
     *lightness* (a black-point / paper-reachability limit, often expected) or
     mostly *colour* (a real accuracy problem worth chasing).
     """
+    from core.i18n import decimal_text, tr
+
+    def num(x: float, form: str) -> str:
+        return decimal_text(format(x, form))
+
     if result.avg_de is None:
-        return (
-            "colverify didn't return a result. Check that your measured .ti3 has "
-            "the same patches as the reference (they're matched by patch number)."
-        )
+        return tr(
+            "ArgyllCMS did not return a result. Please check that your "
+            "measured .ti3 has the same patches as the reference: they are "
+            "matched by their patch numbers.")
 
-    parts: list[str] = []
-
-    peak = f"  ·  Peak ΔE {result.peak_de:.2f}" if result.peak_de is not None else ""
     n = len(result.patch_errors)
-    parts.append(f"Average ΔE {result.avg_de:.2f}{peak}" + (f"  ({n} patches)" if n else ""))
+    if result.peak_de is None:
+        head = tr("Average ΔE {avg}").format(avg=num(result.avg_de, ".2f"))
+    elif not n:
+        head = tr("Average ΔE {avg}  ·  Peak ΔE {peak}").format(
+            avg=num(result.avg_de, ".2f"), peak=num(result.peak_de, ".2f"))
+    else:
+        head = tr("Average ΔE {avg}  ·  Peak ΔE {peak}  (patches: {n})").format(
+            avg=num(result.avg_de, ".2f"), peak=num(result.peak_de, ".2f"), n=n)
+    parts: list[str] = [head]
 
-    # Gamut skip — explain why some patches vanished, so the result isn't a mystery.
+    # Gamut skip: explain why some patches vanished, so the result isn't a mystery.
     if (
         result.in_gamut is not None
         and result.total_patches is not None
         and result.in_gamut < result.total_patches
     ):
-        skipped = result.total_patches - result.in_gamut
-        parts.append(
-            f"{skipped} of {result.total_patches} reference colours fall outside "
-            "what this paper/profile can physically reproduce, so they were left "
-            "out — otherwise their large, unavoidable errors would dominate "
-            f"everything. The numbers describe the {result.in_gamut} colours your "
-            "paper can actually make."
-        )
+        parts.append(tr(
+            "Patches left out: {skipped} of {total}. This printer and paper "
+            "cannot reproduce their colours, so their large errors cannot be "
+            "avoided and would hide everything else. The numbers here "
+            "describe only the colours that can be printed.").format(
+                skipped=result.total_patches - result.in_gamut,
+                total=result.total_patches))
 
-    # Lightness vs colour — the core insight.
+    # Lightness vs colour: the core insight.
     if result.comp_l is not None and result.comp_a is not None and result.comp_b is not None:
         colour_mag = math.hypot(result.comp_a, result.comp_b)
+        values = {"light": num(result.comp_l, "+.1f"),
+                  "colour": num(colour_mag, ".1f")}
         if abs(result.comp_l) > _COMP_NOISE and abs(result.comp_l) > colour_mag:
-            direction = "lighter" if result.comp_l > 0 else "darker"
-            parts.append(
-                "Most of the difference is in lightness, not colour: on average "
-                f"the print came out {direction} than the reference (ΔL* "
-                f"{result.comp_l:+.1f}) while the actual colour was much closer "
-                f"(Δa*b* {colour_mag:.1f}). That's typical when the reference "
-                "values were made for a different paper or finish — the hue and "
-                "saturation match better than the ΔE alone suggests."
-            )
+            if result.comp_l > 0:
+                said = tr(
+                    "Most of the difference is in lightness, not in colour. "
+                    "On average the print is lighter than the reference (ΔL* "
+                    "{light}), while the colour itself is much closer (Δa*b* "
+                    "{colour}). This is typical when the reference values "
+                    "were made for another paper or surface: hue and "
+                    "saturation match better than the ΔE alone suggests.")
+            else:
+                said = tr(
+                    "Most of the difference is in lightness, not in colour. "
+                    "On average the print is darker than the reference (ΔL* "
+                    "{light}), while the colour itself is much closer (Δa*b* "
+                    "{colour}). This is typical when the reference values "
+                    "were made for another paper or surface: hue and "
+                    "saturation match better than the ΔE alone suggests.")
+            parts.append(said.format(**values))
         elif colour_mag > _COMP_NOISE and colour_mag > abs(result.comp_l):
-            parts.append(
-                f"The difference is mostly in colour (Δa*b* {colour_mag:.1f}) "
-                f"rather than brightness (ΔL* {result.comp_l:+.1f}) — a genuine "
-                "colour shift worth a closer look, not just a black-point limit."
-            )
+            parts.append(tr(
+                "Most of the difference is in colour (Δa*b* {colour}), not in "
+                "lightness (ΔL* {light}). This is a real colour shift and "
+                "worth a closer look.").format(**values))
 
     if result.best90_avg is not None and n > 10:
-        parts.append(
-            f"Setting aside the worst 10% of patches, the rest match at average "
-            f"ΔE {result.best90_avg:.2f}."
-        )
+        parts.append(tr(
+            "Without the worst 10% of the patches, the average is ΔE "
+            "{value}.").format(value=num(result.best90_avg, ".2f")))
 
-    parts.append(f"Overall, this match is {_grade(result.avg_de)}.")
+    parts.append(_overall(result.avg_de))
     return "\n\n".join(parts)

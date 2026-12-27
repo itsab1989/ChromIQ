@@ -217,7 +217,7 @@ def test_patch_delta_colour_dominated():
 # --- interpret() -----------------------------------------------------------
 
 def test_interpret_no_result():
-    assert "didn't return a result" in interpret(ColverifyRunner(None).parse_results(""))
+    assert "did not return a result" in interpret(ColverifyRunner(None).parse_results(""))
 
 
 def test_interpret_flags_lightness_lean():
@@ -234,7 +234,7 @@ def test_interpret_flags_colour_lean():
         "avg err L* 0.100000, a* 3.000000, b* -2.000000",
     )
     text = interpret(ColverifyRunner(None).parse_results(log))
-    assert "mostly in colour" in text
+    assert "difference is in colour" in text
 
 
 def test_interpret_explains_gamut_skip():
@@ -243,7 +243,7 @@ def test_interpret_explains_gamut_skip():
     )
     text = interpret(res)
     assert "8 of 50" in text
-    assert "left out" in text
+    assert "left out" in text.lower()
 
 
 # --- end-to-end (binary required) -----------------------------------------
