@@ -11651,5 +11651,6 @@
  "Overall, this match needs work.": "Over het geheel moet de overeenkomst nog beter.",
  "Patches left out: {skipped} of {total}. This printer and paper cannot reproduce their colours, so their large errors cannot be avoided and would hide everything else. The numbers here describe only the colours that can be printed.": "Weggelaten meetvelden: {skipped} van {total}. Deze printer en dit papier kunnen hun kleuren niet weergeven, dus hun grote fouten zijn niet te vermijden en zouden al het andere verbergen. De getallen hier beschrijven alleen de kleuren die afgedrukt kunnen worden.",
  "Showing the project's calibration chart.": "Toont de kalibratiekaart van het project.",
+ "ChromIQ worked out the lines “Worst 10%” and “Best 90%” itself, from the patches listed above. ArgyllCMS also counts the left-out colours there, so its own numbers would be wrong.": "ChromIQ heeft de regels “Worst 10%” (slechtste 10 %) en “Best 90%” (beste 90 %) zelf berekend uit de meetvelden hierboven. ArgyllCMS telt daar ook de weggelaten kleuren mee, dus de eigen getallen van ArgyllCMS zouden niet kloppen.",
  "Without the worst 10% of the patches, the average is ΔE {value}.": "Zonder de slechtste 10 % van de meetvelden is het gemiddelde ΔE {value}."
 }

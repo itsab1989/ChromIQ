@@ -11651,5 +11651,6 @@
  "Overall, this match needs work.": "Nel complesso, la corrispondenza va migliorata.",
  "Patches left out: {skipped} of {total}. This printer and paper cannot reproduce their colours, so their large errors cannot be avoided and would hide everything else. The numbers here describe only the colours that can be printed.": "Tasselli esclusi: {skipped} di {total}. Questa stampante e questa carta non possono riprodurre i loro colori, quindi i loro errori grandi sono inevitabili e nasconderebbero tutto il resto. I numeri qui descrivono solo i colori che si possono stampare.",
  "Showing the project's calibration chart.": "Mostra il grafico di calibrazione del progetto.",
+ "ChromIQ worked out the lines “Worst 10%” and “Best 90%” itself, from the patches listed above. ArgyllCMS also counts the left-out colours there, so its own numbers would be wrong.": "ChromIQ ha calcolato da sé le righe «Worst 10%» (il 10 % peggiore) e «Best 90%» (il 90 % migliore) dai tasselli elencati sopra. ArgyllCMS vi conta anche i colori esclusi, quindi i suoi numeri sarebbero sbagliati.",
  "Without the worst 10% of the patches, the average is ΔE {value}.": "Senza il 10 % dei tasselli peggiori, la media è ΔE {value}."
 }

@@ -11651,5 +11651,6 @@
  "Overall, this match needs work.": "总体而言，吻合程度还需要改进。",
  "Patches left out: {skipped} of {total}. This printer and paper cannot reproduce their colours, so their large errors cannot be avoided and would hide everything else. The numbers here describe only the colours that can be printed.": "未计入的色块：{total} 个中的 {skipped} 个。这台打印机和这种纸张无法再现它们的颜色，所以它们的大误差不可避免，还会掩盖其他一切。这里的数字只描述能够打印的颜色。",
  "Showing the project's calibration chart.": "正在显示项目的校准色卡。",
+ "ChromIQ worked out the lines “Worst 10%” and “Best 90%” itself, from the patches listed above. ArgyllCMS also counts the left-out colours there, so its own numbers would be wrong.": "“Worst 10%”（误差最大的 10 %）和“Best 90%”（误差最小的 90 %）这两行由 ChromIQ 根据上面列出的色块自行计算。ArgyllCMS 在这两行中把未计入的颜色也算了进去，所以它自己的数字是错误的。",
  "Without the worst 10% of the patches, the average is ΔE {value}.": "去掉误差最大的 10 % 色块后，平均值为 ΔE {value}。"
 }

@@ -11651,5 +11651,6 @@
  "Overall, this match needs work.": "全体として、一致の度合いには改善が必要です。",
  "Patches left out: {skipped} of {total}. This printer and paper cannot reproduce their colours, so their large errors cannot be avoided and would hide everything else. The numbers here describe only the colours that can be printed.": "除外したパッチ: {total} 個中 {skipped} 個。このプリンターと用紙ではこれらの色を再現できないため、大きな誤差は避けられず、ほかのすべてを覆い隠してしまいます。ここの数値は、印刷できる色だけを表しています。",
  "Showing the project's calibration chart.": "プロジェクトのキャリブレーションチャートを表示しています。",
+ "ChromIQ worked out the lines “Worst 10%” and “Best 90%” itself, from the patches listed above. ArgyllCMS also counts the left-out colours there, so its own numbers would be wrong.": "「Worst 10%」（誤差の大きい 10 %）と「Best 90%」（誤差の小さい 90 %）の行は、上に並ぶパッチから ChromIQ が計算したものです。ArgyllCMS はここに除外した色も数えてしまうため、ArgyllCMS 自身の数値は正しくありません。",
  "Without the worst 10% of the patches, the average is ΔE {value}.": "最も誤差の大きい 10 % のパッチを除くと、平均は ΔE {value} です。"
 }

@@ -12721,5 +12721,6 @@
  "Overall, this match needs work.": "Загалом збіг потрібно поліпшити.",
  "Patches left out: {skipped} of {total}. This printer and paper cannot reproduce their colours, so their large errors cannot be avoided and would hide everything else. The numbers here describe only the colours that can be printed.": "Пропущено патчів: {skipped} з {total}. Цей принтер і цей папір не можуть відтворити їхні кольори, тому їхніх великих помилок не уникнути, і вони затулили б усе інше. Числа тут описують лише ті кольори, які можна надрукувати.",
  "Showing the project's calibration chart.": "Показано калібрувальну діаграму проєкту.",
+ "ChromIQ worked out the lines “Worst 10%” and “Best 90%” itself, from the patches listed above. ArgyllCMS also counts the left-out colours there, so its own numbers would be wrong.": "Рядки «Worst 10%» (найгірші 10 %) і «Best 90%» (найкращі 90 %) ChromIQ обчислив сам за патчами зі списку вище. ArgyllCMS враховує в них і пропущені кольори, тому його власні числа були б неправильними.",
  "Without the worst 10% of the patches, the average is ΔE {value}.": "Без 10 % найгірших патчів середнє становить ΔE {value}."
 }

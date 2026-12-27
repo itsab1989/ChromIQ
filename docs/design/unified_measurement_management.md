@@ -789,6 +789,14 @@ So one tool degrades gracefully, one is unaffected, and one stops working outrig
 * **A file of another chart is refused before colverify runs** (M-VERIFY-REFERENCE-MISMATCH, §M-PROPOSED): a different patch count than the measurement, a measured patch number the reference does not have, or paired device values further apart than `PATCH_IDENTITY_TOL` (device values written on 0..1 are compared on 0..100). A reference without device values is checked by count and patch numbers only. A different patch count than the chosen chart definition has its own message (M-VERIFY-REFERENCE-CHART), because either file may be the wrong one; the chart-definition and profile fields have a Clear button.
 * **Pasted values work without the 3D map again**: since 4.3.3 beta 3 the reference is staged outside the run folder (W review), but colverify, which runs in the measurement's folder, was handed it by bare name and could not open it. It is now handed its path relative to that folder (`ColverifyRunner._build_args`).
 
+#### ⏳ Awaiting confirmation: Verify against reference with a profile chosen (4.3.132)
+
+**Confirmed by:** *nobody yet.*
+
+* **Only the patches in the list are counted.** colverify 3.5.0 counts the wrong patches with `-L` and `-s` together, and in its "Worst 10%" and "Best 90%" lines with `-L` always. With a profile ChromIQ therefore does not pass `-s`, sorts the patch lines itself when "List worst patches first" is ticked, and works those two lines out from the patch lines by colverify's own rule (`workflow/colverify_runner.py::gamut_run_log`). The log and the saved report say so in a sentence when the numbers of ArgyllCMS were different.
+* **Without a profile nothing changed**: the same arguments, and the lines as colverify prints them.
+* **Which colours are left out is still colverify's judgement** (`-L`).
+
 #### 6c-1. Check & Refine is verification-aware (Basti's ruling, 2026-10-22)
 
 **The ruling, confirmed:** Basti approved it on 2026-10-22, on Knut's report: in Run type Verification the Check & Refine tab behaved as for profiling (its file fields held the profiling run's `.ti3`/`.icc`, the dated verification and the profile had to be picked by hand, the result window offered "Guide me through refinement", "Use as pre-conditioning" and "Install profile", and the report went to the profiling run's `reports/`). In Run type Verification the tab now checks the run's profile against the selected dated verification measurement, which `profcheck` is made for (*"or other test samples that are from the same device"*, `verification_printing_and_target.md` §2b). The sentence of the table above that said it "never looks at a verification measurement" is replaced by this.
