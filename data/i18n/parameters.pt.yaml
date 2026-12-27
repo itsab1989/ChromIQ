@@ -134,7 +134,7 @@ parameters:
 
         Como Automático cresce com a carta pode ser definido em "Referência da rampa de cinzentos", nas Preferências.
     "-G":
-      name: "Otimização precisa (lenta)"
+      name: "Otimização minuciosa (lenta)"
       tooltip_title: "Otimização precisa (-G)"
       tooltip_body: |
         Permite que o ArgyllCMS demore mais tempo a distribuir as amostras de cor uniformemente por todas as cores que a impressora consegue produzir. O método continua o mesmo (OFPS, a Distribuição de amostras padrão); só é calculado com mais cuidado.
@@ -349,7 +349,7 @@ parameters:
 
         • **i1Pro 3 Plus:** funciona da mesma forma, mas olha para uma área maior e precisa de amostras maiores. Numa página cabe apenas cerca de um quinto das amostras que cabem com o i1Pro.
 
-        • **ColorMunki / i1Studio / ColorChecker Studio:** também lê tiras inteiras. As suas amostras são grandes, por isso cabem poucas numa página. Com uma guia de medição (que mantém o instrumento sobre a tira) cabe cerca do dobro, veja Densidade dupla.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** também lê tiras inteiras. As suas amostras são grandes, por isso cabem poucas numa página. Com uma guia de medição (que mantém o instrumento sobre a tira) cabe cerca do dobro, veja «Densidade dupla».
 
         • **SpectroScan:** uma mesa com um motor que se desloca sozinha para cada amostra. As amostras podem ser pequenas, e cabem muitas numa página.
 
@@ -367,8 +367,8 @@ parameters:
         - "Família i1iSis"
         - "Barbieri Spectro 100xy"
     "-h":
-      name: "Double density"
-      tooltip_title: "Double density (-h)"
+      name: "Densidade dupla"
+      tooltip_title: "Densidade dupla (-h)"
       tooltip_body: |
         O que esta opção faz depende do seu instrumento.
 
@@ -533,7 +533,7 @@ parameters:
 
         **Tem um ficheiro de calibração? Então esta é a escolha segura** das duas, desde que não tenha carregado esse ficheiro na sua impressora nem no respetivo software de impressão (um RIP). Só se o fez é que deve usar antes "Só incorporar calibração" (-I). As duas não podem estar ligadas ao mesmo tempo.
 
-        **Importante, depois de criar o perfil:** clique em Aplicar calibração no separador 4 (Calibração e perfilamento), e instale e use o novo perfil que daí resulta (calibrated.icc). O ArgyllCMS não põe por si a calibração no perfil. Sem este passo, as suas impressões não ficam calibradas e as suas cores saem erradas.
+        **Importante, depois de criar o perfil:** clique em Aplicar calibração no separador 4 (Calibração e perfilagem), e instale e use o novo perfil que daí resulta (calibrated.icc). O ArgyllCMS não põe por si a calibração no perfil. Sem este passo, as suas impressões não ficam calibradas e as suas cores saem erradas.
 
         A calibração é também anotada na carta, para que os limites de tinta do perfil sejam calculados com as quantidades reais de tinta.
 
@@ -848,7 +848,7 @@ parameters:
       tooltip_title: "Intenção de reprodução (-I)"
       tooltip_body: |-
         O colorimétrico absoluto verifica a precisão cromática absoluta
-        do perfil, ponto branco incluído — o padrão para o perfilamento
+        do perfil, ponto branco incluído — o padrão para a perfilagem
         de impressoras.
         O colorimétrico relativo normaliza ao ponto branco do suporte.
       labels:
@@ -868,7 +868,7 @@ parameters:
       tooltip_body: |-
         Escolhe a fonte de luz usada na conversão das medições espetrais
         em valores de cor.  Só é relevante se o .ti3 contiver dados
-        espetrais.  D50 é o padrão para o perfilamento de impressão.
+        espetrais.  D50 é o padrão para a perfilagem de impressão.
       labels:
         - "D50 (predefinição)"
         - "D50M2 (D50 + filtro UV)"
@@ -884,7 +884,7 @@ parameters:
       tooltip_body: |-
         Define o modelo de observador padrão para os cálculos
         colorimétricos.  O observador 1931 2° é o padrão ICC para o
-        perfilamento de impressão.  Mantenha a predefinição salvo pedido
+        perfilagem de impressão.  Mantenha a predefinição salvo pedido
         expresso de outra.
       labels:
         - "1931 2° (predefinição)"
