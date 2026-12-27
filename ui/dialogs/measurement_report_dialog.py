@@ -3592,7 +3592,9 @@ class MeasurementReportDialog(QDialog):
         # His mockup leaves clear air between the two tick boxes; without it
         # the first one's info icon reads as belonging to the second.
         out_row.addSpacing(14)
-        self._detail_check = QCheckBox(tr("Show detailed data for each run"), self)
+        from ui.widgets import RowWrappingCheckBox
+        self._detail_check = RowWrappingCheckBox(
+            tr("Show detailed data for each run"), self)
         self._detail_check.setChecked(
             bool(settings.get("report_default_show_details", True)))
         self._detail_check.toggled.connect(

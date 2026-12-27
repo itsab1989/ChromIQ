@@ -2541,6 +2541,18 @@ def message_box(icon, parent, title: str, text: str,
         box.deleteLater()
 
 
+def lowest_height(layout, width: int) -> int:
+    """The lowest height at which *layout* squeezes no row, *width* px wide.
+
+    A layout's `minimumSize` does not ask a wrapped label how high it is at
+    that width, so a window held to it can be made too low for its texts
+    (4.3.131)."""
+    floor = layout.minimumSize().height()
+    if layout.hasHeightForWidth():
+        floor = max(floor, layout.minimumHeightForWidth(width))
+    return floor
+
+
 class NoScrollComboBox(QComboBox):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -2707,7 +2719,7 @@ class ElidingComboBox(NoScrollComboBox):
         opt = QStyleOptionComboBox()
         self.initStyleOption(opt)
         avail = self._edit_rect(opt).width()
-        if avail > 0:
+        if avail > 0 and self._overflows(opt.currentText, avail):
             opt.currentText = self.fontMetrics().elidedText(
                 opt.currentText, Qt.TextElideMode.ElideRight, avail)
         painter.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, opt)
@@ -2720,15 +2732,21 @@ class ElidingComboBox(NoScrollComboBox):
         self._explicit_tooltip = text or ""
         super().setToolTip(self._explicit_tooltip)
 
-    def _refresh_elide_tooltip(self) -> None:
+    def _overflows(self, text: str, avail: int) -> bool:
+        """*text* does not fit into *avail* pixels of the closed box."""
+        return self.fontMetrics().horizontalAdvance(text) > avail
+
+    def _is_cut(self) -> bool:
+        """The chosen entry is wider than the closed box shows."""
         from PyQt6.QtWidgets import QStyleOptionComboBox
         opt = QStyleOptionComboBox()
         self.initStyleOption(opt)
-        full = opt.currentText
         avail = self._edit_rect(opt).width()
-        clipped = (avail > 0
-                   and self.fontMetrics().horizontalAdvance(full) > avail)
-        super().setToolTip(full if clipped and not self._explicit_tooltip
+        return avail > 0 and self._overflows(opt.currentText, avail)
+
+    def _refresh_elide_tooltip(self) -> None:
+        super().setToolTip(self.currentText()
+                           if self._is_cut() and not self._explicit_tooltip
                            else self._explicit_tooltip)
 
     def event(self, event) -> bool:  # noqa: N802 (Qt override)
@@ -2746,6 +2764,72 @@ class ElidingComboBox(NoScrollComboBox):
     def showEvent(self, event) -> None:  # noqa: N802 (Qt override)
         super().showEvent(event)
         self._refresh_elide_tooltip()
+
+
+class WideListComboBox(ElidingComboBox):
+    """An :class:`ElidingComboBox` whose open list still shows every entry
+    whole: the list is made wider than the box where an entry needs it, and
+    only there, and is kept on the screen."""
+
+    def _list_width(self) -> int:
+        """The width the open list needs for its longest entry."""
+        need = self._widest_item() + FullTextComboBox.POPUP_SLACK
+        if self.count() > self.maxVisibleItems():       # it scrolls
+            need += self.style().pixelMetric(
+                QStyle.PixelMetric.PM_ScrollBarExtent, None, self.view())
+        return need
+
+    def showPopup(self) -> None:  # noqa: N802 (Qt override)
+        need = self._list_width()
+        wider = need > self.width()
+        self.view().setMinimumWidth(need if wider else 0)
+        super().showPopup()
+        # Qt places the list for the width of the BOX, so a wider one beside
+        # the right edge of the screen would run off it.
+        screen = self.screen()
+        if wider and screen is not None:
+            frame, area = self.view().window(), screen.availableGeometry()
+            x = max(area.left(), min(frame.x(),
+                                     area.right() + 1 - frame.width()))
+            if x != frame.x():
+                frame.move(x, frame.y())
+
+
+class SameSizeComboBox(WideListComboBox):
+    """A :class:`WideListComboBox` that asks for exactly the room a plain
+    combo box asks for, so putting one in place of a `NoScrollComboBox` moves
+    nothing: only a chosen entry that is cut there ends in "…" here, with its
+    full text on hover.
+
+    For the option rows of `ui/parameter_widget.py` and other boxes whose
+    width is given (4.3.131). Where the box or the row it stands in has a
+    tooltip (why the row is locked, say), hovering shows the entry's text and
+    that tooltip under it."""
+
+    def sizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        return NoScrollComboBox.sizeHint(self)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        return NoScrollComboBox.minimumSizeHint(self)
+
+    def _overflows(self, text: str, avail: int) -> bool:
+        """By the drawn letters, not by the text's advance: that is a pixel
+        more for most letters and half a character more after a full-width
+        bracket, and an entry that is whole today has to stay whole."""
+        if not super()._overflows(text, avail):
+            return False
+        ink = self.fontMetrics().tightBoundingRect(text)
+        return ink.x() + ink.width() > avail
+
+    def _refresh_elide_tooltip(self) -> None:
+        if not self._is_cut():
+            QComboBox.setToolTip(self, self._explicit_tooltip)
+            return
+        why, w = self._explicit_tooltip, self.parentWidget()
+        while not why and w is not None and not w.isWindow():
+            why, w = w.toolTip(), w.parentWidget()
+        full = self.currentText()
+        QComboBox.setToolTip(self, f"{full}\n\n{why}" if why else full)
 
 
 class FullTextComboBox(ElidingComboBox):
@@ -3309,6 +3393,19 @@ class WrappingCheckBox(QCheckBox):
 
         painter.drawPrimitive(QStyle.PrimitiveElement.PE_IndicatorCheckBox, ind)
         painter.drawControl(QStyle.ControlElement.CE_CheckBoxLabel, label)
+
+
+class RowWrappingCheckBox(WrappingCheckBox):
+    """A `WrappingCheckBox` for one row of a form: the row keeps the height it
+    has with a plain check box while the label is on one line.
+
+    One item that answers `hasHeightForWidth` switches every layout around it
+    to that arithmetic, which made the "Colours to test" row 2 px taller in
+    every language. The second line does not need it: `resizeEvent` claims the
+    height through the minimum."""
+
+    def hasHeightForWidth(self) -> bool:  # noqa: N802 (Qt override)
+        return False
 
 
 class WrappingButtonRow(QLayout):

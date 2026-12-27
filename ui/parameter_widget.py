@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
 
 from core.logger import get_logger
 from ui.tooltip_button import TooltipButton
-from ui.widgets import ElidingCheckBox, ElidingLabel, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, make_browse_button, open_file_dialog
+from ui.widgets import ElidingCheckBox, ElidingLabel, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, SameSizeComboBox, make_browse_button, open_file_dialog
 from core.i18n import tr
 
 log = get_logger(__name__)
@@ -467,7 +467,7 @@ class ParameterWidget(QWidget):
         if t == "choice" or t == "flag_choice":
             if self._param.get("custom_dimensions"):
                 return self._make_custom_dim_control()
-            combo = NoScrollComboBox(self)
+            combo = SameSizeComboBox(self)
             combo.setSizeAdjustPolicy(combo.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
             choices = self._param.get("choices", [])
             labels  = self._param.get("labels", choices)
@@ -545,7 +545,7 @@ class ParameterWidget(QWidget):
         vbox.setContentsMargins(0, 0, 0, 0)
         vbox.setSpacing(4)
 
-        combo = NoScrollComboBox(container)
+        combo = SameSizeComboBox(container)
         # Size to a minimum contents length (not the widest item) so the long
         # paper names don't widen the row past the panel and force a horizontal
         # scrollbar (#57); the combo still stretches to fill the column.
