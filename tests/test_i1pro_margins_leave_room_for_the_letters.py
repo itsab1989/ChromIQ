@@ -487,9 +487,8 @@ def test_the_length_the_help_works_out_for_an_older_chart(panel):
     panel.use_instr_margins.setChecked(True)
     panel.max_strip.setValue(420 - 33 - 20)
     assert sheet() == (16, 33, 33)
-    panel.set_recipe(old)
     panel.max_strip.setValue(475)
-    assert sheet()[2] == 13
+    assert sheet() == (17, 33, 11)
 
 
 @pytest.mark.parametrize("combo", ALL)

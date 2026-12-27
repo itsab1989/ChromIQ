@@ -425,7 +425,7 @@ strip of this length has been read with a real i1Pro 3 Plus for it.
   paper height - top margin - 20 mm, never more than 475. Only "auto" keeps the 20 mm
   after the strip by itself. On A3 portrait: untick and tick "Use instrument margins"
   (Top 33), type 367: 16 patches a strip instead of 9, 33 mm free after it. Typing 475
-  there leaves 13 mm, and with the old Top of 9 mm the letters stay on the patches. For
+  there leaves 11 mm (13 mm with the old Top of 9, where the letters stay on the patches). For
   new charts, from defaults saved before 4.3.131: choose another instrument, Save
   as Defaults, start ChromIQ again, choose the i1Pro 3 Plus, Save as Defaults.
 

@@ -3327,7 +3327,7 @@ class LayoutOptionsPanel(QWidget):
                        "strip letters have room. Then type 420 − 33 − 20 = "
                        "367. Each strip now has 16 patches instead of 9, and "
                        "33 mm of paper stay empty below it. If you typed 475 "
-                       "here, only 13 mm would be left.\n\n"
+                       "here, only 11 mm would be left.\n\n"
                        "**When to change it:** type a smaller number if you "
                        "find long strips hard to read in one movement. Fewer "
                        "patches then fit on a page. A larger number allows "
