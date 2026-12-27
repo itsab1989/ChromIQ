@@ -239,3 +239,14 @@ def test_the_openings_and_the_marks():
     assert not never_chosen(None, chart, [opened], [])
     assert not never_chosen(dict(chart), chart, [opened], [])
     assert same_layout({**chart, "seed": 5}, chart, by_itself=False)
+
+
+def test_the_runs_own_refinement_profile_is_known_after_a_move():
+    from workflow.guided_panel import rows_manual_took
+    from workflow.layout_engine.presets import default_recipe
+    own = rows_manual_took(default_recipe("i1", "A4"), "/new/P/runs/run4")
+    assert own["targen-c"]("/new/P/runs/run4/preconditioning.icc")
+    assert own["targen-c"]("/old/P/runs/run4/preconditioning.icc")
+    assert not own["targen-c"]("/new/P/runs/run3/preconditioning.icc")
+    assert not own["targen-c"]("/elsewhere/mine.icc")
+    assert not own["targen-c"]("")

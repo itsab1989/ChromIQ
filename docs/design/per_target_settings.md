@@ -798,52 +798,6 @@ changed by hand.
 Code: `TabChart._only_the_defaults_are_on_screen`, `_its_chart_is_on_screen`;
 tests: `tests/test_4429_a_first_visit_files_no_defaults.py`.
 
-### ⏳ Awaiting confirmation: a run made in Guided comes back as its chart (4.3.132)
-
-**Confirmed by:** *nobody yet.*
-
-Built to §2.2 (the chart wins; the warning only when somebody changed
-something) and §4c D-4 (a default is not an answer). No rule is changed.
-
-* **What is stored.** Guided has no layout panel. While Manual has not been
-  opened since Guided's build, Manual's panel holds something nobody chose for
-  this target (often another instrument's layout). A write of §3 files the
-  layout of the target's own chart instead, with its shuffle, in the form the
-  panel itself writes. Before, the leftover was filed as the run's own, the
-  shield defended it, and the next return to Create Chart put it on screen with
-  the warning. Behind MANUAL now stands the run's own chart.
-* **Manual opened once.** Opening Manual takes the Guided chart's values into
-  some rows (page scale, margin, `-L`, `-P`, the refinement profile `-c`),
-  while the chart's record holds what those rows said before. When the chart is
-  painted, a stored row that says exactly what Manual took stays. A seed left
-  open and the seed Guided drew count as the same chart, so clearing the fixed
-  seed of a Guided chart alone raises no warning.
-* **Runs stored by 4.3.131 and older.** On loading, the chart's layout replaces
-  the stored one only if all of this holds: the chart's record says Guided made
-  it; Guided still shows the chart's instrument; Guided was the mode in use, or
-  the stored layout is for another instrument (both modes always show one); and
-  the stored layout is either exactly what the panel opens on by itself
-  (factory, stored preset or "Save as Defaults"), without a mark that a person
-  set anything, or exactly the layout of another chart of the project. Nothing
-  is written until the next write of §3.
-* **What cannot be told apart, and is kept as stored:** a leftover that came
-  from a preset, another project, a chart generated again since, or defaults
-  changed since. Such a run shows the warning until it is generated or its
-  chart restored. The other way round, someone who set Manual to exactly
-  another chart's layout, went back to Guided and did not generate, gets the
-  chart's layout.
-* **"Auto" patch count after a calibration.** On the way from a calibration to
-  a run the main window loads the run while the calibration still holds the
-  Auto boxes off. The tab's handler then no longer writes that into the run.
-  A run that already stores Auto off keeps it (it may have been a choice).
-
-Code: `workflow/guided_panel.py`, `TabChart._manual_waits_for_guideds_chart`,
-`_with_the_guided_charts_layout`, `_keep_rows_manual_took`,
-`_shown_guided_seed`, `_calibration_holds_a_runs_boxes`; tests:
-`tests/test_a_guided_run_comes_back_as_its_chart.py`.
-
-### Earlier blocks, continued
-
 **The chart's paper after a run change (4.3.23, fix_final).** Found while
 testing the opens, and the run change's own, older fault (4.3.22 had it):
 after any run change, a plain one included, a write of Create Chart (a
@@ -888,6 +842,50 @@ Code: `TabChart._open_moves_the_bar`, `_paint_what_the_bar_move_did_not`,
 `tests/test_opening_a_project_never_writes_the_target_it_leaves.py` and
 `test_a_fresh_open_shows_the_chart_and_files_nothing_of_it` in
 `tests/test_reopening_the_open_project_keeps_the_runs_settings.py`.
+
+### ⏳ Awaiting confirmation: a run made in Guided comes back as its chart (4.3.132)
+
+**Confirmed by:** *nobody yet.*
+
+Built to §2.2 (the chart wins; the warning only when somebody changed
+something) and §4c D-4 (a default is not an answer). No rule is changed.
+
+* **What is stored.** Guided has no layout panel. While Manual has not been
+  opened since Guided's build, Manual's panel holds something nobody chose for
+  this target (often another instrument's layout). A write of §3 files the
+  layout of the target's own chart instead, with its shuffle, in the form the
+  panel itself writes. Before, the leftover was filed as the run's own, the
+  shield defended it, and the next return to Create Chart put it on screen with
+  the warning. Behind MANUAL now stands the run's own chart.
+* **Manual opened once.** Opening Manual takes the Guided chart's values into
+  some rows (page scale, margin, `-L`, `-P`, the refinement profile `-c`),
+  while the chart's record holds what those rows said before. When the chart is
+  painted, a stored row that says exactly what Manual took stays. A seed left
+  open and the seed Guided drew count as the same chart, so clearing the fixed
+  seed of a Guided chart alone raises no warning.
+* **Runs stored by 4.3.131 and older.** On loading, the chart's layout replaces
+  the stored one only if all of this holds: the chart's record says Guided made
+  it; Guided still shows the chart's instrument; Guided was the mode in use, or
+  the stored layout is for another instrument (both modes always show one); and
+  the stored layout is either exactly what the panel opens on by itself
+  (factory, stored preset or "Save as Defaults"), without a mark that a person
+  set anything, or exactly the layout of another chart of the project. Nothing
+  is written until the next write of §3.
+* **What cannot be told apart, and is kept as stored:** a leftover that came
+  from a preset, another project, a chart generated again since, or defaults
+  changed since. Such a run shows the warning until it is generated or its
+  chart restored. The other way round, someone who set Manual to exactly
+  another chart's layout, went back to Guided and did not generate, gets the
+  chart's layout.
+* **"Auto" patch count after a calibration.** On the way from a calibration to
+  a run the main window loads the run while the calibration still holds the
+  Auto boxes off. The tab's handler then no longer writes that into the run.
+  A run that already stores Auto off keeps it (it may have been a choice).
+
+Code: `workflow/guided_panel.py`, `TabChart._manual_waits_for_guideds_chart`,
+`_with_the_guided_charts_layout`, `_keep_rows_manual_took`,
+`_shown_guided_seed`, `_calibration_holds_a_runs_boxes`; tests:
+`tests/test_a_guided_run_comes_back_as_its_chart.py`.
 
 ## 3. When settings are written
 

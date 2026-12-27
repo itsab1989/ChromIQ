@@ -109,7 +109,9 @@ def rows_manual_took(recipe, own_dir) -> dict:
 
     def _own_file(v):
         from pathlib import Path
-        return bool(v) and Path(str(v)).parent == Path(own_dir)
+        # by its place in the project: the project may have been moved since
+        return bool(v) and (Path(str(v)).parent.parts[-2:]
+                            == Path(own_dir).parts[-2:])
     return {
         "printtarg-a": _is(round(float(recipe.pscale or 1.0), 3)),
         "printtarg-m": _is(int(recipe.border or 0)),
