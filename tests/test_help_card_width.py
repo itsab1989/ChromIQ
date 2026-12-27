@@ -175,10 +175,15 @@ def test_the_real_patch_consistency_card(qapp):
         dlg.show()
         qapp.processEvents()
         label = _body_label(dlg)
-        widest = _widest_written_line(label, body)
-        assert label.width() >= widest, "the -T card still re-wraps its text"
-        assert widest / label.width() > 0.9, (
-            f"the -T card uses {widest / label.width():.0%} of its body width"
+        # Whole paragraphs since 4.3.131, as in every translation: one written
+        # line was longer than the card and left "itself." alone on a line. No
+        # written width is asked for, and the label wraps the text itself.
+        assert _InfoDialog._hand_wrapped_width(label, body) == 0
+        assert label.wordWrap()
+        view = label.parentWidget()
+        assert label.width() <= view.width(), "the -T card is cut at its right edge"
+        assert label.width() / view.width() > 0.9, (
+            f"the -T card uses {label.width() / view.width():.0%} of its width"
         )
         dlg.close()
 
