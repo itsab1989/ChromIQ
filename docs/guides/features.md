@@ -421,11 +421,19 @@ A **profile** describes what your printer does. A **calibration** changes it: it
 out each ink, so that the printer answers the same way next month as it does today.
 You make it *before* the profile.
 
-**Do you need it?** Most people with an inkjet don't. ChromIQ's own help says that
-consumer and prosumer inkjet printers usually give better results without it. It is
-for printers or RIPs whose instructions ask for a *linearisation*.
+**Do you need it?** Nearly everyone who prints photos through the normal printer driver
+does not. It is for printers that you drive through a RIP (special print software) with
+their real inks, or whose output changes over time and has to be brought back to the same
+state.
 
-If you do:
+**One question first: who applies the calibration when you print?**
+
+- **The profile does it.** Choose this if you print through a normal printer driver, and
+  also if you do not know.
+- **The printer or RIP does it.** Choose this only if its manual says that you can load a
+  calibration (or *linearisation*, another word for it), and you will really load it there.
+
+Then:
 
 1. Tick **Enable calibration options** in **Preferences → General**. The list **Run
    type** now also offers **Calibration**, and tab 4 is called **Calibration &
@@ -433,14 +441,26 @@ If you do:
 2. Set **Run type** to **Calibration**. Generate the chart, print it and measure it,
    like any other.
 3. On tab 4, press **Create Calibration File**.
-4. Go back to **Profiling** and make your profile chart *with* the calibration. If your
-   printer or RIP can load a calibration itself, use **Include Calibration File**. If
-   it can't, use **Apply Calibration File**, and after building press **Apply
-   Calibration**, so that the profile contains it too.
+4. Set **Run type** back to **Profiling** and go to Create Chart. Under **Expert Options**
+   you find **Printer calibration**. ChromIQ has filled in the file, but has switched
+   nothing on. If the profile applies the calibration, choose **Apply & embed (-K)**. If the
+   printer or RIP does it, choose **Embed only (-I)**, and load the file there before you
+   print.
+5. Print and measure this chart, and build the profile.
+6. Only if you chose **-K**: press **Apply Calibration** and install the new profile it
+   makes, `calibrated.icc`. Without this step the colours of your prints are off. With
+   **-I**, leave this step out, or the colours are corrected twice.
 
 A project has one calibration, and all its runs share it. Every profile records which
-one it was made with. When you make a new calibration, make new profiles too. The work
-is done by ArgyllCMS's `printcal` and `applycal`.
+one it was made with.
+
+**When the printer has changed a little,** you can keep your profile: print and measure the
+calibration chart again, and choose the mode **Re-calibrate** on tab 4. Then apply the new
+file to your profile, or load it into the printer or RIP. Another paper, inks of another
+kind, or a new **Initial calibration** need a new profile as well.
+
+The help behind the (i) button on tab 4 explains every step. The work is done by
+ArgyllCMS's `printcal` and `applycal`.
 
 ## Tools
 

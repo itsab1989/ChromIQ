@@ -1207,13 +1207,14 @@
     <p>All selections default to ArgyllCMS defaults — no <code class="inline">-Z</code> flag is emitted unless you explicitly change a value. Settings are persisted via <strong>Save as Defaults</strong> (guided and manual) and user presets (manual).</p>
 
     <h4>Optional calibration workflow <span class="pill">Preferences → Behaviour</span></h4>
-    <p>Enable <strong>Enable calibration options</strong> in Preferences → Behaviour to unlock the full <code class="inline">printcal → applycal</code> printer calibration workflow. Off by default — most users profiling consumer inkjet printers do not need it. When enabled:</p>
+    <p>Enable <strong>Enable calibration options</strong> in Preferences → Behaviour to unlock the full <code class="inline">printcal → applycal</code> printer calibration workflow. Off by default: nearly everyone who prints photos through the normal printer driver does not need it. It is for printers that you drive through a RIP with their real inks, or whose output changes over time. When enabled:</p>
     <ul>
       <li>Guided panels are hidden across all tabs; Tab 4 is renamed <strong>Calibration &amp; Profiling</strong>.</li>
       <li>A three-module selector appears: <strong>Create Calibration File</strong> / <strong>Build Profile</strong> / <strong>Apply Calibration</strong>.</li>
-      <li><strong>Create Calibration File</strong> runs <code class="inline">printcal</code> to generate a <code class="inline">.cal</code> curve file. Supports per-channel target overrides for C/M/Y/K and extended channels (Ch4–Ch7), calibration metadata embedding, imitation target mode (<code>-I</code>), and a dry-run checkbox (<code>-d</code>). On success a dialog offers <strong>Go to Create Chart →</strong> with the <code class="inline">.cal</code> path pre-filled.</li>
-      <li><strong>Apply Calibration</strong> runs <code class="inline">applycal</code> to bake, remove, or verify calibration curves on an ICC profile. A result dialog offers <strong>Install on this Mac</strong>.</li>
-      <li>Measurements whose filename starts with <code class="inline">cal_</code> are automatically routed to Create Calibration File instead of Build Profile.</li>
+      <li><strong>Create Calibration File</strong> runs <code class="inline">printcal</code> to generate a <code class="inline">.cal</code> curve file. Supports per-channel target overrides for C/M/Y/K and extended channels (Ch4–Ch7), calibration metadata embedding, imitation target mode (<code>-I</code>), and a dry-run checkbox (<code>-d</code>). On success a window explains the next step and leads to Create Chart. There, <strong>Expert Options → Printer calibration</strong> has the <code class="inline">.cal</code> file filled in. Choose <strong>Apply &amp; embed (-K)</strong> if the profile applies the calibration when you print, or <strong>Embed only (-I)</strong> if your printer or RIP loads the file itself.</li>
+      <li><strong>Apply Calibration</strong> runs <code class="inline">applycal</code> to put calibration curves into an ICC profile, take them out, or check them. It is needed after <strong>-K</strong> only: with <strong>-I</strong> the colours would be corrected twice.</li>
+      <li><strong>Run type</strong>, above the tabs, says whether you are working on the <strong>Calibration</strong> or on the profile (<strong>Profiling</strong>).</li>
+      <li><strong>Re-calibrate</strong> brings a printer that has changed a little back to its first state. You can keep your profile and only give it the new calibration file.</li>
       <li>The Build Profile result dialog gains an <strong>Apply Calibration →</strong> button with the ICC path pre-filled.</li>
     </ul>
     <div class="figure">
