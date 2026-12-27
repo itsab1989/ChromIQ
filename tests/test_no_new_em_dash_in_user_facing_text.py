@@ -233,7 +233,10 @@ def test_russian_keeps_one_dash_and_it_is_the_em_dash():
     # 2000 until 4.3.131, whose rewritten help replaced 470 texts holding 479
     # dashes by 472 plainer ones holding 89: 2153 - 479 + 89 = 1763, counted on
     # the two catalogues. No other text lost one, so nothing was swept.
-    assert em > 1700, (
+    # 1700 until 4.3.132, which did the same once more: 369 texts holding 543
+    # dashes went, the 378 new ones hold 406: 1763 - 543 + 406 = 1626. No text
+    # that stayed lost or gained one.
+    assert em > 1600, (
         f"the Russian catalogue is down to {em} em dashes. The Russian dash "
         f"IS the em dash; if these went somewhere, something swept them.")
     assert not offenders, (
