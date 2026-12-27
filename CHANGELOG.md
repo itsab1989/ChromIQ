@@ -9,6 +9,9 @@
 - **Help texts:** they now say what to do first, what to choose if you are unsure, and what happens to your files. Facts that were wrong or out of date have been corrected, for example how a chart for a profile is printed, what the keys do while you measure, and which files you can safely delete.
 - **Suppress left clip border:** the advice was the wrong way round. If you are unsure, leave the border free: then the chart also fits a holder or a ruler board with a clip.
 - **Translations:** about 240 names of buttons, lists and columns were corrected in 13 languages. The rendering intent, for example, now has one name per language.
+- **Print Chart:** the notice about colour management is shorter. The reason is behind the info icon beside it.
+- **Pre-conditioning profile** is now the name everywhere. In GUIDED the option was called "Refinement profile".
+- **One project per printer and paper:** the help now recommends this in the same words everywhere. Use a new run to try the same paper again with other settings. Projects you already have keep working as they are.
 
 ### Fixed
 
@@ -23,6 +26,8 @@
 - **Create Chart:** after a chart made in GUIDED, "Save as Defaults" or a changed row in Preferences > Instrument Limits could bring up the red line although nothing had changed for this chart.
 - **New patch set:** with CMYK and extra inks, part of the options was hidden behind a sideways scroll bar. The window is now wide enough.
 - **Update window** and the question about the measurement condition of a CxF file: tick, choice and main button now have the colour of their window.
+- **Soft-proof:** pictures from an iPhone (Display P3) are now shown in their real colours with "Embedded". Before, they were read as sRGB and strong colours looked duller.
+- **All Strips Read:** the window is now always wide enough for its buttons. In Ukrainian, the green button was cut off.
 
 ## v4.3.131
 
