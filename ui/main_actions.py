@@ -27,15 +27,15 @@ from core.platform_paths import file_manager_name
 #: (action, [route, …]) — one entry per thing a user sets out to do.
 ACTION_ROWS: "list[tuple[str, list[str]]]" = [
     (tr("Start a new profile project"), [
-        tr("Type a name in Create Chart and press “Generate Chart” — the first "
-        "build creates the project folder."),
+        tr("Type a name in Create Chart and press “Generate Chart”: the first "
+           "build creates the project folder."),
     ]),
     (tr("Open an existing project"), [
         # Moved out of Create Chart to the masthead (#130, 2026-08-01).
-        tr("“Open Project” at the top left of the window — it brings back the "
-        "project's runs, charts and measurements."),
-        tr("Load a chart that lives inside a project folder — that adopts the "
-        "project."),
+        tr("“Open Project” at the top left of the window: it brings back the "
+           "project's runs, charts and measurements."),
+        tr("Load a chart that lives inside a project folder; that adopts the "
+           "project."),
         tr("Start ChromIQ, which reopens the last project you used, providing "
         "“Restore last session on launch” is enabled in Preferences ▸ "
         "General."),
@@ -49,13 +49,13 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
         # The two load buttons moved to the masthead (#130, 2026-08-01), so the
         # per-tab instructions here were wrong; Knut asked for every card to be
         # brought up to date.
-        tr("“Open Chart File (.ti2)” at the top left of the window — one "
-        "button for the whole app, so Create Chart, Print Chart and Measure "
-        "all show what you open."),
+        tr("“Open Chart File (.ti2)” at the top left of the window: one button "
+           "for the whole app, so Create Chart, Print Chart and Measure all "
+           "show what you open."),
         tr("Create Chart ▸ “Load patch set” for an Argyll .ti1, or an i1Profiler "
         "set (.pxf or CGATS .txt)."),
-        tr("Select a Profile run that already has one — the run "
-        "currently chosen has no stored chart to restore."),
+        tr("Select a Profile run that already has one; the run currently chosen "
+           "has no stored chart to restore."),
     ]),
     (tr("Put a chart into a particular run"), [
         tr("Set “Profile run” first, then generate."),
@@ -66,35 +66,36 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
         # Knut, #130 2026-08-01: this row is where anyone looks for "duplicate",
         # and it talked only about charts while the Duplicate button was about
         # runs. The run answer goes first because it is the one people mean.
-        tr("“Duplicate” on the run bar copies the whole run — chart, "
-        "measurement and profile — into a new one, leaving this run untouched. "
-        "That is the safe way to re-measure, to try a different profile from "
-        "the same readings, or to change the chart your verification runs use."),
+        tr("“Duplicate” on the run bar copies the whole run (chart, measurement "
+           "and profile) into a new one, leaving this run untouched. That is "
+           "the safe way to re-measure, to try a different profile from the "
+           "same readings, or to change the chart your verification runs use."),
         tr("Duplicate needs a complete chart in the run: the patch list "
         "(.ti1), the laid-out chart (.ti2), the layout recipe "
         "(.channels.json) and at least one printed page (.tif). The layout "
         "recipe is what lets ChromIQ redraw the pages, so a run without it "
         "cannot be copied into a working chart. When the button is greyed, its "
         "tooltip names whichever of the four is missing."),
-        tr("For the chart alone: load its .ti1 and build into a New run — same "
-        "patches, fresh layout."),
+        tr("For the chart alone: load its .ti1 and build into a New run: same "
+           "patches, fresh layout."),
         tr("“Restore Used Chart” puts a run's stored copy back over the live one."),
     ]),
     (tr("Copy a run"), [
         # The Duplicate button (#130, "course B") is the direct answer to this
         # question, so it goes first — the pre-conditioning route below seeds a
         # refinement, which is a different intention.
-        tr("“Duplicate” on the run bar — makes a new run holding a copy of this "
-        "run's chart, measurement and profile, leaving this one untouched. Use "
-        "it before re-measuring, before building a different profile from the "
-        "same readings, or to give verification runs a different chart."),
+        tr("“Duplicate” on the run bar: makes a new run holding a copy of this "
+           "run's chart, measurement and profile, leaving this one untouched. "
+           "Use it before re-measuring, before building a different profile "
+           "from the same readings, or to give verification runs a different "
+           "chart."),
         tr("Create a New run, then “← Use as Pre-conditioning” on Build Profile "
-        "or Check & Refine — that copies the run's profile and measurement in "
-        "as seeds."),
+           "or Check & Refine: that copies the run's profile and measurement in "
+           "as seeds."),
     ]),
     (tr("Keep a measurement you already have"), [
-        tr("“Duplicate” the run first, then measure in the copy — the original "
-        "run keeps its measurement and the profile built from it."),
+        tr("“Duplicate” the run first, then measure in the copy: the original "
+           "run keeps its measurement and the profile built from it."),
         tr("Tick “Refine / resume existing measurement (-r)” to add to the "
         "readings instead of replacing them."),
         tr("Re-creating a chart in a run that has been measured leaves the "
@@ -104,19 +105,20 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
     ]),
     (tr("Print a chart"), [
         tr("Print Chart ▸ “Print All Pages” or “Print Current Page”."),
-        tr("Print the page TIFF files from any other program."),
+        tr("Print the page TIFF files from another program. That program must "
+           "not change the colours or the size: no profile, no scaling."),
     ]),
     (tr("Print a verification chart through your profile"), [
         # Shipped in 4.0.0 (feature A) — moved here from the
         # future-improvements table at Knut's request (2026-08-13).
-        tr("Print Chart ▸ set “Colour” to “Through the profile” — ChromIQ "
-        "converts every patch itself and keeps the printer's own colour "
-        "management off, so nothing is converted twice. You need a "
-        "verification run whose profile is already built; a chart from the "
-        "FROM PROFILE GAMUT module chooses Raw by itself, because its "
-        "colours are already the profile's own. How the sheet was printed "
-        "is recorded with the chart, and the measurement report judges it "
-        "accordingly."),
+        tr("Print Chart ▸ set “Colour” to “Through the profile”: ChromIQ "
+           "converts every patch itself and keeps the printer's own colour "
+           "management off, so nothing is converted twice. You need a "
+           "verification run whose profile is already built; a chart from the "
+           "FROM PROFILE GAMUT module chooses Raw by itself, because its "
+           "colours are already the profile's own. How the sheet was printed is "
+           "recorded with the chart, and the measurement report judges it "
+           "accordingly."),
     ]),
     (tr("Measure a chart"), [
         tr("Measure ▸ “Start Measurement”."),
@@ -152,8 +154,8 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
         tr("The Profile-run bar ▸ “Delete”, with Run type = Profiling."),
     ]),
     (tr("Delete a verification"), [
-        tr("“Delete” with Run type = Verification — one date, or the whole "
-        "verification folder."),
+        tr("“Delete” with Run type = Verification: one date, or the whole "
+           "verification folder."),
     ]),
     (tr("Delete a chart on its own"), [
         tr("Not directly. “Generate Chart” replaces it, and the run's measurement "
@@ -167,9 +169,10 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
         tr("Only through the last-run window's “Empty run” button."),
     ]),
     (tr("Rename"), [
-        tr("The project can be renamed, and its files follow. A run or a "
-        "verification date cannot — their number and their date are what "
-        "identify them."),
+        tr("The project can be renamed until its profile is built, and its "
+           "files follow. After that you copy the project to a new name. A run "
+           "or a verification date cannot be renamed: their number and their "
+           "date are what identify them."),
     ]),
     (tr("Recover something"), [
         tr("The run's “old” folder holds whatever a Replace or a re-generation "
@@ -204,8 +207,10 @@ CANNOT_ROWS: "list[tuple[str, str]]" = [
         "says so before you confirm. What a Replace displaced is still in "
         "“old”.").format(trash=trash_name())),
     (tr("Compare two runs or two profiles side by side"),
-     tr("Build a measurement report for each, or use Tools ▸ “Verify against "
-     "reference”. A possible future improvement.")),
+     tr("One measurement report can cover several runs, with their figures in "
+        "the same tables and graphs. The 3D viewer compares the colour range of "
+        "two profiles (“Compare with”). A view that puts two whole runs side by "
+        "side is a possible future improvement.")),
 ]
 
 
@@ -214,7 +219,7 @@ def main_actions_card_title() -> str:
 
 
 def main_actions_card_subtitle() -> str:
-    return tr("Every main action, and each of the different ways to reach it — "
+    return tr("Every main action, and each of the different ways to reach it, "
               "plus what ChromIQ cannot do today.")
 
 

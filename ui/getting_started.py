@@ -68,26 +68,27 @@ def _areas() -> "list[tuple[str, str, str]]":
             "sure where something will land, read this line.")),
         (tr("The five tabs"), tr("under the masthead"),
          tr("1. Create Chart · 2. Print Chart · 3. Measure · 4. Build Profile · "
-            "5. Check & Refine — numbered in the order you use them. (Tab 4 "
-            "is called “Calibration & Profiling” when “Enable calibration "
-            "options” is on in Preferences.)")),
+            "5. Check & Refine, numbered in the order you use them. (Tab 4 is "
+            "called “Calibration & Profiling” when “Enable calibration options” "
+            "is on in Preferences.)")),
         (tr("Options panel"), tr("the left of every tab"),
          tr("The settings for that step, arranged in modules you switch with "
             "the buttons at the top of the tab: GUIDED asks fewer questions, "
             "MANUAL shows every setting. On a verification run, Create Chart "
-            "adds FROM PROFILE GAMUT — a check chart built from colours your "
-            "finished profile promises it can print — and opens on it.")),
-        (tr("Preview"), tr("the right of every tab"),
-         tr("The chart pages — and during a measurement, what you have read so "
-            "far.")),
+            "adds FROM PROFILE GAMUT (a check chart built from colours your "
+            "finished profile promises it can print) and opens on it.")),
+        (tr("Preview"), tr("the right of most tabs"),
+         tr("The chart pages and, during a measurement, what you have read so "
+            "far. Check & Refine shows your profile's range of colours in 3D "
+            "instead, and Build Profile has no preview.")),
         (tr("Log"), tr("the bottom left of every tab"),
          tr("What ChromIQ and ArgyllCMS are doing, and the full path of every "
             "file written. The first place to look when something surprises "
             "you.")),
         (tr("Tools"), tr("the masthead, or {keys}").format(keys=keys_for("tools")),
-         tr("Stand-alone tools in six groups — measurements, charts and patch "
-            "sets, scanner and camera, i1Profiler interchange, profiles, and "
-            "language.")),
+         tr("Stand-alone tools in seven groups: measurements, charts and patch "
+            "sets, scanner and camera, i1Profiler interchange, profiles, "
+            "instruments, and language.")),
     ]
 
 
@@ -100,16 +101,18 @@ def _steps() -> "list[tuple[str, str]]":
         (tr("1. Create Chart"),
          tr("Make the sheet of colour patches you are going to print. Type a "
             "name for the profile project, choose your instrument and paper, "
-            "and press “Generate Chart” — or take a ready-made chart from the "
+            "and press “Generate Chart”, or take a ready-made chart from the "
             "“Built-in presets” button beside the GUIDED / MANUAL switch. To "
             "design the colours yourself, use Tools ▸ Charts & patch sets ▸ "
-            "“Edit / create chart patch set”. That first build also creates "
-            "the project folder.")),
+            "“Edit / create chart patch set”. That first build also creates the "
+            "project folder.")),
         (tr("2. Print Chart"),
-         tr("Print every page. Colour management must be OFF — ChromIQ prints "
-            "the patches exactly as they are, and any colour correction on the "
-            "way to the printer would make the measurements describe the "
-            "correction rather than your printer.")),
+         tr("Print every page, without a profile. On a Mac, leave the colour "
+            "settings as they are: ChromIQ sets them itself. If a Windows print "
+            "dialog opens, switch the printer's own colour adjustment off in "
+            "the printer's Properties window. If something changed the colours "
+            "on the way to the paper, your measurements would describe that "
+            "change too, and not only your printer.")),
         (tr("3. Measure"),
          tr("Let the print dry, connect your instrument, and press “Start "
             "Measurement”. ChromIQ shows you which strip to read and marks "
@@ -131,8 +134,8 @@ def _steps() -> "list[tuple[str, str]]":
          tr("Turn the measurements into an ICC profile with “Build Profile”, "
             "then install it if you want to use it straight away.")),
         (tr("5. Check & Refine"),
-         tr("See how accurate the profile is, and improve it by measuring more "
-            "patches where it is weakest.")),
+         tr("See how accurate the profile is. If ChromIQ finds strips that look "
+            "misread, measure them again and build the profile once more.")),
     ]
 
 
@@ -145,13 +148,13 @@ def _alternatives() -> "list[tuple[str, str]]":
         (tr("Open a project"),
          tr("“Open Project” at the top left of the window, and choose the "
             "“project.json” file inside the profile's own folder under your "
-            "ChromIQ folder — or just pick the folder itself. Or open a chart "
-            "that lives inside a project folder, which adopts that project. "
-            "Or start ChromIQ, which reopens the last project you used, "
-            "provided “Restore last session on launch” is enabled in "
-            "Preferences ▸ General.")),
+            "ChromIQ folder, or just pick the folder itself. Or open a chart "
+            "that lives inside a project folder, which adopts that project. Or "
+            "start ChromIQ, which reopens the last project you used, provided "
+            "“Restore last session on launch” is enabled in Preferences ▸ "
+            "General.")),
         (tr("Open an existing chart"),
-         tr("“Open Chart File (.ti2)” at the top left of the window — it opens "
+         tr("“Open Chart File (.ti2)” at the top left of the window: it opens "
             "the chart for the whole app, so Create Chart, Print Chart and "
             "Measure all show it. Or Create Chart ▸ “Load patch set” for an "
             "Argyll .ti1 or an i1Profiler set. Choosing a Profile run that "
@@ -178,8 +181,8 @@ def _alternatives() -> "list[tuple[str, str]]":
          tr("Tools ▸ “Read single patches”.")),
         (tr("Find your files"),
          tr("The “Location being edited” line, the reveal-folder button, the "
-            "log — which names every file written — or the “Where are my "
-            "files?” help card in this window.")),
+            "log (which names every file written), or the “Where are my files?” "
+            "help card in this window.")),
     ]
 
 
@@ -227,12 +230,12 @@ def _keeping() -> "list[tuple[str, str]]":
             "from readings you already have, or give your verification runs a "
             "different chart, duplicate the run first. It makes a new run "
             "holding a copy of the chart, the measurement and the profile, and "
-            "leaves the run you started from exactly as it is — so you can try "
+            "leaves the run you started from exactly as it is, so you can try "
             "something without putting the work behind it at risk.\n\n"
             "It needs a complete chart to copy: the patch list (.ti1), the "
             "laid-out chart (.ti2), the layout recipe (.channels.json) and at "
-            "least one printed page (.tif). If the button is greyed, hover it "
-            "— the tooltip names which of the four this run is missing.")),
+            "least one printed page (.tif). If the button is greyed, hover it: "
+            "the tooltip names which of the four this run is missing.")),
         (tr("Why re-creating a chart mid-run is worth avoiding"),
          tr("A run is meant to hold one chart, the measurement of that chart, "
             "and the profile built from it. Re-create the chart after "
@@ -255,15 +258,14 @@ def _verifying() -> "list[tuple[str, str]]":
             "check tells you whether the profile still holds, with numbers "
             "instead of a feeling.")),
         (tr("The short version"),
-         tr("A verification always checks a finished profile — you need the "
-            "one you built in step 4 first. "
-            "Set “Run type” in the Profile-run bar to “Verification”. Create Chart opens "
-            "on the “From profile gamut” module — generate that chart, print "
-            "it from the Print Chart tab (ChromIQ chooses the right way by "
-            "itself), let it dry, and measure it on the Measure tab. The "
-            "result is filed by date, and the Measurement Report shows how "
-            "close every colour landed — and, as checks accumulate, how the "
-            "profile holds up over time.")),
+         tr("A verification always checks a finished profile, so you need the "
+            "one you built in step 4 first. Set “Run type” in the Profile-run "
+            "bar to “Verification”. Create Chart opens on the “From profile "
+            "gamut” module: generate that chart, print it from the Print Chart "
+            "tab (ChromIQ chooses the right way by itself), let it dry, and "
+            "measure it on the Measure tab. The result is filed by date, and "
+            "the Measurement Report shows how close every colour landed and, as "
+            "checks accumulate, how the profile holds up over time.")),
         (tr("Where to read more"),
          tr("The help card “Check a finished profile (verification run)” in this "
             "window walks it step by step; the Dictionary entry “Which "
@@ -276,12 +278,12 @@ def _files_overview() -> str:
     """Three sentences, not the folder tree — the tree has its own card."""
     return tr(
         "Everything lives under one folder per project (named after your "
-        "project), with one folder per run inside it — each run holding its "
-        "own chart, measurement, profile and reports, and dated verification "
-        "checks in their own folders. Whatever you replace moves into a "
-        "dated “old” folder rather than being deleted. The “Location being "
-        "edited” line under the Profile-run bar always shows the exact folder the next "
-        "action writes to — and the help card “Where are my files?” in this "
+        "project), with one folder per run inside it, each run holding its own "
+        "chart, measurement, profile and reports, and dated verification checks "
+        "in their own folders. Whatever you replace moves into a dated “old” "
+        "folder rather than being deleted. The “Location being edited” line "
+        "under the Profile-run bar always shows the exact folder the next "
+        "action writes to, and the help card “Where are my files?” in this "
         "window walks the whole folder tree in plain language.")
 
 
@@ -289,8 +291,8 @@ def _outro() -> str:
     return tr(
         "Almost every setting has an ⓘ beside it that explains that setting in "
         "full, with the consequences of getting it wrong. If something looks "
-        "wrong, the log at the bottom left is the first place to look — it "
-        "names every file ChromIQ writes.")
+        "wrong, the log at the bottom left is the first place to look: it names "
+        "every file ChromIQ writes.")
 
 
 # ---------------------------------------------------------------------------
@@ -336,17 +338,17 @@ def getting_started_sections() -> "list[tuple[str | None, str]]":
         f"<a href=\"gs:{key}\">{i}. {esc(title)}</a><br>"
         for i, (key, title) in enumerate(_chapters(), start=1)), SPEC_MAGENTA)
     sections.append((None, "\n".join([
-        f"<p>{esc(tr('ChromIQ turns a printed sheet of colour patches into '
-                     'an ICC profile for your printer. The whole job is '
-                     'five steps, the tabs are numbered in that order — '
-                     'and once a profile is built, ChromIQ can check how '
-                     'good it really is, and keep checking over time.'))}</p>",
+        f"<p>{esc(tr("ChromIQ turns a printed sheet of colour patches into an "
+                     "ICC profile for your printer. The whole job is five "
+                     "steps, the tabs are numbered in that order, and once a "
+                     "profile is built, ChromIQ can check how good it really "
+                     "is, and keep checking over time."))}</p>",
         f"<p><b>{esc(tr('What is in this guide'))}</b></p>"
         f"<p>{index_lines}</p>",
-        "<p>" + esc(tr('Every topic here has a deeper help card in this window — '
-                       'this guide names the right one as it goes — and every '
-                       'term of art has a plain-language entry under '
-                       '“Dictionary and terminology”.')) + "</p>"])))
+        "<p>" + esc(tr("Every topic here has a deeper help card in this window "
+                       "(this guide names the right one as it goes), and every "
+                       "term of art has a plain-language entry under "
+                       "“Dictionary and terminology”.")) + "</p>"])))
 
     titles = dict(_chapters())
 
@@ -380,30 +382,30 @@ def getting_started_sections() -> "list[tuple[str | None, str]]":
     sections.append(("workflow", "\n".join([
         f"<h3>{esc(titles['workflow'])}</h3>",
         "<p>" + esc(tr(
-            "The picture below shows one complete project exactly as it "
-            "lands on your disk. The example profiles one printer with "
-            "three paper-and-quality variants — each variant is its own "
-            "profile run, and each run has its profiling steps on the "
-            "left and its repeated dated checks on the right. Every tag "
-            "ending in a slash (runs/, run1/, verifications/) is a real "
-            "folder inside your working folder, so each action in the "
-            "picture also shows you where its results go.")) + "</p>",
+            "The picture below shows one complete project exactly as it lands "
+            "on your disk. The example profiles one printer with three "
+            "paper-and-quality variants: each variant is its own profile run, "
+            "and each run has its profiling steps on the left and its repeated "
+            "dated checks on the right. Every tag ending in a slash (runs/, "
+            "run1/, verifications/) is a real folder inside your working "
+            "folder, so each action in the picture also shows you where its "
+            "results go.")) + "</p>",
         "<p>" + esc(tr(
-            "The next two sections walk through the picture's left and "
-            "right columns step by step, and the help card “Where are my "
-            "files?” lists which files each step writes. Only the folder "
-            "names and dates in the picture stay in English — they are "
-            "the real names on your disk.")) + "</p>"])))
+            "The next two sections walk through the picture's left and right "
+            "columns step by step, and the help card “Where are my files?” "
+            "lists which files each step writes. Only the folder names and "
+            "dates in the picture stay in English: they are the real names on "
+            "your disk.")) + "</p>"])))
 
     sections.append(_rows_section("steps", _steps(), lead=tr(
-        "These are the five boxes of the picture's left-hand column — "
-        "Profile run: run 1, Run type: Profiling — in the same order, with "
-        "the details the picture leaves out.")))
+        "These are the five boxes of the picture's left-hand column (Profile "
+        "run: run 1, Run type: Profiling) in the same order, with the details "
+        "the picture leaves out.")))
     sections.append(_rows_section("verify", _verifying(), lead=tr(
-        "This is the picture's right-hand column: one FROM PROFILE GAMUT "
-        "chart made per run, then dated checks that repeat over time — "
-        "each check lives in its own dated folder under verifications/, "
-        "and the Measurement Report gathers them all into one trend.")))
+        "This is the picture's right-hand column: one FROM PROFILE GAMUT chart "
+        "made per run, then dated checks that repeat over time: each check "
+        "lives in its own dated folder under verifications/, and the "
+        "Measurement Report gathers them all into one trend.")))
     sections.append(("files", f"<h3>{esc(titles['files'])}</h3>"
                               f"<p>{esc(_files_overview())}</p>"))
     sections.append(_rows_section("alts", _alternatives()))
@@ -422,9 +424,9 @@ def getting_started_body() -> str:
     """Plain-text form, for anywhere that cannot show rich text."""
     lines = [tr("ChromIQ turns a printed sheet of colour patches into an ICC "
                 "profile for your printer. The whole job is five steps, the "
-                "tabs are numbered in that order — and once a profile is "
-                "built, ChromIQ can check how good it really is, and keep "
-                "checking over time."), ""]
+                "tabs are numbered in that order, and once a profile is built, "
+                "ChromIQ can check how good it really is, and keep checking "
+                "over time."), ""]
     lines.append(tr("Finding your way around"))
     for area, where, what in _areas():
         lines.append(f"  {area} ({where}) — {what}")

@@ -486,14 +486,17 @@ WORKFLOWS: list[dict] = [
                   "control you need here; ChromIQ fills each page as densely "
                   "as your instrument allows.")),
               (tr("The name travels with every file"),
-               tr("Whatever you type here becomes the stem of the chart, the "
-                  "measurement and the finished profile, so it is the name "
-                  "you will read in {manager} and in every colour-managed "
-                  "program months from now. Printer, paper and date works "
-                  "well: “EpsonP900_HahnemuhlePhotoRag_2026-05”. Avoid spaces "
-                  "and punctuation. ChromIQ also writes a .ti2 beside the "
-                  "chart TIFF, which records exactly where every patch sits "
-                  "on the page.").format(manager=file_manager_name())),
+               tr("Whatever you type here becomes the name of the project "
+                  "folder, the chart, the measurement and the finished profile. "
+                  "It is the name you will read in {manager} and in every "
+                  "colour-managed program months from now. Put in the printer "
+                  "and the paper, and the ink set if you use more than one, for "
+                  "example “Epson P900 Hahnemuehle Photo Rag”. Spaces are fine: "
+                  "they become hyphens in the folder name. Leave out the date "
+                  "and the number of patches, because ChromIQ records both "
+                  "itself. Beside the chart TIFF, ChromIQ also writes a .ti2 "
+                  "file, which records exactly where every patch sits on the "
+                  "page.").format(manager=file_manager_name())),
               (tr("Two boxes worth filling in while you are here"),
                tr("Both are optional and both start empty. “Run 1 "
                   "Description” is your own note about what this attempt is. "
@@ -506,25 +509,27 @@ WORKFLOWS: list[dict] = [
                   "apart on the desk.").format(
                       example=RUN_DESCRIPTION_EXAMPLE)),
               _hb.beta_chart_note)),
-            (2, tr("Move to the Print Chart tab, choose your printer and "
-                "media, check that the driver's colour management is OFF, "
-                "and click “Print All Pages”."),
+            (2, tr("Move to the Print Chart tab, choose your printer and paper "
+                   "type (media), and click “Print All Pages”. On a Mac, leave "
+                   "the colour settings as they are: ChromIQ sets them itself. "
+                   "If a Windows print dialog opens, switch the printer's own "
+                   "colour adjustment off in the printer's Properties window."),
              False,
-             ((tr("Why colour management has to be off"),
+             ((tr("Why nothing may change the chart's colours"),
                tr("The whole point of the chart is to find out what your "
-                  "printer does with a known set of numbers. If the driver "
-                  "re-maps those numbers on the way to the paper, you are "
-                  "measuring the driver instead of the printer, and the "
-                  "profile you build describes something that does not "
-                  "exist. Nothing downstream can detect this, which is why it "
-                  "is worth one look in the print dialog.")),
-              (tr("Where that switch is on each system"),
-               tr("On macOS ChromIQ turns it off for you; all you need do is "
-                  "confirm that nothing in the print dialog has switched it "
-                  "back on. On Windows and elsewhere you turn it off "
-                  "yourself, in the driver's own dialog. The wording varies: "
-                  "look for “No colour adjustment”, “Application manages "
-                  "colours” or “ICM off”."))) + _print_notes(*_profiling_print_notes())),
+                  "printer does with a known set of numbers. If a profile or a "
+                  "colour adjustment changes those numbers on the way to the "
+                  "paper, you measure that change too, and the profile you "
+                  "build does not describe your printer. Nothing afterwards can "
+                  "tell.")),
+              (tr("The colour settings on each system"),
+               tr("On a Mac, leave the colour settings as they are: ChromIQ "
+                  "sets them itself. On Linux, ChromIQ sends the chart past the "
+                  "printer driver, so there is nothing to set. In a Windows "
+                  "print dialog, switch the printer's own colour adjustment off "
+                  "yourself, in the printer's Properties window. The wording "
+                  "varies: look for “No colour adjustment”, “Application "
+                  "manages colours” or “ICM off”."))) + _print_notes(*_profiling_print_notes())),
             (3, tr("On the Measure tab, connect and switch on your "
                 "spectrophotometer, lay the printed chart on a white "
                 "surface, then click “Start Measurement” and follow the "
@@ -561,23 +566,24 @@ WORKFLOWS: list[dict] = [
                   "or jump to Check & Refine to measure how accurate it "
                   "actually is and start the guided refinement below. You can "
                   "dismiss the popup and reach either of them later.")))),
-            (5, tr("Optional — On the Check & Refine tab click “{analyse}”. "
-                "ChromIQ runs profcheck and flags any patches whose ΔE is "
-                "above your refinement threshold (2.0 is a sensible starting "
-                "point). If outliers are found, ChromIQ offers to send you "
-                "back to the Measure tab to re-read only the affected strips.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: On the Check & Refine tab click “{analyse}”. "
+                   "ChromIQ runs profcheck and flags any patches whose ΔE is "
+                   "above your refinement threshold (2.0 is a sensible starting "
+                   "point). If outliers are found, ChromIQ offers to send you "
+                   "back to the Measure tab to re-read only the affected "
+                   "strips.").format(analyse=tr('Analyse Profile Quality')),
                 True),
-            (3, tr("Optional — Re-measure the strips ChromIQ marks. The new "
-                "readings are merged into the .ti3; patches that were already "
-                "good are kept as they are."),
+            (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
+                   "readings are merged into the .ti3; patches that were "
+                   "already good are kept as they are."),
                 True),
-            (4, tr("Optional — Click “Build Profile” again. The refined .ti3 "
-                "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
+                   "produces a more accurate profile."),
                 True),
-            (5, tr("Optional — Run “{analyse}” one more time to confirm the "
-                "worst outliers are now below threshold. Repeat the refine "
-                "loop as often as you like — each pass should reduce ΔE "
-                "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
+                   "worst outliers are now below threshold. Repeat the refine "
+                   "loop as often as you like: each pass should reduce ΔE "
+                   "further.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
@@ -592,24 +598,24 @@ WORKFLOWS: list[dict] = [
                 "Chart”."),
              False,
              ((tr("Why the first chart is deliberately small"),
-               tr("The profile this pass produces is throwaway. Its only job "
-                  "is to tell ChromIQ where your printer is most non-linear, "
-                  "so that the second chart can place its patches where they "
-                  "are actually worth measuring. Save your paper, your ink "
-                  "and your reading time for that second pass, where they buy "
-                  "you something.")),)),
-            (2, tr("Print it from the Print Chart tab with the driver's "
-                "colour management OFF, then measure it on the Measure tab "
-                "exactly as you would any chart."),
+               tr("The profile this pass produces is throwaway. Its only job is "
+                  "to tell ArgyllCMS what the colours look like on your printer "
+                  "and paper, so that it can spread the patches of the second "
+                  "chart evenly for the eye. Save your paper, your ink and your "
+                  "reading time for that second pass, where they buy you "
+                  "something.")),)),
+            (2, tr("Print it from the Print Chart tab, without a profile, then "
+                   "measure it on the Measure tab exactly as you would any "
+                   "chart."),
              False,
              ((tr("The same two rules as any chart"),
-               tr("Driver colour management OFF, because a driver that "
-                  "re-maps the patches makes you measure the driver instead "
-                  "of the printer. And the printed sheet on a white backing, "
-                  "because thin stock lets a coloured desk bleed into every "
-                  "reading. On macOS ChromIQ switches the colour management "
-                  "off for you; elsewhere you do it in the driver's own "
-                  "dialog.")), _hb.pointer_note)
+               tr("First, nothing may change the colours on the way to the "
+                  "paper, or you measure that change too. On a Mac, leave the "
+                  "colour settings as they are: ChromIQ sets them itself. If a "
+                  "Windows print dialog opens, switch the printer's own colour "
+                  "adjustment off in the printer's Properties window. Second, "
+                  "lay the printed sheet on a white backing, because thin stock "
+                  "lets a coloured desk bleed into every reading.")), _hb.pointer_note)
              + _print_notes(*_profiling_print_notes())),
             (4, tr("On the Build Profile tab click “Build Profile”, then in "
                 "the result popup (or in Check & Refine) click “← Use as "
@@ -617,52 +623,53 @@ WORKFLOWS: list[dict] = [
                 "tab with this .icc loaded as the pre-conditioning profile."),
              False,
              ((tr("Treat this profile as a map, not as a result"),
-               tr("It is a rough description of your printer's colour space, "
-                  "and it is good enough for exactly one purpose: telling "
-                  "targen where the printer behaves awkwardly. Do not install "
-                  "it. The profile you install is the one the second pass "
-                  "produces.")),)),
+               tr("It is a rough description of how your printer and paper show "
+                  "colours, and it is good enough for exactly one purpose: "
+                  "helping ArgyllCMS to place the patches of the second chart. "
+                  "Do not install it. The profile you install is the one the "
+                  "second pass produces.")),)),
             (1, tr("Raise the patch count for the second chart, then click "
                 "“Generate Chart” again."),
              False,
              ((tr("Why more patches pay off this time and not last time"),
-               tr("With a pre-conditioning profile loaded, targen no longer "
-                  "spreads patches evenly through a colour space it knows "
-                  "nothing about. It puts them where your printer's response "
-                  "bends, which is where a profile built from too few "
-                  "measurements goes wrong. Extra patches now buy accuracy; "
-                  "extra patches in pass one would only have bought "
-                  "time.")),)),
-            (2, tr("Print the new chart from the Print Chart tab, colour "
-                "management OFF, and measure it on the Measure tab."),
+               tr("Without a profile, ArgyllCMS spreads the patches with only a "
+                  "general idea of how printers behave. From the "
+                  "pre-conditioning profile it knows what the colours look like "
+                  "on your printer and paper, and spreads the new patches "
+                  "evenly for the eye. That is why the extra patches belong in "
+                  "this chart and not in the first one, where they would mostly "
+                  "have cost you time.")),)),
+            (2, tr("Print the new chart from the Print Chart tab, again without "
+                   "a profile, and measure it on the Measure tab."),
              False,
              _print_notes(_precond_note())),
             (4, tr("Click “Build Profile” one more time. This is the profile "
                 "to install."),
              False,
-             ((tr("What the second pass actually bought you"),
-               tr("The same instrument and the same paper, but the "
-                  "measurements now cover the parts of the colour space the "
-                  "first profile was weakest in. The result is noticeably "
-                  "more accurate than the first-pass profile, and it is the "
-                  "one the result popup offers to install.")),)),
-            (5, tr("Optional — On the Check & Refine tab click “{analyse}”. "
-                "ChromIQ runs profcheck and flags any patches whose ΔE is "
-                "above your refinement threshold. After a clean 2-pass build "
-                "the result is often already good enough; the steps below "
-                "are for squeezing out the last few outliers.").format(analyse=tr('Analyse Profile Quality')),
+             ((tr("What the second pass gives you"),
+               tr("The same instrument and the same paper, but more patches, "
+                  "and patches spread evenly for the eye on your own printer. "
+                  "As a rule the profile is more accurate than the one from the "
+                  "first pass, and it is the one the result popup offers to "
+                  "install. To see how much you gained, compare both on the "
+                  "Check & Refine tab.")),)),
+            (5, tr("Optional: On the Check & Refine tab click “{analyse}”. "
+                   "ChromIQ runs profcheck and flags any patches whose ΔE is "
+                   "above your refinement threshold. After a clean 2-pass build "
+                   "the result is often already good enough; the steps below "
+                   "are for squeezing out the last few outliers.").format(analyse=tr('Analyse Profile Quality')),
                 True),
-            (3, tr("Optional — Re-measure the strips ChromIQ marks. The new "
-                "readings are merged into the .ti3; patches that were already "
-                "good are kept as they are."),
+            (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
+                   "readings are merged into the .ti3; patches that were "
+                   "already good are kept as they are."),
                 True),
-            (4, tr("Optional — Click “Build Profile” again. The refined .ti3 "
-                "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
+                   "produces a more accurate profile."),
                 True),
-            (5, tr("Optional — Run “{analyse}” one more time to confirm the "
-                "worst outliers are now below threshold. Repeat the refine "
-                "loop as often as you like — each pass should reduce ΔE "
-                "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
+                   "worst outliers are now below threshold. Repeat the refine "
+                   "loop as often as you like: each pass should reduce ΔE "
+                   "further.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
@@ -677,65 +684,66 @@ WORKFLOWS: list[dict] = [
                 ".icc for this printer and paper."),
              False,
              ((tr("What the seed profile changes"),
-               tr("Without it, targen spreads patches evenly through a "
-                  "colour space it knows nothing about. With it, ChromIQ "
-                  "already knows where your printer's response bends and "
-                  "puts the patches there. That is why this workflow gets a "
-                  "better profile from the same amount of paper than "
-                  "starting again from scratch would.")),)),
+               tr("ArgyllCMS reads from it what the colours look like on your "
+                  "printer and paper, and spreads the new patches evenly for "
+                  "the eye. Without it, ArgyllCMS has only a general idea of "
+                  "how printers behave. This often gives a better profile "
+                  "without needing more patches.\n\n"
+                  "It does not aim the patches at colours that measured badly. "
+                  "If some strips were misread, measure those strips again: the "
+                  "card “Refine an existing profile” shows how.")),)),
             (1, tr("Set the instrument and paper size as usual, RAISE the "
                 "patch count, give the chart a name with a “_v2” suffix, and "
                 "click “Generate Chart”."),
              False,
              ((tr("Why the count goes up here"),
-               tr("The seed profile has told ChromIQ which regions are "
-                  "tricky, so extra patches land in those regions rather "
-                  "than being spread thin over colours your printer already "
-                  "handles well. A name such as "
-                  "“EpsonP900_HahnemuhlePhotoRag_v2_2026-05” keeps the new "
-                  "profile visibly apart from the one it improves on, in "
-                  "{manager} and in every program that lists profiles by "
-                  "name.").format(manager=file_manager_name())),)),
-            (2, tr("Print the chart from the Print Chart tab with the "
-                "driver's colour management OFF, then measure it on the "
-                "Measure tab as usual."),
+               tr("More patches describe your printer in more detail, and with "
+                  "the existing profile as a guide they are spread evenly for "
+                  "the eye. A name such as “Epson P900 Hahnemuehle Photo Rag "
+                  "v2” keeps the new profile visibly apart from the one it "
+                  "improves on, in {manager} and in every program that lists "
+                  "profiles by name.").format(manager=file_manager_name())),)),
+            (2, tr("Print the chart from the Print Chart tab, without a "
+                   "profile, then measure it on the Measure tab as usual."),
              False,
              ((tr("The two rules that decide whether this is worth doing"),
-               tr("Driver colour management OFF, or you measure the driver "
-                  "instead of the printer and the refined profile is wrong "
-                  "in a way nothing later can see. And the sheet on a white "
-                  "backing, because thin stock lets a coloured surface bleed "
-                  "into every reading.")), _hb.pointer_note)
+               tr("First, nothing may change the colours on the way to the "
+                  "paper, or the new profile is wrong in a way nothing later "
+                  "can see. On a Mac, leave the colour settings as they are: "
+                  "ChromIQ sets them itself. If a Windows print dialog opens, "
+                  "switch the printer's own colour adjustment off in the "
+                  "printer's Properties window. Second, lay the sheet on a "
+                  "white backing, because thin stock lets a coloured surface "
+                  "bleed into every reading.")), _hb.pointer_note)
              + _print_notes(_precond_note(), *_profiling_print_notes())),
             (4, tr("On the Build Profile tab the new .ti3 is already loaded. "
                 "Click “Build Profile”, then install the new .icc from the "
                 "result popup or check it first on the Check & Refine tab."),
              False,
-             ((tr("Why the new profile beats the seed"),
-               tr("It is built from measurements taken where the printer is "
-                  "hardest to model, rather than from measurements spread "
-                  "evenly over easy and hard colours alike. The optional "
+             ((tr("What makes the new profile better"),
+               tr("It is built from more patches, and they were spread evenly "
+                  "for the eye on this very printer and paper. The optional "
                   "metadata boxes (Description, Manufacturer, Copyright) are "
-                  "embedded in the .icc header so a colour-managed program "
-                  "can name it back to you; they change nothing about the "
-                  "colour.")),)),
-            (5, tr("Optional — On the Check & Refine tab click “{analyse}”. "
-                "ChromIQ runs profcheck and flags any patches whose ΔE is "
-                "above your refinement threshold (2.0 is a sensible starting "
-                "point). If outliers are found, ChromIQ offers to send you "
-                "back to the Measure tab to re-read only the affected strips.").format(analyse=tr('Analyse Profile Quality')),
+                  "embedded in the .icc header so a colour-managed program can "
+                  "name it back to you; they change nothing about the colour.")),)),
+            (5, tr("Optional: On the Check & Refine tab click “{analyse}”. "
+                   "ChromIQ runs profcheck and flags any patches whose ΔE is "
+                   "above your refinement threshold (2.0 is a sensible starting "
+                   "point). If outliers are found, ChromIQ offers to send you "
+                   "back to the Measure tab to re-read only the affected "
+                   "strips.").format(analyse=tr('Analyse Profile Quality')),
                 True),
-            (3, tr("Optional — Re-measure the strips ChromIQ marks. The new "
-                "readings are merged into the .ti3; patches that were already "
-                "good are kept as they are."),
+            (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
+                   "readings are merged into the .ti3; patches that were "
+                   "already good are kept as they are."),
                 True),
-            (4, tr("Optional — Click “Build Profile” again. The refined .ti3 "
-                "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
+                   "produces a more accurate profile."),
                 True),
-            (5, tr("Optional — Run “{analyse}” one more time to confirm the "
-                "worst outliers are now below threshold. Repeat the refine "
-                "loop as often as you like — each pass should reduce ΔE "
-                "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
+                   "worst outliers are now below threshold. Repeat the refine "
+                   "loop as often as you like: each pass should reduce ΔE "
+                   "further.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
@@ -754,17 +762,17 @@ WORKFLOWS: list[dict] = [
                   "chart was made in ChromIQ, “Open Project” next to it opens "
                   "the whole project instead, and the chart comes with "
                   "it.")),)),
-            (2, tr("Choose your printer, paper type and whatever quality "
-                "settings the print dialog offers, and check that driver "
-                "colour management is OFF."),
+            (2, tr("Choose your printer, paper type and print quality. On a "
+                   "Mac, leave the colour settings as they are: ChromIQ sets "
+                   "them itself. If a Windows print dialog opens, switch the "
+                   "printer's own colour adjustment off in the printer's "
+                   "Properties window."),
              False,
              ((tr("The same rule as a freshly made chart"),
-               tr("A driver that re-maps colours makes the printed patches "
-                  "disagree with their definition in the .ti2, and every "
-                  "measurement taken from that sheet is then wrong by an "
-                  "amount nothing downstream can see. On macOS ChromIQ "
-                  "switches it off for you; elsewhere you do it in the "
-                  "driver's own dialog.")),)
+               tr("If a profile or a colour adjustment changes the colours, the "
+                  "printed patches no longer match their definition in the "
+                  ".ti2, and every measurement taken from that sheet is then "
+                  "wrong by an amount nothing afterwards can see.")),)
              + _print_notes(_print_how_note(), _route_note(),
                             _printer_kinds_note(), _postscript_note(),
                             _cmyk_driver_note())),
@@ -796,23 +804,24 @@ WORKFLOWS: list[dict] = [
                   "the .icc header so colour-management programs can identify "
                   "the profile later. They change nothing about the colour, "
                   "and you can leave them empty.")),)),
-            (5, tr("Optional — On the Check & Refine tab click “{analyse}”. "
-                "ChromIQ runs profcheck and flags any patches whose ΔE is "
-                "above your refinement threshold (2.0 is a sensible starting "
-                "point). If outliers are found, ChromIQ offers to send you "
-                "back to the Measure tab to re-read only the affected strips.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: On the Check & Refine tab click “{analyse}”. "
+                   "ChromIQ runs profcheck and flags any patches whose ΔE is "
+                   "above your refinement threshold (2.0 is a sensible starting "
+                   "point). If outliers are found, ChromIQ offers to send you "
+                   "back to the Measure tab to re-read only the affected "
+                   "strips.").format(analyse=tr('Analyse Profile Quality')),
                 True),
-            (3, tr("Optional — Re-measure the strips ChromIQ marks. The new "
-                "readings are merged into the .ti3; patches that were already "
-                "good are kept as they are."),
+            (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
+                   "readings are merged into the .ti3; patches that were "
+                   "already good are kept as they are."),
                 True),
-            (4, tr("Optional — Click “Build Profile” again. The refined .ti3 "
-                "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
+                   "produces a more accurate profile."),
                 True),
-            (5, tr("Optional — Run “{analyse}” one more time to confirm the "
-                "worst outliers are now below threshold. Repeat the refine "
-                "loop as often as you like — each pass should reduce ΔE "
-                "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
+                   "worst outliers are now below threshold. Repeat the refine "
+                   "loop as often as you like: each pass should reduce ΔE "
+                   "further.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
@@ -848,9 +857,10 @@ WORKFLOWS: list[dict] = [
              False,
              ((tr("Where that leaves you"),
                tr("The .ti3 is the measurement, and it is what the Build "
-                  "Profile tab turns into an .icc. It is written when the "
-                  "reading ends cleanly, so let the run finish rather than "
-                  "closing the window part-way through.")),
+                  "Profile tab turns into an .icc. ChromIQ saves each strip as "
+                  "soon as you have read it. If you have to stop part-way "
+                  "through, you can carry on with the same chart later; build "
+                  "the profile once every strip has been read.")),
               _beep_note()) + _hb.measure_notes()),
             (3, tr("Optional: tick “Play sounds during measurement” for "
                 "audible feedback as you read."),
@@ -871,30 +881,31 @@ WORKFLOWS: list[dict] = [
                   "the .icc header so colour-management programs can identify "
                   "the profile later. They change nothing about the colour, "
                   "and you can leave them empty.")),)),
-            (5, tr("Optional — On the Check & Refine tab click “{analyse}”. "
-                "ChromIQ runs profcheck and flags any patches whose ΔE is "
-                "above your refinement threshold (2.0 is a sensible starting "
-                "point). If outliers are found, ChromIQ offers to send you "
-                "back to the Measure tab to re-read only the affected strips.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: On the Check & Refine tab click “{analyse}”. "
+                   "ChromIQ runs profcheck and flags any patches whose ΔE is "
+                   "above your refinement threshold (2.0 is a sensible starting "
+                   "point). If outliers are found, ChromIQ offers to send you "
+                   "back to the Measure tab to re-read only the affected "
+                   "strips.").format(analyse=tr('Analyse Profile Quality')),
                 True),
-            (3, tr("Optional — Re-measure the strips ChromIQ marks. The new "
-                "readings are merged into the .ti3; patches that were already "
-                "good are kept as they are."),
+            (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
+                   "readings are merged into the .ti3; patches that were "
+                   "already good are kept as they are."),
                 True),
-            (4, tr("Optional — Click “Build Profile” again. The refined .ti3 "
-                "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
+                   "produces a more accurate profile."),
                 True),
-            (5, tr("Optional — Run “{analyse}” one more time to confirm the "
-                "worst outliers are now below threshold. Repeat the refine "
-                "loop as often as you like — each pass should reduce ΔE "
-                "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
+                   "worst outliers are now below threshold. Repeat the refine "
+                   "loop as often as you like: each pass should reduce ΔE "
+                   "further.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
     {
         "key": "build_from_measurement",
         "title": tr("Build a profile from an existing measurement"),
-        "subtitle": tr("You have a .ti3 file — turn it into an ICC profile."),
+        "subtitle": tr("You have a .ti3 file: turn it into an ICC profile."),
         "steps": [
             (4, tr("On the Build Profile tab, click the small chart icon in "
                 "the top-right corner of the tab, whose tooltip reads “Load "
@@ -924,23 +935,24 @@ WORKFLOWS: list[dict] = [
                   "or feed it back as a pre-conditioning profile, which is "
                   "the 2-pass workflow on its own card. You can dismiss the "
                   "popup and reach any of the three later.")),)),
-            (5, tr("Optional — On the Check & Refine tab click “{analyse}”. "
-                "ChromIQ runs profcheck and flags any patches whose ΔE is "
-                "above your refinement threshold (2.0 is a sensible starting "
-                "point). If outliers are found, ChromIQ offers to send you "
-                "back to the Measure tab to re-read only the affected strips.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: On the Check & Refine tab click “{analyse}”. "
+                   "ChromIQ runs profcheck and flags any patches whose ΔE is "
+                   "above your refinement threshold (2.0 is a sensible starting "
+                   "point). If outliers are found, ChromIQ offers to send you "
+                   "back to the Measure tab to re-read only the affected "
+                   "strips.").format(analyse=tr('Analyse Profile Quality')),
                 True),
-            (3, tr("Optional — Re-measure the strips ChromIQ marks. The new "
-                "readings are merged into the .ti3; patches that were already "
-                "good are kept as they are."),
+            (3, tr("Optional: Re-measure the strips ChromIQ marks. The new "
+                   "readings are merged into the .ti3; patches that were "
+                   "already good are kept as they are."),
                 True),
-            (4, tr("Optional — Click “Build Profile” again. The refined .ti3 "
-                "produces a more accurate profile."),
+            (4, tr("Optional: Click “Build Profile” again. The refined .ti3 "
+                   "produces a more accurate profile."),
                 True),
-            (5, tr("Optional — Run “{analyse}” one more time to confirm the "
-                "worst outliers are now below threshold. Repeat the refine "
-                "loop as often as you like — each pass should reduce ΔE "
-                "further.").format(analyse=tr('Analyse Profile Quality')),
+            (5, tr("Optional: Run “{analyse}” one more time to confirm the "
+                   "worst outliers are now below threshold. Repeat the refine "
+                   "loop as often as you like: each pass should reduce ΔE "
+                   "further.").format(analyse=tr('Analyse Profile Quality')),
                 True),
         ],
     },
@@ -964,10 +976,13 @@ WORKFLOWS: list[dict] = [
              ((tr("What the threshold decides"),
                tr("ChromIQ runs profcheck and lists every patch whose ΔE is "
                   "above the refinement threshold in the panel. 2.0 is a "
-                  "sensible starting point: below about 1 a difference is "
-                  "invisible, and between 2 and 4 it is visible side by side. "
-                  "Set it lower and you will be re-measuring patches that "
-                  "were already good enough.")),)),
+                  "sensible starting point: below about 1 you cannot see a "
+                  "difference, and between 2 and 4 you can see it side by side. "
+                  "Set it much lower and you will be measuring patches again "
+                  "that were already good enough. The threshold is for single "
+                  "patches; how good the whole profile is, you see from the "
+                  "average (under 1 is excellent, under 2 good, under 4 "
+                  "acceptable).")),)),
             (5, tr("Accept the offer to go back to the Measure tab when "
                 "outliers are found."),
              False,
@@ -992,9 +1007,9 @@ WORKFLOWS: list[dict] = [
     {
         "key": "calibrate_printer",
         "title": tr("Calibrate my printer (and how that differs from a profile)"),
-        "subtitle": tr("Bring the printer itself to a known, repeatable state — "
-            "an optional step BEFORE profiling, and not the same thing as a "
-            "profile."),
+        "subtitle": tr("Bring the printer itself to a known, repeatable state: "
+                       "an optional step BEFORE profiling, and not the same "
+                       "thing as a profile."),
         "steps": [
             (4, tr("Before anything else, decide whether you need a "
                 "calibration at all. Most people do not."),
@@ -1058,14 +1073,17 @@ WORKFLOWS: list[dict] = [
                   "so the Patch Set Editor is not needed. Generate Chart "
                   "here writes only into the project's “cal” folder; your "
                   "profile runs are not touched.")))),
-            (2, tr("Print it from the Print Chart tab with the driver's "
-                "colour management OFF, exactly as you print any chart."),
+            (2, tr("Print it from the Print Chart tab, without a profile, "
+                   "exactly as you print the chart for a profile. On a Mac, "
+                   "leave the colour settings as they are: ChromIQ sets them "
+                   "itself. If a Windows print dialog opens, switch the "
+                   "printer's own colour adjustment off in the printer's "
+                   "Properties window."),
              False,
              ((tr("The same reason as profiling"),
-               tr("If the driver re-maps the colours, you are measuring the "
-                  "driver instead of the printer, and a calibration built "
-                  "from that corrects for something that is not your "
-                  "printer.")),)),
+               tr("If something changes the colours on the way to the paper, "
+                  "you measure that change too, and the calibration then "
+                  "corrects for something that is not your printer.")),)),
             (3, tr("Measure it on the Measure tab, the same way you measure "
                 "any chart. The readings are saved in the project's “cal” "
                 "folder, beside the chart they came from."),
@@ -1849,53 +1867,53 @@ GLOSSARY: list[tuple[str, str]] = _hb.LiveGlossary([
 # it should make a bit longer list").
 GLOSSARY += [
     (tr("Open a project"),
-     tr("Load a printer profile project you made earlier, so every tab acts "
-        "on it again. Press “Open Project” at the top left ({keys}) and "
-        "choose the “project.json” file inside the profile's own folder under "
-        "your ChromIQ folder — or just pick the folder itself. Opening a "
-        "project changes nothing inside it; it only tells ChromIQ which one "
-        "you are working on. The project you had open before is left exactly "
-        "as it was.").format(keys=keys_for("open_project"))),
+     tr("Load a printer profile project you made earlier, so every tab acts on "
+        "it again. Press “Open Project” at the top left ({keys}) and choose the "
+        "“project.json” file inside the profile's own folder under your ChromIQ "
+        "folder, or just pick the folder itself. Opening a project changes "
+        "nothing inside it; it only tells ChromIQ which one you are working on. "
+        "The project you had open before is left exactly as it was.").format(keys=keys_for("open_project"))),
     (tr("Close a project"),
      tr("Put ChromIQ back to how it looks on a fresh install, with no project "
-        "open. Press “Close Project” at the top left — the third button, "
-        "beside “Open Chart File”. Nothing is deleted: every run, chart, "
-        "measurement and profile stays where it is on disk, and “Open "
-        "Project” brings it all back. Only what you have typed and not yet "
-        "used is let go — the name in “Printer profile project name”, and the "
-        "run description beside it — and the Create Chart settings return to "
-        "your saved defaults. Useful when you have finished a job, when you "
-        "are handing the computer to someone else, or before moving a project "
-        "folder somewhere else on disk.")),
+        "open. Press “Close Project” at the top left (the third button, beside "
+        "“Open Chart File”). Nothing is deleted: every run, chart, measurement "
+        "and profile stays where it is on disk, and “Open Project” brings it "
+        "all back. Only what you have typed and not yet used is let go (the "
+        "name in “Printer profile project name”, and the run description beside "
+        "it), and the Create Chart settings return to your saved defaults. "
+        "Useful when you have finished a job, when you are handing the computer "
+        "to someone else, or before moving a project folder somewhere else on "
+        "disk.")),
     (tr("Patch set"),
-     tr("The list of colours a chart will contain — designed by targen or by "
-        "the generators in the chart editor — before anything is laid out on "
+     tr("The list of colours a chart will contain, designed by targen or by the "
+        "generators in the patch set editor, before anything is laid out on "
         "paper. Stored as a .ti1 file.")),
     (tr("Chart layout"),
      tr("How a patch set is arranged on the page: patch size, margins, "
         "spacers, strips and page splits. The layout decides what the "
         "instrument (or scanner) can read reliably.")),
     (tr("Layout engine"),
-     tr("ChromIQ's own chart-layout generator — an alternative to printtarg. "
-        "It records exactly where every patch sits, so scans of its charts "
-        "can be read with perfect knowledge of the geometry.")),
+     tr("ChromIQ's own chart-layout generator: an alternative to printtarg. It "
+        "records exactly where every patch sits, so scans of its charts can be "
+        "read with perfect knowledge of the geometry.")),
     (tr("Preset"),
      tr("A saved set of chart options you can reload with one click. ChromIQ "
         "ships built-in presets (marked ★) and stores the ones you save "
         "yourself; both appear in the Presets dropdown.")),
     (tr("Chart recipe"),
      tr("The saved design of a chart's colour set (which generators, how many "
-        "patches, in what order) — carried with the chart so the same design "
-        "can be reloaded, edited or reused later.")),
+        "patches, in what order), carried with the chart so the same design can "
+        "be reloaded, edited or reused later.")),
     (tr("Preconditioning profile"),
-     tr("A quick first-pass profile used to seed a better second chart: "
-        "patch colours are chosen where the printer actually needs them. See "
-        "the two-pass workflow.")),
+     tr("A quick first profile used to make a better second chart: ArgyllCMS "
+        "reads from it what the colours look like on your printer and paper, "
+        "and spreads the new patches evenly for the eye. See the two-pass "
+        "workflow.")),
     (tr("Refinement (two-pass)"),
-     tr("Building a profile in two rounds: a first chart maps the printer "
-        "roughly, a second chart — placed using that knowledge — measures "
-        "where it matters. The measurements are merged for the final "
-        "profile.")),
+     tr("Building a profile in two rounds. A first, small chart describes the "
+        "printer roughly; the second chart uses that to spread its patches "
+        "evenly for the eye. When both measurements fit together, ChromIQ "
+        "merges them for the final profile.")),
     (tr("Averaging (measurements)"),
      tr("Reading the same printed chart more than once and averaging the "
         "measurements. Evens out instrument noise and print unevenness; "
@@ -1905,9 +1923,9 @@ GLOSSARY += [
         "don't contain similar colours in sequence. Helps strip-reading "
         "instruments notice when a strip was read wrongly.")),
     (tr("Patch sample area"),
-     tr("How much of each patch's centre gets read when profiling from a "
-        "scan — shown as the green inner square. Reading only the middle "
-        "avoids edges, bleed and slight grid misplacement.")),
+     tr("How much of each patch's centre gets read when profiling from a scan, "
+        "shown as the green inner square. Reading only the middle avoids edges, "
+        "bleed and slight grid misplacement.")),
     (tr("Reading grid (marquee)"),
      tr("The draggable four-corner frame you place over a scanned target so "
         "ChromIQ knows where every patch sits. The misalignment check warns "
@@ -1917,46 +1935,48 @@ GLOSSARY += [
         "colours and realistic softness/noise. Lets you try the scanner "
         "workflow end-to-end without hardware.")),
     (tr("Driver colour management"),
-     tr("The printer driver's own colour correction. It MUST be off when "
-        "printing charts — if the driver remaps colours, the measurements "
-        "describe the driver, not the printer.")),
+     tr("The printer driver's own colour correction. It must not touch the "
+        "chart: if the driver changes the colours, the measurements describe "
+        "the driver and not only the printer. On a Mac, leave the colour "
+        "settings as they are: ChromIQ sets them itself. If a Windows print "
+        "dialog opens, switch the printer's own colour adjustment off in the "
+        "printer's Properties window.")),
     (tr("Bit depth (8/16-bit)"),
      tr("How many steps each colour channel has: 8-bit = 256, 16-bit = "
         "65536. Charts print fine as 8-bit; 16-bit matters for smooth "
         "gradients and some editing workflows.")),
     (tr("Verification (profile check)"),
-     tr("Printing and measuring a small chart THROUGH the finished profile "
-        "to see how close the result lands (in ΔE). The honest way to judge "
-        "a profile — better than trusting the build report.")),
+     tr("Printing and measuring a small chart THROUGH the finished profile to "
+        "see how close the result lands (in ΔE). The honest way to judge a "
+        "profile, better than trusting the build report.")),
     (tr("From profile gamut (verification chart)"),
-     tr("A way of making a verification chart where the colours are chosen "
-        "by your profile instead of by a patch generator: ChromIQ asks the "
-        "profile which of a fixed reference list of colours it can print, "
-        "and tests exactly those. Measuring the sheet then shows how far "
-        "each printed colour landed from what the profile promised. The "
-        "chart already has the profile applied when it is made, so it is "
-        "printed exactly as it is — the Print Chart tab selects “Raw” for "
-        "it automatically.")),
+     tr("A way of making a verification chart where the colours are chosen by "
+        "your profile instead of by a patch generator: ChromIQ asks the profile "
+        "which of a fixed reference list of colours it can print, and tests "
+        "exactly those. Measuring the sheet then shows how far each printed "
+        "colour landed from what the profile promised. The chart already has "
+        "the profile applied when it is made, so it is printed exactly as it "
+        "is: the Print Chart tab selects “Raw” for it automatically.")),
     (tr("Reference colour set (verification)"),
-     tr("The fixed, published list of colours ChromIQ draws from when "
-        "building a chart from a profile's gamut. It is the same list for "
-        "everyone, so two people checking the same printer get comparable "
-        "figures — and smaller charts test the first colours of the same "
-        "list, so a quick check stays comparable with a thorough one. The "
-        "report always names the list's version.")),
+     tr("The fixed, published list of colours ChromIQ draws from when building "
+        "a chart from a profile's gamut. It is the same list for everyone, so "
+        "two people checking the same printer get comparable figures, and "
+        "smaller charts test the first colours of the same list, so a quick "
+        "check stays comparable with a thorough one. The report always names "
+        "the list's version.")),
     (tr("Coverage (gamut check)"),
-     tr("How many colours of the reference set your profile can print at "
-        "all — a measure of the gamut of your printer, ink and paper "
-        "together. Shown before printing and recorded on the report. More "
-        "coverage means a roomier gamut; accuracy is measured separately, "
-        "over the colours that are in reach.")),
+     tr("How many colours of the reference set your profile can print at all: a "
+        "measure of the gamut of your printer, ink and paper together. Shown "
+        "before printing and recorded on the report. More coverage means a "
+        "roomier gamut; accuracy is measured separately, over the colours that "
+        "are in reach.")),
     (tr("Raw verification print (a check of the printer)"),
-     tr("Printing a verification chart WITHOUT the profile — the chart's own "
+     tr("Printing a verification chart WITHOUT the profile: the chart's own "
         "numbers go straight to the paper. Measuring it answers a different "
-        "question: has the printer changed since last time? It cannot judge "
-        "the profile, because no profile took part. The Print Chart tab's "
-        "“Colour” row chooses between the two, and the report records which "
-        "way each sheet was printed.")),
+        "question: has the printer changed since last time? It cannot judge the "
+        "profile, because no profile took part. The Print Chart tab's “Colour” "
+        "row chooses between the two, and the report records which way each "
+        "sheet was printed.")),
     (tr("Which verification should I use? (the three ways)"),
      tr("Three checks, three questions. (1) A chart from your profile's "
         "gamut, printed as it is: “does my printer deliver what this "
@@ -2052,7 +2072,7 @@ GLOSSARY += [
         "of the projects beside it. Not to be confused with the printer "
         "profile itself.")),
     (tr("Printer profile (the file)"),
-     tr("The finished .icc / .icm file a project produces — the thing you "
+     tr("The finished .icc / .icm file a project produces, the thing you "
         "install and pick in a print dialog. A project makes exactly one; it "
         "takes the project's name so it's easy to recognise later.")),
     # **THE THREE TERMS OF A REPORT'S SCOPE (K36-3).** Knut, #182
@@ -2089,29 +2109,28 @@ GLOSSARY += [
         "time. A verification run never changes the profile.")),
     (tr("Run description"),
      tr("Your own words for what one particular run is: the paper, the finish, "
-        "the chart size — whatever makes it different from the other runs in "
-        "the project. It is optional and stays empty until you fill it in. You "
-        "type it in the “Run N Description” box on the Create Chart tab, and it "
+        "the chart size, whatever makes it different from the other runs in the "
+        "project. It is optional and stays empty until you fill it in. You type "
+        "it in the “Run N Description” box on the Create Chart tab, and it "
         "stays with that run, so bringing back an earlier chart with “Restore "
         "Used Chart” never changes it. ChromIQ also offers it at the end of the "
-        "profile's own description in the tab where you build the profile — "
-        "called “4. Build Profile”, or “4. Calibration & Profiling” when "
-        "calibration options are switched on in Preferences — so the finished "
-        ".icc carries it too. It is a label for you and changes no file "
-        "name.")),
+        "profile's own description in the tab where you build the profile "
+        "(called “4. Build Profile”, or “4. Calibration & Profiling” when "
+        "calibration options are switched on in Preferences), so the finished "
+        ".icc carries it too. It is a label for you and changes no file name.")),
     (tr("Chart notes"),
      tr("A short note printed ON the chart itself, so you can tell one printed "
-        "sheet from another after they have been lying on the desk for a week "
-        "— the paper, the date, the printer settings, whatever you would want "
-        "to read off the page. You type it in the “Run N Chart Notes” box on "
-        "the Create Chart tab in Manual mode. It belongs to the chart rather "
-        "than to the run: if you later use “Restore Used Chart” to bring back "
-        "the chart a measurement was made with, its notes come back with it, "
+        "sheet from another after they have been lying on the desk for a week: "
+        "the paper, the date, the printer settings, whatever you would want to "
+        "read off the page. You type it in the “Run N Chart Notes” box on the "
+        "Create Chart tab in Manual mode. It belongs to the chart rather than "
+        "to the run: if you later use “Restore Used Chart” to bring back the "
+        "chart a measurement was made with, its notes come back with it, "
         "because they are what is printed on that sheet.")),
     (tr("{rundescription} (chart text marker)"),
      tr("A marker you can put into a chart's sheet text or its clip border, "
         "which ChromIQ replaces with that run's description when the chart is "
-        "made — or with the calibration's description on a calibration chart. "
+        "made, or with the calibration's description on a calibration chart. "
         "Add it from the “Insert ▾” menu rather than typing it, so it is "
         "spelled the way ChromIQ expects. If the description is empty the "
         "marker simply prints nothing, so a saved layout is safe to reuse on a "
@@ -2119,12 +2138,11 @@ GLOSSARY += [
     (tr("Spectral measurement"),
      tr("A reading that records how much light a patch reflects at each "
         "wavelength, rather than just three numbers for “how red, how green, "
-        "how blue”. Most spectrophotometers — the i1Pro and ColorMunki "
-        "families — measure spectrally; most colorimeters do not. Spectral "
-        "data is what lets ChromIQ compensate for optical brighteners in the "
-        "paper and re-calculate colours under a different light source, so "
-        "when a measurement is not spectral those options stay switched "
-        "off.")),
+        "how blue”. Most spectrophotometers (the i1Pro and ColorMunki families) "
+        "measure spectrally; most colorimeters do not. Spectral data is what "
+        "lets ChromIQ compensate for optical brighteners in the paper and "
+        "re-calculate colours under a different light source, so when a "
+        "measurement is not spectral those options stay switched off.")),
     (tr("Run type (Calibration / Profiling / Verification)"),
      tr("What you are working on right now, chosen in the Profile-run bar "
         "above the tabs. The list reads in the order of the work. Calibration "
@@ -2139,7 +2157,7 @@ GLOSSARY += [
         "the profile. Calibration appears only while calibration options are "
         "switched on in Preferences.")),
     (tr("old/ folder"),
-     tr("Where ChromIQ moves files it would otherwise overwrite — every "
+     tr("Where ChromIQ moves files it would otherwise overwrite: every "
         "displaced chart, measurement or profile is kept in a dated “old” "
         "sub-folder instead of being deleted, so nothing is ever lost.")),
 ]
@@ -2583,78 +2601,67 @@ def numbered_prose_html(body: str) -> "str | None":
 
 def _cmyk_n_body() -> str:
     return tr(
-        "Most desktop inkjets are driven as RGB devices: you send red, "
-        "green and blue, and the printer's own software decides how to mix "
-        "its inks. Some printers, though, can be driven by their actual "
-        "inks: CMYK (cyan, magenta, yellow, black) or CMYK plus extra inks "
-        "such as orange, green, violet, light cyan or light magenta, "
-        "written CMYK+N, where N is the number of extra inks (so a 7-ink "
-        "printer is CMYK+3). Profiling one of these is very much like the "
-        "normal five-step workflow, with a handful of extra choices. Here "
-        "is the whole picture.\n"
-        "\n"
+        "Most desktop inkjets are driven as RGB devices: you send red, green "
+        "and blue, and the printer's own software decides how to mix its inks. "
+        "Some printers, though, can be driven by their actual inks: CMYK (cyan, "
+        "magenta, yellow, black) or CMYK plus extra inks such as orange, green, "
+        "violet, light cyan or light magenta, written CMYK+N, where N is the "
+        "number of extra inks (so a 7-ink printer is CMYK+3). Profiling one of "
+        "these is very much like the normal five-step workflow, with a handful "
+        "of extra choices. Here is the whole picture.\n\n"
         "1) Does your printer actually accept ink values?\n"
         "This is the big question. Many photo inkjets have six or more ink "
-        "tanks but are still driven as RGB: the driver mixes the inks for "
-        "you, and you cannot address them directly. You can only profile a "
-        "printer as CMYK+N if there is a way to send it raw ink amounts (a "
-        "RIP, a dedicated driver mode, or a device-link path) with the "
-        "printer's own colour management switched OFF. If in doubt, "
-        "profile it as a normal RGB printer: that is the right choice for "
-        "most desktop machines.\n"
-        "\n"
+        "tanks but are still driven as RGB: the driver mixes the inks for you, "
+        "and you cannot address them directly. You can only profile a printer "
+        "as CMYK+N if there is a way to send it raw ink amounts (a RIP, a "
+        "dedicated driver mode, or a device-link path) without the printer "
+        "changing the colours. If in doubt, profile it as a normal RGB printer: "
+        "that is the right choice for most desktop machines.\n\n"
         "2) Create the chart (tab 1): choose the ink set.\n"
         "In Create Chart, set the device to your ink layout (e.g. CMYK, "
-        "CMYK+OGV, …) instead of RGB. ChromIQ then builds a chart whose "
-        "patches are ink combinations, not screen colours. Extra inks mean "
-        "many more patches are needed to map the larger colour space well, "
-        "so these charts are bigger, often several pages. The preview "
-        "shows the patches with approximate colours; the ink amounts in "
-        "the file are exact.\n"
-        "\n"
-        "3) Print the chart (tab 2): colour management OFF.\n"
-        "This matters even more than for RGB: the printer must lay down "
-        "exactly the ink amounts in the chart, with no driver colour "
-        "correction in between. Use the print path that bypasses colour "
-        "management (a RIP set to “no colour management”, or ChromIQ's raw "
-        "print where supported). If the driver re-mixes the inks, the "
-        "profile will be wrong.\n"
-        "\n"
+        "CMYK+OGV, …) instead of RGB. ChromIQ then builds a chart whose patches "
+        "are ink combinations, not screen colours. Extra inks mean many more "
+        "patches are needed to map the larger colour space well, so these "
+        "charts are bigger, often several pages. The preview shows the patches "
+        "with approximate colours; the ink amounts in the file are exact.\n\n"
+        "3) Print the chart (tab 2): nothing may change the ink amounts.\n"
+        "This matters even more than for RGB: the printer must lay down exactly "
+        "the ink amounts in the chart, with no driver colour correction in "
+        "between. Use the print path that bypasses colour management (a RIP set "
+        "to “no colour management”, or ChromIQ's raw print where supported). If "
+        "the driver re-mixes the inks, the profile will be wrong.\n\n"
         "4) Measure (tab 3).\n"
-        "Measuring is identical to RGB: sweep each strip with your "
-        "instrument. Because the chart is larger, budget more time. "
-        "Everything in the Measure tab (auto-save, re-measuring a strip, "
-        "the split-patch preview) works the same.\n"
-        "\n"
+        "Measuring is identical to RGB: sweep each strip with your instrument. "
+        "Because the chart is larger, budget more time. Everything in the "
+        "Measure tab (auto-save, re-measuring a strip, the split-patch preview) "
+        "works the same.\n\n"
         "5) Build the profile (tab 4): the extra-ink settings.\n"
         "Building a CMYK+N profile needs a couple of choices a normal RGB "
         "profile doesn't:\n"
-        "  • Total ink limit: the most ink the paper can hold before it "
-        "floods or dries badly, as a percentage. Too high and darks bleed; "
-        "too low and you lose depth. Your paper/printer notes, or a quick "
-        "ink-limit test, give a starting value.\n"
-        "  • Black generation (GCR/UCR): how much grey is built from black "
-        "ink versus a C+M+Y mix. This affects neutrals, shadow detail and "
-        "ink use.\n"
-        "  • Extra-ink handling: how orange/green/violet etc. are used at "
-        "the edges of the gamut.\n"
-        "ChromIQ fills in sensible defaults; the tooltips on each field "
-        "explain what to change and when. With more than four inks, "
-        "ArgyllCMS colprof cannot build the profile, so ChromIQ uses its "
-        "own profile engine. That engine is a beta and is switched off at "
-        "first: turn on “ChromIQ profile engine (beta)” in Preferences → "
-        "Beta before you build the profile.\n"
-        "\n"
+        "  • Total ink limit: the most ink the paper can hold before it floods "
+        "or dries badly, as a percentage. Too high and darks bleed; too low and "
+        "you lose depth. Your paper/printer notes, or a quick ink-limit test "
+        "give a starting value.\n"
+        "  • Black generation (GCR/UCR): how much grey is built from black ink "
+        "versus a C+M+Y mix. This affects neutrals, shadow detail and ink "
+        "use.\n"
+        "  • Extra-ink handling: how orange/green/violet etc. are used at the "
+        "edges of the gamut.\n"
+        "ChromIQ fills in sensible defaults; the tooltips on each field explain "
+        "what to change and when. With more than four inks, ArgyllCMS colprof "
+        "cannot build the profile, so ChromIQ uses its own profile engine. That "
+        "engine is a beta and is switched off at first: turn on “ChromIQ "
+        "profile engine (beta)” in Preferences → Beta before you build the "
+        "profile.\n\n"
         "6) Check and refine (tab 5).\n"
-        "Same as always: build a quick test, measure a few patches, and "
-        "refine the worst strips. With more inks there is more to get "
-        "right, so a refinement pass is especially worthwhile.\n"
-        "\n"
-        "In short: it's the same five steps, but you drive the printer by "
-        "its inks, you keep colour management strictly off, your charts "
-        "are bigger, and the profile build asks a few ink-specific "
-        "questions. When unsure, a normal RGB profile is perfectly good "
-        "for most printers.")
+        "Same as always: build a quick test, measure a few patches, and refine "
+        "the worst strips. With more inks there is more to get right, so a "
+        "refinement pass is especially worthwhile.\n\n"
+        "In short: it's the same five steps, but you drive the printer by its "
+        "inks, you make sure that nothing changes the ink amounts on the way to "
+        "the paper, your charts are bigger, and the profile build asks a few "
+        "ink-specific questions. When unsure, a normal RGB profile is perfectly "
+        "good for most printers.")
 
 
 CMYK_N_CARD: dict = {
@@ -2691,9 +2698,9 @@ CMYK_N_CARD: dict = {
 PATCH_SET_EDITOR_CARD: dict = {
     "key": "patch_set_editor",
     "title": tr("Design a custom patch set for a chart"),
-    "subtitle": tr("Using Tools ▸ “Edit / create chart patch set” — build a "
-                   "colour set from scratch, or change the one a chart "
-                   "already has."),
+    "subtitle": tr("Using Tools ▸ “Edit / create chart patch set”: build a "
+                   "colour set from scratch, or change the one a chart already "
+                   "has."),
     "steps": [
         (1, tr("Open “Tools” at the top right and choose “Edit / create chart "
             "patch set”, under “Charts & patch sets”."),
@@ -2775,8 +2782,8 @@ PATCH_SET_EDITOR_CARD: dict = {
 SPOT_READ_CARD: dict = {
     "key": "spot_read",
     "title": tr("Spot-read the colour of a surface"),
-    "subtitle": tr("Using Tools ▸ “Read single patches” — measure one colour "
-                   "at a time, with no chart involved."),
+    "subtitle": tr("Using Tools ▸ “Read single patches”: measure one colour at "
+                   "a time, with no chart involved."),
     "steps": [
         (1, tr("Open “Tools” at the top right and choose “Read single "
             "patches”, under “Measurements”."),
@@ -2850,8 +2857,8 @@ SPOT_READ_CARD: dict = {
 PATCH_CUBE_CARD: dict = {
     "key": "patch_cube",
     "title": tr("Show or compare a chart's patch set in 3D"),
-    "subtitle": tr("Using Tools ▸ “Show patch distribution (3D)” — see how "
-                   "your colours are spread, and where the gaps are."),
+    "subtitle": tr("Using Tools ▸ “Show patch distribution (3D)”: see how your "
+                   "colours are spread, and where the gaps are."),
     "steps": [
         (1, tr("Open a project or a chart first, then open “Tools” at the top "
             "right and choose “Show patch distribution (3D)”, under “Charts & "
@@ -3876,9 +3883,9 @@ class WelcomeDialog(QDialog):
         # Work-in-progress disclaimer. Persistent across both pages; small,
         # italic, dimmed text — visible but not noisy.
         self._wip_note = QLabel(
-            tr("These guides are still being polished — some details may not "
-            "be fully accurate yet. When in doubt, trust what you see in "
-            "the app over what you read here."),
+            tr("These guides are still being polished: some details may not be "
+               "fully accurate yet. When in doubt, trust what you see in the "
+               "app over what you read here."),
             self,
         )
         self._wip_note.setObjectName("welcome_wip_note")
@@ -3917,9 +3924,9 @@ class WelcomeDialog(QDialog):
         self._support_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._support_btn.setFlat(True)
         self._support_btn.setToolTip(tr(
-            "ChromIQ is free and always will be. If it saves you time or "
-            "ink, a coffee on Ko-fi is a kind way to say thanks — completely "
-            "optional, and the app stays fully featured either way."))
+            "ChromIQ is free and always will be. If it saves you time or ink, a "
+            "coffee on Ko-fi is a kind way to say thanks, completely optional, "
+            "and the app stays fully featured either way."))
         self._support_btn.clicked.connect(self._open_support_page)
         _mid_l.addStretch(1)
         _mid_l.addWidget(self._support_btn)
@@ -3935,7 +3942,7 @@ class WelcomeDialog(QDialog):
         # while the menu of cards is showing.
         self._pdf_btn = QPushButton(tr("Save as PDF…"), _right)
         self._pdf_btn.setToolTip(tr(
-            "Writes the help card you are reading to a PDF file you name — the "
+            "Writes the help card you are reading to a PDF file you name: the "
             "help card's own title is filled in for you. Handy for keeping the "
             "keyboard shortcuts on a tablet, or mailing a workflow to someone."))
         self._pdf_btn.clicked.connect(self._save_current_card_pdf)
@@ -3943,7 +3950,7 @@ class WelcomeDialog(QDialog):
         _right_l.addWidget(self._pdf_btn)
         self._print_btn = QPushButton(tr("Print…"), _right)
         self._print_btn.setToolTip(tr(
-            "Prints the help card you are reading — handy for the keyboard "
+            "Prints the help card you are reading, handy for the keyboard "
             "shortcuts, or a workflow to follow at the printer. Your usual "
             "print window opens, so you can choose the printer, the paper and "
             "how many copies. To see the pages first, or to keep them, use "
