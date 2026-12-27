@@ -7,14 +7,14 @@ parameters:
       tooltip_body: |
         Dit à ArgyllCMS quelles encres (ou quelle lumière, pour un écran) utilise ton appareil. Chaque plage, c'est-à-dire chaque champ coloré de la mire, en est un mélange.
 
-        **En cas de doute :** choisis Impression RGB. C'est le bon choix pour presque toutes les imprimantes photo de bureau, même celles à huit ou dix encres : le pilote d'imprimante reçoit des couleurs RVB et mélange lui-même les encres.
+        **En cas de doute :** choisis Impression RVB. C'est le bon choix pour presque toutes les imprimantes photo de bureau, même celles à huit ou dix encres : le pilote d'imprimante reçoit des couleurs RVB et mélange lui-même les encres.
 
         **Les choix courants :**
-        • Impression RGB (-d2) : une imprimante à laquelle tu envoies des images RVB, par son pilote normal.
+        • Impression RVB (-d2) : une imprimante à laquelle tu envoies des images RVB, par son pilote normal.
         • CMYK (-d4) : une imprimante ou un RIP (un logiciel d'impression spécialisé) auxquels tu envoies quatre quantités d'encre : cyan, magenta, jaune et noir. Règle alors aussi une Limite totale d'encre (-l), sinon certaines plages reçoivent jusqu'à 400 % d'encre.
         • CMY (-d5) : trois encres, sans noir séparé.
         • Impression grise (-d0) : un seul canal de gris.
-        • Vidéo grise et Vidéo RGB (-d1, -d3) : des écrans et des projecteurs, pas des imprimantes.
+        • Vidéo grise et Vidéo RVB (-d1, -d3) : des écrans et des projecteurs, pas des imprimantes.
 
         **Les listes d'encres plus longues** sont pour une imprimante ou un RIP qui te laisse commander toi-même chaque encre supplémentaire, comme l'orange, le vert ou le cyan clair. ArgyllCMS peut créer et mesurer de telles mires, mais il ne crée des profils d'imprimante que pour RVB, CMY et CMYK. Pour plus de quatre encres, il te faut aussi « Moteur de profils ChromIQ (bêta) » dans Préférences > Bêta.
 
@@ -24,8 +24,8 @@ parameters:
       labels:
         - "Impression grise"
         - "Vidéo grise"
-        - "Impression RGB (recommandé)"
-        - "Vidéo RGB"
+        - "Impression RVB (recommandé)"
+        - "Vidéo RVB"
         - "CMYK"
         - "CMY"
         - "CMYK + CM clair"
@@ -44,13 +44,13 @@ parameters:
       tooltip_body: |
         Ajoute une encre au jeu choisi sous Type de périphérique (-d), ou en retire une : une encre déjà présente dans le jeu est retirée, une encre absente est ajoutée.
 
-        **En cas de doute :** laisse l'option désactivée. Avec Impression RGB, tu n'en as jamais besoin.
+        **En cas de doute :** laisse l'option désactivée. Avec Impression RVB, tu n'en as jamais besoin.
 
         **Quand tu en as besoin :** seulement si ton imprimante ou ton RIP (un logiciel d'impression spécialisé) te laisse commander toi-même chaque encre, et qu'aucune entrée de la liste Type de périphérique n'a exactement tes encres. Un exemple est CMYK plus orange seulement : choisis CMYK, puis Orange ici.
 
         Chaque colorant que tu actives ouvre une ligne de plus, jusqu'à 11 en tout.
 
-        **Ne l'utilise pas avec Impression RGB.** Une imprimante RVB cache ses encres derrière le pilote, il n'y a donc rien à ajouter, et ArgyllCMS s'arrête alors avec une erreur au lieu de créer une mire.
+        **Ne l'utilise pas avec Impression RVB.** Une imprimante RVB cache ses encres derrière le pilote, il n'y a donc rien à ajouter, et ArgyllCMS s'arrête alors avec une erreur au lieu de créer une mire.
       labels:
         - "Additif"
         - "Cyan"
@@ -154,7 +154,7 @@ parameters:
 
         **En cas de doute :** laisse le réglage tel quel. Pour un profil normal, c'est 0. Quand « Type d'exécution », au-dessus des onglets, est sur Calibration, ChromIQ met de lui-même 20.
 
-        **Ce que tu obtiens :** avec Impression RGB, chaque suite va du blanc du papier à une couleur pure et pleine : au cyan, au magenta et au jaune. Avec CMYK, chaque encre a sa propre suite, du papier nu à la pleine encre.
+        **Ce que tu obtiens :** avec Impression RVB, chaque suite va du blanc du papier à une couleur pure et pleine : au cyan, au magenta et au jaune. Avec CMYK, chaque encre a sa propre suite, du papier nu à la pleine encre.
 
         **Quand l'utiliser :** pour une mire de calibration, qui n'est faite que de ces suites, ou pour regarder chaque canal séparément. Pour une calibration plus fine, ArgyllCMS conseille 50 pas ou plus. Dans une mire normale, les plages réparties régulièrement décrivent aussi ces couleurs.
 
@@ -170,7 +170,7 @@ parameters:
         **Quand l'utiliser :** quand tu as un premier profil pour cette imprimante et ce papier, et que tu veux l'affiner avec une nouvelle mire. Un profil pour un papier semblable sur la même imprimante aide aussi. Avec un profil qui ne convient pas, la mire fonctionne quand même, mais ses plages ne sont pas placées là où elles aident le plus.
 
         **Avec d'autres options :**
-        • Il fonctionne avec chaque Distribution des plages, sauf celles qui indiquent « périphérique » (« périph. »).
+        • Il fonctionne avec chaque Distribution des plages, sauf celles qui indiquent « périphérique ».
         • Pas de l'axe neutre (-n) a besoin de ce profil.
         • En CMYK, la limite d'encre est reprise de ce profil si tu ne règles pas toi-même Limite totale d'encre (-l).
 
@@ -216,8 +216,8 @@ parameters:
 
         **Quand cela agit** dépend de la Distribution des plages :
         • Avec OFPS, la méthode par défaut, tu ne vois presque aucun changement, sauf si tu utilises aussi un Profil de préconditionnement (-c).
-        • Les distributions qui indiquent « perceptuel » (« percept. ») le suivent dans tous les cas.
-        • Celles qui indiquent « périphérique » (« périph. ») l'ignorent.
+        • Les distributions qui indiquent « perceptif » le suivent dans tous les cas.
+        • Celles qui indiquent « périphérique » l'ignorent.
 
         Pour ajouter plutôt une suite fixe de plages grises, utilise Pas de l'axe des gris (-g) ou, avec un profil, Pas de l'axe neutre (-n).
     "-V":
@@ -239,7 +239,7 @@ parameters:
       tooltip_body: |
         La plus grande quantité d'encre qu'ArgyllCMS peut mettre sur une plage, toutes les encres additionnées. Cyan et noir à 100 % chacun font 200 % ; le CMYK complet ferait 400 %.
 
-        **Avec Impression RGB, laisse l'option désactivée.** Le pilote limite lui-même l'encre. En RVB, le blanc du papier compte pour 300 % : une limite plus basse ici rend donc grises les plages blanches de la mire, et le profil est gâché.
+        **Avec Impression RVB, laisse l'option désactivée.** Le pilote limite lui-même l'encre. En RVB, le blanc du papier compte pour 300 % : une limite plus basse ici rend donc grises les plages blanches de la mire, et le profil est gâché.
 
         **Avec CMYK ou plus d'encres, règle-la.** Sans limite, certaines plages reçoivent jusqu'à 400 % d'encre, plus que la plupart des papiers n'en supportent. Trop d'encre sèche lentement, bave, coule ou fait gondoler le papier, et de telles plages donnent aussi de mauvaises mesures.
 
@@ -256,7 +256,7 @@ parameters:
 
         **En cas de doute :** garde OFPS. Les autres méthodes servent surtout quand OFPS prend trop de temps, et pour des essais. **Aucun choix ne gâche la mire :** avec une méthode moins régulière, le profil devient seulement un peu moins exact.
 
-        **Deux mots que tu rencontreras :** « périphérique » (« périph. ») veut dire réparti régulièrement en nombres RVB ou d'encre. « Perceptuel » (« percept. ») veut dire réparti régulièrement pour l'œil ; cela fonctionne le mieux avec un Profil de préconditionnement (-c), et sans lui ArgyllCMS utilise une idée générale d'une imprimante.
+        **Deux mots que tu rencontreras :** « périphérique » veut dire réparti régulièrement en nombres RVB ou d'encre. « Perceptif » veut dire réparti régulièrement pour l'œil ; cela fonctionne le mieux avec un Profil de préconditionnement (-c), et sans lui ArgyllCMS utilise une idée générale d'une imprimante.
 
         **OFPS (points le plus loin possible, optimisés) :** déplace les plages jusqu'à ce que chacune soit aussi loin que possible de ses voisines. C'est ce qui laisse le moins de vides. « Optimisation précise » ne fonctionne qu'avec cette méthode.
 
@@ -270,12 +270,12 @@ parameters:
       labels:
         - "OFPS — optimisé (recommandé)"
         - "Incremental Far Point (-t)"
-        - "Aléatoire — périphérique (-r)"
-        - "Aléatoire — perceptuel (-R)"
-        - "Quasi-aléatoire — périph. (-q)"
-        - "Quasi-aléatoire — percept. (-Q)"
-        - "Réseau BCC — espace périphérique (-i)"
-        - "Réseau BCC — perceptuel (-I)"
+        - "Aléatoire : périphérique (-r)"
+        - "Aléatoire : perceptif (-R)"
+        - "Quasi-aléatoire : périphérique (-q)"
+        - "Quasi-aléatoire : perceptif (-Q)"
+        - "Réseau BCC : espace périphérique (-i)"
+        - "Réseau BCC : perceptif (-I)"
     "-A":
       name: "Adaptation OFPS"
       tooltip_title: "Adaptation OFPS (-A)"
@@ -349,7 +349,7 @@ parameters:
 
         • **i1Pro 3 Plus :** fonctionne de la même façon, mais regarde une plus grande surface et a besoin de plages plus grandes. Sur une page, il en tient environ cinq fois moins que pour l'i1Pro.
 
-        • **ColorMunki / i1Studio / ColorChecker Studio :** lit aussi des bandes entières. Ses plages sont grandes, il en tient donc peu sur une page. Avec un rail de mesure (un guide qui maintient l'instrument sur la bande), tu peux en placer environ deux fois plus, voir Double density.
+        • **ColorMunki / i1Studio / ColorChecker Studio :** lit aussi des bandes entières. Ses plages sont grandes, il en tient donc peu sur une page. Avec un rail de mesure (un guide qui maintient l'instrument sur la bande), tu peux en placer environ deux fois plus, voir « Densité double ».
 
         • **SpectroScan :** une table à moteur qui va toute seule à chaque plage. Les plages peuvent être petites, et il en tient beaucoup sur une page.
 
@@ -367,8 +367,8 @@ parameters:
         - "Famille i1iSis"
         - "Barbieri Spectro 100xy"
     "-h":
-      name: "Double density"
-      tooltip_title: "Double density (-h)"
+      name: "Densité double"
+      tooltip_title: "Densité double (-h)"
       tooltip_body: |
         Ce que fait cette option dépend de ton instrument.
 
@@ -473,7 +473,7 @@ parameters:
 
         Le fichier TIFF a toujours la taille complète du papier, avec cette marge à l'intérieur. Pour d'autres valeurs que 6 et 10 mm, ChromIQ trouve le nombre de plages par essais, ce qui peut prendre un moment.
     "-r":
-      name: "Garder l'ordre (sans random)"
+      name: "Garder l'ordre (sans mélange)"
       tooltip_title: "Garder l'ordre des plages (-r)"
       tooltip_body: |
         Normalement, les plages sont mélangées sur la feuille. Avec cette option, elles restent dans l'ordre dans lequel elles ont été créées, des couleurs semblables se retrouvent donc côte à côte.
@@ -531,7 +531,7 @@ parameters:
 
         **En cas de doute :** laisse l'option désactivée. Tu n'en as besoin que si tu as fait une calibration pour cette imprimante et ce papier. Presque personne n'en a besoin pour imprimer des photos avec le pilote d'imprimante normal.
 
-        **Tu as un fichier de calibration ? Alors c'est le choix sûr** des deux, tant que tu n'as pas chargé toi-même ce fichier dans ton imprimante ou dans son logiciel d'impression (un RIP). Seulement dans ce cas, utilise plutôt « Incorporer la calib. seule » (-I). Les deux ne peuvent pas être activés en même temps.
+        **Tu as un fichier de calibration ? Alors c'est le choix sûr** des deux, tant que tu n'as pas chargé toi-même ce fichier dans ton imprimante ou dans son logiciel d'impression (un RIP). Seulement dans ce cas, utilise plutôt « Intégrer la calib. seule » (-I). Les deux ne peuvent pas être activés en même temps.
 
         **Important, après avoir créé le profil :** clique sur Appliquer la calibration dans l'onglet 4 (Calibration et profilage), puis installe et utilise le nouveau profil qui en résulte (calibrated.icc). ArgyllCMS n'intègre pas de lui-même la calibration au profil. Sans cette étape, tes tirages ne sont pas calibrés et leurs couleurs sont fausses.
 
@@ -539,8 +539,8 @@ parameters:
 
         Quand tu mets la mire en page avec le moteur de mise en page ChromIQ, le même choix s'appelle « Appliquer et intégrer (-K) ».
     "-I":
-      name: "Incorporer la calib. seule"
-      tooltip_title: "Incorporer la calibration seule (-I)"
+      name: "Intégrer la calib. seule"
+      tooltip_title: "Intégrer la calibration seule (-I)"
       tooltip_body: |
         Une calibration régularise l'imprimante avant qu'un profil soit créé : des pas égaux dans les nombres donnent alors des pas égaux sur le papier. Elle est enregistrée dans un petit fichier qui se termine par .cal. Avec cette option, le fichier est seulement noté dans la mire. Aucune plage n'est modifiée.
 
@@ -594,7 +594,7 @@ parameters:
 
         Une mire que tu as déjà créée peut simplement être imprimée à nouveau. Tu n'as pas besoin de graine pour cela.
 
-        Elle n'a aucun effet quand « Garder l'ordre (sans random) » (-r) est activé.
+        Elle n'a aucun effet quand « Garder l'ordre (sans mélange) » (-r) est activé.
     "-Q":
       name: "Bits de quantification"
       tooltip_title: "Quantifier les valeurs de plage (-Q)"
@@ -780,12 +780,12 @@ parameters:
         • 1,0–2,0 % : mesures bruitées ou papiers texturés
         • 3,0–5,0 % : très bruité ; augmente nettement le lissage
     "-s":
-      name: "Source gamut (percept.)"
-      tooltip_title: "Source de mappage de gamut perceptuel (-s)"
+      name: "Source gamut (perceptif)"
+      tooltip_title: "Source de mappage de gamut perceptif (-s)"
       tooltip_body: |-
         Profil ICC source utilisé pour calculer les tables de mappage de
-        gamut de l'intention de rendu perceptuelle (A2B / B2A perceptuel).
-        Sans lui, l'intention perceptuelle utilise directement les
+        gamut de l'intention de rendu perceptive (A2B / B2A perceptif).
+        Sans lui, l'intention perceptive utilise directement les
         données colorimétriques (aucune compression de gamut).
         Typiquement réglé sur un espace de travail RGB standard comme
         AdobeRGB ou ProPhoto RGB.
@@ -794,10 +794,10 @@ parameters:
         identiques.
     "-S":
       name: "Source de gamut (P+S)"
-      tooltip_title: "Source perceptuel + saturation (-S)"
+      tooltip_title: "Source perceptif + saturation (-S)"
       tooltip_body: |-
         Comme -s, mais applique le mappage de gamut à la fois à
-        l'intention de rendu perceptuelle et à celle de saturation.
+        l'intention de rendu perceptive et à celle de saturation.
     "-A":
       name: "Fabricant"
       tooltip_title: "Texte de fabricant (-A)"
