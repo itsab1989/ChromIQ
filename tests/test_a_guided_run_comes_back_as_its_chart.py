@@ -478,3 +478,124 @@ def test_an_old_leftover_of_a_verification_or_calibration(
     ui.pop("manual_panel")
     out = tc._with_the_guided_charts_layout(ui, first)
     assert (out is not ui) is (instrument == "CM")
+
+
+def _limits_row_moves(win, qapp):  # noqa: F811
+    """Preferences closes with every Instrument Limits row 3 mm larger on top,
+    through the main window's own steps around it."""
+    from core.settings import serialize_margin_thresholds
+    tc = win._tab_chart
+    before = tc.instrument_row_before_preferences()
+    table = win._settings.get_margin_thresholds()
+
+    def add(node):
+        for key, value in node.items():
+            if isinstance(value, dict):
+                add(value)
+            elif key == "T" and isinstance(value, (int, float)):
+                node[key] = value + 3
+    add(table)
+    win._settings.set("margin_thresholds", serialize_margin_thresholds(table))
+    assert tc.instrument_row_before_preferences() != before
+    tc.refill_instrument_margins_after_preferences(before)
+    qapp.processEvents()
+
+
+def _save_defaults(win, qapp):  # noqa: F811
+    win._tab_chart._on_save_defaults()
+    qapp.processEvents()
+
+
+@pytest.mark.parametrize("what", ["save", "limits", "both"])
+@pytest.mark.parametrize("before", ["CM", "i1"])
+@pytest.mark.parametrize("kind", ["profiling", "refinement", "verification"])
+def test_what_moves_the_panel_by_itself_is_nobodys_choice(
+        win, qapp, qtbot, tmp_path, kind, before, what):  # noqa: F811
+    """"Save as Defaults" in Guided, or a changed Instrument Limits row, with
+    Manual never opened: the panel is still nobody's."""
+    from core.measurement_target import (RUN_TYPE_PROFILING,
+                                         RUN_TYPE_VERIFICATION)
+    ctl = win._target_ctl
+
+    def go_type(k):
+        ctl.about_to_change_target.emit()
+        ctl.set_run_type(k)
+        _pump(qapp, qtbot, 500)
+    if kind == "verification":
+        tc, first, other, _p = _two_runs(win, qapp, qtbot, "i1", "CM")
+        shutil.copy(PROFILE, first.dir / f"{first.stem}.icc")
+        _go(win, qapp, qtbot, first)
+        go_type(RUN_TYPE_VERIFICATION)
+        _pick(tc, qapp, before)
+        _guided(tc, qapp, "i1", "A4")
+        _generate(win, qapp, qtbot, expect=first.verifications_dir
+                  / f"{first.stem}-verify.ti2")
+        _pump(qapp, qtbot, 500)
+    else:
+        tc = win._tab_chart
+        if kind == "refinement":
+            icc = tmp_path / "refine.icc"
+            shutil.copy(PROFILE, icc)
+            tc._guided_precond_path.setText(str(icc))
+            tc._guided_precond_check.setChecked(True)
+        tc, first, other, _p = _two_runs(win, qapp, qtbot, "i1", before)
+    um = tc._manual_layout_panel.use_instr_margins
+    if not um.isChecked():              # on by default; nobody's choice here
+        um.setChecked(True)
+        tc._panel_at_the_build = tc._panel_now()
+    stood = tc._panel_now()
+    if what != "limits":
+        _save_defaults(win, qapp)
+    if what != "save":
+        _limits_row_moves(win, qapp)
+        assert tc._panel_now() != stood     # it did move
+    assert tc._manual_waits_for_guideds_chart()
+    if kind == "verification":
+        go_type(RUN_TYPE_PROFILING)
+        go_type(RUN_TYPE_VERIFICATION)
+    else:
+        _go(win, qapp, qtbot, other)
+        _go(win, qapp, qtbot, first)
+        assert _ui(first)["manual_panel"]["of"] == "chart"
+    assert _stays(win, qapp, qtbot)[0] == "i1"
+
+
+@pytest.mark.parametrize("what", ["save", "limits"])
+def test_a_persons_panel_stays_a_persons(
+        win, qapp, qtbot, what):  # noqa: F811
+    """One number typed before either of the two: the value is kept."""
+    tc, first, other, _panel = _two_runs(win, qapp, qtbot, "i1", "i1")
+    um = tc._manual_layout_panel.use_instr_margins
+    um.setChecked(what == "limits")
+    if what == "save":
+        tc._manual_layout_panel.margins["t"].setValue(47.0)
+        _save_defaults(win, qapp)
+    else:
+        _limits_row_moves(win, qapp)
+        um.setChecked(False)
+        tc._manual_layout_panel.margins["t"].setValue(47.0)
+        _pump(qapp, qtbot)
+        _save_defaults(win, qapp)
+    assert not tc._manual_waits_for_guideds_chart()
+    _go(win, qapp, qtbot, other)
+    _go(win, qapp, qtbot, first)
+    _print_chart_and_back(win, qapp, qtbot)
+    assert tc._manual_layout_panel.margins["t"].value() == 47.0
+    assert _line(win, qtbot)
+
+
+def test_a_paper_chosen_in_guided_and_saved_is_not_taken_for_the_charts(
+        win, qapp, qtbot):  # noqa: F811
+    """The save brings Guided's new paper into Manual's panel: a choice."""
+    tc, first, other, _panel = _two_runs(win, qapp, qtbot, "i1", "i1")
+    tc._paper_combo.setCurrentIndex(tc._paper_combo.findData("Letter"))
+    tc._paper_combo.activated.emit(tc._paper_combo.currentIndex())
+    _pump(qapp, qtbot)
+    _save_defaults(win, qapp)
+    assert not tc._manual_waits_for_guideds_chart()
+    _go(win, qapp, qtbot, other)
+    _go(win, qapp, qtbot, first)
+    _print_chart_and_back(win, qapp, qtbot)
+    assert tc._manual_layout_panel.get_recipe().paper == "Letter"
+    assert tc._paper_combo.currentData() == "Letter"
+    assert _line(win, qtbot)

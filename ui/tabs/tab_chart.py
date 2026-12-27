@@ -13856,6 +13856,28 @@ class TabChart(QWidget):
         except Exception:      # noqa: BLE001
             return None
 
+    @contextmanager
+    def _the_panel_moves_by_itself(self):
+        """Around a step that moves Manual's layout panel without a person
+        having opened it ("Save as Defaults" in Guided, a changed row of
+        Preferences > Instrument Limits). A panel that stood untouched since
+        Guided's build is still nobody's afterwards, and a quiet warning stays
+        quiet. One that was changed before stays a person's, and so does all
+        that a change waiting in Guided's own controls brings into it."""
+        own = vars(self)
+        built = own.get("_panel_at_the_build")
+        moved = self._guided_values_moved()
+        untouched = (built is not None and not moved
+                     and self._panel_now() == built)
+        quiet = (untouched and own.get("_applied_sig") is not None
+                 and self._manual_waits_for_guideds_chart()
+                 and self._chart_settings_fingerprint() == self._applied_sig)
+        yield
+        if untouched:
+            self._panel_at_the_build = self._panel_now()
+        if quiet:
+            self._mark_settings_applied(guided=False)
+
     def _on_seed_box_toggled(self, *_a) -> None:
         """A person ticked or cleared "Use a fixed seed": from now on the box
         is their answer. Filling the panel is not one."""
@@ -34598,7 +34620,8 @@ class TabChart(QWidget):
         if panel is None:
             return
         try:
-            panel.refill_instrument_margins(before)
+            with self._the_panel_moves_by_itself():
+                panel.refill_instrument_margins(before)
         except Exception:      # noqa: BLE001 - a refresh, never a blocker
             log.warning("instrument margins not refilled", exc_info=True)
 
@@ -35932,6 +35955,10 @@ class TabChart(QWidget):
             log.exception("could not stamp chart meta.json")
 
     def _on_save_defaults(self) -> None:
+        with self._the_panel_moves_by_itself():
+            self._save_as_defaults()
+
+    def _save_as_defaults(self) -> None:
         # A GUIDED CHANGE MANUAL HAS NOT SEEN YET IS SAVED AS MANUAL WILL SHOW
         # IT (B8-1299). The instrument is linked both ways, the paper is
         # carried on the next switch to Manual (`_carry_shared_settings`). A

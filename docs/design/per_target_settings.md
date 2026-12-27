@@ -893,10 +893,12 @@ something) and §4c D-4 (a default is not an answer). No rule is changed.
   that equals another chart of the project in every value, looks exactly like the
   leftover and is replaced by the run's own chart, once. The same values are
   still in that other chart. From this version on the mark prevents it.
-* **Not cured, as in 4.3.131.** After a build in Guided, "Save as Defaults" in
-  Guided or a changed row of Preferences > Instrument Limits moves Manual's
-  panel although nobody opened it. It then counts as a person's and the warning
-  comes.
+* **A panel that moves by itself.** After a build in Guided, "Save as Defaults"
+  in Guided or a changed row of Preferences > Instrument Limits moves Manual's
+  panel although nobody opened it. If nothing in the panel had moved since the
+  build, it still counts as untouched afterwards: the mark stays "chart" and no
+  warning comes. If a person had changed it before, or a change of Guided's own
+  controls was waiting to be generated, it is a person's, as before.
 * **A change in Guided.** While Guided is open on a chart it made, its own
   controls (pages, paper, refinement profile and so on) raise the warning too,
   and it goes when the value is put back. Before, only the instrument did,
@@ -909,7 +911,7 @@ something) and §4c D-4 (a default is not an answer). No rule is changed.
 Code: `workflow/guided_panel.py`, `TabChart._manual_waits_for_guideds_chart`,
 `_with_the_guided_charts_layout`, `_note_whose_the_panel_is`,
 `_keep_rows_manual_took`, `_on_seed_box_toggled`,
-`_calibration_holds_a_runs_boxes`; tests:
+`_calibration_holds_a_runs_boxes`, `_the_panel_moves_by_itself`; tests:
 `tests/test_a_guided_run_comes_back_as_its_chart.py`.
 
 ## 3. When settings are written
