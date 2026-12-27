@@ -56,11 +56,12 @@ def pump(app, ms=350):
 
 WARNING_KEY = (
     "⚠  Verify that all print settings above match the media you are printing "
-    "on.\n\nWrong media type or quality settings will cause incorrect ink "
-    "laydown and invalid colour measurements. Allow pigment inks to dry fully "
-    "before measuring (at least 1 h; 24 h for best accuracy).\n\nColour "
-    "management is disabled automatically. ChromIQ converts the chart to "
-    "PostScript and sends it via lp, bypassing ColorSync entirely. {fallback}"
+    "on.\n\nWrong media type or quality settings put down the wrong amount of "
+    "ink, and the colours you measure will be wrong. Let the print dry for at "
+    "least 1 hour before you measure it. With pigment inks, 24 hours give the "
+    "most accurate result.\n\nChromIQ switches the colour management off by "
+    "itself. It converts the chart to PostScript and sends it straight to the "
+    "printer. {fallback}"
 )
 AVERAGE_KEY = (
     "<b>The reads could not be averaged.</b><br><br>{detail}<br><br>Your "

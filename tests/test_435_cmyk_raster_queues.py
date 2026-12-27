@@ -330,7 +330,7 @@ def test_no_printer_gets_the_wrong_claims_before_the_dialog(qapp, monkeypatch):
     from workflow import measurement_messages as MM
     assert paras[2] == MM.M_PRINT_DIALOG_COLOUR_MATCHING.render()[1]
     assert paras[3].startswith("Prefer no dialog at all?")
-    assert paras[4].startswith("Allow pigment inks")
+    assert paras[4].startswith("Let the print dry for at least 1 hour")
 
 
 @pytest.mark.parametrize("code", ["de", "es", "fr", "it", "ja", "nl", "no", "pl", "pt",

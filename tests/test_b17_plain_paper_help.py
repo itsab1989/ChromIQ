@@ -29,13 +29,21 @@ def test_the_words_are_the_approved_ones():
     assert tp._TT_PLAIN_PAPER == APPROVED
 
 
-@pytest.mark.parametrize("body", [tp._TT_BODY_PRINT_MACOS_BYPASS,
-                                  tp._TT_BODY_PRINT_MACOS_NATIVE])
-def test_it_follows_the_paper_type_paragraph(body):
-    paras = tp._with_plain_paper(body).split("\n\n")
+def test_it_follows_the_paper_type_paragraph():
+    paras = tp._with_plain_paper(tp._TT_BODY_PRINT_MACOS_BYPASS).split("\n\n")
     i = paras.index(APPROVED)
     assert "paper" in paras[i - 1].lower()
     assert i == 2
+
+
+def test_in_the_dialog_help_it_follows_the_colours():
+    """4.3.132: what to do comes first, what ChromIQ does with the colours and
+    the paper types after it, and the way without the dialog last."""
+    paras = tp._with_plain_paper(tp._TT_BODY_PRINT_MACOS_NATIVE, at=-1).split("\n\n")
+    i = paras.index(APPROVED)
+    assert i == len(paras) - 2
+    assert paras[i - 2].startswith("**What ChromIQ does with the colours:**")
+    assert paras[i + 1].startswith("**Without the dialog:**")
 
 
 def test_the_macos_help_shows_it(qapp, monkeypatch):

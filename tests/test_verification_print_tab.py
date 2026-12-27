@@ -722,7 +722,7 @@ def test_a_regular_chart_offers_both_and_the_notice_follows(qapp, tmp_path):
     assert not tab._cm_intent_combo.isEnabled()
 
     tab._cm_through_rb.setChecked(True)
-    assert "prediction made real" in tab._cm_notice.text()
+    assert "shows what your profile predicts" in tab._cm_notice.text()
     assert tab._cm_intent_combo.isEnabled()
 
 
