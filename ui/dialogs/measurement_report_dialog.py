@@ -5994,7 +5994,7 @@ class MeasurementReportDialog(QDialog):
         from ui.dialogs.cxf_condition_dialog import choose_cxf_condition
         from workflow import measurement_messages as _MM
         from workflow.reference_convert import ReferenceConvertError
-        condition = choose_cxf_condition(self, src)
+        condition = choose_cxf_condition(self, src, accent=SPEC_GREEN)
         if condition is None:
             raise ReferenceConvertError(_MM.cxf_condition_cancelled_line())
         return convert_i1profiler_measurement(src, argyll, out_dir,

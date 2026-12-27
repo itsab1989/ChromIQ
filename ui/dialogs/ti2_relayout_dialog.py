@@ -1310,7 +1310,7 @@ class _NewChartDialog(QDialog):
         irow.setContentsMargins(0, 0, 0, 0)
         irow.setSpacing(6)
         irow.addWidget(QLabel(tr("Extra inks:")))
-        self._nch_chip_bar = QHBoxLayout()
+        self._nch_chip_bar = QVBoxLayout()      # lines of chips
         self._nch_chip_bar.setSpacing(4)
         irow.addLayout(self._nch_chip_bar)
         self._nch_add_ink = NoScrollComboBox(self._nch_inks_row)
@@ -1739,19 +1739,38 @@ class _NewChartDialog(QDialog):
             self._extra_inks.remove(code)
             self._refresh_nch_state()
 
+    #: The width one line of extra-ink chips may take, in px.
+    _CHIP_LINE_W = 420
+
     def _rebuild_ink_chips(self) -> None:
         while self._nch_chip_bar.count():
-            it = self._nch_chip_bar.takeAt(0)
-            if it.widget() is not None:
-                it.widget().deleteLater()
+            line = self._nch_chip_bar.takeAt(0).layout()
+            while line.count():
+                chip = line.takeAt(0).widget()
+                if chip is not None:
+                    chip.hide()
+                    chip.deleteLater()
+            line.deleteLater()
         labels = self._extra_ink_labels()
+        line, used = None, 0
         for code in self._extra_inks:
             chip = QPushButton(f"{labels.get(code, code)} ×",
                                self._nch_inks_row)
             chip.setObjectName("compact_input")
             chip.setToolTip(tr("Remove this ink"))
             chip.clicked.connect(lambda _=False, c=code: self._remove_ink(c))
-            self._nch_chip_bar.addWidget(chip)
+            chip.ensurePolished()
+            wide = chip.sizeHint().width()
+            # Many inks go on several lines: one line of them pushed the
+            # window's content far past its edge (4.3.132).
+            if line is None or used + wide > self._CHIP_LINE_W:
+                line, used = QHBoxLayout(), 0
+                line.setSpacing(4)
+                line.addStretch(1)
+                self._nch_chip_bar.addLayout(line)
+            line.insertWidget(line.count() - 1, chip)
+            chip.setVisible(True)       # (a new widget counts for no width)
+            used += wide + 4
         try:
             rep, _fields = R.color_rep_for_inks(self._nch_ink_codes())
             self._nch_inkset_lbl.setText(
@@ -3904,6 +3923,7 @@ class _NewChartDialog(QDialog):
             self._gen_after_total.setText(
                 _approx + tr("Chart after adding: {label}").format(
                     label=_patches_label(len(self._existing_patches) + total)))
+        self._widen_for_the_options()
         # Keep the embedded live cube in step with the colour-set controls.
         self._push_live_preview()
 
@@ -4293,12 +4313,51 @@ class _NewChartDialog(QDialog):
         self._preview_timer.timeout.connect(self._do_push_live_preview)
         return self._cube_panel
 
+    #: Room beside the options for the vertical scroll bar.
+    _CONTROLS_EXTRA_W = 22
+
+    def _widen_for_the_options(self) -> None:
+        """Make the window as wide as its options need now (4.3.132).
+
+        Its width is taken while the CMYK rows are hidden. Those rows, and
+        some counts, are wider: up to 53 px were outside the window, behind a
+        horizontal scroll bar, with the ⓘ icons cut. Print RGB keeps the width
+        it always had, and the window never gets narrower by itself."""
+        scroll = getattr(self, "_controls_scroll", None)
+        if scroll is None or getattr(self, "_cube_panel", None) is None:
+            return                      # still being built
+        content = scroll.widget()
+        # inner boxes first, or the hint is partly the one from before
+        for box in (*reversed(content.findChildren(QWidget)), content):
+            if box.layout() is not None:
+                box.layout().activate()
+                box.updateGeometry()
+        need = content.minimumSizeHint().width() + self._CONTROLS_EXTRA_W
+        cube = (0 if self._cube_panel.isHidden()
+                else self._cube_panel.minimumWidth())
+        screen = self.screen() or QApplication.primaryScreen()
+        if screen is not None:
+            need = min(need, screen.availableGeometry().width() - cube)
+        if need <= self._controls_w:
+            return
+        center = self._middle_to_keep()
+        self._controls_w = need
+        scroll.setMinimumWidth(need)
+        self.setMinimumWidth(need + cube)
+        if self.width() < need + cube:
+            self.resize(need + cube, self.height())
+        if self.isVisible():
+            from ui.window_place import grow_about
+            grow_about(self, center)
+            self._kept_middle = (center, self.pos())
+
     def _build_body(self, scroll: QScrollArea, content_w: int) -> "QHBoxLayout":
         """Lay the controls (`scroll`, kept at their natural width) beside the
         embedded cube (which takes the remaining space). Records the widths the
         fold toggle needs."""
         # +room for the vertical scrollbar so the options are never clipped.
-        self._controls_w = content_w + 22
+        self._controls_w = content_w + self._CONTROLS_EXTRA_W
+        self._controls_scroll = scroll
         scroll.setMinimumWidth(self._controls_w)
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
