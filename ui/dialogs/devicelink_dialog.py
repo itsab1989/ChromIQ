@@ -85,27 +85,30 @@ class DeviceLinkDialog(_ToolDialogBase):
 
     HELP = (
         tr("A device-link profile bakes a fixed 'source → your printer' colour "
-        "conversion into one file, with the gamut mapping decided up front.\n\n"
-        "Normally a colour-managed app converts a photo through a neutral middle "
-        "step (Lab) every time you print, and the result can vary between apps and "
-        "software versions. A device-link skips that live round-trip: you apply "
-        "one pre-tested transform, so a stable printer/ink/paper setup gives the "
-        "exact same colour across a whole series of prints — handy for photo books, "
-        "exhibitions and art reproduction.\n\n"
-        "How to use it:\n\n"
-        "1. Pick the source profile — the colour space your images are in "
-        "(sRGB, AdobeRGB, ProPhoto…).\n"
-        "2. Pick the destination — the printer profile you built in ChromIQ.\n"
-        "3. Choose how colours outside the printer's range are mapped (the "
-        "rendering style) and the viewing conditions.\n"
-        "4. Save the device-link, then in Photoshop open Edit → Convert to "
-        "Profile, switch on 'Advanced' (device-links only appear there), pick "
-        "yours under 'Device Link', and print with the printer's colour "
-        "management turned off. Or load it in your RIP.\n\n"
-        "Tip: it pays off most when you reuse the same printer/ink/paper for many "
-        "images — especially on matte fine-art paper, where the standard "
-        "perceptual and relative intents are often unsatisfying. For a one-off "
-        "print the normal workflow is simpler."))
+           "conversion into one file, with the gamut mapping decided up "
+           "front.\n\n"
+           "Normally a colour-managed app converts a photo through a neutral "
+           "middle step (Lab) every time you print, and the result can vary "
+           "between apps and software versions. A device-link skips that live "
+           "round-trip: you apply one pre-tested transform, so a stable "
+           "printer/ink/paper setup gives the exact same colour across a whole "
+           "series of prints, handy for photo books, exhibitions and art "
+           "reproduction.\n\n"
+           "How to use it:\n\n"
+           "1. Pick the source profile: the colour space your images are in "
+           "(sRGB, AdobeRGB, ProPhoto…).\n"
+           "2. Pick the destination: the printer profile you built in "
+           "ChromIQ.\n"
+           "3. Choose how colours outside the printer's range are mapped (the "
+           "rendering style) and the viewing conditions.\n"
+           "4. Save the device-link, then in Photoshop open Edit → Convert to "
+           "Profile, switch on 'Advanced' (device-links only appear there), "
+           "pick yours under 'Device Link', and print with the printer's colour "
+           "management turned off. Or load it in your RIP.\n\n"
+           "Tip: it pays off most when you reuse the same printer/ink/paper for "
+           "many images, especially on matte fine-art paper, where the standard "
+           "perceptual and relative intents are often unsatisfying. For a "
+           "one-off print the normal workflow is simpler."))
     DESCRIPTION = (
         tr("Create a fixed source→printer transform (an ICC device-link) with "
         "explicit gamut-mapping control, to apply in Photoshop's Convert to "
@@ -313,7 +316,7 @@ class DeviceLinkDialog(_ToolDialogBase):
 
     def _build_basic(self, form: QVBoxLayout) -> None:
         self._label_row(
-            form, tr("Source profile — the colour space your images are in:"),
+            form, tr("Source profile, the colour space your images are in:"),
             tr("Source profile"),
             with_drop_hint(tr("The colour space your photos are saved in, "
                               "most often sRGB, AdobeRGB (1998) or ProPhoto "
@@ -339,7 +342,7 @@ class DeviceLinkDialog(_ToolDialogBase):
             self._pick_source, drop=(_ICC_SUFFIXES, self._use_source))
 
         self._label_row(
-            form, tr("Destination profile — your printer profile:"),
+            form, tr("Destination profile, your printer profile:"),
             tr("Destination (printer) profile"),
             with_drop_hint(tr("The profile of your printer, ink and paper, normally one you "
                               "built in ChromIQ. The device link leads the "
@@ -450,14 +453,18 @@ class DeviceLinkDialog(_ToolDialogBase):
         self._image_cb = self._check_row(
             body, tr("Optimise the mapping for specific images"),
             tr("Optimise for specific images"),
-            with_drop_hint(tr("Normally the link is built to fit the whole source colour space — "
-            "on a big space like ProPhoto that can over-compress and dull strong "
-            "colours. Tick this and add one or more images, and ChromIQ measures "
-            "the colours actually in them (in the same appearance space the "
-            "mapping uses) and tunes the link to those, so the colours you care "
-            "about get the most faithful treatment. Add a whole series (e.g. an "
-            "exhibition set) to map every image identically. Best when you'll "
-            "reprint the same pictures, or a set with similar colours."), "files"))
+            with_drop_hint(tr("Normally the link is built to fit the whole "
+                              "source colour space; on a big space like "
+                              "ProPhoto that can over-compress and dull strong "
+                              "colours. Tick this and add one or more images, "
+                              "and ChromIQ measures the colours actually in "
+                              "them (in the same appearance space the mapping "
+                              "uses) and tunes the link to those, so the "
+                              "colours you care about get the most faithful "
+                              "treatment. Add a whole series (e.g. an "
+                              "exhibition set) to map every image identically. "
+                              "Best when you'll reprint the same pictures, or a "
+                              "set with similar colours."), "files"))
         self._image_cb.toggled.connect(self._on_image_toggled)
 
         self._image_list = QListWidget(self)
@@ -507,7 +514,7 @@ class DeviceLinkDialog(_ToolDialogBase):
         self._detail_spin.setSuffix(" %")
         self._detail_spin.setFixedWidth(78)
         self._detail_spin.setToolTip(
-            tr("Exact popularity filter — 0 keeps every colour; a lower value "
+            tr("Exact popularity filter: 0 keeps every colour; a lower value "
                "favours the main colours' saturation."))
         detail_row.addWidget(self._detail_spin)
         detail_row.addWidget(self._tip(

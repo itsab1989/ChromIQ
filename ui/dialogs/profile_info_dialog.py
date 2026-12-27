@@ -56,12 +56,12 @@ log = get_logger(__name__)
 _ACCENT = SPEC_VIOLET
 
 _HELP = tr(
-    "Open any ICC profile to see what's inside it, in plain language — its "
+    "Open any ICC profile to see what's inside it, in plain language: its "
     "version, what kind of device it describes, its colour space, white point, "
     "and which program created it.\n\n"
-    "This is also where you'll find out if a profile is ICC v4. ArgyllCMS (which "
-    "ChromIQ uses for its gamut viewer and soft-proof) only reads ICC v2 "
-    "profiles, so a v4 profile — common from i1Profiler — can't be visualised "
+    "This is also where you'll find out if a profile is ICC v4. ArgyllCMS "
+    "(which ChromIQ uses for its gamut viewer and soft-proof) only reads ICC v2 "
+    "profiles, so a v4 profile (common from i1Profiler) can't be visualised "
     "here, even though it still works in other colour-managed apps."
 )
 
@@ -370,7 +370,7 @@ class ProfileInfoDialog(QDialog):
             wp = "  ".join(decimal_text(c, 4) for c in info.media_white)
             wp_label = tr("Paper white (XYZ)")
             wp_tip = tr(
-                "The colour of the blank paper as the profile records it — the "
+                "The colour of the blank paper as the profile records it: the "
                 "lightest the print can be. Read from the profile's media "
                 "white-point tag (not the fixed D50 reference).")
         else:
@@ -398,9 +398,9 @@ class ProfileInfoDialog(QDialog):
         if ratio is not None:
             rows.append((
                 tr("Contrast ratio"), tr("{r:,.0f} : 1").format(r=ratio),
-                tr("How many times brighter the paper white is than the "
-                   "deepest black (their luminance ratio). A bigger number "
-                   "means more contrast — punchier prints.")))
+                tr("How many times brighter the paper white is than the deepest "
+                   "black (their luminance ratio). A bigger number means more "
+                   "contrast, punchier prints.")))
         drange = info.dynamic_range
         if drange is not None:
             rows.append((
@@ -414,7 +414,7 @@ class ProfileInfoDialog(QDialog):
             rows.append((
                 tr("Lightness range ΔL*"), tr("{d:.1f}").format(d=dl),
                 tr("The gap in lightness between paper white and max black on "
-                   "the L* scale — a quick, perceptual measure of contrast.")))
+                   "the L* scale: a quick, perceptual measure of contrast.")))
         return rows
 
     def _populate_error(self, msg: str) -> None:

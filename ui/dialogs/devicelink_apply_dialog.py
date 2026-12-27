@@ -95,20 +95,21 @@ class DeviceLinkApplyDialog(_ToolDialogBase):
 
     HELP = (
         tr("Applies a device-link profile (built with 'Create device-link "
-        "profile') to your images and saves a printer-ready file next to each "
-        "one — <name>-printready.tif.\n\n"
-        "That file is already in your printer's own colours, with no profile "
-        "attached. Print it 'raw' — the same way ChromIQ prints a test chart, "
-        "with the printer's colour management switched OFF — or load it in your "
-        "RIP. Don't let Photoshop or the printer driver convert it again, or the "
-        "colours will be transformed twice.\n\n"
-        "Why not just print through Photoshop? Because some printer drivers "
-        "quietly re-apply colour management even when you ask for 'no "
-        "correction', which double-converts the link's output. Printing the "
-        "file raw sidesteps that entirely."))
+           "profile') to your images and saves a printer-ready file next to "
+           "each one: <name>-printready.tif.\n\n"
+           "That file is already in your printer's own colours, with no profile "
+           "attached. Print it 'raw' (the same way ChromIQ prints a test chart, "
+           "with the printer's colour management switched off), or load it in "
+           "your RIP. Don't let Photoshop or the printer driver convert it "
+           "again, or the colours will be transformed twice.\n\n"
+           "Why not just print through Photoshop? Because some printer drivers "
+           "quietly re-apply colour management even when you ask for 'no "
+           "correction', which double-converts the link's output. Printing the "
+           "file raw sidesteps that entirely."))
     DESCRIPTION = (
         tr("Apply a device-link to your images and save a printer-ready TIFF "
-        "next to each — to print raw (colour management off) or load in a RIP."))
+           "next to each, to print raw (colour management off) or load in a "
+           "RIP."))
 
     def __init__(self, runner, settings, parent: QWidget | None = None) -> None:
         super().__init__(settings, parent)
@@ -202,10 +203,11 @@ class DeviceLinkApplyDialog(_ToolDialogBase):
 
         self._label_row(
             form, tr("Images to convert:"), tr("Images"),
-            with_drop_hint(tr("The images to run through the link. They should be in the link's "
-            "source colour space (ChromIQ converts them for you when it knows "
-            "that space). Add a whole set at once — each is processed the same "
-            "way. TIFF and JPEG are supported."), "files"))
+            with_drop_hint(tr("The images to run through the link. They should "
+                              "be in the link's source colour space (ChromIQ "
+                              "converts them for you when it knows that space). "
+                              "Add a whole set at once: each is processed the "
+                              "same way. TIFF and JPEG are supported."), "files"))
         self._image_list = QListWidget(self)
         self._image_list.setMaximumHeight(150)
         self._image_list.itemSelectionChanged.connect(self._on_image_selection)
@@ -236,8 +238,8 @@ class DeviceLinkApplyDialog(_ToolDialogBase):
 
         out_note = QLabel(
             tr("Each result is saved next to its image with a “-printready” "
-            "suffix. Print it raw — the same way you print a test chart, with the "
-            "printer's colour management off — or load it in your RIP."), self)
+               "suffix. Print it raw (the same way you print a test chart, with "
+               "the printer's colour management off), or load it in your RIP."), self)
         out_note.setWordWrap(True)
         out_note.setStyleSheet(f"color: {note_ink()}; font-size: 12px;")
         form.addWidget(out_note)
@@ -249,7 +251,7 @@ class DeviceLinkApplyDialog(_ToolDialogBase):
                 "into it automatically."))
         elif self._link_path is not None:
             self._note.setText(tr(
-                "⚠ This link's source colour space is unknown — make sure your "
+                "⚠ This link's source colour space is unknown: make sure your "
                 "images are already in it, or pick the source profile above."))
         else:
             self._note.setText("")

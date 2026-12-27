@@ -349,20 +349,22 @@ _CONDITION_HELP = tr(
 
 _HELP = tr(
     "Read individual colour patches with your measuring instrument, off any "
-    "material: printed sheets, fabric, paint chips, or even a display.\n\n"
+    "material: printed sheets, fabric or paint chips.\n\n"
     "Click Start session, calibrate the instrument if prompted, then place it "
     "on a colour and click Take reading, or press the button on the instrument "
     "itself, which does the same thing. Each reading is added to the table with "
-    "its L*a*b* value and an approximate on-screen colour. Save writes a CSV (for "
-    "a spreadsheet) and an Argyll .ti3 (for other tools).\n\n"
+    "its L*a*b* value and an approximate on-screen colour. Save writes a CSV "
+    "(for a spreadsheet) and an Argyll .ti3 (for other tools).\n\n"
+    "For the colours of a screen, set Mode to Emissive (display); the "
+    "instrument must be able to measure light.\n\n"
     "With Mode set to Ambient (light), the window measures the light instead: "
     "each light reading shows its brightness in lux and, where the instrument "
     "can tell, its colour temperature, in a list of its own. Save writes light "
     "readings as a CSV file of their own only, never as a .ti3.\n\n"
     "If a reading comes out inconsistent (usually because the instrument moved "
-    "while it was measuring), it is discarded and the status line says so. Click "
-    "Take reading to clear that and measure again; the instrument's own button "
-    "cannot clear it."
+    "while it was measuring), it is discarded and the status line says so. "
+    "Click Take reading to clear that and measure again; the instrument's own "
+    "button cannot clear it."
 ) + "\n\n" + tr(
     # 4.3.113: the homemade diffuser, its own paragraph (so the text above
     # keeps its translations)
@@ -584,16 +586,17 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         from ui.tooltip_button import TooltipButton
         controls.addWidget(TooltipButton(
             tr("About skipping the initial calibration"),
-            tr("Ticking this asks ArgyllCMS to start measuring without "
-               "calibrating first. ChromIQ passes it on as the -N option.\n\n"
+            tr("Ticking this asks ArgyllCMS to start measuring without the "
+               "white tile calibration that normally comes first. ChromIQ "
+               "passes it on as the -N option.\n\n"
                "It is a request, not a command. ArgyllCMS skips the calibration "
                "only where the instrument allows it, and several do not: a "
-               "ColorMunki or i1Studio will usually still ask the first time you "
-               "use it after plugging it in, however this box is set. That is "
-               "the instrument protecting the accuracy of your readings, and "
+               "ColorMunki or i1Studio will usually still ask the first time "
+               "you use it after plugging it in, however this box is set. That "
+               "is the instrument protecting the accuracy of your readings, and "
                "nothing ChromIQ can overrule.\n\n"
                "Where it does help is a run of short sessions. Once the "
-               "instrument is calibrated, it stays calibrated for a while — so "
+               "instrument is calibrated, it stays calibrated for a while, so "
                "if you stop a session and start another one shortly after, "
                "ticking this lets you go straight to reading instead of "
                "calibrating again.\n\n"
@@ -653,7 +656,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._mode.currentIndexChanged.connect(self._on_mode_changed)
         self._mode.currentIndexChanged.connect(self._end_diffuser_view)
 
-        self._status = QLabel(tr("Idle — click Start session to begin."), self)
+        self._status = QLabel(tr("Idle: click Start session to begin."), self)
         self._status.setWordWrap(True)
         set_ink(self._status, "#909090", level="faint")
         outer.addWidget(self._status)
@@ -2641,7 +2644,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             # the "kept" note of the last switch no longer describes what
             # is shown (#224 review: CR30 chosen after Ambient)
             self._kept_note_shown = False
-            self._set_status(tr("Idle — click Start session to begin."))
+            self._set_status(tr("Idle: click Start session to begin."))
 
     def _on_ambient_reading(self, reading: AmbientReading) -> None:
         """One reading of the light, its whole block read (#224)."""
@@ -3362,7 +3365,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         outer = lay          # the buttons stay on the dialog, not in the text column
         lay = self._dial_column(dlg, lay, "calibrate")
         msg = QLabel(
-            tr("<b>The calibration cannot start yet — the instrument is not in "
+            tr("<b>The calibration cannot start yet: the instrument is not in "
                "its calibration position.</b><br><br>")
             # The shared instructions end with "then click Start Calibration",
             # which is the Measure tab's button, not this window's. Knut caught
@@ -3422,11 +3425,11 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         outer = lay          # the buttons stay on the dialog, not in the text column
         lay = self._dial_column(dlg, lay, "measure")
         msg = QLabel(
-            tr("<b>That reading could not be taken — the instrument is not in "
-               "its measuring position.</b><br><br>"
-               "On most instruments this means the dial or head is still set to "
-               "calibration. Turn it back to the measuring position, place the "
-               "instrument on the colour you want to read, and try again."),
+            tr("<b>That reading could not be taken: the instrument is not in "
+               "its measuring position.</b><br><br>On most instruments this "
+               "means the dial or head is still set to calibration. Turn it "
+               "back to the measuring position, place the instrument on the "
+               "colour you want to read, and try again."),
             dlg,
         )
         msg.setWordWrap(True)

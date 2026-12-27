@@ -131,34 +131,38 @@ _PALETTES = {
 }
 
 _HELP = tr(
-    "This tool gives you a rough on-screen preview of how a photo will look once "
-    "it's printed on a particular printer and paper — a “soft-proof” — so you can "
-    "spot trouble before you commit ink and paper to it.\n\n"
-    "**It's simple to use:** pick an image and your printer's ICC profile (the same one "
-    "you'd print it with). The preview then appears on its own and refreshes "
-    "automatically whenever you change a setting — there's no button to press.\n\n"
+    "This tool gives you a rough on-screen preview of how a photo will look "
+    "once it's printed on a particular printer and paper (a “soft-proof”), so "
+    "you can spot trouble before you commit ink and paper to it.\n\n"
+    "**It's simple to use:** pick an image and your printer's ICC profile (the "
+    "same one you'd print it with). The preview then appears on its own and "
+    "refreshes automatically whenever you change a setting: there's no button "
+    "to press.\n\n"
     "There are two ways to look at it:\n"
-    "• Preview re-renders the image the way the printer would reproduce it. Turn on "
-    "“Highlight out-of-gamut” to mark the colours your printer can't quite hit, and "
-    "read the “Out of gamut” figure for the percentage of the image affected.\n"
+    "• Preview re-renders the image the way the printer would reproduce it. "
+    "Turn on “Highlight out-of-gamut” to mark the colours your printer can't "
+    "quite hit, and read the “Out of gamut” figure for the percentage of the "
+    "image affected.\n"
     "• Gamut fit shows your image's colours as a 3D shape sitting inside your "
-    "printer's colour space, so you can see exactly where — and how far — colours "
+    "printer's colour space, so you can see exactly where, and how far, colours "
     "fall outside it.\n\n"
     "**The settings, in plain terms:**\n"
-    "• Colour space — how the numbers in your image should be read. “Embedded” "
-    "trusts the profile saved inside the file (most phone and web images are sRGB); "
+    "• Colour space: how the numbers in your image should be read. “Embedded” "
+    "trusts the profile saved inside the file, which is nearly always right; "
     "pick “Other ICC profile…” to choose your own.\n"
-    "• Intent — how colours the printer can't reproduce are handled. Relative "
+    "• Intent: how colours the printer can't reproduce are handled. Relative "
     "colorimetric (the default) keeps everything else accurate and is what the "
-    "out-of-gamut check relies on; Perceptual gently squeezes the whole image to fit.\n"
-    "• Simulate paper white — shows the paper's real, often slightly warm white "
+    "out-of-gamut check relies on; Perceptual gently squeezes the whole image "
+    "to fit.\n"
+    "• Simulate paper white: shows the paper's real, often slightly warm white "
     "instead of bright screen white, for a more honest preview.\n"
-    "• Monitor profile — set this to your display's own profile for a truer match; "
-    "left empty, the preview assumes a standard sRGB screen.\n\n"
-    "**Two honest caveats:** the preview is an approximation, not a fully colour-managed "
-    "proof, and it assumes an sRGB-like display unless you set a monitor profile. "
-    "Also, ArgyllCMS reads only ICC v2 profiles, so v4 profiles (often from "
-    "i1Profiler) can't be used here — open those in the Profile info tool instead."
+    "• Monitor profile: set this to your display's own profile for a truer "
+    "match; left empty, the preview assumes a standard sRGB screen.\n\n"
+    "**Two honest caveats:** the preview is an approximation, not a fully "
+    "colour-managed proof, and it assumes an sRGB-like display unless you set a "
+    "monitor profile. Also, ArgyllCMS reads only ICC v2 profiles, so v4 "
+    "profiles (often from i1Profiler) can't be used here. Open those with Tools "
+    "▸ “Inspect a profile” instead."
 )
 
 
@@ -225,10 +229,11 @@ class SoftproofDialog(QDialog):
         root.addLayout(self._inner)
 
         self._body = QLabel(
-            tr("See roughly how a photo will look once it's printed on a particular "
-               "printer and paper — so you can catch problems before spending ink and "
-               "paper. Pick an image and your printer's ICC profile; the preview appears "
-               "on its own and updates as you change the options."), self)
+            tr("See roughly how a photo will look once it's printed on a "
+               "particular printer and paper, so you can catch problems before "
+               "spending ink and paper. Pick an image and your printer's ICC "
+               "profile; the preview appears on its own and updates as you "
+               "change the options."), self)
         self._body.setWordWrap(True)
         self._inner.addWidget(self._body)
         self._inner.addSpacing(8)   # breathing room before the Image: row
@@ -363,7 +368,7 @@ class SoftproofDialog(QDialog):
         test_row.setContentsMargins(0, 0, 0, 0)
         test_btn = QPushButton(tr("Use built-in test image"), self)
         test_btn.setToolTip(tr("Load the bundled PhotoDisc colour test image "
-                               "(Adobe RGB) — good for trying the soft-proof."))
+                               "(Adobe RGB), good for trying the soft-proof."))
         test_btn.clicked.connect(self._load_test_target)
         test_row.addWidget(test_btn)
         test_row.addStretch(1)
@@ -416,13 +421,17 @@ class SoftproofDialog(QDialog):
         grid.addWidget(self._source_combo, 0, 1)
         grid.addWidget(TooltipButton(
             tr("Soft-proof options"),
-            tr("Colour space — how the image's RGB numbers should be interpreted. "
-               "“Embedded” uses the profile stored in the image (falling back to sRGB if "
-               "there is none or it's ICC v4). Most web/phone images are sRGB.\n\n"
-               "Intent — how out-of-gamut colours are handled when mapping to the printer. "
-               "Relative colorimetric (recommended) keeps in-gamut colours exact and clips "
-               "the rest to the gamut boundary, which is what the out-of-gamut detection "
-               "relies on. Perceptual compresses the whole image to fit."),
+            tr("Colour space: how the image's RGB numbers should be "
+               "interpreted. “Embedded” uses the profile stored in the image "
+               "(falling back to sRGB if there is none or it's ICC v4). "
+               "Pictures from the web are nearly always sRGB. Phones differ: "
+               "iPhones save their pictures in Display P3, many other phones in "
+               "sRGB. So leave this on “Embedded” unless you know better.\n\n"
+               "Intent: how out-of-gamut colours are handled when mapping to "
+               "the printer. Relative colorimetric (recommended) keeps in-gamut "
+               "colours exact and clips the rest to the gamut boundary, which "
+               "is what the out-of-gamut detection relies on. Perceptual "
+               "compresses the whole image to fit."),
             self, min_width=520, color=self._pal()["accent"]), 0, 2)
 
         int_lbl = QLabel(tr("Intent:"), self)
@@ -442,7 +451,7 @@ class SoftproofDialog(QDialog):
         self._paper_white_cb = QCheckBox(tr("Simulate paper white"), self)
         self._paper_white_cb.setToolTip(
             tr("Render the preview with the paper's actual (often cream) white "
-               "instead of bright display white — a more realistic proof. The "
+               "instead of bright display white: a more realistic proof. The "
                "out-of-gamut figure is unaffected."))
         self._paper_white_cb.toggled.connect(self._on_paper_white_toggled)
         grid.addWidget(self._paper_white_cb, 2, 1)
@@ -572,7 +581,7 @@ class SoftproofDialog(QDialog):
         self._save_btn = QPushButton(tr("Save proof as…"), self)
         self._save_btn.setToolTip(
             tr("Save the soft-proof preview as an image (PNG, TIFF or JPEG). "
-               "Note: it's an approximate, non-colour-managed rendering — good "
+               "Note: it's an approximate, non-colour-managed rendering, good "
                "for illustration, not a colour-accurate file."))
         self._save_btn.setEnabled(False)
         self._save_btn.clicked.connect(self._on_save_proof)
@@ -891,9 +900,10 @@ class SoftproofDialog(QDialog):
     def _check_profile_version(self) -> None:
         if self._profile_path and is_v4(self._profile_path):
             self._banner.setText(tr(
-                "<b>This printer profile is ICC v4.</b> ArgyllCMS can only read v2 "
-                "profiles, so it can't be soft-proofed here. Open it in the "
-                "<b>Profile info</b> tool for details, or use a v2 profile."))
+                "<b>This printer profile is ICC v4.</b> ArgyllCMS can only read "
+                "v2 profiles, so it can't be soft-proofed here. Open it with "
+                "Tools ▸ <b>Inspect a profile</b> for details, or use a v2 "
+                "profile."))
             _wp = self._pal()
             self._banner.setStyleSheet(
                 f"QLabel {{ background: {_wp['warn_bg']}; color: {_wp['warn_fg']};"
