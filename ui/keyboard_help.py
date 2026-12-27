@@ -169,7 +169,7 @@ def _shortcuts() -> list[tuple[str, str]]:
         (f"{keys_for("tab_1")} … {keys_for("tab_5")}",
          tr("Go to a tab (1 Create Chart · 2 Print Chart · 3 Measure · "
             "4 Build Profile · 5 Check & Refine)")),
-        ("← / →", tr("Move between tabs (when the tab strip has focus — e.g. "
+        ("← / →", tr("Move between tabs (when the tab strip has focus, e.g. "
                      "right after {first}–{last})").format(
                          first=keys_for("tab_1"), last=keys_for("tab_5"))),
         (f"F1  ·  {keys_for("help_alt")}", tr("Open Help (this window)")),
@@ -186,11 +186,12 @@ def _shortcuts() -> list[tuple[str, str]]:
          tr("Simulate paper white in the chart preview: Tab from its "
             "indicator to the Paper white button, then Space")),
         (f"{keys_for("redo")}  ·  {keys_for("redo_alt")}",
-         tr("Redo — in the chart layout editor")),
+         tr("Redo (in the window “Edit / create chart patch set”)")),
         (keys_for("primary_action"),
          tr("Run the current tab's main action (Generate · Print · "
             "Measure · Build · Check)")),
-        (keys_for("undo"), tr("Undo — in the chart layout editor")),
+        (keys_for("undo"), tr("Undo (in the window “Edit / create chart patch "
+                              "set”)")),
     ]
 
 
@@ -208,9 +209,9 @@ def _modifier_note() -> str:
 
 def _measurement_note() -> str:
     return tr(
-        "While you are measuring a chart the keyboard drives the instrument "
-        "instead, so every shortcut above pauses until the measurement is "
-        "finished. These are the keys it listens for.")
+        "While you are measuring a chart, the keyboard drives the instrument, "
+        "and most of the shortcuts above wait until the measurement is "
+        "finished. These are the keys the measurement listens for.")
 
 
 #: Which reader a measurement key applies to. ChromIQ can read a chart with
@@ -233,16 +234,13 @@ def _reader_label(which: str) -> str:
 def _measurement_keys() -> list[tuple[str, str, str]]:
     """(keys, what-it-does, which reader) for the keys that drive a read."""
     return [
-        (tr("Instrument button  ·  {enter}  ·  any key").format(enter=_enter()),
+        (tr("Instrument button  ·  {enter}").format(enter=_enter()),
          tr("Start reading the strip or patch you have been asked for."),
          BOTH),
         (_enter(),
-         tr("At a warning — “this looks like the wrong strip”, “unexpected "
-            "colour response” — keep the reading anyway."),
-         BOTH),
-        (tr("Space  ·  R"),
-         tr("At a warning or a failure, throw the reading away and try the "
-            "same strip again. This is what the Retry button sends."),
+         tr("In a window that asks about a reading, for example because it "
+            "looks like the wrong strip: press the filled button. The window "
+            "says what each of its buttons does."),
          BOTH),
         (tr("Space  ·  {enter}").format(enter=_enter()),
          tr("CR30 only, while it is waiting for a patch: take the reading "
@@ -260,14 +258,10 @@ def _measurement_keys() -> list[tuple[str, str, str]]:
             "to the same move."),
          BOTH),
         ("←  ·  →",
-         tr("The same as B and F — one strip back or forward."),
+         tr("The same as B and F: one strip back or forward."),
          BOTH),
         ("N",
          tr("Jump to the next strip that has not been read yet."),
-         BOTH),
-        ("S",
-         tr("Skip the strip or patch that just failed and carry on with the "
-            "next one."),
          BOTH),
         # Knut #182 5965478577, Basti 5965500670: K calibrates between reads
         # on ChromIQ's engine, and does nothing at all on ArgyllCMS chartread.
@@ -278,7 +272,7 @@ def _measurement_keys() -> list[tuple[str, str, str]]:
             "ArgyllCMS chartread the key does nothing."),
          CHROMIQ),
         (tr("Click a strip in the preview"),
-         tr("Jump straight to that strip — handy for measuring one again. "
+         tr("Jump straight to that strip, for example to measure it again. "
             "Needs the ChromIQ engine, which can be told where to go."),
          CHROMIQ),
         ("D",
@@ -287,12 +281,9 @@ def _measurement_keys() -> list[tuple[str, str, str]]:
             "confirm first."),
          BOTH),
         (tr("Esc  ·  Q"),
-         tr("Give up — and the two engines differ here, which is worth "
-            "knowing before you press it. ArgyllCMS chartread throws away "
-            "everything you measured; the ChromIQ engine writes it out "
-            "first. If you want to keep your readings, press Stop instead of "
-            "Esc: Stop always offers to save them, whichever engine is "
-            "running."),
+         tr("End the measurement. Your readings are not thrown away without a "
+            "question: ChromIQ asks whether to keep them, or saves them. The "
+            "Stop button does the same."),
          BOTH),
     ]
 
@@ -344,5 +335,6 @@ def keyboard_shortcuts_html() -> str:
             f"<td valign='top'>{esc(_reader_label(which))}</td></tr>")
     parts.append("</table>")
     parts.append(
-        f"<p style='margin-top:12px'>{esc(tr('You can change which engine ChromIQ uses in Preferences → Beta.'))}</p>")
+        f"<p style='margin-top:12px'>{esc(tr("You can change which engine ChromIQ uses "
+                                             "in Preferences → Measurement."))}</p>")
     return "".join(parts)
