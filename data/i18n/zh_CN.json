@@ -1392,7 +1392,7 @@
  "Destination profile, your printer profile:": "目标配置文件——你的打印机配置文件:",
  "Destination viewing (-d):": "目标观看条件 (-d):",
  "Detailed": "详细",
- "Detailed data per measurement": "每次运行的详细数据",
+ "Detailed data per measurement": "每次测量的详细数据",
  "Detect automatically": "自动检测",
  "Device": "设备",
  "Device Manager's <b>Roll Back Driver</b> will not help here — it is greyed out for a device that never had a driver to roll back to.": "设备管理器里的<b>回退驱动程序</b>在这里没有用——对于从未装过驱动的设备，这一项是灰色的。",
