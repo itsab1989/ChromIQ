@@ -268,14 +268,14 @@ parameters:
 
         **Retícula BCC (-i, -I):** una rejilla regular con un punto más en el centro de cada celda. Muy uniforme y rápida; el número de parches puede diferir en unos pocos del que has pedido.
       labels:
-        - "OFPS — optimizado (recomendado)"
+        - "OFPS: optimizado (recomendado)"
         - "Incremental Far Point (-t)"
-        - "Aleatoria — dispositivo (-r)"
-        - "Aleatoria — perceptual (-R)"
-        - "Cuasialeatoria — dispositivo (-q)"
-        - "Cuasialeatoria — perceptual (-Q)"
-        - "Retícula BCC — dispositivo (-i)"
-        - "Retícula BCC — perceptual (-I)"
+        - "Aleatoria: dispositivo (-r)"
+        - "Aleatoria: perceptual (-R)"
+        - "Cuasialeatoria: dispositivo (-q)"
+        - "Cuasialeatoria: perceptual (-Q)"
+        - "Retícula BCC: dispositivo (-i)"
+        - "Retícula BCC: perceptual (-I)"
     "-A":
       name: "Adaptación OFPS"
       tooltip_title: "Adaptación OFPS (-A)"
@@ -349,7 +349,7 @@ parameters:
 
         • **i1Pro 3 Plus:** funciona igual, pero mira un área mayor y necesita parches más grandes. En una página cabe solo alrededor de una quinta parte de los parches que caben con el i1Pro.
 
-        • **ColorMunki / i1Studio / ColorChecker Studio:** también lee tiras enteras. Sus parches son grandes, así que caben pocos en una página. Con un riel de medición (una guía que mantiene el instrumento sobre la tira) puedes meter más o menos el doble, consulta Double density.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** también lee tiras enteras. Sus parches son grandes, así que caben pocos en una página. Con un riel de medición (una guía que mantiene el instrumento sobre la tira) puedes meter más o menos el doble, consulta «Densidad doble».
 
         • **SpectroScan:** una mesa con motor que va por sí sola a cada parche. Los parches pueden ser pequeños, y caben muchos en una página.
 
@@ -367,8 +367,8 @@ parameters:
         - "Familia i1iSis"
         - "Barbieri Spectro 100xy"
     "-h":
-      name: "Double density"
-      tooltip_title: "Double density (-h)"
+      name: "Densidad doble"
+      tooltip_title: "Densidad doble (-h)"
       tooltip_body: |
         Lo que hace esta opción depende de tu instrumento.
 
@@ -431,8 +431,8 @@ parameters:
 
         **8 bits o 16 bits:** con 8 bits, cada canal de color se guarda en 256 pasos, y eso lo acepta cualquier programa y cualquier controlador. Con 16 bits los pasos son mucho más finos, y el archivo es el doble de grande antes de comprimirlo. Elige 16 bits solo si el programa desde el que imprimes transmite de verdad imágenes de 16 bits. Si no, no ganas nada.
     "-L":
-      name: "Suprimir borde de pinza izq."
-      tooltip_title: "Suprimir borde de pinza izquierdo (-L)"
+      name: "Sin borde de pinza izq."
+      tooltip_title: "Sin borde de pinza izquierdo (-L)"
       tooltip_body: |
         Deja fuera el borde vacío que ArgyllCMS mantiene libre en el lado izquierdo de la hoja para la familia i1Pro. Ese borde está pensado para un soporte de cartas cuya pinza sujeta ahí el papel.
 
