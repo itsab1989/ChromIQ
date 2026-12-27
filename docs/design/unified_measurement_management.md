@@ -13775,7 +13775,7 @@ With one attempt (no automatic retries) the first paragraph reads:
 >
 > The dual scan is switched on (Preferences > Beta), so the table reads every row twice, as i1Profiler does: first forward with the lamp, then straight back over the same row with the UV light. ChromIQ works out M1 and M2 from the two passes and keeps M0 as well. Build Profile starts at {chosen}, the condition chosen in the filter row. The calibration also reads the white tile with the UV light, so keep the white tile clean and uncovered.
 >
-> One table owner has read a whole chart of 528 patches this way. Every command it sends to
+> One table owner has read a whole chart of 528 patches this way. Every command ChromIQ sends to
 > the table and to the i1Pro 2 was recorded from i1Profiler on a volunteer's table, and
 > ChromIQ keeps every reading of both passes in this measurement's folder so that it can be
 > checked. A row whose second pass does not match its first is offered to you again, as a row or patch by patch.

@@ -17840,7 +17840,7 @@ M_I1IO_DRIVE_DUAL_ROWS = _m(
     "reads the white tile with the UV light, so keep the white tile clean and "
     "uncovered.\n\n"
     "One table owner has read a whole chart of 528 patches this way. Every "
-    "command it sends to the table and to the i1Pro 2 was recorded from "
+    "command ChromIQ sends to the table and to the i1Pro 2 was recorded from "
     "i1Profiler on a volunteer's table, and ChromIQ keeps every reading of "
     "both passes in this measurement's folder so that it can be checked. A "
     "row whose second pass does not match its first is offered to you again, "

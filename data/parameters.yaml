@@ -534,7 +534,7 @@ parameters:
 
         • **i1Pro / i1Pro 2 / i1Pro 3:** you guide it by hand along a strip, and it reads all patches of the strip on the way.
 
-        • **i1Pro 3 Plus:** works the same way, but looks at a larger area and needs larger patches. Only about a fifth as many fit on a page.
+        • **i1Pro 3 Plus:** works the same way, but looks at a larger area and needs larger patches. Only about a fifth as many patches as for an i1Pro fit on a page.
 
         • **ColorMunki / i1Studio / ColorChecker Studio:** also reads whole strips. Its patches are large, so few fit on a page. With a measuring rig (a guide that holds the instrument on the strip) you can fit about twice as many, see Double Density.
 
@@ -668,7 +668,7 @@ parameters:
 
         **Larger, for example 1.2 to 1.5:** when patches are often misread, or on rough paper, canvas and fabric, where a larger area gives a steadier reading. Fewer patches fit on a page.
 
-        **Smaller:** more patches fit on a page, but it becomes harder for the instrument to tell one from the next, and you have to guide it more exactly. If strips are then refused, go back and print the chart again.
+        **Smaller:** more patches fit on a page, but it becomes harder for the instrument to tell one from the next, and you have to guide it more exactly. If strips are then refused, go back to a larger size and print the chart again.
 
         With an unusual value ChromIQ has to work out the patch count by trying, so the preview can take a moment longer.
 

@@ -7843,7 +7843,7 @@ class TabChart(QWidget):
                "a strip, and it reads all patches of the strip on the way.\n\n"
                "• **i1Pro 3 Plus:** works the same way, but looks at a "
                "larger area and needs larger patches. Only about a fifth as "
-               "many fit on a page.\n\n"
+               "many patches as for an i1Pro fit on a page.\n\n"
                "• **ColorMunki / i1Studio / ColorChecker Studio:** also "
                "reads whole strips. Its patches are large, so few fit on a "
                "page. With a measuring rig (a guide that holds the "
