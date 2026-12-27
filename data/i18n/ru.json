@@ -575,12 +575,6 @@
    "many": "Заголовок самого файла заявляет {b} показаний, что не совпадает с {c}, которые в нём есть, — так что файл может быть не только несоответствующим, но и повреждённым.",
    "one": "Заголовок самого файла заявляет {b} показание, что не совпадает с {c}, которые в нём есть, — так что файл может быть не только несоответствующим, но и повреждённым."
   },
-  "The layout added {n} paper-white patches to fill the last strip — instruments read whole strips, and printtarg does the same. They are measured like any other patch.": {
-   "count": "n",
-   "few": "Раскладка добавила {n} патча цвета белой бумаги, чтобы заполнить последнюю полосу — приборы читают целые полосы, и printtarg делает то же самое. Они измеряются как любые другие патчи.",
-   "many": "Раскладка добавила {n} патчей цвета белой бумаги, чтобы заполнить последнюю полосу — приборы читают целые полосы, и printtarg делает то же самое. Они измеряются как любые другие патчи.",
-   "one": "Раскладка добавила {n} патч цвета белой бумаги, чтобы заполнить последнюю полосу — приборы читают целые полосы, и printtarg делает то же самое. Они измеряются как любые другие патчи."
-  },
   "The measurement file holds one reading, and the chart ({stem}.ti2) describes {a} patches. {extra}\n\nChromIQ cannot tell which of the two is the wrong one. A measurement can be cut short by an interrupted session, and a chart can be replaced or edited outside ChromIQ — both look the same from here.\n\nWhat each button does:\n\n•  Measure anyway — starts a fresh measurement. The safe choice if this chart is the one you printed: the existing measurement is moved to the run's “old” folder and nothing is lost.\n\n•  Cancel — stops here so you can look at the files first. The run is at {path}. This run's “chart” folder holds the copy of the chart that was stored when it was last measured, and “Restore Used Chart” puts that copy back. There is exactly one; ChromIQ does not keep earlier versions of a chart.\n\nResuming is not offered here, because resuming into a mismatch would write readings against patch positions that may not be the ones on your paper.": {
    "count": "a",
    "few": "В файле измерения одно показание, а мишень ({stem}.ti2) описывает {a} патча. {extra}\n\nChromIQ не может определить, что из двух неверно. Измерение может оборваться из-за прерванного сеанса, а мишень — быть заменена или отредактирована вне ChromIQ; отсюда и то и другое выглядит одинаково.\n\nЧто делает каждая кнопка:\n\n•  Всё равно измерить — начинает новое измерение. Безопасный выбор, если это та мишень, которую вы напечатали: существующее измерение перемещается в папку «old» этого запуска, и ничего не теряется.\n\n•  Отмена — останавливает здесь, чтобы вы сначала посмотрели файлы. Запуск лежит в {path}. В папке «chart» этого запуска находится копия мишени, сохранённая при последнем измерении, и «Вернуть использованную мишень» возвращает эту копию. Она ровно одна; более ранних версий мишени ChromIQ не хранит.\n\nПродолжение здесь не предлагается, потому что продолжение при несоответствии записывало бы показания к тем позициям патчей, которых на вашей бумаге может и не быть.",
@@ -1264,6 +1258,12 @@
    "few": "Это чтение было слишком быстрым, чтобы прибор успел собрать нужное. Цельтесь минимум в {ms} мс на каждый патч: это {n} показания на патч, заданные для этого прибора в «Настройки → Измерение», при частоте {hz} Гц.",
    "many": "Это чтение было слишком быстрым, чтобы прибор успел собрать нужное. Цельтесь минимум в {ms} мс на каждый патч: это {n} показаний на патч, заданные для этого прибора в «Настройки → Измерение», при частоте {hz} Гц.",
    "one": "Это чтение было слишком быстрым, чтобы прибор успел собрать нужное. Цельтесь минимум в {ms} мс на каждый патч: это {n} показание на патч, заданное для этого прибора в «Настройки → Измерение», при частоте {hz} Гц."
+  },
+  "The layout added {n} paper-white patches to fill the last strip: instruments read whole strips, and printtarg does the same. They are measured like any other patch.": {
+   "count": "n",
+   "few": "Раскладка добавила {n} патча цвета белой бумаги, чтобы заполнить последнюю полосу — приборы читают целые полосы, и printtarg делает то же самое. Они измеряются как любые другие патчи.",
+   "many": "Раскладка добавила {n} патчей цвета белой бумаги, чтобы заполнить последнюю полосу — приборы читают целые полосы, и printtarg делает то же самое. Они измеряются как любые другие патчи.",
+   "one": "Раскладка добавила {n} патч цвета белой бумаги, чтобы заполнить последнюю полосу — приборы читают целые полосы, и printtarg делает то же самое. Они измеряются как любые другие патчи."
   }
  },
  "A CR30 chart is always laid out by the ChromIQ layout engine, so this stays on while the CR30 is the instrument.": "Мишень для CR30 всегда раскладывается движком раскладки ChromIQ, поэтому эта опция остаётся включённой, пока выбран прибор CR30.",

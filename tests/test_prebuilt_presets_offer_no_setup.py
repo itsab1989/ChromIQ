@@ -95,7 +95,7 @@ def test_the_tooltip_does_not_say_the_list_is_empty_while_built_ins_fill_it(qapp
     tip = next(k for k in _english_keys()
                if k.startswith("Loads the choices on this window"))
     assert "stays empty" not in tip, tip
-    assert "built-in ones, marked ★" in tip, tip
+    assert "built-in ones are marked ★" in " ".join(tip.split()), tip
     listed = _NewChartDialog._available_preset_recipes(
         type("S", (), {"_settings": None})())
     assert any(n.startswith("★ ") for n in listed), (

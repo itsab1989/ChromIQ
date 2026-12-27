@@ -105,8 +105,8 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
     ]),
     (tr("Print a chart"), [
         tr("Print Chart ▸ “Print All Pages” or “Print Current Page”."),
-        tr("Print the page TIFF files from another program. That program must "
-           "not change the colours or the size: no profile, no scaling."),
+        tr("Print the page TIFF files from another program, with no profile and "
+           "no scaling."),
     ]),
     (tr("Print a verification chart through your profile"), [
         # Shipped in 4.0.0 (feature A) — moved here from the
@@ -170,9 +170,8 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
     ]),
     (tr("Rename"), [
         tr("The project can be renamed until its profile is built, and its "
-           "files follow. After that you copy the project to a new name. A run "
-           "or a verification date cannot be renamed: their number and their "
-           "date are what identify them."),
+           "files follow. A run or a verification date cannot: their number and "
+           "their date are what identify them."),
     ]),
     (tr("Recover something"), [
         tr("The run's “old” folder holds whatever a Replace or a re-generation "
@@ -207,10 +206,8 @@ CANNOT_ROWS: "list[tuple[str, str]]" = [
         "says so before you confirm. What a Replace displaced is still in "
         "“old”.").format(trash=trash_name())),
     (tr("Compare two runs or two profiles side by side"),
-     tr("One measurement report can cover several runs, with their figures in "
-        "the same tables and graphs. The 3D viewer compares the colour range of "
-        "two profiles (“Compare with”). A view that puts two whole runs side by "
-        "side is a possible future improvement.")),
+     tr("One measurement report can cover both runs, and the 3D viewer both "
+        "profiles. A possible future improvement.")),
 ]
 
 

@@ -15111,9 +15111,9 @@ class MeasurementReportDialog(QDialog):
                 "This report compares what the instrument measured against the "
                 "chart's design colours (the reference values the chart was "
                 "built from). Most numbers are colour differences in ΔE00: 0 is "
-                "a perfect match, below about 1 you cannot see a difference, 2 "
-                "to 4 is visible side by side, and above 6 is obvious. The "
-                "others name their own unit: ΔCh for a colour cast, ΔL* for a "
+                "a perfect match, a difference below about 1 is invisible, 2 to "
+                "4 is visible side by side, and above 6 is obvious. The others "
+                "name their own unit: ΔCh for a colour cast, ΔL* for a "
                 "lightness difference, L* for a lightness.")) + "</p>"
             # **ONE LIST, AND EVERY NAME IN IT IS A REAL METRIC'S OWN NAME
             # (B8-592).** Knut, 2026-09-20: *"The report text section 'How to

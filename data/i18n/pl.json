@@ -623,12 +623,6 @@
    "many": "Nagłówek samego pliku deklaruje {b} odczytów, co nie zgadza się z {c}, które faktycznie zawiera — więc plik może być nie tylko niedopasowany, ale i uszkodzony.",
    "one": "Nagłówek samego pliku deklaruje {b} odczyt, co nie zgadza się z {c}, które faktycznie zawiera — więc plik może być nie tylko niedopasowany, ale i uszkodzony."
   },
-  "The layout added {n} paper-white patches to fill the last strip — instruments read whole strips, and printtarg does the same. They are measured like any other patch.": {
-   "count": "n",
-   "few": "Układ dodał {n} pola w kolorze bieli papieru, aby wypełnić ostatni pasek — przyrządy odczytują całe paski, a printtarg robi to samo. Są mierzone jak każde inne pole.",
-   "many": "Układ dodał {n} pól w kolorze bieli papieru, aby wypełnić ostatni pasek — przyrządy odczytują całe paski, a printtarg robi to samo. Są mierzone jak każde inne pole.",
-   "one": "Układ dodał {n} pole w kolorze bieli papieru, aby wypełnić ostatni pasek — przyrządy odczytują całe paski, a printtarg robi to samo. Są mierzone jak każde inne pole."
-  },
   "The measurement file holds one reading, and the chart ({stem}.ti2) describes {a} patches. {extra}\n\nChromIQ cannot tell which of the two is the wrong one. A measurement can be cut short by an interrupted session, and a chart can be replaced or edited outside ChromIQ — both look the same from here.\n\nWhat each button does:\n\n•  Measure anyway — starts a fresh measurement. The safe choice if this chart is the one you printed: the existing measurement is moved to the run's “old” folder and nothing is lost.\n\n•  Cancel — stops here so you can look at the files first. The run is at {path}. This run's “chart” folder holds the copy of the chart that was stored when it was last measured, and “Restore Used Chart” puts that copy back. There is exactly one; ChromIQ does not keep earlier versions of a chart.\n\nResuming is not offered here, because resuming into a mismatch would write readings against patch positions that may not be the ones on your paper.": {
    "count": "a",
    "few": "Plik pomiaru zawiera jeden odczyt, a wzorzec ({stem}.ti2) opisuje {a} pola. {extra}\n\nChromIQ nie potrafi rozstrzygnąć, które z tych dwóch jest błędne. Pomiar może zostać ucięty przez przerwaną sesję, a wzorzec może zostać zastąpiony albo zmieniony poza ChromIQ — stąd oba wyglądają tak samo.\n\nCo robi każdy z przycisków:\n\n•  Zmierz mimo to — rozpoczyna świeży pomiar. Bezpieczny wybór, jeśli to właśnie ten wzorzec wydrukowano: istniejący pomiar trafi do folderu „old” tego przebiegu i nic nie przepadnie.\n\n•  Anuluj — zatrzymuje się tutaj, aby można było najpierw zajrzeć do plików. Przebieg jest w {path}. Folder „chart” tego przebiegu zawiera kopię wzorca zapisaną, gdy był ostatnio mierzony, a „Przywróć użyty wzorzec” przywraca tę kopię. Jest dokładnie jedna; ChromIQ nie przechowuje wcześniejszych wersji wzorca.\n\nWznowienie nie jest tu oferowane, bo wznowienie przy niezgodności zapisywałoby odczyty względem położeń pól, które mogą nie być tymi na Twoim papierze.",
@@ -1270,6 +1264,12 @@
    "few": "Ten odczyt był zbyt szybki, aby przyrząd zebrał to, czego potrzebuje. Celuj w co najmniej {ms} ms na każde pole: to {n} odczyty na pole ustawione dla tego przyrządu w Preferencje → Pomiar, przy częstotliwości {hz} Hz.",
    "many": "Ten odczyt był zbyt szybki, aby przyrząd zebrał to, czego potrzebuje. Celuj w co najmniej {ms} ms na każde pole: to {n} odczytów na pole ustawionych dla tego przyrządu w Preferencje → Pomiar, przy częstotliwości {hz} Hz.",
    "one": "Ten odczyt był zbyt szybki, aby przyrząd zebrał to, czego potrzebuje. Celuj w co najmniej {ms} ms na każde pole: to {n} odczyt na pole ustawiony dla tego przyrządu w Preferencje → Pomiar, przy częstotliwości {hz} Hz."
+  },
+  "The layout added {n} paper-white patches to fill the last strip: instruments read whole strips, and printtarg does the same. They are measured like any other patch.": {
+   "count": "n",
+   "few": "Układ dodał {n} pola w kolorze bieli papieru, aby wypełnić ostatni pasek – przyrządy odczytują całe paski, a printtarg robi to samo. Są mierzone jak każde inne pole.",
+   "many": "Układ dodał {n} pól w kolorze bieli papieru, aby wypełnić ostatni pasek – przyrządy odczytują całe paski, a printtarg robi to samo. Są mierzone jak każde inne pole.",
+   "one": "Układ dodał {n} pole w kolorze bieli papieru, aby wypełnić ostatni pasek – przyrządy odczytują całe paski, a printtarg robi to samo. Są mierzone jak każde inne pole."
   }
  },
  "A CR30 chart is always laid out by the ChromIQ layout engine, so this stays on while the CR30 is the instrument.": "Wzorzec dla CR30 zawsze układa silnik układu ChromIQ, więc ta opcja pozostaje włączona, dopóki przyrządem jest CR30.",
