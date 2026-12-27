@@ -35071,10 +35071,14 @@ class TabChart(QWidget):
                 # says, so a panel edit on the CR30 unticked counts.
                 parts["engine_on"] = bool(
                     self._settings.get("use_chromiq_layout_engine", False))
-                rec = self._manual_layout_panel.get_recipe()
+                # As a build takes it: a label style nobody chose here is
+                # Preferences' (`apply_indicator_style`), so choosing one
+                # counts even where the box already showed that value.
+                rec = self._current_layout_recipe()
                 if rec is not None:
-                    # Without the marks of who chose a value: no build reads
-                    # them, and loading the same values back can move them.
+                    # Then without the marks of who chose a value: no build
+                    # reads them after this step, and loading the same values
+                    # back can move them.
                     parts["recipe"] = {
                         k: v for k, v in rec.to_dict().items()
                         if k not in _NOT_IN_THE_BUILD or k.startswith("seed")}

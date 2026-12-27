@@ -296,3 +296,24 @@ def test_who_chose_a_value_is_not_part_of_the_chart(tab, tmp_path):
     panel.set_recipe(replace(after, margin_top=after.margin_top + 3.0))
     tab._refresh_unapplied_warning()
     assert _showing(tab)
+
+
+def test_a_label_style_that_changes_the_sheet_is_a_change(tab, tmp_path):
+    """Preferences say Bold and the layout has no label style of its own, so the
+    chart is bold. Bold clicked off: the next chart would not be, while the
+    panel's own value was "off" all along and only the mark moved."""
+    from dataclasses import replace
+    _give_it_a_chart(tab, tmp_path)
+    tab._settings.set("strip_indicator_bold", True)
+    panel = tab._manual_layout_panel
+    panel.set_recipe(replace(panel.get_recipe(), indicator_bold=False,
+                             label_style_explicit=False))
+    assert tab._current_layout_recipe().indicator_bold is True
+    tab._mark_settings_applied()
+    assert not _showing(tab)
+
+    panel.set_recipe(replace(panel.get_recipe(), indicator_bold=False,
+                             label_style_explicit=True))
+    assert tab._current_layout_recipe().indicator_bold is False
+    tab._refresh_unapplied_warning()
+    assert _showing(tab)
