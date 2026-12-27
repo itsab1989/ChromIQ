@@ -4,7 +4,7 @@ import ast
 from pathlib import Path
 
 import pytest
-from PyQt6.QtWidgets import QApplication, QCheckBox
+from PyQt6.QtWidgets import QApplication, QCheckBox, QScrollArea
 
 from tests.test_every_tool_window_ticks_in_its_accent import (MODES, _accent,
                                                               _painted, _wear)
@@ -73,7 +73,10 @@ def _too_wide(dlg) -> int:
     app = QApplication.instance()
     for _ in range(4):
         app.processEvents()
-    scroll = dlg._controls_scroll
+    # the options' scroll area: the one that holds the device choice
+    scroll = next(a for a in dlg.findChildren(QScrollArea)
+                  if a.widget() is not None
+                  and a.widget().isAncestorOf(dlg._device_type))
     return scroll.widget().minimumSizeHint().width() - scroll.viewport().width()
 
 
