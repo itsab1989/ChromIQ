@@ -877,6 +877,10 @@ something) and §4c D-4 (a default is not an answer). No rule is changed.
   chart restored. The other way round, someone who set Manual to exactly
   another chart's layout, went back to Guided and did not generate, gets the
   chart's layout.
+* **A change in Guided.** While Guided is open on a chart it made, its own
+  controls (pages, paper, refinement profile and so on) raise the warning too,
+  and it goes when the value is put back. Before, only the instrument did,
+  through Manual's panel; pages and paper showed it only by the fault above.
 * **"Auto" patch count after a calibration.** On the way from a calibration to
   a run the main window loads the run while the calibration still holds the
   Auto boxes off. The tab's handler then no longer writes that into the run.

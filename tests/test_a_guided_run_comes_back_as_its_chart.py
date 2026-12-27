@@ -250,3 +250,40 @@ def test_the_runs_own_refinement_profile_is_known_after_a_move():
     assert not own["targen-c"]("/new/P/runs/run3/preconditioning.icc")
     assert not own["targen-c"]("/elsewhere/mine.icc")
     assert not own["targen-c"]("")
+
+
+@pytest.mark.parametrize("visited", [False, True])
+@pytest.mark.parametrize("what", ["pages", "paper", "instrument"])
+def test_a_change_in_guided_shows_the_line_and_taking_it_back_hides_it(
+        win, qapp, qtbot, what, visited):  # noqa: F811
+    tc, first, other, _panel = _two_runs(win, qapp, qtbot, "i1", "CM")
+    if visited:
+        _go(win, qapp, qtbot, other)
+        _go(win, qapp, qtbot, first)
+    tc._switch_mode("guided")
+    _pump(qapp, qtbot)
+    assert tc._unapplied_lbl.isHidden()
+
+    def put(new):
+        if what == "pages":
+            was = tc._pages_spin.value()
+            tc._pages_spin.setValue(new or 4)
+        else:
+            box = {"paper": tc._paper_combo, "instrument": tc._instr_combo}[what]
+            was = box.currentIndex()
+            box.setCurrentIndex(new if new is not None else
+                                (was + 1 if what == "paper"
+                                 else box.findData("CM")))
+        _pump(qapp, qtbot, 600)
+        return was
+    was = put(None)
+    assert not tc._unapplied_lbl.isHidden()
+    _print_chart_and_back(win, qapp, qtbot)
+    assert not tc._unapplied_lbl.isHidden()
+    if what == "pages":
+        tc._switch_mode("manual")
+        tc._switch_mode("guided")
+        assert not tc._unapplied_lbl.isHidden()     # opening Manual builds nothing
+    if what != "instrument":        # (an instrument brings its own page count)
+        put(was)
+        assert tc._unapplied_lbl.isHidden()

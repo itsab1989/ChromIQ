@@ -13033,7 +13033,7 @@ class TabChart(QWidget):
                                         unchecked=made is None)
         if was_applied:
             # binding is not an edit: the panel still describes the chart
-            self._mark_settings_applied()
+            self._mark_settings_applied(guided=False)
 
     def _release_patch_set_wait(self, q: dict) -> None:
         self.unsetCursor()
@@ -13276,7 +13276,7 @@ class TabChart(QWidget):
                     # Switching module is not a chart edit and must not raise
                     # the notice; the branch below carries what the user
                     # changed, and there it must.
-                    self._mark_settings_applied()
+                    self._mark_settings_applied(guided=False)
                 elif not (mode == "manual"
                           and self._manual_has_the_guided_chart()):
                     # (while Manual has the chart on screen from Guided, a
@@ -13297,6 +13297,7 @@ class TabChart(QWidget):
         # each predictor is guarded by active mode, so the just-hidden one stops
         # updating and the newly-shown one takes over.
         self._sync_gamut_pages_enabled()
+        self._refresh_unapplied_warning()
         if mode == "guided":
             self._update_patch_count()
             # Guided takes no pattern from the panel, so a refused Manual
@@ -13865,20 +13866,30 @@ class TabChart(QWidget):
         except (OSError, ValueError, AttributeError, TypeError):
             return {}
 
-    def _shown_guided_seed(self) -> "int | None":
-        """The shuffle of the chart on screen when Guided made it."""
+    def _shown_guided_chart(self) -> "tuple[bool, int | None]":
+        """Whether Guided made the chart on screen, and its shuffle."""
         ti2 = vars(self).get("_shown_chart_ti2")
         if ti2 is None:
-            return None
+            return False, None
         key = (str(ti2), vars(self).get("_shown_chart_stamp"))
         held = vars(self).get("_guided_seed_of")
         if held is None or held[0] != key:
             from workflow.guided_panel import made_in_guided
             layout = self._layout_record(ti2)
-            seed = layout.get("seed") if made_in_guided(layout) else None
-            held = (key, seed if isinstance(seed, int) else None)
+            made = made_in_guided(layout)
+            seed = layout.get("seed") if made else None
+            held = (key, (made, seed if isinstance(seed, int) else None))
             self._guided_seed_of = held
         return held[1]
+
+    def _guided_values_moved(self) -> bool:
+        """Whether Guided is open on a chart it made and one of its own
+        controls (pages, paper, refinement profile, ...) was changed since.
+        None of them is part of `_chart_settings_fingerprint`."""
+        was = vars(self).get("_applied_guided")
+        return (was is not None and self._mode_name() == "guided"
+                and self._shown_guided_chart()[0]
+                and self._shared_get("guided") != was)
 
     def _with_the_guided_charts_layout(self, ui_state: dict, rows: dict,
                                        store) -> dict:
@@ -21677,6 +21688,9 @@ class TabChart(QWidget):
         return " · ".join(bits)
 
     def _update_patch_count(self) -> None:
+        _line = getattr(self, "_refresh_unapplied_warning", None)
+        if _line is not None:           # Guided's controls end here (liftable)
+            _line()
         instr  = self._instr_combo.currentData() or "i1"
         paper  = self._paper_combo.currentData() or "A4"
         dd     = self._dd_check.isChecked()
@@ -28894,7 +28908,7 @@ class TabChart(QWidget):
             self._show_loaded_page_count(list(tiffs), Path(ti2))
             self._settle_live_preview()
             if agreed:
-                self._mark_settings_applied()
+                self._mark_settings_applied(guided=False)
         self.chart_finished.emit(list(tiffs), ti2, False)
 
     def _show_restored_chart_after_a_stop(self) -> None:
@@ -35263,7 +35277,7 @@ class TabChart(QWidget):
                     if parts["recipe"].get("seed") is None:
                         # Guided draws its own shuffle: a seed left open and
                         # the one it drew say the same chart
-                        drawn = self._shown_guided_seed()
+                        drawn = self._shown_guided_chart()[1]
                         if drawn is not None:
                             parts["recipe"].update(seed=drawn,
                                                    seed_fixed=True)
@@ -35313,7 +35327,7 @@ class TabChart(QWidget):
         # change that sheet. The red "press Generate Chart" sentence above is
         # what says the boxes are ahead of it.
 
-    def _mark_settings_applied(self) -> None:
+    def _mark_settings_applied(self, *, guided: bool = True) -> None:
         """The panel now describes the chart this target holds, so nothing is
         pending.
 
@@ -35329,8 +35343,13 @@ class TabChart(QWidget):
         A preset, a `.ti1`/`.ti2` load and Reset to preset deliberately do NOT
         call this: they fill the panel with something the run's chart does not
         hold, which is exactly the state §2.2 asks to be shown.
+
+        ``guided=False``: Manual's side only; a change waiting in Guided's own
+        controls goes on waiting.
         """
         self._applied_sig = self._chart_settings_fingerprint()
+        if guided or vars(self).get("_applied_guided") is None:
+            self._applied_guided = self._shared_get("guided")
         self._refresh_unapplied_warning()
 
     def _target_holds_a_chart(self) -> bool:
@@ -35358,7 +35377,8 @@ class TabChart(QWidget):
             pending = (base is not None
                        and self._target_holds_a_chart()
                        and not self._chart_build_in_flight()
-                       and self._chart_settings_fingerprint() != base)
+                       and (self._chart_settings_fingerprint() != base
+                            or self._guided_values_moved()))
             # `isHidden`, not `isVisible`: a widget whose window is not on
             # screen yet reports invisible however it was set, so a test (and
             # the first paint) would read the wrong state from it.
