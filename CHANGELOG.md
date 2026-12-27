@@ -19,6 +19,9 @@
 - **Verify against reference, with your profile chosen:** the ΔE could come out much too high or too low. ArgyllCMS counted some colours that your printer cannot print and left out others that it can. This happened with "List worst patches first", which is on by default, and for the worst 10% and the best 90% always. The numbers now cover exactly the patches in the list. If you used your profile in this check before, run it once more. Without a profile the numbers were right.
   - When the profile cannot print any of the reference colours, ChromIQ now says so. It used to tell you to check the patches.
 - **Calibration:** when you switched to the calibration, the log called its chart a profiling chart.
+- **Create Chart:** after a chart made in GUIDED, "Save as Defaults" or a changed row in Preferences > Instrument Limits could bring up the red line although nothing had changed for this chart.
+- **New patch set:** with CMYK and extra inks, part of the options was hidden behind a sideways scroll bar. The window is now wide enough.
+- **Update window** and the question about the measurement condition of a CxF file: tick, choice and main button now have the colour of their window.
 
 ## v4.3.131
 
