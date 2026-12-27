@@ -174,7 +174,7 @@ _FULL_LOG = (
     "  Worst 10% errors (CIEDE2000): peak = 3.040000, avg = 3.040000\n"
     "  Best  90% errors (CIEDE2000): peak = 0.530000, avg = 0.530000\n"
     "  avg err X  1.0, Y  1.0, Z  1.0\n"
-    "  avg err L* -1.750000, a* 0.150000, b* -0.150000\n"
+    "  avg err L* 1.750000, a* 0.150000, b* 0.150000\n"
 )
 
 
@@ -183,7 +183,7 @@ def test_parse_full_patch_triples_and_extras():
     assert res.avg_de == pytest.approx(1.785)
     assert res.worst10_avg == pytest.approx(3.04)
     assert res.best90_avg == pytest.approx(0.53)
-    assert (res.comp_l, res.comp_a, res.comp_b) == pytest.approx((-1.75, 0.15, -0.15))
+    assert (res.comp_l, res.comp_a, res.comp_b) == pytest.approx((1.75, 0.15, 0.15))
     # full per-patch triples captured
     assert len(res.patches) == 2
     assert res.patches[0].target == pytest.approx((100.0, 0.0, 0.0))
@@ -220,21 +220,62 @@ def test_interpret_no_result():
     assert "did not return a result" in interpret(ColverifyRunner(None).parse_results(""))
 
 
-def test_interpret_flags_lightness_lean():
-    res = ColverifyRunner(None).parse_results(_FULL_LOG)
-    text = interpret(res)
-    assert "Average ΔE 1.78" in text
-    assert "lightness" in text.lower()
-    assert "darker" in text  # comp_l is negative → print came out darker
+def _log_of(*pairs):
+    """What colverify prints for (reference, measured) pairs: its component
+    means are ABSOLUTE (colverify.c, fabs), so they carry no direction."""
+    rows, n = [], len(pairs)
+    for k, (r, m) in enumerate(pairs, 1):
+        de = sum((a - b) ** 2 for a, b in zip(r, m)) ** 0.5
+        rows.append("%d: %f %f %f <=> %f %f %f  de %f" % (k, *r, *m, de))
+    mean = [sum(abs(m[c] - r[c]) for r, m in pairs) / n for c in range(3)]
+    return "\n".join(["Verify results:", *rows,
+                      "  Total errors (CIEDE2000):     peak = 9.0, avg = 3.0",
+                      "  avg err L* %f, a* %f, b* %f" % tuple(mean)]) + "\n"
+
+
+def _said(*pairs):
+    return interpret(ColverifyRunner(None).parse_results(_log_of(*pairs)))
+
+
+def _moved(dl, da=0.0, db=0.0):
+    return [((L, 1.0, -2.0), (L + dl, 1.0 + da, -2.0 + db)) for L in (30.0, 50.0, 70.0)]
+
+
+def test_interpret_says_darker_for_a_darker_print():
+    """Until 4.3.131 every print was called lighter: colverify's own mean was
+    read as if it had a sign."""
+    text = _said(*_moved(-3.4, 0.2))
+    assert "darker than the reference (ΔL* -3.4)" in text
+    assert "lighter" not in text
+
+
+def test_interpret_says_lighter_for_a_lighter_print():
+    text = _said(*_moved(3.4, 0.2))
+    assert "lighter than the reference (ΔL* +3.4)" in text
+    assert "darker" not in text
+
+
+def test_interpret_names_no_direction_when_there_is_none():
+    text = _said(*_moved(4.0), *_moved(-4.0))
+    assert "lighter" not in text and "darker" not in text
+    assert "difference is in colour" not in text
+
+
+def test_interpret_large_mixed_lightness_errors_are_not_called_a_colour_shift():
+    text = _said(*_moved(4.0, 2.0), *_moved(-4.0, 2.0))
+    assert "difference is in colour" not in text
 
 
 def test_interpret_flags_colour_lean():
-    log = _FULL_LOG.replace(
-        "avg err L* -1.750000, a* 0.150000, b* -0.150000",
-        "avg err L* 0.100000, a* 3.000000, b* -2.000000",
-    )
-    text = interpret(ColverifyRunner(None).parse_results(log))
-    assert "difference is in colour" in text
+    text = _said(*_moved(0.1, 3.0, -4.0))
+    assert "difference is in colour (Δa*b* 5.0)" in text
+
+
+def test_interpret_without_patch_lines_names_no_direction():
+    text = interpret(ColverifyRunner(None).parse_results(
+        "  Total errors (CIEDE2000):     peak = 9.0, avg = 3.0\n"
+        "  avg err L* 3.4, a* 0.1, b* 0.1\n"))
+    assert "lighter" not in text and "darker" not in text
 
 
 def test_interpret_explains_gamut_skip():

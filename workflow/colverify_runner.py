@@ -78,7 +78,8 @@ _BEST90_RE = re.compile(
     r"Best\s*90%\s*errors[^:]*:\s*peak\s*=\s*([\d.]+),\s*avg\s*=\s*([\d.]+)",
     re.IGNORECASE,
 )
-# "  avg err L* %f, a* %f, b* %f"  (colverify.c ~L1446) — mean signed component error.
+# "  avg err L* %f, a* %f, b* %f"  (colverify.c ~L1446): the mean of the
+# ABSOLUTE differences (fabs, ~L1070), so it never says which way the print is off.
 _COMP_RE = re.compile(
     r"avg\s*err\s*L\*\s*(-?[\d.]+),\s*a\*\s*(-?[\d.]+),\s*b\*\s*(-?[\d.]+)",
     re.IGNORECASE,
@@ -514,7 +515,7 @@ class ColverifyResult:
     worst10_peak: float | None = None
     best90_avg: float | None = None
     best90_peak: float | None = None
-    comp_l: float | None = None   # mean signed ΔL* across in-gamut patches
+    comp_l: float | None = None   # mean ABSOLUTE ΔL*, as colverify prints it: no direction
     comp_a: float | None = None
     comp_b: float | None = None
     in_gamut: int | None = None   # only set when a gamut profile (-L) was supplied
@@ -754,13 +755,22 @@ def interpret(result: ColverifyResult) -> str:
                 skipped=result.total_patches - result.in_gamut,
                 total=result.total_patches))
 
-    # Lightness vs colour: the core insight.
-    if result.comp_l is not None and result.comp_a is not None and result.comp_b is not None:
-        colour_mag = math.hypot(result.comp_a, result.comp_b)
-        values = {"light": num(result.comp_l, "+.1f"),
-                  "colour": num(colour_mag, ".1f")}
-        if abs(result.comp_l) > _COMP_NOISE and abs(result.comp_l) > colour_mag:
-            if result.comp_l > 0:
+    # Lightness vs colour: the core insight. Worked out from the patch lines
+    # (measured minus reference; colverify leaves patches outside the gamut
+    # out of them), because its own component means are absolute and cannot
+    # tell lighter from darker. How LARGE each part is comes from the sizes,
+    # and a direction is only named when most of the difference points that way.
+    if result.patches:
+        m = len(result.patches)
+        size_l = sum(abs(p.dl) for p in result.patches) / m
+        size_c = sum(p.dab for p in result.patches) / m
+        shift_l = sum(p.dl for p in result.patches) / m
+        shift_c = math.hypot(
+            sum(p.measured[1] - p.target[1] for p in result.patches) / m,
+            sum(p.measured[2] - p.target[2] for p in result.patches) / m)
+        if size_l > size_c and abs(shift_l) > max(_COMP_NOISE, size_l / 2):
+            values = {"light": num(shift_l, "+.1f"), "colour": num(size_c, ".1f")}
+            if shift_l > 0:
                 said = tr(
                     "Most of the difference is in lightness, not in colour. "
                     "On average the print is lighter than the reference (ΔL* "
@@ -777,7 +787,8 @@ def interpret(result: ColverifyResult) -> str:
                     "were made for another paper or surface: hue and "
                     "saturation match better than the ΔE alone suggests.")
             parts.append(said.format(**values))
-        elif colour_mag > _COMP_NOISE and colour_mag > abs(result.comp_l):
+        elif size_c > size_l and shift_c > max(_COMP_NOISE, size_c / 2):
+            values = {"light": num(shift_l, "+.1f"), "colour": num(shift_c, ".1f")}
             parts.append(tr(
                 "Most of the difference is in colour (Δa*b* {colour}), not in "
                 "lightness (ΔL* {light}). This is a real colour shift and "
