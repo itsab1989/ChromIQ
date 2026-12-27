@@ -7998,6 +7998,7 @@ class SettingsDialog(QDialog):
         # same neutral way (checkboxes, radios and the focus ring on text/number/
         # combo inputs).
         from ui.dialogs.tools_dialogs import neutral_controls_qss
+        from ui.styles import combo_popup_qss
         # neutral_controls_qss restyles :checked indicators in the window's
         # colour; its own :checked:disabled rule (`_disabled_indicator_qss`)
         # greys a disabled ticked box and KEEPS ITS TICK (4.3.11, Basti: the
@@ -8031,7 +8032,12 @@ class SettingsDialog(QDialog):
         )
         self.setStyleSheet(
             neutral_controls_qss(indicator, mode=mode) + disabled_qss
-            + buttons_qss)
+            + buttons_qss
+            # The chosen row of its dropdowns, its lists and the file windows
+            # it opens: the fill of its own OK button, dark in Light and light
+            # in Dark (Basti, 2026-12-27), not the application's blue or cyan
+            # nor the colour of the tab it was opened from.
+            + combo_popup_qss(fill, label))
         for btn in self.findChildren(TooltipButton):
             btn._color_override = indicator
             btn._set_icon()

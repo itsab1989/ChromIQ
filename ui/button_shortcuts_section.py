@@ -322,11 +322,6 @@ class ButtonShortcutsSection(QGroupBox):
         self._speed_progress = ""
         self._try_list = QListWidget(self._try_box)
         self._try_list.setObjectName("buttonTryList")
-        # Preferences has no accent: opened from a tab it is that tab's child,
-        # whose sheet would put the tab's colour under the selected line.
-        self._try_list.setStyleSheet(
-            "QListWidget { selection-background-color: palette(highlight);"
-            " selection-color: palette(highlighted-text); }")
         # ONE COMPACT RESULT AREA for both: a few lines, the newest on top,
         # cleared at every start (Basti, 2026-10-25).
         self._try_list.setWordWrap(True)

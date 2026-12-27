@@ -35,7 +35,7 @@ UI = Path(__file__).resolve().parents[1] / "ui"
 
 #: Every list, tree and table the app creates, and whose colour its row wears.
 LISTS = {
-    "button_shortcuts_section.py": (1, "none: Preferences has no accent"),
+    "button_shortcuts_section.py": (1, "Preferences: dark in Light, light in Dark"),
     "dialogs/run_order_dialog.py": (1, "none: opened from the main window"),
     "dialogs/builtin_presets_shown_dialog.py": (1, "the tab it opens from"),
     "dialogs/preset_verification_dialog.py": (1, "the tab it opens from"),
@@ -227,14 +227,25 @@ def test_the_real_windows_opened_from_a_tab(mode, tab, tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("mode", MODES)
-def test_preferences_keeps_its_own_look_from_any_tab(mode, tab):
-    """It has no accent; opened from Create Chart it is that tab's child."""
-    from PyQt6.QtGui import QPalette
+def test_preferences_wears_its_own_dark_or_light_accent_from_any_tab(mode, tab):
+    """Dark in Light, light in Dark, as its ticks and its OK button (Basti,
+    2026-12-27); also as the child of a tab, and after a live preview."""
     from core.settings import AppSettings
-    from ui.button_shortcuts_section import ButtonShortcutsSection
-    section = ButtonShortcutsSection(AppSettings(), tab(0, mode))
-    want = QApplication.instance().palette().color(QPalette.ColorRole.Highlight)
-    assert _row(section._try_list)[0] == want.name()
+    from ui import neutral_styles
+    from ui.dialogs.settings_dialog import SettingsDialog
+    fills = {"light": "#121212", "dark": "#f4f4f4",
+             "neutral": QColor(neutral_styles.NM_ACTION).name()}
+    dlg = SettingsDialog(AppSettings(), tab(0, mode))
+    dlg._apply_indicator_theme(mode)
+    lists = dlg.findChildren(QListWidget, "buttonTryList")
+    assert lists
+    combo = QComboBox(dlg)
+    combo.addItems(["one", "two"])
+    for view in (*lists, combo.view()):
+        ground, contrast = _row(view)
+        assert ground == fills[mode], (mode, view)
+        assert contrast >= 4.5
+    dlg.deleteLater()
 
 
 def test_every_list_of_the_app_is_known_here():
