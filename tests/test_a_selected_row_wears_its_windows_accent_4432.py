@@ -36,7 +36,7 @@ UI = Path(__file__).resolve().parents[1] / "ui"
 #: Every list, tree and table the app creates, and whose colour its row wears.
 LISTS = {
     "button_shortcuts_section.py": (1, "Preferences: dark in Light, light in Dark"),
-    "dialogs/run_order_dialog.py": (1, "none: opened from the main window"),
+    "dialogs/run_order_dialog.py": (1, "the tab that is open"),
     "dialogs/builtin_presets_shown_dialog.py": (1, "the tab it opens from"),
     "dialogs/preset_verification_dialog.py": (1, "the tab it opens from"),
     "dialogs/project_picker.py": (1, "the tab that asked"),
@@ -246,6 +246,34 @@ def test_preferences_wears_its_own_dark_or_light_accent_from_any_tab(mode, tab):
         assert ground == fills[mode], (mode, view)
         assert contrast >= 4.5
     dlg.deleteLater()
+
+
+@pytest.mark.parametrize("index", range(5))
+@pytest.mark.parametrize("mode", MODES)
+def test_change_order_wears_the_open_tabs_accent(mode, index, tab, monkeypatch):
+    """Opened from the bar above the tabs, so from any of them."""
+    from types import SimpleNamespace
+
+    from ui.dialogs.run_order_dialog import RunOrderDialog
+    from ui.measurement_target_bar import MeasurementTargetBar
+    from ui.styles import TAB_COLORS
+
+    parent = tab(index, mode)
+    seen = []
+
+    def _exec(dlg):
+        _check(_lists(dlg), _tab_accent(index, mode), f"Change Order ({mode}, {index})")
+        seen.append(dlg)
+        return dlg.DialogCode.Rejected
+
+    monkeypatch.setattr(RunOrderDialog, "exec", _exec)
+    ctl = SimpleNamespace(
+        project_or_none=lambda: object(), can_change_order=lambda: True,
+        is_measuring=lambda: False, run_ids=lambda: ["run1", "run2"],
+        run_description=lambda _r: "", target=SimpleNamespace(profile_run="run1"))
+    bar = SimpleNamespace(_ctl=ctl, _accent=TAB_COLORS[index], window=lambda: parent)
+    MeasurementTargetBar._on_change_order_clicked(bar)
+    assert seen
 
 
 def test_every_list_of_the_app_is_known_here():

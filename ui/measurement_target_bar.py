@@ -3350,7 +3350,7 @@ class MeasurementTargetBar(QWidget):
         dlg = RunOrderDialog(self._ctl.run_ids(),
                              description_for=self._ctl.run_description,
                              selected=self._ctl.target.profile_run,
-                             parent=self.window())
+                             parent=self.window(), accent=self._accent)
         self._order_dialog = dlg
         try:
             if dlg.exec() != dlg.DialogCode.Accepted:
