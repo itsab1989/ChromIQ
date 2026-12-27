@@ -202,7 +202,7 @@ def test_a_rename_and_a_run_delete_say_the_reports_follow(english_keys):
 
 @pytest.mark.parametrize("phrase", [
     # the window guide
-    "  • Calibration: with Run type Calibration, the window opens on",
+    "  • **Calibration:** with Run type Calibration, the window opens on",
     "The set belongs to the report: every measurement ticked in it",   # K31
     "directly with “Add Profile's Measurements…”",
     # Report shown
