@@ -4,24 +4,23 @@ parameters:
     "-d":
       name: "Apparaattype"
       tooltip_title: "Apparaattype (-d)"
-      tooltip_body: |-
-        Bepaalt de kleurmiddelcombinatie van je uitvoerapparaat.
+      tooltip_body: |
+        Zegt ArgyllCMS welke inkten (of welk licht, bij een scherm) je apparaat gebruikt. Elk meetveld, dus elk gekleurd vlak van de kaart, wordt daaruit gemengd.
 
-        **Drukruimtes zijn subtractief:** apparaatwaarde 0 = wit (geen inkt),
-        maximum = zwart (volle inkt).  Video-/beeldschermruimtes zijn
-        additief: apparaatwaarde 0 = zwart, maximum = wit.
+        **Als je twijfelt:** kies Druk RGB. Dat klopt voor bijna elke fotoprinter op een bureau, ook met acht of tien inkten: het printerstuurprogramma neemt RGB-kleuren aan en mengt de inkten zelf.
 
-        **Gangbare keuzes:**
-          • Druk grijs (-d 0)  — éénkanaals grijswaardenprinter
-          • Video grijs (-d 1) — éénkanaals beeldscherm/monitor
-          • Druk RGB (-d 2)    — standaard RGB-inkjet (standaard, aanbevolen)
-          • Video RGB (-d 3)   — RGB-beeldscherm/monitor
-          • CMYK (-d 4)        — vierkleuren-inkjet of offsetpers
-          • CMY (-d 5)         — driekleuren, geen apart zwartkanaal
+        **De gangbare keuzes:**
+        • Druk RGB (-d2): een printer waar je RGB-beelden naartoe stuurt, via zijn gewone stuurprogramma.
+        • CMYK (-d4): een printer of RIP (speciale afdruksoftware) waar je vier hoeveelheden inkt naartoe stuurt: cyaan, magenta, geel en zwart. Stel dan ook een Totale inktlimiet (-l) in, anders krijgen sommige meetvelden tot 400 % inkt.
+        • CMY (-d5): drie inkten, zonder apart zwart.
+        • Druk grijs (-d0): één grijskanaal.
+        • Video grijs en Video RGB (-d1, -d3): schermen en projectoren, geen printers.
 
-        Opties 6–15 zijn voor speciale meerkanaals-inkjetprinters met
-        extra inkten (lichtcyaan/-magenta, oranje, groen, violet, enz.).
-        Gebruik -D (expert) om de kleurmiddelset zo nodig bij te stellen.
+        **De langere inktlijsten** zijn voor een printer of RIP waarbij je elke extra inkt zelf kunt aansturen, zoals oranje, groen of lichtcyaan. ArgyllCMS kan zulke kaarten maken en meten, maar maakt alleen printerprofielen voor RGB, CMY en CMYK. Voor meer dan vier inkten heb je ook "ChromIQ-profielengine (bèta)" in Voorkeuren > Bèta nodig.
+
+        **Wat de getallen betekenen:** in RGB is 0/0/0 zwart en zijn volle waarden papierwit. In CMYK, CMY, druk grijs en de inktlijsten is het andersom: 0 is onbedrukt papier, en volle waarden zijn volle inkt.
+
+        **Kies je verkeerd,** dan kan de kaart niet worden afgedrukt zoals bedoeld en heb je niets aan het profiel ervan. Je moet dan een nieuwe kaart maken en afdrukken.
       labels:
         - "Druk grijs"
         - "Video grijs"
@@ -42,21 +41,16 @@ parameters:
     "-D":
       name: "Kleurmiddel wijzigen"
       tooltip_title: "Kleurmiddel wijzigen (-D)"
-      tooltip_body: |-
-        Wijzigt de kleurmiddelset van het apparaattype (-d) door één
-        afzonderlijk kleurmiddel toe te voegen of te verwijderen.  Zit het
-        gekozen kleurmiddel al in de set, dan wordt het verwijderd; ontbreekt
-        het, dan wordt het toegevoegd.
+      tooltip_body: |
+        Voegt één inkt toe aan de set die onder Apparaattype (-d) is gekozen, of haalt er een uit: een inkt die al in de set zit, wordt verwijderd, een inkt die er niet in zit, wordt toegevoegd.
 
-        **Typische toepassingen:**
-          • Oranje (-D 5) aan standaard-CMYK toevoegen voor een ruimer gamut
-          • Lichtcyaan (-D 11) / lichtmagenta (-D 12) aan CMYK toevoegen
-            voor vloeiendere verlopen in de lichten
+        **Als je twijfelt:** laat dit uit. Met Druk RGB heb je het nooit nodig.
 
-        Schakel meerdere posities in om extra kleurmiddelen te stapelen (elke
-        ingeschakelde positie onthult de volgende, tot 11 wijzigingen in totaal).
+        **Wanneer je het nodig hebt:** alleen als je bij je printer of RIP (speciale afdruksoftware) elke inkt zelf kunt aansturen, en geen regel in de lijst Apparaattype precies jouw inkten heeft. Een voorbeeld is CMYK plus alleen oranje: kies CMYK, en dan hier Oranje.
 
-        Laat dit uitgeschakeld voor de standaard-apparaattypen 0–5.
+        Elk kleurmiddel dat je inschakelt, opent een volgende regel, tot 11 in totaal.
+
+        **Gebruik dit niet met Druk RGB.** Een RGB-printer verbergt zijn inkten achter het stuurprogramma, dus er valt niets toe te voegen, en ArgyllCMS stopt dan met een fout in plaats van een kaart te maken.
       labels:
         - "Additief"
         - "Cyaan"
@@ -81,415 +75,287 @@ parameters:
     "-f":
       name: "Totaal aantal meetvelden"
       tooltip_title: "Totaal aantal meetvelden (-f)"
-      tooltip_body: |-
-        Bepaalt het totale aantal kleurmeetvelden.  Meer meetvelden = nauwkeuriger
-        profiel, maar langere afdruk- en meettijd.
-        Typische bereiken voor RGB-inkjet:
-          • Snelle test: 400–600
-          • Standaard:   800–1200
-          • Hoge kwaliteit: 1500–2000
-          • Zeer hoog:  2500–3000
+      tooltip_body: |
+        Hoeveel meetvelden (gekleurde vlakken) de hele kaart bevat. Meer meetvelden beschrijven je printer gedetailleerder, maar kosten meer papier, meer inkt en meer meettijd.
 
-        **Auto (naast het draaiveld):** aangevinkt wordt het meetveldaantal live
-        berekend uit het gekozen papier, instrument, double-density,
-        linkerrand, meetveldgrootte, marge en het paginadraaiveld in de
-        printtarg-sectie — de grootste waarde die precies dat aantal vellen
-        zonder lege ruimte vult.  Het draaiveld is grijs zolang Auto aanstaat
-        en toont de huidige schatting.  Bij eigen indelingen (afwijkende
-        meetveldgrootte of marge) draait Auto een korte binaire zoektocht tegen
-        targen — het bijwerken kan dan een seconde duren.
+        **Als je twijfelt:** laat "Auto" aangevinkt en kies het aantal pagina's.
 
-        In de begeleide modus wordt dit automatisch berekend uit de
-        meetvelden-per-pagina-database × het gekozen aantal pagina's.
-        Zet in de begeleide modus op 0 voor automatische berekening.
+        **Auto (vakje naast het getal):** ChromIQ berekent het grootste aantal meetvelden dat op het gevraagde aantal pagina's past, met jouw papier, instrument en indeling. Het getal is dan grijs en toont het huidige resultaat. Bij een ongebruikelijke marge of meetveldgrootte kan dit even duren, omdat ChromIQ het moet uitproberen.
+
+        **Ons voorstel voor een RGB-fotoprinter:**
+        • 400 tot 600: een snel eerste profiel
+        • 800 tot 1200: een goed profiel voor alledag
+        • 1500 tot 3000: voor veeleisend werk, of een printer die moeilijk te profileren is
+
+        ArgyllCMS noemt voor inkjetprinters vergelijkbare getallen: een paar honderd voor een eerste poging, 500 tot 1000 voor een gemiddeld profiel, 3000 of meer voor het beste.
+
+        **Kies je er te weinig,** dan werkt het profiel nog steeds en is het alleen minder nauwkeurig. Zorgvuldig meten is even belangrijk als een hoog aantal.
+
+        **Wat er wordt geteld:** het totaal is inclusief de witte, zwarte, grijze en enkelkanaal-meetvelden en de roosters die hieronder worden ingesteld. De rest vult ArgyllCMS met kleuren die over het hele bereik zijn verdeeld. Zijn de meetvelden waar je hieronder om vraagt er al meer dan dit getal, dan wordt de kaart groter dan het totaal. Met 0 bevat de kaart alleen die meetvelden, en helemaal geen verdeelde kleuren.
     "-e":
       name: "Witte meetvelden"
       tooltip_title: "Witte meetvelden (-e)"
-      tooltip_body: |-
-        Hoeveel zuiver papierwitte meetvelden aan de kaart worden toegevoegd. Het
-        instrument meet deze om precies te leren hoe wit je papier is — dat
-        verankert de lichte kant van het profiel. 4 is een goede standaard;
-        zeer glanzend papier kan van een paar extra profiteren.
+      tooltip_body: |
+        Hoeveel meetvelden met onbedrukt papier de kaart bevat. Ze vertellen het profiel hoe licht je papier is en welke kleur het heeft. Elke andere kleur wordt aan dat wit afgemeten.
 
-        **Auto (vinkje):**
-        Zet "Auto" aan en ChromIQ kiest dit aantal voor je, op basis van
-        hoeveel meetvelden de hele kaart bevat — een kleine éénpaginakaart krijgt
-        een paar witte meetvelden en een grote meerpaginakaart meer, zonder dat je
-        erover hoeft na te denken.
+        **Als je twijfelt:** laat Auto aangevinkt. ChromIQ neemt dan 2 tot 8 meetvelden, afhankelijk van de grootte van de kaart.
 
-        Zo wordt het Auto-aantal bepaald:
-          • Een kaart van ongeveer 560 meetvelden krijgt 4 witte meetvelden.
-          • Elke keer dat de kaart ruwweg verdubbelt, groeit het aantal
-            met 50 % (4 → 6 → 8 …).
-          • Het gaat nooit boven 8 (meer verspilt alleen ruimte)
-            en nooit onder 2.
+        **Stel je het met de hand in,** schakel Auto dan eerst uit. 4 is voor de meeste kaarten een goed aantal. Meerdere zijn beter dan één, omdat één vuil meetveld dan minder kwaad doet.
 
-        Met Auto aan is dit veld grijs en toont het "Auto". Zet het op elk
-        moment uit om zelf een getal in te vullen.
+        **Neem geen 0** voor een kaart waaruit je een profiel wilt maken. Het wit van je papier wordt dan maar één keer of helemaal niet gemeten, en alle kleuren van het profiel kunnen er iets naast zitten.
+
+        Ze horen bij het totale aantal meetvelden en komen er niet bovenop. Hoe Auto met de kaart meegroeit, stel je in onder "Grijstrap-referentie" in Voorkeuren.
     "-B":
       name: "Zwarte meetvelden"
       tooltip_title: "Zwarte meetvelden (-B)"
-      tooltip_body: |-
-        Hoeveel meetvelden met maximale inkt (apparaatzwart) aan de kaart worden
-        toegevoegd. Het instrument meet deze om de donkerste toon te leren
-        die je printer kan maken — dat verankert de schaduwkant van het
-        profiel. 4 is een goede standaard voor RGB-printers.
+      tooltip_body: |
+        Hoeveel meetvelden met de donkerste kleur de kaart bevat. Ze vertellen het profiel hoe donker je printer op dit papier kan afdrukken.
 
-        **Auto (vinkje):**
-        Zet "Auto" aan en ChromIQ kiest dit aantal voor je, op basis van
-        hoeveel meetvelden de hele kaart bevat — een kleine kaart krijgt een paar
-        zwarte meetvelden, een grote kaart meer.
+        **Als je twijfelt:** laat Auto aangevinkt. ChromIQ neemt dan 2 tot 8 meetvelden, afhankelijk van de grootte van de kaart.
 
-        Zo wordt het Auto-aantal bepaald:
-          • Een kaart van ongeveer 560 meetvelden krijgt 4 zwarte meetvelden.
-          • Elke keer dat de kaart ruwweg verdubbelt, groeit het aantal
-            met 50 % (4 → 6 → 8 …).
-          • Het gaat nooit boven 8 en nooit onder 2.
+        **Stel met CMYK of meer inkten eerst een Totale inktlimiet (-l) in.** Dit meetveld bestaat uit alle inkten samen. Zonder limiet krijgt het tot 400 % inkt, meer dan de meeste papiersoorten aankunnen: het kan uitlopen, vlekken en de printer vuil maken.
 
-        Met Auto aan is dit veld grijs en toont het "Auto". Zet het op elk
-        moment uit om zelf een getal in te vullen.
+        **Stel je het met de hand in,** schakel Auto dan eerst uit. 4 is een goed aantal voor een RGB-printer. Meerdere zijn beter dan één, omdat één slechte meting dan minder kwaad doet. Met 0 of 1 kunnen de donkerste tonen van het profiel minder nauwkeurig worden.
+
+        Ze horen bij het totale aantal meetvelden en komen er niet bovenop. Hoe Auto met de kaart meegroeit, stel je in onder "Grijstrap-referentie" in Voorkeuren.
     "-g":
       name: "Grijsas-stappen"
       tooltip_title: "Grijsas-stappen (-g)"
-      tooltip_body: |-
-        Extra neutrale grijze meetvelden, gelijkmatig verdeeld van wit tot zwart.
-        Ze helpen het profiel grijstinten schoon weer te geven, zonder
-        kleurzwemen — belangrijk voor zwart-witfoto's en neutrale tonen.
-        Vuistregel bij handmatig instellen: 0 voor een snel profiel,
-        50–100 voor een standaard, 128+ voor hoge kwaliteit.
+      tooltip_body: |
+        Een reeks meetvelden van zwart naar wit in gelijke stappen, elk met gelijke waarden voor rood, groen en blauw. Ze helpt het profiel om grijs zonder kleurzweem af te drukken, een lichte verkleuring die je het eerst in zwart-witfoto's opvalt.
 
-        **Auto (vinkje):**
-        Zet "Auto" aan en ChromIQ kiest dit aantal voor je, geschaald naar
-        hoeveel meetvelden de hele kaart bevat — een grotere kaart krijgt een
-        langere, fijnere grijstrap.
+        **Als je twijfelt:** laat Auto aangevinkt. ChromIQ neemt dan 8 tot 128 stappen, afhankelijk van de grootte van de kaart; een kaart van ongeveer 560 meetvelden krijgt er 32.
 
-        Zo wordt het Auto-aantal bepaald:
-          • Een kaart van ongeveer 560 meetvelden krijgt 32 grijsstappen.
-          • Elke keer dat de kaart ruwweg verdubbelt, verdubbelen de
-            stappen mee (32 → 64 → 128).
-          • Het gaat nooit boven 128 en nooit onder 8.
+        **Stel je het met de hand in,** schakel Auto dan eerst uit. Ons voorstel: 16 tot 32 stappen voor een kaart van één pagina, en 32 tot 64 voor een grotere. 0 laat de reeks weg.
 
-        Met Auto aan is dit veld grijs en toont het "Auto". Zet het op elk
-        moment uit om zelf een getal in te vullen.
+        **Een verkeerd aantal doet weinig kwaad.** De stappen horen bij het totale aantal meetvelden: een heel lange reeks laat minder meetvelden voor de kleuren over, een heel korte maakt grijstinten iets minder zeker.
 
-        (De begeleide modus stelt dit altijd automatisch in volgens
-        hetzelfde idee.)
+        **Goed om te weten:** gelijke waarden geven op papier zelden een perfect neutraal grijs. Heb je al een profiel voor dit papier, dan zet Neutrale-as-stappen (-n) de stappen waar je printer echt neutraal afdrukt.
+
+        Hoe Auto met de kaart meegroeit, stel je in onder "Grijstrap-referentie" in Voorkeuren.
     "-G":
       name: "Grondige optimalisatie (traag)"
       tooltip_title: "Grondige optimalisatie (-G)"
-      tooltip_body: |-
-        Laat targen extra tijd besteden aan het zo gelijkmatig mogelijk
-        plaatsen van de meetvelden over het kleurgamut van je printer. De
-        meetveldset is in beide gevallen van dezelfde soort (OFPS — Optimised
-        Farthest Point Sampling, de standaardverdeling); dit schakelt alleen
-        van "snel" naar "goed".
+      tooltip_body: |
+        Geeft ArgyllCMS meer tijd om de gekleurde meetvelden gelijkmatig te verdelen over alle kleuren die de printer kan maken. De methode blijft dezelfde (OFPS, de standaard bij Meetveldverdeling); er wordt alleen zorgvuldiger gerekend.
 
-        Aanbevolen AAN voor elke kaart die je werkelijk gaat afdrukken en
-        meten: een paar seconden extra rekentijd bij het genereren levert
-        een meetbaar beter profiel op.
+        **Als je twijfelt:** laat dit aan. Bij een kaart van een of twee pagina's kost het meestal niet meer dan een paar seconden.
 
-        Alleen UIT zetten als je snel kaartinstellingen aan het uitproberen
-        bent en de absolute meetveldkwaliteit je niet uitmaakt (bijv. om
-        afdrukindelingen te testen vóór de definitieve kaart).
+        **Wanneer je dit uitzet:** als het maken van een kaart te lang duurt. Dat kan gebeuren bij heel veel meetvelden, of met een ongelijkmatig Voorconditioneringsprofiel (-c). Duurt het heel lang, dan vraagt ChromIQ of je wilt blijven wachten, de meetvelden op een snellere manier wilt laten verdelen, of wilt annuleren.
 
-        Heeft geen effect wanneer "Meetveldverdeling" op iets anders dan OFPS
-        staat — de alternatieve verdelingen (willekeurig, quasi-willekeurig,
-        kubisch ruimtelijk gecentreerd, …) negeren deze optie.
+        Ook met dit uit is de kaart goed; de meetvelden zijn alleen iets minder gelijkmatig verdeeld.
+
+        Het heeft geen effect als je onder Meetveldverdeling een andere methode kiest.
     "-s":
       name: "Enkelkanaal-stappen"
       tooltip_title: "Enkelkanaal-stappen (-s)"
-      tooltip_body: |-
-        Voegt extra enkelkanaals-reeksmeetvelden toe (R, G, B afzonderlijk).
-        Nuttig om het gedrag van afzonderlijke inkten te karakteriseren.
-        Typisch: 0 voor snel, 20–50 voor standaard, 50–100 voor hoog.
+      tooltip_body: |
+        Voegt voor elk kleurkanaal apart een reeks stappen toe. Een kanaal is een van de kleuren die je printer krijgt opgegeven: rood, groen en blauw, of elke inkt.
+
+        **Als je twijfelt:** laat dit zoals het is. Voor een normaal profiel is dat 0. Staat "Runtype" boven de tabbladen op Kalibratie, dan zet ChromIQ het zelf op 20.
+
+        **Wat je krijgt:** met Druk RGB loopt elke reeks van papierwit naar één volle, zuivere kleur: naar cyaan, naar magenta en naar geel. Met CMYK krijgt elke inkt een eigen reeks, van onbedrukt papier tot volle inkt.
+
+        **Wanneer je dit gebruikt:** voor een kalibratiekaart, die alleen uit deze reeksen bestaat, of om elk kanaal apart te bekijken. Voor een fijnere kalibratie raadt ArgyllCMS 50 stappen of meer aan. In een normale kaart beschrijven de gelijkmatig verdeelde meetvelden deze kleuren ook.
+
+        **Let op het aantal:** het telt voor elk kanaal. 20 stappen zijn ongeveer 60 meetvelden met RGB en ongeveer 80 met CMYK. Ze horen bij het totale aantal meetvelden. Stel je er te veel in, dan gaat er niets kapot, maar blijven er minder meetvelden over voor de andere kleuren.
     "-c":
       name: "Voorconditioneringsprofiel"
       tooltip_title: "Voorconditioneringsprofiel (-c)"
-      tooltip_body: |-
-        Een bestaand ICC-profiel van deze printer-papiercombinatie, gebruikt
-        om de meetveldverdeling in de perceptuele ruimte voor te conditioneren.
-        Een eerder profiel hier levert meetvelden op die gelijkmatiger over het
-        uitvoergamut zijn verdeeld — en dus betere nauwkeurigheid in een
-        tweede profileerronde.  Laat leeg voor een eerste profiel.
+      tooltip_body: |
+        Hiermee maak je een betere tweede kaart met behulp van een profiel dat je al hebt. ArgyllCMS vraagt aan dat profiel hoe de kleuren van de printer eruitzien, en verdeelt de nieuwe meetvelden gelijkmatig voor het oog in plaats van gelijkmatig in RGB-getallen.
+
+        **Als je twijfelt:** laat dit leeg. Dat is goed voor een eerste profiel: ArgyllCMS verdeelt de meetvelden dan op basis van een algemeen idee van hoe printers zich gedragen.
+
+        **Wanneer je dit gebruikt:** als je een eerste profiel voor deze printer en dit papier hebt, en het met een nieuwe kaart wilt verfijnen. Een profiel voor een vergelijkbaar papier op dezelfde printer helpt ook. Met een profiel dat niet past, werkt de kaart nog steeds, maar staan de meetvelden niet waar ze het meest helpen.
+
+        **Samen met andere opties:**
+        • Het werkt met elke Meetveldverdeling, behalve die met "apparaat" of "apparaatruimte" in de naam.
+        • Neutrale-as-stappen (-n) heeft dit profiel nodig.
+        • Bij CMYK wordt de inktlimiet uit dit profiel genomen als je Totale inktlimiet (-l) niet zelf instelt.
+
+        **Duurt het maken van de kaart heel lang,** dan is het profiel misschien ongelijkmatig, bijvoorbeeld omdat het uit weinig of misgelezen meetvelden is gemaakt. Probeer dan onder Meetveldverdeling de keuze "Quasi-willekeurig" met (-Q), of maak de kaart zonder profiel.
     "-C":
       name: "Kalibratie-override"
       tooltip_title: "Kalibratie-override (-C)"
-      tooltip_body: |-
-        Optioneel .cal-bestand waarvan de kalibratiecurves worden toegepast
-        bij het schatten van de inktlimiet voor het genereren van meetvelden.
-        Overschrijft een eventueel ingesloten .cal in de ICC-doel-.ti3 van
-        een eerdere profileerronde.
+      tooltip_body: |
+        Gaat alleen over de inktlimiet, en alleen als je een Voorconditioneringsprofiel (-c) gebruikt.
 
-        Gebruik dit wanneer je een gevalideerde apparaatkalibratie hebt
-        (bijv. uit printcal/applycal) en targen daar rekening mee moet
-        houden bij het berekenen van het aantal meetvelden in de schaduwzone.
+        **Als je twijfelt:** laat dit leeg. Je hebt het alleen nodig als alle drie de dingen kloppen: je drukt af met CMYK of meer inkten, je gebruikt een Voorconditioneringsprofiel, en je hebt een nieuwe kalibratie gemaakt sinds dat profiel werd gemaakt.
 
-        Typ "none" in het veld (zonder aanhalingstekens) om uitdrukkelijk
-        elke .cal te weren, zelfs als er één in de .ti3 zit ingesloten.
+        **Wat het doet:** ArgyllCMS berekent uit dat profiel hoeveel inkt het papier aankan. Was de printer gekalibreerd, dan hoort zijn kalibratiebestand (.cal) bij die berekening. Hier geef je het nieuwere bestand op, dat wordt gebruikt in plaats van het bestand dat in het profiel is opgeslagen. Wil je helemaal geen kalibratie gebruiken, typ dan "none" (zonder de aanhalingstekens).
 
-        Laat voor de meeste werkstromen leeg — alleen nodig wanneer je een
-        aparte kalibratiecurve los van het profiel beheert.
+        **Geef je het verkeerde bestand op,** dan wordt de kaart misschien met te veel of te weinig inkt gemaakt. Stel Totale inktlimiet (-l) zelf in als je zeker wilt zijn.
+
+        Het verandert de kleuren van de kaart niet. Daarvoor is ".cal-bestand toepassen" (-K).
     "-n":
       name: "Neutrale-as-stappen"
       tooltip_title: "Neutrale-as-stappen (-n)"
-      tooltip_body: |-
-        Voegt extra wigmeetvelden toe langs de perceptueel échte neutrale as van
-        je printer + papier, zoals gedefinieerd door het via -c geladen
-        voorconditioneringsprofiel.
+      tooltip_body: |
+        Voegt een reeks meetvelden toe die je printer als echt neutraal grijs zou moeten afdrukken, van licht naar donker. ArgyllCMS vraagt aan het Voorconditioneringsprofiel (-c) welke RGB-waarden daarvoor nodig zijn, dus deze optie is pas beschikbaar als je er een hebt gekozen.
 
-        Het verschil met -g (grijsas-stappen):
-          • -g loopt RGB-apparaatwaarden af (R = G = B): 0/0/0, 32/32/32,
-            64/64/64 … Dat veronderstelt dat gelijke apparaatwaarden als
-            neutraal grijs drukken — wat alleen klopt op een perfect
-            gelineariseerde printer.  Op een echte printer heeft de
-            "apparaat-grijstrap" meestal een kleurzweem.
-          • -n vraagt het meegegeven profiel: "welke RGB-waarden heeft DEZE
-            printer werkelijk nodig om bij elke lichtheidsstap een neutraal
-            L*a*b*-meetveld (a* = b* = 0) te maken?"  Die (doorgaans ongelijke)
-            RGB-waarden worden als meetvelden toegevoegd.
+        **Als je twijfelt:** laat dit uit, en gebruik Grijsas-stappen (-g).
 
-        Het verschil met -N (neutrale-as-nadruk):
-          • -N is een regelaar van 0–1 die de bestaande OFPS-meetveldverdeling
-            richting de neutrale zone buigt.  Hij voegt geen benoemde
-            stappen toe.
-          • -n voegt expliciete, uit het profiel afgeleide neutrale meetvelden
-            toe bovenop wat de rest van de verdeling oplevert.
+        **Wanneer je dit gebruikt:** als je een profiel verfijnt dat je al hebt en zuivere grijstinten belangrijk vindt, bijvoorbeeld voor zwart-witafdrukken. Ons voorstel: 32 stappen, of 64 als neutraal grijs voor jou het belangrijkst is.
 
-        **Wanneer te gebruiken:**
-          • Je hebt al een ICC-profiel uit een eerste ronde voor dit papier
-            en bouwt een verfijningskaart.  Laad dat profiel onder
-            ‘Voorconditioneringsprofiel’ (-c) en zet -n op 32–64 om de
-            gecorrigeerde neutrale as dicht te bemonsteren.
-          • Voor een eerste kaart zonder -c laat je dit op 0 — zonder
-            voorconditioneringsprofiel is er geen "echte" neutrale as om
-            uit te bemonsteren, en -g dekt de apparaat-grijstrap al.
+        **Een verkeerd aantal doet weinig kwaad.** De stappen horen bij het totale aantal meetvelden, dus een lange reeks neemt alleen ruimte in van de andere kleuren.
 
-        **Typische verfijningswaarden:** 32 voor gewoon werk, 64 voor
-        fine-art / proefdrukken waar neutraliteit kritiek is.
-
-        Vereist dat -c is ingesteld; heeft anders geen effect.
+        **Hoe het verschilt van zijn twee buren:**
+        • Grijsas-stappen (-g) gebruikt gelijke waarden, zoals 64/64/64. De meeste printers geven die een lichte kleurzweem.
+        • Neutrale-as-stappen (-n) gebruikt de waarden die volgens je profiel neutraal zijn. Die zijn meestal niet helemaal gelijk.
+        • Nadruk neutrale as (-N) voegt geen reeks toe. Het schuift alleen een deel van de gelijkmatig verdeelde meetvelden dichter naar grijs.
     "-N":
       name: "Nadruk neutrale as"
       tooltip_title: "Nadruk neutrale as (-N)"
-      tooltip_body: |-
-        Bepaalt hoe sterk meetvelden zich rond de neutrale as groeperen.
-        0.0 = geen nadruk, 1.0 = maximale groepering rond grijs.
-        De standaard 0.5 past bij de meeste printers.
+      tooltip_body: |
+        Schuift een deel van de gelijkmatig verdeelde meetvelden dichter naar neutraal grijs, waar een lichte kleurzweem het oog het meest opvalt. De kaart wordt niet groter; de meest levendige kleuren krijgen een paar meetvelden minder.
+
+        **Als je twijfelt:** laat dit uitgevinkt. Dat betekent niet "geen": ArgyllCMS gebruikt dan zijn normale waarde, 0.5.
+
+        **Vink je het aan,** dan verschuift 0,0 geen meetvelden en 1,0 de meeste. Een verkeerde waarde doet weinig kwaad: de meetvelden worden alleen iets anders verdeeld.
+
+        **Of het werkt,** hangt af van Meetveldverdeling:
+        • Met OFPS, de standaard, zie je nauwelijks iets veranderen, tenzij je ook een Voorconditioneringsprofiel (-c) gebruikt.
+        • De verdelingen met "perceptueel" in de naam volgen het in elk geval.
+        • Die met "apparaat" of "apparaatruimte" negeren het.
+
+        Wil je in plaats daarvan een vaste reeks grijze meetvelden toevoegen, gebruik dan Grijsas-stappen (-g) of, met een profiel, Neutrale-as-stappen (-n).
     "-V":
       name: "Nadruk schaduwgebied"
       tooltip_title: "Nadruk schaduwgebied (-V)"
-      tooltip_body: |-
-        Voegt extra meetvelden toe in donkere (schaduw)gebieden van het gamut.
-        1.0 = geen nadruk (standaard).  Verhoog naar 2.0–3.0 voor printers
-        met complex schaduwgedrag (bijv. mat fine-art-papier).
+      tooltip_body: |
+        Zet de meetvelden dichter bij elkaar in de donkere kleuren en verder uit elkaar in de lichte. Het aantal meetvelden blijft gelijk: wat de schaduwen erbij krijgen, verliezen de lichte kleuren.
+
+        **Als je twijfelt:** laat dit uit (1,0 betekent geen nadruk). Het is vooral gemaakt voor schermen en projectoren die films tonen in een donkere ruimte. Daarvoor raadt ArgyllCMS aan met 1,5 tot 2,0 te beginnen.
+
+        **Voor een printer raden we het niet aan.** Hebben je schaduwen meer zorg nodig, maak dan een kaart met meer meetvelden. Twee dingen werken je hier tegen:
+        • Met OFPS, de standaard bij Meetveldverdeling, volgen de gelijkmatig verdeelde meetvelden deze instelling alleen als je ook een Voorconditioneringsprofiel (-c) gebruikt.
+        • De grijsreeks, de enkelkanaalreeksen en de roosters volgen haar wel, maar dringen samen aan de lichte kant en niet in de schaduwen.
+
+        **Probeer je het toch,** dan werkt het profiel nog steeds, maar kan het in de lichte kleuren minder nauwkeurig worden. De instelling verandert alleen de kaart; er wordt niets van aan het profiel doorgegeven.
     "-l":
       name: "Totale inktlimiet (%)"
       tooltip_title: "Totale inktlimiet (-l)"
-      tooltip_body: |-
-        De maximale totale hoeveelheid inkt die de printer op het papier mag
-        leggen, als percentage. 100 % = één volle inktlaag, 200 % = twee
-        volle lagen (bijv. 100C + 100K), enzovoort.
+      tooltip_body: |
+        De meeste inkt die ArgyllCMS op één meetveld mag zetten, alle inkten bij elkaar opgeteld. Cyaan en zwart met elk 100 % zijn samen 200 %; volle CMYK zou 400 % zijn.
 
-        Waarom het uitmaakt (vooral bij CMYK / CMYK+N):
-        Zonder limiet genereert targen vrolijk meetvelden als 100C + 100M +
-        100Y + 100K = 400 %. Zoveel natte inkt kan plassen vormen, traag
-        drogen, vlekken of zelfs het papier scheuren — en het profiel uit
-        zulke meetvelden voorspelt kleuren die je printer in werkelijkheid niet
-        kan maken.
+        **Laat dit met Druk RGB uit.** Het stuurprogramma beperkt de inkt zelf. In RGB telt papierwit als 300 %, dus een lagere limiet maakt hier de witte meetvelden van de kaart grijs, en dan is het profiel bedorven.
 
-        **Zo kies je een waarde:**
-          • De meeste CMYK-inkjets:    260 – 320 %
-          • Gestreken / glanzend papier: 320 – 360 %
-          • Krantenpapier, lage kwaliteit: 220 – 260 %
-          • Uitgebreid gamut (CMYKOGV): 400 – 500 %  (meer inkten delen
-                                                     het totale budget)
+        **Stel dit met CMYK of meer inkten wel in.** Zonder limiet krijgen sommige meetvelden tot 400 % inkt, meer dan de meeste papiersoorten aankunnen. Te veel inkt droogt langzaam, vlekt, loopt uit of maakt het papier golvend, en zulke meetvelden geven ook slechte metingen.
 
-        Bij twijfel: raadpleeg de documentatie van je printer of de
-        papierprofiel-richtlijnen, of meet het: druk een kleine
-        inktlimiet-testwig af en kies de hoogste waarde die schoon droogt
-        zonder uitlopen.
+        **Hoe je de waarde vindt:** kijk in de documentatie van je printer, papier of RIP (speciale afdruksoftware). Staat er niets in, druk dan een testvel af met oplopende hoeveelheden inkt en neem de hoogste die netjes droogt. Dat verschilt sterk van papier tot papier.
 
-        **Voor RGB-werkstromen:** meestal uitgeschakeld laten — RGB-inkjets
-        regelen hun inktbegrenzing intern, dus targen hoeft niet over
-        kanalen te budgetteren.
+        Stel precies de grootste hoeveelheid inkt in die je in je afdrukken wilt. ChromIQ gebruikt hetzelfde getal voor het voltooide profiel. (ArgyllCMS raadt voor de kaart een limiet aan die 10 % hoger is dan die van het profiel, maar ChromIQ heeft daar op dit moment geen aparte instelling voor.)
 
-        Vink het vakje aan om in te schakelen.
+        **Goed om te weten:** gebruik je een Voorconditioneringsprofiel (-c) en stel je hier niets in, dan neemt ArgyllCMS de limiet uit dat profiel en telt het er 10 % bij op. Dat hogere getal komt dan ook in je nieuwe profiel, en groeit opnieuw bij elke keer dat je verfijnt. Stel met CMYK of meer inkten de limiet hier dus zelf in.
     "__targen_distribution__":
       name: "Meetveldverdeling"
       tooltip_title: "Meetveldverdeling (-t / -r / -R / -q / -Q / -i / -I)"
-      tooltip_body: |-
-        Hoe targen beslist waar elk kleurmeetveld in het gamut van de printer
-        wordt geplaatst. Verschillende algoritmen geven andere afwegingen
-        tussen dekking, gelijkmatigheid en snelheid.
+      tooltip_body: |
+        Na de witte, zwarte, grijze en andere vaste meetvelden vult ArgyllCMS de rest van de kaart met kleuren uit het hele bereik. Hier kies je hoe het die verdeelt. De vaste meetvelden blijven dezelfde.
 
-        Kies ER ÉÉN. Ze sluiten elkaar uit — elk van deze keuzes vervangt
-        de standaard-OFPS-plaatsing volledig.
+        **Als je twijfelt:** houd OFPS. De andere methoden zijn er vooral voor het geval dat OFPS te lang duurt, en voor experimenten. **Geen enkele keuze bederft de kaart:** met een minder gelijkmatige methode wordt het profiel alleen iets minder nauwkeurig.
 
-        **OFPS (standaard, aanbevolen):**
-        Optimised Farthest Point Sampling. Plaatst elk nieuw meetveld iteratief
-        zo ver mogelijk van elk bestaand meetveld — de gelijkmatigste dekking
-        van alle algoritmen hier. Trager dan de alternatieven, maar de
-        gouden standaard voor profielkwaliteit. Combineer met "Grondige
-        optimalisatie (-G)" voor het beste resultaat.
+        **Twee woorden die je zult tegenkomen:** "apparaat" of "apparaatruimte" betekent gelijkmatig verdeeld in RGB- of inktgetallen. "Perceptueel" betekent gelijkmatig verdeeld voor het oog; dat werkt het best met een Voorconditioneringsprofiel (-c), en zonder zo'n profiel gebruikt ArgyllCMS een algemeen idee van een printer.
 
-        **Incremental Far Point (-t):**
-        Een eenvoudiger verstepunt-methode. Sneller dan OFPS, iets minder
-        gelijkmatig. Gebruik wanneer OFPS te traag is bij zeer grote
-        meetveldaantallen en je een klein kwaliteitsverlies accepteert.
+        **OFPS (geoptimaliseerd verste punt):** verschuift de meetvelden tot elk zo ver mogelijk van zijn buren ligt. Zo blijven er de minste gaten over. "Grondige optimalisatie" werkt alleen met deze methode.
 
-        **Willekeurig — apparaatruimte (-r):**
-        Uniform willekeurige meetvelden in rauwe apparaatwaarden (bijv. RGB).
-        Het snelst, maar de dekking in *waargenomen* kleur is ongelijk —
-        verspilt meetvelden in gebieden die ons oog nauwelijks onderscheidt.
+        **Incremental Far Point (-t):** voegt het ene meetveld na het andere toe, steeds in het grootste gat. Iets minder gelijkmatig. ArgyllCMS gebruikt dit uit zichzelf bij meer dan vier inkten.
 
-        **Willekeurig — perceptuele ruimte (-R):**
-        Uniform willekeurig in waargenomen kleur (Lab). Beter dan -r als
-        het per se willekeurig moet, omdat de meetvelden gelijkmatig naar wat
-        het oog ziet worden gespreid. Bij gelijk aantal nog steeds minder
-        optimaal dan OFPS.
+        **Willekeurig (-r, -R):** kiest kleuren bij toeval. Sommige komen dicht bij elkaar te liggen en er blijven gaten, dus een willekeurige kaart heeft voor hetzelfde resultaat meer meetvelden nodig.
 
-        **Quasi-willekeurig ruimtevullend (-q / -Q):**
-        Lage-discrepantie-reeksen (Sobol-achtig) die de ruimte gelijkmatiger
-        vullen dan echt willekeurig, zonder de iteratieve kosten van OFPS.
-        -q in apparaatruimte, -Q in perceptuele ruimte. Een goede middenweg
-        wanneer OFPS te traag is.
+        **Quasi-willekeurig (-q, -Q):** volgt een getallenreeks die klonten en grote gaten vermijdt. Het is heel snel. Met -Q is het een goede uitweg als OFPS met een Voorconditioneringsprofiel te lang duurt.
 
-        **Kubisch ruimtelijk gecentreerd rooster (-i / -I):**
-        Een vast regelmatig rooster (elk meetveld omringd door 8 buren in een
-        kubuspatroon). Deterministisch en zeer gelijkmatig, maar star —
-        alleen bepaalde meetveldaantallen passen in het rooster. -i in
-        apparaatruimte, -I in perceptuele ruimte.
-
-        De meeste gebruikers laten dit op OFPS staan.
+        **BCC-rooster (-i, -I):** een regelmatig rooster met een extra punt in het midden van elke cel. Heel gelijkmatig en snel; het aantal meetvelden kan een paar afwijken van wat je vroeg.
       labels:
-        - "OFPS — geoptimaliseerd (aanbevolen)"
+        - "OFPS: geoptimaliseerd (aanbevolen)"
         - "Incremental Far Point (-t)"
-        - "Willekeurig — apparaat (-r)"
-        - "Egaal willekeurig — perceptueel (-R)"
-        - "Quasi-willekeurig — apparaat (-q)"
-        - "Quasi-willekeurig — percept. (-Q)"
-        - "BCC-rooster — apparaatruimte (-i)"
-        - "BCC-rooster — perceptueel (-I)"
+        - "Willekeurig: apparaat (-r)"
+        - "Egaal willekeurig: perceptueel (-R)"
+        - "Quasi-willekeurig: apparaat (-q)"
+        - "Quasi-willekeurig: perceptueel (-Q)"
+        - "BCC-rooster: apparaatruimte (-i)"
+        - "BCC-rooster: perceptueel (-I)"
     "-A":
       name: "OFPS-adaptatie"
       tooltip_title: "OFPS-adaptatie (-A)"
-      tooltip_body: |-
-        Hoe sterk OFPS zijn regel van gelijkmatige dekking buigt om de vorm
-        van een voorconditioneringsprofiel (-c) te volgen. Alleen zinvol
-        wanneer OFPS de gekozen meetveldverdeling is ÉN een -c-profiel is
-        ingesteld.
+      tooltip_body: |
+        Hoort bij OFPS, de standaardmanier om de meetvelden over alle kleuren te verdelen (zie Meetveldverdeling). Het bepaalt wat "gelijkmatig verdeeld" betekent: 0,0 is gelijkmatig verdeeld in de RGB- of inktgetallen, 1,0 is gelijkmatig verdeeld voor het oog.
 
-        0.0 = het profiel volledig negeren — zuiver gelijkmatige dekking in
-              apparaatruimte, alsof er geen -c was.
-        1.0 = het profiel volledig volgen — meetvelden concentreren waar het
-              profiel zegt dat het printergamut interessant is (d.w.z. de
-              vorm van de werkelijke kleurruimte).
+        **Als je twijfelt:** laat dit uit. ArgyllCMS kiest dan zelf een goede waarde, een hogere als je een Voorconditioneringsprofiel (-c) gebruikt.
 
-        De targen-standaard is 0.10 (mild) voor een eerste ronde en 1.0
-        wanneer -c is ingesteld; ChromIQ laat dit op 0.10 staan tenzij je
-        het uitdrukkelijk wijzigt — zo krijg je geen verrassende
-        gedragsomslag.
+        **Wanneer je dit wijzigt:** als een kaart met een Voorconditioneringsprofiel heel lang duurt of niet klaar komt. Probeer 0,5, dan 0.0. De kaart is dan makkelijker te maken, maar gebruikt minder van wat het profiel weet. Met CMYK gaat ArgyllCMS niet onder 0.5.
 
-        Verhoog richting 1.0 voor verfijningsrondes waarin je het eerste
-        profiel vertrouwt en de tweede kaart het echte gamut van de printer
-        dicht moet bemonsteren in plaats van lege hoeken van de
-        apparaatruimte.
+        **Een verkeerde waarde doet weinig kwaad:** de kaart is hoe dan ook bruikbaar, alleen staan de meetvelden iets minder goed. Zonder Voorconditioneringsprofiel levert een hoge waarde niets op.
 
-        Vink het vakje aan om in te schakelen.
+        Met elke andere Meetveldverdeling heeft het geen effect.
     "-m":
       name: "Kubus-binnenstappen"
       tooltip_title: "Kubus-binnenstappen (-m)"
-      tooltip_body: |-
-        Voegt een regelmatig raster van meetvelden toe *binnenin* de kleurkubus
-        van de printer — N stappen langs elke as (N×N×N voor RGB, enz.). Ze
-        komen *bovenop* de meetvelden die je met -f, -g, -s en de andere tellers
-        hebt gekozen.
+      tooltip_body: |
+        Voegt een regelmatig rooster van kleuren toe. Het getal is het aantal stappen voor elk kanaal (elk van de kleuren die je printer krijgt opgegeven: rood, groen en blauw, of elke inkt). Het rooster bevat elke mengeling ervan, van de hoeken van het kleurbereik tot het midden.
 
-        Zet op 0 (standaard) om over te slaan — vrijwel altijd de juiste
-        keuze. OFPS dekt het kubusbinnenste al efficiënter.
+        **Als je twijfelt:** laat dit uit of op 0. Voor een normaal profiel dekken de gelijkmatig verdeelde meetvelden de kleuren met minder gaten.
 
-        **Wanneer te gebruiken:**
-          • Herhaalbaarheid tussen machines: een vast raster is elke keer
-            hetzelfde, ongeacht welke OFPS-plaatsingen targen koos — dat
-            helpt profielen tussen runs te vergelijken.
-          • Diagnosekaarten met voorspelbare, benoemde kubusposities.
+        **Wanneer je dit gebruikt:** als je vaste kleurwaarden nodig hebt die in elke kaart hetzelfde zijn, bijvoorbeeld om papiersoorten of printers meetveld voor meetveld te vergelijken.
 
-        **Typische waarden bij gebruik:** 3 – 6 (stappen per as). De aantallen
-        groeien snel — 6 stappen in RGB is 216 meetvelden, 8 is er 512.
+        **Het aantal groeit snel.** Met RGB geven 3 stappen 27 meetvelden, 6 stappen 216 en 8 stappen 512. Met CMYK geven 6 stappen er al 1296. Ze horen bij het totale aantal meetvelden; zijn het er meer dan het totaal toelaat, dan wordt de kaart groter.
 
-        Vink het vakje aan om in te schakelen.
+        **Stel je er te veel in,** dan kost de kaart meer papier en meer meettijd, en blijven er minder meetvelden over voor de andere kleuren. Het profiel lijdt er niet onder.
+
+        **Gebruik maar een van de twee roosters.** Staat Kubus-oppervlakstappen (-M) ook aan, dan maakt ArgyllCMS alleen dat rooster en laat het dit weg.
     "-M":
       name: "Kubus-oppervlakstappen"
       tooltip_title: "Kubus-oppervlakstappen (-M)"
-      tooltip_body: |-
-        Voegt een regelmatig raster van meetvelden toe op het *oppervlak* van
-        de kleurkubus van de printer — N stappen per vlak. De meetvelden komen
-        op de buitenkant (primaire en secundaire kleuren, gamutrand), niet
-        in het binnenste.
+      tooltip_body: |
+        Voegt een regelmatig rooster van kleuren toe zoals Kubus-binnenstappen (-m), maar alleen de buitenkant ervan. Dat zijn de meest levendige kleuren en de lichtste en donkerste; de zachtere mengelingen in het midden vallen weg.
 
-        Zet op 0 (standaard) om over te slaan.
+        **Als je twijfelt:** laat dit uit of op 0. Voor een normaal profiel bereiken de gelijkmatig verdeelde meetvelden de buitenkant ook.
 
-        **Wanneer te gebruiken:**
-          • Je wilt gericht de gamutgrens en de primaire/secundaire hoeken
-            vastleggen, zonder de binnenste overhead van -m.
-          • Vergelijken hoe verschillende inkten/papieren de gamutomhulling
-            verschuiven — oppervlaktemeetvelden worden het meest beïnvloed.
+        **Wanneer je dit gebruikt:** als je wilt zien hoe ver de kleuren van een printer of papier reiken, of er meerdere wilt vergelijken.
 
-        **Typische waarden bij gebruik:** 4 – 8 stappen per vlak.
+        Het getal is het aantal stappen voor elk kanaal (rood, groen en blauw, of elke inkt). Met RGB geven 4 stappen 56 meetvelden, 6 stappen 152 en 8 stappen 296. Ze horen bij het totale aantal meetvelden; zijn het er meer dan het totaal toelaat, dan wordt de kaart groter.
 
-        Vink het vakje aan om in te schakelen.
+        **Stel je er te veel in,** dan kost de kaart meer papier en meer meettijd, en blijven er minder meetvelden over voor de andere kleuren. Het profiel lijdt er niet onder.
+
+        **Gebruik maar een van de twee roosters.** Staat Kubus-binnenstappen (-m) ook aan, dan maakt ArgyllCMS alleen dit rooster en laat het dat weg.
     "-b":
       name: "BCC-roosterstappen"
       tooltip_title: "BCC-roosterstappen (-b)"
-      tooltip_body: |-
-        Voegt meetvelden toe op een kubisch ruimtelijk gecentreerd (BCC-)rooster
-        — dichter dan een gewoon kubusraster, omdat punten zowel op de
-        kubushoeken als in de kubuscentra liggen. N is het aantal
-        onderverdelingen per as.
+      tooltip_body: |
+        Voegt een regelmatig rooster van kleuren toe met een extra kleur in het midden van elke cel. Dat vult de gaten van een gewoon rooster, zodat de kleuren gelijkmatiger worden gedekt.
 
-        Zet op 0 (standaard) om over te slaan — dit is een nicheknop.
+        **Als je twijfelt:** laat dit uit of op 0. Een normaal profiel heeft het niet nodig.
 
-        **Wanneer te gebruiken:**
-          • Je wilt regelmatige, roosteruitgelijnde meetveldposities, maar met
-            betere pakking dan -m geeft, zonder helemaal naar OFPS te gaan.
-          • Onderzoeks- / herhaalbaarheidsscenario's waarin de BCC-structuur
-            zelf het doel is.
+        **Wanneer je dit gebruikt:** als je vaste kleurwaarden wilt die in elke kaart hetzelfde zijn, en een gelijkmatigere dekking dan Kubus-binnenstappen (-m) geeft.
 
-        **Let op:** dit is de *stappenteller*-vorm (voegt toe aan je meetveldlijst);
-        voor een kaart waarvan de *hele* verdeling BCC is, gebruik je de
-        keuzelijst "Meetveldverdeling" hierboven en kies je daar de optie
-        kubisch ruimtelijk gecentreerd.
+        Het getal is het aantal stappen voor elk kanaal (rood, groen en blauw, of elke inkt), zonder de extra punten ertussen. Met RGB geven 3 stappen 35 meetvelden, 4 stappen 91 en 5 stappen 189. Ze horen bij het totale aantal meetvelden; zijn het er meer dan het totaal toelaat, dan wordt de kaart groter.
 
-        Vink het vakje aan om in te schakelen.
+        **Stel je er te veel in,** dan kost de kaart meer papier en meer meettijd, en blijven er minder meetvelden over voor de andere kleuren. Het profiel lijdt er niet onder.
+
+        **Niet hetzelfde als het rooster onder Meetveldverdeling:** deze optie voegt een klein rooster aan je kaart toe. De keuzes BCC-rooster onder Meetveldverdeling (-i, -I) zetten alle overige meetvelden van de kaart op die manier neer.
   printtarg:
     "-i":
       name: "Meetinstrument"
       tooltip_title: "Meetinstrument (-i)"
-      tooltip_body: |-
-        Vertelt de kaartgenerator met welke spectrofotometer je de afgedrukte
-        kaart gaat inlezen. Het meetveldraster wordt gebouwd rond de
-        strookbreedte, meetveldgrootte en tussenruimte van dat instrument — dit
-        goed instellen is dus essentieel.
+      tooltip_body: |
+        Het instrument waarmee je de afgedrukte kaart gaat meten. Meetveldgrootte, strookbreedte en tussenruimte worden erop afgestemd, dus deze keuze moet kloppen. Een strook is een rij meetvelden die het instrument in één beweging leest.
 
-          •  i1Pro / i1Pro 2 / i1Pro 3 — handmatige strooklezer, de meest
-             gangbare keuze. Leest een kolom meetvelden in één haal.
+        **Als je twijfelt:** kijk naar de naam die op je instrument staat en kies hier dezelfde.
 
-          •  i1Pro 3 Plus — versie van de i1Pro 3 met grotere meetopening.
-             Leest grotere meetvelden, dus passen er veel minder per vel (~5×
-             minder dan de gewone i1Pro).
+        **Kies je het verkeerde instrument,** dan past de kaart niet bij het jouwe. Stroken worden dan geweigerd of meetvelden misgelezen, en de kaart moet opnieuw worden afgedrukt.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — instapapparaat.
-             Leest los één meetveld per keer; met de optionele meetrail twee
-             tegelijk (zie Double density).
+        • **i1Pro / i1Pro 2 / i1Pro 3:** je leidt hem met de hand langs een strook, en onderweg leest hij alle meetvelden van de strook.
 
-          •  SpectroScan — XY-vlakbedscanner. Een gemotoriseerde arm leest
-             elk meetveld afzonderlijk en pakt zo veel meer kleuren per vel dan
-             welke strooklezer ook.
+        • **i1Pro 3 Plus:** werkt op dezelfde manier, maar kijkt naar een groter oppervlak en heeft grotere meetvelden nodig. Op een pagina past maar ongeveer een vijfde van het aantal meetvelden dat er bij een i1Pro op past.
 
-        Het verkeerde instrument kiezen levert een kaart op waar je apparaat
-        zich niet op kan uitlijnen of die het niet betrouwbaar kan lezen —
-        bij het meten zie je dan "patches not found" of uitlijnfouten. In de
-        begeleide modus past de indeling zich automatisch aan deze keuze aan.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** leest ook hele stroken. De meetvelden zijn groot, dus er passen er weinig op een pagina. Met een meetrail (een geleider die het instrument op de strook houdt) passen er ongeveer twee keer zoveel, zie “Dubbele dichtheid”.
+
+        • **SpectroScan:** een tafel met een motor die zelf naar elk meetveld gaat. De meetvelden kunnen klein zijn, en er passen er veel op een pagina.
+
+        • **CR30 (ChnSpec):** een klein instrument dat één meetveld tegelijk leest. Je zet het op een meetveld en drukt op zijn knop; ChromIQ toont je dan het volgende. Een volle A4-pagina bevat ongeveer 345 meetvelden, dus trek er wat tijd voor uit. Zit je er vaak naast, maak de meetvelden dan groter dan de 12 mm die ze eerst hebben. Alleen ChromIQ kan deze kaart lezen, ArgyllCMS zelf niet.
+
+        Staan er meer regels in de lijst, dan zijn dat bèta-instrumenten die je in Voorkeuren > Bèta hebt ingeschakeld.
       labels:
         - "i1Pro / i1Pro 2 / i1Pro 3"
         - "i1Pro 3 Plus"
@@ -501,67 +367,39 @@ parameters:
         - "i1iSis-familie"
         - "Barbieri Spectro 100xy"
     "-h":
-      name: "Double density"
-      tooltip_title: "Double density (-h)"
-      tooltip_body: |-
-        Wijzigt de meetvelddichtheid per strook van de printtarg-indeling.
-        De precieze betekenis hangt af van het actieve instrument:
+      name: "Dubbele dichtheid"
+      tooltip_title: "Dubbele dichtheid (-h)"
+      tooltip_body: |
+        Wat deze optie doet, hangt af van je instrument.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — verdubbelt het
-             aantal meetvelden dat in elke meetstrook past.
-             VEREIST het fysieke meetrail-accessoire; zonder kan het
-             apparaat zich niet op de strakkere afstand uitlijnen en leest
-             het verkeerd.
+        **Als je twijfelt:** laat dit uit, tenzij je de meetrail hebt die hier wordt beschreven.
 
-          •  SpectroScan — schakelt de kaartindeling van rechthoekige naar
-             zeshoekige meetvelden. Zeshoeken passen strakker in elkaar, dus
-             ~14% meer meetvelden per vel. Geen extra hardware nodig.
+        **ColorMunki / i1Studio / ColorChecker Studio: smallere stroken.** De stroken worden half zo breed, dus er passen ongeveer twee keer zoveel meetvelden op een pagina.
 
-        Heeft geen effect op i1Pro of i1Pro 3 Plus en is normaal verborgen
-        wanneer één van die twee is gekozen.
+        Je hebt daarvoor de meetrail nodig: een geleider die het instrument op de strook houdt. Uit de hand, zonder rail, is het moeilijk om op zo'n smalle strook te blijven, en worden meetvelden misgelezen. De kaart moet dan opnieuw worden gemaakt en afgedrukt, zonder deze optie.
+
+        **SpectroScan: zeshoekige meetvelden.** De meetvelden worden zeshoeken, die in elkaar passen zonder ruimte te verspillen. Op A4 en Letter passen er ongeveer een tiende tot een zesde meer. Verder is er niets nodig.
+
+        Bij de i1Pro-familie heeft het geen effect, en is de optie verborgen.
     "-p":
       name: "Papierformaat"
       tooltip_title: "Papierformaat (-p)"
-      tooltip_body: |-
-        Bepaalt de afmetingen van elk vel van de afgedrukte kaart. De kaart
-        vult de pagina altijd van rand tot rand: groter papier biedt plaats
-        aan meer meetvelden, dus een gedetailleerder profiel uit minder vellen.
+      tooltip_body: |
+        Het formaat van de vellen waarop je de kaart gaat afdrukken. Een groter vel bevat meer meetvelden, dus je hebt voor dezelfde kaart minder vellen nodig.
 
-        Kies het formaat waarop je werkelijk gaat afdrukken, inclusief de
-        oriëntatie. Strooklezers (i1Pro-familie) lezen van boven naar
-        beneden, dus:
+        **Als je twijfelt:** kies het formaat van het papier dat je in de printer legt, op Staand.
 
-          •  Staand: langere stroken, minder in aantal. De standaardkeuze.
+        • **Staand:** minder en langere stroken. Dit is de gebruikelijke keuze.
 
-          •  Liggend (A4R, LetterR, 420×297…): kortere stroken, meer in
-             aantal. Gebruik dit wanneer je printer liggend betrouwbaarder
-             invoert, of wanneer een staand vel de laatste strook te dicht
-             bij de papierrand zou brengen.
+        • **Liggend:** meer en kortere stroken. Kies dit als je printer het papier zo invoert, of als lange stroken moeilijk in één beweging te lezen zijn.
 
-        Kies "Aangepast" om exacte breedte en hoogte in millimeters in te
-        vullen wanneer geen van de benoemde formaten bij je papier past.
+        • **Aangepast:** typ de breedte en hoogte in millimeters als je papier niet in de lijst staat.
 
-        Wijzig je het papierformaat, dan worden het meetveldaantal en het
-        aantal pagina's in het commandovoorbeeld automatisch bijgewerkt.
+        Met "Auto" aan onder Totaal aantal meetvelden volgt het aantal meetvelden het papier. Met je eigen getal blijft het aantal gelijk, en verandert in plaats daarvan het aantal pagina's.
 
-        PRINTERS VOOR FOTO'S VAN 4 × 6 INCH
-        Veel daarvan printen niet precies 4 × 6 inch (101,6 × 152,4 mm).
-        Sommige printen 10 × 15 cm (100 × 150 mm), en briefkaartprinters
-        zoals de Canon SELPHY printen 100 × 148 mm. Kies het formaat dat
-        de papierinstelling van je printer noemt: 4 × 6 inch, 10 × 15 cm
-        of Briefkaart. Weet je het niet zeker, kijk dan welke
-        papierformaten het afdrukvenster aanbiedt. Een kaart die is
-        opgemaakt voor iets groter papier dan de printer gebruikt,
-        wordt zonder vraag op precies 100 % geprint als alles wat niet
-        op het papier past lege marge is, het einde van de dunne regel
-        kleine letters die ArgyllCMS langs de rand schrijft, of de
-        korte liniaalstreepjes. Zou er meer worden afgesneden, dan
-        zegt ChromIQ je dat en waarom. Via het afdrukvenster van macOS
-        of Windows wordt de kaart dan niet geprint; met de eigen
-        printfunctie van ChromIQ kun je hem toch printen, zonder dat
-        deel. Beter is het om de kaart opnieuw op te maken voor het
-        kleinere papier: kies hier dat papier en genereer de kaart
-        opnieuw.
+        **Kleine fotoprinters (4 × 6 inch):** veel ervan drukken niet precies 4 × 6 inch (101,6 × 152,4 mm) af. Sommige drukken 10 × 15 cm (100 × 150 mm) af, en briefkaartprinters zoals de Canon SELPHY 100 × 148 mm. Kijk naar de papierformaten in het afdrukvenster van je printer en kies hier hetzelfde.
+
+        **Kies je verkeerd** en zou een deel van de kaart worden afgesneden, dan zegt ChromIQ je dat voordat het afdrukt. Kies hier dan het kleinere papier en genereer de kaart opnieuw.
       labels:
         - "A2 staand (420 × 594 mm)"
         - "A2 liggend (594 × 420 mm)"
@@ -584,232 +422,225 @@ parameters:
     "-t":
       name: "TIFF-uitvoer-DPI"
       tooltip_title: "TIFF-resolutie (-t)"
-      tooltip_body: |-
-        Uitvoerresolutie van de TIFF-rasterkaartbestanden.
-        300 DPI wordt aanbevolen voor strooklezende instrumenten en geeft
-        een goede balans tussen bestandsgrootte en meetveldscherpte.
-        Gebruik 200 DPI bij zeer grote kaarten om het bestand te verkleinen.
-        Hogere waarden (600+) zijn zelden nodig en leveren grote bestanden op.
+      tooltip_body: |
+        Hoe fijn de kaart wordt getekend, in punten per inch (dpi), en hoe precies zijn kleuren worden opgeslagen.
+
+        **Als je twijfelt:** neem 300 dpi en 8-bit.
+
+        **Resolutie:** 300 dpi is voor bijna iedereen goed. Meetvelden zijn effen vlakken in één kleur, dus een hoger getal maakt de meting niet beter, alleen het bestand groter. Worden de bestanden van een grote kaart te groot, dan is 200 dpi ook genoeg.
+
+        **8-bit of 16-bit:** 8-bit slaat elk kleurkanaal in 256 stappen op, en dat accepteert elk programma en stuurprogramma. 16-bit slaat veel fijnere stappen op, en het bestand is vóór compressie twee keer zo groot. Kies 16-bit alleen als het programma waaruit je afdrukt echt 16-bits beelden doorgeeft. Anders win je er niets mee.
     "-L":
       name: "Linkercliprand onderdrukken"
       tooltip_title: "Linkercliprand onderdrukken (-L)"
-      tooltip_body: |-
-        Verwijdert de cliprandstrook aan de linkerkant en wint zo ~15 mm
-        paginabreedte voor extra meetveldkolommen.
-        Inschakelen, tenzij je een fysieke papierklem gebruikt.
-        Alle waarden in de meetvelddatabase gaan ervan uit dat dit AAN staat.
+      tooltip_body: |
+        Laat de lege rand weg die ArgyllCMS voor de i1Pro-familie links op het vel vrijhoudt. Die rand is bedoeld voor een kaarthouder waarvan de klem het papier daar vastpakt.
+
+        **Als je twijfelt:** laat dit aan. Je wint dan ongeveer 16 tot 20 mm breedte, afhankelijk van de marge, en er passen meer meetvelden op de pagina.
+
+        **Zet dit uit** als je de kaart in een houder of op een liniaalplank met een klem legt. Anders kan de klem de eerste meetvelden bedekken, en moet je de kaart opnieuw afdrukken.
+
+        Het gaat alleen om de i1Pro-instrumenten, en is voor de andere verborgen.
     "-a":
       name: "Meetveldschaal"
       tooltip_title: "Meetveldschaal (-a)"
-      tooltip_body: |-
-        Schaalt de afmetingen van meetvelden en scheidingslijnen gelijkmatig.
-        1.0 is de standaard (op het instrument geoptimaliseerde grootte).
-        Verhoog naar 1.5–2.0 op ruw / gestructureerd papier waar het
-        instrument een groter meetoppervlak nodig heeft.
-        Onder 1.0 passen meer meetvelden per pagina, maar dat kan op sommige
-        instrumenten leesfouten veroorzaken.
-        Let op: een andere waarde dan de standaard activeert een live
-        binaire-zoekherberekening in plaats van de snelle opzoektabel.
+      tooltip_body: |
+        Maakt de meetvelden groter of kleiner, samen met de balken ertussen. 1,0 is de grootte die ArgyllCMS voor je instrument bedoelt.
+
+        **Als je twijfelt:** laat de waarde staan die ChromIQ instelt. Voor de i1Pro, i1Pro 2 en i1Pro 3 is dat normaal 0,95, iets kleiner, zodat er naast de brede marge meer op de pagina past. Je kiest dit onder "i1Pro-marge en meetveldschaal (Begeleid, en Handmatig met printtarg)" in Voorkeuren. Voor alle andere instrumenten, ook de i1Pro 3 Plus, is het 1.0.
+
+        **Groter, bijvoorbeeld 1,2 tot 1,5:** als meetvelden vaak worden misgelezen, of op ruw papier, canvas en stof, waar een groter oppervlak een rustigere meting geeft. Er passen dan minder meetvelden op een pagina.
+
+        **Kleiner:** er passen meer meetvelden op een pagina, maar het wordt voor het instrument moeilijker om het ene van het volgende te onderscheiden, en je moet het nauwkeuriger leiden. Worden er dan stroken geweigerd, ga dan terug naar een grotere maat en druk de kaart opnieuw af.
+
+        Bij een ongebruikelijke waarde moet ChromIQ het aantal meetvelden door proberen bepalen, dus het voorbeeld kan dan iets langer duren.
     "-m":
       name: "Marge (mm)"
       tooltip_title: "Marge (-m / -M)"
-      tooltip_body: |-
-        Bepaalt de marge in millimeters voor zowel het afdrukgebied (-m)
-        als de TIFF-bestandsafmetingen (-M).  Beide blijven synchroon.
-        6 mm past bij de minimummarges van de meeste printers.  Alleen
-        verlagen als je printer randloos kan afdrukken.
+      tooltip_body: |
+        Hoeveel papier er aan elke kant van de kaart leeg blijft, in millimeters. Bijna geen printer haalt de rand van het vel, en een instrument heeft vóór en na een strook wat papier nodig om op te schuiven.
 
-        Het kiezen van een i1Pro / i1Pro 2 / i1Pro 3 / i1Pro 3 Plus zet dit
-        automatisch op 10 mm, zodat de strooklezer-optiek niet op de kale
-        papierrand afdwaalt (fouten als "not enough patches read").
-        Terugschakelen naar ColorMunki / SpectroScan zet het terug op 6 mm.
-        Een eigen waarde (anders dan 6 of 10) blijft bij instrumentwissels
-        behouden.
+        **Als je twijfelt:** laat de waarde staan die ChromIQ voor je instrument instelt.
+        • i1Pro / i1Pro 2 / i1Pro 3: normaal 10 mm. Met minder kan het eind van een strook zo dicht bij de rand liggen dat het instrument van het papier glijdt. Je kunt deze waarde in Voorkeuren kiezen.
+        • CR30: 5 mm.
+        • De andere: 6 mm.
 
-        Meetvelden-per-pagina-opzoektabellen bestaan alleen voor 6 en 10 mm —
-        andere waarden activeren een live binaire-zoekherberekening.
+        Wijzig je het instrument, dan stelt ChromIQ de passende waarde in. Een eigen getal blijft staan, tenzij het 5, 6 of 10 is: dat zijn ChromIQ's eigen waarden, en die veranderen mee met het instrument.
+
+        **Kleiner:** er passen meer meetvelden op, maar je printer snijdt de buitenste misschien af. Controleer de eerste afdruk.
+
+        **Groter:** als de afdruk wordt afgesneden, of als stroken bij de rand van het papier mislukken. Er passen dan minder meetvelden op een pagina.
+
+        Het TIFF-bestand heeft altijd het volle formaat van het papier, met deze marge erin. Bij andere waarden dan 6 en 10 mm bepaalt ChromIQ het aantal meetvelden door proberen, en dat kan even duren.
     "-r":
       name: "Meetveldvolgorde behouden (niet randomiseren)"
-      tooltip_title: "Geen randomisatie (-r)"
-      tooltip_body: |-
-        Standaard randomiseert printtarg de meetveldposities om artefacten
-        te verminderen van meetwaarden die tijdens een meting langzaam
-        veranderen.  Schakel deze optie alleen in
-        als je een specifieke meetveldvolgorde test of je instrument geordende
-        meetvelden vereist.
+      tooltip_title: "Meetveldvolgorde behouden (-r)"
+      tooltip_body: |
+        Normaal staan de meetvelden door elkaar op het vel. Met deze optie blijven ze in de volgorde waarin ze zijn gemaakt, dus vergelijkbare kleuren liggen naast elkaar.
+
+        **Als je twijfelt:** laat dit uit. De gemengde volgorde helpt op drie manieren:
+        • Meetvelden naast elkaar verschillen duidelijk, dus het instrument ziet waar het ene eindigt en het volgende begint.
+        • ArgyllCMS kan merken dat je de verkeerde strook leest, of er een achterstevoren leest.
+        • Drukt de printer een deel van het vel iets anders af, dan wordt de fout over alle kleuren verdeeld in plaats van er één te treffen.
+
+        **Wanneer je dit aanzet:** als je het vel met het oog wilt vergelijken, of voor een eigen test een vaste volgorde nodig hebt. Lees dan elke strook in dezelfde richting, want heen en weer lezen is niet betrouwbaar meer.
+
+        Kaarten voor een kalibratie houden hun volgorde altijd; daar zorgt ChromIQ voor.
     "-b":
       name: "Z/W-scheidingslijnen forceren"
       tooltip_title: "Z/W-scheidingslijnen forceren (-b)"
-      tooltip_body: |-
-        Dwingt zwart-witte scheidingslijnen tussen de stroken af in plaats van
-        gekleurde.  Heeft geen invloed op het meetveldaantal of de
-        indelingsgeometrie.
+      tooltip_body: |
+        ArgyllCMS zet smalle balken, scheidingslijnen genoemd, tussen de meetvelden van een strook, zodat het instrument ziet waar het ene meetveld eindigt en het volgende begint. Normaal zijn ze gekleurd. Deze optie maakt ze zwart-wit.
 
-        Heeft geen effect wanneer "Geen scheidingslijnen" (-n) is ingeschakeld —
-        deze optie is dan grijs en wordt uit het printtarg-commando
-        weggelaten.
+        **Als je twijfelt:** laat dit uit. ArgyllCMS raadt gekleurde scheidingslijnen aan, omdat ze meestal beter afsteken tegen de meetvelden.
+
+        **Wanneer je dit probeert:** als stroken vaak worden geweigerd terwijl je het instrument zorgvuldig leidt, en de gekleurde scheidingslijnen op jouw papier te veel op de meetvelden ernaast lijken.
+
+        Het verandert de meetvelden niet, en ook niet hoeveel er op een pagina passen. Het is grijs als "Geen scheidingslijnen" (-n) of "Gekleurde scheidingslijnen forceren" (-c) aan staat.
     "-P":
       name: "Strooklengte niet begrenzen"
       tooltip_title: "Strooklengte niet begrenzen (-P)"
-      tooltip_body: |-
-        Standaard begrenst printtarg de strooklengte zodat elke strook
-        binnen het papier past zonder overloop.  Deze optie heft die grens
-        op en staat zeer lange stroken toe.
-        Nuttig voor smal rolpapier of wanneer je voor een gegeven
-        meetveldaantal zo min mogelijk stroken wilt.
-        Waarschuwing: bij een hoog meetveldaantal kunnen stroken voorbij de
-        papierrand reiken — controleer de gegenereerde TIFF vóór het
-        afdrukken.
+      tooltip_body: |
+        Bij de i1Pro-familie laat ArgyllCMS een strook bij een vaste lengte eindigen: bij ongeveer 240 mm aan meetvelden, want zoveel past er op de liniaal van een i1Pro, en bij 220 mm voor de i1Pro 3 Plus, hoewel zijn eigen liniaal langer is. Met deze optie mogen de stroken zo lang zijn als het papier toelaat.
+
+        **Als je twijfelt:** laat dit uit.
+
+        **Wanneer je dit gebruikt:** op papier dat langer is dan A4, zoals A3 of A2, als je het instrument over de hele lengte kunt leiden, bijvoorbeeld langs een langere liniaal. Er passen dan meer meetvelden op een pagina. Op A4 valt er weinig te winnen.
+
+        **Waar je op moet letten:** een lange strook moet in één gelijkmatige beweging worden gelezen. Raak je van de lijn af, dan moet de hele strook opnieuw worden gelezen. Een afdruk wordt nooit groter dan het papier.
+
+        Bij de ColorMunki-familie en de SpectroScan heeft het geen effect, omdat ArgyllCMS daar zo'n grens niet stelt.
     "-N":
       name: "N-kanaals TIFF (>4 inkten)"
       tooltip_title: "N-kanaals TIFF (-N)"
-      tooltip_body: |-
-        Voor printers met meer dan 4 inktkanalen (bijv. CMYK plus extra
-        steunkleuren): standaard-TIFF ondersteunt maar 4 kanalen.  Deze
-        optie laat printtarg de extra kanalen coderen in de
-        alfakanaal-posities van TIFF, zodat alle inktwaarden in één bestand
-        behouden blijven.
+      tooltip_body: |
+        Alleen voor kaarten met meer dan vier inkten. Het verandert een aanduiding in het TIFF-bestand, niet de inkten erin.
 
-        Alleen inschakelen als je printerdriver of RIP een meerkanaals-TIFF
-        verwacht.  Voor gewone RGB- of CMYK-profilering heb je deze optie
-        niet nodig.
+        **Als je twijfelt:** laat dit uit. Om vanuit ChromIQ zelf af te drukken heb je het niet nodig.
+
+        **Elke inkt wordt hoe dan ook in het bestand geschreven.** Een TIFF-bestand heeft geen standaardmanier om een vijfde, zesde of zevende inkt te benoemen. Deze optie markeert de extra inkten als "alfakanalen", en daar kijken sommige afdrukprogramma's naar.
+
+        **Wanneer je dit aanzet:** alleen als de handleiding van je afdruksoftware (RIP) vraagt om de extra inkten zo te markeren.
+
+        **Zet je het onnodig aan,** dan zien sommige programma's de extra inkten aan voor transparantie, en wordt de kaart verkeerd afgedrukt. Zet het dan uit, maak de kaart opnieuw en druk hem nog een keer af.
     "-K":
       name: ".cal-bestand toepassen"
-      tooltip_title: "Kalibratie op meetvelden toepassen (-K)"
-      tooltip_body: |-
-        Gebruik dit wanneer je printer geen ingebouwd kalibratiesysteem
-        heeft, d.w.z. de printerdriver of RIP kan zelf geen
-        kalibratiecurve toepassen.
+      tooltip_title: ".cal-bestand toepassen (-K)"
+      tooltip_body: |
+        Een kalibratie maakt de printer gelijkmatig voordat er een profiel wordt gemaakt: gelijke stappen in de getallen geven dan gelijke stappen op papier. Ze wordt opgeslagen in een klein bestand dat op .cal eindigt. Met deze optie past ChromIQ elk meetveld aan volgens de curves van dat bestand, zodat de afgedrukte kaart al de gekalibreerde printer toont.
 
-        Je draait eerst Argylls printcal om een .cal-bestand te maken dat
-        beschrijft hoe de printer wordt gelineariseerd.  Dat .cal geef je
-        hier op: printtarg rekent elke meetveldkleurwaarde door de
-        kalibratiecurves heen vóór het genereren van de kaart, zodat de
-        afgedrukte kaart het gekalibreerde apparaatgedrag al weerspiegelt.
-        De .cal wordt ook in de kaart vastgelegd, zodat de inktlimieten van
-        het profiel op de echte inkthoeveelheden worden berekend.
+        **Als je twijfelt:** laat dit uit. Je hebt het alleen nodig als je een kalibratie voor deze printer en dit papier hebt gemaakt. Bijna niemand die foto's via het gewone printerstuurprogramma afdrukt, hoeft dat te doen.
 
-        **Klik na het bouwen van het profiel op Kalibratie toepassen.**
-        colprof van ArgyllCMS zet de kalibratie niet in het profiel.
-        Kalibratie toepassen (applycal) doet dat wel, zodat elke afdruk
-        via het gekalibreerde profiel ook gekalibreerd is.  Zonder deze
-        stap gaan je afdrukken ongekalibreerd de deur uit.
+        **Heb je een kalibratiebestand? Dan is dit de veilige keuze** van de twee, zolang je dat bestand niet zelf in je printer of zijn afdruksoftware (een RIP) hebt geladen. Alleen als je dat wel hebt gedaan, gebruik je in plaats daarvan "Kalibratie alleen insluiten" (-I). De twee kunnen niet tegelijk aan staan.
 
-        **Typisch gebruik:** desktop-inkjetprinters zonder ingebouwde
-        linearisatie, rechtstreeks vanuit een TIFF aangestuurd zonder
-        tussenliggende RIP.
+        **Belangrijk, nadat je het profiel hebt gemaakt:** klik in tabblad 4 (Kalibratie & profiel) op Kalibratie toepassen, en installeer en gebruik het nieuwe profiel dat daarbij ontstaat (calibrated.icc). ArgyllCMS zet de kalibratie niet uit zichzelf in het profiel. Zonder deze stap zijn je afdrukken niet gekalibreerd en kloppen de kleuren niet.
 
-        Sluit elkaar uit met "Kalibratie insluiten" (-I): er kan maar één
-        kalibratie-optie tegelijk actief zijn.
+        De kalibratie wordt ook in de kaart genoteerd, zodat de inktlimieten van het profiel met de echte hoeveelheden inkt worden berekend.
+
+        Deel je de kaart in met de ChromIQ-indelingsengine, dan heet dezelfde keuze "Toepassen & insluiten (-K)".
     "-I":
       name: "Kalibratie alleen insluiten"
-      tooltip_title: "Kalibratie insluiten zonder toepassen (-I)"
-      tooltip_body: |-
-        Gebruik dit wanneer je printer of RIP al zelf een kalibratiecurve
-        toepast, bijvoorbeeld een productie-inkjet-RIP met eigen
-        linearisatie-LUT, of een printer met ingebouwde
-        dichtheidskalibratie.
+      tooltip_title: "Kalibratie alleen insluiten (-I)"
+      tooltip_body: |
+        Een kalibratie maakt de printer gelijkmatig voordat er een profiel wordt gemaakt: gelijke stappen in de getallen geven dan gelijke stappen op papier. Ze wordt opgeslagen in een klein bestand dat op .cal eindigt. Met deze optie wordt het bestand alleen in de kaart genoteerd. Er verandert geen enkel meetveld.
 
-        In dat geval wil je niet dat printtarg de meetveldwaarden herrekent (dat
-        doet de printer zelf), maar wel dat colprof van de kalibratie weet.
-        -I sluit het .cal-bestand alleen als metadata in de .ti2-uitvoer in
-        en laat alle meetveldwaarden onaangeroerd.
+        **Als je twijfelt:** laat dit uit. Je hebt het alleen nodig als je een kalibratie voor deze printer en dit papier hebt gemaakt.
 
-        **Klik daarna niet op Kalibratie toepassen voor het profiel.**
-        De printer past de kalibratie al toe, en haar ook nog in het
-        profiel zetten zou de kleur dubbel corrigeren.
+        **Wanneer je dit gebruikt:** alleen als je de kalibratie zelf in je printer of zijn afdruksoftware (een RIP) hebt geladen, zodat elke afdruk daar al wordt gecorrigeerd. De meetvelden mogen dan niet ook nog worden aangepast. ArgyllCMS wil de kalibratie toch kennen, om de inktlimieten van het profiel met de echte hoeveelheden inkt te berekenen.
 
-        **Typisch gebruik:** professionele inkjet-RIP's (bijv. EFI Fiery,
-        Wasatch, ColorBurst) of printers met ingebouwde linearisatie die
-        tijdens de profileer-afdrukrun actief is.
+        **Weet je niet zeker of je printer dat doet?** Dan doet hij het niet: niets gebruikt het bestand, tenzij je het daar hebt geladen. Gebruik dan ".cal-bestand toepassen" (-K). De twee kunnen niet tegelijk aan staan.
 
-        Sluit elkaar uit met ".cal-bestand toepassen" (-K): er kan maar één
-        kalibratie-optie tegelijk actief zijn.
+        **Klik daarna niet op Kalibratie toepassen voor het profiel.** De printer past de kalibratie al toe, en haar ook nog in het profiel zetten zou de kleur twee keer corrigeren.
+
+        Deel je de kaart in met de ChromIQ-indelingsengine, dan heet dezelfde keuze "Alleen insluiten (-I)".
     "-C":
       name: "TIFF-compressie uitschakelen"
       tooltip_title: "TIFF-compressie uitschakelen (-C)"
-      tooltip_body: |-
-        Schrijft ongecomprimeerde TIFF-bestanden in plaats van de standaard
-        LZW-compressie.  Ongecomprimeerde bestanden zijn groter, maar
-        universeel compatibel met alle RIP's en printerdrivers.
-        Inschakelen als je afdruk-werkstroom gecomprimeerde TIFF's weigert
-        of verhaspelt.
+      tooltip_body: |
+        Slaat de kaartbestanden op zonder ze kleiner te maken. Normaal pakt ArgyllCMS ze in met LZW, een methode waarbij niets verloren gaat: de kleuren zijn in beide gevallen precies hetzelfde.
+
+        **Als je twijfelt:** laat dit uit. Bijna elk programma opent ingepakte TIFF-bestanden.
+
+        **Wanneer je dit aanzet:** als het programma of de RIP waaruit je afdrukt de kaart weigert, of hem beschadigd toont. De bestanden worden dan groter, maar de afdruk is dezelfde.
     "-D":
       name: "8-bit dithering vanuit 16-bit"
       tooltip_title: "8-bit-uitvoer ditheren (-D)"
-      tooltip_body: |-
-        Gebruikt bij het genereren van een 8-bit-TIFF foutdiffusie-dithering
-        om vanaf de interne 16-bit-precisie terug te schalen.  Dat
-        vermindert strepen (banding) in vloeiende verlopen die anders door
-        kwantisatie zouden ontstaan.
-        Heeft alleen effect wanneer 8-bit-TIFF-uitvoer is gekozen.
+      tooltip_body: |
+        Een 8-bits bestand heeft 256 stappen voor elk kleurkanaal. Heeft een meetveld een waarde tussen twee stappen nodig, dan mengt deze optie de twee naastgelegen stappen in een fijn patroon van puntjes, zodat het meetveld gemiddeld klopt. Zonder deze optie wordt de waarde op de dichtstbijzijnde stap afgerond.
+
+        **Als je twijfelt:** laat dit uit. De afronding is heel klein, en ChromIQ slaat de afgeronde waarde bij de kaart op, dus het profiel weet wat er echt is afgedrukt.
+
+        Het fijne patroon kan je ook tegenwerken: de printer legt er zijn eigen puntjespatroon overheen, en samen kunnen die twee de meetvelden ongelijkmatig maken. Veel printers winnen er niets mee.
+
+        Bij 16-bits bestanden heeft het geen effect, want die hebben al genoeg stappen.
     "-U":
       name: "CUPS-kleurbeheerheader onderdrukken"
       tooltip_title: "CUPS-CMM-header onderdrukken (-U)"
-      tooltip_body: |-
-        Verwijdert de regel 'cupsJobTicket: cups-disable-cmm' uit
-        PostScript- en EPS-uitvoerbestanden.  Sommige CUPS-versies reageren
-        verschillend op deze regel.
-        Deze optie geldt alleen voor PS-/EPS-uitvoer en heeft geen effect op
-        TIFF-bestanden.  Alleen inschakelen als er tijdens het afdrukken
-        onverwacht kleurbeheer wordt toegepast.
+      tooltip_body: |
+        Laat in PostScript- en EPS-bestanden een regel weg die het afdruksysteem (CUPS) vraagt de kleuren niet te veranderen.
+
+        **In ChromIQ heeft dit geen effect:** ChromIQ maakt altijd TIFF-kaarten, en die bevatten deze regel niet. De optie staat hier alleen omdat ArgyllCMS haar heeft. Laat haar uit.
+
+        Wil je een kaart zonder kleurveranderingen afdrukken, gebruik dan de afdrukinstellingen die ChromIQ je toont als je afdrukt.
     "-R":
       name: "Randomisatie-seed"
       tooltip_title: "Randomisatie-seed (-R)"
-      tooltip_body: |-
-        Bepaalt de startwaarde (seed) van het meetveld-randomisatie-algoritme.
-        Dezelfde seed met hetzelfde meetveldaantal levert altijd dezelfde
-        kaartindeling op — kaarten worden zo volledig reproduceerbaar.
-        Nuttig voor onderzoek of wanneer je later een identieke kaart
-        opnieuw moet genereren.
-        Heeft geen effect wanneer "Meetveldvolgorde behouden" (-r) is
-        ingeschakeld.
+      tooltip_body: |
+        De meetvelden worden op het vel bij toeval door elkaar gezet. De seed (startwaarde) is het getal waarmee dat toeval begint: hetzelfde getal geeft weer dezelfde volgorde.
+
+        **Als je twijfelt:** laat dit uit. ArgyllCMS neemt dan elke keer een nieuw getal, schrijft het op de afgedrukte kaart, en slaat het op in het kaartbestand.
+
+        **Wanneer je dit gebruikt:** als je precies dezelfde kaart een tweede keer nodig hebt. Typ het getal van de eerste kaart in. De meetvelden, het papier, het instrument en alle indelingsinstellingen moeten ook dezelfde zijn; anders verandert de volgorde ondanks de seed.
+
+        Een kaart die je al hebt gemaakt, kun je gewoon nog eens afdrukken. Daar heb je geen seed voor nodig.
+
+        Het heeft geen effect als "Meetveldvolgorde behouden (niet randomiseren)" (-r) aan staat.
     "-Q":
       name: "Kwantiseer-bits"
       tooltip_title: "Meetveldwaarden kwantiseren (-Q)"
-      tooltip_body: |-
-        Rondt alle meetveldkleurwaarden af op de opgegeven bitdiepte vóór het
-        genereren van de kaart.  Zo rondt -Q 8 alle waarden af op 8-bit-
-        precisie (256 niveaus).
-        Gebruik dit wanneer je printerpijplijn op een bepaalde bitdiepte
-        banding introduceert en je op precies dat precisieniveau wilt
-        testen.
+      tooltip_body: |
+        Rondt de kleurwaarden van alle meetvelden af op wat jouw manier van afdrukken echt kan doorgeven, en slaat deze afgeronde waarden bij de kaart op. Het profiel wordt dan gemaakt uit de waarden die de printer hebben bereikt.
+
+        **Als je twijfelt:** laat dit uit. ArgyllCMS rondt dan zelf af op wat bij het TIFF-bestand past: op 8 bits bij een 8-bits bestand, en op 16 bits bij een 16-bits bestand of een met dithering.
+
+        Het getal is in bits: 8 bits zijn 256 stappen voor elk kanaal (rood, groen en blauw, of elke inkt), 16 bits zijn er 65.536.
+
+        **Wanneer je dit gebruikt:** als je 16-bits kaarten maakt, maar het printerstuurprogramma of je afdruksoftware (RIP) maar 8 bits doorgeeft. Kies dan 8.
+
+        **Kies je verkeerd,** dan maakt 8 in plaats van 16 een verschil dat je nauwelijks zult vinden. Getallen onder 8 maken de kleuren grover en het profiel minder nauwkeurig; ze zijn alleen nuttig voor experimenten.
     "-A":
       name: "Scheidingslijnschaal"
       tooltip_title: "Alleen-scheidingslijnschaal (-A)"
-      tooltip_body: |-
-        Past een extra schaalfactor toe op alleen de scheidingslijnen, zonder
-        de met -a ingestelde meetveldafmetingen te wijzigen.
-        Waarden boven 1.0 maken scheidingslijnen breder; onder 1.0 smaller.
-        Nuttig voor instrumenten die extra scheiding tussen stroken nodig
-        hebben, of om ruimte te winnen door scheidingslijnen te versmallen
-        terwijl de meetveldgrootte gelijk blijft.
+      tooltip_body: |
+        Maakt de smalle balken tussen de meetvelden van een strook (de scheidingslijnen) langer of korter. De meetvelden houden de grootte die onder Meetveldschaal is ingesteld. 1,0 is de normale grootte.
 
-        Heeft geen effect wanneer "Geen scheidingslijnen" (-n) is ingeschakeld —
-        deze optie is dan grijs en wordt uit het printtarg-commando
-        weggelaten.
+        **Langer, boven 1,0:** als stroken worden geweigerd omdat het instrument niet ziet waar het ene meetveld eindigt en het volgende begint. Er passen dan minder meetvelden in een strook.
+
+        **Korter, onder 1,0:** er passen een paar meetvelden meer in een strook, maar het instrument kan de overgang van het ene meetveld naar het volgende missen.
+
+        **Als je twijfelt:** laat dit uit.
+
+        Het is grijs als "Geen scheidingslijnen" (-n) aan staat. De SpectroScan heeft geen scheidingslijnen, dus daar maakt het niets uit.
     "-n":
       name: "Geen scheidingslijnen"
       tooltip_title: "Geen scheidingslijnen (-n)"
-      tooltip_body: |-
-        Verwijdert alle scheidingslijnen tussen meetvelden en stroken.
-        Scheidingslijnen helpen het instrument normaal strookgrenzen en
-        -richting te herkennen.
-        Schakel ze alleen uit als je meetwerkstroom er uitdrukkelijk niet
-        op steunt (bijv. sommige vlakbedscanner-opstellingen).
+      tooltip_body: |
+        Laat de balken tussen de meetvelden (de scheidingslijnen) weg, zodat het ene meetveld het volgende raakt. Er passen dan meer meetvelden in een strook.
 
-        Indien ingeschakeld worden "Z/W-scheidingslijnen forceren" (-b) en
-        "Scheidingslijnschaal" (-A) automatisch uitgeschakeld — beide gelden
-        immers alleen voor scheidingslijnen.
+        **Als je twijfelt:** laat dit uit. De scheidingslijnen laten het instrument zien waar een meetveld eindigt. Zonder die lijnen kunnen twee vergelijkbare meetvelden naast elkaar voor één worden aangezien, en wordt de strook geweigerd of misgelezen.
+
+        **Wanneer het kan werken:** met een kleine kaart waarvan de meetvelden door elkaar staan. ArgyllCMS raadt het af voor kaarten met meer dan 200 meetvelden, en als de meetvelden hun volgorde houden.
+
+        Zolang dit aan staat, zijn "Z/W-scheidingslijnen forceren" (-b), "Gekleurde scheidingslijnen forceren" (-c) en "Scheidingslijnschaal" (-A) grijs, omdat er geen scheidingslijnen meer zijn om te wijzigen.
     "-c":
       name: "Gekleurde scheidingslijnen forceren"
       tooltip_title: "Gekleurde scheidingslijnen forceren (-c)"
-      tooltip_body: |-
-        Dwingt af dat de scheidingslijngebieden tussen de meetvelden in kleur worden
-        weergegeven in plaats van de standaard (die afhankelijk van het
-        instrumentprofiel zwart-wit kan zijn).  Kan de strookherkenning
-        verbeteren op sommige kleureninkjets waar zwarte scheidingslijnen
-        weinig contrast hebben met donkere meetvelden.
+      tooltip_body: |
+        Vraagt ArgyllCMS om gekleurde balken (scheidingslijnen) tussen de meetvelden van een strook.
+
+        **Als je twijfelt:** laat dit uit. Voor instrumenten die stroken lezen, maakt ArgyllCMS al gekleurde scheidingslijnen, dus zo'n kaart verandert niet als je dit aanzet. Bij een printer met alleen een grijskanaal blijven de scheidingslijnen in elk geval zwart-wit.
+
+        Het is grijs als "Geen scheidingslijnen" (-n) aan staat. Wil je in plaats daarvan zwart-witte balken, gebruik dan "Z/W-scheidingslijnen forceren" (-b).
   colprof:
     "-D":
       name: "Profielbeschrijving"
@@ -841,13 +672,13 @@ parameters:
           voor complex printergedrag, maar sneller te berekenen.
         Gebruik voor een eerste RGB-printerprofiel altijd Lab-cLUT (-al).
       labels:
-        - "l — Lab-cLUT (aanbevolen voor RGB-printers)"
-        - "x — XYZ-cLUT"
+        - "l: Lab-cLUT (aanbevolen voor RGB-printers)"
+        - "x: XYZ-cLUT"
     "-q":
       name: "Profielkwaliteit"
       tooltip_title: "Profielkwaliteit (-q)"
       tooltip_body: |-
-        Bepaalt de cLUT-rasterresolutie en het aantal gladmakings-iteraties:
+        Bepaalt de cLUT-rasterresolutie en het aantal afvlakkings-iteraties:
         • Laag: 17³-raster, een snelle test, niet voor productie
         • Middel: 33³-raster, een goede balans en de aanbevolen standaard
         • Hoog: 45³-raster, productiekwaliteit
@@ -931,15 +762,15 @@ parameters:
         - "u: ultra"
         - "n: geen (B2A-tabellen weglaten)"
     "-r":
-      name: "Gladmaking/ruis (% ΔE)"
+      name: "Afvlakking/ruis (% ΔE)"
       tooltip_title: "Gemiddelde apparaatruis (-r)"
       tooltip_body: |-
         Geschatte gemiddelde meet- of apparaatruis als percentage ΔE.
-        Hogere waarden verhogen de profielgladmaking en verminderen het
+        Hogere waarden verhogen de profielafvlakking en verminderen het
         effect van uitschietermeetvelden.
         • 0,5%: schone metingen, goed onderhouden printer
         • 1,0–2,0%: ruisige metingen of gestructureerd papier
-        • 3,0–5,0%: zeer ruisig; verhoogt de gladmaking aanzienlijk
+        • 3,0–5,0%: zeer ruisig; verhoogt de afvlakking aanzienlijk
     "-s":
       name: "Gamut-bron (perceptueel)"
       tooltip_title: "Perceptuele gamut-mapping-bron (-s)"
@@ -1005,8 +836,8 @@ parameters:
         vereist voor strookanalyse en begeleide verfijning.  De
         samenvattingsmodus toont alleen gemiddelde en piekfouten.
       labels:
-        - "2 — per meetveld (vereist voor strookanalyse)"
-        - "1 — alleen samenvatting"
+        - "2: per meetveld (vereist voor strookanalyse)"
+        - "1: alleen samenvatting"
     "-I":
       name: "Weergave-intentie"
       tooltip_title: "Weergave-intentie (-I)"
@@ -1016,8 +847,8 @@ parameters:
         Relatief colorimetrisch normaliseert naar het witpunt van het
         medium.
       labels:
-        - "a — absoluut colorimetrisch (standaard)"
-        - "r — relatief colorimetrisch"
+        - "a: absoluut colorimetrisch (standaard)"
+        - "r: relatief colorimetrisch"
     "-s":
       name: "Slechtste ΔE eerst tonen"
       tooltip_title: "Sorteren op ΔE (-s)"
@@ -1082,10 +913,10 @@ parameters:
           2 = gedetailleerde per-kanaal-info
           3 = debuguitvoer
     "-s":
-      name: "Curve-gladmaking"
-      tooltip_title: "Curve-gladmaking (-s)"
+      name: "Curve-afvlakking"
+      tooltip_title: "Curve-afvlakking (-s)"
       tooltip_body: |-
-        Bepaalt hoeveel extra gladmaking op de kalibratiecurves wordt
+        Bepaalt hoeveel extra afvlakking op de kalibratiecurves wordt
         toegepast.  Hogere waarden geven gladdere maar minder precieze
         curves.
 

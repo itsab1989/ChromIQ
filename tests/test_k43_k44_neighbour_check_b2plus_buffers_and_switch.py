@@ -122,7 +122,7 @@ def test_the_preferences_name_both_functions(qapp):
     for part in ("**What it does:**", "**What it needs:**", "**When:**",
                  "**Patch colours and states:**", "Red", "Yellow", "Green",
                  "**Neighbour limit:**", "**Colour-neighbour radius:**",
-                 "**Off:**", "2 to 4", "  4. when its own error minus that "
+                 "**Off:**", "2 to 4", "4. when its own error minus that "
                  "median is more than the neighbour limit",
                  "10 / 15", "5 / 30", "3 / 30", "10 / 30",
                  "7 to 15"):

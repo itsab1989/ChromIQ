@@ -570,6 +570,9 @@ filed on the right patches, and every refusal of 6.7 has a test.
       device's identity, never to a network address;
       `docs/design/measurement_exit_strategy.md`,
       `docs/design/measurement_window_sounds.md`.
+- [ ] **7.6a** Readings brighter than paper can be (`workflow/too_bright.py`)
+      are judged for every reflection measurement; an instrument that reads
+      film in transmission is left out there, as the Barbieri is.
 - [ ] **7.7** Qt rules: device I/O off the GUI thread;
       `core/thread_stack.py::roomy` (`tests/test_every_worker_qthread_has_a_roomy_stack.py`);
       workers unparented and held in a module list

@@ -59,11 +59,15 @@ def test_the_em_dash_rule_still_reads_the_frozen_string():
     assert strip_bold(s) == "When: on the *surface* of the cube — N steps"
 
 
-def test_the_six_english_runs_are_all_rendered():
+def test_the_six_english_runs_are_rendered_and_no_longer_written():
+    """The renderer still copes with all six (the translations keep them until
+    they are redone); the English texts were rewritten without them on
+    2026-12-26 and stay free of single-asterisk emphasis."""
     text = (ROOT / "data" / "parameters.yaml").read_text(encoding="utf-8")
     for run in _ENGLISH:
-        assert run in text, run
-        assert f"<i>{run[1:-1]}</i>" in escape_bold(text), run
+        assert escape_bold(f"a {run} b") == f"a <i>{run[1:-1]}</i> b", run
+        assert run not in text, run
+    assert "<i>" not in escape_bold(text)
 
 
 @pytest.mark.parametrize("path", _FILES, ids=lambda p: p.name)

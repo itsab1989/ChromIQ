@@ -48,7 +48,8 @@ from ui.dialogs.tools_dialogs import _popup_pair
 from ui.theme import accent_for, note_ink
 from ui.widgets import (
     NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox,
-    PrefixLockedLineEdit, disabled_primary_qss, load_magenta_folder_icon,
+    PrefixLockedLineEdit, RowWrappingCheckBox, disabled_primary_qss,
+    load_magenta_folder_icon,
     open_dir_dialog, open_file_dialog, primary_hover, primary_label,
     save_file_dialog, set_ink, spectrum_cell, WorkAreaClamped,
 )
@@ -3478,7 +3479,10 @@ class _NewChartDialog(QDialog):
     def _install_magenta_accents(self) -> None:
         """Scope the editor's magenta accent onto this dialog's checked /
         focused controls (shared by the New-chart dialog and the Add dialog)
-        so they don't fall back to the app-wide cyan."""
+        so they don't fall back to the app-wide cyan. Their main button,
+        "Create" and "Add to chart", is filled in it too (Basti, 2026-12-27),
+        as in the other windows that have an accent."""
+        from ui.theme import default_button_qss
         self.setStyleSheet(f"""
             QCheckBox::indicator:checked {{
                 background: {_acc()}; border-color: {_acc()};
@@ -3512,7 +3516,8 @@ class _NewChartDialog(QDialog):
             QSpinBox:focus, QDoubleSpinBox:focus {{
                 border-color: {_acc()};
             }}
-        """ + combo_popup_qss(*_popup_pair(SPEC_MAGENTA)))
+        """ + combo_popup_qss(*_popup_pair(SPEC_MAGENTA))
+            + default_button_qss(SPEC_MAGENTA))
         # The dropdown's hovered row defaulted to the app-wide cyan. It needs
         # BOTH of combo_popup_qss's rules: a `selection-background-color` alone
         # (all this used to set) leaves the native menu-drawn popup rendering
@@ -5616,12 +5621,15 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             f"QCheckBox::indicator:checked {{ background: {_acc()};"
             f" border-color: {_acc()}; }}"
             f"QCheckBox::indicator:hover {{ border-color: {_acc()}; }}")
-        self._show_numbers_check = QCheckBox(tr("Show patch number"), self)
+        # They wrap where the two names are wider than the grid (4.3.131).
+        self._show_numbers_check = RowWrappingCheckBox(
+            tr("Show patch number"), self)
         self._show_numbers_check.setChecked(True)
         self._show_numbers_check.setStyleSheet(_cb_magenta)
         self._show_numbers_check.toggled.connect(self._set_show_numbers)
         _crow2.addWidget(self._show_numbers_check)
-        self._show_gap_check = QCheckBox(tr("Show gap between patches"), self)
+        self._show_gap_check = RowWrappingCheckBox(
+            tr("Show gap between patches"), self)
         self._show_gap_check.setChecked(True)
         self._show_gap_check.setStyleSheet(_cb_magenta)
         self._show_gap_check.toggled.connect(self._set_show_gap)

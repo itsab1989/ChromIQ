@@ -253,6 +253,7 @@ class DeviceLinkApplyDialog(_ToolDialogBase):
                 "images are already in it, or pick the source profile above."))
         else:
             self._note.setText("")
+        self._hold_the_rows()
 
     # --------------------------------------------------------------- pickers
     def _pick_link(self) -> None:

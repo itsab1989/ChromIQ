@@ -845,7 +845,7 @@ def _applycal_tab(tmp_path, qtbot, mode, monkeypatch, *, write: bool):
     monkeypatch.setattr(tab, "_confirm_not_calibrated_twice", lambda *_a: True)
     monkeypatch.setattr(tab, "_show_applycal_result_dialog", lambda *_a: None)
 
-    def _fake_run(*, cal_path, in_icc, out_icc, mode, verbose, on_line,
+    def _fake_run(*, cal_path, in_icc, out_icc, mode, on_line,
                   on_finish):
         if write:
             Path(out_icc).write_bytes(b"freshly calibrated" * 30)

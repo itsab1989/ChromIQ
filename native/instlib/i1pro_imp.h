@@ -1549,6 +1549,7 @@ extern int i1pro2_cq_lights_quiet_ms;	/* the user's quiet time, ms (4.3.52); -1 
 int i1pro2_cq_lights_second_pass(void *pp);	/* dual scan: the blue before the return pass (4.3.52); 1 = sent */
 int i1pro2_cq_lights_first_pass_red(void *pp);	/* opt-in (4.3.130): red at once after a refused first pass; 1 sent, 0 not, -1 failed */
 void i1pro2_cq_lights_give_up(void *pp);	/* 4.3.130: no light request any more in this session */
+extern int i1pro2_cq_lights_request_ms, i1pro2_cq_lights_data_ms;	/* 4.3.131: for the log; -1 = not begun */
 extern const int i1pro2_cq_lights_quiet_default_ms;	/* CQ_LIGHTS_QUIET_MS (4.3.52) */
 extern const int i1pro2_cq_lights_blue_quiet_ms;	/* the BLUE's own quiet time (4.3.52) */
 extern long i1pro2_cq_lights_blue_net;		/* 4.3.53: the last blue's ruler net count */

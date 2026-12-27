@@ -203,19 +203,22 @@ def test_no_translation_says_drift_in_its_own_word(code):
 
 
 def test_the_r_tooltip_says_what_the_english_says_in_every_language():
-    """The text F4 found: no overlay keeps the old drift sentence, and each
-    carries a translation of "readings that change slowly during a
-    measurement" (or the English)."""
-    slow = {"nl": "langzaam", "no": "langsomt", "sv": "långsamt",
-            "es": "lentamente", "fr": "lentement", "it": "lentamente",
-            "pt": "lentamente", "pl": "powoli", "ru": "медленно",
-            "uk": "повільно", "ja": "ゆっくり", "zh_CN": "缓慢",
-            "de": "langsam"}
-    for code, word in slow.items():
-        doc = yaml.safe_load((ROOT / f"data/i18n/parameters.{code}.yaml")
-                             .read_text(encoding="utf-8"))
-        body = doc["parameters"]["printtarg"]["-r"]["tooltip_body"]
-        assert word in body or "change slowly" in body, (code, body[:160])
+    """The text F4 found. Since 4.3.131 the English gives three reasons for the
+    mixed order and no longer speaks of readings that change slowly, so each
+    overlay carries the same three points and no word for drift."""
+    def body(name):
+        doc = yaml.safe_load((ROOT / name).read_text(encoding="utf-8"))
+        rows = doc["parameters"]["printtarg"]
+        return (rows["-r"] if isinstance(rows, dict)
+                else next(e for e in rows if e["flag"] == "-r"))["tooltip_body"]
+
+    en = body("data/parameters.yaml")
+    assert en.count("\n• ") == 3 and "slowly" not in en
+    for code in sorted(set(_DRIFT_WORD) | {"de"}):
+        text = body(f"data/i18n/parameters.{code}.yaml")
+        assert text != en and text.count("\n• ") == 3, (code, text[:160])
+        if code in _DRIFT_WORD:
+            assert not re.search(_DRIFT_WORD[code], text, re.I), code
 
 
 def test_the_collector_sees_the_surfaces_it_claims():
@@ -226,7 +229,7 @@ def test_the_collector_sees_the_surfaces_it_claims():
                             "truly neutral") for s in en), "tr() literals"
     assert any("whose instrument slid off the strip" in s for s in en), \
         "the measurement-windows help (core/measure_windows.py)"
-    assert any("randomises patch positions" in s for s in en), \
+    assert any("the patches are mixed on the sheet" in s for s in en), \
         "data/parameters.yaml"
     de = german_texts()
     assert any("von echt neutral entfernt haben" in s for s in de), \

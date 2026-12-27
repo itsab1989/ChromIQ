@@ -295,7 +295,7 @@ def test_the_bundled_helper_takes_the_waits():
     if not exe.is_file():
         pytest.skip("no bundled helper in this checkout")
     data = exe.read_bytes()
-    assert b"chromiq-chartread 2026-12-25b " in data and b"+instrument-waits" in data
+    assert b"chromiq-chartread 2026-12-26b " in data and b"+instrument-waits" in data
     for s in (b"--lamp-off-ms", b"--lights-blue-quiet-ms", b"--lights-blue-after-ms",
               b"instrument_waits"):
         assert s in data, s
@@ -506,7 +506,7 @@ def test_the_help_says_purpose_vendor_before_and_risk():
     # value, no vendor recording evaluated; the i1Pro 2's: i1Profiler's 1.06 s, 4.3.54's 1.5 s,
     # the tester's gaps from 1.03 s, the dual scan's second pass
     lamp = sd.i1pro_lamp_off_help()
-    for need in ("to make sure the lamp is dark for the dark measurement",
+    for need in ("The lamp goes on glowing for a moment after it is switched off",
                  "1.5 s, ArgyllCMS's own value", "No recording of X-Rite's software",
                  "original i1Pro", "EFI ES-1000", "The i1Pro 2 has its own field below",
                  "readings may be slightly wrong", "you cannot see it", "without a warning",
@@ -525,7 +525,7 @@ def test_the_help_says_purpose_vendor_before_and_risk():
         assert need in lamp2, need
     assert "can be slightly wrong" not in lamp2
     assert "can be slightly wrong" not in lamp and "in every version" not in lamp
-    assert "ArgyllCMS's lamp wait below holds it" in b       # S3, in the blue's own help
+    assert "ArgyllCMS's lamp wait below holds that until the lamp has been off" in b       # S3, in the blue's own help
     q = sd.i1pro2_lights_quiet_help()
     assert "“Dual scan, wait after the blue light”" in q and "always waits" not in q
 

@@ -12,6 +12,7 @@ The variable names mirror printtarg.c so the two can be diffed line-for-line.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import functools
 import math
 
 from . import hexagon
@@ -411,6 +412,46 @@ def _top_reserve_for_the_letters(g, mints: float, *,
                + LABEL_INK_CLEARANCE_MM)
 
 
+def _longest_strip(g, ph: float, top: float, bottom: float) -> float:
+    """The longest a strip may become, mm, on a page of height *ph* whose strips
+    begin at *top* and leave *bottom* free ("Prioritise patch size").
+
+    `Geom.mxrowl`, except where "auto" stands for the i1Pro 3+'s long ruler
+    (`Geom.short_strip_mm`, charts begun from 4.3.131 on): there a strip becomes
+    longer than the 220 mm of before only while it leaves the clear paper the
+    instrument needs after it (`tspa`, 20 mm). It limits the gain and nothing
+    else: never fewer patches than 4.3.130."""
+    if not g.short_strip_mm:
+        return g.mxrowl
+    return max(g.short_strip_mm,
+               min(g.mxrowl, ph - top - max(bottom, g.tspa)))
+
+
+@functools.lru_cache(maxsize=64)
+def _shipped_top_mm(key: str, pw: float, ph: float) -> float:
+    from core.settings import default_margin_thresholds, thresholds_for_combo
+    row = thresholds_for_combo(default_margin_thresholds(), key, pw, ph)
+    return float((row or {}).get("T") or 0.0)
+
+
+def _long_strip_top(g, pw: float, ph: float) -> float:
+    """Where a strip that becomes longer than 220 mm may begin at the highest,
+    mm, in a layout whose margins nobody chose: Guided's, centred on the page
+    at the base margin. 0 = nothing to keep.
+
+    A longer strip on the middle of the page begins higher, and on A4, Letter,
+    A3 landscape and Tabloid landscape it came above the "Top" of its row in
+    Instrument Limits: ChromIQ warned about its own default. The row is the
+    SHIPPED one, not the person's: Guided does not read Preferences, and a
+    chart must not move because a warning's number was changed. Margins somebody
+    typed are kept as they are (Manual)."""
+    if (not g.short_strip_mm or g.margins_are_law
+            or g.patch_area_align != "center-left"
+            or g.margin_t != g.border):
+        return 0.0
+    return _shipped_top_mm(g.key, pw, ph)
+
+
 def _is_fd9(geom) -> bool:
     """An FD-9 geometry, and FD-9 support on (review r2 S2). Off, `build`
     refuses the FD-9 as an unknown instrument, so this is never True then;
@@ -510,8 +551,9 @@ def compute(geom: Geom, paper_w_mm: float, paper_h_mm: float, npat: int,
     # length" must still protect the jig). Only area-first fills past the ruler and
     # flags a too-long strip with a warning, so the cap is keyed on fill_beyond_ruler
     # (area-first), not on margins_are_law (Knut).
-    if not g.fill_beyond_ruler and arowl > g.mxrowl:
-        arowl = g.mxrowl
+    if not g.fill_beyond_ruler:
+        arowl = min(arowl, _longest_strip(
+            g, ph, max(mints, _long_strip_top(g, pw, ph)), minbs))
 
     # Patches per pass. n patches need (n-1) between-spacers, plus a leading and
     # trailing spacer when edge spacers are on (printtarg always reserves these).
@@ -719,6 +761,8 @@ def placement(geom: Geom, paper_w_mm: float, paper_h_mm: float, layout: Layout) 
     _hex_shift = g.hxeh if g.row_stagger_mm <= 0 else 0.0
     slack = ph - mints - _block - 2.0 * _hex_shift
     amints = mints + fv * (slack - minbs)
+    if g.short_strip_mm and _block > g.short_strip_mm:
+        amints = max(amints, _long_strip_top(g, pw, ph))
     # Horizontal slack: passes tile from the left of the imageable area; the
     # leftover to the right of the block is distributed by fh.
     n_passes = (layout.patches_per_page // layout.steps_in_pass

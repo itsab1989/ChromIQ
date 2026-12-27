@@ -22,7 +22,7 @@ from core.measurement_target import (
     RUN_TYPE_CALIBRATION, RUN_TYPE_PROFILING, RUN_TYPE_VERIFICATION,
     MeasurementTarget, coerce_run_type)
 from ui.tooltip_button import TooltipButton
-from ui.widgets import NoScrollComboBox
+from ui.widgets import NoScrollComboBox, SameSizeComboBox, own_tooltip
 from ui.warning_sign import inform, warn
 
 log = get_logger(__name__)
@@ -516,10 +516,10 @@ class MeasurementTargetController(QObject):
                     "The calibration chart on disk is already identical to the "
                     "stored copy, so there is nothing to put back.")
             return True, tr(
-                "Put back the calibration chart this project's calibration was "
-                "measured with, exactly as it was printed — the pages, the "
-                "patch layout and the .ti2 behind them. Use this when you want "
-                "to reprint the sheet or read it again.")
+                "Puts back the calibration chart this project's calibration "
+                "was measured with, exactly as it was printed, with its "
+                "pages and its patch layout. Use this when you want to print "
+                "the sheet or read it again.")
         if self._target.is_verification():
             verification = self.selected_verification()
             if verification is None:
@@ -1343,8 +1343,8 @@ class MeasurementTargetBar(QWidget):
         #: The Calibration tooltip, swapped in while that run type is selected
         #: so the disabled box explains itself where the user tries to click.
         self._run_combo_cal_tip = tr(
-            "A calibration describes your printer, your paper and your inks — "
-            "not one particular profile — so a project keeps exactly one, in "
+            "A calibration describes your printer, your paper and your inks, "
+            "not one particular profile. So a project keeps exactly one, in "
             "its “cal” folder, and every profile run can use it. There is no "
             "run to pick here.\n\n"
             "Switch “Run type” to Profiling or Verification to choose a run "
@@ -1409,7 +1409,7 @@ class MeasurementTargetBar(QWidget):
 
         self._verify_label = self._mk_label(tr("Verification:"))
         row.addWidget(self._verify_label)
-        self._verify_combo = NoScrollComboBox(self)
+        self._verify_combo = SameSizeComboBox(self)
         # Beta 15 text pass: item 9 (Knut #182 6065640028, approved by Basti)
         # made the box open on the latest date; the tooltip says so. The em
         # dash went with the edit (CLAUDE.md).
@@ -1476,34 +1476,30 @@ class MeasurementTargetBar(QWidget):
         row.addWidget(self._restore_btn)
         self._restore_tip = TooltipButton(
             tr("Restore Used Chart"),
-            tr("Puts back the chart that was actually measured — which chart "
-               "that is depends on “Run type”.\n\n"
-               "RUN TYPE = PROFILING\n"
-               "Every profile run keeps a copy of the chart it was measured "
-               "with, saved the moment the measurement starts. If you later "
-               "change or re-create that chart, the run's measurement no longer "
-               "describes a chart you still have — this button brings the copy "
-               "back, so the measurement makes sense again and you can reprint "
-               "exactly the same sheet. It becomes available once that run has "
-               "been measured at least once.\n\n"
-               "RUN TYPE = VERIFICATION\n"
-               "Each dated verification keeps its own copy in the same way, and "
-               "the button puts back the one belonging to the date selected in "
-               "the “Verification” box. Pick an existing date that has a stored "
-               "chart and the button becomes available.\n\n"
-               "RUN TYPE = CALIBRATION\n"
-               "The project's calibration chart keeps a copy too, saved when "
-               "its measurement starts. A calibration chart is the one chart "
-               "that cannot simply be made again — the printed sheet you "
-               "measured is the foundation of the calibration itself — so this "
-               "copy is the way back to exactly that sheet. The button becomes "
-               "available once the calibration has been measured.\n\n"
-               "IN EVERY CASE\n"
-               "Your measurements are never touched: only the chart files are "
-               "replaced, and you are asked first whenever the chart currently "
-               "in place is a different one. If a measurement was taken with "
-               "the copy deliberately left alone, the button says so, because "
-               "the copy then describes an earlier measurement."),
+            tr("Brings back the chart you really measured, if you have "
+               "changed or replaced it since.\n\n"
+               "**When you need it:** when you want to print the same sheet "
+               "again, or read it again. ChromIQ keeps a copy of the chart "
+               "each time a measurement starts, and this button puts that "
+               "copy back.\n\n"
+               "**It is safe:** your measurements are never touched. Only "
+               "the chart files are replaced, and you are asked first "
+               "whenever the chart currently in place is a different one.\n\n"
+               "**Which chart comes back** depends on “Run type” above the "
+               "tabs:\n"
+               "• **Profiling:** the chart of the chosen profile run.\n"
+               "• **Verification:** the chart of the date chosen in the "
+               "“Verification” box.\n"
+               "• **Calibration:** the calibration chart of the project. It "
+               "cannot simply be made again, because the calibration rests "
+               "on exactly the sheet you measured, so this copy is the way "
+               "back to it.\n\n"
+               "**If the button is grey,** hold the pointer over it to see "
+               "the reason. Usually nothing has been measured there yet, so "
+               "there is no copy.\n\n"
+               "**If you once measured and chose to leave the copy as it "
+               "was,** the button says so. The copy then belongs to an "
+               "earlier measurement."),
             self)
         row.addWidget(self._restore_tip)
 
@@ -3083,7 +3079,7 @@ class MeasurementTargetBar(QWidget):
             # tooltip is put back the moment the bar is live again.
             for w in (self._run_combo, self._type_combo, self._verify_combo):
                 if not hasattr(w, "_cq_tip"):
-                    w._cq_tip = w.toolTip()
+                    w._cq_tip = own_tooltip(w)
                 w.setToolTip(note if locked else w._cq_tip)
             # …and the run box goes quiet while Calibration is selected: there
             # is exactly one calibration, so there is nothing to choose. AFTER

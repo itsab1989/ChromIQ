@@ -1,13 +1,18 @@
 """Orchestrates printcal to create a printer calibration file (.cal)."""
 from __future__ import annotations
 
+import os
 import re
 import shlex
+import shutil
+import tempfile
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
 from core.logger import get_logger
+from workflow import cal_direction as CD
 
 if TYPE_CHECKING:
     from core.argyll_runner import ArgyllRunner
@@ -98,6 +103,27 @@ _PRINTCAL_WARNING_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
 ]
 
 
+# What a finished run was (`PrintcalRunner.outcome`). None = it failed.
+CREATED = "created"                  # a new .cal (initial, imitation)
+RECALIBRATED = "recalibrated"        # a new .cal from an earlier one
+VERIFIED = "verified"                # verify: every channel within range
+VERIFY_DIFFERS = "verify_differs"    # verify: at least one channel is not
+DRY_RUN = "dry_run"                  # -d: calculated, nothing written
+
+#: printcal.c 3.5.0, "End verify": its verdict line, printed only with -v1 or
+#: more. Then exit 0 / 1; an error is exit 1 too, without this line.
+_VERIFY_FAILED = "Verification FAILED"
+
+
+def prev_cal_base(prev_cal: str) -> str:
+    """The previous calibration as printcal wants it: WITHOUT ``.cal``.
+
+    printcal appends ``.cal`` itself (printcal.c 924), so the full path that
+    Browse and a drop give became ``name.cal.cal`` and was never found. Only
+    that one ending goes; any other dot belongs to the name."""
+    return prev_cal[:-4] if prev_cal.lower().endswith(".cal") else prev_cal
+
+
 @dataclass
 class ChannelTarget:
     """Per-channel initial target overrides for printcal (-x/-m/-n/-t flags)."""
@@ -131,8 +157,56 @@ class PrintcalRunner:
         self._settings = settings
         self._on_finish_cb: Callable[[Path | None], None] | None = None
         self._out_cal: Path | None = None
+        #: What the last run was (CREATED ... DRY_RUN), None when it failed.
+        self.outcome: "str | None" = None
+        #: Where the .cal this run replaced is kept, if it replaced one.
+        self.kept_cal: "Path | None" = None
+        #: False when the last run was refused before printcal was started.
+        self.started = False
+        self._before: "bytes | None" = None
+        self._copy: "Path | None" = None
+        self._made: "list[Path]" = []
+        self._mode: "int | None" = None
+        self._verify_failed = False
+        self._prev_copy: "Path | None" = None
         self._matched_errors: list[tuple[str, str]] = []
         self._matched_warnings: list[tuple[str, str]] = []
+
+    @staticmethod
+    def _prev_file(p: PrintcalParams) -> "Path | None":
+        """The previous calibration as a file, or None when none is named or
+        it is not there (printcal's own words then say so)."""
+        if not p.prev_cal:
+            return None
+        folder = p.ti3_path.parent
+        for name in (prev_cal_base(p.prev_cal) + ".cal", p.prev_cal):
+            if (folder / name).is_file():
+                return folder / name
+        return None
+
+    @classmethod
+    def refusal(cls, p: PrintcalParams) -> "str | None":
+        """Why this run may not be started, in words for the user, or None.
+
+        printcal answers an empty field with its usage text, crashes on a
+        file without the table of the expected response, and would aim at
+        nonsense with one it cannot be told how to read (`cal_direction`)."""
+        if p.mode not in ("recalibrate", "verify"):
+            return None
+        if not p.prev_cal:
+            return CD.no_previous_text()
+        prev = cls._prev_file(p)
+        if prev is None:
+            return None
+        try:
+            state = CD.prev_state(prev)
+        except OSError:
+            return None
+        if state in (CD.PREV_FINE, CD.PREV_TURN):
+            return None
+        log.warning("the previous calibration %s cannot be used: %s", prev,
+                    state)
+        return CD.previous_unusable_text(prev)
 
     def run(
         self,
@@ -140,30 +214,54 @@ class PrintcalRunner:
         on_line: Callable[[str], None],
         on_finish: Callable[[Path | None], None],
     ) -> None:
-        """Run printcal; call on_finish(cal_path) on success, on_finish(None) on failure."""
+        """Run printcal; on_finish(cal_path) when it did its job, on_finish(None)
+        on failure. ``outcome`` says what the job was: after a verification or
+        a dry run NO file was written, whatever ``cal_path`` names."""
         self._on_finish_cb = on_finish
         self._matched_errors = []
         self._matched_warnings = []
+        self.outcome = None
+        self.kept_cal = None
+        self.started = False
+        self._before = self._copy = None
+        why = self.refusal(params)
+        if why is not None:
+            self._matched_errors.append(("prev_cal_refused", why))
+            on_finish(None)
+            return
         # A calibration chart printed through an earlier calibration carries
         # it too, and printcal loads the .ti3 the same way colprof does.
         from workflow.cal_repair import repair_embedded_cal
         repair_embedded_cal(params.ti3_path)
 
         work_dir, args = self.command_for(params)
+        args = self._with_a_readable_prev(params, args, on_line)
+        if args is None:
+            on_finish(None)
+            return
         self._out_cal = work_dir / f"{params.ti3_path.stem}.cal"
+        self._verify_failed = False
+        if (params.mode != "verify" and not params.dry_run
+                and not self._copy_the_old_cal()):
+            self._drop_prev_copy()
+            on_finish(None)
+            return
 
         log.info("printcal args: %s", args)
 
         def _scan(line: str) -> None:
+            if _VERIFY_FAILED in line:
+                self._verify_failed = True
             self._scan_line(line)
             on_line(line)
 
+        self.started = True
         self._runner.run(
             "printcal",
             args,
             work_dir,
             on_line=_scan,
-            on_finish=lambda code: self._done(code, on_finish),
+            on_finish=lambda code: self._done(code, params, on_finish),
         )
 
     def command_for(self, params: PrintcalParams) -> "tuple[Path, list[str]]":
@@ -201,11 +299,231 @@ class PrintcalRunner:
     def captured_warnings(self) -> list[tuple[str, str]]:
         return list(self._matched_warnings)
 
-    def _done(self, code: int, on_finish: Callable[[Path | None], None]) -> None:
+    @staticmethod
+    def _read(cal: Path) -> "bytes | None":
+        try:
+            return cal.read_bytes()
+        except OSError:
+            return None
+
+    def _with_a_readable_prev(self, p: PrintcalParams, args: "list[str]",
+                              on_line: "Callable[[str], None]",
+                              ) -> "list[str] | None":
+        """The arguments, with a temporary COPY of the previous calibration
+        where printcal could not read the file itself rightly; None when that
+        copy was needed and could not be made. The file is never written.
+
+        Two reasons: printcal opens ``<base>.cal`` in lower case, and a file
+        system may tell ``X.CAL`` from ``X.cal`` (Linux); and printcal 3.5.0
+        reads a Print RGB file of its own Re-calibrate or Imitation target
+        backwards (`workflow.cal_direction`)."""
+        if p.mode not in ("recalibrate", "verify"):
+            return args
+        prev = self._prev_file(p)
+        if prev is None:
+            return args
+        base = prev_cal_base(p.prev_cal)
+        turn = CD.prev_state(prev) == CD.PREV_TURN
+        if not turn and prev.name == Path(base).name + ".cal":
+            return args
+        try:
+            self._prev_copy = Path(tempfile.mkdtemp(prefix="chromiq-prevcal-"))
+            copy = self._prev_copy / (Path(base).name + ".cal")
+            if turn:
+                CD.write_turned_copy(prev, copy)
+            else:
+                shutil.copyfile(prev, copy)
+        except OSError as exc:
+            log.warning("could not copy %s for printcal", prev, exc_info=True)
+            self._drop_prev_copy()
+            if not turn:
+                return args
+            from core.i18n import tr
+            self._matched_errors.append(("prev_cal_copy", tr(
+                "ChromIQ could not write the temporary copy of the previous "
+                "calibration file that ArgyllCMS needs for this step.\n\n"
+                "**The reason:** {reason}\n\n"
+                "Nothing was started and no file was changed. Check that your "
+                "disk is not full, then try again.").format(
+                    reason=getattr(exc, "strerror", None) or exc)))
+            return None
+        if turn:
+            from core.i18n import tr
+            log.info("%s holds its expected response the way printcal 3.5.0 "
+                     "reads backwards: it gets a corrected copy", prev)
+            on_line(tr("[INFO] ArgyllCMS would read the previous calibration "
+                       "file the wrong way round (a fault with Print RGB). "
+                       "ChromIQ gives it a corrected copy. Your file stays as "
+                       "it is."))
+        return [*args[:-2], prev_cal_base(str(copy)), args[-1]]
+
+    def _drop_prev_copy(self) -> None:
+        if self._prev_copy is not None:
+            shutil.rmtree(self._prev_copy, ignore_errors=True)
+            self._prev_copy = None
+
+    # -- the .cal that is already there -------------------------------------
+    # Re-calibrate reads the calibration and writes the new one under the
+    # measurement's name, which in a project is the SAME file. The old one is
+    # kept in ``old/<date-time>/`` beside it (calibration_run_type.md, walk
+    # through C, step 10). The copy is made BEFORE printcal starts, so there
+    # is always a whole old file on the disk, whatever ends the run.
+
+    def _copy_the_old_cal(self) -> bool:
+        """Copy the .cal this run will write over; False: it could not be
+        copied, so the run must not start (the reason is in the errors)."""
         cal = self._out_cal
-        success = (code == 0) and cal is not None and cal.exists()
-        if success:
-            log.info("printcal succeeded → %s", cal)
+        if cal is None or not cal.exists():
+            return True
+        old = cal.parent / "old"
+        stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+        dest, n = old / stamp, 2
+        while dest.exists():
+            dest = old / f"{stamp}_{n}"
+            n += 1
+        self._made = []
+        try:
+            self._before = cal.read_bytes()
+            stat = cal.stat()
+            self._mode = stat.st_mode & 0o777
+            for folder in (old, dest):
+                if folder != old or not old.is_dir():
+                    folder.mkdir()
+                    self._made.insert(0, folder)
+            with open(dest / cal.name, "xb") as f:
+                self._copy = dest / cal.name       # (this very run made it)
+                f.write(self._before)
+                f.flush()
+                os.fsync(f.fileno())
+            # Its date, and nothing else: a file locked in the Finder made a
+            # locked copy, which could not be removed again.
+            os.utime(self._copy, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        except OSError as exc:
+            log.warning("could not copy %s to %s; printcal is not started",
+                        cal, dest, exc_info=True)
+            self._drop_the_copy()
+            self._matched_errors.append(("old_cal_copy", CD.no_copy_text(
+                cal, old, getattr(exc, "strerror", None) or exc)))
+            return False
+        return True
+
+    def _drop_the_copy(self) -> None:
+        """Nothing was replaced: the copy THIS run made goes, and the folders
+        made for it. Only while the live file is, byte for byte, the one that
+        was copied; and never anything that was there before."""
+        if (self._copy is not None
+                and self._read(self._out_cal) != self._before):
+            return
+        copy, self._copy = self._copy, None
+        try:
+            if copy is not None:
+                copy.unlink(missing_ok=True)
+            for folder in self._made:
+                if folder.is_dir():
+                    folder.rmdir()          # (only an empty one goes)
+        except OSError:
+            log.debug("a copy that is not needed stays: %s", copy,
+                      exc_info=True)
+
+    def _put_the_old_cal_back(self) -> "str | None":
+        """After a run that did not succeed: the state from before it, and
+        what is REALLY on the disk now, in words for the user. None when
+        printcal had not touched the file."""
+        cal = self._out_cal
+        if cal is None:
+            return None
+        if self._before is None:                       # there was none
+            if not cal.exists():
+                return None
+            try:
+                cal.unlink()
+            except OSError:
+                log.exception("could not delete %s", cal)
+                return CD.bad_file_stays_text(cal)
+            return CD.no_file_text()
+        if self._read(cal) == self._before:
+            self._drop_the_copy()
+            return None
+        live = cal.resolve()
+        try:
+            os.chmod(self._copy, self._mode)
+        except OSError:
+            log.debug("the copy keeps its own rights", exc_info=True)
+        try:
+            os.replace(self._copy, live)       # needs no space, whole or not
+        except OSError:
+            log.warning("could not move %s back", self._copy, exc_info=True)
+            try:                     # open elsewhere: Windows lets one write
+                live.write_bytes(self._before)
+                stat = self._copy.stat()
+                os.utime(live, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+            except OSError:
+                log.exception("could not put %s back", cal)
+        if self._read(cal) == self._before:
+            self._drop_the_copy()
+            return CD.old_file_back_text(cal)
+        self.kept_cal = self._copy
+        return CD.old_file_is_a_copy_text(cal, self._copy)
+
+    def _spoiled(self) -> bool:
+        """Does the new calibration turn light into dark? Whatever the cause
+        (a measurement of another chart, a printcal this has not been tried
+        with), the file itself is what is looked at."""
+        cal = self._out_cal
+        try:
+            return bool(cal is not None and cal.exists()
+                        and CD.curves_are_spoiled(cal))
+        except OSError:
+            log.warning("could not check %s", cal, exc_info=True)
+            return False
+
+    def _after_a_bad_run(self, spoiled: bool) -> None:
+        """Put the old file back and let the window say what is there now."""
+        state = self._put_the_old_cal_back()
+        if spoiled:
+            log.error("the new calibration %s does not rise; taken back",
+                      self._out_cal)
+            self._matched_errors.insert(
+                0, ("result_spoiled", CD.result_spoiled_text(state)))
+        elif state is not None:
+            why = (self._matched_errors.pop(0) if self._matched_errors
+                   else ("stopped_early", CD.stopped_early_text()))
+            self._matched_errors.insert(0, (why[0], why[1] + "\n\n" + state))
+
+    def _done(self, code: int, params: PrintcalParams,
+              on_finish: Callable[[Path | None], None]) -> None:
+        """Read the run by its MODE. Verify writes no file and answers with
+        its exit code, and a dry run writes none either, so "exit 0 and the
+        .cal is there" called both a failure, or a file created that was only
+        an older one lying there."""
+        self._drop_prev_copy()
+        cal = self._out_cal
+        if params.mode == "verify":
+            if code == 0:
+                self.outcome = VERIFIED
+            elif code == 1 and self._verify_failed:
+                self.outcome = VERIFY_DIFFERS
+        elif params.dry_run:
+            if code == 0:
+                self.outcome = DRY_RUN
+        else:
+            spoiled = code == 0 and self._spoiled()
+            if (code == 0 and not spoiled and cal is not None
+                    and cal.exists()):
+                self.outcome = (RECALIBRATED if params.mode == "recalibrate"
+                                else CREATED)
+                if self._copy is not None:
+                    if self._read(cal) == self._before:
+                        self._drop_the_copy()
+                    else:
+                        self.kept_cal = self._copy
+                        log.info("the replaced calibration is kept as %s",
+                                 self.kept_cal)
+            else:
+                self._after_a_bad_run(spoiled)
+        if self.outcome is not None:
+            log.info("printcal finished (code %d): %s, %s", code,
+                     self.outcome, cal)
             on_finish(cal)
         else:
             log.error("printcal failed (code %d)", code)
@@ -214,7 +532,10 @@ class PrintcalRunner:
     def _build_args(self, p: PrintcalParams, stem: str) -> list[str]:
         args: list[str] = []
 
-        args.append(f"-v{p.verbosity}")
+        # A verification says "differs" only in words, and only with -v1 up;
+        # its exit code alone cannot be told from an error.
+        verbosity = max(1, p.verbosity) if p.mode == "verify" else p.verbosity
+        args.append(f"-v{verbosity}")
         args.append(f"-s{p.smoothing:.1f}")
 
         if p.resolution != 256:
@@ -259,7 +580,7 @@ class PrintcalRunner:
 
         # previous .cal must come before the inoutfile when recalibrating/verifying
         if p.mode in ("recalibrate", "verify") and p.prev_cal:
-            args.append(p.prev_cal)
+            args.append(prev_cal_base(p.prev_cal))
 
         args.append(stem)
         return args

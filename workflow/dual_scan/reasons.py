@@ -88,7 +88,7 @@ REASONS: "dict[str, str]" = {
     "uv_pass_wrong_strip": (
         "The second pass (UV light) does not seem to belong to this strip: "
         "its readings do not follow the first pass. Perhaps it was read over "
-        "the next row, or the instrument was set down one patch further "
+        "the next strip, or the instrument was set down one patch further "
         "along. " + _BOTH_AGAIN),
     "uv_pass_no_uv_light": (
         "The second pass (UV light) brought back almost no light from this "

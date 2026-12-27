@@ -6078,8 +6078,8 @@ class TableJob:
         with self._press_lock:
             self._press = waiter
         self.diag.log("BUTTON", "the instrument's button may answer the aiming questions "
-                                "(a first try: not confirmed on a real table yet; a press "
-                                "received is logged as 'button press received')")
+                                "(a press received is "
+                                "logged as 'button press received')")
 
     def _press_arm(self, mark) -> "str | None":
         with self._press_lock:

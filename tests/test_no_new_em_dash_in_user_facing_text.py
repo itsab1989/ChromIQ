@@ -230,7 +230,10 @@ def test_russian_keeps_one_dash_and_it_is_the_em_dash():
     em = sum(v.count(E.EM) for k, v in cat.items()
              if not k.startswith("@") and isinstance(v, str))
 
-    assert em > 2000, (
+    # 2000 until 4.3.131, whose rewritten help replaced 470 texts holding 479
+    # dashes by 472 plainer ones holding 89: 2153 - 479 + 89 = 1763, counted on
+    # the two catalogues. No other text lost one, so nothing was swept.
+    assert em > 1700, (
         f"the Russian catalogue is down to {em} em dashes. The Russian dash "
         f"IS the em dash; if these went somewhere, something swept them.")
     assert not offenders, (

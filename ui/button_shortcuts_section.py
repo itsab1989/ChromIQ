@@ -91,7 +91,7 @@ def actions_help() -> str:
         "• Next unread strip / patch: goes to the next strip that has no "
         "reading yet.\n"
         "• Pause / continue: ChromIQ waits where it is and reads nothing, for "
-        "example while you turn the sheet over. To go on, press the button "
+        "example while you turn the sheet round. To go on, press the button "
         "once or press Return. In a pause between pages, it continues.\n"
         "• Nothing: the presses count as one single press.\n\n"
         "Each choice works on what you are reading: a strip when you read "

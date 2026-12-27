@@ -171,7 +171,8 @@ def condition_help() -> "tuple[str, str]":
            "mostly in the paper white and the light colours."),
         tr("The FD-9 measures all three at once, but ChromIQ saves the "
            "measurement only for the condition chosen here. Choose it before "
-           "you press Start. Resume continues only with the same condition, so keep it "
+           "you press START MEASUREMENT. Resume continues only with the same "
+           "condition, so keep it "
            "the same until the chart is finished."),
         tr("**Default:** M1"),
     ))
@@ -686,12 +687,13 @@ class FD9MeasureMixin:
         directions by itself. Only the TOOLTIP changes, and it comes back on
         leaving: the choice itself is a per-target setting, and an FD-9
         chart must not write another value into its record."""
+        from ui.widgets import own_tooltip
         saved = getattr(self, "_fd9_bidir_tips", None)
         combos = [c for c in (getattr(self, "_bidir_combo", None),
                               getattr(self, "_m_bidir_combo", None))
                   if c is not None]
         if active and saved is None:
-            self._fd9_bidir_tips = [(c, c.toolTip()) for c in combos]
+            self._fd9_bidir_tips = [(c, own_tooltip(c)) for c in combos]
             why = tr(
                 "Not used for the FD-9. The FD-9 moves its measuring head "
                 "along each row of patches by itself, one row one way and "
@@ -1065,7 +1067,9 @@ class FD9MeasureMixin:
             settings.validate()
             prior_path, prior_rows, _ = resume_plan(chart, settings)
             if not instrument_lease.acquire(self, instrument_lease.MEASURE_TAB):
-                raise ValueError(tr("Another window is using the instrument. Close it, then press Start again."))
+                raise ValueError(tr("Another window is using the instrument. "
+                                    "Close it, then press START MEASUREMENT "
+                                    "again."))
             from workflow.fd9.sessions import new_session_dir
 
             session = new_session_dir(chart)

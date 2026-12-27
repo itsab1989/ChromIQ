@@ -76,8 +76,8 @@ def test_no_help_still_describes_the_retired_spacing():
 def test_preferences_help_tells_red_and_yellow_apart():
     from ui.dialogs import settings_dialog
     src = _source(settings_dialog)
-    assert '"RED AND YELLOW\\n"' in src
-    assert "Check & Refine judges on its own" in src
+    assert '**When red turns yellow.**' in src and "• **Red:** read the patch" in src
+    assert "**Check & Refine** judges on its own" in src
     assert "YELLOW OUTLINE\\n" not in src
 
 

@@ -1,7 +1,7 @@
 """Two rulings the design authority made on beta 19, pinned so a later round
 does not quietly undo either of them.
 
-**RULING 1 - "T" does not move the strip labels in "Prioritise patch size",
+**RULING 1 - "T" “T” does not move them in "Prioritise patch size",
 and the help text must say so.** Asked whether the geometry should change so
 that it does:
 
@@ -49,13 +49,13 @@ def test_the_T_help_says_it_does_not_move_them_in_patch_first():
     tip = src[i:i + 3000]
     assert "Prioritise patch size" in tip, (
         "the T help does not mention the layout where T moves nothing")
-    assert "does not move the strip labels" in tip, tip[:400]
+    assert "“T” does not move them" in tip, tip[:400]
     # …and it names the two controls that DO move them, or the reader is left
     # knowing only what fails.
     assert "Label offset" in tip and "Margins (mm)" in tip, (
         "the help says what does not work without saying what does")
     # No em dash in new user-facing text.
-    j = tip.index("does not move the strip labels")
+    j = tip.index("“T” does not move them")
     assert "—" not in tip[j - 200:j + 700]
 
 

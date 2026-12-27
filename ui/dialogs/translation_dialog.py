@@ -36,11 +36,12 @@ from PyQt6.QtWidgets import (
 from core.i18n import SOURCE_LANGUAGE, available_languages, tr
 from core.logger import get_logger
 from core.preset_store import reveal_in_file_manager
-from ui.dialogs.tools_dialogs import _indicator_color, neutral_controls_qss
+from ui.dialogs.tools_dialogs import neutral_controls_qss
 from ui.styles import SPEC_MAGENTA
 from ui.tab_header import dialog_masthead
 from ui.theme import resolve_mode
-from ui.widgets import confirm, NoScrollComboBox, open_file_dialog, save_file_dialog
+from ui.widgets import (confirm, lowest_height, NoScrollComboBox,
+                        open_file_dialog, save_file_dialog)
 from workflow import i18n_roundtrip as rt
 from ui.warning_sign import inform, warn
 
@@ -176,10 +177,10 @@ class TranslationDialog(QDialog):
         close_btn.clicked.connect(self.reject)
         outer.addWidget(bb)
 
-        # Neutral indicators, but the dropdown wears this window's own accent —
+        # Radio buttons, focus ring and dropdown wear this window's own accent:
         # dialog_masthead's default magenta, which is the stroke drawn above.
         self.setStyleSheet(
-            neutral_controls_qss(_indicator_color(settings), popup=SPEC_MAGENTA))
+            neutral_controls_qss(SPEC_MAGENTA, popup=SPEC_MAGENTA))
 
     # ------------------------------------------------------------------
     def showEvent(self, event) -> None:  # noqa: N802
@@ -189,6 +190,20 @@ class TranslationDialog(QDialog):
         # file chooser; this window has no main action for Return (C9).
         from ui.dialogs.no_default_button import no_default_button
         no_default_button(self)
+        self._hold_the_rows()
+
+    def _hold_the_rows(self) -> None:
+        """The smallest height is what the wrapped texts need at the smallest
+        width: the layout's own minimum counted two lines of the first
+        paragraph and of the import note, whatever they needed (4.3.131)."""
+        self.layout().activate()
+        self.setMinimumHeight(
+            lowest_height(self.layout(), self.minimumWidth()))
+
+    def _say(self, text: str) -> None:
+        """The status line, with room for it."""
+        self._status.setText(text)
+        self._hold_the_rows()
 
     def _hline(self) -> QFrame:
         sep = QFrame(self)
@@ -203,6 +218,7 @@ class TranslationDialog(QDialog):
 
     def _on_lang_changed(self) -> None:
         self._new_row.setVisible(self._lang_combo.currentData() == _NEW_LANG)
+        self._hold_the_rows()
 
     # ------------------------------------------------------------------
     def _resolve_target(self) -> tuple[str, str | None] | None:
@@ -258,7 +274,7 @@ class TranslationDialog(QDialog):
             self._warn(tr("Could not write the file:\n{error}").format(error=exc))
             return
         n = sum(1 for r in rows if r.section in ("ui", "param"))
-        self._status.setText(tr(
+        self._say(tr(
             "Exported {count} phrases to {path}. Open it in a spreadsheet, fill "
             "in the translation column, then use Import below."
         ).format(count=n, path=path.name))
@@ -320,7 +336,7 @@ class TranslationDialog(QDialog):
             self._warn(tr("Could not save the translation:\n{error}").format(error=exc))
             return
 
-        self._status.setText(tr("Saved to {path}.").format(path=str(out)))
+        self._say(tr("Saved to {path}.").format(path=str(out)))
         inform(
             self, tr("Import translation"),
             tr(

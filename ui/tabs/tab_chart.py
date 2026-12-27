@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import functools
 import json
 import math
 import re
@@ -9,6 +10,7 @@ import shlex
 import shutil
 import tempfile
 import unicodedata
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -82,7 +84,7 @@ from ui.tab_header import TabHeader
 from ui.builtin_preset_popup import BuiltinPresetButton, BuiltinPresetPopup
 from ui.tiff_preview import TiffPreview
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import TailFollowLog, add_log_row, fit_log_height, CollapsibleGroupBox, ElidingComboBox, NoScrollComboBox, NoScrollSpinBox, PatchGridButton, PrefixLockedLineEdit, HeadFirstLineEdit, WrappingCheckBox, icc_profile_paths, load_magenta_folder_icon, make_browse_button, open_file_dialog, reapply_ink, set_folder_icon, set_folder_twin_icon, set_ink, set_preset_icon
+from ui.widgets import TailFollowLog, add_log_row, fit_log_height, CollapsibleGroupBox, ElidingComboBox, FullTextComboBox, NoScrollComboBox, NoScrollSpinBox, PatchGridButton, PrefixLockedLineEdit, HeadFirstLineEdit, RowWrappingCheckBox, WideListComboBox, WrappingCheckBox, icc_profile_paths, load_magenta_folder_icon, make_browse_button, open_file_dialog, reapply_ink, set_folder_icon, set_folder_twin_icon, set_ink, set_preset_icon
 from ui.warning_sign import inform, set_information_icon, set_question_icon
 from core.i18n import count_phrase, decimal_text, tr
 from ui.run_description_example import (RUN_DESCRIPTION_EXAMPLE,
@@ -2365,20 +2367,13 @@ _PAPER_MM = {
 #: Create Chart ▸ Paper size ⓘ, added in 4.3.10 (jctay 149803, Basti
 #: 2026-10-23): what many "4 x 6 in" printers really print.
 _PHOTO_PAPER_TIP = (
-    "PRINTERS FOR 4 × 6 IN PHOTOS\nMany of them do not print exactly 4 × 6 i"
-    "n (101.6 × 152.4 mm). Some print 10 × 15 cm (100 × 150 mm), and postca"
-    "rd printers such as the Canon SELPHY print 100 × 148 mm. Choose the si"
-    "ze your printer's own paper setting names: 4 × 6 in, 10 × 15 cm or Pos"
-    "tcard. If you are not sure, look at the paper sizes its print dialog o"
-    "ffers. A chart laid out for a slightly larger paper than the printer t"
-    "akes is printed at exactly 100 % with no question when all that does "
-    "not fit on the paper is empty margin, the end of ArgyllCMS's thin line "
-    "of small print along the edge, or the short ruler marks. If more would "
-    "be cut off, ChromIQ tells you so and why. Through the macOS or Windows "
-    "print dialog the chart is then not printed; with ChromIQ's own printing "
-    "you can still print it, with that part missing. The better way is to "
-    "lay the chart out again for the smaller paper: choose that paper here "
-    "and generate the chart again."
+    "**Small photo printers (4 × 6 in):** many do not print exactly 4 × 6 in "
+    "(101.6 × 152.4 mm). Some print 10 × 15 cm (100 × 150 mm), and postcard "
+    "printers such as the Canon SELPHY print 100 × 148 mm. Look at the paper "
+    "sizes in your printer's print dialog and choose the same one here. If "
+    "the chart is a little too large and more than its empty margin would be "
+    "cut off, ChromIQ tells you before it prints. Then choose the smaller "
+    "paper here and generate the chart again."
 )
 
 
@@ -4450,18 +4445,17 @@ def i1io_instrument_bullet_manual() -> str:
 def i1io_instrument_bullet_rest() -> str:
     """The i1iO bullet's last part: Guided, the state of the Beta."""
     return tr(
-        "Because "
-        "the table reads every sheet by itself, Guided always fills whole "
-        "sheets, and each extra page adds a full sheet of patches at no extra "
-        "effort for you. The layout may still change once more i1iO owners "
-        "have tested it. To measure such a chart, press START MEASUREMENT on "
-        "the Measure tab: ChromIQ then drives the table. So far this has been "
-        "tried on very few real tables. "
-        "The i1iO 2 is supported with an i1Pro 2 and, for M0, with an i1Pro of "
-        "the first generation (Rev A to D). Other i1iO tables and "
-        "other instruments on the arm are not supported yet. If you own one, "
-        "please tell us in the project's GitHub issues. i1iO support is a "
-        "beta (Preferences → Beta).")
+        "Because the table reads every sheet by itself, Guided always fills "
+        "whole sheets, and each extra page adds a full sheet of patches at no "
+        "extra effort for you. The layout may still change once more i1iO "
+        "owners have tested it. To measure such a chart, press START "
+        "MEASUREMENT on the Measure tab: ChromIQ then drives the table. One "
+        "table owner has read many charts this way so far. The i1iO 2 is "
+        "supported with an i1Pro 2 and, for M0, with an i1Pro of the first "
+        "generation (Rev A to D). Other i1iO tables and other instruments on "
+        "the arm are not supported yet. If you own one, please tell us in the "
+        "project's GitHub issues. i1iO support is a beta (Preferences → "
+        "Beta).")
 
 
 def isis_model_help() -> str:
@@ -6844,6 +6838,18 @@ def _chart_note_key(ti2) -> str:
         return str(ti2)
 
 
+def _puts_stored_values_on_screen(method):
+    """The method runs inside `TabChart._stored_values_go_in`."""
+    @functools.wraps(method)
+    def inside(self, *args, **kw):
+        around = getattr(self, "_stored_values_go_in", None)
+        if around is None:                      # (lifted onto a test double)
+            return method(self, *args, **kw)
+        with around():
+            return method(self, *args, **kw)
+    return inside
+
+
 class TabChart(QWidget):
     """Step 1: create targen/printtarg test chart."""
     #: The hue of this tab's step header, its accent: file-drop frames
@@ -7080,110 +7086,62 @@ class TabChart(QWidget):
             "#ff4573", left,
             tooltip_title=tr("Step 1 — Make a test chart"),
             tooltip_body=tr(
-                "This is where you design the sheet of colour patches your printer "
-                "will print. The patches are how ChromIQ later \"learns\" how your "
-                "printer reproduces colour.\n\n"
-                "**Before you start:**\n"
-                "• Pick the printer and paper you actually want to profile: the "
-                "profile will only be accurate for that exact combination.\n"
-                "• Have a rough idea of how careful you want to be. More patches = "
-                "more accuracy, but also more ink and paper.\n\n"
-                "**First, name your profiling project.**\n"
-                "The \"Printer profile project name\" field at the top is the name of this "
-                "whole job. It becomes the project folder, every file ChromIQ makes "
-                "along the way (chart, measurements, ICC profile) and the name "
-                "written inside the profile itself. So what you see later in, say, "
-                "macOS ColorSync Utility matches the folder exactly. A good name "
-                "describes the printer, the paper and the quality, e.g. "
-                "Canon_Pro1000_PhotoRagBaryta_i1Pro3_High. Change your mind? Just "
-                "edit the name, and ChromIQ offers to rename the folder and files to "
-                "match (until the profile has been built, after which you copy it to "
-                "a new name instead). Your work is saved automatically; there's no "
-                "Save button to remember.\n\n"
-                "Coming back to a profile later?\n"
-                "Click “Open Project” at the top left of the window (the "
-                "first of the three small buttons beside the ChromIQ logo) to "
-                "reopen a profile you started before. Its chart, measurements "
-                "and any finished profile are all exactly where you left them. It "
-                "asks for the profile's \"project.json\" file inside your ChromIQ "
-                "folder.\n\n"
-                "You have three ways to make a chart, from quickest to most "
-                "hands-on:\n\n"
-                "☰  Built-in presets: the presets button in the header, top right "
-                "(its icon looks like a small list).\n"
-                "Click it to open a little menu of ready-made, professionally tuned "
-                "charts, grouped by the measuring instrument they're made for "
-                "(i1Pro or ColorMunki). Pick one and ChromIQ drops the finished "
-                "chart straight into your profile, under the name you chose above and "
-                "without changing it. There are no settings to understand and "
-                "nothing to get wrong. This is the fastest way to a known-good "
-                "target, and a great choice if you just want a reliable chart "
-                "without thinking about the details. (The very same presets also "
-                "live at the bottom of Manual mode's \"Presets\" dropdown, in case "
-                "you'd rather find them there.)\n\n"
-                "• Guided mode picks sensible patch counts for you based on your "
-                "paper size and instrument. Recommended if you're new but still want "
-                "to choose your own paper, instrument and quality level.\n\n"
-                "• Manual mode exposes every option. Use it once you know what each "
-                "setting does and want full control.\n\n"
-                "Checking a finished profile instead? When the bar at the top "
-                "of the window has \"Run type\" set to \"Verification\", a "
-                "fourth button appears next to GUIDED and MANUAL: FROM PROFILE "
-                "GAMUT. It builds the check chart out of colours your finished "
-                "profile promises it can print on this paper. So the report "
-                "you measure later grades the profile's real accuracy, and "
-                "none of the chart is wasted on colours this printer and "
-                "paper could never reach. That module's own help icon tells "
-                "the full story.\n\n"
-                "Two ways to lay a chart out, and the choice matters.\n"
-                "In Manual mode, \"Create layout\" at the top of Chart Layout "
-                "offers two methods. They are not two settings on one method, "
-                "and they give you quite different amounts of control:\n\n"
-                "• \"Prioritise patch size, then fit to page\" is the "
-                "traditional way. You choose how big a patch is and ChromIQ "
-                "fits as many as will go. It follows the same packing rules as "
-                "ArgyllCMS's \"printtarg\" tool, which is where it comes from, "
-                "and it inherits printtarg's limitations. The main one to know "
-                "is that the margins you type are treated as MINIMUMS rather "
-                "than exact positions: your instrument needs a clear run-up "
-                "before the first patch, and the strip labels and any sheet "
-                "text need room of their own, so the real margin can come out "
-                "larger than you asked for. A strip is also capped at your "
-                "instrument's ruler length, so it can stop before the far "
-                "margin instead of filling the page. Pick it when you want a "
-                "particular patch size, or a chart laid out the way older "
-                "tools would have done it.\n\n"
-                "• \"Prioritise chart area, then fit patches to it\" is "
-                "ChromIQ's own method, and the one to pick if you care where "
-                "anything lands. You define the area and the grid, and ChromIQ "
-                "sizes the patches to fill it, so you decide where the block "
-                "sits and how it is divided rather than how big one patch is. "
-                "Your margins are kept wherever nothing else needs that space. "
-                "What you type is a minimum, and two things can raise it: the "
-                "clip border, on the side it is printed on, which lifts that "
-                "side to at least the band's own width rather than adding to "
-                "your number; and what the instrument needs at the edges of "
-                "the sheet, where an i1Pro, a Pro-300 and a ColorMunki need "
-                "nothing and a SpectroScan or a CR30 needs room at BOTH "
-                "sides, about 8.5 mm at the left of an A4 sheet and a few "
-                "millimetres at the right. Down the page the block sits between "
-                "two reserves that are not the same size: the strip letters "
-                "above the patches and the run-out below them, so the top and "
-                "bottom gaps can both come out larger than you asked and need "
-                "not match each other. The \"Measured from "
-                "Preview\" panel always shows what the sheet really got. "
-                "A strip may run past your instrument's ruler, and ChromIQ "
-                "warns you rather than quietly shortening it. The trade is "
-                "that patch size is decided for you, so keep an eye on it: "
-                "ChromIQ warns you if the patches get too small for your "
-                "instrument to read reliably.\n\n"
-                "If you are unsure, use \"Prioritise chart area\". The \"Create "
-                "layout\" help icon beside the box goes into more detail.\n\n"
-                "Whichever route you take, click \"Generate Chart\" (or pick a built-in "
-                "preset) to create the test chart. You'll get a TIFF image (the "
-                "printable chart) and a .ti2 file (the recipe ChromIQ uses later to "
-                "read it back).\n\n"
-                "**Next step:** print the TIFF on tab 2."
+                "Here you make the chart: the sheet of colour patches that "
+                "you print and then measure. From it, ChromIQ learns how your "
+                "printer shows colour.\n\n"
+                "**In short:**\n"
+                "1. Type a name for your project at the top.\n"
+                "2. Choose your instrument and your paper.\n"
+                "3. Click “Generate Chart”. Then print the chart on tab 2.\n\n"
+                "**If unsure, use GUIDED.** It needs only your instrument, "
+                "your paper and how thorough you want to be, and it chooses "
+                "everything else.\n\n"
+                "**The three ways to make a chart:**\n"
+                "• **Ready-made charts:** the presets button to the right of "
+                "the heading “Create test chart” (its icon looks like a small "
+                "list). Pick a chart for your instrument, and there is "
+                "nothing to set. The same charts are at the bottom of "
+                "“Presets” in MANUAL.\n"
+                "• **GUIDED:** a few questions. The best start if you are new "
+                "to this.\n"
+                "• **MANUAL:** shows every setting. Use it when you know what "
+                "you want to change.\n\n"
+                "**Paper and patches:** your profile will be right only for "
+                "the printer and the paper you print this chart on. More "
+                "patches make it more accurate, but also take more ink, paper "
+                "and time.\n\n"
+                "**How the patches are arranged** (in MANUAL, “Create "
+                "layout”):\n"
+                "• **Prioritise chart area, then fit patches to it:** you "
+                "choose the margins, and ChromIQ makes the patches as large "
+                "as fits. ChromIQ starts with this one for an i1Pro or a "
+                "ColorMunki.\n"
+                "• **Prioritise patch size, then fit to page:** you choose "
+                "how large a patch is, and ChromIQ puts as many on the page "
+                "as fit. ChromIQ starts with this one for a CR30, a "
+                "SpectroScan and the other instruments.\n\n"
+                "**If unsure,** keep the one that is chosen.\n\n"
+                "“Measured from Preview” shows the margins your chart really "
+                "has.\n\n"
+                "**A good project name** says the printer, the paper and the "
+                "quality, for example "
+                "Canon_Pro1000_PhotoRagBaryta_i1Pro3_High. It becomes the "
+                "name of the project folder, of its files and of the profile. "
+                "If you change it, ChromIQ offers to rename the folder and "
+                "the files. Once the profile has been built, you copy the "
+                "project to a new name instead. Your work is saved by itself; "
+                "there is no Save button to remember.\n\n"
+                "**To open a project again,** click “Open Project” at the top "
+                "left of the window, the first of the three small buttons "
+                "beside the ChromIQ logo. Choose the file project.json in "
+                "your project's folder.\n\n"
+                "**To check a finished profile,** set “Run type” at the top "
+                "of the window to “Verification”. FROM PROFILE GAMUT then "
+                "appears next to GUIDED and MANUAL. It makes a chart only of "
+                "colours that your profile says it can print on this paper. "
+                "Its own ⓘ tells you more.\n\n"
+                "**What you get:** a TIFF image, the chart you print, and a "
+                ".ti2 file, which ChromIQ needs to read the printed chart."
             ),
             trailing_widget=_hdr_trailing,
         ))
@@ -7333,22 +7291,17 @@ class TabChart(QWidget):
         auto_row.addStretch()
         auto_row.addWidget(TooltipButton(
             tr("Auto-update preview"),
-            tr("When this is on, the chart preview refreshes by itself every time "
-               "you change a layout setting — margins, patch size, columns, "
-               "spacers, the clip border, and so on — so you can see the effect "
-               "immediately without clicking Generate Chart each time.\n\n"
-               "**How it works:**\n"
-               "• It only starts once you've generated (or loaded) a chart, so "
-               "there's always something to update.\n"
-               "• It re-uses the patches already in your chart and just re-lays "
-               "them out, so the refresh is quick — it does NOT pick new colours "
-               "or re-run the patch generator.\n"
-               "• While it's on, ChromIQ won't pop up the “there's a little room "
-               "left on the last page” reminder after each change — that would be "
-               "in the way when you're tuning the layout live. You can still open "
-               "the patch-set editor any time to add or remove patches.\n\n"
-               "Turn it off to go back to updating the preview only when you click "
-               "Generate Chart."), self))
+            tr("Draws the chart in the preview again whenever you change the "
+               "layout, for example a margin, the patch size or the spacers. "
+               "You see at once what a change does, without pressing Generate "
+               "Chart.\n\n"
+               "**If unsure:** switch it on while you try out a layout.\n\n"
+               "It starts to work when you have made or opened a chart. It "
+               "keeps the colours of that chart and only arranges them again, "
+               "so it is quick.\n\n"
+               "While it is on, ChromIQ does not ask after every change "
+               "whether you want to fill the free places on the last page. "
+               "You can fill them at any time in the patch set editor."), self))
         left_layout.addWidget(self._auto_preview_row_w)
         self._auto_preview_row_w.setVisible(False)   # Manual only (set in _switch_mode)
 
@@ -7877,48 +7830,40 @@ class TabChart(QWidget):
         row.addWidget(self._instr_combo, stretch=1)
         row.addWidget(TooltipButton(
             tr("Measurement Instrument"),
-            tr("Tells the chart generator which spectrophotometer you will use to read "
-            "the printed chart. The patch grid is built around that instrument's "
-            "strip width, patch size and spacing — so getting this right is "
-            "essential.\n\n"
-            "  •  i1Pro / i1Pro 2 / i1Pro 3 — handheld strip reader, the most "
-            "common choice. Reads a column of patches in one sweep.\n\n"
-            "  •  i1Pro 3 Plus — larger-aperture version of the i1Pro 3. Reads "
-            "bigger patches, so far fewer fit per sheet (~5× less than the "
-            "regular i1Pro).\n\n"
-            "  •  ColorMunki / i1Studio / ColorChecker Studio — entry-level "
-            "device. Reads one patch at a time on its own; with the optional "
-            "measuring rig it pairs them up (see the Double Density option).\n\n"
-            "  •  SpectroScan — flatbed XY scanner. A motorised arm reads each "
-            "patch individually, so it packs far more colours per sheet than any "
-            "strip reader.\n\n"
-            "Picking the wrong instrument produces a chart your device cannot "
-            "align to or read reliably — you'll see \"patches not found\" or "
-            "alignment errors when measuring.\n\n"
-            "In Guided mode the layout adapts to this choice automatically.")
+            tr("The instrument you will measure the printed chart with. "
+               "Patch size, strip width and spacing are made to fit it, so "
+               "this choice has to be right. A strip is a line of patches "
+               "that the instrument reads in one movement.\n\n"
+               "**If unsure:** look at the name printed on your instrument "
+               "and choose the same one here.\n\n"
+               "**If you choose the wrong instrument,** the chart does not "
+               "fit yours. Strips are then refused or patches misread, and "
+               "the chart has to be printed again.\n\n"
+               "• **i1Pro / i1Pro 2 / i1Pro 3:** you guide it by hand along "
+               "a strip, and it reads all patches of the strip on the way.\n\n"
+               "• **i1Pro 3 Plus:** works the same way, but looks at a "
+               "larger area and needs larger patches. Only about a fifth as "
+               "many patches as for an i1Pro fit on a page.\n\n"
+               "• **ColorMunki / i1Studio / ColorChecker Studio:** also "
+               "reads whole strips. Its patches are large, so few fit on a "
+               "page. With a measuring rig (a guide that holds the "
+               "instrument on the strip) you can fit about twice as many, "
+               "see Double Density.\n\n"
+               "• **SpectroScan:** a table with a motor that moves to each "
+               "patch by itself. The patches can be small, and many fit on a "
+               "page.")
             # APPENDED AS ITS OWN tr() KEY, never merged into the one above.
             # That string is a single ~1,200-character key: adding a bullet to
             # it would make the old key stale in all 12 catalogues AND the new
             # one missing, which is 24 test_i18n.py failures from one bullet
             # (#159).
             + "\n\n" + tr(
-            "  •  CR30 (ChnSpec) — a small hand-held colorimeter that reads "
-            "ONE patch at a time. You put it on a patch, press the button on "
-            "the instrument, and ChromIQ records that patch and highlights the "
-            "next one. The chart is a plain grid of squares with row indicators "
-            "and column letters so you can always find the patch being asked "
-            "for.\n\n"
-            "     Two things to know before you choose it. Its patch size is "
-            "PROVISIONAL — 12 mm squares, a reasoned starting point rather "
-            "than a measured minimum — so make them larger if you find "
-            "yourself missing patches. And every patch is a hand placement and "
-            "a button press of about two seconds, so a full A4 sheet of around "
-            "345 patches takes well over ten minutes. Pick a patch count you "
-            "are happy to sit through.\n\n"
-            "     A CR30 chart is always laid out by ChromIQ's own layout "
-            "engine, and can only be read by ChromIQ — standard ArgyllCMS "
-            "chartread does not know this instrument and will refuse the "
-            "chart.") + (("\n\n" + fd9_instrument_bullet())
+            "• **CR30 (ChnSpec):** a small instrument that reads one patch "
+            "at a time. You place it on a patch and press its button; "
+            "ChromIQ then shows you the next one. A full A4 page holds about "
+            "345 patches, so plan some time. If you often miss a patch, make "
+            "the patches larger than the 12 mm they have at first. Only "
+            "ChromIQ can read this chart, not ArgyllCMS itself.") + (("\n\n" + fd9_instrument_bullet())
                          if fd9_enabled() else "")
             + (("\n\n" + i1io_instrument_bullet())
                if i1io_enabled() else "")
@@ -7927,7 +7872,7 @@ class TabChart(QWidget):
             + (("\n\n" + barbieri_instrument_bullet())
                if _barbieri_on() else ""),
             inner,
-            min_width=600,
+            min_width=560,
         ))
         instr_layout.addLayout(row)
 
@@ -7953,39 +7898,46 @@ class TabChart(QWidget):
         self._dd_check.toggled.connect(self._on_guided_dd_toggled)
         self._dd_tooltip = TooltipButton(
             tr("Double Density (-h)"),
-            tr("Doubles the number of patches that fit in each measurement strip when "
-            "using a ColorMunki / i1Studio / ColorChecker Studio.\n\n"
-            "REQUIRES the physical measuring rig accessory — a clear plastic guide "
-            "that mounts the instrument over the chart. Without the rig the device "
-            "cannot align to the tighter patch spacing and will misread.\n\n"
-            "With the rig you get roughly twice as many patches per page, which "
-            "means either a more detailed profile from the same number of sheets, "
-            "or the same profile quality on fewer sheets. Recommended for anyone "
-            "with the rig — it's a strict upgrade on patch density.\n\n"
-            "Has no effect on i1Pro, i1Pro 3 Plus or SpectroScan — the option is "
-            "hidden when those are selected."),
+            tr("For the ColorMunki, i1Studio and ColorChecker Studio. The "
+               "strips become half as wide, so about twice as many patches "
+               "fit on a page. You get a more detailed profile from the same "
+               "number of sheets, or need fewer sheets for the same chart.\n\n"
+               "**You need the measuring rig for this:** a guide that holds "
+               "the instrument on the strip. By hand, without it, it is hard "
+               "to stay on such a narrow strip, and patches are misread.\n\n"
+               "**If you have the rig:** switch it on. **If not, or if "
+               "unsure:** leave it off. If you switched it on without the "
+               "rig, make and print the chart again without this option.\n\n"
+               "For other instruments it has no effect, and the option is "
+               "hidden."),
             inner,
-            min_width=600,
+            min_width=480,
         )
         self._td_check = QCheckBox(tr("Triple density"), inner)
         self._td_check.toggled.connect(self._update_patch_count)
         self._td_check.toggled.connect(self._on_guided_td_toggled)
         self._td_tooltip = TooltipButton(
             tr("Triple Density (i1Pro layout emulation)"),
-            tr("ColorMunki + rig only. The chart is generated with the i1Pro strip "
-            "layout (tighter, smaller patches than a native ColorMunki chart), "
-            "then the produced .ti2 is rewritten so chartread still talks to "
-            "your ColorMunki. Result: roughly 3× the patch count of a plain "
-            "ColorMunki chart at the same paper size — a more detailed profile "
-            "from the same number of sheets, or the same profile quality on far "
-            "fewer sheets.\n\n"
-            "REQUIRES the physical measuring rig accessory. Without the rig the "
-            "ColorMunki cannot track the tighter i1-style strips.\n\n"
-            "Mutually exclusive with Double density — pick one or the other.\n\n"
-            "Has no effect on i1Pro, i1Pro 3 Plus or SpectroScan — the option is "
-            "hidden when those are selected."),
+            tr("For the ColorMunki, i1Studio and ColorChecker Studio. The "
+               "chart is laid out with the small patches made for the i1Pro, "
+               "and ChromIQ then prepares the chart file so that your "
+               "instrument can still read it. About three times as many "
+               "patches fit on a page as on a plain ColorMunki chart. You "
+               "get a more detailed profile from the same number of sheets, "
+               "or need far fewer sheets.\n\n"
+               "**You need the measuring rig for this:** a guide that holds "
+               "the instrument on the strip. Without it the instrument "
+               "cannot follow such narrow strips.\n\n"
+               "**If unsure:** leave it off. If strips are often refused, "
+               "make and print the chart again with Double density.\n\n"
+               "**What else changes:** the patches become 1.3 times as large "
+               "as on an i1Pro chart, the margin becomes 5 mm, and long "
+               "strips are allowed. ChromIQ does this for you.\n\n"
+               "You can use either this or Double density, not both at once. "
+               "For other instruments it has no effect, and the option is "
+               "hidden."),
             inner,
-            min_width=600,
+            min_width=480,
         )
         from workflow.i1io.support import i1io_enabled as _i1io_on
         if _i1io_on():
@@ -8119,22 +8071,29 @@ class TabChart(QWidget):
         paper_row.addWidget(self._paper_combo, stretch=1)
         self._paper_tip = TooltipButton(
             tr("Paper Size"),
-            tr("Sets the dimensions of each sheet in the printed chart. The chart "
-            "always fills the page edge to edge — bigger paper fits more "
-            "patches, which means a more detailed profile from fewer sheets.\n\n"
-            "Pick the same size you will actually print on, including its "
-            "orientation. Strip readers (i1Pro family) read top-to-bottom, so:\n\n"
-            "  •  Portrait — longer strips, fewer of them. Standard choice.\n\n"
-            "  •  Landscape — shorter strips, more of them. Use this when your "
-            "printer feeds landscape more reliably, or when a portrait sheet "
-            "would leave the last strip too close to the paper edge.\n\n"
-            "Some paper sizes are hidden depending on the selected instrument:\n\n"
-            "  •  A3 Portrait is hidden for i1Pro — the landscape variant fits "
-            "~43% more patches.\n\n"
-            "  •  Small photo formats (5×7\", 4×6\") are hidden for i1Pro 3 "
-            "Plus — its large patches don't leave a usable profile on those.\n\n"
-            "If you change paper size mid-workflow, the recommended patch count "
-            "and page count update automatically.") + "\n\n" + tr(_PHOTO_PAPER_TIP),
+            tr("The size of the sheets you will print the chart on. A larger "
+               "sheet holds more patches, so you need fewer sheets for the "
+               "same chart.\n\n"
+               "**If unsure:** choose the size of the paper you will put "
+               "into the printer, in Portrait.\n\n"
+               "• **Portrait:** fewer, longer strips. This is the usual "
+               "choice.\n\n"
+               "• **Landscape:** more, shorter strips. Choose it if your "
+               "printer takes the paper that way, or if long strips are hard "
+               "to read in one movement.\n\n"
+               "**If you choose wrongly,** part of the chart can be cut off, "
+               "or it does not fill the paper. Choose the right size and "
+               "generate the chart again.\n\n"
+               "A margin stays empty on every side, because hardly any "
+               "printer reaches the edge and the instrument needs a little "
+               "paper before and after a strip.\n\n"
+               "Some sizes are not offered for some instruments. For the "
+               "i1Pro and the i1Pro 3 Plus, A3, A3+ and A2 are offered in "
+               "landscape only, because more patches fit that way. For the "
+               "i1Pro 3 Plus the small photo sizes and the postcard are left "
+               "out as well, because too few of its large patches would fit.\n\n"
+               "If you change the paper size later, the suggested number of "
+               "patches and pages follows by itself.") + "\n\n" + tr(_PHOTO_PAPER_TIP),
             inner,
             min_width=600,
         )
@@ -8164,24 +8123,30 @@ class TabChart(QWidget):
         pages_row.addStretch()
         pages_row.addWidget(TooltipButton(
             tr("Number of Pages"),
-            tr("How many physical sheets the chart spans. Each sheet is filled with "
-            "as many patches as fit for the selected paper, instrument and layout "
-            "— so total patches = patches-per-page × pages.\n\n"
-            "More pages means more colour samples, which produces a more accurate "
-            "profile. The trade-off is more ink, more paper and a longer reading "
-            "session. Rough guide:\n\n"
-            "  •  1 page — quick check or single-sheet workflows (~500 patches on "
-            "A4 with an i1Pro). Fine for casual profiling.\n\n"
-            "  •  2-3 pages — recommended for everyday photo printing. Good "
-            "balance of accuracy versus effort.\n\n"
-            "  •  4-5+ pages — professional or fine-art workflows where the "
-            "profile needs to nail tricky tonal transitions and out-of-gamut "
-            "colours.\n\n"
-            "How many patches you actually need depends on your printer's colour "
-            "gamut, ink set and how non-linear it behaves. When in doubt, more is "
-            "better."),
+            tr("How many sheets the chart fills. ChromIQ puts as many "
+               "patches on each sheet as fit for your paper and instrument. "
+               "More patches describe your printer more exactly, but take "
+               "more ink, more paper and more time to read.\n\n"
+               "**If unsure, on A4 or Letter paper:**\n"
+               "• **i1Pro, i1Pro 2, i1Pro 3:** 2 pages. One page holds about "
+               "500 patches.\n"
+               "• **ColorMunki, i1Studio, ColorChecker Studio:** 4 pages. "
+               "One page holds about 100 patches, or about 200 with Double "
+               "density.\n"
+               "• **i1Pro 3 Plus:** 4 pages, with about 110 patches each.\n"
+               "• **SpectroScan:** 1 page, with about 1000 patches.\n"
+               "• **CR30:** 2 pages, with about 345 patches each. It reads "
+               "them one by one, so more take a long time.\n\n"
+               "**The number of patches counts, not the number of pages.** "
+               "As a suggestion for an RGB photo printer:\n"
+               "• 400 to 600: a quick first profile\n"
+               "• 800 to 1200: a good everyday profile\n"
+               "• 1500 to 3000: for demanding work, or a printer that is "
+               "hard to profile\n\n"
+               "**If you choose too few,** the profile still works and is "
+               "only less exact. You can make a larger chart later."),
             inner,
-            min_width=600,
+            min_width=480,
         ))
         pages_layout.addLayout(pages_row)
 
@@ -8190,33 +8155,48 @@ class TabChart(QWidget):
         self._lb_check.toggled.connect(self._update_patch_count)
         self._lb_tooltip = TooltipButton(
             tr("Suppress Left Clip Border (-L)"),
-            tr("Removes the left-edge paper-clip border, gaining ~15 mm for extra patches.\n"
-            "Enable unless you use a physical page-clamp jig.  Recommended: ON."),
-            inner,
-        )
+            tr("Leaves out the empty border that ArgyllCMS keeps free on the "
+               "left side of the sheet for the i1Pro family. That border is "
+               "meant for a chart holder whose clamp grips the paper there.\n\n"
+               "**If unsure:** leave this on. You then gain about 16 to 20 "
+               "mm of width, depending on the margin, and more patches fit "
+               "on the page.\n\n"
+               "**Switch it off** if you lay the chart into a holder or on a "
+               "ruler board with a clip. Otherwise the clip can cover the "
+               "first patches, and you have to print the chart again."),
+            inner, min_width=480)
         self._nsl_check = QCheckBox(tr("Don't limit strip length (-P)"), inner)
         self._nsl_check.toggled.connect(self._update_patch_count)
         self._nsl_tooltip = TooltipButton(
             tr("Don't Limit Strip Length (-P)"),
-            tr("Removes printtarg's built-in strip-length cap (~250 mm) so each "
-            "measurement strip runs full-bleed across the paper.\n\n"
-            "**Why it helps:**\n"
-            "On larger papers (A2, A3+, 11×17, Legal, A3-landscape) the cap "
-            "ends strips early — well before the page edge — and printtarg "
-            "rebalances the layout to keep strips equal-length. With -P the "
-            "strips can use the full paper width/height, so noticeably more "
-            "patches fit per sheet — up to ~2.5× more on A2, smaller gains "
-            "on A4 (where the cap barely bit anyway).\n\n"
-            "**Trade-off:**\n"
-            "Long strips take longer to read in one sweep. Most i1Pro / "
-            "i1Pro 3 / i1Pro 3 Plus users will be fine — modern hardware "
-            "tracks long strips reliably. If you have an older instrument "
-            "that struggles with strips near the paper edge, leave this off.\n\n"
-            "Only affects i1Pro family strip readers. Hidden for ColorMunki "
-            "(per-patch reader) and SpectroScan (XY flatbed) — -P has no "
-            "effect on either layout."),
+            tr("For the i1Pro family, a strip becomes no longer than the "
+               "ruler that comes with these instruments: about 240 mm of "
+               "patches, or 475 mm for the i1Pro 3 Plus with its long ruler "
+               "(220 mm in a chart begun before ChromIQ 4.3.131, and with "
+               "defaults saved before it). With this "
+               "option the strips may be as long as the paper allows.\n\n"
+               "**If unsure:** leave it off.\n\n"
+               "The 475 mm are worked out from the length of that ruler. We "
+               "have not tried them with a real i1Pro 3 Plus yet. If you do "
+               "not have the long ruler, make the chart in Manual and type "
+               "220 at “Max strip length”.\n\n"
+               "**If new i1Pro 3 Plus charts still get short strips:** you "
+               "pressed “Save as Defaults” with this instrument before "
+               "ChromIQ 4.3.131, and saved settings stay as they were. "
+               "Choose another instrument, press “Save as Defaults” and "
+               "start ChromIQ again. Then choose the i1Pro 3 Plus and press "
+               "“Save as Defaults” once more.\n\n"
+               "**When to use it:** on paper longer than A4, such as A3 or "
+               "A2, if you can guide the instrument over the whole length, "
+               "for example along a longer ruler. More patches then fit on a "
+               "page. On A4 there is little to gain.\n\n"
+               "**What to watch:** a long strip has to be read in one steady "
+               "movement. If you leave the line, the whole strip has to be "
+               "read again. The chart never becomes larger than the paper.\n\n"
+               "It is hidden for the ColorMunki family and the SpectroScan, "
+               "because ArgyllCMS sets no such limit for them."),
             inner,
-            min_width=600,
+            min_width=480,
         )
         # ONE `QHBoxLayout` HERE DEMANDED THE SUM OF BOTH OPTIONS, AND THAT
         # SUM IS WHAT PUSHED THE WHOLE PANEL PAST ITS VIEWPORT IN UKRAINIAN.
@@ -8550,19 +8530,20 @@ class TabChart(QWidget):
         m_notes_row.addWidget(self._manual_chart_notes_insert_btn)
         m_notes_row.addWidget(TooltipButton(
             tr("Chart Notes"),
-            tr("Optional free-text label stamped onto the right edge of the chart "
-            "TIFFs alongside the targen and printtarg commands that produced them. "
-            "Useful for recording the exact printer/paper combination this chart "
-            "was made for, so you can match it to the right ICC profile months "
-            "later. Patch pixels are not modified: only the white margin to the "
-            "right of the patches is stamped.\n\n"
-            "IT IS PRINTED IN THE “SHEET TEXT” FONT AND SIZE, under Expert "
-            "Options, so you control how it looks. With Size on “auto” it "
-            "shrinks to fit the right margin and stops at 7 pt; with a size "
-            "set it is printed at exactly that size and never shrinks. Either "
-            "way, if the margin is too narrow for it the note is still printed, "
-            "over the patches if it must be, and the message under the measured "
-            "margins says by how much to widen the right margin.")
+            tr("Your own line of text, printed along the right edge of every "
+               "sheet. Use it, for example, to note the printer and the "
+               "paper, so that you still know months later which profile a "
+               "sheet belongs to.\n\n"
+               "**If unsure:** leave it empty. It changes nothing about the "
+               "colours or the measurement.\n\n"
+               "**How it looks:** it uses the font and size of “Sheet text” "
+               "under Expert Options. With the size on “auto”, it becomes "
+               "smaller to fit the right margin, but never smaller than 7 pt. "
+               "A size you set yourself is used exactly.\n\n"
+               "**If the margin is too narrow,** the text is printed all the "
+               "same, if need be over the patches. A message under “Measured "
+               "from Preview” then says how much wider the right margin has "
+               "to be.")
             + "\n\n" + tr(
             "You can use the Sheet text's placeholders here too, for example "
             "{page}, {date}, {seed} or {project}, and {logo} for the ChromIQ "
@@ -8610,23 +8591,19 @@ class TabChart(QWidget):
         stamp_row.addStretch()
         stamp_row.addWidget(TooltipButton(
             tr("Stamp Commands"),
-            tr("Prints the exact settings that produced this chart along its "
-            "right edge, so the sheet explains itself.\n\n"
-            "What is stamped depends on how the chart was laid out: with the "
-            "ChromIQ layout engine it is the targen command and the engine's "
-            "own layout settings, and with printtarg it is the targen and "
-            "printtarg command lines. The ChromIQ version is included either "
-            "way, beside Argyll's own vertical ID line.\n\n"
-            "**WHY YOU MIGHT WANT IT:** months later you can read the printed "
-            "sheet and make exactly the same chart again, without having to "
-            "remember what you chose.\n\n"
-            "Switch it off if you would rather keep the right margin clean and "
-            "print only your own chart notes. Clear the notes box as well to "
-            "leave the sheet completely unmarked.\n\n"
-            "IT IS PRINTED IN THE “SHEET TEXT” FONT AND SIZE, under Expert "
-            "Options, on the same line as your chart notes. With Size on "
-            "“auto” it shrinks to fit the right margin and stops at 7 pt; with "
-            "a size set it is printed at exactly that size and never shrinks."),
+            tr("Prints, along the right edge of the sheet, how this chart was "
+               "made: the version of ChromIQ, the settings the colours were "
+               "chosen with, and the settings of the page layout.\n\n"
+               "**If unsure:** switch it on if you keep your printed charts. "
+               "Months later, the sheet itself tells you how it was made.\n\n"
+               "**Leave it off** if you would like the right margin to show "
+               "only your own chart notes. If you clear the Notes box as "
+               "well, nothing at all is printed there.\n\n"
+               "**How it looks:** it is one line together with your chart "
+               "notes, in the font and size of “Sheet text” under Expert "
+               "Options. With the size on “auto”, it becomes smaller to fit "
+               "the margin, but never smaller than 7 pt. A size you set "
+               "yourself is used exactly."),
             self._manual_stamp_cmd_row,
             min_width=540,
         ))
@@ -8663,26 +8640,20 @@ class TabChart(QWidget):
         left_clip_row.addStretch()
         left_clip_row.addWidget(TooltipButton(
             tr("Left Clip Info"),
-            tr("Fills the wide blank strip on the LEFT side of the chart — the "
-            "space printtarg reserves for the i1Pro 2 / i1Pro 3 Plus scanning-"
-            "table clip — with two rotated text columns:\n\n"
-            "• Outer column: a one-line chart summary (patch count + paper "
-            "size), a print-driver reminder (borderless, no expansion, retain "
-            "size, color management off), and a fill-in-the-blank form line "
-            "for date, printer, ink set, profile name, paper and driver "
-            "settings.\n"
-            "• Inner column: orientation instructions for the i1Pro scanning "
-            "table — which edge faces up and how to seat the sheet in the "
-            "clip.\n\n"
-            "**This option is only available when:**\n"
-            "  • The instrument is i1Pro / i1Pro 2 or i1Pro 3 Plus.\n"
-            "  • 'Suppress left clip border' is OFF (so the clip strip is "
-            "actually reserved).\n"
-            "  • The paper size is A4 / Letter or larger — smaller sheets "
-            "have no room for legible rotated text.\n\n"
-            "The row hides automatically when these conditions aren't met. "
-            "Patch pixels are never modified — only the otherwise-empty left "
-            "clip strip is stamped."),
+            tr("Uses the empty border on the left side of the sheet, which "
+               "printtarg keeps free for the clip of the ruler, to print two "
+               "things there, turned to read up the page:\n\n"
+               "• how to print the chart: borderless, at 100 % size, with "
+               "colour management off\n"
+               "• a line to fill in by hand: date, printer, ink set, profile "
+               "name, paper type, and driver with resolution\n\n"
+               "**If unsure:** leave it off. It changes nothing about the "
+               "patches. It is useful if you keep your printed charts and "
+               "want to note on the sheet how each one was printed.\n\n"
+               "**When you see this option:** only for an i1Pro or i1Pro 3 "
+               "Plus chart that printtarg lays out, on A4, Letter or larger, "
+               "with “Suppress left clip border” switched off. ChromIQ's own "
+               "layout engine has “Clip-border content” for this."),
             self._manual_left_clip_row,
             min_width=560,
         ))
@@ -8829,24 +8800,23 @@ class TabChart(QWidget):
         presets_row.addWidget(self._preset_shown_btn, 0, 5)
         presets_row.addWidget(TooltipButton(
             tr("Manual Presets"),
-            tr("Save and recall named snapshots of all Manual mode settings.\n\n"
-            "  +  Save current parameter values as a new named preset.\n"
-            "  −  Delete the currently selected preset.\n"
-            "  ▢  Open this tab's presets folder in {manager}.\n"
-            "  ⚙  Open “Settings for built-in presets”: choose which built-in\n"
-            "      presets are listed directly (the others wait under an arrow\n"
-            "      (▸) in each group), and whether the lists follow the paper size.\n\n"
-            "Select a preset from the dropdown to instantly restore all\n"
-            "values. The Default entry always resets to built-in defaults.\n\n"
-            "Presets are stored as plain .json files, one per preset,\n"
-            "in a ChromIQ folder under your system's Preferences / AppData\n"
-            "/ config location. Use the folder button (▢) on the right of\n"
-            "the preset row to open it. To share a preset, copy the .json\n"
-            "out of that folder and send it to a colleague; to install a\n"
-            "shared preset, drop the .json into the matching folder on the\n"
-            "target machine and ChromIQ will pick it up on the next launch.\n\n"
-            "The target name field is not saved with presets.\n"
-            "Presets persist between sessions.").format(manager=file_manager_name()),
+            tr("Save all settings of the Manual module under a name, and bring "
+               "them back with one click.\n\n"
+               "• **+** saves the current settings as a new preset.\n"
+               "• **−** deletes the preset you have chosen.\n"
+               "• **▢** opens the folder with this tab's presets in {manager}.\n"
+               "• **⚙** opens “Settings for built-in presets”: choose which "
+               "built-in presets are listed directly (the others wait under an "
+               "arrow (▸) in each group), and whether the lists follow the paper "
+               "size.\n\n"
+               "Choose a preset in the list and all its values are set at once. "
+               "The first entry, “none”, goes back to the defaults you have "
+               "saved, or to ChromIQ's own values if you have saved none.\n\n"
+               "Each preset of yours is a small .json file. To share one, open "
+               "the folder, copy the file and send it to a friend. To use a "
+               "preset you were given, put the file into the same folder on your "
+               "computer; ChromIQ finds it the next time it starts.\n\n"
+               "The name of the project is not saved in a preset.").format(manager=file_manager_name()),
             w,
             min_width=600,
         ), 0, 6)
@@ -9024,38 +8994,29 @@ class TabChart(QWidget):
         _eng_row.addStretch()
         _eng_row.addWidget(TooltipButton(
             tr("ChromIQ layout engine"),
-            tr("When ON, ChromIQ builds your test charts itself instead of "
-               "calling ArgyllCMS printtarg. The engine packs the colour "
-               "patches more efficiently, can put useful information where "
-               "printtarg leaves blank space, and lets you fully customise the "
-               "layout below per instrument and paper. The engine is the "
-               "default for new charts; printtarg stays one untick away.\n\n"
-               "When OFF the chart is made by printtarg exactly as before. This "
-               "switch only affects how charts are CREATED; printing and "
-               "measuring existing charts always work the same way, so it is "
-               "safe to switch back at any time.\n\n"
-               "─────────────────────────────────\n"
-               "What each one gives you\n"
-               "─────────────────────────────────\n\n"
-               "**Only with the ChromIQ engine:**\n"
-               "  • more patches on every sheet\n"
-               "  • you choose the patch size\n"
-               "  • you choose each margin separately\n"
-               "  • the instrument's own margins are enforced\n"
-               "  • spacer size and colour are yours to set\n"
-               "  • notes and a record area printed on the sheet\n"
-               "  • a clip border to cut along\n"
-               "  • multi-ink (CMY+N) charts\n"
-               "  • the layout is saved with the chart and can be reopened\n"
-               "  • the live patch preview while measuring\n"
-               "  • scanner-target geometry\n"
-               "  • reading-pace guidance (with the reading engine too)\n\n"
-               "**The same either way:**\n"
-               "  • the chart is read and profiled identically\n"
-               "  • every ArgyllCMS tool accepts it unchanged\n\n"
-               "Both produce a chart ArgyllCMS reads and profiles in exactly "
-               "the same way — the difference is what the sheet looks like and "
-               "how much you can decide about it.")
+            tr("Chooses who arranges the patches on the paper: ChromIQ's own "
+               "layout engine, or printtarg, the program that comes with "
+               "ArgyllCMS.\n\n"
+               "**If unsure:** leave it on. ChromIQ's engine is the default "
+               "for new charts, and Guided always uses it. Either way your "
+               "chart is measured and made into a profile in the same way.\n\n"
+               "**What you can do only with the ChromIQ layout engine:**\n"
+               "• set the size of the patches and each margin separately\n"
+               "• choose the size and the colours of the spacers, the narrow "
+               "bars between two patches\n"
+               "• print notes, a logo or a box to write in on the chart, and "
+               "ruler marks along its edges\n"
+               "• open the layout again later, because it is saved with the "
+               "chart\n"
+               "• see the measured colours on the patches while you measure\n\n"
+               "**When to switch it off:** if you want a chart exactly as "
+               "ArgyllCMS makes it. Some charts are always made by ChromIQ's "
+               "engine, because printtarg cannot make them, for example "
+               "charts for the CR30 and the beta charts for the i1iO, i1iSis, "
+               "Barbieri and FD-9.\n\n"
+               "This changes only new charts. Charts you have already made "
+               "are printed and measured as before, so you can switch back at "
+               "any time.")
             + _camera_frame_engine_note(), inner))
         _eng_w = QWidget(inner)
         _eng_w.setLayout(_eng_row)
@@ -9324,29 +9285,36 @@ class TabChart(QWidget):
                 pages_row_l.addStretch()
                 pages_row_l.addWidget(TooltipButton(
                     tr("Pages (Auto patch count)"),
-                    tr("How many physical sheets the chart should span. This control "
-                    "drives the Auto checkbox next to targen → Total Patch Count "
-                    "above: when Auto is on, ChromIQ picks the patch count that "
-                    "fills exactly this many sheets — using the current paper, "
-                    "instrument, double-density / hexagon, left-border, patch "
-                    "scale and margin settings. Total patches = patches-per-page "
-                    "× pages.\n\n"
-                    "More pages means more colour samples, which produces a more "
-                    "accurate profile. The trade-off is more ink, more paper and "
-                    "a longer reading session. Rough guide:\n\n"
-                    "  •  1 page — quick check or single-sheet workflows "
-                    "(~500 patches on A4 with an i1Pro). Fine for casual "
-                    "profiling.\n\n"
-                    "  •  2-3 pages — recommended for everyday photo printing. "
-                    "Good balance of accuracy versus effort.\n\n"
-                    "  •  4-5+ pages — professional or fine-art workflows where "
-                    "the profile needs to nail tricky tonal transitions and "
-                    "out-of-gamut colours.\n\n"
-                    "This control is greyed out when Auto is off — without Auto, "
-                    "printtarg just uses as many sheets as the explicit Total "
-                    "Patch Count requires."),
+                    tr("How many sheets the chart should fill. This box "
+                       "belongs to the “Auto” tick beside Total Patch Count "
+                       "above: while Auto is on, ChromIQ chooses the number "
+                       "of patches that fills exactly this many sheets, for "
+                       "your paper, instrument and layout settings.\n\n"
+                       "**If unsure, on A4 or Letter paper:**\n"
+                       "• **i1Pro, i1Pro 2, i1Pro 3:** 2 pages. One page "
+                       "holds about 500 patches.\n"
+                       "• **ColorMunki, i1Studio, ColorChecker Studio:** 4 "
+                       "pages. One page holds about 100 patches, or about "
+                       "200 with Double density.\n"
+                       "• **i1Pro 3 Plus:** 4 pages, with about 110 patches "
+                       "each.\n"
+                       "• **SpectroScan:** 1 page, with about 1000 patches.\n"
+                       "• **CR30:** 2 pages, with about 345 patches each. It "
+                       "reads them one by one, so more take a long time.\n\n"
+                       "**The number of patches counts, not the number of "
+                       "pages.** As a suggestion for an RGB photo printer:\n"
+                       "• 400 to 600: a quick first profile\n"
+                       "• 800 to 1200: a good everyday profile\n"
+                       "• 1500 to 3000: for demanding work, or a printer "
+                       "that is hard to profile\n\n"
+                       "**If you choose too few,** the profile still works "
+                       "and is only less exact. You can make a larger chart "
+                       "later.\n\n"
+                       "**If this box is grey,** Auto is off. ChromIQ then "
+                       "uses as many sheets as your own Total Patch Count "
+                       "needs."),
                     pages_row_w,
-                    min_width=600,
+                    min_width=560,
                 ))
                 idx = basic_layout.indexOf(self._manual_paper_pw)
                 basic_layout.insertWidget(idx + 1 if idx >= 0 else basic_layout.count(),
@@ -9416,6 +9384,9 @@ class TabChart(QWidget):
         # Let the panel's "Use instrument margins" checkbox read the user's
         # Instrument-Margins thresholds for the current combo (#93, Knut).
         self._manual_layout_panel.set_threshold_lookup(self._combo_thresholds)
+        # …and how long an i1Pro 3 Plus strip may be where no recipe said it
+        # (a bound method)
+        self._manual_layout_panel.auto_strip_here = self._auto_strip_here
         # A newly chosen FD-9 takes its own stored layout (H1). A bound method,
         # never a lambda that captures self (CLAUDE.md).
         self._manual_layout_panel.set_fd9_layout_lookup(self._fd9_layout_preset)
@@ -9887,6 +9858,9 @@ class TabChart(QWidget):
                                else cur.clip_content_mode),
             **margins,
         )
+        if (recipe.instrument == "p3"
+                and getattr(cur, "instrument", None) != "p3"):
+            recipe = replace(recipe, auto_strip_mm=self._auto_strip_here())
         return recipe
 
     def _convert_engine_to_printtarg(self) -> None:
@@ -10568,7 +10542,8 @@ class TabChart(QWidget):
                 # review M1): a ticked "Use instrument margins" copies the row
                 # of the instrument and paper the panel opens on, also when the
                 # recipe was saved for another one (`_retargeted`)
-                self._set_engine_recipe(rec, fill_instrument_margins=True)
+                self._set_engine_recipe(self._with_the_targets_strip(rec),
+                                        fill_instrument_margins=True)
                 return
             except Exception as exc:  # noqa: BLE001 — fall back to the preset
                 log.warning("restore engine layout defaults failed: %s", exc)
@@ -10590,7 +10565,18 @@ class TabChart(QWidget):
             recipe = replace(recipe, patch_w_mm=width, patch_h_mm=height,
                              fd9_gap_mm=None, inter_patch_mm=along,
                              strip_gap_mm=across, layout_mode="patch_first")
-        self._set_engine_recipe(recipe, fill_instrument_margins=True)
+        # A DEFAULT SAVED ON THE i1Pro 3 PLUS BEFORE 4.3.131 KEEPS 220 mm IN
+        # BOTH MODES: it holds no Manual layout, so the layout of today came
+        # out here, with the long strips Guided does not have for it.
+        # (A layout preset saved for this paper has its own answer.)
+        if (getattr(recipe, "instrument", None) == "p3"
+                and not store.has(inst, paper, mode)
+                and self._settings.get("chart_instrument", "i1") == "p3"
+                and not self._settings.get("chart_auto_strip_mm", 0.0)):
+            from dataclasses import replace
+            recipe = replace(recipe, auto_strip_mm=0.0)
+        self._set_engine_recipe(self._with_the_targets_strip(recipe),
+                                fill_instrument_margins=True)
 
     def _stored_defaults_recipe(self) -> "dict | None":
         """The layout recipe "Save as Defaults" stored, or None when there is
@@ -10657,6 +10643,9 @@ class TabChart(QWidget):
                 if getattr(self, "_log", None) is not None:
                     self._on_log_line(said)
             return out
+        if eng == "p3" and getattr(recipe, "instrument", None) != "p3":
+            return replace(recipe, instrument=eng, paper=paper,
+                           auto_strip_mm=self._auto_strip_here())
         return replace(recipe, instrument=eng, paper=paper)
 
     def _sync_engine_panel_selection(self, instr: "str | None" = None,
@@ -11067,6 +11056,11 @@ class TabChart(QWidget):
             pass
         if (d.get("clip_content_when_on") or "") == "":
             d["clip_content_when_on"] = "notes"
+        # what "auto" means for an i1Pro 3 Plus strip (4.3.131) is a
+        # difference only where "auto" is what decides
+        if (d.get("layout_mode") == "area_first" or d.get("max_strip_mm")
+                or d.get("nolimit")):
+            d.pop("auto_strip_mm", None)
         if "spacer_mode" in d:
             d["spacer_on"] = d.get("spacer_mode") != "none"
         # TICKED MARGINS COUNT (review S5): since the lessons fixes (F4) the
@@ -11281,13 +11275,25 @@ class TabChart(QWidget):
         self._refresh_gamut_visibility()
 
     def set_cal_file_paths(self, cal_path: "Path") -> None:
-        """Pre-fill the -I and -K parameter widgets with the given .cal path."""
-        from pathlib import Path
+        """Offer a calibration that was just made to the fields that take one:
+        printtarg's -K and -I, and the layout engine's "Printer calibration".
+
+        The path only. Which of the two it is, or neither, is the user's
+        choice (calibration_run_type.md, D4 and decision 7): this used
+        ``set_value``, which ticks the box, so -I came up switched on while
+        the window said that nothing was."""
         cal_str = str(cal_path)
-        if self._manual_cal_k_pw is not None:
-            self._manual_cal_k_pw.set_value(cal_str)
-        if self._manual_cal_i_pw is not None:
-            self._manual_cal_i_pw.set_value(cal_str)
+        for pw in (self._manual_cal_k_pw, self._manual_cal_i_pw):
+            self._fill_without_enabling(pw, cal_str)
+        panel = getattr(self, "_manual_layout_panel", None)
+        path = getattr(panel, "cal_path_edit", None)
+        mode = getattr(panel, "cal_mode", None)
+        # Not into an EMPTY field whose mode is already chosen: that would
+        # switch a calibration on that nobody picked (B8-1660).
+        if path is not None and (
+                path.text().strip()
+                or mode is None or mode.currentData() == "off"):
+            path.setText(cal_str)
 
     @staticmethod
     def _fill_without_enabling(pw, value: str) -> None:
@@ -11317,6 +11323,25 @@ class TabChart(QWidget):
             box.setChecked(was)
         finally:
             box.blockSignals(blocked)
+
+    def _offer_the_projects_calibration(self) -> None:
+        """A run that has no settings of its own yet is offered the project's
+        calibration when it is opened (calibration_run_type.md §4.6 and
+        walk-through B, step 6): the path only, nothing switched on.
+
+        Opening such a run resets the fields, so the path filled in when the
+        calibration was made was gone again before anybody could see it. A run
+        WITH settings of its own keeps them as they are, an empty path
+        included; there the user chooses the file."""
+        try:
+            ctl = getattr(self, "_target_ctl", None)
+            if ctl is None or ctl.target.is_calibration() or \
+                    not self._file_mgr.is_named():
+                return
+            self._check_for_cal_file(getattr(self._file_mgr, "_target_name",
+                                             "") or "")
+        except Exception:      # noqa: BLE001 — an offer never blocks a load
+            log.debug("no calibration offered", exc_info=True)
 
     def _check_for_cal_file(self, name: str) -> None:
         """Offer this project's calibration to the -K and -I fields.
@@ -11509,9 +11534,13 @@ class TabChart(QWidget):
                 # string would never reach a catalogue and never be translated.
                 cb.setToolTip(tr(
                     "A calibration chart is a plain ramp of one channel at a "
-                    "time, so its size is decided by “Single Channel Steps” "
-                    "below — not by filling a number of pages. That is why the "
-                    "automatic patch counts are switched off here.\n\n"
+                    "time: each colour your printer is told (red, green and "
+                    "blue, or each ink) in steps from light to dark. Its "
+                    "size is decided by “Single Channel Steps” below, not by "
+                    "filling a number of pages. That is why the automatic "
+                    "patch counts are switched off here.\n\n"
+                    "You can leave everything as it is. ChromIQ has "
+                    "already set a suitable number of steps.\n\n"
                     "Change “Run type” back to “Profiling” and your previous "
                     "settings come back exactly as you left them."))
             # Pages only means anything while Auto patch count is deciding the
@@ -13391,6 +13420,80 @@ class TabChart(QWidget):
                 return bool(pw.is_enabled_by_user)
         return False
 
+    def _guided_auto_strip(self) -> float:
+        """What "auto" allows a strip of a Guided i1Pro 3 Plus chart, in mm
+        (`LayoutRecipe.auto_strip_mm`); 0 = 220 mm, for a target or a saved
+        default of before 4.3.131. Guided has no control for it: it is the
+        target's own, stored in its Guided row (`auto_strip_mm`)."""
+        mm = vars(self).get("_guided_auto_strip_mm")
+        return TabChart._auto_strip_here(self) if mm is None else float(mm)
+
+    def _auto_strip_here(self) -> float:
+        """What "auto" allows an i1Pro 3 Plus strip when nothing loaded into
+        the panel or into Guided says it: THE ONE ANSWER for every way Manual
+        or Guided comes to the i1Pro 3 Plus (the panel following Guided or
+        -i, saved defaults of another instrument, the engine ticked on).
+
+        A target on screen has its own (`_strip_of_target`), 220 mm (0) where
+        its record is from before 4.3.131. Else what Guided holds (a saved
+        default's). Else the chart begins now."""
+        from workflow.layout_engine.instruments import auto_strip_now
+        for name in ("_target_auto_strip_mm", "_guided_auto_strip_mm"):
+            mm = vars(self).get(name)
+            if mm is not None:
+                return float(mm)
+        return auto_strip_now("p3")
+
+    @staticmethod
+    def _strip_of_target(ui: dict, rows: dict) -> "float | None":
+        """The strip length "auto" stands for in the target whose record is
+        *ui* (`create_chart_ui`) and *rows* (`create_chart_settings`), when it
+        is one of the i1Pro 3 Plus: its own, absent = 0 (220 mm).
+
+        None when the record is empty (a target that begins now) or names
+        another instrument only: the i1Pro 3 Plus picked in it is new."""
+        from workflow.layout_engine.instruments import auto_strip_of
+        named = []
+        for block in (ui.get("guided"), ui.get("engine_recipe")):
+            if isinstance(block, dict) and block.get("instrument"):
+                named.append((str(block["instrument"]),
+                              block.get("auto_strip_mm")))
+        row = rows.get("printtarg-i")
+        if isinstance(row, dict) and row.get("value"):
+            named.append((str(row["value"]), None))
+        for instr, mm in named:
+            if instr in ("p3", "3p"):
+                return auto_strip_of(mm, "p3")
+        return None if named or not (ui or rows) else 0.0
+
+    def _with_the_targets_strip(self, recipe):
+        """*recipe*, a saved default or preset that opens a target without a
+        layout of its own, with the target's strip length, not the default's."""
+        mm = vars(self).get("_target_auto_strip_mm")
+        if mm is None or getattr(recipe, "instrument", None) != "p3":
+            return recipe
+        from dataclasses import replace
+        return replace(recipe, auto_strip_mm=mm)
+
+    def _guided_long_strips(self, instrument) -> bool:
+        """A Guided i1Pro 3 Plus chart begun from 4.3.131 on. The grey, white
+        and black patches follow the size of the page; the patch database's
+        table without the strip limit is the one that matches it (every Guided
+        sheet's strip stays below 475 mm)."""
+        return instrument == "p3" and self._guided_auto_strip() > 0
+
+    def _set_guided_auto_strip(self, instrument, value) -> None:
+        """Take the value a loaded i1Pro 3 Plus row, default or chart carries.
+        With another instrument loaded there is none: the i1Pro 3 Plus picked
+        afterwards begins a chart now."""
+        from workflow.layout_engine.instruments import auto_strip_of
+        before = self._guided_auto_strip()
+        self._guided_auto_strip_mm = (auto_strip_of(value, "p3")
+                                      if instrument == "p3" else None)
+        if (self._guided_auto_strip() != before
+                and self._instr_combo.currentData() == "p3"):
+            self._update_patch_count()      # no widget moved to say so
+
     def _shared_get(self, tab: str) -> "dict[str, Any]":
         """Current value of every shared setting for *tab* ('guided'|'manual')."""
         if tab == "guided":
@@ -13405,6 +13508,11 @@ class TabChart(QWidget):
                 "left_border": self._lb_check.isChecked(),
                 "no_strip_limit": self._nsl_check.isChecked(),
                 "precond": precond,
+                # the i1Pro 3 Plus's strip length (4.3.131), only for a chart
+                # begun with it, so an older target's record stays as it was
+                **({"auto_strip_mm": TabChart._guided_auto_strip(self)}
+                   if (self._instr_combo.currentData() == "p3"
+                       and TabChart._guided_auto_strip(self)) else {}),
                 # the i1iO's "Aiming marks" (Beta): only for an i1iO row,
                 # so every other target's record is the one it was
                 **({"i1io_crosses": self._i1io_marks_box.isChecked()}
@@ -14143,20 +14251,21 @@ class TabChart(QWidget):
                 self._manual_dd_pw.set_display_text(
                     tr("Double density"),
                     tr("Double Density (-h)"),
-                    tr("Doubles the number of patches that fit in each measurement "
-                    "strip when using a ColorMunki / i1Studio / ColorChecker "
-                    "Studio.\n\n"
-                    "REQUIRES the physical measuring rig accessory — a clear "
-                    "plastic guide that mounts the instrument over the chart. "
-                    "Without the rig the device cannot align to the tighter "
-                    "patch spacing and will misread.\n\n"
-                    "With the rig you get roughly twice as many patches per "
-                    "page, which means either a more detailed profile from the "
-                    "same number of sheets, or the same profile quality on "
-                    "fewer sheets. Recommended for anyone with the rig — it's "
-                    "a strict upgrade on patch density.\n\n"
-                    "Has no effect on i1Pro, i1Pro 3 Plus or SpectroScan — the "
-                    "option is hidden when those are selected."),
+                    tr("For the ColorMunki, i1Studio and ColorChecker "
+                       "Studio. The strips become half as wide, so about "
+                       "twice as many patches fit on a page. You get a more "
+                       "detailed profile from the same number of sheets, or "
+                       "need fewer sheets for the same chart.\n\n"
+                       "**You need the measuring rig for this:** a guide "
+                       "that holds the instrument on the strip. By hand, "
+                       "without it, it is hard to stay on such a narrow "
+                       "strip, and patches are misread.\n\n"
+                       "**If you have the rig:** switch it on. **If not, or "
+                       "if unsure:** leave it off. If you switched it on "
+                       "without the rig, make and print the chart again "
+                       "without this option.\n\n"
+                       "For other instruments it has no effect, and the "
+                       "option is hidden."),
                     tooltip_min_width=600,
                 )
             elif instr == "SS":
@@ -14164,16 +14273,18 @@ class TabChart(QWidget):
                 self._manual_dd_pw.set_display_text(
                     tr("Hexagon patches"),
                     tr("Hexagon Patches (-h)"),
-                    tr("Switches the SpectroScan chart layout from rectangular to "
-                    "hexagonal patches. Hexagons tessellate more tightly than "
-                    "rectangles, so roughly 14% more patches fit on the same "
-                    "sheet — useful for squeezing extra colour samples out of "
-                    "large papers.\n\n"
-                    "No extra hardware is required. The SpectroScan's XY scanner "
-                    "reads each patch individually under a motorised arm, so it "
-                    "doesn't care whether the patch is square or hexagonal.\n\n"
-                    "Has no effect on i1Pro, i1Pro 3 Plus or ColorMunki — the "
-                    "option is hidden when those are selected."),
+                    tr("Prints hexagonal patches, which fit together like a "
+                       "honeycomb, in place of rectangular ones. About 15 % "
+                       "more of them fit on an A4 sheet, about 9 % more on "
+                       "Letter.\n\n"
+                       "**If unsure:** leave it off.\n\n"
+                       "The table of the SpectroScan moves to each patch by "
+                       "itself, so the shape makes no difference to how the "
+                       "chart is read. The scanner and camera tools do not "
+                       "accept such a chart unless you switch that on in "
+                       "Preferences → Beta.\n\n"
+                       "For other instruments it has no effect, and the "
+                       "option is hidden."),
                     tooltip_min_width=600,
                 )
             else:
@@ -14218,21 +14329,25 @@ class TabChart(QWidget):
         row.addStretch()
         row.addWidget(TooltipButton(
             tr("Triple Density (i1Pro layout emulation)"),
-            tr("ColorMunki + rig only. Generates the chart with the i1Pro strip "
-            "layout (printtarg -ii1) plus the tuned scale / margin / strip-"
-            "limit overrides needed for the ColorMunki to read it, then "
-            "rewrites the produced .ti2 so chartread still talks to your "
-            "ColorMunki. Result: roughly 3× the patch count of a plain "
-            "ColorMunki chart at the same paper size.\n\n"
-            "REQUIRES the physical measuring rig accessory.\n\n"
-            "Mutually exclusive with Double density. Ticking this stashes "
-            "the current -a / -m / -P widget values and sets them to the "
-            "triple-density preset (1.3 / 5 / on); unticking restores the "
-            "stashed values.\n\n"
-            "Has no effect on i1Pro, i1Pro 3 Plus or SpectroScan — the option "
-            "is hidden when those are selected."),
+            tr("For the ColorMunki, i1Studio and ColorChecker Studio. The "
+               "chart is laid out with the small patches made for the i1Pro "
+               "(printtarg -ii1), and ChromIQ then prepares the chart file "
+               "so that your instrument can still read it. About three times "
+               "as many patches fit on a page as on a plain ColorMunki chart.\n\n"
+               "**You need the measuring rig for this:** a guide that holds "
+               "the instrument on the strip. Without it the instrument "
+               "cannot follow such narrow strips.\n\n"
+               "**If unsure:** leave it off. If strips are often refused, "
+               "make and print the chart again with Double density.\n\n"
+               "**What else changes:** ticking this sets Patch Size Scale "
+               "(-a) to 1.3, the margin (-m) to 5 mm, and switches on the "
+               "option for long strips (-P). Your own values are remembered "
+               "and come back when you untick it.\n\n"
+               "You can use either this or Double density, not both at once. "
+               "For other instruments it has no effect, and the option is "
+               "hidden."),
             row_w,
-            min_width=600,
+            min_width=480,
         ))
         return row_w
 
@@ -14557,8 +14672,137 @@ class TabChart(QWidget):
         k, i = self._manual_cal_k_pw, self._manual_cal_i_pw
         if k is None or i is None:
             return
-        k.value_changed.connect(lambda: i.set_user_enabled(False) if k.is_enabled_by_user else None)
-        i.value_changed.connect(lambda: k.set_user_enabled(False) if i.is_enabled_by_user else None)
+        # ONLY A PERSON'S CHOICE SWITCHES THE OTHER ONE OFF. A stored value
+        # that is put back is not a choice: with both paths filled in, as
+        # ChromIQ offers them, the path of -I ticked -I for a moment and a
+        # stored -K was gone, without a word, at the next Generate (4.3.131).
+        # Two that are stored as on are settled in `_settle_the_calibration`.
+
+        def _only_one(mine, other) -> None:
+            if mine.is_enabled_by_user and not mine.changed_by_program:
+                self._cal_choice_made()
+                other.set_user_enabled(False)
+
+        k.value_changed.connect(lambda: _only_one(k, i))
+        i.value_changed.connect(lambda: _only_one(i, k))
+
+    #: The runs that were stored with both rows on and nobody has chosen for
+    #: yet. By run, because a run is loaded twice when it is opened, with a
+    #: save in between: the second load brings back the "off, off" ChromIQ
+    #: wrote itself, and that answers nothing.
+    _cal_questions: frozenset = frozenset()
+
+    def _cal_question_key(self) -> tuple:
+        """The run on screen: its folder, and the folder's own number, since
+        a new run can get the name of a deleted one. What has no folder (a
+        New run, no project) is known only as long as it is shown."""
+        try:
+            folder = getattr(self._target_settings_store(), "dir", None)
+            if folder is not None:
+                return (str(folder), Path(folder).stat().st_ino)
+        except Exception:      # noqa: BLE001 — a question must not raise
+            log.debug("no folder for this run", exc_info=True)
+        return (None, getattr(self._file_mgr, "_target_name", ""),
+                self._target_settings_key())
+
+    @property
+    def _cal_choice_lost(self) -> bool:
+        return bool(self._cal_questions
+                    and self._cal_question_key() in self._cal_questions)
+
+    def _cal_choice_made(self) -> None:
+        if self._cal_questions:
+            self._cal_questions -= {self._cal_question_key()}
+
+    @contextmanager
+    def _stored_values_go_in(self):
+        """Around everything that puts stored values on screen (a run, its
+        defaults, a preset, a chart's own record, the start): the rows that
+        rule each other out are looked at once, when all of them are in, and
+        not after each single one."""
+        self._stored_depth = getattr(self, "_stored_depth", 0) + 1
+        try:
+            yield
+        finally:
+            self._stored_depth -= 1
+            if not self._stored_depth:
+                for settle in (self._apply_spacer_mutex,
+                               self._settle_the_calibration):
+                    try:
+                        settle()
+                    except Exception:  # noqa: BLE001 — never block a load
+                        log.warning("%s failed after a load",
+                                    settle.__name__, exc_info=True)
+
+    def _settle_the_calibration(self) -> None:
+        """-K and -I both on after a load: only one can be, and only the user
+        knows which. A path in just one of them decides it. Otherwise both
+        are switched off, the files stay, and the user is told here and asked
+        at Generate (`_refuse_a_lost_calibration_choice`)."""
+        if self._cal_questions:
+            here = self._cal_question_key()
+            self._cal_questions = frozenset(
+                q for q in self._cal_questions if q == here or q[0])
+        k, i = self._manual_cal_k_pw, self._manual_cal_i_pw
+        if k is None or i is None:
+            return
+        if not (k.is_enabled_by_user and i.is_enabled_by_user):
+            if k.is_enabled_by_user or i.is_enabled_by_user:
+                self._cal_choice_made()
+            return
+        has_k, has_i = (bool(str(pw.get_raw_value() or "").strip())
+                        for pw in (k, i))
+        if has_k != has_i:
+            (i if has_k else k).set_user_enabled(False)
+            self._cal_choice_made()
+            return
+        k.set_user_enabled(False)
+        i.set_user_enabled(False)
+        if not has_k:
+            return
+        if self._cal_choice_lost:
+            return                                  # (already said)
+        self._cal_questions |= {self._cal_question_key()}
+        log.warning("Create Chart: the stored settings have -K and -I both "
+                    "on; both switched off")
+        # Said when the whole load is through: a run's settings are followed
+        # by its chart's own record, which may hold a clear choice.
+        QTimer.singleShot(0, self._tell_the_lost_calibration_choice)
+
+    def _tell_the_lost_calibration_choice(self) -> None:
+        if not self._cal_choice_lost:
+            return
+        view = getattr(self, "_log", None)
+        # (with the ChromIQ layout engine these two rows do nothing; Generate
+        # asks if the engine is switched off later)
+        text = self._lost_calibration_text()
+        if view is not None and not self._manual_panel_lays_out():
+            view.appendPlainText(text)
+
+    @staticmethod
+    def _lost_calibration_text() -> str:
+        return tr(
+            "The stored settings have both “Apply Calibration File” and "
+            "“Include Calibration File” switched on, and only one of them can "
+            "be used. ChromIQ cannot know which one you want, so both are "
+            "switched off now. The files are still filled in: switch on the "
+            "one you want. If you leave both off, the chart is made without a "
+            "calibration.")
+
+    def _refuse_a_lost_calibration_choice(self) -> bool:
+        """Asked once at Generate, and only where printtarg lays the chart
+        out: these two rows are its own."""
+        if not self._cal_choice_lost \
+                or self._current_mode() == "guided" \
+                or self._manual_panel_lays_out():
+            return False
+        self._cal_choice_made()
+        InfoDialog(tr("Which Calibration Option Do You Want?"),
+                   self._lost_calibration_text() + "\n\n" + tr(
+                       "No chart has been made yet. Choose, then press "
+                       "Generate Chart again."),
+                   self, min_width=520).exec()
+        return True
 
     def _connect_spacer_mutex(self) -> None:
         n = self._manual_n_pw
@@ -14573,8 +14817,8 @@ class TabChart(QWidget):
 
     def _apply_spacer_mutex(self) -> None:
         n = self._manual_n_pw
-        if n is None:
-            return
+        if n is None or getattr(self, "_stored_depth", 0):
+            return              # (looked at once, when everything is in)
         suppress = n.is_enabled_by_user
         b, c, A = self._manual_b_pw, self._manual_c_pw, self._manual_A_pw
 
@@ -16020,6 +16264,7 @@ class TabChart(QWidget):
                 log.warning("preset undo: could not restore %s", attr,
                             exc_info=True)
 
+    @_puts_stored_values_on_screen
     def _restore_preset_state(self, snap: dict) -> None:
         """Put back everything :meth:`_snapshot_preset_state` took.
 
@@ -16596,39 +16841,40 @@ class TabChart(QWidget):
             if index == 0:
                 # Returning to Default builds a fresh chart via targen. The
                 # Printer-profile name is the user's own and is left untouched (#70).
-                for tool, widgets in self._manual_widgets.items():
-                    for pw in widgets:
-                        if pw in self._d_cascade_widgets:
-                            continue
-                        # THE INSTRUMENT STAYS (Basti, 2026-11-14, agreed to
-                        # the question of the small-fixes round): "none"
-                        # takes the preset away, not the instrument. Reset
-                        # to the saved default or the i1Pro, this row moved
-                        # Guided with it (the two are linked) while the
-                        # layout panel kept the chosen one, so the three
-                        # disagreed (driven on screen: ColorMunki, a preset,
-                        # "none" -> Guided and -i on i1Pro, panel ColorMunki).
-                        if tool == "printtarg" and pw.flag == "-i":
-                            continue
-                        # Use the same case-disambiguated key that _on_save_defaults
-                        # writes, so single-char flags (-l, -g, …) round-trip here too.
-                        key = _pw_settings_key(tool, pw.flag)
-                        v = s.get(key)
-                        if v is None:
-                            # No saved default for this row → revert to its factory
-                            # default (and clear any expert enable-checkbox). Without
-                            # this, picking "Default" would leave a row the user
-                            # changed but never saved untouched — the reported bug.
-                            pw.reset_to_default()
-                            continue
-                        pw.set_value(v)
-                        if pw.has_separate_enable:
-                            pw.set_user_enabled(bool(s.get(f"{key}_enabled", False)))
-                for idx, pw in enumerate(self._d_cascade_widgets):
-                    v = s.get(f"manual_targen_-D_{idx}")
-                    if v is not None:
-                        pw.set_value(v)
-                    pw.set_user_enabled(bool(s.get(f"manual_targen_-D_{idx}_enabled", False)))
+                with self._stored_values_go_in():
+                    for tool, widgets in self._manual_widgets.items():
+                        for pw in widgets:
+                            if pw in self._d_cascade_widgets:
+                                continue
+                            # THE INSTRUMENT STAYS (Basti, 2026-11-14, agreed to
+                            # the question of the small-fixes round): "none"
+                            # takes the preset away, not the instrument. Reset
+                            # to the saved default or the i1Pro, this row moved
+                            # Guided with it (the two are linked) while the
+                            # layout panel kept the chosen one, so the three
+                            # disagreed (driven on screen: ColorMunki, a preset,
+                            # "none" -> Guided and -i on i1Pro, panel ColorMunki).
+                            if tool == "printtarg" and pw.flag == "-i":
+                                continue
+                            # Use the same case-disambiguated key that _on_save_defaults
+                            # writes, so single-char flags (-l, -g, …) round-trip here too.
+                            key = _pw_settings_key(tool, pw.flag)
+                            v = s.get(key)
+                            if v is None:
+                                # No saved default for this row → revert to its factory
+                                # default (and clear any expert enable-checkbox). Without
+                                # this, picking "Default" would leave a row the user
+                                # changed but never saved untouched — the reported bug.
+                                pw.reset_to_default()
+                                continue
+                            pw.set_value(v)
+                            if pw.has_separate_enable:
+                                pw.set_user_enabled(bool(s.get(f"{key}_enabled", False)))
+                    for idx, pw in enumerate(self._d_cascade_widgets):
+                        v = s.get(f"manual_targen_-D_{idx}")
+                        if v is not None:
+                            pw.set_value(v)
+                        pw.set_user_enabled(bool(s.get(f"manual_targen_-D_{idx}_enabled", False)))
                 self._rebuild_d_cascade_visibility()
                 self._builtin_ti1_path = None     # Default builds via targen
                 # "Default" BUILDS A FRESH targen CHART, SO IT HAS NO DESIGN —
@@ -16752,6 +16998,7 @@ class TabChart(QWidget):
         finally:
             self._settle_live_preview()
 
+    @_puts_stored_values_on_screen
     def _restore_user_preset(self, data: dict) -> None:
         """Apply a saved user preset's stored values to the manual widgets."""
         for tool, widgets in self._manual_widgets.items():
@@ -19279,6 +19526,7 @@ class TabChart(QWidget):
         self._own_values_before_chart = None
         self._release_imposed_connections()
 
+    @_puts_stored_values_on_screen
     def _restore_chart_settings(self, ti2_path: Path) -> bool:
         """Fill the Create-Chart options with the settings the loaded chart
         was actually made with, so what's on screen matches the chart —
@@ -19544,7 +19792,32 @@ class TabChart(QWidget):
                 # is live, whatever the rows did on the way
                 self._manual_auto_patches_check.setChecked(True)
                 self._on_auto_patches_toggled(True)
+        if not restored_full:
+            self._take_the_strip_of_a_printtarg_chart()
         return restored_full
+
+    def _take_the_strip_of_a_printtarg_chart(self) -> None:
+        """An i1Pro 3 Plus chart drawn by printtarg is on screen, and its
+        record says nothing about the strip length: the target's own record
+        does, and where that is silent too the target is an old one, 220 mm
+        (`_strip_of_target`). Without this, a target with nothing stored kept
+        the saved defaults' length, and ticking the ChromIQ layout engine on
+        laid its chart out again with longer strips."""
+        if str(self._manual_get("printtarg", "-i", "") or "") != "p3":
+            return
+        try:
+            meta = self._settings_store.load_meta()
+            own = self._strip_of_target(
+                getattr(meta, "create_chart_ui", None) or {},
+                getattr(meta, "create_chart_settings", None) or {})
+        except Exception:      # noqa: BLE001 - no store: a chart from a file
+            own = None
+        own = 0.0 if own is None else own
+        self._target_auto_strip_mm = own
+        self._set_guided_auto_strip(self._instr_combo.currentData(), own)
+        panel = getattr(self, "_manual_layout_panel", None)
+        if panel is not None:
+            panel.forget_auto_strip()
 
     def _snapshot_printtarg_fields(self) -> list:
         """The current manual printtarg fields as ``[{flag, value, enabled}]`` —
@@ -20931,6 +21204,9 @@ class TabChart(QWidget):
             kw["edge_spacers"] = True
         if instr in ("i1", "p3"):
             kw["nolpcbord"] = bool(eff_lb)
+            if instr == "p3" and guided and self._guided_auto_strip():
+                # as the build has it (`_engine_build_kwargs`)
+                kw["auto_strip"] = self._guided_auto_strip()
         elif instr == "CM":
             kw["density"] = 3 if td else (2 if dd else 1)
             if dd and not td:
@@ -21448,7 +21724,8 @@ class TabChart(QWidget):
         # "Save as defaults", which collapsed -e/-B toward the floor of 2.
         grey_steps, wp, bp = guided_neutrals(
             instr, paper, pages, GUIDED_NEUTRAL_BASE, GUIDED_NEUTRAL_BASE, eff_lb,
-            double_density=dd, triple_density=td, no_strip_limit=nsl_eff,
+            double_density=dd, triple_density=td,
+            no_strip_limit=nsl_eff or self._guided_long_strips(instr),
             ref_budget=int(self._settings.get("grey_ramp_reference", REF_BUDGET)),
         )
         # -L only matters for strip instruments; -h only for CM/SS. Hide
@@ -21790,19 +22067,20 @@ class TabChart(QWidget):
             self._dd_check.setText(tr("Double density"))
             self._dd_tooltip._title = tr("Double Density (-h)")
             self._dd_tooltip._body = tr(
-                "Doubles the number of patches that fit in each measurement strip "
-                "when using a ColorMunki / i1Studio / ColorChecker Studio.\n\n"
-                "REQUIRES the physical measuring rig accessory — a clear plastic "
-                "guide that mounts the instrument over the chart. Without the rig "
-                "the device cannot align to the tighter patch spacing and will "
+                "For the ColorMunki, i1Studio and ColorChecker Studio. The "
+                "strips become half as wide, so about twice as many patches "
+                "fit on a page. You get a more detailed profile from the "
+                "same number of sheets, or need fewer sheets for the same "
+                "chart.\n\n"
+                "**You need the measuring rig for this:** a guide that holds "
+                "the instrument on the strip. By hand, without it, it is "
+                "hard to stay on such a narrow strip, and patches are "
                 "misread.\n\n"
-                "With the rig you get roughly twice as many patches per page, "
-                "which means either a more detailed profile from the same number "
-                "of sheets, or the same profile quality on fewer sheets. "
-                "Recommended for anyone with the rig — it's a strict upgrade on "
-                "patch density.\n\n"
-                "Has no effect on i1Pro, i1Pro 3 Plus or SpectroScan — the option "
-                "is hidden when those are selected."
+                "**If you have the rig:** switch it on. **If not, or if "
+                "unsure:** leave it off. If you switched it on without the "
+                "rig, make and print the chart again without this option.\n\n"
+                "For other instruments it has no effect, and the option is "
+                "hidden."
             )
             self._dd_tooltip._min_width = 600
             self._dd_tooltip.setToolTip(tr("Double Density (-h)\n\nClick for details"))
@@ -21816,34 +22094,24 @@ class TabChart(QWidget):
                 tr("Hexagon patches (suits the round CR30, fits more per sheet)"))
             self._dd_tooltip._title = tr("Hexagon Patches (CR30)")
             self._dd_tooltip._body = tr(
-                "Switches the CR30 chart from rectangular to hexagonal "
-                "patches. Rectangular is the default.\n\n"
-                "**The CR30 is a ROUND instrument:** a 33 mm barrel reading "
-                "through a 4 mm circular window, and a round window can never "
-                "use the corners of a square patch. Hexagons are the tightest "
-                "way to pack round openings into a sheet (90.7 % of the area "
-                "is within reach of a circle, against 78.5 % for squares), so "
-                "you keep the same 4 mm of clearance all round the window "
-                "while each patch uses less paper. Measured on A4 at the "
-                "standard size and default margins: 345 patches rectangular, "
-                "405 hexagonal. The gain depends on the paper; on A3 it is "
-                "much smaller.\n\n"
-                "It is also reasonable to expect a honeycomb to be easier to "
-                "aim at, since its six sides close in on the centre of the "
-                "cell where four right angles do not. That has NOT been "
-                "measured, so please do not plan around it; the packing above "
-                "is what has.\n\n"
-                "No extra hardware, and nothing changes about how you measure. "
-                "The shape only matters to an instrument that has to travel "
-                "along a row of patches, and the CR30 never does.\n\n"
-                "**One cost, and one limit.** The scanner and camera tools turn a "
-                "honeycomb chart away unless you switch them on for it in "
-                "Preferences → Beta; and of the two ruler helper marker combs "
-                "only the left and right one is drawn, because a honeycomb's "
-                "rows are evenly spaced down the page but every second row is "
-                "shifted half a patch sideways.\n\n"
-                "Has no effect on i1Pro, i1Pro 3 Plus or ColorMunki: the "
-                "option is hidden when those are selected."
+                "Prints hexagonal patches, which fit together like a "
+                "honeycomb, in place of rectangular ones.\n\n"
+                "**If unsure:** leave it off. Switch it on if you would like "
+                "more patches on a sheet: 405 in place of 345 on A4. On other "
+                "papers the gain can be smaller, on A3 for example about 7 %.\n\n"
+                "**Why hexagons suit the CR30:** it is a round instrument, 33 "
+                "mm across, that reads through a round window of 4 mm. It "
+                "never uses the corners of a square patch, so that paper is "
+                "wasted. You read the chart in the same way: set the "
+                "instrument on a patch and press its button. Hexagons may be "
+                "a little easier to aim at, but nobody has measured that.\n\n"
+                "**Two things to know:**\n"
+                "• The scanner and camera tools do not accept a honeycomb "
+                "chart unless you switch that on in Preferences → Beta.\n"
+                "• Of the ruler helper markers, only those along the left and "
+                "right edges can be printed.\n\n"
+                "For other instruments it has no effect, and the option is "
+                "hidden."
             )
             self._dd_tooltip._min_width = 600
             self._dd_tooltip.setToolTip(tr("Hexagon Patches (CR30)\n\nClick for details"))
@@ -21853,15 +22121,16 @@ class TabChart(QWidget):
             self._dd_check.setText(tr("Hexagon patches (packs ~15% more per sheet)"))
             self._dd_tooltip._title = tr("Hexagon Patches (-h)")
             self._dd_tooltip._body = tr(
-                "Switches the SpectroScan chart layout from rectangular to "
-                "hexagonal patches. Hexagons tessellate more tightly than "
-                "rectangles, so roughly 14% more patches fit on the same sheet — "
-                "useful for squeezing extra colour samples out of large papers.\n\n"
-                "No extra hardware is required. The SpectroScan's XY scanner "
-                "reads each patch individually under a motorised arm, so it "
-                "doesn't care whether the patch is square or hexagonal.\n\n"
-                "Has no effect on i1Pro, i1Pro 3 Plus or ColorMunki — the option "
-                "is hidden when those are selected."
+                "Prints hexagonal patches, which fit together like a "
+                "honeycomb, in place of rectangular ones. About 15 % more of "
+                "them fit on an A4 sheet, about 9 % more on Letter.\n\n"
+                "**If unsure:** leave it off.\n\n"
+                "The table of the SpectroScan moves to each patch by itself, "
+                "so the shape makes no difference to how the chart is read. "
+                "The scanner and camera tools do not accept such a chart "
+                "unless you switch that on in Preferences → Beta.\n\n"
+                "For other instruments it has no effect, and the option is "
+                "hidden."
             )
             self._dd_tooltip._min_width = 600
             self._dd_tooltip.setToolTip(tr("Hexagon Patches (-h)\n\nClick for details"))
@@ -22316,6 +22585,9 @@ class TabChart(QWidget):
             if self._refuse_isis_record():                  # i1iSis (Beta)
                 return
             if self._refuse_two_instruments():              # Knut 4.3.90 p.10
+                return
+            if (self._refuse_a_lost_calibration_choice()     # 4.3.131
+                    or self._refuse_backwards_calibration()):
                 return
             self._log_chart_build("Generate Chart", "targen")
             # an explicit Generate is what "Use the current layout" waits for
@@ -24103,6 +24375,7 @@ class TabChart(QWidget):
             if en is not None:
                 pw.set_user_enabled(en)
 
+    @_puts_stored_values_on_screen
     def _open_this_target_on_its_defaults(self, every_row: bool = False
                                           ) -> None:
         """§4 S4-S7: a target with nothing stored opens on its OWN defaults.
@@ -24357,6 +24630,7 @@ class TabChart(QWidget):
         self.forget_target_store()
         self._store_put_aside = held
 
+    @_puts_stored_values_on_screen
     def load_target_settings(self) -> bool:
         """Put the selected target's stored settings on screen (§2 L1).
 
@@ -24389,6 +24663,9 @@ class TabChart(QWidget):
                 # run-type snapshot, `test_a_hand_set_value_comes_back`). The
                 # leak §4 S4 is about comes in through the branch below, where
                 # a store EXISTS and holds nothing.
+                _offer = getattr(self, "_offer_the_projects_calibration", None)
+                if _offer is not None:                                 # (liftable)
+                    _offer()
                 return False
             self._settings_store = None
             self._settings_key = self._target_settings_key()
@@ -24405,6 +24682,9 @@ class TabChart(QWidget):
             # and Generate built an FD-9 chart. Whatever the block says, the
             # panel now says it too, before anything is built.
             self._align_panel_to_row_instrument("New-run block")
+            _offer = getattr(self, "_offer_the_projects_calibration", None)
+            if _offer is not None:                                 # (liftable)
+                _offer()
             return True
         try:
             stored = getattr(store.load_meta(), "create_chart_settings", None)
@@ -24437,6 +24717,9 @@ class TabChart(QWidget):
             self._settings_store = store
             self._settings_key = self._target_settings_key()
             self._open_this_target_on_its_defaults()
+            _offer = getattr(self, "_offer_the_projects_calibration", None)
+            if _offer is not None:                                 # (liftable)
+                _offer()
             # (what the screen shows because of this line, and nobody chose)
             shot = getattr(self, "_target_own_snapshot", None)     # (liftable)
             self._opened_on_defaults = (str(getattr(store, "dir", store)),
@@ -24496,6 +24779,8 @@ class TabChart(QWidget):
                 # run's calibration on screen, and the next write filed it
                 # (Sebastian's beta.5 check 3).
                 if isinstance(ui_state, dict):
+                    # (the parameter rows beside it, for `_strip_of_target`)
+                    self._rows_of_the_target = stored
                     self._apply_ui_state(
                         _with_auto_patches_derived(ui_state, stored))
             except Exception:      # noqa: BLE001
@@ -25129,6 +25414,17 @@ class TabChart(QWidget):
         # which the next write files onto it — the F3 corruption, worse than the
         # fault being fixed.
         built_here = bool(getattr(self, "_layout_owned_by_build", False))
+        # HOW LONG THIS TARGET'S i1Pro 3 PLUS STRIPS MAY BE, before anything
+        # below brings the panel or Guided to that instrument (4.3.131). A
+        # build keeps what it was started with.
+        rows = vars(self).pop("_rows_of_the_target", None) or {}
+        if not built_here:
+            if (vars(self).get("_guided_auto_strip_mm") is None
+                    and self._instr_combo.currentData() == "p3"):
+                # (what Guided's count on screen was worked out with, so a
+                # change of it below is seen: `_set_guided_auto_strip`)
+                self._guided_auto_strip_mm = self._guided_auto_strip()
+            self._target_auto_strip_mm = self._strip_of_target(stored, rows)
         # TARGET INFORMATION (4.3.94): the record's own, and ABSENT MEANS
         # EMPTY (the rule below for every bucket: never the previous run's).
         # Not while a build owns the panel: the build used what is on screen.
@@ -25272,6 +25568,14 @@ class TabChart(QWidget):
             # a run that never asked for one.
             _saved = self._settings.get("chart_instrument", "i1")
             _off = _saved_beta_instrument_is_off(_saved)
+            # (the i1Pro 3 Plus's strip length: the saved default's own; a
+            # record with other things in it but no Guided row is an old
+            # target, which keeps what it had)
+            _own = self._target_auto_strip_mm
+            self._set_guided_auto_strip(
+                _saved, _own if _own is not None
+                else 0.0 if stored
+                else self._settings.get("chart_auto_strip_mm", 0.0))
             guided = {"instrument": "i1" if _off else _saved,
                       "paper": ("A4" if _off
                                 else self._settings.get("chart_paper", "A4")),
@@ -25326,6 +25630,11 @@ class TabChart(QWidget):
             if _saved_beta_instrument_is_off(guided.get("instrument")):
                 guided = {k: v for k, v in guided.items()
                           if k not in ("instrument", "paper")}
+            # an i1Pro 3 Plus row without its strip length was laid out with
+            # 220 mm (before 4.3.131) and stays so
+            self._set_guided_auto_strip(guided.get("instrument"),
+                                        guided.get("auto_strip_mm"))
+            guided = {k: v for k, v in guided.items() if k != "auto_strip_mm"}
             if (getattr(self, "_i1io_marks_box", None) is not None
                     and "i1io_crosses" not in guided):
                 # a row without the i1iO's crosses answer had them on
@@ -25883,6 +26192,23 @@ class TabChart(QWidget):
                 return Path(value)
         return None
 
+    def _refuse_backwards_calibration(self, *, preview: bool = False) -> bool:
+        """No chart through a calibration that turns light into dark.
+
+        ChromIQ makes none any more (`workflow.cal_direction`), but one that
+        an older version made with a second Re-calibrate in Print RGB can
+        still lie in a project, and is offered to these fields."""
+        from workflow import cal_direction as CD
+        cal = self._printer_cal_for_build()
+        if cal is None or not CD.curves_run_backwards(cal):
+            return False
+        log.warning("Create Chart: the calibration %s runs the wrong way; "
+                    "not built", cal)
+        if not preview:
+            InfoDialog(tr("This Calibration Would Spoil Your Prints"),
+                       CD.backwards_text(cal), self, min_width=560).exec()
+        return True
+
     def _bound_set_source_name(self, ti1: Path) -> str:
         """What M-PATCHSET-CAL-INKS calls the patch set: the preset's name
         when a preset brought it, else the file's."""
@@ -25924,6 +26250,8 @@ class TabChart(QWidget):
         cal_path = self._printer_cal_for_build()
         if cal_path is None or not Path(cal_path).is_file():
             return False
+        if self._refuse_backwards_calibration(preview=preview):
+            return True
         try:
             from workflow.layout_engine.calibration import (colour_space_name,
                                                             read_cal)
@@ -26241,14 +26569,18 @@ class TabChart(QWidget):
         def row(label: str, control: QWidget, tip_title: str,
                 tip_body: str) -> QWidget:
             r = QWidget(self._gamut_grp)
-            lay = QHBoxLayout(r)
+            # A grid, not a row: the 120 px belong to the COLUMN. Set on the
+            # label they replaced its own minimum, and a longer name could be
+            # cut to 120 px once the box beside it may shrink (4.3.131).
+            lay = QGridLayout(r)
             lay.setContentsMargins(0, 0, 0, 0)
             lay.setSpacing(10)
+            lay.setColumnMinimumWidth(0, 120)
+            lay.setColumnStretch(1, 1)
             text = QLabel(label, r)
-            text.setMinimumWidth(120)
-            lay.addWidget(text)
-            lay.addWidget(control, 1)
-            lay.addWidget(TooltipButton(tip_title, tip_body, r))
+            lay.addWidget(text, 0, 0)
+            lay.addWidget(control, 0, 1)
+            lay.addWidget(TooltipButton(tip_title, tip_body, r), 0, 2)
             return r
 
         count_w = QWidget(self._gamut_grp)
@@ -26278,15 +26610,21 @@ class TabChart(QWidget):
         # Auto (Basti, 2026-08-09): fill the number of PAGES chosen in the
         # layout section below — the same idea as Manual's Auto patch count,
         # driven by the same pages spin, which is live on this page.
-        self._gamut_auto_check = QCheckBox(tr("Auto — fill the pages"),
-                                           count_w)
+        # Its label wraps where the row is too narrow for one line (Russian,
+        # Ukrainian and Portuguese, 4.3.131).
+        self._gamut_auto_check = RowWrappingCheckBox(
+            tr("Auto — fill the pages"), count_w)
         self._gamut_auto_check.setChecked(
             bool(self._settings.get("gamut_target_auto", False)))
         cw.addWidget(self._gamut_auto_check)
         gl.addWidget(row(tr("Colours to test"), count_w,
                          tr(_GAMUT_SIZE_HELP_TITLE), _gamut_size_help_body()))
 
-        self._gamut_margin_combo = NoScrollComboBox(self._gamut_grp)
+        # Eliding, like the boxes of the layout section below: a plain box may
+        # not be narrower than its longest entry, and in Polish, Russian,
+        # Ukrainian, Portuguese and French that made the module wider than the
+        # pane, with every (i) past an edge nothing can scroll to (4.3.131).
+        self._gamut_margin_combo = WideListComboBox(self._gamut_grp)
         self._gamut_margin_combo.setObjectName("compact_input")
         # Short enough not to elide in the 580 px panel; the ⓘ carries the
         # full explanation (Basti's screenshot, 2026-08-09).
@@ -26300,7 +26638,7 @@ class TabChart(QWidget):
                          tr(_GAMUT_MARGIN_HELP_TITLE),
                          tr(_GAMUT_MARGIN_HELP_BODY)))
 
-        self._gamut_intent_combo = NoScrollComboBox(self._gamut_grp)
+        self._gamut_intent_combo = WideListComboBox(self._gamut_grp)
         self._gamut_intent_combo.setObjectName("compact_input")
         self._gamut_intent_combo.addItem(
             tr("Absolute colorimetric (recommended)"), "absolute")
@@ -29661,6 +29999,12 @@ class TabChart(QWidget):
         if thresholds is None and paper_name:
             key = margin_combo_key(instr_label, paper_name, orient)
             thresholds = self._settings.get_margin_thresholds().get(key)
+            if thresholds and instr_label != _MARGIN_INSTR_LABEL.get(instr_flag):
+                # an instrument this build does not know, held against the
+                # i1Pro's row for want of its own: not against the room that
+                # row keeps for the i1Pro's letters (4.3.131)
+                from core.settings import without_room_for_the_letters
+                thresholds = without_room_for_the_letters(key, thresholds)
 
         if fd9_chart:
             # Fixed native geometry; never substitute i1Pro's ruler/margins.
@@ -33444,6 +33788,12 @@ class TabChart(QWidget):
         # L5, after M1).
         if fd9_recipe and for_guided:
             self._fd9_remember_guided(recipe)
+        if for_guided and recipe is not None:
+            # a chart or a target being loaded says how long its strips may be
+            # (one of another instrument: nothing left over from an old one)
+            self._set_guided_auto_strip(
+                getattr(recipe, "instrument", None),
+                getattr(recipe, "auto_strip_mm", 0.0))
         panel = getattr(self, "_manual_layout_panel", None)
         if panel is None:
             return
@@ -34707,6 +35057,13 @@ class TabChart(QWidget):
         try:
             from workflow.per_target_settings import snapshot
             parts: dict = {"reg": snapshot(self)}
+            # A calibration file ChromIQ offers is not a change: it writes the
+            # path into -K and -I and leaves both off (`set_cal_file_paths`),
+            # and an option that is off is not in the chart.
+            for key in ("printtarg-K", "printtarg-I"):
+                row = parts["reg"].get(key)
+                if isinstance(row, dict) and not row.get("enabled"):
+                    parts["reg"][key] = {**row, "value": ""}
             try:
                 # The BOX, as `_collect_ui_state` stores it (what a run
                 # change puts back), not the predicate: see there (B8-1300).
@@ -34714,9 +35071,20 @@ class TabChart(QWidget):
                 # says, so a panel edit on the CR30 unticked counts.
                 parts["engine_on"] = bool(
                     self._settings.get("use_chromiq_layout_engine", False))
-                rec = self._manual_layout_panel.get_recipe()
+                # As a build takes it: a label style nobody chose here is
+                # Preferences' (`apply_indicator_style`), so choosing one
+                # counts even where the box already showed that value. Only the
+                # layout engine draws it: printtarg has no use for the style.
+                rec = (self._current_layout_recipe()
+                       if self._manual_panel_lays_out()
+                       else self._manual_layout_panel.get_recipe())
                 if rec is not None:
-                    parts["recipe"] = rec.to_dict()
+                    # Then without the marks of who chose a value: no build
+                    # reads them after this step, and loading the same values
+                    # back can move them.
+                    parts["recipe"] = {
+                        k: v for k, v in rec.to_dict().items()
+                        if k not in _NOT_IN_THE_BUILD or k.startswith("seed")}
             except Exception:      # noqa: BLE001 — a block that cannot be read
                 pass               # is left out rather than blocking the answer
             try:
@@ -35366,6 +35734,8 @@ class TabChart(QWidget):
                            else bool(self._nsl_check.isChecked()
                                      and (params.instrument in {"i1", "p3"})))
         s.set("chart_no_strip_limit", guided_nsl_save)
+        if params.instrument == "p3":        # i1Pro 3 Plus only: no new keys
+            s.set("chart_auto_strip_mm", self._guided_auto_strip())
         s.set("targen_device_type",        params.device_type)
         s.set("targen_good_mode",          params.good_mode)
         s.set("printtarg_dpi",             params.tiff_dpi)
@@ -35540,7 +35910,7 @@ class TabChart(QWidget):
         grey_steps, white_patches, black_patches = guided_neutrals(
             instr, paper, pages, GUIDED_NEUTRAL_BASE, GUIDED_NEUTRAL_BASE, eff_lb,
             double_density=dd, triple_density=td,
-            no_strip_limit=no_strip_limit,
+            no_strip_limit=no_strip_limit or self._guided_long_strips(instr),
             ref_budget=int(self._settings.get("grey_ramp_reference", REF_BUDGET)),
         )
 
@@ -35585,6 +35955,8 @@ class TabChart(QWidget):
             patch_scale          = patch_scale,
             margin_mm            = margin,
             no_strip_limit       = no_strip_limit,
+            auto_strip_mm        = (self._guided_auto_strip()
+                                    if instr == "p3" else 0.0),
             left_clip_info       = bool(self._settings.get("chart_left_clip_info", False)),
             chromiq_clip_style   = bool(self._settings.get("i1pro_chromiq_clip_style", False)),
             # k42 (Knut #182 6059912998 Q3, confirmed by Basti): Guided has
@@ -35967,6 +36339,7 @@ class TabChart(QWidget):
             return "p3"
         return None
 
+    @_puts_stored_values_on_screen
     def _restore_defaults_impl(self) -> None:
         s = self._settings
 
@@ -36071,6 +36444,9 @@ class TabChart(QWidget):
         self._td_check.setChecked(bool(s.get("chart_triple_density", False)))
         self._lb_check.setChecked(bool(s.get("chart_disable_left_border", True)))
         self._nsl_check.setChecked(bool(s.get("chart_no_strip_limit", False)))
+        # a default saved on the i1Pro 3 Plus before 4.3.131 has no such key
+        # and keeps 220 mm
+        self._set_guided_auto_strip(instr, s.get("chart_auto_strip_mm", 0.0))
         if getattr(self, "_i1io_marks_box", None) is not None:
             self._i1io_marks_box.setChecked(
                 bool(s.get("chart_i1io_crosses", True)))

@@ -38,19 +38,20 @@ def test_one_patch_must_last_400_ms():
     assert _target_ms("colormunki") == 400
 
 
-def test_the_explanation_carries_knuts_reasoning():
+# Knut's explanation argued with 23 readings per patch while the row has started at 20 since
+# 2026-07-29. The text worked out with 20 was approved by Basti on 2026-12-26 (4.3.131).
+def test_the_explanation_is_worked_out_with_the_number_the_row_starts_at():
     _title, body = explanation_for("colormunki")
-    for phrase in ("250 ÷ 11 = 23", "345", "approx. 7 seconds",
-                   "very strict and limiting"):
-        assert phrase in body, f"missing: {phrase}"
+    n = defaults_for("colormunki")[1]
+    assert f"at least {n} readings on each patch" in body
+    assert f"11 × {n} = {11 * n}" in body and f"{11 * n} ÷ 50 = {11 * n / 50:.1f} seconds" in body
+    assert f"15 × {n} = {15 * n}" in body and f"{15 * n} ÷ 50 = {15 * n / 50:.1f} seconds" in body
+    assert "5 to 6 seconds gave good profiles" in body
+    assert "23 readings" not in body and "345" not in body
 
 
-def test_the_explanation_states_the_rule_and_not_only_the_round_numbers():
-    """Knut: the 5-and-7-second figures are approximations "for ease of
-    understanding"; the limit itself is the calculation."""
+def test_the_explanation_says_a_longer_strip_takes_longer():
     _title, body = explanation_for("colormunki")
-    assert "15 × 23 = 345" in body and "345 ÷ 50 = 6.9 seconds" in body
-    assert "approximations" in body
     assert "time each patch needs stays the same" in body
 
 
@@ -218,13 +219,13 @@ def test_the_explanation_covers_spacer_width():
     """His new section: a spacer can only be found if a reading lands inside
     it, so the width a chart needs follows from the readings-per-patch setting."""
     _title, body = explanation_for("colormunki")
-    for phrase in ("SPACER WIDTH GOES WITH READING SPEED",
-                   "230 ÷ 345 = 0.7 mm",
-                   "1.0 to 1.1 mm",
+    for phrase in ("wider the spacers must be",
+                   "230 ÷ 300 ≈ 0.8 mm",
+                   "1.1 to 1.2 mm",
                    "22 × 15 = 330",
                    "330 ÷ 50 = 6.6 seconds",
                    "262 ÷ 330 ≈ 0.8 mm",
-                   "1.1 to 1.3 mm wide"):
+                   "1.1 to 1.3 mm"):
         assert phrase in body, f"missing: {phrase}"
 
 

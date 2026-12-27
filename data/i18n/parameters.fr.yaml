@@ -4,32 +4,28 @@ parameters:
     "-d":
       name: "Type de périphérique"
       tooltip_title: "Type de périphérique (-d)"
-      tooltip_body: |-
-        Définit la combinaison de colorants de ton périphérique de sortie.
+      tooltip_body: |
+        Dit à ArgyllCMS quelles encres (ou quelle lumière, pour un écran) utilise ton appareil. Chaque plage, c'est-à-dire chaque champ coloré de la mire, en est un mélange.
 
-        **Les espaces d'impression sont soustractifs :** valeur 0 = blanc (pas
-        d'encre), maximum = noir (encre pleine).  Les espaces vidéo/écran
-        sont additifs : valeur 0 = noir, maximum = blanc.
+        **En cas de doute :** choisis Impression RVB. C'est le bon choix pour presque toutes les imprimantes photo de bureau, même celles à huit ou dix encres : le pilote d'imprimante reçoit des couleurs RVB et mélange lui-même les encres.
 
-        **Choix courants :**
-          • Impression grise (-d 0) — imprimante monocanale en niveaux de
-                                      gris
-          • Vidéo grise (-d 1)      — écran/moniteur monocanal
-          • Impression RGB (-d 2)   — jet d'encre RGB standard (par défaut,
-                                      recommandé)
-          • Vidéo RGB (-d 3)        — écran/moniteur RGB
-          • CMYK (-d 4)             — jet d'encre quadri ou presse offset
-          • CMY (-d 5)              — trois couleurs, sans canal noir séparé
+        **Les choix courants :**
+        • Impression RVB (-d2) : une imprimante à laquelle tu envoies des images RVB, par son pilote normal.
+        • CMYK (-d4) : une imprimante ou un RIP (un logiciel d'impression spécialisé) auxquels tu envoies quatre quantités d'encre : cyan, magenta, jaune et noir. Règle alors aussi une Limite totale d'encre (-l), sinon certaines plages reçoivent jusqu'à 400 % d'encre.
+        • CMY (-d5) : trois encres, sans noir séparé.
+        • Impression grise (-d0) : un seul canal de gris.
+        • Vidéo grise et Vidéo RVB (-d1, -d3) : des écrans et des projecteurs, pas des imprimantes.
 
-        Les options 6–15 visent les jets d'encre multicanaux spéciaux avec
-        encres supplémentaires (cyan/magenta clair, orange, vert, violet,
-        etc.).  Utilise -D (experts) pour affiner le jeu de colorants si
-        besoin.
+        **Les listes d'encres plus longues** sont pour une imprimante ou un RIP qui te laisse commander toi-même chaque encre supplémentaire, comme l'orange, le vert ou le cyan clair. ArgyllCMS peut créer et mesurer de telles mires, mais il ne crée des profils d'imprimante que pour RVB, CMY et CMYK. Pour plus de quatre encres, il te faut aussi « Moteur de profils ChromIQ (bêta) » dans Préférences > Bêta.
+
+        **Ce que signifient les nombres :** en RVB, 0/0/0 est le noir et les valeurs maximales sont le blanc du papier. En CMYK, en CMY, en impression grise et dans les listes d'encres, c'est l'inverse : 0 est le papier nu, et les valeurs maximales sont la pleine encre.
+
+        **Si tu fais le mauvais choix,** la mire ne peut pas être imprimée comme prévu et son profil ne sert à rien. Tu dois alors créer et imprimer une nouvelle mire.
       labels:
         - "Impression grise"
         - "Vidéo grise"
-        - "Impression RGB (recommandé)"
-        - "Vidéo RGB"
+        - "Impression RVB (recommandé)"
+        - "Vidéo RVB"
         - "CMYK"
         - "CMY"
         - "CMYK + CM clair"
@@ -45,22 +41,16 @@ parameters:
     "-D":
       name: "Colorant +/−"
       tooltip_title: "Ajouter/retirer un colorant (-D)"
-      tooltip_body: |-
-        Modifie le jeu de colorants fixé par le Type de périphérique (-d)
-        en ajoutant ou retirant un colorant précis.  Si le colorant choisi
-        est déjà dans le jeu, il est retiré ; s'il manque, il est ajouté.
+      tooltip_body: |
+        Ajoute une encre au jeu choisi sous Type de périphérique (-d), ou en retire une : une encre déjà présente dans le jeu est retirée, une encre absente est ajoutée.
 
-        **Usages typiques :**
-          • Ajouter de l'orange (-D 5) au CMYK standard pour un gamut
-            étendu
-          • Ajouter du cyan clair (-D 11) / magenta clair (-D 12) au CMYK
-            pour des dégradés plus doux dans les hautes lumières
+        **En cas de doute :** laisse l'option désactivée. Avec Impression RVB, tu n'en as jamais besoin.
 
-        Active plusieurs positions pour empiler des colorants
-        supplémentaires (chaque position activée révèle la suivante,
-        jusqu'à 11 modifications au total).
+        **Quand tu en as besoin :** seulement si ton imprimante ou ton RIP (un logiciel d'impression spécialisé) te laisse commander toi-même chaque encre, et qu'aucune entrée de la liste Type de périphérique n'a exactement tes encres. Un exemple est CMYK plus orange seulement : choisis CMYK, puis Orange ici.
 
-        Laisse désactivé pour les types de périphérique standard 0–5.
+        Chaque colorant que tu actives ouvre une ligne de plus, jusqu'à 11 en tout.
+
+        **Ne l'utilise pas avec Impression RVB.** Une imprimante RVB cache ses encres derrière le pilote, il n'y a donc rien à ajouter, et ArgyllCMS s'arrête alors avec une erreur au lieu de créer une mire.
       labels:
         - "Additif"
         - "Cyan"
@@ -85,432 +75,287 @@ parameters:
     "-f":
       name: "Nombre total de plages"
       tooltip_title: "Nombre total de plages (-f)"
-      tooltip_body: |-
-        Fixe le nombre total de plages de couleur.  Plus de plages =
-        profil plus précis, mais impression et mesure plus longues.
-        Plages typiques pour un jet d'encre RGB :
-          • Test rapide :   400–600
-          • Standard :      800–1200
-          • Haute qualité : 1500–2000
-          • Très haute :    2500–3000
+      tooltip_body: |
+        Combien de plages (champs colorés) contient toute la mire. Plus de plages décrivent ton imprimante plus en détail, mais demandent plus de papier, plus d'encre et plus de temps de mesure.
 
-        **Auto (à côté du champ numérique) :** si coché, le nombre de plages
-        est calculé en temps réel à partir du papier, de l'instrument, du
-        double density, du bord gauche, de l'échelle de plage, de la marge
-        et du champ Pages de la section printtarg — en choisissant la plus
-        grande valeur qui remplit exactement ce nombre de feuilles sans
-        vide.  Le champ est désactivé tant qu'Auto est actif et montre
-        l'estimation actuelle.  Pour les dispositions personnalisées
-        (échelle de plage ou marge non par défaut), Auto fait une courte
-        recherche binaire avec targen — la valeur peut mettre une seconde
-        à se mettre à jour.
+        **En cas de doute :** laisse « Auto » coché et choisis le nombre de pages.
 
-        En mode guidé, il est calculé automatiquement à partir de la base
-        de données plages-par-page × le nombre de pages choisi.
-        En mode guidé, mets 0 pour le calcul automatique.
+        **Auto (la case à côté du nombre) :** ChromIQ calcule le plus grand nombre de plages qui tient sur les pages que tu as demandées, avec ton papier, ton instrument et ta mise en page. Le nombre est alors grisé et montre le résultat actuel. Avec une marge ou une taille de plage inhabituelle, cela peut prendre un moment, parce que ChromIQ doit l'essayer.
+
+        **Notre proposition pour une imprimante photo RVB :**
+        • 400 à 600 : un premier profil rapide
+        • 800 à 1200 : un bon profil pour tous les jours
+        • 1500 à 3000 : pour un travail exigeant, ou une imprimante difficile à profiler
+
+        ArgyllCMS cite des nombres semblables pour les imprimantes à jet d'encre : quelques centaines pour un premier essai, 500 à 1000 pour un profil moyen, 3000 ou plus pour le meilleur.
+
+        **Si tu en choisis trop peu,** le profil fonctionne quand même et est seulement moins exact. Mesurer avec soin compte autant qu'un nombre élevé.
+
+        **Ce qui est compté :** le total comprend les plages blanches, noires, grises et à canal unique, et les grilles réglées plus bas. ArgyllCMS remplit le reste avec des couleurs réparties sur toute l'étendue. Si les plages que tu demandes plus bas dépassent déjà ce nombre, la mire devient plus grande que le total. Avec 0, la mire ne contient que ces plages-là, et aucune couleur répartie.
     "-e":
       name: "Plages blanches"
       tooltip_title: "Plages blanches (-e)"
-      tooltip_body: |-
-        Combien de plages de blanc papier pur ajouter à la mire.
-        L'instrument les mesure pour apprendre exactement à quel point ton
-        papier est blanc — ancrant l'extrémité claire du profil. 4 est un
-        bon défaut ; les papiers très brillants peuvent profiter de
-        quelques plages de plus.
+      tooltip_body: |
+        Combien de plages de papier nu contient la mire. Elles disent au profil à quel point ton papier est clair et quelle couleur il a. Toutes les autres couleurs sont jugées par rapport à ce blanc.
 
-        **Auto (case) :**
-        Active « Auto » et ChromIQ choisit le nombre pour toi, selon le
-        nombre de plages de toute la mire — une petite mire d'une page
-        reçoit peu de plages blanches, une grande mire multipage plus,
-        sans que tu aies à y penser.
+        **En cas de doute :** laisse Auto coché. ChromIQ prend alors 2 à 8 plages, selon la taille de la mire.
 
-        Comment le nombre Auto est calculé :
-          • Une mire d'environ 560 plages reçoit 4 plages blanches.
-          • Chaque fois que la mire double à peu près, le nombre croît
-            de 50 % (4 → 6 → 8 …).
-          • Il ne dépasse jamais 8 (plus ne fait que gâcher de la place)
-            et ne descend jamais sous 2.
+        **Si tu le règles à la main :** désactive d'abord Auto. 4 est un bon nombre pour la plupart des mires. Plusieurs valent mieux qu'une seule, parce qu'une plage sale fait alors moins de dégâts.
 
-        Avec Auto actif, le champ est désactivé et affiche « Auto ».
-        Désactive-le à tout moment pour saisir ton propre nombre.
+        **Ne prends pas 0** pour une mire dont tu veux tirer un profil. Le blanc de ton papier n'est alors mesuré qu'une fois ou pas du tout, et toutes les couleurs du profil peuvent être légèrement fausses.
+
+        Ces plages font partie du nombre total de plages, elles ne s'y ajoutent pas. La façon dont Auto grandit avec la mire se règle sous « Référence de rampe de gris » dans les Préférences.
     "-B":
       name: "Plages noires"
       tooltip_title: "Plages noires (-B)"
-      tooltip_body: |-
-        Combien de plages à encre maximale (noir du périphérique) ajouter
-        à la mire. L'instrument les mesure pour apprendre le ton le plus
-        sombre que l'imprimante peut produire — ancrant l'extrémité sombre
-        du profil. 4 est un bon défaut pour les imprimantes RGB.
+      tooltip_body: |
+        Combien de plages de la couleur la plus sombre contient la mire. Elles disent au profil jusqu'à quel noir ton imprimante peut aller sur ce papier.
 
-        **Auto (case) :**
-        Active « Auto » et ChromIQ choisit le nombre pour toi, selon le
-        nombre de plages de toute la mire — une petite mire reçoit peu de
-        plages noires, une grande plus.
+        **En cas de doute :** laisse Auto coché. ChromIQ prend alors 2 à 8 plages, selon la taille de la mire.
 
-        Comment le nombre Auto est calculé :
-          • Une mire d'environ 560 plages reçoit 4 plages noires.
-          • Chaque fois que la mire double à peu près, le nombre croît
-            de 50 % (4 → 6 → 8 …).
-          • Il ne dépasse jamais 8 et ne descend jamais sous 2.
+        **Avec CMYK ou plus d'encres, règle d'abord une Limite totale d'encre (-l).** Cette plage contient toutes les encres à la fois. Sans limite, elle reçoit jusqu'à 400 % d'encre, plus que la plupart des papiers n'en supportent : elle peut couler, baver et salir l'imprimante.
 
-        Avec Auto actif, le champ est désactivé et affiche « Auto ».
-        Désactive-le à tout moment pour saisir ton propre nombre.
+        **Si tu le règles à la main :** désactive d'abord Auto. 4 est un bon nombre pour une imprimante RVB. Plusieurs valent mieux qu'une seule, parce qu'une mauvaise mesure fait alors moins de dégâts. Avec 0 ou 1, les tons les plus sombres du profil peuvent devenir moins exacts.
+
+        Ces plages font partie du nombre total de plages, elles ne s'y ajoutent pas. La façon dont Auto grandit avec la mire se règle sous « Référence de rampe de gris » dans les Préférences.
     "-g":
       name: "Pas de l'axe des gris"
       tooltip_title: "Pas de l'axe des gris (-g)"
-      tooltip_body: |-
-        Plages grises neutres supplémentaires réparties uniformément du
-        blanc au noir. Elles aident le profil à reproduire les gris
-        proprement, sans dominantes de couleur — important pour les photos
-        noir et blanc et les tons neutres. Guide approximatif si tu règles
-        à la main : 0 pour un profil rapide, 50–100 pour un standard, 128+
-        pour la haute qualité.
+      tooltip_body: |
+        Une suite de plages du noir au blanc par pas réguliers, chacune avec des valeurs égales de rouge, de vert et de bleu. Elle aide le profil à imprimer des gris sans dominante (une légère teinte), ce que tu remarques d'abord dans les photos en noir et blanc.
 
-        **Auto (case) :**
-        Active « Auto » et ChromIQ choisit le nombre pour toi, en
-        proportion du nombre de plages de toute la mire — une mire plus
-        grande reçoit une rampe de gris plus longue et plus fine.
+        **En cas de doute :** laisse Auto coché. ChromIQ prend alors 8 à 128 pas, selon la taille de la mire ; une mire d'environ 560 plages en reçoit 32.
 
-        Comment le nombre Auto est calculé :
-          • Une mire d'environ 560 plages reçoit 32 pas de gris.
-          • Chaque fois que la mire double à peu près, les pas doublent
-            aussi (32 → 64 → 128).
-          • Il ne dépasse jamais 128 et ne descend jamais sous 8.
+        **Si tu le règles à la main :** désactive d'abord Auto. À titre indicatif, 16 à 32 pas conviennent à une mire d'une page, et 32 à 64 à une plus grande. 0 supprime la suite.
 
-        Avec Auto actif, le champ est désactivé et affiche « Auto ».
-        Désactive-le à tout moment pour saisir ton propre nombre.
+        **Un mauvais nombre fait peu de mal.** Les pas font partie du nombre total de plages : une très longue suite laisse moins de plages pour les couleurs, une très courte rend les gris un peu moins sûrs.
 
-        (Le mode guidé le règle toujours automatiquement avec la même
-        logique.)
+        **Bon à savoir :** des valeurs égales donnent rarement un gris parfaitement neutre à l'impression. Si tu as déjà un profil pour ce papier, Pas de l'axe neutre (-n) place les pas là où ton imprimante imprime vraiment un gris neutre.
+
+        La façon dont Auto grandit avec la mire se règle sous « Référence de rampe de gris » dans les Préférences.
     "-G":
       name: "Optimisation précise (lente)"
       tooltip_title: "Optimisation précise (-G)"
-      tooltip_body: |-
-        Fait passer à targen du temps supplémentaire pour placer les
-        plages aussi uniformément que possible sur le gamut de ton
-        imprimante. Le jeu de plages est du même type (OFPS — Optimised
-        Farthest Point Sampling, la distribution par défaut) dans les deux
-        cas ; ceci passe seulement du mode « rapide » au mode « précis ».
+      tooltip_body: |
+        Laisse à ArgyllCMS plus de temps pour répartir régulièrement les plages de couleur sur toutes les couleurs que l'imprimante peut produire. La méthode reste la même (OFPS, la Distribution des plages par défaut) ; elle est seulement calculée avec plus de soin.
 
-        Recommandé ACTIVÉ pour toute mire que tu vas vraiment imprimer et
-        mesurer : quelques secondes de calcul en plus à la génération
-        donnent un profil mesurablement meilleur.
+        **En cas de doute :** laisse l'option activée. Pour une mire d'une ou deux pages, elle ne coûte en général que quelques secondes.
 
-        Désactive-le seulement si tu itères vite sur les réglages de la
-        mire et que la qualité absolue des plages t'indiffère (p. ex.
-        tests de mise en page avant la mire définitive).
+        **Quand la désactiver :** quand la création d'une mire prend trop de temps. Cela peut arriver avec de très nombreuses plages, ou avec un Profil de préconditionnement (-c) irrégulier. Si c'est très long, ChromIQ te demande si tu veux continuer d'attendre, placer les plages d'une façon plus rapide, ou annuler.
 
-        Sans effet quand « Distribution des plages » est réglé sur autre
-        chose qu'OFPS — les distributions alternatives (aléatoire,
-        quasi-aléatoire, réseau BCC, …) ignorent cette option.
+        Sans cette option, la mire reste bonne ; ses plages sont seulement réparties un peu moins régulièrement.
+
+        Elle n'a aucun effet si tu choisis une autre méthode sous Distribution des plages.
     "-s":
       name: "Pas par canal unique"
       tooltip_title: "Pas par canal unique (-s)"
-      tooltip_body: |-
-        Ajoute des plages en rampe par canal individuel (R, G, B
-        séparément). Utile pour caractériser le comportement de chaque
-        encre.
-        Typique : 0 pour rapide, 20–50 pour standard, 50–100 pour élevé.
+      tooltip_body: |
+        Ajoute une suite de pas pour chaque canal de couleur pris seul. Un canal est l'une des couleurs qu'on indique à ton imprimante : rouge, vert et bleu, ou chaque encre.
+
+        **En cas de doute :** laisse le réglage tel quel. Pour un profil normal, c'est 0. Quand « Type d'exécution », au-dessus des onglets, est sur Calibration, ChromIQ met de lui-même 20.
+
+        **Ce que tu obtiens :** avec Impression RVB, chaque suite va du blanc du papier à une couleur pure et pleine : au cyan, au magenta et au jaune. Avec CMYK, chaque encre a sa propre suite, du papier nu à la pleine encre.
+
+        **Quand l'utiliser :** pour une mire de calibration, qui n'est faite que de ces suites, ou pour regarder chaque canal séparément. Pour une calibration plus fine, ArgyllCMS conseille 50 pas ou plus. Dans une mire normale, les plages réparties régulièrement décrivent aussi ces couleurs.
+
+        **Attention au nombre :** il vaut pour chaque canal. 20 pas font environ 60 plages en RVB et environ 80 en CMYK. Elles font partie du nombre total de plages. Si tu en mets trop, rien ne casse, mais il reste moins de plages pour les autres couleurs.
     "-c":
       name: "Profil précondition."
       tooltip_title: "Profil de préconditionnement (-c)"
-      tooltip_body: |-
-        Un profil ICC existant pour cette combinaison imprimante/papier,
-        utilisé pour préconditionner la distribution des plages dans
-        l'espace perceptuel.  Utiliser ici un profil antérieur donne des
-        plages réparties plus uniformément dans le gamut de sortie, avec
-        plus de précision lors d'une seconde passe de profilage.
-        Laisse vide pour un premier profil.
+      tooltip_body: |
+        Te permet de créer une seconde mire, meilleure, à l'aide d'un profil que tu as déjà. ArgyllCMS demande à ce profil quel aspect ont les couleurs de l'imprimante, et place les nouvelles plages régulièrement pour l'œil plutôt que régulièrement en nombres RVB.
+
+        **En cas de doute :** laisse le champ vide. C'est le bon choix pour un premier profil : ArgyllCMS répartit alors les plages d'après une idée générale du comportement des imprimantes.
+
+        **Quand l'utiliser :** quand tu as un premier profil pour cette imprimante et ce papier, et que tu veux l'affiner avec une nouvelle mire. Un profil pour un papier semblable sur la même imprimante aide aussi. Avec un profil qui ne convient pas, la mire fonctionne quand même, mais ses plages ne sont pas placées là où elles aident le plus.
+
+        **Avec d'autres options :**
+        • Il fonctionne avec chaque Distribution des plages, sauf celles qui indiquent « périphérique ».
+        • Pas de l'axe neutre (-n) a besoin de ce profil.
+        • En CMYK, la limite d'encre est reprise de ce profil si tu ne règles pas toi-même Limite totale d'encre (-l).
+
+        **Si la création de la mire prend très longtemps,** le profil est peut-être irrégulier, par exemple parce qu'il a été créé à partir de peu de plages ou avec des plages mal lues. Essaie alors « Quasi-aléatoire » (-Q) sous Distribution des plages, ou crée la mire sans profil.
     "-C":
       name: "Forçage de calibration"
       tooltip_title: "Forçage de calibration (-C)"
-      tooltip_body: |-
-        Fichier .cal facultatif dont les courbes de calibration sont
-        appliquées dans l'estimation de la limite d'encre pour la
-        génération des plages.  Remplace tout .cal incorporé dans le .ti3
-        du profil ICC d'une passe de profilage antérieure.
+      tooltip_body: |
+        Ne concerne que la limite d'encre, et seulement si tu utilises un Profil de préconditionnement (-c).
 
-        Sers-t'en quand tu as une calibration du périphérique validée
-        (p. ex. de printcal/applycal) et que tu veux que targen en tienne
-        compte pour calculer combien de plages sont nécessaires dans la
-        zone des ombres.
+        **En cas de doute :** laisse le champ vide. Tu n'en as besoin que si trois choses sont vraies à la fois : tu imprimes en CMYK ou avec plus d'encres, tu utilises un Profil de préconditionnement, et tu as fait une nouvelle calibration depuis la création de ce profil.
 
-        Tape « none » dans le champ (sans guillemets) pour empêcher
-        explicitement l'usage de tout .cal, même incorporé dans le .ti3.
+        **Ce que cela fait :** ArgyllCMS calcule à partir de ce profil combien d'encre le papier supporte. Si l'imprimante était calibrée, son fichier de calibration (.cal) fait partie de ce calcul. Ici, tu indiques le fichier plus récent à utiliser à la place de celui enregistré dans le profil. Pour n'utiliser aucune calibration, saisis « none » (sans les guillemets).
 
-        Laisse vide dans la plupart des flux — utile seulement quand tu
-        gères une courbe de calibration séparée, indépendante du profil.
+        **Si tu indiques le mauvais fichier,** la mire peut être créée avec trop ou trop peu d'encre. Règle toi-même Limite totale d'encre (-l) si tu veux être sûr.
+
+        Cela ne change pas les couleurs de la mire. Pour cela, il y a « Appliquer le fichier .cal » (-K).
     "-n":
       name: "Pas de l'axe neutre"
       tooltip_title: "Pas de l'axe neutre (-n)"
-      tooltip_body: |-
-        Ajoute des plages en coin supplémentaires le long de l'axe neutre
-        perceptuellement vrai de ton imprimante + papier, tel que défini
-        par le profil de préconditionnement chargé via -c.
+      tooltip_body: |
+        Ajoute une suite de plages que ton imprimante devrait imprimer en gris vraiment neutre, du clair au foncé. ArgyllCMS demande au Profil de préconditionnement (-c) quelles valeurs RVB il faut pour cela ; cette option n'est donc disponible que lorsque tu en as choisi un.
 
-        Différence avec -g (pas de l'axe des gris) :
-          • -g parcourt des valeurs RGB du périphérique (R = G = B) :
-            0/0/0, 32/32/32, 64/64/64 … Il suppose que des valeurs égales
-            impriment un gris neutre — vrai seulement sur une imprimante
-            parfaitement linéarisée.  Sur une vraie imprimante, la « rampe
-            de gris du périphérique » a en général une dominante.
-          • -n demande au profil fourni : « quelles valeurs RGB faut-il
-            vraiment à CETTE imprimante pour reproduire une plage L*a*b*
-            neutre (a* = b* = 0) à chaque pas de luminosité ? »  Ces
-            valeurs RGB (typiquement non égales) sont ajoutées comme
-            plages.
+        **En cas de doute :** laisse l'option désactivée, et utilise Pas de l'axe des gris (-g).
 
-        Différence avec -N (accent sur l'axe neutre) :
-          • -N est un bouton 0–1 qui incline la distribution OFPS
-            existante vers la zone neutre.  Il n'ajoute pas de pas nommés.
-          • -n ajoute des plages neutres explicites, dérivées du profil,
-            en plus de ce que le reste de la distribution produit.
+        **Quand l'utiliser :** quand tu affines un profil que tu as déjà et que tu tiens à des gris propres, par exemple pour des tirages en noir et blanc. À titre indicatif, prends 32 pas, ou 64 si les gris neutres comptent le plus pour toi.
 
-        **Quand l'utiliser :**
-          • Tu as déjà un profil ICC de première passe pour ce papier et
-            tu crées une mire d'affinage.  Charge ce profil dans Profil de
-            préconditionnement (-c), puis mets -n à 32–64 pour
-            caractériser densément l'axe neutre correct.
-          • Pour une première mire sans -c, laisse à 0 — sans profil de
-            préconditionnement il n'existe pas d'axe neutre « vrai » à
-            échantillonner, et -g couvre déjà la rampe dans l'espace du
-            périphérique.
+        **Un mauvais nombre fait peu de mal.** Les pas font partie du nombre total de plages, une longue suite prend donc seulement de la place aux autres couleurs.
 
-        **Valeurs d'affinage typiques :** 32 pour le travail ordinaire, 64
-        pour le fine-art / l'épreuvage où la neutralité est critique.
-
-        Exige que -c soit défini ; sinon, sans effet.
+        **Ce qui la distingue de ses deux voisines :**
+        • Pas de l'axe des gris (-g) utilise des valeurs égales, comme 64/64/64. La plupart des imprimantes leur donnent une légère teinte.
+        • Pas de l'axe neutre (-n) utilise les valeurs que ton profil dit neutres. Elles sont en général un peu inégales.
+        • Accent sur l'axe neutre (-N) n'ajoute pas de suite. Il rapproche seulement du gris une partie des plages réparties régulièrement.
     "-N":
       name: "Accent sur l'axe neutre"
       tooltip_title: "Accent sur l'axe neutre (-N)"
-      tooltip_body: |-
-        Contrôle à quel point les plages se regroupent près de l'axe
-        neutre. 0.0 = aucun accent, 1.0 = regroupement maximal sur le
-        gris. Le défaut 0.5 convient à la plupart des imprimantes.
+      tooltip_body: |
+        Rapproche du gris neutre une partie des plages réparties régulièrement, là où l'œil remarque le plus une légère teinte. La mire ne grandit pas ; les couleurs les plus vives reçoivent quelques plages de moins.
+
+        **En cas de doute :** laisse la case décochée. Cela ne veut pas dire « aucun » : ArgyllCMS utilise alors sa valeur normale, 0.5.
+
+        **Si tu la coches :** 0.0 ne déplace aucune plage, 1.0 en déplace le plus. Une mauvaise valeur fait peu de mal : les plages sont seulement réparties un peu autrement.
+
+        **Quand cela agit** dépend de la Distribution des plages :
+        • Avec OFPS, la méthode par défaut, tu ne vois presque aucun changement, sauf si tu utilises aussi un Profil de préconditionnement (-c).
+        • Les distributions qui indiquent « perceptif » le suivent dans tous les cas.
+        • Celles qui indiquent « périphérique » l'ignorent.
+
+        Pour ajouter plutôt une suite fixe de plages grises, utilise Pas de l'axe des gris (-g) ou, avec un profil, Pas de l'axe neutre (-n).
     "-V":
       name: "Accent zones sombres"
       tooltip_title: "Accent sur les zones sombres (-V)"
-      tooltip_body: |-
-        Ajoute des plages supplémentaires dans les zones sombres (ombres)
-        du gamut. 1.0 = aucun accent (par défaut).  Monte à 2.0–3.0 pour
-        les imprimantes au comportement complexe dans les ombres (p. ex.
-        papiers fine-art mats).
+      tooltip_body: |
+        Place les plages plus près les unes des autres dans les couleurs sombres et plus loin dans les claires. Le nombre de plages reste le même : ce que les ombres gagnent, les couleurs claires le perdent.
+
+        **En cas de doute :** laisse l'option désactivée (1.0 veut dire aucun accent). Elle est surtout faite pour les écrans et les projecteurs qui montrent des films dans une pièce sombre. Pour eux, ArgyllCMS conseille de commencer avec 1.5 à 2.0.
+
+        **Pour une imprimante, nous la déconseillons.** Si tes ombres ont besoin de plus de soin, crée une mire avec plus de plages. Deux choses jouent ici contre toi :
+        • Avec OFPS, la Distribution des plages par défaut, les plages réparties régulièrement ne suivent ce réglage que si tu utilises aussi un Profil de préconditionnement (-c).
+        • La suite de gris, les suites à canal unique et les grilles le suivent bien, mais elles se resserrent du côté clair et non dans les ombres.
+
+        **Si tu l'essaies quand même,** le profil fonctionne, mais il peut devenir moins exact dans les couleurs claires. Le réglage ne change que la mire ; rien n'en est transmis au profil.
     "-l":
       name: "Limite totale d'encre (%)"
       tooltip_title: "Limite totale d'encre (-l)"
-      tooltip_body: |-
-        La quantité maximale totale d'encre que l'imprimante peut déposer
-        sur le papier, en pourcentage. 100 % = une couche pleine, 200 % =
-        deux couches pleines (p. ex. 100C + 100K), et ainsi de suite.
+      tooltip_body: |
+        La plus grande quantité d'encre qu'ArgyllCMS peut mettre sur une plage, toutes les encres additionnées. Cyan et noir à 100 % chacun font 200 % ; le CMYK complet ferait 400 %.
 
-        Pourquoi c'est important (surtout en CMYK / CMYK+N) :
-        Sans limite, targen génère allègrement des plages comme 100C +
-        100M + 100Y + 100K = 400 %. Autant d'encre humide peut former des
-        flaques, sécher lentement, baver ou même gondoler le papier — et
-        le profil construit sur ces plages prédit des couleurs que
-        l'imprimante ne peut en réalité pas produire.
+        **Avec Impression RVB, laisse l'option désactivée.** Le pilote limite lui-même l'encre. En RVB, le blanc du papier compte pour 300 % : une limite plus basse ici rend donc grises les plages blanches de la mire, et le profil est gâché.
 
-        **Comment choisir une valeur :**
-          • Majorité des jets d'encre CMYK :   260 – 320 %
-          • Papiers couchés / brillants :      320 – 360 %
-          • Papier journal, basse qualité :    220 – 260 %
-          • Gamut étendu (CMYKOGV) :           400 – 500 %  (plus d'encres
-                                               se partagent le budget)
+        **Avec CMYK ou plus d'encres, règle-la.** Sans limite, certaines plages reçoivent jusqu'à 400 % d'encre, plus que la plupart des papiers n'en supportent. Trop d'encre sèche lentement, bave, coule ou fait gondoler le papier, et de telles plages donnent aussi de mauvaises mesures.
 
-        Dans le doute : consulte la documentation de l'imprimante ou les
-        recommandations du profil papier, ou mesure : imprime un petit
-        coin de test de limite d'encre et choisis la valeur la plus haute
-        qui sèche proprement sans baver.
+        **Comment trouver la valeur :** regarde dans la documentation de ton imprimante, de ton papier ou de ton RIP (un logiciel d'impression spécialisé). Si elle ne dit rien, imprime une feuille d'essai avec des quantités d'encre croissantes et prends la plus élevée qui sèche proprement. Elle varie beaucoup d'un papier à l'autre.
 
-        **Pour les flux RGB :** laisse en général désactivé — les jets d'encre
-        RGB gèrent la limitation d'encre en interne, targen n'a donc pas à
-        répartir le budget entre canaux.
+        Règle exactement la plus grande quantité d'encre que tu veux dans tes tirages. ChromIQ utilise le même nombre pour le profil fini. (ArgyllCMS conseille pour la mire une limite supérieure de 10 % à celle du profil, mais ChromIQ n'a pas de réglage à part pour cela en ce moment.)
 
-        Coche la case pour activer.
+        **Bon à savoir :** si tu utilises un Profil de préconditionnement (-c) et ne règles rien ici, ArgyllCMS reprend la limite de ce profil et y ajoute 10 %. Ce nombre plus élevé passe alors aussi dans ton nouveau profil, et il grandit à nouveau chaque fois que tu affines. Avec CMYK ou plus d'encres, règle toi-même la limite ici.
     "__targen_distribution__":
       name: "Distribution des plages"
       tooltip_title: "Distribution des plages (-t / -r / -R / -q / -Q / -i / -I)"
-      tooltip_body: |-
-        Comment targen décide où placer chaque plage de couleur dans le
-        gamut de l'imprimante. Les différents algorithmes offrent des
-        compromis différents entre couverture, uniformité et vitesse.
+      tooltip_body: |
+        Après les plages blanches, noires, grises et les autres plages fixes, ArgyllCMS remplit le reste de la mire avec des couleurs de toute l'étendue. Tu choisis ici comment il les place. Les plages fixes restent les mêmes.
 
-        Choisis-en UN. Ils s'excluent mutuellement — en sélectionner un
-        remplace complètement le placement OFPS par défaut.
+        **En cas de doute :** garde OFPS. Les autres méthodes servent surtout quand OFPS prend trop de temps, et pour des essais. **Aucun choix ne gâche la mire :** avec une méthode moins régulière, le profil devient seulement un peu moins exact.
 
-        **OFPS (par défaut, recommandé) :**
-        Optimised Farthest Point Sampling. Place itérativement chaque
-        nouvelle plage aussi loin que possible de toutes les plages
-        existantes — la couverture la plus uniforme de tous les
-        algorithmes listés ici. Plus lent que les alternatives, mais la
-        référence en qualité de profil. Associe-le à « Optimisation
-        précise (-G) » pour le meilleur résultat.
+        **Deux mots que tu rencontreras :** « périphérique » veut dire réparti régulièrement en nombres RVB ou d'encre. « Perceptif » veut dire réparti régulièrement pour l'œil ; cela fonctionne le mieux avec un Profil de préconditionnement (-c), et sans lui ArgyllCMS utilise une idée générale d'une imprimante.
 
-        **Incremental Far Point (-t) :**
-        Une méthode du point le plus lointain plus simple. Plus rapide
-        qu'OFPS, un peu moins uniforme. À utiliser quand OFPS est trop
-        lent avec de très grands nombres de plages et que tu acceptes une
-        petite perte de qualité.
+        **OFPS (points le plus loin possible, optimisés) :** déplace les plages jusqu'à ce que chacune soit aussi loin que possible de ses voisines. C'est ce qui laisse le moins de vides. « Optimisation précise » ne fonctionne qu'avec cette méthode.
 
-        **Aléatoire — espace du périphérique (-r) :**
-        Plages uniformément aléatoires dans les valeurs brutes du
-        périphérique (p. ex. RGB). Le plus rapide possible, mais la
-        couverture en couleur *perçue* est inégale — des plages sont
-        gâchées dans des zones que l'œil distingue à peine.
+        **Incremental Far Point (-t) :** ajoute une plage après l'autre, toujours dans le plus grand vide. Un peu moins régulier. ArgyllCMS l'utilise de lui-même pour plus de quatre encres.
 
-        **Aléatoire — espace perceptuel (-R) :**
-        Uniformément aléatoire en couleur perçue (Lab). Mieux que -r s'il
-        faut vraiment de l'aléatoire, car les plages se répartissent
-        uniformément selon ce que l'œil voit. Reste moins optimal qu'OFPS
-        à nombre égal.
+        **Aléatoire (-r, -R) :** tire les couleurs au hasard. Certaines se retrouvent proches les unes des autres et des vides restent, il faut donc plus de plages pour le même résultat.
 
-        **Quasi-aléatoire remplissant (-q / -Q) :**
-        Des suites à basse discrépance (type Sobol) qui remplissent
-        l'espace plus uniformément que le vrai hasard, sans le coût
-        itératif d'OFPS. -q en espace du périphérique, -Q en espace
-        perceptuel. Un bon compromis quand OFPS est trop lent.
+        **Quasi-aléatoire (-q, -Q) :** suit une série de nombres qui évite les amas et les grands vides. C'est très rapide. Avec -Q, c'est une bonne solution quand OFPS prend trop de temps avec un Profil de préconditionnement.
 
-        **Réseau cubique centré (-i / -I) :**
-        Un réseau régulier fixe (chaque plage entourée de 8 voisines en
-        motif cubique). Déterministe et très uniforme, mais rigide — seuls
-        certains nombres de plages rentrent dans le réseau. -i en espace
-        du périphérique, -I en espace perceptuel.
-
-        La plupart des utilisateurs devraient le laisser sur OFPS.
+        **Réseau BCC, cubique centré (-i, -I) :** une grille régulière avec un point de plus au milieu de chaque cellule. Très régulier et rapide ; le nombre de plages peut différer de quelques-unes de celui que tu as demandé.
       labels:
-        - "OFPS — optimisé (recommandé)"
+        - "OFPS : optimisé (recommandé)"
         - "Incremental Far Point (-t)"
-        - "Aléatoire — périphérique (-r)"
-        - "Aléatoire — perceptuel (-R)"
-        - "Quasi-aléatoire — périph. (-q)"
-        - "Quasi-aléatoire — percept. (-Q)"
-        - "Réseau BCC — espace périphérique (-i)"
-        - "Réseau BCC — perceptuel (-I)"
+        - "Aléatoire : périphérique (-r)"
+        - "Aléatoire : perceptif (-R)"
+        - "Quasi-aléatoire : périphérique (-q)"
+        - "Quasi-aléatoire : perceptif (-Q)"
+        - "Réseau BCC : espace périphérique (-i)"
+        - "Réseau BCC : perceptif (-I)"
     "-A":
       name: "Adaptation OFPS"
       tooltip_title: "Adaptation OFPS (-A)"
-      tooltip_body: |-
-        À quel point OFPS plie sa règle de couverture uniforme pour suivre
-        la forme d'un profil de préconditionnement (-c). N'a de sens que
-        quand OFPS est la distribution choisie ET qu'un profil -c est
-        défini.
+      tooltip_body: |
+        Fait partie d'OFPS, la façon habituelle de répartir les plages sur toutes les couleurs (voir Distribution des plages). Ce réglage décide de ce que veut dire « réparti régulièrement » : 0.0 est régulier dans les nombres RVB ou d'encre, 1.0 est régulier pour l'œil.
 
-        0.0 = ignore complètement le profil — pure couverture uniforme en
-              espace du périphérique, comme si -c n'était pas fourni.
-        1.0 = suit complètement le profil — concentre les plages là où le
-              profil dit que le gamut de l'imprimante est intéressant
-              (c'est-à-dire la forme de l'espace colorimétrique réel).
+        **En cas de doute :** laisse l'option désactivée. ArgyllCMS choisit alors lui-même une bonne valeur, plus élevée si tu utilises un Profil de préconditionnement (-c).
 
-        Le défaut de targen est 0.10 (doux) pour une première passe et
-        1.0 quand -c est défini ; ChromIQ le laisse à 0.10 sauf si tu le
-        changes explicitement — pas de changement de comportement
-        surprise.
+        **Quand la changer :** si une mire avec un Profil de préconditionnement prend très longtemps ou ne se termine pas. Essaie 0.5, puis 0.0. La mire se crée alors plus facilement, mais profite moins de ce que sait le profil. En CMYK, ArgyllCMS ne descend pas en dessous de 0.5.
 
-        Monte vers 1.0 dans les passes d'affinage où tu fais confiance au
-        premier profil et veux que la seconde mire échantillonne densément
-        le gamut réel de l'imprimante plutôt que des coins vides de
-        l'espace du périphérique.
+        **Une mauvaise valeur fait peu de mal :** la mire est utilisable dans tous les cas, ses plages sont seulement un peu moins bien placées. Sans Profil de préconditionnement, une valeur élevée n'apporte rien.
 
-        Coche la case pour activer.
+        Cela n'a aucun effet avec une autre Distribution des plages.
     "-m":
       name: "Pas intérieurs du cube"
       tooltip_title: "Pas intérieurs du cube (-m)"
-      tooltip_body: |-
-        Ajoute une grille régulière de plages *à l'intérieur* du cube de
-        couleur de l'imprimante — N pas par axe (N×N×N pour le RGB, etc.).
-        Elles s'ajoutent *en plus* des plages choisies par -f, -g, -s et
-        les autres compteurs.
+      tooltip_body: |
+        Ajoute une grille régulière de couleurs. Le nombre est celui des pas pour chaque canal (chacune des couleurs qu'on indique à ton imprimante : rouge, vert et bleu, ou chaque encre). La grille contient tous leurs mélanges, des coins de l'étendue des couleurs jusqu'à son milieu.
 
-        Mets 0 (par défaut) pour sauter — presque toujours le bon choix.
-        OFPS couvre déjà l'intérieur du cube plus efficacement.
+        **En cas de doute :** laisse l'option désactivée ou sur 0. Pour un profil normal, les plages réparties régulièrement couvrent les couleurs avec moins de vides.
 
-        **Quand l'utiliser :**
-          • Répétabilité entre machines : une grille fixe est identique à
-            chaque fois, quels que soient les placements OFPS choisis par
-            targen — utile pour comparer des profils entre exécutions.
-          • Mires de diagnostic avec des positions de cube prévisibles et
-            nommées.
+        **Quand l'utiliser :** quand il te faut des valeurs de couleur fixes, les mêmes dans chaque mire, par exemple pour comparer des papiers ou des imprimantes plage par plage.
 
-        **Valeurs typiques quand utilisé :** 3 – 6 (pas par axe). Les nombres
-        grimpent vite — 6 pas en RGB font 216 plages, 8 en font 512.
+        **Le nombre grandit vite.** En RVB, 3 pas font 27 plages, 6 pas en font 216 et 8 pas en font 512. En CMYK, 6 pas en font déjà 1296. Elles font partie du nombre total de plages ; s'il y en a plus que le total ne le permet, la mire devient plus grande.
 
-        Coche la case pour activer.
+        **Si tu en mets trop,** la mire demande plus de papier et plus de temps de mesure, et il reste moins de plages pour les autres couleurs. Le profil n'en souffre pas.
+
+        **N'utilise qu'une des deux grilles.** Si Pas de surface du cube (-M) est activé aussi, ArgyllCMS ne crée que cette grille-là et laisse celle-ci de côté.
     "-M":
       name: "Pas de surface du cube"
       tooltip_title: "Pas de surface du cube (-M)"
-      tooltip_body: |-
-        Ajoute une grille régulière de plages sur la *surface* du cube de
-        couleur de l'imprimante — N pas par face. Les plages vont à
-        l'extérieur (primaires, secondaires, bord du gamut), pas à
-        l'intérieur.
+      tooltip_body: |
+        Ajoute une grille régulière de couleurs comme Pas intérieurs du cube (-m), mais seulement son enveloppe extérieure. Ce sont les couleurs les plus vives, les plus claires et les plus sombres ; les mélanges plus doux du milieu sont laissés de côté.
 
-        Mets 0 (par défaut) pour sauter.
+        **En cas de doute :** laisse l'option désactivée ou sur 0. Pour un profil normal, les plages réparties régulièrement atteignent aussi l'extérieur.
 
-        **Quand l'utiliser :**
-          • Tu veux cerner spécifiquement la frontière du gamut et les
-            coins primaires/secondaires sans le surcoût intérieur de -m.
-          • Comparer comment différentes encres/papiers déplacent
-            l'enveloppe du gamut — les plages de surface sont les plus
-            touchées.
+        **Quand l'utiliser :** quand tu veux voir jusqu'où vont les couleurs d'une imprimante ou d'un papier, ou en comparer plusieurs.
 
-        **Valeurs typiques quand utilisé :** 4 – 8 pas par face.
+        Le nombre est celui des pas pour chaque canal (rouge, vert et bleu, ou chaque encre). En RVB, 4 pas font 56 plages, 6 pas en font 152 et 8 pas en font 296. Elles font partie du nombre total de plages ; s'il y en a plus que le total ne le permet, la mire devient plus grande.
 
-        Coche la case pour activer.
+        **Si tu en mets trop,** la mire demande plus de papier et plus de temps de mesure, et il reste moins de plages pour les autres couleurs. Le profil n'en souffre pas.
+
+        **N'utilise qu'une des deux grilles.** Si Pas intérieurs du cube (-m) est activé aussi, ArgyllCMS ne crée que cette grille-ci et laisse l'autre de côté.
     "-b":
       name: "Pas de réseau BCC"
       tooltip_title: "Pas de réseau BCC (-b)"
-      tooltip_body: |-
-        Ajoute des plages sur un réseau cubique centré (BCC) — plus dense
-        qu'une simple grille cubique car les points occupent à la fois les
-        coins et les centres des cubes. N est le nombre de subdivisions
-        par axe.
+      tooltip_body: |
+        Ajoute une grille régulière de couleurs avec une couleur de plus au milieu de chaque cellule. Cela remplit les vides d'une grille simple, les couleurs sont donc couvertes plus régulièrement.
 
-        Mets 0 (par défaut) pour sauter — c'est un réglage de niche.
+        **En cas de doute :** laisse l'option désactivée ou sur 0. Un profil normal n'en a pas besoin.
 
-        **Quand l'utiliser :**
-          • Tu veux des positions de plages régulières, alignées sur le
-            réseau, mais avec un meilleur empilement que -m, sans aller
-            jusqu'à OFPS.
-          • Scénarios de recherche / répétabilité où la structure BCC
-            elle-même est le but.
+        **Quand l'utiliser :** quand tu veux des valeurs de couleur fixes, les mêmes dans chaque mire, et une couverture plus régulière que celle de Pas intérieurs du cube (-m).
 
-        **Note :** c'est la forme à *compteur de pas* (elle s'ajoute à ta
-        liste de plages) ; pour une mire dont la distribution *entière*
-        est BCC, utilise le sélecteur « Distribution des plages »
-        ci-dessus et choisis-y l'option cubique centrée.
+        Le nombre est celui des pas pour chaque canal (rouge, vert et bleu, ou chaque encre), sans les points supplémentaires entre eux. En RVB, 3 pas font 35 plages, 4 pas en font 91 et 5 pas en font 189. Elles font partie du nombre total de plages ; s'il y en a plus que le total ne le permet, la mire devient plus grande.
 
-        Coche la case pour activer.
+        **Si tu en mets trop,** la mire demande plus de papier et plus de temps de mesure, et il reste moins de plages pour les autres couleurs. Le profil n'en souffre pas.
+
+        **À ne pas confondre avec le réseau sous Distribution des plages :** cette option ajoute une petite grille à ta mire. Les entrées Réseau BCC sous Distribution des plages (-i, -I) placent de cette façon toutes les plages restantes de la mire.
   printtarg:
     "-i":
       name: "Instrument de mesure"
       tooltip_title: "Instrument de mesure (-i)"
-      tooltip_body: |-
-        Indique au générateur de mires avec quel spectrophotomètre tu
-        liras la mire imprimée. La grille de plages est construite autour
-        de la largeur de bande, de la taille de plage et de l'espacement
-        de cet instrument — bien le régler est essentiel.
+      tooltip_body: |
+        L'instrument avec lequel tu mesureras la mire imprimée. La taille des plages, la largeur des bandes et les espacements sont faits pour lui, ce choix doit donc être le bon. Une bande est une suite de plages que l'instrument lit en un seul mouvement.
 
-          •  i1Pro / i1Pro 2 / i1Pro 3 — lecteur de bandes à main, le
-             choix le plus courant. Lit une colonne de plages en un
-             passage.
+        **En cas de doute :** regarde le nom imprimé sur ton instrument et choisis le même ici.
 
-          •  i1Pro 3 Plus — version de l'i1Pro 3 à plus grande ouverture.
-             Lit des plages plus grandes, donc beaucoup moins par feuille
-             (~5× moins que l'i1Pro normal).
+        **Si tu choisis le mauvais instrument,** la mire ne convient pas au tien. Des bandes sont alors refusées ou des plages mal lues, et la mire doit être imprimée à nouveau.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — appareil
-             d'entrée de gamme. Lit seul une plage à la fois ; avec la
-             règle de mesure facultative, deux ensemble (voir Double
-             density).
+        • **i1Pro / i1Pro 2 / i1Pro 3 :** tu le guides à la main le long d'une bande, et il lit toutes les plages de la bande au passage.
 
-          •  SpectroScan — scanner XY à plat. Un bras motorisé lit chaque
-             plage individuellement, et stocke bien plus de couleurs par
-             feuille que tout lecteur de bandes.
+        • **i1Pro 3 Plus :** fonctionne de la même façon, mais regarde une plus grande surface et a besoin de plages plus grandes. Sur une page, il en tient environ cinq fois moins que pour l'i1Pro.
 
-        Choisir le mauvais instrument produit une mire que ton appareil
-        ne peut ni aligner ni lire de façon fiable — à la mesure tu
-        verras des erreurs « patches not found » ou d'alignement. En mode
-        guidé, la disposition s'adapte automatiquement à ce choix.
+        • **ColorMunki / i1Studio / ColorChecker Studio :** lit aussi des bandes entières. Ses plages sont grandes, il en tient donc peu sur une page. Avec un rail de mesure (un guide qui maintient l'instrument sur la bande), tu peux en placer environ deux fois plus, voir « Densité double ».
+
+        • **SpectroScan :** une table à moteur qui va toute seule à chaque plage. Les plages peuvent être petites, et il en tient beaucoup sur une page.
+
+        • **CR30 (ChnSpec) :** un petit instrument qui lit une plage à la fois. Tu le poses sur une plage et tu appuies sur son bouton ; ChromIQ te montre ensuite la suivante. Une page A4 pleine contient environ 345 plages, prévois donc un peu de temps. Si tu manques souvent une plage, choisis des plages plus grandes que les 12 mm qu'elles ont au départ. Seul ChromIQ peut lire cette mire, pas ArgyllCMS lui-même.
+
+        Si la liste montre d'autres entrées, ce sont des instruments bêta que tu as activés dans Préférences > Bêta.
       labels:
         - "i1Pro / i1Pro 2 / i1Pro 3"
         - "i1Pro 3 Plus"
@@ -522,72 +367,39 @@ parameters:
         - "Famille i1iSis"
         - "Barbieri Spectro 100xy"
     "-h":
-      name: "Double density"
-      tooltip_title: "Double density (-h)"
-      tooltip_body: |-
-        Change la densité de plages par bande de la disposition printtarg.
-        Le sens exact dépend de l'instrument actif :
+      name: "Densité double"
+      tooltip_title: "Densité double (-h)"
+      tooltip_body: |
+        Ce que fait cette option dépend de ton instrument.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — double le
-             nombre de plages qui tiennent dans chaque bande de mesure.
-             EXIGE l'accessoire physique de règle de mesure ; sans lui,
-             l'appareil ne peut pas s'aligner sur l'espacement plus serré
-             et lit mal.
+        **En cas de doute :** laisse l'option désactivée, sauf si tu as le rail de mesure décrit ici.
 
-          •  SpectroScan — passe la disposition de la mire de plages
-             rectangulaires à hexagonales. Les hexagones s'emboîtent plus
-             serré, donc ~14 % de plages en plus par feuille. Aucun
-             matériel supplémentaire requis.
+        **ColorMunki / i1Studio / ColorChecker Studio : des bandes plus étroites.** Les bandes deviennent deux fois plus étroites, il tient donc environ deux fois plus de plages sur une page.
 
-        Sans effet sur i1Pro et i1Pro 3 Plus, et normalement masqué quand
-        l'un d'eux est sélectionné.
+        Il te faut pour cela le rail de mesure : un guide qui maintient l'instrument sur la bande. À la main, sans lui, il est difficile de rester sur une bande aussi étroite, et des plages sont mal lues. La mire doit alors être créée et imprimée à nouveau sans cette option.
+
+        **SpectroScan : des plages à six côtés.** Les plages deviennent des hexagones, qui s'emboîtent sans perdre de place. Sur A4 et Letter, il en tient environ un dixième à un sixième de plus. Rien d'autre n'est nécessaire.
+
+        Avec la famille i1Pro, l'option n'a aucun effet et elle est masquée.
     "-p":
       name: "Format de papier"
       tooltip_title: "Format de papier (-p)"
-      tooltip_body: |-
-        Définit les dimensions de chaque feuille de la mire imprimée. La
-        mire remplit toujours la page bord à bord: un papier plus grand
-        signifie plus de plages, donc un profil plus détaillé avec moins
-        de feuilles.
+      tooltip_body: |
+        La taille des feuilles sur lesquelles tu imprimeras la mire. Une feuille plus grande contient plus de plages, il te faut donc moins de feuilles pour la même mire.
 
-        Choisis le format sur lequel tu imprimeras réellement, orientation
-        comprise. Les lecteurs de bandes (famille i1Pro) lisent de haut en
-        bas, donc :
+        **En cas de doute :** choisis la taille du papier que tu mettras dans l'imprimante, en Portrait.
 
-          •  Portrait: bandes plus longues, moins nombreuses. Le choix
-             standard.
+        • **Portrait :** des bandes moins nombreuses et plus longues. C'est le choix habituel.
 
-          •  Paysage (A4R, LetterR, 420×297…): bandes plus courtes, plus
-             nombreuses. À utiliser quand l'imprimante charge le paysage
-             plus fiablement, ou quand une feuille portrait laisserait la
-             dernière bande trop près du bord du papier.
+        • **Paysage :** des bandes plus nombreuses et plus courtes. Choisis-le si ton imprimante prend le papier dans ce sens, ou si de longues bandes sont difficiles à lire en un seul mouvement.
 
-        Choisis « Personnalisé » pour saisir la largeur et la hauteur
-        exactes en millimètres quand aucun format nommé ne correspond à
-        ton papier.
+        • **Personnalisé :** saisis la largeur et la hauteur en millimètres si ton papier n'est pas dans la liste.
 
-        Si tu changes de format, le nombre de plages et de pages dans
-        l'aperçu des commandes se met à jour automatiquement.
+        Avec « Auto » activé sous Nombre total de plages, le nombre de plages suit le papier. Avec ton propre nombre, celui-ci reste, et c'est le nombre de pages qui change.
 
-        IMPRIMANTES POUR PHOTOS 4 × 6 POUCES
-        Beaucoup n'impriment pas exactement 4 × 6 pouces (101,6 × 152,4
-        mm). Certaines impriment 10 × 15 cm (100 × 150 mm), et les
-        imprimantes de cartes postales comme la Canon SELPHY impriment 100
-        × 148 mm. Choisis la taille que nomme le réglage de papier de ton
-        imprimante : 4 × 6 pouces, 10 × 15 cm ou Carte postale. En cas de
-        doute, regarde les tailles de papier que propose sa fenêtre
-        d'impression. Une mire mise en page pour un papier un peu plus
-        grand que celui de l'imprimante est imprimée exactement à
-        100 %, sans question, quand tout ce qui ne tient pas sur le
-        papier est de la marge vide, la fin de la fine ligne en petits
-        caractères qu'ArgyllCMS écrit au bord, ou les petits repères
-        de règle. Si davantage devait être coupé, ChromIQ te le dit et
-        t'explique pourquoi. Par la fenêtre d'impression de macOS ou
-        de Windows, la mire n'est alors pas imprimée ; avec
-        l'impression propre à ChromIQ, tu peux quand même l'imprimer,
-        sans cette partie. Le mieux est de remettre la mire en page
-        pour le papier plus petit : choisis ici ce papier et génère la
-        mire de nouveau.
+        **Petites imprimantes photo (4 × 6 pouces) :** beaucoup n'impriment pas exactement 4 × 6 pouces (101,6 × 152,4 mm). Certaines impriment 10 × 15 cm (100 × 150 mm), et les imprimantes de cartes postales comme la Canon SELPHY impriment 100 × 148 mm. Regarde les formats de papier dans la fenêtre d'impression de ton imprimante et choisis le même ici.
+
+        **Si tu fais le mauvais choix** et qu'une partie de la mire serait coupée, ChromIQ te le dit avant d'imprimer. Choisis alors ici le papier plus petit et génère la mire à nouveau.
       labels:
         - "A2 portrait (420 × 594 mm)"
         - "A2 paysage (594 × 420 mm)"
@@ -610,247 +422,225 @@ parameters:
     "-t":
       name: "DPI de sortie du TIFF"
       tooltip_title: "Résolution du TIFF (-t)"
-      tooltip_body: |-
-        Résolution de sortie des fichiers raster TIFF de la mire.
-        300 DPI est recommandé pour les instruments à lecture de bandes
-        et donne un bon équilibre entre taille de fichier et netteté des
-        plages.
-        Utilise 200 DPI pour les très grandes mires afin de réduire la
-        taille.
-        Des valeurs plus hautes (600+) servent rarement et produisent de
-        gros fichiers.
+      tooltip_body: |
+        La finesse avec laquelle la mire est dessinée, en points par pouce (dpi), et l'exactitude avec laquelle ses couleurs sont enregistrées.
+
+        **En cas de doute :** prends 300 dpi et 8 bits.
+
+        **Résolution :** 300 dpi convient à presque tout le monde. Les plages sont des surfaces unies d'une seule couleur, un nombre plus élevé ne rend donc pas la mesure meilleure, seulement le fichier plus gros. Si les fichiers d'une grande mire deviennent trop gros, 200 dpi suffisent aussi.
+
+        **8 bits ou 16 bits :** 8 bits enregistre chaque canal de couleur en 256 pas, ce que tous les programmes et tous les pilotes acceptent. 16 bits enregistre des pas beaucoup plus fins, et le fichier est deux fois plus gros avant compression. Ne choisis 16 bits que si le programme avec lequel tu imprimes transmet vraiment des images 16 bits. Sinon, tu n'y gagnes rien.
     "-L":
       name: "Supprimer le bord de pince g."
       tooltip_title: "Supprimer le bord de pince gauche (-L)"
-      tooltip_body: |-
-        Retire la bande de pince du côté gauche, récupérant ~15 mm de
-        largeur de page pour des colonnes de plages supplémentaires.
-        Active-le sauf si tu utilises un gabarit physique de serrage de
-        page.
-        Toutes les valeurs de la base de données de plages supposent
-        cette option ACTIVÉE.
+      tooltip_body: |
+        Supprime le bord vide qu'ArgyllCMS garde libre sur le côté gauche de la feuille pour la famille i1Pro. Ce bord est prévu pour un support de mire dont la pince serre le papier à cet endroit.
+
+        **En cas de doute :** laisse l'option activée. Tu gagnes alors environ 16 à 20 mm de largeur, selon la marge, et il tient plus de plages sur la page.
+
+        **Désactive-la** si tu poses la mire dans un support ou sur une planche à règle avec une pince. Sinon, la pince peut couvrir les premières plages, et tu dois imprimer la mire à nouveau.
+
+        Elle ne concerne que les instruments i1Pro, et elle est masquée pour les autres.
     "-a":
       name: "Échelle de taille de plage"
       tooltip_title: "Échelle de taille de plage (-a)"
-      tooltip_body: |-
-        Met à l'échelle uniformément la taille des plages et des
-        séparateurs.
-        1.0 est le défaut (taille optimisée pour l'instrument).
-        Monte à 1.5–2.0 sur les papiers rugueux / texturés où l'instrument
-        a besoin d'une zone de mesure plus grande.
-        Sous 1.0, plus de plages tiennent par page, mais des erreurs de
-        lecture peuvent survenir sur certains instruments.
-        Note : une valeur différente du défaut déclenche un recalcul par
-        recherche binaire en temps réel au lieu de la consultation rapide
-        en table.
+      tooltip_body: |
+        Agrandit ou réduit les plages, avec les barres qui les séparent. 1.0 est la taille qu'ArgyllCMS prévoit pour ton instrument.
+
+        **En cas de doute :** laisse la valeur que ChromIQ règle. Pour l'i1Pro, l'i1Pro 2 et l'i1Pro 3, c'est normalement 0.95, un peu plus petit, pour qu'il en tienne plus sur la page à côté de la large marge. Tu peux choisir cela sous « Marge et échelle de plage de l'i1Pro (Guidé, et Manuel avec printtarg) » dans les Préférences. Pour tous les autres instruments, y compris l'i1Pro 3 Plus, c'est 1.0.
+
+        **Plus grand, par exemple 1.2 à 1.5 :** quand des plages sont souvent mal lues, ou sur du papier rugueux, de la toile et du tissu, où une plus grande surface donne une mesure plus stable. Il tient moins de plages sur une page.
+
+        **Plus petit :** il tient plus de plages sur une page, mais l'instrument les distingue plus difficilement les unes des autres, et tu dois le guider plus précisément. Si des bandes sont alors refusées, reviens à la valeur précédente et imprime la mire à nouveau.
+
+        Avec une valeur inhabituelle, ChromIQ doit trouver le nombre de plages par essais, l'aperçu peut donc prendre un peu plus de temps.
     "-m":
       name: "Marge (mm)"
       tooltip_title: "Marge (-m / -M)"
-      tooltip_body: |-
-        Fixe la marge en millimètres à la fois pour la zone imprimable
-        (-m) et pour les dimensions du fichier TIFF (-M).  Les deux
-        restent synchronisées.
-        6 mm correspond aux marges minimales de la plupart des
-        imprimantes.  Réduis seulement si l'imprimante gère l'impression
-        sans marges.
+      tooltip_body: |
+        Combien de papier reste vide de chaque côté de la mire, en millimètres. Presque aucune imprimante n'atteint le bord de la feuille, et un instrument a besoin d'un peu de papier sur lequel glisser avant et après une bande.
 
-        Sélectionner un i1Pro / i1Pro 2 / i1Pro 3 / i1Pro 3 Plus monte
-        automatiquement la valeur à 10 mm, pour que l'optique du lecteur
-        de bandes ne glisse pas sur le bord nu du papier (erreurs « not
-        enough patches read »).  Revenir à ColorMunki / SpectroScan la
-        ramène à 6 mm.  Une valeur personnalisée (autre que 6 ou 10) est
-        préservée lors des changements d'instrument.
+        **En cas de doute :** laisse la valeur que ChromIQ règle pour ton instrument.
+        • i1Pro / i1Pro 2 / i1Pro 3 : normalement 10 mm. Avec moins, la fin d'une bande peut être si près du bord que l'instrument glisse hors du papier. Tu peux choisir cette valeur dans les Préférences.
+        • CR30 : 5 mm.
+        • Les autres : 6 mm.
 
-        Les tables plages-par-page n'existent que pour 6 et 10 mm —
-        d'autres valeurs déclenchent un recalcul par recherche binaire en
-        temps réel.
+        Quand tu changes d'instrument, ChromIQ règle la valeur qui convient. Un nombre à toi reste tel quel, sauf si c'est 5, 6 ou 10 : ce sont les valeurs de ChromIQ, et elles changent avec l'instrument.
+
+        **Plus petit :** il tient plus de plages, mais ton imprimante peut couper celles du bord. Contrôle le premier tirage.
+
+        **Plus grand :** quand le tirage est coupé, ou quand des bandes échouent près du bord du papier. Il tient moins de plages sur une page.
+
+        Le fichier TIFF a toujours la taille complète du papier, avec cette marge à l'intérieur. Pour d'autres valeurs que 6 et 10 mm, ChromIQ trouve le nombre de plages par essais, ce qui peut prendre un moment.
     "-r":
-      name: "Garder l'ordre (sans random)"
-      tooltip_title: "Pas de randomisation (-r)"
-      tooltip_body: |-
-        Par défaut, printtarg randomise les positions des plages pour
-        réduire les artefacts dus à des lectures de l'instrument qui
-        changent lentement pendant une mesure.
-        N'active cette option que si tu testes une séquence de plages
-        précise ou si ton instrument exige des plages ordonnées.
+      name: "Garder l'ordre (sans mélange)"
+      tooltip_title: "Garder l'ordre des plages (-r)"
+      tooltip_body: |
+        Normalement, les plages sont mélangées sur la feuille. Avec cette option, elles restent dans l'ordre dans lequel elles ont été créées, des couleurs semblables se retrouvent donc côte à côte.
+
+        **En cas de doute :** laisse l'option désactivée. L'ordre mélangé aide de trois façons :
+        • Les plages voisines sont nettement différentes, l'instrument voit donc où l'une finit et où la suivante commence.
+        • ArgyllCMS peut remarquer quand tu lis la mauvaise bande, ou une bande à l'envers.
+        • Si l'imprimante imprime une partie de la feuille un peu autrement, le défaut se répartit sur toutes les couleurs au lieu d'en toucher une seule.
+
+        **Quand l'activer :** quand tu veux comparer la feuille à l'œil, ou qu'il te faut un ordre fixe pour un essai à toi. Lis alors chaque bande dans le même sens, car la lecture en va-et-vient n'est plus fiable.
+
+        Les mires de calibration gardent toujours leur ordre ; ChromIQ s'en occupe.
     "-b":
       name: "Forcer séparateurs N/B"
       tooltip_title: "Forcer les séparateurs N/B (-b)"
-      tooltip_body: |-
-        Force les séparateurs entre bandes à être en noir et blanc plutôt
-        qu'en couleur.  N'affecte ni le nombre de plages ni la géométrie
-        de la disposition.
+      tooltip_body: |
+        ArgyllCMS place des barres étroites, les séparateurs, entre les plages d'une bande, pour que l'instrument voie où une plage finit et où la suivante commence. Normalement, elles sont colorées. Cette option les met en noir et blanc.
 
-        Sans effet quand « Aucun séparateur » (-n) est actif — dans ce
-        cas l'option est désactivée et exclue de la commande printtarg.
+        **En cas de doute :** laisse l'option désactivée. ArgyllCMS conseille les séparateurs colorés, parce qu'ils se distinguent en général mieux des plages.
+
+        **Quand l'essayer :** si des bandes sont souvent refusées alors que tu guides l'instrument avec soin, et que les séparateurs colorés ressemblent trop aux plages voisines sur ton papier.
+
+        Elle ne change ni les plages ni le nombre qui tient sur une page. Elle est grisée quand « Aucun séparateur » (-n) ou « Forcer séparateurs colorés » (-c) est activé.
     "-P":
       name: "Ne pas limiter les bandes"
       tooltip_title: "Ne pas limiter la longueur des bandes (-P)"
-      tooltip_body: |-
-        Par défaut, printtarg limite la longueur des bandes pour que
-        chacune tienne dans le papier sans déborder.
-        Cette option retire la limite, autorisant des bandes très
-        longues.
-        Utile pour le papier en rouleau étroit ou quand tu veux le moins
-        de bandes possible pour un nombre de plages donné.
-        Attention : avec beaucoup de plages, les bandes peuvent dépasser
-        le bord du papier — vérifie le TIFF généré avant d'imprimer.
+      tooltip_body: |
+        Pour la famille i1Pro, ArgyllCMS arrête une bande à une longueur fixe : environ 240 mm de plages, c'est-à-dire ce qui tient sur la règle d'un i1Pro, et 220 mm pour l'i1Pro 3 Plus, bien que sa propre règle soit plus longue. Avec cette option, les bandes peuvent être aussi longues que le papier le permet.
+
+        **En cas de doute :** laisse l'option désactivée.
+
+        **Quand l'utiliser :** sur du papier plus long que l'A4, comme l'A3 ou l'A2, si tu peux guider l'instrument sur toute la longueur, par exemple le long d'une règle plus longue. Il tient alors plus de plages sur une page. Sur A4, il y a peu à gagner.
+
+        **Ce qu'il faut surveiller :** une longue bande doit être lue en un seul mouvement régulier. Si tu quittes la ligne, toute la bande doit être relue. Un tirage ne devient jamais plus grand que le papier.
+
+        Elle n'a aucun effet sur la famille ColorMunki ni sur le SpectroScan, parce qu'ArgyllCMS ne leur fixe pas une telle limite.
     "-N":
       name: "TIFF N-canaux (>4 encres)"
       tooltip_title: "TIFF N-canaux (-N)"
-      tooltip_body: |-
-        Pour les imprimantes à plus de 4 canaux d'encre (p. ex. CMYK plus
-        tons directs supplémentaires) : le TIFF standard ne gère que 4
-        canaux au maximum.  Cette option fait encoder par printtarg les
-        canaux supplémentaires dans les emplacements du canal alpha du
-        TIFF, préservant toutes les valeurs d'encre dans un seul fichier.
+      tooltip_body: |
+        Seulement pour les mires à plus de quatre encres. Cette option change une indication dans le fichier TIFF, pas les encres qu'il contient.
 
-        Ne l'active que si le pilote de l'imprimante ou le RIP attend un
-        TIFF multicanal.  Pour le profilage RGB ou CMYK normal, tu n'en
-        as pas besoin.
+        **En cas de doute :** laisse l'option désactivée. L'impression par ChromIQ n'en a pas besoin.
+
+        **Chaque encre est écrite dans le fichier de toute façon.** Un fichier TIFF n'a pas de manière standard de nommer une cinquième, sixième ou septième encre. Cette option marque les encres supplémentaires comme « canaux alpha », et c'est ce que cherchent certains programmes d'impression.
+
+        **Quand l'activer :** seulement si la notice de ton logiciel d'impression (RIP) demande que les encres supplémentaires soient marquées ainsi.
+
+        **Si tu l'actives sans besoin,** certains programmes prennent les encres supplémentaires pour de la transparence, et la mire est mal imprimée. Désactive-la alors, crée la mire à nouveau et imprime-la encore une fois.
     "-K":
       name: "Appliquer le fichier .cal"
-      tooltip_title: "Appliquer la calibration aux plages (-K)"
-      tooltip_body: |-
-        Sers-t'en quand l'imprimante n'a aucun système de calibration
-        intégré, c'est-à-dire que le pilote ou le RIP ne peut pas
-        appliquer lui-même une courbe de calibration.
+      tooltip_title: "Appliquer le fichier .cal (-K)"
+      tooltip_body: |
+        Une calibration régularise l'imprimante avant qu'un profil soit créé : des pas égaux dans les nombres donnent alors des pas égaux sur le papier. Elle est enregistrée dans un petit fichier qui se termine par .cal. Avec cette option, ChromIQ modifie chaque plage selon les courbes de ce fichier, la mire imprimée montre donc déjà l'imprimante calibrée.
 
-        Lance d'abord printcal d'Argyll pour produire un fichier .cal
-        décrivant comment linéariser l'imprimante.  Puis passe-le ici :
-        printtarg recalcule chaque valeur de couleur des plages à travers
-        les courbes de calibration avant de générer la mire, la cible
-        imprimée reflète donc déjà le comportement calibré du
-        périphérique.  Le .cal est aussi enregistré dans la mire, pour
-        que les limites d'encre du profil soient calculées sur les
-        quantités d'encre réelles.
+        **En cas de doute :** laisse l'option désactivée. Tu n'en as besoin que si tu as fait une calibration pour cette imprimante et ce papier. Presque personne n'en a besoin pour imprimer des photos avec le pilote d'imprimante normal.
 
-        **Après avoir créé le profil, clique sur Appliquer la calibration.**
-        colprof d'ArgyllCMS n'intègre pas la calibration dans le
-        profil.  Appliquer la calibration (applycal) le fait, pour que
-        chaque impression faite à travers le profil calibré soit
-        calibrée elle aussi.  Sans cela, tes impressions partent non
-        calibrées.
+        **Tu as un fichier de calibration ? Alors c'est le choix sûr** des deux, tant que tu n'as pas chargé toi-même ce fichier dans ton imprimante ou dans son logiciel d'impression (un RIP). Seulement dans ce cas, utilise plutôt « Intégrer la calib. seule » (-I). Les deux ne peuvent pas être activés en même temps.
 
-        **Usage typique :** jets d'encre de bureau sans linéarisation
-        intégrée, pilotés directement depuis un TIFF sans RIP
-        intermédiaire.
+        **Important, après avoir créé le profil :** clique sur Appliquer la calibration dans l'onglet 4 (Calibration et profilage), puis installe et utilise le nouveau profil qui en résulte (calibrated.icc). ArgyllCMS n'intègre pas de lui-même la calibration au profil. Sans cette étape, tes tirages ne sont pas calibrés et leurs couleurs sont fausses.
 
-        S'exclut mutuellement avec « Incorporer la calibration » (-I):
-        une seule option de calibration peut être active à la fois.
+        La calibration est aussi notée dans la mire, pour que les limites d'encre du profil soient calculées avec les vraies quantités d'encre.
+
+        Quand tu mets la mire en page avec le moteur de mise en page ChromIQ, le même choix s'appelle « Appliquer et intégrer (-K) ».
     "-I":
-      name: "Incorporer la calib. seule"
-      tooltip_title: "Incorporer la calibration sans l'appliquer (-I)"
-      tooltip_body: |-
-        Sers-t'en quand l'imprimante ou le RIP applique déjà une courbe
-        de calibration nativement, par exemple un RIP jet d'encre de
-        production avec sa propre LUT de linéarisation, ou une imprimante
-        à calibration de densité intégrée.
+      name: "Intégrer la calib. seule"
+      tooltip_title: "Intégrer la calibration seule (-I)"
+      tooltip_body: |
+        Une calibration régularise l'imprimante avant qu'un profil soit créé : des pas égaux dans les nombres donnent alors des pas égaux sur le papier. Elle est enregistrée dans un petit fichier qui se termine par .cal. Avec cette option, le fichier est seulement noté dans la mire. Aucune plage n'est modifiée.
 
-        Dans ce cas, tu ne veux pas que printtarg recalcule les valeurs
-        des plages (l'imprimante s'en charge), mais tu veux que colprof
-        connaisse la calibration.  -I incorpore le fichier .cal dans le
-        .ti2 de sortie comme simples métadonnées, en laissant toutes les
-        valeurs intactes.
+        **En cas de doute :** laisse l'option désactivée. Tu n'en as besoin que si tu as fait une calibration pour cette imprimante et ce papier.
 
-        **Ne clique pas ensuite sur Appliquer la calibration pour le profil.**
-        L'imprimante applique déjà la calibration, et l'intégrer en plus
-        dans le profil corrigerait la couleur deux fois.
+        **Quand l'utiliser :** seulement si tu as chargé toi-même la calibration dans ton imprimante ou dans son logiciel d'impression (un RIP), de sorte que chaque tirage y est déjà corrigé. Les plages ne doivent alors pas être modifiées en plus. ArgyllCMS veut quand même connaître la calibration, pour calculer les limites d'encre du profil avec les vraies quantités d'encre.
 
-        **Usage typique :** RIP jet d'encre professionnels (p. ex. EFI Fiery,
-        Wasatch, ColorBurst) ou imprimantes à linéarisation intégrée
-        active pendant l'impression de profilage.
+        **Tu ne sais pas si ton imprimante fait cela ?** Alors elle ne le fait pas : rien n'utilise le fichier tant que tu ne l'y as pas chargé. Utilise plutôt « Appliquer le fichier .cal » (-K). Les deux ne peuvent pas être activés en même temps.
 
-        S'exclut mutuellement avec « Appliquer la calibration » (-K):
-        une seule option de calibration peut être active à la fois.
+        **Ne clique pas ensuite sur Appliquer la calibration pour ce profil.** L'imprimante applique déjà la calibration, et l'intégrer en plus au profil corrigerait la couleur deux fois.
+
+        Quand tu mets la mire en page avec le moteur de mise en page ChromIQ, le même choix s'appelle « Intégrer seulement (-I) ».
     "-C":
       name: "Désactiver compression TIFF"
       tooltip_title: "Désactiver la compression TIFF (-C)"
-      tooltip_body: |-
-        Produit des fichiers TIFF non compressés au lieu de la
-        compression LZW par défaut.  Les fichiers non compressés sont
-        plus gros mais universellement compatibles avec tous les RIP et
-        pilotes.
-        Active-le si ta chaîne d'impression rejette ou abîme les TIFF
-        compressés.
+      tooltip_body: |
+        Enregistre les fichiers de la mire sans les réduire. Normalement, ArgyllCMS les compresse avec LZW, une méthode sans aucune perte : les couleurs sont exactement les mêmes dans les deux cas.
+
+        **En cas de doute :** laisse l'option désactivée. Presque tous les programmes ouvrent les fichiers TIFF compressés.
+
+        **Quand l'activer :** si le programme ou le RIP avec lequel tu imprimes refuse la mire, ou l'affiche abîmée. Les fichiers deviennent alors plus gros, mais le tirage est le même.
     "-D":
       name: "Tramage 16 → 8 bits"
       tooltip_title: "Tramage de la sortie 8 bits (-D)"
-      tooltip_body: |-
-        Lors de la génération d'un TIFF 8 bits, utilise un tramage par
-        diffusion d'erreur pour réduire depuis la précision interne de
-        16 bits.  Cela réduit le banding dans les dégradés doux que la
-        quantification causerait sinon.
-        N'a d'effet que quand la sortie TIFF 8 bits est sélectionnée.
+      tooltip_body: |
+        Un fichier 8 bits a 256 pas pour chaque canal de couleur. Si une plage a besoin d'une valeur entre deux pas, cette option mélange les deux pas voisins en une fine trame de points, pour que la plage soit juste en moyenne. Sans elle, la valeur est arrondie au pas le plus proche.
+
+        **En cas de doute :** laisse l'option désactivée. L'arrondi est minuscule, et ChromIQ enregistre la valeur arrondie avec la mire, le profil sait donc ce qui a vraiment été imprimé.
+
+        La fine trame peut aussi te desservir : l'imprimante pose sa propre trame de points par-dessus, et les deux ensemble peuvent rendre les plages irrégulières. Beaucoup d'imprimantes n'y gagnent rien.
+
+        Elle n'a aucun effet avec des fichiers 16 bits, qui ont déjà assez de pas.
     "-U":
       name: "Supprimer l'en-tête couleur CUPS"
       tooltip_title: "Supprimer l'en-tête CMM de CUPS (-U)"
-      tooltip_body: |-
-        Retire le commentaire 'cupsJobTicket: cups-disable-cmm' des
-        fichiers de sortie PostScript et EPS.  Certaines versions de CUPS
-        réagissent différemment à ce commentaire.
-        L'option ne concerne que la sortie PS/EPS et n'a aucun effet sur
-        les fichiers TIFF.  Active-la seulement si une gestion des
-        couleurs inattendue est appliquée à l'impression.
+      tooltip_body: |
+        Supprime dans les fichiers PostScript et EPS une ligne qui demande au système d'impression (CUPS) de ne pas modifier les couleurs.
+
+        **Dans ChromIQ, elle n'a aucun effet :** ChromIQ crée toujours des mires TIFF, et celles-ci ne contiennent pas cette ligne. L'option n'est là que parce qu'ArgyllCMS l'a. Laisse-la désactivée.
+
+        Pour imprimer une mire sans modification des couleurs, utilise les réglages d'impression que ChromIQ te montre au moment d'imprimer.
     "-R":
       name: "Graine de randomisation"
       tooltip_title: "Graine de randomisation (-R)"
-      tooltip_body: |-
-        Fixe la graine initiale de l'algorithme de randomisation des
-        plages.  La même graine avec le même nombre de plages produit
-        toujours la même disposition — les mires deviennent entièrement
-        reproductibles.
-        Utile pour la recherche ou quand tu dois régénérer une mire
-        identique plus tard.
-        Sans effet quand « Garder l'ordre » (-r) est actif.
+      tooltip_body: |
+        Les plages sont mélangées au hasard sur la feuille. La graine est le nombre dont part ce hasard : le même nombre redonne le même ordre.
+
+        **En cas de doute :** laisse l'option désactivée. ArgyllCMS prend alors chaque fois un nouveau nombre, l'écrit sur la mire imprimée et l'enregistre dans le fichier de la mire.
+
+        **Quand l'utiliser :** quand il te faut exactement la même mire une seconde fois. Saisis le nombre de la première mire. Les plages, le papier, l'instrument et tous les réglages de mise en page doivent être les mêmes aussi ; sinon l'ordre change malgré la graine.
+
+        Une mire que tu as déjà créée peut simplement être imprimée à nouveau. Tu n'as pas besoin de graine pour cela.
+
+        Elle n'a aucun effet quand « Garder l'ordre (sans mélange) » (-r) est activé.
     "-Q":
       name: "Bits de quantification"
       tooltip_title: "Quantifier les valeurs de plage (-Q)"
-      tooltip_body: |-
-        Arrondit toutes les valeurs de couleur des plages à la profondeur
-        de bits indiquée avant de générer la mire.  Par exemple, -Q 8
-        arrondit toutes les valeurs à une précision de 8 bits (256
-        niveaux).
-        Sers-t'en quand ta chaîne d'impression introduit du banding à une
-        profondeur de bits précise et que tu veux tester exactement à ce
-        niveau de précision.
+      tooltip_body: |
+        Arrondit les valeurs de couleur de toutes les plages à ce que ta façon d'imprimer peut vraiment transmettre, et enregistre ces valeurs arrondies avec la mire. Le profil est alors créé à partir des valeurs qui sont arrivées à l'imprimante.
+
+        **En cas de doute :** laisse l'option désactivée. ArgyllCMS arrondit alors de lui-même selon le fichier TIFF : à 8 bits pour un fichier 8 bits, et à 16 bits pour un fichier 16 bits ou un fichier avec tramage.
+
+        Le nombre est en bits : 8 bits font 256 pas pour chaque canal (rouge, vert et bleu, ou chaque encre), 16 bits en font 65536.
+
+        **Quand l'utiliser :** si tu crées des mires 16 bits, mais que le pilote d'imprimante ou ton logiciel d'impression (RIP) ne transmet que 8 bits. Choisis alors 8.
+
+        **Si tu fais le mauvais choix :** 8 au lieu de 16 fait une différence que tu auras du mal à trouver. Des nombres inférieurs à 8 rendent les couleurs plus grossières et le profil moins exact ; ils ne servent qu'à des essais.
     "-A":
       name: "Échelle séparateurs seuls"
       tooltip_title: "Échelle des séparateurs seuls (-A)"
-      tooltip_body: |-
-        Applique un facteur d'échelle supplémentaire aux seules barres
-        séparatrices, sans changer la taille de plage fixée par -a.
-        Au-dessus de 1.0, les séparateurs s'élargissent ; en dessous de
-        1.0, ils se rétrécissent.  Utile pour les instruments qui ont
-        besoin de plus de séparation entre bandes, ou pour récupérer de
-        la place en rétrécissant les séparateurs à taille de plage
-        constante.
+      tooltip_body: |
+        Allonge ou raccourcit les barres étroites entre les plages d'une bande (les séparateurs). Les plages gardent la taille réglée sous Échelle de taille de plage. 1.0 est la taille normale.
 
-        Sans effet quand « Aucun séparateur » (-n) est actif — dans ce
-        cas l'option est désactivée et exclue de la commande printtarg.
+        **Plus long, au-dessus de 1.0 :** si des bandes sont refusées parce que l'instrument ne voit pas où une plage finit et où la suivante commence. Il tient alors moins de plages dans une bande.
+
+        **Plus court, en dessous de 1.0 :** il tient quelques plages de plus dans une bande, mais l'instrument peut manquer le passage d'une plage à la suivante.
+
+        **En cas de doute :** laisse l'option désactivée.
+
+        Elle est grisée quand « Aucun séparateur » (-n) est activé. Le SpectroScan n'a pas de séparateurs, elle n'y change donc rien.
     "-n":
       name: "Aucun séparateur"
       tooltip_title: "Aucun séparateur (-n)"
-      tooltip_body: |-
-        Retire toutes les barres séparatrices entre plages et bandes.
-        Les séparateurs aident normalement l'instrument à reconnaître les
-        limites et le sens des bandes.
-        Ne les désactive que si ton flux de mesure ne s'appuie pas
-        explicitement dessus (p. ex. certaines configurations avec
-        scanner à plat).
+      tooltip_body: |
+        Supprime les barres entre les plages (les séparateurs), de sorte qu'une plage touche la suivante. Il tient alors plus de plages dans une bande.
 
-        Quand c'est actif, « Forcer séparateurs N/B » (-b) et « Échelle
-        séparateurs seuls » (-A) sont désactivés automatiquement — les
-        deux ne concernent que les séparateurs.
+        **En cas de doute :** laisse l'option désactivée. Les séparateurs montrent à l'instrument où finit une plage. Sans eux, deux plages semblables côte à côte peuvent être prises pour une seule, et la bande est refusée ou mal lue.
+
+        **Quand cela peut fonctionner :** avec une petite mire dont les plages sont mélangées. ArgyllCMS le déconseille pour les mires de plus de 200 plages, et quand les plages gardent leur ordre.
+
+        Tant que cette option est activée, « Forcer séparateurs N/B » (-b), « Forcer séparateurs colorés » (-c) et « Échelle séparateurs seuls » (-A) sont grisés, parce qu'il n'y a plus de séparateurs à modifier.
     "-c":
       name: "Forcer séparateurs colorés"
       tooltip_title: "Forcer les séparateurs colorés (-c)"
-      tooltip_body: |-
-        Force les zones séparatrices entre les plages à être dessinées en
-        couleur plutôt qu'avec le défaut (qui selon le profil
-        d'instrument peut être noir et blanc).  Peut améliorer la
-        reconnaissance des bandes sur certains jets d'encre couleur où
-        les séparateurs noirs contrastent peu avec les plages sombres.
+      tooltip_body: |
+        Demande à ArgyllCMS des barres colorées (séparateurs) entre les plages d'une bande.
+
+        **En cas de doute :** laisse l'option désactivée. Les séparateurs colorés sont déjà ce que fait ArgyllCMS pour les instruments qui lisent des bandes, l'activer ne change donc rien à une telle mire. Pour une imprimante qui n'a qu'un canal de gris, les séparateurs restent de toute façon en noir et blanc.
+
+        Elle est grisée quand « Aucun séparateur » (-n) est activé. Si tu veux plutôt des barres en noir et blanc, utilise « Forcer séparateurs N/B » (-b).
   colprof:
     "-D":
       name: "Description du profil"
@@ -887,8 +677,8 @@ parameters:
         Pour les premiers profils d'imprimantes RGB, utilise toujours
         Lab cLUT (-al).
       labels:
-        - "l — Lab cLUT (recommandé pour imprimantes RGB)"
-        - "x — XYZ cLUT"
+        - "l : Lab cLUT (recommandé pour imprimantes RGB)"
+        - "x : XYZ cLUT"
     "-q":
       name: "Qualité du profil"
       tooltip_title: "Qualité du profil (-q)"
@@ -990,12 +780,12 @@ parameters:
         • 1,0–2,0 % : mesures bruitées ou papiers texturés
         • 3,0–5,0 % : très bruité ; augmente nettement le lissage
     "-s":
-      name: "Source gamut (percept.)"
-      tooltip_title: "Source de mappage de gamut perceptuel (-s)"
+      name: "Source gamut (perceptif)"
+      tooltip_title: "Source de mappage de gamut perceptif (-s)"
       tooltip_body: |-
         Profil ICC source utilisé pour calculer les tables de mappage de
-        gamut de l'intention de rendu perceptuelle (A2B / B2A perceptuel).
-        Sans lui, l'intention perceptuelle utilise directement les
+        gamut de l'intention de rendu perceptive (A2B / B2A perceptif).
+        Sans lui, l'intention perceptive utilise directement les
         données colorimétriques (aucune compression de gamut).
         Typiquement réglé sur un espace de travail RGB standard comme
         AdobeRGB ou ProPhoto RGB.
@@ -1004,10 +794,10 @@ parameters:
         identiques.
     "-S":
       name: "Source de gamut (P+S)"
-      tooltip_title: "Source perceptuel + saturation (-S)"
+      tooltip_title: "Source perceptif + saturation (-S)"
       tooltip_body: |-
         Comme -s, mais applique le mappage de gamut à la fois à
-        l'intention de rendu perceptuelle et à celle de saturation.
+        l'intention de rendu perceptive et à celle de saturation.
     "-A":
       name: "Fabricant"
       tooltip_title: "Texte de fabricant (-A)"
@@ -1057,8 +847,8 @@ parameters:
         guidé.  Le mode résumé ne montre que les erreurs moyenne et
         maximale.
       labels:
-        - "2 — par plage (requis pour l'analyse des bandes)"
-        - "1 — résumé seul"
+        - "2 : par plage (requis pour l'analyse des bandes)"
+        - "1 : résumé seul"
     "-I":
       name: "Intention de rendu"
       tooltip_title: "Intention de rendu (-I)"
@@ -1068,8 +858,8 @@ parameters:
         profilage d'imprimantes.
         Le colorimétrique relatif normalise au point blanc du support.
       labels:
-        - "a — colorimétrique absolu (par défaut)"
-        - "r — colorimétrique relatif"
+        - "a : colorimétrique absolu (par défaut)"
+        - "r : colorimétrique relatif"
     "-s":
       name: "Pires ΔE en premier"
       tooltip_title: "Trier par ΔE (-s)"

@@ -418,6 +418,10 @@ class Geom:
     # ALWAYS honours the ruler cap, even under margins_are_law, so its "max strip
     # length" still protects the i1Pro jig. Decoupled from margins_are_law (Knut).
     fill_beyond_ruler: bool = False
+    #: What "auto" allowed a strip before 4.3.131 (220 mm), on an i1Pro 3+ chart
+    #: whose "auto" is the long ruler (`geometry._longest_strip`). 0 = every
+    #: other chart: `mxrowl` is the limit.
+    short_strip_mm: float = 0.0
     # THE chart is a honeycomb. Set by whichever _build_base branch builds
     # hexagons; the SINGLE source of truth for "am I drawing a hexagon", used by
     # the renderer, the recorded patch rects and the ruler helper markers.
@@ -528,9 +532,39 @@ def hex_capable_instruments() -> "list[str]":
     return [k for k in supported() if hex_capable(k)]
 
 
-#: The i1Pro 3+'s XL scanning ruler (Knut, 2026-09-17). The standard ruler the
-#: `260 - lcar - tspa` expression describes would give it 220 mm.
+#: The i1Pro 3+'s XL scanning ruler (Knut, 2026-09-17): the longest scan, run-up
+#: included. It is the only ruler that comes with it. ArgyllCMS reckons with
+#: the i1Pro's 260 mm (`260 - lcar - tspa`) and so stops at 220 mm of patches.
 P3_XL_RULER_MM = 515.0
+#: The clear paper an i1Pro 3+ needs before the first and after the last patch
+#: (printtarg.c, `lcar` and `tspa` of the i1Pro 3+).
+P3_RUN_MM = 20.0
+#: What the patches and spacers of one i1Pro 3+ strip may take on that ruler.
+#: The same reckoning ArgyllCMS makes for the i1Pro (260 mm ruler, less 10 mm
+#: before and after: 240 mm), so "Strip length limit" means the same thing for
+#: both: the strip WITHOUT its run-up.
+P3_STRIP_MAX_MM = P3_XL_RULER_MM - 2.0 * P3_RUN_MM
+
+
+def auto_strip_now(instrument: str) -> float:
+    """What a chart begun NOW on *instrument* carries in
+    `LayoutRecipe.auto_strip_mm`: the strip length "auto" stands for, where
+    that changed after charts had been saved (the i1Pro 3+, 4.3.131); 0.0 for
+    every other instrument."""
+    return P3_STRIP_MAX_MM if instrument == "p3" else 0.0
+
+
+def auto_strip_of(value, instrument: str) -> float:
+    """A stored `auto_strip_mm` read safely: a length in millimetres, or 0.0
+    (the limit every chart had before 4.3.131) for anything else and for every
+    instrument but the i1Pro 3+."""
+    if instrument != "p3" or isinstance(value, bool):
+        return 0.0
+    try:
+        v = float(value or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+    return v if 0.0 < v <= 2000.0 else 0.0
 
 
 def supported() -> list[str]:
@@ -607,6 +641,7 @@ def build(
     margins_are_law: bool = False,
     fill_beyond_ruler: bool = False,
     clip_band_at_base_margin: bool = True,
+    auto_strip: float | None = None,
 ) -> Geom:
     """Resolve :class:`Geom`, applying ChromIQ extensions over the base geometry.
 
@@ -614,6 +649,8 @@ def build(
     (default: all = *border*).  *patch_w* / *patch_h* override the patch size in
     mm.  *spacer_width* overrides the inter-patch spacer thickness; *inter_patch*
     adds extra gap between patches; *max_strip* caps the pass length (mm);
+    *auto_strip* is what "auto" stands for on an i1Pro 3+ chart begun from
+    4.3.131 on (`LayoutRecipe.auto_strip_mm`; none = 220 mm, as before);
     *strip_indicator_gap* is the gap (mm) between the strip label and its strip.
     ``border`` still drives the instrument leader and clip-holder base.
     """
@@ -639,6 +676,12 @@ def build(
     if inter_patch:
         pspa += float(inter_patch)
     mxrowl = float(max_strip) if max_strip else geom.mxrowl
+    short = 0.0
+    if not max_strip and not nolimit and not fill_beyond_ruler:
+        # only "auto": a length somebody typed and "Don't cap" stand
+        _auto = auto_strip_of(auto_strip, key)
+        if _auto:
+            short, mxrowl = mxrowl, _auto
     sig = geom.strip_indicator_gap if strip_indicator_gap is None \
         else float(strip_indicator_gap)
     # ROW NUMBERS DOWN THE LEFT — the band, and who decides it is there.
@@ -781,7 +824,8 @@ def build(
                    helper_markers_top_bottom=bool(helper_markers_top_bottom),
                    helper_markers_sides=bool(helper_markers_sides),
                    margins_are_law=bool(margins_are_law),
-                   fill_beyond_ruler=bool(fill_beyond_ruler))
+                   fill_beyond_ruler=bool(fill_beyond_ruler),
+                   short_strip_mm=short)
 
 
 # Keys of a recipe ``build_kwargs()`` dict that affect the laid-out geometry —
@@ -793,7 +837,7 @@ def build(
 GEOM_BUILD_KEYS = (
     "hflag", "hex_flat_top", "density", "spacer_on", "pscale", "sscale", "border", "margins",
     "patch_w", "patch_h", "spacer_width", "inter_patch", "strip_gap", "max_strip",
-    "strip_indicator_gap", "row_indicators", "offset_x", "offset_y",
+    "auto_strip", "strip_indicator_gap", "row_indicators", "offset_x", "offset_y",
     "nolpcbord", "nolimit",
     "clip_border_width", "clip_band", "edge_spacers", "patch_area_align",
     "clip_side", "cm_stagger", "text_edge_top", "text_edge_clip",
@@ -1267,7 +1311,7 @@ def _build_base(
             lcar, plen_b, pspa_b, tspa = 10.0, 10.0, 1.0, 10.0
             pwid_b = rrsp_b = 8.0
         else:                                 # p3 = i1Pro 3+, 8 mm aperture
-            lcar, plen_b, pspa_b, tspa = 20.0, 20.0, 2.0, 20.0
+            lcar, plen_b, pspa_b, tspa = P3_RUN_MM, 20.0, 2.0, P3_RUN_MM
             pwid_b = rrsp_b = 16.0
         txhisl = 7.0
         mxrowl = MAXROWLEN if nolimit else (260.0 - lcar - tspa)
@@ -1280,23 +1324,21 @@ def _build_base(
             dorspace=False, dopglabel=False,   # page-label column reclaimed (#93)
             padlrow=True, target_name=name,
             has_clip_border=True,
-            # THE i1Pro 3+ IS PAIRED WITH THE XL SCANNING RULER, 515 mm.
+            # THE i1Pro 3+ IS PAIRED WITH THE XL SCANNING RULER, 515 mm (Knut,
+            # 2026-09-17: *"The i1Pro 3 Plus is paired with an XL scanning
+            # ruler, which supports a maximum scan length of 515 mm"*).
             #
-            # `260 - lcar - tspa` is the standard ruler and gives the i1Pro its
-            # 240 mm; for the i1Pro 3+ the same expression gives 220, and Knut
-            # asked for 515 for every paper size (2026-09-17): *"The i1Pro 3
-            # Plus is paired with an XL scanning ruler, which supports a
-            # maximum scan length of 515 mm ... Change the 'Strip length limit'
-            # to 515 mm for all combinations of any paper size and the i1Pro3+
-            # instrument."*
+            # `260 - lcar - tspa` is the standard ruler less the run-up before
+            # and after the strip, and gives the i1Pro its 240 mm. The i1Pro
+            # 3+'s number is the same reckoning on its own ruler: 515 - 20 - 20
+            # = 475 mm (4.3.131; until then the bare 515 stood here, and the
+            # warning came 40 mm too late).
             #
-            # **THIS NUMBER DRIVES THE WARNING AND NOTHING ELSE**, measured
-            # before it was changed: charts already build strips of 280 mm on
-            # A4 and 403 mm on A2 against the old 220, so raising it lays no
-            # chart out differently. `mxrowl` above is the one that binds the
-            # layout, it is a TEXTUALLY IDENTICAL expression, and it is
-            # deliberately not touched.
-            ruler_mm=(P3_XL_RULER_MM if key == "p3" else 260.0 - lcar - tspa),
+            # THIS NUMBER DRIVES THE WARNING ONLY. `mxrowl` above binds the
+            # layout ("Prioritise patch size"). It stays at 220 for a chart
+            # without `auto_strip_mm`, i.e. for everything saved before
+            # 4.3.131; a new chart brings 475 along (`build`).
+            ruler_mm=(P3_STRIP_MAX_MM if key == "p3" else 260.0 - lcar - tspa),
         )
 
     # Optional notes band for instruments without a native clip border (CM/SS):

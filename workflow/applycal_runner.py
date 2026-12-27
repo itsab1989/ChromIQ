@@ -86,12 +86,11 @@ class ApplycalRunner:
         in_icc: Path,
         out_icc: Path,
         mode: str,                            # "apply" | "remove" | "check"
-        verbose: bool,
         on_line: Callable[[str], None],
         on_finish: Callable[[Path | None], None],
     ) -> None:
         """Run applycal; call on_finish(out_icc) on success, on_finish(None) on failure."""
-        args = self._build_args(cal_path, in_icc, out_icc, mode, verbose)
+        args = self._build_args(cal_path, in_icc, out_icc, mode)
         work_dir = in_icc.parent
         log.info("applycal args: %s", args)
         self._matched_errors = []
@@ -164,26 +163,26 @@ class ApplycalRunner:
         in_icc: Path,
         out_icc: Path,
         mode: str,
-        verbose: bool,
     ) -> list[str]:
         """As applycal's usage says (ArgyllCMS 3.5.0):
         ``applycal [-options] [calfile.cal] inprof.icc [outprof.icc]``,
         where only applying takes the .cal file:
 
-        * apply:  ``[-v] cal in out``
-        * remove: ``[-v] -u in out``
-        * check:  ``-v -c in`` (always verbose: its answer is that line)
+        * apply:  ``cal in out``
+        * remove: ``-u in out``
+        * check:  ``-v -c in`` (its answer is the line -v prints)
+
+        -v does nothing in the other two (applycal.c asks for it once, in the
+        check), so the "Verbose" box that passed it is gone since 4.3.131.
 
         Until 2026-11-21 remove and check passed the .cal too, and applycal
         refused both with "Extra argument" (exit 2): neither mode ever
         worked (issue 217 verification, P1)."""
         args: list[str] = []
-        if verbose or mode == "check":
-            args.append("-v")
         if mode == "remove":
             args.append("-u")
         elif mode == "check":
-            args.append("-c")
+            args += ["-v", "-c"]
         # "apply" is the default (-a), no flag needed, and the only mode
         # that takes the calibration file
         if mode not in ("remove", "check"):

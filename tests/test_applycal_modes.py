@@ -32,16 +32,13 @@ PROFILE = (ROOT / "tests/data/g_basti_et8550_run1_verify"
 CAL, IN, OUT = Path("c.cal"), Path("in.icc"), Path("out.icc")
 
 
-@pytest.mark.parametrize("mode,verbose,want", [
-    ("apply", False, ["c.cal", "in.icc", "out.icc"]),
-    ("apply", True, ["-v", "c.cal", "in.icc", "out.icc"]),
-    ("remove", False, ["-u", "in.icc", "out.icc"]),
-    ("remove", True, ["-v", "-u", "in.icc", "out.icc"]),
-    ("check", False, ["-v", "-c", "in.icc"]),
-    ("check", True, ["-v", "-c", "in.icc"]),
+@pytest.mark.parametrize("mode,want", [
+    ("apply", ["c.cal", "in.icc", "out.icc"]),
+    ("remove", ["-u", "in.icc", "out.icc"]),
+    ("check", ["-v", "-c", "in.icc"]),
 ])
-def test_the_arguments_are_what_applycal_wants(mode, verbose, want):
-    assert ApplycalRunner._build_args(CAL, IN, OUT, mode, verbose) == want
+def test_the_arguments_are_what_applycal_wants(mode, want):
+    assert ApplycalRunner._build_args(CAL, IN, OUT, mode) == want
 
 
 class _Stub:
@@ -64,7 +61,7 @@ def test_a_checks_answer_is_read_from_its_exit_and_its_line(code, lines,
                                                            state):
     r = ApplycalRunner(_Stub(code, lines), None)
     got = []
-    r.run(CAL, IN, OUT, "check", False, lambda _l: None, got.append)
+    r.run(CAL, IN, OUT, "check", lambda _l: None, got.append)
     assert r.check_state == state
     assert got == [OUT if state is not None else None]
 
@@ -103,7 +100,7 @@ def test_all_three_modes_work_with_real_applycal(tmp_path):
     shutil.copy(PROFILE, tmp_path / "in.icc")
     _output_cal(tmp_path / "c.cal")
     a = lambda *x: ApplycalRunner._build_args(  # noqa: E731
-        Path("c.cal"), Path(x[0]), Path(x[1]), x[2], False)
+        Path("c.cal"), Path(x[0]), Path(x[1]), x[2])
     # check, before: no calibration
     code, text = _run(a("in.icc", "-", "check"), tmp_path)
     assert code == 0 and AR._CHECK_NOT_APPLIED in text, text

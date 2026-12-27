@@ -87,7 +87,9 @@ def test_the_help_text_describes_patch_consistency(tab):
     assert "cost is" in body                       # the con of going lower
     assert "more forgiving" in body                # the pro of going higher
     # The facts from the ArgyllCMS doc.
-    assert "1.0 means exactly what the manufacturer set" in body
+    # Knut's sentence said "exactly what the manufacturer set". The threshold is the one built
+    # into ArgyllCMS; the corrected wording was approved by Basti on 2026-12-26.
+    assert "1.0 means exactly the value ArgyllCMS uses by itself" in " ".join(body.split())
     assert "1.5 or 2.0" in body
     assert "laser printers" in body
 

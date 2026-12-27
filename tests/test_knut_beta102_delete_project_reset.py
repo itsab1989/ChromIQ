@@ -242,7 +242,10 @@ def win(qapp, tmp_path_factory):
     (the ArgyllCMS-missing modal and the native title-bar tint); never closed,
     because closeEvent tears down WebEngine and segfaults under offscreen Qt."""
     from ui.main_window import MainWindow
-    MainWindow._apply_title_bar = lambda self, mode: None
+    # Put back afterwards: left on the class it followed the worker into
+    # test_set_appearance_takes_three.py, which reads the method's source.
+    patch = pytest.MonkeyPatch()
+    patch.setattr(MainWindow, "_apply_title_bar", lambda self, mode: None)
     tmp = tmp_path_factory.mktemp("delproj")
     s = AppSettings()
     s._qs = QSettings(str(tmp / "t.ini"), QSettings.Format.IniFormat)
@@ -250,7 +253,9 @@ def win(qapp, tmp_path_factory):
     s.set("restore_last_session", False)
     w = MainWindow(s)
     qapp.processEvents()
-    return w
+    w._apply_title_bar = lambda mode: None    # this window outlives the module
+    yield w
+    patch.undo()
 
 
 def test_his_exact_sequence_leaves_the_app_empty(qapp, win, monkeypatch):

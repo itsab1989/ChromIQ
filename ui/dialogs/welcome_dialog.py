@@ -973,7 +973,7 @@ WORKFLOWS: list[dict] = [
              False,
              ((tr("Why only some strips are re-read"),
                tr("ChromIQ marks just the strips carrying the outlying "
-                  "patches, so you re-read a handful of rows rather than "
+                  "patches, so you re-read a handful of strips rather than "
                   "reprinting and re-measuring the whole chart. On a large "
                   "chart that is the difference between a minute and an "
                   "afternoon.")),)),
@@ -1098,41 +1098,49 @@ WORKFLOWS: list[dict] = [
              False,
              ((tr("If your printer or RIP can apply a calibration itself"),
                tr("Load the “.cal” file there and let it do the work. "
-                  "ChromIQ then prints charts normally and the calibration is "
-                  "already in effect by the time the ink reaches the "
-                  "paper.")),
-              (tr("If it cannot, ChromIQ can bake it into the chart"),
-               tr("Switch “Run type” back to “Profiling” and, on the Create "
-                  "Chart tab, you will find the calibration already filled "
-                  "into two fields: “Apply Calibration File” and “Include "
-                  "Calibration File”. Neither is switched on for you, because "
-                  "which one you want depends on your setup. “Apply” reprints "
-                  "every patch value through the calibration; “Include” only "
-                  "records it in the chart file. They cannot both be used at "
-                  "once.")))),
+                  "ChromIQ then prints charts normally and the calibration "
+                  "is already in effect by the time the ink reaches the "
+                  "paper. In the profiling chart, choose “Embed only (-I)”, "
+                  "or “Include Calibration File” (-I) when ArgyllCMS "
+                  "(printtarg) lays out the chart.")),
+              (tr("If it cannot, or you do not know"),
+               tr("Switch “Run type” back to “Profiling”. On the Create "
+                  "Chart tab, open “Expert Options”. The calibration file is "
+                  "already filled in, but nothing is switched on. Under "
+                  "“Printer calibration”, choose “Apply & embed (-K)”, or "
+                  "“Apply Calibration File” (-K) when ArgyllCMS (printtarg) "
+                  "lays out the chart. The printed chart then already shows "
+                  "the calibrated printer. Use this or the other way, never "
+                  "both.")))),
             (4, tr("Carry on and build your profile exactly as usual. The "
                 "profile you get now describes a calibrated printer, which is "
                 "the point of the whole exercise."),
              False,
              ((tr("Then put the calibration into the profile, or leave it out"),
-               tr("If you chose “Apply Calibration File” (-K) because your "
-                  "printer cannot calibrate itself, click “Apply Calibration” "
-                  "on the Calibration & Profiling tab after the build. The "
-                  "profile does not contain the calibration until you do, and "
-                  "your prints need it: print with the calibrated profile it "
-                  "makes. If you chose “Include Calibration File” (-I) because "
-                  "your printer or RIP applies the calibration itself, leave "
-                  "the profile as it is. Applying the calibration there too "
+               tr("If you chose “Apply & embed” or “Apply Calibration File” "
+                  "(-K) because your printer cannot calibrate itself, click "
+                  "“Apply Calibration” on the Calibration & Profiling tab "
+                  "after the build. The profile does not contain the "
+                  "calibration until you do, and your prints need it: print "
+                  "with the calibrated profile it makes. If you chose “Embed "
+                  "only” or “Include Calibration File” (-I) because your "
+                  "printer or RIP applies the calibration itself, leave the "
+                  "profile as it is. Applying the calibration there too "
                   "would correct the colour twice.")),)),
             (4, tr("From now on, keep the two in step. Build a fresh profile "
-                "whenever you make a new calibration."),
+                "whenever you make a new Initial calibration. After "
+                "Re-calibrate you can keep your profile."),
              False,
-             ((tr("Why an old profile stops being accurate"),
+             ((tr("When an old profile stops being accurate"),
                tr("A profile describes the printer as it was when you "
-                  "measured it. Make a NEW calibration and every profile you "
-                  "built on the old one now describes a printer that no "
-                  "longer behaves that way. Those profiles keep working; they "
-                  "are simply no longer accurate.")),
+                  "measured it. A NEW Initial calibration sets new goals, and "
+                  "every profile you built on the old one is then no longer "
+                  "accurate. Re-calibrate is different: it brings the printer "
+                  "back to the goals of the first calibration, so your "
+                  "profile stays right. It only needs the new file: load it "
+                  "into your printer or RIP if that applies the calibration, "
+                  "or click “Apply Calibration” again and install the new "
+                  "profile it makes.")),
               (tr("What ChromIQ keeps track of for you"),
                tr("Each run records which calibration it was built with. "
                   "Making a new calibration chart never deletes a calibration "
@@ -4044,6 +4052,38 @@ class WelcomeDialog(QDialog):
         right edge, photographed 2026-11-20)."""
         super().showEvent(event)
         self._balance_footer()
+        self._fit_cards()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if self.isVisible():
+            self._fit_cards()
+
+    def _fit_cards(self) -> None:
+        """Where the text of a card is cut at the common height, ALL cards grow
+        to what the fullest one needs, so the rows stay even.
+
+        `required_height` works with the font's own line height. A Japanese
+        line is drawn with another font and is 3 px higher, so a text of five
+        lines lost the last one; Russian was 4 px short (4.3.131). Asked
+        here, of the laid-out labels; where every text is whole at the
+        common height, nothing grows."""
+        grid = self._cards[0].parentWidget().layout()
+        for c in self._cards:
+            c.setFixedHeight(self._tile_h)
+        grid.activate()
+        need = self._tile_h
+        for c in self._cards:
+            c.layout().activate()
+            if all(lb.height() >= lb.heightForWidth(lb.width())
+                   for lb in (c._title, c._subtitle)):
+                continue
+            inside = c.contentsRect()           # the border is not the text's
+            need = max(need, c.layout().minimumHeightForWidth(inside.width())
+                       + c.height() - inside.height())
+        if need > self._tile_h:
+            for c in self._cards:
+                c.setFixedHeight(need)
 
     def _save_current_card_pdf(self) -> None:
         """Write the card on screen to a PDF the user names (#164)."""
@@ -4176,6 +4216,7 @@ class WelcomeDialog(QDialog):
         tile_h = max(190, max(c.required_height(text_w) for c in self._cards))
         for c in self._cards:
             c.setFixedHeight(tile_h)
+        self._tile_h = tile_h
 
         self._menu_scroll = FadeScrollArea(page, surface="dialog")
         self._menu_scroll.setWidget(grid_host)
@@ -4309,6 +4350,10 @@ class WelcomeDialog(QDialog):
         self._current_card_key = key
         self._detail_title.setText(wf["title"])
         self._detail_subtitle.setText(wf["subtitle"])
+        # The page is shown BEFORE it is filled: a scroll area that is hidden
+        # while its rows are built misses the height a wrapped text needs, and
+        # the end of the CMYK+N page could not be reached (4.3.131).
+        self._stack.setCurrentIndex(1)
         # Clear previous step rows
         while self._steps_layout.count():
             item = self._steps_layout.takeAt(0)
@@ -4361,7 +4406,6 @@ class WelcomeDialog(QDialog):
                             self._steps_layout.addWidget(img)
                 self._steps_layout.addStretch(1)
                 self._apply_detail_text_colors()
-                self._stack.setCurrentIndex(1)
                 return
             elif wf.get("kind") == "main_actions":
                 from ui.main_actions import main_actions_html
@@ -4413,7 +4457,6 @@ class WelcomeDialog(QDialog):
                 self._steps_layout.addWidget(row)
         self._steps_layout.addStretch(1)
         self._apply_detail_text_colors()
-        self._stack.setCurrentIndex(1)
 
     # ------------------------------------------------------------------
     def _gs_workflow_diagram_label(self) -> "QWidget | None":

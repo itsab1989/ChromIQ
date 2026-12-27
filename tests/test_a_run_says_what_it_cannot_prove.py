@@ -245,7 +245,9 @@ def test_eight_files_skip_wholesale_without_it():
     # colours under one light (test_4429_wrong_strip_check.py, test_4429_expected_under_one_light.py)
     # 48 in part with 4.3.130 (2026-12-25): the opt-in red's failure in the simulated
     # dual scan against the real helper (test_4430_red_at_once.py)
-    assert len(whole) == 12 and len(partial) == 48, (
+    # 49 in part with 4.3.131 (2026-12-26): the i1Pro 3 Plus's longest strips read to
+    # the end (test_the_i1pro3plus_strips_use_the_long_ruler.py)
+    assert len(whole) == 12 and len(partial) == 49, (
         "the number of files gated on the chart-reading helper has changed "
         f"({len(whole)} wholesale, {len(partial)} in part) -> update the "
         f"header in tests/conftest.py. wholesale={whole} partial={partial}")

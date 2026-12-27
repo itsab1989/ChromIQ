@@ -2330,6 +2330,61 @@ I1PRO_IMP_H_RED_4430 = [
 PATCHES["i1pro_imp.c"] = _fold_dual(PATCHES["i1pro_imp.c"], I1PRO_IMP_C_RED_4430)
 PATCHES["i1pro_imp.h"] = _fold_dual(PATCHES["i1pro_imp.h"], I1PRO_IMP_H_RED_4430)
 
+# ---- 4.3.131: that red is the SHORT RED, with its own time limit (cq_i1pro2_red.h) ----
+I1PRO_IMP_C_RED_4431 = [
+    ("#define CQ_LIGHTS_BLUE_RIGHT 8\t/* 4.3.53: the same on the right, after a right-to-left pass 1 */\n",
+     "#define CQ_LIGHTS_BLUE_RIGHT 8\t/* 4.3.53: the same on the right, after a right-to-left pass 1 */\n"
+     "#define CQ_LIGHTS_RED2_SHORT 9\t/* 4.3.131, opt-in: RED2's red block alone (cq_i1pro2_red.h) */\n"),
+    ("/* Send one of the six sequences. The only place a light request is made. */\n",
+     "/* 4.3.131, the opt-in red at once (cq_i1pro2_red.h, included at the end) */\n"
+     "static const unsigned char *cq_lights_red2_short(int *size);\n"
+     "static int cq_lights_red_over_stream(i1proimp *m);\n"
+     "/* log values: how long the last program's request and its bytes took, in ms (-1: not begun).\n"
+     " * No byte count: icoms_usb_rw (usbio.c) hands back 0 after every time-out. */\n"
+     "int i1pro2_cq_lights_request_ms = -1, i1pro2_cq_lights_data_ms = -1;\n"
+     "\n"
+     "/* Send one of the sequences. The only place a light request is made. */\n"),
+    ("\t\tseq = cq_lights_seq_blue_right; size = (int)sizeof(cq_lights_seq_blue_right);\n",
+     "\t\tseq = cq_lights_seq_blue_right; size = (int)sizeof(cq_lights_seq_blue_right);\n"
+     "\t} else if (which == CQ_LIGHTS_RED2_SHORT) {\n"
+     "\t\tseq = cq_lights_red2_short(&size);\n"),
+    ("\tint2buf(pbuf, size);\n"
+     "\tse = p->icom->usb_control(p->icom,\n"
+     "\t\t               IUSB_ENDPOINT_OUT | IUSB_REQ_TYPE_VENDOR | IUSB_REQ_RECIP_DEVICE,\n"
+     "\t                   0xD6, 0, 0, pbuf, 4, NULL, tout);\n"
+     "\tif (icoms2i1pro_err(se) == I1PRO_OK)\n"
+     "\t\tse = p->icom->usb_write(p->icom, NULL, 0x03, (unsigned char *)seq, size,\n"
+     "\t\t                        &wbytes, tout);\n",
+     "\tint2buf(pbuf, size);\n"
+     "\tt0 = msec_time();\n"
+     "\tse = p->icom->usb_control(p->icom,\n"
+     "\t\t               IUSB_ENDPOINT_OUT | IUSB_REQ_TYPE_VENDOR | IUSB_REQ_RECIP_DEVICE,\n"
+     "\t                   0xD6, 0, 0, pbuf, 4, NULL, tout);\n"
+     "\ti1pro2_cq_lights_request_ms = (int)(msec_time() - t0);\n"
+     "\ti1pro2_cq_lights_data_ms = -1;\n"
+     "\tif (icoms2i1pro_err(se) == I1PRO_OK) {\n"
+     "\t\tt0 = msec_time();\n"
+     "\t\tse = p->icom->usb_write(p->icom, NULL, 0x03, (unsigned char *)seq, size,\n"
+     "\t\t                        &wbytes, tout);\n"
+     "\t\ti1pro2_cq_lights_data_ms = (int)(msec_time() - t0);\n"
+     "\t}\n"),
+    ("\tint wbytes = 0;\n\tint se;\n\n\tif (which == CQ_LIGHTS_WHITE) {\n",
+     "\tint wbytes = 0;\n\tint se;\n\tunsigned int t0;\n\n\tif (which == CQ_LIGHTS_WHITE) {\n"),
+    ("\tif (cq_lights_playing(m)) {\n"
+     "\t\tif (cq_lights_trigger_pending(m))\n"
+     "\t\t\toff = 0;\n",
+     "\tif (cq_lights_playing(m)) {\n"
+     "\t\tif (cq_lights_trigger_pending(m) || cq_lights_red_over_stream(m))\n"
+     "\t\t\toff = 0;\n"),
+]
+I1PRO_IMP_H_RED_4431 = [
+    ("void i1pro2_cq_lights_give_up(void *pp);\t/* 4.3.130: no light request any more in this session */\n",
+     "void i1pro2_cq_lights_give_up(void *pp);\t/* 4.3.130: no light request any more in this session */\n"
+     "extern int i1pro2_cq_lights_request_ms, i1pro2_cq_lights_data_ms;\t/* 4.3.131: for the log; -1 = not begun */\n"),
+]
+PATCHES["i1pro_imp.c"] = _fold_dual(PATCHES["i1pro_imp.c"], I1PRO_IMP_C_RED_4431)
+PATCHES["i1pro_imp.h"] = _fold_dual(PATCHES["i1pro_imp.h"], I1PRO_IMP_H_RED_4431)
+
 # (source-relative, dest-name) — dest flat like the instlib zip
 FILES = []
 
@@ -2640,13 +2695,19 @@ prov.write_text(
     "  and the start-up calibration's wire trace is byte for byte 4.3.58's.\n"
     "\n"
     "- **`i1pro_imp.c`, `i1pro_imp.h`: red at once after a refused first pass,\n"
-    "  opt-in** (ChromIQ 4.3.130, off by default). One `#include\n"
-    "  \"cq_i1pro2_red.h\"` at the end of the file (ChromIQ's own, never written\n"
-    "  by this script) and two prototypes. With `--lights-red-at-once` the helper\n"
-    "  may send RED2, byte for byte as recorded, once in the wait after a refused\n"
-    "  first pass of a hand dual scan, while the ruler stream is open. That place\n"
-    "  was never recorded and has never been tried on an instrument. Without the\n"
-    "  argument neither function is called. No new request, no EEPROM write.\n"
+    "  opt-in** (ChromIQ 4.3.130, off by default; rebuilt for 4.3.131). One\n"
+    "  `#include \"cq_i1pro2_red.h\"` at the end of the file (ChromIQ's own, never\n"
+    "  written by this script), its prototypes, one more branch in the light\n"
+    "  sender, the time of its two steps for the log (request, bytes; no byte\n"
+    "  count, `usbio.c` returns 0 after a time-out), and no \"off\" over the still open ruler\n"
+    "  stream after this red. With `--lights-red-at-once` the helper may send one\n"
+    "  red in the wait after a refused first pass of a hand dual scan, while the\n"
+    "  ruler stream is open. 4.3.130 sent RED2 as recorded there; on a real\n"
+    "  i1Pro 2 that write timed out 3 of 3 times. Since 4.3.131 it is the first\n"
+    "  702 bytes of RED2 with the block count 1 (two red pulses, then dark) and a\n"
+    "  time limit of 0.5 s. This program was never sent to a real instrument.\n"
+    "  Without the argument nothing here is called. No new request, no EEPROM\n"
+    "  write.\n"
     "\n"
     "| patched file | upstream sha256 (first 16) | shipped sha256 (first 16) |\n"
     "|---|---|---|\n" + "\n".join(patched) + "\n\n"

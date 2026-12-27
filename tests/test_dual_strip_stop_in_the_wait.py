@@ -411,7 +411,7 @@ def test_h2_a_ruler_that_did_not_move_logs_no_travel_on_every_run(exe, chart, tm
 
 def test_i_the_build_string_names_the_change():
     ext = (HELPER_SRC / "chromiq_ext.h").read_text(encoding="utf-8")
-    assert '"chromiq-chartread 2026-12-25b ' in ext and "+dual-stop-waits-for-press" in ext
+    assert '"chromiq-chartread 2026-12-26b ' in ext and "+dual-stop-waits-for-press" in ext
     assert "+dual-pace-zeroed" in ext
     data = (ROOT / "native" / "chromiq-chartread").read_bytes()
-    assert b"chromiq-chartread 2026-12-25b " in data and b"dual_press_to_end" in data
+    assert b"chromiq-chartread 2026-12-26b " in data and b"dual_press_to_end" in data

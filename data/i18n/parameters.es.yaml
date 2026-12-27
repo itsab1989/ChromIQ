@@ -4,26 +4,23 @@ parameters:
     "-d":
       name: "Tipo de dispositivo"
       tooltip_title: "Tipo de dispositivo (-d)"
-      tooltip_body: |-
-        Define la combinación de colorantes de tu dispositivo de salida.
+      tooltip_body: |
+        Le dice a ArgyllCMS qué tintas usa tu dispositivo (o qué luz, si es una pantalla). Cada parche, es decir, cada campo de color de la carta, se mezcla a partir de ellas.
 
-        **Los espacios de impresión son sustractivos:** valor de dispositivo
-        0 = blanco (sin tinta), máximo = negro (tinta plena).  Los espacios
-        de vídeo/pantalla son aditivos: valor 0 = negro, máximo = blanco.
+        **Si no estás seguro:** elige Impresión RGB. Es lo correcto para casi todas las impresoras fotográficas de escritorio, también para una con ocho o diez tintas: el controlador de la impresora recibe colores RGB y mezcla las tintas por sí mismo.
 
-        **Elecciones comunes:**
-          • Impresión gris (-d 0) — impresora monocanal en escala de grises
-          • Vídeo gris (-d 1)     — pantalla/monitor monocanal
-          • Impresión RGB (-d 2)  — inyección RGB estándar (predeterminado,
-                                    recomendado)
-          • Vídeo RGB (-d 3)      — pantalla/monitor RGB
-          • CMYK (-d 4)           — inyección de cuatricromía o prensa offset
-          • CMY (-d 5)            — tres colores, sin canal negro separado
+        **Las opciones habituales:**
+        • Impresión RGB (-d2): una impresora a la que envías imágenes RGB, a través de su controlador normal.
+        • CMYK (-d4): una impresora o un RIP (software de impresión especial) al que envías cuatro cantidades de tinta: cian, magenta, amarillo y negro. Fija también un Límite total de tinta (-l), o algunos parches recibirán hasta un 400 % de tinta.
+        • CMY (-d5): tres tintas, sin un negro aparte.
+        • Impresión gris (-d0): un solo canal de gris.
+        • Vídeo gris y Vídeo RGB (-d1, -d3): pantallas y proyectores, no impresoras.
 
-        Las opciones 6–15 son para inyecciones multicanal especiales con
-        tintas adicionales (cian/magenta claro, naranja, verde, violeta,
-        etc.).  Usa -D (expertos) para afinar el conjunto de colorantes si
-        hace falta.
+        **Las listas de tintas más largas** son para una impresora o un RIP que te deja controlar tú mismo cada tinta adicional, como naranja, verde o cian claro. ArgyllCMS puede crear y medir cartas así, pero solo crea perfiles de impresora para RGB, CMY y CMYK. Para más de cuatro tintas necesitas además "Motor de perfiles ChromIQ (beta)" en Preferencias > Beta.
+
+        **Qué significan los números:** en RGB, 0/0/0 es negro y los valores máximos son el blanco del papel. En CMYK, CMY, impresión gris y las listas de tintas es al revés: 0 es el papel sin tinta, y los valores máximos son tinta plena.
+
+        **Si eliges mal,** la carta no se puede imprimir como estaba previsto y su perfil no sirve. Entonces tienes que crear e imprimir una carta nueva.
       labels:
         - "Impresión gris"
         - "Vídeo gris"
@@ -44,20 +41,16 @@ parameters:
     "-D":
       name: "Colorante +/−"
       tooltip_title: "Añadir/quitar colorante (-D)"
-      tooltip_body: |-
-        Modifica el conjunto de colorantes fijado por el Tipo de dispositivo
-        (-d) añadiendo o quitando un colorante concreto.  Si el colorante
-        elegido ya está en el conjunto se quita; si falta, se añade.
+      tooltip_body: |
+        Añade una tinta al conjunto elegido en Tipo de dispositivo (-d), o la quita: una tinta que ya está en el conjunto se quita, y una que no está se añade.
 
-        **Usos típicos:**
-          • Añadir naranja (-D 5) al CMYK estándar para gama extendida
-          • Añadir cian claro (-D 11) / magenta claro (-D 12) al CMYK
-            para degradados más suaves en las luces
+        **Si no estás seguro:** déjalo desactivado. Con Impresión RGB no lo necesitas nunca.
 
-        Activa varias posiciones para apilar colorantes adicionales (cada
-        posición activada revela la siguiente, hasta 11 cambios en total).
+        **Cuándo lo necesitas:** solo si tu impresora o tu RIP (software de impresión especial) te deja controlar tú mismo cada tinta, y ninguna entrada de la lista Tipo de dispositivo tiene exactamente tus tintas. Un ejemplo es CMYK solo con naranja: elige CMYK, y después Naranja aquí.
 
-        Déjalo desactivado para los tipos de dispositivo estándar 0–5.
+        Cada colorante que activas abre una línea más, hasta 11 en total.
+
+        **No lo uses con Impresión RGB.** Una impresora RGB oculta sus tintas detrás del controlador, así que no hay nada que añadir, y ArgyllCMS se detiene entonces con un error en lugar de crear una carta.
       labels:
         - "Aditivo"
         - "Cian"
@@ -82,432 +75,287 @@ parameters:
     "-f":
       name: "Número total de parches"
       tooltip_title: "Número total de parches (-f)"
-      tooltip_body: |-
-        Fija el número total de parches de color.  Más parches = perfil más
-        preciso, pero más tiempo de impresión y medición.
-        Rangos típicos para inyección RGB:
-          • Prueba rápida: 400–600
-          • Estándar:      800–1200
-          • Alta calidad:  1500–2000
-          • Altísima:      2500–3000
+      tooltip_body: |
+        Cuántos parches (campos de color) contiene la carta entera. Más parches describen tu impresora con más detalle, pero gastan más papel, más tinta y más tiempo de medición.
 
-        **Auto (junto al campo numérico):** si está marcado, el número de
-        parches se calcula en tiempo real a partir del papel, instrumento,
-        double density, borde izquierdo, escala de parche, margen y el
-        campo Páginas de la sección printtarg — eligiendo el valor más
-        grande que llena exactamente ese número de hojas sin huecos.  El
-        campo queda desactivado mientras Auto está activo y muestra la
-        estimación actual.  Para maquetaciones personalizadas (escala de
-        parche o margen no predeterminados) Auto hace una breve búsqueda
-        binaria con targen — el valor puede tardar un segundo en
-        actualizarse.
+        **Si no estás seguro:** deja marcado "Automático" y elige el número de páginas.
 
-        En modo guiado se calcula automáticamente con la base de datos de
-        parches-por-página × el número de páginas elegido.
-        En modo guiado pon 0 para el cálculo automático.
+        **Automático (casilla junto al número):** ChromIQ calcula el mayor número de parches que cabe en las páginas que has pedido, con tu papel, tu instrumento y tu diseño. El número está entonces en gris y muestra el resultado actual. Con un margen o un tamaño de parche poco habituales puede tardar un momento, porque ChromIQ tiene que probarlo.
+
+        **Nuestra propuesta para una impresora fotográfica RGB:**
+        • de 400 a 600: un primer perfil rápido
+        • de 800 a 1200: un buen perfil para el día a día
+        • de 1500 a 3000: para trabajos exigentes, o una impresora difícil de perfilar
+
+        ArgyllCMS da cifras parecidas para impresoras de inyección de tinta: unos cientos para una primera prueba, de 500 a 1000 para un perfil medio, 3000 o más para el mejor.
+
+        **Si eliges demasiado pocos,** el perfil sigue funcionando y solo es menos exacto. Medir con cuidado importa tanto como un número alto.
+
+        **Qué se cuenta:** el total incluye los parches blancos, negros, grises y de canal único y las rejillas que se fijan más abajo. ArgyllCMS llena el resto con colores repartidos por toda la gama. Si los parches que pides más abajo ya son más que este número, la carta se hace mayor que el total. Con 0, la carta contiene solo esos parches, y ningún color repartido.
     "-e":
       name: "Parches blancos"
       tooltip_title: "Parches blancos (-e)"
-      tooltip_body: |-
-        Cuántos parches de blanco puro de papel añadir a la carta. El
-        instrumento los mide para aprender exactamente cuán blanco es tu
-        papel — anclando el extremo claro del perfil. 4 es un buen valor
-        predeterminado; los papeles muy brillantes pueden beneficiarse de
-        algún parche más.
+      tooltip_body: |
+        Cuántos parches de papel sin imprimir contiene la carta. Le dicen al perfil lo claro que es tu papel y qué color tiene. Todos los demás colores se valoran en relación con ese blanco.
 
-        **Auto (casilla):**
-        Activa "Auto" y ChromIQ elige el número por ti, según cuántos
-        parches contiene toda la carta — una carta pequeña de una página
-        recibe pocos parches blancos y una grande de varias páginas más,
-        sin que tengas que pensarlo.
+        **Si no estás seguro:** deja marcado Automático. ChromIQ usa entonces de 2 a 8 parches, según el tamaño de la carta.
 
-        Cómo se calcula el número Auto:
-          • Una carta de unos 560 parches recibe 4 parches blancos.
-          • Cada vez que la carta aproximadamente se duplica, el número
-            crece un 50 % (4 → 6 → 8 …).
-          • Nunca supera 8 (más solo desperdicia espacio) y nunca baja
-            de 2.
+        **Si lo fijas a mano:** desactiva primero Automático. 4 es un buen número para la mayoría de las cartas. Varios son mejor que uno, porque un solo parche sucio hace entonces menos daño.
 
-        Con Auto activo el campo queda desactivado y muestra "Auto".
-        Desactívalo en cualquier momento para escribir tu propio número.
+        **No pongas 0** en una carta con la que quieras crear un perfil. El blanco de tu papel se mide entonces una sola vez o ninguna, y todos los colores del perfil pueden salir un poco mal.
+
+        Forman parte del número total de parches, no se suman a él. Cómo crece Automático con la carta se ajusta en "Referencia de rampa de grises", en Preferencias.
     "-B":
       name: "Parches negros"
       tooltip_title: "Parches negros (-B)"
-      tooltip_body: |-
-        Cuántos parches a tinta máxima (negro del dispositivo) añadir a la
-        carta. El instrumento los mide para aprender el tono más oscuro que
-        la impresora puede producir — anclando el extremo oscuro del
-        perfil. 4 es un buen predeterminado para impresoras RGB.
+      tooltip_body: |
+        Cuántos parches del color más oscuro contiene la carta. Le dicen al perfil lo oscuro que puede imprimir tu impresora en este papel.
 
-        **Auto (casilla):**
-        Activa "Auto" y ChromIQ elige el número por ti, según cuántos
-        parches contiene toda la carta — una carta pequeña recibe pocos
-        parches negros, una grande más.
+        **Si no estás seguro:** deja marcado Automático. ChromIQ usa entonces de 2 a 8 parches, según el tamaño de la carta.
 
-        Cómo se calcula el número Auto:
-          • Una carta de unos 560 parches recibe 4 parches negros.
-          • Cada vez que la carta aproximadamente se duplica, el número
-            crece un 50 % (4 → 6 → 8 …).
-          • Nunca supera 8 y nunca baja de 2.
+        **Con CMYK o más tintas, fija primero un Límite total de tinta (-l).** Este parche son todas las tintas juntas. Sin un límite recibe hasta un 400 % de tinta, más de lo que admite la mayoría de los papeles: puede correrse, emborronarse y ensuciar la impresora.
 
-        Con Auto activo el campo queda desactivado y muestra "Auto".
-        Desactívalo en cualquier momento para escribir tu propio número.
+        **Si lo fijas a mano:** desactiva primero Automático. 4 es un buen número para una impresora RGB. Varios son mejor que uno, porque una sola lectura mala hace entonces menos daño. Con 0 o 1, los tonos más oscuros del perfil pueden ser menos exactos.
+
+        Forman parte del número total de parches, no se suman a él. Cómo crece Automático con la carta se ajusta en "Referencia de rampa de grises", en Preferencias.
     "-g":
       name: "Pasos del eje gris"
       tooltip_title: "Pasos del eje gris (-g)"
-      tooltip_body: |-
-        Parches grises neutros extra repartidos uniformemente del blanco al
-        negro. Ayudan al perfil a reproducir los grises de forma limpia,
-        sin dominantes de color — importante para fotos en blanco y negro
-        y tonos neutros. Guía aproximada si lo fijas a mano: 0 para un
-        perfil rápido, 50–100 para uno estándar, 128+ para alta calidad.
+      tooltip_body: |
+        Una fila de parches de negro a blanco en pasos iguales, cada uno con valores iguales de rojo, verde y azul. Ayuda al perfil a imprimir los grises sin dominante de color (un ligero tinte), que es lo primero que se nota en las fotos en blanco y negro.
 
-        **Auto (casilla):**
-        Activa "Auto" y ChromIQ elige el número por ti, en proporción a
-        cuántos parches contiene toda la carta — una carta más grande
-        recibe una rampa de grises más larga y fina.
+        **Si no estás seguro:** deja marcado Automático. ChromIQ usa entonces de 8 a 128 pasos, según el tamaño de la carta; una carta de unos 560 parches recibe 32.
 
-        Cómo se calcula el número Auto:
-          • Una carta de unos 560 parches recibe 32 pasos de gris.
-          • Cada vez que la carta aproximadamente se duplica, los pasos
-            también se duplican (32 → 64 → 128).
-          • Nunca supera 128 y nunca baja de 8.
+        **Si lo fijas a mano:** desactiva primero Automático. Como propuesta, de 16 a 32 pasos van bien para una carta de una página, y de 32 a 64 para una mayor. 0 omite la fila.
 
-        Con Auto activo el campo queda desactivado y muestra "Auto".
-        Desactívalo en cualquier momento para escribir tu propio número.
+        **Un número equivocado hace poco daño.** Los pasos forman parte del número total de parches: una fila muy larga deja menos parches para los colores, y una muy corta hace los grises un poco menos seguros.
 
-        (El modo guiado lo fija siempre automáticamente con la misma
-        lógica.)
+        **Conviene saber:** los valores iguales pocas veces se imprimen como un gris perfectamente neutro. Si ya tienes un perfil para este papel, Pasos del eje neutro (-n) coloca los pasos donde tu impresora imprime de verdad en neutro.
+
+        Cómo crece Automático con la carta se ajusta en "Referencia de rampa de grises", en Preferencias.
     "-G":
       name: "Optimización precisa (lenta)"
       tooltip_title: "Optimización precisa (-G)"
-      tooltip_body: |-
-        Hace que targen dedique tiempo extra a colocar los parches de la
-        forma más uniforme posible sobre la gama de tu impresora. El
-        conjunto de parches es del mismo tipo (OFPS — Optimised Farthest
-        Point Sampling, la distribución predeterminada) en ambos casos;
-        esto solo cambia del modo "rápido" al "preciso".
+      tooltip_body: |
+        Deja que ArgyllCMS se tome más tiempo para repartir los parches de color de manera uniforme por todos los colores que puede producir la impresora. El método sigue siendo el mismo (OFPS, la Distribución de parches estándar); solo se calcula con más cuidado.
 
-        Recomendado ACTIVADO para toda carta que vayas a imprimir y medir
-        de verdad: unos segundos extra de cálculo al generar dan un perfil
-        mediblemente mejor.
+        **Si no estás seguro:** déjalo activado. En una carta de una o dos páginas no suele costar más que unos segundos.
 
-        Desactívalo solo si estás iterando rápido sobre los ajustes de la
-        carta y la calidad absoluta de los parches no te importa (p. ej.
-        pruebas de maquetación antes de la carta definitiva).
+        **Cuándo desactivarlo:** cuando una carta tarda demasiado en crearse. Puede ocurrir con muchísimos parches, o con un Perfil de preacondicionamiento (-c) irregular. Si tarda muchísimo, ChromIQ te pregunta si quieres seguir esperando, usar una manera más rápida de colocar los parches o cancelar.
 
-        No tiene efecto cuando "Distribución de parches" está en algo
-        distinto de OFPS — las distribuciones alternativas (aleatoria,
-        cuasialeatoria, retícula BCC, …) ignoran esta opción.
+        Desactivado, la carta sigue siendo buena; sus parches solo están repartidos de forma un poco menos uniforme.
+
+        No tiene efecto si eliges otro método en Distribución de parches.
     "-s":
       name: "Pasos de canal único"
       tooltip_title: "Pasos de canal único (-s)"
-      tooltip_body: |-
-        Añade parches extra en rampa por canal individual (R, G, B por
-        separado). Útil para caracterizar el comportamiento de cada tinta.
-        Típico: 0 para rápido, 20–50 para estándar, 50–100 para alto.
+      tooltip_body: |
+        Añade una fila de pasos para cada canal de color por separado. Un canal es uno de los colores que recibe tu impresora: rojo, verde y azul, o cada tinta.
+
+        **Si no estás seguro:** déjalo como está. Para un perfil normal es 0. Cuando el "Tipo de ejecución", encima de las pestañas, es Calibración, ChromIQ lo pone en 20 por sí mismo.
+
+        **Qué obtienes:** con Impresión RGB, cada fila va del blanco del papel a un color puro y pleno: a cian, a magenta y a amarillo. Con CMYK, cada tinta tiene su propia fila, del papel sin tinta a la tinta plena.
+
+        **Cuándo lo usarías:** para una carta de calibración, que se compone precisamente de estas filas, o para observar cada canal por separado. Para una calibración más fina, ArgyllCMS sugiere 50 pasos o más. En una carta normal, los parches repartidos uniformemente describen también estos colores.
+
+        **Cuidado con el número:** vale para cada canal. 20 pasos son unos 60 parches con RGB y unos 80 con CMYK. Forman parte del número total de parches. Si pones demasiados, no se estropea nada, pero quedan menos parches para los demás colores.
     "-c":
       name: "Perfil precondicion."
       tooltip_title: "Perfil de preacondicionamiento (-c)"
-      tooltip_body: |-
-        Un perfil ICC existente para esta combinación de impresora/papel,
-        usado para preacondicionar la distribución de parches en el espacio
-        perceptual.  Usar aquí un perfil anterior produce parches
-        repartidos más uniformemente por la gama de salida, con mayor
-        precisión en una segunda pasada de perfilado.
-        Déjalo vacío para un primer perfil.
+      tooltip_body: |
+        Te permite crear una segunda carta mejor con ayuda de un perfil que ya tienes. ArgyllCMS pregunta a ese perfil cómo son los colores de la impresora, y coloca los parches nuevos de manera uniforme para el ojo, en lugar de uniforme en los números RGB.
+
+        **Si no estás seguro:** déjalo vacío. Es lo correcto para un primer perfil: ArgyllCMS reparte entonces los parches con una idea general de cómo se comportan las impresoras.
+
+        **Cuándo usarlo:** cuando tienes un primer perfil para esta impresora y este papel, y quieres refinarlo con una carta nueva. También ayuda un perfil para un papel parecido en la misma impresora. Con un perfil que no corresponde, la carta sigue funcionando, pero sus parches no están donde más ayudan.
+
+        **Junto con otras opciones:**
+        • Funciona con todas las opciones de Distribución de parches, excepto las que dicen "dispositivo".
+        • Pasos del eje neutro (-n) necesita este perfil.
+        • En CMYK, el límite de tinta se toma de este perfil si no fijas tú mismo el Límite total de tinta (-l).
+
+        **Si la carta tarda muchísimo en crearse,** puede que el perfil sea irregular, por ejemplo porque se creó con pocos parches o con parches mal leídos. Prueba entonces, en Distribución de parches, la opción "Cuasialeatoria" que dice "perceptual" (-Q), o crea la carta sin perfil.
     "-C":
       name: "Anulación de calibración"
       tooltip_title: "Anulación de calibración (-C)"
-      tooltip_body: |-
-        Archivo .cal opcional cuyas curvas de calibración se aplican en la
-        estimación del límite de tinta para la generación de parches.
-        Sustituye a cualquier .cal incrustado en el .ti3 del perfil ICC de
-        una pasada de perfilado anterior.
+      tooltip_body: |
+        Se refiere únicamente al límite de tinta, y solo si usas un Perfil de preacondicionamiento (-c).
 
-        Úsalo cuando tienes una calibración del dispositivo validada
-        (p. ej. de printcal/applycal) y quieres que targen la tenga en
-        cuenta al calcular cuántos parches hacen falta en la zona de
-        sombras.
+        **Si no estás seguro:** déjalo vacío. Solo lo necesitas si se cumplen las tres cosas: imprimes con CMYK o más tintas, usas un Perfil de preacondicionamiento, y has hecho una calibración nueva desde que se creó ese perfil.
 
-        Escribe "none" en el campo (sin comillas) para impedir
-        explícitamente el uso de cualquier .cal, aunque esté incrustado en
-        el .ti3.
+        **Qué hace:** ArgyllCMS calcula a partir de ese perfil cuánta tinta admite el papel. Si la impresora estaba calibrada, su archivo de calibración (.cal) entra en ese cálculo. Aquí indicas el archivo más nuevo que se debe usar en lugar del guardado en el perfil. Para no usar ninguna calibración, escribe "none" (sin las comillas).
 
-        Déjalo vacío en la mayoría de los flujos — solo hace falta cuando
-        gestionas una curva de calibración separada, independiente del
-        perfil.
+        **Si indicas el archivo equivocado,** puede que la carta se cree con demasiada tinta o con demasiado poca. Fija tú mismo el Límite total de tinta (-l) si quieres ir sobre seguro.
+
+        No cambia los colores de la carta. Para eso está "Aplicar archivo .cal" (-K).
     "-n":
       name: "Pasos del eje neutro"
       tooltip_title: "Pasos del eje neutro (-n)"
-      tooltip_body: |-
-        Añade parches en cuña extra a lo largo del eje neutro
-        perceptualmente verdadero de tu impresora + papel, tal como lo
-        define el perfil de preacondicionamiento cargado mediante -c.
+      tooltip_body: |
+        Añade una fila de parches que tu impresora debería imprimir como gris realmente neutro, de claro a oscuro. ArgyllCMS pregunta al Perfil de preacondicionamiento (-c) qué valores RGB hacen falta para ello, así que esta opción solo está disponible cuando has elegido uno.
 
-        Diferencia con -g (pasos del eje gris):
-          • -g recorre valores RGB del dispositivo (R = G = B): 0/0/0,
-            32/32/32, 64/64/64 … Asume que valores iguales imprimen un
-            gris neutro — cierto solo en una impresora perfectamente
-            linealizada.  En una impresora real la "rampa de grises del
-            dispositivo" suele tener una dominante.
-          • -n le pregunta al perfil indicado: "¿qué valores RGB necesita
-            de verdad ESTA impresora para reproducir un parche L*a*b*
-            neutro (a* = b* = 0) en cada paso de luminosidad?"  Esos
-            valores RGB (típicamente no iguales) se añaden como parches.
+        **Si no estás seguro:** déjalo desactivado, y usa Pasos del eje gris (-g).
 
-        Diferencia con -N (énfasis del eje neutro):
-          • -N es una perilla 0–1 que inclina la distribución OFPS
-            existente hacia la zona neutra.  No añade pasos con nombre.
-          • -n añade parches neutros explícitos, derivados del perfil,
-            además de lo que el resto de la distribución produce.
+        **Cuándo usarlo:** cuando refinas un perfil que ya tienes y te importan unos grises limpios, por ejemplo para impresiones en blanco y negro. Como propuesta, usa 32 pasos, o 64 si los grises neutros son lo que más te importa.
 
-        **Cuándo usarlo:**
-          • Ya tienes un perfil ICC de primera pasada para este papel y
-            estás creando una carta de refinado.  Carga ese perfil en
-            Perfil de preacondicionamiento (-c) y pon -n en 32–64 para
-            caracterizar densamente el eje neutro correcto.
-          • Para una primera carta sin -c, déjalo a 0 — sin perfil de
-            preacondicionamiento no existe un eje neutro "verdadero" que
-            muestrear, y -g ya cubre la rampa en el espacio del
-            dispositivo.
+        **Un número equivocado hace poco daño.** Los pasos forman parte del número total de parches, así que una fila larga solo quita sitio a los demás colores.
 
-        **Valores de refinado típicos:** 32 para trabajo normal, 64 para
-        bellas artes / pruebas de color donde la neutralidad es crítica.
-
-        Requiere que -c esté definido; si no, no tiene efecto.
+        **En qué se diferencia de sus dos vecinos:**
+        • Pasos del eje gris (-g) usa valores iguales, como 64/64/64. La mayoría de las impresoras les dan un ligero tinte.
+        • Pasos del eje neutro (-n) usa los valores que, según tu perfil, son neutros. Suelen ser un poco desiguales.
+        • Énfasis del eje neutro (-N) no añade ninguna fila. Solo acerca al gris algunos de los parches repartidos uniformemente.
     "-N":
       name: "Énfasis del eje neutro"
       tooltip_title: "Énfasis del eje neutro (-N)"
-      tooltip_body: |-
-        Controla cuánto se agrupan los parches cerca del eje neutro.
-        0.0 = sin énfasis, 1.0 = máxima agrupación sobre el gris.
-        El predeterminado 0.5 va bien para la mayoría de impresoras.
+      tooltip_body: |
+        Acerca algunos de los parches repartidos uniformemente al gris neutro, que es donde el ojo más nota un ligero tinte. La carta no crece; los colores más vivos reciben unos pocos parches menos.
+
+        **Si no estás seguro:** déjalo sin marcar. Eso no significa "ninguno": ArgyllCMS usa entonces su valor normal, 0,5.
+
+        **Si lo marcas:** 0,0 no mueve ningún parche, 1,0 mueve el máximo. Un valor equivocado hace poco daño: los parches solo se reparten de forma un poco distinta.
+
+        **Cuándo funciona** depende de Distribución de parches:
+        • Con OFPS, el estándar, apenas ves algún cambio si no usas también un Perfil de preacondicionamiento (-c).
+        • Las distribuciones que dicen "perceptual" lo siguen en cualquier caso.
+        • Las que dicen "dispositivo" lo ignoran.
+
+        Para añadir en su lugar una fila fija de parches grises, usa Pasos del eje gris (-g) o, con un perfil, Pasos del eje neutro (-n).
     "-V":
       name: "Énfasis zonas oscuras"
       tooltip_title: "Énfasis en zonas oscuras (-V)"
-      tooltip_body: |-
-        Añade parches extra en las zonas oscuras (sombras) de la gama.
-        1.0 = sin énfasis (predeterminado).  Súbelo a 2.0–3.0 para
-        impresoras con comportamiento complejo en sombras (p. ej. papeles
-        mates de bellas artes).
+      tooltip_body: |
+        Coloca los parches más juntos en los colores oscuros y más separados en los claros. El número de parches sigue siendo el mismo: lo que ganan las sombras lo pierden los colores claros.
+
+        **Si no estás seguro:** déjalo desactivado (1,0 significa sin énfasis). Está hecho sobre todo para pantallas y proyectores que muestran películas en una sala oscura. Para eso, ArgyllCMS sugiere empezar con 1,5 a 2,0.
+
+        **Para una impresora no lo recomendamos.** Si tus sombras necesitan más cuidado, crea una carta con más parches. Aquí tienes dos cosas en contra:
+        • Con OFPS, la Distribución de parches estándar, los parches repartidos uniformemente solo siguen este ajuste si usas también un Perfil de preacondicionamiento (-c).
+        • La fila de grises, las filas de canal único y las rejillas sí lo siguen, pero se amontonan en el extremo claro y no en las sombras.
+
+        **Si aun así lo pruebas,** el perfil sigue funcionando, pero puede ser menos exacto en los colores claros. El ajuste cambia solo la carta; nada de él pasa al perfil.
     "-l":
       name: "Límite total de tinta (%)"
       tooltip_title: "Límite total de tinta (-l)"
-      tooltip_body: |-
-        La cantidad máxima total de tinta que la impresora puede depositar
-        en el papel, en porcentaje. 100 % = una capa completa, 200 % = dos
-        capas completas (p. ej. 100C + 100K), y así sucesivamente.
+      tooltip_body: |
+        La cantidad máxima de tinta que ArgyllCMS puede poner en un parche, sumadas todas las tintas. Cian y negro al 100 % cada uno suman un 200 %; un CMYK pleno sería un 400 %.
 
-        Por qué importa (sobre todo para CMYK / CMYK+N):
-        Sin límite, targen genera alegremente parches como 100C + 100M +
-        100Y + 100K = 400 %. Tanta tinta húmeda puede encharcarse, secar
-        lento, manchar o incluso deformar el papel — y el perfil creado
-        con esos parches predice colores que la impresora en realidad no
-        puede producir.
+        **Con Impresión RGB, déjalo desactivado.** El controlador limita la tinta por sí mismo. En RGB, el blanco del papel cuenta como un 300 %, así que un límite menor aquí vuelve grises los parches blancos de la carta y el perfil se estropea.
 
-        **Cómo elegir un valor:**
-          • Mayoría de inyecciones CMYK:        260 – 320 %
-          • Papeles estucados / brillantes:     320 – 360 %
-          • Papel prensa, baja calidad:         220 – 260 %
-          • Gama extendida (CMYKOGV):           400 – 500 %  (más tintas
-                                                comparten el presupuesto)
+        **Con CMYK o más tintas, fíjalo.** Sin un límite, algunos parches reciben hasta un 400 % de tinta, más de lo que admite la mayoría de los papeles. Demasiada tinta seca despacio, se emborrona, se corre u ondula el papel, y esos parches dan además malas mediciones.
 
-        En caso de duda: consulta la documentación de la impresora o las
-        guías del perfil del papel, o mídelo: imprime una pequeña cuña de
-        prueba del límite de tinta y elige el valor más alto que seca
-        limpio sin emborronar.
+        **Cómo encontrar el valor:** mira en la documentación de tu impresora, tu papel o tu RIP (software de impresión especial). Si no dice nada, imprime una hoja de prueba con cantidades crecientes de tinta y toma la más alta que seque limpiamente. Varía mucho de un papel a otro.
 
-        **Para flujos RGB:** normalmente déjalo desactivado — las inyecciones
-        RGB gestionan el límite de tinta internamente, así que targen no
-        necesita repartir presupuesto entre canales.
+        Fija exactamente la cantidad máxima de tinta que quieres en tus impresiones. ChromIQ usa el mismo número para el perfil terminado. (ArgyllCMS aconseja para la carta un límite un 10 % más alto que el del perfil, pero ChromIQ no tiene por ahora un ajuste separado para eso.)
 
-        Marca la casilla para activarlo.
+        **Conviene saber:** si usas un Perfil de preacondicionamiento (-c) y no fijas nada aquí, ArgyllCMS toma el límite de ese perfil y le suma un 10 %. Ese número más alto pasa después también a tu nuevo perfil, y vuelve a crecer cada vez que refinas. Con CMYK o más tintas, fija aquí tú mismo el límite.
     "__targen_distribution__":
       name: "Distribución de parches"
       tooltip_title: "Distribución de parches (-t / -r / -R / -q / -Q / -i / -I)"
-      tooltip_body: |-
-        Cómo decide targen dónde colocar cada parche de color dentro de la
-        gama de la impresora. Los distintos algoritmos ofrecen compromisos
-        diferentes entre cobertura, uniformidad y velocidad.
+      tooltip_body: |
+        Después de los parches blancos, negros, grises y demás parches fijos, ArgyllCMS llena el resto de la carta con colores de toda la gama. Aquí eliges cómo los coloca. Los parches fijos no cambian.
 
-        Elige UNO. Se excluyen mutuamente — seleccionar uno sustituye por
-        completo la colocación OFPS predeterminada.
+        **Si no estás seguro:** quédate con OFPS. Los otros métodos son sobre todo para cuando OFPS tarda demasiado, y para experimentos. **Ninguna opción estropea la carta:** con un método menos uniforme, el perfil solo es un poco menos exacto.
 
-        **OFPS (predeterminado, recomendado):**
-        Optimised Farthest Point Sampling. Coloca iterativamente cada
-        nuevo parche lo más lejos posible de todos los existentes — la
-        cobertura más uniforme de todos los algoritmos listados aquí. Más
-        lento que las alternativas, pero la referencia en calidad de
-        perfil. Combínalo con "Optimización precisa (-G)" para el mejor
-        resultado.
+        **Dos palabras que vas a encontrar:** "dispositivo" significa repartido uniformemente en números RGB o de tinta. "Perceptual" significa repartido uniformemente para el ojo; funciona mejor con un Perfil de preacondicionamiento (-c), y sin él ArgyllCMS usa una idea general de una impresora.
 
-        **Incremental Far Point (-t):**
-        Un método de punto más lejano más simple. Más rápido que OFPS,
-        algo menos uniforme. Úsalo cuando OFPS sea demasiado lento con
-        números de parches muy altos y aceptes una pequeña pérdida de
-        calidad.
+        **OFPS (punto más lejano optimizado):** mueve los parches hasta que cada uno está lo más lejos posible de sus vecinos. Es lo que deja menos huecos. "Optimización precisa" funciona solo con este método.
 
-        **Aleatoria — espacio del dispositivo (-r):**
-        Parches uniformemente aleatorios en los valores brutos del
-        dispositivo (p. ej. RGB). Lo más rápido posible, pero la cobertura
-        en color *percibido* es desigual — desperdicia parches en zonas
-        que el ojo apenas distingue.
+        **Incremental Far Point (-t):** añade un parche tras otro, siempre en el hueco más grande. Un poco menos uniforme. ArgyllCMS lo usa por sí mismo con más de cuatro tintas.
 
-        **Aleatoria — espacio perceptual (-R):**
-        Uniformemente aleatoria en color percibido (Lab). Mejor que -r si
-        tiene que ser aleatoria, porque los parches se reparten
-        uniformemente según lo que el ojo ve. Aun así menos óptima que
-        OFPS a igual número.
+        **Aleatoria (-r, -R):** elige los colores al azar. Algunos quedan muy juntos y quedan algunos huecos, así que una carta aleatoria necesita más parches para el mismo resultado.
 
-        **Cuasialeatoria de relleno (-q / -Q):**
-        Secuencias de baja discrepancia (tipo Sobol) que llenan el espacio
-        más uniformemente que el azar puro, sin el coste iterativo de
-        OFPS. -q en espacio del dispositivo, -Q en espacio perceptual. Un
-        buen compromiso cuando OFPS es demasiado lento.
+        **Cuasialeatoria (-q, -Q):** sigue una serie de números que evita las aglomeraciones y los huecos grandes. Es muy rápida. Con -Q es una buena salida cuando OFPS tarda demasiado con un Perfil de preacondicionamiento.
 
-        **Retícula cúbica centrada en el cuerpo (-i / -I):**
-        Una retícula regular fija (cada parche rodeado de 8 vecinos en un
-        patrón cúbico). Determinista y muy uniforme, pero rígida — solo
-        ciertos números de parches encajan en la retícula. -i en espacio
-        del dispositivo, -I en espacio perceptual.
-
-        La mayoría de los usuarios deberían dejarlo en OFPS.
+        **Retícula BCC (-i, -I):** una rejilla regular con un punto más en el centro de cada celda. Muy uniforme y rápida; el número de parches puede diferir en unos pocos del que has pedido.
       labels:
-        - "OFPS — optimizado (recomendado)"
+        - "OFPS: optimizado (recomendado)"
         - "Incremental Far Point (-t)"
-        - "Aleatoria — dispositivo (-r)"
-        - "Aleatoria — perceptual (-R)"
-        - "Cuasialeatoria — dispositivo (-q)"
-        - "Cuasialeatoria — perceptual (-Q)"
-        - "Retícula BCC — dispositivo (-i)"
-        - "Retícula BCC — perceptual (-I)"
+        - "Aleatoria: dispositivo (-r)"
+        - "Aleatoria: perceptual (-R)"
+        - "Cuasialeatoria: dispositivo (-q)"
+        - "Cuasialeatoria: perceptual (-Q)"
+        - "Retícula BCC: dispositivo (-i)"
+        - "Retícula BCC: perceptual (-I)"
     "-A":
       name: "Adaptación OFPS"
       tooltip_title: "Adaptación OFPS (-A)"
-      tooltip_body: |-
-        Cuánto dobla OFPS su regla de cobertura uniforme para seguir la
-        forma de un perfil de preacondicionamiento (-c). Solo es relevante
-        cuando OFPS es la distribución elegida Y hay un perfil -c
-        definido.
+      tooltip_body: |
+        Pertenece a OFPS, la manera estándar de repartir los parches por todos los colores (consulta Distribución de parches). Decide qué significa "repartido uniformemente": 0,0 es repartido uniformemente en los números RGB o de tinta, 1,0 es repartido uniformemente para el ojo.
 
-        0.0 = ignora el perfil por completo — pura cobertura uniforme en
-              el espacio del dispositivo, como si -c no existiera.
-        1.0 = sigue el perfil por completo — concentra los parches donde
-              el perfil dice que la gama de la impresora es interesante
-              (es decir, la forma del espacio de color real).
+        **Si no estás seguro:** déjalo desactivado. ArgyllCMS elige entonces él mismo un buen valor, más alto si usas un Perfil de preacondicionamiento (-c).
 
-        El predeterminado de targen es 0.10 (suave) para una primera
-        pasada y 1.0 cuando -c está definido; ChromIQ lo deja en 0.10
-        salvo que lo cambies explícitamente — así no hay cambios de
-        comportamiento por sorpresa.
+        **Cuándo lo cambiarías:** si una carta con un Perfil de preacondicionamiento tarda muchísimo o no termina. Prueba 0,5, y después 0,0. La carta se crea entonces con más facilidad, pero aprovecha menos de lo que sabe el perfil. Con CMYK, ArgyllCMS no baja de 0,5.
 
-        Súbelo hacia 1.0 en pasadas de refinado donde confías en el primer
-        perfil y quieres que la segunda carta muestree densamente la gama
-        real de la impresora en vez de rincones vacíos del espacio del
-        dispositivo.
+        **Un valor equivocado hace poco daño:** la carta se puede usar en cualquier caso, solo que sus parches no están colocados tan bien. Sin un Perfil de preacondicionamiento, un valor alto no aporta nada.
 
-        Marca la casilla para activarlo.
+        No tiene efecto con ninguna otra Distribución de parches.
     "-m":
       name: "Pasos internos del cubo"
       tooltip_title: "Pasos internos del cubo (-m)"
-      tooltip_body: |-
-        Añade una rejilla regular de parches *dentro* del cubo de color de
-        la impresora — N pasos por eje (N×N×N para RGB, etc.).  Se añaden
-        *encima* de los parches elegidos con -f, -g, -s y los demás
-        contadores.
+      tooltip_body: |
+        Añade una rejilla regular de colores. El número es la cantidad de pasos de cada canal (cada uno de los colores que recibe tu impresora: rojo, verde y azul, o cada tinta). La rejilla contiene todas las mezclas de ellos, desde las esquinas de la gama de colores hasta su centro.
 
-        Ponlo a 0 (predeterminado) para omitirlo — casi siempre la
-        elección correcta. OFPS ya cubre el interior del cubo de forma más
-        eficiente.
+        **Si no estás seguro:** déjalo desactivado o en 0. En un perfil normal, los parches repartidos uniformemente cubren los colores con menos huecos.
 
-        **Cuándo usarlo:**
-          • Repetibilidad entre máquinas: una rejilla fija es igual cada
-            vez, independientemente de las colocaciones OFPS que elija
-            targen — útil para comparar perfiles entre ejecuciones.
-          • Cartas de diagnóstico con posiciones del cubo predecibles y
-            con nombre.
+        **Cuándo usarlo:** cuando necesitas valores de color fijos que sean los mismos en todas las cartas, por ejemplo para comparar papeles o impresoras parche a parche.
 
-        **Valores típicos cuando se usa:** 3 – 6 (pasos por eje). Los números
-        crecen rápido — 6 pasos en RGB son 216 parches, 8 son 512.
+        **El número crece rápido.** Con RGB, 3 pasos dan 27 parches, 6 pasos dan 216 y 8 pasos dan 512. Con CMYK, 6 pasos ya dan 1296. Forman parte del número total de parches; si son más de los que permite el total, la carta se hace más grande.
 
-        Marca la casilla para activarlo.
+        **Si pones demasiados,** la carta necesita más papel y más tiempo de medición, y quedan menos parches para los demás colores. El perfil no sufre daño.
+
+        **Usa solo una de las dos rejillas.** Si Pasos de superficie del cubo (-M) también está activado, ArgyllCMS crea solo esa rejilla y omite esta.
     "-M":
       name: "Pasos superficie cubo"
       tooltip_title: "Pasos de superficie del cubo (-M)"
-      tooltip_body: |-
-        Añade una rejilla regular de parches sobre la *superficie* del
-        cubo de color de la impresora — N pasos por cara. Los parches van
-        al exterior (primarios, secundarios, borde de la gama), no al
-        interior.
+      tooltip_body: |
+        Añade una rejilla regular de colores como Pasos internos del cubo (-m), pero solo su exterior. Son los colores más vivos y los más claros y más oscuros; las mezclas más suaves del centro se omiten.
 
-        Ponlo a 0 (predeterminado) para omitirlo.
+        **Si no estás seguro:** déjalo desactivado o en 0. En un perfil normal, los parches repartidos uniformemente llegan también al exterior.
 
-        **Cuándo usarlo:**
-          • Quieres clavar específicamente el límite de la gama y las
-            esquinas primarias/secundarias sin el sobrecoste interior
-            de -m.
-          • Comparar cómo distintas tintas/papeles desplazan la envolvente
-            de la gama — los parches de superficie son los más afectados.
+        **Cuándo usarlo:** cuando quieres ver hasta dónde llegan los colores de una impresora o un papel, o comparar varios.
 
-        **Valores típicos cuando se usa:** 4 – 8 pasos por cara.
+        El número es la cantidad de pasos de cada canal (rojo, verde y azul, o cada tinta). Con RGB, 4 pasos dan 56 parches, 6 pasos dan 152 y 8 pasos dan 296. Forman parte del número total de parches; si son más de los que permite el total, la carta se hace más grande.
 
-        Marca la casilla para activarlo.
+        **Si pones demasiados,** la carta necesita más papel y más tiempo de medición, y quedan menos parches para los demás colores. El perfil no sufre daño.
+
+        **Usa solo una de las dos rejillas.** Si Pasos internos del cubo (-m) también está activado, ArgyllCMS crea solo esta rejilla y omite aquella.
     "-b":
       name: "Pasos retícula BCC"
       tooltip_title: "Pasos de retícula BCC (-b)"
-      tooltip_body: |-
-        Añade parches sobre una retícula cúbica centrada en el cuerpo
-        (BCC) — más densa que una simple rejilla cúbica porque los puntos
-        están tanto en las esquinas como en los centros de los cubos. N es
-        el número de subdivisiones por eje.
+      tooltip_body: |
+        Añade una rejilla regular de colores con un color más en el centro de cada celda. Eso rellena los huecos de una rejilla simple, así que los colores quedan cubiertos de forma más uniforme.
 
-        Ponlo a 0 (predeterminado) para omitirlo — es una perilla de
-        nicho.
+        **Si no estás seguro:** déjalo desactivado o en 0. Un perfil normal no lo necesita.
 
-        **Cuándo usarlo:**
-          • Quieres posiciones de parches regulares, alineadas a la
-            retícula, pero con mejor empaquetado que -m, sin llegar a
-            OFPS.
-          • Escenarios de investigación / repetibilidad donde la propia
-            estructura BCC es el objetivo.
+        **Cuándo usarlo:** cuando quieres valores de color fijos que sean los mismos en todas las cartas, y una cobertura más uniforme que la que da Pasos internos del cubo (-m).
 
-        **Nota:** esta es la forma de *contador de pasos* (añade a tu lista de
-        parches); para una carta cuya distribución *entera* sea BCC, usa
-        el selector "Distribución de parches" de arriba y elige allí la
-        opción cúbica centrada en el cuerpo.
+        El número es la cantidad de pasos de cada canal (rojo, verde y azul, o cada tinta), sin los puntos adicionales intermedios. Con RGB, 3 pasos dan 35 parches, 4 pasos dan 91 y 5 pasos dan 189. Forman parte del número total de parches; si son más de los que permite el total, la carta se hace más grande.
 
-        Marca la casilla para activarlo.
+        **Si pones demasiados,** la carta necesita más papel y más tiempo de medición, y quedan menos parches para los demás colores. El perfil no sufre daño.
+
+        **No es lo mismo que la retícula de Distribución de parches:** esta opción añade una pequeña rejilla a tu carta. Las entradas Retícula BCC de Distribución de parches (-i, -I) colocan de ese modo todos los parches restantes de la carta.
   printtarg:
     "-i":
       name: "Instrumento de medición"
       tooltip_title: "Instrumento de medición (-i)"
-      tooltip_body: |-
-        Le dice al generador de cartas con qué espectrofotómetro leerás la
-        carta impresa. La rejilla de parches se construye en torno al
-        ancho de tira, tamaño de parche y espaciado de ese instrumento —
-        acertar aquí es esencial.
+      tooltip_body: |
+        El instrumento con el que vas a medir la carta impresa. El tamaño de los parches, el ancho de las tiras y las separaciones se ajustan a él, así que esta elección tiene que ser la correcta. Una tira es una línea de parches que el instrumento lee en un solo movimiento.
 
-          •  i1Pro / i1Pro 2 / i1Pro 3 — lector de tiras de mano, la
-             elección más común. Lee una columna de parches de un
-             barrido.
+        **Si no estás seguro:** mira el nombre que lleva impreso tu instrumento y elige aquí el mismo.
 
-          •  i1Pro 3 Plus — versión del i1Pro 3 con mayor apertura. Lee
-             parches más grandes, así que caben muchos menos por hoja
-             (~5× menos que el i1Pro normal).
+        **Si eliges el instrumento equivocado,** la carta no se ajusta al tuyo. Entonces se rechazan tiras o se leen mal parches, y hay que volver a imprimir la carta.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — dispositivo de
-             iniciación. Por sí solo lee un parche cada vez; con la guía
-             de medición opcional, dos a la vez (mira Double density).
+        • **i1Pro / i1Pro 2 / i1Pro 3:** lo guías a mano a lo largo de una tira, y por el camino lee todos los parches de la tira.
 
-          •  SpectroScan — escáner plano XY. Un brazo motorizado lee cada
-             parche individualmente, metiendo muchos más colores por hoja
-             que cualquier lector de tiras.
+        • **i1Pro 3 Plus:** funciona igual, pero mira un área mayor y necesita parches más grandes. En una página cabe solo alrededor de una quinta parte de los parches que caben con el i1Pro.
 
-        Elegir el instrumento equivocado produce una carta que tu
-        dispositivo no puede alinear ni leer con fiabilidad — al medir
-        verás "patches not found" o errores de alineación. En modo guiado
-        la maquetación se adapta automáticamente a esta elección.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** también lee tiras enteras. Sus parches son grandes, así que caben pocos en una página. Con un riel de medición (una guía que mantiene el instrumento sobre la tira) puedes meter más o menos el doble, consulta «Densidad doble».
+
+        • **SpectroScan:** una mesa con motor que va por sí sola a cada parche. Los parches pueden ser pequeños, y caben muchos en una página.
+
+        • **CR30 (ChnSpec):** un instrumento pequeño que lee los parches de uno en uno. Lo colocas sobre un parche y pulsas su botón; ChromIQ te muestra entonces el siguiente. En una página A4 completa caben unos 345 parches, así que calcula algo de tiempo. Si a menudo no aciertas en un parche, haz los parches más grandes que los 12 mm que tienen al principio. Esta carta solo la puede leer ChromIQ, no el propio ArgyllCMS.
+
+        Si la lista muestra más entradas, son instrumentos beta que has activado en Preferencias > Beta.
       labels:
         - "i1Pro / i1Pro 2 / i1Pro 3"
         - "i1Pro 3 Plus"
@@ -519,70 +367,39 @@ parameters:
         - "Familia i1iSis"
         - "Barbieri Spectro 100xy"
     "-h":
-      name: "Double density"
-      tooltip_title: "Double density (-h)"
-      tooltip_body: |-
-        Cambia la densidad de parches por tira de la maquetación de
-        printtarg. El significado exacto depende del instrumento activo:
+      name: "Densidad doble"
+      tooltip_title: "Densidad doble (-h)"
+      tooltip_body: |
+        Lo que hace esta opción depende de tu instrumento.
 
-          •  ColorMunki / i1Studio / ColorChecker Studio — duplica el
-             número de parches que caben en cada tira de medición.
-             REQUIERE el accesorio físico de guía de medición; sin él, el
-             dispositivo no puede alinearse al espaciado más apretado y
-             lee mal.
+        **Si no estás seguro:** déjalo desactivado, a no ser que tengas el riel de medición que se describe aquí.
 
-          •  SpectroScan — cambia la maquetación de la carta de parches
-             rectangulares a hexagonales. Los hexágonos encajan más
-             apretados, así que ~14 % más parches por hoja. No requiere
-             hardware extra.
+        **ColorMunki / i1Studio / ColorChecker Studio: tiras más estrechas.** Las tiras pasan a tener la mitad de ancho, así que en una página cabe más o menos el doble de parches.
 
-        No tiene efecto en i1Pro ni i1Pro 3 Plus y normalmente se oculta
-        cuando uno de ellos está seleccionado.
+        Para esto necesitas el riel de medición: una guía que mantiene el instrumento sobre la tira. A mano, sin él, es difícil no salirse de una tira tan estrecha, y los parches se leen mal. Entonces hay que volver a crear la carta sin esta opción e imprimirla de nuevo.
+
+        **SpectroScan: parches de seis lados.** Los parches se convierten en hexágonos, que encajan entre sí sin desperdiciar espacio. En A4 y Letter caben entre una décima y una sexta parte más de parches, aproximadamente. No hace falta nada más.
+
+        Con la familia i1Pro no tiene efecto, y la opción está oculta.
     "-p":
       name: "Tamaño de papel"
       tooltip_title: "Tamaño de papel (-p)"
-      tooltip_body: |-
-        Define las dimensiones de cada hoja de la carta impresa. La carta
-        siempre llena la página de borde a borde: un papel mayor
-        significa más parches y, por tanto, un perfil más detallado con
-        menos hojas.
+      tooltip_body: |
+        El tamaño de las hojas en las que vas a imprimir la carta. En una hoja más grande caben más parches, así que necesitas menos hojas para la misma carta.
 
-        Elige el mismo tamaño en el que vas a imprimir de verdad,
-        orientación incluida. Los lectores de tiras (familia i1Pro) leen
-        de arriba abajo, así que:
+        **Si no estás seguro:** elige el tamaño del papel que vas a poner en la impresora, en Vertical.
 
-          •  Vertical: tiras más largas, menos de ellas. La elección
-             estándar.
+        • **Vertical:** menos tiras y más largas. Es la opción habitual.
 
-          •  Horizontal (A4R, LetterR, 420×297…): tiras más cortas, más
-             de ellas. Úsalo cuando tu impresora alimenta el papel
-             apaisado con más fiabilidad, o cuando una hoja vertical
-             dejaría la última tira demasiado cerca del borde del papel.
+        • **Horizontal:** más tiras y más cortas. Elígelo si tu impresora toma así el papel, o si te cuesta leer las tiras largas en un solo movimiento.
 
-        Elige "Personalizado" para introducir ancho y alto exactos en
-        milímetros cuando ningún tamaño con nombre coincide con tu papel.
+        • **Personalizado:** escribe el ancho y el alto en milímetros si tu papel no está en la lista.
 
-        Si cambias el tamaño de papel, el número de parches y de páginas
-        de la vista previa de comandos se actualiza automáticamente.
+        Con "Automático" activado en Número total de parches, el número de parches sigue al papel. Con un número propio, ese número se mantiene y lo que cambia es la cantidad de páginas.
 
-        IMPRESORAS PARA FOTOS DE 4 × 6 PULGADAS
-        Muchas no imprimen exactamente 4 × 6 pulgadas (101,6 × 152,4 mm).
-        Algunas imprimen 10 × 15 cm (100 × 150 mm), y las impresoras de
-        postales como la Canon SELPHY imprimen 100 × 148 mm. Elige el
-        tamaño que nombra el ajuste de papel de tu impresora: 4 × 6
-        pulgadas, 10 × 15 cm o Postal. Si no estás seguro, mira qué
-        tamaños de papel ofrece su cuadro de impresión. Una carta
-        preparada para un papel algo mayor que el que admite la
-        impresora se imprime exactamente al 100 % sin preguntar cuando
-        todo lo que no cabe en el papel es margen vacío, el final de
-        la fina línea de letra pequeña que ArgyllCMS escribe en el
-        borde o las marcas cortas de regla. Si fuera a cortarse algo
-        más, ChromIQ te lo dice y te explica por qué. Desde el cuadro
-        de impresión de macOS o de Windows la carta no se imprime
-        entonces; con la impresión propia de ChromIQ puedes imprimirla
-        igualmente, pero sin esa parte. Lo mejor es volver a preparar
-        la carta para el papel más pequeño: elige aquí ese papel y
-        genera la carta de nuevo.
+        **Impresoras fotográficas pequeñas (4 × 6 in):** muchas no imprimen exactamente 4 × 6 in (101,6 × 152,4 mm). Algunas imprimen 10 × 15 cm (100 × 150 mm), y las impresoras de postales como la Canon SELPHY imprimen 100 × 148 mm. Mira los tamaños de papel en el diálogo de impresión de tu impresora y elige aquí el mismo.
+
+        **Si eliges mal** y una parte de la carta va a quedar cortada, ChromIQ te lo dice antes de imprimir. Elige entonces aquí el papel más pequeño y vuelve a generar la carta.
       labels:
         - "A2 vertical (420 × 594 mm)"
         - "A2 horizontal (594 × 420 mm)"
@@ -605,240 +422,225 @@ parameters:
     "-t":
       name: "PPP de salida del TIFF"
       tooltip_title: "Resolución del TIFF (-t)"
-      tooltip_body: |-
-        Resolución de salida de los archivos ráster TIFF de la carta.
-        300 PPP es lo recomendado para instrumentos de lectura de tiras y
-        da un buen equilibrio entre tamaño de archivo y nitidez de los
-        parches.
-        Usa 200 PPP en cartas muy grandes para reducir el tamaño.
-        Valores más altos (600+) rara vez hacen falta y producen archivos
-        grandes.
+      tooltip_body: |
+        Con qué finura se dibuja la carta, en puntos por pulgada (dpi), y con qué exactitud se guardan sus colores.
+
+        **Si no estás seguro:** usa 300 dpi y 8 bits.
+
+        **Resolución:** 300 dpi es lo correcto para casi todo el mundo. Los parches son superficies lisas de un solo color, así que un número más alto no mejora la medición, solo hace el archivo más grande. Si los archivos de una carta grande ocupan demasiado, también bastan 200 dpi.
+
+        **8 bits o 16 bits:** con 8 bits, cada canal de color se guarda en 256 pasos, y eso lo acepta cualquier programa y cualquier controlador. Con 16 bits los pasos son mucho más finos, y el archivo es el doble de grande antes de comprimirlo. Elige 16 bits solo si el programa desde el que imprimes transmite de verdad imágenes de 16 bits. Si no, no ganas nada.
     "-L":
-      name: "Suprimir borde de pinza izq."
-      tooltip_title: "Suprimir borde de pinza izquierdo (-L)"
-      tooltip_body: |-
-        Quita la franja para pinza del lado izquierdo, recuperando ~15 mm
-        de ancho de página para columnas de parches extra.
-        Actívalo salvo que uses una guía física de sujeción de página.
-        Todos los valores de la base de datos de parches asumen esta
-        opción ACTIVADA.
+      name: "Sin borde de pinza izq."
+      tooltip_title: "Sin borde de pinza izquierdo (-L)"
+      tooltip_body: |
+        Deja fuera el borde vacío que ArgyllCMS mantiene libre en el lado izquierdo de la hoja para la familia i1Pro. Ese borde está pensado para un soporte de cartas cuya pinza sujeta ahí el papel.
+
+        **Si no estás seguro:** déjalo activado. Ganas entonces de 16 a 20 mm de anchura aproximadamente, según el margen, y caben más parches en la página.
+
+        **Desactívalo** si colocas la carta en un soporte o en un tablero con regla y pinza. Si no, la pinza puede tapar los primeros parches, y tienes que imprimir la carta otra vez.
+
+        Solo afecta a los instrumentos i1Pro, y está oculto para los demás.
     "-a":
       name: "Escala de tamaño de parche"
       tooltip_title: "Escala de tamaño de parche (-a)"
-      tooltip_body: |-
-        Escala uniformemente el tamaño de parches y separadores.
-        1.0 es el predeterminado (tamaño optimizado para el instrumento).
-        Súbelo a 1.5–2.0 en papeles rugosos / texturizados donde el
-        instrumento necesita un área de medición mayor.
-        Por debajo de 1.0 caben más parches por página, pero pueden darse
-        errores de lectura en algunos instrumentos.
-        Nota: un valor distinto del predeterminado activa un recálculo
-        con búsqueda binaria en tiempo real en vez de la consulta rápida
-        en tabla.
+      tooltip_body: |
+        Agranda o reduce los parches, junto con las barras que hay entre ellos. 1,0 es el tamaño que ArgyllCMS prevé para tu instrumento.
+
+        **Si no estás seguro:** deja el valor que pone ChromIQ. Para el i1Pro, el i1Pro 2 y el i1Pro 3 es normalmente 0,95, un poco más pequeño, para que quepa más en la página junto al margen ancho. Puedes elegirlo en "Margen y escala de parche del i1Pro (Guiado, y Manual con printtarg)", en Preferencias. Para todos los demás instrumentos, también el i1Pro 3 Plus, es 1,0.
+
+        **Más grande, por ejemplo de 1,2 a 1,5:** cuando los parches se leen mal a menudo, o en papel rugoso, lienzo y tela, donde una superficie mayor da una lectura más estable. En una página caben menos parches.
+
+        **Más pequeño:** caben más parches en una página, pero al instrumento le cuesta más distinguir uno del siguiente, y tienes que guiarlo con más exactitud. Si entonces se rechazan tiras, vuelve al valor anterior e imprime la carta de nuevo.
+
+        Con un valor poco habitual, ChromIQ tiene que averiguar el número de parches probando, así que la vista previa puede tardar un momento más.
     "-m":
       name: "Margen (mm)"
       tooltip_title: "Margen (-m / -M)"
-      tooltip_body: |-
-        Fija el margen en milímetros tanto para el área imprimible (-m)
-        como para las dimensiones del archivo TIFF (-M).  Ambos se
-        mantienen sincronizados.
-        6 mm coincide con los márgenes mínimos de la mayoría de
-        impresoras.  Redúcelo solo si la impresora soporta impresión sin
-        bordes.
+      tooltip_body: |
+        Cuánto papel queda vacío en cada lado de la carta, en milímetros. Casi ninguna impresora llega hasta el borde de la hoja, y un instrumento necesita un poco de papel sobre el que deslizarse antes y después de una tira.
 
-        Seleccionar un i1Pro / i1Pro 2 / i1Pro 3 / i1Pro 3 Plus sube el
-        valor automáticamente a 10 mm, para que la óptica del lector de
-        tiras no derive sobre el borde desnudo del papel (errores "not
-        enough patches read").  Volver a ColorMunki / SpectroScan lo
-        devuelve a 6 mm.  Un valor personalizado (distinto de 6 o 10) se
-        conserva en los cambios de instrumento.
+        **Si no estás seguro:** deja el valor que ChromIQ pone para tu instrumento.
+        • i1Pro / i1Pro 2 / i1Pro 3: normalmente 10 mm. Con menos, el final de una tira puede quedar tan cerca del borde que el instrumento se salga del papel. Puedes elegir este valor en Preferencias.
+        • CR30: 5 mm.
+        • Los demás: 6 mm.
 
-        Las tablas de parches-por-página solo existen para 6 y 10 mm —
-        otros valores activan un recálculo con búsqueda binaria en tiempo
-        real.
+        Cuando cambias de instrumento, ChromIQ pone el valor que le corresponde. Un número tuyo se queda como está, a no ser que sea 5, 6 o 10: estos son valores propios de ChromIQ y cambian con el instrumento.
+
+        **Más pequeño:** caben más parches, pero tu impresora puede cortar los de fuera. Revisa la primera impresión.
+
+        **Más grande:** cuando la impresión sale cortada, o cuando las tiras fallan cerca del borde del papel. En una página caben menos parches.
+
+        El archivo TIFF tiene siempre el tamaño completo del papel, con este margen dentro. Con valores distintos de 6 y 10 mm, ChromIQ averigua el número de parches probando, y eso puede tardar un momento.
     "-r":
       name: "Mantener orden (sin aleatorizar)"
-      tooltip_title: "Sin aleatorización (-r)"
-      tooltip_body: |-
-        Por defecto printtarg aleatoriza las posiciones de los parches
-        para reducir los artefactos de lecturas del instrumento que
-        cambian lentamente durante una medición.
-        Activa esta opción solo si pruebas una secuencia de parches
-        concreta o si tu instrumento exige parches ordenados.
+      tooltip_title: "Mantener el orden de los parches (-r)"
+      tooltip_body: |
+        Normalmente, los parches están mezclados en la hoja. Con esta opción se quedan en el orden en que se crearon, así que los colores parecidos están uno al lado de otro.
+
+        **Si no estás seguro:** déjalo desactivado. El orden mezclado ayuda de tres maneras:
+        • Los parches vecinos se diferencian claramente, así que el instrumento reconoce dónde termina uno y empieza el siguiente.
+        • ArgyllCMS puede darse cuenta de que lees la tira equivocada, o de que lees una hacia atrás.
+        • Si la impresora imprime una parte de la hoja de forma un poco distinta, el fallo se reparte entre todos los colores en lugar de afectar a uno solo.
+
+        **Cuándo activarlo:** cuando quieres comparar la hoja a simple vista, o necesitas un orden fijo para una prueba propia. Lee entonces todas las tiras en la misma dirección, porque leer en ida y vuelta ya no es fiable.
+
+        Las cartas para una calibración conservan siempre su orden; de eso se encarga ChromIQ.
     "-b":
       name: "Forzar separadores B/N"
       tooltip_title: "Forzar separadores B/N (-b)"
-      tooltip_body: |-
-        Fuerza que los separadores entre tiras sean en blanco y negro en
-        vez de en color.  No afecta al número de parches ni a la
-        geometría de la maquetación.
+      tooltip_body: |
+        ArgyllCMS pone barras estrechas, llamadas separadores, entre los parches de una tira, para que el instrumento vea dónde termina un parche y empieza el siguiente. Normalmente son de color. Esta opción los hace en blanco y negro.
 
-        No tiene efecto cuando "Sin separadores" (-n) está activado — en
-        ese caso la opción se desactiva y se excluye del comando printtarg.
+        **Si no estás seguro:** déjalo desactivado. ArgyllCMS aconseja separadores de color, porque suelen destacar mejor de los parches.
+
+        **Cuándo probarlo:** si se rechazan tiras a menudo aunque guías el instrumento con cuidado, y en tu papel los separadores de color se parecen demasiado a los parches de al lado.
+
+        No cambia ni los parches ni cuántos caben en una página. Está en gris cuando "Sin separadores" (-n) o "Forzar separadores de color" (-c) está activado.
     "-P":
       name: "No limitar longitud de tiras"
       tooltip_title: "No limitar longitud de tiras (-P)"
-      tooltip_body: |-
-        Por defecto printtarg limita la longitud de las tiras para que
-        cada una quepa en el papel sin desbordarse.
-        Esta opción quita el límite, permitiendo tiras muy largas.
-        Útil para papel en rollo estrecho o cuando quieres el menor
-        número posible de tiras para un número dado de parches.
-        Atención: con muchos parches las tiras pueden extenderse más allá
-        del borde del papel — revisa el TIFF generado antes de imprimir.
+      tooltip_body: |
+        Para la familia i1Pro, ArgyllCMS termina una tira en una longitud fija: unos 240 mm de parches, que es lo que cabe en la regla de un i1Pro, y 220 mm para el i1Pro 3 Plus, aunque su propia regla es más larga. Con esta opción, las tiras pueden ser tan largas como permita el papel.
+
+        **Si no estás seguro:** déjalo desactivado.
+
+        **Cuándo usarlo:** en papel más largo que A4, como A3 o A2, si puedes guiar el instrumento por toda la longitud, por ejemplo a lo largo de una regla más larga. Entonces caben más parches en una página. En A4 hay poco que ganar.
+
+        **Con qué tener cuidado:** una tira larga hay que leerla en un solo movimiento uniforme. Si te sales de la línea, hay que volver a leer la tira entera. La impresión nunca se hace más grande que el papel.
+
+        No tiene efecto en la familia ColorMunki ni en el SpectroScan, porque ArgyllCMS no les pone ningún límite de este tipo.
     "-N":
       name: "TIFF N-canal (>4 tintas)"
       tooltip_title: "TIFF N-canal (-N)"
-      tooltip_body: |-
-        Para impresoras con más de 4 canales de tinta (p. ej. CMYK más
-        tintas planas adicionales): el TIFF estándar soporta como máximo
-        4 canales.  Esta opción hace que printtarg codifique los canales
-        extra en las ranuras del canal alfa del TIFF, conservando todos
-        los valores de tinta en un único archivo.
+      tooltip_body: |
+        Solo para cartas con más de cuatro tintas. Cambia una etiqueta en el archivo TIFF, no las tintas que contiene.
 
-        Actívala solo si el controlador de la impresora o el RIP espera
-        un TIFF multicanal.  Para el perfilado RGB o CMYK normal no la
-        necesitas.
+        **Si no estás seguro:** déjalo desactivado. La impresión propia de ChromIQ no lo necesita.
+
+        **Todas las tintas se escriben en el archivo en los dos casos.** Un archivo TIFF no tiene una manera estándar de nombrar una quinta, sexta o séptima tinta. Esta opción marca las adicionales como "canales alfa", que es lo que buscan algunos programas de impresión.
+
+        **Cuándo activarlo:** solo si las instrucciones de tu software de impresión (RIP) piden que las tintas adicionales estén marcadas así.
+
+        **Si lo activas sin necesidad,** algunos programas toman las tintas adicionales por transparencia, y la carta se imprime mal. Desactívalo entonces, vuelve a crear la carta e imprímela otra vez.
     "-K":
       name: "Aplicar archivo .cal"
-      tooltip_title: "Aplicar calibración a los parches (-K)"
-      tooltip_body: |-
-        Úsalo cuando la impresora no tiene ningún sistema de calibración
-        integrado, es decir, el controlador o el RIP no puede aplicar
-        por sí mismo una curva de calibración.
+      tooltip_title: "Aplicar archivo .cal (-K)"
+      tooltip_body: |
+        Una calibración uniformiza la impresora antes de crear un perfil: pasos iguales en los números dan entonces pasos iguales sobre el papel. Se guarda en un pequeño archivo que termina en .cal. Con esta opción, ChromIQ modifica cada parche según las curvas de ese archivo, así que la carta impresa ya muestra la impresora calibrada.
 
-        Primero ejecuta printcal de Argyll para producir un archivo .cal
-        que describe cómo linealizar la impresora.  Luego lo pasas aquí:
-        printtarg recalcula cada valor de color de los parches a través
-        de las curvas de calibración antes de generar la carta, de modo
-        que el objetivo impreso ya refleja el comportamiento calibrado
-        del dispositivo.  El .cal también queda registrado en la carta,
-        así los límites de tinta del perfil se calculan con las
-        cantidades de tinta reales.
+        **Si no estás seguro:** déjalo desactivado. Solo lo necesitas si has hecho una calibración para esta impresora y este papel. Casi nadie que imprima fotos con el controlador de impresora normal tiene que hacerla.
 
-        **Después de crear el perfil, pulsa Aplicar calibración.**
-        colprof de ArgyllCMS no incorpora la calibración al perfil.
-        Aplicar calibración (applycal) sí lo hace, de modo que cada
-        impresión hecha a través del perfil calibrado sale calibrada
-        también.  Sin ello tus impresiones salen sin calibrar.
+        **¿Tienes un archivo de calibración? Entonces esta es la opción segura** de las dos, siempre que no hayas cargado tú mismo ese archivo en tu impresora o en su software de impresión (un RIP). Solo si lo has hecho, usa en su lugar "Solo incrustar calibración" (-I). Las dos no pueden estar activadas a la vez.
 
-        **Uso típico:** inyecciones de escritorio sin linealización
-        integrada, controladas directamente con un TIFF sin RIP
-        intermedio.
+        **Importante, después de crear el perfil:** haz clic en Aplicar calibración en la pestaña 4 (Calibración y perfil), e instala y usa el nuevo perfil que se crea ahí (calibrated.icc). ArgyllCMS no pone la calibración en el perfil por sí solo. Sin este paso, tus impresiones no están calibradas y sus colores se desvían.
 
-        Se excluye mutuamente con "Incrustar calibración" (-I): solo una
-        opción de calibración puede estar activa a la vez.
+        La calibración también se anota en la carta, para que los límites de tinta del perfil se calculen con las cantidades reales de tinta.
+
+        Cuando compones la carta con el motor de diseño de ChromIQ, la misma opción se llama "Aplicar e incrustar (-K)".
     "-I":
       name: "Solo incrustar calibración"
-      tooltip_title: "Incrustar calibración sin aplicarla (-I)"
-      tooltip_body: |-
-        Úsalo cuando la impresora o el RIP ya aplica una curva de
-        calibración de forma nativa, por ejemplo un RIP de inyección de
-        producción con su propia LUT de linealización, o una impresora
-        con calibración de densidad integrada.
+      tooltip_title: "Solo incrustar calibración (-I)"
+      tooltip_body: |
+        Una calibración uniformiza la impresora antes de crear un perfil: pasos iguales en los números dan entonces pasos iguales sobre el papel. Se guarda en un pequeño archivo que termina en .cal. Con esta opción, el archivo solo se anota en la carta. No se modifica ningún parche.
 
-        En ese caso no quieres que printtarg recalcule los valores de los
-        parches (lo hace la impresora), pero sí que colprof sepa de la
-        calibración.  -I incrusta el archivo .cal en el .ti2 de salida
-        solo como metadatos, dejando todos los valores intactos.
+        **Si no estás seguro:** déjalo desactivado. Solo lo necesitas si has hecho una calibración para esta impresora y este papel.
 
-        **No pulses Aplicar calibración en el perfil después.**
-        La impresora ya aplica la calibración, e incorporarla además
-        al perfil corregiría el color dos veces.
+        **Cuándo usarlo:** solo si has cargado tú mismo la calibración en tu impresora o en su software de impresión (un RIP), de modo que cada impresión ya se corrige ahí. Entonces los parches no se deben modificar además. ArgyllCMS necesita conocer la calibración de todos modos, para calcular los límites de tinta del perfil con las cantidades reales de tinta.
 
-        **Uso típico:** RIP de inyección profesionales (p. ej. EFI Fiery,
-        Wasatch, ColorBurst) o impresoras con linealización integrada
-        activa durante la impresión de perfilado.
+        **¿No estás seguro de si tu impresora lo hace?** Entonces no lo hace: nada usa el archivo si no lo has cargado ahí. Usa en su lugar "Aplicar archivo .cal" (-K). Las dos no pueden estar activadas a la vez.
 
-        Se excluye mutuamente con "Aplicar calibración" (-K): solo una
-        opción de calibración puede estar activa a la vez.
+        **No hagas clic después en Aplicar calibración con el perfil.** La impresora ya aplica la calibración, y ponerla además en el perfil corregiría el color dos veces.
+
+        Cuando compones la carta con el motor de diseño de ChromIQ, la misma opción se llama "Solo incrustar (-I)".
     "-C":
       name: "Desactivar compresión TIFF"
       tooltip_title: "Desactivar compresión TIFF (-C)"
-      tooltip_body: |-
-        Produce archivos TIFF sin comprimir en vez de la compresión LZW
-        predeterminada.  Los archivos sin comprimir son más grandes pero
-        universalmente compatibles con todos los RIP y controladores.
-        Actívalo si tu flujo de impresión rechaza o daña los TIFF
-        comprimidos.
+      tooltip_body: |
+        Guarda los archivos de la carta sin reducir su tamaño. Normalmente, ArgyllCMS los comprime con LZW, un método que no pierde nada: los colores son exactamente los mismos en los dos casos.
+
+        **Si no estás seguro:** déjalo desactivado. Casi todos los programas abren archivos TIFF comprimidos.
+
+        **Cuándo activarlo:** si el programa o el RIP desde el que imprimes rechaza la carta, o la muestra dañada. Los archivos son entonces más grandes, pero la impresión es la misma.
     "-D":
       name: "Tramado de 16 a 8 bits"
       tooltip_title: "Tramado de salida a 8 bits (-D)"
-      tooltip_body: |-
-        Al generar un TIFF de 8 bits, usa tramado por difusión de error
-        para reducir desde la precisión interna de 16 bits.  Esto reduce
-        el banding en degradados suaves que la cuantización causaría de
-        otro modo.
-        Solo tiene efecto cuando la salida TIFF de 8 bits está
-        seleccionada.
+      tooltip_body: |
+        Un archivo de 8 bits tiene 256 pasos para cada canal de color. Si un parche necesita un valor entre dos pasos, esta opción mezcla los dos pasos vecinos en un patrón fino de puntos, para que el parche salga bien de media. Sin ella, el valor se redondea al paso más cercano.
+
+        **Si no estás seguro:** déjalo desactivado. El redondeo es muy pequeño, y ChromIQ guarda el valor redondeado con la carta, así que el perfil sabe lo que se imprimió de verdad.
+
+        El patrón fino también puede jugar en tu contra: la impresora pone encima su propio patrón de puntos, y los dos juntos pueden hacer los parches irregulares. Muchas impresoras no ganan nada con ello.
+
+        No tiene efecto con archivos de 16 bits, que ya tienen pasos suficientes.
     "-U":
       name: "Suprimir cabecera de color CUPS"
       tooltip_title: "Suprimir cabecera CMM de CUPS (-U)"
-      tooltip_body: |-
-        Quita el comentario 'cupsJobTicket: cups-disable-cmm' de los
-        archivos de salida PostScript y EPS.  Algunas versiones de CUPS
-        reaccionan de forma distinta a este comentario.
-        La opción solo afecta a la salida PS/EPS y no tiene efecto en los
-        archivos TIFF.  Actívala solo si durante la impresión se aplica
-        una gestión de color inesperada.
+      tooltip_body: |
+        Omite en los archivos PostScript y EPS una línea que pide al sistema de impresión (CUPS) que no cambie los colores.
+
+        **En ChromIQ no tiene efecto:** ChromIQ crea siempre cartas TIFF, y estas no contienen esa línea. La opción está aquí solo porque ArgyllCMS la tiene. Déjala desactivada.
+
+        Para imprimir una carta sin cambios de color, usa los ajustes de impresión que ChromIQ te muestra cuando imprimes.
     "-R":
       name: "Semilla de aleatorización"
       tooltip_title: "Semilla de aleatorización (-R)"
-      tooltip_body: |-
-        Fija la semilla inicial del algoritmo de aleatorización de los
-        parches.  La misma semilla con el mismo número de parches produce
-        siempre la misma maquetación — las cartas se vuelven totalmente
-        reproducibles.
-        Útil para investigación o cuando necesitas regenerar una carta
-        idéntica más adelante.
-        No tiene efecto cuando "Mantener orden" (-r) está activado.
+      tooltip_body: |
+        Los parches se mezclan al azar en la hoja. La semilla es el número del que parte ese azar: el mismo número vuelve a dar el mismo orden.
+
+        **Si no estás seguro:** déjalo desactivado. ArgyllCMS toma entonces un número nuevo cada vez, lo escribe en la carta impresa y lo guarda en el archivo de la carta.
+
+        **Cuándo usarlo:** cuando necesitas exactamente la misma carta una segunda vez. Escribe el número de la primera carta. Los parches, el papel, el instrumento y todos los ajustes de diseño también tienen que ser los mismos; si no, el orden cambia a pesar de la semilla.
+
+        Una carta que ya has creado la puedes volver a imprimir sin más. Para eso no necesitas ninguna semilla.
+
+        No tiene efecto cuando "Mantener orden (sin aleatorizar)" (-r) está activado.
     "-Q":
       name: "Bits de cuantización"
       tooltip_title: "Cuantizar valores de parche (-Q)"
-      tooltip_body: |-
-        Redondea todos los valores de color de los parches a la
-        profundidad de bits indicada antes de generar la carta.  Por
-        ejemplo, -Q 8 redondea todos los valores a precisión de 8 bits
-        (256 niveles).
-        Úsalo cuando tu cadena de impresión introduce banding a una
-        profundidad de bits concreta y quieres probar exactamente a ese
-        nivel de precisión.
+      tooltip_body: |
+        Redondea los valores de color de todos los parches a lo que tu manera de imprimir puede transmitir de verdad, y guarda estos valores redondeados con la carta. El perfil se crea entonces con los valores que llegaron a la impresora.
+
+        **Si no estás seguro:** déjalo desactivado. ArgyllCMS redondea entonces por sí mismo de forma adecuada al archivo TIFF: a 8 bits para un archivo de 8 bits, y a 16 bits para uno de 16 bits o uno con tramado.
+
+        El número está en bits: 8 bits son 256 pasos para cada canal (rojo, verde y azul, o cada tinta), 16 bits son 65.536.
+
+        **Cuándo usarlo:** si creas cartas de 16 bits, pero el controlador de la impresora o tu software de impresión (RIP) solo transmite 8 bits. Elige entonces 8.
+
+        **Si eliges mal:** 8 en lugar de 16 supone una diferencia que apenas encontrarás. Los números por debajo de 8 hacen los colores más bastos y el perfil menos exacto; solo sirven para experimentos.
     "-A":
       name: "Escalar solo separadores"
       tooltip_title: "Escalar solo separadores (-A)"
-      tooltip_body: |-
-        Aplica un factor de escala adicional solo a las barras
-        separadoras, sin cambiar el tamaño de parche fijado con -a.
-        Valores por encima de 1.0 ensanchan los separadores; por debajo
-        de 1.0 los estrechan.  Útil para instrumentos que necesitan más
-        separación entre tiras, o para recuperar espacio estrechando los
-        separadores mientras el tamaño de parche se mantiene constante.
+      tooltip_body: |
+        Alarga o acorta las barras estrechas entre los parches de una tira (los separadores). Los parches conservan el tamaño fijado en Escala de tamaño de parche. 1,0 es el tamaño normal.
 
-        No tiene efecto cuando "Sin separadores" (-n) está activado — en
-        ese caso la opción se desactiva y se excluye del comando printtarg.
+        **Más largos, por encima de 1,0:** si se rechazan tiras porque el instrumento no ve dónde termina un parche y empieza el siguiente. Entonces caben menos parches en una tira.
+
+        **Más cortos, por debajo de 1,0:** caben unos pocos parches más en una tira, pero puede que el instrumento no note el cambio de un parche al siguiente.
+
+        **Si no estás seguro:** déjalo desactivado.
+
+        Está en gris cuando "Sin separadores" (-n) está activado. El SpectroScan no tiene separadores, así que ahí no cambia nada.
     "-n":
       name: "Sin separadores"
       tooltip_title: "Sin separadores (-n)"
-      tooltip_body: |-
-        Quita todas las barras separadoras entre parches y tiras.  Los
-        separadores normalmente ayudan al instrumento a reconocer los
-        límites y la dirección de las tiras.
-        Desactívalos solo si tu flujo de medición no depende
-        explícitamente de ellos (p. ej. algunas configuraciones con
-        escáner plano).
+      tooltip_body: |
+        Omite las barras entre los parches (los separadores), de modo que un parche toca al siguiente. Entonces caben más parches en una tira.
 
-        Cuando está activado, "Forzar separadores B/N" (-b) y "Escalar
-        solo separadores" (-A) se desactivan automáticamente — ambos solo
-        afectan a los separadores.
+        **Si no estás seguro:** déjalo desactivado. Los separadores le muestran al instrumento dónde termina un parche. Sin ellos, dos parches parecidos y contiguos pueden tomarse por uno solo, y la tira se rechaza o se lee mal.
+
+        **Cuándo puede funcionar:** con una carta pequeña cuyos parches están mezclados. ArgyllCMS lo desaconseja para cartas con más de 200 parches, y cuando los parches mantienen su orden.
+
+        Mientras esto está activado, "Forzar separadores B/N" (-b), "Forzar separadores de color" (-c) y "Escalar solo separadores" (-A) están en gris, porque ya no hay separadores que cambiar.
     "-c":
       name: "Forzar separadores de color"
       tooltip_title: "Forzar separadores de color (-c)"
-      tooltip_body: |-
-        Fuerza que las zonas separadoras entre parches se dibujen en
-        color en vez de con el predeterminado (que según el perfil del
-        instrumento puede ser blanco y negro).  Puede mejorar el
-        reconocimiento de tiras en algunas inyecciones de color donde los
-        separadores negros tienen poco contraste con los parches oscuros.
+      tooltip_body: |
+        Pide a ArgyllCMS barras de color (separadores) entre los parches de una tira.
+
+        **Si no estás seguro:** déjalo desactivado. Los separadores de color ya son lo que ArgyllCMS crea para los instrumentos que leen tiras, así que activar esto no cambia una carta de ese tipo. En una impresora con un solo canal de gris, los separadores siguen siendo en blanco y negro en cualquier caso.
+
+        Está en gris cuando "Sin separadores" (-n) está activado. Si prefieres barras en blanco y negro, usa "Forzar separadores B/N" (-b).
   colprof:
     "-D":
       name: "Descripción del perfil"
@@ -875,8 +677,8 @@ parameters:
         Para los primeros perfiles de impresoras RGB usa siempre Lab
         cLUT (-al).
       labels:
-        - "l — Lab cLUT (recomendado para impresoras RGB)"
-        - "x — XYZ cLUT"
+        - "l: Lab cLUT (recomendado para impresoras RGB)"
+        - "x: XYZ cLUT"
     "-q":
       name: "Calidad del perfil"
       tooltip_title: "Calidad del perfil (-q)"
@@ -1040,8 +842,8 @@ parameters:
         parche — necesario para el análisis a nivel de tira y el refinado
         guiado.  El modo resumen muestra solo los errores medio y máximo.
       labels:
-        - "2 — por parche (necesario para análisis de tiras)"
-        - "1 — solo resumen"
+        - "2: por parche (necesario para análisis de tiras)"
+        - "1: solo resumen"
     "-I":
       name: "Propósito de render"
       tooltip_title: "Propósito de render (-I)"
@@ -1051,8 +853,8 @@ parameters:
         perfilado de impresoras.
         El colorimétrico relativo normaliza al punto blanco del soporte.
       labels:
-        - "a — colorimétrico absoluto (predeterminado)"
-        - "r — colorimétrico relativo"
+        - "a: colorimétrico absoluto (predeterminado)"
+        - "r: colorimétrico relativo"
     "-s":
       name: "ΔE peores primero"
       tooltip_title: "Ordenar por ΔE (-s)"

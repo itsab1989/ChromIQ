@@ -165,7 +165,8 @@ def test_generate_in_manual_makes_the_same_layout(
 @pytest.mark.parametrize("instrument,paper,total,margin", [
     ("i1", "A4", 484, 10.0), ("i1", "Letter", 506, 10.0),
     ("CR30", "A4", 345, 5.0), ("CR30", "A4R", 345, 5.0),  # 368 until 4.3.95: the Q tail (4.3.96)
-    ("CM", "A4", 105, 6.0), ("p3", "A4", 99, 6.0), ("SS", "A4", 1053, 6.0),
+    ("CM", "A4", 105, 6.0), ("SS", "A4", 1053, 6.0),
+    ("p3", "A4", 110, 6.0),   # 99 until 4.3.130: strips of 220 mm
     ("IO2", "A4", 528, None), ("XRISIS", "A4", 1008, 5.0)])
 def test_the_reviewers_table(win, qapp, qtbot, instrument, paper,  # noqa: F811
                              total, margin):

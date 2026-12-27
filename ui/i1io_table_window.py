@@ -1003,7 +1003,8 @@ def option_text(flag: str, why: str) -> str:
             "when the table reads rows as strips, the instrument reads in standard resolution, "
             "so this measurement is made without high resolution"),
         "strip_rows_a_first_try_not_confirmed_on_a_real_table": tr(
-            "reading rows as strips is a first try, so far on only one real table"),
+            "reading rows as strips has been used by one table owner so far, "
+            "with good results"),
     }
     name = names.get(flag)
     if name is None:

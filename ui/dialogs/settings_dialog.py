@@ -2147,13 +2147,11 @@ SAME_READING_TIP = ("The largest ΔE*ab between two readings of one patch for "
 #: "rounding to two decimals ... a 5.01 value is triggered on a 5.00
 #: threshold"); ``workflow.misread_settings.above``.
 TWO_DECIMALS_HELP = (
-    "TWO DECIMALS\n"
-    "Every threshold in this table is compared at two decimals, as the patch "
-    "cards show the values. A patch is flagged only when its value is above "
-    "the threshold: at a limit of 5.00, ΔE*ab 5.00 is not flagged and 5.01 "
-    "is. A radius or a tolerance includes its own value: 3.00 is within "
-    "3.00, 3.01 is not. The arrows change a threshold by 0.50; you can also "
-    "type a value such as 4.35.")
+    "**How the numbers are compared:** at two decimals, as the patch cards "
+    "show them. A patch is outlined only when its value is above the limit: "
+    "with a limit of 5.00, a difference of 5.00 is fine and 5.01 is not. A "
+    "radius or a tolerance includes its own value. The arrows change a value "
+    "by 0.50; you can also type one, such as 4.35.")
 #: The table's column headings (``workflow.misread_settings.KIND_NAMES``).
 KIND_ESTIMATED_NAME = "Profiling charts with estimated colours"
 KIND_ACCURATE_NAME = "Profiling charts made with a pre-conditioning profile"
@@ -2168,83 +2166,57 @@ PATCH_ERROR_LIMIT_DEFAULT = (
     "profiling charts made with a pre-conditioning profile, 5 on "
     "verification charts and 92 on calibration charts")
 RED_AND_YELLOW_HELP = (
-    "RED AND YELLOW\n"
-    "  • Red: the reading is far from the colour the chart expects. It "
-    "may be a misread (a smudge, a skipped row, a strip swiped the "
-    "wrong way) or a colour your printer and paper cannot reach. Read "
-    "it again, its strip or the patch, to find out.\n"
-    "  • Yellow: the difference is real, not a misread. Keep it for "
-    "the profile; there is no need to read it again. A red patch turns "
-    "yellow when a second reading gives the same colour (within the "
-    "same-reading tolerance), "
-    # 4.3.5 beta 8 (§10.12): the similar-patch rule Knut approved.
-    "when similar patches (of its colour range, read in other strips, with "
-    "expected colours within the colour-neighbour radius) are off in the "
-    "same way (within the same-reading tolerance), or when its colour range "
-    "(greys by lightness, other colours by hue) has learned from three "
-    "confirmed patches, and this one is off in the same way as a "
-    "confirmed patch of the range, as much or more, without standing "
-    "out from its strip much more than that patch did.\n"
+    "**When red turns yellow.** ChromIQ decides this by itself from what you "
+    "read. Any one of these shows that the difference is real, and not a "
+    "misread:\n"
+    "• A second reading of the patch gives the same colour (within the "
+    "same-reading tolerance).\n"
+    "• Similar patches are off in the same way. These are patches of its "
+    "colour range, read in other strips, with expected colours within the "
+    "colour-neighbour radius and errors that agree within the same-reading "
+    "tolerance.\n"
+    "• Three patches of its colour range are already confirmed, and this "
+    "patch is off in the same way as one of them, as much or more. It must "
+    "not stand out from its strip much more than that one did. A colour range "
+    "is a group of similar colours: greys of similar lightness, or other "
+    "colours of similar hue.\n\n"
     "Which patches were confirmed is kept with the measurement.")
 
 #: The help of the Strip test's row. The paragraph on verification charts is
 #: the one Knut approved in #182 6085694445 ("Yes", to question 3 of
 #: 6085123026), without its internal reference line, which he asked to go.
 STRIP_TEST_HELP = (
-    "**What it does:** while you read strips, every patch is also compared "
-    "with the other patches of its own strip. With the strip test on, a "
-    "patch past the patch error limit gets the red outline only when its "
-    "colour error also stands clearly above the rest of its strip. A real "
-    "misread (a smudge, a doubled patch, a swipe that slipped onto the next "
-    "row) spikes far above the patches around it, so it is caught; the even "
-    "difference between a good print and the chart's estimated colours "
-    "stays quiet. Without it, vivid estimated colours, which a printer does "
-    "not reproduce, would light up much of a healthy chart in red.\n\n"
-    "**On:** a patch is outlined by the patch error limit only when it is "
-    "past the limit AND stands out from its own strip.\n\n"
+    "**What it does:** while you read strips, ChromIQ also compares every "
+    "patch with the other patches of its own strip. A patch past the patch "
+    "error limit gets a red outline only if it stands out from its strip as "
+    "well. A real misread does, for example a smudge or a swipe that slipped "
+    "onto the next strip. Strong colours that are simply hard to print do not.\n\n"
+    "**If unsure:** leave it as it is.\n\n"
     "**Off:** every patch past the patch error limit is outlined. Switching "
-    "the strip test off never removes a red outline; it can only add some."
-    "\n\n"
-    "**By chart type:** each chart type has its own box: on for profiling "
-    "charts with estimated colours, on for profiling charts made with a "
-    "pre-conditioning profile, off for verification charts and on for "
-    "calibration charts.\n\n"
-    "**What it does not do:** it only works with the patch error limit. It "
-    "is not the neighbour check, which compares a patch with the patches "
-    "nearest to it in colour and has its own row. Reading patch by patch "
-    "there is no strip to compare with, so there the patch error limit is "
-    "the whole rule.")
+    "the strip test off never removes a red outline; it can only add some.\n\n"
+    "**What it does not do:** it is not the neighbour check, which compares a "
+    "patch with the patches nearest to it in colour. Reading patch by patch "
+    "there is no strip to compare with, so there only the patch error limit "
+    "counts.")
 STRIP_TEST_VERIFICATION_HELP = (
     "**Strip test on verification charts (off by default)**\n\n"
-    "A verification chart is printed through its profile, so each patch "
-    "should land within a few ΔE*ab of its expected colour, and its patch "
-    "error limit is low (5). On some printers, laser printers above all, a "
-    "whole strip can shift together: the toner density changes across the "
-    "page, and many patches of one strip sit 5 to 10 ΔE*ab off at the same "
-    "time. Each of them crosses the patch error limit and is outlined red, "
-    "although nothing was misread.\n\n"
-    "With the strip test on, a patch past the patch error limit is outlined "
-    "red only if it also stands out from its own strip. ChromIQ takes the "
-    "ΔE*ab of every patch in the strip and works out the strip's own upper "
-    "bound (Tukey's fence: the upper quartile plus 1.5 times the spread "
-    "between the lower and the upper quartile). When a whole strip is off, "
-    "that bound rises with it and its patches stay unmarked; a single "
-    "misread patch still rises above its strip and is outlined red.\n\n"
-    "Measured on four laser verification sheets (HP Color LaserJet, i1Pro "
-    "2), the red patches on a clean sheet fall from 70, 80, 74 and 29 to 38, "
-    "36, 34 and 10, about half (simulated laser sheets: from 30-41 to "
-    "22-25). The price: a misread that is itself only a little off, or that "
-    "hits only part of a strip, can now hide in its strip. Of the misread "
-    "patches, these were still outlined red: small misreads (ΔE*ab 3 to 8) "
-    "60-80 % without the test, 40-80 % with it; part of a strip misread "
-    "74-90 % against 59-75 %; instrument tipped 58-83 % against 33-77 %. A "
-    "strip read out of step or the wrong strip read is still caught "
-    "(98-100 %), because the neighbour check catches those.\n\n"
-    "On an inkjet printer the strip test changes nothing that we could "
-    "measure (0.5 red patches per clean sheet with or without it, the same "
-    "misreads caught), so leave it off there. Turn it on for a printer "
-    "whose verification sheets show many red patches that a re-read does "
-    "not clear.")
+    "On some printers, above all laser printers, a whole strip can be a "
+    "little off, because the toner changes across the page. The limit for "
+    "verification charts is low (5), so many patches are then outlined red "
+    "although nothing was misread. With the strip test on, only a patch that "
+    "stands out from its own strip is outlined.\n\n"
+    "**When to switch it on:** if your verification charts show many red "
+    "patches that a second reading does not clear. On an inkjet printer it "
+    "made no difference that we could measure, so leave it off there.\n\n"
+    "**What it costs:** a small misread can hide in a strip that is off as a "
+    "whole. We measured four sheets from a laser printer. The red outlines on "
+    "patches that were read well fell from 70, 80, 74 and 29 to 38, 36, 34 "
+    "and 10, about half. Of small real misreads (ΔE*ab 3 to 8), 40 to 80 % "
+    "were still outlined, instead of 60 to 80 %. A strip read wrongly as a "
+    "whole is still found, because the neighbour check catches it.\n\n"
+    "**How it decides:** it looks at the middle half of the colour errors in "
+    "the strip. A patch stands out when its error lies above that half by "
+    "more than one and a half times the half's own width (Tukey's fence).")
 STRIP_TEST_DEFAULT = ("**Default:** on, except on verification charts, where "
                       "it is off")
 
@@ -2253,63 +2225,60 @@ STRIP_TEST_DEFAULT = ("**Default:** on, except on verification charts, where "
 #: the colour-neighbour radius (6078174421, 6085694445), the values by
 #: chart type, and his tip for laser printers (6078174421).
 NEIGHBOUR_CHECK_HELP = (
-    "**What it does:** patches that are expected to be close in colour "
-    "should be about as far from their expected colours as each other, even "
-    "when the chart's expected colours are only rough estimates. So every "
-    "patch is compared with the 2 to 4 read patches nearest to it in "
-    "expected colour within the colour-neighbour radius, from any strip, "
-    "its own included, in four steps:\n"
-    "  1. for each of those patches, its error: the ΔE*ab between its "
-    "reading and its expected colour;\n"
-    "  2. the median of their errors;\n"
-    "  3. the patch's own error, the same way;\n"
-    "  4. when its own error minus that median is more than the neighbour "
-    "limit, the patch gets a red outline, even below the patch error "
-    "limit.\n"
-    "The number from step 4 is the one every patch card shows, for example "
-    "“This patch is ΔE 6.2 further from its expected colour than the 4 "
-    "patches nearest in colour (median).”\n\n"
-    "**Neighbour limit:** how much further from its expected colour than "
-    "the median of its neighbours a patch may be. A lower value finds "
-    "smaller misreads and also outlines more real differences; a higher "
-    "value outlines fewer.\n\n"
-    "**Colour-neighbour radius:** how far apart two expected colours may be "
-    "(ΔE*ab) for the two patches to be compared. A wider radius judges more "
-    "patches on a small chart; on profiling charts with estimated colours "
-    "it also outlines more healthy patches, because their expected colours "
-    "are only estimates and patches far apart are off by different "
-    "amounts.\n\n"
-    "**By chart type** (neighbour limit / colour-neighbour radius, ΔE*ab):"
-    "\n"
-    "  • Profiling charts with estimated colours: 10 / 15\n"
-    "  • Profiling charts made with a pre-conditioning profile: 5 / 30\n"
-    "  • Verification charts: 3 / 30\n"
-    "  • Calibration charts: 10 / 30\n\n"
-    "**What it needs:** at least 2 read patches within the colour-neighbour "
-    "radius. A patch with fewer is not judged; on a small chart, and early "
-    "in a measurement, that can be many of them.\n\n"
-    "**When:** checked again after each strip is read (patch by patch: "
-    "after each patch is read) and when you open a measurement, so a patch "
-    "can turn red later, when patches near it in colour are read.\n\n"
+    "**What it does:** it finds misreads that the patch error limit misses. "
+    "Patches of nearly the same colour should be about equally far from their "
+    "expected colours. So ChromIQ compares every patch with the 2 to 4 read "
+    "patches nearest to it in expected colour, from any strip. If it is "
+    "clearly further off than they are, it gets a red outline, even below the "
+    "patch error limit.\n\n"
+    "**If unsure:** leave it on, with the values as they are.\n\n"
     "**Patch colours and states:**\n"
-    "  • Red: probably a misread. Read the patch again.\n"
-    # 4.3.5 beta 8 (Knut, #182 6196599132, §10.12): similar patches confirm
-    # the neighbour check too; only a learned colour range still does not.
-    "  • Yellow: the difference is real. Its own re-read gave the same "
-    "colour (within the same-reading tolerance), or similar patches are off "
-    "in the same way: patches of its colour range, read in other strips, "
-    "that the neighbour check flags too, with expected colours within the "
-    "colour-neighbour radius and errors that agree within the same-reading "
-    "tolerance. A learned colour range, which can turn a patch past the "
-    "patch error limit yellow, does not count for this check.\n"
-    "  • Green: a re-read that fits replaced the misread. A green patch is "
-    "still checked, and turns red again when a later reading of it is a "
-    "misread.\n\n"
-    "**Tip:** on a laser printer, a neighbour limit of 7 to 15 on "
-    "verification charts may suit better, depending on the printer.\n\n"
-    "**Off:** every red outline the neighbour check caused goes at once, "
-    "also during a measurement; switched on again, they come back. Which "
-    "patches a re-read confirmed (yellow) or corrected (green) is kept.")
+    "• **Red:** probably a misread. Read the patch again.\n"
+    "• **Yellow:** the difference is real. Keep it.\n"
+    "• **Green:** a second reading that fits has replaced the misread. If a "
+    "later reading is a misread again, the patch turns red again.\n\n"
+    "**Neighbour limit:** how much further from its expected colour than its "
+    "neighbours a patch may be. A lower value finds smaller misreads, but "
+    "also outlines more patches that were read well.\n\n"
+    "**Colour-neighbour radius:** how far apart two expected colours may be "
+    "for the two patches to be compared. A wider radius judges more patches "
+    "on a small chart. On profiling charts with estimated colours it also "
+    "outlines more patches that were read well.\n\n"
+    "**By chart type** (neighbour limit / colour-neighbour radius, ΔE*ab):\n"
+    "• Profiling charts with estimated colours: 10 / 15\n"
+    "• Profiling charts made with a pre-conditioning profile: 5 / 30\n"
+    "• Verification charts: 3 / 30\n"
+    "• Calibration charts: 10 / 30\n\n"
+    "**On a laser printer,** a neighbour limit of 7 to 15 on verification "
+    "charts may suit better, depending on the printer.\n\n"
+    "**How it is worked out:**\n"
+    "1. ChromIQ takes the error of each of the 2 to 4 neighbours, the ΔE*ab "
+    "between its reading and its expected colour;\n"
+    "2. it finds the middle value of these errors, the median;\n"
+    "3. it takes the patch's own error, the same way;\n"
+    "4. when its own error minus that median is more than the neighbour "
+    "limit, the patch gets a red outline.\n\n"
+    "The patch card shows the number from step 4, for example “This patch is "
+    "ΔE 6.2 further from its expected colour than the 4 patches nearest in "
+    "colour (median).”\n\n"
+    "**What it needs:** at least 2 read patches within the colour-neighbour "
+    "radius. A patch with fewer is not judged. On a small chart, and early in "
+    "a measurement, that can be many of them.\n\n"
+    "**When:** after each strip you read (patch by patch: after each patch), "
+    "and when you open a measurement. So a patch can turn red later, when "
+    "patches near it in colour are read.\n\n"
+    "**When red turns yellow:** either of these is enough.\n"
+    "• A second reading gives the same colour (within the same-reading "
+    "tolerance).\n"
+    "• Similar patches of its colour range, read in other strips, are off in "
+    "the same way, and the neighbour check outlines them too. Their expected "
+    "colours must lie within the colour-neighbour radius, and their errors "
+    "must agree within the same-reading tolerance.\n\n"
+    "A learned colour range, which can turn a patch past the patch error "
+    "limit yellow, does not count for this check.\n\n"
+    "**Off:** every red outline of the neighbour check goes at once, also "
+    "during a measurement. Switched on again, they come back. Which patches "
+    "you confirmed (yellow) or corrected (green) is kept.")
 #: 4.3.126 (UMM 10.6b): why the check's numbers can differ from the card's ΔE.
 NEIGHBOUR_CHECK_VALUES_HELP = (
     "**On charts with estimated colours,** the estimates are made for "
@@ -2322,27 +2291,19 @@ NEIGHBOUR_CHECK_VALUES_HELP = (
 #: Knut, #182 6103148331: what the user sees as the outlines settle, good
 #: practice, and how to use the limits, in the neighbour check's help.
 NEIGHBOUR_CHECK_SETTLE_HELP = (
-    "**What you will see while you measure:** the outlines are worked out"
-    " again after every strip you read, so they settle as the chart fills"
-    " in. A patch read early is compared with the few patches near it in "
-    "colour that are read by then, and the median it is compared with cha"
-    "nges as more of them are read. So a red outline can appear later, an"
-    "d it can also go again without the patch being read again: when a pa"
-    "tch near it in colour is read and turns out to be off in the same wa"
-    "y, the difference is no longer unusual and the red outline goes. For"
-    " example, a patch can be red until another patch close to it in colo"
-    "ur is read.\n\n**Good practice:** measure the whole chart first, then "
-    "read again the patches that are still outlined: by then the outlines"
-    " have settled. Turn on “Show patch values on hover” and point at a p"
-    "atch: its card says why it is outlined and how far it is from the pa"
-    "tches nearest in colour.\n\n**Too many outlines?** Raise the neighbour"
-    " limit or the patch error limit for that chart type here in Preferen"
-    "ces ▸ Measurement; the outlines follow when you press OK. **To find "
-    "patches on purpose,** lower them instead: for example, when a verifi"
-    "cation's Measurement Report fails on “Maximum ΔE00, all patches”, lo"
-    "wer the patch error limit or the neighbour limit for verification ch"
-    "arts until the patches behind that maximum are outlined, read them a"
-    "gain, and set the limits back.")
+    "**While you measure, outlines can come and go.** A patch read early is "
+    "compared with the few patches near it in colour that are read by then. "
+    "As more of them are read, its red outline can appear later, or go away "
+    "without a second reading.\n\n"
+    "**Good practice:** measure the whole chart first, then read again the "
+    "patches that are still outlined. Turn on “Show patch values on hover” "
+    "and point at a patch: its card says why it is outlined.\n\n"
+    "**Too many outlines?** Raise the neighbour limit or the patch error "
+    "limit for that chart type. The outlines follow when you press OK.\n\n"
+    "**To find patches on purpose,** lower them instead. For example, when a "
+    "verification's Measurement Report fails on “Maximum ΔE00, all patches”, "
+    "lower them for verification charts until the patches behind that maximum "
+    "are outlined. Read these again, and set the limits back.")
 NEIGHBOUR_CHECK_DEFAULT = (
     "**Default:** on, on every chart type; neighbour limit 10 / 5 / 3 / 10 "
     "and colour-neighbour radius 15 / 30 / 30 / 30 (profiling charts with "
@@ -2351,19 +2312,18 @@ NEIGHBOUR_CHECK_DEFAULT = (
 
 #: The help of the Same-reading tolerance's row.
 SAME_READING_HELP = (
-    "**What it is:** the largest ΔE*ab between two readings of one patch "
-    "for a re-read to count as the same colour. One value for every chart "
+    "**What it is:** how far two readings of one patch may be apart (ΔE*ab) "
+    "and still count as the same colour. There is one value for every chart "
     "type.\n\n"
-    "**What it decides:**\n"
-    "  • A red patch read again within the tolerance of an earlier reading "
-    "of it turns yellow: the difference is real, not a misread. For the "
-    "neighbour check this is the only way to yellow.\n"
-    "  • A re-read further away than the tolerance that is no longer "
-    "outlined turns green: the misread was corrected.\n"
-    "  • A re-read further away that is still past the patch error limit "
-    "stays red: the readings do not agree, and one more reading shows which "
-    "value is real.\n\n"
-    "**Lower:** a re-read must match more closely before a patch turns "
+    "**If unsure:** leave it at 3.\n\n"
+    "**What it decides** when you read a red patch again:\n"
+    "• **The two readings agree within the tolerance:** the patch turns "
+    "yellow. The difference is real, not a misread.\n"
+    "• **They do not agree, and the new one is no longer outlined:** it turns "
+    "green. The misread was corrected.\n"
+    "• **They do not agree, and the new one is still past the patch error "
+    "limit:** it stays red. Read it once more to see which value is right.\n\n"
+    "**Lower:** the readings must match more closely before a patch turns "
     "yellow. **Higher:** readings that differ more count as the same.\n\n"
     "**Default:** ΔE*ab 3")
 
@@ -2375,32 +2335,29 @@ SAME_READING_HELP = (
 #: keeps them equal). Beta 17: the values of the four chart types, and the
 #: tests named by their names.
 LIMITS_PURPOSE_HELP = (
-    "WHAT THE PATCH ERROR LIMIT IS FOR\n"
-    "The red outline is there to catch misreads while you measure, so that "
-    "you read the patch again at once. It is not a mark for colours your "
-    "printer cannot reproduce: when a re-read gives the same colour, or "
-    "similar patches agree, the outline turns yellow, and yellow is the "
-    "answer for such a colour. How low the patch error limit can go depends "
-    "on how close the chart's expected colours are to what your printer "
-    "really prints, so each chart type has its own (ΔE*ab):\n"
-    "  • Profiling charts with estimated colours, default 92: the expected "
-    "colours are only ArgyllCMS's estimate, made without a profile of your "
-    "printer, and lie far from any real print, so even a good patch can be "
-    "30 to 50 off. The limit is as strict as in ArgyllCMS's own chartread and "
-    "catches only gross misreads; the strip test and the neighbour check do "
-    "most of the misread hunting on these charts.\n"
-    "  • Profiling charts made with a pre-conditioning profile, default 20: "
-    "ArgyllCMS marks them (ACCURATE_EXPECTED_VALUES), so their expected "
-    "colours are close to what the printer should print, and a much smaller "
-    "difference is already suspicious.\n"
-    "  • Verification charts, default 5: a verification chart that ChromIQ "
-    "printed through the profile, or filled with From Profile Gamut, is "
-    "compared with what the run's profile predicts for it, so its expected "
-    "colours are the closest of all.\n"
-    "  • Calibration charts, default 92: their expected colours are "
-    "ArgyllCMS's estimate too.\n"
-    "The chart decides which value applies when you measure, so you never "
-    "have to choose.")
+    "**What the patch error limit is for:** the red outline is there to catch "
+    "misreads while you measure, so that you read the patch again at once. It "
+    "is not a mark for colours your printer cannot print: when a second "
+    "reading gives the same colour, or similar patches agree, the outline "
+    "turns yellow.\n\n"
+    "How far a good reading may be from the expected colour depends on the "
+    "chart. So each chart type has its own limit (ΔE*ab):\n"
+    "• Profiling charts with estimated colours, default 92: the expected "
+    "colours are only a rough estimate by ArgyllCMS, and even a good patch "
+    "can be 30 to 50 off. The limit is as strict as in ArgyllCMS's own "
+    "chartread and catches only gross misreads; the strip test and the "
+    "neighbour check find most of the others.\n"
+    "• Profiling charts made with a pre-conditioning profile, default 20: the "
+    "expected colours are close to what your printer really prints.\n"
+    "• Verification charts, default 5: for a sheet that ChromIQ itself "
+    "printed, as long as the profile has not changed since. Its expected "
+    "colours come from the profile itself, and are the closest of all. Any "
+    "other verification chart gets one of the two limits for profiling "
+    "charts.\n"
+    "• Calibration charts, default 92: their expected colours are an estimate "
+    "by ArgyllCMS too.\n\n"
+    "ChromIQ sees by itself which kind of chart you measure and takes the "
+    "right limit.")
 
 #: THE GREEN OUTLINE (Knut, #182 5984277558, "Ok" to 5984237879): a misread
 #: a re-read corrected. One paragraph, the same in Preferences ▸ Measurement
@@ -2829,50 +2786,52 @@ class SettingsDialog(QDialog):
             self._patch_limit_spins[k] = sp
             cell(sp, row, c, pad=(4, 4, 4, 4), centre=True)
         cell(help_btn(tr(PATCH_ERROR_LIMIT_NAME), tr(
-            "While you measure with the ChromIQ chart-reading engine, each "
-            "patch you read is shown split against the colour the chart "
-            "expects. A patch whose colour error (ΔE*ab) is above the limit gets "
-            "a red outline, so a likely misread (a smudge, a skipped row, a "
-            "strip swiped the wrong way) jumps out at you straight away.")
-            # WHAT THE LIMITS ARE FOR (Knut, #182 5983733592)
+            "While you measure, ChromIQ compares every patch you read with "
+            "the colour the chart expects. If the colour difference (ΔE*ab) "
+            "is above this limit, the patch gets a red outline, so that you "
+            "see a likely misread at once: a smudge, a skipped strip, or a "
+            "strip read the wrong way.\n\n"
+            "**If unsure:** leave the limits as they are.\n\n"
+            "**What to do with the outlines:**\n"
+            "• **Red:** read the patch or its strip again.\n"
+            "• **Yellow:** the difference is real. Keep it, there is no need "
+            "to read it again.\n"
+            "• **Green:** it was misread, and your second reading has "
+            "corrected it.\n\n"
+            "**When to change a limit:** make it higher if many patches turn "
+            "red and a second reading does not change that. Make it lower if "
+            "you want to find smaller misreads.")
             + "\n\n" + tr(LIMITS_PURPOSE_HELP)
-            + "\n\n" + tr(
-            "PATCH-BY-PATCH MODE IS DIFFERENT, ON PURPOSE\n"
-            "Usually, when you read STRIPS with the option below on, a patch is "
-            "flagged "
-            "only when it is past the limit AND stands out from the other "
-            "patches of its strip. Reading patch by patch there is no strip "
-            "to compare with, so there the limit is the whole rule, and more "
-            "patches may be outlined: that comes from having no neighbours to "
-            "compare with, not from the two modes disagreeing about your "
-            "print.")
-            + "\n\n" + tr(TWO_DECIMALS_HELP)
+            + "\n\n" + tr(PATCH_ERROR_LIMIT_DEFAULT)
             + "\n\n" + tr(RED_AND_YELLOW_HELP)
             + "\n\n" + tr(GREEN_OUTLINE_HELP)
-            + "\n\n" + tr("The outlines follow your limits in Preferences ▸ Measurement and "
-            "are worked out again whenever something could change them: after "
-            "every strip or patch you read, when a measurement ends, when you "
-            "come back to the Measure tab, and when you change the limits and "
-            "press OK (during a measurement, from the next strip or patch you "
-            "read). A lower limit outlines more patches, and can let "
-            "similar patches confirm each other; a higher limit outlines "
-            "fewer. A re-read's confirmation is kept when you change the "
-            "limits: the patch is yellow again whenever the limit outlines it. "
-            "It ends only when you read that patch once more and the new "
-            "reading is not outlined or gives a different colour. A reading "
-            "from a strip that “Warn me if a strip looks misaligned” flagged "
-            "does not end it. That strip was probably read a patch or two "
-            "out of place, so its readings are never yellow and never confirm "
-            "anything; when the patch is next read with the same colour as "
-            "before, it is yellow again. The outlines "
-            "never change your measurements.\n"
-            "\n"
-            "Check & Refine judges on its own and ignores these outlines. It "
-            "checks every patch through the profile built from the "
-            "measurement, and every large error it finds counts towards what "
-            "it recommends re-measuring, whether it is outlined red, yellow or "
-            "not at all here.")
-            + "\n\n" + tr(PATCH_ERROR_LIMIT_DEFAULT)), row, 5,
+            + "\n\n" + tr(
+            "**Patch by patch, more patches may be outlined.** When you read "
+            "strips with the strip test on, a patch is outlined only if it is "
+            "past the limit and also stands out from its strip. Reading patch "
+            "by patch there is no strip to compare with, so only the limit "
+            "counts. It does not mean that your print is worse.")
+            + "\n\n" + tr("**When the outlines change:** after every strip or "
+                          "patch you read, when a measurement ends, when you "
+                          "come back to the Measure tab, and when you change "
+                          "the limits here and press OK (during a "
+                          "measurement, from the next strip or patch you "
+                          "read). The outlines never change your "
+                          "measurements.\n\n"
+                          "**A patch you confirmed by a second reading stays "
+                          "confirmed** when you change the limits. That ends "
+                          "only when you read it once more and the new "
+                          "reading is not outlined or gives a different "
+                          "colour. A strip that “Warn me if a strip looks "
+                          "misaligned” flagged does not count here: it was "
+                          "probably read a patch or two out of place, so its "
+                          "readings are never yellow and never confirm "
+                          "anything.\n\n"
+                          "**Check & Refine** judges on its own and ignores "
+                          "these outlines. Every large error it finds counts "
+                          "towards what it recommends, whatever its outline "
+                          "here.")
+            + "\n\n" + tr(TWO_DECIMALS_HELP)), row, 5,
             pad=(4, 4, 8, 4))
         row += 1
 
@@ -3163,29 +3122,28 @@ class SettingsDialog(QDialog):
         i1_preset_row.addStretch()
         i1_preset_row.addWidget(TooltipButton(
             tr("i1Pro margin and patch scale (Guided, and Manual with printtarg)"),
-            tr("Sets the default printtarg layout flags (−m / −M margin and −a patch "
-            "scale) used by the Create Chart tab whenever the active instrument is "
-            "an i1Pro (i1Pro / i1Pro 2 / i1Pro 3).\n\n"
-            "  • −m 10  −a 0.95: recommended. Wider margin protects strip optics "
-            "from sliding onto the paper at the trailing edge; smaller patches let "
-            "~9% more colours fit per sheet.\n"
-            "  • −m 10  −a 1.0: full-size patches with the wider margin.\n"
-            "  • −m 6   −a 1.0: tightest layout. Higher risk of 'not enough "
-            "patches read' errors on some printers when the strip's last patch "
-            "lands too close to the bare paper edge.\n\n"
-            "Other instruments (i1Pro 3 Plus, ColorMunki, SpectroScan) are not "
-            "affected by this setting: they keep their own defaults.\n\n"
-            # K51-E (Knut, #182 5846297769, K50-5: "approved"): replaces
-            # "Changes apply to both Guided and Manual mode.", which was not
-            # true of Manual with the layout engine on.
-            "Used by Guided mode, and by Manual mode when the ChromIQ layout "
-            "engine is off. With the layout engine on, Manual takes the "
-            "margins from Instrument Limits and the patch scale from the Chart "
-            "Layout presets above, which you can set for each paper.\n\n"
-            "A custom margin or "
-            "patch-scale you set manually is preserved: switching instruments "
-            "only updates the value if it currently matches one of the three "
-            "preset values above."),
+            tr("The empty border around the patches (margin) and the size of "
+               "the patches (patch scale) that a new i1Pro chart starts with.\n\n"
+               "**If unsure:** keep the first choice, “−m 10  −a 0.95”.\n\n"
+               "• **Normal (−m 10  −a 0.95):** a border of 10 mm, and "
+               "slightly smaller patches, so more of them fit on a sheet. The "
+               "border gives the instrument white paper at the end of every "
+               "strip.\n"
+               "• **Larger patches (−m 10  −a 1.0):** the same border with "
+               "patches in full size. Choose it if strips are hard to read.\n"
+               "• **Narrow border (−m 6  −a 1.0):** full size with a border "
+               "of 6 mm. If the last patch lies too close to the edge of the "
+               "paper, some strips may stop with “not enough patches read”.\n\n"
+               "Used by Guided mode, and by Manual mode when the ChromIQ "
+               "layout engine is off. With the layout engine on, Manual takes "
+               "the margins from Instrument Limits and the patch scale from "
+               "the Chart Layout presets above, which you can set for each "
+               "paper.\n\n"
+               "**For which instruments:** the i1Pro, i1Pro 2 and i1Pro 3. "
+               "The i1Pro 3 Plus, the ColorMunki and the SpectroScan keep "
+               "values of their own.\n\n"
+               "If you typed a margin or a patch scale of your own in Create "
+               "Chart, ChromIQ keeps it."),
             self,
             min_width=620,
         ))
@@ -3200,27 +3158,26 @@ class SettingsDialog(QDialog):
         i1_clip_row.addStretch()
         i1_clip_row.addWidget(TooltipButton(
             tr("ChromIQ-Style Clipping Border"),
-            tr("Replaces printtarg's plain white i1Pro clip strip with a "
-            "ChromIQ-branded version that includes a spectrum accent and "
-            "three columns of useful info (chart summary + print reminders, "
-            "a fill-in-the-blank form for archival notes, and scanning-table "
-            "orientation instructions).\n\n"
-            "**How it works behind the scenes:**\n"
-            "  1. printtarg is always told to suppress the native clip strip "
-            "(-L), so it can use the whole page width for patches.\n"
-            "  2. ChromIQ then shifts the patch block to the right inside the "
-            "TIFF, opening up roughly the same amount of space on the LEFT as "
-            "printtarg would have reserved natively (~28 mm).\n"
-            "  3. The ChromIQ left-strip content is stamped into that new "
-            "white area.\n\n"
-            "**Trade-off:** Argyll's small vertical ID line on the RIGHT edge of "
-            "the chart gets pushed off the page by the shift, so the right-"
-            "margin command/notes stamp is disabled while this is on (those "
-            "options are hidden in the Create Chart tab).\n\n"
-            "Only takes effect when the chart uses an i1Pro / i1Pro 2 / "
-            "i1Pro 3 / i1Pro 3 Plus AND paper is A4 / Letter or larger. "
-            "On smaller paper or other instruments the setting is silently "
-            "ignored and the chart is generated normally."),
+            tr("A chart for an i1Pro has an empty border on its left side, "
+               "for "
+               "the clip of the ruler. With this option, ChromIQ prints "
+               "something useful into it: how to print the chart, your chart "
+               "notes, and a line where you can write down the date, printer, "
+               "inks, paper and driver by hand. A narrow band in ChromIQ's "
+               "colours stands beside them.\n\n"
+               "**If unsure:** leave it off. It does not change how the chart "
+               "is measured.\n\n"
+               "**When it works:** only for charts that ArgyllCMS's printtarg "
+               "lays out, that is in Manual with the ChromIQ layout engine "
+               "switched off. The instrument must be an i1Pro of any kind, "
+               "the paper A4, Letter or larger, and “Suppress left clip "
+               "border (-L)” must be off. Otherwise ChromIQ makes the chart "
+               "as usual. The layout engine has “Clip-border content” for the "
+               "same purpose.\n\n"
+               "**What it changes on the page:** all patches move to the "
+               "right to make room. The small line of text that printtarg "
+               "prints along the right edge is cut off by this. Your notes "
+               "and settings then stand in the border on the left instead."),
             self,
             min_width=620,
         ))
@@ -3535,28 +3492,33 @@ class SettingsDialog(QDialog):
         self._cal_mode_check = QCheckBox(tr("Enable calibration options"), self)
         cal_tip = TooltipButton(
             tr("Enable Calibration Options"),
-            tr("Unlocks the full printer calibration workflow (printcal / applycal).\n\n"
-            "Most users do NOT need this — consumer and prosumer inkjet printers "
-            "typically produce better results from a direct profiling run without "
-            "any hardware calibration step.\n\n"
-            "Enable this only if you know your printer requires linearisation curves "
-            "before profiling, or if you are an advanced user following an explicit "
-            "ArgyllCMS calibration guide.\n\n"
-            "When active, the tabs switch to their expert layout: the GUIDED "
-            "module is put away, and Create Chart and Measure open on MANUAL "
-            "with every setting visible. (On a verification run, Create Chart "
-            "still offers both MANUAL and FROM PROFILE GAMUT, and opens on "
-            "FROM PROFILE GAMUT — the recommended check.) “Calibration” is "
-            "added to the “Run type” list in the bar above the tabs, and tab "
-            "4 becomes “Calibration & Profiling”: on a Calibration run it "
-            "shows the Create Calibration File module, on a profiling run "
-            "the Build Profile and Apply Calibration modules.\n\n"
-            "Your projects are not changed by switching this on or off — a "
-            "calibration you have already made stays in the project's “cal” "
-            "folder either way, and switching this back on makes it available "
-            "again exactly as you left it."),
+            tr("Unlocks the full printer calibration in ChromIQ. A "
+               "calibration evens out the printer itself before a profile is "
+               "built: equal steps in the numbers then give equal steps on "
+               "paper.\n\n"
+               "**If unsure:** leave this off. Most people do not need it. "
+               "Photo printers that are driven with RGB colours, which is "
+               "nearly all of them at home, are already evened out by their "
+               "own driver, and a plain profile usually serves them best.\n\n"
+               "**When to switch it on:** if your printer's instructions ask "
+               "for a “linearisation” (another word for this), if you print "
+               "through a RIP (special print software) with the printer's "
+               "real inks, or if you follow a guide to ArgyllCMS that calls "
+               "for a calibration.\n\n"
+               "**What changes:**\n"
+               "• “Run type” above the tabs also offers Calibration.\n"
+               "• Tab 4 is called “Calibration & Profiling” and has the "
+               "extra tools.\n"
+               "• Create Chart and Measure show all settings; the simpler "
+               "Guided view is hidden.\n\n"
+               "**Where to begin:** open tab 4 and click the (i) beside its "
+               "title. It explains every step in order.\n\n"
+               "You can switch this off again at any time, and no project is "
+               "changed by it. A calibration you have already made stays in "
+               "the project's “cal” folder, and switching this back on makes "
+               "it available again exactly as you left it."),
             self,
-            min_width=620,
+            min_width=560,
         )
 
         self._chromiq_refine_check = QCheckBox(
@@ -3870,129 +3832,107 @@ class SettingsDialog(QDialog):
             tr("An i1Profiler chart for the printed ChromIQ sheet (beta)"),
             "\n\n".join((
                tr(
-                  "With this on, ChromIQ also writes files that let i1Profiler "
-                  "measure the very sheet ChromIQ printed. You print once and "
-                  "can measure the same paper in ChromIQ and in i1Profiler, so "
-                  "a comparison between the two programs (for example an "
-                  "ArgyllCMS profile against an i1Profiler one) carries no "
-                  "difference between two prints."),
+                  "With this on, ChromIQ also writes files that let X-Rite's "
+                  "program i1Profiler measure the very sheet ChromIQ printed. "
+                  "So you print once and can measure the same paper in both "
+                  "programs.\n\n"
+                  "**If unsure:** leave it off. It is only of use if you have "
+                  "i1Profiler and want to compare the two programs, or "
+                  "measure ChromIQ's charts there."),
                tr(
-                  "How it works: i1Profiler always lays out a chart of its own "
-                  "and reads it row by row. ChromIQ writes its patch list in "
-                  "the order that makes every i1Profiler row one of ChromIQ's "
-                  "strips. You turn the printed sheet a quarter turn so that "
-                  "its clip border, the wide margin that the clip of the "
-                  "ruler's backing board holds, is at the top. The clip border "
-                  "is on the left unless you chose Right for it in Create "
-                  "Chart, so you usually turn the sheet clockwise: strip A is "
-                  "then the top row and the strip labels are on the right. With "
-                  "the clip border on the right you turn it anticlockwise "
-                  "instead, and strip A is the bottom row. A chart without a "
-                  "clip border is turned clockwise too, so that the left-hand "
-                  "edge of the upright sheet is at the top. The note written "
-                  "with each chart says which way to turn that chart. Then you "
-                  "load the matching file in i1Profiler."),
+                  "**How it works, in short:**\n"
+                  "1. Switch this on **before** you make the chart. Then make "
+                  "the chart and print it as always.\n"
+                  "2. Open the note that ChromIQ writes into the chart's "
+                  "“exports” folder. Its name ends in “-how-to.txt”, and it "
+                  "explains every step for this very chart.\n"
+                  "3. Turn the sheet a quarter turn, so that the wide margin "
+                  "that the clip holds is at the top. The note says which "
+                  "way. (An i1iO chart is not turned.)\n"
+                  "4. In i1Profiler, load the test chart file (.txf) for your "
+                  "instrument, check that it shows exactly the columns and "
+                  "rows named in the note, and measure.\n"
+                  "5. Save the measurement as an .mxf file and bring it back "
+                  "on the Measure tab with IMPORT, Import Measurement.\n\n"
+                  "The turn is needed because i1Profiler always lays out a "
+                  "chart of its own and reads it row by row. ChromIQ writes "
+                  "its patches in the order that makes every i1Profiler row "
+                  "one of ChromIQ's strips."),
                tr(
-                  "Instruments: the i1Pro 2 and the i1Pro 3, read by hand "
-                  "along the ruler, and the i1iO 2 table (see below). It does "
-                  "not work for the original i1Pro (i1Profiler 3.8.8 no longer "
-                  "supports it at all), the i1Pro 3 Plus (its i1Profiler rows "
-                  "are about twice as long as a ChromIQ strip), the ColorMunki "
-                  "or the i1iSis, or any other instrument."),
+                  "**Which instruments:** the i1Pro 2 and the i1Pro 3, read "
+                  "by hand along the ruler, and the i1iO 2 table (see below). "
+                  "It does not work for the first i1Pro (i1Profiler 3.8.8 no "
+                  "longer supports it), the i1Pro 3 Plus (its i1Profiler rows "
+                  "are about twice as long as a ChromIQ strip), the "
+                  "ColorMunki, the i1iSis or any other instrument."),
                tr(I1PRO2_VERSION_NOTE),
                tr(
-                  "The i1iO 2 table (with i1iO support on): an i1iO chart is "
-                  "not turned. For a chart on an A4 sheet with square patches "
-                  "and Corner brackets, ChromIQ lays the patches out on the "
-                  "grid i1Profiler 3.8.6 makes for the i1iO 2: i1Profiler's "
-                  "gap between the patches of a row (a black bar between two "
-                  "light patches, otherwise bare paper), rows that touch, "
-                  "i1Profiler's corner marks, and every page filled to whole "
-                  "rows with paper white patches. It then writes a test-chart "
-                  "file (ending in -i1iO2.txf) that makes i1Profiler lay out "
-                  "that very grid. The sheet keeps ChromIQ's own margins, "
-                  "labels and the run before and after every row, so ChromIQ "
-                  "reads it on the table as before. On A3 and larger sheets "
-                  "i1Profiler's chart and the table's run are longer than the "
-                  "table can reach, and other sizes have not been compared "
-                  "with i1Profiler, so those charts keep ChromIQ's own layout "
-                  "and the note says why. A chart made this way is drawn again "
-                  "the same way, whatever this switch says later. This was "
-                  "compared patch for patch with i1Profiler 3.8.6 on A4. "
-                  "One such A4 sheet (528 patches, M0) has been measured on a "
-                  "real i1iO 2 in both programs, and the two agreed closely: "
-                  "0.4 ΔE00 on average, 1.4 at most. Charts of several pages, "
-                  "and M1 or M2, have not been compared on a real table "
-                  "yet."),
+                  "**The i1iO 2 table** (with i1iO support on): this works "
+                  "for a chart on an A4 sheet with square patches and Corner "
+                  "brackets. ChromIQ then lays the patches out on the grid "
+                  "that i1Profiler 3.8.6 makes for the i1iO 2, fills every "
+                  "page to whole rows with paper white patches, and writes a "
+                  "test chart file whose name ends in “-i1iO2.txf”. ChromIQ "
+                  "itself reads such a sheet on the table as before. Other "
+                  "paper sizes keep ChromIQ's own layout, because they are "
+                  "too long for the table with i1Profiler's grid or have not "
+                  "been compared with it. The note then says why. A chart "
+                  "made this way is drawn again the same way, whatever this "
+                  "switch says later.\n\n"
+                  "**Tried on a real i1iO 2:** an A4 sheet of 528 patches was "
+                  "measured in both programs in M0, and they agreed closely: "
+                  "the colour difference (ΔE) was 0.4 on average and 1.4 at "
+                  "most, and 1 is already hard to see. With ChromIQ's own "
+                  "layout, M0, M1 and M2 agreed just as well. Charts of "
+                  "several pages have not been compared yet."),
                tr(
-                  "Which charts: an RGB chart made by ChromIQ's layout engine "
-                  "for the i1Pro, with every "
-                  "strip full. Any paper size works, portrait or landscape, and "
-                  "so does any number of patches per strip: ChromIQ sets the "
-                  "width of i1Profiler's page so that each i1Profiler row holds "
-                  "exactly one strip. This was compared cell by cell with "
-                  "i1Profiler 3.8.8's own chart on A4, Letter, A4 landscape, "
-                  "4 x 6 inch and 5 x 7 inch paper, with patches from 7 to 25 "
-                  "mm long (the i1Pro 3 file). Whatever the chart, always check "
-                  "that i1Profiler shows exactly the grid the note names (step "
-                  "5 of the note). Along the strip the patches must be 7 to 25 "
-                  "mm long, for the i1Pro 2 and the i1Pro 3 alike: 7 mm is as "
-                  "short as i1Profiler lets you make a patch for the i1Pro 2, "
-                  "and 25 mm is the longest patch i1Profiler makes. So any "
-                  "patch length from 7 to 25 mm works for both. On strips longer "
-                  "than 241.5 mm, make the patches at least 7.2 mm long. A strip "
-                  "may be up to 249 mm long; "
-                  "ChromIQ's own strips end at 240 mm unless you set a longer "
-                  "“Strip length limit”. A very large chart can be too much for "
-                  "one i1Profiler page, which is at most 1270 mm tall: with 8 "
-                  "mm wide strips that is about 150 strips (some 3,600 patches) "
-                  "in all. Such a chart gets only the note, which says so."),
+                  "**Which charts:** RGB charts made by ChromIQ's layout "
+                  "engine for the i1Pro, with every strip full, on any paper "
+                  "size, portrait or landscape.\n"
+                  "• **Patches** must be 7 to 25 mm long, measured along the "
+                  "strip. That is what i1Profiler can make, for the i1Pro 2 "
+                  "and the i1Pro 3 alike. On strips longer than 241.5 mm, "
+                  "make them at least 7.2 mm long.\n"
+                  "• **Strips** may be up to 249 mm long. ChromIQ's own "
+                  "strips end at 240 mm unless you set a longer “Strip length "
+                  "limit”.\n"
+                  "• **Size:** one i1Profiler page holds about 150 strips of "
+                  "8 mm, some 3,600 patches.\n\n"
+                  "For a chart that does not qualify, ChromIQ writes only the "
+                  "note, which says why."),
                tr(SPACERS_RULE) + " " + tr(SPACERS_TRIED),
                tr(LONG_STRIPS_RULE),
                tr(
-                  "Charts made with ChromIQ 4.3.17: their i1Profiler files were "
-                  "written for a quarter turn anticlockwise (strip A the bottom "
-                  "row, the labels on the left), and the note that came with "
-                  "them says so. They keep working as before: turn that sheet "
+                  "**Charts made with ChromIQ 4.3.17** were turned the other "
+                  "way, anticlockwise. They keep working: turn such a sheet "
                   "the way its own note says. If ChromIQ writes the files of "
-                  "that very chart again, for the new turn, a measurement made "
+                  "that chart again, for the new turn, a measurement made "
                   "with the older file is still brought back onto the right "
                   "patches, unless the chart repeats its colours so that the "
-                  "two files cannot be told apart; ChromIQ then says so and "
+                  "two files cannot be told apart. ChromIQ then says so and "
                   "changes nothing."),
                tr(
-                  "Where the files go: into the chart's exports folder, next to "
-                  "the other i1Profiler files. There is one test-chart file "
-                  "(.txf) for the i1Pro 2 and one for the i1Pro 3, a small "
-                  "order file (.json) that ChromIQ needs to bring the "
-                  "measurement back, and a note (the file ending in "
-                  "-how-to.txt). The note says step by step how to turn the "
-                  "sheet, which file to load on i1Profiler's Test Chart page, "
-                  "which grid i1Profiler must show (columns, rows and 1 page), "
-                  "which row is which strip, and that i1Profiler's Default "
-                  "display device must be the instrument you measure with. For "
-                  "a chart that does not qualify, ChromIQ writes only the note, "
-                  "saying why with the real numbers, and one line in the Create "
-                  "Chart log."),
+                  "**Where the files go:** into the chart's “exports” folder. "
+                  "There is one test chart file (.txf) for the i1Pro 2 and "
+                  "one for the i1Pro 3, the note, and a small order file "
+                  "(.json). Please keep the order file: ChromIQ needs it to "
+                  "bring the measurement back."),
                tr(
-                  "Bringing the measurement back: save it in i1Profiler as an "
-                  ".mxf file (the format this was checked with). A CGATS text "
-                  "export that includes the RGB values is paired the same way. "
-                  "One without device values is refused on a chart made with "
-                  "this option. Import the file on the Measure tab (IMPORT, "
-                  "then Import Measurement). ChromIQ recognises the turned "
-                  "order and puts every reading on its own patch. First it "
-                  "checks that the device values in the file (the RGB values "
-                  "i1Profiler takes from the test-chart file) are this chart's, "
-                  "entry for entry. That proves the measurement was made from "
-                  "this chart's test-chart file. It does not prove that each "
-                  "row was read in the right place: i1Profiler checks that "
-                  "itself while you measure, row by row, against the colours it "
-                  "expects, and asks for the row again when it does not fit. A "
-                  "file whose device values do not agree is refused and nothing "
-                  "is changed. Only a complete measurement can be brought back: "
-                  "a file with only part of the rows is refused, and ChromIQ "
-                  "says how many readings it holds."),
+                  "**Bringing the measurement back:** ChromIQ checks that the "
+                  "file belongs to this chart, patch for patch, and puts "
+                  "every reading in its place. If it does not belong to it, "
+                  "or if rows are missing, ChromIQ says so and changes "
+                  "nothing. What ChromIQ cannot see is whether you read every "
+                  "row in the right place: i1Profiler watches that itself "
+                  "while you measure, and asks for a row again when it does "
+                  "not fit.\n\n"
+                  "**How to save it in i1Profiler:** the simplest way is "
+                  "i1Profiler's own format, .mxf. A text file (CGATS) works "
+                  "only if it holds the RGB values as well. ChromIQ refuses a "
+                  "text file without them, because the readings could land on "
+                  "the wrong patches. Readings made with i1Profiler's measure "
+                  "tool on an i1iO have no RGB values. If you want to read a "
+                  "chart that way, make the chart with this option off."),
                tr(
                   "Measurements without device values: a chart that has a "
                   "turned order file accepts only measurements that carry "
@@ -4009,14 +3949,13 @@ class SettingsDialog(QDialog):
                   "already made. To read a chart that way, create it with this "
                   "option off."),
                tr(
-                  "This is a beta. The layout was checked patch for patch on "
-                  "A4, Letter, A4 landscape, 4 x 6 inch and 5 x 7 inch paper: "
-                  "in i1Profiler 3.8.8 with the i1Pro 3 file, and in "
-                  "i1Profiler 3.8.6, the last version that supports the "
-                  "i1Pro 2, with the i1Pro 2 file.") + " " + tr(TRIED_NOTE),
+                  "**How far this has been tried:** the layout was checked "
+                  "patch for patch on A4, Letter, A4 landscape, 4 x 6 inch "
+                  "and 5 x 7 inch paper, in i1Profiler 3.8.8 with the i1Pro 3 "
+                  "file and in i1Profiler 3.8.6 with the i1Pro 2 file.") + " " + tr(TRIED_NOTE),
                tr(
-                  "With this off (the default), nothing changes: Create Chart "
-                  "writes exactly the files it always wrote."),
+                  "With this off, Create Chart writes exactly the files it "
+                  "always wrote."),
                tr(
                   "**Default:** off"))),
             self,
@@ -4156,7 +4095,7 @@ class SettingsDialog(QDialog):
         # first pass, with the two dual scan rows it belongs to: the same indent,
         # greyed (keeping its value) by the same condition, explained in its (i)
         self._lights_red_check = QCheckBox(red_at_once_label(), self)
-        self._lights_red_check.setObjectName("i1pro2_red_at_once")
+        self._lights_red_check.setObjectName("i1pro2_red_short_at_once")
         self._lights_red_tip = TooltipButton(
             tr("Dual scan: red light at once (beta)"), i1pro2_red_at_once_help(),
             self, min_width=620)
@@ -4363,7 +4302,8 @@ class SettingsDialog(QDialog):
                    "  •  Measure: when an FD-9 chart is loaded, a row with the "
                    "measurement condition (M0, M1 or M2), Resume and “FD-9 "
                    "setup…”, where you enter the FD-9's network address. "
-                   "Start then measures the sheet in the FD-9. On a chart "
+                   "START MEASUREMENT then measures the sheet in the FD-9. "
+                   "On a chart "
                    "with several sheets, ChromIQ tells you which sheet to "
                    "insert next, and the FD-9 takes it as soon as the "
                    "previous one is out."),
@@ -4397,7 +4337,7 @@ class SettingsDialog(QDialog):
                    "tab's preview: if many patches are far off, the wrong "
                    "sheet or the wrong way round is the likely reason."),
                 tr("If you turn this off again, an FD-9 chart stays as it is, "
-                   "and when you press Start, ChromIQ tells you that it needs "
+                   "and when you press START MEASUREMENT, ChromIQ tells you that it needs "
                    "FD-9 support to measure it."),
                 tr("With this off (the default), nothing changes: the FD-9 is "
                    "not offered anywhere and ChromIQ works exactly as before."),
@@ -4703,80 +4643,47 @@ class SettingsDialog(QDialog):
         from core import instrument_waits as _iw_tip
         chartread_engine_tip = TooltipButton(
             tr("ChromIQ Chart-Reading Engine"),
-            tr("This box changes how ChromIQ reads your printed chart in the "
-            "Measure tab.\n\n"
-            "When it is ON (the default), ChromIQ reads charts with its "
-            "own engine. Switch it OFF and ChromIQ measures with Argyll's "
-            "own chartread program instead, exactly the way plain ArgyllCMS "
-            "works. Either way, ArgyllCMS's own code works out the measured "
-            "values.\n\n"
-            "When it is ON, ChromIQ uses its own chart-reading engine. The "
-            "engine is built from the very same ArgyllCMS source code and "
-            "talks to your instrument through Argyll's own drivers. ChromIQ "
-            "changes those drivers in only a few places:\n\n"
-            "  • X-Rite i1Pro 2: after the lamp goes off, the engine waits "
-            "{i1pro2} s before the dark reading, where ArgyllCMS waits "
-            "{argyll} s. That is about what X-Rite's own software was measured "
-            "waiting. You can change it in Preferences, Beta tab.\n\n"
-            "  • The beta options in Preferences, Beta tab, and only while you "
-            "have them switched on: the lights of the i1Pro 2 and i1Pro 3, the "
-            "ruler check, the margin tolerance, the i1Pro 2 dual scan, and "
-            "“keep M0, M1 and M2 from every scan” (i1Pro 3 and i1Pro 2). The "
-            "ⓘ beside each one says what it changes.\n\n"
-            "What the engine adds is everything around the measuring:\n\n"
-            "  • Your readings are saved to disk after every single strip. "
-            "If the instrument loses its connection, the app closes, or the "
-            "power goes out, you lose at most the one strip you were reading, "
-            "never the whole session.\n\n"
-            "  • You can click any strip in the chart preview to jump "
-            "straight to it: handy when you want to measure one strip again, "
-            "or when Check & Refine has flagged a few strips as worth a "
-            "second pass.\n\n"
-            "  • After each swipe, the preview fills in what the instrument "
-            "actually saw, patch by patch, split diagonally against what the "
-            "chart expected, so a smudged or mixed-up row jumps out at you "
-            "immediately, instead of quietly spoiling the profile.\n\n"
-            "  • On charts whose patches are printed in a fixed order (not "
-            "shuffled), the engine checks, wherever that is mathematically "
-            "possible, that you really swiped the row it expected, and warns "
-            "you on the spot. Regular chartread trusts you silently there.\n\n"
-            "The measurement file has exactly the same format either way, "
-            "and you can switch this box on or off between sessions freely, "
-            "and even resume a measurement started the other way.\n\n"
-            "If the engine is missing on your computer, or a mode needs "
-            "something it does not cover yet (patch-by-patch reading, XY "
-            "tables), ChromIQ simply falls back to the normal chartread for "
-            "that run and notes it in the log.\n\n"
-            "─────────────────────────────────\n"
-            "What each one gives you\n"
-            "─────────────────────────────────\n\n"
-            "**Only with the ChromIQ engine:**\n"
-            "  • your readings are saved after every strip\n"
-            "  • click a strip in the preview to jump to it\n"
-            "  • the preview fills in each patch as you read\n"
-            "  • a wrong-strip check on fixed-order charts\n"
-            "  • the reading time for every strip\n"
-            "  • a warning when a strip was read too fast, with advice\n"
-            "  • the offer to read a hurried strip again\n"
-            "  • per-strip figures in the end-of-measurement summary\n"
-            "  • only the sounds you chose are heard\n\n"
-            "**The same either way:**\n"
-            "  • ArgyllCMS's own code works out the measured values\n"
-            "  • ArgyllCMS's own “Slow Down!” cue\n"
-            "  • the right sound for the right kind of failure\n"
-            "  • the strip-failure window and its advice\n"
-            "  • the total measuring time in the summary\n\n"
-            "**Why reading pace needs the engine:** ArgyllCMS tells our own code "
-            "the exact moment the instrument fires, so a swipe can be timed. "
-            "The separate chartread program only prints that it is ready and "
-            "then that the strip was read, and the time between those two "
-            "includes you picking the instrument up and lining it up, so it "
-            "cannot be used to judge how fast you swiped.\n\n"
-            "**The last row has the same cause:** the beeps built into ArgyllCMS "
-            "are silenced in the engine, because it runs inside ChromIQ. The "
-            "separate chartread program beeps on its own and offers no way to "
-            "turn that off, so with it you may hear both its beeps and your "
-            "chosen sounds.\n\n**Default:** on").format(
+            tr("Chooses which program reads your chart on the Measure tab: "
+               "ChromIQ's own chart-reading engine, or chartread, the program "
+               "that comes with ArgyllCMS.\n\n"
+               "**If unsure:** leave it on. The measured values are worked "
+               "out by the same ArgyllCMS code either way, and the "
+               "measurement file has the same format.\n\n"
+               "**What the ChromIQ engine adds:**\n"
+               "• **Your readings are saved after every strip.** If the "
+               "connection breaks or the computer goes off, you lose the "
+               "strip you were reading and nothing else.\n"
+               "• **You see what was measured.** The preview fills in patch "
+               "by patch and shows the measured colour beside the expected "
+               "one, so that a mistake is easy to see.\n"
+               "• **You can jump to any strip** by clicking it in the "
+               "preview, for example to read it again.\n"
+               "• **It notices mistakes:** a strip that looks like another "
+               "one (“Check for a wrong strip” on the Measure tab), readings "
+               "that are one patch off, and a strip that you read too fast. "
+               "The last one works only here, because only the engine tells "
+               "ChromIQ the exact moment the instrument begins to read.\n"
+               "• **It plays only the sounds you chose.** The other program "
+               "also beeps by itself, and ChromIQ cannot switch those beeps "
+               "off.\n\n"
+               "**When to switch it off:** if your instrument does not work "
+               "with it, or if you want to compare it with plain ArgyllCMS. "
+               "You can change this at any time, and even continue a "
+               "measurement that was started the other way.\n\n"
+               "**What is different for the instrument:** almost nothing. "
+               "After the lamp of an i1Pro 2 goes off, the engine waits "
+               "{i1pro2} s before it takes its reading in the dark, and "
+               "ArgyllCMS waits {argyll} s. You can change the wait in "
+               "Preferences > Beta. Everything else comes only from the "
+               "options in Preferences > Beta, while you have them on: for an "
+               "i1Pro 2 the lights, the ruler check, the margin tolerance and "
+               "the dual scan, and for an i1Pro 3 the lights and “keep M0, M1 "
+               "and M2 from every scan”. The ⓘ of each says what it changes.\n\n"
+               "**If the engine cannot be used:** ChromIQ uses chartread by "
+               "itself and says so in the log. That happens if the engine is "
+               "missing, if it cannot start your instrument, or if the "
+               "instrument reads whole sheets and the option below is off.\n\n"
+               "**Default:** on").format(
                 # 4.3.116 (issue 226): the waits from their one table
                 i1pro2=decimal_text(_iw_tip.I1PRO2_LAMP_OFF.default_s, 1),
                 argyll=decimal_text(_iw_tip.LAMP_OFF.default_s, 1)),
@@ -4792,27 +4699,26 @@ class SettingsDialog(QDialog):
         # XY / chart-reader engine support (opt-in). Sits right under the engine
         # toggle. Off by default → these niche instruments use stock chartread.
         self._engine_all_modes_check = QCheckBox(
-            tr("Also drive XY tables and chart readers with the engine (beta)"),
+            tr("Also read the SpectroScan with the engine (beta)"),
             self)
         engine_all_modes_tip = TooltipButton(
-            tr("Engine for XY tables & chart readers (beta)"),
-            tr("Two rare kinds of instrument read a whole sheet at once instead "
-            "of one strip at a time: motorised XY tables (the "
-            "GretagMacbeth SpectroScan) and autonomous chart readers "
-            "(the X-Rite i1iSis and DTP70).\n\n"
-            "When this box is OFF (the default), ChromIQ measures these with "
-            "Argyll's own chartread — the long-proven path. Everything works; "
-            "you just don't get the engine's live preview for them.\n\n"
-            "When it is ON, the ChromIQ engine drives them too, so you get the "
-            "same extras as strip and patch reading: the expected-vs-measured "
-            "preview fills in as sheets are read, and the result is saved after "
-            "every sheet.\n\n"
-            "This path is new and has NOT yet been tested on real "
-            "SpectroScan or i1iSis hardware — so it is off by default. If "
-            "you own one of these and want to help, turn it on and check the "
-            "result; if anything looks wrong, switch it back off and the "
-            "measurement runs the classic way. Needs the chart-reading engine "
-            "above to be on.\n\n**Default:** off"),
+            tr("Read the SpectroScan with the engine (beta)"),
+            tr("The GretagMacbeth SpectroScan is a table with a motor that "
+               "moves the instrument from patch to patch. With this on, "
+               "ChromIQ's own chart-reading engine reads it. The preview then "
+               "shows the measured colours, and your readings are saved after "
+               "every sheet.\n\n"
+               "**If unsure:** leave it off, also if you own a SpectroScan. "
+               "ArgyllCMS's own program chartread then reads it.\n\n"
+               "**This has not been tried on a real SpectroScan yet.** If you "
+               "own one and want to help, switch it on, measure a chart you "
+               "have measured before, and compare the two. If anything looks "
+               "wrong, switch it off again.\n\n"
+               "It needs the chart-reading engine above. For nearly every "
+               "other instrument it changes nothing. The one exception is an "
+               "X-Rite DTP20 with a chart stored in its memory: the engine "
+               "would read that too, and this has not been tried either.\n\n"
+               "**Default:** off"),
             self,
             min_width=680,
         )
@@ -4832,14 +4738,20 @@ class SettingsDialog(QDialog):
             tr("Show a Calibrate button while measuring"), self)
         calibrate_button_tip = TooltipButton(
             tr("Calibrate button"),
-            tr("Takes a new instrument calibration without ending the "
-               "measurement. ArgyllCMS asks for one only when a measurement "
-               "starts; on a long session, or if the room or the instrument "
-               "has warmed up, you can take one between strips or patches.\n\n"
-               "The button sits beside Stop on the Measure tab. The K key "
-               "does the same at any time, with or without the button.\n\n"
-               "ChromIQ chart-reading engine only, and not for whole-sheet "
-               "readers or the CR30.\n\n**Default:** off"),
+            tr("Adds a button beside Stop on the Measure tab that lets the "
+               "instrument measure its white tile again while you are in the "
+               "middle of a chart.\n\n"
+               "ChromIQ asks for this white tile calibration when a "
+               "measurement starts. During a long measurement the instrument "
+               "can warm up, and its readings can change a little. Then you "
+               "can calibrate it again between two strips or patches, without "
+               "ending the measurement.\n\n"
+               "**If unsure:** leave it off. The K key does the same at any "
+               "time, with or without the button.\n\n"
+               "It works with the ChromIQ chart-reading engine, but not with "
+               "the CR30 or with instruments that read whole sheets by "
+               "themselves.\n\n"
+               "**Default:** off"),
             self,
             min_width=520,
         )
@@ -4873,31 +4785,24 @@ class SettingsDialog(QDialog):
         _car_row.addStretch()
         _car_row.addWidget(TooltipButton(
             tr("Automatic calibration retries"),
-            tr("Before you can measure a chart, your instrument calibrates "
-            "itself — for most instruments that means a quick reading of the "
-            "white tile on its base or dock. Usually it works first time and "
-            "you never think about it.\n\n"
-            "Sometimes, though, a calibration fails for a reason that clears "
-            "itself moments later. This is especially common with older "
-            "instruments like the original i1Pro: striking its lamp draws a "
-            "burst of power, and on a lamp that has aged, or through a USB port "
-            "that can't quite supply that burst, the very first attempt can "
-            "read poorly — while the next attempt, with the lamp already warm, "
-            "succeeds.\n\n"
-            "Rather than stopping at the first failure, ChromIQ can simply try "
-            "the calibration again a few times, pausing a couple of seconds "
-            "between attempts so the instrument can settle. You don't need to "
-            "do anything while it retries — just leave the instrument where it "
-            "is. Each attempt is noted in the log.\n\n"
-            "This setting is how many extra attempts it makes before giving "
-            "up. For example, 3 means up to four tries in total. If your "
-            "instrument's lamp needs several strikes to burn in, raise this — "
-            "some old i1Pro units are happy at 10. If all the attempts fail, "
-            "ChromIQ reports the problem and, where it can, falls back to "
-            "ArgyllCMS's own reader so you can still measure.\n\n"
-            "Set it to 0 to turn automatic retries off entirely. This only "
-            "affects the ChromIQ chart-reading engine.\n\n"
-            "**Default:** 3 (four attempts in total)"),
+            tr("How often ChromIQ tries the white tile calibration again by "
+               "itself when it fails.\n\n"
+               "Before every measurement, the instrument reads a white tile "
+               "to calibrate itself. Sometimes that fails the first time and "
+               "works the second time. It happens most with an older i1Pro: "
+               "its lamp needs a strong current to light, and an aged lamp or "
+               "a weak USB port may not manage it at once.\n\n"
+               "**While ChromIQ tries again,** leave the instrument where it "
+               "is. ChromIQ waits a moment between two tries and writes each "
+               "one into the log.\n\n"
+               "**If unsure:** leave it at 3. That makes four tries in all.\n\n"
+               "**When to change it:** if an old lamp needs more tries, "
+               "choose a higher number, for example 10. With 0, ChromIQ does "
+               "not try again by itself.\n\n"
+               "If every try fails, ChromIQ tells you. Where it can, it goes "
+               "on with ArgyllCMS's own program chartread.\n\n"
+               "This works only with the ChromIQ chart-reading engine.\n\n"
+               "**Default:** 3"),
             self,
             min_width=620))
         _meas.addLayout(_car_row)
@@ -4910,37 +4815,24 @@ class SettingsDialog(QDialog):
         _fc_row.addStretch()
         _fc_row.addWidget(TooltipButton(
             tr("Faster instrument connection"),
-            tr("On some computers there's an annoying pause — often around ten "
-            "seconds — between pressing Start and your instrument asking to be "
-            "calibrated. This option removes that pause.\n\n"
-            "Why does the pause happen? Before it finds your USB instrument "
-            "(like an i1Pro or ColorMunki), the measuring engine looks at every "
-            "serial port on the computer and, for each one, spends a couple of "
-            "seconds trying to talk to it in case an old serial instrument is "
-            "attached. On a Mac there's almost always an invisible “Bluetooth” "
-            "serial port sitting there, and on Linux there can be Bluetooth "
-            "ports too — so those few seconds are wasted on ports that are not "
-            "instruments at all. (A Windows PC usually doesn't have these, which "
-            "is why it already feels instant.)\n\n"
-            "With this turned ON (the recommended default), ChromIQ tells the "
-            "engine to skip those known-empty ports, so it goes straight to your "
-            "USB instrument — the calibration prompt appears almost immediately.\n\n"
-            "Is it safe? For almost every computer, yes. Only ports that are "
-            "never real instruments are skipped (Bluetooth and debug ports). "
-            "A genuine serial instrument connected through a USB-to-serial "
-            "adapter is always kept, and USB instruments are never affected. "
-            "Nothing about your measurements changes, only how quickly the "
-            "connection is made.\n\n"
-            "**When to turn it OFF:** if your instrument is not found at all. On "
-            "some computers, older Macs in particular, this shortcut is what "
-            "stops it being seen, and the same instrument that works on a "
-            "newer machine reports “No instrument found” on the older one, "
-            "in every mode: strip reading, patch by patch, and Read Single "
-            "Patches. Switching this off is then the whole fix. It costs a "
-            "pause of a few seconds before the calibration prompt appears, "
-            "and nothing else. The no-instrument window offers the same "
-            "switch, so you do not have to come here mid-measurement.\n\n"
-            "**Default:** on"),
+            tr("Makes the connection to your instrument faster. Without it, "
+               "there can be a pause of about ten seconds between pressing "
+               "START MEASUREMENT and the first question about calibration.\n\n"
+               "**If unsure:** leave it on.\n\n"
+               "**Switch it off if ChromIQ does not find your instrument,** "
+               "although it is plugged in. On some computers, mostly older "
+               "Macs, this option is the reason. You then wait a few seconds "
+               "longer at the start, and nothing else changes. The window "
+               "that tells you that no instrument was found has the same "
+               "switch.\n\n"
+               "**Where the pause comes from:** before ArgyllCMS looks at "
+               "your USB instrument, it tries every serial port of the "
+               "computer, because very old instruments use one. Most Macs and "
+               "some Linux computers have such ports for Bluetooth, with no "
+               "instrument behind them. With this on, ChromIQ skips these. An "
+               "old instrument on a USB adapter is still found, and your "
+               "measured values do not change.\n\n"
+               "**Default:** on"),
             self))
         _meas.addLayout(_fc_row)
 
@@ -4954,7 +4846,8 @@ class SettingsDialog(QDialog):
         _sn_row.addWidget(TooltipButton(
             tr("Misalignment safety net"),
             tr("A safety net for a reading slip that is easy to miss: sometimes "
-            "a hand-held instrument locks onto a row one patch too early or too "
+            "a hand-held instrument locks onto a strip one patch too early "
+            "or too "
             "late, for example when it starts on the blank paper before the "
             "first patch. Every patch in that strip is then filed one position "
             "out, and the last one reads the empty paper. The colours still get "
@@ -4995,27 +4888,18 @@ class SettingsDialog(QDialog):
         _pb_row.addStretch()
         _pb_row.addWidget(TooltipButton(
             tr("Measurement progress bar"),
-            tr("While you measure a chart, this shows how far through it you "
-            "are — as a percentage on the left of the strip just above the "
-            "chart preview, and as a coloured bar that fills that strip from "
-            "left to right as you go.\n\n"
-            "It counts PATCHES, not strips, and that is the point of it. If you "
-            "switch between reading whole strips and reading single patches — "
-            "to go back and pick up one patch you missed, say — a count of "
-            "finished strips would quietly tell you the wrong thing. Counting "
-            "the patches that actually have a reading is true in both ways of "
-            "working, and re-reading a patch you have already measured does not "
-            "move the number, because that patch was already counted.\n\n"
-            "When you open the Measure tab it picks up where you left off, "
-            "reading the measurement file your run already holds, so a chart you "
-            "started yesterday does not start again from zero. If there is no "
-            "measurement yet, or the file cannot be trusted, no coloured bar is "
-            "drawn and the percentage simply reads 0.0%.\n\n"
-            "The bar uses the Measure tab's own green, so it matches the "
-            "heading beside it.\n\n"
-            "Turn it off and neither the percentage nor the bar appears, and "
-            "ChromIQ does not count patches at all.\n\n"
-            "**Default:** on"),
+            tr("Shows how much of the chart you have measured: a percentage "
+               "above the chart preview, and a green bar that fills from left "
+               "to right.\n\n"
+               "It counts patches, not strips, so it is right for whole "
+               "strips and for single patches. If you read a patch again, the "
+               "number does not change, because that patch was counted "
+               "already.\n\n"
+               "If you open a chart that you have measured in part, the bar "
+               "starts where you stopped. Without a measurement, or if its "
+               "file cannot be read, it shows 0.0%.\n\n"
+               "**If unsure:** leave it on.\n\n"
+               "**Default:** on"),
             self))
         _meas.addLayout(_pb_row)
 
@@ -5916,33 +5800,25 @@ class SettingsDialog(QDialog):
         self._pace_enable.setChecked(bool(self._settings.get("pace_hint_enabled", True)))
         pace_tip = TooltipButton(
             tr("Warn Me When I Read a Strip Too Fast"),
-            tr("Shows a window when you have swiped a strip more quickly than "
-               "your instrument can measure it properly, and offers to read that "
-               "strip again.\n\n"
-               "WHY IT MATTERS\n"
-               "A spectrophotometer takes a fixed number of readings per second "
-               "— a ColorMunki manages about 50. Move the instrument quickly and "
-               "each patch gets only a handful of them, so its colour is an "
-               "average of fewer samples and carries more noise. The measurement "
-               "still succeeds, which is exactly the problem: nothing looks "
-               "wrong, and the noise ends up inside the profile you build from "
-               "it.\n\n"
-               "WHAT YOU SEE\n"
-               "When a strip comes in too fast, ChromIQ tells you the speed it "
-               "measured and what to aim for, and gives you two choices: read "
-               "that strip again more slowly, or keep it and carry on. Nothing "
-               "is discarded unless you ask for it.\n\n"
-               "HOW FAST IS TOO FAST\n"
-               "That depends on the instrument and on how many patches are in a "
-               "strip, so the threshold is set per instrument in the table "
-               "below. Raise a row's minimum for more careful work, or set it to "
-               "“Off” to stop warning for that instrument alone.\n\n"
-               "TURNING IT OFF changes nothing about how measuring works — the "
-               "same readings are taken and saved. It only stops ChromIQ "
-               "mentioning the speed, so a hurried strip passes without comment. "
-               "Worth leaving on unless the window is interrupting you more "
-               "often than it is helping.\n\n"
-               "**Default:** on.") + "\n\n" + pace_clock_section(),
+            tr("Tells you when you moved the instrument over a strip so fast "
+               "that the reading may be poor, and offers to read that strip "
+               "again.\n\n"
+               "**Why it matters:** the instrument takes a fixed number of "
+               "readings each second, a ColorMunki about 50. If you move "
+               "fast, each patch gets only a few of them, and its colour "
+               "becomes less certain. The strip is accepted all the same, so "
+               "you would not notice, and your profile would be made from it.\n\n"
+               "**What you see:** how fast you were and what to aim for. You "
+               "can read the strip again more slowly, or keep it. ChromIQ "
+               "throws nothing away unless you choose that.\n\n"
+               "**How fast is too fast** depends on the instrument. The table "
+               "below holds a limit for each one. Raise it if you want more "
+               "careful measurements, or set it to “Off” for an instrument "
+               "you do not want to be warned about.\n\n"
+               "**If unsure:** leave it on. If you switch it off, ChromIQ "
+               "measures exactly as before and only says nothing about your "
+               "speed.\n\n"
+               "**Default:** on") + "\n\n" + pace_clock_section(),
             self)
         pace_row = QHBoxLayout()
         pace_row.setContentsMargins(0, 0, 0, 0)
@@ -6044,9 +5920,9 @@ class SettingsDialog(QDialog):
             pp.setValue(int(self._settings.get(
                 f"pace_estimate_patches_{key}", pp_default) or 0))
             pp.setToolTip(tr(
-                "How many patches one strip of your charts holds for this "
-                "instrument. It is used only for the reading speed shown at the "
-                "end of this row — it changes nothing about how you measure."))
+                "How many patches one strip of your charts has. It is used "
+                "only to work out the reading speed at the end of this row. "
+                "It changes nothing about how you measure."))
             form.addWidget(pp, row, 2)
             self._pace_patches[key] = pp
 
@@ -6226,11 +6102,12 @@ class SettingsDialog(QDialog):
                 ).format(name=name, limit=limit_ms, upper=upper_ms)
             break
         tip.set_content(tr("Close to the limit"), tr(
-            "A strip that is read fast enough still passes. But if it only just "
-            "scraped through, a slightly slower swipe next time would give you "
-            "more margin — and this is how close to the limit a strip has to be "
-            "before ChromIQ mentions it in amber.\n\n"
-            "Set it to 0% to be told only when a strip is genuinely too fast."
+            "ChromIQ can also tell you when a strip was only just slow "
+            "enough, so that you read the next one a little more slowly. The "
+            "strip itself is fine and is kept. This number says how close to "
+            "the limit it has to be before ChromIQ mentions it, in orange.\n\n"
+            "**If unsure:** leave it at 10%. With 0%, you are told only when "
+            "a strip was too fast."
         ) + example + tr("\n\n**Default:** 10%"))
 
     def _refresh_pace_estimates(self) -> None:
@@ -7284,41 +7161,37 @@ class SettingsDialog(QDialog):
 
         intro_row = QHBoxLayout()
         intro = QLabel(tr(
-            "Limits for your measuring ruler / jig, per instrument, paper and "
-            "orientation: the minimum page margins (mm, paper edge → patch area, "
-            "in the printed orientation) and the maximum strip length. The Create "
-            "Chart preview warns when a chart goes outside these. Editable starting "
-            "points — adjust them to your own rig."), self)
+            "The smallest margins and the longest strip that suit your "
+            "measuring ruler, for each instrument, paper size and "
+            "orientation. Create Chart warns you when a chart does not keep "
+            "to them. You can change every value to suit your own ruler."), self)
         intro.setWordWrap(True)
         _ink(intro, "#909090", " font-size: 11px;", level="faint")
         intro_row.addWidget(intro, stretch=1)
         intro_row.addWidget(TooltipButton(
             tr("About instrument limits"),
-            tr("These are your INSTRUMENT margins (not printer margins): how much "
-               "blank white paper a chart should have around its patches so it's "
-               "comfortable to measure.\n\n"
-               "**Why it matters:** many spectrophotometers (i1Pro, ColorMunki…) are "
-               "slid by hand along the chart, usually in a ruler or holder (a "
-               "'jig' or 'rig'). If the patches sit too close to the edge of the "
-               "page, the instrument can slip off the paper or bump the rail and "
-               "the reading fails — so each edge needs a minimum margin.\n\n"
-               "**How to use this tab:**\n"
-               "• Pick an Instrument and a Paper size (with orientation) at the "
-               "top — each combination has its own set of minimums.\n"
-               "• Optionally type a Description, e.g. which ruler the values are "
-               "for.\n"
-               "• Set the smallest acceptable Left, Right, Top and Bottom margin "
-               "(in mm) in the table. These ship with sensible starting values "
-               "you can change to suit your own ruler.\n\n"
-               "When you generate a chart, the Create Chart preview measures its "
-               "actual margins and compares them to the values here: anything "
-               "below the minimum is flagged. It's only a friendly heads-up — you "
-               "can always print anyway.\n\n"
-               "**Tip about orientation:** a sheet you place sideways in the jig is "
-               "laid out the other way round on paper, so the margins are always "
-               "in the orientation shown in the preview (which is what these "
-               "values refer to). The two checkboxes above let you hide the whole "
-               "feature, or keep it visible but turn the warning off."),
+            tr("How much empty paper your instrument needs around the "
+               "patches. This is not about what your printer can print.\n\n"
+               "**Why it matters:** instruments such as the i1Pro and the "
+               "ColorMunki slide along the chart, usually in a ruler that "
+               "rests on the sheet. If the patches are too close to the edge, "
+               "the instrument can slip off the paper or run into the end of "
+               "the ruler, and the reading fails.\n\n"
+               "**If unsure:** leave the values as they are. They suit the "
+               "usual rulers.\n\n"
+               "**To set your own:**\n"
+               "• Choose the instrument, the paper size and its orientation "
+               "at the top. Each combination has its own values.\n"
+               "• Type the smallest margin you want at the left, right, top "
+               "and bottom.\n"
+               "• If you like, type a description, for example which ruler "
+               "the values are for.\n\n"
+               "**What ChromIQ does with them:** it measures every new chart "
+               "in the preview and warns you when a margin is smaller than "
+               "the value here. You can print the chart anyway. The two tick "
+               "boxes above hide the panel or switch the warning off.\n\n"
+               "**If you lay the sheet sideways into the ruler:** the values "
+               "always belong to the sheet as the preview shows it."),
             self,
         ))
         v.addLayout(intro_row)
@@ -7438,27 +7311,30 @@ class SettingsDialog(QDialog):
         ruler_row.addWidget(self._margin_ruler)
         ruler_row.addWidget(TooltipButton(
             tr("Strip length limit"),
-            tr("The longest a single strip of patches may be (in mm) before "
-               "the Create Chart preview warns that it won't fit your "
-               "instrument's ruler or jig.\n\n"
-               "The box starts out showing your instrument's own built-in "
-               "limit, which is different for each device:\n"
-               "  • i1Pro: 240 mm\n"
-               "  • i1Pro 3+: 515 mm (the XL scanning ruler)\n"
-               "  • ColorMunki: None (it reads strips without a ruler, so "
-               "there is no fixed limit)\n"
-               "  • SpectroScan: None (a flatbed table; it positions each "
-               "patch itself, so strip length doesn't apply)\n"
-               "  • CR30: None (ChromIQ drives it patch by patch, so no "
-               "ruler bounds a strip)\n"
-               "  • i1iO 2 + i1Pro 2: not used (the arm's reach decides, "
-               "and ChromIQ keeps every strip inside it)\n\n"
-               "You normally don't need to change this. It is here only if "
-               "you use a non-standard ruler or jig and want ChromIQ to warn "
-               "you against a different length. Type a value to set your own "
-               "limit for the selected instrument, paper and orientation; set "
-               "it back to the built-in number (or, where there is none, to "
-               "“None”) to go back to the default."), self))
+            tr("The longest strip your ruler can take. If a chart has longer "
+               "strips, Create Chart warns you.\n\n"
+               "**If unsure:** leave it as it is. Change it only if your "
+               "ruler is not the usual one. To go back, type the built-in "
+               "value again.\n\n"
+               "**It only sets the warning:** it does not make the strips "
+               "shorter or longer. With “Prioritise chart area” (in MANUAL, a "
+               "new chart for an i1Pro or a ColorMunki starts with it), "
+               "strips fill the sheet from the top margin to the bottom "
+               "margin. Make one of these margins larger to get shorter "
+               "strips. With “Prioritise patch size”, use “Max strip length” "
+               "in Create Chart.\n\n"
+               "**The built-in values:**\n"
+               "• **i1Pro, i1Pro 2, i1Pro 3:** 240 mm\n"
+               "• **i1Pro 3 Plus:** 475 mm. X-Rite gives 515 mm as the "
+               "longest scan on its long ruler, and the instrument needs "
+               "20 mm of it before and 20 mm after the patches\n"
+               "• **ColorMunki, i1Studio:** None, because these instruments "
+               "have no ruler of a fixed length\n"
+               "• **SpectroScan:** None, because the table moves to each "
+               "patch by itself\n"
+               "• **CR30:** None, because you place it on each patch by hand\n"
+               "• **i1iO 2:** not used. ChromIQ keeps every strip inside the "
+               "area the arm can reach."), self))
         ruler_row.addStretch(1)
         v.addLayout(ruler_row)
 
@@ -7469,9 +7345,10 @@ class SettingsDialog(QDialog):
         reset_row.addStretch()
         reset_btn = QPushButton(tr("Restore default thresholds"), self)
         reset_btn.setToolTip(tr(
-            "Reset every instrument/paper combination back to ChromIQ's "
-            "built-in default margins. Use this to pick up new defaults from an "
-            "update — your saved thresholds are otherwise kept as they were."))
+            "Sets the margins of every instrument and paper size back to the "
+            "values ChromIQ comes with. Your own values are lost. Use it if "
+            "you want to start again, or if an update brought new values: "
+            "ChromIQ keeps yours until you press this."))
         reset_btn.clicked.connect(self._restore_default_margin_thresholds)
         reset_row.addWidget(reset_btn)
         v.addLayout(reset_row)
@@ -7688,7 +7565,7 @@ class SettingsDialog(QDialog):
             tr("e.g. which ruler / jig these margins are for"))
         # Strip-length limit: show the EFFECTIVE value — the user's override
         # if set, otherwise the instrument's own built-in ruler (240 mm i1Pro,
-        # 220 mm i1Pro 3+, None for ColorMunki / SpectroScan). No hidden
+        # 475 mm i1Pro 3+, None for ColorMunki / SpectroScan). No hidden
         # hardcoded "instrument default" any more (Knut).
         from workflow.layout_engine.instruments import default_ruler_mm
         instr = self._margin_instr.currentText()
@@ -7917,7 +7794,7 @@ class SettingsDialog(QDialog):
             1 if bool(s.get("i1pro2_lights_signals", True)) else 0)
         self._lights_reading_combo.setCurrentIndex(
             1 if bool(s.get("i1pro2_lights_during_reading", False)) else 0)
-        self._lights_red_check.setChecked(bool(s.get("i1pro2_red_at_once", False)))
+        self._lights_red_check.setChecked(bool(s.get("i1pro2_red_short_at_once", False)))
         from core import i1pro2_lights_quiet as _lq
         self._lights_quiet_spin.setValue(_lq.seconds(s.get("i1pro2_lights_quiet_s")))
         from core import instrument_waits as _iw
@@ -8645,9 +8522,9 @@ class SettingsDialog(QDialog):
         self._layout_engine_check.setChecked(
             bool(self._settings.get("use_chromiq_layout_engine", False)))
         moved_note = QLabel(tr(
-            "The ChromIQ layout engine is switched on or off in the Create Chart "
-            "tab, above the layout panel. Here you set the default layout each "
-            "instrument and paper starts from."), self)
+            "You switch the ChromIQ layout engine on or off on the Create "
+            "Chart tab, above the layout panel. Here you set the layout that "
+            "a new chart starts with, for each instrument and paper size."), self)
         moved_note.setWordWrap(True)
         _ink(moved_note, "#909090", " font-size: 11px;", level="faint")
         v.addWidget(moved_note)
@@ -8662,38 +8539,37 @@ class SettingsDialog(QDialog):
 
         intro_row = QHBoxLayout()
         intro = QLabel(tr(
-            "Default chart layout per instrument and paper. This tab opens on "
-            "the Instrument, Paper and Mode your current chart uses and shows "
-            "the layout saved for that combination — change any of the three "
-            "boxes below to work on a different one. These values are the "
-            "starting point Create Chart uses, which you can still tweak per "
-            "chart. Presets are saved as files you can back up or share."), self)
+            "The layout a new chart starts with. This tab opens with the "
+            "instrument, paper size and mode of your present chart. Choose "
+            "others in the three boxes below to see and change their layout. "
+            "In Create Chart you can still change every value for a single "
+            "chart."), self)
         intro.setWordWrap(True)
         _ink(intro, "#909090", " font-size: 11px;", level="faint")
         intro_row.addWidget(intro, stretch=1)
         intro_row.addWidget(TooltipButton(
             tr("About chart layout"),
-            tr("This tab holds your DEFAULT chart layouts. Every combination of "
-               "Instrument + Paper + Mode has its own saved set of values — so "
-               "your i1Pro on A4 can differ from your ColorMunki on A3, and each "
-               "remembers what you set.\n\n"
-               "**How to use it:**\n"
-               "• Pick an Instrument, a Paper size and a Mode at the top.\n"
-               "• Adjust the patch and page settings below. The green line shows "
-               "roughly how many patches fit on one sheet with those settings.\n"
-               "• These are starting points: when you make a chart in Create "
-               "Chart, it begins from these values and you can still tweak that "
-               "one chart without changing the defaults here.\n\n"
-               "What “Mode” means depends on the instrument — for the i1Pro it is "
-               "whether a left clip border is printed; for the ColorMunki it is "
-               "the reading density (hand-held vs the measuring rig); for the "
-               "SpectroScan it is rectangular vs hexagonal patches. Each mode "
-               "keeps its own preset.\n\n"
-               "Your presets are saved as ordinary files (one per combination), "
-               "so you can back them up, copy them between computers, or share "
-               "them: use “Open presets folder”, or “Export…” / “Import…”. "
-               "“Restore factory defaults” returns every combination to the "
-               "values ChromIQ shipped with."),
+            tr("The layouts your new charts start with. Each combination of "
+               "instrument, paper size and mode has its own, so a chart for your i1Pro on "
+               "A4 can look different from one for your ColorMunki on A3.\n\n"
+               "**If unsure:** you do not have to change anything here. "
+               "ChromIQ's own layouts work well.\n\n"
+               "**To set your own:**\n"
+               "1. Choose the instrument, the paper size and the mode at the "
+               "top.\n"
+               "2. Change the values below. The green line shows about how "
+               "many patches fit on one sheet.\n"
+               "3. Press OK. New charts now start with these values.\n\n"
+               "**What “Mode” means:**\n"
+               "• **i1Pro:** with or without a clip border, the empty band "
+               "for a ruler that has a clip.\n"
+               "• **ColorMunki:** how small the patches are. The smaller ones "
+               "need a ruler or a measuring rig.\n"
+               "• **SpectroScan and CR30:** rectangular patches or hexagons.\n\n"
+               "**Files:** each layout is a file of its own. “Open presets "
+               "folder” shows them, and with “Export…” and “Import…” you can "
+               "take them to another computer. “Restore factory defaults” "
+               "brings back ChromIQ's own layout for every combination."),
             self))
         v.addLayout(intro_row)
 
@@ -8899,8 +8775,8 @@ class SettingsDialog(QDialog):
         # keeps it (`LayoutRecipe.label_style_explicit`), and these values are
         # only the starting point for one that does not.
         intro = QLabel(tr(
-            "How the per-strip letter labels (A, B, C…) look on a new chart. A "
-            "chart or preset that has a label style of its own keeps it."),
+            "How the letters above the strips (A, B, C and so on) look on a "
+            "new chart. A chart or preset that has its own style keeps it."),
             self)
         intro.setWordWrap(True)
         _ink(intro, "#909090", " font-size: 11px;", level="faint")
@@ -8913,40 +8789,33 @@ class SettingsDialog(QDialog):
             # owns its label style (see the intro above), and "Alignment"
             # only lines up a TURNED label (90° / 270°) along its reading
             # direction; it never moves a label across its strip.
-            tr("These settings control the little letters printed above each "
-            "strip of patches (A, B, C…) so you always know which strip you're "
-            "measuring. They are the starting point for every new chart. A "
-            "chart, or a preset, that has a label style of its own keeps it, "
-            "and you change that one in Create Chart, in the “Strip & row "
-            "labels” frame.\n\n"
-            "  • Font & Size: the typeface and its size in points (12 pt is "
-            "about the size of body text; “auto” lets ChromIQ pick a size that "
-            "fits). Bold / Italic switch off automatically for fonts that don't "
-            "offer them.\n"
-            "  • Rotation: turn the label (0°, 90°, 180°, 270°); useful when a "
-            "strip is very narrow.\n"
-            "  • Alignment: for a label turned to 90° or 270°, which end of a "
-            "two-letter label stays in place: left, centred or right.\n"
-            "  • Label offset: moves the letters without moving the patches, in "
-            "millimetres. X moves them sideways (positive to the right, "
-            "negative to the left) as far as the sides of the paper allow, for "
-            "example to keep them out of the instrument's path; Y moves them up "
-            "or down (positive lowers them toward the patches, negative raises "
-            "them).\n"
-            "  • Underline: draws a line under each label, so misreads are "
-            "easier to spot; the coloured options tint it, and Line thickness / "
-            "Line distance set how thick it is and how far below the text it "
-            "sits.\n\n"
-            "Changing these here changes every new chart that has no label "
-            "style of its own; charts you've already generated keep the style "
-            "they were made with.")
+            tr("How the letters above the strips look. They show you which "
+               "strip to read next. These are the values a new chart starts "
+               "with. In Create Chart you can change them for a single chart, "
+               "in the frame “Strip and row indicators”.\n\n"
+               "**If unsure:** leave them as they are.\n\n"
+               "• **Font and size:** 12 pt is about the size of the text in a "
+               "letter. With “auto”, ChromIQ chooses a size that fits. Bold "
+               "and Italic can be ticked only if the typeface has them.\n"
+               "• **Rotation:** turns the letters, which helps if the strips "
+               "are very narrow.\n"
+               "• **Alignment:** only for letters turned by 90° or 270°. It "
+               "says which end of a label with two letters stays in line.\n"
+               "• **Label offset:** moves the letters without moving the "
+               "patches, in millimetres. X moves them to the right (a "
+               "negative number to the left), for example out of the path of "
+               "the instrument. Y moves them down towards the patches (a "
+               "negative number up).\n"
+               "• **Underline:** draws a line under each letter, in black or "
+               "in colour. “Line thickness” and “Line distance” set how thick "
+               "it is and how far below the letter.\n\n"
+               "A chart you have already made does not change.")
             + "\n\n" + tr(
-            "  • Row label rotation: turns the row labels down the left-hand "
-            "side of a new chart (0°, 90°, 180°, 270°), separately from the "
-            "strip letters. On its side a label needs only as much width as "
-            "its text is tall, which can leave more room for patches; Create "
-            "Chart's ⓘ beside “Row indicators only” says exactly what each "
-            "rotation does."),
+            "• **Row label rotation:** turns the row labels at the left of a "
+            "new chart, separately from the strip letters. A label on its "
+            "side needs less width, which can leave more room for patches. "
+            "The ⓘ beside “Row indicators only” in Create Chart explains each "
+            "choice."),
             self), 0, 3, Qt.AlignmentFlag.AlignRight)
 
         # Font + size + bold/italic.
@@ -9457,17 +9326,17 @@ class SettingsDialog(QDialog):
                 "Other paper sizes have layouts saved too.")) if x)
         if self._layout_store.has(inst, paper, mode):
             jumped = getattr(self, "_layout_jumped_to", "")
-            head = (tr("Density moved to \u201c{mode}\u201d — that is where the "
-                       "layout you saved for this instrument and paper is.")
+            head = (tr("Density changed to “{mode}”, because that is the "
+                       "layout you saved for this instrument and paper.")
                     .format(mode=jumped) if jumped
                     else tr("Showing the layout you saved for this combination."))
             w.setText(" ".join(x for x in (head, also) if x))
             _ink(w, "#1a8f3c", " font-size: 11px;")
         else:
             w.setText(" ".join(x for x in (
-                tr("Nothing saved for this combination yet — these are "
-                   "ChromIQ's own defaults. Change any value below to "
-                   "save a layout for it."), also) if x))
+                tr("You have not saved a layout for this combination yet, so "
+                   "you see ChromIQ's own. Change any value below to save "
+                   "one."), also) if x))
             _ink(w, "#c47f17", " font-size: 11px;")
 
     def _other_saved_layouts(self, inst: str, paper: str,
@@ -9798,37 +9667,35 @@ class SettingsDialog(QDialog):
             second.addWidget(self._i1io_edge_spin)
             second.insertWidget(_i1io_tip_slot, TooltipButton(
                 tr("Printer's unprinted edge for i1iO charts"),
-                tr("The edge of the paper your printer leaves white, in "
-                   "millimetres, as Create Chart assumes it for i1iO table "
-                   "charts. Create Chart does not know yet which printer "
-                   "will print the chart, so it uses this one value. It is "
-                   "not the edge set for a printer above, which belongs to "
-                   "that printer and is used once it is chosen to print.\n\n"
-                   "When a corner bracket you aim at, or a patch, comes "
-                   "closer to the edge of the paper than this, Create Chart "
-                   "warns you and says which margin to make larger. The "
-                   "chart is still made: if your printer prints closer to "
-                   "the edge, set a smaller value here.\n\n"
+                tr("How wide the edge is that your printer leaves white. "
+                   "Create Chart uses this value for charts for the i1iO "
+                   "table, because it does not know yet which printer you "
+                   "will use.\n\n"
+                   "If a corner bracket you aim at, or a patch, is closer to "
+                   "the edge of the paper than this, Create Chart warns you "
+                   "and says which margin to make larger. The chart is made "
+                   "all the same.\n\n"
+                   "**If unsure:** leave it at 5 mm. If your printer prints "
+                   "closer to the edge, type a smaller value.\n\n"
+                   "This is not the value you can set for a single printer "
+                   "above. That one is used when you print.\n\n"
                    "**Default:** 5.0 mm."), grp))
         row.addWidget(TooltipButton(
             tr("Edge this printer does not print"),
-            tr("Many printers leave a narrow band along the edges of the paper "
-               "unprinted, and some, printing without borders, enlarge the "
-               "picture a little so that its edges fall off the paper. "
-               "Whatever of a chart lands in that band is missing on paper. "
-               "ChromIQ asks the printer for it: on Windows the driver's "
-               "smallest margins, on macOS and Linux the printable area its "
-               "printer description (PPD) gives for the paper size. Create "
-               "Chart and Print Chart then tell you when the ruler helper "
-               "markers or the text along the edge of a chart fall into it, "
-               "and how to move them in. Nothing is ever stopped.\n\n"
-               "A printer that prints without borders usually reports no edge "
-               "at all, although it cuts some of the picture off. If you know "
-               "your printer loses more, for example because the ruler helper "
-               "markers came out missing, choose the printer here and set the "
-               "edge in millimetres. It is used for all four sides of the "
-               "paper and saved for that printer only. \u201cAs the printer "
-               "reports it\u201d uses the printer's own value again."), grp))
+            tr("Many printers cannot print right up to the edge of the paper. "
+               "What a chart has there is missing on your print. A printer "
+               "set to print without borders often enlarges the picture a "
+               "little, and then its edges are cut off.\n\n"
+               "ChromIQ asks the printer how wide that edge is. Create Chart "
+               "and Print Chart then warn you if ruler marks or text would be "
+               "lost, and tell you how to move them. You can print anyway.\n\n"
+               "**If unsure:** leave it at “As the printer reports it”.\n\n"
+               "**When to change it:** if something was missing at the edge "
+               "of a print although ChromIQ did not warn you. That can happen "
+               "when you print without borders, because the printer then "
+               "usually reports no edge at all. Choose the printer here and "
+               "type the width in millimetres. It counts for all four sides "
+               "and only for this printer."), grp))
         return grp
 
     def _save_and_close(self) -> None:
@@ -9902,7 +9769,7 @@ class SettingsDialog(QDialog):
               bool(self._lights_signals_combo.currentData()))
         s.set("i1pro2_lights_during_reading",
               bool(self._lights_reading_combo.currentData()))
-        s.set("i1pro2_red_at_once", self._lights_red_check.isChecked())
+        s.set("i1pro2_red_short_at_once", self._lights_red_check.isChecked())
         from core import i1pro2_lights_quiet as _lq
         s.set("i1pro2_lights_quiet_s", _lq.seconds(self._lights_quiet_spin.value()))
         # 4.3.53: the other waits, the same values as their settings-file keys
@@ -11289,15 +11156,16 @@ def i1pro2_blue_quiet_help() -> str:
     return "\n\n".join((
         tr("In a dual scan with the lights and result signals on, the "
            "instrument shows a blue light when the second pass is due. After "
-           "this light, ChromIQ waits this long before the instrument measures "
-           "the second pass. The wait after a light change above does not "
-           "apply here. At the defaults this is not the wait that decides: the "
-           "second pass starts with a dark reading, and ArgyllCMS's lamp wait "
-           "below holds it until the lamp has been off {lamp} s since the first "
-           "pass. So a shorter wait here changes nothing unless the lamp wait "
-           "is shorter too. **This changes how ChromIQ talks to the instrument:** "
-           "the wait is in ChromIQ's copy of ArgyllCMS's instrument code. The "
-           "commands sent to the instrument stay the same.").format(
+           "this light, ChromIQ waits for the time in this field before the "
+           "instrument measures the second pass. The wait after a light "
+           "change above "
+           "does not apply here.\n\n"
+           "**If unsure:** leave it as it is. These waits are for testing: "
+           "change one only if we ask you to. A shorter wait here gains "
+           "nothing on its own: the second pass begins with a reading in the "
+           "dark, and ArgyllCMS's lamp wait below holds that until the lamp "
+           "has been off {lamp} s since the first pass.\n\n"
+           "The commands sent to the instrument stay the same.").format(
                lamp=decimal_text(_iw.I1PRO2_LAMP_OFF.default_s)),
         tr("**What X-Rite's i1Profiler does** (recordings of a tester's "
            "i1Pro 2): it measured the second pass {low} to {high} s after it "
@@ -11328,11 +11196,12 @@ def i1pro2_blue_after_help() -> str:
     from core import instrument_waits as _iw
     return "\n\n".join((
         tr("In a dual scan with the lights and result signals on, ChromIQ "
-           "sends the blue light this long after the first pass has ended. It "
-           "tells you that the second pass is due. If you press the button "
-           "before the blue light comes, ChromIQ leaves it out for that "
-           "strip. This wait is in ChromIQ's own program. It changes only when "
-           "the light is sent."),
+           "sends the blue light when the time in this field has passed "
+           "since the end of the first pass. The light tells you that the "
+           "second pass is due.\n\n"
+           "**If unsure:** leave it as it is. If you press the button before "
+           "the blue light comes, ChromIQ leaves it out for that strip. This "
+           "wait changes only when the light is sent, never a reading."),
         tr("**What X-Rite's i1Profiler does** (recordings of a tester's "
            "i1Pro 2): it sent the blue light {low} to {high} s after the last "
            "data of the first pass.").format(
@@ -11358,17 +11227,20 @@ def i1pro_lamp_off_help() -> str:
     dark only when it is inconsistent or above twice the dark threshold)."""
     from core import instrument_waits as _iw
     return "\n\n".join((
-        tr("Before every dark reading of an original i1Pro (the instruments "
-           "before the i1Pro 2, also when sold under another name, such as the "
-           "EFI ES-1000), ArgyllCMS waits until the lamp has been off this long. "
-           "Its code says why: to make sure the lamp is dark for the dark "
-           "measurement. This applies to measurements by hand (strips, spot "
-           "readings and calibration), and to the patch by patch readings on the "
-           "i1iO table when an original i1Pro sits in its arm. The i1Pro 2 has its "
-           "own field below. **This changes how "
-           "ChromIQ's copy of ArgyllCMS's instrument code works** when you move "
-           "it off the default. The commands sent to the instrument stay the "
-           "same."),
+        tr("An instrument also takes a reading with its lamp off, a dark "
+           "reading, to know how much of a measurement is not light from the "
+           "paper. The lamp goes on glowing for a moment after it is switched "
+           "off. The time in this field is how long ChromIQ waits after the "
+           "lamp has gone off, as ArgyllCMS does.\n\n"
+           "**If unsure:** leave it as it is. These waits are for testing: "
+           "change one only if we ask you to.\n\n"
+           "This field is for an original i1Pro (the instruments before the "
+           "i1Pro 2, also when sold under another name, such as the EFI "
+           "ES-1000). It applies to measurements by hand (strips, spot "
+           "readings and calibration), and to the patch by patch readings on "
+           "the i1iO table when an original i1Pro sits in its arm. The i1Pro "
+           "2 has its own field below. The commands sent to the instrument "
+           "stay the same."),
         tr("**What ChromIQ uses:** {default} s, ArgyllCMS's own value, as "
            "before. No recording of X-Rite's software with this instrument has "
            "been evaluated for this wait, so the default stays ArgyllCMS's.").format(
@@ -11396,17 +11268,21 @@ def i1pro2_lamp_off_help() -> str:
     and the blue light's waits (BLUE_AFTER + BLUE_QUIET, 0.92 s)."""
     from core import instrument_waits as _iw
     return "\n\n".join((
-        tr("Before every dark reading of an i1Pro 2 (also when sold under "
-           "another name, such as the EFI ES-2000, or as the i1Basic Pro 2), "
-           "ChromIQ's copy of ArgyllCMS's instrument code waits until the lamp "
-           "has been off this long, so that the lamp is dark for the dark "
-           "measurement. This applies to measurements by hand (strips, spot "
-           "readings and calibration, and the second pass of a dual scan) and "
-           "to the patch by patch readings on the i1iO table. It does not reach "
-           "the table's rows: there ChromIQ keeps the table's own waits ({scan} s "
-           "before a row's dark reading, {dual} s in a dual row). It applies "
-           "whether or not any Beta option is on. The commands sent to the "
-           "instrument stay the same.").format(
+        tr("An instrument also takes a reading with its lamp off, a dark "
+           "reading, to know how much of a measurement is not light from the "
+           "paper. The lamp goes on glowing for a moment after it is switched "
+           "off. The time in this field is how long ChromIQ waits after the "
+           "lamp has gone off.\n\n"
+           "**If unsure:** leave it as it is. These waits are for testing: "
+           "change one only if we ask you to.\n\n"
+           "This field is for an i1Pro 2, also when sold under another name, "
+           "such as the EFI ES-2000 or the i1Basic Pro 2. It applies whether "
+           "or not any Beta option is on: to measurements by hand (strips, "
+           "spot readings, calibration and the second pass of a dual scan) "
+           "and to the patch by patch readings on the i1iO table. It does not "
+           "reach the table's rows: there ChromIQ keeps the table's own waits "
+           "({scan} s before a row's dark reading, {dual} s in a dual row). "
+           "The commands sent to the instrument stay the same.").format(
                scan=decimal_text(_iw.TABLE_SCAN_LAMP_OFF_S),
                dual=decimal_text(_iw.TABLE_DUAL_DARK_AFTER_LAMP_S)),
         tr("**What X-Rite's i1Profiler does** (recordings of a tester's "
@@ -11454,15 +11330,17 @@ def i1pro2_lights_quiet_help() -> str:
     driver (native/instlib/i1pro_imp.c ``cq_lights_quiet``)."""
     from core import i1pro2_lights_quiet as _lq
     return "\n\n".join((
-        tr("With the lights option on, ChromIQ does not let an i1Pro 2 measure "
-           "right after its light has changed. It waits this long first. This "
-           "applies to every reading and every calibration, with one "
+        tr("With the lights option on, ChromIQ does not let an i1Pro 2 "
+           "measure right after its light has changed. It waits for the time "
+           "in this field first.\n\n"
+           "**If unsure:** leave it as it is. These waits are for testing: "
+           "change one only if we ask you to. A shorter wait lets you start a "
+           "little sooner after a light change, but it can cost you readings.\n\n"
+           "The wait applies to every reading and every calibration, with one "
            "exception: after the blue light of a dual scan, ChromIQ waits the "
            "time set below in “Dual scan, wait after the blue light”. The "
-           "i1Pro 3 does not wait. **This changes "
-           "how ChromIQ talks to the instrument:** the wait is in ChromIQ's "
-           "copy of ArgyllCMS's instrument code. The commands sent to the "
-           "instrument stay the same."),
+           "i1Pro 3 does not wait. The commands sent to the instrument stay "
+           "the same."),
         tr("**Why it waits.** A tester's i1Pro 2 lost about two readings in "
            "three when ChromIQ changed its light a few milliseconds before a "
            "reading. Without a light change just before, none was lost. Since "
@@ -11500,28 +11378,37 @@ def i1pro2_lights_quiet_help() -> str:
 def red_at_once_label() -> str:
     """The box of the opt-in red (4.3.130), named in the lights' help too."""
     return tr("Dual scan, red light at once when the first pass did not read "
-              "(never tried)")
+              "(new version, not tried yet)")
 
 
 def i1pro2_red_at_once_help() -> str:
-    """The (i) of the opt-in red after a refused first pass (4.3.130). Every
+    """The (i) of the opt-in red after a refused first pass (4.3.130; the short
+    red since 4.3.131). Every
     sentence is checked against chromiq_chartread.c ``cq_red_send`` and
     ``cq_red_over`` and cq_i1pro2_red.h."""
     return "\n\n".join((
         tr("In an i1Pro 2 dual scan, the light stays as it is when the first "
            "pass of a strip did not read: red comes only after you have pressed "
            "the button once. With this on, the instrument flashes red twice "
-           "right away, about half a second after the pass."),
+           "right away, about half a second after the pass. Its light then stays "
+           "dark until the next one."),
         tr("**What you do then:** leave the instrument where it is, wait until "
            "it has flashed red twice, then press the button once, briefly. If no "
            "red light comes within about three seconds, press once anyway. If "
            "you press too early, your press is not lost: ChromIQ uses it about "
            "two seconds after the red light. No second red light follows. Then "
            "read the first pass again."),
-        tr("**Nobody has tried this on a real instrument yet.** ChromIQ sends "
-           "the same red pattern it already sends at other times, but never "
-           "before at this moment. X-Rite's i1Profiler was recorded showing "
-           "blue here, never red."),
+        tr("**If unsure:** leave it off. It is new and not tried yet, and you "
+           "lose nothing without it."),
+        tr("**This new version has not been tried on a real instrument yet.** "
+           "The first one, in ChromIQ 4.3.130, failed on a real i1Pro 2: the "
+           "measurement ended each time, and the instrument had to be "
+           "unplugged and plugged in again. ChromIQ now sends a shorter light "
+           "pattern and gives the instrument more time. Whether that is "
+           "enough, only a real instrument can show."),
+        tr("**This is off after the update, even if you had switched it on "
+           "before.** That is on purpose: please switch it on again only if you "
+           "want to try the new version."),
         tr("**The worst we expect:** the instrument stops answering until you "
            "unplug it and plug it in again. ChromIQ then ends the measurement "
            "and tells you what to do. The strips you have already read are kept, and you can continue after "
@@ -11545,80 +11432,44 @@ def i1pro2_lights_help() -> str:
     gives the lights up) and the recording it comes from (issue #129)."""
     from core import i1pro2_lights_quiet as _lq
     return "\n\n".join((
-        tr("The X-Rite i1Pro 2 and i1Pro 3 have small indicator lights. "
-           "X-Rite's own program, i1Profiler, uses them to show what the "
-           "instrument is doing. ArgyllCMS, which ChromIQ measures with, does "
-           "not use them: it leaves the i1Pro 2's lights as they are and "
-           "switches the i1Pro 3's off when it connects."),
-        # 4.3.37 (native/instlib/i1pro_imp.c, CHROMIQ PATCH)
-        tr("**New for the i1Pro 2: the lights follow X-Rite's own order.** A "
-           "tester who used the lights with a real i1Pro 2 found that a "
-           "reading could end with “The instrument lost communication with "
-           "the computer” whenever ChromIQ had changed the instrument's light "
-           "just before it measured, whichever light it was. X-Rite's "
-           "i1Profiler never does that: it measures with whatever light is "
-           "showing, and changes the light only after a reading. ChromIQ now "
-           "does the same on an i1Pro 2. It sends no light command between "
-           "your button press and the end of the reading, and after every "
-           "light change it leaves about two seconds before the instrument "
-           "measures. So after pressing the button, keep the instrument still "
-           "on the white paper before the strip until it beeps: with the "
-           "lights on, the beep can come up to about two seconds later than "
-           "usual. Start sliding at the beep. On 14 November 2026 a tester "
-           "confirmed with a real i1Pro 2 on Windows that the lights now "
-           "behave as described here. Whether the “lost communication” window "
-           "is gone for good has not been confirmed yet: pages read without a "
-           "single one are what will confirm it. If you see that window with "
-           "this option on, please switch the option off and tell us."),
-        tr("**With this on, an i1Pro 2 shows, with “Ready light and result "
-           "signals” (chosen for you when you switch this on):**\n"
-           "  •  white when ChromIQ connects to it;\n"
-           "  •  no light while it calibrates, then a softly pulsing white;\n"
-           "  •  green twice after a strip or patch that ChromIQ accepted;\n"
-           "  •  red twice when ChromIQ did not accept a reading as it is: the "
-           "instrument could not read it, it looks like the wrong strip or a "
-           "strip that slipped, or it was read too fast. Please look at the "
-           "screen then: ChromIQ says what happened and whether to read it "
-           "again;\n"
-           "  •  no light when the measurement ends.\n"
-           "While you read, ChromIQ leaves the light as it is. These are, byte "
-           "for byte, the patterns X-Rite's i1Profiler showed on a user's own "
-           "i1Pro 2, recorded on firmware 634. The measurement log shows your "
-           "instrument's firmware: if it is another one, please tell us "
-           "whether the lights behave as described."),
-        tr("**With “Ready light; the instrument's own green / red”, an "
-           "i1Pro 2 shows only a ready light:**\n"
-           "  •  white when ChromIQ connects to it;\n"
-           "  •  no light while it calibrates, then a softly pulsing white;\n"
-           "  •  while you read and afterwards, the light stays as the "
-           "instrument shows it: ChromIQ sends nothing;\n"
-           "  •  no light when the measurement ends."),
-        # 4.3.52 (the owner, 2026-11-20: "yes build the blue light")
-        tr("**In an i1Pro 2 dual scan (beta), with “Ready light and result "
-           "signals”:** after the first pass of a strip, a light pulses blue, "
-           "as with X-Rite's i1Profiler. It means: the second pass of this strip "
-           "is due. The blue light blinks on the side the second pass should "
-           "move towards: on the left after a first pass from left to right, on "
-           "the right after a first pass from right to left (when ChromIQ cannot "
-           "tell the direction, on the left). You can read the second pass in either "
-           "direction, as before. If you press the button before the blue "
-           "light comes, ChromIQ leaves it out for that strip. Green or red "
-           "follows after the second pass. After the blue light, ChromIQ waits "
-           "the time set below in “Dual scan, wait after the blue light” "
-           "(default {blue} s) before the second pass can start. Press the "
-           "button, keep the "
-           "instrument still until it beeps, then slide. **This changes how ChromIQ talks "
-           "to the instrument:** for the blue light ChromIQ changed its copy "
-           "of ArgyllCMS's instrument code a little. It sends only the blue "
-           "pattern i1Profiler was recorded sending, at the same moment. On the "
-           "right side it is the same pattern on the right light: i1Profiler has "
-           "not been recorded doing that, because every recorded first pass ran "
-           "from left to right. "
-           "With this option or the dual scan off, nothing changes.").format(
-               blue=decimal_text(_lq.BLUE_QUIET_MS / 1000.0))
-        # 4.3.130: why no light comes at once (dual scan specification, 18)
-        + " " + tr(
-           "If the first pass does not read, the light does not change yet: the "
+        tr("Lets the small lights of an i1Pro 2 or i1Pro 3 show what is "
+           "happening, as X-Rite's own program i1Profiler does. You can then "
+           "keep your eyes on the instrument instead of the screen.\n\n"
+           "**If unsure:** leave it off. You measure just as well without the "
+           "lights, because the screen tells you the same."),
+        tr("**What an i1Pro 2 shows,** with “Ready light and result signals "
+           "(green / red)”, the choice you get when you switch this on:\n"
+           "• **White:** it is connected.\n"
+           "• **No light:** it is doing its white tile calibration, or the "
+           "measurement has ended.\n"
+           "• **Softly pulsing white:** it is ready for you.\n"
+           "• **Green twice:** ChromIQ accepted the strip or patch.\n"
+           "• **Red twice:** please look at the screen. The strip could not "
+           "be read, was read too fast, or looks like the wrong one. ChromIQ "
+           "says what happened and what to do."),
+        tr("**What an i1Pro 3 shows** (an i1Pro 3 Plus too): no light during "
+           "its white tile calibration, then a slowly blinking white light "
+           "while it waits for you. Green twice and red twice mean the same "
+           "as on the i1Pro 2."),
+        tr("**Wait for the beep.** Press the button, keep the instrument "
+           "still on the white paper before the strip, and start sliding when "
+           "it beeps. ChromIQ leaves about two seconds after every change of "
+           "the light, because an i1Pro 2 can lose a reading right after one. "
+           "So the beep can come up to about two seconds later than you are "
+           "used to."),
+        tr("**In an i1Pro 2 dual scan (beta),** a pulsing blue light after "
+           "the first pass means that the second pass of this strip is due. "
+           "The blue light blinks on the side the second pass should move "
+           "towards: on the left after a first pass from left to right, on "
+           "the right after a first pass from right to left. You can read the "
+           "second pass in either direction. After the blue light, ChromIQ "
+           "waits the time set below in “Dual scan, wait after the blue "
+           "light” (default {blue} s) before the second pass can start. Press "
+           "the button, keep the instrument still until it beeps, then slide. "
+           "If you press before the blue light comes, ChromIQ leaves it out "
+           "for that strip.").format(
+            blue=decimal_text(_lq.BLUE_QUIET_MS / 1000.0)),
+        tr("If the first pass does not read, the light does not change yet: the "
            "screen says so, and the instrument is waiting for one press of its "
            "button. Leave it where it is and press once. Then the light shows red "
            "twice, and you read the first pass again.")
@@ -11626,173 +11477,74 @@ def i1pro2_lights_help() -> str:
            "With “{option}” below switched on, the order is different: the red "
            "light comes right away. Wait until it has flashed twice, then press "
            "once.").format(option=red_at_once_label()),
-        tr("**With this on and “Ready light and result signals”, an i1Pro 3 "
-           "shows** (an i1Pro 3 Plus too, which ArgyllCMS handles in exactly "
-           "the same way):\n"
-           "  •  no light while it calibrates;\n"
-           "  •  after a successful calibration, the pattern i1Profiler shows "
-           "after its own calibration (we expect a short white blink), then a "
-           "slowly blinking white light while it waits for you;\n"
-           "  •  green twice after a strip or patch that ChromIQ accepted;\n"
-           "  •  red twice when ChromIQ did not accept a reading as it is, for "
-           "the same reasons as on the i1Pro 2. Please look at the screen "
-           "then: ChromIQ says what happened and whether to read it again;\n"
-           "  •  then the slowly blinking white again;\n"
-           "  •  no light when the measurement ends.\n"
-           "These are, byte for byte, the patterns X-Rite's i1Profiler sent to "
-           "a tester's own i1Pro 3, and with i1Profiler he saw them as green "
-           "twice and red twice. Nobody has seen them with ChromIQ yet, and "
-           "nobody has described yet what the instrument shows after a single "
-           "patch that was accepted. The measurement log shows your "
-           "instrument's firmware: please tell us the number if you report "
-           "anything."),
-        tr("**With “Ready light; the instrument's own green / red”, an "
-           "i1Pro 3 shows** the ready light and the same green and red as in "
-           "ChromIQ 4.3.34, but green and red then only tell you that the "
-           "instrument itself took a reading (green twice) or could not take "
-           "one (red twice, for example a strip swiped too quickly). They do "
-           "not tell you whether ChromIQ accepted the strip: that is shown on "
-           "screen only."),
-        tr("**If you switched this on in ChromIQ 4.3.34 and use an i1Pro 3:** "
-           "your i1Pro 3 now uses “Ready light and result signals”, the "
-           "default then (in 4.3.34 this choice applied to the i1Pro 2 only). "
-           "Green and red now follow ChromIQ's verdict on the strip. Choose "
-           "“Ready light; the instrument's own green / red” to keep what your "
-           "i1Pro 3 showed before."),
-        tr("**During a reading:**\n"
-           "  •  On an i1Pro 2 both choices work the same since this version: "
-           "ChromIQ sends nothing around a reading, and the light stays as it "
-           "is while the instrument measures, as with X-Rite's own program. "
-           "Your choice is kept, and it still applies to the i1Pro 3.\n"
-           "  •  On an i1Pro 3, “Off during a reading” (the default) sends the "
-           "instrument an “off” command before every calibration and every "
-           "reading. This is the cautious choice: ChromIQ makes sure the "
-           "lights are dark while it measures.\n"
-           "  •  On an i1Pro 3, “Left on during a reading” sends no “off” "
-           "command before a strip or patch you read by hand, as i1Profiler "
-           "does. Testers who measured with i1Profiler saw the lights go dark "
-           "by themselves while the instrument measured (the i1Pro 3 first "
-           "flashes green once when you press its button), so the instrument "
-           "most likely does this on its own; nobody has seen it with ChromIQ "
-           "yet. Before every calibration ChromIQ still sends the “off” "
-           "command, whichever you choose.\n"
-           "The ChromIQ team has not compared readings taken both ways, so we "
-           "cannot promise that they are the same. If you try it, please "
-           "compare a strip read both ways, and tell us whether the lights "
-           "go dark while you measure."),
-        tr("“What the lights show” applies to both instruments; “During a "
-           "reading” changes something only on the i1Pro 3 (see above). The "
-           "two instruments use different light commands, so each one gets "
-           "only the patterns recorded from i1Profiler on its own kind of "
-           "instrument."),
-        tr("In rare cases (ChromIQ is forced to quit, or a light command "
-           "fails) the lights can stay on until you unplug the instrument."),
-        tr("**Only for the i1Pro 2 and the i1Pro 3.** The original i1Pro, the "
-           "ColorMunki and every other instrument are left exactly as they "
-           "are: ChromIQ sends them nothing new."),
-        tr("**Where it works:** only while you measure a chart with the "
-           "ChromIQ chart-reading engine (Preferences > Measurement, “ChromIQ "
-           "chart-reading engine”; it is on unless you switched it off), "
-           "reading strips or single patches by hand. Measuring with "
-           "ArgyllCMS's own chartread, the “Read single patches” tool, “Try "
-           "it” for the instrument button shortcuts and measuring tables do "
-           "not use it."),
-        tr("**Please read this: nobody on the ChromIQ team owns an i1Pro 2 "
-           "or an i1Pro 3.** So far one tester has used the lights with a "
-           "real i1Pro 2 (what was found there is why the i1Pro 2 now follows "
-           "i1Profiler's order, and a tester has since seen the new order "
-           "work, see above), and the lights have not been tried on a real "
-           "i1Pro 3 with ChromIQ yet. The two instruments use different light "
-           "commands. For "
-           "each one, how the lights are switched was worked out from "
-           "ArgyllCMS's own program code and from recordings of what X-Rite's "
-           "i1Profiler sent to users' own instruments. ChromIQ sends only the "
-           "light patterns seen in those recordings, at the moments i1Profiler "
-           "sent them, and on the i1Pro 3 also the “off” that ArgyllCMS itself "
-           "sends whenever it connects. On an i1Pro 2, two situations differ "
-           "from the recordings in what was showing before: the “off” before a "
-           "calibration that comes after the first one, which goes out while a "
-           "pulsing or green or red light is showing, and a first reading "
-           "taken under the steady white of connecting when no calibration "
-           "came first. One thing is ChromIQ's own choice: on "
-           "an i1Pro 3, before every calibration, and with “Off during a "
-           "reading” before every reading, ChromIQ sends an “off” command that "
-           "i1Profiler does not send to an i1Pro 3, so those measurements are "
-           "taken with the lights just as without this option. ChromIQ sends "
-           "nothing else that is new, and it never writes anything into the "
-           "instrument's memory. The i1Pro 3's lights have not been confirmed "
-           "on a real i1Pro 3: if “The instrument lost communication with the "
-           "computer” appears with this option on, please switch it off and "
-           "tell us."),
-        tr("If a light command fails, ChromIQ stops using the lights for the "
-           "rest of that measurement, says so in the measurement log and "
-           "carries on measuring as normal. The lights may then stay as they "
-           "were, even while you measure: if that happens, please compare a "
-           "reading with this option off. A measurement is never stopped "
-           "because of the lights. On an i1Pro 2 a reading can start about two "
-           "seconds later after a light change, on purpose (see above); on an "
-           "i1Pro 3 a reading waits at most a fraction of a second, once."),
-        tr("**If anything looks wrong**, for example the instrument does not "
-           "start, readings look different or the lights do something odd: "
-           "switch this off, unplug the instrument and plug it back in, and "
-           "please tell us what you saw with “Report a Bug…” at the bottom of "
-           "Preferences, which opens a form on GitHub."),
-        tr("**If you try it, these four things would help us most:**\n"
-           "  1.  Do the lights do what is described above for your "
-           "instrument?\n"
-           "  2.  Are they off while you calibrate, and while you measure "
-           "when “Off during a reading” is chosen?\n"
-           "  3.  Does the same chart, or one strip of it, read the same with "
-           "this on and with it off? Measure it once each way and compare the "
-           "numbers.\n"
-           "  4.  Does the instrument start normally about ten times in a row? "
-           "Start a measurement, let it calibrate, stop, and start again.\n"
-           "Please also tell us which instrument you have (i1Pro 2, i1Pro 3 or "
-           "i1Pro 3 Plus) and which system you use (macOS, Windows or "
-           "Linux)."),
-        tr("With this off (the default), ChromIQ sends the instrument no light "
-           "commands and works exactly as before. A change applies from the "
-           "next measurement you start."),
-        tr("**Default:** off. When you switch it on: “Ready light and result "
-           "signals” and “Off during a reading”.")))
+        tr("**“Ready light; the instrument's own green / red (i1Pro 3)”** is "
+           "the other choice. An i1Pro 2 then shows only its ready light. On "
+           "an i1Pro 3, green and red then say only whether the instrument "
+           "could take a reading, not whether ChromIQ accepted it: that is on "
+           "the screen only."),
+        tr("**“During a reading”** matters only for the i1Pro 3. Keep “Off "
+           "during a reading (the cautious choice)”, the default: ChromIQ "
+           "then makes sure that the lights are dark "
+           "while it measures. With “Left on during a reading (as i1Profiler "
+           "does by hand)”, ChromIQ does not switch them off before a strip "
+           "or patch. Nobody has compared "
+           "readings taken both ways yet."),
+        tr("**If something looks wrong,** for example “The instrument lost "
+           "communication with the computer” appears, the instrument does not "
+           "start, or readings look different: switch this off, unplug the "
+           "instrument and plug it in again. Please tell us what you saw with "
+           "“Report a Bug…” at the bottom of Preferences. If a light command "
+           "fails, ChromIQ stops using the lights, says so in the measurement "
+           "log and goes on measuring. In rare cases the lights then stay on "
+           "until you unplug the instrument."),
+        tr("**How far this has been tried:** several hundred strips have been "
+           "read with the lights on, with two real i1Pro 2 (both on Windows). "
+           "With a real i1Pro 3, ChromIQ's lights have not been tried yet. If "
+           "you have one, we would be glad to hear how they behave."),
+        tr("**What is sent to the instrument:** this option changes how "
+           "ChromIQ talks to the instrument. It sends the light patterns that "
+           "i1Profiler was recorded sending, sometimes also at moments when "
+           "i1Profiler was not seen to send them. Three things were not "
+           "recorded: the blue light on the right-hand side; on an i1Pro 3, "
+           "the command that switches the lights off, which comes from "
+           "ArgyllCMS; and the shorter red light of the separate option "
+           "below, if you switch that on. Nothing is ever written into the "
+           "instrument's memory."),
+        tr("**Where it works:** when you measure a chart by hand, in strips "
+           "or patch by patch, with the ChromIQ chart-reading engine "
+           "(Preferences > Measurement; it is on unless you switched it off). "
+           "Everything else, for example “Read single patches”, is left as it "
+           "is."),
+        tr("**Default:** off. A change applies from the next measurement you "
+           "start.")))
 
 
 def i1pro2_lights_confirmation() -> str:
     """The window shown when the i1Pro 2 and i1Pro 3 lights are switched on.
     4.3.37: the i1Pro 2 follows i1Profiler's order (not paused any more)."""
-    return tr(
-        "You are switching on the instrument lights for the i1Pro 2 and the "
-        "i1Pro 3. Here is what that means.\n\n"
-        "•  While ChromIQ's chart-reading engine measures with one of them, "
-        "its lights show the instrument's state: a ready light while it waits "
-        "for you, no light while it calibrates, and with the result signals "
-        "green twice after a reading ChromIQ accepted and red twice when "
-        "ChromIQ asks you to look at the screen. Below you can choose a ready "
-        "light only instead, and, for the i1Pro 3, whether ChromIQ sends no "
-        "off command before a reading, as i1Profiler does. Other instruments "
-        "are not affected.\n\n"
-        "•  On an i1Pro 2, ChromIQ now follows the order X-Rite's i1Profiler "
-        "uses: no light command while you read, and about two seconds after "
-        "every light change before the instrument measures, so a reading may "
-        "start a moment later than you are used to. A tester found that an "
-        "i1Pro 2 could lose its connection when the light changed just before "
-        "a reading. A tester has since confirmed with a real i1Pro 2 "
-        "on Windows that the lights now behave as described; whether the "
-        "connection losses are gone for good has not been confirmed yet.\n\n"
-        "•  What this version sends to an i1Pro 3 has not been tried on a "
-        "real i1Pro 3 with ChromIQ yet. For both instruments it was worked "
-        "out from ArgyllCMS's program "
-        "code and from recordings of X-Rite's i1Profiler with users' own "
-        "instruments, and ChromIQ sends only light commands seen there, plus "
-        "ArgyllCMS's own “off”. It never writes anything into the "
-        "instrument's memory.\n\n"
-        "•  You use it at your own risk. If “The instrument lost communication "
-        "with the computer” appears, the instrument does not start, readings "
-        "look different or the lights behave oddly, switch this off, unplug "
-        "the instrument and plug it back in, and tell us what you saw with "
-        "“Report a Bug…”.\n\n"
-        "•  You can switch it off again at any time.\n\n"
-        "Would you like to use the lights?")
+    return tr("You are switching on the instrument lights for the i1Pro 2 and "
+              "the i1Pro 3. Here is what that means.\n\n"
+              "• While ChromIQ measures a chart with one of them, its lights "
+              "show what is happening: a white light when it is ready for you, "
+              "no light while it calibrates, green twice after a reading ChromIQ "
+              "accepted, and red twice when you should look at the screen.\n\n"
+              "• On an i1Pro 2, wait for the beep before you slide. It can come "
+              "up to about two seconds later than you are used to, because "
+              "ChromIQ leaves a pause after every light change. Without that "
+              "pause an i1Pro 2 could lose its connection.\n\n"
+              "• This has been tried with two real i1Pro 2, on Windows. It has "
+              "not been tried with ChromIQ on a real i1Pro 3 yet. ChromIQ "
+              "sends light patterns that were recorded while X-Rite's "
+              "i1Profiler was working, and ArgyllCMS's own “off”, and never "
+              "writes anything into the instrument's "
+              "memory.\n\n"
+              "• You use it at your own risk. If “The instrument lost "
+              "communication with the computer” appears, the instrument does not "
+              "start, readings look different or the lights behave oddly, switch "
+              "this off, unplug the instrument and plug it back in, and tell us "
+              "what you saw with “Report a Bug…”.\n\n"
+              "• You can switch it off again at any time.\n\n"
+              "Would you like to use the lights?")
 
 
 def ruler_check_help() -> str:
@@ -11802,99 +11554,63 @@ def ruler_check_help() -> str:
     (native/instlib/PROVENANCE.md), workflow/ruler_check.py and
     workflow/ruler_session.py."""
     return "\n\n".join((
-        tr("When you scan a strip with an X-Rite i1Pro 2 or i1Pro 3, the "
-           "instrument slides along its plastic ruler. The ruler has a "
-           "striped track, and the instrument counts the stripes as it "
-           "passes. So it can tell how far it moved, in which direction and "
-           "how fast. X-Rite's i1Profiler uses this on every strip."),
-        # 4.3.38: back for the i1Pro 2 (4.3.36 and 4.3.37 paused it)
-        tr("**Back for the i1Pro 2, and confirmed on one strip so far.** "
-           "ChromIQ 4.3.36 and 4.3.37 paused the ruler check for the i1Pro 2 "
-           "while a problem with its lights was looked into. It works again "
-           "now, the same way as before the pause, together with what was "
-           "added since for both instruments (described below). What has "
-           "been confirmed on a real i1Pro 2 is one strip, in one tester's "
-           "log: the instrument read the strip normally, and the ruler "
-           "counted cleanly along the whole strip, in one direction, as far "
-           "as the strip was long. Nothing more has been confirmed on a real "
-           "i1Pro 2 yet: not other strips, not other firmware, not other "
-           "computers."),
-        tr("With this option on, ChromIQ's chart-reading engine uses the "
-           "ruler to CHECK each strip. After every strip the Measure log "
-           "shows how far, which way and how fast the instrument moved. "
-           "When ChromIQ has accepted a strip but the ruler says the "
-           "instrument clearly did not pass over all of its patches, "
-           "ChromIQ asks whether you would like to read that strip again. "
-           "It also asks when the ruler says the instrument moved the same "
-           "way as on your other strips, but the strip was saved as if it "
-           "had been read the other way round: then it may have been saved "
-           "back to front. A strip the reader could not read is noted in "
-           "the diagnostics file with the reader's reason."),
-        # 4.3.40 / 4.3.42: a turned sheet, and how long the direction is not
-        # compared afterwards (workflow/ruler_session.py, the restart)
-        tr("**Turning the sheet or the ruler round is fine.** The ruler then "
-           "sees the next strip the other way round compared with the strips "
-           "before it. When that strip's own colours clearly show that it "
-           "was saved the right way round, ChromIQ only says so in the "
-           "Measure log and compares the strips after it with the new way "
+        tr("The ruler of an X-Rite i1Pro 2 or i1Pro 3 has a striped track. "
+           "The instrument counts the stripes as it passes them, so it knows "
+           "how far it moved, in which direction and how fast. With this on, "
+           "ChromIQ uses that as a second check of every strip you read by "
+           "hand.\n\n"
+           "**If unsure:** leave it off. ArgyllCMS already refuses most "
+           "strips that were not read well. Switch it on if you would like "
+           "this extra check and you read your strips on the ruler."),
+        tr("**What you notice:**\n"
+           "• After every strip, the Measure log says how far, which way and "
+           "how fast the instrument moved.\n"
+           "• ChromIQ asks whether you want to read a strip again when the "
+           "ruler says that the instrument did not pass over all of its "
+           "patches.\n"
+           "• ChromIQ also asks when a strip may have been saved back to "
+           "front. That is when the instrument moved the same way as on your "
+           "other strips, but the strip was saved the other way round.\n\n"
+           "ChromIQ never changes your readings because of the ruler. Whether "
+           "an i1Pro 2 measures exactly the same while it sends its position "
+           "on the ruler has not been tested."),
+        tr("**You may turn the sheet or the ruler by half a turn.** ChromIQ "
+           "sees "
+           "from the colours of the next strip that it was saved the right "
+           "way round, and compares the strips after it with the new way "
            "round straight away. On a chart whose strips look alike in both "
-           "directions (ramps, calibration charts) the colours cannot tell, "
-           "so ChromIQ asks: answer “Continue Anyway” if you turned the "
-           "sheet or the ruler. Then, for a few strips, ChromIQ may not "
-           "compare the direction at all until the strips read since agree "
-           "on the new way round, and the Measure log says so."),
-        tr("Your readings are never changed by this. The colour values and "
-           "which reading belongs to which patch are worked out exactly as "
-           "without the option. When the ruler data is missing or "
-           "incomplete, the strip is simply read the usual way, and the log "
-           "says so. Reading without the ruler under the instrument is fine "
-           "too: ChromIQ mentions it once and carries on."),
-        tr("What changes for the instrument: an i1Pro 3 already reports its "
-           "ruler to ArgyllCMS on every strip, so nothing new is sent to it. "
-           "An i1Pro 2 is asked to report its ruler while a strip is read, "
-           "in exactly the way i1Profiler asks for it: two extra switches in "
-           "the measure command, and its ruler channel is read during the "
-           "strip. Nothing else is sent, and nothing is ever written into "
-           "the instrument's memory. If anything about the ruler looks "
-           "unusual, ChromIQ stops using it for the rest of the measurement "
-           "and says so in the log."),
-        tr("ChromIQ's own program code is checked to work out the readings "
-           "exactly as before. Whether an i1Pro 2 itself always behaves "
-           "exactly the same while it reports its ruler has not been "
-           "measured by the project, because nobody on the project owns one: "
-           "the one strip in the tester's log was read as usual. On a Mac, "
-           "if the ruler signal of an i1Pro 2 does not end by itself, "
-           "ChromIQ ends it on the computer's side when the instrument is "
-           "let go, which macOS follows with one standard reset request on "
-           "that channel."),
-        tr("Every measurement with this option on writes a small diagnostics "
-           "file into the run's “reports” folder, named "
-           "“ruler_diagnostics_” with the date and time. The Measure log "
-           "names the file. It holds how the instrument moved along the "
-           "ruler, where the patches were found, why a strip that could not "
-           "be read was refused, the chart's layout and a "
-           "coarse brightness trace in three colour bands, relative to the "
-           "paper, from which the rough colour of each patch can be seen. It "
-           "holds no serial number, no calibration data, no file paths and no "
-           "names. "
-           "Sending it to us (in the ChromIQ forum thread or on GitHub) helps "
-           "us make the ruler check, and later perhaps a better way of "
-           "finding patches, work well with ChromIQ's own charts. With an "
-           "i1Pro 2 this file is what we would most like to receive, "
-           "together with a word on whether the strips were read correctly."),
-        tr("This is a beta, and its limits are provisional. It works only "
-           "with ChromIQ's chart-reading engine and strips read by hand. "
-           "Other instruments and the ArgyllCMS reading path are not "
-           "affected. It can be used together with the instrument lights "
-           "option."),
-        tr("**With an i1Pro 2, please try the lights and the ruler check one "
-           "at a time first.** Switch on one of the two beta options, read a "
-           "page, then switch it off and try the other. If something goes "
-           "wrong, we then know which of the two it was. Both options "
-           "together have been checked on a simulated instrument only, not "
-           "yet on a real i1Pro 2."),
-        tr("With this off (the default), nothing changes: the instrument is "
-           "driven exactly as before."),
+           "directions, the colours cannot tell, so ChromIQ asks: answer "
+           "“Continue Anyway” if you turned the sheet or the ruler. Then, for "
+           "a few strips, it may not compare the direction."),
+        tr("**In a dual scan** of an i1Pro 2, ChromIQ uses the ruler to line "
+           "up the two passes of a strip. The two questions above are not "
+           "asked there."),
+        tr("**If the ruler does not work as expected,** ChromIQ stops using "
+           "it for the rest of the measurement and says so in the log. Your "
+           "readings go on."),
+        tr("**How far this has been tried:** two real i1Pro 2 (both on "
+           "Windows) have sent their position on the ruler over several "
+           "hundred strips, "
+           "and that worked well. Nearly all of those were dual scans, so the "
+           "two questions themselves have hardly been tried with this "
+           "instrument. One owner of an i1Pro 3 has used the check as well."),
+        tr("**A small file for us:** every measurement with this on writes a "
+           "diagnostics file into the run's “reports” folder. Its name starts "
+           "with “ruler_diagnostics_”, and the Measure log names it. It holds "
+           "how the instrument moved, where the patches were found, the "
+           "layout of the chart, and a coarse trace of the brightness, from "
+           "which the rough colours of your chart can be seen. It holds no "
+           "serial number, no calibration data, no file paths and no names. "
+           "If you send it to us in the ChromIQ forum thread or on GitHub, it "
+           "helps us to improve the check."),
+        tr("**What is sent to the instrument:** nothing new is sent to an "
+           "i1Pro 3, because it already sends its position on every strip. "
+           "An i1Pro 2 is asked to send its position on the ruler, in "
+           "exactly the way i1Profiler asks for it. Nothing is ever written "
+           "into its memory."),
+        tr("**Where it works:** for strips read by hand with the ChromIQ "
+           "chart-reading engine. You can use it together with the instrument "
+           "lights."),
         tr("**Default:** off")))
 
 
@@ -11906,97 +11622,47 @@ def margin_tolerance_help() -> str:
     the driver patch (native/instlib/PROVENANCE.md) and
     workflow/ruler_session.py."""
     return "\n\n".join((
-        tr("When you read a strip by hand, ArgyllCMS's patch finder looks "
-           "for the patches between two stretches of white paper: the paper "
-           "before the first patch and the paper after the last one. "
-           "Sometimes it refuses a strip that was read perfectly well, for "
-           "one of two reasons: the white paper margin at one end of the "
-           "row was long enough to be counted as a patch of its own (you "
-           "then see “Too many patches”), or the recording only began once "
-           "the instrument was already on the first patch, so there was no "
-           "white paper before it (often “Not enough patches”)."),
-        tr("With this option on, ChromIQ takes a second look at exactly "
-           "those refused strips, and only at them. It uses three things "
-           "ChromIQ knows: the colours the strip is expected to have, how "
-           "far the instrument moved along its ruler over each piece of the "
-           "recording, and the pieces the patch finder found. The strip is "
-           "kept only when all of this agrees:\n"
-           "  •  what is left out at the ends is the white of the paper;\n"
-           "  •  neither the first nor the last patch of the strip is itself "
-           "close to paper white;\n"
-           "  •  the kept patches, taken together as a whole strip, match "
-           "the expected strip closely, and clearly better (at least twice "
-           "as well) than any other strip of the chart, than the same strip "
-           "shifted by one or two patches, and than the other direction;\n"
-           "  •  each half of the strip on its own is clearly in place;\n"
-           "  •  the ruler shows that the instrument moved about one patch "
-           "length over each kept patch, with no stop inside the strip;\n"
-           "  •  the ruler shows that the instrument moved forwards only: a "
-           "recording in which it went back over part of the strip is never "
-           "kept;\n"
-           "  •  ArgyllCMS's own tests (even readings, no saturation, enough "
-           "readings per patch) pass for every kept patch."),
-        tr("A kept strip then goes through every check an ordinary strip "
-           "goes through: which strip it is, whether it was read back to "
-           "front or slipped, the ruler check and the warnings. Its values "
-           "are worked out exactly as ArgyllCMS works out any patch. The "
-           "Measure log says in one line, for each strip kept this way, "
-           "what was left out at which end and why that was safe, and the "
-           "ruler diagnostics file notes it."),
-        tr("**A strip that is accepted today never changes.** The option "
-           "only looks at strips ArgyllCMS refuses with “Not enough "
-           "patches”, “Too many patches” or “Swipe didn't start and end on "
-           "the media”. Every other strip is read exactly as without it."),
-        tr("**It needs the ruler check.** It works only with an X-Rite "
-           "i1Pro 2 that reports its ruler, with the beta option “X-Rite "
-           "i1Pro 2 and i1Pro 3: check each strip with the ruler” switched "
-           "on as well. With the ruler check off, this option does nothing "
-           "at all. The original i1Pro, the ColorMunki and the i1Pro 3 are "
-           "not affected."),
-        tr("**In a dual scan it does nothing.** When the i1Pro 2 reads "
-           "each strip in two passes for M0, M1 and M2 (the dual scan, "
-           "also a beta option), a strip ArgyllCMS refuses is not "
-           "looked at a second time, even with this option on. It only "
-           "works when each strip is read once."),
-        tr("**The honest limit:** this has not yet been used with a real "
-           "instrument. It was tested only on the computer, in two ways. "
-           "First, wrong readings were built on purpose from the expected "
-           "colours of 28 real charts: another strip, the same strip "
-           "shifted by one or two patches, a swipe that began late or "
-           "stopped early, an instrument pulled back or wiggled over a "
-           "patch, and a board instead of paper after the strip. None of "
-           "them was kept. Second, the recorded i1Pro 2 sessions of one "
-           "tester (three sessions, about 150 strips) were replayed: of the "
-           "31 strips ArgyllCMS refused there, it kept 10, each of them "
-           "correctly. Those recordings hold only a coarse brightness trace, "
-           "not the full colours, so for that count the accepted readings "
-           "of the same strips stood in for the expected colours. If a kept "
-           "strip ever looks wrong to you, please switch this off and tell "
-           "us, with the ruler diagnostics file."),
-        # THE ONE WRONG KEEP LEFT (review of 2026-11-16, THIRD LOOK, T1): an
-        # instrument lifted off the ruler and set down further along leaves
-        # no ruler travel for the stretch it was carried over, so rule 0b
-        # cannot see a missing patch there. Shipped as a Beta with this said.
-        tr("**Please do not lift the instrument during a swipe.** If it is "
-           "lifted off the ruler in the middle of a swipe and set down again "
-           "further along, the ruler cannot see the stretch it was carried "
-           "over, and in rare cases a strip kept by this option can then be "
-           "wrong. So keep the instrument on the ruler from the white paper "
-           "before the first patch to the white paper after the last one, "
-           "and if a swipe goes wrong, simply read the strip again. Every "
-           "decision this option makes, kept or refused, is recorded in the "
-           "ruler diagnostics file, and we would very much like to have that "
-           "file."),
-        tr("What helps most, with or without this option: rest the "
+        tr("Sometimes ArgyllCMS refuses a strip that was read perfectly well, "
+           "only because of the white paper at one end. With this on, ChromIQ "
+           "takes a second look at such a strip and keeps it when it is "
+           "clearly in place, so that you do not have to read it again.\n\n"
+           "**It works only with an i1Pro 2,** and only while the beta option "
+           "“X-Rite i1Pro 2 and i1Pro 3: check each strip with the ruler” is "
+           "switched on as well. Otherwise it does nothing.\n\n"
+           "**If unsure:** leave it off, and read a refused strip again. That "
+           "is always safe."),
+        tr("**When it helps.** There are two usual reasons for such a "
+           "refusal:\n"
+           "• The white margin was so long that it was counted as a patch. "
+           "You then see “Too many patches”.\n"
+           "• The recording began when the instrument was already on the "
+           "first patch, so there was no white before it. You then often see "
+           "“Not enough patches”.\n\n"
+           "**What helps most, with or without this option:** rest the "
            "instrument on the white paper before the first patch, press the "
-           "button, wait for the signal, and only then move."),
-        tr("With this off (the default), every strip is read and accepted "
-           "exactly as before. Only one thing is different, and only while "
-           "the ruler check is on: the ruler diagnostics file notes a few "
-           "more details (its newer revision number, whether the "
-           "instrument lights option was on, how long the lights' quiet "
-           "time held each button press back, and that the margin "
-           "tolerance was not asked for). Nothing else changes."),
+           "button, wait for the beep, and only then move."),
+        tr("**When ChromIQ keeps a strip:** only when everything fits. The "
+           "ends are white paper, the colours match this strip clearly better "
+           "than any other, and the ruler shows a steady movement in one "
+           "direction. In every other case you read the strip again, as "
+           "before. The Measure log says for each kept strip what was left "
+           "out and why that was safe.\n\n"
+           "A strip that is accepted without this option never changes."),
+        tr("**The risk:** a strip that is kept wrongly puts wrong colours "
+           "into your profile. Please do not lift the instrument during a "
+           "swipe. If it is lifted off the ruler and set down again further "
+           "along, the ruler cannot see the gap. In rare cases such a strip "
+           "could be kept, and its values can then be wrong. If a swipe goes "
+           "wrong, simply read the strip again.\n\n"
+           "If a kept strip ever looks wrong to you, switch this off and send "
+           "us the ruler diagnostics file, where every decision is recorded."),
+        tr("**In a dual scan it does nothing.** It works only when each strip "
+           "is read once."),
+        tr("**How far this has been tried:** we have not yet seen it keep a "
+           "strip with a real instrument. It was tested only on the computer. "
+           "Of the strips we damaged on purpose, it kept none. In the "
+           "recorded sessions of one tester, ArgyllCMS had refused 31 "
+           "strips, and this option kept 10 of them, each correctly."),
         tr("**Default:** off")))
 
 
@@ -12034,47 +11700,38 @@ def i1pro3_conditions_help() -> str:
     (i1pro3_comp_refl_value, i1pro3_cq_cond_*), the helper's --condition-dir
     and workflow/i1pro3_conditions.py."""
     return "\n\n".join((
-        # 2026-11-16: one tester's chart measured in both programs, all
-        # three conditions (the owner's figures of 2026-11-16)
-        tr("**Compared with i1Profiler: one instrument, one paper.** "
-           "ArgyllCMS's M0, M1 and M2 values for the i1Pro 3 have been "
-           "compared with X-Rite i1Profiler's on one i1Pro 3 and one paper, "
-           "and they agreed within 0.15 to 0.19 ΔE00 on average. That is one "
-           "instrument and one paper only: other instruments and other "
-           "papers have not been compared yet. If you have i1Profiler, "
-           "measuring one chart in both programs and sending the files to "
-           "the ChromIQ project would help a lot."),
-        tr("An X-Rite i1Pro 3 reads every strip in one pass with two kinds "
-           "of light: its normal lamp and its ultraviolet (UV) light. From "
-           "that one pass, ArgyllCMS works out the reading under all three "
-           "standard measurement conditions, using the calibration data "
-           "X-Rite stored in your instrument. Normally ChromIQ keeps only "
-           "one of them, the one chosen as “Spectral filter type” in the "
-           "Measure tab. With this option on, ChromIQ keeps all three."),
+        tr("Many papers contain optical brighteners: dyes that glow bluish "
+           "when ultraviolet light (UV) falls on them, so that the paper "
+           "looks whiter. How such a paper measures therefore depends on how "
+           "much UV the light contains. There are three standard ways to "
+           "measure, called M0, M1 and M2. An X-Rite i1Pro 3 can work out all "
+           "three from one pass over a strip. Normally ChromIQ keeps only one "
+           "of them. With this on, it keeps all three.\n\n"
+           "**If unsure:** leave it off and measure in M0, as most "
+           "instruments always have. Switch it on when your paper has "
+           "brighteners and you would like to choose, or compare, after you "
+           "have measured."),
         tr("**M0** is the light of the instrument's own lamp, the way most "
-           "instruments have always measured. How much ultraviolet it "
-           "contains is not defined, so papers with optical brighteners can "
-           "measure a little differently from one instrument to another."),
-        tr("**M1** is light like daylight (D50), including its ultraviolet "
-           "part. Optical brighteners in the paper glow under it, as they "
-           "do in daylight or in a D50 viewing booth that has UV."),
-        tr("**M2** is light without ultraviolet (“UV cut”). Optical "
-           "brighteners do not glow, so the paper is measured as it looks "
-           "under light that has no UV."),
-        tr("**What each one suits.** M1 describes prints seen in daylight or "
-           "in a D50 viewing booth with UV. M2 describes prints seen under "
-           "light with very little UV, for example behind UV-filtering "
-           "glass or under many LED lamps. M0 keeps your profiles comparable "
-           "with the profiles you made before. On a paper without "
-           "brighteners all three are nearly the same."),
+           "instruments have always measured. How much UV it contains is not "
+           "defined, so papers with brighteners can measure a little "
+           "differently from one instrument to another. M0 keeps your "
+           "profiles comparable with the ones you made before.\n\n"
+           "**M1** is light like daylight (D50), including its UV. It suits "
+           "prints that are seen in daylight, or in a D50 viewing booth with "
+           "UV.\n\n"
+           "**M2** is light without UV (“UV cut”), so the brighteners do not "
+           "glow. It suits prints that are seen under light with very little "
+           "UV, for example behind UV-filtering glass or under many LED "
+           "lamps.\n\n"
+           "On a paper without brighteners all three are nearly the same."),
         tr("**What you see.** The measurement of your run stays exactly as "
            "it is today, in the condition chosen in the Measure tab. ChromIQ "
            "saves the other two beside it, in the run's “conditions” folder. "
            "In Build Profile, “Build from” lets you choose the condition the "
            "profile is made from, and a profile made from M1 or M2 gets "
-           "“-M1” or “-M2” at the end of its description. Check & Refine "
-           "then checks the profile against the readings it was built "
-           "from. “Build from” can be saved in a preset and with Save as "
+           "“-M1” or “-M2” at the end of its description. Check & Refine then "
+           "checks the profile against the readings it was built from. "
+           "“Build from” can be saved in a preset and with Save as "
            "Defaults."),
         tr("**Verifications and averaging.** A verification keeps all three "
            "as well, and is judged in the condition the profile was built "
@@ -12082,28 +11739,33 @@ def i1pro3_conditions_help() -> str:
            "averaged, the same reads are averaged in all three conditions; a "
            "condition one of the reads does not have is not offered for the "
            "average, and Build Profile says which read lacks it."),
-        tr("**How this differs from brightener compensation (FWA).** The "
-           "FWA option in Build Profile takes M0 readings and estimates, with "
-           "a general model of how brighteners behave, how the paper looks "
-           "under another light: with D50 the estimate is like M1, with D50M2 "
-           "it is like M2. The three conditions here are computed by "
-           "ArgyllCMS from one scan in which the i1Pro 3 lights the paper "
-           "both with and without ultraviolet, with the instrument's own "
-           "calibration data. FWA is greyed out for M1 and M2, because the "
-           "model expects M0 readings: M1 already contains the glow of the "
-           "brighteners, and in M2 the ultraviolet that makes them glow is "
-           "already removed."),
-        tr("**Not covered yet.** Calibration measurements and refinement "
+        tr("**This is not the same as brightener compensation (FWA)** in "
+           "Build Profile. FWA takes M0 readings and estimates how the paper "
+           "looks under another light. Here ArgyllCMS computes the three "
+           "conditions from a scan with and without UV, using the calibration "
+           "data stored in your instrument. That is why FWA is greyed out for "
+           "M1 and M2: it works only on M0 readings."),
+        tr("**Not covered yet:** calibration measurements and refinement "
            "builds use only the condition chosen in the Measure tab. A "
-           "measurement that was "
-           "started with this option off, and is continued with it on, also "
-           "keeps only that condition. Other instruments, the i1Pro 2 "
-           "included, cannot give all three from one pass."),
+           "measurement that was started with this off and is continued with "
+           "it on also keeps only that one. An i1Pro 2 cannot do this in one "
+           "pass: it needs the dual scan, the option below. With every other "
+           "instrument ChromIQ keeps one condition, as before."),
+        tr("**How far this has been tried:** the M0, M1 and M2 values of an "
+           "i1Pro 3 have been compared with X-Rite's i1Profiler on one "
+           "instrument and one paper. They agreed within 0.15 to 0.19 ΔE00 on "
+           "average, far less than the eye can see. Other instruments and "
+           "other papers have not been compared yet. If you have i1Profiler, "
+           "measuring one chart in both programs and sending us the files "
+           "would help a lot.\n\n"
+           "**An i1Pro 3 Plus** works the same way as an i1Pro 3 here, "
+           "because ArgyllCMS uses the same driver for both. Nobody has told "
+           "us yet that they tried it with one. If you do, we would be glad "
+           "to hear how it went."),
         tr("Nothing extra is sent to the instrument: it measures exactly as "
            "it does today. The option is read each time you start a "
            "measurement."),
-        tr("**Default:** off."),
-    ))
+        tr("**Default:** off")))
 
 
 def i1pro2_dual_scan_help() -> str:
@@ -12111,118 +11773,101 @@ def i1pro2_dual_scan_help() -> str:
     Checked against docs/design/i1pro2_dual_scan.md (the confirmed factor
     and its cost, sections 0, 2a, 6 and 7) and workflow/dual_scan/."""
     return "\n\n".join((
-        tr("**A first try.** The i1Pro 2 dual scan has not yet been tried on "
-           "a real instrument: it was built from recordings of X-Rite's "
-           "i1Profiler and tested with those recordings. M1 and M2 are "
-           "calculated by ChromIQ, not measured directly. If you try it, "
-           "please tell the ChromIQ project what you saw."),
-        tr("**What it does.** An X-Rite i1Pro 2 has a lamp and a small UV "
-           "light. With this option on, ChromIQ reads every strip twice: "
-           "first as usual with the lamp, then once more over the same strip "
-           "with the UV light. From the two passes and the data X-Rite "
-           "stored in your instrument, ChromIQ works out M1 and M2 besides "
-           "M0. Read patch by patch, one press reads the patch with the lamp "
-           "and then with the UV light."),
-        tr("**The ruler is needed.** By hand, ChromIQ matches the two passes "
-           "patch by patch with the instrument's position ruler, so read "
-           "both passes on the ruler, without lifting the instrument between "
-           "them. Without the ruler only M0 is measured."),
-        tr("**When the dual scan runs.** The list beside this option "
-           "chooses it. “{always}”: every strip is read twice, and M0, M1 "
-           "and M2 are saved, whatever condition you choose, in MANUAL and in "
-           "GUIDED. “{m1m2}”: in the Measure tab's MANUAL, “Spectral filter "
-           "type (-F)” decides. With M0 chosen (or the row switched off), each "
-           "strip is read once, as without this option, and only M0 is saved. "
-           "With M1 or M2 chosen, each strip is read twice, and M0, M1 and M2 "
-           "are all saved. GUIDED has no such row, so there each strip is read "
-           "once and only M0 is saved: for M1 and M2, measure in MANUAL."
-           ).format(always=tr("always"), m1m2=tr("only for M1 or M2")),
-        tr("**What “{m1m2}” costs.** A chart you measure with M0 chosen has "
-           "no M1 or M2. You cannot add them later without measuring the "
-           "chart again as a new measurement. A measurement you continue "
-           "goes on the way it was started: one started with one pass per "
-           "strip continues with one pass per strip, and one started with "
-           "two passes continues with two, whatever you choose now.").format(
-            m1m2=tr("only for M1 or M2")),
-        tr("**Which condition the profile is made from.** When the dual "
-           "scan runs, “Spectral filter type (-F)” chooses M0, M1 or M2 for "
-           "your profile instead of being sent to the instrument (an "
-           "i1Pro 2 accepts no filter choice). The measurement itself is "
-           "saved in M0, and M1 and M2 beside it, in the same files the "
-           "i1Pro 3 option above uses. Build Profile is set to your choice "
-           "once every strip has both passes."),
-        tr("**Calibration.** The calibration also reads the white tile with "
-           "the UV light, which takes a few seconds more: keep the "
-           "instrument on its tile until ChromIQ says you can lift it."),
-        tr("**If a pass fails.** For now, when either pass of a strip fails, "
-           "both passes of that strip are read again."),
-        tr("**How close it comes to i1Profiler.** M1 and M2 from an i1Pro 2 "
-           "are calculated with a standard factor (1.156) found on two "
-           "instruments (the second on the i1iO 2 table's tile). On strongly "
-           "brightened papers M2 can differ from i1Profiler's by about 0.1 "
-           "to 0.25 ΔE00 on average and up to about 0.5, M1 by less. Papers "
-           "without optical brightener should not be affected (M0, M1 and M2 "
-           "are expected to be the same; not yet measured on such a paper). "
-           "You do not need i1Profiler or any other X-Rite software for "
-           "this."),
-        tr("**What is sent to the instrument.** Only readings with the UV "
-           "light, and only in the forms seen in the recordings of "
-           "i1Profiler: the UV light is on only while a reading with it is "
-           "taken. Nothing is written into the instrument."),
-        tr("**Not covered yet.** “High resolution spectral mode (-H)”, and "
-           "the i1Pro 2 units built without the UV light or the factory data "
-           "the dual scan needs. An OEM i1Pro 2, such as an EFI ES-2000, may "
-           "or may not have the UV light (ArgyllCMS names the part number "
-           "EO2-XR-UF for the units built without it). ChromIQ notices such "
-           "an instrument by itself: it then measures as always, without the "
-           "dual scan, and the Measure log says why. On the i1iO 2 table the "
-           "dual scan is a first try."),
-        tr("**Which instrument.** The dual scan is for the i1Pro 2 only. "
-           "Before a measurement ChromIQ finds out which instrument is "
-           "connected without sending it anything: from the USB connection, "
-           "or from what the instrument reported at the last measurement. "
-           "When neither tells, it asks you once. What it remembers is shown "
-           "below this option, where you can change it or let ChromIQ ask "
-           "again. At the start of every measurement the instrument reports "
-           "itself, and that report always wins: if it is not what ChromIQ "
-           "assumed, the measurement starts again the right way before "
-           "anything is read. An i1Pro 3 and every other instrument measure "
-           "exactly as without this option."),
-        tr("It works only with “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every "
-           "scan” switched on, and with ChromIQ's chart-reading engine. The "
-           "option is read each time you start a measurement."),
-        tr("**Default:** off. When it is switched on: “{m1m2}”. If the dual "
-           "scan was already on before ChromIQ 4.3.54, “{always}” is kept, so "
-           "nothing changes for you until you choose.").format(
+        tr("An i1Pro 2 measures only M0 in one pass over a strip. With this "
+           "on, you read every strip twice, first with the lamp and then with "
+           "its ultraviolet (UV) light, and ChromIQ works out M1 and M2 as "
+           "well. What M0, M1 and M2 mean is explained behind the ⓘ of the "
+           "option above.\n\n"
+           "**If unsure:** leave it off. It is worth the extra work when your "
+           "paper has optical brighteners, the dyes that make it look whiter, "
+           "and you want a profile for daylight (M1) or for light without UV "
+           "(M2). On a paper without them, M0 is enough."),
+        tr("It works only with “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and "
+           "M2 from every scan” switched on, the option above. Tick that one "
+           "first, and this one can be ticked. It also needs ChromIQ's "
+           "chart-reading engine, and an i1Pro 2, also under another name "
+           "such as EFI ES-2000."),
+        tr("**How to use it:**\n"
+           "1. On the Measure tab, choose MANUAL.\n"
+           "2. Tick “Spectral filter type (-F)” and choose M1 or M2 there.\n"
+           "3. Press START MEASUREMENT. ChromIQ tells you before each pass "
+           "what to do.\n\n"
+           "Read both passes on the ruler, and do not lift the instrument "
+           "between them. ChromIQ uses the ruler to match the two passes "
+           "patch by patch, and without it only M0 is measured. If you read "
+           "patch by patch, one press takes both readings, and you need no "
+           "ruler."),
+        tr("**When the dual scan runs** is chosen in the list beside this "
+           "option:\n"
+           "• **“{m1m2}”** (the default): as described above. With M0 chosen, "
+           "or with “Spectral filter type (-F)” not ticked, each strip is "
+           "read once. GUIDED has no such row, so there each strip is read "
+           "once.\n"
+           "• **“{always}”:** every strip is read twice, in MANUAL and in "
+           "GUIDED.").format(
             m1m2=tr("only for M1 or M2"), always=tr("always")),
-    ))
+        tr("**Decide before you start.** A chart you measure with M0 chosen "
+           "has no M1 or M2, and you cannot add them later without measuring "
+           "the chart again."),
+        tr("**In Build Profile,** the condition you chose is already set once "
+           "every strip has both passes, and you can change it there. M0, M1 "
+           "and M2 are all saved."),
+        tr("**White tile calibration:** it takes a few seconds longer, "
+           "because the tile is read with the UV light too. Keep the "
+           "instrument on its tile until ChromIQ says you can lift it."),
+        tr("**If a pass fails:** when the first pass does not read, press the "
+           "button once and read the first pass again. When the second pass "
+           "fails, both passes of that strip are read again. ChromIQ tells "
+           "you each time what to do."),
+        tr("**How close it comes to i1Profiler:** very close. The same sheets "
+           "were measured in both programs with two real i1Pro 2, and the "
+           "typical colour difference (ΔE) was 0.1 to 0.3. A difference of 1 "
+           "is already hard to see. M1 and M2 are calculated, with a factor "
+           "found on these two instruments. On strongly brightened papers, M2 "
+           "can differ from i1Profiler's by about 0.1 to 0.25 on average and "
+           "up to about 0.5, M1 by less."),
+        tr("**How far it has been tried:** testers have read whole charts "
+           "with several real i1Pro 2 and with an EFI ES-2000, by hand and on "
+           "the i1iO 2 table."),
+        tr("**If your instrument has no UV light:** a few were built without "
+           "it. ArgyllCMS names the part number EO2-XR-UF for them. An i1Pro 2 "
+           "sold under another name, such as the EFI ES-2000, may or may not "
+           "have the UV light. "
+           "ChromIQ notices that by itself, measures as always, without the "
+           "dual scan, and says why in the Measure log."),
+        tr("**What else to know:** below this option you see which instrument "
+           "ChromIQ expects, and you can change it. The dual scan does not "
+           "work together with “High resolution spectral mode (-H)”. Nothing "
+           "is ever written into the instrument."),
+        tr("**Default:** off. When it is switched on: “{m1m2}”.").format(
+            m1m2=tr("only for M1 or M2"))))
 
 
 def i1pro2_dual_scan_confirmation() -> str:
     """The window shown when the i1Pro 2 dual scan is switched on."""
-    return tr(
-        "You are switching on the i1Pro 2 dual scan. Here is what that "
-        "means.\n\n"
-        "•  Every strip is read twice by hand, with the lamp and then with "
-        "the UV light, on the ruler, and ChromIQ works out M1 and M2 besides "
-        "M0.\n\n"
-        "•  It has not yet been tried on a real instrument: it was built "
-        "from recordings of X-Rite's i1Profiler. M1 and M2 are calculated "
-        "with a standard factor and can differ from i1Profiler's by up to "
-        "about 0.5 ΔE00 on strongly brightened papers.\n\n"
-        "•  You use it at your own risk, and you can switch it off again at "
-        "any time.\n\n"
-        "Would you like to turn it on?")
+    return tr("You are switching on the i1Pro 2 dual scan. Here is what that "
+              "means.\n\n"
+              "• Every strip is read twice by hand, with the lamp and then with "
+              "the UV light, on the ruler, and ChromIQ works out M1 and M2 "
+              "besides M0.\n\n"
+              "• It has been used with several real i1Pro 2. On two of them the "
+              "results were compared with X-Rite's i1Profiler, and M1 and M2 "
+              "agreed as closely as M0 did. The factor for the UV light comes "
+              "from these two instruments, so yours may differ a little more.\n\n"
+              "• You use it at your own risk, and you can switch it off again at "
+              "any time.\n\n"
+              "Would you like to turn it on?")
 
 
 def i1pro3_conditions_confirmation() -> str:
     """The window shown when M0, M1 and M2 from one scan is switched on."""
     return tr(
-        "You are switching on “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from "
-        "every scan”. Here is what that means.\n\n"
+        "You are switching on “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
+        "from every scan”. Here is what that means.\n\n"
         "•  Every strip you measure with an i1Pro 3 in a profiling run is "
-        "saved in the condition chosen in the Measure tab, as today, and "
-        "also in the other two conditions, from the same pass.\n\n"
+        "saved in the condition chosen in the Measure tab, as it is without "
+        "this option, and also in the other two conditions, from the same "
+        "pass.\n\n"
         "•  In Build Profile you can then choose which condition the profile "
         "is made from.\n\n"
         "•  ArgyllCMS's M0, M1 and M2 values for the i1Pro 3 have been "
@@ -12230,6 +11875,8 @@ def i1pro3_conditions_confirmation() -> str:
         "only (they agreed within 0.15 to 0.19 ΔE00 on average); other "
         "instruments and papers not yet. Nothing extra is sent to the "
         "instrument.\n\n"
+        "•  With an i1Pro 2, this alone changes nothing: tick the dual scan "
+        "below it as well.\n\n"
         "•  You use it at your own risk, and you can switch it off again at "
         "any time.\n\n"
         "Would you like to turn it on?")
@@ -12237,31 +11884,32 @@ def i1pro3_conditions_confirmation() -> str:
 
 def ruler_check_confirmation() -> str:
     """The window shown when the ruler check is switched on."""
-    return tr(
-        "You are switching on the ruler check for the i1Pro 2 and the "
-        "i1Pro 3. Here is what that means.\n\n"
-        "•  After each strip, ChromIQ shows how far, which way and how fast "
-        "the instrument moved along its ruler, and asks about a strip the "
-        "ruler says was not read all the way. Your readings themselves are "
-        "never changed.\n\n"
-        "•  An i1Pro 2 is asked to report its ruler while a strip is read, "
-        "as X-Rite's i1Profiler does. On a real i1Pro 2 this has been "
-        "confirmed for one strip in a tester's log so far, nothing more. An "
-        "i1Pro 3 gets nothing new, because it already reports its ruler on "
-        "every strip. Nobody on the ChromIQ team owns either instrument.\n\n"
-        "•  With an i1Pro 2, please try the lights and the ruler check one at "
-        "a time first, not both at once, so that we know which one it was "
-        "if something goes wrong.\n\n"
-        "•  Each measurement writes a small diagnostics file into the run's "
-        "“reports” folder (“ruler_diagnostics_” with the date and time), "
-        "without a serial number or personal data. It is what we would most "
-        "like to receive from you.\n\n"
-        "•  You use it at your own risk. If the instrument does not start, "
-        "readings look different or strips fail more often, switch this "
-        "off, unplug the instrument and plug it back in, and tell us what "
-        "you saw with “Report a Bug…”.\n\n"
-        "•  You can switch it off again at any time.\n\n"
-        "Would you like to use the ruler check?")
+    return tr("You are switching on the ruler check for the i1Pro 2 and the "
+              "i1Pro 3. Here is what that means.\n\n"
+              "• After every strip you read by hand, the Measure log says how "
+              "far, which way and how fast the instrument moved along its "
+              "ruler. ChromIQ asks about a strip that the ruler says was not "
+              "read all the way, or that may have been saved back to front. "
+              "ChromIQ never changes your readings because of the ruler. "
+              "Whether an i1Pro 2 measures exactly the same while it sends "
+              "its position on the ruler has not been tested.\n\n"
+              "• An i1Pro 2 is asked to send its position on the ruler while "
+              "a strip is read, as X-Rite's i1Profiler does. Two real i1Pro "
+              "2 have done "
+              "so over several hundred strips. An i1Pro 3 gets nothing new, "
+              "because it already sends its position on every strip. Nobody "
+              "on "
+              "the ChromIQ team owns either instrument.\n\n"
+              "• Each measurement writes a small diagnostics file into the "
+              "run's “reports” folder (“ruler_diagnostics_” with the date and "
+              "time), without a serial number or personal data. We would be "
+              "glad to receive it.\n\n"
+              "• You use it at your own risk. If the instrument does not "
+              "start, readings look different or strips fail more often, "
+              "switch this off, unplug the instrument and plug it back in, "
+              "and tell us what you saw with “Report a Bug…”.\n\n"
+              "• You can switch it off again at any time.\n\n"
+              "Would you like to use the ruler check?")
 
 
 def fd9_rotation_help() -> str:
@@ -12351,65 +11999,58 @@ def page_pause_note_help() -> str:
 def i1io_support_help() -> str:
     """The (i) of Preferences > Beta > "X-Rite i1iO support (beta)"."""
     return "\n\n".join((
-        tr("The X-Rite i1iO is a motorised scanning table. Your i1Pro 2 "
-           "clicks into a holder on its arm, the printed chart lies on the "
-           "table, and the arm moves the i1Pro along every strip of the chart "
-           "by itself, so you do not swipe the strips by hand."),
+        tr("The X-Rite i1iO is a motorised scanning table. Your i1Pro clicks "
+           "into a holder on its arm, the printed chart lies on the table, "
+           "and the arm moves the i1Pro over the chart by itself, so you do "
+           "not swipe the strips by hand.\n\n"
+           "**If you own an i1iO 2,** switch this on to use it with ChromIQ. "
+           "**If you do not,** leave it off."),
         tr("With this beta, ChromIQ can also drive an i1iO 2 table with an "
            "i1Pro 2 when you press START MEASUREMENT: it asks you once before "
            "the first time, and explains what it does."),
-        tr("What has been tried so far: on a real i1iO 2 with an i1Pro 2, on "
-           "a Mac, ChromIQ has read whole sheets patch by patch and as strips, "
-           "also with the chart layout “Compact”. The dual scan has read strips "
-           "there too, but some rows had to be read again. Not yet tried to the "
-           "end on a real table: sheets cut into pieces, and the dual scan with "
-           "the chart layout “Compact”. Other tables have not been tried yet."),
-        tr("What turning this on adds, after a restart of ChromIQ:\n"
-           "  •  Create Chart: “i1iO 2 + i1Pro 2” in the Instrument list of "
-           "Guided and of Manual. The chart is laid out for reading strip by "
-           "strip with the table: an upright (portrait) sheet, A4, Letter or "
-           "any size the table takes, that you lay across the table, "
-           "so its strips run along the arm, patches of "
-           "10 × 8 mm, or 8 × 8 mm with the chart layout “Compact” (in Manual "
-           "you can choose any size from 5.5 mm), with coloured "
-           "spacers between them, blank paper at both ends of every strip so "
-           "the first and the last patch are read whole, even when the sheet "
-           "lies a little off, and three thin corner brackets just outside "
-           "the patches that you aim the arm at. The brackets are an option "
-           "(Aiming marks): without them you aim at three corner patches "
-           "instead; the patch count stays the same, and in Manual, with "
-           "smaller margins, more patches can fit. When a chart has more "
-           "patches than one sheet holds, it is printed on several numbered "
-           "sheets. A sheet larger than the table, for example A3, A2, Tabloid "
-           "or 13 × 19 inches, is printed whole and cut into pieces: the table "
-           "measures one piece after the other, and the number on each piece "
-           "says which one it is. The layout may still change once more "
-           "i1iO owners have tested it.\n"
-           "  •  Measure: when you press START MEASUREMENT with such a chart, "
-           "ChromIQ drives the table. With IMPORT you can still bring back a "
-           "measurement of the chart made in i1Profiler."),
         tr("The i1iO 2 is supported with an i1Pro 2 and, for M0, with an i1Pro "
            "of the first generation (Rev A to D). Other i1iO tables "
            "(the first i1iO and the i1iO 3) and other instruments on the arm "
            "are not supported yet. If you own one and would like to help, "
            "please tell us in the project's GitHub issues, so that support "
            "can be added later."),
-        tr("Please read this part carefully. X-Rite has not published how the "
-           "table is controlled. What we know was worked out from recordings "
-           "that one i1iO owner made of his own table while he used X-Rite's "
-           "software, not from X-Rite's documentation. Nobody on the ChromIQ "
-           "team owns a table, "
-           "so everything that involves the table is tested by users who own "
-           "one. Using this beta is at your own risk."),
-        tr("Why it may still be worth it: X-Rite has ended support for these "
-           "tables. i1Profiler 3.8.7 (July 2026) removed the i1Pro 2 and the "
-           "i1iO 2, and 3.8.6 is the last version that works with them. "
-           "ChromIQ may become a way to keep using your table."),
-        tr("If you turn this off again, an i1iO chart stays as it is, and "
-           "when you press Start, ChromIQ tells you that it needs i1iO "
-           "support."),
-        tr("With this off (the default), nothing changes: the i1iO is not "
-           "offered anywhere and ChromIQ works exactly as before."),
+        tr("**What you get,** after a restart of ChromIQ:\n"
+           "• **Create Chart:** “i1iO 2 + i1Pro 2” in the Instrument list, in "
+           "Guided and in Manual. ChromIQ then lays the chart out for the "
+           "table: patches of 10 × 8 mm, or 8 × 8 mm with the chart layout "
+           "“Compact”, three small corner brackets that you aim the arm at "
+           "(with “No aiming marks” you aim at three corner patches instead), "
+           "and blank paper at both ends of every strip. You print it upright "
+           "and lay it across the table. In Manual you can change nearly "
+           "everything. A sheet larger than the table, for example A3 or 13 × "
+           "19 inches, is printed whole and then cut into numbered pieces, "
+           "which the table measures one after the other.\n"
+           "• **Measure:** START MEASUREMENT drives the table. With IMPORT "
+           "you can still bring back a measurement of the chart made in "
+           "i1Profiler."),
+        tr("**What has been tried on a real table:** one owner has read many "
+           "whole charts with an i1iO 2 and an i1Pro 2, on a Mac: patch by "
+           "patch and as strips, square and hexagonal patches, the chart "
+           "layout “Compact”, charts of two pages, and the dual scan both "
+           "ways. An i1Pro of the first generation has read one whole chart "
+           "there. **Not yet tried on a real table:** sheets cut into pieces, "
+           "and other owners' tables."),
+        tr("**Please read this part carefully.** X-Rite has not published how "
+           "the table is controlled. What we know was worked out from "
+           "recordings that one i1iO owner made of their own table while they "
+           "used X-Rite's software, not from X-Rite's documentation. Nobody "
+           "on the ChromIQ team owns a table, so everything that involves the "
+           "table is tested by users who own one. Using this beta is at your "
+           "own risk. Stay beside the table while it measures. Its power "
+           "switch stops the arm at once."),
+        tr("**Why it may be worth it:** i1Profiler 3.8.6 is the last version "
+           "that supports the i1Pro 2 and the i1iO 2. X-Rite removed both in "
+           "3.8.7 (July 2026). ChromIQ may become a way to keep using your "
+           "table."),
+        tr("**If you turn this off again,** an i1iO chart stays as it is, and "
+           "when you press START MEASUREMENT, ChromIQ tells you that i1iO "
+           "support is needed to measure it. Everything else works as it "
+           "does without this option."),
         tr("The change takes effect the next time you start ChromIQ."),
         tr("**Default:** off")))
 
@@ -12420,14 +12061,17 @@ def i1io_cal_place_help() -> str:
     says why ChromIQ's table readings can differ a little from i1Profiler's."""
     from workflow.measurement_messages import M_I1IO_WAVELENGTH_HELP
     return tr(
-        "Before it reads, the table's i1Pro 2 measures a white tile to calibrate itself. On "
-        "the table's white tile it stays in the arm, the way i1Profiler does it, and this is "
-        "the default. On its own white tile you lift it out of the arm for the calibration "
-        "and put it back afterwards. On a real i1iO 2 both places gave the same white within "
-        "0.13 ΔE00 on average (at most 0.22), a difference nobody can see, so you do not "
-        "need to change this. Either way, ChromIQ makes the white only with the arm at its "
-        "resting place over the table's tile, and after a white on the instrument's own tile "
-        "it reads the table's tile once to check that the white is right.") + "\n\n" + \
+        "Before it reads a chart, the table's i1Pro 2 measures a white tile "
+        "(the white tile calibration). Here you choose which tile.\n\n"
+        "**If unsure:** leave it as it is.\n\n"
+        "• **On the table's white tile** (the default): the instrument stays "
+        "in the arm, as with i1Profiler.\n"
+        "• **On the i1Pro 2's own white tile:** you lift it out of the arm, "
+        "and put it back afterwards. ChromIQ then reads the table's tile once "
+        "to check that the white is right.\n\n"
+        "On a real i1iO 2, both gave the same white: the colour difference "
+        "(ΔE) was 0.13 on average and 0.22 at most, and 1 is already hard to "
+        "see.") + "\n\n" + \
         M_I1IO_WAVELENGTH_HELP.render()[1]
 
 
@@ -12437,22 +12081,27 @@ def i1io_row_speed_help() -> str:
     is the work folder's speed/worst_case.json or the row placement check's reviews (4.3.54
     release: made true with the row placement check in place, and shorter)."""
     return "\n\n".join((
-        tr("**What it does.** When the i1iO table reads a row as a strip, this factor "
-           "multiplies the speed of the arm; 1.00 is ChromIQ's own choice. The speed always "
-           "stays between 40 and 168 mm/s, the range X-Rite's i1Profiler was recorded using for "
-           "rows. For 10 mm patches ChromIQ chooses 88 mm/s, and i1Profiler was recorded at 137 "
-           "to 168 mm/s. Rows of patches 14 mm and longer already run at 168 mm/s, and dual "
-           "rows always run at 132 mm/s."),
-        tr("**The risk above 1.00.** A reading near the edge of a patch can take in light from "
-           "the next patch. ChromIQ checks every row read as a strip against its own readings: "
-           "if they do not show that each patch was read on that patch and not on its edge, the "
-           "row is not used, and ChromIQ offers to read it again at 1.00. In our tests no "
-           "accepted patch was more than about 0.5 dE00 worse than a correctly placed reading, "
-           "but at 168 mm/s up to about one good row in five was refused too. The check cannot "
-           "see a sheet that lies a whole patch off, and the UV pass of a dual row is placed by "
-           "timing alone. Our tests were simulated or used one table's recordings. If a wrong "
-           "value is accepted after all, a profile built from the measurement is wrong at that "
-           "colour too, so compare a fast measurement once with one at 1.00 before you trust it."),
+        tr("How fast the arm of the i1iO table moves when it reads a row as a "
+           "strip. 1.00 is ChromIQ's own choice, 1.20 is a fifth faster.\n\n"
+           "**If unsure:** leave it at 1.00.\n\n"
+           "**What you gain:** a little time on charts with small patches. "
+           "ChromIQ reads rows of 10 mm patches at 88 mm/s. X-Rite's "
+           "i1Profiler was recorded reading such rows at 137 to 168 mm/s. The "
+           "arm always stays between 40 and 168 mm/s. Rows of patches of 14 "
+           "mm and more already run at the highest speed. Rows of a dual scan "
+           "always run at 132 mm/s."),
+        tr("**The risk above 1.00:** the arm may read partly on the next "
+           "patch, and the colour is then wrong. ChromIQ checks every row, "
+           "and offers to read a doubtful one again at 1.00. In our tests, no "
+           "row it kept was off by more than a colour difference (ΔE) of "
+           "about 0.5, which you cannot see. At the highest speed, up to one "
+           "good row in five was refused too.\n\n"
+           "**What the check cannot see:** a sheet that lies a whole patch "
+           "off. In a dual scan, it cannot check the second pass, the one "
+           "with the UV light. Our tests were made on the computer or with "
+           "recordings of one table.\n\n"
+           "**If you go faster,** compare one chart with a measurement at "
+           "1.00 first."),
         tr("**It stays set** for every later table measurement until you set it back to 1.00, "
            "the default. ChromIQ writes it into the measurement file and the app log, and says "
            "it at the end of the measurement. Rows read patch by patch are not affected."),
@@ -12461,61 +12110,76 @@ def i1io_row_speed_help() -> str:
 
 def i1io_table_pbp_help() -> str:
     """The (i) of Preferences > Beta > "Table charts start with Patch-by-patch mode ticked"."""
-    return tr(
-        "Ticked (the default): a chart made for the i1iO table starts with “Patch-by-patch "
-        "mode (-p)” ticked on the Measure tab, and the table reads it patch by patch, the "
-        "careful way. Not ticked: table charts start with it not ticked, and the table reads "
-        "each row as a strip, which is much faster. Reading by strips is still being tested: "
-        "so far it has been tried on one real table. This is the table's own choice: Save as Defaults "
-        "on the Measure tab with a table chart loaded changes it too, and charts for other "
-        "instruments keep their own patch-by-patch setting. A project that keeps its own "
-        "setting opens with its own.")
+    return tr("How the table reads a new i1iO chart: one patch at a time, or "
+              "a whole row in one movement.\n\n"
+              "**If unsure:** leave it ticked for your first chart. When that "
+              "has worked well, untick it to save time.\n\n"
+              "**Ticked (the default):** “Patch-by-patch mode (-p)” on the "
+              "Measure tab starts ticked for charts made for the table. The "
+              "arm stops on every patch. This is the careful way, and it "
+              "takes a few seconds for each patch.\n\n"
+              "**Not ticked:** the arm moves along each row without stopping, "
+              "which is much faster. One owner has read many charts this way "
+              "on a real i1iO 2, with good results. Now and then a row had to "
+              "be read again. ChromIQ checks every row, and a row that it "
+              "cannot use is read again patch by patch.\n\n"
+              "This is only what a table chart starts with. You can change "
+              "“Patch-by-patch mode (-p)” on the Measure tab at any time, and "
+              "Save as Defaults there changes this option too while a table "
+              "chart is loaded. Charts for other instruments keep their own "
+              "setting, and a project that has a setting of its own opens "
+              "with that.")
 
 
 def i1io_auto_patch_help() -> str:
     """The (i) of Preferences > Beta > "If a row cannot be read as a strip, read it patch by patch
     by itself" (item 80b, 2026-11-29)."""
     return "\n\n".join((
-        tr("When the i1iO table reads rows as strips, the arm sometimes drives along a row to "
-           "its end, but the strip's readings cannot be used. Without this option ChromIQ stops "
-           "there and asks you what to do."),
-        tr("On: ChromIQ then reads that row patch by patch automatically, one patch after the "
-           "other, and goes on without asking. This is slower (a few seconds for each patch), "
-           "and it is the same as answering “Read it patch by patch” yourself, without the "
-           "question. It does this once for each row: if the row read patch by patch does not "
-           "give usable values either, ChromIQ asks you. The panel and the log say which row was "
-           "read this way, and why."),
-        tr("ChromIQ always asks you when the reason a row was refused points at the table, the "
-           "instrument or a hand: when the colours say the sheet may have moved out of place, when "
-           "anything went wrong before or during the move, and after you pressed Stop or reported "
-           "a problem. With this option on, ChromIQ does not ask whether to read the rest of a "
-           "page patch by patch: each row whose patches could not be placed is read patch by "
-           "patch automatically, once, and the next row is read as a strip again. Without this option, ChromIQ "
-           "asks that question when a second row of the same page cannot be used because its "
-           "patches could not be placed."),
+        tr("When the i1iO table reads rows as strips, it can happen that the "
+           "arm drives along a row to its end, but the readings of that row "
+           "cannot be used. This option decides what happens then.\n\n"
+           "**If unsure:** leave it on."),
+        tr("**On (the default):** ChromIQ reads that row again patch by "
+           "patch, without asking, and then goes on with the next row as a "
+           "strip. It does not ask whether to read the rest of a page patch "
+           "by patch. Reading a row again takes a few seconds for each patch. "
+           "ChromIQ tries this once for each row: if it does not help, "
+           "ChromIQ asks you. The panel and the log say which row was read "
+           "this way, and why.\n\n"
+           "**Off:** ChromIQ stops at such a row and asks you what to do. "
+           "When it happens a second time on the same page, it also asks "
+           "whether to read the rest of the page patch by patch."),
+        tr("**ChromIQ always asks you** when something may be wrong with the "
+           "table, the instrument or the sheet: when the colours say that the "
+           "sheet may have moved, when anything went wrong before or during "
+           "the movement, and after you pressed Stop or reported a problem."),
         tr("**Default:** on")))
 
 
 def i1io_stored_white_help() -> str:
     """The (i) of Preferences > Beta > "Use the table's stored white tile values"."""
     return "\n\n".join((
-        tr("The i1iO table keeps values for its own white tile in its memory, and i1Profiler "
-           "uses them when it calibrates the i1Pro 2 on that tile. ChromIQ can do the same, "
-           "or keep the i1Pro 2's own white reference, as when you measure by hand."),
-        tr("On (the default): measurements made on the table agree with i1Profiler's "
-           "measurements on the table. In two recorded comparisons on one real table (two rows "
-           "read as strips, and the same two rows read patch by patch, 48 patches each), "
-           "ChromIQ's values worked out from i1Profiler's own readings were about 0.1 ΔE00 away "
-           "from i1Profiler's on average with this on, and about 0.65 ΔE00 without it. So a "
-           "table measurement can differ slightly from a measurement you make by hand with the "
-           "same instrument.\n"
-           "Off: measurements made on the table agree with measurements you make by hand with "
-           "the same instrument."),
-        tr("Which of the two is closer to the true colour is not known. With this on, ChromIQ "
-           "reads the table's white tile once after each calibration (the arm does not move) "
-           "and reads only these values from the table's memory, nothing else. If the values "
-           "do not look like a white tile, or the measurement keeps no spectral values (-n), "
-           "ChromIQ says so and measures as with this off."),
+        tr("Before it measures, the i1Pro 2 looks at a white tile to know "
+           "what white is. The i1iO table keeps exact values for its own tile "
+           "in its memory, and i1Profiler uses them. ChromIQ can do the same, "
+           "or use the i1Pro 2's own white reference, as when you measure by "
+           "hand.\n\n"
+           "**If unsure:** leave it on."),
+        tr("**On (the default):** your table measurements agree with those "
+           "that i1Profiler makes on the table. In two recorded comparisons "
+           "on one real table, they were about 0.1 ΔE00 apart on average, and "
+           "about 0.65 ΔE00 with this off.\n\n"
+           "**Off:** your table measurements agree with those you make by "
+           "hand with the same instrument. Choose this if you measure part of "
+           "your charts by hand and want to compare or combine them.\n\n"
+           "Both differences are small, and it is not known which of the two "
+           "is closer to the true colour. What matters more is to stay with "
+           "one choice."),
+        tr("With this on, ChromIQ reads the table's white tile once after "
+           "each calibration (the arm does not move) and reads only these "
+           "values from the table's memory, nothing else. If the values do "
+           "not look like a white tile, or the measurement keeps no spectral "
+           "values (-n), ChromIQ says so and measures as with this off."),
         tr("**Default:** on")))
 
 
@@ -12529,13 +12193,13 @@ def i1io_consent_text() -> str:
            "the first time, and explains what it does."),
         tr("•  X-Rite has not published how the table is controlled. What we "
            "know was worked out from recordings that one i1iO owner made of "
-           "his own table while he used X-Rite's software, not from X-Rite's "
-           "documentation.\n\n"
+           "their own table while they used X-Rite's software, not from "
+           "X-Rite's documentation.\n\n"
            "•  Nobody on the ChromIQ team owns a table, so everything that "
            "involves the table is tested by users who own one, not by us.\n\n"
            "•  The i1iO 2 is supported with an i1Pro 2 and, for M0, with an "
-           "i1Pro of the first generation (Rev A to D). Other i1iO tables "
-           "and other instruments on the arm are not supported yet.\n\n"
+           "i1Pro of the first generation (Rev A to D). Other i1iO tables and "
+           "other instruments on the arm are not supported yet.\n\n"
            "•  You can switch this off again at any time, and ChromIQ then "
            "works exactly as before."),
         tr("Please read this part carefully: this is a beta, and using it is "
@@ -12556,55 +12220,44 @@ def isis_charts_help() -> str:
     return "\n\n".join((
         tr("The X-Rite i1iSis family (the i1iSis, the i1iSis 2 and their XL "
            "models) are automatic chart readers. You feed the printed sheet "
-           "into a slot, and the instrument finds a black bar and a small "
-           "black diamond at both ends of every row of patches and reads the "
-           "whole sheet by itself."),
-        tr("ChromIQ cannot talk to these instruments, and it sends nothing "
-           "to them. What this option adds is the chart: ChromIQ lays it out "
-           "with its own layout engine, following X-Rite's published chart "
-           "design rules and the layout X-Rite's i1Profiler 3.8.8 computes "
-           "for the same settings, and saves an i1Profiler test chart file "
-           "(.txf) with it. Loaded in i1Profiler, that file makes i1Profiler "
-           "expect exactly the sheet ChromIQ printed. You measure the sheet "
-           "in i1Profiler and bring the measurement back into ChromIQ with "
-           "Import Measurement."),
-        tr("The exception is its sub-option “Measure with the i1iSis from "
-           "ChromIQ (first try)”, off by default: ticked, ChromIQ does talk "
-           "to the i1iSis and measures the chart itself. Its own help says "
-           "how."),
-        tr("What turning this on adds, after a restart of ChromIQ:\n"
-           "  •  Create Chart: “i1iSis family” in the Instrument list of "
-           "Guided and of Manual, with a choice for the XL models' wider "
-           "sheets. The defaults give the same chart i1Profiler makes by "
-           "default: 6 × 6 mm patches, 5 mm page margins, the black bar 32 mm "
-           "from the chart's top edge, no barcode. In Manual nearly every "
-           "layout option stays open, as for the other instruments; only the "
-           "controls that would make the chart unreadable (gaps and spacers "
-           "between patches, offset strips, hexagons) are greyed. A notes "
-           "band in the header is there too, switched off by default.\n"
-           "  •  Measure: when you press Start with such a chart, ChromIQ "
-           "explains, step by step, how to measure it in i1Profiler."),
-        tr("Today a measurement of a one-page chart can be imported back. "
-           "Importing a measurement of a chart with several pages needs a "
-           "later version; measuring such a chart in i1Profiler already "
-           "works."),
-        tr("Please read this part carefully. Nobody on the ChromIQ team owns "
-           "an i1iSis. A tester has measured ChromIQ charts on a real i1iSis "
-           "XL with i1Profiler; other models and paper sizes have not been "
-           "tried yet. Every number was checked against X-Rite's rules and against "
-           "charts i1Profiler drew, without an instrument. If you own one, "
-           "the most useful test is to print the default chart, load its "
-           ".txf in i1Profiler, measure it and tell us in the project's "
-           "GitHub issues what happened, with a photo of the sheet and a "
-           "screenshot of any message. Using this beta is at your own risk."),
-        tr("This option replaces the old Instrument entry “i1iSis (via "
-           "i1Profiler)”, which has been removed: that entry printed an "
-           "i1Pro chart that an i1iSis could not read."),
-        tr("If you turn this off again, an i1iSis chart stays as it is, and "
-           "when you press Start, ChromIQ tells you that it needs this "
-           "option."),
-        tr("With this off (the default), nothing else changes: the i1iSis is "
-           "not offered anywhere and ChromIQ works as before."),
+           "into a slot, and the instrument reads the whole sheet by itself. "
+           "For that it needs a chart of a special kind, with a black bar and "
+           "a small black diamond at both ends of every row.\n\n"
+           "**If you own one,** switch this on to make such charts in "
+           "ChromIQ. **If you do not,** leave it off."),
+        tr("**How it works:** ChromIQ makes and prints the chart, X-Rite's "
+           "own program i1Profiler measures it, and ChromIQ builds the "
+           "profile. This option on its own sends nothing to the instrument.\n"
+           "1. Make the chart on the Create Chart tab and print it.\n"
+           "2. Press START MEASUREMENT on the Measure tab. ChromIQ explains step by step "
+           "how to measure the sheet in i1Profiler, with the test chart file "
+           "(.txf) it has written for it.\n"
+           "3. Bring the measurement back with Import Measurement, also for a "
+           "chart of several pages. Then measure all pages in one go in "
+           "i1Profiler and save them as one measurement."),
+        tr("**Without i1Profiler:** with its sub-option “Measure with the "
+           "i1iSis from ChromIQ (first try)” ticked as well, ChromIQ talks to "
+           "the i1iSis itself and measures the chart. That has never run on a "
+           "real i1iSis yet. Its own ⓘ explains it."),
+        tr("**What you get** in Create Chart, after a restart of ChromIQ: "
+           "“i1iSis family” in the Instrument list, in Guided and in Manual, "
+           "with a choice for the wider sheets of the XL models. The defaults "
+           "give the same chart that i1Profiler makes, with patches of 6 × 6 "
+           "mm. In Manual you can change nearly everything. Only what would "
+           "make the chart unreadable is greyed: gaps and spacers between "
+           "patches, offset strips and hexagons."),
+        tr("**How far this has been tried:** a tester has measured ChromIQ "
+           "charts on a real i1iSis XL with i1Profiler. Other models, other "
+           "paper sizes and charts of several pages have not been tried yet. "
+           "The layout follows X-Rite's published design rules, and it was "
+           "compared with charts from i1Profiler 3.8.8. Nobody on the ChromIQ "
+           "team owns an i1iSis, so using this beta is at your own risk. If "
+           "you try it, please tell us in the project's GitHub issues how it "
+           "went, with a photo of the sheet and a screenshot of any message."),
+        tr("**If you turn this off again,** an i1iSis chart stays as it is, "
+           "and when you press START MEASUREMENT, ChromIQ tells you that "
+           "this option is needed to measure it. With this off, nothing else "
+           "changes."),
         tr("The change takes effect the next time you start ChromIQ."),
         tr("**Default:** off")))
 
@@ -12618,13 +12271,13 @@ def page_output_help() -> str:
     """The (i) of Preferences > Beta > "Custom page size in inches or pixels,
     and high resolution (beta)"."""
     return "\n\n".join((
-        tr("This option is for charts that are not printed on an ordinary "
-           "sheet of paper, or that need an exact size: for example a chart "
-           "that is imaged on film by a film recorder. A film recorder takes "
-           "a picture of an exact number of pixels at an exact resolution, "
-           "such as 4096 x 2730 pixels at 2731 pixels per inch, reads the "
-           "resolution from the file, and scales the picture when it is "
-           "different."),
+        tr("**If unsure:** leave it off. You need it only for charts that are "
+           "not printed on ordinary paper, or that need an exact size.\n\n"
+           "An example is a chart that a film recorder draws on film. A film "
+           "recorder takes a picture of an exact number of pixels at an exact "
+           "resolution, such as 4096 × 2730 pixels at 2731 pixels per inch. "
+           "It reads the resolution from the file, and makes the picture "
+           "larger or smaller if the number is a different one."),
         # the first two bullets name the Units choice (after 4.3.43); the
         # others are as they were, in a key of their own
         tr("What turning this on adds, after a restart of ChromIQ, in Create "
@@ -12687,53 +12340,47 @@ def barbieri_charts_help() -> str:
     """The (i) of Preferences > Beta > "Barbieri Spectro 100xy (beta)"."""
     return "\n\n".join((
         tr("The Barbieri Spectro 100xy is a measuring table: it carries a "
-           "spectrophotometer head from patch to patch over a chart that "
-           "lies on it. It does not look for the patches itself. Its own "
-           "program (Spectro32, or Barbieri's later Gateway) is told where "
-           "the patch grid is and how many patches it has, you aim the head "
-           "by hand, and the table then visits every patch in a fixed "
-           "order."),
-        tr("ChromIQ cannot talk to the instrument yet, and it sends nothing "
-           "to it. What this option adds is the chart: ChromIQ lays it out "
-           "with its own layout engine as a plain grid of patches sized for "
-           "the measuring opening, with marks to aim at, and shows the "
-           "numbers Spectro32 and Gateway ask for."),
-        tr("What turning this on adds, after a restart of ChromIQ:\n"
-           "  •  Create Chart: “Barbieri Spectro 100xy” in the Instrument "
-           "list of Guided and of Manual, with a choice of measuring opening "
-           "(3 mm reflection or transmission, 0.5 mm transmission, and 6 mm "
-           "reflection of the second model, untested). New charts start with "
-           "patches sized for the opening (6.5 mm for 3 mm, 1 mm for 0.5 mm) "
-           "and a 15 mm left border. Manual also has ready-made sizes (A4 and "
-           "Letter in one pass, Barbieri's standard 225 x 180 mm area, the "
-           "full reading area, and two film frames), and nearly every layout "
-           "option stays open, as for the other instruments.\n"
-           "  •  The chart: marks at the four corners of the patch grid on "
-           "every page (the upper-right one bold, where Spectro32 is aimed), "
-           "two thin ticks that cross at the centre of the upper-right patch, "
-           "a small square beside the first patch, and a few check patches "
-           "at the corners that will show a sheet laid mirrored, upside down "
-           "or one patch off. No labels inside the patch area.\n"
-           "  •  Beside the chart, the grid numbers: Spectro32's spans in "
-           "0.1 mm, Gateway's patch counts and area, the patch area, the "
-           "pages and the estimated reading time.\n"
-           "  •  Measure: when you press Start with such a chart, ChromIQ "
-           "explains, step by step, how to measure it in Spectro32."),
-        tr("Today the measurement cannot be brought back into ChromIQ yet: "
-           "that comes in a later version. Keep the files Spectro32 saves."),
-        tr("Please read this part carefully. Nobody on the ChromIQ team owns "
-           "a Spectro 100xy, and no ChromIQ chart has been read by one yet. "
-           "The numbers come from Barbieri's datasheets, from Barbieri's own "
-           "programs and from an owner's real measurement files. If you own "
-           "one, the most useful test is to print the default chart, measure "
-           "it in Spectro32 with the numbers ChromIQ shows and tell us in the "
-           "project's GitHub issues what happened, with a photo of the sheet "
-           "on the table. Using this beta is at your own risk."),
-        tr("If you turn this off again, a Barbieri chart stays as it is, and "
-           "when you press Start, ChromIQ tells you that it needs this "
-           "option."),
-        tr("With this off (the default), nothing else changes: the Barbieri "
-           "is not offered anywhere and ChromIQ works as before."),
+           "measuring head from patch to patch over a chart that lies on it. "
+           "It does not look for the patches itself, so it has to be told "
+           "where they are, and the chart has to fit that.\n\n"
+           "**If you own one,** switch this on to make such charts in "
+           "ChromIQ. **If you do not,** leave it off."),
+        tr("**How it works:** ChromIQ makes and prints the chart, Barbieri's "
+           "own program Spectro32 measures it, and ChromIQ builds the "
+           "profile. ChromIQ sends nothing to the instrument.\n"
+           "1. Make the chart on the Create Chart tab and print it. Beside "
+           "the chart, ChromIQ shows the numbers that Spectro32 (or "
+           "Barbieri's later program Gateway) asks for.\n"
+           "2. Press START MEASUREMENT on the Measure tab. ChromIQ explains step by step "
+           "how to measure the sheet in Spectro32.\n"
+           "3. Bring the files that Spectro32 saves back with the IMPORT "
+           "module on the Measure tab. Their names end in "
+           "“_measurements.txt”, one for each page. Files saved by Gateway "
+           "cannot be brought back yet, and neither can a calibration chart."),
+        tr("**What you get** in Create Chart, after a restart of ChromIQ: "
+           "“Barbieri Spectro 100xy” in the Instrument list, in Guided and in "
+           "Manual. You choose the measuring opening of your instrument, and "
+           "new charts start with patches that suit it: 6.5 mm for the 3 mm "
+           "opening, 1 mm for the 0.5 mm opening. Manual also has ready-made "
+           "sizes and nearly every other layout option."),
+        tr("**On the chart** you will see marks at the four corners of the "
+           "patches (the upper-right one is bold: that is where the head is "
+           "aimed in Spectro32), two thin lines that cross at the centre of "
+           "the upper-right patch, a small square beside the first patch, and "
+           "a few check patches. With these, ChromIQ can notice when it "
+           "brings the measurement back that a sheet lay mirrored, upside "
+           "down or one patch off."),
+        tr("**How far this has been tried:** no ChromIQ chart has been read "
+           "by a real Spectro 100xy yet, and nobody on the ChromIQ team owns "
+           "one. The numbers come from Barbieri's datasheets, from Barbieri's "
+           "own programs and from an owner's real measurement files. Using "
+           "this beta is at your own risk. If you try it, please tell us in "
+           "the project's GitHub issues how it went, with a photo of the "
+           "sheet on the table."),
+        tr("**If you turn this off again,** a Barbieri chart stays as it is, "
+           "and when you press START MEASUREMENT, ChromIQ tells you that "
+           "this option is needed to measure it. With this off, nothing else "
+           "changes."),
         tr("The change takes effect the next time you start ChromIQ."),
         tr("**Default:** off")))
 
@@ -12765,31 +12412,35 @@ def barbieri_consent_text() -> str:
 
 def isis_drive_help() -> str:
     """The help of "Measure with the i1iSis from ChromIQ (first try)"."""
-    return tr(
-        "**Measure with the i1iSis from ChromIQ (first try)**\n\n"
-        "With this on, START MEASUREMENT on an i1iSis chart lets ChromIQ "
-        "drive the i1iSis itself, over USB, without i1Profiler. A window "
-        "opens only when you need to do something: lay the sheet in, or "
-        "when something went wrong. The Measure tab's log shows what the "
-        "i1iSis does, and the app log keeps every command and answer (never "
-        "the serial number).\n\n"
-        "When you press START MEASUREMENT, the i1iSis starts up first: for "
-        "some seconds its head moves and its rollers turn backward to clear "
-        "any sheet left inside. Lay the sheet in only when ChromIQ asks.\n\n"
-        "**This is a first try.** It was built from recordings of one i1iSis "
-        "XL and has not yet measured on a real i1iSis. ChromIQ sends only "
-        "the kinds of command seen in those recordings, with its own numbers "
-        "for where to move and how far to read. It never writes anything "
-        "into the i1iSis, and keeps the reading head over the width of the "
-        "widest sheet the model takes. Another model or firmware is tried "
-        "with the closest settings, "
-        "and the app log says so. The readings are turned into spectra by "
-        "ChromIQ's own calculation.\n\n"
-        "Stop ends as soon as the step under way is finished, and feeds the "
-        "sheet out. To stop "
-        "at once, switch the i1iSis off at its power switch.\n\n"
-        "**Off (the default):** START on an i1iSis chart shows the steps for "
-        "measuring it in i1Profiler, exactly as before.")
+    return "\n\n".join((
+        tr("With this on, START MEASUREMENT on an i1iSis chart lets ChromIQ "
+           "measure with the i1iSis over USB by itself, without "
+           "i1Profiler.\n\n"
+           "**This is a first try.** It was built from recordings of one "
+           "i1iSis XL and has not yet measured on a real i1iSis. **If "
+           "unsure:** leave it off and measure in i1Profiler."),
+        tr("**What happens:** when you press START MEASUREMENT, the i1iSis "
+           "starts up first. For some seconds its head moves and its rollers "
+           "turn backward to clear any sheet left inside. Lay the sheet in "
+           "only when ChromIQ asks. After that, a window opens only when you "
+           "need to do something. The Measure tab's log shows what the i1iSis "
+           "does."),
+        tr("**To stop:** Stop ends as soon as the step under way is finished, "
+           "and feeds the sheet out. To stop at once, switch the i1iSis off "
+           "at its power switch."),
+        tr("**What is sent to the instrument:** only the kinds of command "
+           "seen in those recordings, with ChromIQ's own numbers for where to "
+           "move and how far to read. It never writes anything into the "
+           "i1iSis, and it keeps the reading head over the width of the "
+           "widest sheet the model takes. Another model or firmware is tried "
+           "with the closest settings, and the app log says so. ChromIQ works "
+           "out the colours from the raw readings itself. You use it at your "
+           "own risk."),
+        tr("**If you try it,** please begin with an A4 or Letter chart, stay "
+           "beside the instrument, and send us the app log. It keeps every "
+           "command and answer, but never the serial number."),
+        tr("**Default:** off. START MEASUREMENT then shows the steps for "
+           "measuring the chart in i1Profiler.")))
 
 
 def isis_consent_text() -> str:

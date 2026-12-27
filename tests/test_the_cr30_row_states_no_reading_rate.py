@@ -193,5 +193,5 @@ def test_the_other_instruments_help_is_untouched(key):
     corrected underneath, which is the difference between one new catalogue
     key and seven."""
     _title, body = explanation_for(key)
-    assert "HOW THE THREE NUMBERS ON THIS ROW ARE USED" in body
-    assert "from its specification" in body
+    assert "**The three numbers of this row:**" in body
+    assert "a property of the instrument" in body

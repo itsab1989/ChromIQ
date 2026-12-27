@@ -62,7 +62,7 @@ from ui.theme import (
 from ui.tab_header import dialog_masthead
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (
-    confirm, make_browse_button, NoScrollComboBox, NoScrollSpinBox, TailFollowLog,
+    confirm, lowest_height, make_browse_button, NoScrollComboBox, NoScrollSpinBox, TailFollowLog,
     open_dir_dialog, open_file_dialog, open_files_dialog, WorkAreaClamped,
 )
 from ui.window_place import open_centred
@@ -115,12 +115,9 @@ def neutral_controls_qss(color: str, popup: str | None = None,
     input), so every dialog in the app highlights its controls the same way.
 
     ``popup`` is the accent a combobox POPUP's hovered row wears — a tool's own,
-    normally the accent on its masthead. It is separate from ``color`` because a
-    tool dialog keeps NEUTRAL checkbox indicators while still wanting its own
-    colour under the dropdown (the owner: the rule, the ⓘ circles, the focus
-    ring and the checkboxes were green while the dropdown stayed the global
-    cyan). Left at ``None`` no popup rule is emitted at all, so Preferences —
-    which must stay neutral — is unaffected by this helper.
+    the accent on its masthead, which it also passes as ``color``. Left at
+    ``None`` no popup rule is emitted at all, so Preferences, which must stay
+    neutral, is unaffected by this helper.
     """
     # ONE ACCENT UNDER NEUTRAL. A tool's own hue under its dropdown is the
     # right answer in the two coloured appearances and has no meaning in a
@@ -498,14 +495,13 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         self._button_box = bb          # subclasses may add ActionRole buttons
         inner.addWidget(bb)
 
-        # Highlight checkboxes, focused inputs and combos with the same neutral
-        # indicator the Settings window uses, instead of the global tab-accent
-        # cyan/blue. (The TI2 layout editor is a plain QDialog, not a subclass of
-        # this base, so it deliberately keeps its own accent.)
-        # The indicators stay neutral; the DROPDOWN wears this tool's own accent
-        # — the same colour as the masthead stroke right above it.
+        # Ticked boxes, chosen radio buttons, the focus ring and the dropdown
+        # all wear this tool's own accent, the colour of the masthead stroke
+        # above them. The first two used to get Preferences' neutral indicator
+        # here, so a tool that did not ask again ticked in grey (Basti,
+        # 2026-12-27).
         qss = neutral_controls_qss(
-            _indicator_color(settings), popup=self.ACCENT,
+            self._accent, popup=self.ACCENT,
             mode=resolve_mode(settings.get("appearance", "auto")))
         if resolve_mode(settings.get("appearance", "auto")) == "dark":
             # Generic QPlainTextEdit (the status field, paste boxes) has no
@@ -561,18 +557,45 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         layout.activate()
         hint  = layout.sizeHint()
         floor = layout.minimumSize()
+        floor.setHeight(self._floor_height(target_w))
         cap_h = self._work_area_cap(hint.height())
         # The minimum is the layout's floor (where every widget is at its own
         # minimum) — never below it, or the user could drag the window short
         # enough for rows to overlap. Only the *opening* size is capped to the
         # screen; the floor itself isn't, so it stays overlap-free.
         self.setMinimumHeight(floor.height())
+        # …and that height is right for the width it opens with. Where the
+        # texts need more lines, and so more height, in a narrower window (the
+        # i1Profiler converters, in most languages), it does not get narrower.
+        if self._floor_height(self.minimumWidth()) > floor.height():
+            self.setMinimumWidth(target_w)
         self.resize(target_w, max(floor.height(), min(hint.height(), cap_h)))
         self._keep_inside_the_work_area()
         if self._scroll is not None and self.FIT_ROWS_ON_OPEN:
             self._fit_rows_on_open(target_w, floor.height(), cap_h)
         # Qt placed the window for the size it had before all this
         open_centred(self)
+
+    def _floor_height(self, width: int) -> int:
+        """The lowest height at which no row is squeezed, *width* px wide.
+
+        The layout's `minimumSize` does not ask a wrapped label how high it is
+        at that width, so a note between the rows was left out: "Apply a
+        device-link" could be made 15 to 30 px too low, and cut its note and
+        its file rows (4.3.131)."""
+        return lowest_height(self.layout(), width)
+
+    def _hold_the_rows(self) -> None:
+        """A wrapped note was set after the window opened: raise the minimum
+        height to what the rows need now. A window with room keeps its size,
+        one at its smallest grows by what is missing (4.3.131)."""
+        if not self._sized_once:
+            return
+        self.layout().activate()
+        floor = self._floor_height(self.width())
+        if floor > self.minimumHeight():
+            self.setMinimumHeight(floor)
+            self._keep_inside_the_work_area()
 
     def _fit_rows_on_open(self, width: int, floor_h: int, cap_h: int) -> None:
         """A SCROLLING WINDOW OPENS WITH ROOM FOR ITS ROWS where the screen has
@@ -642,10 +665,10 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         layout = self.layout()
         layout.activate()
         hint = layout.sizeHint()
-        floor = layout.minimumSize()
+        floor = self._floor_height(self.width())
         cap_h = self._work_area_cap(hint.height())
-        self.setMinimumHeight(floor.height())  # never below the no-overlap floor
-        self.resize(self.width(), max(floor.height(), min(hint.height(), cap_h)))
+        self.setMinimumHeight(floor)  # never below the no-overlap floor
+        self.resize(self.width(), max(floor, min(hint.height(), cap_h)))
         self._keep_inside_the_work_area()
 
     # ------------------------------------------------------------------
@@ -681,7 +704,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
             # a scroll area's own size hint is bounded (QScrollArea), so the
             # rows inside it are asked what they lack at this width
             need = max(need, self.height() + self._rows_lack())
-            floor = layout.minimumSize().height()
+            floor = self._floor_height(self.width())
             cap_h = self._work_area_cap(need)
             self.setMinimumHeight(floor)
             want = max(floor, min(need, cap_h))
@@ -1426,8 +1449,7 @@ class Ti1ToI1ProfilerDialog(_ToolDialogBase):
         self._ti1: Path | None = None
         self._ti1_kind: str | None = None   # "RGB" | "CMYK" | "CMYKPLUSN"
         # This dialog uses its masthead magenta as the live accent for checkboxes
-        # and focused inputs (not the neutral indicator the other tool dialogs
-        # keep). Appended after the base QSS so the magenta rules win.
+        # and focused inputs. Appended after the base QSS so its rules win.
         self.setStyleSheet(self.styleSheet() + neutral_controls_qss(self._accent))
         self._build_inputs()
         self._refresh()
@@ -2343,7 +2365,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                 "ChromIQ asks Argyll to leave those unreachable colours out of the "
                 "score, then tells you how many it skipped. What's left is a fair "
                 "measure of how well the colours your paper CAN make were reproduced.")),
-                self, min_width=520, color=_indicator_color(self._settings),
+                self, min_width=520, color=self._accent,
             ),
             0, Qt.AlignmentFlag.AlignVCenter,
         )
@@ -2369,7 +2391,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                 "standard and best matches what your eye sees — leave it on this "
                 "unless you need to match an older report. CIE94 and CIE76 are older "
                 "formulas kept for comparison."),
-                self, min_width=460, color=_indicator_color(self._settings),
+                self, min_width=460, color=self._accent,
             ),
             0, Qt.AlignmentFlag.AlignVCenter,
         )
@@ -2393,7 +2415,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                 "tell you the print has moved consistently in that direction; a few long "
                 "lines among short ones point to specific problem patches. Drag to "
                 "rotate, scroll to zoom."),
-                self, min_width=500, color=_indicator_color(self._settings),
+                self, min_width=500, color=self._accent,
             ),
             0, Qt.AlignmentFlag.AlignVCenter,
         )
@@ -2831,7 +2853,7 @@ class VerifyProfileDialog(_ToolDialogBase):
         row.addWidget(QLabel(text, self))
         tip = TooltipButton(
             tip_title, tip_body, self,
-            min_width=520, color=_indicator_color(self._settings),
+            min_width=520, color=self._accent,
         )
         row.addWidget(tip, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addStretch(1)
@@ -2877,7 +2899,7 @@ class VerifyProfileDialog(_ToolDialogBase):
             "and best matches what your eye sees — leave it on this unless you need "
             "to match an older report. CIE94 and CIE76 are older formulas kept for "
             "comparison."),
-            self, min_width=460, color=_indicator_color(self._settings),
+            self, min_width=460, color=self._accent,
         )
         opts.addWidget(formula_tip, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -2893,7 +2915,7 @@ class VerifyProfileDialog(_ToolDialogBase):
             "Absolute compares exact colours including the paper white, and is the "
             "usual choice for judging accuracy. Relative ignores the paper-white "
             "difference, which can look kinder on papers whose white isn't neutral."),
-            self, min_width=460, color=_indicator_color(self._settings),
+            self, min_width=460, color=self._accent,
         )
         opts.addWidget(intent_tip, 0, Qt.AlignmentFlag.AlignVCenter)
 

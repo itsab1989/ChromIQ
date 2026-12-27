@@ -38,7 +38,7 @@ from core.logger import get_logger
 from core.platform_paths import icc_system_dirs
 from ui import neutral_styles
 from ui.dialog_sizing import pin_min_height
-from ui.dialogs.tools_dialogs import _indicator_color, neutral_controls_qss
+from ui.dialogs.tools_dialogs import neutral_controls_qss
 from ui.fade_scroll import FadeScrollArea
 from ui.styles import SPEC_AMBER, SPEC_VIOLET, TEXT_DIM, TEXT_MAIN
 from ui.tab_header import dialog_masthead
@@ -179,9 +179,8 @@ class ProfileInfoDialog(QDialog):
         btn_row.addWidget(close_btn)
         self._inner.addLayout(btn_row)
 
-        # Neutral indicators, but the dropdown wears this tool's own violet.
-        self.setStyleSheet(
-            neutral_controls_qss(_indicator_color(settings), popup=_ACCENT))
+        # Boxes, focus ring and dropdown wear this tool's own violet.
+        self.setStyleSheet(neutral_controls_qss(_ACCENT, popup=_ACCENT))
 
     # ------------------------------------------------------------------
     def _resolve_text_colors(self) -> tuple[str, str]:

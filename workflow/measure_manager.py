@@ -469,7 +469,8 @@ class MeasureParams:
     engine_lights_quiet_s: float = LIGHTS_QUIET_DEFAULT_S
     #: ...and (4.3.130, opt-in, off): red at once after a refused first pass of
     #: an i1Pro 2 dual scan. Passed as --lights-red-at-once only together with
-    #: --lights-signals and the dual scan, to a helper whose caps name it.
+    #: --lights-signals and the dual scan, to a helper whose caps name the short
+    #: red (i1pro2_red_short, 4.3.131; an older one would send 4.3.130's).
     engine_lights_red_at_once: bool = False
     #: ...and (4.3.53) every wait around a reading, in ms, by name
     #: (core/instrument_waits.py: lights_quiet, blue_quiet, blue_after,
@@ -1101,7 +1102,7 @@ class MeasureManager(QObject):
         #: XY / chart mode: the whole-sheet loop, which a requested
         #: calibration must never reach (challenge 1g). Learned from the
         #: reader's own events, NOT from --xychart, which a strip reader is
-        #: given too when "Also drive XY tables" is on.
+        #: given too when "Also read the SpectroScan with the engine" is on.
         self._whole_sheet: bool = False
 
     # ------------------------------------------------------------------
@@ -1431,15 +1432,14 @@ class MeasureManager(QObject):
                     self._backup_partial_ti3(partial)
                     resume_args = args if "-r" in args else ["-r", *args]
                     on_line(tr(
-                        "[Engine] ChromIQ's own measuring engine ran into a "
-                        "problem with your instrument ({reason}) partway through "
-                        "the chart. Don't worry — every strip you have already "
-                        "measured has been saved and will be kept. ChromIQ is "
-                        "now switching to ArgyllCMS's chartread and continuing "
-                        "from exactly where you left off, so just carry on "
-                        "measuring the remaining strips as usual. If this keeps "
-                        "happening, you can turn the ChromIQ engine off for good "
-                        "in Preferences."
+                        "[Engine] ChromIQ's own chart-reading engine had a "
+                        "problem with your instrument ({reason}) in the "
+                        "middle of the chart. Every strip you have measured "
+                        "has been saved and is kept. ChromIQ now goes on with "
+                        "ArgyllCMS's chartread from where you stopped, so "
+                        "just read the remaining strips. If this happens "
+                        "often, you can switch the ChromIQ engine off in "
+                        "Preferences."
                     ).format(reason=shown_reason(reason)))
                     self.engine_fell_back_resumed.emit(reason)
                     self._launch_stock(resume_args, cwd, on_line, _on_finish)
@@ -1464,9 +1464,9 @@ class MeasureManager(QObject):
                 log.warning("engine could not use the instrument (%s) — "
                             "restarting on stock chartread", reason)
                 on_line(tr(
-                    "[Engine] ChromIQ's own measuring engine could not use your "
-                    "instrument ({reason}). Starting again with ArgyllCMS's "
-                    "chartread instead — just carry on measuring as usual."
+                    "[Engine] ChromIQ's own chart-reading engine could not "
+                    "use your instrument ({reason}). ChromIQ starts again "
+                    "with ArgyllCMS's chartread, so just measure as usual."
                 ).format(reason=shown_reason(reason)))
                 self.engine_fell_back.emit(reason)
                 # This is the path Knut's log took at 19:09 (#148): the engine
@@ -1530,7 +1530,7 @@ class MeasureManager(QObject):
                         eargs += ["--lights-signals"]
                         if (params.engine_lights_red_at_once
                                 and params.engine_dual_args
-                                and "i1pro2_red_at_once" in caps):
+                                and "i1pro2_red_short" in caps):
                             # 4.3.130, opt-in: never without it
                             eargs += ["--lights-red-at-once"]
                     if (params.engine_lights_during_reading
@@ -5055,7 +5055,7 @@ class MeasureManager(QObject):
                 on_line(tr(
                     "[Engine] Instrument lights (beta): green twice. ChromIQ "
                     "accepted this reading."))
-            elif sent == "red2":
+            elif sent in ("red2", "red2_short"):    # short: the red at once (4.3.131)
                 on_line(tr(
                     "[Engine] Instrument lights (beta): red twice. ChromIQ did "
                     "not accept this reading as it is: please look at the "
@@ -5251,16 +5251,15 @@ class MeasureManager(QObject):
         if signals:
             return tr(
                 "[Engine] Instrument lights (beta): on. The i1Pro 2 shows "
-                "white when ChromIQ connects to it, its lights go off while it "
-                "calibrates, and afterwards it shows a softly pulsing white. "
-                "After a reading it blinks green twice when ChromIQ accepted "
-                "it, and red twice when ChromIQ asks you to look at the screen "
-                "or to read it again. As X-Rite's i1Profiler does, ChromIQ "
-                "sends no light command while you read: the instrument "
-                "measures with whatever light it shows. After every light "
-                "change ChromIQ leaves about two seconds before the instrument "
-                "measures. This way of using the lights has not yet been "
-                "confirmed on a real i1Pro 2.")
+                "white when ChromIQ connects to it, its lights go off while "
+                "it calibrates, and afterwards it shows a softly pulsing "
+                "white. After a reading it blinks green twice when ChromIQ "
+                "accepted it, and red twice when ChromIQ asks you to look at "
+                "the screen or to read it again. As X-Rite's i1Profiler does, "
+                "ChromIQ sends no light command while you read: the "
+                "instrument measures with whatever light it shows. After "
+                "every light change ChromIQ leaves about two seconds before "
+                "the instrument measures.")
         return tr(
             "[Engine] Instrument lights (beta): on. The i1Pro 2 shows white "
             "when ChromIQ connects to it, its lights go off while it "
@@ -5269,8 +5268,7 @@ class MeasureManager(QObject):
             "you read: the instrument measures with whatever light it shows, "
             "and afterwards the light stays as the instrument shows it. After "
             "every light change ChromIQ leaves about two seconds before the "
-            "instrument measures. This way of using the lights has not yet "
-            "been confirmed on a real i1Pro 2.")
+            "instrument measures.")
 
     def lights_strip_verdict(self, too_fast: bool) -> None:
         """The Measure tab's one verdict on an accepted strip (the strip cue,

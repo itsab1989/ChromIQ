@@ -938,7 +938,9 @@ def _rows(turned: "bool | None" = None):
             ("{name}.confirmed.json", "runs/runN", tr("The patches confirmed as real (yellow outlines), so the preview shows them again after the measurement and on resuming. Ignored if the measurement changes."), tr("Measure tab")),
             ("preconditioning.ti3 / .icc", "runs/runN", tr("Copies of a previous run's measurement + profile, used to aim the next chart better."), tr("Refine")),
             ("merged.ti3 / merged.icc", "runs/runN", tr("The build-time merge of your new measurement with the pre-conditioning one. The installed profile still gets the clean {name}.icc name."), tr("Build Profile (refinement)")),
-            ("calibrated.icc", "runs/runN", tr("Your profile with calibration curves baked in (applycal), when the calibration workflow is on."), tr("Build Profile")),
+            ("calibrated.icc", "runs/runN", tr("Your profile with the calibration put "
+                                               "into it (Apply Calibration), when you "
+                                               "work with a calibration."), tr("Build Profile")),
             ("{name}.x3d.html + x3dom.css / x3dom.js", "runs/runN", tr("The 3D difference map Check & Refine writes when \u201cCreate X3DOM 3D visualisation (-w)\u201d is ticked, next to the measurement it checked (the three files reference each other)."), tr("Check & Refine")),
         ]),
         (tr("Verification runs — checking a finished profile over time"), [

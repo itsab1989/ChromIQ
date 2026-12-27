@@ -165,15 +165,15 @@ def test_not_now_opens_nothing_and_writes_nothing(tab, beta, tmp_path, monkeypat
 
 def test_the_compact_text_is_true_and_modest():
     body = M.M_I1IO_COMPACT_INFO.body
-    assert "simulated" not in body and "one real table" in body and "without the dual scan" in body
+    assert "simulated" not in body and "One table owner has read its rows as strips" in body
     assert "takes much longer" in body
 
 
 def test_the_beta_help_says_what_was_read():
     from ui.dialogs.settings_dialog import i1io_support_help, i1io_table_pbp_help
     text = i1io_support_help()
-    assert "has not yet run on a real table" not in text and "whole sheets" in text
-    assert "sheets cut into pieces" in text and "Other tables have not been tried yet." in text
+    assert "has not yet run on a real table" not in text and "many whole charts" in text
+    assert "sheets cut into pieces, and other owners' tables" in text
     assert "has not been tried on a real table yet" not in i1io_table_pbp_help()
 
 
@@ -227,15 +227,16 @@ def test_no_text_says_untried_what_a_real_table_has_done():
               M.M_I1IO_DRIVE_STRIP_OPTION, M.M_I1IO_DRIVE_STRIP_FIRST_TRY,
               M.M_I1IO_DRIVE_DUAL_ROWS):
         assert "not been tried on a real table" not in m.body, m.id
-        assert ("on one real table so far" in m.body
-                or "only one real table" in m.body), m.id
+        assert ("One table owner has read" in m.body
+                or "the one real table where it has been used" in m.body), m.id
     assert "has not been tried on a table yet" not in " ".join(i1io_layout_help().split())
-    assert "patch by patch is not yet tried to the end" in M.M_DUAL_BEFORE_START_TABLE.body
-    assert "only patches of 8 mm, on one table" in M._I1IO_SHORT_PATCH
+    assert "One table owner has read whole charts both ways" in M.M_DUAL_BEFORE_START_TABLE.body
+    assert "only patches of 8 mm, by one table owner" in M._I1IO_SHORT_PATCH
     con = M.M_I1IO_DRIVE_CONSENT.body
-    assert "Not tried on a real table yet: the dual scan patch by patch to the end, sheets cut " \
+    assert "Not tried on a real table yet: sheets cut " \
         "into pieces, and what happens at the end of the arm's range of movement." in con
     # still true
-    assert "not been tried on a real table yet" in M.M_I1IO_DRIVE_DUAL_SPOT.body
+    # 4.3.131: since read by one table owner, a whole chart of 638 patches
+    assert "One table owner has read a whole chart of 638 patches" in M.M_I1IO_DRIVE_DUAL_SPOT.body
     assert "simulated table only" in M._I1IO_PIECES_INFO
     assert "have not been tried on a table yet" in M._I1IO_THIN_SPACER

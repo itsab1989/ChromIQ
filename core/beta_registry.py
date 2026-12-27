@@ -39,7 +39,7 @@ BETA_SUB_OPTIONS: "tuple[str, ...]" = (
     "i1pro2_lights_signals",
     "i1pro2_lights_during_reading",
     "i1pro2_lights_quiet_s",
-    "i1pro2_red_at_once",
+    "i1pro2_red_short_at_once",
     "i1pro2_blue_quiet_s",
     "i1pro2_blue_after_s",
     "i1pro_lamp_off_s",

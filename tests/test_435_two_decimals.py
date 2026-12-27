@@ -122,7 +122,7 @@ def test_the_help_explains_two_decimals_not_one(qapp, tmp_path):
     from ui.dialogs import settings_dialog as sd
     assert not hasattr(sd, "ONE_DECIMAL_HELP")
     text = sd.TWO_DECIMALS_HELP
-    assert text.startswith("TWO DECIMALS\n")
+    assert text.startswith("**How the numbers are compared:** at two decimals")
     assert "5.00" in text and "5.01" in text and "0.50" in text
     assert "4.35" in text and "one decimal" not in text.lower()
     import inspect

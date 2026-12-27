@@ -44,7 +44,8 @@ def test_the_entry_names_the_options_as_the_app_shows_them():
     from workflow.dual_scan import session
     text = "\n".join(_entry("v4.3.48"))
     assert session.parent_label() + " (beta)" in text
-    assert session.switch_label() in text
+    # the name of that version; "first try" left the label in 4.3.131
+    assert session.switch_label().replace("(beta)", "(beta, first try)") in text
     assert "Which instrument do you measure with?" in text
     assert "Instrument for the dual scan:" in text
 

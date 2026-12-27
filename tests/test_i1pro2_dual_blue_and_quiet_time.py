@@ -461,7 +461,7 @@ def test_the_helper_names_the_new_abilities_and_build():
     assert '\\"lights_quiet\\",\\"i1pro2_dual_blue\\"' in h
     ext = (HELPER_SRC / "chromiq_ext.h").read_text(encoding="utf-8")
     # 4.3.53: 2026-11-20d = 20c + the waits as values (tests/test_instrument_waits.py)
-    assert '"chromiq-chartread 2026-12-25b ' in ext
+    assert '"chromiq-chartread 2026-12-26b ' in ext
     assert "+conditions-kept+lights-quiet+i1pro2-dual-blue+blue-own-quiet+blue-quiet-return-only" in ext
 
 
@@ -481,7 +481,7 @@ def test_the_bundled_helper_is_this_build():
     if not exe.is_file():
         pytest.skip("no bundled helper in this checkout")
     data = exe.read_bytes()
-    assert b"chromiq-chartread 2026-12-25b " in data
+    assert b"chromiq-chartread 2026-12-26b " in data
     assert b'"why\\":\\"early\\"' in data or b'"why":"early"' in data
     assert b"blue_quiet_ms" in data and b'"after":"blue"' in data
 
@@ -843,8 +843,8 @@ def test_the_help_names_the_recorded_numbers_and_the_risk():
     assert "you must read the strip again" in h
     assert "Nothing worse is known" not in h
     # fix round S4: the wait is a change in ChromIQ's copy of the instrument code
-    assert ("**This changes how ChromIQ talks to the instrument:** the wait is in ChromIQ's "
-            "copy of ArgyllCMS's instrument code.") in h
+    # (said once in the lights' own help since 4.3.131; here only that no command changes)
+    assert "The commands sent to the instrument stay the same" in h
     # fix round, item 4: the blue's own wait, said in both places (4.3.53:
     # its own field, named by its label)
     assert ("after the blue light of a dual scan, ChromIQ waits the time set below in "
@@ -1040,7 +1040,7 @@ def test_the_right_blue_is_the_left_with_argylls_blue_right_mask_in_the_programs
 
 def test_the_helper_logs_the_blues_side_and_its_ruler_count():
     h = _helper()
-    assert '"blue_right" };' in h
+    assert '"blue_right",\t/* 4.3.53 */' in h
     assert '\\"side\\":\\"%s\\"' in h and "ruler_net" in h and "direction_known" in h
 
 

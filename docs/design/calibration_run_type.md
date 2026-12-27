@@ -114,6 +114,62 @@ built has not been confirmed by him or Sebastian.
 * A calibration chart, and any chart of single-ink ramps, is never
   auto-tagged `RANDOM_START`.
 
+## Confirmed behaviour, 2026-12-26 (4.3.131): Re-calibrate keeps the file it replaces
+
+**Confirmed by:** Basti (Sebastian), 26 December 2026 (followed the
+recommendation after an independent review).
+
+* When Re-calibrate replaces the project's `.cal`, the old one is kept in
+  `cal/old/<date-time>/`. The live file keeps its name, and no question is
+  asked. (Step 10 of walk-through C said so; until 4.3.131 only a new
+  calibration chart did it.)
+
+## Amendment, 2026-12-26 (4.3.131): how a printcal run ends
+
+**⏳ Awaiting confirmation.** **Confirmed by:** *nobody yet.*
+
+* **How the old `.cal` is kept** (that it is kept is confirmed, above). The
+  copy is made BEFORE printcal starts, for every mode that writes a file, not
+  only Re-calibrate; if it cannot be made, nothing is started and a window
+  says why. The log names the copy. If the run does not succeed (error,
+  cancelled, wrong result), the old file is put back and the copy removed
+  again; Verify and a dry run make none. If the old file cannot be put back,
+  the copy stays and the window says where it is and which file not to use.
+* **The end of a run is told by its mode.** Initial and Imitation: "created",
+  with the window about the next chart. Re-calibrate: "re-calibrated", with a
+  window saying that the profile stays valid and only needs the new file.
+  Verify: within or outside printcal's limit (ΔE 2), in the log, no file. Dry
+  run: finished, no file. Only a run that wrote a file fills it in elsewhere.
+  Verify is always run with at least `-v1`, because printcal gives its verdict
+  only there.
+* **The previous `.cal` is read the right way round (Print RGB).** printcal
+  3.5.0 writes the expected response of a Re-calibrate or Imitation target
+  file for additive devices in the opposite order to the one it reads, so the
+  next Re-calibrate from that file swapped light and dark. ChromIQ tells the
+  direction from the file itself and gives printcal a corrected temporary
+  copy; the user's file is never written (`workflow/cal_direction.py`). A
+  previous file without that table, or whose direction cannot be told, is
+  refused before anything starts, and so is an empty field, with a window.
+* **Every new calibration is checked before it is handed on.** If one of its
+  curves does not rise, the file is not used, the earlier `.cal` is put
+  back, and a window says so and what is on the disk now. A `.cal` that runs backwards is refused by
+  Create Chart (`-K`, `-I`) and Apply Calibration as well: an older ChromIQ
+  could still have made one.
+* **Creating a calibration fills its path in, and switches nothing on.**
+  Decision 7 and D4, now also for the moment the file is made (the prefill on
+  opening a project already did), and with the layout engine for its own
+  "Printer calibration" field.
+* **A run without settings of its own is offered the calibration when it is
+  opened** (§4.6, walk-through B, step 6). Opening it reset the fields, so the
+  path was gone before anybody saw it. A run that has stored settings keeps
+  them, an empty path included.
+* **`-K` and `-I` switch each other off only when the user ticks one.**
+  Putting stored values on screen (a run, its defaults, a preset, a chart's
+  own record, the start) brings back exactly what was stored. If both are
+  stored as on, which ChromIQ itself never writes, both are switched off, the
+  paths stay, the log says so, and the next Generate Chart asks once before
+  it builds. A path in only one of them decides it without a question.
+
 ## Verdict in one paragraph
 
 **Doable, and worth doing — but "Calibration" is not a third *run* type; it is a

@@ -352,9 +352,9 @@ M_CR30_READ_ENDED = _m(
     "does not know the CR30 and would refuse the chart before reading a "
     "single patch, so ChromIQ has not started it and has ended the "
     "measurement here rather than showing you a second failure.\n\n"
-    "Nothing you have already measured is lost — every patch that was read is "
+    "Nothing you have already measured is lost: every patch that was read is "
     "on disk, and you can carry on from it by ticking “Refine / resume "
-    "existing measurement (-r)” before you press Start again.\n\n"
+    "existing measurement (-r)” before you press START MEASUREMENT again.\n\n"
     "What went wrong: {reason}",
     approved=False)
 
@@ -821,8 +821,8 @@ M_FD9_SUPPORT_OFF = _m(
     "support is a beta, and it is switched off at the moment, so ChromIQ "
     "cannot measure this chart.\n\n"
     "To measure it, open Preferences, go to the Beta tab, tick “Konica "
-    "Minolta FD-9 support (beta)” and restart ChromIQ. Then press Start "
-    "again.\n\n"
+    "Minolta FD-9 support (beta)” and restart ChromIQ. Then press START "
+    "MEASUREMENT again.\n\n"
     "Nothing is wrong with the chart, and nothing you have already measured "
     "is changed.",
     approved=False)
@@ -1073,7 +1073,7 @@ M_I1IO_SUPPORT_OFF = _m(
     "measure this chart.\n\n"
     "To find out what you can do with it, open Preferences, go to the Beta "
     "tab, tick “X-Rite i1iO support (beta)” and restart ChromIQ. Then press "
-    "Start again.\n\n"
+    "START MEASUREMENT again.\n\n"
     "Nothing is wrong with the chart, and nothing you have already measured "
     "is changed.",
     approved=False)
@@ -3179,7 +3179,7 @@ M_FD9_NO_ADDRESS = _m(
     "entered yet.\n\n"
     "Choose “FD-9 setup…” beside the measurement condition, type the "
     "address the FD-9 has on your network (an IP address such as "
-    "192.168.1.50), and press Start again.",
+    "192.168.1.50), and press START MEASUREMENT again.",
     approved=False)
 
 #: The FD-9 shows its insertion screen and waits for the sheet. Not modal:
@@ -3233,7 +3233,8 @@ M_FD9_SHEET_TURNED = _m(
         "ChromIQ has not saved these readings, so nothing wrong has been "
         "filed.\n\n"
         "Take the sheet out of the FD-9 (with the FD-9's own controls if it "
-        "does not come out by itself). Then press Start again and insert the "
+        "does not come out by itself). Then press START MEASUREMENT again "
+        "and insert the "
         "sheet with the end with the arrow going in first and the printed "
         "side facing up.\n\n"
         "The technical reason was: {reason}"),
@@ -3339,7 +3340,7 @@ M_FD9_STILL_WAITING = _m(
     "If the sheet is already out and the FD-9 still does not show its "
     "insertion screen, press Stop. The pages you have finished are kept: "
     "when ChromIQ asks what to do with them, keep them. Then tick “Resume” "
-    "and press Start, and ChromIQ carries on with page {page}.",
+    "and press START MEASUREMENT, and ChromIQ carries on with page {page}.",
     approved=False)
 
 #: The connection to the FD-9 could not be made or was lost.
@@ -3392,7 +3393,8 @@ M_FD9_MARKS_NOT_FOUND = _m(
     "when it is not a chart made for the FD-9.\n\n"
     "Take the sheet out of the FD-9 (with the FD-9's own controls if it does "
     "not come out by itself), check that it is the right chart, insert it "
-    "straight, arrow first and printed side up, and press Start again.\n\n"
+    "straight, arrow first and printed side up, and press START MEASUREMENT "
+    "again.\n\n"
     "Nothing from this attempt was saved, and your previous measurement is "
     "unchanged.\n\n"
     "The technical reason was: {reason}",
@@ -3512,10 +3514,11 @@ M_REPLACE_COMPLETE = _m(
     "All {a} patches have been read, and this run's profile was built from "
     "that measurement.\n\n"
     "Starting a new measurement replaces it. The finished measurement is moved "
-    "to the run's “old” folder and nothing is deleted — but the profile in this "
+    "to the run's “old” folder and nothing is deleted, but the profile in this "
     "run will no longer match the measurement beside it until you build it "
     "again.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     # ONE AND TWO ARE SENTENCES OF THEIR OWN (4.3.11, Basti's count rule): a
@@ -3528,7 +3531,8 @@ M_REPLACE_COMPLETE = _m(
     "to the run's “old” folder and nothing is deleted, but the profile in this "
     "run will no longer match the measurement beside it until you build it "
     "again.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     body_two=
@@ -3538,7 +3542,8 @@ M_REPLACE_COMPLETE = _m(
     "to the run's “old” folder and nothing is deleted, but the profile in this "
     "run will no longer match the measurement beside it until you build it "
     "again.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}")
 
@@ -3555,7 +3560,8 @@ M_REPLACE_COMPLETE_NO_PROFILE = _m(
     "All {a} patches have been read.\n\n"
     "Starting a new measurement replaces this measurement. The finished "
     "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     count_key="a",
@@ -3563,14 +3569,16 @@ M_REPLACE_COMPLETE_NO_PROFILE = _m(
     "The chart's one patch has been read.\n\n"
     "Starting a new measurement replaces this measurement. The finished "
     "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     body_two=
     "Both of the chart's patches have been read.\n\n"
     "Starting a new measurement replaces this measurement. The finished "
     "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
-    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "Refine / resume is left exactly as you set it before pressing START "
+    "MEASUREMENT; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     approved=False)
@@ -6772,6 +6780,112 @@ M_BUILD_INCOMPLETE_CAL = _m(
     count_key="missing", title_one="One patch of this chart has no reading",
     approved=False)
 
+# --- PROPOSED: a measurement brighter than paper can be (4.3.131) ----------
+#: Basti, 2026-12-26: a tester's whole chart was filed 1.55 times too bright
+#: and nothing said so. workflow/too_bright.py decides (and says why it cannot
+#: be set off by brightener or neon paper). M-TOO-BRIGHT is asked while
+#: ChromIQ's engine measures, the M-BUILD ones before a profile or a
+#: calibration is built, M-TOO-BRIGHT-VERIFICATION is a note after a
+#: verification nothing was asked about while it was read. {recalibrate} is
+#: one of the two sentences below; the other three carry the second one, after
+#: a space, only while the option is ticked (:func:`too_bright_no_cal`).
+_TOO_BRIGHT_STARTS_WITH_CAL = (
+    "The new measurement begins with a white tile calibration.")
+_TOO_BRIGHT_UNTICK_NO_CAL = (
+    "Untick “Skip initial calibration (-N)”, so that the new measurement "
+    "begins with a white tile calibration.")
+
+
+def too_bright_no_cal(ticked: bool) -> str:
+    """{recalibrate} of M-BUILD-TOO-BRIGHT, -CAL and -VERIFICATION."""
+    from core.i18n import tr
+    return " " + tr(_TOO_BRIGHT_UNTICK_NO_CAL) if ticked else ""
+
+
+M_TOO_BRIGHT = _m(
+    "M-TOO-BRIGHT",
+    "These readings are too bright for paper",
+    "{n} patches without ink have been read since the last calibration. They "
+    "are at least {value} % as bright as a perfect white, at every colour of "
+    "light. Even very white paper with brighteners does not reach 100 % at "
+    "every colour.\n\n"
+    "The likely reason is the white tile calibration: the instrument may not "
+    "have sat fully on its white tile, or the tile was covered or dirty. Then "
+    "every patch read since that calibration is too bright, and everything "
+    "worked out from these readings would be wrong.\n\n"
+    "What each button does:\n"
+    "•  Stop measuring: the right choice for ordinary paper. In the next "
+    "window, choose “Discard and stop”. It sets aside everything read since "
+    "you pressed START MEASUREMENT, good strips too, and a measurement you had before "
+    "comes back. “Save and stop” would keep the wrong readings. {recalibrate} "
+    "Clean the tile, place the instrument flat and fully on it, and start the "
+    "measurement again.\n"
+    "•  Continue anyway: all readings stay, and you carry on. This is right "
+    "if your material really is this bright. Brushed metal or holographic "
+    "foil may be; a paper is not. ChromIQ will not ask about these readings "
+    "again.",
+    approved=False)
+M_BUILD_TOO_BRIGHT = _m(
+    "M-BUILD-TOO-BRIGHT",
+    "This measurement is too bright for paper",
+    "{n} patches without ink in this measurement are at least {value} % as "
+    "bright as a perfect white, at every colour of light. Even very white "
+    "paper with brighteners does not reach 100 % at every colour.\n\n"
+    "The likely reason is the white tile calibration before the measurement: "
+    "the instrument may not have sat fully on its white tile, or the tile was "
+    "covered or dirty. A profile built from these readings would then be "
+    "wrong.\n\n"
+    "What each button does:\n"
+    "•  Go back and measure: the right choice for ordinary paper. Nothing is "
+    "built, and this measurement stays as it is. ChromIQ takes you to the "
+    "Measure tab. Leave “Refine / resume existing measurement (-r)” unticked "
+    "there.{recalibrate} Clean the white tile, place the instrument flat and "
+    "fully on it for the calibration, and measure the whole chart again. "
+    "Readings from another program: calibrate and measure there, then import "
+    "them again.\n"
+    "•  Build anyway: the profile is built from these readings. This is right "
+    "if your material really is this bright. Brushed metal or holographic "
+    "foil may be; a paper is not. ChromIQ will not ask about these readings "
+    "again.",
+    approved=False)
+M_BUILD_TOO_BRIGHT_CAL = _m(
+    "M-BUILD-TOO-BRIGHT-CAL",
+    "This measurement is too bright for paper",
+    "{n} patches without ink in this measurement are at least {value} % as "
+    "bright as a perfect white, at every colour of light. Even very white "
+    "paper with brighteners does not reach 100 % at every colour.\n\n"
+    "The likely reason is the instrument's own calibration before the "
+    "measurement: it may not have sat fully on its white tile, or the tile "
+    "was covered or dirty. A printer calibration made from these readings "
+    "would then be wrong.\n\n"
+    "What each button does:\n"
+    "•  Go back and measure: the right choice for ordinary paper. Nothing is "
+    "made, and this measurement stays as it is. ChromIQ takes you to the "
+    "Measure tab. Leave “Refine / resume existing measurement (-r)” unticked "
+    "there.{recalibrate} Clean the white tile, place the instrument flat and "
+    "fully on it for the calibration, and measure the whole chart again.\n"
+    "•  Build anyway: the printer calibration is made from these readings. "
+    "This is right if your material really is this bright. Brushed metal or "
+    "holographic foil may be; a paper is not. ChromIQ will not ask about "
+    "these readings again.",
+    approved=False)
+M_TOO_BRIGHT_VERIFICATION = _m(
+    "M-TOO-BRIGHT-VERIFICATION",
+    "This verification is too bright for paper",
+    "{n} patches without ink in this measurement are at least {value} % as "
+    "bright as a perfect white, at every colour of light. Even very white "
+    "paper with brighteners does not reach 100 % at every colour.\n\n"
+    "The likely reason is the white tile calibration before the measurement: "
+    "the instrument may not have sat fully on its white tile, or the tile was "
+    "covered or dirty. The report would then show differences that are not on "
+    "your print.\n\n"
+    "The measurement is saved. If you printed on ordinary paper, do not trust "
+    "the result yet.{recalibrate} Clean the white tile, place the instrument "
+    "flat and fully on it for the calibration, and measure the chart again. "
+    "If your material really is this bright, as brushed metal or holographic "
+    "foil may be, you do not need to do anything.",
+    approved=False)
+
 # --- PROPOSED: the Check & Refine result window (#182, the redesign) -------
 #: Knut approved the design on the pictures (#182 5963903650 on 5963737221):
 #: two lists, worst first, a reason for each strip listed first, the choice
@@ -6845,10 +6959,11 @@ M_CR_START_OVER = _m(
 _CR_PRECOND = (
     "<b>Use as pre-conditioning profile</b>: start a new chart whose patches "
     "are spread evenly by how colours look on this printer and paper, using "
-    "this profile as a guide, instead of evenly by RGB numbers. This often "
-    "gives a better second profile. It does not aim the new patches at the "
-    "colours that measured badly here, so it does not replace re-measuring. "
-    "This profile and its measurements stay in their own run folder.")
+    "this profile as a guide, instead of evenly by RGB or ink numbers. This "
+    "often gives a better second profile. It does not aim the new patches at "
+    "the colours that measured badly here, so it does not replace "
+    "re-measuring. This profile and its measurements stay in their own run "
+    "folder.")
 M_CR_PRECONDITIONING = _m(
     "M-CR-PRECONDITIONING",
     "Use as pre-conditioning profile",
@@ -7212,7 +7327,8 @@ M_CHART_NAMES_SPACED_ENDED = _m(
     "under the wrong patches, so ChromIQ has not switched to it.\n\n"
     "Nothing you have already measured is lost: every patch that was read is "
     "on disk. To carry on with the engine, tick “Refine / resume existing "
-    "measurement (-r)” and press Start again. If the engine keeps stopping, "
+    "measurement (-r)” and press START MEASUREMENT again. If the engine "
+    "keeps stopping, "
     "generate the chart again with strip and patch patterns without a space "
     "(the defaults are A-Z, A-Z for strips and 0-9,@-9,@-9;1-999 for patches) "
     "and print it again.\n\n"
@@ -7247,7 +7363,7 @@ M_CHART_LEGACY_ENDED = _m(
     "try, and ChromIQ has not started it.\n\n"
     "Nothing you have already measured is lost: every patch that was read is "
     "on disk, and you can carry on from it by ticking “Refine / resume "
-    "existing measurement (-r)” before you press Start again.\n\n"
+    "existing measurement (-r)” before you press START MEASUREMENT again.\n\n"
     "What went wrong: {reason}",
     approved=False)
 
@@ -7303,7 +7419,7 @@ M_NO_INSTRUMENT_NONE = _m(
     "ChromIQ cannot find a measuring instrument connected to this computer, "
     "so the measurement has not started.\n\n"
     "Connect your instrument with its USB cable, give the computer a moment "
-    "to recognise it, and press Start again.\n\n"
+    "to recognise it, and press {start} again.\n\n"
     "Nothing has been lost: any measurement you already had is kept exactly "
     "as it was.",
     # Approved in full by Knut, #182 5979780372 ("all are ok", question 1 of
@@ -12034,8 +12150,8 @@ _I1IO_SMALL_PATCH = (
     "Choose {size} mm or more for values you can trust.")
 _I1IO_SHORT_PATCH = (
     "Patches under {size} mm have hardly been read as strips on a real table "
-    "yet: only patches of 8 mm, on one table. A "
-    "row that cannot be placed safely is refused and read again.")
+    "yet: only patches of 8 mm, by one table owner. A row that cannot be "
+    "placed safely is refused and read again.")
 _I1IO_SPOT_PATCH = (
     "Patches under {size} mm along the strip are too short to be read in one "
     "movement of the arm. The table reads each of them by itself, which takes "
@@ -12110,12 +12226,13 @@ _I1IO_PIECES_NO_SHEETS = (
 #: "Chart layout: Compact" (Guided and Manual): what it is and what is not
 #: known about it, under the choice while it is chosen
 _I1IO_COMPACT_INFO = (
-    "Compact: patches of 8 × 8 mm, about a fifth more on a sheet. Its rows "
-    "have been read on one real table so far, without the dual scan. The patches "
-    "are read in one movement of the arm at a "
-    "slower speed. A row that lies too far from its place, about 1 to 2 mm, "
-    "is refused and read again, or patch by patch. With the dual scan every "
-    "patch is read by itself, which takes much longer.")
+    "Compact: patches of 8 × 8 mm, about a fifth more on a sheet. One table "
+    "owner has read its rows as strips with good results; now and then a row "
+    "had to be read again. On these smaller patches the arm moves more "
+    "slowly. A row that lies "
+    "too far from its place, about 1 to 2 mm, is refused and read again, or "
+    "patch by patch. With the dual scan every patch is read by itself, which "
+    "takes much longer.")
 #: A layout of an earlier ChromIQ, or carried over from another instrument
 #: (`chart.asked_sizes`), said once when it is taken over or built.
 _I1IO_OLD_SIZE_REPLACED = (
@@ -14393,8 +14510,9 @@ M_RESUME_CONDITION = _m(
     "one, so new readings taken now would not belong with the ones already "
     "there.\n\n"
     "To continue this measurement, switch “Spectral filter type "
-    "(-F)” on and set it to “{setting}” (the option is in Manual "
-    "mode), then press Start again. Or untick “{box}” to measure the whole chart again "
+    "(-F)” on and set it to “{setting}” (the option is in Manual mode), then "
+    "press START MEASUREMENT again. Or untick “{box}” to measure the whole "
+    "chart again "
     "under the new setting: your current measurement is then moved to the "
     "run's old folder, not deleted.\n\n"
     "Nothing has been measured or changed.",
@@ -14417,7 +14535,8 @@ M_RESUME_CONDITION_DEFAULT = _m(
     "there.\n\n"
     "To continue this measurement, switch “Spectral filter type (-F)” off "
     "again (the option is in Manual mode), as it was when the measurement "
-    "was started, then press Start again. Or untick “{box}” to measure the "
+    "was started, then press START MEASUREMENT again. Or untick “{box}” to "
+    "measure the "
     "whole chart again under the new setting: your current measurement is "
     "then moved to the run's old folder, not deleted.\n\n"
     "Nothing has been measured or changed.",
@@ -15230,7 +15349,8 @@ M_RESUME_RESOLUTION = _m(
     "applies to this measurement only; “{option}” in the Measure tab stays "
     "as you set it.\n\n"
     "•  Cancel: start nothing. If you want the whole chart {now}, untick "
-    "“{box}” and press Start again: your current measurement is then moved to "
+    "“{box}” and press START MEASUREMENT again: your current measurement is "
+    "then moved to "
     "the run's old folder, not deleted.\n\n"
     "Nothing has been measured or changed yet.",
     approved=False)
@@ -15251,7 +15371,8 @@ M_RESUME_RESOLUTION_INSTRUMENT = _m(
     "To continue this measurement, use an instrument that can measure in "
     "high resolution, such as an X-Rite i1Pro, i1Pro 2 or i1Pro 3, or a "
     "ColorMunki. If you want to measure the whole chart with this "
-    "instrument instead, untick “{box}” and press Start again: your current "
+    "instrument instead, untick “{box}” and press START MEASUREMENT again: "
+    "your current "
     "measurement is then moved to the run's old folder, not deleted.\n\n"
     "Nothing has been measured or changed.",
     approved=False)
@@ -16342,13 +16463,13 @@ M_DUAL_FILTER_NOT_DUAL = _m(
 #: The Measure tab before START, while the dual scan applies.
 M_DUAL_BEFORE_START = _m(
     "M-DUAL-BEFORE-START",
-    "Dual scan (beta, first try): each strip is read twice, on the ruler",
+    "Dual scan (beta): each strip is read twice, on the ruler",
     "First as usual with the lamp, then once more over the same strip with "
-    "the UV light, without lifting the instrument. "
-    "From the two passes ChromIQ works out M1 and M2 besides M0, and the "
-    "profile is made from {chosen}. This needs the ruler (the guide the "
-    "i1Pro 2 slides along): without it only M0 is measured. Not yet tried "
-    "on a real instrument; M1 and M2 are calculated.",
+    "the UV light, without lifting the instrument. From the two passes "
+    "ChromIQ works out M1 and M2 besides M0, and the profile is made from "
+    "{chosen}. This needs the ruler (the guide the i1Pro 2 slides along): "
+    "without it only M0 is measured. M1 and M2 are calculated. Testers have "
+    "read whole charts this way with real i1Pro 2 instruments.",
     approved=False)
 
 #: Shown in the calibration window and under the chart while the dual
@@ -16451,7 +16572,8 @@ M_DUAL_PASS_ONE_REFUSED_RED = _m(
     "Strip {strip}: pass 1 did not read. Wait until the red light has flashed twice, then press the button once",
     "The first pass of strip {strip} did not read, so ChromIQ does not ask for "
     "its second pass. Do not read the second pass. The instrument now flashes "
-    "red twice. Leave it where it is and wait until it has done so. Then press "
+    "red twice, then its light goes dark. Leave it where it is and wait until "
+    "it has done so. Then press "
     "its button once, briefly. If no red light comes within about three "
     "seconds, press once anyway. That press lets the instrument go on; ChromIQ "
     "uses nothing from it. Then read pass 1 of strip {strip} again, as "
@@ -16473,8 +16595,9 @@ M_DUAL_RED_REPLUG = _m(
     "already saved. If no strip was saved yet, the button says Start "
     "Measurement: press that.\n\n"
     "If this happens again, switch off \u201c{option}\u201d in Preferences > "
-    "Beta. Please send us the app log: this option has never been tried on a "
-    "real instrument before, and your log shows what happened.",
+    "Beta. Please send us the app log, because it shows what happened: the "
+    "first version of this option failed on a real i1Pro 2, and this new one "
+    "had not been tried on a real instrument yet.",
     approved=False)
 
 #: 4.3.72 (helper 2026-11-29a; a tester's i1Pro 2 lost its connection twice when
@@ -16662,7 +16785,7 @@ M_DUAL_ENDED_VALUES = _m(
 #: In the log when a session keeps all three conditions from dual scans.
 M_DUAL_ON = _m(
     "M-DUAL-ON",
-    "Dual scan (beta, first try)",
+    "Dual scan (beta)",
     "Every strip is read twice, with the lamp and with the UV light. This "
     "measurement is saved in M0 as usual, and M1 and M2, worked out from "
     "the two passes with the {source} factor {factor}, are kept beside it. "
@@ -16894,13 +17017,13 @@ M_DUAL_CONTINUE_M0 = _m(
 #: (`TabMeasure._dual_note_now`); each can be switched off for good, per kind.
 M_DUAL_BEFORE_START_TABLE = _m(
     'M-DUAL-BEFORE-START-TABLE',
-    'Dual scan (beta, first try): the table reads everything twice',
-    'In rows, each row is read twice: first with the lamp, then once more '
-    'with the UV light. Patch by patch, each patch is read with the lamp '
-    'and then with the UV light. From the two readings ChromIQ works out M1'
-    ' and M2 besides M0, and the profile is made from {chosen}. Rows '
-    'have been read this way on one real table so far; patch by patch is '
-    'not yet tried to the end. M1 and M2 are calculated.',
+    "Dual scan (beta): the table reads everything twice",
+    "In rows, each row is read twice: first with the lamp, then once more "
+    "with the UV light. Patch by patch, each patch is read with the lamp and "
+    "then with the UV light. From the two readings ChromIQ works out M1 and "
+    "M2 besides M0, and the profile is made from {chosen}. One table owner "
+    "has read whole charts both ways, in rows and patch by patch. M1 and M2 "
+    "are calculated.",
     approved=False)
 
 M_DUAL_M0_CHOSEN = _m(
@@ -17359,49 +17482,49 @@ M_STRIP_RULER_NOT_COVERED = _m(
 M_I1IO_DRIVE_CONSENT = _m(
     "M-I1IO-DRIVE-CONSENT",
     "ChromIQ is about to drive your i1iO table",
-    "This is part of the beta “X-Rite i1iO support”. Please read it once, completely.\n\n"
-    "What ChromIQ will do. It connects to your i1iO 2 table and to the i1Pro in its arm over "
-    "USB. If the table has just been switched on, ChromIQ first starts it, the way i1Profiler "
-    "does (the arm may move to its resting place). Then you aim the arm at three marks on your "
-    "sheet, and ChromIQ moves the arm over the sheet and reads each patch with the instrument. "
-    "Afterwards the arm goes back to its resting place.\n\n"
-    "This is unofficial. X-Rite did not make or approve it, and removed the i1iO 2 and the "
-    "i1Pro 2 from i1Profiler in version 3.8.7 (X-Rite's own release notes); 3.8.6 is the last "
-    "version that works with them. ChromIQ's commands and timings were taken from USB "
-    "recordings that one table owner made of i1Profiler, not from X-Rite's documentation. Some "
-    "steps go beyond what was recorded and are first tries.\n\n"
-    "What has been tried on a real table so far. One i1iO 2 with an i1Pro 2, on a Mac, with "
-    "ChromIQ's separate tester program: the table's own homing and the moves over the empty "
-    "table, as i1Profiler makes them, the start-up of a table that had just been switched on, "
-    "the calibration on the instrument's own white tile and on the table's tile, and one "
-    "reading of the table's tile all worked. With ChromIQ itself, a whole page of 528 patches "
-    "was then read patch by patch on a real i1iO 2, on a Mac: the aiming, the slow steps "
-    "towards the front and every row worked. Since then ChromIQ has also read rows as strips, "
-    "a second page and rows with the dual scan on a real table, and has brought the arm from "
-    "the front of the table to its resting place. Not tried on a real table yet: the dual scan "
-    "patch by patch to the end, sheets cut into pieces, and what happens at the end of the "
-    "arm's range of movement. On Windows and on Linux, nothing has been tried at all: it may "
-    "not work there, and if it does not, ChromIQ stops and tells you what it found.\n\n"
-    "Keep your hands away from the arm while it moves. Nothing may lie on the table's bed "
-    "except your sheet.\n\n"
-    "You can always switch the table off at its power switch. If anything looks or sounds "
-    "wrong, switch the table off at its power switch. That is always allowed, and ChromIQ will "
-    "never ask you not to. Leave it off for ten seconds before you switch it on again.\n\n"
-    "Nothing is written into the memory of the table or of the instrument. The instrument's "
-    "calibration is kept on this computer, as when you measure by hand.\n\n"
-    "i1Profiler (3.8.6 or older) must be closed while ChromIQ drives the table, and i1Profiler "
-    "cannot find the table while ChromIQ is using it. ChromIQ does not close it for you. On a "
-    "Mac, opening the i1Pro stops X-Rite's small background helper for the instrument (as "
-    "measuring by hand in ChromIQ always has). ArgyllCMS's notes say the helper starts again "
-    "by itself. If i1Profiler then does not find the instrument or the table, quit ChromIQ, "
-    "unplug the table's USB cable from the computer and plug it in again; if that does not "
-    "help, restart the computer. On the one Mac where this has been tried (with an i1Pro 2), "
-    "i1Profiler worked "
+    "This is part of the beta “X-Rite i1iO support”. Please read it once, "
+    "completely.\n\n"
+    "What ChromIQ will do. It connects to your i1iO 2 table and to the i1Pro "
+    "in its arm over USB. If the table has just been switched on, ChromIQ "
+    "first starts it, the way i1Profiler does (the arm may move to its "
+    "resting place). Then you aim the arm at three marks on your sheet, and "
+    "ChromIQ moves the arm over the sheet and reads each patch with the "
+    "instrument. Afterwards the arm goes back to its resting place.\n\n"
+    "This is unofficial. X-Rite did not make or approve it. ChromIQ's "
+    "commands and timings were taken from recordings that one table owner "
+    "made of i1Profiler, not from X-Rite's documentation. Some steps go "
+    "beyond what was recorded.\n\n"
+    "What has been tried on a real table so far. One owner has read many "
+    "whole charts with an i1iO 2 and an i1Pro 2, on a Mac: patch by patch and "
+    "in rows, charts of two pages, hexagonal patches, and the dual scan both "
+    "ways. Not tried on a real table yet: sheets cut into pieces, and what "
+    "happens at the end of the arm's range of movement. On Windows and on "
+    "Linux, nothing has been tried at all: it may not work there, and if it "
+    "does not, ChromIQ stops and tells you what it found.\n\n"
+    "Keep your hands away from the arm while it moves. Nothing may lie on the "
+    "table's bed except your sheet.\n\n"
+    "You can always switch the table off at its power switch. If anything "
+    "looks or sounds wrong, switch the table off at its power switch. That is "
+    "always allowed, and ChromIQ will never ask you not to. Leave it off for "
+    "ten seconds before you switch it on again.\n\n"
+    "Nothing is written into the memory of the table or of the instrument. "
+    "The instrument's calibration is kept on this computer, as when you "
+    "measure by hand.\n\n"
+    "i1Profiler (3.8.6 or older) must be closed while ChromIQ drives the "
+    "table, and i1Profiler cannot find the table while ChromIQ is using it. "
+    "ChromIQ does not close it for you. On a Mac, opening the i1Pro stops "
+    "X-Rite's small background helper for the instrument (as measuring by "
+    "hand in ChromIQ always has). ArgyllCMS's notes say the helper starts "
+    "again by itself. If i1Profiler then does not find the instrument or the "
+    "table, quit ChromIQ, unplug the table's USB cable from the computer and "
+    "plug it in again; if that does not help, restart the computer. On the "
+    "one Mac where this has been tried (with an i1Pro 2), i1Profiler worked "
     "normally afterwards; we do not know yet how often it does not.\n\n"
-    "What we ask of you. ChromIQ writes a diagnostics file of every session: what was sent, "
-    "what came back, the times and the readings, the versions of your system and of ChromIQ, "
-    "but no serial numbers, no names and no folder paths. If anything goes wrong, or even if "
-    "everything works, please send it to us on GitHub. It is how this gets better for "
+    "What we ask of you. ChromIQ writes a diagnostics file of every session: "
+    "what was sent, what came back, the times and the readings, the versions "
+    "of your system and of ChromIQ, but no serial numbers, no names and no "
+    "folder paths. If anything goes wrong, or even if everything works, "
+    "please send it to us on GitHub. It is how this gets better for "
     "everybody.",
     approved=False)
 
@@ -17627,29 +17750,31 @@ M_I1IO_DRIVE_AIM_PATCH = _m(
 M_I1IO_DRIVE_AIM_BUTTON_PATCH = _m(
     "M-I1IO-DRIVE-AIM-BUTTON-PATCH",
     "You can also use the button on the instrument",
-    "Instead of pressing Aimed here, you can press the button on the i1Pro 2 itself, once, "
-    "while the cross hairs sit on the centre of patch {patch}. ChromIQ then takes that press "
-    "as Aimed for this patch, so your hand can stay on the arm.\n\n"
-    "The button never starts a move. Before the arm moves again, ChromIQ tells you on screen "
-    "to take your hands away from the table.\n\n"
-    "i1Profiler uses the button the same way on the table. ChromIQ's own way of listening for "
-    "the press has been tried on one real table so far. If nothing happens when you press it, "
-    "simply press Aimed here: nothing is lost.",
+    "Instead of pressing Aimed here, you can press the button on the i1Pro 2 "
+    "itself, once, while the cross hairs sit on the centre of patch {patch}. "
+    "ChromIQ then takes that press as Aimed for this patch, so your hand can "
+    "stay on the arm.\n\n"
+    "The button never starts a move. Before the arm moves again, ChromIQ "
+    "tells you on screen to take your hands away from the table.\n\n"
+    "i1Profiler uses the button the same way on the table. ChromIQ's own way "
+    "of listening for the press works on the one real table where it has been "
+    "used. If nothing happens when you press it, simply press Aimed here: "
+    "nothing is lost.",
     approved=False)
 
 M_I1IO_DRIVE_AIM_BUTTON = _m(
     "M-I1IO-DRIVE-AIM-BUTTON",
     "You can also use the button on the instrument",
-    "Instead of pressing Aimed here, you can press the button on the i1Pro "
-    "2 itself, once, while the cross hairs sit on mark {mark}. ChromIQ "
-    "then takes that press as Aimed for this mark, so your hand can stay on "
-    "the arm.\n\n"
+    "Instead of pressing Aimed here, you can press the button on the i1Pro 2 "
+    "itself, once, while the cross hairs sit on mark {mark}. ChromIQ then "
+    "takes that press as Aimed for this mark, so your hand can stay on the "
+    "arm.\n\n"
     "The button never starts a move. Before the arm moves again, ChromIQ "
     "tells you on screen to take your hands away from the table.\n\n"
     "i1Profiler uses the button the same way on the table. ChromIQ's own way "
-    "of listening for the press has been tried on one real table so far. If "
-    "nothing happens when you press it, simply press Aimed here: nothing is "
-    "lost.",
+    "of listening for the press works on the one real table where it has been "
+    "used. If nothing happens when you press it, simply press Aimed here: "
+    "nothing is lost.",
     approved=False)
 
 #: 4.3.57 (item 32): added to M-I1IO-DRIVE-AIM (or -AIM-PATCH) when a button wait was started
@@ -17669,43 +17794,49 @@ M_I1IO_DRIVE_AIM_BUTTON_NOT_NOW = _m(
 M_I1IO_DRIVE_STRIP_OPTION = _m(
     "M-I1IO-DRIVE-STRIP-OPTION",
     "How the table reads each row",
-    "For a chart made for the i1iO table, “Patch-by-patch mode (-p)” decides how the table "
-    "reads your chart.\n\n"
-    "Ticked (the default for a table chart): the arm stops on every patch, and the i1Pro 2 "
-    "takes one reading there. This is the careful way, and it is the one we recommend.\n\n"
-    "Not ticked: the arm drives along the whole row while the i1Pro 2 reads all the time, the "
-    "way i1Profiler reads a row. Afterwards ChromIQ finds each patch in those readings by "
-    "where the arm was at the time. This is much faster.\n\n"
-    "Reading by strips is a first try. It is built from recordings of i1Profiler, and so far "
-    "it has been used on only one real table. ChromIQ never guesses a value: a row that cannot "
-    "be cut cleanly into its patches is not kept, and you can read it again, or read it patch "
-    "by patch. A row that is too long for one strip move is read patch by patch by itself. If "
-    "a strip move might still be waiting at the end, ChromIQ tells you to switch the table off "
-    "with its power switch.\n\n"
-    "Every table chart starts ticked, unless you saved another choice for the table: Save as "
-    "Defaults on this tab keeps your choice for every table chart, and Preferences > Beta can "
-    "change it as well. A project that keeps its own setting opens with its own. Charts for "
-    "other instruments keep their own patch-by-patch setting.",
+    "For a chart made for the i1iO table, “Patch-by-patch mode (-p)” decides "
+    "how the table reads your chart.\n\n"
+    "Ticked (the default for a table chart): the arm stops on every patch, "
+    "and the i1Pro 2 takes one reading there. This is the careful way, and it "
+    "is the one we recommend.\n\n"
+    "Not ticked: the arm drives along the whole row while the i1Pro 2 reads "
+    "all the time, the way i1Profiler reads a row. Afterwards ChromIQ finds "
+    "each patch in those readings by where the arm was at the time. This is "
+    "much faster.\n\n"
+    "One table owner has read many whole charts by strips, with good results. "
+    "Now and then a row had to be read again. ChromIQ never guesses a value: "
+    "a row that cannot be cut cleanly into its patches is not kept, and you "
+    "can read it again, or read it patch by patch. A row that is too long for "
+    "one strip move is read patch by patch by itself. If the table may still "
+    "have a movement left to make at the end, ChromIQ tells you to switch it "
+    "off with its power switch.\n\n"
+    "Every table chart starts ticked, unless you saved another choice for the "
+    "table: Save as Defaults on this tab keeps your choice for every table "
+    "chart, and Preferences > Beta can change it as well. A project that "
+    "keeps its own setting opens with its own. Charts for other instruments "
+    "keep their own patch-by-patch setting.",
     approved=False)
 
 M_I1IO_DRIVE_STRIP_DEFAULT_OFFER = _m(
     "M-I1IO-DRIVE-STRIP-DEFAULT-OFFER",
     "Reading rows as strips worked for this chart",
-    "Every row of this chart was read as a strip, and none of them failed or had to be read "
-    "again. Make reading rows as strips the default for the table? Every later table chart "
-    "then starts with “Patch-by-patch mode (-p)” not ticked. Reading by strips is still a "
-    "first try, and you can change this at any time with Save as Defaults on the Measure "
-    "tab or in Preferences > Beta.",
+    "Every row of this chart was read as a strip, and none of them failed or "
+    "had to be read again. Make reading rows as strips the default for the "
+    "table? Every later table chart then starts with “Patch-by-patch mode "
+    "(-p)” not ticked. You can change this at any time with Save as Defaults "
+    "on the Measure tab or in Preferences > Beta.",
     approved=False)
 
 M_I1IO_DRIVE_STRIP_FIRST_TRY = _m(
     "M-I1IO-DRIVE-STRIP-FIRST-TRY",
     "Rows are read as strips",
-    "“Patch-by-patch mode (-p)” is off, so the table reads each row as a strip: the arm drives "
-    "along the row while the i1Pro 2 reads all the time, as i1Profiler does. This is a first "
-    "try, so far on only one real table. Every row that cannot be cut cleanly into its patches "
-    "is offered to you again, or patch by patch. To read patch by patch instead, press Not "
-    "now, tick “Patch-by-patch mode (-p)” and press START MEASUREMENT again.",
+    "“Patch-by-patch mode (-p)” is off, so the table reads each row as a "
+    "strip: the arm drives along the row while the i1Pro 2 reads all the "
+    "time, as i1Profiler does. One table owner has read many charts this way. "
+    "Now and then a row had to be read again. When ChromIQ cannot cut a row "
+    "cleanly into its patches, it offers to read that row again, or to read "
+    "it patch by patch. To read patch by patch instead, press Not now, tick "
+    "“Patch-by-patch mode (-p)” and press START MEASUREMENT again.",
     approved=False)
 
 #: THE X-Rite i1Pro 2 DUAL SCAN ON THE i1iO 2 TABLE (2026-11-18, a first try; the owner: "you
@@ -17714,30 +17845,35 @@ M_I1IO_DRIVE_STRIP_FIRST_TRY = _m(
 #: the condition chosen in the filter row (M0, M1 or M2).
 M_I1IO_DRIVE_DUAL_ROWS = _m(
     "M-I1IO-DRIVE-DUAL-ROWS",
-    "M1 and M2 by a dual scan (beta, a first try)",
-    "The dual scan is switched on (Preferences > Beta), so the table reads every row "
-    "twice, as i1Profiler does: first forward with the lamp, then straight back over the "
-    "same row with the UV light. ChromIQ works out M1 and M2 from the two passes and "
-    "keeps M0 as well. Build Profile starts at {chosen}, the condition chosen in the "
-    "filter row. The calibration also reads the white tile with the UV light, so keep the"
-    " white tile clean and uncovered.\n\nThis has been tried on one real table so far, and "
-    "some rows had to be read again. Every"
-    " command it sends to the table and to the i1Pro 2 was recorded from i1Profiler on a "
-    "volunteer's table, and ChromIQ keeps every reading of both passes in this "
-    "measurement's folder so that the first real runs can be checked. A row whose second "
-    "pass does not match its first is offered to you again, as a row or patch by patch.",
+    "M1 and M2 by a dual scan (beta)",
+    "The dual scan is switched on (Preferences > Beta), so the table reads "
+    "every row twice, as i1Profiler does: first forward with the lamp, then "
+    "straight back over the same row with the UV light. ChromIQ works out M1 "
+    "and M2 from the two passes and keeps M0 as well. Build Profile starts at "
+    "{chosen}, the condition chosen in the filter row. The calibration also "
+    "reads the white tile with the UV light, so keep the white tile clean and "
+    "uncovered.\n\n"
+    "One table owner has read a whole chart of 528 patches this way. Every "
+    "command ChromIQ sends to the table and to the i1Pro 2 was recorded "
+    "while i1Profiler was working with a volunteer's table, and ChromIQ "
+    "keeps every reading of "
+    "both passes in this measurement's folder so that it can be checked. A "
+    "row whose second pass does not match its first is offered to you again, "
+    "as a row or patch by patch.",
     approved=False)
 
 M_I1IO_DRIVE_DUAL_SPOT = _m(
     "M-I1IO-DRIVE-DUAL-SPOT",
-    "M1 and M2, patch by patch (beta, a first try)",
-    "The dual scan is switched on (Preferences > Beta), so the i1Pro 2 reads every patch "
-    "twice on the same spot, as i1Profiler does: once with its lamp and once with its UV "
-    "light. The table moves exactly as in any measurement patch by patch. ChromIQ works "
-    "out M1 and M2 and keeps M0 as well. Build Profile starts at {chosen}, the condition "
-    "chosen in the filter row. The calibration also reads the white tile with the UV "
-    "light.\n\nThis has not been tried on a real table yet. A patch whose reading with the "
-    "UV light does not succeed is read again, both readings together.",
+    "M1 and M2, patch by patch (beta)",
+    "The dual scan is switched on (Preferences > Beta), so the i1Pro 2 reads "
+    "every patch twice on the same spot, as i1Profiler does: once with its "
+    "lamp and once with its UV light. The table moves exactly as in any "
+    "measurement patch by patch. ChromIQ works out M1 and M2 and keeps M0 as "
+    "well. Build Profile starts at {chosen}, the condition chosen in the "
+    "filter row. The calibration also reads the white tile with the UV light.\n\n"
+    "One table owner has read a whole chart of 638 patches this way, in about "
+    "34 minutes. A patch whose reading with the UV light does not succeed is "
+    "read again, both readings together.",
     approved=False)
 
 #: START of a chart whose patches are too short for a dual row (the chart layout "Compact"), rows
@@ -18513,10 +18649,11 @@ M_I1IO_DRIVE_STORED_WHITE_REFUSED = _m(
 M_I1IO_DRIVE_FIRST_I1PRO = _m(
     "M-I1IO-DRIVE-FIRST-I1PRO",
     "Your i1Pro of the first generation is ready",
-    "The instrument in the arm is an i1Pro of the first generation (Rev A to D). "
-    "ChromIQ has measured with it by hand for a long time, but nobody has tried "
-    "it in the arm of a real i1iO table with ChromIQ yet, and you may be the "
-    "first. Please watch the first rows, and stop if anything looks odd.\n\n"
+    "The instrument in the arm is an i1Pro of the first generation (Rev A to "
+    "D). One of them has read a whole chart in the arm of a real i1iO 2, and "
+    "its values agreed well with those of an i1Pro 2. That is still very "
+    "little experience, so please watch the first rows, and stop the "
+    "measurement if anything looks odd.\n\n"
     "{rows}\n\n"
     "The readings are M0. M1 and M2 need an i1Pro 2.\n\n"
     "If something goes wrong, please send us the app log. Thank you for "
@@ -20127,14 +20264,16 @@ M_I1IO_DRIVE_AIM_CORNER = _m(
 M_I1IO_DRIVE_AIM_BUTTON_CORNER = _m(
     "M-I1IO-DRIVE-AIM-BUTTON-CORNER",
     "You can also use the button on the instrument",
-    "Instead of pressing Aimed here, you can press the button on the i1Pro 2 itself, once, "
-    "while the cross hairs sit on {corner} of patch {patch}. ChromIQ then takes that press as "
-    "Aimed for this point, so your hand can stay on the arm.\n\n"
-    "The button never starts a move. Before the arm moves again, ChromIQ tells you on screen to "
-    "take your hands away from the table.\n\n"
-    "i1Profiler uses the button the same way on the table. ChromIQ's own way of listening for "
-    "the press has been tried on one real table so far. If nothing happens when you press it, "
-    "simply press Aimed here: nothing is lost.",
+    "Instead of pressing Aimed here, you can press the button on the i1Pro 2 "
+    "itself, once, while the cross hairs sit on {corner} of patch {patch}. "
+    "ChromIQ then takes that press as Aimed for this point, so your hand can "
+    "stay on the arm.\n\n"
+    "The button never starts a move. Before the arm moves again, ChromIQ "
+    "tells you on screen to take your hands away from the table.\n\n"
+    "i1Profiler uses the button the same way on the table. ChromIQ's own way "
+    "of listening for the press works on the one real table where it has been "
+    "used. If nothing happens when you press it, simply press Aimed here: "
+    "nothing is lost.",
     approved=False)
 
 #: the refused aims fit the corner patches' CENTRES, while the corners were chosen
@@ -20384,8 +20523,8 @@ M_VERIFY_MODE_INFO = _m(
     "comparison when the print is measured in the same mode as the readings the profile was "
     "built from. So when you open a verification, the Measure tab starts on the profile's mode: "
     "{where_set}. You can still choose another mode, for example to see how "
-    "this paper reads in it. ChromIQ then asks you once whether you mean it, and nothing is "
-    "measured until you press Start.\n\n"
+    "this paper reads in it. ChromIQ then asks you once whether you mean it, "
+    "and nothing is measured until you press START MEASUREMENT.\n\n"
     "In Guided mode, the measurement mode cannot be chosen: the readings it saves as the "
     "measurement are always taken in “{m0}”. To measure in M1 or M2, switch to MANUAL mode at the "
     "top and choose the mode under “{filter_setting}”.\n\n"
@@ -20517,6 +20656,8 @@ PIECE_MESSAGES.update({m.id: t for m, t in (
     (M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD, M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD_PIECE))})
 
 CATALOGUE = {m.id: m for m in (
+    M_TOO_BRIGHT, M_BUILD_TOO_BRIGHT, M_BUILD_TOO_BRIGHT_CAL,
+    M_TOO_BRIGHT_VERIFICATION,
     *VERIFY_MODE_MESSAGES,
     M_SCAN_TCA_HINT,
     *SCAN_LONG_BUILD_MESSAGES,

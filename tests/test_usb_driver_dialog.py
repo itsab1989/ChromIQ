@@ -1614,7 +1614,7 @@ def test_the_whole_window_is_one_language_or_the_other(in_language):
     msg, _btn = sd.usb_installer_text([], wdi_available=True)
     assert "No instrument detected" not in msg
     assert "Make sure your instrument is plugged in" not in msg
-    assert "Kein Instrument gefunden" in msg
+    assert "Kein Messgerät gefunden" in msg
 
     listed, _btn = sd.usb_installer_text([dev(I1PRO, False)], wdi_available=True)
     assert "Connected instrument" not in listed

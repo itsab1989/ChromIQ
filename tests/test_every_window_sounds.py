@@ -47,6 +47,8 @@ EXPECTED_CUE = {
     "_show_requested_calibration_failed":     "INSTRUMENT_ERROR",
     # 4.3.45: the -F choice refused, like "Instrument Mode Rejected".
     "_filter_refused_window":                 "INSTRUMENT_ERROR",
+    # 4.3.131: the calibration was probably taken off the white tile.
+    "_too_bright_window":                     "INSTRUMENT_ERROR",
 }
 
 

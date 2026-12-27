@@ -489,8 +489,9 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
             "have to be measured in i1Profiler 3.8.6, the last version that "
             "works with the i1iO 2"))
     elif inst != "i1":
-        # "p3" is the i1Pro 3 Plus: its i1Profiler row holds 440 to 460 mm,
-        # twice a ChromIQ strip on A4 or A3 [measured on A2, test P].
+        # "p3" is the i1Pro 3 Plus: its i1Profiler row holds 440 to 460 mm
+        # [measured on A2, test P], other than ChromIQ's strips: 220 mm until
+        # 4.3.130, since then up to 475 mm, as long as the sheet allows.
         from workflow.layout_engine.chart import friendly_instrument
         name = "i1Pro 3 Plus" if inst == "p3" else friendly_instrument(inst)
         from workflow.isis.support import device_name, is_isis_code
@@ -1075,15 +1076,17 @@ TRIED_NOTE = (
     "With a real instrument, two printed A4 sheets have been compared so far, "
     "each with 22 strips of 30 patches, read by hand with one i1Pro 2. "
     "i1Profiler put all 660 patches of each sheet in the right place, and its "
-    "readings agreed closely with ChromIQ's. An i1Pro 3 has not been tried "
-    "yet. Please check the result before you rely on it.")
+    "readings agreed closely with ChromIQ's, in M0 and also in M1 and M2 "
+    "(with ChromIQ's dual scan): the typical difference was 0.1 to 0.3 ΔE00. "
+    "An i1Pro 3 has not been tried yet. Please check the result before you "
+    "rely on it.")
 
 #: The rule for spacers (both notes and the tooltip).
 SPACERS_RULE = (
-    "Spacers between the patches are fine as long as they are at most 1 mm "
-    "wide. i1Profiler does not draw them in its own chart, but that does no "
-    "harm: only the number of patches in a row and their order have to match "
-    "your sheet.")
+    "Spacers, the narrow bars between two patches, are fine as long as they "
+    "are at most 1 mm wide. i1Profiler does not draw them in its own chart, "
+    "but that does no harm: only the number of patches in a row and their "
+    "order have to match your sheet.")
 
 #: How far that rule has been tried (the note of a chart with spacers, and
 #: the tooltip).

@@ -96,7 +96,7 @@ def test_the_n_channel_tooltip_is_honest():
     data = yaml.safe_load(open("data/parameters.yaml", encoding="utf-8"))["parameters"]
     n = next(p for p in data["printtarg"] if p["flag"] == "-N")
     body = n["tooltip_body"]
-    assert "EVERY INK IS WRITTEN TO THE FILE EITHER WAY" in body
+    assert "Every ink is written to the file either way" in body
     assert "only supports up to" not in body
     assert n["expert_only"] is False, "decision 8: surface it"
     assert n["default"] is False, "decision 8: never decide it for the user"

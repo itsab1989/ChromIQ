@@ -31,6 +31,7 @@ identifiers.
 | Unexpected Colour Response | Both | Patch reading looks off |
 | Strip may be misaligned | Strip reading | Strip read failed |
 | Strip read interrupted | Strip reading | Strip read failed |
+| These readings are too bright for paper | Both | Instrument error |
 | Patches still unread | Both | Strip read failed |
 | Averaging failed | Both | Strip read failed |
 | Some patches are still not read | Both | Instrument error |
@@ -88,6 +89,15 @@ session (M-INSTRUMENT-NO-ANSWER, issue #226, Keep Waiting or Stop) plays
 **Instrument error**: the user has to act on the instrument. The guided
 restart of the i1Pro 2 dual scan (M-DUAL-RESTART) is the Strip Read Failed
 window with other buttons and keeps its sound, Strip read failed.
+
+### 1a4. Readings brighter than paper can be (4.3.131)
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* The question
+raised while measuring when the bare paper reads brighter than paper can be
+(M-TOO-BRIGHT, unified measurement management §3d) plays **Instrument
+error**: the likely cause is the calibration, so the user has to act on the
+instrument. The question before a profile is built and the note after a
+verification are not measuring windows and play nothing.
 
 ### 1b. The instrument refused the filter choice (4.3.45)
 

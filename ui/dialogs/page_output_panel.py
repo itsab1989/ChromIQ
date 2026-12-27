@@ -1132,81 +1132,62 @@ def _length_in_note() -> str:
 
 def units_help() -> str:
     """The (i) of "Units:" (Beta on)."""
-    return "\n\n".join((
-        tr("Choose the unit you want to work in. It applies to every length "
-           "in this panel: the custom page size, the margins, the patch size, "
-           "the gaps and every other size below. ChromIQ remembers your "
-           "choice for next time. It is your own preference: it is not saved "
-           "with a chart, a preset or a profile project, so a chart is the "
-           "same whichever unit you look at it in."),
-        tr("Millimetres and inches only change what you see. ChromIQ keeps "
-           "every length in millimetres, as it always has: if you type 0.25 "
-           "inches it stores 6.35 mm and shows 0.25 again, and switching "
-           "between the two never changes a value you have not typed."),
-        tr("Pixels is for the custom page size only, for example the exact "
-           "frame a film recorder takes. With pixels chosen, the page is the "
-           "number of pixels you type, and all the other fields show "
-           "millimetres."),
-        tr("The unit you see is the one that is kept when you change the "
-           "resolution. With pixels chosen, the pixel count stays and the "
-           "page becomes larger or smaller on paper. With millimetres or "
-           "inches chosen, the size on paper stays and the pixel count "
-           "follows the resolution. Switching to pixels rounds the page to "
-           "whole pixels. If you switch back without typing anything, you "
-           "get exactly the size you had before, so just looking never "
-           "changes your page."),
-        tr("When you open a chart whose page size was typed in pixels, the "
-           "Units show Pixels for that chart, and for a page typed in inches "
-           "they show Inches. So if you change the resolution afterwards, the "
-           "page keeps exactly what it was made of. Your own choice is not "
-           "changed by this: the next chart without such a page is shown in "
-           "the unit you chose."),
-        tr("This is a beta option (Preferences, Beta tab).")))
+    return tr("The unit for every length in this panel: page size, margins, "
+           "patch size, gaps and all the others.\n\n"
+           "• **Millimetres** or **inches:** they only change what you see. "
+           "ChromIQ always keeps lengths in millimetres. If you type 0.25 "
+           "inches, it keeps 6.35 mm and shows 0.25 again.\n"
+           "• **Pixels:** for the custom page size only, for example to match "
+           "the exact frame of a film recorder. All other fields then show "
+           "millimetres.\n\n"
+           "**If unsure:** choose the unit you measure with at home. The "
+           "chart is the same either way.\n\n"
+           "**If you change the resolution:** a page typed in pixels keeps "
+           "its pixels, and becomes larger or smaller on paper. A page typed "
+           "in millimetres or inches keeps its size on paper.\n\n"
+           "**What is remembered:** ChromIQ keeps your choice for next time, "
+           "but does not save it with a chart, a preset or a project. If you "
+           "open a chart whose page was typed in pixels or inches, that chart "
+           "is shown in its own unit. The next one is shown in yours again.\n\n"
+           "This is a beta option (Preferences > Beta).")
 
 
 def custom_size_help_units() -> str:
     """The (i) beside the custom size with the Units choice (Beta on)."""
-    return "\n\n".join((
-        tr("Type the width and height of your page in the unit chosen under "
-           "Units, just above: millimetres, inches, or an exact number of "
-           "pixels. The line under the fields shows the same page in the "
-           "other units and how many pixels it will have, so you can check "
-           "it."),
-        tr("Each side can be from 1 mm to 2000 mm, whichever unit you type "
-           "it in, and the millimetre and inch fields go no further. The "
-           "pixel fields take any count, whether you type it before or after "
-           "the resolution, and keep it exactly as you typed it: if it would "
-           "make a side longer "
-           "than 2000 mm (or shorter than 1 mm) at the resolution you have "
-           "set, the line under the paper size says so in red and names the "
-           "resolutions that fit, and Generate makes no chart until the "
-           "resolution or the size fits."),
-        tr("The resolution is taken when you press Return or leave its box, "
-           "not while you are still typing, so typing 2032 never passes "
-           "through 203 on the way."),
-        tr("The unit you see is the one that is kept when you change the "
-           "resolution. With pixels chosen, the pixel count stays and the "
-           "page becomes larger or smaller on paper. With millimetres or "
-           "inches chosen, the size on paper stays and the pixel count "
-           "follows the resolution. Switching to pixels rounds the page to "
-           "whole pixels. If you switch back without typing anything, you "
-           "get exactly the size you had before, so just looking never "
-           "changes your page."),
-        tr("This is a beta option (Preferences, Beta tab).")))
+    return tr("Type the width and height of your page, in the unit you chose "
+           "under “Units” just above: millimetres, inches or pixels. The line "
+           "under the fields shows the same page in the other units, so that "
+           "you can check it.\n\n"
+           "**Limits:** each side can be from 1 mm to 2000 mm long. In pixels "
+           "you can type any number. If that makes a side too long or too "
+           "short at your resolution, the line under the paper size says so "
+           "in red and names the resolutions that fit. Until then, Generate "
+           "makes no chart.\n\n"
+           "**If you change the resolution:** a page typed in pixels keeps "
+           "its pixels, and becomes larger or smaller on paper. A page typed "
+           "in millimetres or inches keeps its size on paper, and the number "
+           "of pixels changes.\n\n"
+           "**If you only switch the unit:** nothing about your page changes. "
+           "Pixels are always whole, so the page is rounded to whole pixels "
+           "while you look at it in pixels. If you switch back without typing "
+           "anything, you have exactly the size from before.\n\n"
+           "The new resolution is used when you press Return or leave its "
+           "field, not while you are still typing.\n\n"
+           "This is a beta option (Preferences > Beta).")
 
 
 def res_unit_help() -> str:
     """The (i) of Output > "Resolution unit:" (Beta on)."""
-    return "\n\n".join((
-        tr("Every chart image carries its resolution, so that a program "
-           "opening it knows how large to print it. The size on paper is the "
-           "same either way; only the unit written into the file differs."),
-        tr("Pixels per centimetre (the default) is what ArgyllCMS writes, and "
-           "what ChromIQ has always written."),
-        tr("Pixels per inch writes the resolution exactly as you set it, as a "
-           "whole number per inch: a chart made at 2731 dpi reads back as "
-           "exactly 2731 pixels per inch. Choose it when the program or "
-           "machine that takes the file reads the resolution from it and "
-           "expects pixels per inch, for example a film recorder, which "
-           "would otherwise scale the picture."),
-        tr("This is a beta option (Preferences, Beta tab).")))
+    return tr("Every picture file of a chart says how many pixels make up one "
+           "centimetre or one inch, so that other programs print it at the "
+           "right size. This option chooses which of the two is written. The "
+           "size on paper is the same either way.\n\n"
+           "• **Pixels per centimetre:** what ArgyllCMS writes and what "
+           "ChromIQ has always written. This is the default.\n"
+           "• **Pixels per inch:** your resolution exactly as you set it, as "
+           "a whole number. A chart made at 2731 dpi then says exactly 2731.\n\n"
+           "**If unsure:** keep pixels per centimetre.\n\n"
+           "**When to change it:** if the machine or program that takes the "
+           "file expects pixels per inch, as a film recorder may. It could "
+           "otherwise print the picture at a wrong size.\n\n"
+           "This is a beta option (Preferences > Beta).")

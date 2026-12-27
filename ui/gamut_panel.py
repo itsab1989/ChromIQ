@@ -664,21 +664,25 @@ class GamutPanel(QWidget):
         intent_row.addWidget(self._intent_combo, stretch=1)
         intent_row.addWidget(TooltipButton(
             tr("Rendering Intent"),
-            tr("Selects which ICC rendering table iccgamut uses to compute the gamut boundary.\n\n"
-            "• Absolute colorimetric (default) — shows the true colorimetric gamut of the\n"
-            "  device including its media white point. Best for comparing one profile against\n"
-            "  another or against a reference colour space such as sRGB or AdobeRGB.\n\n"
-            "• Relative colorimetric — normalises to the media white before computing the gamut.\n"
-            "  Shows how much of the colour space the device covers relative to white, which\n"
-            "  reflects how colours are reproduced in a standard print workflow.\n\n"
-            "• Perceptual — uses the perceptual rendering table. The gamut may appear smaller or\n"
-            "  differently shaped because this table compresses or re-maps colours to avoid hard\n"
-            "  clipping at the gamut boundary.\n\n"
-            "• Saturation — uses the saturation rendering table, which prioritises vivid colours\n"
-            "  over colorimetric accuracy.\n\n"
-            "For most ICC profile analysis, use Absolute colorimetric."),
+            tr("The gamut is the range of colours a printer or screen can "
+               "show. A profile can hold a separate table for each rendering "
+               "intent (a way of handling colours the printer cannot print), "
+               "and this chooses which one the 3D shape is made from.\n\n"
+               "**If unsure:** use Absolute colorimetric. You cannot break "
+               "anything here: only the picture changes, never the profile.\n\n"
+               "• **Absolute colorimetric (default):** the real colours, "
+               "paper white included. Best for comparing one profile with "
+               "another, or with sRGB or AdobeRGB.\n\n"
+               "• **Relative colorimetric:** as if the paper were pure "
+               "white. This is how colours look on your print once your eyes "
+               "are used to the paper.\n\n"
+               "• **Perceptual** and **Saturation:** made from the tables "
+               "for these intents. With “Forward” they normally look the "
+               "same as Relative colorimetric. To see the difference, choose "
+               "“Backward” under Mapping, with a profile that was built with "
+               "a gamut source."),
             opts_grp,
-            min_width=520,
+            min_width=480,
         ))
         og.addLayout(intent_row)
 
@@ -694,16 +698,20 @@ class GamutPanel(QWidget):
         pcs_row.addWidget(self._pcs_combo, stretch=1)
         pcs_row.addWidget(TooltipButton(
             tr("Profile Connection Space"),
-            tr("Controls which colour space the gamut volume is computed and displayed in.\n\n"
-            "• Lab (default) — CIELAB D50, the standard ICC profile connection space. The three\n"
-            "  axes represent L* (lightness, 0–100), a* (green↔red), and b* (blue↔yellow).\n"
-            "  Easy to interpret and the correct choice for comparing ICC profiles.\n\n"
-            "• CIECAM02 Jab — uses a modern perceptual appearance model that accounts for\n"
-            "  chromatic adaptation and luminance-level effects. More perceptually uniform across\n"
-            "  lightness levels, but harder to interpret directly and slower to compute.\n\n"
-            "For everyday profile analysis, Lab is the right choice."),
+            tr("How the colours are arranged in the 3D picture. (The "
+               "technical name is Profile Connection Space.)\n\n"
+               "**If unsure:** use Lab, the usual way. Only the picture "
+               "changes, never the profile.\n\n"
+               "• **Lab (default):** one direction for light and dark (L*), "
+               "one from green to red (a*), one from blue to yellow (b*). "
+               "Easy to read.\n\n"
+               "• **CIECAM02 Jab:** newer. Distances match what the eye sees "
+               "more closely, but the numbers are harder to read.\n\n"
+               "If you compare the size (volume) of two profiles, use the "
+               "same choice for both. Otherwise the numbers cannot be "
+               "compared."),
             opts_grp,
-            min_width=500,
+            min_width=480,
         ))
         og.addLayout(pcs_row)
 
@@ -722,15 +730,18 @@ class GamutPanel(QWidget):
         sres_row.addStretch()
         sres_row.addWidget(TooltipButton(
             tr("Surface Resolution"),
-            tr("Controls how densely iccgamut samples the gamut surface (range 1–50).\n\n"
-            "A higher value produces a finer mesh — the 3D shape looks smoother and more\n"
-            "accurate, but takes longer to compute.\n\n"
-            "   5–10   fast, coarse — good for quick checks\n"
-            "  15–25   balanced, suitable for most work  (default: 20)\n"
-            "  30–50   very fine and detailed — slow\n\n"
-            "If the gamut surface appears jagged or has visible holes, increase this value."),
+            tr("How finely the surface of the 3D shape is drawn. The number "
+               "is roughly the size of the pieces it is made of, as a colour "
+               "difference (ΔE), so **a smaller number gives a finer shape.**\n\n"
+               "**If unsure:** 10 is a good place to start, says ArgyllCMS.\n\n"
+               "• **5 or less:** finer and smoother, but slower, and the "
+               "picture turns more heavily. With 1 it can take many minutes.\n"
+               "• **20 and more:** quick and coarse.\n\n"
+               "If the shape looks jagged, make the number smaller. The "
+               "volume shown for the profile hardly changes with it, and the "
+               "profile itself never does."),
             opts_grp,
-            min_width=460,
+            min_width=480,
         ))
         og.addLayout(sres_row)
 
@@ -746,17 +757,18 @@ class GamutPanel(QWidget):
         func_row.addWidget(self._function_combo, stretch=1)
         func_row.addWidget(TooltipButton(
             tr("Mapping Direction"),
-            tr("Controls which direction iccgamut traverses the ICC profile tables.\n\n"
-            "• Forward — output gamut (default): maps device values (e.g. RGB ink percentages)\n"
-            "  through the profile to Lab and builds the gamut from the resulting Lab points.\n"
-            "  This shows every Lab colour the device can physically reproduce.\n\n"
-            "• Backward — input gamut: maps Lab values back through the profile to device values.\n"
-            "  Shows which Lab colours can be addressed by the profile's lookup tables — this\n"
-            "  can differ from the forward gamut due to LUT quantisation or non-invertibility.\n\n"
-            "Use Forward for almost all profiling work. Backward is mainly useful for diagnosing\n"
-            "profile inversion quality or gamut mapping behaviour."),
+            tr("A profile holds tables for two directions, and this chooses which "
+               "one the 3D shape is made from.\n\n"
+               "• **Forward (default):** from the printer to colours. It shows "
+               "which colours your printer can really make.\n\n"
+               "• **Backward:** from colours to the printer. It shows which "
+               "colours the tables for printing expect. If this shape differs "
+               "clearly from the forward one, the two directions of the profile "
+               "do not match well.\n\n"
+               "**If unsure:** use Forward. Backward is mainly for looking for "
+               "faults in a profile."),
             opts_grp,
-            min_width=520,
+            min_width=480,
         ))
         og.addLayout(func_row)
 
@@ -769,44 +781,49 @@ class GamutPanel(QWidget):
         _cb_rows = [
             (self._axes_cb, TooltipButton(
                 tr("Lab Axes & Reference Points"),
-                tr("Draws the CIELAB coordinate axes and two reference points inside the 3D viewer.\n\n"
-                "The axes show the direction of each colour dimension:\n"
-                "  • L* axis (vertical) — lightness, from black at the bottom to white at the top\n"
-                "  • a* axis — green (−a*) toward red/magenta (+a*)\n"
-                "  • b* axis — blue/violet (−b*) toward yellow/amber (+b*)\n\n"
-                "Two small spheres mark the white point (lightest reproducible colour) and the\n"
-                "black point (darkest reproducible colour) of the profile.\n\n"
-                "Keeping this enabled makes it much easier to read and orient the 3D gamut model."),
+                tr("Draws the three axes of the colour space and two small marks into "
+                   "the 3D picture.\n\n"
+                   "• L*, upright: from black at the bottom to white at the top.\n"
+                   "• a*: from green to red.\n"
+                   "• b*: from blue to yellow.\n\n"
+                   "The two marks show the paper white and the deepest black of the "
+                   "profile.\n\n"
+                   "**If unsure:** leave it on."),
                 opts_grp,
-                min_width=460,
+                min_width=480,
             )),
             (self._cusps_cb, TooltipButton(
                 tr("Mark Cusp Points"),
-                tr("Marks the primary and secondary colour cusp points on the gamut surface\n"
-                "(iccgamut -k flag).\n\n"
-                "Cusps are the most saturated colours in each of the six main hue directions:\n"
-                "red, yellow, green, cyan, blue, and magenta. On a printer profile these represent\n"
-                "the extremes of what the ink set can achieve.\n\n"
-                "**Marking them helps you:**\n"
-                "  • See at a glance how far the gamut extends in each hue direction\n"
-                "  • Compare the saturation envelope of one profile against another\n"
-                "  • Spot compression or irregularities in specific hue regions"),
+                tr("Marks the six most vivid colours of the printer on the "
+                   "3D shape: red, yellow, green, cyan, blue and magenta. "
+                   "These points are called cusps, and they stick out "
+                   "furthest from the grey middle.\n\n"
+                   "**If unsure:** leave it off. Switch it on to see at a "
+                   "glance how far the printer reaches in each direction, or "
+                   "to compare two profiles. Only the picture changes.\n\n"
+                   "If they cannot be found for a profile, no marks appear."),
                 opts_grp,
-                min_width=460,
+                min_width=480,
             )),
             (self._edges_cb, TooltipButton(
                 tr("Show Edge Plot"),
-                tr("Overlays the triangle edges of the gamut mesh on the 3D model\n"
-                "(iccgamut -e flag).\n\n"
-                "Instead of only showing the solid shaded surface, this draws lines along every\n"
-                "triangle edge, giving a wireframe-like appearance that can reveal:\n"
-                "  • The resolution and density of the underlying mesh\n"
-                "  • Sharp corners or unusual topology in the gamut shape\n"
-                "  • Areas where the boundary has been smoothed or interpolated\n\n"
-                "Most useful at higher surface resolution values where the mesh structure\n"
-                "is meaningful."),
+                tr("Draws black lines on the 3D shape: the paths the colours "
+                   "take when one ink or colour channel goes from nothing to "
+                   "full, while each of the others stays at nothing or at "
+                   "full (iccgamut -e).\n\n"
+                   "**If unsure:** leave it off. Switch it on to see where "
+                   "the corners of the shape are, or to compare two "
+                   "profiles. Only the picture changes, never the profile.\n\n"
+                   "For an RGB profile these are the 12 edges of the shape, "
+                   "for example from black to red or from yellow to white. "
+                   "They show where the corners of the gamut are and how "
+                   "straight or bent the way between them is. With CMYK "
+                   "there are more lines, and some of them run inside the "
+                   "shape, where the surface hides them.\n\n"
+                   "The volume does not change. A smaller surface resolution "
+                   "number makes the lines smoother."),
                 opts_grp,
-                min_width=460,
+                min_width=480,
             )),
         ]
         for cb, tip in _cb_rows:

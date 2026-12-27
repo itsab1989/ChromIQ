@@ -563,7 +563,11 @@ def _roomiest(key, chart, kw, per_page):
     if usual.ruler_mm:
         # a strip no longer than the instrument's ruler, where the file's
         # number of patches allows it at a readable size
-        on_ruler = usual.ruler_mm / chart.steps - usual.pspa
+        # (the i1Pro 3 Plus's whole ruler, not the 475 mm of 4.3.131: these
+        # pages are drawn again for a file whose sheet may be printed already)
+        ruler = (instruments.P3_XL_RULER_MM if key == "p3"
+                 else usual.ruler_mm)
+        on_ruler = ruler / chart.steps - usual.pspa
         if on_ruler >= 6.0:
             cap_h = min(cap_h, on_ruler)
     base = replace(

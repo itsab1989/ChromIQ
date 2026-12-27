@@ -165,10 +165,10 @@ def test_the_newcomer_advice_comes_early_in_the_calibration_help():
     paras = body.split("\n\n")
     assert paras[0].startswith("Calibration is an optional extra")
     assert paras[1].startswith("New to this")
-    assert "turn calibration mode off in Preferences" in paras[1]
+    assert "switch “Enable calibration options” off in Preferences" in paras[1]
     assert "read on" in paras[1]
     # said once, not again at the end
-    assert body.count("calibration mode off") == 1
+    assert body.count("Enable calibration options") == 1
     assert paras[-1].startswith("In short:")
     assert "—" not in body
 
@@ -178,10 +178,12 @@ def test_the_calibration_help_is_german_by_hand_and_du():
     de = json.loads((ROOT / "data/i18n/de.json").read_text(encoding="utf-8"))
     g = de[body]
     paras = g.split("\n\n")
-    assert paras[1].startswith("Neu hier")
-    assert "Schalte den Kalibrierungsmodus" in paras[1]
+    # reworded in 4.3.131; it names the Preferences box as the app shows it
+    box = de["Enable calibration options"]
+    assert paras[1].startswith("Das ist neu für dich")
+    assert f"Schalte „{box}“ in den Einstellungen aus" in paras[1]
     assert "lies weiter" in paras[1]
-    assert g.count("Kalibrierungsmodus") == 1
+    assert g.count(box) == 1
     assert " Sie " not in g and "—" not in g
     for code in ("es", "fr", "nl", "zh_CN"):
         cat = json.loads((ROOT / f"data/i18n/{code}.json").read_text(
