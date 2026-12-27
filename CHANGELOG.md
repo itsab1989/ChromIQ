@@ -1,5 +1,23 @@
 # Changelog
 
+## v4.3.132
+
+**The everyday help has been checked and rewritten too: Getting started, the five tabs, the Tools, the reports and the file guide, in all 14 languages. In Create Chart, a run you made in GUIDED now comes back the way you left it.**
+
+### Changed
+
+- **Help texts:** they now say what to do first, what to choose if you are unsure, and what happens to your files. Facts that were wrong or out of date have been corrected, for example how a chart for a profile is printed, what the keys do while you measure, and which files you can safely delete.
+- **Suppress left clip border:** the advice was the wrong way round. If you are unsure, leave the border free: then the chart also fits a holder or a ruler board with a clip.
+- **Translations:** about 240 names of buttons, lists and columns were corrected in 13 languages. The rendering intent, for example, now has one name per language.
+
+### Fixed
+
+- **Create Chart:** when you returned to a run made in GUIDED, a red line could ask you to press "Generate Chart" although you had not changed anything, and MANUAL could show the layout of another instrument. Now MANUAL shows the layout of the run's own chart. Values you typed yourself are kept.
+  - Some runs saved with an earlier version still show the red line until you generate their chart again.
+- **Create Chart:** with a chart made in GUIDED, the red line now also appears when you change the pages or the paper there, and it goes away when you set them back.
+- **Verify against reference:** the explanation of the result was always in English. It now appears in your language.
+- **Calibration:** when you switched to the calibration, the log called its chart a profiling chart.
+
 ## v4.3.131
 
 **The help for the options of ArgyllCMS, the calibration, the layout engine and the chart-reading engine has been checked and rewritten in plain words, in all 14 languages. Large sheets for the i1Pro and i1Pro 3 Plus now leave room for the strip letters.**
