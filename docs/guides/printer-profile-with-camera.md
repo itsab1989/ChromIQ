@@ -93,8 +93,9 @@ the photo itself.
    real patches, measured with the rest; the
    [camera guide, part B](camera-profiles.md#b-make-the-chart-with-the-frame-and-the-centre-cross)
    says more about them.
-2. Tab **2. Print Chart**: print it with **colour management off**, on the
-   paper and with the inks you want to profile, as for any profiling chart.
+2. Tab **2. Print Chart**: print it **without a profile**, on the paper
+   and with the inks you want to profile, as for any profiling chart. In a Windows print
+   dialog, switch the printer's own colour adjustment off.
 3. Tab **3. Measure**: **measure it with your spectrophotometer.** This run
    now holds the chart and its measurement (here **Run 1**).
 
@@ -186,8 +187,8 @@ install, so there is no Install button here.
    **Run 2**). Then, in **1. Create Chart**, make the chart you want to
    measure with the camera, with the same frame and centre cross, for
    example one with more patches for the final profile.
-2. Print it **on the same printer, paper and inks**, with colour management
-   off.
+2. Print it **on the same printer, paper and inks**, again without a
+   profile.
 3. Photograph it exactly as in part C, with your written-down setup (and a
    white sheet photo after it, if you use one).
 
@@ -268,8 +269,8 @@ chart still measured, unless a line says otherwise.
 - **"This chart does not show your printer's strongest colours"**: the
   reference chart is a verification chart, was printed through a profile, has
   no list of the colour values it was printed with, or has no patch at full
-  ink. Use a profiling chart made in ChromIQ for this printer, printed with
-  colour management off.
+  ink. Use a profiling chart made in ChromIQ for this printer, printed
+  without a profile.
 - **"{n} patches is a small reference"** (fewer than 100 patches) or the
   line **"Camera reference: {n} patches"** (100 to 199): fewer than 200
   patches is less accurate; 200 to 500 is the sweet spot.

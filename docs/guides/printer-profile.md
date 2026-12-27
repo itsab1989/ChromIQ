@@ -455,8 +455,9 @@ your first profile stays as it is.
 
 **An example.** You have a good profile and want to know whether three pages are
 better than one. Choose **New run**, set three pages, generate, print, measure and
-build. Now you have two profiles for the same paper and can compare them in Check &
-Refine. Nothing of run 1 has changed.
+build. Now you have two profiles for the same paper. To compare them, print and measure one
+more chart, without a profile and different from both, and check both profiles against
+it with **Tools ▸ Verify a profile (independent check)**. Nothing of run 1 has changed.
 
 ## Is it still right? Verification
 
