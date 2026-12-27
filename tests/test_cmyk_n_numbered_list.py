@@ -68,7 +68,7 @@ def test_it_refuses_rather_than_guesses(qapp, bad, why):
 def test_every_translation_keeps_the_list_shape(qapp, path):
     """If this fails, that language's card silently falls back to flat prose.
 
-    Keep the ASCII markers `1)`…`6)` and the three `  • ` sub-points when
+    Keep the ASCII markers `1)`…`6)` and the two `  • ` sub-points when
     translating this string — the numbers are structure, not wording.
     """
     body = _body()
@@ -78,8 +78,8 @@ def test_every_translation_keeps_the_list_shape(qapp, path):
     marks = re.findall(r"^\s*(\d+)\)", val, re.M)
     assert marks == ["1", "2", "3", "4", "5", "6"], (
         f"{path.stem}: markers are {marks}, so the card loses its numbered list")
-    assert val.count("  • ") == 3, (
-        f"{path.stem}: {val.count('  • ')} sub-points, expected 3")
+    assert val.count("  • ") == body.count("  • ") == 2, (
+        f"{path.stem}: {val.count('  • ')} sub-points, expected 2")
 
 
 # ---------------------------------------------------------------------------
