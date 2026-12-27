@@ -34,7 +34,7 @@ parameters:
         • Druck Grau (-d0): ein einziger Graukanal.
         • Video Grau und Video RGB (-d1, -d3): Bildschirme und Projektoren, keine Drucker.
 
-        **Die längeren Tintenlisten** sind für einen Drucker oder ein RIP, bei dem du jede zusätzliche Tinte selbst ansteuern kannst, etwa Orange, Grün oder Light Cyan. ArgyllCMS kann solche Charts erstellen und messen, Druckerprofile erstellt es aber nur für RGB, CMY und CMYK. Für mehr als vier Tinten brauchst du außerdem „ChromIQ-Profil-Engine (Beta)“ unter Einstellungen > Beta.
+        **Die längeren Tintenlisten** sind für einen Drucker oder ein RIP, bei dem du jede zusätzliche Tinte selbst ansteuern kannst, etwa Orange, Grün oder Hellcyan. ArgyllCMS kann solche Charts erstellen und messen, Druckerprofile erstellt es aber nur für RGB, CMY und CMYK. Für mehr als vier Tinten brauchst du außerdem „ChromIQ-Profil-Engine (Beta)“ unter Einstellungen > Beta.
 
         **Was die Zahlen bedeuten:** Bei RGB ist 0/0/0 Schwarz, und volle Werte sind Papierweiß. Bei CMYK, CMY, Druck Grau und den Tintenlisten ist es umgekehrt: 0 ist blankes Papier, und volle Werte sind volle Tinte.
 
@@ -54,15 +54,15 @@ parameters:
         - "Blau"
         - "Violett"
         - "Weiß"
-        - "Light Cyan"
-        - "Light Magenta"
-        - "Light Gelb"
-        - "Light Schwarz"
+        - "Hellcyan"
+        - "Hellmagenta"
+        - "Hellgelb"
+        - "Hellschwarz"
         - "Medium Cyan"
         - "Medium Magenta"
         - "Medium Gelb"
         - "Medium Schwarz"
-        - "Light Light Schwarz"
+        - "Sehr helles Schwarz"
       tooltip_title: "Farbmittel hinzufügen/entfernen (-D)"
       tooltip_body: |
         Fügt dem Satz, den du unter „Gerätetyp“ (-d) gewählt hast, eine Tinte hinzu oder nimmt eine heraus: Eine Tinte, die schon im Satz ist, wird entfernt, eine andere wird hinzugefügt.
@@ -265,14 +265,14 @@ parameters:
     "__targen_distribution__":
       name: "Messfeld-Verteilung"
       labels:
-        - "OFPS — optimierte Fernpunkt-Verteilung (empfohlen)"
-        - "Inkrementeller Fernpunkt (-t) — schneller, weniger gleichmäßig"
-        - "Gleichmäßig zufällig — Geräteraum (-r)"
-        - "Gleichmäßig zufällig — perzeptiver Raum (-R)"
-        - "Quasi-zufällig raumfüllend — Geräteraum (-q)"
-        - "Quasi-zufällig raumfüllend — perzeptiver Raum (-Q)"
-        - "Kubisch-raumzentriertes Gitter — Geräteraum (-i)"
-        - "Kubisch-raumzentriertes Gitter — perzeptiver Raum (-I)"
+        - "OFPS: optimierte Fernpunkt-Verteilung (empfohlen)"
+        - "Inkrementeller Fernpunkt (-t): schneller, weniger gleichmäßig"
+        - "Gleichmäßig zufällig: Geräteraum (-r)"
+        - "Gleichmäßig zufällig: perzeptiver Raum (-R)"
+        - "Quasi-zufällig raumfüllend: Geräteraum (-q)"
+        - "Quasi-zufällig raumfüllend: perzeptiver Raum (-Q)"
+        - "Kubisch-raumzentriertes Gitter: Geräteraum (-i)"
+        - "Kubisch-raumzentriertes Gitter: perzeptiver Raum (-I)"
       tooltip_title: "Messfeld-Verteilung (-t / -r / -R / -q / -Q / -i / -I)"
       tooltip_body: |
         Nach den weißen, schwarzen, grauen und anderen festen Messfeldern füllt ArgyllCMS den Rest des Charts mit Farben aus dem ganzen Bereich. Hier wählst du, wie es sie verteilt. Die festen Messfelder bleiben dieselben.
@@ -378,7 +378,7 @@ parameters:
 
         • **i1Pro 3 Plus:** funktioniert genauso, sieht aber eine größere Fläche und braucht größere Messfelder. Auf eine Seite passen nur etwa ein Fünftel so viele wie beim i1Pro.
 
-        • **ColorMunki / i1Studio / ColorChecker Studio:** misst ebenfalls ganze Streifen. Seine Messfelder sind groß, deshalb passen nur wenige auf eine Seite. Mit einer Messschiene (einer Führung, die das Messgerät auf dem Streifen hält) kannst du etwa doppelt so viele unterbringen, siehe „Double Density“.
+        • **ColorMunki / i1Studio / ColorChecker Studio:** misst ebenfalls ganze Streifen. Seine Messfelder sind groß, deshalb passen nur wenige auf eine Seite. Mit einer Messschiene (einer Führung, die das Messgerät auf dem Streifen hält) kannst du etwa doppelt so viele unterbringen, siehe „Doppelte Dichte“.
 
         • **SpectroScan:** ein Tisch mit Motor, der jedes Messfeld selbst anfährt. Die Messfelder können klein sein, und viele passen auf eine Seite.
 
@@ -387,8 +387,8 @@ parameters:
         Zeigt die Liste weitere Einträge, sind das Beta-Messgeräte, die du unter Einstellungen > Beta eingeschaltet hast.
 
     "-h":
-      name: "Double Density"
-      tooltip_title: "Double Density (-h)"
+      name: "Doppelte Dichte"
+      tooltip_title: "Doppelte Dichte (-h)"
       tooltip_body: |
         Was diese Option tut, hängt von deinem Messgerät ab.
 
