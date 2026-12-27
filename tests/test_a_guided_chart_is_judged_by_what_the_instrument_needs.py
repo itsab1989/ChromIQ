@@ -55,12 +55,18 @@ def test_a_number_a_person_changed_stays_edge_by_edge():
 
 # --------------------------------------------------------------- the real tab
 
+_SET_HERE = ("custom_output_path", "margin_thresholds", "margin_violation_notify",
+             "margin_inspector_show", "i1pro_default_preset")
+
+
 @pytest.fixture
 def tab(qapp, tmp_path):
     from core.argyll_runner import ArgyllRunner
     from core.file_manager import FileManager
     from ui.tabs.tab_chart import TabChart
     s = AppSettings()
+    # the store is shared with the other tests of this worker
+    held = {k: s.get(k) for k in _SET_HERE}
     s.set("custom_output_path", str(tmp_path / "out"))
     s.set("margin_thresholds", "")
     s.set("margin_violation_notify", True)
@@ -70,6 +76,8 @@ def tab(qapp, tmp_path):
     t._guided_btn.click()
     yield t
     t.deleteLater()
+    for k, v in held.items():
+        s.set(k, v)
 
 
 def _show(t, d: Path, instrument, paper, *, noclip=False, nolimit=False,
