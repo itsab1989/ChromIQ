@@ -457,3 +457,24 @@ def test_looking_at_a_run_does_not_rewrite_its_record(
         _print_chart_and_back(win, qapp, qtbot)
         _go(win, qapp, qtbot, other)
     assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("where", ["runs/run1/verifications", "cal"])
+@pytest.mark.parametrize("instrument", ["CM", "i1"])
+def test_an_old_leftover_of_a_verification_or_calibration(
+        win, qapp, qtbot, where, instrument):  # noqa: F811
+    """Recognised for another instrument, never for the chart's own."""
+    tc, first, _other, _panel = _two_runs(win, qapp, qtbot, "i1", "CM")
+    _go(win, qapp, qtbot, first)
+    doc = json.loads(first.chart_ti2.with_suffix(".channels.json").read_text(
+        encoding="utf-8"))
+    layout = doc["layout"]
+    layout["recipe"].update(instrument=instrument, margin_top=21.0)
+    layout.pop("margins_chosen_by_user")
+    folder = Path(win._file_mgr.project().root) / where
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "x.channels.json").write_text(json.dumps(doc), encoding="utf-8")
+    ui = {**_ui(first), "engine_recipe": layout["recipe"], "mode": "guided"}
+    ui.pop("manual_panel")
+    out = tc._with_the_guided_charts_layout(ui, first)
+    assert (out is not ui) is (instrument == "CM")
