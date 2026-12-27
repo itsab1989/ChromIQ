@@ -13960,7 +13960,7 @@ class TabChart(QWidget):
             if guided != made.instrument:
                 return ui_state         # another instrument chosen since
             # both modes show one instrument, so a panel on another one was
-            # not set by hand; one on the same may have been
+            # almost never set by hand; one on the same may have been
             if stored.get("instrument") == made.instrument:
                 return ui_state
             others = []

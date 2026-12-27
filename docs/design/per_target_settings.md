@@ -888,6 +888,15 @@ something) and §4c D-4 (a default is not an answer). No rule is changed.
   generated: an old leftover on the chart's own instrument; an old run whose
   Manual was opened once; a leftover from a preset, another project, a chart
   generated again since, or defaults changed since.
+* **What cannot be told apart (accepted, rare).** On such an old run, a layout
+  that a person set in Manual for another instrument, without generating it, and
+  that equals another chart of the project in every value, looks exactly like the
+  leftover and is replaced by the run's own chart, once. The same values are
+  still in that other chart. From this version on the mark prevents it.
+* **Not cured, as in 4.3.131.** After a build in Guided, "Save as Defaults" in
+  Guided or a changed row of Preferences > Instrument Limits moves Manual's
+  panel although nobody opened it. It then counts as a person's and the warning
+  comes.
 * **A change in Guided.** While Guided is open on a chart it made, its own
   controls (pages, paper, refinement profile and so on) raise the warning too,
   and it goes when the value is put back. Before, only the instrument did,
