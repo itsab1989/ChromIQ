@@ -1,11 +1,11 @@
-            """The shared "Profile run" + "Run type" selector, used across the Create Chart,
+"""The shared "Profile run" + "Run type" selector, used across the Create Chart,
 Print Chart and Measure tabs (#130).
 
 A single :class:`MeasurementTargetController` owns the app-wide selection and a
 ``changed`` signal; each tab embeds a :class:`MeasurementTargetBar` bound to that
 controller, so changing the selection on any tab updates all of them. No tab
 holds the state itself — the controller is the single source of truth.
-            """
+"""
 from __future__ import annotations
 
 from PyQt6.QtCore import QObject, QRect, QSize, Qt, pyqtSignal
