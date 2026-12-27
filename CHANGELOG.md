@@ -1,5 +1,38 @@
 # Changelog
 
+## v4.3.131
+
+**The help for the options of ArgyllCMS, the calibration, the layout engine and the chart-reading engine has been checked and rewritten in plain words, in all 14 languages. Large sheets for the i1Pro and i1Pro 3 Plus now leave room for the strip letters.**
+
+### New
+
+- **Readings that are too bright:** ChromIQ now asks when patches without ink measure clearly brighter than paper can be. That usually points to a white calibration that went wrong. It asks while you measure and again before a profile is built, and you decide what happens.
+- **i1Pro 3 Plus, longer strips:** new charts can use the instrument's long ruler. With "Prioritise patch size" and in Guided, a strip may now be up to 475 mm long where the sheet allows it. An A3 page in portrait then holds 256 patches instead of 144. **We have not been able to try this with a real i1Pro 3 Plus yet.** A chart you made earlier keeps its short strips; the help of "Max strip length" shows how to get longer ones there.
+
+### Changed
+
+- **Help texts:** they now say what an option does, when you need it and what to choose if you are unsure. Many facts were corrected on the way, for example when a calibration needs a new profile and who applies it. The guides follow.
+- **i1Pro and i1Pro 3 Plus, more room at the top of large sheets:** with "Use instrument margins", the strip letters could lie on the first patches of sheets such as A3 and A2. The top margin there is now 22 mm for the i1Pro and 33 mm for the i1Pro 3 Plus, instead of 9 mm. With "Prioritise chart area", such a page holds one or two rows of patches fewer. A4, Letter, A3 landscape and 11 x 17 landscape keep their margins.
+  - Charts you already have stay exactly as they are, and a chart you have measured stays valid. You may see a note that its top margin is below the instrument minimum.
+  - Saved defaults and presets that use the instrument margins take the new top margin for your next chart. A new calibration chart on a large sheet can have another number of patches than before.
+  - Small sheets, paper sizes you type yourself and charts with "Use instrument margins" switched off are not covered. There ChromIQ tells you when the letters lie on the patches.
+  - You can still choose your own margins in Create Chart, or change the numbers in Preferences, Instrument Limits.
+- **Dual scan by hand with the i1Pro 2 (Beta), red light at once:** the red light of 4.3.130 did not work on a real instrument. This version sends it in another way. It is off by default and has not been tried on a real instrument yet.
+- Messages now name the button as you see it, for example START MEASUREMENT or CONTINUE MEASUREMENT.
+
+### Fixed
+
+- **Calibrating a "Print RGB" printer again** could swap light and dark in the new calibration.
+- **Create Calibration File:** Re-calibrate and Verify now find a .cal file chosen with Browse or dropped on the window. The calibration you had is kept, and it is put back if the new one fails.
+- **Create Chart:** a stored "Apply Calibration File" stays on when it is loaded.
+- **Tools windows:** in five windows, for example **Average measurements** and **Read single patches**, ticked boxes and selected options were grey or black. They now have the colour of their window, like in the other tools.
+- **Patch set editor:** the buttons **Create** and **Add to chart** are now magenta, like the rest of their windows.
+- **Create Chart:** after a calibration, a red line could ask you to press "Generate Chart" although you had not changed anything.
+- **Gamut view:** a surface resolution of 4 and "Show edge plot" now do what they say.
+- **Welcome window:** the end of the guide for CMYK+N printers was cut off, and you could not scroll to it. Now you can read it to the end.
+- **Translations:** about 3,000 entries in 13 languages were corrected. The same thing now has the same name everywhere.
+- **Cut texts:** many labels, lists and tick boxes that were cut off in some languages or in small windows can now be read, among them **From Profile Gamut**, **Apply a device-link**, the converters for i1Profiler and the welcome window. A list entry that is still too long ends in "…", and the open list shows it whole.
+
 ## v4.3.130
 
 **i1Profiler chart files (Beta) now also work for charts with spacers and for longer strips, and there is a new option to try in the dual scan with the i1Pro 2.**
