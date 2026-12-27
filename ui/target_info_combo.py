@@ -26,7 +26,9 @@ from PyQt6.QtGui import QColor, QFont, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QGroupBox, QStyledItemDelegate, QStyle
 
 from core.i18n import tr
-from ui.styles import POPUP_HL_TEXT
+from ui.neutral_styles import NM_ON_ACTION
+from ui.styles import POPUP_HL_TEXT, SPEC_MAGENTA
+from ui.theme import accent_for, by_mode
 from ui.widgets import CollapsibleGroupBox, NoScrollComboBox
 from workflow import target_info as TI
 
@@ -51,7 +53,8 @@ class _TypedEntryDelegate(QStyledItemDelegate):
         r = x_rect(option.rect)
         painter.save()
         hot = bool(option.state & QStyle.StateFlag.State_Selected)
-        painter.setPen(QColor(POPUP_HL_TEXT) if hot else QColor("#ff4573"))
+        painter.setPen(QColor(by_mode(POPUP_HL_TEXT, POPUP_HL_TEXT, NM_ON_ACTION)
+                              if hot else accent_for(SPEC_MAGENTA)))
         f = QFont(option.font)
         # in PIXELS, from the row: the app's style sheet sets pixel fonts,
         # whose point size reads as -1
@@ -184,7 +187,7 @@ class TargetInfoCombo(NoScrollComboBox):
                     model.appendRow(it)
             other = QStandardItem(self._other_label)
             other.setData("other", KIND_ROLE)
-            other.setForeground(QColor("#ff4573"))
+            other.setForeground(QColor(accent_for(SPEC_MAGENTA)))
             model.appendRow(other)
             self.setCurrentIndex(-1)
             self.setEditText(text)

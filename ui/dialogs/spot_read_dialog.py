@@ -850,9 +850,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         # …AND SO DO THE LIST'S SELECTED ROW AND ITS RIGHT-CLICK MENU. Both
         # wore the appearance's own selection colour, blue in Light and cyan
         # in Dark, which belongs to no window (Basti's beta-17 hand test). The
-        # same pair the dropdown's hovered row uses, so all three agree, and
-        # the main window's rule for a tab's lists (`_apply_tab_widget_styling`):
-        # only the two selection properties, nothing else of the sheet moves.
+        # same pair the dropdown's hovered row uses, so all three agree. The
+        # list gets it from `neutral_controls_qss`; the menu is said here.
         _sel_bg, _sel_fg = _popup_pair(_ACCENT)
         # The Colour cell is the reading itself: selected, it keeps its own
         # colour and shows the selection as a frame (_SwatchCellDelegate).
@@ -860,7 +859,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             7, _SwatchCellDelegate(_sel_bg, self._table))
         self.setStyleSheet(
             neutral_controls_qss(_ACCENT, popup=_ACCENT)
-            + f"QTableView, QMenu {{ selection-background-color: {_sel_bg};"
+            + f"QMenu {{ selection-background-color: {_sel_bg};"
               f" selection-color: {_sel_fg}; }}")
         # Tint the Start button with the Measure tab's green accent — this tool
         # is measurement work and reads as part of that family.

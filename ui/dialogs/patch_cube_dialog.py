@@ -25,6 +25,7 @@ from core.logger import get_logger
 from core.i18n import tr
 from ui.patch_cube_panel import PatchCubePanel
 from ui.styles import SPEC_MAGENTA, combo_popup_qss
+from ui.theme import accent_for
 from ui.tab_header import dialog_masthead
 
 log = get_logger(__name__)
@@ -236,7 +237,12 @@ class PatchCubeDialog(QDialog):
             # patch-set editor that opens the other cube uses. Without this
             # the popup falls through to the global cyan, which belongs to
             # Build Profile and means nothing here.
-            self.setStyleSheet(self.styleSheet() + combo_popup_qss(SPEC_MAGENTA))
+            # Through `_popup_pair`: in Neutral it is ACTION, not the magenta.
+            from ui.dialogs.tools_dialogs import _popup_pair
+            self.setStyleSheet(self.styleSheet() + combo_popup_qss(
+                *_popup_pair(SPEC_MAGENTA, mode))
+                + "QComboBox:focus {"
+                  f" border-color: {accent_for(SPEC_MAGENTA, mode)}; }}")
         if self._colour_view is not None:
             bar.addSpacing(16)
             bar.addWidget(QLabel(tr("Show:"), self))

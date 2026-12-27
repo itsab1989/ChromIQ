@@ -83,11 +83,31 @@ def combo_popup_qss(color: str, text: str = POPUP_HL_TEXT) -> str:
     Scope it by setting it on the window/tab whose accent it is — the tabs get
     theirs from ``MainWindow._apply_tab_widget_styling``, a tool dialog from
     ``ui.dialogs.tools_dialogs.neutral_controls_qss(..., popup=...)``.
+
+    With them comes :func:`list_selection_qss`, so a window that colours its
+    dropdowns cannot forget its lists.
     """
     return (
         f"QComboBox::item:selected {{"
         f" background: {color}; color: {text}; padding-left: 0px; }}"
         f"QComboBox QAbstractItemView {{"
+        f" selection-background-color: {color}; selection-color: {text}; }}"
+        + list_selection_qss(color, text)
+    )
+
+
+def list_selection_qss(color: str, text: str = POPUP_HL_TEXT) -> str:
+    """The SELECTED row of every list, tree and table in a window, in that
+    window's accent; the lists of a file window opened from it included.
+
+    Without it the row wears the appearance's own selection colour (cyan in
+    Dark, blue in Light), which belongs to no window: Basti, 2026-12-27, on a
+    cyan row in the amber "Apply a device-link to an image". Only the two
+    selection properties, so the lists keep everything else of their look, and
+    they hold with and without the keyboard focus.
+    """
+    return (
+        f"QTreeView, QListView, QTableView {{"
         f" selection-background-color: {color}; selection-color: {text}; }}"
     )
 
@@ -288,16 +308,16 @@ QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
     border-color: {ACCENT};
 }}
 /* File lists (Average/Merge tools) — match the text-input background so the
-   field reads as an editable area rather than a near-black void. */
+   field reads as an editable area rather than a near-black void.
+   NO `::item:selected` RULE HERE: it beats the `selection-background-color` a
+   window or a tab gives its lists (`list_selection_qss`), and painted every
+   selected row cyan. Without one the row takes the palette's Highlight, the
+   same cyan, wherever no window says otherwise. */
 QListWidget {{
     background: {BG_INPUT};
     color: {TEXT_MAIN};
     border: 1px solid {BORDER};
     border-radius: 3px;
-}}
-QListWidget::item:selected {{
-    background: {ACCENT};
-    color: #ffffff;
 }}
 /* Disabled inputs — dim text, subtly darker chrome to signal "off".
    QPlainTextEdit / QTextEdit are in this list because they are text inputs like
