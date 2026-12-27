@@ -84,7 +84,7 @@ from ui.tab_header import TabHeader
 from ui.builtin_preset_popup import BuiltinPresetButton, BuiltinPresetPopup
 from ui.tiff_preview import TiffPreview
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import TailFollowLog, add_log_row, fit_log_height, CollapsibleGroupBox, ElidingComboBox, NoScrollComboBox, NoScrollSpinBox, PatchGridButton, PrefixLockedLineEdit, HeadFirstLineEdit, WrappingCheckBox, icc_profile_paths, load_magenta_folder_icon, make_browse_button, open_file_dialog, reapply_ink, set_folder_icon, set_folder_twin_icon, set_ink, set_preset_icon
+from ui.widgets import TailFollowLog, add_log_row, fit_log_height, CollapsibleGroupBox, ElidingComboBox, FullTextComboBox, NoScrollComboBox, NoScrollSpinBox, PatchGridButton, PrefixLockedLineEdit, HeadFirstLineEdit, WrappingCheckBox, icc_profile_paths, load_magenta_folder_icon, make_browse_button, open_file_dialog, reapply_ink, set_folder_icon, set_folder_twin_icon, set_ink, set_preset_icon
 from ui.warning_sign import inform, set_information_icon, set_question_icon
 from core.i18n import count_phrase, decimal_text, tr
 from ui.run_description_example import (RUN_DESCRIPTION_EXAMPLE,
@@ -6848,6 +6848,29 @@ def _puts_stored_values_on_screen(method):
         with around():
             return method(self, *args, **kw)
     return inside
+
+
+class _RowWrappingCheckBox(WrappingCheckBox):
+    """A `WrappingCheckBox` for one row of a form: the row keeps the height it
+    has with a plain check box while the label is on one line.
+
+    One item that answers `hasHeightForWidth` switches every layout around it
+    to that arithmetic, which made the "Colours to test" row 2 px taller in
+    every language. The second line does not need it: `resizeEvent` claims the
+    height through the minimum."""
+
+    def hasHeightForWidth(self) -> bool:  # noqa: N802 (Qt override)
+        return False
+
+
+class _WideListComboBox(ElidingComboBox):
+    """An `ElidingComboBox` whose open list still shows every entry whole: the
+    list is made wider than the box where an entry needs it, and only there."""
+
+    def showPopup(self) -> None:  # noqa: N802 (Qt override)
+        need = self._widest_item() + FullTextComboBox.POPUP_SLACK
+        self.view().setMinimumWidth(need if need > self.width() else 0)
+        super().showPopup()
 
 
 class TabChart(QWidget):
@@ -26569,14 +26592,18 @@ class TabChart(QWidget):
         def row(label: str, control: QWidget, tip_title: str,
                 tip_body: str) -> QWidget:
             r = QWidget(self._gamut_grp)
-            lay = QHBoxLayout(r)
+            # A grid, not a row: the 120 px belong to the COLUMN. Set on the
+            # label they replaced its own minimum, and a longer name could be
+            # cut to 120 px once the box beside it may shrink (4.3.131).
+            lay = QGridLayout(r)
             lay.setContentsMargins(0, 0, 0, 0)
             lay.setSpacing(10)
+            lay.setColumnMinimumWidth(0, 120)
+            lay.setColumnStretch(1, 1)
             text = QLabel(label, r)
-            text.setMinimumWidth(120)
-            lay.addWidget(text)
-            lay.addWidget(control, 1)
-            lay.addWidget(TooltipButton(tip_title, tip_body, r))
+            lay.addWidget(text, 0, 0)
+            lay.addWidget(control, 0, 1)
+            lay.addWidget(TooltipButton(tip_title, tip_body, r), 0, 2)
             return r
 
         count_w = QWidget(self._gamut_grp)
@@ -26606,15 +26633,21 @@ class TabChart(QWidget):
         # Auto (Basti, 2026-08-09): fill the number of PAGES chosen in the
         # layout section below — the same idea as Manual's Auto patch count,
         # driven by the same pages spin, which is live on this page.
-        self._gamut_auto_check = QCheckBox(tr("Auto — fill the pages"),
-                                           count_w)
+        # Its label wraps where the row is too narrow for one line (Russian,
+        # Ukrainian and Portuguese, 4.3.131).
+        self._gamut_auto_check = _RowWrappingCheckBox(
+            tr("Auto — fill the pages"), count_w)
         self._gamut_auto_check.setChecked(
             bool(self._settings.get("gamut_target_auto", False)))
         cw.addWidget(self._gamut_auto_check)
         gl.addWidget(row(tr("Colours to test"), count_w,
                          tr(_GAMUT_SIZE_HELP_TITLE), _gamut_size_help_body()))
 
-        self._gamut_margin_combo = NoScrollComboBox(self._gamut_grp)
+        # Eliding, like the boxes of the layout section below: a plain box may
+        # not be narrower than its longest entry, and in Polish, Russian,
+        # Ukrainian, Portuguese and French that made the module wider than the
+        # pane, with every (i) past an edge nothing can scroll to (4.3.131).
+        self._gamut_margin_combo = _WideListComboBox(self._gamut_grp)
         self._gamut_margin_combo.setObjectName("compact_input")
         # Short enough not to elide in the 580 px panel; the ⓘ carries the
         # full explanation (Basti's screenshot, 2026-08-09).
@@ -26628,7 +26661,7 @@ class TabChart(QWidget):
                          tr(_GAMUT_MARGIN_HELP_TITLE),
                          tr(_GAMUT_MARGIN_HELP_BODY)))
 
-        self._gamut_intent_combo = NoScrollComboBox(self._gamut_grp)
+        self._gamut_intent_combo = _WideListComboBox(self._gamut_grp)
         self._gamut_intent_combo.setObjectName("compact_input")
         self._gamut_intent_combo.addItem(
             tr("Absolute colorimetric (recommended)"), "absolute")

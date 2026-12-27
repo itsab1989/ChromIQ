@@ -561,6 +561,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         layout.activate()
         hint  = layout.sizeHint()
         floor = layout.minimumSize()
+        floor.setHeight(self._floor_height(target_w))
         cap_h = self._work_area_cap(hint.height())
         # The minimum is the layout's floor (where every widget is at its own
         # minimum) — never below it, or the user could drag the window short
@@ -573,6 +574,31 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
             self._fit_rows_on_open(target_w, floor.height(), cap_h)
         # Qt placed the window for the size it had before all this
         open_centred(self)
+
+    def _floor_height(self, width: int) -> int:
+        """The lowest height at which no row is squeezed, *width* px wide.
+
+        The layout's `minimumSize` does not ask a wrapped label how high it is
+        at that width, so a note between the rows was left out: "Apply a
+        device-link" could be made 15 to 30 px too low, and cut its note and
+        its file rows (4.3.131)."""
+        layout = self.layout()
+        floor = layout.minimumSize().height()
+        if layout.hasHeightForWidth():
+            floor = max(floor, layout.minimumHeightForWidth(width))
+        return floor
+
+    def _hold_the_rows(self) -> None:
+        """A wrapped note was set after the window opened: raise the minimum
+        height to what the rows need now. A window with room keeps its size,
+        one at its smallest grows by what is missing (4.3.131)."""
+        if not self._sized_once:
+            return
+        self.layout().activate()
+        floor = self._floor_height(self.width())
+        if floor > self.minimumHeight():
+            self.setMinimumHeight(floor)
+            self._keep_inside_the_work_area()
 
     def _fit_rows_on_open(self, width: int, floor_h: int, cap_h: int) -> None:
         """A SCROLLING WINDOW OPENS WITH ROOM FOR ITS ROWS where the screen has
