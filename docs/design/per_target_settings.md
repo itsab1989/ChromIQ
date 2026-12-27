@@ -857,26 +857,37 @@ something) and §4c D-4 (a default is not an answer). No rule is changed.
   panel itself writes. Before, the leftover was filed as the run's own, the
   shield defended it, and the next return to Create Chart put it on screen with
   the warning. Behind MANUAL now stands the run's own chart.
+  "Not opened" means nothing in that panel has moved since the build: a value
+  typed in FROM PROFILE GAMUT, which shows the same panel, is a choice.
+* **The principle.** A false warning is a nuisance; a lost value or another
+  chart is a fault. Where the two conflict, the value is kept.
+* **The mark.** The stored record says whose Manual's panel is
+  (`create_chart_ui["manual_panel"]`): `of` is "chart" (nobody touched it, the
+  chart's layout is stored) or "person". For a record with the mark nothing is
+  ever guessed: what is stored is shown. 4.3.131 and older ignore the key and
+  write the record anew without it, so a run they saved carries no mark, never
+  an old one.
 * **Manual opened once.** Opening Manual takes the Guided chart's values into
   some rows (page scale, margin, `-L`, `-P`, the refinement profile `-c`),
-  while the chart's record holds what those rows said before. When the chart is
-  painted, a stored row that says exactly what Manual took stays. A seed left
-  open and the seed Guided drew count as the same chart, so clearing the fixed
-  seed of a Guided chart alone raises no warning.
-* **Runs stored by 4.3.131 and older.** On loading, the chart's layout replaces
-  the stored one only if all of this holds: the chart's record says Guided made
-  it; Guided still shows the chart's instrument; Guided was the mode in use, or
-  the stored layout is for another instrument (both modes always show one); and
-  the stored layout is either exactly what the panel opens on by itself
-  (factory, stored preset or "Save as Defaults"), without a mark that a person
-  set anything, or exactly the layout of another chart of the project. Nothing
-  is written until the next write of §3.
-* **What cannot be told apart, and is kept as stored:** a leftover that came
-  from a preset, another project, a chart generated again since, or defaults
-  changed since. Such a run shows the warning until it is generated or its
-  chart restored. The other way round, someone who set Manual to exactly
-  another chart's layout, went back to Guided and did not generate, gets the
-  chart's layout.
+  while the chart's record holds what those rows said before, and it leaves
+  the seed open. The mark notes these rows, value and tick, and the open seed.
+  When the chart is painted, a row the target still holds exactly as noted
+  stays; every other row was changed by hand and raises the warning. The open
+  seed counts as the seed Guided drew only until a person moves the "Use a
+  fixed seed" box: clearing it raises the warning.
+* **Runs stored by 4.3.131 and older (no mark).** On loading, the chart's
+  layout replaces the stored one only if all of this holds: the chart's record
+  says Guided made it; Guided was the mode in use and still shows the chart's
+  instrument; the stored layout is for ANOTHER instrument (both modes always
+  show one); and it is exactly what the panel opens on by itself (factory,
+  stored preset or "Save as Defaults"), without a mark that a person set
+  anything, or exactly the layout of another chart of the project. On the
+  chart's own instrument nothing is guessed, because one typed number can make
+  two layouts equal.
+* **What is therefore kept as stored,** with the warning, until the run is
+  generated: an old leftover on the chart's own instrument; an old run whose
+  Manual was opened once; a leftover from a preset, another project, a chart
+  generated again since, or defaults changed since.
 * **A change in Guided.** While Guided is open on a chart it made, its own
   controls (pages, paper, refinement profile and so on) raise the warning too,
   and it goes when the value is put back. Before, only the instrument did,
@@ -887,8 +898,9 @@ something) and §4c D-4 (a default is not an answer). No rule is changed.
   A run that already stores Auto off keeps it (it may have been a choice).
 
 Code: `workflow/guided_panel.py`, `TabChart._manual_waits_for_guideds_chart`,
-`_with_the_guided_charts_layout`, `_keep_rows_manual_took`,
-`_shown_guided_seed`, `_calibration_holds_a_runs_boxes`; tests:
+`_with_the_guided_charts_layout`, `_note_whose_the_panel_is`,
+`_keep_rows_manual_took`, `_on_seed_box_toggled`,
+`_calibration_holds_a_runs_boxes`; tests:
 `tests/test_a_guided_run_comes_back_as_its_chart.py`.
 
 ## 3. When settings are written

@@ -9,6 +9,7 @@ to Create Chart put that on screen, with the red line. per_target_settings.md
 import json
 import os
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -20,6 +21,9 @@ from tests.test_i1io_run_types import (_generate, _pick, _prof,  # noqa: E402,F4
                                        requires_argyll, win)
 
 pytestmark = requires_argyll
+
+PROFILE = (Path(__file__).parent / "data/g_basti_et8550_run1_verify"
+           / "ET8550_EpsPremSG_AdobeRGB_CM_Okt26.icc")
 
 
 def _pump(qapp, qtbot, ms=300):
@@ -75,9 +79,11 @@ def _ui(run):
 
 
 def _put(run, **ui):
+    """Write *ui* into the run as 4.3.131 did, which knows no mark."""
     path = run.dir / "meta.json"
     doc = json.loads(path.read_text(encoding="utf-8"))
     doc["create_chart_ui"].update(ui)
+    doc["create_chart_ui"].pop("manual_panel", None)
     path.write_text(json.dumps(doc), encoding="utf-8")
 
 
@@ -120,8 +126,7 @@ def test_manual_opened_once_changes_nothing(win, qapp, qtbot):  # noqa: F811
     _stays(win, qapp, qtbot)
 
 
-@pytest.mark.parametrize("instrument, before", [("CM", "i1"), ("i1", "CM"),
-                                                ("i1", "i1")])
+@pytest.mark.parametrize("instrument, before", [("CM", "i1"), ("i1", "CM")])
 def test_a_run_an_older_version_saved_is_recognised(
         win, qapp, qtbot, instrument, before):  # noqa: F811
     tc, first, other, panel = _two_runs(win, qapp, qtbot, instrument, before)
@@ -134,7 +139,7 @@ def test_a_run_an_older_version_saved_is_recognised(
 
 
 @pytest.mark.parametrize("own", [
-    {"margin_top": 50.0, "use_instrument_margins": False},
+    {}, {"margin_top": 50.0, "use_instrument_margins": False},
     {"offset_x_mm": 3.0}, {"chart_text": "mine"}, {"strip_pattern": "0-9"},
     {"layout_explicit": True}])
 def test_what_a_person_typed_in_manual_is_kept_and_said(
@@ -222,8 +227,8 @@ def test_the_openings_and_the_marks():
     """The pure half: what can only be a leftover, and what cannot."""
     from workflow.guided_panel import never_chosen, same_layout
     from workflow.layout_engine.presets import default_recipe
-    opened = default_recipe("i1", "A4").to_dict()
-    chart = {**opened, "layout_mode": "patch_first", "margin_top": 10.0}
+    opened = default_recipe("CM", "A4").to_dict()
+    chart = {**default_recipe("i1", "A4").to_dict(), "margin_top": 10.0}
     other = {**opened, "patch_w_mm": 9.5, "layout_mode": "patch_first"}
     assert never_chosen(opened, chart, [opened], [])
     # "Use instrument margins" fills the boxes by itself...
@@ -236,20 +241,11 @@ def test_the_openings_and_the_marks():
     # another chart's layout came with "New run", nobody made it for this one
     assert never_chosen({**other, "layout_explicit": True}, chart,
                         [opened], [other])
+    # ON THE CHART'S OWN INSTRUMENT NOTHING IS GUESSED
+    typed = {**chart, "margin_top": 30.0}
+    assert not never_chosen(typed, chart, [typed], [typed])
     assert not never_chosen(None, chart, [opened], [])
-    assert not never_chosen(dict(chart), chart, [opened], [])
     assert same_layout({**chart, "seed": 5}, chart, by_itself=False)
-
-
-def test_the_runs_own_refinement_profile_is_known_after_a_move():
-    from workflow.guided_panel import rows_manual_took
-    from workflow.layout_engine.presets import default_recipe
-    own = rows_manual_took(default_recipe("i1", "A4"), "/new/P/runs/run4")
-    assert own["targen-c"]("/new/P/runs/run4/preconditioning.icc")
-    assert own["targen-c"]("/old/P/runs/run4/preconditioning.icc")
-    assert not own["targen-c"]("/new/P/runs/run3/preconditioning.icc")
-    assert not own["targen-c"]("/elsewhere/mine.icc")
-    assert not own["targen-c"]("")
 
 
 @pytest.mark.parametrize("visited", [False, True])
@@ -287,3 +283,177 @@ def test_a_change_in_guided_shows_the_line_and_taking_it_back_hides_it(
     if what != "instrument":        # (an instrument brings its own page count)
         put(was)
         assert tc._unapplied_lbl.isHidden()
+
+
+# -- the independent review of 27 December: a value is never lost -----------
+
+def _c_row(tc):
+    return next(p for p in tc._manual_widgets["targen"] if p.flag == "-c")
+
+
+def _made_margin(run) -> float:
+    return json.loads(run.chart_ti2.with_suffix(".channels.json").read_text(
+        encoding="utf-8"))["layout"]["recipe"]["margin_top"]
+
+
+@pytest.mark.parametrize("reopened", [False, True])
+def test_a_margin_equal_to_another_charts_is_kept_and_built(
+        win, qapp, qtbot, reopened):  # noqa: F811
+    tc = win._tab_chart
+    first = win._file_mgr.project().current_run()
+    _guided(tc, qapp, "i1", "A4")
+    _generate(win, qapp, qtbot, expect=first.chart_ti2)
+    other = win._file_mgr.project().new_run()
+    _go(win, qapp, qtbot, other)
+    tc._switch_mode("manual")
+    # as "New run" copies the run it starts from
+    from workflow.layout_engine.presets import LayoutRecipe
+    tc._set_engine_recipe(LayoutRecipe.from_dict(
+        {**_ui(first)["engine_recipe"], "margin_top": 30.0}))
+    _pump(qapp, qtbot)
+    _generate(win, qapp, qtbot, expect=other.chart_ti2)
+    assert _made_margin(other) == 30.0
+    _go(win, qapp, qtbot, first)
+    tc._switch_mode("manual")
+    tc._manual_layout_panel.margins["t"].setValue(30.0)
+    _pump(qapp, qtbot)
+    tc._switch_mode("guided")
+    _print_chart_and_back(win, qapp, qtbot)
+    if reopened:
+        tc._written_cache().clear()
+        _go(win, qapp, qtbot, other)
+        _go(win, qapp, qtbot, first)
+        _print_chart_and_back(win, qapp, qtbot)
+    assert _line(win, qtbot)
+    assert _ui(first)["engine_recipe"]["margin_top"] == 30.0
+    tc._switch_mode("manual")
+    _pump(qapp, qtbot)
+    assert tc._manual_layout_panel.margins["t"].value() == 30.0
+    _generate(win, qapp, qtbot, expect=first.chart_ti2)
+    assert _made_margin(first) == 30.0
+
+
+@pytest.mark.parametrize("what", ["untick", "own profile", "nothing"])
+def test_the_refinement_profile_of_a_revisited_run(
+        win, qapp, qtbot, what):  # noqa: F811
+    tc = win._tab_chart
+    first = win._file_mgr.project().current_run()
+    seeded = first.preconditioning_icc
+    shutil.copy(PROFILE, seeded)
+    _guided(tc, qapp, "i1", "A4")
+    if what != "own profile":
+        tc._guided_precond_check.setChecked(True)
+        tc._use_guided_precond(seeded)
+    _generate(win, qapp, qtbot, expect=first.chart_ti2)
+    first = win._file_mgr.project().current_run()
+    other = win._file_mgr.project().new_run()
+    tc._switch_mode("manual")
+    _pump(qapp, qtbot)
+    row = _c_row(tc)
+    if what == "untick":
+        assert row.is_enabled_by_user
+        row.set_user_enabled(False)
+    elif what == "own profile":     # even the file a refinement would seed
+        row.set_value(str(seeded))
+        row.set_user_enabled(True)
+    want = (row.get_raw_value(), row.is_enabled_by_user)
+    _pump(qapp, qtbot)
+    assert _line(win, qtbot) is (what != "nothing")
+    _go(win, qapp, qtbot, other)
+    _go(win, qapp, qtbot, first)
+    _print_chart_and_back(win, qapp, qtbot)
+    assert (row.get_raw_value(), row.is_enabled_by_user) == want
+    assert _line(win, qtbot) is (what != "nothing")
+
+
+def test_a_margin_typed_in_from_profile_gamut_is_kept(
+        win, qapp, qtbot):  # noqa: F811
+    """On a verification, where that module is offered."""
+    from core.measurement_target import (RUN_TYPE_PROFILING,
+                                         RUN_TYPE_VERIFICATION)
+    tc, first, _other, _panel = _two_runs(win, qapp, qtbot, "i1", "CM")
+    ctl = win._target_ctl
+
+    def kind(k):
+        ctl.about_to_change_target.emit()
+        ctl.set_run_type(k)
+        _pump(qapp, qtbot, 500)
+    shutil.copy(PROFILE, first.dir / f"{first.stem}.icc")
+    _go(win, qapp, qtbot, first)
+    kind(RUN_TYPE_VERIFICATION)
+    _guided(tc, qapp, "i1", "A4")
+    verify = first.verifications_dir / f"{first.stem}-verify.ti2"
+    _generate(win, qapp, qtbot, expect=verify)
+    _pump(qapp, qtbot, 500)
+    tc._switch_mode("gamut")
+    _pump(qapp, qtbot)
+    tc._manual_layout_panel.margins["t"].setValue(47.0)
+    _pump(qapp, qtbot)
+    tc._switch_mode("guided")
+    kind(RUN_TYPE_PROFILING)
+    kind(RUN_TYPE_VERIFICATION)
+    _print_chart_and_back(win, qapp, qtbot)
+    assert tc._manual_layout_panel.margins["t"].value() == 47.0
+    tc._refresh_unapplied_warning()
+    assert not tc._unapplied_lbl.isHidden()
+
+
+@pytest.mark.parametrize("manual_first", [False, True])
+def test_clearing_the_fixed_seed_shows_the_line(
+        win, qapp, qtbot, manual_first):  # noqa: F811
+    tc, first, other, _panel = _two_runs(win, qapp, qtbot, "i1", "i1")
+    if manual_first:
+        tc._switch_mode("manual")
+        _pump(qapp, qtbot)
+    _go(win, qapp, qtbot, other)
+    _go(win, qapp, qtbot, first)
+    tc._switch_mode("manual")
+    _pump(qapp, qtbot)
+    box = tc._manual_layout_panel.fixed_seed_cb
+    assert box.isChecked() and tc._unapplied_lbl.isHidden()
+    box.setChecked(False)
+    _pump(qapp, qtbot)
+    assert not tc._unapplied_lbl.isHidden()
+    _print_chart_and_back(win, qapp, qtbot)
+    assert _line(win, qtbot) and not box.isChecked()
+    _go(win, qapp, qtbot, other)
+    _go(win, qapp, qtbot, first)
+    _print_chart_and_back(win, qapp, qtbot)
+    assert _line(win, qtbot) and not box.isChecked()
+
+
+def test_the_mark(win, qapp, qtbot):  # noqa: F811
+    """What it says, and that a marked run is never guessed about."""
+    tc, first, other, panel = _two_runs(win, qapp, qtbot, "i1", "CM")
+    assert _ui(first)["manual_panel"] == {"of": "chart"}
+    tc._switch_mode("manual")
+    tc.save_target_settings()
+    mark = _ui(first)["manual_panel"]
+    assert mark["of"] == "person" and mark["seed_left_open"] is True
+    ui = {**_ui(first), "engine_recipe": panel, "mode": "guided"}
+    assert tc._with_the_guided_charts_layout(ui, first) is ui
+    ui.pop("manual_panel")
+    assert tc._with_the_guided_charts_layout(
+        ui, first)["engine_recipe"]["instrument"] == "i1"
+
+
+@pytest.mark.parametrize("marked", [True, False])
+def test_looking_at_a_run_does_not_rewrite_its_record(
+        win, qapp, qtbot, marked):  # noqa: F811
+    """The mark alone is no reason to write: with it, or saved without it by
+    an older version, the record stays byte for byte."""
+    tc, first, other, _panel = _two_runs(win, qapp, qtbot, "i1", "CM")
+    _go(win, qapp, qtbot, other)
+    _go(win, qapp, qtbot, first)
+    _print_chart_and_back(win, qapp, qtbot)
+    _go(win, qapp, qtbot, other)
+    if not marked:
+        _put(first)
+    path = first.dir / "meta.json"
+    before = path.read_bytes()
+    tc._written_cache().clear()
+    for _ in range(2):
+        _go(win, qapp, qtbot, first)
+        _print_chart_and_back(win, qapp, qtbot)
+        _go(win, qapp, qtbot, other)
+    assert path.read_bytes() == before

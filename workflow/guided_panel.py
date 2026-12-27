@@ -81,12 +81,16 @@ def same_layout(stored: dict, other: dict, *, by_itself: bool) -> bool:
 
 
 def never_chosen(stored, chart: dict, openings, other_charts) -> bool:
-    """Whether the *stored* panel of a run whose Guided chart has the recipe
-    *chart* can only be a leftover: field for field what the panel opens on by
-    itself, with no mark of a person's hand (*openings*), or the layout of
-    another chart of the project (*other_charts*)."""
-    if not isinstance(stored, dict) or same_layout(
-            stored, chart, by_itself=False):
+    """Whether the *stored* panel of a run WITHOUT THE MARK (saved by 4.3.131
+    or older), whose Guided chart has the recipe *chart*, can only be a
+    leftover: a layout for ANOTHER INSTRUMENT, and field for field what the
+    panel opens on by itself, with no mark of a person's hand (*openings*), or
+    the layout of another chart of the project (*other_charts*).
+
+    On the chart's own instrument nothing is guessed: one number typed in
+    Manual can make its layout equal to another chart's."""
+    if (not isinstance(stored, dict)
+            or stored.get("instrument") == chart.get("instrument")):
         return False
     if (not any(stored.get(m) for m in _MARKS)
             and any(same_layout(stored, o, by_itself=True)
@@ -95,27 +99,17 @@ def never_chosen(stored, chart: dict, openings, other_charts) -> bool:
     return any(same_layout(stored, o, by_itself=False) for o in other_charts)
 
 
-def rows_manual_took(recipe, own_dir) -> dict:
-    """``{row key: test}``: the values Manual's rows take when it is opened on
-    a Guided chart (`TabChart._transfer_guided_to_manual`). The chart's record
-    holds what those rows said before that, and nobody saw them."""
-    def _is(want):
-        def test(v):
-            try:
-                return abs(float(v) - float(want)) < 1e-6
-            except (TypeError, ValueError):
-                return str(v) == str(want)
-        return test
+#: The key in ``create_chart_ui`` that says whose Manual's panel is. 4.3.131
+#: and older write that block anew without it, so a run they saved carries none.
+MARK = "manual_panel"
 
-    def _own_file(v):
-        from pathlib import Path
-        # by its place in the project: the project may have been moved since
-        return bool(v) and (Path(str(v)).parent.parts[-2:]
-                            == Path(own_dir).parts[-2:])
-    return {
-        "printtarg-a": _is(round(float(recipe.pscale or 1.0), 3)),
-        "printtarg-m": _is(int(recipe.border or 0)),
-        "printtarg-L": lambda v: bool(v) is not bool(recipe.clip_border),
-        "printtarg-P": lambda v: bool(v) is bool(recipe.nolimit),
-        "targen-c": _own_file,
-    }
+#: The rows Manual takes from a Guided chart whose record holds what they said
+#: before that, and nobody saw (`TabChart._transfer_guided_to_manual`).
+ROWS_MANUAL_TAKES = ("printtarg-a", "printtarg-m", "printtarg-L",
+                     "printtarg-P", "targen-c")
+
+
+def mark_of(ui_state) -> "dict | None":
+    """The mark of a stored ``create_chart_ui`` block, None without one."""
+    mark = ui_state.get(MARK) if isinstance(ui_state, dict) else None
+    return mark if isinstance(mark, dict) else None
