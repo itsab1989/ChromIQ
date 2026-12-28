@@ -52,14 +52,13 @@ class _S(dict):
 def _on(**kw):
     # 4.3.54: these rules are the dual scan's "always" (4.3.53's behaviour); the
     # "only for M1 or M2" mode is pinned in tests/test_4354_dual_scan_mode.py
-    return _S({"i1pro3_conditions_beta": True, D.SETTING: True,
-               D.MODE_SETTING: D.MODE_ALWAYS, **kw})
+    return _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_ALWAYS, **kw})
 
 
 # ------------------------------------------------------------------ the rules
 
 @pytest.mark.parametrize("settings", [
-    _S(), _S({"i1pro3_conditions_beta": True}), _S({D.SETTING: True})])
+    _S(), _S({"i1pro3_conditions_beta": True}), _S({D.SETTING: D.CHOICE_M1_M2})])
 def test_off_or_without_the_i1pro3_beta_there_is_no_dual_scan(settings):
     plan = D.plan_for(settings, CAPS, None, "5")
     assert plan.dual is False and plan.refusal == "" and plan.args() == []
@@ -591,7 +590,7 @@ def test_preferences_the_switch_lives_under_the_i1pro3_beta(qapp, tmp_path):
     from core.settings import AppSettings
     s = AppSettings()
     s.set("i1pro3_conditions_beta", False)
-    s.set(D.SETTING, False)
+    s.set(D.SETTING, D.CHOICE_OFF)
     d = SettingsDialog(s)
     try:
         assert d._i1pro2_dual_check.text() == D.switch_label()
@@ -604,7 +603,7 @@ def test_preferences_the_switch_lives_under_the_i1pro3_beta(qapp, tmp_path):
     finally:
         d.reject()
         s.set("i1pro3_conditions_beta", False)
-        s.set(D.SETTING, False)
+        s.set(D.SETTING, D.CHOICE_OFF)
 
 
 # ------------------------------------- where the pass prompt lives (Basti)

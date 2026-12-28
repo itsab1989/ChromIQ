@@ -36,7 +36,7 @@ def _qapp():
     yield QApplication.instance() or QApplication([])
 
 
-DUAL_ON = {"i1pro3_conditions_beta": True, "i1pro2_dual_scan_beta": True,
+DUAL_ON = {"i1pro3_conditions_beta": True, "i1pro2_dual_scan": "m1_m2",
            "chartread_engine": "chromiq", "pace_hint_enabled": True}
 
 
@@ -252,7 +252,7 @@ def test_the_table_reads_the_calibration_chart_with_the_lamp_only(tmp_path):
     from workflow import i1pro3_conditions as ic
     from workflow.dual_scan import session as D
     cal, run = _charts(tmp_path)
-    s = _Settings(**{ic.SETTING: True, D.SETTING: True, D.MODE_SETTING: D.MODE_ALWAYS})
+    s = _Settings(**{ic.SETTING: True, D.SETTING: D.CHOICE_ALWAYS})
     caps = frozenset({"i1pro2_dual_conditions", "i1pro2_dual_scan", "i1io_table_dual"})
     got = {}
     for name, ti1 in (("cal", cal), ("run", run)):
@@ -267,6 +267,6 @@ def test_the_table_reads_the_calibration_chart_with_the_lamp_only(tmp_path):
     setup, shown = got["run"]
     assert setup is not None and setup.chosen == "M1" and shown == []
     # the note before START says the same for the calibration chart
-    tab = _tab(**{ic.SETTING: True, D.SETTING: True, "chartread_engine": "chromiq"})
+    tab = _tab(**{ic.SETTING: True, D.SETTING: D.CHOICE_M1_M2, "chartread_engine": "chromiq"})
     tab.set_ti1_path(cal)
     assert tab._dual_note_now()[0] == "cannot:cal_chart"

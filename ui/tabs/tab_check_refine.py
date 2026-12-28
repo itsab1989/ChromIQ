@@ -1895,7 +1895,7 @@ class TabCheckRefine(QWidget):
             from workflow.i1pro3_conditions import file_condition
             from workflow.measurement_condition import condition_name
             self._log.appendPlainText(tr(
-                "M0, M1 and M2 from one scan (beta): this profile was built "
+                "M0, M1 and M2: this profile was built "
                 "from the {condition} readings of this measurement, so it is "
                 "checked against those.").format(
                     condition=condition_name(file_condition(
@@ -2890,7 +2890,7 @@ class TabCheckRefine(QWidget):
                 return ""
             from workflow.measurement_condition import condition_name
             return tr(
-                "M0, M1 and M2 from one scan (beta): the profile was built "
+                "M0, M1 and M2: the profile was built "
                 "from the {profile} readings, and this measurement has only "
                 "{own} readings. So the check also shows the difference "
                 "between the two conditions, which is not an error of the "

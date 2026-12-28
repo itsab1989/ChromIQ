@@ -39,12 +39,12 @@ def all_betas_on():
     from workflow.isis import support as isis
     s = AppSettings()
     s.set("i1pro3_conditions_beta", True)
-    s.set("i1pro2_dual_scan_beta", True)
+    s.set("i1pro2_dual_scan", "m1_m2")
     for mod in (table, isis, barbieri, fd9):
         mod.set_enabled_for_this_process(True)
     yield
     s.unset("i1pro3_conditions_beta")
-    s.unset("i1pro2_dual_scan_beta")
+    s.unset("i1pro2_dual_scan")
     for mod in (table, isis, barbieri, fd9):
         mod.set_enabled_for_this_process(None)
 

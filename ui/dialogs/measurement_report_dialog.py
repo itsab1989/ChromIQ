@@ -17485,7 +17485,7 @@ class MeasurementReportDialog(QDialog):
         from workflow.measurement_condition import condition_name
         if rec.get("from_profile"):
             text = tr(
-                "M0, M1 and M2 from one scan (beta): this verification is "
+                "M0, M1 and M2: this verification is "
                 "judged in {condition}, the condition its profile was built "
                 "from, from the same readings kept in that condition (the "
                 "measurement itself is in {own}).").format(
@@ -17493,7 +17493,7 @@ class MeasurementReportDialog(QDialog):
                     own=condition_name(str(rec.get("own") or "M0")))
         else:
             text = tr(
-                "M0, M1 and M2 from one scan (beta): {sentence}. The rows "
+                "M0, M1 and M2: {sentence}. The rows "
                 "that compare the measurement with the profile are not "
                 "shown.").format(sentence=self._other_condition_sentence(r))
         return (f"<p style='color:{_C['faint']};font-size:10px'>"

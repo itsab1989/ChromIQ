@@ -41,7 +41,7 @@ class _S(dict):
 
 
 def _on(mode=None, **kw):
-    s = _S({"i1pro3_conditions_beta": True, D.SETTING: True, **kw})
+    s = _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_M1_M2, **kw})
     if mode is not None:
         s[D.MODE_SETTING] = mode
     return s
@@ -276,7 +276,7 @@ def test_a_store_with_the_dual_scan_already_on_keeps_always(tmp_path, monkeypatc
     assert s.is_stored(D.MODE_SETTING)
 
 
-@pytest.mark.parametrize("values", [{}, {D.SETTING: False}, {D.SETTING: "false"}])
+@pytest.mark.parametrize("values", [{}, {D.SETTING: D.CHOICE_OFF}, {D.SETTING: "false"}])
 def test_a_store_with_the_dual_scan_off_or_absent_gets_m1_m2(tmp_path, monkeypatch, values):
     AS = _store(tmp_path, monkeypatch, values)
     s = AS()
@@ -290,7 +290,7 @@ def test_it_is_decided_once_and_never_again(tmp_path, monkeypatch):
     AS = _store(tmp_path, monkeypatch, {})
     s = AS()
     s.migrate()
-    s.set(D.SETTING, True)
+    s.set(D.SETTING, D.CHOICE_M1_M2)
     s2 = AS()
     s2.migrate()
     assert D.mode(s2) == D.MODE_M1_M2
@@ -301,7 +301,7 @@ def test_it_is_decided_once_and_never_again(tmp_path, monkeypatch):
 
 
 def test_a_mode_already_stored_is_never_overwritten_by_the_step(tmp_path, monkeypatch):
-    AS = _store(tmp_path, monkeypatch, {D.SETTING: True, D.MODE_SETTING: "m1_m2"})
+    AS = _store(tmp_path, monkeypatch, {D.SETTING: D.CHOICE_M1_M2, D.MODE_SETTING: "m1_m2"})
     s = AS()
     s.migrate()
     assert D.mode(s) == D.MODE_M1_M2

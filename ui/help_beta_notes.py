@@ -55,10 +55,10 @@ from core.i18n import tr
 Note = "tuple[str, str]"
 
 #: every switch the cards ask about, by the short name the notes use
-BETAS: "tuple[str, ...]" = ("conditions", "dual", "i1io", "isis", "barbieri",
+BETAS: "tuple[str, ...]" = ("conditions", "i1io", "isis", "barbieri",
                             "fd9")
 #: the Betas that change how an instrument is used (not only which files)
-INSTRUMENT_BETAS: "tuple[str, ...]" = ("dual", "i1io", "isis", "barbieri",
+INSTRUMENT_BETAS: "tuple[str, ...]" = ("i1io", "isis", "barbieri",
                                        "fd9")
 
 
@@ -104,7 +104,8 @@ _READERS: "dict[str, Callable[[], bool]]" = {
 
 
 def beta_on(name: str) -> bool:
-    """Whether the Beta *name* (one of :data:`BETAS`) is switched on."""
+    """Whether the Beta *name* (one of :data:`BETAS`) is switched on; "dual"
+    (no Beta since 4.3.135): the i1Pro 2 dual scan is not "Off"."""
     try:
         return bool(_READERS[name]())
     except Exception:  # noqa: BLE001 - the help must never fail on a setting
@@ -232,13 +233,12 @@ def instrument_steps_note() -> "tuple[str, str]":
 def dual_scan_note() -> "Optional[tuple[str, str]]":
     if not beta_on("dual"):
         return None
-    return (tr("X-Rite i1Pro 2 dual scan (Beta): two passes for each strip"),
-            tr("With “{dual}” switched on in {where}, an i1Pro 2 also "
-               "measures M1 and M2. It works only with “{keep}” switched on "
-               "as well. Set to “{m1m2}”, the dual scan runs only when you "
-               "choose M1 or M2 under “{filter}” in the MANUAL module, and "
-               "GUIDED reads one pass. Set to “{always}”, every strip is read "
-               "twice.\n"
+    return (tr("X-Rite i1Pro 2, M1 and M2: two passes for each strip"),
+            tr("An i1Pro 2 measures M1 and M2 with a dual scan: you read "
+               "every strip twice. It starts when you choose M1 or M2 under "
+               "“{filter}” in the MANUAL module. With M0, and in GUIDED, each "
+               "strip is read once. You can change this in {where}, under "
+               "“{dual}”: with “{always}”, every strip is read twice.\n"
                "1. Calibration: leave the instrument on its white tile until "
                "ChromIQ says the calibration is complete. The tile is read "
                "with the lamp and then with the UV light.\n"
@@ -264,29 +264,29 @@ def dual_scan_note() -> "Optional[tuple[str, str]]":
                "Patch by patch, each press reads the patch twice, first with "
                "the lamp and then with the UV light: keep the instrument "
                "still until both readings are taken.").format(
-                dual=_ui("X-Rite i1Pro 2: also M1 and M2, by a dual scan "
-                         "(beta)"),
-                keep=_ui("X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
-                         "from every scan"),
-                where=_ui("Preferences > Beta"),
-                m1m2=_ui("only for M1 or M2"), always=_ui("always"),
+                dual=_ui("X-Rite i1Pro 2: M1 and M2 by a dual scan"),
+                where=_ui("Preferences > Measurement"), always=_ui("Always"),
                 filter=_ui("Spectral filter type (-F)")))
 
 
 def conditions_note() -> "Optional[tuple[str, str]]":
-    if not beta_on("conditions"):
+    keeps, dual = beta_on("conditions"), beta_on("dual")
+    if not keeps and not dual:
         return None
-    dual = beta_on("dual")
-    lines = [tr("An i1Pro 3 measures in the condition chosen under "
-                "“{filter}”, or in M0 while that row is off. With “{keep}” "
-                "switched on in {where}, it keeps all three, M0, M1 and M2, "
-                "from every scan.").format(
-        filter=_ui("Spectral filter type (-F)"),
-        keep=_ui("X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from "
-                 "every scan"),
-        where=_ui("Preferences > Beta"))]
+    first = []
+    if keeps:
+        first.append(tr(
+            "An i1Pro 3 measures in the condition chosen under "
+            "“{filter}”, or in M0 while that row is off. With “{keep}” "
+            "switched on in {where}, it keeps all three, M0, M1 and M2, "
+            "from every scan.").format(
+                filter=_ui("Spectral filter type (-F)"),
+                keep=_ui("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan"),
+                where=_ui("Preferences > Beta")))
     if dual:
-        lines[0] += " " + tr("The i1Pro 2 does the same with its dual scan.")
+        first.append(tr("An i1Pro 2 measures M0, M1 and M2 together when it "
+                        "reads each strip twice (the dual scan)."))
+    lines = [" ".join(first)]
     lines.append(tr("• The run's .ti3 file, named after the project, is the "
                     "measurement, as always, in the condition you chose."))
     if dual:
@@ -495,7 +495,7 @@ def pointer_note(calibration: bool = False) -> "Optional[tuple[str, str]]":
     lines = [tr("Some instruments have steps of their own. The card "
                 "“{card}” gives each one's steps:").format(
         card=_ui("Measure a chart I already printed"))]
-    if "dual" in on:
+    if beta_on("dual"):
         lines.append(tr("• The i1Pro 2 dual scan reads each strip twice."))
     if "i1io" in on:
         lines.append(tr("• The X-Rite i1iO table reads the chart by itself."))
@@ -588,7 +588,7 @@ def table_reread_note() -> "Optional[tuple[str, str]]":
 def dual_reread_note() -> "Optional[tuple[str, str]]":
     if not beta_on("dual"):
         return None
-    return (tr("Re-reading a dual scan measurement (Beta)"),
+    return (tr("Re-reading a dual scan measurement"),
             tr("A measurement made with the i1Pro 2 dual scan is read again "
                "with two passes for each strip, whatever is chosen now: a "
                "measurement goes on the way it was started."))
@@ -600,21 +600,27 @@ def dual_reread_note() -> "Optional[tuple[str, str]]":
 
 def modes_glossary_tail() -> str:
     """After the glossary's "Measurement modes (M0/M1/M2)": which instruments
-    can be set to a mode (every user), and the Beta that keeps all three."""
-    out = tr("Most instruments measure in M0, their own lamp without a "
-             "filter. The i1Pro 3 can be set to M1 or M2 under “{filter}” on "
-             "the Measure tab, and a SpectroScan accepts the filters chosen "
-             "there. Other instruments, such as the i1Pro 2 and the "
-             "ColorMunki, refuse a choice in that row.").format(
+    can be set to a mode (every user), and what keeps all three."""
+    dual = beta_on("dual")
+    out = (tr("Most instruments measure in M0, their own lamp without a "
+              "filter. The i1Pro 3 can be set to M1 or M2 under “{filter}” on "
+              "the Measure tab, and a SpectroScan accepts the filters chosen "
+              "there. An i1Pro 2 measures M1 and M2 when you choose one of "
+              "them there: it then reads each strip twice (the dual scan). "
+              "Other instruments, such as the first i1Pro and the ColorMunki, "
+              "refuse a choice in that row.") if dual else
+           tr("Most instruments measure in M0, their own lamp without a "
+              "filter. The i1Pro 3 can be set to M1 or M2 under “{filter}” on "
+              "the Measure tab, and a SpectroScan accepts the filters chosen "
+              "there. Other instruments, such as the i1Pro 2 and the "
+              "ColorMunki, refuse a choice in that row.")).format(
         filter=_ui("Spectral filter type (-F)"))
     if beta_on("conditions"):
         out += " " + tr("With “{keep}” switched on in {where}, an i1Pro 3 "
                         "keeps all three from one measurement.").format(
-            keep=_ui("X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from "
-                     "every scan"),
+            keep=_ui("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan"),
             where=_ui("Preferences > Beta"))
-        if beta_on("dual"):
-            out += " " + tr("So does an i1Pro 2 with its dual scan.")
+    if dual or beta_on("conditions"):
         out += " " + tr("The help card “{card}” says which file holds "
                         "which.").format(
             card=_ui("Measure a chart I already printed"))

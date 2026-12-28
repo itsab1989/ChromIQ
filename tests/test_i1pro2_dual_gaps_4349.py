@@ -56,7 +56,7 @@ class _S(dict):
 
 
 def _on(**kw):
-    return _S({"i1pro3_conditions_beta": True, D.SETTING: True, **kw})
+    return _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_M1_M2, **kw})
 
 
 def _code(text: str) -> str:

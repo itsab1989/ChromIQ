@@ -42,6 +42,12 @@ def _vm():
     return verify_mode
 
 
+def _keep_label() -> str:
+    """The i1Pro 3 Beta's name, as Preferences > Beta shows it."""
+    from workflow.i1pro3_conditions import option_label
+    return option_label()
+
+
 class VerifyModeMixin:
     """F1a for ``TabMeasure``. State: ``_vm_state`` (None outside a
     verification) = ``{"store": str, "pm": ProfileMode|None, "kind": str,
@@ -92,7 +98,7 @@ class VerifyModeMixin:
         return M.M_VERIFY_MODE_INFO.render(
             m0=V.mode_label("M0"), m1=V.mode_label("M1"), m2=V.mode_label("M2"),
             where_set=where_set, filter_setting=filter_setting, option=D.switch_label(),
-            where=D.where_label(), keep=D.parent_label())
+            where=D.where_label(), off=D.choice_label(D.CHOICE_OFF), keep=_keep_label())
 
     # ------------------------------------------------------------------
     # the controls
@@ -544,10 +550,9 @@ class VerifyModeMixin:
 
     def _vm_maybe_kept(self, pm, chosen) -> str:
         from workflow import measurement_messages as M
-        from workflow.dual_scan import session as D
         V = _vm()
         return M.M_VERIFY_MODE_MAYBE_KEPT.render(
-            keep=D.parent_label(), profile_mode=V.mode_label(pm.mode),
+            keep=_keep_label(), profile_mode=V.mode_label(pm.mode),
             chosen_mode=V.mode_label(chosen))[1]
 
     # ------------------------------------------------------------------
@@ -582,17 +587,18 @@ class VerifyModeMixin:
         return None
 
     def _vm_keeps(self, chosen, from_row: bool = False) -> "bool | None":
-        """True: the read keeps the profile's mode as well ("keep M0, M1 and
-        M2" on, an i1Pro 3 or an i1Pro 2 dual scan, and a profile whose build
-        recorded that mode for the reports, §62.1), so no window asks. None:
-        it may, but the instrument is not known yet. False otherwise."""
+        """True: the read keeps the profile's mode as well (an i1Pro 3 with
+        "keep M0, M1 and M2" on, or an i1Pro 2 dual scan, and a profile whose
+        build recorded that mode for the reports, §62.1), so no window asks.
+        None: it may, but the instrument is not known yet. False otherwise."""
         V = _vm()
         st = self._vm_state or {}
         pm, kind = st.get("pm"), st.get("kind")
         try:
             from workflow import i1pro3_conditions as C
-            if pm is None or not C.stored_value(self._settings):
+            if pm is None:
                 return False
+            i1pro3 = C.stored_value(self._settings)
             if pm.beta_key != pm.mode or pm.mode not in C.CONDITIONS:
                 return False
             if chosen not in C.CONDITIONS:
@@ -611,7 +617,7 @@ class VerifyModeMixin:
                 return False
             model = self._vm_known_model()
             if model in ("i1pro3", "i1pro3plus"):
-                return True
+                return i1pro3
             dual = False
             if D.switched_on(self._settings) and D.helper_can(self._dual_caps()):
                 dual = bool(D.plan_for(
@@ -620,7 +626,7 @@ class VerifyModeMixin:
             if model == "i1pro2":
                 return dual
             if model is None:
-                return None
+                return None if (i1pro3 or dual) else False
             return False
         except Exception:  # noqa: BLE001 - never block a read on this
             log.debug("verify mode: could not tell whether the mode is kept", exc_info=True)
@@ -698,7 +704,7 @@ class VerifyModeMixin:
         kw = dict(run=pm.run_name, profile_mode=V.mode_label(pm.mode),
                   chosen_mode=V.mode_label(chosen), profile_short=pm.mode,
                   chosen_short=chosen, setting=setting, option=D.switch_label(),
-                  where=D.where_label(), keep=D.parent_label())
+                  where=D.where_label(), value=D.choice_label(D.CHOICE_M1_M2))
         if dec.action == "cannot":
             tail = (M.M_VERIFY_MODE_START_TABLE if dec.why == V.WHY_TABLE_NO_DUAL
                     else M.M_VERIFY_MODE_START_DUAL_OFF)

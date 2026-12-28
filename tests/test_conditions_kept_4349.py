@@ -608,7 +608,7 @@ def test_the_measure_tab_offers_and_guides_to_the_strips_with_m0_only(
         _read(s)
         _read(s, m0=True)
         _done(s, unread=True)
-    on = _S({ic.SETTING: True, D.SETTING: True})
+    on = _S({ic.SETTING: True, D.SETTING: D.CHOICE_M1_M2})
     off = _fill_fake(base, False, on)
     assert TabMeasure._fill_note_text(off) == M.M_DUAL_FILL_OFFER.render(
         strips=tr_("strip {names}").format(names="B"), resume=tr_("Refine / resume existing measurement (-r)"),

@@ -28,8 +28,7 @@ SPOT = ["-v", "-c", "1", "-S", "-p", "chart"]
 def _set(settings, on, mode=D.MODE_M1_M2):
     from workflow import i1pro3_conditions as ic
     settings.set(ic.SETTING, on)
-    settings.set(D.SETTING, on)
-    settings.set(D.MODE_SETTING, mode)
+    settings.set(D.SETTING, mode if on else D.CHOICE_OFF)
 
 
 def _row_choice_only(settings, code, main=None):

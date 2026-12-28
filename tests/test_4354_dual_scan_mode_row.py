@@ -52,7 +52,7 @@ def _dialog(qapp, s):
 def test_the_box_fits_in_the_row_at_the_minimum_size(qapp, lang):
     from core import i18n
     i18n.set_language(lang)
-    dlg = _dialog(qapp, _S({"i1pro3_conditions_beta": True, D.SETTING: True}))
+    dlg = _dialog(qapp, _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_M1_M2}))
     try:
         cb, combo, tip = dlg._i1pro2_dual_check, dlg._dual_mode_combo, dlg._i1pro2_dual_tip
         page = dlg._beta_page
@@ -89,7 +89,7 @@ def test_the_box_fits_in_the_row_at_the_minimum_size(qapp, lang):
 
 
 def test_greyed_with_the_checkbox_and_loaded_and_saved(qapp):
-    s = _S({"i1pro3_conditions_beta": True, D.SETTING: False, D.MODE_SETTING: "always"})
+    s = _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_OFF, D.MODE_SETTING: "always"})
     dlg = _dialog(qapp, s)
     try:
         combo = dlg._dual_mode_combo

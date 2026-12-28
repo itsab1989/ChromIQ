@@ -782,30 +782,41 @@ def _setting_on(key: str, default: bool = False) -> bool:
         return False
 
 
+def _dual_scan_on() -> bool:
+    try:
+        from core.settings import AppSettings
+        from workflow.dual_scan.session import switched_on
+        return switched_on(AppSettings())
+    except Exception:  # noqa: BLE001 — the guide must never fail on a setting
+        return False
+
+
 def _instrument_beta_rows():
-    """The files of the measurement-condition and instrument Betas, each
-    listed only while its switch is on (Knut, 2026-12-01: the help cards must
-    say where the files of each measure mode and instrument go). With every
-    switch off the guide is exactly 4.3.87's."""
+    """The files of the measurement conditions and of the instrument Betas,
+    each listed only while its switch is on (Knut, 2026-12-01: the help cards
+    must say where the files of each measure mode and instrument go). The
+    i1Pro 2 dual scan is no Beta since 4.3.135: its files are listed unless it
+    is set to "Off"."""
     rows = []
-    if _setting_on("i1pro3_conditions_beta"):
+    if _setting_on("i1pro3_conditions_beta") or _dual_scan_on():
         rows += [
             ("conditions/<number>-M1.ti3, <number>-M2.ti3", "runs/runN/conditions",
-             tr("Beta, with “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
-                "from every scan” on. The same measurement in the two other "
-                "conditions: {name}.ti3 holds the one you chose (with the "
+             tr("The same measurement in the two other measurement "
+                "conditions, from the dual scan of an i1Pro 2, or from an "
+                "i1Pro 3 with the Beta option that keeps M0, M1 and M2. "
+                "{name}.ti3 holds the one you chose (with the "
                 "i1Pro 2 dual scan always M0). The number at the start of the "
                 "two file names is worked out from the readings of "
                 "{name}.ti3, so a pair always belongs to exactly those "
                 "readings. Build Profile's “Build from” "
                 "chooses which one the profile is built from. Verifications "
                 "keep theirs in runs/runN/verifications/conditions."),
-             tr("Measure tab (beta option)")),
+             tr("Measure tab")),
             ("dual_scan/{name}.passes.json", "runs/runN/dual_scan",
-             tr("Beta, i1Pro 2 dual scan only. The record of both passes of "
+             tr("i1Pro 2 dual scan only. The record of both passes of "
                 "every strip, which ChromIQ needs to continue the measurement "
                 "and to work out M1 and M2. It holds no serial number."),
-             tr("Measure tab (beta option)")),
+             tr("Measure tab")),
         ]
     from workflow.i1io.support import i1io_enabled
     if i1io_enabled():

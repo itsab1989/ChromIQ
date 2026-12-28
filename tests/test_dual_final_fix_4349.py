@@ -160,7 +160,7 @@ def _fake(main: Path, resume: bool, settings, *, plan=None, decision=None):
 
 def _on():
     from workflow.dual_scan import session as D
-    return _S({ic.SETTING: True, D.SETTING: True})
+    return _S({ic.SETTING: True, D.SETTING: D.CHOICE_M1_M2})
 
 
 def test_the_measure_tab_says_m0_only_when_no_pair_is_kept(tmp_path, qapp):
@@ -202,9 +202,9 @@ def test_the_beta_switch_off_offers_nothing_even_with_a_partial_pair(
     main = _ti3(_run(tmp_path), ["A1", "B1", "C1"], dual=dual_main)
     _partial_pair(main, ["A1"])
     assert ic.strips_of(ic.m0_only_locs(main)) == ["B", "C"]
-    on = _S({ic.SETTING: True, D.SETTING: True})
+    on = _S({ic.SETTING: True, D.SETTING: D.CHOICE_M1_M2})
     assert TabMeasure._fill_note_text(_fake(main, True, on))[0]   # the control
-    for settings in (_S({}), _S({D.SETTING: True})):
+    for settings in (_S({}), _S({D.SETTING: D.CHOICE_M1_M2})):
         f = _fake(main, True, settings)
         assert TabMeasure._fill_main(f) is None
         assert TabMeasure._fill_note_text(f) == ("", "")

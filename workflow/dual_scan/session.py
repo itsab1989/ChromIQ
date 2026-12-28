@@ -5,10 +5,18 @@ sentences it shows for the engine's dual-scan events. Pure rules: no widget
 here, so every decision is tested on its own (``tests/test_i1pro2_dual_scan_
 ui.py``).
 
-* **Where it is switched on**: Preferences > Beta, "X-Rite i1Pro 2: M1 and M2
-  by a dual scan", which lives under "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2
-  from every scan" and works only with it on: the dual scan ends in exactly
-  that Beta's files (``storage``). Both off, or either: the app is unchanged.
+* **Where it is chosen** (4.3.135, the owner's decision of 2026-12-27: the dual
+  scan leaves Beta): Preferences > Measurement, "X-Rite i1Pro 2: M1 and M2 by a
+  dual scan", one setting with three values (:data:`CHOICES`): only when M1 or
+  M2 is chosen (the default), always, or off. It no longer depends on the
+  i1Pro 3 Beta, whose files it shares (``storage``).
+* **Three separate questions**, never one switch: may a new dual scan run
+  (:func:`switched_on` / :func:`applies`), is the i1Pro 3 Beta on
+  (``i1pro3_conditions.stored_value``), and do M1 / M2 files exist for a
+  measurement (``i1pro3_conditions.keeps_conditions``). "Off" never hides or
+  drops files that exist.
+* **Silence** for everybody who chooses neither M1 / M2 nor "always"
+  (:func:`asked_for`): no note, no question, no refusal, the same command line.
 * **The filter row chooses the MAIN condition** (the coordinator's decision of
   2026-11-18): with the dual scan on, the row's M0 / M1 / M2 is NOT sent as
   ArgyllCMS's ``-F`` (an i1Pro 2 refuses every ``-F``); it is recorded with
@@ -36,19 +44,26 @@ from workflow.dual_scan import storage
 from workflow.dual_scan.reasons import NOTES, REASONS
 from workflow.dual_scan.scale import REFINED_SOURCE, ScaleChoice
 
-#: AppSettings key of the Beta switch (core/settings.py)
-SETTING = "i1pro2_dual_scan_beta"
+#: AppSettings key of the one setting (core/settings.py; schema 41)
+SETTING = "i1pro2_dual_scan"
+CHOICE_M1_M2 = "m1_m2"     # only when M1 or M2 is chosen before the measurement
+CHOICE_ALWAYS = "always"   # every strip twice, M0, M1 and M2 saved
+CHOICE_OFF = "off"         # no new dual scan; files that exist stay usable
+#: in the order the list in Preferences shows them
+CHOICES = (CHOICE_M1_M2, CHOICE_ALWAYS, CHOICE_OFF)
+DEFAULT_CHOICE = CHOICE_M1_M2
 
-#: 4.3.54 (the owner, 2026-11-20): WHEN the dual scan runs, chosen in the
-#: switch's own row in Preferences > Beta. "always": every strip twice, M0,
-#: M1 and M2 saved (4.3.45 to 4.3.53). "m1_m2": only when M1 or M2 is chosen
-#: before the measurement; M0 chosen = the ordinary single scan, nothing
-#: extra. A measurement that is continued keeps the kind it was started with
-#: (:func:`started_as`), whatever is chosen now.
-MODE_SETTING = "i1pro2_dual_scan_mode"
-MODE_ALWAYS = "always"
-MODE_M1_M2 = "m1_m2"
-MODES = (MODE_ALWAYS, MODE_M1_M2)
+#: The two keys of the Beta (4.3.45 to 4.3.134): read once by the migration
+#: (:func:`migrated_choice`) and left where they are, so that an older version
+#: of ChromIQ finds what it stored. Nothing else reads them.
+OLD_SETTING = "i1pro2_dual_scan_beta"
+OLD_MODE_SETTING = "i1pro2_dual_scan_mode"
+
+#: 4.3.54 (the owner, 2026-11-20): WHEN the dual scan runs. A measurement that
+#: is continued keeps the kind it was started with (:func:`started_as`),
+#: whatever is chosen now.
+MODE_ALWAYS = CHOICE_ALWAYS
+MODE_M1_M2 = CHOICE_M1_M2
 
 #: the filter row's ``-F`` value -> the condition chosen with the dual scan
 FILTER_CHOICE = {None: "M0", "": "M0", "n": "M0", "5": "M1", "u": "M2"}
@@ -136,41 +151,85 @@ def run_end_without_promise(main) -> str:
     return ""
 
 
+def _is_true(raw: Any) -> bool:
+    return raw is True or (isinstance(raw, str)
+                           and raw.strip().lower() in ("true", "1", "yes"))
+
+
+def migrated_choice(conditions_beta: Any, dual_beta: Any, old_mode: Any) -> str:
+    """The setting a store of 4.3.134 or earlier gets (REVIEW of 2026-12-28,
+    section 4). "always" is taken over only where the dual scan really ran:
+    both switches on (Preferences wrote the old mode for everybody). Everyone
+    else gets the default; nobody gets "off", because Preferences closed with
+    OK stored "off" for everybody and it says nothing about a wish."""
+    if (_is_true(conditions_beta) and _is_true(dual_beta)
+            and str(old_mode or "").strip().lower() == CHOICE_ALWAYS):
+        return CHOICE_ALWAYS
+    return DEFAULT_CHOICE
+
+
+def choice(settings: Any) -> str:
+    """The setting (:data:`CHOICES`); anything else stored is the default. A
+    store that cannot be read means "off": nothing new is started then."""
+    try:
+        raw = str(settings.get(SETTING, DEFAULT_CHOICE) or "").strip().lower()
+    except Exception:  # noqa: BLE001 - a broken store means "off"
+        return CHOICE_OFF
+    return raw if raw in CHOICES else DEFAULT_CHOICE
+
+
 def switched_on(settings: Any) -> bool:
-    """Preferences > Beta: the dual-scan switch AND the i1Pro 3 Beta it
-    belongs to (the files are that Beta's)."""
-    from workflow import i1pro3_conditions as conditions
-    try:
-        return bool(conditions.stored_value(settings)) and bool(
-            settings.get(SETTING, False))
-    except Exception:  # noqa: BLE001 - a broken store means "off"
-        return False
-
-
-def parent_on(settings: Any) -> bool:
-    """The option the dual-scan switch sits under (:func:`parent_label`)."""
-    from workflow import i1pro3_conditions as conditions
-    try:
-        return bool(conditions.stored_value(settings))
-    except Exception:  # noqa: BLE001 - a broken store means "off"
-        return False
+    """A NEW measurement may be a dual scan: the setting is not "off". This
+    says nothing about files that exist, nor about the i1Pro 3 Beta."""
+    return choice(settings) != CHOICE_OFF
 
 
 def mode(settings: Any) -> str:
-    """When the dual scan runs (:data:`MODES`); anything else stored is read
-    as the default, "m1_m2" (`core/settings.py`)."""
-    try:
-        raw = str(settings.get(MODE_SETTING, MODE_M1_M2) or "").strip().lower()
-    except Exception:  # noqa: BLE001 - a broken store means the default
-        return MODE_M1_M2
-    return raw if raw in MODES else MODE_M1_M2
+    """When the dual scan runs: :data:`MODE_ALWAYS` or :data:`MODE_M1_M2`
+    ("off" reads as the latter: only :func:`switched_on` tells it)."""
+    return MODE_ALWAYS if choice(settings) == CHOICE_ALWAYS else MODE_M1_M2
 
 
 def mode_labels() -> "list[tuple[str, str]]":
-    """The entries of the combobox in Preferences > Beta, short (the long
+    """The entries of the list in Preferences > Measurement (the long
     explanation is in the option's help)."""
-    return [(MODE_ALWAYS, tr("always")),
-            (MODE_M1_M2, tr("only for M1 or M2"))]
+    return [(CHOICE_M1_M2, tr("Only when M1 or M2 is chosen")),
+            (CHOICE_ALWAYS, tr("Always")),
+            (CHOICE_OFF, tr("Off"))]
+
+
+def choice_label(value: str) -> str:
+    return dict(mode_labels()).get(value, "")
+
+
+def applies(settings: Any, main_ti3=None) -> bool:
+    """The dual scan can concern this read: the setting is not "off", or the
+    measurement being continued was started as a dual scan ("off" means no NEW
+    dual scan; a measurement continues the way it was started)."""
+    return switched_on(settings) or started_as(main_ti3) == "dual"
+
+
+def asked_for(settings: Any, filter_code: "str | None",
+              condition_offered: bool = True) -> bool:
+    """The person asked for a dual scan: "always", or M1 / M2 chosen where the
+    module shows that choice (Manual). Everybody else hears nothing of it."""
+    ch = choice(settings)
+    if ch == CHOICE_OFF:
+        return False
+    if ch == CHOICE_ALWAYS:
+        return True
+    return bool(condition_offered) and _chosen(filter_code) in ("M1", "M2")
+
+
+def _code(filter_code: "str | None") -> "str | None":
+    return (str(filter_code).strip().lower() if filter_code is not None
+            else None)
+
+
+def _chosen(filter_code: "str | None") -> str:
+    """The condition the filter row's value means (the polariser and D65: M0,
+    they are no choice of a condition)."""
+    return FILTER_CHOICE.get(_code(filter_code), "M0")
 
 
 def started_as(main_ti3) -> str:
@@ -203,6 +262,12 @@ def helper_can(caps: Iterable[str]) -> bool:
 #: not an i1Pro 2 without a name for it (the USB connection, or the
 #: person's answer: :mod:`workflow.dual_scan.instrument_model`)
 NOT_I1PRO2 = "<not an i1Pro 2>"
+
+
+def _known_i1pro2(reported_model: "str | None") -> bool:
+    from core.measure_pace import model_key
+    return bool(reported_model) and reported_model != NOT_I1PRO2 and \
+        model_key(reported_model) == "i1pro2"
 
 
 def other_instrument(reported_model: "str | None") -> bool:
@@ -239,10 +304,15 @@ class Plan:
     #: and reads them again with both passes
     m0_only: "tuple[str, ...]" = ()
     #: 4.3.54: the dual scan is on but this read is an ordinary single scan
-    #: of an i1Pro 2 by the "m1_m2" rule (*why_not* "m0_chosen", "guided" or
-    #: "single_record"): the filter row is the condition choice, so it is not
-    #: sent as -F (an i1Pro 2 refuses every -F)
+    #: of an i1Pro 2 (*why_not* "m0_chosen", "guided", "single_record" or
+    #: "cal_chart"): the filter row is the condition choice, so it is not
+    #: sent as -F (an i1Pro 2 refuses every -F). 4.3.135: set only when the
+    #: instrument is KNOWN to be an i1Pro 2, or M1 / M2 was chosen; for
+    #: everybody else the command line is the one without the dual scan.
     single_i1pro2: bool = False
+    #: 4.3.135: the setting is "off", and the measurement being continued was
+    #: started as a dual scan, so it goes on as one (the note says so)
+    continues_off: bool = False
 
     def args(self) -> "list[str]":
         if not self.dual or self.choice is None:
@@ -262,29 +332,35 @@ def plan_for(settings: Any, caps: Iterable[str], reported_model: "str | None",
     2026-11-21: "make it single pass in guided only and leave the condition
     choice and in turn the dual scan to manual module"); under "always" it
     keeps the dual scan."""
-    if not switched_on(settings):
+    kind = started_as(main_ti3)
+    on = switched_on(settings)
+    if not on and kind != "dual":
         return Plan(False, why_not="off")
+    code = _code(filter_code)
+    chosen = _chosen(code)
+    known_i1pro2 = _known_i1pro2(reported_model)
+    if kind != "dual" and not asked_for(settings, code, condition_offered):
+        # 4.3.135: nobody asked for a dual scan. The read is the one made with
+        # the dual scan off: no refusal (the polariser, D65), no question, and
+        # -F as the row says. One exception, on an instrument known to be an
+        # i1Pro 2: M0 set in the row is the condition choice, so "-F n" is not
+        # sent to an instrument that refuses every -F.
+        why = ("guided" if not condition_offered else
+               "other_filter" if code in NOT_DUAL_FILTERS else "m0_chosen")
+        return Plan(False, "M0", why_not=why,
+                    single_i1pro2=known_i1pro2 and chosen == "M0"
+                    and code not in NOT_DUAL_FILTERS)
     if not helper_can(caps):
         return Plan(False, why_not="helper")
     if other_instrument(reported_model):
         return Plan(False, why_not="other_instrument")
-    code = (str(filter_code).strip().lower() if filter_code is not None
-            else None)
     if code in NOT_DUAL_FILTERS:
         return Plan(False, refusal="filter_not_dual")
-    chosen = FILTER_CHOICE.get(code, "M0")
-    # 4.3.54: the run's own record decides a continued measurement, in BOTH modes (review S1,
-    # "a run continues the way it was started": under "always" a one-pass run used to be
-    # refused at Continue); only a new one goes by the mode and the condition chosen now
-    kind = started_as(main_ti3)
+    # 4.3.54: the run's own record decides a continued measurement (review S1,
+    # "a run continues the way it was started"); only a new one goes by the
+    # setting and the condition chosen now
     if kind == "single":
         return Plan(False, chosen, why_not="single_record", single_i1pro2=True)
-    if mode(settings) == MODE_M1_M2:
-        if not kind and not condition_offered:
-            return Plan(False, "M0", why_not="guided", single_i1pro2=True)
-        if not kind and chosen == "M0":
-            return Plan(False, chosen, why_not="m0_chosen",
-                        single_i1pro2=True)
     choice = choice or ScaleChoice.standard()
     white = "instrument"
     if ended_before(main_ti3) and not storage.read_dual_record(
@@ -294,7 +370,7 @@ def plan_for(settings: Any, caps: Iterable[str], reported_model: "str | None",
         # 2026-11-18): not a single-scan measurement to refuse; it goes on as
         # M0 (the engine's own "mixed"), and the note says so
         return Plan(True, chosen, choice=choice, white=white,
-                    ended_before=True)
+                    ended_before=True, continues_off=not on)
     guard = storage.start_guard(main_ti3, True, choice, white)
     if guard == "mixed_factor":
         cont = storage.continuation_choice(main_ti3)
@@ -305,7 +381,7 @@ def plan_for(settings: Any, caps: Iterable[str], reported_model: "str | None",
         return Plan(False, refusal=guard)
     return Plan(True, chosen, choice=choice, white=white,
                 ended_before=ended_before(main_ti3),
-                m0_only=tuple(m0_only_strips(main_ti3)))
+                m0_only=tuple(m0_only_strips(main_ti3)), continues_off=not on)
 
 
 def ended_before(main_ti3) -> bool:
@@ -433,16 +509,9 @@ def calibration_ok(ev: dict) -> bool:
 
 
 def switch_label() -> str:
-    """The Preferences > Beta switch, as it is named everywhere."""
-    return tr("X-Rite i1Pro 2: also M1 and M2, by a dual scan (beta)")
-
-
-def parent_label() -> str:
-    """The Preferences > Beta option the dual-scan switch sits under, as it
-    is quoted (renamed 2026-11-18 to name the i1Pro 2 too; the owner)."""
-    return tr("X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every "
-              "scan")
+    """The setting in Preferences > Measurement, as it is named everywhere."""
+    return tr("X-Rite i1Pro 2: M1 and M2 by a dual scan")
 
 
 def where_label() -> str:
-    return tr("Preferences > Beta")
+    return tr("Preferences > Measurement")

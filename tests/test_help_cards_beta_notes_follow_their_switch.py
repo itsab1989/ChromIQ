@@ -56,12 +56,12 @@ def switch():
 
     def set_(on):
         s.set("i1pro3_conditions_beta", "conditions" in on or "dual" in on)
-        s.set("i1pro2_dual_scan_beta", "dual" in on)
+        s.set("i1pro2_dual_scan", "m1_m2" if "dual" in on else "off")
         for name, mod in mods.items():
             mod.set_enabled_for_this_process(name in on)
     yield set_
     s.unset("i1pro3_conditions_beta")
-    s.unset("i1pro2_dual_scan_beta")
+    s.unset("i1pro2_dual_scan")
     for mod in mods.values():
         mod.set_enabled_for_this_process(None)
 

@@ -33,8 +33,7 @@ def _tab(tmp_path, mode=D.MODE_M1_M2, **settings):
     s = tab._settings
     s.set("chartread_engine", "chromiq")
     s.set("i1pro3_conditions_beta", True)
-    s.set(D.SETTING, True)
-    s.set(D.MODE_SETTING, mode)
+    s.set(D.SETTING, mode)
     for k, v in settings.items():
         s.set(k, v)
     tab._dual_caps = lambda: CAPS
@@ -236,7 +235,7 @@ def test_m1_m2_ended_during_a_measurement_is_remembered_for_the_next_note(qapp, 
 
 def test_the_beta_off_says_nothing(qapp, tmp_path):
     tab = _tab(tmp_path)
-    tab._settings.set(D.SETTING, False)
+    tab._settings.set(D.SETTING, D.CHOICE_OFF)
     assert tab._dual_note_now() == ("", "", "")
     tab.close()
 

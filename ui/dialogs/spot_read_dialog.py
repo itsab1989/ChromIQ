@@ -638,14 +638,18 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         cond_lay.addStretch(1)
         self._cond_row.setVisible(False)
         outer.addWidget(self._cond_row)
-        # Item 43 steps 2-3: an i1Pro (2) with the conditions Beta on and the
-        # dual scan off gets one line saying where M1 and M2 are switched on
+        # Item 43 steps 2-3: an i1Pro 2 with the i1Pro 3 Beta on and the dual
+        # scan "Off" gets one line saying where M1 and M2 are switched on
         # (study 2.1); everything else never sees it.
         from workflow import measurement_messages as _MM
-        self._dual_hint = QLabel(_MM.M_SPOT_DUAL_HINT.render()[0], self)
+        from workflow.dual_scan import session as _DS
+        _hint_title, _hint_body = _MM.M_SPOT_DUAL_HINT.render(
+            option=_DS.switch_label(), where=_DS.where_label(),
+            value=_DS.choice_label(_DS.CHOICE_M1_M2))
+        self._dual_hint = QLabel(_hint_title, self)
         self._dual_hint.setObjectName("spotDualHint")
         self._dual_hint.setWordWrap(True)
-        self._dual_hint.setToolTip(_MM.M_SPOT_DUAL_HINT.render()[1])
+        self._dual_hint.setToolTip(_hint_body)
         set_ink(self._dual_hint, "#909090", level="dim")
         self._dual_hint.setVisible(False)
         outer.addWidget(self._dual_hint)
@@ -1175,10 +1179,27 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         from workflow.dual_scan import instrument_model as IM
         return IM.attached_family() == IM.FAMILY_I1PRO
 
+    def _i1pro2_dual_known(self) -> bool:
+        """4.3.135: the instrument a Start would open is one the dual scan is
+        for. An i1Pro and an i1Pro 2 have the same USB id, so the default
+        setting ("only when M1 or M2 is chosen") goes by what is KNOWN: the
+        instrument's own report in this window, or what ChromIQ remembers from
+        a report or an answer. An owner of a first i1Pro never sees the row.
+        With "Always" the person asked for it, and the USB family is enough."""
+        if not self._i1pro2_family_known():
+            return False
+        from core.measure_pace import model_key
+        from workflow.dual_scan import instrument_model as IM
+        from workflow.dual_scan import session as DS
+        if DS.mode(self._settings) == DS.MODE_ALWAYS:
+            return True
+        if model_key(self.__dict__.get("_detected_instrument", "") or "") == "i1pro2":
+            return True
+        return IM.remembered(self._settings).kind == IM.I1PRO2
+
     def _dual_offered(self) -> bool:
-        """Preferences > Beta: the i1Pro 2 dual scan is on (with the
-        conditions Beta it belongs to) and the helper can read a dual spot
-        in its spot session."""
+        """Preferences > Measurement: the i1Pro 2 dual scan is not "Off", and
+        the helper can read a dual spot in its spot session."""
         from workflow.dual_scan import session as DS
         from workflow.helper_spot_manager import helper_can_spot
         if not DS.switched_on(self._settings) or not helper_can_spot():
@@ -1190,8 +1211,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             return False
 
     def _i1pro3_all_offered(self) -> bool:
-        """Preferences > Beta, "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and
-        M2 from every scan", and the helper's spot session."""
+        """Preferences > Beta, "X-Rite i1Pro 3: keep M0, M1 and M2 from every
+        scan", and the helper's spot session."""
         from workflow import i1pro3_conditions as C
         from workflow.helper_spot_manager import helper_can_spot
         try:
@@ -1205,9 +1226,10 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         session, keeping M0, M1 and M2 of every reading, only when:
 
         * an i1Pro 3 is known and the conditions Beta is on; or
-        * an i1Pro (2) is known, the dual scan Beta is on, and its own rule
-          says the dual scan runs: "always", or "only for M1 or M2" with M1
-          or M2 chosen here (decision 3 of the study, 2026-11-24).
+        * an i1Pro 2 is known (:meth:`_i1pro2_dual_known`), and the dual
+          scan's setting says it runs: "Always", or "Only when M1 or M2 is
+          chosen" with M1 or M2 chosen here (decision 3 of the study,
+          2026-11-24).
 
         Everything else is stock spotread, exactly as before (step 1's -F for
         an i1Pro 3 with the Beta off). Reflective, ArgyllCMS only."""
@@ -1223,7 +1245,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
                 return None
             return HelperSpotParams(
                 disable_initial_cal=self._skip_cal.isChecked(), chosen=chosen)
-        if self._i1pro2_family_known() and self._dual_offered():
+        if self._dual_offered() and self._i1pro2_dual_known():
             from workflow.dual_scan import session as DS, storage
             from workflow.dual_scan.scale import ScaleChoice
             if DS.mode(self._settings) == DS.MODE_M1_M2 and chosen == "M0":
@@ -3195,8 +3217,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             self._cond_fingerprint = usb_fingerprint_now()
             show = reflective and reader != "cr30" and (
                 self._i1pro3_known()
-                # item 43 steps 2-3: an i1Pro 2 with the dual scan Beta
-                or (self._dual_offered() and self._i1pro2_family_known()))
+                # item 43 steps 2-3: an i1Pro 2 and its dual scan
+                or (self._dual_offered() and self._i1pro2_dual_known()))
         if show != (not row.isHidden()):
             log.info("spot read: the measurement condition row is %s",
                      "shown (an i1Pro 3)" if show else "hidden")
@@ -3208,8 +3230,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             hint.setVisible(want)
 
     def _dual_hint_wanted(self) -> bool:
-        """The i1Pro family is known, "keep M0, M1 and M2" is on, and the dual
-        scan is not (item 43 steps 2-3: "M1 and M2 need the dual scan")."""
+        """An i1Pro 2 is known, "keep M0, M1 and M2" is on, and the dual scan
+        is "Off" (item 43 steps 2-3: "M1 and M2 need the dual scan")."""
         from workflow import i1pro3_conditions as C
         from workflow.dual_scan import session as DS
         try:
@@ -3217,7 +3239,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
                 return False
         except Exception:      # noqa: BLE001 - a broken store means "off"
             return False
-        return self._i1pro2_family_known()
+        return self._i1pro2_dual_known()
 
     def _condition_for_start(self) -> "str | None":
         """The condition a Start asks spotread for: "M1" or "M2" when the

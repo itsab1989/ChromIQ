@@ -57,7 +57,7 @@ def test_a_new_dual_measurement_over_a_one_pass_measurement_runs(tmp_path, monke
     assert main.is_file() and storage.read_dual_record(main).dual is False
     old_text = main.read_text(encoding="latin-1")
     # 2. START: the plan (a NEW measurement: nothing continued) and the engine's arguments
-    settings = _S({"i1pro3_conditions_beta": True, D.SETTING: True, D.MODE_SETTING: mode})
+    settings = _S({"i1pro3_conditions_beta": True, D.SETTING: mode})
     plan = D.plan_for(settings, CAPS, "i1Pro 2", code, None)
     assert plan.dual, plan
     cdir = tmp_path / "conditions"

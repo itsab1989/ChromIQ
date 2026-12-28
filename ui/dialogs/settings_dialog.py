@@ -4184,8 +4184,7 @@ class SettingsDialog(QDialog):
         # the two conditions -F did not choose from the same pass; Build
         # Profile offers them. Nothing new is sent. Off = the base command line.
         self._i1pro3_conditions_check = QCheckBox(
-            tr("X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every "
-               "scan (beta)"),
+            tr("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan (beta)"),
             self)
         cond_tip = TooltipButton(
             tr("M0, M1 and M2 from one scan (beta)"),
@@ -4198,77 +4197,51 @@ class SettingsDialog(QDialog):
         _condrow.addWidget(cond_tip)
         _beta.addLayout(_condrow)
         self._i1pro3_conditions_tip = cond_tip
-        # THE i1Pro 2 DUAL SCAN (2026-11-18, workflow/dual_scan/session.py):
-        # under the switch above, greyed (keeping its value) while that is
-        # off, because it ends in that Beta's files. Read at every Start: the
-        # helper is given --dual-scale ... beside --condition-dir. Off = the
-        # base command line and the Measure tab as before.
-        from workflow.dual_scan.session import switch_label as _dual_label
-        self._i1pro2_dual_check = QCheckBox(_dual_label(), self)
-        self._i1pro2_dual_check.setObjectName("i1pro2_dual_scan_beta")
-        dual_tip = TooltipButton(
-            tr("i1Pro 2 dual scan (beta)"), i1pro2_dual_scan_help(), self,
-            min_width=680)
-        self._i1pro2_dual_check.clicked.connect(self._on_i1pro2_dual_clicked)
-        # 4.3.54 (the owner, 2026-11-20): WHEN the dual scan runs, in the
-        # switch's own row ("fits right within the line of the main option"),
-        # short entries; the explanation is in the (i). workflow/dual_scan/
-        # session.py MODE_*.
+        # THE i1Pro 2 DUAL SCAN (2026-11-18, workflow/dual_scan/session.py): one
+        # setting of its own since 4.3.135 (the owner, 2026-12-27: it leaves
+        # Beta), shown on the Measurement page (`_build_measurement_tab`).
+        # Built here because the lights' waits below follow it. Read at every
+        # Start; it no longer depends on the i1Pro 3 option above.
+        from PyQt6.QtWidgets import QLabel as _QL
+        from ui.widgets import NoScrollComboBox as _NSC
         from workflow.dual_scan.session import mode_labels as _dual_modes
-        from PyQt6.QtWidgets import QComboBox as _QCBm
-        self._dual_mode_combo = _QCBm(self)
-        # the themes' compact box (22 px, as the Measure tab's option rows): a
-        # Preferences box is 36 px tall and would make the row 14 px taller
-        # (measured on screen, 2026-11-20)
-        self._dual_mode_combo.setObjectName("compact_input")
-        self._dual_mode_combo.setAccessibleName("i1pro2_dual_scan_mode")
+        from workflow.dual_scan.session import switch_label as _dual_label
+        self._dual_choice_lbl = _QL(
+            tr("{option}:").format(option=_dual_label()), self)
+        self._dual_choice_combo = _NSC(self)
+        # the themes' compact box, as the other rows of that page
+        self._dual_choice_combo.setObjectName("compact_input")
+        self._dual_choice_combo.setAccessibleName("i1pro2_dual_scan")
         for _data, _text in _dual_modes():
-            self._dual_mode_combo.addItem(_text, _data)
-        self._dual_mode_combo.setSizeAdjustPolicy(
-            _QCBm.SizeAdjustPolicy.AdjustToContents)
-        self._dual_mode_combo.setToolTip(tr("When the dual scan runs"))
-        # the row keeps the checkbox's and the (i)'s height: the Beta page must not
-        # grow (the owner, 2026-11-20); the box takes the row's height
-        from PyQt6.QtWidgets import QSizePolicy as _QSPm
-        self._dual_mode_combo.setSizePolicy(_QSPm.Policy.Fixed, _QSPm.Policy.Ignored)
-        _dualrow = QHBoxLayout()
-        _dualrow.setContentsMargins(24, 0, 0, 0)
-        _dualrow.addWidget(self._i1pro2_dual_check)
-        _dualrow.addWidget(self._dual_mode_combo)
-        _dualrow.addStretch()
-        _dualrow.addWidget(dual_tip)
-        _beta.addLayout(_dualrow)
-        self._i1pro2_dual_tip = dual_tip
+            self._dual_choice_combo.addItem(_text, _data)
+        self._dual_choice_combo.setSizeAdjustPolicy(
+            _NSC.SizeAdjustPolicy.AdjustToContents)
+        self._dual_choice_lbl.setBuddy(self._dual_choice_combo)
+        self._i1pro2_dual_tip = TooltipButton(
+            tr("i1Pro 2: M1 and M2 by a dual scan"), i1pro2_dual_scan_help(),
+            self, min_width=680)
         # WHICH INSTRUMENT (the owner, 2026-11-18): what ChromIQ remembers
         # about the instrument the dual scan is for, changed or forgotten
         # here ("ask again"). workflow/dual_scan/instrument_model.py.
-        from PyQt6.QtWidgets import QComboBox as _QCB, QLabel as _QL
-        self._dual_model_combo = _QCB(self)
-        self._dual_model_combo.setObjectName("dual_scan_instrument")
+        self._dual_model_combo = _NSC(self)
+        self._dual_model_combo.setObjectName("compact_input")
+        self._dual_model_combo.setAccessibleName("dual_scan_instrument")
         for _text, _data in (
                 (tr("Ask before the next measurement"), ""),
                 (tr("i1Pro 2"), "i1pro2"),
                 (tr("Another instrument (not an i1Pro 2)"), "other")):
             self._dual_model_combo.addItem(_text, _data)
+        self._dual_model_combo.setSizeAdjustPolicy(
+            _NSC.SizeAdjustPolicy.AdjustToContents)
         self._dual_model_lbl = _QL(tr("Instrument for the dual scan:"), self)
+        self._dual_model_lbl.setBuddy(self._dual_model_combo)
         self._dual_model_note = _QL("", self)
         self._dual_model_note.setObjectName("dual_scan_instrument_note")
         self._dual_model_note.setWordWrap(True)
-        _modelrow = QHBoxLayout()
-        _modelrow.setContentsMargins(48, 0, 0, 0)
-        _modelrow.addWidget(self._dual_model_lbl)
-        _modelrow.addWidget(self._dual_model_combo)
-        _modelrow.addStretch()
-        _beta.addLayout(_modelrow)
-        _noterow = QHBoxLayout()
-        _noterow.setContentsMargins(48, 0, 0, 0)
-        _noterow.addWidget(self._dual_model_note, 1)
-        _beta.addLayout(_noterow)
-        self._i1pro2_dual_check.toggled.connect(self._dual_follows)
-        self._i1pro3_conditions_check.toggled.connect(self._dual_follows)
+        self._dual_choice_combo.currentIndexChanged.connect(self._dual_follows)
         # 4.3.53: the dual scan's two waits follow the dual scan too
-        self._i1pro2_dual_check.toggled.connect(self._lights_choices_follow)
-        self._i1pro3_conditions_check.toggled.connect(self._lights_choices_follow)
+        self._dual_choice_combo.currentIndexChanged.connect(
+            self._lights_choices_follow)
 
         # Konica Minolta FD-9 support (PR #213, written and contributed by
         # lessbones). Restart-to-apply: `workflow.fd9.support` reads it once
@@ -4680,11 +4653,12 @@ class SettingsDialog(QDialog):
                "After the lamp of an i1Pro 2 goes off, the engine waits "
                "{i1pro2} s before it takes its reading in the dark, and "
                "ArgyllCMS waits {argyll} s. You can change the wait in "
-               "Preferences > Beta. Everything else comes only from the "
-               "options in Preferences > Beta, while you have them on: for an "
-               "i1Pro 2 the lights, the ruler check, the margin tolerance and "
-               "the dual scan, and for an i1Pro 3 the lights and “keep M0, M1 "
-               "and M2 from every scan”. The ⓘ of each says what it changes.\n\n"
+               "Preferences > Beta. Everything else comes only from options "
+               "you choose yourself: for an i1Pro 2 the lights, the ruler "
+               "check and the margin tolerance in Preferences > Beta, and M1 "
+               "or M2 by a dual scan; for an i1Pro 3 the lights and “keep M0, "
+               "M1 and M2 from every scan”, also in Preferences > Beta. The ⓘ "
+               "of each says what it changes.\n\n"
                "**If the engine cannot be used:** ChromIQ uses chartread by "
                "itself and says so in the log. That happens if the engine is "
                "missing, if it cannot start your instrument, or if the "
@@ -5446,60 +5420,21 @@ class SettingsDialog(QDialog):
         if box.exec() != QMessageBox.StandardButton.Ok:
             self._i1pro3_conditions_check.setChecked(False)
 
-    def _dual_follows(self, *_a) -> None:
-        """The dual scan is greyed (keeping its value) while the i1Pro 3
-        option it belongs to is off."""
-        on = self._i1pro3_conditions_check.isChecked()
-        self._i1pro2_dual_check.setEnabled(on)
-        combo = getattr(self, "_dual_model_combo", None)
-        if combo is not None:
-            both = on and self._i1pro2_dual_check.isChecked()
-            for w in (combo, self._dual_model_lbl, self._dual_model_note,
-                      getattr(self, "_dual_mode_combo", None)):
-                if w is not None:
-                    w.setEnabled(both)
-        self._i1pro2_dual_check.setToolTip("" if on else tr(
-            "Switch on “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan” "
-            "above to choose this: the dual scan keeps its M1 and M2 in the "
-            "same files."))
+    def _dual_on_here(self) -> bool:
+        """The dual scan is not set to "Off" in this window."""
+        from workflow.dual_scan.session import CHOICE_OFF
+        combo = getattr(self, "_dual_choice_combo", None)
+        return combo is not None and combo.currentData() != CHOICE_OFF
 
-    def _on_i1pro2_dual_clicked(self, checked: bool) -> None:
-        """The i1Pro 2 dual scan (beta): the own-risk confirmation, as the
-        other instrument options' (Cancel is the default and leaves it off)."""
-        if not checked:
-            return
-        from PyQt6.QtWidgets import QMessageBox, QSpacerItem, QSizePolicy
-        box = QMessageBox(self)
-        box.setObjectName("i1pro2_dual_scan_confirmation")
-        box.setWindowTitle(tr("i1Pro 2 dual scan (beta)"))
-        box.setIcon(QMessageBox.Icon.NoIcon)
-        box.setText(i1pro2_dual_scan_confirmation())
-        box.setStandardButtons(QMessageBox.StandardButton.Ok
-                               | QMessageBox.StandardButton.Cancel)
-        ok_btn = box.button(QMessageBox.StandardButton.Ok)
-        cancel_btn = box.button(QMessageBox.StandardButton.Cancel)
-        ok_btn.setText(tr("Turn it on"))
-        from ui.default_button import mark_destructive
-        mark_destructive(ok_btn)
-        cancel_btn.setText(tr("Keep it off"))
-        from PyQt6.QtGui import QFontMetrics
-        from PyQt6.QtWidgets import QDialogButtonBox
-        for b in (ok_btn, cancel_btn):
-            w = QFontMetrics(b.font()).horizontalAdvance(b.text()) + 44
-            b.setMinimumWidth(w)
-        bbox = box.findChild(QDialogButtonBox)
-        if bbox is not None:
-            bbox.setCenterButtons(True)
-        grid = box.layout()
-        if grid is not None:
-            spacer = QSpacerItem(620, 1, QSizePolicy.Policy.Minimum,
-                                 QSizePolicy.Policy.Minimum)
-            grid.addItem(spacer, grid.rowCount(), 0, 1, grid.columnCount())
-        box.setDefaultButton(QMessageBox.StandardButton.Cancel)
-        from ui.widgets import keep_message_box_inside_the_work_area
-        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
-        if box.exec() != QMessageBox.StandardButton.Ok:
-            self._i1pro2_dual_check.setChecked(False)
+    def _dual_follows(self, *_a) -> None:
+        """The instrument for the dual scan is greyed (keeping its value)
+        while the dual scan is set to "Off"."""
+        on = self._dual_on_here()
+        for w in (getattr(self, "_dual_model_combo", None),
+                  getattr(self, "_dual_model_lbl", None),
+                  getattr(self, "_dual_model_note", None)):
+            if w is not None:
+                w.setEnabled(on)
 
     def _on_ruler_check_clicked(self, checked: bool) -> None:
         """The ruler check (beta): the own-risk confirmation, as the lights'
@@ -5729,6 +5664,26 @@ class SettingsDialog(QDialog):
         pl_row.addStretch()
         pl_row.addWidget(preview_legend_tip)
         opts.addLayout(pl_row)
+
+        # The i1Pro 2 dual scan (4.3.135, the owner 2026-12-27: it leaves
+        # Beta and has one setting of its own), with the instrument it is for.
+        dc_row = QHBoxLayout()
+        dc_row.setContentsMargins(0, 0, 0, 0)
+        dc_row.addWidget(self._dual_choice_lbl)
+        dc_row.addWidget(self._dual_choice_combo)
+        dc_row.addStretch()
+        dc_row.addWidget(self._i1pro2_dual_tip)
+        opts.addLayout(dc_row)
+        dm_row = QHBoxLayout()
+        dm_row.setContentsMargins(28, 0, 0, 0)
+        dm_row.addWidget(self._dual_model_lbl)
+        dm_row.addWidget(self._dual_model_combo)
+        dm_row.addStretch()
+        opts.addLayout(dm_row)
+        dn_row = QHBoxLayout()
+        dn_row.setContentsMargins(28, 0, 0, 0)
+        dn_row.addWidget(self._dual_model_note, 1)
+        opts.addLayout(dn_row)
 
         # Refinement and averaging, moved here from General (Basti,
         # 2026-10-25): both are about what happens to a measurement, so they
@@ -7786,11 +7741,9 @@ class SettingsDialog(QDialog):
             bool(s.get("margin_tolerance_beta", False)))
         self._i1pro3_conditions_check.setChecked(
             bool(s.get("i1pro3_conditions_beta", False)))
-        self._i1pro2_dual_check.setChecked(
-            bool(s.get("i1pro2_dual_scan_beta", False)))
         from workflow.dual_scan import session as _ds
-        self._dual_mode_combo.setCurrentIndex(
-            max(0, self._dual_mode_combo.findData(_ds.mode(s))))
+        self._dual_choice_combo.setCurrentIndex(
+            max(0, self._dual_choice_combo.findData(_ds.choice(s))))
         from workflow.dual_scan import instrument_model as _im
         _rem = _im.remembered(s)
         self._dual_model_loaded = _rem.kind
@@ -8096,11 +8049,8 @@ class SettingsDialog(QDialog):
         fields = getattr(self, "_wait_fields", None)
         if fields is None:
             return
-        dual = getattr(self, "_i1pro2_dual_check", None)
-        cond = getattr(self, "_i1pro3_conditions_check", None)
         blue = (on and bool(self._lights_signals_combo.currentData())
-                and dual is not None and dual.isChecked()
-                and cond is not None and cond.isChecked())
+                and self._dual_on_here())
         from core import instrument_waits as _iw
         for _w in (_iw.BLUE_QUIET, _iw.BLUE_AFTER):
             label, spin, _tip, _back = fields[_w.key]
@@ -9768,8 +9718,7 @@ class SettingsDialog(QDialog):
               self._margin_tolerance_check.isChecked())
         s.set("i1pro3_conditions_beta",
               self._i1pro3_conditions_check.isChecked())
-        s.set("i1pro2_dual_scan_beta", self._i1pro2_dual_check.isChecked())
-        s.set("i1pro2_dual_scan_mode", str(self._dual_mode_combo.currentData()))
+        s.set("i1pro2_dual_scan", str(self._dual_choice_combo.currentData()))
         # the instrument for the dual scan: written only when it was changed
         # here, so a model the instrument reported stays as it reported it
         _kind = str(self._dual_model_combo.currentData() or "")
@@ -11471,7 +11420,7 @@ def i1pro2_lights_help() -> str:
            "the light, because an i1Pro 2 can lose a reading right after one. "
            "So the beep can come up to about two seconds later than you are "
            "used to."),
-        tr("**In an i1Pro 2 dual scan (beta),** a pulsing blue light after "
+        tr("**In an i1Pro 2 dual scan,** a pulsing blue light after "
            "the first pass means that the second pass of this strip is due. "
            "The blue light blinks on the side the second pass should move "
            "towards: on the left after a first pass from left to right, on "
@@ -11762,9 +11711,11 @@ def i1pro3_conditions_help() -> str:
         tr("**Not covered yet:** calibration measurements and refinement "
            "builds use only the condition chosen in the Measure tab. A "
            "measurement that was started with this off and is continued with "
-           "it on also keeps only that one. An i1Pro 2 cannot do this in one "
-           "pass: it needs the dual scan, the option below. With every other "
-           "instrument ChromIQ keeps one condition, as before."),
+           "it on also keeps only that one.\n\n"
+           "**This option is only for the i1Pro 3.** An i1Pro 2 measures M1 "
+           "and M2 with a dual scan, which has its own setting in Preferences "
+           "> Measurement: “X-Rite i1Pro 2: M1 and M2 by a dual scan”. With "
+           "every other instrument ChromIQ keeps one condition."),
         tr("**How far this has been tried:** the M0, M1 and M2 values of an "
            "i1Pro 3 have been compared with X-Rite's i1Profiler on one "
            "instrument and one paper. They agreed within 0.15 to 0.19 ΔE00 on "
@@ -11783,43 +11734,53 @@ def i1pro3_conditions_help() -> str:
 
 
 def i1pro2_dual_scan_help() -> str:
-    """The ⓘ of Preferences ▸ Beta ▸ the i1Pro 2 dual scan (2026-11-18).
-    Checked against docs/design/i1pro2_dual_scan.md (the confirmed factor
-    and its cost, sections 0, 2a, 6 and 7) and workflow/dual_scan/."""
+    """The ⓘ of Preferences ▸ Measurement ▸ the i1Pro 2 dual scan (2026-11-18;
+    4.3.135). Checked against docs/design/i1pro2_dual_scan.md (the confirmed
+    factor and its cost, sections 0, 2a, 6 and 7; section 31) and
+    workflow/dual_scan/."""
+    names = dict(m1m2=tr("Only when M1 or M2 is chosen"), always=tr("Always"),
+                 off=tr("Off"), row=tr("Spectral filter type (-F)"))
     return "\n\n".join((
-        tr("An i1Pro 2 measures only M0 in one pass over a strip. With this "
-           "on, you read every strip twice, first with the lamp and then with "
-           "its ultraviolet (UV) light, and ChromIQ works out M1 and M2 as "
-           "well. What M0, M1 and M2 mean is explained behind the ⓘ of the "
-           "option above.\n\n"
-           "**If unsure:** leave it off. It is worth the extra work when your "
-           "paper has optical brighteners, the dyes that make it look whiter, "
-           "and you want a profile for daylight (M1) or for light without UV "
-           "(M2). On a paper without them, M0 is enough."),
-        tr("It works only with “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and "
-           "M2 from every scan” switched on, the option above. Tick that one "
-           "first, and this one can be ticked. It also needs ChromIQ's "
-           "chart-reading engine, and an i1Pro 2, also under another name "
-           "such as EFI ES-2000."),
+        tr("An X-Rite i1Pro 2 measures only M0 in one pass over a strip. When "
+           "you read every strip twice, first with the lamp and then with the "
+           "instrument's ultraviolet (UV) light, ChromIQ can work out M1 and "
+           "M2 as well. This is the dual scan.\n\n"
+           "**If unsure:** leave it at “{m1m2}”. Nothing changes for you until "
+           "you choose M1 or M2 yourself. That is worth the extra work when "
+           "your paper has optical brighteners, the dyes that make it look "
+           "whiter. On a paper without them, M0 is enough.").format(**names),
+        tr("**M0** is the light of the instrument's own lamp, the way most "
+           "instruments have always measured. **M1** is light like daylight, "
+           "with its UV: it suits prints that are seen in daylight. **M2** is "
+           "light without UV: it suits prints behind UV-filtering glass or "
+           "under many LED lamps."),
+        tr("**When the dual scan runs:**\n"
+           "• **“{m1m2}”** (the default): you choose it for each measurement, "
+           "as described below. With M0 chosen, or with “{row}” not ticked, "
+           "each strip is read once. GUIDED has no such row, so there each "
+           "strip is read once.\n"
+           "• **“{always}”:** every strip is read twice, in MANUAL and in "
+           "GUIDED.\n"
+           "• **“{off}”:** no new measurement is a dual scan, and an i1Pro 2 "
+           "measures M0 only. M1 and M2 you have already measured stay "
+           "usable, and a measurement started as a dual scan can still be "
+           "continued as one.\n\n"
+           "A calibration chart is always read once, with the lamp.").format(
+               **names),
         tr("**How to use it:**\n"
            "1. On the Measure tab, choose MANUAL.\n"
-           "2. Tick “Spectral filter type (-F)” and choose M1 or M2 there.\n"
+           "2. Tick “{row}” and choose M1 or M2 there.\n"
            "3. Press START MEASUREMENT. ChromIQ tells you before each pass "
            "what to do.\n\n"
            "Read both passes on the ruler, and do not lift the instrument "
            "between them. ChromIQ uses the ruler to match the two passes "
            "patch by patch, and without it only M0 is measured. If you read "
            "patch by patch, one press takes both readings, and you need no "
-           "ruler."),
-        tr("**When the dual scan runs** is chosen in the list beside this "
-           "option:\n"
-           "• **“{m1m2}”** (the default): as described above. With M0 chosen, "
-           "or with “Spectral filter type (-F)” not ticked, each strip is "
-           "read once. GUIDED has no such row, so there each strip is read "
-           "once.\n"
-           "• **“{always}”:** every strip is read twice, in MANUAL and in "
-           "GUIDED.").format(
-            m1m2=tr("only for M1 or M2"), always=tr("always")),
+           "ruler.").format(**names),
+        tr("**Verifications:** when a profile was made from M1 or M2, the "
+           "Measure tab starts its verification in the same condition. With "
+           "an i1Pro 2 each strip is then read twice too, and a line on the "
+           "tab says so before you start."),
         tr("**Decide before you start.** A chart you measure with M0 chosen "
            "has no M1 or M2, and you cannot add them later without measuring "
            "the chart again."),
@@ -11831,7 +11792,9 @@ def i1pro2_dual_scan_help() -> str:
            "instrument on its tile until ChromIQ says you can lift it."),
         tr("**If a pass fails:** when the first pass does not read, press the "
            "button once and read the first pass again. When the second pass "
-           "fails, both passes of that strip are read again. ChromIQ tells "
+           "fails, both passes of that strip are read again. If the second "
+           "pass of a strip cannot be matched to the first one twice in a "
+           "row, you can also keep only M0 for that strip. ChromIQ tells "
            "you each time what to do."),
         tr("**How close it comes to i1Profiler:** very close. The same sheets "
            "were measured in both programs with two real i1Pro 2, and the "
@@ -11840,44 +11803,25 @@ def i1pro2_dual_scan_help() -> str:
            "found on these two instruments. On strongly brightened papers, M2 "
            "can differ from i1Profiler's by about 0.1 to 0.25 on average and "
            "up to about 0.5, M1 by less."),
-        tr("**How far it has been tried:** testers have read whole charts "
-           "with several real i1Pro 2 and with an EFI ES-2000, by hand and on "
-           "the i1iO 2 table."),
         tr("**If your instrument has no UV light:** a few were built without "
            "it. ArgyllCMS names the part number EO2-XR-UF for them. An i1Pro 2 "
            "sold under another name, such as the EFI ES-2000, may or may not "
            "have the UV light. "
            "ChromIQ notices that by itself, measures as always, without the "
            "dual scan, and says why in the Measure log."),
-        tr("**What else to know:** below this option you see which instrument "
-           "ChromIQ expects, and you can change it. The dual scan does not "
-           "work together with “High resolution spectral mode (-H)”. Nothing "
-           "is ever written into the instrument."),
-        tr("**Default:** off. When it is switched on: “{m1m2}”.").format(
-            m1m2=tr("only for M1 or M2"))))
-
-
-def i1pro2_dual_scan_confirmation() -> str:
-    """The window shown when the i1Pro 2 dual scan is switched on."""
-    return tr("You are switching on the i1Pro 2 dual scan. Here is what that "
-              "means.\n\n"
-              "• Every strip is read twice by hand, with the lamp and then with "
-              "the UV light, on the ruler, and ChromIQ works out M1 and M2 "
-              "besides M0.\n\n"
-              "• It has been used with several real i1Pro 2. On two of them the "
-              "results were compared with X-Rite's i1Profiler, and M1 and M2 "
-              "agreed as closely as M0 did. The factor for the UV light comes "
-              "from these two instruments, so yours may differ a little more.\n\n"
-              "• You use it at your own risk, and you can switch it off again at "
-              "any time.\n\n"
-              "Would you like to turn it on?")
+        tr("**What else to know:** below this setting you see which instrument "
+           "ChromIQ expects, and you can change it. The dual scan needs "
+           "ChromIQ's chart-reading engine, and it does not work together "
+           "with “High resolution spectral mode (-H)”. Nothing is ever "
+           "written into the instrument."),
+        tr("**Default:** “{m1m2}”.").format(**names)))
 
 
 def i1pro3_conditions_confirmation() -> str:
     """The window shown when M0, M1 and M2 from one scan is switched on."""
     return tr(
-        "You are switching on “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
-        "from every scan”. Here is what that means.\n\n"
+        "You are switching on “X-Rite i1Pro 3: keep M0, M1 and M2 from every "
+        "scan”. Here is what that means.\n\n"
         "•  Every strip you measure with an i1Pro 3 in a profiling run is "
         "saved in the condition chosen in the Measure tab, as it is without "
         "this option, and also in the other two conditions, from the same "
@@ -11889,8 +11833,9 @@ def i1pro3_conditions_confirmation() -> str:
         "only (they agreed within 0.15 to 0.19 ΔE00 on average); other "
         "instruments and papers not yet. Nothing extra is sent to the "
         "instrument.\n\n"
-        "•  With an i1Pro 2, this alone changes nothing: tick the dual scan "
-        "below it as well.\n\n"
+        "•  With an i1Pro 2, this changes nothing: its M1 and M2 come from "
+        "the dual scan, which has its own setting in Preferences > "
+        "Measurement.\n\n"
         "•  You use it at your own risk, and you can switch it off again at "
         "any time.\n\n"
         "Would you like to turn it on?")

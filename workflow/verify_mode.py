@@ -67,7 +67,7 @@ KIND_I1PRO = "i1pro"      # an i1Pro family chart read by hand
 KIND_OTHER = "other"      # any other instrument, or no chart: no mode ChromIQ can set
 
 #: why a mode cannot be set here (:class:`Decision`.why)
-WHY_DUAL_OFF = "dual_off"            # an i1Pro 2 without the dual scan Beta
+WHY_DUAL_OFF = "dual_off"            # an i1Pro 2 while the dual scan is "Off"
 WHY_TABLE_NO_DUAL = "table_no_dual"  # the table, and its helper cannot do the dual scan
 
 
@@ -147,8 +147,8 @@ def profile_mode_of(run) -> "ProfileMode | None":
 @dataclass(frozen=True)
 class Situation:
     """What the verification will be measured with, as far as the tab can
-    know before START. *dual_on*: Preferences > Beta's i1Pro 2 dual scan
-    (with its parent option); *table_dual*: the helper can do the dual scan on
+    know before START. *dual_on*: Preferences > Measurement's i1Pro 2 dual scan is
+    not "Off"; *table_dual*: the helper can do the dual scan on
     the i1iO table (``i1io_table_dual``)."""
     kind: str
     dual_on: bool = False

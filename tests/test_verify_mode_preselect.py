@@ -761,13 +761,13 @@ def test_the_info_names_the_fd9_list_on_an_fd9_verification(qapp, tmp_path, wind
 def test_review_1_an_app_value_that_can_no_longer_be_set_goes_back(qapp, tmp_path, windows):
     """The reproduced T2 leak: M1 set by the app with the dual scan Beta on, the Beta then off:
     the row goes back to the defaults; New run and Save as Defaults never take M1."""
-    on = {"i1pro3_conditions_beta": True, "i1pro2_dual_scan_beta": True}
+    on = {"i1pro3_conditions_beta": True, "i1pro2_dual_scan": "m1_m2"}
     s, run, ctl, tab = _env(tmp_path, mode="M1", instrument=I1PRO2, dual=True,
                             chart_instrument="X-Rite i1Pro 2", settings=on)
     assert _row(tab) == (True, "5")
     tab.save_target_settings()
     assert _stored(run)[V.RECORD_KEY]["by"] == "app"
-    s.set("i1pro2_dual_scan_beta", False)
+    s.set("i1pro2_dual_scan", "off")
     tab.load_target_settings()
     assert tab._vm_state["decision"].action == "cannot"
     assert _row(tab)[0] is False, "the app's M1 stayed although it cannot be set now"

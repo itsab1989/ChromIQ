@@ -435,22 +435,19 @@ DEFAULTS: dict[str, Any] = {
     #: new is sent to the instrument. Off = the helper is started without
     #: --condition-dir. Read at every Start.
     "i1pro3_conditions_beta":    False,
-    #: Beta (Settings -> Beta, 2026-11-18): the X-Rite i1Pro 2 dual scan
-    #: (`workflow.dual_scan.session`), under the switch above and only with
-    #: it on. Each strip is read twice by hand, with the lamp and then with
-    #: the UV light, and the engine works out M1 and M2 beside M0 into the
-    #: same files the i1Pro 3 Beta uses. Off = the helper is started without
-    #: --dual-scale and the Measure tab is exactly as before. Read at every
-    #: Start.
+    #: Preferences > Measurement (4.3.135, the owner's decision of 2026-12-27:
+    #: it leaves Beta): the X-Rite i1Pro 2 dual scan, ONE setting with three
+    #: values (`workflow.dual_scan.session.CHOICES`): "m1_m2" (the default: two
+    #: passes only when M1 or M2 is chosen in the Measure tab), "always" (every
+    #: strip twice) or "off" (no new dual scan; M1 / M2 files that exist stay
+    #: usable). It does not depend on the i1Pro 3 Beta above. Read at every
+    #: Start. A store of 4.3.134 or earlier gets its value once from the two
+    #: Beta keys below (schema 41, `_migrate_dual_scan_one_setting`).
+    "i1pro2_dual_scan":          "m1_m2",
+    #: The Beta's two keys (4.3.45 to 4.3.134). NOTHING READS OR WRITES THEM
+    #: any more except the migration steps; they stay in the store so that an
+    #: older version of ChromIQ still finds what it stored.
     "i1pro2_dual_scan_beta":     False,
-    #: 4.3.54 (the owner, 2026-11-20): WHEN the dual scan runs, a choice in
-    #: the dual scan's own row in Preferences > Beta
-    #: (`workflow.dual_scan.session.MODE_*`): "always" (every strip twice,
-    #: as since 4.3.45) or "m1_m2" (only when M1 or M2 is chosen in
-    #: "Spectral filter type (-F)"; M0 chosen = the ordinary single scan).
-    #: The default for a new store is "m1_m2"; a store whose dual scan was
-    #: already on when 4.3.54 first ran is given "always" once
-    #: (schema 35, `_migrate_dual_scan_mode_keep_4353`).
     "i1pro2_dual_scan_mode":     "m1_m2",
     #: 4.3.54 (the owner, 2026-11-20): the dual scan's notes in the Measure
     #: tab's status line that the person switched off with "Don't show this
@@ -1651,7 +1648,7 @@ def thresholds_for_combo(
 # Bump when a shipped default changes in a way that must reach users who have
 # the OLD default persisted. Settings → Save writes every key, so a stored
 # value otherwise pins a user to the old behaviour for good.
-SETTINGS_SCHEMA = 40
+SETTINGS_SCHEMA = 41
 
 # key → the old default(s) it must no longer be stuck on. Only a stored value
 # EQUAL to one of the old defaults is dropped (so it falls through to the new
@@ -1934,6 +1931,13 @@ class AppSettings:
             written.append(f"margin_thresholds: Top {_I1_LETTERS_TOP['i1Pro']} "
                            f"mm (i1Pro) and {_I1_LETTERS_TOP['i1Pro 3+']} mm "
                            "(i1Pro 3+) in the rows that were still 9 / 9 / 9 / 9")
+        if stored_schema < 41:
+            # after the schema 35 step above, which may write "always"
+            _dual = self._migrate_dual_scan_one_setting()
+            if _dual:
+                written.append(f"i1pro2_dual_scan = {_dual} (the i1Pro 2 dual scan "
+                               "has one setting of its own in Preferences > "
+                               "Measurement; the two Beta keys are kept)")
         if stored_schema < 38 and self._migrate_one_camera_beta():
             written.append("camera_profiles_beta = true (one of the three "
                            "camera Betas it replaces was on; they are one "
@@ -1986,6 +1990,27 @@ class AppSettings:
             return False
         self._qs.setValue(_WAITS.I1PRO2_LAMP_OFF.key, v)
         return True
+
+    def _migrate_dual_scan_one_setting(self) -> str:
+        """schema 41 (4.3.135, the owner's decision of 2026-12-27): the i1Pro 2
+        dual scan leaves Beta and gets one setting of its own. "always" is
+        taken over only where both Beta switches were on and "always" was
+        chosen; everybody else gets the default, "only when M1 or M2 is
+        chosen" (`workflow.dual_scan.session.migrated_choice`). The i1Pro 3
+        Beta's key and the dual scan's two old keys are left as they are. A
+        store that already holds the new key keeps it. Returns what it wrote,
+        "" for nothing (the default needs no key)."""
+        from workflow.dual_scan import session as _ds
+        if self._qs.value(_ds.SETTING, None) is not None:
+            return ""
+        new = _ds.migrated_choice(
+            self._qs.value("i1pro3_conditions_beta", None),
+            self._qs.value(_ds.OLD_SETTING, None),
+            self._qs.value(_ds.OLD_MODE_SETTING, None))
+        if new == _ds.DEFAULT_CHOICE:
+            return ""
+        self._qs.setValue(_ds.SETTING, new)
+        return new
 
     def _migrate_dual_scan_mode_keep_4353(self) -> bool:
         """schema 35 (4.3.54, 2026-11-20): the i1Pro 2 dual scan gained "when

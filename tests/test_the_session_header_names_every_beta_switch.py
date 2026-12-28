@@ -61,7 +61,7 @@ def test_the_header_names_each_switch_with_its_state(caplog):
     text = "\n".join(lines)
     for key in br.BETA_SWITCHES + br.BETA_SUB_OPTIONS + br.MEASURE_OPTIONS:
         assert f" {key}=" in text, key
-    assert "ruler_check_beta=on" in text and "i1pro2_dual_scan_beta=off" in text
+    assert "ruler_check_beta=on" in text and "i1pro2_dual_scan=off" in text
     assert "language=de" in text and "numeric_locale=" in text and "arch=" in text
     assert "chromiq=" in text and "os=" in text and "qt=" in text
     assert "beta_in_effect fd9=" in text and "misalign_safenet=on" in text
@@ -91,8 +91,8 @@ def test_a_changed_beta_switch_is_logged_once(caplog, tmp_path, monkeypatch):
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
     with caplog.at_level(logging.INFO, logger="core.settings"):
-        s.set("i1pro2_dual_scan_beta", True)
-        s.set("i1pro2_dual_scan_beta", True)    # unchanged: no second line
+        s.set("i1pro2_dual_scan", "m1_m2")
+        s.set("i1pro2_dual_scan", "m1_m2")    # unchanged: no second line
         s.set("i1io_table_extra_logging", False)          # on by default
         s.set("log_visible_lines", 12)           # not an option the log follows
     msgs = [r.getMessage() for r in caplog.records if "option changed" in r.getMessage()]

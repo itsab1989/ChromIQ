@@ -49,7 +49,7 @@ class _S(dict):
 
 
 def _on(**kw):
-    return _S({"i1pro3_conditions_beta": True, D.SETTING: True, **kw})
+    return _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_M1_M2, **kw})
 
 
 def _fake(tmp_path, strips=("A", "B"), **kw):
@@ -237,11 +237,11 @@ def test_the_filter_refused_window_names_the_option_the_dual_switch_is_under(
         _dual_caps=lambda: CAPS, _measure_filter_code=lambda: "5",
         _start_button_name=lambda: "Start Measurement")
     t, b = TabMeasure._dual_filter_refused_variant(fake, "M1")
-    assert D.parent_label() in b and D.switch_label() in b
+    assert ic.option_label() in b and D.switch_label() in b
     # with the option above on, only the dual switch is named
     fake._settings = _S({"i1pro3_conditions_beta": True})
     _t, b2 = TabMeasure._dual_filter_refused_variant(fake, "M1")
-    assert D.switch_label() in b2 and D.parent_label() not in b2
+    assert D.switch_label() in b2 and ic.option_label() not in b2
 
 
 # --------------------------------------------------------------------- M-1
@@ -776,7 +776,7 @@ def test_preferences_shows_changes_and_forgets_the_instrument(qapp):
     from ui.dialogs.settings_dialog import SettingsDialog
     s = AppSettings()
     s.set("i1pro3_conditions_beta", True)
-    s.set(D.SETTING, True)
+    s.set(D.SETTING, D.CHOICE_M1_M2)
     IM.remember_reported(s, "i1Pro2")
     d = SettingsDialog(s)
     try:
@@ -823,7 +823,7 @@ def test_the_beta_option_names_the_i1pro2_too(qapp):
     try:
         text = d._i1pro3_conditions_check.text()
         assert text.startswith("X-Rite i1Pro 3 and i1Pro 2:")
-        assert D.parent_label() in text
+        assert ic.option_label() in text
     finally:
         d.reject()
     assert ic.SETTING == "i1pro3_conditions_beta"

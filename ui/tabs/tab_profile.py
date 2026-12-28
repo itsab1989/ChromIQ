@@ -178,21 +178,21 @@ def _hue_default_kept(settings) -> bool:
 
 
 def build_from_help() -> str:
-    """The (i) of Build Profile's "Build from" (Preferences > Beta, "X-Rite
-    i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan"; Basti, 2026-11-15:
+    """The (i) of Build Profile's "Build from" (Basti, 2026-11-15:
     "friendly, extensive, easy to understand and correct"). Checked against
     workflow/i1pro3_conditions.py (choices_for, no_file_reason,
     average_missing_reason), workflow/fwa_gate.py (an M1/M2 file refuses
     -f) and `_build_from_suffix`."""
     return "\n\n".join((
-        tr("**What this choice does.** With the Beta option “X-Rite i1Pro 3 and "
-           "i1Pro 2: keep M0, M1 and M2 from every scan” switched on, the i1Pro "
-           "3 gives three sets of readings from the same scan, one for each "
-           "standard measurement condition. The i1Pro 2 gives the same three "
-           "when you read each strip twice (the dual scan). Here you choose "
+        tr("**What this choice does.** This measurement has more than one set "
+           "of readings, one for each standard measurement condition: M0, M1 "
+           "and M2. An i1Pro 2 gives all three when you read each strip twice "
+           "(the dual scan), and an i1Pro 3 gives them from one scan, with the "
+           "Beta option “{keep}” switched on. Here you choose "
            "which of them the profile is built from. Your measurement itself is "
            "not changed, and the other readings stay saved, so you can build "
-           "again from another condition at any time."),
+           "again from another condition at any time.").format(
+               keep=tr("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan")),
         tr("**M0** is the light of the instrument's own lamp. How much "
            "ultraviolet (UV) light it contains is not defined, so papers with "
            "optical brighteners can measure a little differently from one "
@@ -227,9 +227,8 @@ def build_from_help() -> str:
            "before."),
         tr("**Why an entry can be greyed out.** An entry is offered only when "
            "these exact readings exist in that condition. It is greyed out when "
-           "the measurement was made with the Beta option switched off, with "
-           "another instrument (only the i1Pro 3 gives all three, and the i1Pro "
-           "2 with its dual scan), when the readings were changed in another "
+           "some strips have only one condition so far, when the readings were "
+           "changed in another "
            "way since (for example imported, or replaced), when an averaged "
            "measurement has a read without that condition, or when the build "
            "merges earlier measurements. A measurement that does not record "
@@ -3448,11 +3447,36 @@ class TabProfile(QWidget):
                 log.debug("guided profile field %s not applied", key)
 
     # ------------------------------------------------------------------
-    # "Build from" (Preferences > Beta, M0/M1/M2 from one scan, 2026-11-15)
+    # "Build from" (M0/M1/M2 from one measurement, 2026-11-15)
     # ------------------------------------------------------------------
     def _conditions_on(self) -> bool:
+        """4.3.135: whether "Build from" is there for the measurement shown.
+        The FILES decide, not a switch: a measurement that has readings in
+        another condition, or a choice of M1 or M2 kept for this target (then
+        greyed with its reason when the readings are gone, so that a profile
+        is never built from M0 unseen)."""
+        from workflow.i1pro3_conditions import keeps_conditions
+        if getattr(self, "_build_from", "") in ("M1", "M2"):
+            return True
+        return keeps_conditions(getattr(self, "_ti3_path", None))
+
+    def _conditions_kept(self) -> bool:
+        """Whether "Build from" belongs into what is stored now (a preset, the
+        saved defaults, the build record): while it is there, or while the
+        i1Pro 3 Beta is on."""
         from workflow.i1pro3_conditions import stored_value
-        return stored_value(self._settings)
+        return self._conditions_on() or stored_value(self._settings)
+
+    def _resolve_build_from_default(self) -> None:
+        """A target without a stored "Build from" starts at the saved default,
+        as soon as it is known whether the measurement has other conditions."""
+        if not getattr(self, "_build_from_due", False):
+            return
+        from workflow.i1pro3_conditions import keeps_conditions, stored_value
+        offered = (stored_value(self._settings)
+                   or keeps_conditions(getattr(self, "_ti3_path", None)))
+        self._build_from = (_build_from_default(self._settings)
+                            if offered else "")
 
     def _build_from_choices(self):
         from workflow.i1pro3_conditions import choices_for
@@ -3463,14 +3487,15 @@ class TabProfile(QWidget):
         return choices_for(self._ti3_path, merging=merging)
 
     def _refresh_build_from(self) -> None:
-        """Fill "Build from" for the measurement shown, or hide it (Beta off,
-        no measurement). A stored choice that is not usable now stays chosen
+        """Fill "Build from" for the measurement shown, or hide it (no other
+        condition kept, no measurement). A stored choice that is not usable now stays chosen
         and greyed, and Build is refused until another one is chosen: a
         profile is never built from another condition than the one asked
         for without the person seeing it."""
         combo = getattr(self, "_cond_combo", None)
         if combo is None:
             return
+        self._resolve_build_from_default()
         on = self._conditions_on() and self._ti3_path is not None
         self._dual_preset_once(on)
         choices = self._build_from_choices() if on else []
@@ -3508,7 +3533,7 @@ class TabProfile(QWidget):
         self._apply_build_from_state(choices)
 
     def _dual_preset_once(self, on: bool) -> None:
-        """The X-Rite i1Pro 2 dual scan (Beta, 2026-11-18): "Build from" is
+        """The X-Rite i1Pro 2 dual scan (2026-11-18): "Build from" is
         set to the condition chosen in the Measure tab ONCE, when every strip
         has both passes (`storage.build_from_preset`); a later choice of the
         person's stands (the pass record's ``preset_done``). Until then the
@@ -3529,6 +3554,7 @@ class TabProfile(QWidget):
                         # target's settings in between (which comes after a
                         # measurement is handed over) would put it back
                         self._build_from = cond
+                        self._build_from_due = False
                         log.info("Build Profile: build from %s, as chosen in "
                                  "the Measure tab for this dual scan", cond)
                         from PyQt6.QtCore import QTimer
@@ -3611,6 +3637,7 @@ class TabProfile(QWidget):
         choices = self._build_from_choices()
         main = choices[0].cond if choices else ""
         self._build_from = "" if cond == main else str(cond or "")
+        self._build_from_due = False
         log.info("Build Profile: build from %s", cond)
         if self._ti3_path is not None:
             self.set_ti3_path(self._ti3_path, propagate=False)
@@ -3621,7 +3648,7 @@ class TabProfile(QWidget):
 
     def _build_from_file(self) -> "Path | None":
         """The file the readings come from when it is not the measurement
-        itself (Beta on, another condition chosen and usable), else None."""
+        itself (another condition chosen and usable), else None."""
         if not self._conditions_on() or not self._build_from:
             return None
         ch = self._chosen_build_from(self._build_from_choices())
@@ -3630,14 +3657,15 @@ class TabProfile(QWidget):
         return ch.path
 
     def _build_from_suffix(self) -> str:
-        """"M1" or "M2" when, with the Beta on, the profile is built from the
+        """"M1" or "M2" when the measurement has more than one condition (or
+        the i1Pro 3 Beta is on) and the profile is built from the
         M1 or M2 readings (the measurement's own condition or another one),
         for the end of the default Profile Description (Basti, 2026-11-15:
-        "better for clarity"); "" otherwise, and always with the Beta off."""
+        "better for clarity"); "" otherwise."""
         try:
             if (getattr(self, "_cond_combo", None) is None
                     or getattr(self, "_ti3_path", None) is None
-                    or not self._conditions_on()):
+                    or not self._conditions_kept()):
                 return ""
             ch = self._chosen_build_from(self._build_from_choices())
             if ch is None or not ch.usable or ch.cond not in ("M1", "M2"):
@@ -3648,7 +3676,7 @@ class TabProfile(QWidget):
 
     def _built_from_record(self) -> dict:
         from workflow import i1pro3_conditions as _c
-        if not self._conditions_on() or self._ti3_path is None:
+        if not self._conditions_kept() or self._ti3_path is None:
             return {}
         rf = self._build_from_file()
         cond = (_c.file_condition(rf) if rf is not None
@@ -3661,12 +3689,12 @@ class TabProfile(QWidget):
     def _load_build_from(self, stored) -> None:
         from workflow.i1pro3_conditions import BUILD_FROM_KEY
         if stored is None or BUILD_FROM_KEY not in stored:
-            # nothing stored for this target: the saved default, with the
-            # Beta on only (Basti, 2026-11-15); "" = as measured
-            self._build_from = (_build_from_default(self._settings)
-                                if self._conditions_on() else "")
+            # nothing stored for this target: the saved default (Basti,
+            # 2026-11-15) once the measurement is known; "" = as measured
+            self._build_from, self._build_from_due = "", True
         else:
             self._build_from = str(stored.get(BUILD_FROM_KEY) or "")
+            self._build_from_due = False
         self._refresh_build_from()
         if self._build_from_suffix():
             # the default description names the condition (Basti, 2026-11-15)
@@ -3674,21 +3702,22 @@ class TabProfile(QWidget):
                 fallback=Path(self._ti3_path).stem)
 
     def _build_from_for_store(self, data: dict) -> None:
-        """Put "Build from" into a preset's *data*, with the Beta on only."""
+        """Put "Build from" into a preset's *data*, where it is offered."""
         from workflow.i1pro3_conditions import BUILD_FROM_KEY
-        if self._conditions_on():
+        if self._conditions_kept():
             data[BUILD_FROM_KEY] = getattr(self, "_build_from", "")
 
     def _apply_build_from_value(self, data: dict) -> None:
-        """A preset's "Build from", with the Beta on only; a preset without
-        it (or saved with the Beta off) leaves the choice as it is."""
+        """A preset's "Build from", where it is offered; a preset without it
+        leaves the choice as it is."""
         from workflow.i1pro3_conditions import BUILD_FROM_KEY
-        if self._conditions_on() and BUILD_FROM_KEY in (data or {}):
+        if self._conditions_kept() and BUILD_FROM_KEY in (data or {}):
             self._set_build_from(str(data.get(BUILD_FROM_KEY) or ""))
 
     def _set_build_from(self, value: str) -> None:
         value = str(value or "").upper()
         self._build_from = value if value in ("M0", "M1", "M2") else ""
+        self._build_from_due = False
         self._refresh_build_from()
         if getattr(self, "_ti3_path", None) is not None:
             self._apply_profile_description_default(
@@ -3701,7 +3730,7 @@ class TabProfile(QWidget):
                    or {}).get(BUILD_FROM_KEY)
         except Exception:      # noqa: BLE001
             old = None
-        if self._conditions_on():
+        if self._conditions_kept():
             if self._build_from or old is not None:
                 wanted[BUILD_FROM_KEY] = self._build_from
         elif old is not None:
@@ -3753,9 +3782,9 @@ class TabProfile(QWidget):
             if black_combo is not None:
                 wanted["black_depth"] = black_depth_value(
                     black_combo.currentData())
-            # "Build from" (the M0/M1/M2 Beta): written only while the Beta is
-            # on, and carried back unchanged while it is off, so a target
-            # never changes because the option exists.
+            # "Build from" (M0/M1/M2): written only where it is offered, and
+            # carried back unchanged otherwise, so a target never changes
+            # because the choice exists.
             _carry = getattr(self, "_carry_build_from", None)
             if _carry is not None:
                 _carry(store, wanted)
@@ -4072,7 +4101,7 @@ class TabProfile(QWidget):
                        "manual2_colprof_render", "argyll")
             self._m_hue_cb.setChecked(_hue_default_kept(s))
             self._m_set_black(_black_default(s))
-            if self._conditions_on():
+            if self._conditions_kept():
                 self._set_build_from(_build_from_default(s))
         else:
             name = self._m_preset_combo.currentData()
@@ -8655,9 +8684,9 @@ class TabProfile(QWidget):
                       "kept" if self._m_hue_cb.isChecked() else "argyll")
                 s.set("manual2_colprof_black_depth", black_depth_value(
                     self._m_black_combo.currentData()))
-        # "Build from" (the M0/M1/M2 Beta), one value for Guided and Manual:
-        # saved only while the Beta is on (Basti, 2026-11-15).
-        if self._conditions_on():
+        # "Build from" (M0/M1/M2), one value for Guided and Manual: saved only
+        # where it is offered (Basti, 2026-11-15).
+        if self._conditions_kept():
             s.set(BUILD_FROM_DEFAULT_KEY, getattr(self, "_build_from", ""))
         # ONE VALUE SHOWN TWICE IS ONE SAVED DEFAULT (`_LINKED_HEADER_FIELDS`):
         # each module saved only its own key, and a restore that found the
