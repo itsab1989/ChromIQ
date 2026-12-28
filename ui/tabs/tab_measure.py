@@ -2559,6 +2559,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                             ("dual_pass_held", self._on_dual_pass_held),
                             ("dual_press_to_end", self._on_dual_press_to_end),
                             ("dual_end_without_press", self._on_dual_end_without_press),
+                            ("dual_strip_m0", self._on_dual_strip_m0),
                             ("dual_red_replug", self._on_dual_red_replug),
                             ("dual_start_refused", self._on_dual_start_refused)):
             if hasattr(self._manager, _sig):
@@ -14706,6 +14707,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_buffer = []           # record entries until the next save
         self._dual_record = None         # the pass record being kept
         self._dual_failed = None         # (what, strip, why) for the window
+        # 4.3.135: how often in a row a strip's passes could not be lined up,
+        # and the strip kept with M0 only until its reading is reported
+        self._dual_unlined = {}
+        self._dual_kept_m0 = ""
         # 4.3.118 (issue 226): the strip whose second pass could not be read,
         # for the window's Restart Instrument (`_dual_restart_strip`)
         self._dual_restart_offer = ""
@@ -16107,6 +16112,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         name = self._strip_name(str(ev.get("strip") or "")) or str(
             ev.get("strip") or "")
         self._dual_failed = None      # a new pair of passes is under way
+        self._dual_kept_m0 = ""
         self._dual_failed_ev = None
         self._dual_held_said = False  # M-DUAL-PASS-HELD once per wait
         # (4.3.49: after a calibration that cannot give M1 / M2 the engine
@@ -16280,6 +16286,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if ev.get("ok"):
             self._dual_failed = None
             if what == "strip" and strip:
+                getattr(self, "_dual_unlined", {}).pop(strip, None)
                 _txt = _P.accepted_text(ev, self._strip_name(strip) or strip)
                 if _txt is not None:
                     _t, _b, _c = _txt
@@ -16328,6 +16335,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                              or "") == strip
                          or ev.get("uv_triggers") == 0)):
                 self._dual_restart_offer = strip
+            if rid == "uv_pass_not_lined_up" and strip:
+                seen = self.__dict__.setdefault("_dual_unlined", {})
+                seen[strip] = seen.get(strip, 0) + 1
             if _P.refusal_text(ev) is not None:
                 self._dual_failed_ev = dict(ev)   # the window says what and by how much
             if what == "strip" and strip:
@@ -16359,6 +16369,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         elif what == "spot":
             title, body = M.M_DUAL_SPOT_FAILED.render(
                 reason=D.reason_sentence(why))
+        elif D.reason_id(why) == "uv_pass_not_lined_up":
+            name = self._strip_name(strip) or strip
+            if self._dual_may_keep_m0(failed):
+                title, body = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(
+                    strip=name, retry=tr("Retry"), keep=tr("Keep M0 Only"))
+            else:
+                title, body = M.M_DUAL_PASS_NOT_LINED_UP.render(
+                    strip=name, retry=tr("Retry"))
         else:
             # after 4.3.54: "too fast" says by how much when the engine tells
             from workflow.dual_scan import pace as _P
@@ -16382,6 +16400,30 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     # save, open the instrument again with a new calibration (white tile and
     # UV light), and go on at the same strip with M1 / M2 (M-DUAL-RESTART).
     # ------------------------------------------------------------------
+
+    def _dual_may_keep_m0(self, failed) -> bool:
+        """4.3.135 (Basti, 2026-12-28): from the second time in a row that the
+        two passes of a strip could not be lined up, the person may keep its
+        M0 instead of trying again. Its first pass was good; every other
+        refusal reads both passes again, as before."""
+        from workflow.dual_scan import session as D
+        try:
+            what, strip, why = failed
+            return bool(what == "strip" and D.reason_id(why) == "uv_pass_not_lined_up"
+                        and getattr(self, "_dual_unlined", {}).get(strip, 0) >= 2
+                        and "i1pro2_dual_keep_m0" in self._dual_caps())
+        except Exception:      # noqa: BLE001 - then only Retry, as before
+            return False
+
+    def _on_dual_strip_m0(self, ev: dict) -> None:
+        """The engine files the strip from its first pass, M0 only."""
+        from workflow import measurement_messages as M
+        strip = str((ev or {}).get("strip") or "")
+        self._dual_kept_m0 = strip
+        getattr(self, "_dual_unlined", {}).pop(strip, None)
+        title, body = M.M_DUAL_STRIP_KEPT_M0.render(strip=self._strip_name(strip) or strip)
+        self._log.appendPlainText(f"[{title}]\n{body}")
+        self._log.ensureCursorVisible()
 
     def _dual_restart_strip(self) -> str:
         """The strip for which the open window is the guided restart, or ""
@@ -16632,6 +16674,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _dual_strip_measured(self, ev: dict) -> None:
         """A strip read after M1 / M2 ended: M0 only, its second pass due."""
         self._dual_model_notice = ""      # the first strip: the notice goes
+        kept = getattr(self, "_dual_kept_m0", "")
+        if kept and kept == str((ev or {}).get("strip") or ""):
+            # 4.3.135: kept with M0 only while the dual scan goes on
+            self._dual_kept_m0 = ""
+            self._dual_buffer.append(("lamp_only", kept, "uv_pass_not_lined_up"))
+            return
         if not getattr(self, "_dual_started", False) or getattr(
                 self, "_dual_live", False):
             return
@@ -17911,6 +17959,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         restart_strip = "" if is_coms else self._dual_restart_strip()
         if restart_strip:
             self._dual_failed = None     # its own text below, not M-DUAL-PASS-FAILED
+        keep_m0 = not is_coms and self._dual_may_keep_m0(getattr(self, "_dual_failed", None))
         _dual_html = self._dual_failure_html()
         if restart_strip:
             from workflow import measurement_messages as M
@@ -17953,6 +18002,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "and jump to the next unread one. You can come back to it later in "
                 "this session.<br>"
             ).format(retry=tr("Retry"), skip=tr("Skip Strip"))
+        if keep_m0:
+            choices += tr(
+                "&nbsp;&nbsp;<b>{keep}</b>: keep the first pass of this strip as M0 "
+                "and go on. M1 and M2 can be added later.<br>").format(
+                    keep=tr("Keep M0 Only"))
         if restart_strip:
             choices = tr(
                 "&nbsp;&nbsp;<b>{restart}</b>: save your readings, start the "
@@ -18044,6 +18098,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "You can come back to it later — the chart is not finished "
                 "until every patch has a reading."))
         save_btn  = QPushButton(tr("Save Partial && Quit"), dlg)
+        keep_btn = QPushButton(tr("Keep M0 Only"), dlg) if keep_m0 else None
+        if keep_btn is not None:
+            keep_btn.setFixedHeight(32)
         retry_btn.setObjectName("primary")
         retry_btn.setFixedHeight(32)
         if skip_btn is not None:
@@ -18062,12 +18119,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             chosen[0] = "save"
             dlg.accept()
 
+        def _keep():
+            chosen[0] = "keep_m0"
+            dlg.accept()
+
         retry_btn.clicked.connect(_retry)
+        if keep_btn is not None:
+            keep_btn.clicked.connect(_keep)
         if skip_btn is not None:
             skip_btn.clicked.connect(_skip)
         save_btn.clicked.connect(_save)
 
         btn_row.addWidget(retry_btn)
+        if keep_btn is not None:
+            btn_row.addWidget(keep_btn)
         if skip_btn is not None:
             btn_row.addWidget(skip_btn)
         btn_row.addStretch()
@@ -18090,13 +18155,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._strip_error_window = None
         self._pace_prompt_open = False
         if getattr(self, "_all_done_deferred", False) and chosen[0] not in (
-                "retry", "skip", "restart"):
+                "retry", "skip", "restart", "keep_m0"):
             # Nothing more will be read, so the completion window that arrived
             # while this one was up may now have its turn (Knut: it is always
             # the last window).
             self._all_done_deferred = False
             self._on_all_stripes_done()
-        elif chosen[0] in ("retry", "skip") or chosen[0].startswith("gesture:"):
+        elif chosen[0] in ("retry", "skip", "keep_m0") or chosen[0].startswith("gesture:"):
             self._all_done_deferred = False   # back to measuring
 
         if chosen[0].startswith("gesture:"):
@@ -18109,6 +18174,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._manager.send_post_retry_key(_key)
         elif chosen[0] == "retry":
             self._manager.send_key("\r")
+        elif chosen[0] == "keep_m0":
+            self._manager.keep_strip_m0()
         elif chosen[0] == "restart":
             self._dual_begin_restart(restart_strip)
         elif chosen[0] == "skip":

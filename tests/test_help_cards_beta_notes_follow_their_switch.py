@@ -150,7 +150,7 @@ def test_the_live_notes_follow_a_switch_without_rebuilding_the_cards(switch):
                 for s in wf["steps"] if "Click “Start Measurement”" in s[1])
     switch(on=set())
     off = len(step[3])
-    switch(on=set(hb.BETAS))
+    switch(on=set(hb.BETAS) | {"dual"})
     assert len(step[3]) == off + 6
     switch(on=set())
     assert len(step[3]) == off

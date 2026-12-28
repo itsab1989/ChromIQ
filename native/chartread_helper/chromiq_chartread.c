@@ -1004,6 +1004,7 @@ static void cq_cond_after_read(int rv, int n) {
 		return;
 	cq_vx_valid = 0;
 	cq_vx_n = 0;
+	cq_dd.keep_m0 = 0;	/* 4.3.135: for one strip only */
 	if (cq_cond_m0only)
 		return;			/* 4.3.49: after an end, nothing is taken from a reading */
 	if ((rv != inst_ok && (rv & inst_mask) != inst_user_trig) || n <= 0)
@@ -1099,7 +1100,7 @@ static void cq_cond_file(chcol *d, int ix) {
 		return;
 	a = cq_cx_of(d);
 	if (cq_cond_m0only || !cq_vx_valid || ix < 0 || ix >= cq_vx_n || a == NULL) {
-		if (!cq_cond_m0only)
+		if (!cq_cond_m0only && !cq_dd.keep_m0)
 			cq_cond_lose("record");
 		/* 4.3.49: a patch filed without its conditions is M0 only: the
 		 * ones of its earlier reading never stay beside the new M0 */
@@ -5157,9 +5158,15 @@ a1log *log			/* verb, debug & error log */
 					cq_ruler_arm(1);		/* CHROMIQ_EXT: ruler check (Beta) */
 				cq_cond_arm(1);			/* CHROMIQ_EXT: M0/M1/M2 (Beta) */
 				cq_usbwatch_begin();	/* CHROMIQ_EXT 4.3.36: a reading begins */
+				cq_dd.can_keep = 0;		/* CHROMIQ_EXT 4.3.135 */
 				rv = it->read_strip(it, "STRIP", stipa+nextrap, nn, guide, plen, glen, tlen, vals);
 				if (cq_dd_this_strip)	/* CHROMIQ_EXT: i1Pro 2 dual scan, pass 2 of 2 */
 					cq_dd_strip(it, nn, &rv, stipa+nextrap, guide, plen, glen, tlen);
+				else if (rv == inst_ok && cq_cond_dual && cq_cond_live()
+				      && cq_replay_not_lined_up()) {	/* CHROMIQ_EXT: the replay's own refusal */
+					cq_dd.can_keep = 1;
+					rv = inst_misread;
+				}
 				cq_margin_set(vals, stipa+nextrap, scols, stipa, totpa, npat, oroi,
 				              skipp != 0 || nextrap != 0);	/* CHROMIQ_EXT: margin tolerance (Beta) */
 				if (!cq_dd_this_strip)	/* a dual strip was armed for the dual scan, never for the ruler check */
@@ -5173,6 +5180,7 @@ a1log *log			/* verb, debug & error log */
 				cq_scan_ms = cq_press_trigger_age_ms();
 				if ((rv & inst_mask) != inst_misread)
 					cq_press_listen(0);
+			cq_dd_kept:		/* CHROMIQ_EXT 4.3.135: "keep M0 only for this strip" comes back here */
 				if (rv != inst_ok
 				 && (rv & inst_mask) != inst_user_trig) {
 
@@ -5529,6 +5537,7 @@ a1log *log			/* verb, debug & error log */
 						if (cq_json) {
 							char esc_[512];
 							cq_json_escape(esc_, sizeof(esc_), it->interp_error(it, rv));
+							cq_keep_m0_asked = 0;	/* 4.3.135: only an answer to THIS prompt */
 							cq_emit_raw("{\"event\":\"error\",\"kind\":\"misread\","
 							            "\"detail\":\"%s\",\"button_retry\":%s}", esc_,
 							            cq_button_retry_ok(it, uswitch) ? "true" : "false");
@@ -5537,6 +5546,17 @@ a1log *log			/* verb, debug & error log */
 						ch = cq_json ? cq_wait_char() : next_con_char();
 						if (cq_json)
 							cq_switch_gate_set(0);
+						/* CHROMIQ_EXT 4.3.135: {"cmd":"keep_m0"} after a UV pass
+						 * that could not be lined up: the lamp pass was good, so
+						 * the strip goes on as read, with M0 only. Any other
+						 * refusal takes the command as Retry. */
+						if (cq_json && ch == 'r' && cq_keep_m0_asked && cq_dd.can_keep) {
+							cq_dd.can_keep = 0;
+							cq_dd.keep_m0 = 1;
+							cq_emit_raw("{\"event\":\"dual_strip_m0\",\"strip\":\"%s\"}", nn);
+							rv = inst_ok;
+							goto cq_dd_kept;
+						}
 						if (ch == 0x1b || ch == 0x3 || ch == 'q' || ch == 'Q') {
 							printf("\n");
 							cq_write_ti3_atomic();	/* CHROMIQ_EXT: never lose readings */
@@ -7342,7 +7362,7 @@ int main(int argc, char *argv[]) {
 				 * before it relies on it. One JSON line, then exit 0.
 				 * "legacy_labels": reads sheets ChromIQ's layout engine
 				 * printed with its pre-4.3.3-beta.7 labels as printed. */
-				printf("{\"caps\":[\"legacy_labels\",\"file_as\",\"file_as_keeps_earlier\",\"turn\",\"gestures\",\"button_test\",\"i1pro2_lights\",\"i1pro3_lights\",\"lights_signals\",\"lights_during_reading\",\"ruler_check\",\"i1pro3_conditions\",\"margin_tolerance\",\"i1pro2_dual_conditions\",\"i1pro2_dual_scan\",\"i1io_table_dual\",\"conditions_kept\",\"lights_quiet\",\"i1pro2_dual_blue\",\"instrument_waits\",\"i1pro2_dual_fresh_start\",\"lamp_off_i1pro2\",\"spot_session\",\"wrong_strip_switch\",\"expected_d65\",\"i1pro2_red_short\"],\"build\":\"%s\"}\n",
+				printf("{\"caps\":[\"legacy_labels\",\"file_as\",\"file_as_keeps_earlier\",\"turn\",\"gestures\",\"button_test\",\"i1pro2_lights\",\"i1pro3_lights\",\"lights_signals\",\"lights_during_reading\",\"ruler_check\",\"i1pro3_conditions\",\"margin_tolerance\",\"i1pro2_dual_conditions\",\"i1pro2_dual_scan\",\"i1io_table_dual\",\"conditions_kept\",\"lights_quiet\",\"i1pro2_dual_blue\",\"instrument_waits\",\"i1pro2_dual_fresh_start\",\"lamp_off_i1pro2\",\"spot_session\",\"wrong_strip_switch\",\"expected_d65\",\"i1pro2_red_short\",\"i1pro2_dual_keep_m0\"],\"build\":\"%s\"}\n",
 				       cq_helper_build_string());
 				fflush(stdout);
 				return 0;

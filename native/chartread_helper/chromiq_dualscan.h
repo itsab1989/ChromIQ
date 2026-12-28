@@ -187,6 +187,13 @@ typedef struct {
 const char *cq_dual_pairing(const cq_dual_cal *c, int n, const double *L, const double *U,
                             cq_dual_pairing_ev *ev);
 
+/* 4.3.135 (Basti, 2026-12-28): a pass that belongs to its strip (the pairing was
+ * CHECKED) but could not be lined up with the first pass (*align_state*
+ * "not_lined_up" or "not_measured") is refused: "uv_pass_not_lined_up", both
+ * passes again. NULL: accepted. A strip too dark for the pairing to be checked
+ * stays accepted (its note pairing_not_checked). cut.py refuse_not_lined_up. */
+const char *cq_dual_not_lined_up(const char *align_state, int pairing_checked);
+
 /* LINING THE UV PASS UP WITH THE LAMP PASS (second fix round of 2026-11-21,
  * the verification's V1). The UV pass's ruler positions are off the lamp
  * pass's by an offset that differs per strip: the count labels one stripe

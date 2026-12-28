@@ -1,0 +1,381 @@
+"""4.3.135: the i1Pro 2 dual scan leaves Beta and has ONE setting of its own, Preferences >
+Measurement: "Only when M1 or M2 is chosen" (default) / "Always" / "Off"
+(docs/design/i1pro2_dual_scan.md section 31; the owner, 2026-12-27 and 2026-12-28).
+
+* the whole migration table;
+* SILENCE for everybody who chooses neither M1 / M2 nor "Always": on the real Measure tab,
+  for every instrument, chart kind and run type, in GUIDED and in MANUAL, the default gives
+  the reader the arguments that "Off" gives it, and no note, no question, no refusal, no
+  log line. What "Off" gives is pinned literally (no --dual, no conditions folder, the
+  row's own -F), so the two cannot drift together;
+* the dual scan and the i1Pro 3 option work without each other;
+* "Off" hides no M1 / M2 that exist, and a dual measurement continues as one, with a note;
+* the one note on a chart in fixed order.
+
+No instrument, no reader process.
+"""
+from __future__ import annotations
+
+import logging
+import os
+from pathlib import Path
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PyQt6.QtCore import QSettings                       # noqa: E402
+from PyQt6.QtWidgets import QApplication                 # noqa: E402
+
+from tests.test_4417_226_measure_ui import (_TABS, _TI2, _TI3, _Settings,  # noqa: E402,F401
+                                            _no_session_outlives_its_test, _write)
+from tests.test_i1pro3_conditions_files import _write as _spectral_ti3  # noqa: E402
+from tests.test_dual_final_fix_4349 import _partial_pair, _ti3 as _dual_ti3  # noqa: E402
+from workflow import i1pro3_conditions as C              # noqa: E402
+from workflow import measurement_messages as M           # noqa: E402
+from workflow.dual_scan import instrument_model as IM    # noqa: E402
+from workflow.dual_scan import session as D              # noqa: E402
+
+CAPS = frozenset({"i1pro2_dual_conditions", "i1pro2_dual_scan", "i1io_table_dual",
+                  "i1pro3_conditions"})
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _qapp():
+    yield QApplication.instance() or QApplication([])
+
+
+# ---- the migration ---------------------------------------------------------------------
+
+@pytest.mark.parametrize("cond,dual,mode,want", [
+    (True, True, "always", "always"),       # it really ran for every strip
+    (True, True, "m1_m2", "m1_m2"),
+    (True, True, None, "m1_m2"),            # the Beta's own default
+    (True, False, "always", "m1_m2"),       # only the i1Pro 3 option
+    (True, None, None, "m1_m2"),
+    (False, True, "always", "m1_m2"),       # the dual switch had no effect alone
+    (False, True, "m1_m2", "m1_m2"),
+    (False, False, "always", "m1_m2"),      # Preferences wrote the mode for everybody
+    (None, None, None, "m1_m2"),            # a new store
+])
+def test_the_migration_table(tmp_path, cond, dual, mode, want):
+    from core.settings import SETTINGS_SCHEMA, AppSettings
+    old = {"i1pro3_conditions_beta": cond, D.OLD_SETTING: dual, D.OLD_MODE_SETTING: mode}
+    s = AppSettings()
+    s._qs = QSettings(str(tmp_path / "p.ini"), QSettings.Format.IniFormat)
+    s._qs.setValue("settings_schema", 40)
+    for k, v in old.items():
+        if v is not None:
+            s._qs.setValue(k, v)
+    s.migrate()
+    assert D.choice(s) == want
+    assert D.switched_on(s)                                     # nobody lands on "off"
+    assert int(s._qs.value("settings_schema")) == SETTINGS_SCHEMA >= 41
+    for k, v in old.items():                                    # the old keys are kept
+        if v is None:
+            assert s._qs.value(k, None) is None, k
+        else:
+            assert str(s._qs.value(k)).lower() == str(v).lower(), k
+    # the i1Pro 3 option stays exactly as it was
+    assert C.stored_value(s) is bool(cond)
+
+
+@pytest.mark.parametrize("own", D.CHOICES)
+def test_a_choice_already_made_is_never_migrated_over(tmp_path, own):
+    from core.settings import AppSettings
+    s = AppSettings()
+    s._qs = QSettings(str(tmp_path / "p.ini"), QSettings.Format.IniFormat)
+    for k, v in (("settings_schema", 40), ("i1pro3_conditions_beta", True),
+                 (D.OLD_SETTING, True), (D.OLD_MODE_SETTING, "always"), (D.SETTING, own)):
+        s._qs.setValue(k, v)
+    s.migrate()
+    assert D.choice(s) == own
+
+
+# ---- silence ----------------------------------------------------------------------------
+
+#: (id, USB family, the model remembered from an earlier read's report)
+INSTRUMENTS = [
+    ("nothing attached or known", None, ""),
+    ("an i1Pro on USB, 1 or 2", IM.FAMILY_I1PRO, ""),
+    ("i1Pro 2", IM.FAMILY_I1PRO, "i1Pro2"),
+    ("i1Pro 1", IM.FAMILY_I1PRO, "i1Pro"),
+    ("i1Pro 3", IM.FAMILY_I1PRO3, "i1Pro3"),
+    ("ColorMunki", IM.FAMILY_OTHER, "ColorMunki"),
+]
+KINDS = ("profiling", "refinement", "verification", "calibration", "fixed order",
+         "i1iO table chart", "CR30 chart")
+
+
+def _chart(tmp_path: Path, kind: str) -> Path:
+    folder, stem = {"calibration": ("cal", "Proj-cal"),
+                    "refinement": ("runs/run2", "Proj"),
+                    "verification": ("runs/run1/verifications", "Proj-verify")}.get(
+                        kind, ("runs/run1", "Proj"))
+    d = tmp_path / "Proj" / folder
+    d.mkdir(parents=True)
+    ti1 = d / f"{stem}.ti1"
+    ti1.touch()
+    _write(d / f"{stem}.ti2", _TI2, 504, "")
+    text = (d / f"{stem}.ti2").read_text(encoding="utf-8")
+    if kind != "fixed order" and "RANDOM_START" not in text:
+        (d / f"{stem}.ti2").write_text(
+            text.replace("NUMBER_OF_FIELDS", 'RANDOM_START "7"\nNUMBER_OF_FIELDS', 1),
+            encoding="utf-8")
+    return ti1
+
+
+class _Asked(AssertionError):
+    pass
+
+
+def _tab(monkeypatch, setting, instrument, *, mode="manual", row=None, ti1=None, kind="",
+         **over):
+    """A real Measure tab. *row*: the filter row's value (None: not ticked)."""
+    from core.argyll_runner import ArgyllRunner
+    from ui.tabs.tab_measure import TabMeasure
+    _id, family, model = instrument
+    monkeypatch.setattr(IM, "attached_family", lambda: family)
+    d = {"chartread_engine": "chromiq", D.SETTING: setting, **over}
+    if model:
+        d.update({IM.SETTING: IM.kind_of(model), IM.SETTING_NAME: model,
+                  IM.SETTING_SOURCE: "reported"})
+    s = _Settings(**d)
+    tab = TabMeasure(ArgyllRunner(s), s)
+    _TABS.append(tab)
+    monkeypatch.setattr(tab, "_dual_caps", lambda: CAPS)
+    monkeypatch.setattr(tab, "_engine_selected", lambda: True)
+    monkeypatch.setattr(tab, "_current_mode", lambda: mode)
+    monkeypatch.setattr(tab, "_measure_filter_code",
+                        lambda *a, **k: row if mode == "manual" else None)
+    if kind == "i1iO table chart":
+        monkeypatch.setattr(tab, "_chart_is_an_i1io_chart", lambda *a, **k: True)
+    if kind == "CR30 chart":
+        monkeypatch.setattr(tab, "_chart_is_cr30", lambda *a, **k: True)
+    if ti1 is not None:
+        tab.set_ti1_path(ti1)
+    return tab
+
+
+def _what_start_does(tab, ti1, row, monkeypatch, caplog):
+    """Everything the dual scan could change about one START."""
+    from workflow.measure_manager import MeasureParams
+
+    def _ask(*a, **k):
+        raise _Asked("the question which instrument this is")
+    said = []
+    monkeypatch.setattr(tab, "_dual_ask_model", _ask)
+    monkeypatch.setattr(tab, "_say_on_screen", lambda *a, **k: said.append(a))
+    p = MeasureParams(ti1_path=str(ti1))
+    p.extra_args = ("-F %s " % row if row else "") + "-T 0.7"
+    p.engine_condition_dir = tab._condition_dir_for(p)
+    caplog.clear()
+    before = tab._log.toPlainText()
+    with caplog.at_level(logging.INFO):
+        out = {"note": tuple(tab._dual_note_now()),
+               "cancelled": tab._dual_question_cancelled(),
+               "blocked": tab._blocked_by_dual_scan()}
+        tab._apply_dual_scan(p)
+        tab._log_dual_decision()
+    auto = tab._bidir_auto_decision()
+    out.update(args=p.extra_args, dual=p.engine_dual_args, folder=p.engine_condition_dir,
+               auto=auto, said=said,
+               text=tab._log.toPlainText()[len(before):],
+               app_log=[r.getMessage() for r in caplog.records
+                        if "dual scan" in r.getMessage().lower()])
+    return out
+
+
+@pytest.mark.parametrize("mode", ["guided", "manual"])
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("instrument", INSTRUMENTS, ids=[i[0] for i in INSTRUMENTS])
+def test_nobody_who_asks_for_no_m1_or_m2_notices_anything(
+        tmp_path, monkeypatch, caplog, instrument, kind, mode):
+    """Tests 1, 2 and 4 of the review: the default against "Off", and "Off" against what
+    4.3.134 did with the option off. The filter row: not ticked, M0, the polariser, D65."""
+    ti1 = _chart(tmp_path, kind)
+    for row in ((None, "n", "p", "6") if mode == "manual" else (None,)):
+        got = {}
+        for setting in (D.CHOICE_M1_M2, D.CHOICE_OFF):
+            tab = _tab(monkeypatch, setting, instrument, mode=mode, row=row, ti1=ti1, kind=kind)
+            got[setting] = _what_start_does(tab, ti1, row, monkeypatch, caplog)
+        off, default = got[D.CHOICE_OFF], got[D.CHOICE_M1_M2]
+        # 4.3.134 with the option off
+        assert off == {"note": ("", "", ""), "cancelled": False, "blocked": False,
+                       "args": ("-F %s " % row if row else "") + "-T 0.7", "dual": None,
+                       "folder": None, "auto": off["auto"], "said": [], "text": "",
+                       "app_log": []}, (row, off)
+        if row == "n" and instrument[0] == "i1Pro 2":
+            # the one difference, on purpose: an i1Pro 2 refuses every -F, so "M0" in the row
+            # made ArgyllCMS stop before the first strip. On an instrument KNOWN to be an
+            # i1Pro 2 the row is a choice of condition, and M0 needs no -F
+            assert default["args"] == "-T 0.7" or kind in ("calibration", "CR30 chart",
+                                                           "i1iO table chart")
+            default["args"] = off["args"]
+            default["app_log"] = []
+        assert default == off, row
+
+
+@pytest.mark.parametrize("mode", ["guided", "manual"])
+def test_the_control_always_does_say_and_do_something(tmp_path, monkeypatch, caplog, mode):
+    """The table above would be empty words if the same calls never saw a dual scan."""
+    ti1 = _chart(tmp_path, "profiling")
+    tab = _tab(monkeypatch, D.CHOICE_ALWAYS, INSTRUMENTS[2], mode=mode, ti1=ti1)
+    got = _what_start_does(tab, ti1, None, monkeypatch, caplog)
+    assert got["note"][0] == "will_run" and got["dual"] and got["folder"] and got["app_log"]
+    tab = _tab(monkeypatch, D.CHOICE_ALWAYS, INSTRUMENTS[1], mode=mode, ti1=ti1)
+    with pytest.raises(_Asked):
+        monkeypatch.setattr(tab, "_dual_ask_model",
+                            lambda *a: (_ for _ in ()).throw(_Asked()))
+        fam = tab._dual_model_decision(fresh=True)
+        assert fam.kind == IM.ASK
+        tab._dual_ask_model(None)
+
+
+@pytest.mark.parametrize("row,cond", [("5", "M1"), ("u", "M2")])
+@pytest.mark.parametrize("kind", KINDS)
+def test_m1_or_m2_in_manual_is_a_dual_scan_where_there_is_one(
+        tmp_path, monkeypatch, caplog, kind, row, cond):
+    """Every run type: profiling, refinement and verification read twice; a calibration chart
+    is read with the lamp only and says nothing; another instrument's chart is untouched."""
+    ti1 = _chart(tmp_path, kind)
+    tab = _tab(monkeypatch, D.CHOICE_M1_M2, INSTRUMENTS[2], row=row, ti1=ti1, kind=kind)
+    got = _what_start_does(tab, ti1, row, monkeypatch, caplog)
+    assert got["cancelled"] is False and got["blocked"] is False
+    if kind in ("calibration", "CR30 chart"):
+        assert got["dual"] is None and got["note"] == ("", "", "")
+        if kind == "calibration":
+            assert got["args"] == "-T 0.7" and got["folder"] is None
+        return
+    if kind == "i1iO table chart":                 # the table's own path plans it
+        assert got["dual"] is None
+        return
+    assert got["dual"][-2:] == ["--dual-chosen", cond] and got["args"] == "-T 0.7"
+    want = ti1.parent / "conditions"
+    assert Path(got["folder"]) == want
+    assert got["note"][0] == ("fixed_order" if kind == "fixed order" else "will_run")
+    assert got["app_log"]
+
+
+# ---- independent of the i1Pro 3 option (test 5) ------------------------------------------
+
+@pytest.mark.parametrize("keep", [True, False])
+def test_the_dual_scan_does_not_ask_the_i1pro3_option(tmp_path, monkeypatch, caplog, keep):
+    ti1 = _chart(tmp_path, "profiling")
+    tab = _tab(monkeypatch, D.CHOICE_M1_M2, INSTRUMENTS[2], row="5", ti1=ti1,
+               **{C.SETTING: keep})
+    got = _what_start_does(tab, ti1, "5", monkeypatch, caplog)
+    assert got["dual"] and Path(got["folder"]) == ti1.parent / "conditions"
+
+
+@pytest.mark.parametrize("setting", D.CHOICES)
+def test_the_i1pro3_option_does_not_ask_the_dual_scan(tmp_path, monkeypatch, setting):
+    from workflow.measure_manager import MeasureParams
+    ti1 = _chart(tmp_path, "profiling")
+    for keep in (True, False):
+        tab = _tab(monkeypatch, setting, INSTRUMENTS[4], row="5", ti1=ti1, **{C.SETTING: keep})
+        p = MeasureParams(ti1_path=str(ti1))
+        p.extra_args = "-F 5"
+        p.engine_condition_dir = tab._condition_dir_for(p)
+        tab._apply_dual_scan(p)
+        assert p.extra_args == "-F 5" and p.engine_dual_args is None
+        assert (p.engine_condition_dir is not None) is keep
+
+
+# ---- "Build from" only where the files are; "Off" hides none (tests 3 and 6) --------------
+
+@pytest.mark.parametrize("setting", D.CHOICES)
+def test_build_from_goes_by_the_files_and_by_nothing_else(tmp_path, qtbot, setting):
+    from tests.test_engine_v2_options import _tab as _profile_tab
+    from tests.test_i1pro3_conditions_files import _sibling
+    for keep in (False, True):
+        tab = _profile_tab(tmp_path, **{D.SETTING: setting, C.SETTING: keep})
+        qtbot.addWidget(tab)
+        plain = _spectral_ti3(tmp_path / f"plain{keep}" / "chart.ti3")
+        tab.set_ti3_path(plain, propagate=False)
+        assert tab._cond_combo.isHidden(), (setting, keep)
+        both = _spectral_ti3(tmp_path / f"both{keep}" / "chart.ti3")
+        for cond in ("M1", "M2"):
+            _sibling(both, cond)
+        tab.set_ti3_path(both, propagate=False)
+        assert not tab._cond_combo.isHidden(), (setting, keep)
+        tab._on_build_from_chosen(tab._cond_combo.findData("M2"))
+        assert tab._build_from_file() == C.condition_file(both, "M2")
+
+
+def test_off_averages_the_reads_in_m1_and_m2(tmp_path):
+    from types import SimpleNamespace
+    from tests.test_i1pro3_conditions_averaging import _average_main, _reads
+    from ui.tabs.tab_measure import TabMeasure
+    run, reads = _reads(tmp_path)
+    main = _average_main(run, reads)
+    lines: list = []
+    fake = SimpleNamespace(_settings=_Settings(**{D.SETTING: D.CHOICE_OFF}),
+                           _log=SimpleNamespace(appendPlainText=lines.append))
+    TabMeasure._average_the_conditions(fake, main, reads, "mean")
+    assert C.condition_file(main, "M1") is not None and C.condition_file(main, "M2") is not None
+    assert lines and "beta" not in " ".join(lines).lower()
+
+
+def test_off_continues_a_dual_measurement_as_one_and_says_so(tmp_path, monkeypatch, caplog):
+    ti1 = _chart(tmp_path, "profiling")
+    main = _dual_ti3(ti1.with_suffix(".ti3"), ["A1", "B1", "C1"])
+    from workflow.dual_scan import storage
+    from workflow.dual_scan.scale import ScaleChoice
+    std = ScaleChoice.standard()
+    main.write_text(main.read_text().replace("BEGIN_DATA_FORMAT", "\n".join((
+        f'{storage.SCALE_KEYWORD} "{std.value:.4f}"',
+        f'{storage.SOURCE_KEYWORD} "{std.source}"',
+        f'{storage.WHITE_KEYWORD} "instrument"', "BEGIN_DATA_FORMAT")), 1))
+    assert storage.start_guard(main, True, std, "instrument") is None
+    _partial_pair(main, ["A1", "B1", "C1"])
+    tab = _tab(monkeypatch, D.CHOICE_OFF, INSTRUMENTS[2], ti1=ti1)
+    monkeypatch.setattr(tab, "_measurement_to_continue", lambda: main)
+    got = _what_start_does(tab, ti1, None, monkeypatch, caplog)
+    assert got["dual"] and got["folder"] and got["blocked"] is False
+    kind, title, body = got["note"]
+    want = M.M_DUAL_CONTINUES_OFF.render(option=D.switch_label(), where=D.where_label(),
+                                         off=D.choice_label(D.CHOICE_OFF))
+    assert kind == "" and title == want[0] and body.startswith(want[1])
+    # a new measurement beside it is an ordinary one
+    monkeypatch.setattr(tab, "_measurement_to_continue", lambda: None)
+    assert _what_start_does(tab, ti1, None, monkeypatch, caplog)["dual"] is None
+
+
+# ---- the note on a chart in fixed order -------------------------------------------------
+
+def test_the_fixed_order_note_is_said_once_and_can_be_switched_off(tmp_path, monkeypatch):
+    ti1 = _chart(tmp_path, "fixed order")
+    tab = _tab(monkeypatch, D.CHOICE_ALWAYS, INSTRUMENTS[2], ti1=ti1)
+    kind, title, body = tab._dual_note_now()
+    assert kind == "fixed_order" and title == M.M_DUAL_FIXED_ORDER.render()[0]
+    assert body.startswith(M.M_DUAL_FIXED_ORDER.render()[1])
+    assert M.M_DUAL_BEFORE_START.render(chosen="M0")[1][:60] in body   # nothing is left out
+    tab._settings.set("dual_scan_notes_hidden", "fixed_order")
+    assert tab._dual_note_now()[0] == "will_run"
+    # patch by patch there is no second pass over a strip, so no such note
+    tab._settings.set("dual_scan_notes_hidden", "")
+    monkeypatch.setattr(tab, "_resolve_patch_by_patch", lambda *_a: True)
+    assert tab._dual_note_now()[0] == "will_run"
+
+
+# ---- the Read single patches window ------------------------------------------------------
+
+def test_the_spot_window_offers_the_row_only_to_a_known_i1pro2(monkeypatch):
+    from types import SimpleNamespace
+    from ui.dialogs.spot_read_dialog import SpotReadDialog
+    known = SpotReadDialog._i1pro2_dual_known
+
+    def ask(setting, family, model="", seen=""):
+        s = _Settings(**{D.SETTING: setting})
+        if model:
+            IM.remember_reported(s, model)
+        return known(SimpleNamespace(
+            _settings=s, _detected_instrument=seen,
+            _i1pro2_family_known=lambda: family == IM.FAMILY_I1PRO))
+    default = D.CHOICE_M1_M2
+    assert ask(default, IM.FAMILY_I1PRO) is False              # an i1Pro 1 has the same id
+    assert ask(default, IM.FAMILY_I1PRO, "i1Pro") is False
+    assert ask(default, IM.FAMILY_I1PRO3, "i1Pro2") is False
+    assert ask(default, IM.FAMILY_I1PRO, "i1Pro2") is True
+    assert ask(default, IM.FAMILY_I1PRO, seen="i1Pro2") is True
+    assert ask(D.CHOICE_ALWAYS, IM.FAMILY_I1PRO) is True

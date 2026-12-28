@@ -44,7 +44,9 @@ Each pass is one ``{"cmd":"swipe"}`` (a person reading it). Extra fields on
 the SECOND swipe of a strip: ``"uv_fault": "<reason id>"`` (the pass is
 refused: the strip comes back as a misread, both passes again), with
 "uv_pass_shifted" also ``"uv_harm": dE00`` (how far above the limit),
-``"pairing": "pairing_not_checked"``. On the FIRST swipe: ``"lamp_fault":
+``"pairing": "pairing_not_checked"``; "uv_pass_not_lined_up" (4.3.135) makes the
+REAL helper read the strip and refuse it itself (its replay's fault "not_lined_up"),
+so that ``{"cmd":"keep_m0"}`` is answered by the real helper. On the FIRST swipe: ``"lamp_fault":
 "misread"`` (ArgyllCMS did not recognise the first pass: lamp_ok false, the
 strip a misread), ``"needs_ruler": true`` (no UV pass can be lined up: M1 /
 M2 end for the session, the strip is kept as M0). Patch by patch, one swipe
@@ -257,8 +259,9 @@ def main(argv: "list[str]") -> int:
                 "window_harm_judged": 12, "window_harm_patches": 12, "window_rule": "harm",
                 # second fix round: the UV pass lined up with the lamp pass
                 "offset_steps": 0.85, "offset_rise": 1.7,
-                "align": "refused" if why == "uv_pass_shifted" else "lined_up",
-                "window": "span_less_edge",
+                "align": ("refused" if why == "uv_pass_shifted" else
+                          "not_lined_up" if why == "uv_pass_not_lined_up" else "lined_up"),
+                "window": "central_60" if why == "uv_pass_not_lined_up" else "span_less_edge",
                 "lamp_cells": [c + 3 for c in counts], "uv_counts": counts}
 
     def calibration() -> dict:
@@ -601,10 +604,11 @@ def main(argv: "list[str]") -> int:
             # the cut ran for these (the pace is known), not for the others
             pc = pace_of(cmd, why) if why in (
                 "uv_pass_too_fast", "uv_pass_misaligned", "uv_pass_shifted",
-                "uv_pass_wrong_strip",
+                "uv_pass_wrong_strip", "uv_pass_not_lined_up",
                 "uv_pass_stalled", "uv_pass_short") else None
             st["pending"] = result("strip", strip, False, why, pace=pc)
-            to_child({"cmd": "swipe", "fault": "misread", "reason": "Misread"})
+            to_child({**plain, "fault": "not_lined_up"} if why == "uv_pass_not_lined_up"
+                     else {"cmd": "swipe", "fault": "misread", "reason": "Misread"})
         else:
             st["pending"] = result("strip", strip, True,
                                    pairing=str(cmd.get("pairing") or "checked"),

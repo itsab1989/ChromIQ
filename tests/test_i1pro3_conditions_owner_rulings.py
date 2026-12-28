@@ -97,11 +97,10 @@ def test_the_composed_default_ends_with_the_condition(tmp_path, qtbot,
     assert tab._compose_profile_description() == "Paper-Glossy"
 
 
-def test_off_the_description_is_todays(tmp_path, qtbot):
+def test_without_other_conditions_the_description_is_todays(tmp_path, qtbot):
     tab = _tab(tmp_path)
     qtbot.addWidget(tab)
-    main = _loose(tmp_path, "M1", "M2")
-    tab._build_from = "M1"            # a value left by a preset or a target
+    main = _loose(tmp_path)
     tab.set_ti3_path(main, propagate=False)
     assert tab._build_from_suffix() == ""
     assert tab._desc_edit.text() == "chart"
@@ -131,10 +130,11 @@ def test_a_preset_carries_build_from_with_the_beta_on(tmp_path, qtbot):
     assert tab._build_from == "M1"
 
 
-def test_off_a_preset_neither_saves_nor_applies_it(tmp_path, qtbot):
+def test_without_other_conditions_a_preset_neither_saves_nor_applies_it(tmp_path, qtbot):
+    """4.3.135: the files decide, not a switch."""
     tab = _tab(tmp_path)
     qtbot.addWidget(tab)
-    main = _loose(tmp_path, "M1", "M2")
+    main = _loose(tmp_path)
     tab.set_ti3_path(main, propagate=False)
     data = tab._m_collect_preset_data()
     assert C.BUILD_FROM_KEY not in data
@@ -224,11 +224,21 @@ def test_build_from_has_its_info_button_in_both_modes(tmp_path, qtbot):
     assert "—" not in text
 
 
-def test_off_the_info_button_is_hidden_with_the_row(tmp_path, qtbot):
+def test_the_row_is_there_with_every_option_off_where_the_files_are(tmp_path, qtbot):
+    """"Off" never hides M1 / M2 that exist (the owner, 2026-12-28)."""
+    tab = _tab(tmp_path, i1pro2_dual_scan="off")
+    qtbot.addWidget(tab)
+    tab.set_ti3_path(_loose(tmp_path, "M1", "M2"), propagate=False)
+    assert not tab._cond_combo.isHidden()
+    _pick(tab, "M1")
+    assert tab._build_from_file() is not None and tab._desc_edit.text() == "chart-M1"
+
+
+def test_the_info_button_is_hidden_with_the_row(tmp_path, qtbot):
     tab = _tab(tmp_path)
     qtbot.addWidget(tab)
     tab.show()
-    tab.set_ti3_path(_loose(tmp_path, "M1"), propagate=False)
+    tab.set_ti3_path(_loose(tmp_path), propagate=False)
     assert not tab._cond_tip.isVisible() and not tab._cond_combo.isVisible()
 
 

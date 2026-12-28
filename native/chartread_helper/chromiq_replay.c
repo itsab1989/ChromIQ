@@ -928,6 +928,13 @@ int cq_replay_dual_ready(void) {
 /* The last reading's raw record (n patches): 1 and the pointers, else 0.
  * *uv is NULL when the script gave no UV lines for it (the second pass is
  * missing); *cal is NULL when the script has no DUALCAL. */
+static int cq_not_lined_up = 0;
+int cq_replay_not_lined_up(void) {
+	int r = cq_not_lined_up;
+	cq_not_lined_up = 0;
+	return r;
+}
+
 int cq_replay_dual_take(int n, const cq_dual_cal **cal, const double **lamp,
                         const double **uv) {
 	if (n <= 0 || n != cq_rd_n)
@@ -1013,6 +1020,11 @@ static inst_code cq_read_strip(inst *p, char *name, int npatch, char *pname,
 			cq_rm_n = 0;		/* the margin tolerance: this swipe's segments only */
 			cq_rm_nudge = 0;
 
+			/* 4.3.135: the strip is read, its UV pass "could not be lined up":
+			 * the strip loop refuses it (cq_replay_not_lined_up) */
+			cq_not_lined_up = strcmp(fault, "not_lined_up") == 0;
+			if (cq_not_lined_up)
+				fault[0] = '\0';
 			if (fault[0] != '\0') {
 				strncpy(cq_last_reason, cq_swipe_reason, sizeof(cq_last_reason) - 1);
 				cq_last_reason[sizeof(cq_last_reason) - 1] = '\0';

@@ -84,6 +84,7 @@ def test_the_folder_is_the_one_the_hand_path_gives_the_engine(tmp_path):
     run, vc = _verification(tmp_path)
     s = SimpleNamespace(get=lambda k, d=None: {ic.SETTING: True}.get(k, d))
     me = SimpleNamespace(_settings=s, _is_verification_run=lambda: False)
+    me._condition_dir_path = lambda p: TabMeasure._condition_dir_path(me, p)
     for chart, measurement in ((run.verify_chart_ti1, vc.measurement_ti3),
                                (run.chart_ti1, run.measurement_ti3)):
         p = MeasureParams(ti1_path=Path(chart))

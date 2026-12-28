@@ -46,6 +46,7 @@ def test_the_measure_tab_reaches_the_feature_at_four_named_points():
         "tab_measure._average_the_conditions",
         "tab_measure._prune_condition_pairs",
         "tab_measure._condition_dir_for",
+        "tab_measure._condition_dir_path",     # 4.3.135: shared with the dual scan
         "measure_manager.start",
         # 4.3.49: strips with the main condition only (each asks the switch
         # first, through _fill_main; test_off_none_of_the_points_runs_...)

@@ -56,7 +56,7 @@ def test_m1_or_m2_chosen_gives_the_dual_setup_of_always(settings, code):
     _set(settings, True, D.MODE_ALWAYS)
     a = _tab(settings, CAPS, code=code)[0]()
     assert b is not None and a is not None and b == a
-    assert _row_choice_only(settings, code) is False
+    assert _row_choice_only(settings, code) is True      # never -F to the i1Pro 2 in the arm
     _set(settings, False)
 
 

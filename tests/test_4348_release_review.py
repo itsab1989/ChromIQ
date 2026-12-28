@@ -41,11 +41,10 @@ def test_every_heading_of_the_4348_entry_renders_as_its_own_section():
 
 
 def test_the_entry_names_the_options_as_the_app_shows_them():
-    from workflow.dual_scan import session
     text = "\n".join(_entry("v4.3.48"))
-    assert session.parent_label() + " (beta)" in text
-    # the name of that version; "first try" left the label in 4.3.131
-    assert session.switch_label().replace("(beta)", "(beta, first try)") in text
+    # the names of that version (both changed in 4.3.135: the dual scan left Beta)
+    assert "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan (beta)" in text
+    assert "(beta, first try)" in text
     assert "Which instrument do you measure with?" in text
     assert "Instrument for the dual scan:" in text
 

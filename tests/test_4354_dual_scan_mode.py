@@ -345,8 +345,8 @@ def test_on_the_wire_m0_chosen_is_the_measurement_with_the_dual_scan_off(
     tests/test_i1pro2_dual_scan_device.py, 'a single scan sends exactly what it sent before').
     "-F n" with the dual scan OFF goes to ArgyllCMS, which refuses it for an i1Pro 2 before a
     reading: there the only difference is that the measurement now starts."""
-    b = _argv(tmp_path, monkeypatch, D.plan_for(_on(D.MODE_M1_M2), CAPS, None, "n" if "-F" in extra
-                                                else None), extra)
+    b = _argv(tmp_path, monkeypatch, D.plan_for(_on(D.MODE_M1_M2), CAPS, "i1Pro 2",
+                                                "n" if "-F" in extra else None), extra)
     off = _argv(tmp_path, monkeypatch, D.Plan(False, why_not="off"), extra.replace("-F n ", ""))
     assert b == off
     assert not any(a.startswith("--dual") for a in b) and "-F" not in b

@@ -6,25 +6,25 @@ import pytest
 
 def test_the_measure_log_says_the_same_about_the_dual_scan_as_the_help():
     """The line before START said "Not yet tried on a real instrument" while the help
-    said that testers had read whole charts with several real i1Pro 2."""
+    said that testers had read whole charts with several real i1Pro 2. Since 4.3.135 (the
+    dual scan left Beta) neither talks about testers: the help says how close it comes."""
     from ui.dialogs.settings_dialog import i1pro2_dual_scan_help
     from workflow import measurement_messages as M
     body = M.M_DUAL_BEFORE_START.render(chosen="M1")[1]
     assert "Not yet tried" not in body
-    assert "Testers have read whole charts" in body
-    assert "testers have read whole charts with several real i1Pro 2" in \
-        i1pro2_dual_scan_help()
+    for text in (body, i1pro2_dual_scan_help()):
+        assert "beta" not in text.lower() and "esters have read" not in text
+    assert "with two real i1Pro 2" in i1pro2_dual_scan_help()
 
 
 def test_the_dual_scan_help_uses_the_confirmed_cost_sentence():
     """Confirmed 2026-11-18 (docs/design/i1pro2_dual_scan.md): 0.1 to 0.25 on
-    average, up to about 0.5; and the option above has to be on first."""
+    average, up to about 0.5."""
     from ui.dialogs.settings_dialog import i1pro2_dual_scan_help
     h = i1pro2_dual_scan_help()
     assert ("On strongly brightened papers, M2 can differ from i1Profiler's by about "
             "0.1 to 0.25 on average and up to about 0.5") in h
-    assert h.index("It works only with “X-Rite i1Pro 3 and i1Pro 2") < h.index(
-        "**How to use it:**")
+    assert "It works only with" not in h          # one setting of its own, 4.3.135
 
 
 def test_the_row_speed_help_names_the_recorded_speed():

@@ -358,13 +358,15 @@ def test_only_the_switch_reaches_the_new_code():
     # spot_session (item 43, Read single patches; nothing for the table); 2026-12-25a:
     # wrong_strip_switch and expected_d65 (4.3.129; nothing for the table); 2026-12-25b:
     # i1pro2_red_at_once (4.3.130, opt-in, a hand dual scan; nothing for the table), which
-    # 2026-12-26 renamed i1pro2_red_short (4.3.131, the short red)
+    # 2026-12-26 renamed i1pro2_red_short (4.3.131, the short red); 2026-12-28d:
+    # i1pro2_dual_keep_m0 (4.3.135, a hand dual strip; nothing for the table)
     assert caps and base and caps == [base[0].replace(
         '\\"margin_tolerance\\"]',
         '\\"margin_tolerance\\",\\"i1pro2_dual_conditions\\",\\"i1pro2_dual_scan\\",'
         '\\"i1io_table_dual\\",\\"conditions_kept\\",\\"lights_quiet\\",'
         '\\"i1pro2_dual_blue\\",\\"instrument_waits\\",\\"i1pro2_dual_fresh_start\\",'
-        '\\"lamp_off_i1pro2\\",\\"spot_session\\",\\"wrong_strip_switch\\",\\"expected_d65\\",\\"i1pro2_red_short\\"]')]
+        '\\"lamp_off_i1pro2\\",\\"spot_session\\",\\"wrong_strip_switch\\",\\"expected_d65\\",\\"i1pro2_red_short\\",'
+        '\\"i1pro2_dual_keep_m0\\"]')]
 
 
 def test_the_build_string():
@@ -438,13 +440,15 @@ def test_the_build_string():
     # 2026-12-18a = 05a + a hand dual strip after a calibration whose reason a new calibration
     # cannot mend is kept as M0 at once, and the dual_calibration event names the rule that
     # refused and the factory tables (4.3.115, issue 226; nothing sent changes), last
-    assert "chromiq-chartread 2026-12-28c " in h
+    # 2026-12-28d = 28c + a hand strip whose UV pass cannot be lined up is refused, and
+    # {"cmd":"keep_m0"} (4.3.135; nothing for the table)
+    assert "chromiq-chartread 2026-12-28d " in h
     assert ("+i1io-table-scan+i1io-press-wait+i1pro2-dual-conditions+i1pro2-dual-resume-rule"
             "+i1pro2-dual-device+i1pro2-dual-safety+i1io-table-dual+i1io-table-dual-fix2"
             "+i1io-table-dual-calreset+i1pro2-dual-gaps+conditions-kept+lights-quiet"
             "+i1pro2-dual-blue+blue-own-quiet+blue-quiet-return-only+instrument-waits"
             "+blue-side+i1pro2-dual-fresh-start+uv-whole-middle+i1pro2-dual-pace+uv-window-gate+lamp-off-i1pro2+uv-aligned+uv-fallback-window+lamp-refused-no-blue+dual-startup-wavelength+wavelength-report"
-            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm+dual-window-min-inner+dual-inner-bounds+first-i1pro-table+first-i1pro-rows+dual-two-readings+wrong-strip-switch+dual-harm-15+expected-d65+red-at-once+red-short+i1pro2-dual-ready-light+dual-ruler-log+condition-values\"") in h
+            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm+dual-window-min-inner+dual-inner-bounds+first-i1pro-table+first-i1pro-rows+dual-two-readings+wrong-strip-switch+dual-harm-15+expected-d65+red-at-once+red-short+i1pro2-dual-ready-light+dual-ruler-log+condition-values+dual-not-lined-up\"") in h
 
 
 def _base_tree(tmp: Path) -> Path:

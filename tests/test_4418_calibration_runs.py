@@ -266,7 +266,7 @@ def test_the_table_reads_the_calibration_chart_with_the_lamp_only(tmp_path):
     assert got["cal"] == (None, [])
     setup, shown = got["run"]
     assert setup is not None and setup.chosen == "M1" and shown == []
-    # the note before START says the same for the calibration chart
+    # and there is no note before START for the calibration chart: it is read as always
     tab = _tab(**{ic.SETTING: True, D.SETTING: D.CHOICE_M1_M2, "chartread_engine": "chromiq"})
     tab.set_ti1_path(cal)
-    assert tab._dual_note_now()[0] == "cannot:cal_chart"
+    assert tab._dual_note_now() == ("", "", "")

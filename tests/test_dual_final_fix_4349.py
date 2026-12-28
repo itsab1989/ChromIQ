@@ -78,8 +78,8 @@ def test_a_dual_measurement_without_any_pair_is_not_told_others_keep_theirs(
         "measurement, or the readings were changed afterwards (for "
         "example imported or replaced). To add them, go to the "
         "Measure tab, tick “Refine / resume existing measurement "
-        "(-r)” and press Continue Measurement, with the dual scan "
-        "still switched on: ChromIQ takes you back to {strips} for a "
+        "(-r)” and press Continue Measurement: ChromIQ takes you back "
+        "to {strips} for a "
         "new reading with both passes. Until then this measurement "
         "can be built from M0 only.").format(
             strips=tr_("strips {names}").format(names="A, B"))
@@ -116,8 +116,9 @@ def test_an_averaged_dual_measurement_is_not_offered_continue(tmp_path):
         "Continue Measurement does not complete an average, because "
         "it would replace the averaged readings of every strip it "
         "reads with a single reading. For M1 and M2, measure the "
-        "chart again with the dual scan switched on, each time you "
-        "measure a read to average, so that every read has them."
+        "chart again with M1 or M2 chosen on the Measure tab, each "
+        "time you measure a read to average, so that every read has "
+        "them."
         ).format(n=2)
     m1 = [c for c in ic.choices_for(main) if c.cond == "M1"][0]
     assert m1.reason == why
@@ -192,11 +193,13 @@ def test_the_measure_tab_offers_nothing_for_an_average(tmp_path, qapp):
 # ================================================== SHOULD-3 a: the switch
 
 @pytest.mark.parametrize("dual_main", [True, False])
-def test_the_beta_switch_off_offers_nothing_even_with_a_partial_pair(
+def test_only_a_dual_measurement_is_offered_without_the_i1pro3_option(
         tmp_path, qapp, dual_main):
     """The reviewer removed the switch from `_fill_main` and 289 tests stayed
     green: the only test had no measurement on disk. Here a real partial
-    pair is in step, so only the switch keeps the note away."""
+    pair is in step, so only the switch keeps the note away. 4.3.135: the
+    switch is the i1Pro 3's; a dual measurement is offered its missing strips
+    whatever the dual scan's own setting says, also "Off"."""
     from ui.tabs.tab_measure import TabMeasure
     from workflow.dual_scan import session as D
     main = _ti3(_run(tmp_path), ["A1", "B1", "C1"], dual=dual_main)
@@ -204,8 +207,13 @@ def test_the_beta_switch_off_offers_nothing_even_with_a_partial_pair(
     assert ic.strips_of(ic.m0_only_locs(main)) == ["B", "C"]
     on = _S({ic.SETTING: True, D.SETTING: D.CHOICE_M1_M2})
     assert TabMeasure._fill_note_text(_fake(main, True, on))[0]   # the control
-    for settings in (_S({}), _S({D.SETTING: D.CHOICE_M1_M2})):
+    for settings in (_S({}), _S({D.SETTING: D.CHOICE_M1_M2}),
+                     _S({D.SETTING: D.CHOICE_OFF})):
         f = _fake(main, True, settings)
+        if dual_main:
+            assert TabMeasure._fill_main(f) == main
+            assert "B, C" in TabMeasure._fill_note_text(f)[0]
+            continue
         assert TabMeasure._fill_main(f) is None
         assert TabMeasure._fill_note_text(f) == ("", "")
         f._fill_guided_strips = lambda listed: TabMeasure._fill_guided_strips(
@@ -336,17 +344,18 @@ def test_the_dual_note_promises_nothing_when_another_instrument_is_expected(
     main = _ti3(_run(tmp_path), ["A1", "B1", "C1"])
     _partial_pair(main, ["A1"])
     names = tr_("strips {names}").format(names="B, C")
-    other = D.Plan(False, why_not="other_instrument")
     for resume in (True, False):
-        f = _fake(main, resume, _on(), plan=other)
+        f = _fake(main, resume, _on())
+        f._dual_model_for_plan = lambda: D.NOT_I1PRO2
         assert TabMeasure._fill_note_text(f) == M.M_DUAL_FILL_NOT_NOW.render(
             strips=names,
             resume=tr_("Refine / resume existing measurement (-r)"),
             where=D.where_label())
     # an i1Pro 2 expected, or not known (the question comes at START): the
     # plain note, as before
-    for plan in (D.Plan(True), D.Plan(False, refusal="filter_not_dual")):
-        f = _fake(main, True, _on(), plan=plan)
+    for model in ("i1Pro 2", None):
+        f = _fake(main, True, _on())
+        f._dual_model_for_plan = lambda model=model: model
         assert TabMeasure._fill_note_text(f) == M.M_DUAL_CONTINUE_FILL.render(
             strips=names)
 

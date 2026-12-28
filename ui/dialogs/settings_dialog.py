@@ -11792,9 +11792,9 @@ def i1pro2_dual_scan_help() -> str:
            "instrument on its tile until ChromIQ says you can lift it."),
         tr("**If a pass fails:** when the first pass does not read, press the "
            "button once and read the first pass again. When the second pass "
-           "fails, both passes of that strip are read again. If the second "
-           "pass of a strip cannot be matched to the first one twice in a "
-           "row, you can also keep only M0 for that strip. ChromIQ tells "
+           "fails, both passes of that strip are read again. If the two "
+           "passes of the same strip cannot be lined up a second time, you "
+           "can also keep only M0 for that strip. ChromIQ tells "
            "you each time what to do."),
         tr("**How close it comes to i1Profiler:** very close. The same sheets "
            "were measured in both programs with two real i1Pro 2, and the "

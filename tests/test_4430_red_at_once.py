@@ -521,9 +521,9 @@ def test_the_red_is_opt_in_and_only_for_the_i1pro_2():
     imp = (ROOT / "native/instlib/i1pro_imp.c").read_text(encoding="utf-8")
     assert (drv + imp).count("CQ_LIGHTS_RED2_SHORT, CQ_RED2_SHORT_TOUT") == 1    # one sender
     ext = (ROOT / "native/chartread_helper/chromiq_ext.h").read_text(encoding="utf-8")
-    assert '"chromiq-chartread 2026-12-28c ' in ext and "+red-at-once+red-short" in ext
+    assert '"chromiq-chartread 2026-12-28d ' in ext and "+red-at-once+red-short" in ext
     data = (ROOT / "native/chromiq-chartread").read_bytes()
-    assert b"chromiq-chartread 2026-12-28c " in data and b"i1pro2_red_short" in data
+    assert b"chromiq-chartread 2026-12-28d " in data and b"i1pro2_red_short" in data
     assert b"i1pro2_red_at_once" not in data       # an older app never switches this one on
 
 
@@ -835,12 +835,12 @@ def test_preferences_has_the_box_off_greyed_with_its_parents_and_saved(qapp, tmp
     assert not box.isEnabled() and not box.isChecked() and box.toolTip()   # off: decided again
     dlg._i1pro2_lights_check.setChecked(True)
     dlg._lights_signals_combo.setCurrentIndex(1)
-    dlg._i1pro3_conditions_check.setChecked(True)
-    dlg._i1pro2_dual_check.setChecked(True)
+    def dual(value):
+        dlg._dual_choice_combo.setCurrentIndex(dlg._dual_choice_combo.findData(value))
+    dual("always")
     assert box.isEnabled() and not box.toolTip()
     box.setChecked(True)
-    for off, on in ((lambda: dlg._i1pro2_dual_check.setChecked(False),
-                     lambda: dlg._i1pro2_dual_check.setChecked(True)),
+    for off, on in ((lambda: dual("off"), lambda: dual("m1_m2")),
                     (lambda: dlg._lights_signals_combo.setCurrentIndex(0),
                      lambda: dlg._lights_signals_combo.setCurrentIndex(1)),
                     (lambda: dlg._i1pro2_lights_check.setChecked(False),

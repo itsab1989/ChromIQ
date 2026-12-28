@@ -12944,7 +12944,7 @@ alone.
 
 > **Dual scan: the table reads everything twice**
 >
-> In rows, each row is read twice: first with the lamp, then once more with the UV light. Patch by patch, each patch is read with the lamp and then with the UV light. From the two readings ChromIQ works out M1 and M2 besides M0, and the profile is made from {chosen}. M1 and M2 are calculated.
+> In rows, each row is read twice: first with the lamp, then once more with the UV light. Patch by patch, each patch is read with the lamp and then with the UV light. From the two readings ChromIQ works out M1 and M2 besides M0, and the profile is made from {chosen}. One table owner has read whole charts both ways, in rows and patch by patch. M1 and M2 are calculated.
 
 
 *Revised 2026-11-25 (safety review 2, S3 / S4; awaiting confirmation): what has been tried on a real table since.*
@@ -13914,7 +13914,7 @@ With one attempt (no automatic retries) the first paragraph reads:
 >
 > This chart is read with the dual scan, so the table reads every row twice, as i1Profiler does: first forward with the lamp, then straight back over the same row with the UV light. ChromIQ works out M1 and M2 from the two passes and keeps M0 as well. Build Profile starts at {chosen}, the condition chosen in the filter row. The calibration also reads the white tile with the UV light, so keep the white tile clean and uncovered.
 >
-> ChromIQ keeps every reading of both passes in this measurement's folder, so that it can be checked. A row whose second pass does not match its first is offered to you again, as a row or patch by patch.
+> One table owner has read a whole chart of 528 patches this way. ChromIQ keeps every reading of both passes in this measurement's folder, so that it can be checked. A row whose second pass does not match its first is offered to you again, as a row or patch by patch.
 
 
 *Revised 2026-11-25 (safety review 2, S3 / S4; awaiting confirmation): what has been tried on a real table since.*

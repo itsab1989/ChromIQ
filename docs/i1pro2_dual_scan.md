@@ -1,10 +1,9 @@
 # M0, M1 and M2 from an X-Rite i1Pro 2: the dual scan, step by step
 
 This guide shows how to measure a chart by hand with the **dual scan** of an X-Rite i1Pro 2,
-what to look for at each step, and what to send us after a first try. It is a beta option.
-**Several people have used it with their own i1Pro 2, and in the comparison we have, its M1 was
-very close to that of X-Rite's i1Profiler.** Please read [Honest limits](#honest-limits) before
-you rely on it.
+what to look for at each step, and what helps us if something goes wrong. Several people have
+used it with their own i1Pro 2, and where the same sheets were measured in both programs, M1 and M2
+came very close to those of X-Rite's i1Profiler. Please read [Honest limits](#honest-limits) too.
 
 > The pictures in this guide were made with the real ChromIQ app in a real window, but with a
 > **simulated instrument**: the readings are invented, and so are the three "suspected misreads"
@@ -24,7 +23,7 @@ the three conditions give noticeably different numbers, and a profile made from 
 that matches how your prints will be viewed can be the better one.
 
 An i1Pro 2 has a small UV light beside its lamp. X-Rite's own software uses it to read each strip
-a second time. With the dual scan on, ChromIQ does the same: it reads every strip twice, first
+a second time. With the dual scan, ChromIQ does the same: it reads every strip twice, first
 as usual with the lamp, then once more over the same strip with the UV light, and works out M1
 and M2 from the two readings and the data X-Rite stored in your instrument at the factory.
 ChromIQ does this itself: you do not need i1Profiler or a licence for any X-Rite software.
@@ -46,62 +45,65 @@ Which instruments cannot do it:
   same. ChromIQ notices it by itself at the start of the measurement or at the calibration, and
   such an instrument then measures as always, without the dual scan (so without M1 and M2). The
   Measure log says why.
-* The **i1Pro 3** and **i1Pro 3 Plus** need no dual scan: they keep M0, M1 and M2 in their own
-  way (the option above the dual-scan switch is for them).
+* The **i1Pro 3** and **i1Pro 3 Plus** need no dual scan: they can measure M1 and M2 directly.
+  To keep all three from one pass there is an option of their own in **Preferences > Beta**.
 
 Not available with the dual scan: **"High resolution spectral mode (-H)"** (the instrument's
 factory data for M1 and M2 is given only at 10 nm steps). Switch it off before a dual-scan
 measurement: with it on, ChromIQ does not start the measurement and says why (since 4.3.49).
 
-## 1. Switch it on
+## 1. The setting
 
-Open **Preferences > Beta** and switch on **"X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from
-every scan (beta)"**, then the switch under it, **"X-Rite i1Pro 2: also M1 and M2, by a dual scan
-(beta)"**. A window first says what the option does and asks you to confirm it. The ⓘ
-beside each switch explains it in more detail.
+You do not have to switch anything on: choose M1 or M2 on the Measure tab (step 2), and the dual
+scan runs. Since ChromIQ 4.3.135 it is no longer a beta option.
 
-Beside the switch, in the same line, a list chooses **when the dual scan runs** (since 4.3.54):
+If you want it to work differently, open **Preferences > Measurement**. **"X-Rite i1Pro 2: M1 and
+M2 by a dual scan"** has three choices:
 
-* **"always"**: every strip is read twice, and M0, M1 and M2 are saved, whatever condition you
-  choose in the Measure tab.
-* **"only for M1 or M2"**: the condition you choose in the Measure tab decides (step 2). With M0
-  chosen, each strip is read once, as without the dual scan, and only M0 is saved. With M1 or M2
-  chosen, each strip is read twice, and M0, M1 and M2 are all saved. The cost: a chart measured
-  with M0 chosen has no M1 or M2, and you cannot add them later without measuring the chart
-  again as a new measurement.
+* **"Only when M1 or M2 is chosen"** (the default): the condition you choose on the Measure tab
+  decides. With M0 chosen, each strip is read once and only M0 is saved. With M1 or M2 chosen,
+  each strip is read twice, and M0, M1 and M2 are all saved. Keep in mind that a chart measured
+  with M0 chosen has no M1 or M2, and you cannot add them later without measuring the chart again
+  as a new measurement.
+* **"Always"**: every strip is read twice, and M0, M1 and M2 are saved, whatever condition you
+  choose on the Measure tab.
+* **"Off"**: no new measurement is a dual scan. M1 and M2 you have already measured stay usable,
+  and a measurement started as a dual scan can still be continued as one.
 
-When you switch the dual scan on, the list starts at "only for M1 or M2". If the dual scan was
-already on before ChromIQ 4.3.54, "always" is kept for you, so nothing changes until you choose.
+If you used the beta: "Always" is kept for you when you had chosen "always" there. In every other
+case the setting starts at "Only when M1 or M2 is chosen".
 
-Under the switch, **"Instrument for the dual scan:"** shows what ChromIQ remembers about your
+Below it, **"Instrument for the dual scan:"** shows what ChromIQ remembers about your
 instrument: "Ask before the next measurement" (nothing remembered yet), "i1Pro 2", or "Another
-instrument (not an i1Pro 2)". You can change it here at any time.
+instrument (not an i1Pro 2)". You can change it here at any time. The ⓘ beside the setting
+explains everything in more detail.
 
-![Preferences > Beta with both switches on, "when" beside the dual scan, and "Instrument for the dual scan:"](i1pro2_dual_scan/01-preferences-beta.png)
+![Preferences > Measurement with the setting "X-Rite i1Pro 2: M1 and M2 by a dual scan" and "Instrument for the dual scan:"](i1pro2_dual_scan/01-preferences.png)
 
 ## 2. The Measure tab before START
 
 Load your chart in the **Measure** tab as usual and switch to **MANUAL**: the row **"Spectral
-filter type (-F)"** is under Additional Options there. With the dual scan on, it chooses
+filter type (-F)"** is under Additional Options there. For an i1Pro 2 it chooses
 **which condition your profile is made from**: "M0: no filter (lamp as it is)", "M1: D50
 daylight (with UV)" or "M2: UV cut (no UV)". With an i1Pro 2 it is not sent to the instrument
 (an i1Pro 2 has no filter ArgyllCMS could switch); ChromIQ records your choice. With the row
-switched off, the profile is made from M0. With **"only for M1 or M2"** (step 1), this row also
-decides whether the dual scan runs: M0 = one pass per strip, M1 or M2 = two passes. GUIDED has no
-such row: with "only for M1 or M2" it reads one pass per strip and keeps M0 only (the line under
-the log says so: **"Dual scan: not used in GUIDED"**), so measure in MANUAL for M1 and M2; with
-"always" GUIDED reads both passes too, and the profile is made from M0 (Build Profile can still
-build from M1 or M2).
+switched off, the profile is made from M0. With **"Only when M1 or M2 is chosen"** (step 1), this
+row also decides whether the dual scan runs: M0 = one pass per strip, M1 or M2 = two passes. GUIDED
+has no such row: it then reads one pass per strip and keeps M0 only, so measure in MANUAL for M1
+and M2. With "Always", GUIDED reads both passes too, and the profile is made from M0 (Build Profile
+can still build from M1 or M2). A calibration chart is always read once, with the lamp.
 
 **You measure the chart once**, not once for each condition: each strip is read twice, right
 after each other, and all three conditions come from that one measurement.
 
-The line under the log says what will happen. When the dual scan will run, it says **"Dual scan
-(beta): each strip is read twice, on the ruler"**, and the log explains it: first as
+When the dual scan will run, the line under the log says **"Dual scan: each strip is read twice,
+on the ruler"**, and the log explains it: first as
 usual with the lamp, then once more over the same strip with the UV light, without lifting the
-instrument. When it will not run, the line says why, for example **"Dual scan: not used, because
-M0 is chosen"**, **"Dual scan: cannot run while “High resolution spectral mode (-H)” is on"**, or
-**"Dual scan: not used, because the instrument is not an i1Pro 2"**. Hold the pointer over the
+instrument. If the patches of your chart are in fixed order (not shuffled), it first reminds you to
+leave the ruler where it is until both passes of a strip are done: neighbouring strips of such a
+chart can look very much alike, and ChromIQ then cannot always notice a second pass over the wrong
+one. If you asked for a dual scan and it cannot run, the line says why, for example **"Dual scan:
+cannot run while “High resolution spectral mode (-H)” is on"**. Hold the pointer over the
 line for the whole note. Beside it, **"Don't show this again"** switches that note off for good
 (only that kind: a note for another reason still shows). The app's log file still records the
 reason at every start. Restore Factory Defaults brings the notes back.
@@ -184,8 +186,8 @@ What to look for:
 
 ChromIQ checks that the second pass really belongs to the same strip: it matches the two passes
 patch by patch with the ruler's positions and compares their readings. A second pass over the
-wrong strip, one too short, too fast, too slow, one that jumped part of the way, one that does
-not line up with the first, or one that brought back almost no light, is **refused**.
+wrong strip, one too short, too fast, too slow, one that jumped part of the way, one that ChromIQ
+cannot line up with the first, or one that brought back almost no light, is **refused**.
 
 ## 6. A refused second pass: both passes are read again
 
@@ -193,6 +195,13 @@ When a pass is refused, the window **Strip Read Failed** says why and what to do
 ChromIQ always reads the two passes of a strip together, so **both passes are read again**:
 press **Retry** and read the strip with the lamp, then with the UV light. **Skip Strip** leaves
 the strip for later in this session, **Save Partial & Quit** keeps what was read so far.
+
+If the two passes of the same strip **cannot be lined up twice in a row**, the window also offers
+**Keep M0 Only**. This happens now and then with strips whose patches look almost alike under the
+UV light: there is then nothing to match the two passes by, and another try may not help. With
+**Keep M0 Only**, ChromIQ keeps the good first pass of that strip as M0 and goes on; the next
+strips are read with both passes again. You can add M1 and M2 to that strip later (see
+[below](#completing-the-strips-that-have-m0-only)). Until then, a profile can only be made from M0.
 
 ![Strip Read Failed: the second pass of strip B failed](i1pro2_dual_scan/08-second-pass-refused.png)
 
@@ -225,7 +234,7 @@ good; the Measure tab then still says **"Dual scan: M1 and M2 stop for this meas
 
 To give those strips their M1 and M2, stop as usual (**Save Partial & Quit** if strips are
 still missing), then tick **"Refine / resume existing measurement (-r)"** and press **Continue
-Measurement**, with the dual scan still switched on. Before you press it, the line under the log
+Measurement**. Before you press it, the line under the log
 names the strips (**"Dual scan: Continue Measurement also reads strips B, C again"**; without
 the tick it says how to do it: **"Dual scan: M1 and M2 are missing from strips B, C"**). ChromIQ asks for a
 calibration first, as at every start, reads the strips not read yet with both passes, and takes
@@ -287,19 +296,16 @@ All of it stays in the run's folder (`~/ChromIQ/<your project>/runs/runN/`):
   its own).
 * A measurement that ChromIQ 4.3.48 or earlier continued after M1 and M2 had ended was saved
   without its dual-scan record; it continues as M0 only.
-* The new texts are shown as proposed texts and may still be reworded.
 
-## What would help us
+## If something goes wrong
 
-After a first try, whether it worked or not, please send us on
-[GitHub](https://github.com/itsab1989/ChromIQ/issues):
+Please tell us on [GitHub](https://github.com/itsab1989/ChromIQ/issues). These files help most:
 
 * from the run's folder: the **`conditions/`** and **`dual_scan/`** folders and the measurement
   (`<project>.ti3`);
 * the text of the **Measure log** (select it in the Measure tab and copy it);
 * the app's **log file** (Help window, "Show the log file", left of Close): it says at every start
   whether the dual scan ran, and why not;
-* a **USB recording** of the run, if you use a recording tool for that.
 
 And please tell us:
 

@@ -1671,7 +1671,8 @@ The rules are `workflow/verify_mode.py`, the Measure tab's part
   the FD-9's module is not changed. Any other instrument, and the IMPORT
   module: nothing is set. Guided has no mode control; the module is never
   switched.
-- **"Cannot be set here"**: M1 or M2 without the dual scan Beta when the
+- **"Cannot be set here"**: M1 or M2 with the dual scan set to "Off" (until
+  4.3.134: without the dual scan Beta) when the
   instrument known before START (its own report in this app run, the USB
   list, the model it reported last time) is an X-Rite i1Pro 2, or, when no
   instrument is known, when the profile's readings came from an i1Pro 2 (a
@@ -1710,13 +1711,13 @@ The rules are `workflow/verify_mode.py`, the Measure tab's part
   Cancel (Esc; nothing started, nothing changed); in GUIDED and the
   "cannot" cases only "Measure in {chosen}" and Cancel. It only asks: no
   table or instrument command is sent from it (it reads the settings, the
-  operating system's USB list and, only while the dual scan Beta is on, the
+  operating system's USB list and, only while the dual scan is not "Off", the
   reading program's list of what it can do). A continued measurement (Refine
   / resume, an engine autosave to continue, the FD-9's Resume) is not asked
   about. No sound.
-- **Not asked** when "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from
-  every scan" is on and the read keeps the profile's mode anyway (an i1Pro 3,
-  or an i1Pro 2 dual scan) and the profile's build recorded that mode for the
+- **Not asked** when the read keeps the profile's mode anyway (an i1Pro 3 with
+  "X-Rite i1Pro 3: keep M0, M1 and M2 from every scan" on, or an i1Pro 2 dual
+  scan, which needs no other option since 4.3.135) and the profile's build recorded that mode for the
   reports: §62.1 of `measurement_report_limits.md` then judges in the
   profile's mode. When the instrument is not known before START, the window
   asks and adds a paragraph that is true either way (M-VERIFY-MODE-MAYBE-KEPT).

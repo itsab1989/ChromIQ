@@ -57,6 +57,10 @@ static struct {
 	 * calibration it is kept as M0 and M1 / M2 end (the way out) */
 	const char *uncal;
 	int cal_asked;
+	/* 4.3.135: the strip was refused ONLY because its UV pass could not be lined
+	 * up, so its lamp pass is good and the person may keep it as M0 (can_keep);
+	 * they did (keep_m0: cq_cond_file files the strip without M1 / M2) */
+	int can_keep, keep_m0;
 } cq_dd;
 
 /* 4.3.115 (issue 226): the dual_calibration event's "rule" and, for refused
@@ -194,6 +198,7 @@ static int cq_dd_pass_level(const char *why) {
 	static const char *pass[] = { "lamp", "uv_pass_missing", "uv_pass_short",
 	                              "uv_pass_stalled", "uv_pass_too_fast",
 	                              "uv_pass_misaligned", "uv_pass_shifted", "uv_pass_count", "no_ruler",
+	                              "uv_pass_not_lined_up",
 	                              "uv_pass_wrong_strip", "uv_pass_no_uv_light",
 	                              "uv_pass_too_long", "uv_spot_failed", NULL };
 	int i;
@@ -1066,8 +1071,10 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 		if (why == NULL) {
 			cq_dual_pairing_ev pe;
 			why = cq_dual_pairing(&cq_dd.cal, npatch, l.L, cutv, &pe);
-			if (why == NULL)
+			if (why == NULL) {
 				pairing = pe.checked ? "checked" : "pairing_not_checked";
+				why = cq_dual_not_lined_up(align_state, pe.checked);	/* 4.3.135 */
+			}
 		}
 		if (why == NULL)
 			why = cq_dd_compute(l.L, cutv, npatch, l.clamp);
@@ -1135,7 +1142,9 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	cq_dd.why = why;
 	if (why != NULL) {
 		cq_dd.n = 0;
-		if (*rv == inst_ok && (calibrate || cq_dd_pass_level(why)))
+		if (*rv == inst_ok && (calibrate || cq_dd_pass_level(why))) {
 			*rv = inst_misread;	/* both passes again (after a new calibration) */
+			cq_dd.can_keep = strcmp(why, "uv_pass_not_lined_up") == 0;
+		}
 	}
 }

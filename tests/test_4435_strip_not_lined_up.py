@@ -1,0 +1,305 @@
+"""4.3.135 (docs/design/i1pro2_dual_scan.md section 31): a strip whose UV pass belongs to it but
+cannot be lined up with its lamp pass is refused, and both passes are read again; from the
+second time in a row on the same strip the person may keep its good first pass as M0.
+
+* the rule in C and in Python, and where the helper asks it;
+* the REAL helper binary with its replay instrument: the refusal is a misread, Retry reads
+  the strip again, ``{"cmd":"keep_m0"}`` files the strip with M0 only while the other strips
+  keep M1 and M2, and Continue Measurement completes it;
+* the Measure tab's window: Retry alone the first time, both choices from the second;
+* a calibration that runs out between the two passes.
+
+No instrument. What a real i1Pro 2 does with the retry is what it does after any refused pass.
+"""
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PyQt6.QtWidgets import QApplication                  # noqa: E402
+
+import tests.helpers.replay_tools as rt                   # noqa: E402
+from tests.test_4417_226_measure_ui import (_TABS, _engine_session,  # noqa: E402,F401
+                                            _make_tab, _no_session_outlives_its_test)
+from tests.test_4418_226_guided_restart import FAILED, _window  # noqa: E402
+from tests.test_i1pro2_dual_scan_engine import (S, _chart, _done, _dual_args,  # noqa: E402
+                                                _spectra, _strip_of, _swipe, needs_helper)
+from workflow import i1pro3_conditions as C               # noqa: E402
+from workflow import measurement_messages as M            # noqa: E402
+from workflow.dual_scan import cut, storage               # noqa: E402
+from workflow.dual_scan import session as D               # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+CR = ROOT / "native" / "chartread_helper"
+WHY = "uv_pass_not_lined_up"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _qapp():
+    yield QApplication.instance() or QApplication([])
+
+
+# ---- the rule -----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("align,checked,want", [
+    ("lined_up", True, None), ("not_lined_up", True, WHY), ("not_measured", True, WHY),
+    # a strip too dark for its pairing to be tested stays as it was: accepted
+    ("lined_up", False, None), ("not_lined_up", False, None), ("not_measured", False, None),
+])
+def test_the_rule(align, checked, want):
+    assert cut.refuse_not_lined_up(align, checked) == want
+
+
+def test_the_helper_asks_the_same_rule_after_the_pairing_and_nowhere_else():
+    dev = (CR / "chromiq_dualdev.c").read_text(encoding="utf-8")
+    assert dev.count("cq_dual_not_lined_up(align_state, pe.checked)") == 1
+    assert dev.index("why = cq_dual_pairing(") < dev.index("cq_dual_not_lined_up(align_state")
+    assert f'"{WHY}"' in dev[dev.index("cq_dd_pass_level"):], "read again, never the end of M1 / M2"
+    fn = (CR / "chromiq_dualscan.c").read_text(encoding="utf-8")
+    fn = fn[fn.index("const char *cq_dual_not_lined_up("):]
+    fn = fn[:fn.index("\n}")]
+    assert "pairing_checked" in fn and '"not_measured"' in fn and "CQ_DUAL_NOT_LINED_UP" in fn
+    # the i1iO table has its own check of the lie of the two passes: untouched
+    assert "cq_dual_not_lined_up" not in (CR / "chromiq_tablescan.c").read_text(encoding="utf-8")
+
+
+def test_the_reason_has_a_sentence_that_asks_for_both_passes():
+    from workflow.dual_scan import pace
+    assert WHY in D.SHOWN_REASONS
+    text = D.reason_sentence(WHY)
+    assert WHY not in text and "both passes" in text
+    assert pace.refusal_text({"why": WHY, "align": "not_lined_up", "pace": True}) is None
+
+
+# ---- the real helper ------------------------------------------------------------------------
+
+def _session(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHROMIQ_REPLAY_INSTRUMENT", "i1pro2")
+    base, rp, truth, _ = _chart(tmp_path)
+    cdir = tmp_path / "conditions"
+    cdir.mkdir()
+    return base, rp, truth, cdir
+
+
+def _refused(s, reversed=False):
+    """One strip refused; the event the prompt follows."""
+    s.wait_event("strip_ready")
+    i = s.event_index()
+    s.send(cmd="swipe", fault="not_lined_up", reversed=reversed)
+    ev = s.wait_event("error", after=i)
+    assert ev["kind"] == "misread", ev
+    return s.event_index()
+
+
+@needs_helper
+def test_retry_reads_the_strip_again_and_all_three_are_kept(tmp_path, monkeypatch):
+    base, rp, truth, cdir = _session(tmp_path, monkeypatch)
+    with rt.ReplaySession(base, rp, extra_args=_dual_args(cdir)) as s:
+        _refused(s)
+        s.send(cmd="retry")
+        _swipe(s)
+        _swipe(s, reversed=True)
+        _done(s)
+    main = base.with_suffix(".ti3")
+    assert [(c.cond, c.usable) for c in C.choices_for(main)] == [
+        ("M0", True), ("M1", True), ("M2", True)]
+    assert not [e for e in s.events if e.get("event") == "dual_strip_m0"]
+
+
+@needs_helper
+def test_keep_m0_files_this_strip_only_without_m1_and_m2_and_continue_adds_them(
+        tmp_path, monkeypatch):
+    base, rp, truth, cdir = _session(tmp_path, monkeypatch)
+    letters = sorted(truth)
+    with rt.ReplaySession(base, rp, extra_args=_dual_args(cdir)) as s:
+        i = _refused(s)
+        s.send(cmd="retry")
+        i = _refused(s)
+        s.send(cmd="keep_m0")
+        kept = s.wait_event("dual_strip_m0", after=i)
+        read = s.wait_event("strip_read", after=i)
+        assert kept["strip"] == read["strip"] == letters[0]
+        _swipe(s, reversed=True)                 # the next strip: all three again
+        _done(s)
+    # the measurement still has its M1 / M2: nothing ended
+    assert not [e for e in s.events if e.get("event") == "conditions" and not e["active"]]
+    main = base.with_suffix(".ti3")
+    m0 = _spectra(main)
+    assert {_strip_of(k) for k in m0} == set(letters[:2])
+    for loc, v in m0.items():
+        L, _m1, _m2 = truth[_strip_of(loc)]
+        np.testing.assert_allclose(v, L[int(loc[len(_strip_of(loc)):]) - 1], atol=1e-6)
+    assert storage.read_dual_record(main).dual
+    assert C.strips_of(C.m0_only_locs(main)) == [letters[0]]
+    assert [(c.cond, c.usable) for c in C.choices_for(main)] == [
+        ("M0", True), ("M1", False), ("M2", False)]
+    assert letters[0] in C.choices_for(main)[1].reason
+    for cond in ("M1", "M2"):
+        part = C.partial_sibling_path(main, cond)
+        assert part.is_file() and {_strip_of(k) for k in _spectra(part)} == {letters[1]}
+    # Continue Measurement: the strip once more, both passes, and nothing is missing
+    with rt.ReplaySession(base, rp, extra_args=["-r"] + _dual_args(cdir)) as s:
+        s.wait_event("strip_ready")
+        i = s.event_index()
+        s.send(cmd="goto", strip=letters[0])
+        s.wait_event("strip_ready", after=i)
+        _swipe(s)
+        _done(s)
+    assert [(c.cond, c.usable) for c in C.choices_for(main)] == [
+        ("M0", True), ("M1", True), ("M2", True)]
+
+
+@needs_helper
+def test_keep_m0_after_any_other_failure_is_only_a_retry(tmp_path, monkeypatch):
+    """The command can never file a strip whose first pass was not good."""
+    base, rp, truth, cdir = _session(tmp_path, monkeypatch)
+    with rt.ReplaySession(base, rp, extra_args=_dual_args(cdir)) as s:
+        _refused(s)
+        s.send(cmd="retry")
+        s.wait_event("strip_ready")
+        i = s.event_index()
+        s.send(cmd="swipe", fault="misread", reason="Not enough patches")
+        s.wait_event("error", after=i)
+        i = s.event_index()
+        s.send(cmd="keep_m0")
+        s.wait_event("strip_ready", after=i)
+        assert not [e for e in s.events[i:] if e.get("event") in ("strip_read", "dual_strip_m0")]
+        _swipe(s)
+        _swipe(s, reversed=True)
+        _done(s)
+    assert [(c.cond, c.usable) for c in C.choices_for(base.with_suffix(".ti3"))] == [
+        ("M0", True), ("M1", True), ("M2", True)]
+
+
+@needs_helper
+def test_a_single_scan_knows_neither(tmp_path, monkeypatch):
+    """Without --dual-scale the replay's fault is an ordinary reading: nothing new can happen
+    to anybody who reads each strip once."""
+    monkeypatch.setenv("CHROMIQ_REPLAY_INSTRUMENT", "i1pro2")
+    base, rp, _truth, _ = _chart(tmp_path, xyz=True)
+    with rt.ReplaySession(base, rp, extra_args=["-S"]) as s:
+        s.wait_event("strip_ready")
+        i = s.event_index()
+        s.send(cmd="swipe", fault="not_lined_up")
+        s.wait_event("strip_read", after=i)
+        _swipe(s, reversed=True)
+        _done(s)
+    assert not [e for e in s.events if e.get("event") in ("error", "dual_strip_m0")]
+
+
+def test_the_helper_says_it_can():
+    import json
+    import subprocess
+    if not rt.HELPER.exists():
+        pytest.skip("chromiq-chartread helper not built")
+    out = subprocess.run([str(rt.HELPER), "--caps"], capture_output=True, text=True,
+                         timeout=60).stdout
+    assert "i1pro2_dual_keep_m0" in json.loads(out)["caps"]
+
+
+# ---- the Measure tab's window ---------------------------------------------------------------
+
+def _case(monkeypatch, times, *, caps=("i1pro2_dual_keep_m0",), why=WHY):
+    tab = _make_tab()
+    m, sent = _engine_session(tab, monkeypatch)
+    m.dual_uv_read_failed_strip = ""
+    kept: list = []
+    monkeypatch.setattr(m, "keep_strip_m0", lambda: kept.append(True))
+    monkeypatch.setattr(tab, "_dual_caps", lambda: frozenset(caps))
+    for _ in range(times):
+        tab._on_dual_pass_result(dict(FAILED, why=why, uv_triggers=1, uv_readings=400,
+                                      align="not_lined_up", pairing="checked"))
+    return tab, sent, kept
+
+
+def test_the_first_time_there_is_only_retry(monkeypatch):
+    tab, sent, kept = _case(monkeypatch, 1)
+    seen = _window(tab, monkeypatch, "Retry")
+    title, body = M.M_DUAL_PASS_NOT_LINED_UP.render(strip="AG", retry="Retry")
+    assert title in seen["text"]
+    assert "Keep M0 Only" not in seen["buttons"] and seen["buttons"][0] == "Retry"
+    assert sent == ["\r"] and kept == []
+    assert f"[{title}]" in tab._log.toPlainText()
+
+
+def test_the_second_time_the_person_chooses(monkeypatch):
+    tab, sent, kept = _case(monkeypatch, 2)
+    seen = _window(tab, monkeypatch, "Keep M0 Only")
+    title, _ = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(strip="AG", retry="Retry",
+                                                       keep="Keep M0 Only")
+    assert title in seen["text"]
+    assert seen["buttons"][0] == "Retry" and "Keep M0 Only" in seen["buttons"]
+    assert "Save Partial && Quit" in seen["buttons"]
+    assert kept == [True] and sent == []
+    # and trying again stays possible
+    tab, sent, kept = _case(monkeypatch, 2)
+    _window(tab, monkeypatch, "Retry")
+    assert kept == [] and sent == ["\r"]
+
+
+@pytest.mark.parametrize("caps,why,times", [
+    ((), WHY, 2),                                        # an older helper: only Retry
+    (("i1pro2_dual_keep_m0",), "uv_pass_shifted", 3),    # another refusal: as before
+    (("i1pro2_dual_keep_m0",), "uv_pass_too_fast", 3),
+])
+def test_no_choice_where_the_helper_could_not_keep_it(monkeypatch, caps, why, times):
+    tab, sent, kept = _case(monkeypatch, times, caps=caps, why=why)
+    seen = _window(tab, monkeypatch, "Retry")
+    assert "Keep M0 Only" not in seen["buttons"] and kept == []
+
+
+def test_an_accepted_strip_or_another_strip_starts_the_count_again(monkeypatch):
+    tab, sent, kept = _case(monkeypatch, 1)
+    bad = dict(FAILED, why=WHY, uv_triggers=1, uv_readings=400, align="not_lined_up")
+    tab._on_dual_pass_result(dict(bad, strip="AH"))
+    assert "Keep M0 Only" not in _window(tab, monkeypatch, "Retry")["buttons"]
+    tab._on_dual_pass_result(dict(FAILED, ok=True, why="", uv_triggers=1, uv_readings=400,
+                                  pairing="checked", align="lined_up"))        # AG is read
+    tab._on_dual_pass_result(bad)
+    assert "Keep M0 Only" not in _window(tab, monkeypatch, "Retry")["buttons"]
+
+
+def test_the_kept_strip_is_recorded_as_m0_and_the_log_says_how_to_complete_it(monkeypatch):
+    tab, sent, kept = _case(monkeypatch, 2)
+    n = len(tab._dual_buffer)
+    tab._on_dual_strip_m0({"event": "dual_strip_m0", "strip": "AG"})
+    tab._dual_strip_measured({"strip": "AG"})
+    assert tab._dual_buffer[n:] == [("lamp_only", "AG", WHY)]
+    title, body = M.M_DUAL_STRIP_KEPT_M0.render(strip="AG")
+    assert f"[{title}]\n{body}" in tab._log.toPlainText()
+    # the next strip is an ordinary dual strip again
+    tab._dual_buffer.clear()
+    tab._dual_strip_measured({"strip": "AH"})
+    assert ("lamp_only", "AG", WHY) not in tab._dual_buffer
+
+
+def test_the_manager_sends_the_command_and_passes_the_event_on(monkeypatch):
+    from tests.test_i1pro3_conditions_beta_option import _Runner
+    from workflow.measure_manager import MeasureManager
+    m = MeasureManager(_Runner())
+    sent: list = []
+    monkeypatch.setattr(m, "send_command", sent.append)
+    m.keep_strip_m0()
+    assert sent == [{"cmd": "keep_m0"}]
+
+
+# ---- a calibration that runs out between the passes (test 9 of the review) --------------------
+
+def test_a_calibration_never_starts_between_the_two_passes():
+    """ArgyllCMS asks for a calibration when a reading BEGINS (``needs_cal`` before the
+    switch), so one that runs out after the lamp pass cannot interrupt the strip: the UV pass
+    takes no calibration of its own, it uses the tile readings the lamp pass was made with,
+    and the calibration the person asks for with K waits until the UV pass is over."""
+    dev = (CR / "chromiq_dualdev.c").read_text(encoding="utf-8")
+    strip = dev[dev.index("static void cq_dd_strip("):]
+    strip = strip[:strip.index("\n}\n")]
+    assert not re.search(r"needs_cal|->calibrate\(|inst_calibrate", strip)
+    # by its own event the calibration asked for during the wait is held
+    main = (CR / "chromiq_chartread.c").read_text(encoding="utf-8")
+    at = main.index("rv = it->read_strip(it, \"STRIP\"")
+    assert main.index("cq_dd_strip(it, nn, &rv", at) - at < 400, "nothing stands between them"

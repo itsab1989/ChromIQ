@@ -559,6 +559,14 @@ static double cq_dual_led(const cq_dual_cal *c, const double *x, const double *f
 	return k > 0 ? s / (double)k : (double)NAN;
 }
 
+const char *cq_dual_not_lined_up(const char *align_state, int pairing_checked) {
+	if (pairing_checked && align_state != NULL
+	 && (strcmp(align_state, CQ_DUAL_NOT_LINED_UP) == 0
+	  || strcmp(align_state, "not_measured") == 0))
+		return "uv_pass_not_lined_up";
+	return NULL;
+}
+
 const char *cq_dual_pairing(const cq_dual_cal *c, int n, const double *L, const double *U,
                             cq_dual_pairing_ev *ev) {
 	double tw[CQ_DUAL_NB], twf[CQ_DUAL_NB], floor_, *p = NULL, *o = NULL, *r = NULL;

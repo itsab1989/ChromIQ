@@ -16882,6 +16882,43 @@ M_DUAL_SPOT_FAILED = _m(
     "{reason}",
     approved=False)
 
+#: 4.3.135 (Basti, 2026-12-28): in the Strip Read Failed window when the UV pass
+#: of a strip belongs to it but cannot be lined up with its lamp pass
+#: (``uv_pass_not_lined_up``): the first time on this strip...
+M_DUAL_PASS_NOT_LINED_UP = _m(
+    "M-DUAL-PASS-NOT-LINED-UP",
+    "The two passes of strip {strip} could not be lined up",
+    "For M1 and M2, ChromIQ matches the first pass (lamp) and the second pass (UV light) "
+    "patch by patch. This time that did not work, so it cannot be sure which UV reading "
+    "belongs to which patch. Usually the instrument stopped or jumped for a moment on the "
+    "way back.\n\n"
+    "Every strip you have read before is kept. Please read strip {strip} once more, with both "
+    "passes: press {retry}, slide along the strip as usual, and then back over it "
+    "without lifting the instrument. A slow, steady movement helps most.",
+    approved=False)
+
+#: ...and from the second time in a row: the person may keep the good lamp pass.
+M_DUAL_PASS_NOT_LINED_UP_AGAIN = _m(
+    "M-DUAL-PASS-NOT-LINED-UP-AGAIN",
+    "The two passes of strip {strip} could not be lined up again",
+    "This does not have to be your hand. When the patches of a strip look almost alike under "
+    "the UV light, there is nothing ChromIQ could match the two passes by, and another try may "
+    "not help either.\n\n"
+    "You choose how to go on:\n\n"
+    "\u2022  {retry}: read strip {strip} once more, with both passes.\n\n"
+    "\u2022  {keep}: the first pass of this strip was good, so ChromIQ keeps its M0. The strip "
+    "then has no M1 and M2, and the measurement goes on. You can add them later with Continue "
+    "Measurement. Until then, a profile can only be made from M0.",
+    approved=False)
+
+#: The log, once the strip was kept that way.
+M_DUAL_STRIP_KEPT_M0 = _m(
+    "M-DUAL-STRIP-KEPT-M0",
+    "Strip {strip}: M0 is kept, without M1 and M2",
+    "The strips after it are read with both passes again. To add M1 and M2 to strip {strip} "
+    "later, use Continue Measurement: ChromIQ takes you back to it.",
+    approved=False)
+
 #: 4.3.118 (issue 226, Basti 2026-12-20: the guided restart). In the Strip
 #: Read Failed window, in place of M-DUAL-PASS-FAILED, when the second pass
 #: of a hand strip could not be READ (the helper's dual_uv_read_failed, or
@@ -17265,7 +17302,8 @@ M_DUAL_BEFORE_START_TABLE = _m(
     "In rows, each row is read twice: first with the lamp, then once more with the "
     "UV light. Patch by patch, each patch is read with the lamp and then with the UV "
     "light. From the two readings ChromIQ works out M1 and M2 besides M0, and the "
-    "profile is made from {chosen}. M1 and M2 are calculated.",
+    "profile is made from {chosen}. One table owner has read whole charts both ways, "
+    "in rows and patch by patch. M1 and M2 are calculated.",
     approved=False)
 
 M_DUAL_SINGLE_CONTINUES = _m(
@@ -18075,6 +18113,7 @@ M_I1IO_DRIVE_DUAL_ROWS = _m(
     "keeps M0 as well. Build Profile starts at {chosen}, the condition chosen in the "
     "filter row. The calibration also reads the white tile with the UV light, so "
     "keep the white tile clean and uncovered.\n\n"
+    "One table owner has read a whole chart of 528 patches this way. "
     "ChromIQ keeps every reading of both passes in this measurement's folder, so "
     "that it can be checked. A row whose second pass does not match its first is "
     "offered to you again, as a row or patch by patch.",

@@ -428,6 +428,10 @@ static void cq_handle_line(const char *line) {
 		key = 'd';
 	else if (strcmp(cmd, "retry") == 0)
 		key = 'r';                     /* "any other key" — never Return */
+	else if (strcmp(cmd, "keep_m0") == 0) {
+		cq_keep_m0_asked = 1;          /* 4.3.135: a Retry that says "keep M0 only" */
+		key = 'r';
+	}
 	else if (strcmp(cmd, "accept") == 0 || strcmp(cmd, "ok") == 0)
 		key = 0x0d;                    /* Return — same as console */
 	else if (strcmp(cmd, "yes") == 0)
@@ -613,6 +617,7 @@ volatile int cq_swipe_pending = 0;
 char cq_swipe_as[8]      = "";
 int  cq_swipe_reversed   = 0;
 char cq_swipe_fault[16]  = "";
+volatile int cq_keep_m0_asked = 0;	/* 4.3.135: {"cmd":"keep_m0"} */
 char cq_swipe_reason[96] = "";
 char cq_swipe_ruler[16]  = "";
 char cq_swipe_margin[16] = "";

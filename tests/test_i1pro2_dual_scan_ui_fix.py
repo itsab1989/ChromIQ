@@ -529,13 +529,13 @@ def test_the_report_is_remembered_and_wins_over_a_choice():
     assert "asks" in IM.describe(s)
 
 
-def _question_fake(settings, answer, plan=None):
+def _question_fake(settings, answer, plan=None, concerns=True):
     from ui.tabs.tab_measure import TabMeasure
     asked = []
     fake = SimpleNamespace(
         _settings=settings, _engine_selected=lambda: True,
         _dual_plan_now=lambda: plan or D.plan_for(_on(), CAPS, None, "u"),
-        _dual_concerns_now=lambda: D.mode(settings) == D.MODE_ALWAYS or bool(settings),
+        _dual_concerns_now=lambda: concerns,
         _dual_ask_model=lambda fam: asked.append(fam) or answer)
     fake._dual_model_decision = (
         lambda fresh=False: TabMeasure._dual_model_decision(fake, fresh))
@@ -563,7 +563,7 @@ def test_no_question_when_usb_tells_or_the_beta_is_off(qapp, monkeypatch):
     # the Beta off: not even the USB list is read
     monkeypatch.setattr(argyll_instruments, "usb_devices",
                         lambda: (_ for _ in ()).throw(AssertionError("read")))
-    got, asked, _ = _question_fake(_S({D.SETTING: D.CHOICE_OFF}), "i1pro2")
+    got, asked, _ = _question_fake(_S({D.SETTING: D.CHOICE_OFF}), "i1pro2", concerns=False)
     assert asked == [] and got is False
 
 
@@ -612,6 +612,7 @@ def test_an_i1pro3_measures_exactly_as_on_master_with_the_switch_on(
     run_dir = tmp_path / "P" / "runs" / "run1"
     run_dir.mkdir(parents=True)
     f2 = SimpleNamespace(_settings=_on(), _ti1_path=run_dir / "P.ti1",
+                         _dual_concerns_now=lambda: True,
                          _dual_plan_now=lambda: plan)
     p = SimpleNamespace(extra_args="-F u -T 0.7", ti1_path=f2._ti1_path,
                         engine_condition_dir=run_dir / "conditions",
@@ -663,6 +664,8 @@ def _report_fake(tmp_path, assumed, *, relaunch_ok=True, settings=None):
         _on(), CAPS, TabMeasure._dual_model_for_plan(fake), "u")
     fake._dual_model_decision = lambda fresh=False: IM.Decision(IM.ASK)
     fake._condition_dir_for = lambda p: run_dir / "conditions"
+    fake._condition_dir_path = lambda p: run_dir / "conditions"
+    fake._dual_concerns_now = lambda: True
     fake._apply_dual_scan = lambda p: TabMeasure._apply_dual_scan(fake, p)
     return fake, relaunched, logged, notices
 

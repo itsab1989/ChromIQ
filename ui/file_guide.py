@@ -801,21 +801,16 @@ def _instrument_beta_rows():
     if _setting_on("i1pro3_conditions_beta") or _dual_scan_on():
         rows += [
             ("conditions/<number>-M1.ti3, <number>-M2.ti3", "runs/runN/conditions",
-             tr("The same measurement in the two other measurement "
-                "conditions, from the dual scan of an i1Pro 2, or from an "
-                "i1Pro 3 with the Beta option that keeps M0, M1 and M2. "
-                "{name}.ti3 holds the one you chose (with the "
-                "i1Pro 2 dual scan always M0). The number at the start of the "
-                "two file names is worked out from the readings of "
-                "{name}.ti3, so a pair always belongs to exactly those "
-                "readings. Build Profile's “Build from” "
-                "chooses which one the profile is built from. Verifications "
+             tr("The same measurement in the two other conditions, from an "
+                "i1Pro 2's dual scan or an i1Pro 3 (Beta option). The number "
+                "ties the two files to the readings of {name}.ti3. “Build "
+                "from” in Build Profile chooses between them. Verifications "
                 "keep theirs in runs/runN/verifications/conditions."),
              tr("Measure tab")),
             ("dual_scan/{name}.passes.json", "runs/runN/dual_scan",
-             tr("i1Pro 2 dual scan only. The record of both passes of "
-                "every strip, which ChromIQ needs to continue the measurement "
-                "and to work out M1 and M2. It holds no serial number."),
+             tr("i1Pro 2 dual scan only: the record of both passes of "
+                "every strip, needed to continue the measurement. It holds no "
+                "serial number."),
              tr("Measure tab")),
         ]
     from workflow.i1io.support import i1io_enabled
