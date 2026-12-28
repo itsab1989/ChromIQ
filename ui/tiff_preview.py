@@ -2363,13 +2363,10 @@ class TiffPreview(QWidget):
         img_bg         = pal["img_bg"]
         img_border     = pal["img_border"]
         img_text       = pal["img_text"]
-        self._caption_lbl.setStyleSheet(
-            f"QLabel {{ color: {caption_color}; background: transparent; padding: 4px;"
-            " font-family: Menlo; font-size: 9px; font-weight: 300; }"
-            + tooltip
-        )
+        self._caption_look = (caption_color, tooltip)
+        self._style_caption()
         self._filename_lbl.setStyleSheet(
-            f"QLabel {{ color: {filename_color}; background: transparent; padding: 0 8px 0 8px;"
+            f"QLabel {{ color: {filename_color}; background: transparent; padding: 0 8px 4px 8px;"
             " font-family: Menlo; font-size: 11px; }"
             + tooltip
         )
@@ -2474,6 +2471,22 @@ class TiffPreview(QWidget):
         printtarg may split a fixed layout across more sheets than the Pages
         control suggests (#73)."""
         return len(self._pages)
+
+    def _style_caption(self) -> None:
+        """The caption's colour and the air around it.
+
+        With a file name under it the two lines share the air: 3 px above, 1 px
+        between, 4 px under the name, so the tails of g, p and y do not touch the
+        edge of the bar. The bar is as high as it was with 4 px around the caption
+        and none under the name. Alone, the caption keeps its 4 px on every side.
+        """
+        colour, tooltip = getattr(self, "_caption_look", ("#808080", _TOOLTIP_QSS))
+        air = "3px 4px 1px 4px" if self._filename_lbl.text() else "4px"
+        self._caption_lbl.setStyleSheet(
+            f"QLabel {{ color: {colour}; background: transparent; padding: {air};"
+            " font-family: Menlo; font-size: 9px; font-weight: 300; }"
+            + tooltip
+        )
 
     def set_caption(self, text: str) -> None:
         """Set the small ALL-CAPS caption above the preview (e.g. 'PRINT PREVIEW')."""
@@ -3651,6 +3664,7 @@ class TiffPreview(QWidget):
         if not paths:
             self._filename_lbl.clear()
             self._filename_lbl.setVisible(False)
+            self._style_caption()
             self._header_image_gap.setVisible(False)
             self._file_tooltip = ""
             for w in (self._caption_lbl, self._filename_lbl, self._img_label):
@@ -3674,6 +3688,7 @@ class TiffPreview(QWidget):
         self._caption_lbl.setCursor(Qt.CursorShape.WhatsThisCursor)
         self._filename_lbl.setCursor(Qt.CursorShape.WhatsThisCursor)
         self._filename_lbl.setVisible(True)
+        self._style_caption()
         self._header_image_gap.setVisible(True)
 
     def eventFilter(self, obj, ev):  # noqa: N802
@@ -4699,7 +4714,7 @@ class TiffPreview(QWidget):
         self._filename_lbl = QLabel("", header)
         self._filename_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._filename_lbl.setStyleSheet(
-            "QLabel { color: #b8b8b8; background: transparent; padding: 0 8px 0 8px;"
+            "QLabel { color: #b8b8b8; background: transparent; padding: 0 8px 4px 8px;"
             " font-family: Menlo; font-size: 11px; }"
             + _TOOLTIP_QSS
         )
