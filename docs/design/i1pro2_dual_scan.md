@@ -1774,6 +1774,10 @@ is named only as something that can happen; "your speed was fine" is said only w
   (`aligned_counts` in `dual_pass_result`, only for this refusal; the pass stays refused). When every patch
   has at least `need`, the text is M-DUAL-PASS-BESIDE-SPEED-FINE, else M-DUAL-PASS-BESIDE. An older helper
   sends no counts: M-DUAL-PASS-BESIDE.
+* **What the text says.** The shift is along the strip. The three steps are for either direction of the second
+  pass. That a pause helps is not known, so the text says "may help". The strips read before are kept: a
+  refused pass is a misread, the readings already in the file stay, and a strip read well before keeps both
+  its passes.
 * **No verdict changes**, and nothing is sent to the instrument.
 * **Where.** Every hand dual scan with an i1Pro 2 and ChromIQ's reader: profiling and verification, Guided
   and Manual. Not the i1iO table (its own cut never gives this reason), not the original reader (no dual

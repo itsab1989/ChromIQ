@@ -30,7 +30,7 @@ def test_the_offset_alone_has_its_own_text_and_its_distance():
                                           ([], False), (None, False)])
 def test_the_speed_is_praised_only_when_every_patch_had_enough(counts, fine):
     t = text() if counts is None else text(aligned_counts=counts)
-    assert ("Your speed was fine." in t[1]) is fine
+    assert ("The speed of your second pass was fine." in t[1]) is fine
 
 
 @pytest.mark.parametrize("steps, mm", [(-3.1, 2), (3.1, 2), (-4.6, 2), (4.6, 3), (-6.5, 3), (6.5, 4)])
@@ -62,6 +62,29 @@ def test_every_language_has_both(code):
     d = json.loads((ROOT / "data" / "i18n" / f"{code}.json").read_text(encoding="utf-8"))
     a, b = d[M.M_DUAL_PASS_BESIDE.body], d[M.M_DUAL_PASS_BESIDE_SPEED_FINE.body]
     assert d[M.M_DUAL_PASS_BESIDE.title] and "{mm}" in a and "{mm}" in b and len(b) > len(a)
+
+
+def test_the_steps_are_three_lines_in_every_language_in_the_window_and_in_the_log(monkeypatch):
+    from types import SimpleNamespace
+
+    from core import i18n
+    from ui.tabs.tab_measure import TabMeasure
+    for code in ["en"] + LANGS:
+        d = {} if code == "en" else json.loads(
+            (ROOT / "data" / "i18n" / f"{code}.json").read_text(encoding="utf-8"))
+        monkeypatch.setattr(i18n, "_catalog", d)
+        lines = []
+        tab = SimpleNamespace(_dual_failed=("strip", "C", "uv_pass_shifted"),
+                              _dual_failed_ev={**EV, "aligned_counts": [6] * 21},
+                              _strip_name=lambda s: s,
+                              _log=SimpleNamespace(appendPlainText=lines.append))
+        shown = TabMeasure._dual_failure_html(tab)
+        for n in (1, 2, 3):
+            assert f"<br>{n}. " in shown, (code, n)
+            assert f"\n{n}. " in lines[0], (code, n)
+        bold = shown.split("</b>")[0]
+        assert "1. " not in bold and shown.count("<b>") == 1, code
+        assert shown.count("<br><br>") == 4, code       # title, cause, steps, end
 
 
 def test_the_log_has_the_counts(caplog):

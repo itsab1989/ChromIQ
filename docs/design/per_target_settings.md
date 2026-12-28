@@ -1852,9 +1852,10 @@ Decision: Duplicate copies all profiles of the run (Sebastian, 2026-12-28). The 
   profile, its ICC version 4 twin, `merged.icc`, `calibrated.icc`, the comparison profile, renamed
   profiles, scanner profiles. `preconditioning.icc` is listed and copied with the refinement files.
   The `old` folder stays with the original run. Names in capitals count the same.
-* **An extra profile that cannot be read** (one that only lies in the folder, ChromIQ did not build it for
-  the run) is left out, and a window names it after the copy is made. A file of the run's own that cannot be
-  read, or a disk that is full, still ends the whole Duplicate, and nothing is left behind.
+* **An extra profile that cannot be read** (any that ChromIQ itself does not work with. That includes
+  the ICC version 4 twin, although ChromIQ made it for the run) is left out, and a window names it after
+  the copy is made. A file ChromIQ works with that cannot be read, or a disk that is full, still ends the
+  whole Duplicate, and nothing is left behind.
 * **The same answer in the copy.** The record of how the profile was built (`profile_build`: which
   file, M0, M1 or M2, colorimetry, measuring mode) goes along when the profile it describes does.
   Check & Refine, Build Profile, the report and the live colour check therefore use the same

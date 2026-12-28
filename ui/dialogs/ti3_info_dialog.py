@@ -2038,11 +2038,17 @@ class Ti3InfoDialog(QDialog):
             _also += [tr("{condition}, for some of the patches").format(
                 condition=condition_name(c)) for c in _partly]
             self._row_kv(tr("Also measured"), "\n".join(_also), tr(
-                "The same patches in the other measurement conditions, read "
-                "in the same go and kept beside this file. This window shows "
-                "the readings of the file itself. On the Build Profile tab "
-                "you can choose which condition the profile is built from, "
-                "as long as every patch was read in it."))
+                "These are the same patches in the other measurement "
+                "conditions. They were read at the same time and are kept "
+                "beside this file. This window shows the readings of the "
+                "file itself. If you build a profile from this "
+                "measurement, you can choose the condition on the Build "
+                "Profile tab, under “Build from”. That choice is there "
+                "while “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
+                "from every scan” is switched on in Preferences > Beta. A "
+                "condition can only be chosen when every patch was read "
+                "in it. If one is greyed out, point at it to see the "
+                "reason."))
 
         # --- Other readings of this chart (4.3.32) ----------------------
         self._second_section()

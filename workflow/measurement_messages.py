@@ -14544,13 +14544,14 @@ M_RUN_DUPLICATED_CHART_ONLY = _m(
 M_DUPLICATE_NOT_EVERY_FILE = _m(
     "M-DUPLICATE-NOT-EVERY-FILE",
     "Not every file was copied",
-    "The new run is ready. ChromIQ could not read the following in the folder of the run you "
-    "duplicated, so it is missing in the copy:\n\n"
+    "The new run is ready. ChromIQ could not read the following in the folder of the "
+    "run you duplicated, so the copy does not contain it:\n\n"
     "{names}\n\n"
-    "Everything else was copied, and the run you duplicated is unchanged. ChromIQ did not make "
-    "what is listed here for the run, so the new run works without it. If you would like to have "
-    "it there too, check that it can be opened, and then copy it into the folder of the new run "
-    "yourself.",
+    "Everything else that ChromIQ listed before you confirmed was copied, and the run "
+    "you duplicated is unchanged. Only additional profiles are missing, not the one "
+    "ChromIQ itself works with, so the new run works without them. If you would like to "
+    "have them in the new run too, check that you are allowed to open the files, and "
+    "then copy them into the folder of the new run yourself.",
     approved=False)
 
 M_MERGE_NOT_ALIKE_LINE = _m(
@@ -17166,31 +17167,35 @@ M_DUAL_PASS_FEW_STEADY = _m(
 #: edges of some patches and of a steady movement; neither was the matter. {mm}: 2 to 4.
 M_DUAL_PASS_BESIDE = _m(
     "M-DUAL-PASS-BESIDE",
-    "The second pass (UV light) lies beside the first",
-    "The whole second pass (UV light) lies about {mm} mm beside the first "
-    "pass. This can happen when the instrument or the ruler moves a little "
-    "while you change direction. ChromIQ does not use this pass, to be on "
-    "the safe side. Read this strip once more, both passes: the first pass "
-    "with the lamp as usual, then the second pass with the UV light, "
-    "without lifting the instrument in between. Hold the ruler firmly, and "
-    "pause for a moment before you slide back. For now ChromIQ always "
-    "reads the two passes of a strip together, so the first pass is read "
-    "again too.",
+    "The second pass (UV light) is shifted against the first",
+    "The whole second pass (UV light) is shifted along the strip, by about {mm} mm "
+    "against the first pass. This can happen when the instrument or the ruler moves a "
+    "little between the two passes. To be on the safe side, ChromIQ does not use this "
+    "pass.\n\n"
+    "Please read this strip once more, with both passes:\n"
+    "1. Read the first pass with the lamp as usual.\n"
+    "2. Do not lift the instrument. Hold the ruler firmly and pause for a moment: that "
+    "may help.\n"
+    "3. Read the second pass with the UV light.\n\n"
+    "For now, ChromIQ always reads the two passes of a strip together, so the first one "
+    "is needed again too. The strips you have already read are kept.",
     approved=False)
 
 #: The same when the readings per patch show that the pass was slow enough.
 M_DUAL_PASS_BESIDE_SPEED_FINE = _m(
     "M-DUAL-PASS-BESIDE-SPEED-FINE",
-    "The second pass (UV light) lies beside the first",
-    "The whole second pass (UV light) lies about {mm} mm beside the first "
-    "pass. This can happen when the instrument or the ruler moves a little "
-    "while you change direction. Your speed was fine. ChromIQ does not use "
-    "this pass, to be on the safe side. Read this strip once more, both "
-    "passes: the first pass with the lamp as usual, then the second pass "
-    "with the UV light, without lifting the instrument in between. Hold "
-    "the ruler firmly, and pause for a moment before you slide back. For "
-    "now ChromIQ always reads the two passes of a strip together, so the "
-    "first pass is read again too.",
+    "The second pass (UV light) is shifted against the first",
+    "The whole second pass (UV light) is shifted along the strip, by about {mm} mm "
+    "against the first pass. This can happen when the instrument or the ruler moves a "
+    "little between the two passes. The speed of your second pass was fine. To be on "
+    "the safe side, ChromIQ does not use this pass.\n\n"
+    "Please read this strip once more, with both passes:\n"
+    "1. Read the first pass with the lamp as usual.\n"
+    "2. Do not lift the instrument. Hold the ruler firmly and pause for a moment: that "
+    "may help.\n"
+    "3. Read the second pass with the UV light.\n\n"
+    "For now, ChromIQ always reads the two passes of a strip together, so the first one "
+    "is needed again too. The strips you have already read are kept.",
     approved=False)
 
 #: 4.3.129 (E): the window "Unexpected Colour Response". It used to blame the alignment or a wrong

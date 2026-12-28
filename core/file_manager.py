@@ -5227,7 +5227,8 @@ class Project:
 
     def _extra_profiles(self, source: Run) -> "set[Path]":
         """The profiles :meth:`duplicate_run` copies only because they lie in
-        the run's folder (:data:`ANY_PROFILE`), not because the run made them."""
+        the run's folder (:data:`ANY_PROFILE`): ChromIQ does not work with them,
+        though it may have made one (the ICC version 4 twin)."""
         named = [pat.format(stem=glob_escape(nfc(source.stem)))
                  for pat in dict(self.DUPLICATE_GROUPS)["profile"]
                  if pat not in self.ANY_PROFILE]

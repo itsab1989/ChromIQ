@@ -13131,17 +13131,31 @@ alone.
 
 *New 2026-12-28 for 4.3.134 (docs/design/i1pro2_dual_scan.md section 30): in place of M-DUAL-PASS-SHIFTED when the two passes fitted each other clearly but the whole second pass lay too far beside the first (more than 3 ruler steps). The old text spoke of the edges of some patches and of an uneven movement; on the ten refused passes of a tester's i1Pro 2 neither was the matter. The cause is not known, so it is only named as something that can happen. {mm} is 2 to 4. The {reason} of M-DUAL-PASS-FAILED and the log; its headline is the reading-speed line. Direction approved by Sebastian on 2026-12-28; this wording awaits approval and is shown meanwhile.*
 
-> **The second pass (UV light) lies beside the first**
+> **The second pass (UV light) is shifted against the first**
 >
-> The whole second pass (UV light) lies about {mm} mm beside the first pass. This can happen when the instrument or the ruler moves a little while you change direction. ChromIQ does not use this pass, to be on the safe side. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light, without lifting the instrument in between. Hold the ruler firmly, and pause for a moment before you slide back. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
+> The whole second pass (UV light) is shifted along the strip, by about {mm} mm against the first pass. This can happen when the instrument or the ruler moves a little between the two passes. To be on the safe side, ChromIQ does not use this pass.
+>
+> Please read this strip once more, with both passes:
+> 1. Read the first pass with the lamp as usual.
+> 2. Do not lift the instrument. Hold the ruler firmly and pause for a moment: that may help.
+> 3. Read the second pass with the UV light.
+>
+> For now, ChromIQ always reads the two passes of a strip together, so the first one is needed again too. The strips you have already read are kept.
 
 ### M-DUAL-PASS-BESIDE-SPEED-FINE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-12-28
 
 *New 2026-12-28 for 4.3.134: the same, when every patch of the refused pass would have had enough readings without the offset. Only then does it say that the speed was fine. Awaits approval, shown meanwhile.*
 
-> **The second pass (UV light) lies beside the first**
+> **The second pass (UV light) is shifted against the first**
 >
-> The whole second pass (UV light) lies about {mm} mm beside the first pass. This can happen when the instrument or the ruler moves a little while you change direction. Your speed was fine. ChromIQ does not use this pass, to be on the safe side. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light, without lifting the instrument in between. Hold the ruler firmly, and pause for a moment before you slide back. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.
+> The whole second pass (UV light) is shifted along the strip, by about {mm} mm against the first pass. This can happen when the instrument or the ruler moves a little between the two passes. The speed of your second pass was fine. To be on the safe side, ChromIQ does not use this pass.
+>
+> Please read this strip once more, with both passes:
+> 1. Read the first pass with the lamp as usual.
+> 2. Do not lift the instrument. Hold the ruler firmly and pause for a moment: that may help.
+> 3. Read the second pass with the UV light.
+>
+> For now, ChromIQ always reads the two passes of a strip together, so the first one is needed again too. The strips you have already read are kept.
 
 ### M-DUAL-PASS-FEW-STEADY · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-12-25
 
@@ -14445,15 +14459,15 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 
 ### M-DUPLICATE-NOT-EVERY-FILE · PROPOSED · Duplicate, the window after it when an extra profile could not be read, 2026-12-28
 
-*New 2026-12-28 (4.3.134). Only for a profile that merely lies in the run's folder; a file of the run's own that cannot be read ends the whole Duplicate, as before. {names}: one line for each. Shown as a proposed text; approved afterwards.*
+*New 2026-12-28 (4.3.134). Only for an additional profile in the run's folder (the ICC version 4 twin that ChromIQ made is one too); a file ChromIQ itself works with that cannot be read ends the whole Duplicate, as before. {names}: one line for each. Shown as a proposed text; approved afterwards.*
 
 > **Not every file was copied**
 >
-> The new run is ready. ChromIQ could not read the following in the folder of the run you duplicated, so it is missing in the copy:
+> The new run is ready. ChromIQ could not read the following in the folder of the run you duplicated, so the copy does not contain it:
 >
 > {names}
 >
-> Everything else was copied, and the run you duplicated is unchanged. ChromIQ did not make what is listed here for the run, so the new run works without it. If you would like to have it there too, check that it can be opened, and then copy it into the folder of the new run yourself.
+> Everything else that ChromIQ listed before you confirmed was copied, and the run you duplicated is unchanged. Only additional profiles are missing, not the one ChromIQ itself works with, so the new run works without them. If you would like to have them in the new run too, check that you are allowed to open the files, and then copy them into the folder of the new run yourself.
 
 **Confirmed by:** *nobody yet.*
 

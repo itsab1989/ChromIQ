@@ -113,6 +113,21 @@ def test_the_inspector_has_the_row(tmp_path, qapp):
     assert rows({})["Measurement condition"][0].startswith("M0 (")   # a file that names none, with M1 beside it
 
 
+def test_the_explanation_uses_the_names_the_app_shows():
+    import json
+    from pathlib import Path
+    names = ("Build Profile", "Build from", "Preferences", "Beta",
+             "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan")
+    files = sorted((Path(__file__).resolve().parents[1] / "data" / "i18n").glob("*.json"))
+    assert len(files) >= 13
+    for f in files:
+        d = json.loads(f.read_text(encoding="utf-8"))
+        text = next(v for k, v in d.items()
+                    if k.startswith("These are the same patches in the other measurement"))
+        for n in names:
+            assert d[n] in text, (f.stem, n)
+
+
 def test_no_path_no_guess(tmp_path):
     assert ic.conditions_held(None) == ("", [], [])
     p = tmp_path / "x.ti3"
