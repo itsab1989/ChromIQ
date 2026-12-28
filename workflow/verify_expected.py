@@ -56,7 +56,7 @@ import hashlib
 import json
 import subprocess
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Iterable, Mapping
@@ -107,6 +107,11 @@ class LiveExpected:
     #: the sheet was printed. The hover card then says so instead of the
     #: profiling card's "keep it for the profile" (Knut, #182 5983480953).
     profile_newer: bool = False
+    #: "M1" or "M2" when the run's own build record says its profile was built
+    #: from those readings: a patch that also has them (``cond`` in its event)
+    #: is then compared in them, not in the measurement's own condition
+    #: (Sebastian, 2026-12-28; UMM 10.6c). "" for every other profile.
+    condition: str = ""
 
     @property
     def is_prediction(self) -> bool:
@@ -116,6 +121,13 @@ class LiveExpected:
         if not self.is_prediction:
             return None
         return self.by_loc.get(str(loc))
+
+    def reading_for(self, patch: dict) -> "list[float] | None":
+        """*patch*'s reading in the profile's condition, None when the profile
+        has none of its own or the patch was not read in it."""
+        v = ((patch.get("cond") or {}).get(self.condition)
+             if self.condition else None)
+        return [float(x) for x in v[:3]] if v and len(v) >= 3 else None
 
 
 def estimate(reason: str, *, profile_newer: bool = False) -> LiveExpected:
@@ -152,6 +164,11 @@ def apply_expected(patches: "Iterable[dict]",
     The live strip, the live patch, the whole-chart read and the repaint from
     disk all go through here, so the outline after a measurement is the
     outline during it.
+
+    A profile built from M1 or M2 (``LiveExpected.condition``): a patch with a
+    prediction whose event also carries that condition's reading (``cond``)
+    gets it as its ``xyz``, and ``compared_in`` names it for the hover card, so
+    like is compared with like (UMM 10.6c). Without that reading: as before.
     """
     out: "list[dict]" = []
     pred = expected if (expected is not None and expected.is_prediction) else None
@@ -173,6 +190,10 @@ def apply_expected(patches: "Iterable[dict]",
         else:
             q.pop("chart_exyz", None)
             q.pop("chart_de", None)
+            same = pred.reading_for(p)
+            if same is not None:
+                q["xyz"] = xyz = same
+                q["compared_in"] = pred.condition
         q["exyz"] = [float(v) for v in exyz[:3]]
         q["de"] = round(float(engine_patch_de(q["exyz"], xyz)), 2)
         out.append(q)
@@ -462,6 +483,11 @@ def live_expected(ti2: "str | Path", record_ti3: "str | Path", run, *,
                     exc_info=True)
         result = estimate(f"the prediction failed: {exc}")
     if result.is_prediction:
+        result = replace(result, condition=profile_own_condition(run))
+        if result.condition:
+            log.info("the profile was built from the %s readings (its build "
+                     "record): patches read in %s as well are compared in %s",
+                     *(result.condition,) * 3)
         log.info("verification expected colours: the profile's prediction "
                  "(%s; %d patches, limit for a verification judged against its "
                  "profile, strip outlier test off) for %s", result.reason,
@@ -471,6 +497,21 @@ def live_expected(ti2: "str | Path", record_ti3: "str | Path", run, *,
                  "(limit for a chart with estimated colours), because %s; %s",
                  result.reason, Path(ti2).name)
     return result
+
+
+def profile_own_condition(run) -> str:
+    """"M1" or "M2" when the build record of *run* says that the profile it
+    answers with now was built from those readings; "" for an M0 profile, and
+    whenever the record does not say it (then nothing is guessed)."""
+    from workflow.i1pro3_conditions import profile_condition
+    try:
+        cond = profile_condition(run)
+        named = str((run.load_meta().profile_build or {}).get("profile") or "")
+        if named and named != Path(run.built_profile_icc()).name:
+            return ""
+    except Exception:      # noqa: BLE001 - not known: as before
+        return ""
+    return cond if cond in ("M1", "M2") else ""
 
 
 def report_prediction(ti2: "str | Path", record_ti3: "str | Path", run, *,

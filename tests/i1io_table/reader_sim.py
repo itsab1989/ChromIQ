@@ -826,8 +826,11 @@ class FakeHelperProc:
                 self._emit({"event": "patch_read", "id": other[0], "loc": other[1],
                             "xyz": xyz, "exyz": xyz, "de": 0.0})
                 return
+            # helper 2026-12-28c: with M1 and M2 kept, their XYZ too (here the files' own)
+            both = ({"cond": {"M1": list(xyz), "M2": list(xyz)}}
+                    if self.dual and not self.conditions_lost else {})
             self._emit({"event": "patch_read", "id": sid, "loc": loc, "xyz": xyz,
-                        "exyz": [50.0, 50.0, 50.0], "de": 1.0})
+                        "exyz": [50.0, 50.0, 50.0], "de": 1.0, **both})
             if fault == "dies_unsaved":
                 # the helper reports a reading BEFORE it saves it (chromiq_chartread.c:
                 # cq_emit_patch_read, then cq_write_ti3_atomic): one that ends in between has

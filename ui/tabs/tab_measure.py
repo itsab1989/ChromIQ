@@ -8894,6 +8894,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     loc = str(ev.get("loc", ""))
                     reading = {"loc": loc, "xyz": list(xyz[:3]),
                                "same_aims": bool(ev.get("same_aims"))}
+                    if ev.get("cond"):      # M1 and M2 of a row read twice
+                        reading["cond"] = dict(ev["cond"])
                     # review 10, S-7: the chart's own expected colour, as
                     # the hand path's engine sends it (exyz, and ΔE*ab
                     # CIE76 against it); without it the split was black
@@ -26213,6 +26215,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "meas_rgb": meas_rgb,
                 "exp_lab": exp_lab,
                 "meas_lab": meas_lab,
+                "compared_in": str(p.get("compared_in") or ""),
                 "de": de_p,
                 # Why a red outline, for the card (Knut, #202 5951426710).
                 "warn": warn, "warn_de": warn_de, "fenced": fence > 0.0,
@@ -27267,6 +27270,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             "meas_rgb": meas_rgb,
             "exp_lab": exp_lab,
             "meas_lab": meas_lab,
+            "compared_in": str(ev.get("compared_in") or ""),
             "de": de_p,
             "warn": _past_limit(de_p, warn_de), "warn_de": warn_de,
             "fenced": False,
@@ -27370,6 +27374,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "meas_rgb": meas_rgb,
                 "exp_lab": exp_lab,
                 "meas_lab": meas_lab,
+                "compared_in": str(p.get("compared_in") or ""),
                 "de": de_p,
                 "warn": warn, "warn_de": warn_de, "fenced": fence > 0.0,
                 **extra,

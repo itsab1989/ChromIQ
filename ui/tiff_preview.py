@@ -1173,7 +1173,12 @@ class _PatchInfoTile(QWidget):
             add_colour(exp_label, info.get("exp_rgb", (0, 0, 0)),
                        info.get("exp_lab", (0, 0, 0)))
         if show_meas:
-            add_colour(tr("Measured"), info.get("meas_rgb", (0, 0, 0)),
+            # A profile built from M1 or M2: the reading compared here is that
+            # condition's (UMM 10.6c), so the card names it.
+            cond = str(info.get("compared_in") or "")
+            add_colour(tr("Measured ({condition})").format(condition=cond)
+                       if cond else tr("Measured"),
+                       info.get("meas_rgb", (0, 0, 0)),
                        info.get("meas_lab", (0, 0, 0)))
         # ΔE compares the two colours, so only show it when both are on screen.
         # Named in full, because "ΔE" alone says neither which formula nor which

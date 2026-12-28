@@ -1072,6 +1072,28 @@ def engine_patch_de(exyz100, xyz100) -> float:
     return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
 
 
+def _readings_in_condition(ti3_path: Path, cond: str) -> "dict[str, list]":
+    """``{SAMPLE_ID: XYZ}`` of *ti3_path*'s readings in *cond* ("M1" / "M2"),
+    from the file kept in step with it, complete or not. {} when there is none
+    or when *cond* is the measurement's own condition. Never raises."""
+    from workflow.i1pro3_conditions import (condition_file, file_condition,
+                                            partial_sibling_path,
+                                            sibling_in_step)
+    try:
+        if file_condition(ti3_path) in ("", cond):
+            return {}
+        f = condition_file(ti3_path, cond)
+        if f is None:
+            f = partial_sibling_path(ti3_path, cond)
+            if f is None or not sibling_in_step(ti3_path, f):
+                return {}
+        d = parse_ti3(f)
+        return {sid: [float(v) for v in d.xyz[i]]
+                for i, sid in enumerate(d.sample_ids)}
+    except Exception:      # noqa: BLE001 - then the measurement's own readings
+        return {}
+
+
 def per_patch_overlay(ti3_path: "str | Path",
                       ti2_path: "str | Path | None" = None, *,
                       expected=None) -> "list[dict]":
@@ -1110,7 +1132,9 @@ def per_patch_overlay(ti3_path: "str | Path",
     verification chart ChromIQ printed (#182, Knut 5964173774). It goes
     through :func:`workflow.verify_expected.apply_expected`, the function the
     live strip, patch and chart events go through, so the repaint keeps the
-    outlines of the read (UMM 10.6)."""
+    outlines of the read (UMM 10.6). For a profile built from M1 or M2 the
+    readings kept in that condition go with the patches (``cond``), as the
+    reading engine sends them (10.6c)."""
     ti3_path = Path(ti3_path)
     ti2 = Path(ti2_path) if ti2_path else _find_reference_ti2(ti3_path)
     try:
@@ -1124,6 +1148,8 @@ def per_patch_overlay(ti3_path: "str | Path",
         loc = design.sample_locs[i] if i < len(design.sample_locs) else sid
         ref[sid] = (loc, tuple(float(v) for v in dxyz[i]))
     out: "list[dict]" = []
+    cond = str(getattr(expected, "condition", "") or "")
+    others = _readings_in_condition(ti3_path, cond) if cond else {}
     for i, sid in enumerate(measured.sample_ids):
         if sid not in ref:
             continue
@@ -1132,6 +1158,8 @@ def per_patch_overlay(ti3_path: "str | Path",
         de = engine_patch_de(exyz, mxyz)
         out.append({"loc": loc, "exyz": list(exyz),
                     "xyz": list(mxyz), "de": round(float(de), 2)})
+        if sid in others:
+            out[-1]["cond"] = {cond: others[sid]}
     from workflow.verify_expected import apply_expected
     return apply_expected(out, expected, d65=chart_design_is_d65(ti2))
 

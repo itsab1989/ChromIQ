@@ -1184,6 +1184,8 @@ class TableJob:
         #: job's thread; it is never asked anything and its errors are swallowed: it can
         #: neither send a line nor stop the job.
         self.on_progress = None
+        #: M1 and M2 of the patch read last, patch by patch in two passes (for that event only)
+        self._last_cond = None
         self.run, self.stamp = run, stamp
         if run is not None and stamp is not None:
             folder = run.i1io_table_session_dir(stamp)
@@ -7994,7 +7996,8 @@ class TableJob:
                 got = self._patch(reader, p, rec, readings)
                 if got.get("plausible"):
                     self._progress(event="patch_read", row=plan.index + 1, loc=p.loc,
-                                   xyz=list(got.get("xyz") or []))
+                                   xyz=list(got.get("xyz") or []),
+                                   **({"cond": self._last_cond} if self._last_cond else {}))
                 last_t = got["t"]
                 if self.dual is not None and self._dual_not_written(reader):
                     # said right after the reading, before the next patch: the rest of the row
@@ -8873,10 +8876,13 @@ class TableJob:
             stp.write_row_file(str(folder / row_file), c0, self.options_report.options)
             dl.add_keywords(str(folder / row_file), kws)
             conds = {}
+            seen: "dict[str, dict]" = {}      # 4.3.134: M1 and M2 per patch, for the preview
             for cond, vals in (("M1", m1), ("M2", m2)):
                 f = f"{name}.strip.{cond}{stp.ROW_FILE_SUFFIX}"
-                stp.write_row_file(str(folder / f), dl.condition_cut(lamp, cut, vals),
-                                   self.options_report.options)
+                cx = dl.condition_cut(lamp, cut, vals)
+                stp.write_row_file(str(folder / f), cx, self.options_report.options)
+                for a in stp.accepted_entries(cx, f):
+                    seen.setdefault(a["loc"], {})[cond] = list(a["xyz"])
                 dl.add_keywords(str(folder / f), kws + [("MEASUREMENT_CONDITION", cond)])
                 conds[cond] = f
             rec["reader_ti3"] = row_file
@@ -8884,7 +8890,7 @@ class TableJob:
             rec["accepted"] = stp.accepted_entries(c0, row_file)
             for a in rec["accepted"]:
                 self._progress(event="patch_read", row=plan.index + 1, loc=a["loc"],
-                               xyz=list(a["xyz"]))
+                               xyz=list(a["xyz"]), cond=seen.get(a["loc"]) or {})
             rec["status"] = "read"
             self._progress(event="row_end", row=plan.index + 1, status="read")
         except _RowFailed as f:
@@ -9525,7 +9531,10 @@ class TableJob:
         if at is None and not self._reading_place_ok(p):
             raise _PatchFailed("reading_off_target", retry=True)
         try:
+            self._last_cond = None
             r = reader.read(p.loc, timeout=sp.READ_TIMEOUT_S)
+            # 4.3.134: M1 and M2 of a patch read twice, for the preview only (never recorded)
+            self._last_cond = (getattr(r, "event", None) or {}).get("cond")
         except rd.ReaderFailed as exc:
             alive = self._alive(reader)
             rid, det = sp.failure_id(str(exc), self._events(reader), alive)

@@ -19247,6 +19247,39 @@ patches at the start and at the end of a strip and 46 more for four in the
 middle, one fewer for three at the start; none is asked about on an honest strip
 before or after.
 
+
+### The live colour check of a profile built from M1 or M2
+
+**Confirmed by:** Sebastian, 2026-12-28 (the decision). A verification of a profile that was built from the
+M1 or M2 readings is compared, while it is measured, with the readings in the same condition: the hover card,
+the red outlines, the neighbour check and the summary. Which condition the profile has comes from the run's own
+record and is never guessed; when it is not known, everything is as before. M0 profiles and all measurements
+in one condition are unchanged.
+
+### ⏳ Awaiting confirmation: how it was built
+
+**Confirmed by:** *nobody yet.*
+
+**10.6c · Like is compared with like.**
+
+* **Which profile.** `RunMeta.profile_build["measurement_condition"]`, written when the profile is built, says
+  M1 or M2, and the record is about the profile the run answers with now
+  (`workflow/verify_expected.py::profile_own_condition`). M0, no record, or a record about another profile file:
+  as before.
+* **Which patches.** Those judged against the profile's prediction (10.8) that were also read in that
+  condition: their reading in it takes the place of the measurement's own in `apply_expected`, so the colour
+  painted, L\*a\*b\*, ΔE\*ab, ΔE00, the outline, the sound, the neighbour check and the slip question all use
+  it. A patch without it (a strip that kept only its first pass) is compared as before. The card names the
+  condition: "Measured (M1)".
+* **Where the readings come from.** During the read, from the reading engine (`cond` in `strip_read`,
+  `strip_turned`, `strip_filed_as` and `patch_read`, helper 2026-12-28c) or the i1iO table's row. From disk, from
+  the file kept in step with the measurement, complete or partial. So 10.6 holds: the same during and after.
+* **Where it applies.** Verification runs, Guided and Manual: an i1Pro 2 with two passes by hand or on the i1iO
+  table, an i1Pro 3 with its three conditions from one pass. Not: the original reader (it keeps one condition),
+  the FD-9 (one condition is chosen), profiling and calibration charts (no profile to compare with), a chart made
+  with a pre-conditioning profile (its run does not record that profile's condition: as before).
+* The measurement file, the Measurement Report and every limit are unchanged.
+
 ### ⏳ Awaiting confirmation — the confirmed patches are kept with the measurement (K4)
 
 **Confirmed by:** *nobody yet.*
