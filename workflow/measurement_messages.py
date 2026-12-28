@@ -8392,7 +8392,7 @@ M_SPOT_SAVE_CONDITION_FILES = _m(
 
 # --- PROPOSED: item 43 steps 2-3, every condition per reading --------------
 #: ChromIQ's own spot session keeps M0, M1 and M2 of every reading (an i1Pro 3
-#: with the conditions Beta; an i1Pro 2 with the dual scan Beta). Shown once
+#: with the conditions Beta; an i1Pro 2 with the dual scan). Shown once
 #: above the Ready line of such a session; the headline is not shown.
 M_SPOT_ALL_CONDITIONS = _m(
     "M-SPOT-ALL-CONDITIONS",
@@ -16632,7 +16632,7 @@ M_FILTER_REFUSED = _m(
     approved=False)
 
 
-# --- PROPOSED: the X-Rite i1Pro 2 dual scan (Preferences > Beta, 2026-11-18)
+# --- PROPOSED: the X-Rite i1Pro 2 dual scan (Preferences > Measurement, 2026-11-18)
 #: `workflow/dual_scan/session.py` decides which applies; the Measure tab
 #: shows them. Every one is §M-PROPOSED, shown in the Beta while awaiting
 #: review. {reason} is a sentence of `workflow/dual_scan/reasons.REASONS`.

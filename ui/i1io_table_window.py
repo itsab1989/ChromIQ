@@ -4255,7 +4255,7 @@ class TableMeasureWindow(QFrame):
         # 4.3.52: where the i1Pro 2 is calibrated (Preferences > Beta): the job takes it as its
         # place, so the window never answers a question of the job itself
         self.job.calibration_place_preference = calibration_place(self._settings)
-        # the i1Pro 2 dual scan (Preferences > Beta): decided at START, None = off
+        # the i1Pro 2 dual scan (Preferences > Measurement): decided at START, None = off
         self.job.dual = self._dual
         # 4.3.124: where the arm stood over a page, worked out for the app log only
         try:

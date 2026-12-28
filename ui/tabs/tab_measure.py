@@ -2549,8 +2549,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._manager.mode_set_failed.connect(self._on_mode_set_failed)
         if hasattr(self._manager, "filter_refused"):
             self._manager.filter_refused.connect(self._on_filter_refused)
-        # The X-Rite i1Pro 2 dual scan (Preferences > Beta, 2026-11-18): the
-        # engine's events only ever come with the Beta on (--dual-scale).
+        # The X-Rite i1Pro 2 dual scan (Preferences > Measurement, 2026-11-18): the
+        # engine's events only ever come from a dual scan (--dual-scale).
         for _sig, _slot in (("dual_session", self._on_dual_session),
                             ("dual_ended", self._on_dual_ended),
                             ("dual_calibration", self._on_dual_calibration),
@@ -5844,7 +5844,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._apply_cr30_dead_options()
         # FD-9 (Beta): its panel follows the chart; nothing when it is off.
         _fd9_ask(self, "_refresh_fd9_panel")
-        # The i1Pro 2 dual scan (Beta): its note follows the chart.
+        # The i1Pro 2 dual scan: its note follows the chart.
         self._refresh_dual_note()
         # #134 / K1 (Knut): the overlay auto-offer is a MEASURE-tab feature, but
         # set_ti1_path is also driven cross-tab — the Print tab's ti2_loaded, the

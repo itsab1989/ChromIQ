@@ -20,14 +20,14 @@ b. **the model the instrument reported** at the last measurement (the
    remembered in the settings across app runs, or the person's own answer;
 c. **one question** (M-DUAL-MODEL-ASK) when neither tells, only with the dual
    scan on; the answer is remembered and shown, changed or forgotten in
-   Preferences > Beta (:func:`describe`);
+   Preferences > Measurement (:func:`describe`);
 e. **the instrument's own report at the start always wins**: the Measure tab
    compares it with what START assumed (:func:`differs`) and starts again the
    right way before anything is read.
 
 Only two answers matter to the dual scan: an i1Pro 2 (``"i1pro2"``) or not
 (``"other"``: an i1Pro 3, the first i1Pro, any other instrument), which then
-measures exactly as without the Beta.
+measures exactly as without the dual scan.
 """
 from __future__ import annotations
 
@@ -170,7 +170,7 @@ def differs(assumed: str, reported_model: "str | None") -> bool:
 
 
 def describe(settings: Any) -> str:
-    """One line for Preferences > Beta: what ChromIQ remembers."""
+    """One line for Preferences > Measurement: what ChromIQ remembers."""
     from core.i18n import tr
     rem = remembered(settings)
     if rem.kind == I1PRO2 and rem.source == "reported":

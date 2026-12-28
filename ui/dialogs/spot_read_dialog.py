@@ -410,7 +410,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         #: Item 43 steps 2-3: the two ArgyllCMS readers. stock spotread (one
         #: condition per reading) and ChromIQ's own spot session, which keeps
         #: M0, M1 and M2 of every reading (an i1Pro 3 with the conditions
-        #: Beta, an i1Pro 2 with the dual scan Beta). Both have the same
+        #: Beta, an i1Pro 2 with the dual scan). Both have the same
         #: signals; `_manager` is the one the running (or last) session uses.
         self._spotread = self._manager
         self._helper_mgr = HelperSpotManager(runner, self)

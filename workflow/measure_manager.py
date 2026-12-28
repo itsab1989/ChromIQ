@@ -488,7 +488,7 @@ class MeasureParams:
     #: "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2" (Beta): the run's conditions/
     #: folder, or None (off, or not a profiling run): no --condition-dir.
     engine_condition_dir: "Path | None" = None
-    #: The X-Rite i1Pro 2 dual scan (Preferences > Beta, 2026-11-18): the
+    #: The X-Rite i1Pro 2 dual scan (Preferences > Measurement, 2026-11-18): the
     #: engine's --dual-* arguments (`workflow.dual_scan.session.Plan.args`),
     #: passed only beside --condition-dir and only to a helper whose caps
     #: name both dual words. Empty: the command line is exactly the one it was.
@@ -800,7 +800,7 @@ class MeasureManager(QObject):
     ccmx_load_failed           = pyqtSignal(str)    # CCMX/CCSS load failed
     mode_set_failed            = pyqtSignal(str)    # setting instrument mode failed
     filter_refused             = pyqtSignal(str)    # -F refused (M-FILTER-REFUSED)
-    # The X-Rite i1Pro 2 dual scan (Preferences > Beta, 2026-11-18): the
+    # The X-Rite i1Pro 2 dual scan (Preferences > Measurement, 2026-11-18): the
     # engine's own events, as it emits them (chromiq_dualdev.c,
     # chromiq_chartread.c); never a reading, only what the tab says.
     dual_session               = pyqtSignal(dict)   # conditions active, dual
@@ -1349,7 +1349,7 @@ class MeasureManager(QObject):
                                   else max(0, min(int(want), CAL_AUTO_RETRIES_MAX)))
         self._cal_retries_left = self._cal_auto_retries
 
-        #: The i1Pro 2 dual scan (Beta): parameters to start again with,
+        #: The i1Pro 2 dual scan: parameters to start again with,
         #: before anything was read (`relaunch_before_reading`).
         self._relaunch: "MeasureParams | None" = None
 
@@ -1651,7 +1651,7 @@ class MeasureManager(QObject):
                         self._conditions_verify = (
                             Path(params.engine_condition_dir).parent.name
                             == "verifications")
-                        # The i1Pro 2 dual scan (Beta, 2026-11-18): only
+                        # The i1Pro 2 dual scan (2026-11-18): only
                         # beside --condition-dir, only to a helper that names
                         # both dual words; nothing at all otherwise.
                         if params.engine_dual_args:

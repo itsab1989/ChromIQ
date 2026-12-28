@@ -24,7 +24,7 @@ cuts both passes into patches and hands the lamp and UV values per patch to the 
 (``tscan_dual_compute``), which proves the UV pass belongs to this row (the hand dual scan's
 pairing check) and writes M1 / M2 per patch.
 
-Nothing here runs unless the Measure tab's dual scan applies (both Beta switches on, a helper
+Nothing here runs unless the Measure tab's dual scan applies (`session.plan_for`, a helper
 with ``i1io_table_dual``): :class:`DualSetup` is None otherwise, and the table job is the
 released one, line for line.
 """

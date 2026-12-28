@@ -928,7 +928,7 @@ class TabProfile(QWidget):
         fg.addWidget(self._cond_combo)
         fg.addWidget(self._cond_tip)
         cc.addWidget(file_grp)
-        # The i1Pro 2 dual scan (Beta, 2026-11-18): why "Build from" is still
+        # The i1Pro 2 dual scan (2026-11-18): why "Build from" is still
         # M0 for a dual measurement whose chosen condition is not there yet.
         self._dual_note_lbl = QLabel("", colprof_container)
         self._dual_note_lbl.setObjectName("dual_build_from_note")

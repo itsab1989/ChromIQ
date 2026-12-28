@@ -10,7 +10,7 @@ M0, M1 and M2 of every press where the instrument gives them:
 * an X-Rite i1Pro 3, whose driver works out all three from the one reading it
   always makes (with the Beta "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2
   from every scan");
-* an X-Rite i1Pro 2 with the dual scan Beta: the dual spot (the lamp reading,
+* an X-Rite i1Pro 2 with the dual scan: the dual spot (the lamp reading,
   then the same spot with the UV light, one press).
 
 It has the same signals and methods as ``SpotReadManager``, so the window
