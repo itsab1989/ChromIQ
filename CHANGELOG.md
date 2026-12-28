@@ -1,5 +1,24 @@
 # Changelog
 
+## v4.3.134
+
+**Windows no longer jump right after they open. The M1 and M2 readings of a measurement now have their names in the report, and the live colour check uses them.**
+
+### Changed
+
+- **Strips read twice by hand with the i1Pro 2 (M0, M1 and M2 from one scan, Beta):** when the whole second pass is shifted against the first, ChromIQ now says so, by about how much, and what you can do.
+- **Verifying a profile built from M1 or M2:** the live colour check now compares the M1 or M2 readings, wherever the patch was read in that condition too. The card over the patch names the condition.
+- **Measurement Report and "Inspect a measurement":** both now show when M1 or M2 readings belong to a measurement, and whether they cover every patch.
+- **App log:** for strips read twice with the i1Pro 2, it now also holds what the ruler sensor recorded. This helps us find out why a strip was refused.
+
+### Fixed
+
+- **Windows and messages** now take their place before they appear, so they no longer jump right after opening.
+- **Duplicate run** now copies every profile in the run's folder, also the ICC version 4 file and renamed ones, and keeps the record of how the run's profile was built. If an additional profile cannot be read, ChromIQ tells you which one.
+- **"All Strips Read"** now waits until you have answered a question that is already open.
+- **Measurement condition window:** the selected choice could have a different blue in the light appearance. It now has the colour of the window.
+- **Bar above the chart preview:** the project name no longer touches the lower edge. The bar is as high as before, and the heading in Check & Refine matches it.
+
 ## v4.3.133
 
 **Fixes for measuring, found by a tester with an i1Pro 2. While ChromIQ asks you about a strip, the button on your instrument no longer starts the next one.**
