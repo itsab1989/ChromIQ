@@ -1208,6 +1208,12 @@ def _a_test_deletes_what_it_deleted_later():
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
+# A QUIT EVENT NEVER OUTLIVES ITS LOOP (2026-12-28, the slot-proxy stalls): the
+# hook removes it before pytest-qt can deliver it with no loop running;
+# `pytest_runtest_teardown` below fails a test that breaks the loop another way.
+from tests.event_loop_guard import pytest_runtest_call      # noqa: E402,F401
+
+
 @pytest.fixture(autouse=True)
 def _no_real_editor_render(monkeypatch):
     try:
@@ -1732,7 +1738,11 @@ def pytest_runtest_setup(item):
 def pytest_runtest_teardown(item, nextitem):
     """After the whole teardown (module fixtures included) of a file's last test."""
     try:
-        return (yield)
+        result = yield
+        # last of all, with every fixture and monkeypatch undone
+        from tests.event_loop_guard import fail_if_the_event_loop_is_dead
+        fail_if_the_event_loop_is_dead()
+        return result
     finally:
         if nextitem is None or nextitem.path != item.path:
             item.config._chromiq_store_guard.file_ends()
