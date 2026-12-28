@@ -690,6 +690,9 @@ class MeasureManager(QObject):
     engine_held            = pyqtSignal(str, bool)
     #: ...and the engine has left the hold: it offered a strip again.
     engine_released        = pyqtSignal()
+    #: The instrument's button was pressed while the reader holds for a window
+    #: that is open: nothing was read, and the tab says so there.
+    press_behind_window    = pyqtSignal()
     #: Instrument button shortcuts (Basti, 2026-10-25): the engine recognised
     #: a double or triple press of the instrument's button. Carries the
     #: engine's event: presses, gaps_ms, where ("strip"/"patch": it holds at
@@ -718,7 +721,7 @@ class MeasureManager(QObject):
     _page_pause_on: bool = False
     _engine_holds: bool = False
     _engine_held: "dict | None" = None
-    #: The hold while a window that finishes the measurement is open
+    #: The hold while a window about the measurement is open
     #: (``{"cmd":"hold"}``, see :meth:`hold_for_window`): None, ``"wanted"``
     #: (to be sent at the strip menu) or ``"asked"`` (sent).
     _engine_holds_here: bool = False
@@ -726,6 +729,21 @@ class MeasureManager(QObject):
     _engine_holds_here_patch: bool = False
     _window_hold: "str | None" = None
     _window_hold_mark: int = 0
+    #: How many open windows want the hold (one can lead to the next: Strip
+    #: Read Quickly, then All Strips Read). The last one to close lets go.
+    _window_hold_depth: int = 0
+    #: A hold went out since the last scan: the strip offered again after it
+    #: is the same offer, nothing was read (`_is_a_reoffer`).
+    _held_since_scan: bool = False
+    _offered_now: str = ""
+    #: Menus on their way: the one after a read, the one after a resume.
+    _menus_owed: int = 0
+    #: The strip the engine was asked to hold after (the pause between pages).
+    _hold_after_for: str = ""
+    #: The last command whose strip or patch menu has not come back yet
+    #: ({"target", "skip"}). The engine keeps ONE waiting command, so a hold
+    #: is never written while one may still be waiting there.
+    _cmd_in_flight: "dict | None" = None
     #: Button shortcuts: the engine announced them for this session
     #: ({"event":"gestures","active":true}), and the strip or patch it holds
     #: at after one ({"where", "label"}), until it offers one again.
@@ -1184,6 +1202,12 @@ class MeasureManager(QObject):
         self._engine_holds_here_patch = False
         self._window_hold = None
         self._window_hold_mark = 0
+        self._window_hold_depth = 0
+        self._held_since_scan = False
+        self._offered_now = ""
+        self._menus_owed = 0
+        self._hold_after_for = ""
+        self._cmd_in_flight = None
         self._read_something = False
         self._stock_unsure = self._stock_uncounted = False
         self._readings_count = 0
@@ -1354,6 +1378,7 @@ class MeasureManager(QObject):
             self._pending_post_retry_key = None
             self._engine_held = None
             self._window_hold = None
+            self._cmd_in_flight = None
             self._at_retry_prompt = False
             self._at_unread_prompt = False
             self._save_partial_state = None
@@ -2981,6 +3006,7 @@ class MeasureManager(QObject):
         self._just_read_patch = None
         self._held_after_read = None
         self._commands_sent += 1
+        self._note_cmd_in_flight(cmd)
         self._runner.write_stdin(_json.dumps(cmd) + "\n")
 
     # ------------------------------------------------------------------
@@ -3920,12 +3946,14 @@ class MeasureManager(QObject):
         if self._an_ending_is_under_way():
             return
         import json as _json
+        self._hold_after_for = strip
         self._runner.write_stdin(_json.dumps(
             {"cmd": "hold_after", "strip": strip}) + "\n")
 
     # ------------------------------------------------------------------
-    # The hold while a window that finishes the measurement is open
-    # (agent 30, 2026-10-23: Basti's ColorMunki hand test)
+    # The hold while a window about the measurement is open
+    # (agent 30, 2026-10-23: Basti's ColorMunki hand test, for the windows
+    # that finish it; 4.3.133: for every question about an accepted strip)
     # ------------------------------------------------------------------
 
     def _window_hold_applies(self) -> bool:
@@ -3946,36 +3974,68 @@ class MeasureManager(QObject):
                     and self._runner.is_running)
 
     def hold_for_window(self) -> None:
-        """A window that finishes the measurement ("All Strips Read", "All
-        Patches Read", "Some patches are still not read") is about to open:
-        the engine holds at the strip or patch it is armed at, so a press of the instrument's button
-        behind the window is only reported and reads nothing. Without the
-        hold the engine stays armed, and a press and a slide read that strip
-        again and replace its reading in the file (measured on the replay
-        engine, 4.3.9 and 4.3.10). Released by :meth:`release_window_hold`
-        when the window lets the measurement go on; a command sent from the
-        window (done, quit) ends the hold by itself."""
+        """A window is about to open while the engine waits, or is about to
+        wait, for the next strip or patch: the engine holds there, so a press
+        of the instrument's button behind the window is only reported and
+        reads nothing. Without the hold the engine stays armed, and a press
+        and a slide read a strip behind the window: that strip again after the
+        last one (replay engine, 4.3.9 and 4.3.10), or, while "Strip Read
+        Quickly" asks about C, the slide the person means for C as strip D (a
+        tester's i1Pro 2, 4.3.131).
+
+        Every call is answered by one :meth:`release_window_hold`, however the
+        window closes. Windows nest and follow each other, so the calls are
+        counted; the last release lets the engine go. A command sent from the
+        window (goto, done, quit) ends the hold by itself."""
+        self._window_hold_depth += 1
         if not self._window_hold_applies() or self._an_ending_is_under_way():
             return
-        if self._window_hold is not None or self._engine_held is not None:
+        if self._window_hold == "asked":
             return
         self._window_hold = "wanted"
-        if not self._in_strip_ready and not self._scan_in_progress:
-            # The engine is waiting at its menu already: hold now.
+        if not self._in_strip_ready and self._may_hold_now():
             self._send_window_hold()
+
+    def _may_hold_now(self) -> bool:
+        """Can a hold go out this moment? Otherwise it waits ("wanted") for
+        the next strip or patch menu.
+
+        RIGHT AFTER A READ IT CAN, BEFORE THE MENU HAS ARRIVED HERE, and it
+        has to: `strip_read` and the `strip_ready` after it often come in one
+        block of output, and the window opened by the first keeps the second
+        waiting in `ArgyllRunner._on_ready_read` until it closes. The engine
+        keeps the hold and takes it at that menu, before anything can trigger.
+
+        Not over another command (it keeps one), not at a question of the
+        engine's own, not during a scan, and not while a dual strip's second
+        pass is due: that wait may only be left by the press, and the helper
+        would take a hold there for an ending. After a strip it was asked to
+        hold after (the pause between pages) the engine holds by itself."""
+        if (self._scan_in_progress or self._cmd_in_flight is not None
+                or self._at_retry_prompt or self._at_unread_prompt
+                or getattr(self, "_dual_pass_due", "")):
+            return False
+        if self._engine_held is not None and not self._engine_held.get("window"):
+            return False
+        return not (self._menus_owed and self._hold_after_for)
 
     def _send_window_hold(self) -> None:
         import json as _json
         self._window_hold = "asked"
         self._window_hold_mark = self._commands_sent
+        self._held_since_scan = True
         self._runner.write_stdin(_json.dumps({"cmd": "hold"}) + "\n")
 
     def release_window_hold(self) -> None:
         """The window closed and the measurement goes on (Re-read Individual
-        Strips, Keep measuring): the engine offers the strip again. Nothing
-        is written when the window sent a command of its own (done, quit):
-        the engine left the hold with it, and the engine keeps one waiting
-        command, so a resume now could only replace it."""
+        Strips, Keep measuring, Continue Anyway): the engine offers the strip
+        again. Nothing is written when the window sent a command of its own
+        (goto, done, quit): the engine left the hold with it, and the engine
+        keeps one waiting command, so a resume now could only replace it.
+        Nor while another window still wants the hold."""
+        self._window_hold_depth = max(0, self._window_hold_depth - 1)
+        if self._window_hold_depth:
+            return
         state = self._window_hold
         self._window_hold = None
         if state != "asked":
@@ -3987,6 +4047,7 @@ class MeasureManager(QObject):
         if self._engine_held is not None and not self._engine_held.get("window"):
             return
         import json as _json
+        self._menus_owed += 1
         self._runner.write_stdin(_json.dumps({"cmd": "resume"}) + "\n")
 
     @property
@@ -5493,6 +5554,11 @@ class MeasureManager(QObject):
                 self._dual_strip_now = str(ev.get("strip") or "")
             elif kind == "spot_ready":
                 self._dual_strip_now = ""
+        if (kind in ("strip_warning", "strip_interrupted", "unread_confirm",
+                     "cal_required")
+                or (kind == "error" and ev.get("kind") in (
+                    "misread", "coms", "read_error", "needs_cal"))):
+            self._scan_or_question()
         if kind == "spot_ready":
             # the patch the reader sits on, for the app log's strip lines
             # (4.3.117: a communication failure in patch mode names it)
@@ -5554,10 +5620,10 @@ class MeasureManager(QObject):
             strip = ev.get("strip", "")
             _sent_before = self._commands_sent
             self._gesture_arrived(strip)
-            if self._window_hold == "asked":
-                # The engine has left the hold a window asked for (a command
-                # sent from the window, or its release): it is over.
-                self._window_hold = None
+            # Offered again after a window's hold: like the strip offered
+            # again after a calibration, it completes nothing and moves nobody.
+            if self._menu_arrived(strip):
+                self._rearmed_after_calibration = True
             if self._engine_held is not None:
                 # The engine has left the pause between pages.
                 self._engine_held = None
@@ -5630,9 +5696,7 @@ class MeasureManager(QObject):
             # be): hold here, so the instrument's button reads nothing behind
             # it. Last, and only when nothing above has moved the reader; if
             # something has, the strip it moves to is held instead.
-            if (self._window_hold == "wanted"
-                    and self._commands_sent == _sent_before):
-                self._send_window_hold()
+            self._hold_at_this_menu(_sent_before)
 
         elif kind == "scan_started":
             # The instrument has fired: the swipe starts NOW (#131). In strip
@@ -5643,6 +5707,8 @@ class MeasureManager(QObject):
             self._held_after_read = None
             self._wrong_strip_warned = False
             self._scan_in_progress = True
+            self._ruler_strip_now = ""
+            self._scan_or_question()
             # 4.3.118 (review N2): a failed UV read belongs to THIS strip's
             # attempt only, never to a later attempt of the same strip name
             self.dual_uv_read_failed_strip = ""
@@ -5656,9 +5722,9 @@ class MeasureManager(QObject):
                       "retry prompt")
             if (self._engine_held is not None
                     and self._engine_held.get("window")):
-                log.info("instrument button: pressed while a window that "
-                         "finishes the measurement is open; the reader holds, "
-                         "so nothing is read")
+                log.info("instrument button: pressed while a window is open; "
+                         "the reader holds, so nothing is read")
+                self.press_behind_window.emit()
                 return
             if (self._at_retry_prompt or self._engine_held is not None
                     or self._gesture_held is not None):
@@ -5836,8 +5902,9 @@ class MeasureManager(QObject):
                      "%s ms)", ev.get("presses"), where, ev.get("gaps_ms"))
             if (self._engine_held is not None
                     and self._engine_held.get("window")):
-                log.info("instrument button: a shortcut while a window that "
-                         "finishes the measurement is open; nothing happens")
+                log.info("instrument button: a shortcut while a window is "
+                         "open; nothing happens")
+                self.press_behind_window.emit()
                 return
             self.instrument_gesture.emit(dict(ev))
 
@@ -5865,6 +5932,7 @@ class MeasureManager(QObject):
 
         elif kind == "strip_read":
             self._scan_in_progress = False
+            self._scan_or_question(read=True)
             self._engine_progress = True
             self._read_something = True
             _s = str(ev.get("strip", "")).strip()
@@ -6104,10 +6172,8 @@ class MeasureManager(QObject):
             self._sensor_warning_open = False
             self._scan_in_progress = False
             self._saw_reader_prompt = True
-            if self._window_hold == "asked":
-                # The engine has left the hold a window asked for (a command
-                # sent from the window, or its release), as at strip_ready.
-                self._window_hold = None
+            if self._menu_arrived(str(ev.get("loc") or "")):
+                self._rearmed_after_calibration = True   # as at strip_ready
             if self._engine_held is not None and self._engine_held.get("window"):
                 self._engine_held = None
             rearmed = self._rearmed_after_calibration
@@ -6170,9 +6236,7 @@ class MeasureManager(QObject):
             # strip_ready: last, and only when nothing above has moved the
             # reader (the engine keeps one waiting command); if something
             # has, the patch it moves to is held instead.
-            if (self._window_hold == "wanted"
-                    and self._commands_sent == _sent_before):
-                self._send_window_hold()
+            self._hold_at_this_menu(_sent_before)
             self._flush_held_calibration()
 
         elif kind == "instrument":
@@ -6216,6 +6280,7 @@ class MeasureManager(QObject):
                     getattr(self, "_engine_model", ""), self.engine_filter))
 
         elif kind == "patch_read":
+            self._scan_or_question(read=True)
             self._engine_progress = True
             self._read_something = True
             self._readings_count += 1
@@ -6429,11 +6494,6 @@ class MeasureManager(QObject):
                 self.misread_button_retry = bool(ev.get("button_retry"))
                 self.strip_error.emit(detail or "misread")
                 self.misread_button_retry = False
-                if getattr(self, "_strip_log", None) is not None:
-                    self._strip_decided(
-                        getattr(self, "_dual_strip_now", "") or str(ev.get("strip") or "?"),
-                        "refused", reason="misread", detail=detail or None,
-                        mode="patch" if self._spot_mode else "strip")
             elif ekind == "patch_not_found":
                 # A goto the engine could not make. During guided refinement
                 # patch by patch, leave that patch out instead of asking for

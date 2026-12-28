@@ -16198,6 +16198,18 @@ M_STRIP_TURNED = _m(
     "patch. Nothing was read again.",
     approved=False)
 
+#: The status line and the Measure log (the body only) when the instrument's
+#: button is pressed while a window is open and the reader holds behind it
+#: (`MeasureManager.hold_for_window`, 4.3.133). The press does not answer the
+#: window and reads nothing; without a word it looked like a dead button.
+M_PRESS_BEHIND_WINDOW = _m(
+    "M-PRESS-BEHIND-WINDOW",
+    "The button does nothing while a window is open",
+    "The button on your instrument was pressed while ChromIQ is waiting for "
+    "your answer in the open window. Nothing was read. Please answer the "
+    "window first.",
+    approved=False)
+
 #: The same finding in the Measurement Report, beside its Worst patches table
 #: and under its Report Results, one paragraph per strip
 #: (`report["shifted_strips"]`). {first}/{last}, {base}/{best} and
@@ -20883,6 +20895,7 @@ CATALOGUE = {m.id: m for m in (
     M_STRIP_FAILED_INCONSISTENT_AGAIN,
     M_STRIP_REVERSED_TURN,
     M_STRIP_TURNED,
+    M_PRESS_BEHIND_WINDOW,
     M_STRIP_RULER_NOT_COVERED,
     M_I1PRO2_LIGHTS_LEFT_ON,
     M_FILTER_REFUSED,

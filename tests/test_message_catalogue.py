@@ -640,7 +640,7 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-CHART-PATCHES-PACE",
     # 4.3.39 (R2, jctay 150222 / 150236): the back-to-front question with
     # "Turn this strip round", and the log line once it is done.
-    "M-STRIP-REVERSED-TURN", "M-STRIP-TURNED",
+    "M-STRIP-REVERSED-TURN", "M-STRIP-TURNED", "M-PRESS-BEHIND-WINDOW",
     # 4.3.39 (R3, jctay 150236): the same strip refused again as inconsistent.
     "M-STRIP-FAILED-INCONSISTENT-AGAIN",
     # 4.3.39 (R6): patches shorter than ArgyllCMS's minimum, a note only.

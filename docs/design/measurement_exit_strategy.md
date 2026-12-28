@@ -639,6 +639,47 @@ reproduced on the replay engine on 4.3.9 and 4.3.10, on screen.)
   `hold_here` (strips) or `hold_here_patch` (patch by patch) in its session
   start: there the reader stays armed behind the window, as before.
 
+## Note 15 — behind a question about an accepted strip, the reader reads nothing either (4.3.133)
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* (Found in a
+tester's log of a real i1Pro 2 on 4.3.131, 2026-12-28, and reproduced on the
+replay engine.)
+
+* **What went wrong.** *Strip Read Quickly* asked about strip C, which was
+  read and kept. The engine was already armed at strip D. The tester pressed
+  the instrument's button and slid over C again: the engine read that slide as
+  strip D, refused it, and a second window opened over the first.
+* **The hold.** Every window that asks about a strip or patch that was
+  accepted now holds the reader as note 12 does (`{"cmd":"hold"}`, the
+  engine's `{"event":"held","here":true}`): *Strip Read Quickly*, *Strip may
+  not have been read all the way* (and its two direction windows), *Strip may
+  be misaligned* and its family, *Was a strip read twice?*, *Some patches are
+  still not read* with its choice of what to read next, *These readings are
+  too bright for paper*, and the window Stop opens.
+* **When it is sent.** At once when the window opens, also between
+  `strip_read` and the `strip_ready` after it: the engine keeps the command
+  and holds at that menu before anything can trigger. Not while a command
+  that moves the reader is on its way (the engine keeps one waiting command):
+  then the strip it moves to is held. Not at a question of the engine's own,
+  not in the pause between pages (the engine holds by itself there), and never
+  while the second pass of an i1Pro 2 dual strip is due.
+* **How it ends.** However the window closes. *Re-read Strip* sends its own
+  `goto`, which the hold takes: the strip is offered, nothing else is armed in
+  between. *Continue Anyway*, Escape and the close button send `resume`: the
+  strip that was next is offered. An ending (*Save and stop*, *Discard and
+  stop*, closing ChromIQ) sends its own keys as before. When the measurement
+  ended by itself nothing is sent. Windows that follow each other or nest hold
+  together; the last one to close lets the reader go.
+* **The strip offered again** after such a hold is the same offer, not news:
+  it does not announce the end of the chart and does not move a guided
+  refinement on.
+* **A press meanwhile** reads nothing and does not answer the window. The
+  status line and the Measure log say so (M-PRESS-BEHIND-WINDOW).
+* **Not held, because the reader is wanted there:** *Calibration Complete* and
+  *Instrument in Wrong Position*. The strip on offer is the one they ask for.
+* **An engine without the hold** (a session that does not announce
+  `hold_here`, ArgyllCMS's own `chartread`) behaves as before.
+
 ## Note 13 — double and triple presses of the instrument's button (4.3.14)
 
 ⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* (Basti approved the feature on 2026-10-25, after jctay's forum post 149841; the details below are ours.)
@@ -864,8 +905,8 @@ quickly*, and never together with one of them for the same strip (those win;
 | Continue Anyway | nothing | kept, and the reader goes on as it would have |
 | Escape or the title-bar X | nothing | kept, exactly as Continue Anyway (as *Strip read quickly*); since 4.3.40 written into the diagnostics file as "closed", and on the direction windows (M-STRIP-RULER-DIRECTION, M-STRIP-RULER-DIRECTION-COLOURS) not taken as an answer about how the sheet lies: only Continue Anyway on M-STRIP-RULER-DIRECTION tells the check that |
 
-While the window is open the reader holds nothing of its own: the engine is at
-its strip menu, the window's nested event loop holds back the "All Strips Read"
+While the window is open the engine is at its strip menu and holds there
+(since 4.3.133, note 15; before, it held nothing of its own), the window's nested event loop holds back the "All Strips Read"
 window as for *Strip read quickly* (`_pace_prompt_open`), and a key pressed at
 the window stays with the window (note 8a). The answer is written into the
 measurement's ruler diagnostics file.
