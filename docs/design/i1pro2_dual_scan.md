@@ -1714,3 +1714,31 @@ adds only the opt-in red at once of section 18).
 * **Not changed:** the i1iO 2 table's own calibration (`chromiq_tablescan.c`), the single scan, every
   other light.
 
+### 29. ⏳ Awaiting confirmation: the ruler record of a hand dual strip in the app log (2026-12-28, for 4.3.134, helper 2026-12-28b)
+
+**Confirmed by:** *nobody yet.* **Never run on a real instrument.** Proved on the fake USB layer and on
+recorded strips (`tests/test_4434_dual_ruler_log.py`). Only the log changes: nothing sent, no timing, no
+judgement, no value and no text a person sees.
+
+* **Why.** Some accepted lamp passes were followed by UV passes about 4 ruler steps beside them. The log
+  had only each pass's travel, so it could not say whether steps were lost or the reader really moved.
+* **What.** One line `dual_ruler` (DEBUG) for every hand dual strip whose two passes left a ruler record,
+  accepted or refused. A strip left without the second press has none.
+  * `samples` (2-bit ruler samples that came), `kept` (of them in the change list), `ms`, `usb_errs`
+    (USB errors read on after), `icom_err`, `giveup`, `ended`, `pause_ms` (lamp pass's end to the UV
+    trigger), `clocks` and `clock_us` (one sample is one clock);
+  * `lamp` and `uv`: first and end sample of each pass's readings, as the cut places them (-1: none);
+  * `net`, `jumps`, `changes`: in the lamp pass, between, and in the UV pass: steps counted, changes of
+    two codes at once (at least one was missed), changes of the code;
+  * `thirds`: the UV pass's offset on the first, middle and last third of the strip in the order the UV
+    pass read them, each `[offset, rise, 1 = clear]`, by the function that lines up the whole pass;
+  * `first`, `at`, `ch`: the whole ruler stream from the lamp pass's start to the UV pass's end, the pause
+    included: the first code, then per change the samples since the last one. `+` one step forward, `-`
+    one back, `!` two at once; a space repeats the sign before it. At most the last 6000 changes
+    (`skipped`: how many came before them).
+* **Size.** About 4 kB for a strip as long as the i1Pro 2 reads; about 0.45 MB for 100 strips. The app log
+  keeps 30 MB.
+* **Nothing waits for it.** The strip's result, its values and the next strip's question go out first; the
+  line is worked out and written by a thread of its own while the helper waits for the person, or at the end.
+* **Reading it.** Fewer steps in `net` of the UV pass, a `!` or a long gap just after the turn, with the
+  first third already off: steps were lost there. A smooth record with an offset: the reader moved.

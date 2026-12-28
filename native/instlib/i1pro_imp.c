@@ -13119,6 +13119,7 @@ typedef struct {
 	icoms *icom;
 	usb_cancelt cancel;
 	volatile int stop, done, end, err;
+	volatile int nerrs;		/* 4.3.134: the USB errors counted, for the log only */
 	unsigned char *buf;
 	volatile long nbytes, extra;
 } cq_ruler_ctx;
@@ -13299,6 +13300,7 @@ static int cq_ruler_thread(void *pp) {
 			break;
 		}
 		c->err = se;			/* a USB error: retried while the scan runs */
+		c->nerrs++;
 		if (++errs > CQ_RULER_MAX_ERRS || c->stop) {
 			end = CQ_RULER_END_ERROR;
 			break;
@@ -13383,6 +13385,8 @@ void i1pro2_cq_ruler_finish(void *pp, int nreadings, int ev) {
 	kept = c->nbytes;
 	r->icom_err = c->err;
 	r->bytes = kept + c->extra;
+	r->usb_errs = c->nerrs;		/* 4.3.134: for the log only */
+	r->kept = kept;
 	if (c->buf != NULL)
 		cq_ruler_rec_feed(r, c->buf, kept, &pos, &last_at, &last_code);
 	r->samples = r->bytes;

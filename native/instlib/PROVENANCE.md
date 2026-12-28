@@ -257,13 +257,19 @@ stops if one no longer applies.
   Without the argument nothing here is called. No new request, no EEPROM
   write.
 
+- **`i1pro_imp.c`: the ruler reader's counts, for the app log** (ChromIQ
+  4.3.134). The reader thread counts the USB errors it met, and the record
+  says how many samples it kept (`usb_errs`, `kept` in ChromIQ's own
+  `cq_ruler.h`). Nothing in the driver reads them. No request, no wait and
+  no value changes.
+
 | patched file | upstream sha256 (first 16) | shipped sha256 (first 16) |
 |---|---|---|
 | `rspl1.c` | `5c7b0509abf97f44…` | `d53a8d37b30b6e14…` |
 | `conv.c` | `c6b04014888cb6f4…` | `1b88327ee6e6d9df…` |
 | `i1pro.c` | `ac75b6e3f47537b8…` | `833d46b27134f93e…` |
 | `i1pro_imp.h` | `c37813e4b43a9bff…` | `048e5b596c0f9413…` |
-| `i1pro_imp.c` | `8b8516cdd89e21de…` | `36e135a4a1d4252f…` |
+| `i1pro_imp.c` | `8b8516cdd89e21de…` | `f70bd115c095be17…` |
 | `i1pro3.c` | `9c4b1ac9f8af507a…` | `347235c6d10f9677…` |
 | `i1pro3_imp.h` | `190cceb46fe8bc33…` | `ef7245eb1a92eb5e…` |
 | `i1pro3_imp.c` | `42c684afa3bbb15d…` | `d78f1a6596886bf6…` |

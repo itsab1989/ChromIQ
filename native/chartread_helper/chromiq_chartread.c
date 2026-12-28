@@ -961,6 +961,7 @@ static int cq_dd_nocal = 0;		/* -N was given */
 static void cq_lights_second_pass_due(int lamp_ok);
 static void cq_lights_second_pass_over(void);
 static void cq_lights_second_pass_poll(void);
+static void cq_dd_rlog_flush(void);	/* 4.3.134: the last dual strip's ruler record into the log */
 #include "chromiq_dualcal.h"
 #include "chromiq_dualdev.c"
 
@@ -2288,6 +2289,7 @@ static int cq_detect_misalign(ipatch *vals, int navail, chcol **scb, int stipa,
  * key semantics, but the answer arrives as a command, never from the
  * console (stdin belongs to the command channel in JSON mode). */
 static int cq_prompt_char(void) {
+	cq_dd_rlog_flush();		/* 4.3.134: the question is out, the helper waits */
 	if (cq_json)
 		return cq_wait_char();
 	empty_con_chars();
@@ -5100,6 +5102,7 @@ a1log *log			/* verb, debug & error log */
 					printf("Press any other key to start:%s",fl_end);
 				}
 				do_fflush();
+				cq_dd_rlog_flush();		/* CHROMIQ_EXT 4.3.134: the strip before, for the log */
 				/* CHROMIQ_EXT: a requested calibration may start only while
 				 * the instrument waits here for the next strip. */
 				if (cq_json)

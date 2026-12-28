@@ -405,7 +405,9 @@ def test_on_a_jump_in_the_wait_is_held_and_the_red_still_comes_once(exe, chart, 
 
 def _nothing_after_the_red(r: Run) -> None:
     # scan_ready is the first pass's delayed beep, said by a thread of its own
-    kinds = [e.get("event") for _t, e in r.events if e.get("event") != "scan_ready"]
+    # dual_ruler: the strip's line for the app log, written while the process ends (4.3.134)
+    kinds = [e.get("event") for _t, e in r.events
+             if e.get("event") not in ("scan_ready", "dual_ruler")]
     assert kinds[-2:] == ["saved", "aborted"], kinds[-6:]
     assert "WEDGED" not in r.lines
     assert r.lines[-2:] == ["STATE uv_en 0 lit 0 stream open", "CLOSE"], r.lines[-4:]
@@ -493,7 +495,9 @@ def test_a_closing_read_that_fails_ends_the_session(exe, chart, tmp_path, env):
     over = r.red("over")[0]
     assert over["stream_closed"] is False and over["ends_session"] is True
     # scan_ready is the first pass's delayed beep, said by a thread of its own
-    kinds = [e.get("event") for _t, e in r.events if e.get("event") != "scan_ready"]
+    # dual_ruler: the strip's line for the app log, written while the process ends (4.3.134)
+    kinds = [e.get("event") for _t, e in r.events
+             if e.get("event") not in ("scan_ready", "dual_ruler")]
     assert kinds[-2:] == ["saved", "aborted"]
     assert "WEDGED" not in r.lines and r.lines[-1] == "CLOSE"
     # after the press's own triggers nothing: no light, no lamp trigger
@@ -517,9 +521,9 @@ def test_the_red_is_opt_in_and_only_for_the_i1pro_2():
     imp = (ROOT / "native/instlib/i1pro_imp.c").read_text(encoding="utf-8")
     assert (drv + imp).count("CQ_LIGHTS_RED2_SHORT, CQ_RED2_SHORT_TOUT") == 1    # one sender
     ext = (ROOT / "native/chartread_helper/chromiq_ext.h").read_text(encoding="utf-8")
-    assert '"chromiq-chartread 2026-12-28a ' in ext and "+red-at-once+red-short" in ext
+    assert '"chromiq-chartread 2026-12-28b ' in ext and "+red-at-once+red-short" in ext
     data = (ROOT / "native/chromiq-chartread").read_bytes()
-    assert b"chromiq-chartread 2026-12-28a " in data and b"i1pro2_red_short" in data
+    assert b"chromiq-chartread 2026-12-28b " in data and b"i1pro2_red_short" in data
     assert b"i1pro2_red_at_once" not in data       # an older app never switches this one on
 
 
