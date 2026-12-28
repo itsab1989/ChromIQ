@@ -3061,6 +3061,17 @@ class TableMeasureWindow(QFrame):
         """The look of the tab's own Stop, for the pop-up's End measurement."""
         self._stop_qss = str(qss or "")
 
+    def _refit_popup_unseen(self) -> None:
+        """The re-fits of an opening pop-up while Qt shows it and the screen does not yet. Placing
+        only. Twice: the second one knows the heights the texts and the answers have at the width
+        the first one gave them."""
+        pop = self._popup
+        for _ in range(2):
+            for w in [*reversed(pop.findChildren(QWidget)), pop]:       # the innermost first
+                if w.layout() is not None:
+                    w.layout().activate()
+            self._refit_popup()
+
     def _refit_popup(self) -> None:
         try:
             if self._popup is not None and self._popup.isVisible():
@@ -3131,7 +3142,14 @@ class TableMeasureWindow(QFrame):
             snd = POPUP_SOUND.get(page_id)
             if snd:
                 self.cue.emit(snd)          # W-1: as the window appears
+            # 4.3.134: its place and size before it is seen. The first page of a sitting was
+            # seen about 66 px too low for about 30 ms, and grew by a line of text. The window
+            # itself is made (hidden) before it is placed: made by show(), macOS counted its
+            # title bar twice
+            pop.winId()
             self._move_popup_into_place()
+            from ui.window_place import before_it_is_seen
+            before_it_is_seen(pop, self._refit_popup_unseen)
             pop.show()
             self._ask_for_attention(pop)
         # once shown and polished, again from the real heights (and once the text has been

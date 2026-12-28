@@ -101,12 +101,16 @@ before the first look.)
   for some milliseconds, so the place was worked out from a wrong position.
 * **120 ms later** a message box is looked at once more, and moved only if a
   part of it is off the screen (on Linux the title bar has no height before).
+* **The i1iO table's pop-ups.** The first one of a sitting was seen about 68 px
+  too low for about 30 ms. It has its place and size now before it is seen
+  (`TableMeasureWindow._refit_popup_unseen`). Where they open is unchanged, and
+  a line of state that appears later still makes the pop-up grow by that line.
 * **Not changed:** where a window opens, a window the person has moved, small
-  screens (the box is shortened and scrolls as before), and the i1iO table's
-  pop-ups, which were not part of this measurement.
+  screens (the box is shortened and scrolls as before).
 * A text put into a box that is open already is fitted one turn later, as before.
 
-**Test:** `tests/test_4434_windows_do_not_jump.py`.
+**Test:** `tests/test_4434_windows_do_not_jump.py`,
+`tests/i1io_table/test_4434_the_first_page_does_not_jump.py`.
 
 ## ⏳ Awaiting confirmation: the two groups of the Measure tab that scroll in a small window
 
