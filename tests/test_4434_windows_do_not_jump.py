@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gc
 import os
+import time
 import weakref
 
 import pytest
@@ -72,9 +73,17 @@ def test_nor_in_its_own_event_loop(main):
     seen = []
     clock = QTimer()
     clock.setInterval(5)
-    clock.timeout.connect(lambda: seen.append(box.pos()))
+    began = time.monotonic()
+
+    def look():
+        seen.append(box.pos())
+        # the late check is past AND it was looked at often enough: a loaded
+        # machine gave two looks in the whole time (gate of 4.3.134)
+        if time.monotonic() - began > (P.SETTLE_MS + 80) / 1000 and len(seen) > 5:
+            box.accept()
+
+    clock.timeout.connect(look)
     clock.start()
-    QTimer.singleShot(P.SETTLE_MS + 80, box.accept)
     box.exec()
     clock.stop()
     assert len(seen) > 5 and len({(p.x(), p.y()) for p in seen}) == 1
