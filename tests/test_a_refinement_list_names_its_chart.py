@@ -8,6 +8,8 @@ import os
 import time
 from pathlib import Path
 
+import pytest
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from workflow import profcheck_runner as P                    # noqa: E402
@@ -195,3 +197,26 @@ def test_the_list_of_this_measurement_is_ticked(qapp, tmp_path):
     t, _ = _tab_on(qapp, tmp_path, CHECKED, CHECKED)
     assert t._refine_cb.isChecked() and t._m_refine_cb.isChecked()
     assert not t._refine_cb.toolTip()
+
+
+@pytest.mark.parametrize("same", [True, False])
+def test_a_dated_verification_is_compared_with_its_own_readings(
+        qapp, tmp_path, monkeypatch, same):
+    """The run's own list and measurement say nothing about a date's."""
+    from ui.tabs.tab_measure import TabMeasure
+    t, _ = _tab_on(qapp, tmp_path, CHECKED, CHECKED)
+    day = tmp_path / "verifications" / "2026-12-28"
+    day.mkdir(parents=True)
+    own = {"A1": 12.0, "A2": 22.0}
+    ti3 = _ti3(day / "x-verify.ti3", own)
+    from workflow.run_compliance import reports_dir_for
+    lst = P.write_refine_strips(
+        reports_dir_for(ti3), "x", [("A", 9.0)], patches=[("A1", 9.0)],
+        chart=tmp_path / "run2" / "x.ti2",
+        measurement=ti3 if same else tmp_path / "run2" / "x.ti3")
+    monkeypatch.setattr(TabMeasure, "_is_verification_run", lambda self: True)
+    monkeypatch.setattr(TabMeasure, "_selected_measurement_ti3", lambda self: ti3)
+    t.set_ti1_path(tmp_path / "run2" / "x.ti2")
+    assert t._refine_strips_path == lst
+    assert t._refine_cb.isChecked() is same
+    assert t._m_refine_cb.isChecked() is same

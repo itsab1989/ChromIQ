@@ -249,6 +249,26 @@ def test_the_rulers_question_holds_and_lets_go(mid, monkeypatch, how):
     assert mid._written == [HOLD, last]
 
 
+@pytest.mark.parametrize("mode", ["guided", "manual"])
+@pytest.mark.parametrize("kind", ["profiling", "verification", "calibration"])
+def test_every_run_type_in_both_modes(mid, monkeypatch, kind, mode):
+    """The bar's own controller says the run type, the tab the mode."""
+    from core.file_manager import FileManager
+    from ui.measurement_target_bar import MeasurementTargetController
+    ctl = MeasurementTargetController(FileManager(mid._settings))
+    ctl.target.run_type = kind
+    monkeypatch.setattr(mid, "_target_ctl", ctl, raising=False)
+    assert mid._is_verification_run() is (kind == "verification")
+    (mid._guided_btn if mode == "guided" else mid._manual_btn).click()
+    test_strip_read_quickly_holds_and_lets_go(mid, monkeypatch, "Re-read Strip")
+    mid._written.clear()
+    _feed(mid._manager, {"event": "strip_ready", "strip": "C"})
+    _feed(mid._manager, {"event": "scan_started"})
+    _feed(mid._manager, {"event": "strip_read", "strip": "C", "patches": []})
+    mid._written.clear()
+    test_strip_read_quickly_holds_and_lets_go(mid, monkeypatch, "escape")
+
+
 def test_a_window_that_raises_still_lets_the_reader_go(mid):
     from ui.tabs.tab_measure import _reader_held
     with pytest.raises(ValueError):
