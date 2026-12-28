@@ -42,7 +42,7 @@ def _read(tab, m0, m1=M1):
 def _save(tab, tmp_path, m0, m1):
     """The save, with what the measurement holds; the patches its record then confirms."""
     ti3 = tmp_path / "x.ti3"
-    ti3.write_text("x")
+    ti3.write_text("x", encoding="utf-8")
     in_m1 = {"M1": {LOC: m1}} if m1 is not None else {"M1": {}}
     tab._save_table_memory(ti3, {
         "read_here": {LOC}, "read_xyz": {LOC: m0}, "file_xyz": {LOC: [v * 1.02 for v in m0]},
