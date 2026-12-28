@@ -10385,11 +10385,13 @@ Decision: M1 and M2 are to be named in the report's Scope and in the Measurement
 
 * **When the line is there.** Only when a measurement in the report has M1 or M2 readings kept
   beside it (`conditions/`), or is itself recorded as M1 or M2. A plain M0 measurement gives the
-  report it gave before, and its saved report has no new key.
+  page it gave before. Its saved report has one new entry when its file records M0, used only
+  beside a measurement with M1 or M2.
 * **What it says.** "Measurement condition:" and, below it, the condition the figures come from,
   then "also measured: M1, M2", or "also measured for some of the patches: M1, M2" when a condition
   was not read for every patch. Several measurements that differ get one line each, with the number
-  of measurements. One without a record says "not recorded": nothing is guessed.
+  of measurements. One whose file records M0 says "M0"; one whose file records no condition says
+  "not recorded": nothing is guessed.
 * **Saved reports** hold the answer as `conditions` (`judged`, `also`, `partly`) and are shown as
   saved. A report saved before 4.3.134 has no such line.
 * **No figure, limit, limit name or verdict depends on it.**

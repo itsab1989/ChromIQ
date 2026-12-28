@@ -14298,10 +14298,17 @@ class MeasurementReportDialog(QDialog):
         """Report Scope: the measurement condition (M0, M1 or M2) the figures
         come from, and the ones kept beside it from the same scan
         (Sebastian, 2026-12-28). Nothing when no measurement in the report has
-        or is M1 or M2, and for a report saved before 4.3.134."""
+        or is M1 or M2, and for a report saved before 4.3.134. "Not recorded"
+        is said only of a measurement whose file records no condition."""
         from collections import Counter
         from workflow.measurement_condition import condition_name
-        if not any(isinstance(r.get("conditions"), dict) for r in runs):
+
+        def more_than_m0(r: dict) -> bool:
+            c = r.get("conditions")
+            return isinstance(c, dict) and bool(
+                c.get("judged") in ("M1", "M2") or c.get("also")
+                or c.get("partly"))
+        if not any(more_than_m0(r) for r in runs):
             return ""
         lines: "Counter[str]" = Counter()
         for r in runs:

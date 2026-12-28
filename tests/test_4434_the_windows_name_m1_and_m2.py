@@ -34,7 +34,8 @@ def _partial(main, cond):
 def test_the_report_names_the_condition_and_the_others(tmp_path):
     v = _verification(_run(tmp_path, built_from="M0"))
     plain = MR.build_report(v)
-    assert "conditions" not in plain and _scope(plain) == ""         # one condition: as before
+    assert _scope(plain) == ""                                       # one condition: as before
+    assert plain.pop("conditions") == {"judged": "M0", "also": [], "partly": []}
     _pair(v, "M1", "84"), _pair(v, "M2", "86")
     rep = MR.build_report(v)
     assert rep["conditions"] == {"judged": "M0", "also": ["M1", "M2"], "partly": []}
@@ -53,6 +54,20 @@ def test_a_measurement_made_in_m1_alone_is_named_too(tmp_path):
     p = _ti3(tmp_path / "x.ti3", head='KEYWORD "MEASUREMENT_CONDITION"\nMEASUREMENT_CONDITION "M1"')
     html = _scope(MR.build_report(p))
     assert "M1 (" in html and "also measured" not in html
+
+
+def test_a_recorded_m0_is_named_beside_a_dual_scan(tmp_path):
+    dual = _verification(_run(tmp_path, built_from="M0"))
+    _pair(dual, "M1", "84"), _pair(dual, "M2", "86")
+    m0 = _ti3(tmp_path / "m0.ti3", head='KEYWORD "MEASUREMENT_CONDITION"\nMEASUREMENT_CONDITION "M0"')
+    none = _ti3(tmp_path / "none.ti3", head="")
+    d, a, n = (MR.build_report(x) for x in (dual, m0, none))
+    assert _scope(a) == _scope(a, a) == _scope(a, n) == _scope(n) == ""     # only M0: the page as it was
+    assert "conditions" not in n
+    html = _scope(d, a)
+    assert "not recorded" not in html and html.count("M0 (") == 2
+    html = _scope(d, a, n)
+    assert html.count("not recorded") == 1 and html.count("Measurements: 1") == 3
 
 
 def test_some_patches_only_and_old_reports(tmp_path):
