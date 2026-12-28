@@ -463,7 +463,7 @@ DEFAULTS: dict[str, Any] = {
     #: `workflow.dual_scan.instrument_model`): "i1pro2", "other" or "" (ask),
     #: the instrument's own name when it reported itself, and whether the
     #: instrument ("reported") or the person ("chosen") said so. Written only
-    #: with the dual scan on; shown and changed in Preferences > Beta.
+    #: unless the dual scan is "off"; shown in Preferences > Measurement.
     "dual_scan_instrument":        "",
     "dual_scan_instrument_name":   "",
     "dual_scan_instrument_source": "",

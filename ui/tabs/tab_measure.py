@@ -14707,7 +14707,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_buffer = []           # record entries until the next save
         self._dual_record = None         # the pass record being kept
         self._dual_failed = None         # (what, strip, why) for the window
-        # 4.3.135: how often in a row a strip's passes could not be lined up,
+        # 4.3.135: how often a strip's passes could not be lined up,
         # and the strip kept with M0 only until its reading is reported
         self._dual_unlined = {}
         self._dual_kept_m0 = ""
@@ -16373,7 +16373,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             name = self._strip_name(strip) or strip
             if self._dual_may_keep_m0(failed):
                 title, body = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(
-                    strip=name, retry=tr("Retry"), keep=tr("Keep M0 Only"))
+                    strip=name, keep=tr("Keep M0 Only"))
             else:
                 title, body = M.M_DUAL_PASS_NOT_LINED_UP.render(
                     strip=name, retry=tr("Retry"))
@@ -16402,7 +16402,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     # ------------------------------------------------------------------
 
     def _dual_may_keep_m0(self, failed) -> bool:
-        """4.3.135 (Basti, 2026-12-28): from the second time in a row that the
+        """4.3.135 (Basti, 2026-12-28): from the second time that the
         two passes of a strip could not be lined up, the person may keep its
         M0 instead of trying again. Its first pass was good; every other
         refusal reads both passes again, as before."""
@@ -16424,6 +16424,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         title, body = M.M_DUAL_STRIP_KEPT_M0.render(strip=self._strip_name(strip) or strip)
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
+        # the strip is accepted: its time is no failure any more, and the
+        # line under the times no longer says that it failed
+        if strip in getattr(self, "_pace_times", {}):
+            self._pace_times[strip] = (self._pace_times[strip][0], True)
+            self._refresh_pace_panel()
 
     def _dual_restart_strip(self) -> str:
         """The strip for which the open window is the guided restart, or ""

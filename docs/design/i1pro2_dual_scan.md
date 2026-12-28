@@ -1874,7 +1874,7 @@ every refused pass: both passes again (section 0a). **Strips too dark for the pa
 
 * **The first time on a strip:** M-DUAL-PASS-NOT-LINED-UP in the Strip Read Failed window. Retry is the
   highlighted button.
-* **From the second time in a row on the same strip:** M-DUAL-PASS-NOT-LINED-UP-AGAIN, with the button "Keep M0
+* **From the second time on the same strip** (another refusal in between does not start the count again): M-DUAL-PASS-NOT-LINED-UP-AGAIN, with the button "Keep M0
   Only" beside Retry, which stays the highlighted one. An accepted strip starts its count again.
 * **Keep M0 Only:** `{"cmd":"keep_m0"}`. The helper files the strip from its good lamp pass, without M1 and M2
   (event `dual_strip_m0`); the record goes on, the other strips keep all three, the files become the partial

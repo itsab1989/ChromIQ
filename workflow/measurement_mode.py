@@ -5,7 +5,7 @@
 Every build writes, into its run's ``meta.json``
 (``RunMeta.profile_build[MODE_KEY]``), the mode of the readings it was built
 from: M0, M1, M2 (or M3) and, for an X-Rite i1Pro 2, whether they came from a
-dual scan. It is recorded with the Beta "X-Rite i1Pro 3 and i1Pro 2: keep M0,
+dual scan. It is recorded with the Beta "X-Rite i1Pro 3: keep M0,
 M1 and M2 from every scan" on AND off, so that the mode is known later.
 
 RECORDING ONLY. Nothing reads this record yet: the like-with-like logic of

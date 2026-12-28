@@ -1,6 +1,6 @@
 """4.3.135 (docs/design/i1pro2_dual_scan.md section 31): a strip whose UV pass belongs to it but
 cannot be lined up with its lamp pass is refused, and both passes are read again; from the
-second time in a row on the same strip the person may keep its good first pass as M0.
+second time on the same strip the person may keep its good first pass as M0.
 
 * the rule in C and in Python, and where the helper asks it;
 * the REAL helper binary with its replay instrument: the refusal is a misread, Retry reads
@@ -303,3 +303,30 @@ def test_a_calibration_never_starts_between_the_two_passes():
     main = (CR / "chromiq_chartread.c").read_text(encoding="utf-8")
     at = main.index("rv = it->read_strip(it, \"STRIP\"")
     assert main.index("cq_dd_strip(it, nn, &rv", at) - at < 400, "nothing stands between them"
+
+
+def test_a_kept_strip_is_no_failed_strip_any_more(monkeypatch):
+    """Seen on screen: "Strip failed" stayed under the times after Keep M0 Only."""
+    class T:
+        _log = type("L", (), {"appendPlainText": lambda s, t: None,
+                              "ensureCursorVisible": lambda s: None})()
+        _pace_times = {"B": (4.1, False)}
+        said = []
+
+        def _strip_name(self, s):
+            return s
+
+        def _refresh_pace_panel(self, verdict="", colour=""):
+            self.said.append(verdict)
+    from ui.tabs.tab_measure import TabMeasure
+    t = T()
+    TabMeasure._on_dual_strip_m0(t, {"strip": "B"})
+    assert t._pace_times == {"B": (4.1, True)} and t.said == [""]
+
+
+def test_every_dual_message_is_in_the_catalogue():
+    """A message outside CATALOGUE is never translated and never listed in section M."""
+    kind = type(M.M_DUAL_PASS_FAILED)
+    lost = [k for k, v in vars(M).items() if k.startswith("M_DUAL") and isinstance(v, kind)
+            and M.CATALOGUE.get(v.id) is not v]
+    assert not lost, lost

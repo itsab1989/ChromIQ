@@ -358,6 +358,25 @@ def test_the_fixed_order_note_is_said_once_and_can_be_switched_off(tmp_path, mon
     assert tab._dual_note_now()[0] == "will_run"
 
 
+def test_choosing_m0_in_the_row_takes_the_note_away_again(tmp_path, monkeypatch):
+    """Ticking the row starts at M1, so the note shows; M0, or no tick, hides it at once."""
+    from ui.tabs.tab_measure import TabMeasure
+    tab = _tab(monkeypatch, D.CHOICE_M1_M2, INSTRUMENTS[2],
+               ti1=_chart(tmp_path, "fixed order"))
+    monkeypatch.setattr(tab, "_measure_filter_code",
+                        lambda *a, **k: TabMeasure._measure_filter_code(tab))
+    tab._refresh_dual_note()
+    line = tab._status_bar_lbl
+    row = next(o for o in tab._m_chartread_opts if o.key == "filter")
+    assert line.isHidden()
+    row.checkbox.setChecked(True)
+    for code, hidden in (("5", False), ("n", True), ("u", False), ("n", True), ("5", False)):
+        row.widget.setCurrentIndex(row.widget.findData(code))
+        assert line.isHidden() is hidden, code
+    row.checkbox.setChecked(False)
+    assert line.isHidden()
+
+
 # ---- the Read single patches window ------------------------------------------------------
 
 def test_the_spot_window_offers_the_row_only_to_a_known_i1pro2(monkeypatch):

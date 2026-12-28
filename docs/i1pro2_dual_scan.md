@@ -196,7 +196,7 @@ ChromIQ always reads the two passes of a strip together, so **both passes are re
 press **Retry** and read the strip with the lamp, then with the UV light. **Skip Strip** leaves
 the strip for later in this session, **Save Partial & Quit** keeps what was read so far.
 
-If the two passes of the same strip **cannot be lined up twice in a row**, the window also offers
+If the two passes of the same strip **cannot be lined up a second time**, the window also offers
 **Keep M0 Only**. This happens now and then with strips whose patches look almost alike under the
 UV light: there is then nothing to match the two passes by, and another try may not help. With
 **Keep M0 Only**, ChromIQ keeps the good first pass of that strip as M0 and goes on; the next

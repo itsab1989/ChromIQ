@@ -16681,7 +16681,7 @@ M_DUAL_CONTINUES_OFF = _m(
 #: cannot always notice that the second pass went over a neighbouring strip.
 M_DUAL_FIXED_ORDER = _m(
     "M-DUAL-FIXED-ORDER",
-    "This chart is in fixed order: read both passes on the same strip",
+    "Fixed order: both passes on the same strip",
     "The patches of this chart are not shuffled, so neighbouring strips can look very much "
     "alike. ChromIQ then cannot always notice when the second pass goes over the wrong strip. "
     "So please leave the ruler where it is until both passes of a strip are done, and only then "
@@ -16897,18 +16897,16 @@ M_DUAL_PASS_NOT_LINED_UP = _m(
     "without lifting the instrument. A slow, steady movement helps most.",
     approved=False)
 
-#: ...and from the second time in a row: the person may keep the good lamp pass.
+#: ...and from the second time: the person may keep the good lamp pass.
 M_DUAL_PASS_NOT_LINED_UP_AGAIN = _m(
     "M-DUAL-PASS-NOT-LINED-UP-AGAIN",
     "The two passes of strip {strip} could not be lined up again",
     "This does not have to be your hand. When the patches of a strip look almost alike under "
     "the UV light, there is nothing ChromIQ could match the two passes by, and another try may "
     "not help either.\n\n"
-    "You choose how to go on:\n\n"
-    "\u2022  {retry}: read strip {strip} once more, with both passes.\n\n"
-    "\u2022  {keep}: the first pass of this strip was good, so ChromIQ keeps its M0. The strip "
-    "then has no M1 and M2, and the measurement goes on. You can add them later with Continue "
-    "Measurement. Until then, a profile can only be made from M0.",
+    "The first pass of this strip was good, so you can also keep its M0 and go on, with {keep}. "
+    "The strip then has no M1 and M2 for now. You can add them later with Continue Measurement. "
+    "Until then, a profile can only be made from M0.",
     approved=False)
 
 #: The log, once the strip was kept that way.
@@ -20988,6 +20986,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_FILL_NOT_NOW, M_COND_FILL_NOT_NOW,
     M_DUAL_ENDED_KEPT, M_DUAL_ENDED_INSTRUMENT, M_DUAL_ENDED_VALUES,
     M_DUAL_RESTART, M_INSTRUMENT_NO_ANSWER,  # 4.3.118, issue 226
+    M_DUAL_PASS_NOT_LINED_UP, M_DUAL_PASS_NOT_LINED_UP_AGAIN, M_DUAL_STRIP_KEPT_M0,
     M_DUAL_RESTART_DROPPED,  # 4.3.118, review S3
     M_DUAL_RESTART_CAL_DONE,  # 4.3.118, walkthrough
     M_COND_FILL_OFFER,
