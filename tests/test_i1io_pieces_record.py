@@ -169,7 +169,9 @@ def test_a_stored_chart_without_the_record_is_one_piece_at_every_door(
 
 #: Who may build a recipe from a dict that is NOT a chart's record.
 FROM_DICT = {
-    ("ui/tabs/tab_chart.py", "the stored defaults, the ui state, presets"): 6,
+    # two of them in `_panel_openings` (4.3.132): the layout panel's stored
+    # value and the saved defaults, both the user's and no chart's
+    ("ui/tabs/tab_chart.py", "the stored defaults, the ui state, presets"): 8,
     ("ui/dialogs/ti2_relayout_dialog.py", "the New chart window's own"): 1,
     ("ui/dialogs/settings_dialog.py", "the layout store"): 1,
     ("workflow/preset_eligibility.py", "built-in presets"): 2,
@@ -187,7 +189,7 @@ def test_the_readers_of_a_charts_record_use_the_one_function():
                                f.read_text(encoding="utf-8")))
             rel = f.relative_to(ROOT).as_posix()
             if n and (rel in {k for k, _w in FROM_DICT}
-                      or "LayoutRecipe.from_dict(" in f.read_text("utf-8", encoding="utf-8")):
+                      or "LayoutRecipe.from_dict(" in f.read_text(encoding="utf-8")):
                 got[rel] = n
     assert got == {k: v for (k, _w), v in FROM_DICT.items()}
     src = (ROOT / "ui/tabs/tab_chart.py").read_text(encoding="utf-8")

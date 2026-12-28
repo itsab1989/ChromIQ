@@ -7,24 +7,24 @@ parameters:
       tooltip_body: |
         Talar om för ArgyllCMS vilka bläck (eller vilket ljus, för en skärm) din enhet använder. Varje fält, det vill säga varje färgad ruta i diagrammet, blandas av dem.
 
-        **Om du är osäker:** välj Tryck RGB. Det är rätt för nästan alla vanliga fotoskrivare, även för en med åtta eller tio bläck: skrivardrivrutinen tar emot RGB-färger och blandar bläcken själv.
+        **Om du är osäker:** välj Utskrift RGB. Det är rätt för nästan alla vanliga fotoskrivare, även för en med åtta eller tio bläck: skrivardrivrutinen tar emot RGB-färger och blandar bläcken själv.
 
         **De vanliga valen:**
-        • Tryck RGB (-d2): en skrivare som du skickar RGB-bilder till, genom dess vanliga drivrutin.
+        • Utskrift RGB (-d2): en skrivare som du skickar RGB-bilder till, genom dess vanliga drivrutin.
         • CMYK (-d4): en skrivare eller RIP (ett särskilt utskriftsprogram) som du skickar fyra bläckmängder till: cyan, magenta, gult och svart. Ställ då också in en Total bläckgräns (-l), annars får en del fält upp till 400 % bläck.
         • CMY (-d5): tre bläck, utan separat svart.
-        • Tryck grå (-d0): en enda gråkanal.
+        • Utskrift grå (-d0): en enda gråkanal.
         • Video grå och Video RGB (-d1, -d3): skärmar och projektorer, inte skrivare.
 
         **De längre bläcklistorna** är för en skrivare eller RIP där du själv kan styra varje extra bläck, till exempel orange, grönt eller ljus cyan. ArgyllCMS kan göra och mäta sådana diagram, men det bygger skrivarprofiler bara för RGB, CMY och CMYK. För fler än fyra bläck behöver du också "ChromIQ-profilmotor (beta)" i Inställningar > Beta.
 
-        **Vad talen betyder:** i RGB är 0/0/0 svart, och fulla värden är pappersvitt. I CMYK, CMY, Tryck grå och bläcklistorna är det tvärtom: 0 är tomt papper, och fulla värden är fullt med bläck.
+        **Vad talen betyder:** i RGB är 0/0/0 svart, och fulla värden är pappersvitt. I CMYK, CMY, Utskrift grå och bläcklistorna är det tvärtom: 0 är tomt papper, och fulla värden är fullt med bläck.
 
         **Om du väljer fel** kan diagrammet inte skrivas ut som det är tänkt, och dess profil är oanvändbar. Du måste då göra och skriva ut ett nytt diagram.
       labels:
-        - "Tryck grå"
+        - "Utskrift grå"
         - "Video grå"
-        - "Tryck RGB (rekommenderas)"
+        - "Utskrift RGB (rekommenderas)"
         - "Video RGB"
         - "CMYK"
         - "CMY"
@@ -44,13 +44,13 @@ parameters:
       tooltip_body: |
         Lägger till ett bläck i uppsättningen som valts under Enhetstyp (-d), eller tar bort ett: ett bläck som redan finns i uppsättningen tas bort, ett som inte finns läggs till.
 
-        **Om du är osäker:** låt det vara av. Med Tryck RGB behöver du det aldrig.
+        **Om du är osäker:** låt det vara av. Med Utskrift RGB behöver du det aldrig.
 
         **När du behöver det:** bara om din skrivare eller RIP (ett särskilt utskriftsprogram) låter dig styra varje bläck själv, och ingen post i listan Enhetstyp har exakt dina bläck. Ett exempel är CMYK plus enbart orange: välj CMYK, och sedan Orange här.
 
         Varje färgmedel som du slår på öppnar en rad till, upp till 11 sammanlagt.
 
-        **Använd det inte med Tryck RGB.** En RGB-skrivare döljer sina bläck bakom drivrutinen, så det finns inget att lägga till, och ArgyllCMS avbryter då med ett fel i stället för att göra ett diagram.
+        **Använd det inte med Utskrift RGB.** En RGB-skrivare döljer sina bläck bakom drivrutinen, så det finns inget att lägga till, och ArgyllCMS avbryter då med ett fel i stället för att göra ett diagram.
       labels:
         - "Additiv"
         - "Cyan"
@@ -154,7 +154,7 @@ parameters:
 
         **Om du är osäker:** låt det vara som det är. För en vanlig profil är det 0. När "Körningstyp" ovanför flikarna är Kalibrering ställer ChromIQ det på 20 av sig självt.
 
-        **Vad du får:** med Tryck RGB går varje rad från pappersvitt till en full, ren färg: till cyan, till magenta och till gult. Med CMYK får varje bläck sin egen rad, från tomt papper till fullt med bläck.
+        **Vad du får:** med Utskrift RGB går varje rad från pappersvitt till en full, ren färg: till cyan, till magenta och till gult. Med CMYK får varje bläck sin egen rad, från tomt papper till fullt med bläck.
 
         **När du skulle använda det:** för ett kalibreringsdiagram, som består av just de här raderna, eller för att titta på varje kanal för sig. För en finare kalibrering föreslår ArgyllCMS 50 steg eller fler. I ett vanligt diagram beskriver de jämnt spridda fälten också de här färgerna.
 
@@ -239,7 +239,7 @@ parameters:
       tooltip_body: |
         Så mycket bläck som ArgyllCMS högst får lägga på ett fält, alla bläck sammanräknade. Cyan och svart med 100 % vardera blir 200 %; full CMYK skulle vara 400 %.
 
-        **Med Tryck RGB låter du det vara av.** Drivrutinen begränsar själv bläcket. I RGB räknas pappersvitt som 300 %, så en lägre gräns här gör diagrammets vita fält grå, och profilen förstörs.
+        **Med Utskrift RGB låter du det vara av.** Drivrutinen begränsar själv bläcket. I RGB räknas pappersvitt som 300 %, så en lägre gräns här gör diagrammets vita fält grå, och profilen förstörs.
 
         **Med CMYK eller fler bläck ställer du in den.** Utan gräns får en del fält upp till 400 % bläck, mer än de flesta papper klarar. För mycket bläck torkar långsamt, smetar, rinner eller gör papperet vågigt, och sådana fält ger också dåliga mätningar.
 
@@ -436,9 +436,9 @@ parameters:
       tooltip_body: |
         Utelämnar den tomma kanten som ArgyllCMS håller fri på arkets vänstra sida för i1Pro-familjen. Kanten är tänkt för en diagramhållare vars klämma griper om papperet där.
 
-        **Om du är osäker:** låt det vara på. Du vinner då ungefär 16 till 20 mm bredd, beroende på marginalen, och fler fält ryms på sidan.
+        **Om du är osäker:** stäng av det. Kanten förblir då fri, och diagrammet passar även i en hållare eller på en linjalplatta med klämma.
 
-        **Stäng av det** om du lägger diagrammet i en hållare eller på en linjalplatta med klämma. Annars kan klämman täcka de första fälten, och du måste skriva ut diagrammet igen.
+        **Låt det vara på** om du aldrig använder en sådan klämma. Du vinner då ungefär 16 till 20 mm bredd, beroende på marginalen, och fler fält ryms på sidan. Med en klämma kan de första fälten täckas, och då måste du skriva ut diagrammet igen.
 
         Det gäller bara i1Pro-instrumenten och är dolt för de andra.
     "-a":
@@ -719,7 +719,7 @@ parameters:
           det beror på bilden och på skrivarens färgomfång).
 
         Bedöm skuggorna på en utskriven stegkil (en gråramp från vitt till
-        svart), inte bara i skärmkorrekturen: en skärm kan inte visa hur nära
+        svart), inte bara i softproofen: en skärm kan inte visa hur nära
         varandra de mörkaste utskrivna stegen verkligen ligger.
       labels:
         - "l: låg (snabb, ~30 s)"
@@ -734,7 +734,7 @@ parameters:
         Tabellerna omvandlar färgerna i en bild till bläckmängder, så det är
         dem som används varje gång du skriver ut genom den här profilen: den
         kolorimetriska tabellen för Relativ kolorimetrisk, den perceptuella för
-        Perceptuell. Skärmkorrekturen av en utskrift använder dem också.
+        Perceptuell. Softproofen av en utskrift använder dem också.
 
         Låt den stå på ”Samma som profilkvalitet” (standard). ArgyllCMS bygger
         då tabellerna med den kvalitet som valts under Profilkvalitet, och det

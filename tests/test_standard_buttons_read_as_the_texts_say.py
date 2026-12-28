@@ -94,10 +94,10 @@ def test_the_choice_window_bullet_and_its_button_agree(in_language):
     box.deleteLater()
     cat = json.loads((ROOT / "data/i18n/uk.json").read_text(encoding="utf-8"))
     bullet = cat["What each button does:\n\n"
-                 "•  OK — applies the choice above to this chart. Nothing is "
+                 "•  OK: applies the choice above to this chart. Nothing is "
                  "measured and nothing is written yet; you still press Start "
                  "Measurement when you are ready.\n\n"
-                 "•  Cancel — changes nothing at all. The chart stays loaded, "
+                 "•  Cancel: changes nothing at all. The chart stays loaded, "
                  "your existing measurement is untouched, and the setting "
                  "stays as it was. You can set it later in the options panel."]
     assert f"•  {ok} —" in bullet or f"•  {ok}:" in bullet, (ok, bullet[:120])

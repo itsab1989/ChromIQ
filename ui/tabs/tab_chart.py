@@ -4982,7 +4982,7 @@ _OVERRIDE_TARGEN_TIP = (
     "which colours get printed.\n\n"
     "Important: targen decides WHICH colours are on the chart. The moment you "
     "change anything here, ChromIQ can no longer reuse the preset's carefully "
-    "chosen patches — it will build a brand-new set of colours from scratch. The "
+    "chosen patches: it will build a brand-new set of colours from scratch. The "
     "chart is still perfectly valid, but it will NOT be the same as the preset, "
     "and the preset's hand-tuning no longer applies.\n\n"
     "Leave this unticked unless you specifically need a different patch set."
@@ -4991,14 +4991,14 @@ _OVERRIDE_PRINTTARG_TIP = (
     "Edit the page layout (printtarg settings)\n\n"
     "This preset is already arranged on the page for you, so the printtarg "
     "settings above are locked. Tick this box if you'd like to re-arrange the "
-    "same patches differently — for example a different paper size, margin or "
+    "same patches differently, for example a different paper size, margin or "
     "patch size.\n\n"
     "Good news: changing only these layout settings keeps the preset's exact "
     "colour patches. ChromIQ simply re-lays that same set of colours onto the "
     "page using your new settings.\n\n"
-    "(To change the colours themselves, use the \"Edit patch recipe\" box on the "
-    "targen panel instead — but note that produces a different, non-matching set "
-    "of patches.)"
+    "(To change the colours themselves, use the \"Edit patch recipe\" box on "
+    "the targen panel instead, but note that produces a different, non-matching "
+    "set of patches.)"
 )
 # Pop-up shown the moment the user ticks an override box.
 _OVERRIDE_TARGEN_POPUP_TITLE = "Editing the patch recipe"
@@ -5006,9 +5006,10 @@ _OVERRIDE_TARGEN_POPUP_BODY = (
     "You've unlocked the patch-recipe (targen) settings for this preset.\n\n"
     "What this means:\n"
     "The preset includes a carefully prepared set of colour patches. As long as "
-    "you don't touch the targen settings, ChromIQ keeps using that exact set.\n\n"
+    "you don't touch the targen settings, ChromIQ keeps using that exact set.\n"
+    "\n"
     "The moment you change a targen value, ChromIQ can no longer reuse the "
-    "preset's patches — when you click \"Generate Chart\" it will create a "
+    "preset's patches: when you click \"Generate Chart\" it will create a "
     "completely new set of colours from scratch. The new chart is perfectly "
     "valid, but it will be DIFFERENT from the preset, and the preset's careful "
     "tuning no longer applies.\n\n"
@@ -5018,13 +5019,13 @@ _OVERRIDE_TARGEN_POPUP_BODY = (
 _OVERRIDE_PRINTTARG_POPUP_TITLE = "Editing the page layout"
 _OVERRIDE_PRINTTARG_POPUP_BODY = (
     "You've unlocked the page-layout (printtarg) settings.\n\n"
-    "Changing these re-arranges the SAME colour patches on the page — a "
+    "Changing these re-arranges the SAME colour patches on the page: a "
     "different paper size, margins, patch size and so on. The colours "
     "themselves stay exactly as the preset intended, so this is safe to do.\n\n"
     "When you click \"Generate Chart\", ChromIQ re-lays the preset's patch set "
     "onto the page using your new layout settings.\n\n"
-    "(If you also unlock and change the patch-recipe settings, that's different "
-    "— it produces a new set of colours that won't match the preset.)"
+    "(If you also unlock and change the patch-recipe settings, that's "
+    "different: it produces a new set of colours that won't match the preset.)"
 )
 
 
@@ -5572,6 +5573,20 @@ def _unseen_panel_shape(recipe) -> "str | None":
         if all(_same_stored_value(v, ref[k]) for k, v in held.items()):
             return f"{first} to {last}"
     return None
+
+
+def _filling_the_controls(paint):
+    """*paint* fills controls from a chart: no change it makes is a person's
+    answer (`TabChart._on_seed_box_toggled`)."""
+    @functools.wraps(paint)
+    def wrapped(self, *a, **k):
+        was = getattr(self, "_painting_a_chart", False)
+        self._painting_a_chart = True
+        try:
+            return paint(self, *a, **k)
+        finally:
+            self._painting_a_chart = was
+    return wrapped
 
 
 def _is_unseen_panel_recipe(recipe) -> bool:
@@ -6478,37 +6493,36 @@ _NO_STORE_GIVEN = object()
 _GAMUT_MODULE_HELP_TITLE = "Building a chart from this profile's gamut"
 _GAMUT_MODULE_HELP_BODY = (
     "This module builds a verification chart out of colours chosen by the "
-    "profile you have already made, instead of colours chosen by a patch "
-    "generator.\n\n"
-    "**Why that is worth doing:** an ordinary verification chart reprints the "
-    "very same colours your profiling chart used, so it answers “has "
-    "anything changed since I made this profile?”. That is a genuinely "
-    "useful question, but not the same as “how accurate is it?”. This module "
-    "answers the second one. It asks the profile which colours it claims it "
-    "can print, prints exactly those, measures them, and shows you how far "
-    "the print landed from what the profile promised.\n\n"
+    "profile you have already made, instead of colours that are simply spread "
+    "over the whole range.\n\n"
+    "**Why that is worth doing:** an ordinary verification chart made with the "
+    "same settings as your profiling chart prints the very same colours again, so it answers “has anything "
+    "changed since I made this profile?”. That is a genuinely useful question, "
+    "but not the same as “how accurate is it?”. This module answers the second "
+    "one. It asks the profile which colours your printer can print. You print "
+    "exactly those and measure them, and ChromIQ shows you how far the print landed from "
+    "what the profile promised.\n\n"
     "**The colours come from ChromIQ's reference set:** one fixed, published "
-    "list, spread evenly across light and dark, muted and saturated, with "
-    "extra attention on the greys where your eye is fussiest. For your "
-    "chart, ChromIQ keeps only the colours this profile can actually reach, "
-    "so no patch is wasted on a colour that was never possible on this "
-    "paper. Two profiles get two different charts, because their gamuts "
-    "differ, and repeated checks of the same profile always get the same "
-    "colours, so this month's figures compare patch by patch with last "
-    "month's.\n\n"
-    "**What stays the same:** everything below the colours. The sheet is laid "
-    "out by printtarg or by the ChromIQ layout engine exactly as in the "
-    "MANUAL module, with every option either of them gives you.\n\n"
+    "list, spread evenly across light and dark, muted and saturated, with extra "
+    "attention on the greys where your eye is fussiest. For your chart, ChromIQ "
+    "keeps only the colours your printer can really print according to this profile, so no patch is "
+    "wasted on a colour that was never possible on this paper. Two profiles get "
+    "two different charts, because their gamuts differ, and repeated checks of "
+    "the same profile always get the same colours, so this month's figures "
+    "compare patch by patch with last month's.\n\n"
+    "**What stays the same:** everything except the colours. The sheet is laid "
+    "out by printtarg or by the ChromIQ layout engine exactly as in the MANUAL "
+    "module, with every option either of them gives you.\n\n"
     "**One thing to know before printing:** this chart already has your profile "
-    "applied. The Print Chart tab notices that by itself and selects "
-    "“Raw”, so you do not need to set anything.\n\n"
+    "applied. The Print Chart tab notices that by itself and selects “{raw}”, "
+    "so you do not need to set anything.\n\n"
     "**How this compares with the other checks:** this module is the everyday "
-    "accuracy check: it grades the profile against its own promise, colour "
-    "by colour. Printing an ordinary verification chart through the profile "
+    "accuracy check: it grades the profile against its own promise, colour by "
+    "colour. Printing an ordinary verification chart through the profile "
     "instead gives the strict as-measured reading professionals use, and "
     "printing one from your own application with the profile applied checks "
-    "your whole printing chain. The Dictionary entry “Which verification "
-    "should I use?” compares all three."
+    "your whole printing chain. The Dictionary entry “Which verification should "
+    "I use?” compares all three."
 )
 
 #: The eight cube corners — paper white, black and the six ink corners — that the
@@ -6633,49 +6647,48 @@ def _gamut_size_help_body() -> str:
 
 _GAMUT_MARGIN_HELP_TITLE = "How close to the edge of the printable range to go"
 _GAMUT_MARGIN_HELP_BODY = (
-    "Your profile describes a range of printable colours, and that range "
-    "has an edge. Right at the edge, even a good profile struggles: the "
-    "maths gets less reliable, the printer lays down the most ink, and two "
-    "prints of the same patch differ the most. A colour can be technically "
-    "printable yet unreliable to hit.\n\n"
-    "**Stay safely inside (recommended).** Keeps targets "
-    "away from the very edge of what your printer and paper can do. Best "
-    "for judging profile quality: differences you measure are the "
-    "profile's doing, not the edge's.\n\n"
+    "Your profile describes a range of printable colours, and that range has an "
+    "edge. Right at the edge, even a good profile struggles: the maths gets "
+    "less reliable, the printer lays down the most ink, and two prints of the "
+    "same patch differ the most. A colour can be technically printable yet "
+    "unreliable to hit.\n\n"
+    "**Stay safely inside (recommended).** Keeps targets away from the very "
+    "edge of what your printer and paper can do. Best for judging profile "
+    "quality: differences you measure are the profile's doing, not the "
+    "edge's.\n\n"
     "**Use the full printable range.** Includes colours right up to the edge. "
-    "Useful when you want to know how the profile behaves at its limits — "
-    "expect higher errors there, and expect them to vary more between "
-    "prints.\n\n"
-    "Whichever you choose is written into the chart's stored reference and "
-    "onto the report, so two sets of figures are never compared without "
-    "knowing which rule made them.\n\n"
-    "The eight cube corners ignore this setting on purpose: they measure "
-    "how far your ink and paper reach, so pulling them inward would defeat "
-    "them. They are reported in their own section, never mixed into the "
-    "accuracy figures.\n\n"
+    "Useful when you want to know how the profile behaves at its limits: expect "
+    "higher errors there, and expect them to vary more between prints.\n\n"
+    "Whichever you choose is written into the chart's stored reference and onto "
+    "the report, so two sets of figures are never compared without knowing "
+    "which rule made them.\n\n"
+    "The eight cube corners ignore this setting on purpose: they measure how "
+    "far your ink and paper reach, so pulling them inward would defeat them. "
+    "They are reported in their own section, never mixed into the accuracy "
+    "figures.\n\n"
     "**Default:** stay safely inside."
 )
 
 _GAMUT_INTENT_HELP_TITLE = "Which rendering intent builds this chart"
 _GAMUT_INTENT_HELP_BODY = (
-    "When this chart is made, ChromIQ asks your profile for the ink "
-    "amounts that produce each reference colour, and the rendering intent "
-    "is the rule for that question — chosen here, once, and used both for "
-    "building the chart and for reading its measurement, so the two can "
-    "never disagree.\n\n"
+    "When this chart is made, ChromIQ asks your profile which colour values the "
+    "printer needs for each reference colour. The rendering intent is the rule "
+    "for that question. You choose it here, once, and it is used both for "
+    "building the chart and for reading its measurement, so the two can never "
+    "disagree.\n\n"
     "**Absolute colorimetric (recommended).** The paper's own shade counts as "
-    "part of every colour. A warm or blueish paper shows up in the "
-    "figures, exactly as it does in the commercial verification practice "
-    "this module replaces — so choose this when you want numbers you can "
-    "set beside figures produced that way.\n\n"
+    "part of every colour. A warm or blueish paper shows up in the figures, "
+    "exactly as it does in the commercial verification practice this module "
+    "replaces, so choose this when you want numbers you can set beside figures "
+    "produced that way.\n\n"
     "**Media-relative (relative colorimetric).** The paper's white is treated "
-    "as white, and every colour is judged relative to it. This isolates "
-    "the profile's accuracy from the paper's tint, so it best answers “is "
-    "my profile accurate?” on its own terms. The numbers come out lower on "
-    "warm or brightened papers — not because anything is better, but "
-    "because the paper is no longer counted against the profile.\n\n"
-    "Your choice is stored in the chart's reference file and printed on "
-    "the report.\n\n"
+    "as white, and every colour is judged relative to it. This isolates the "
+    "profile's accuracy from the paper's tint, so it best answers “is my "
+    "profile accurate?” on its own terms. The numbers come out lower on warm or "
+    "brightened papers, not because anything is better, but because the paper "
+    "is no longer counted against the profile.\n\n"
+    "Your choice is stored in the chart's reference file and printed on the "
+    "report.\n\n"
     "**Default:** absolute colorimetric."
 )
 
@@ -7053,7 +7066,7 @@ class TabChart(QWidget):
         self._load_ti1_btn.setToolTip(
             tr("Load patch set.\n"
                "Open an existing chart layout (its patch set) and lay it\n"
-               "out — targen is skipped. Accepts an Argyll .ti1, or an\n"
+               "out; targen is skipped. Accepts an Argyll .ti1, or an\n"
                "i1Profiler RGB set (.pxf or CGATS .txt), which are\n"
                "converted to .ti1 automatically."))
         self._load_ti1_btn.clicked.connect(self._on_load_ti1)
@@ -7086,60 +7099,60 @@ class TabChart(QWidget):
             "#ff4573", left,
             tooltip_title=tr("Step 1 — Make a test chart"),
             tooltip_body=tr(
-                "Here you make the chart: the sheet of colour patches that "
-                "you print and then measure. From it, ChromIQ learns how your "
+                "Here you make the chart: the sheet of colour patches that you "
+                "print and then measure. From it, ChromIQ learns how your "
                 "printer shows colour.\n\n"
                 "**In short:**\n"
                 "1. Type a name for your project at the top.\n"
                 "2. Choose your instrument and your paper.\n"
                 "3. Click “Generate Chart”. Then print the chart on tab 2.\n\n"
-                "**If unsure, use GUIDED.** It needs only your instrument, "
-                "your paper and how thorough you want to be, and it chooses "
+                "**If unsure, use GUIDED.** It needs only your instrument, your "
+                "paper and how thorough you want to be, and it chooses "
                 "everything else.\n\n"
                 "**The three ways to make a chart:**\n"
                 "• **Ready-made charts:** the presets button to the right of "
                 "the heading “Create test chart” (its icon looks like a small "
-                "list). Pick a chart for your instrument, and there is "
-                "nothing to set. The same charts are at the bottom of "
-                "“Presets” in MANUAL.\n"
+                "list). Pick a chart for your instrument, and there is nothing "
+                "to set. The same charts are at the bottom of “Presets” in "
+                "MANUAL.\n"
                 "• **GUIDED:** a few questions. The best start if you are new "
                 "to this.\n"
                 "• **MANUAL:** shows every setting. Use it when you know what "
                 "you want to change.\n\n"
-                "**Paper and patches:** your profile will be right only for "
-                "the printer and the paper you print this chart on. More "
-                "patches make it more accurate, but also take more ink, paper "
-                "and time.\n\n"
+                "**Paper and patches:** your profile will be right only for the "
+                "printer and the paper you print this chart on. More patches "
+                "make it more accurate, but also take more ink, paper and "
+                "time.\n\n"
                 "**How the patches are arranged** (in MANUAL, “Create "
                 "layout”):\n"
                 "• **Prioritise chart area, then fit patches to it:** you "
-                "choose the margins, and ChromIQ makes the patches as large "
-                "as fits. ChromIQ starts with this one for an i1Pro or a "
+                "choose the margins, and ChromIQ makes the patches as large as "
+                "fits. ChromIQ starts with this one for an i1Pro or a "
                 "ColorMunki.\n"
-                "• **Prioritise patch size, then fit to page:** you choose "
-                "how large a patch is, and ChromIQ puts as many on the page "
-                "as fit. ChromIQ starts with this one for a CR30, a "
-                "SpectroScan and the other instruments.\n\n"
+                "• **Prioritise patch size, then fit to page:** you choose how "
+                "large a patch is, and ChromIQ puts as many on the page as fit. "
+                "ChromIQ starts with this one for a CR30, a SpectroScan and the "
+                "other instruments.\n\n"
                 "**If unsure,** keep the one that is chosen.\n\n"
                 "“Measured from Preview” shows the margins your chart really "
                 "has.\n\n"
-                "**A good project name** says the printer, the paper and the "
-                "quality, for example "
-                "Canon_Pro1000_PhotoRagBaryta_i1Pro3_High. It becomes the "
-                "name of the project folder, of its files and of the profile. "
-                "If you change it, ChromIQ offers to rename the folder and "
-                "the files. Once the profile has been built, you copy the "
-                "project to a new name instead. Your work is saved by itself; "
-                "there is no Save button to remember.\n\n"
+                "**A good project name** says the printer, the paper and, if "
+                "you use more than one, the ink set, for example “Canon PRO-300 "
+                "Hahnemuehle Photo Rag 308”. It becomes the name of the project "
+                "folder, of its files and of the profile. If you change it, "
+                "ChromIQ offers to rename the folder and the files. Once the "
+                "profile has been built, you copy the project to a new name "
+                "instead. Your work is saved by itself; there is no Save button "
+                "to remember.\n\n"
                 "**To open a project again,** click “Open Project” at the top "
                 "left of the window, the first of the three small buttons "
-                "beside the ChromIQ logo. Choose the file project.json in "
-                "your project's folder.\n\n"
-                "**To check a finished profile,** set “Run type” at the top "
-                "of the window to “Verification”. FROM PROFILE GAMUT then "
-                "appears next to GUIDED and MANUAL. It makes a chart only of "
-                "colours that your profile says it can print on this paper. "
-                "Its own ⓘ tells you more.\n\n"
+                "beside the ChromIQ logo. Choose the file project.json in your "
+                "project's folder.\n\n"
+                "**To check a finished profile,** set “Run type” at the top of "
+                "the window to “Verification”. FROM PROFILE GAMUT then appears "
+                "next to GUIDED and MANUAL. It makes a chart only of colours "
+                "that your profile says it can print on this paper. Its own ⓘ "
+                "tells you more.\n\n"
                 "**What you get:** a TIFF image, the chart you print, and a "
                 ".ti2 file, which ChromIQ needs to read the printed chart."
             ),
@@ -8158,12 +8171,12 @@ class TabChart(QWidget):
             tr("Leaves out the empty border that ArgyllCMS keeps free on the "
                "left side of the sheet for the i1Pro family. That border is "
                "meant for a chart holder whose clamp grips the paper there.\n\n"
-               "**If unsure:** leave this on. You then gain about 16 to 20 "
-               "mm of width, depending on the margin, and more patches fit "
-               "on the page.\n\n"
-               "**Switch it off** if you lay the chart into a holder or on a "
-               "ruler board with a clip. Otherwise the clip can cover the "
-               "first patches, and you have to print the chart again."),
+               "**If unsure:** leave this off. The border then stays free, and "
+               "the chart also fits a holder or a ruler board with a clip.\n\n"
+               "**Switch it on** if you never use such a clip. You then gain "
+               "about 16 to 20 mm of width, depending on the margin, and more "
+               "patches fit on the page. With a clip, the first patches could "
+               "be covered, and you would have to print the chart again."),
             inner, min_width=480)
         self._nsl_check = QCheckBox(tr("Don't limit strip length (-P)"), inner)
         self._nsl_check.toggled.connect(self._update_patch_count)
@@ -8222,7 +8235,8 @@ class TabChart(QWidget):
         precond_row = QHBoxLayout(precond_grp)
         precond_row.setSpacing(6)
 
-        self._guided_precond_check = QCheckBox(tr("Refinement profile"), inner)
+        self._guided_precond_check = QCheckBox(
+            tr("Pre-conditioning profile (refinement)"), inner)
         self._guided_precond_check.toggled.connect(self._on_guided_precond_toggled)
         precond_row.addWidget(self._guided_precond_check)
 
@@ -8250,7 +8264,7 @@ class TabChart(QWidget):
             self._use_guided_precond)
 
         precond_row.addWidget(TooltipButton(
-            tr("Refinement Profile (Pre-conditioning)"),
+            tr("Pre-conditioning profile (refinement)"),
             # What ArgyllCMS targen -c really does (#182, Knut 5963903650 Q6,
             # the same correction as M-CR-PRECONDITIONING): it spreads the
             # patches evenly by how colours look, using the profile as a
@@ -8368,39 +8382,22 @@ class TabChart(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
-        # Calibration target option (hidden until calibration mode is enabled)
-        self._cal_target_grp = QGroupBox(tr("Calibration Chart"), w)
-        cal_tgt_layout = QVBoxLayout(self._cal_target_grp)
-        cal_tgt_row = QHBoxLayout()
-        self._cal_target_check = QCheckBox(tr("Create chart for calibration"), w)
-        cal_tgt_row.addWidget(self._cal_target_check)
-        cal_tgt_row.addStretch()
-        cal_tgt_row.addWidget(TooltipButton(
-            tr("Create Chart for Calibration"),
-            tr("Use this before running printcal to create a printer linearisation curve.\n\n"
-            "**When enabled:**\n"
-            "  • Output files are prefixed with 'cal_' (e.g. cal_MyChart.ti1)\n"
-            "  • Patch count is set to 0 (auto), white and black patches set to 0\n"
-            "  • Single channel steps set to 20, randomisation disabled\n"
-            "  • Good distribution (-G) is disabled\n\n"
-            "Generate the chart, print it, and measure it. The resulting cal_*.ti3\n"
-            "file is automatically routed to the Create Calibration File module\n"
-            "in the Calibration & Profiling tab.\n\n"
-            "Existing cal_* files in your working folder are preserved when this\n"
-            "option is OFF, so your .cal file survives the next chart generation."),
-            w,
-            min_width=560,
-        ))
-        cal_tgt_layout.addLayout(cal_tgt_row)
-
+        # The line "Calibration file found: …" (`_check_for_cal_file`). It stood
+        # in the group "Create chart for calibration", which #137 retired for
+        # the bar's Run type and which has been hidden in every mode since;
+        # 4.3.132 removed that group. The line itself stays hidden as before:
+        # its holder is never shown.
+        self._cal_status_holder = QWidget(w)
+        cal_status_layout = QVBoxLayout(self._cal_status_holder)
+        cal_status_layout.setContentsMargins(0, 0, 0, 0)
         self._cal_status_lbl = QLabel("", w)
         self._cal_status_lbl.setWordWrap(True)
         set_ink(self._cal_status_lbl, "#56d6a5", " font-size: 11px;")
         self._cal_status_lbl.setVisible(False)
-        cal_tgt_layout.addWidget(self._cal_status_lbl)
+        cal_status_layout.addWidget(self._cal_status_lbl)
 
-        self._cal_target_grp.setVisible(False)
-        layout.addWidget(self._cal_target_grp)
+        self._cal_status_holder.setVisible(False)
+        layout.addWidget(self._cal_status_holder)
 
         # Output (target name)
         # COLLAPSIBLE, OPEN BY DEFAULT (Knut, #182 5845588201, B8-1311):
@@ -8763,8 +8760,8 @@ class TabChart(QWidget):
         self._preset_reveal_btn.setIconSize(QSize(14, 14))
         self._preset_reveal_btn.setToolTip(
             tr("Open this tab's presets folder in {manager}.\n"
-            "Each preset is a plain .json file — copy one to a colleague\n"
-            "and they can drop it into their own folder to share.").format(manager=file_manager_name())
+               "Each preset is a plain .json file: copy one to a colleague\n"
+               "and they can drop it into their own folder to share.").format(manager=file_manager_name())
         )
         self._preset_reveal_btn.clicked.connect(
             lambda: reveal_in_file_manager(tab_dir("create_chart"))
@@ -9368,9 +9365,6 @@ class TabChart(QWidget):
         self._preset_add_btn.clicked.connect(self._on_preset_save)
         self._preset_del_btn.clicked.connect(self._on_preset_delete)
         self._manual_target_name_edit.textChanged.connect(self._check_for_cal_file)
-        self._cal_target_check.toggled.connect(self._on_cal_target_toggled)
-        # Cal-target prefix changes the displayed name — refresh the preview too.
-        self._cal_target_check.toggled.connect(self._refresh_manual_command_preview)
 
         # ChromIQ layout panel (engine on): the full per-chart layout mirror,
         # replacing the printtarg controls. Hidden when the engine is off.
@@ -9467,6 +9461,8 @@ class TabChart(QWidget):
         _ready = getattr(self._manual_layout_panel, "barbieri_size", None)
         if _ready is not None:
             _ready.activated.connect(self._sync_manual_selection_from_panel)
+        self._manual_layout_panel.fixed_seed_cb.toggled.connect(
+            self._on_seed_box_toggled)
         self._manual_layout_panel.changed.connect(self._refresh_manual_command_preview)
         # "Stamp settings down the right edge" is greyed, with its reason,
         # while the i1iO is chosen (the i1iO redesign, step 5)
@@ -10273,7 +10269,7 @@ class TabChart(QWidget):
                 )
             else:
                 info = (
-                    tr("Manual mode — your current configuration ({notes}):").format(
+                    tr("Manual mode: your current configuration ({notes}):").format(
                         notes=" · ".join(notes))
                     + f"\ntargen {' '.join(targen_args)}"
                     + f"\n{_layout_cmd()}"
@@ -11257,15 +11253,12 @@ class TabChart(QWidget):
     def set_calibration_mode(self, enabled: bool) -> None:
         """Show/hide calibration-specific UI and lock to manual mode when enabled.
 
-        The "Create chart for calibration" checkbox is retired (#137): the bar's
-        Run type says whether a chart is a calibration chart, and two controls
-        for one state is the confusion this removes. Its group stays hidden in
-        both modes.
+        There is no checkbox "Create chart for calibration" any more (#137): the
+        bar's Run type says whether a chart is a calibration chart, and two
+        controls for one state is the confusion that removed.
         """
         self._cal_options_on = bool(enabled)
         self._mode_row_widget.setVisible(not enabled)
-        self._cal_target_grp.setVisible(False)
-        self._cal_target_check.setChecked(False)
         if enabled:
             self._switch_mode("manual")
             self._check_for_cal_file(self._manual_target_name_edit.text())
@@ -11454,16 +11447,10 @@ class TabChart(QWidget):
         """Return the file stem as it will appear in the targen/printtarg
         command preview.
 
-        Under the per-run folder layout the file stem is fixed: ``calibration``
-        when the Calibration Target checkbox is active (manual mode only),
-        otherwise ``chart``. The user's project name is the *folder* name, not
-        the file stem, so it no longer appears on the command line.
+        Under the per-run folder layout the file stem is fixed: ``chart``. The
+        user's project name is the *folder* name, not the file stem, so it no
+        longer appears on the command line.
         """
-        if mode == "manual" and getattr(self, "_cal_target_check", None) is not None:
-            grp = getattr(self, "_cal_target_grp", None)
-            if (self._cal_target_check.isChecked()
-                    and grp is not None and grp.isVisible()):
-                return "calibration"
         return "chart"
 
     #: What a calibration chart is: a plain ramp of one channel at a time.
@@ -11604,10 +11591,6 @@ class TabChart(QWidget):
         # Last row first, then the first — so the whole block lands in view.
         _reveal("-s", 140)
         _reveal("-f", 40)
-
-    def _on_cal_target_toggled(self, checked: bool) -> None:
-        """Kept for the retired checkbox's call sites; the run type drives it."""
-        self._apply_calibration_knobs(bool(checked))
 
     def _make_lineedit(self, text: str, parent: QWidget) -> Any:
         # Target-name fields support a locked, auto-updated descriptive prefix
@@ -11902,7 +11885,7 @@ class TabChart(QWidget):
         btn.setToolTip(
             tr("Load profile.\n"
                "Reopen a printer profile you started earlier to carry on\n"
-               "with it — its chart, measurements and any profile are\n"
+               "with it: its chart, measurements and any profile are\n"
                "all where you left them. Pick the project's “project.json”\n"
                "file under your ChromIQ folder."))
         btn.clicked.connect(self._load_existing_profile)
@@ -12377,6 +12360,7 @@ class TabChart(QWidget):
         # And bring the option panels back to the settings this chart was
         # actually made with, so screen and chart tell one story.
         restored_full = self._restore_chart_settings(ti2)
+        self._panel_was_given_the_chart = True
         # THE RUN'S OWN CHART SETTINGS NOW STAND, NOT A PRESET'S (review of
         # 4.3.14): the dropdown may still show the preset picked on another
         # run, and `_on_preset_activated` ignores a re-pick of the entry it
@@ -13032,7 +13016,7 @@ class TabChart(QWidget):
                                         unchecked=made is None)
         if was_applied:
             # binding is not an edit: the panel still describes the chart
-            self._mark_settings_applied()
+            self._mark_settings_applied(guided=False)
 
     def _release_patch_set_wait(self, q: dict) -> None:
         self.unsetCursor()
@@ -13275,7 +13259,7 @@ class TabChart(QWidget):
                     # Switching module is not a chart edit and must not raise
                     # the notice; the branch below carries what the user
                     # changed, and there it must.
-                    self._mark_settings_applied()
+                    self._mark_settings_applied(guided=False)
                 elif not (mode == "manual"
                           and self._manual_has_the_guided_chart()):
                     # (while Manual has the chart on screen from Guided, a
@@ -13296,6 +13280,7 @@ class TabChart(QWidget):
         # each predictor is guarded by active mode, so the just-hidden one stops
         # updating and the newly-shown one takes over.
         self._sync_gamut_pages_enabled()
+        self._refresh_unapplied_warning()
         if mode == "guided":
             self._update_patch_count()
             # Guided takes no pattern from the panel, so a refused Manual
@@ -13347,6 +13332,9 @@ class TabChart(QWidget):
         # patch scale, density, edge spacers, or Manual silently rebuilds a
         # different chart (Knut: clip border reappeared, patches too near the
         # labels). What it would not take leaves Manual as it was, its rows too.
+        from workflow.guided_panel import ROWS_MANUAL_TAKES
+        from workflow.per_target_settings import snapshot
+        rows_before = snapshot(self)
         if not self._apply_guided_engine_recipe(recipe):
             return False
         # Instrument + paper first: changing the instrument can cascade (reset
@@ -13389,6 +13377,11 @@ class TabChart(QWidget):
             panel.pages.setValue(int(self._manual_pages_spin.value()))
         self._refresh_manual_command_preview()
         self._guided_chart_taken = True
+        rows_now = snapshot(self)
+        self._rows_manual_took = {
+            k: rows_now[k] for k in ROWS_MANUAL_TAKES
+            if k in rows_now and rows_now[k] != rows_before.get(k)}
+        self._seed_left_open = True     # Guided pinned none, nobody cleared it
         self._log.appendPlainText(tr(
             "Manual now shows the settings the chart on screen was made "
             "with. What you have chosen in Guided since then stays there. "
@@ -13837,6 +13830,212 @@ class TabChart(QWidget):
                 and own.get("_guided_chart_stamp")
                 == own.get("_shown_chart_stamp"))
 
+    def _manual_waits_for_guideds_chart(self) -> bool:
+        """Whether the chart on screen is the one Guided made for the target
+        whose settings are on screen, and Manual has not been opened since, nor
+        anything in its panel changed (FROM PROFILE GAMUT shows the same
+        panel): it holds something else, which nobody chose for this target."""
+        own = vars(self)
+        if not (own.get("_guided_transfer_pending")
+                and not own.get("_panel_was_given_the_chart")
+                and self._shows_a_guided_chart()
+                and self._mode_name() in ("guided", "gamut")
+                and own.get("_panel_at_the_build") is not None
+                and self._panel_now() == own.get("_panel_at_the_build")):
+            return False
+        # (a change of run names the new target's store first, while the chart
+        # of the one just left is still on screen)
+        where = getattr(own.get("_settings_store"), "dir", None)
+        return (where is not None
+                and Path(self._guided_chart_ti2).parent == Path(where))
+
+    def _panel_now(self) -> "dict | None":
+        """Every value of Manual's layout panel, None when it cannot be read."""
+        try:
+            rec = self._manual_layout_panel.get_recipe()
+            return None if rec is None else rec.to_dict()
+        except Exception:      # noqa: BLE001
+            return None
+
+    @contextmanager
+    def _the_panel_moves_by_itself(self):
+        """Around a step that moves Manual's layout panel without a person
+        having opened it ("Save as Defaults" in Guided, a changed row of
+        Preferences > Instrument Limits). A panel that stood untouched since
+        Guided's build is still nobody's afterwards, and a quiet warning stays
+        quiet. One that was changed before stays a person's, and so does all
+        that a change waiting in Guided's own controls brings into it."""
+        own = vars(self)
+        built = own.get("_panel_at_the_build")
+        moved = self._guided_values_moved()
+        untouched = (built is not None and not moved
+                     and self._panel_now() == built)
+        quiet = (untouched and own.get("_applied_sig") is not None
+                 and self._manual_waits_for_guideds_chart()
+                 and self._chart_settings_fingerprint() == self._applied_sig)
+        yield
+        if untouched:
+            self._panel_at_the_build = self._panel_now()
+        if quiet:
+            self._mark_settings_applied(guided=False)
+
+    def _on_seed_box_toggled(self, *_a) -> None:
+        """A person ticked or cleared "Use a fixed seed": from now on the box
+        is their answer. Filling the panel is not one."""
+        if not (getattr(self, "_loading_target_settings", False)
+                or getattr(self, "_inside_target_change", False)
+                or getattr(self, "_painting_a_chart", False)):
+            self._seed_left_open = False
+            self._refresh_unapplied_warning()
+
+    @staticmethod
+    def _layout_record(ti2) -> dict:
+        """The layout block a chart recorded beside itself, {} without one."""
+        try:
+            doc = json.loads(read_text(
+                Path(ti2).with_suffix(".channels.json")))
+            layout = doc.get("layout")
+            return layout if isinstance(layout, dict) else {}
+        except (OSError, ValueError, AttributeError, TypeError):
+            return {}
+
+    def _shown_guided_chart(self) -> "tuple[bool, int | None]":
+        """Whether Guided made the chart on screen, and its shuffle."""
+        ti2 = vars(self).get("_shown_chart_ti2")
+        if ti2 is None:
+            return False, None
+        key = (str(ti2), vars(self).get("_shown_chart_stamp"))
+        held = vars(self).get("_guided_seed_of")
+        if held is None or held[0] != key:
+            from workflow.guided_panel import made_in_guided
+            layout = self._layout_record(ti2)
+            made = made_in_guided(layout)
+            seed = layout.get("seed") if made else None
+            held = (key, (made, seed if isinstance(seed, int) else None))
+            self._guided_seed_of = held
+        return held[1]
+
+    def _guided_values_moved(self) -> bool:
+        """Whether Guided is open on a chart it made and one of its own
+        controls (pages, paper, refinement profile, ...) was changed since.
+        None of them is part of `_chart_settings_fingerprint`."""
+        was = vars(self).get("_applied_guided")
+        return (was is not None and self._mode_name() == "guided"
+                and self._shown_guided_chart()[0]
+                and self._shared_get("guided") != was)
+
+    def _with_the_guided_charts_layout(self, ui_state: dict, store) -> dict:
+        """*ui_state* of a target whose chart Guided made, with the chart's
+        layout where the stored one is only what Manual's panel happened to
+        hold. Only for a target saved by 4.3.131 or older: since then the
+        record says whose the panel is, and nothing is guessed. In doubt the
+        stored values stay (`guided_panel.never_chosen`)."""
+        from workflow import guided_panel as G
+        stored = ui_state.get("engine_recipe")
+        if (G.mark_of(ui_state) is not None or not isinstance(stored, dict)
+                or _is_unseen_panel_recipe(stored)
+                or ui_state.get("mode") != "guided"):
+            return ui_state
+        try:
+            chart = self._resolve_target_chart()
+            if (chart is None
+                    or Path(chart[0]).parent != Path(store.dir)):
+                return ui_state
+            layout = self._layout_record(chart[0])
+            made = G.recipe_of_the_chart(layout, chart[0])
+            if made is None or _saved_beta_instrument_is_off(made.instrument):
+                return ui_state
+            guided = (ui_state.get("guided") or {}).get("instrument")
+            if guided != made.instrument:
+                return ui_state         # another instrument chosen since
+            # both modes show one instrument, so a panel on another one was
+            # almost never set by hand; one on the same may have been
+            if stored.get("instrument") == made.instrument:
+                return ui_state
+            others = []
+            project = self._file_mgr.project()
+            root = Path(project.root)
+            for side in sorted((*root.glob("runs/*/*.channels.json"),
+                                *root.glob("runs/*/verifications/"
+                                           "*.channels.json"),
+                                *root.glob("cal/*.channels.json"))):
+                if side.parent == Path(store.dir):
+                    continue
+                other_ti2 = side.with_name(
+                    side.name.replace(".channels.json", ".ti2"))
+                other = self._layout_record(other_ti2)
+                if isinstance(other.get("recipe"), dict):
+                    of = G.recipe_of_the_chart(other, other_ti2)
+                    others.append(of.to_dict() if of is not None
+                                  else other["recipe"])
+            if not G.never_chosen(stored, made.to_dict(),
+                                  self._panel_openings(stored), others):
+                return ui_state
+            log.info("%s: the stored Manual layout (%s) was never chosen; "
+                     "the layout of its Guided chart (%s) stands",
+                     Path(store.dir).name, stored.get("instrument"),
+                     made.instrument)
+            return {**ui_state, "engine_recipe": made.to_dict()}
+        except Exception:      # noqa: BLE001 - the stored values stand
+            log.warning("could not compare the stored layout with the chart",
+                        exc_info=True)
+            return ui_state
+
+    def _panel_openings(self, stored: dict) -> "list[dict]":
+        """What the layout panel opens on by itself for the instrument and
+        paper of *stored* (`_init_manual_layout_panel`)."""
+        from workflow.layout_engine.presets import LayoutRecipe
+        instr, paper = stored.get("instrument"), stored.get("paper")
+        mode = LayoutRecipe.from_dict(stored).mode()
+        out = [self._layout_store().get(instr, paper, mode).to_dict()]
+        saved = self._stored_defaults_recipe()
+        if saved is not None:
+            rec = LayoutRecipe.from_dict(saved)
+            if not _recipe_is_for(saved, instr, paper):
+                rec = self._retargeted(rec, instr, paper)
+            out.append(rec.to_dict())
+        # moved there from another instrument, the panel keeps that one's clip
+        # border text
+        was = self._layout_store().get("i1", paper, "clip")
+        out += [{**o, "clip_content_mode": was.clip_content_mode} for o in out]
+        return out
+
+    def _keep_rows_manual_took(self, ti2: Path) -> None:
+        """A Guided chart has just been put on screen with the rows its record
+        holds. Manual took the chart's own values into some of them when it was
+        opened (noted then, value and tick, and stored with the target). A row
+        the target still holds exactly so says the same chart and stays, its
+        refinement profile among them. Any other row was changed by hand."""
+        took = vars(self).get("_rows_manual_took") or {}
+        if not took:
+            return
+        try:
+            store = self._target_settings_store()
+            if (store is None or Path(ti2).parent != Path(store.dir)
+                    or not self._guided_made(ti2)):
+                return
+            stored = getattr(store.load_meta(), "create_chart_settings",
+                             None) or {}
+            from workflow.per_target_settings import apply as _apply_rows
+            _apply_rows(self, {k: v for k, v in took.items()
+                               if stored.get(k) == v})
+        except Exception:      # noqa: BLE001 - never block a load
+            log.warning("could not keep the rows Manual took",
+                        exc_info=True)
+
+    def _guided_made(self, ti2) -> bool:
+        from workflow.guided_panel import made_in_guided
+        return made_in_guided(self._layout_record(ti2))
+
+    def _note_whose_the_panel_is(self, ui_state=None) -> None:
+        """What the target's record says about Manual's panel (*ui_state*), or
+        nothing for a target that has no record."""
+        from workflow.guided_panel import mark_of
+        mark = mark_of(ui_state) or {}
+        took = mark.get("took")
+        self._rows_manual_took = dict(took) if isinstance(took, dict) else {}
+        self._seed_left_open = mark.get("seed_left_open") is True
+
     def _manual_has_the_guided_chart(self) -> bool:
         """Whether Manual has taken the chart on screen over from Guided, and
         both modes are still on its instrument."""
@@ -13994,14 +14193,15 @@ class TabChart(QWidget):
             tail = tr("No new run was added. The steps Generate Chart had "
                       "already taken, such as a new project name or a chart "
                       "moved to the “old” folder, stay as they are. To make "
-                      "an ordinary chart instead, untick “Refinement "
-                      "profile” in Guided.")
+                      "an ordinary chart instead, untick “Pre-conditioning "
+                      "profile (refinement)” in GUIDED.")
         else:
             tail = tr("Nothing was changed: no run was added and no files "
                       "were moved. The refinement stays set up, so Generate "
                       "Chart tries again with {run}. To make an ordinary "
-                      "chart instead, untick “Refinement profile” in "
-                      "Guided.").format(run=name)
+                      "chart instead, untick “Pre-conditioning profile "
+                      "(refinement)” in "
+                      "GUIDED.").format(run=name)
         body = (tr("ChromIQ could not start a new run for the refined chart "
                    "from {run}.").format(run=name)
                 + " " + problem + "\n\n" + tail)
@@ -17276,19 +17476,21 @@ class TabChart(QWidget):
     @staticmethod
     def _auto_suffix_tooltip() -> str:
         return tr(
-            "Names this preset after its chart layout, so layout presets sort and read "
-            "clearly together. With this on, ChromIQ leads the name with the layout's "
-            "key details — instrument, paper size, patch count, pages and orientation — "
-            "as a locked prefix, then you add your own detail after. So the name begins "
-            "“i1Pro-A4-484p-1page-Portrait-” and you just add what tells this layout "
-            "apart from your others.\n\n"
-            "Add a detail about the layout itself — for example a variant or revision "
-            "(“v2”), how it was built (“denser”, “no-greys”), or a date. There's no need "
-            "to repeat printer or paper here: those name the finished profile, not the "
-            "chart layout.\n\n"
-            "The prefix updates on its own as you change the settings and can't be "
-            "edited directly — click the field and your cursor lands right after it, "
-            "ready to type. Turn the option off to name the preset entirely yourself."
+            "Names this preset after its chart layout, so layout presets sort "
+            "and read clearly together. With this on, ChromIQ leads the name "
+            "with the layout's key details (instrument, paper size, patch "
+            "count, pages and orientation) as a locked prefix, then you add "
+            "your own detail after. So the name begins "
+            "“i1Pro-A4-484p-1page-Portrait-” and you just add what tells this "
+            "layout apart from your others.\n\n"
+            "Add a detail about the layout itself, for example a variant or "
+            "revision (“v2”), how it was built (“denser”, “no-greys”), or a "
+            "date. There's no need to repeat printer or paper here: those name "
+            "the finished profile, not the chart layout.\n\n"
+            "The prefix updates on its own as you change the settings and can't "
+            "be edited directly: click the field and your cursor lands right "
+            "after it, ready to type. Turn the option off to name the preset "
+            "entirely yourself."
         ) + "\n\n" + tr(
             # Knut, 2026-09-10, asked for the rule to be implemented "and also
             # explain this in the help icon". This is that explanation, kept as
@@ -17310,24 +17512,26 @@ class TabChart(QWidget):
         deliberately says nothing about chart-layout naming (that lives in Save
         Preset and the editor's Save As)."""
         return tr(
-            "The name of this whole profiling project — think of it as the job's "
-            "title. It becomes the project folder on disk, the base name of every "
-            "file ChromIQ makes along the way (chart, measurements, the finished "
-            "ICC profile) and the profile's own embedded description — so what "
-            "you see later in, for example, macOS ColorSync Utility matches the "
-            "folder and files exactly.\n\n"
-            "(The “printer profile” itself is the .icc / .icm file this project "
-            "produces at the end. Naming the project after the printer and paper "
-            "keeps that file easy to recognise.)\n\n"
-            "Choose a name that identifies this printer and paper at a glance. "
-            "A good name describes the printer (name or abbreviation), the paper "
-            "(type/id and substrate such as glossy or matte), the colour space, "
-            "the measurement instrument and the profile quality — e.g. "
-            "Canon_Pro1000_PhotoRagBaryta_RGB_i1Pro3_High. Use underscores or "
-            "dashes instead of spaces.\n\n"
-            "You can rename it later: change the name here and ChromIQ offers to "
-            "rename the folder and files to match — until the profile has been "
-            "built, after which you copy it to a new name instead.")
+            "The name of the whole job. It becomes the name of the project "
+            "folder, of the chart, the measurement and the finished ICC "
+            "profile, and it is the name other programs show in their profile "
+            "lists, unless you type another “Profile description” on the Build "
+            "Profile tab.\n\n"
+            "**A good name** says what you will want to recognise later: the "
+            "printer, the paper and, if you use more than one, the ink set. For "
+            "example “Canon PRO-300 Hahnemuehle Photo Rag 308”.\n\n"
+            "**For another paper, make a new project.** Use a new run to try "
+            "the same paper again with other settings.\n\n"
+            "**Spaces are fine:** they become hyphens in the folder name.\n\n"
+            "**Leave out** the date and the number of patches. ChromIQ records "
+            "both itself. What makes one run different from the next, such as "
+            "the print quality or the measuring instrument, belongs in the run "
+            "description.\n\n"
+            "**You can rename it later:** change the name here, and ChromIQ "
+            "offers to rename the folder and the files to match. Once the "
+            "profile has been built, its name is fixed, because it is written "
+            "inside the profile. You then copy the project to a new name "
+            "instead.")
 
     def _active_name_field(self):
         manual = self._manual_btn is not None and self._manual_btn.isChecked()
@@ -18168,8 +18372,8 @@ class TabChart(QWidget):
         self._toggle_name_prefix(edit, preset_suffix_cb.isChecked(), self._name_prefix())
         if prefilled_from_target:
             name_hint = QLabel(
-                tr("Suggested from this chart's layout — add a detail to tell it "
-                "apart from your other layout presets."),
+                tr("Suggested from this chart's layout: add a detail to tell it "
+                   "apart from your other layout presets."),
                 dlg)
             name_hint.setWordWrap(True)
             name_hint.setObjectName("info")
@@ -19527,6 +19731,7 @@ class TabChart(QWidget):
         self._release_imposed_connections()
 
     @_puts_stored_values_on_screen
+    @_filling_the_controls
     def _restore_chart_settings(self, ti2_path: Path) -> bool:
         """Fill the Create-Chart options with the settings the loaded chart
         was actually made with, so what's on screen matches the chart —
@@ -19768,6 +19973,7 @@ class TabChart(QWidget):
             try:
                 from workflow.per_target_settings import apply as _apply_reg
                 _apply_reg(self, reg)
+                self._keep_rows_manual_took(Path(ti2_path))
             except Exception:  # noqa: BLE001 — never block a load
                 log.warning("could not apply the chart's recorded registry",
                             exc_info=True)
@@ -20114,7 +20320,7 @@ class TabChart(QWidget):
         lay.addWidget(heading)
         body = QLabel(
             tr("So every tab agrees on what you're working with, the Create "
-               "Chart tab now mirrors this loaded chart — “{name}”. Its patch "
+               "Chart tab now mirrors this loaded chart, “{name}”. Its patch "
                "recipe and page layout are shown locked, because the chart "
                "already exists; ChromIQ won't change it.\n\n"
                "Nothing you built before is lost: any chart you'd generated "
@@ -20124,12 +20330,11 @@ class TabChart(QWidget):
                "If you'd like to build a NEW chart starting from these "
                "settings, tick the “Edit patch recipe (override preset)” or "
                "“Edit page layout (override preset)” checkbox in the Create "
-               "Chart tab, make your changes, and click “Generate Chart” — the "
+               "Chart tab, make your changes, and click “Generate Chart”: the "
                "loaded chart stays untouched. For charts made with the ChromIQ "
-               "layout engine, "
-               "the panels really do show the chart's own creation settings "
-               "— patch size, spacers, margins, seed, notes and patch count "
-               "are all restored from the chart itself.").format(name=ti2_path.name),
+               "layout engine, the panels really do show the chart's own "
+               "creation settings: patch size, spacers, margins, seed, notes "
+               "and patch count are all restored from the chart itself.").format(name=ti2_path.name),
             dlg)
         body.setWordWrap(True)
         lay.addWidget(body)
@@ -21533,6 +21738,9 @@ class TabChart(QWidget):
         return " · ".join(bits)
 
     def _update_patch_count(self) -> None:
+        _line = getattr(self, "_refresh_unapplied_warning", None)
+        if _line is not None:           # Guided's controls end here (liftable)
+            _line()
         instr  = self._instr_combo.currentData() or "i1"
         paper  = self._paper_combo.currentData() or "A4"
         dd     = self._dd_check.isChecked()
@@ -22929,9 +23137,7 @@ class TabChart(QWidget):
             # current run folder (stem "chart"). The project folder is always
             # base_name; the file stem no longer carries a cal_ prefix.
             # WHERE THE BUILD GOES: cal/ or the run folder. Driven by the bar's Run
-            # type (#137); the old "Create chart for calibration" checkbox is kept
-            # only as a fallback for a window with no bar attached, so a build can
-            # never silently lose its calibration routing.
+            # type (#137).
             # The same answer `_cal_now` gave above every preset branch, asked
             # again here because the name and rename windows sit in between.
             cal_target_active = self._calibration_selected()
@@ -24309,6 +24515,10 @@ class TabChart(QWidget):
             # Carried from the blocks AS OPENED, never from this meta.json:
             # after a write it holds the user's own earlier value (R4-1).
             users = at_load.carry(wanted, ui_state) if at_load else set()
+            settle = getattr(self, "_with_a_settled_mark", None)  # (liftable)
+            if settle is not None:
+                ui_state = settle(getattr(meta, "create_chart_ui", None),
+                                  ui_state)
             if (getattr(meta, "create_chart_settings", None) == wanted
                     and getattr(meta, "create_chart_ui", None) == ui_state):
                 self._written_cache()[fingerprint] = screen
@@ -24330,6 +24540,27 @@ class TabChart(QWidget):
             log.warning("Could not save the target's Create Chart settings",
                         exc_info=True)
             return False
+
+    def _with_a_settled_mark(self, stored, now: dict) -> dict:
+        """*now*, with the mark of whose Manual's panel is as the record
+        *stored* has it where nothing else says otherwise: looking at a run
+        changes no file.
+
+        A record of an older version is not rewritten for the mark alone,
+        unless the load put the chart's layout in place of the stored one. And
+        a layout stored as the chart's stays the chart's while it is the same."""
+        from workflow.guided_panel import MARK, mark_of
+        if not isinstance(stored, dict) or mark_of(now) is None:
+            return now
+        old = mark_of(stored)
+        if old is None:
+            if (not vars(self).get("_took_the_chart_for_a_leftover")
+                    and stored == {k: v for k, v in now.items() if k != MARK}):
+                return stored
+        elif (old.get("of") == "chart"
+              and stored.get("engine_recipe") == now.get("engine_recipe")):
+            return {**now, MARK: {**now[MARK], "of": "chart"}}
+        return now
 
     def _reset_row_to_saved_default(self, tool: str, pw) -> None:
         """One parameter row back to "the saved defaults, else factory" (§4).
@@ -24695,6 +24926,9 @@ class TabChart(QWidget):
         kept = getattr(self, "_its_chart_is_on_screen", None)   # (liftable)
         if not stored and kept is not None and kept(store):
             return False
+        whose = getattr(self, "_note_whose_the_panel_is", None)  # (liftable)
+        if not stored and whose is not None:
+            whose()
         if not stored:
             # §4 S4–S7: A TARGET WITH NOTHING STORED OPENS ON ITS DEFAULTS —
             # EXCEPT THE ROWS RUN TYPE = CALIBRATION ALREADY OWNS.
@@ -24781,6 +25015,13 @@ class TabChart(QWidget):
                 if isinstance(ui_state, dict):
                     # (the parameter rows beside it, for `_strip_of_target`)
                     self._rows_of_the_target = stored
+                    _theirs = getattr(self, "_with_the_guided_charts_layout",
+                                      None)                     # (liftable)
+                    if _theirs is not None:
+                        self._note_whose_the_panel_is(ui_state)
+                        _held, ui_state = ui_state, _theirs(ui_state, store)
+                        self._took_the_chart_for_a_leftover = (
+                            ui_state is not _held)
                     self._apply_ui_state(
                         _with_auto_patches_derived(ui_state, stored))
             except Exception:      # noqa: BLE001
@@ -25345,6 +25586,21 @@ class TabChart(QWidget):
                           i1io_number_fit=bool(getattr(
                               self._manual_layout_panel,
                               "_i1io_number_fit_before", False)))
+            waits = self._manual_waits_for_guideds_chart()
+            # WHOSE MANUAL'S PANEL IS, for the load: with this key nothing has
+            # to be guessed about the values beside it
+            from workflow.guided_panel import MARK
+            out[MARK] = {"of": "chart" if waits else "person"}
+            if vars(self).get("_seed_left_open"):
+                out[MARK]["seed_left_open"] = True
+            if vars(self).get("_rows_manual_took"):
+                out[MARK]["took"] = dict(self._rows_manual_took)
+            if rec is not None and waits:
+                # the run's layout is its chart's, never a panel nobody chose
+                from workflow.guided_panel import recipe_of_the_chart
+                rec = recipe_of_the_chart(
+                    self._layout_record(self._guided_chart_ti2),
+                    self._guided_chart_ti2) or rec
             if rec is not None:
                 out["engine_recipe"] = rec.to_dict()
         except Exception:      # noqa: BLE001
@@ -25513,6 +25769,10 @@ class TabChart(QWidget):
         if isinstance(rec_d, dict) and built_here:
             log.debug("ui-state: kept the layout this build used "
                       "(the run's stored copy is the older one)")
+        elif isinstance(rec_d, dict) and (
+                self._manual_waits_for_guideds_chart()
+                and self._its_chart_is_on_screen(self._settings_store)):
+            log.debug("ui-state: Manual takes Guided's chart when it is opened")
         elif isinstance(rec_d, dict):
             try:
                 from workflow.layout_engine.presets import LayoutRecipe
@@ -25799,6 +26059,19 @@ class TabChart(QWidget):
                 and self._target_store_key() == where
                 and not self._target_has_stored_settings()
                 and self._target_own_snapshot() == shown)
+
+    def _calibration_holds_a_runs_boxes(self) -> bool:
+        """Whether the main window has loaded the run just selected while the
+        calibration's values are still in place (`_apply_calibration_knobs`)."""
+        if vars(self).get("_pre_cal_snapshot") is None:
+            return False
+        now = self._target_settings_store()
+        held = vars(self).get("_settings_store")
+        ctl = getattr(self, "_target_ctl", None)
+        return (now is not None and held is not None and ctl is not None
+                and not ctl.target.is_calibration()
+                and str(getattr(now, "dir", now))
+                == str(getattr(held, "dir", held)))
 
     def _its_chart_is_on_screen(self, store) -> bool:
         """Whether the panel is on the target *store* already, with its chart
@@ -26126,14 +26399,12 @@ class TabChart(QWidget):
         and profile into ``old/`` (Knut #182 5964478612, his run4 at 02:27:01).
         calibration_run_type §4.2: Run type = Calibration sets ``cal_target``;
         §4.4: ``cal/`` gets a run's protection, and a run gets it from ``cal/``.
-        The old checkbox is the fallback for a window with no bar attached.
+        A window with no bar attached builds a profiling chart.
         """
         ctl = getattr(self, "_target_ctl", None)
-        if ctl is not None:
-            return bool(getattr(ctl.target, "is_calibration", bool)())
-        return bool(hasattr(self, "_cal_target_check")
-                    and self._cal_target_check.isChecked()
-                    and self._cal_target_grp.isVisible())
+        if ctl is None:
+            return False
+        return bool(getattr(ctl.target, "is_calibration", bool)())
 
     def _refuse_in_calibration(self, what: str) -> bool:
         """Say no to a build that can only go into a profiling run.
@@ -26603,9 +26874,9 @@ class TabChart(QWidget):
         _plus8 = QLabel(tr("+ 8"), count_w)
         set_ink(_plus8, "#909090", level="faint")
         _plus8.setToolTip(tr(
-            "The 8 cube corners — paper white, black and the six primary and "
-            "secondary ink corners — are always added on top of the number "
-            "you choose here, so the chart's total is this number + 8."))
+            "The 8 cube corners (paper white, black and the six primary and "
+            "secondary ink corners) are always added on top of the number you "
+            "choose here, so the chart's total is this number + 8."))
         cw.addWidget(_plus8)
         # Auto (Basti, 2026-08-09): fill the number of PAGES chosen in the
         # layout section below — the same idea as Manual's Auto patch count,
@@ -26670,14 +26941,15 @@ class TabChart(QWidget):
         nl.setContentsMargins(2, 0, 9, 0)
         nl.setSpacing(10)
         note = QLabel(tr(
-            "The sheet itself is laid out with the MANUAL module's settings — "
-            "printtarg or the ChromIQ layout engine, with every option you "
-            "set there. This module only chooses the colours."), note_row)
+            "The sheet itself is laid out with the MANUAL module's settings: "
+            "printtarg or the ChromIQ layout engine, with every option you set "
+            "there. This module only chooses the colours."), note_row)
         note.setWordWrap(True)
         note.setStyleSheet("color: #9a9a9a; background: transparent;")
         nl.addWidget(note, 1)
         nl.addWidget(TooltipButton(tr(_GAMUT_MODULE_HELP_TITLE),
-                                   tr(_GAMUT_MODULE_HELP_BODY), note_row))
+                                   tr(_GAMUT_MODULE_HELP_BODY).format(
+                                       raw=tr("Raw — already converted")), note_row))
         self._gamut_layout_note = note_row
         v.addWidget(note_row)
 
@@ -28321,7 +28593,7 @@ class TabChart(QWidget):
             "No chart for this profile run yet.\n\n"
             "Choose your chart options above and click “Generate Chart” to make "
             "it. (If you had a chart here before, its files may have been moved "
-            "or deleted — just create it again.)")
+            "or deleted; just create it again.)")
 
     def _on_target_changed(self) -> None:
         """Switch the tab to another run's chart, and leave the live preview
@@ -28417,7 +28689,11 @@ class TabChart(QWidget):
             # this run's own, "Number of pages: 1" among them, before its
             # chart had been shown, and the next return to the tab put them on
             # screen with the §2.2 warning (4.3.129; §4 S9, §4c D-4).
-            if not self._only_the_defaults_are_on_screen():
+            # …NOR WHILE THE CALIBRATION STILL HOLDS THE AUTO BOXES OFF and the
+            # store is a run's: the run was loaded round them, so writing now
+            # filed "Auto" off into the run just selected (4.3.132).
+            if (not self._only_the_defaults_are_on_screen()
+                    and not self._calibration_holds_a_runs_boxes()):
                 self.save_target_settings(
                     getattr(self, "_settings_store", _NO_STORE_GIVEN),
                     getattr(self, "_settings_key", _NO_STORE_GIVEN))
@@ -28565,10 +28841,15 @@ class TabChart(QWidget):
                 return
             self._shown_chart_ti2 = ti2              # set first so the dedup is robust
             self._shown_chart_stamp = stamp
-            kind = (tr("verification chart") if ctl.target.is_verification()
-                    else tr("profiling chart"))
-            self._log.appendPlainText(
-                tr("Switched to this run's {kind}.").format(kind=kind))
+            if ctl.target.is_calibration():
+                # the calibration belongs to the project, not to a run
+                said = tr("Showing the project's calibration chart.")
+            else:
+                said = tr("Switched to this run's {kind}.").format(
+                    kind=(tr("verification chart")
+                          if ctl.target.is_verification()
+                          else tr("profiling chart")))
+            self._log.appendPlainText(said)
             self._display_run_chart(ti2, tiffs, ti1)
         finally:
             # Note exactly which values the chart moved, so the write can tell
@@ -28720,7 +29001,7 @@ class TabChart(QWidget):
             self._show_loaded_page_count(list(tiffs), Path(ti2))
             self._settle_live_preview()
             if agreed:
-                self._mark_settings_applied()
+                self._mark_settings_applied(guided=False)
         self.chart_finished.emit(list(tiffs), ti2, False)
 
     def _show_restored_chart_after_a_stop(self) -> None:
@@ -28990,6 +29271,7 @@ class TabChart(QWidget):
                                       else None)
             self._guided_chart_stamp = self._chart_stamp(ti2)
             self._guided_chart_taken = False
+            self._panel_was_given_the_chart = False
             self._guided_chart_params = (
                 copy.copy(getattr(self._creator, "_pending_params", None))
                 if self._guided_transfer_pending else None)
@@ -29002,6 +29284,10 @@ class TabChart(QWidget):
             # baselined above, so that even a future signature that did read the
             # spin cannot make this look like a settings change and re-render.
             self._show_built_seed_in_panel(ti2)
+            self._note_whose_the_panel_is()
+            self._panel_at_the_build = (self._panel_now()
+                                        if self._guided_transfer_pending
+                                        else None)
             # #130: default the shared bar to the run we just built into, so a
             # plain re-Generate OVERWRITES it instead of spuriously creating a new
             # run (the bar's empty default reads as "New run").
@@ -30005,6 +30291,23 @@ class TabChart(QWidget):
                 # row keeps for the i1Pro's letters (4.3.131)
                 from core.settings import without_room_for_the_letters
                 thresholds = without_room_for_the_letters(key, thresholds)
+            elif thresholds:
+                # ChromIQ chose a Guided chart's margins itself
+                from workflow.guided_panel import made_in_guided
+                if made_in_guided(self._layout_record(self._margin_ti2)):
+                    from core.settings import minimums_of_a_guided_chart
+                    row = thresholds
+                    thresholds = minimums_of_a_guided_chart(key, row)
+                    tip = tr(
+                        "This is the smallest margin your instrument needs "
+                        "at this edge. ChromIQ chose the margins of this "
+                        "chart itself, because it was made in GUIDED, so "
+                        "the larger default value in Preferences > "
+                        "Instrument Limits is not used here. If you change "
+                        "that value, your own value counts here too.")
+                    thresholds["tips"] = {
+                        e: tip for e in "LRTB"
+                        if thresholds.get(e) != row.get(e)}
 
         if fd9_chart:
             # Fixed native geometry; never substitute i1Pro's ruler/margins.
@@ -34340,7 +34643,8 @@ class TabChart(QWidget):
         if panel is None:
             return
         try:
-            panel.refill_instrument_margins(before)
+            with self._the_panel_moves_by_itself():
+                panel.refill_instrument_margins(before)
         except Exception:      # noqa: BLE001 - a refresh, never a blocker
             log.warning("instrument margins not refilled", exc_info=True)
 
@@ -35085,6 +35389,15 @@ class TabChart(QWidget):
                     parts["recipe"] = {
                         k: v for k, v in rec.to_dict().items()
                         if k not in _NOT_IN_THE_BUILD or k.startswith("seed")}
+                    if (parts["recipe"].get("seed") is None
+                            and vars(self).get("_seed_left_open")):
+                        # Guided draws its own shuffle, and Manual took the
+                        # chart over with the seed open: that and the seed it
+                        # drew say the same chart, until a person moves the box
+                        drawn = self._shown_guided_chart()[1]
+                        if drawn is not None:
+                            parts["recipe"].update(seed=drawn,
+                                                   seed_fixed=True)
             except Exception:      # noqa: BLE001 — a block that cannot be read
                 pass               # is left out rather than blocking the answer
             try:
@@ -35131,7 +35444,7 @@ class TabChart(QWidget):
         # change that sheet. The red "press Generate Chart" sentence above is
         # what says the boxes are ahead of it.
 
-    def _mark_settings_applied(self) -> None:
+    def _mark_settings_applied(self, *, guided: bool = True) -> None:
         """The panel now describes the chart this target holds, so nothing is
         pending.
 
@@ -35147,8 +35460,13 @@ class TabChart(QWidget):
         A preset, a `.ti1`/`.ti2` load and Reset to preset deliberately do NOT
         call this: they fill the panel with something the run's chart does not
         hold, which is exactly the state §2.2 asks to be shown.
+
+        ``guided=False``: Manual's side only; a change waiting in Guided's own
+        controls goes on waiting.
         """
         self._applied_sig = self._chart_settings_fingerprint()
+        if guided or vars(self).get("_applied_guided") is None:
+            self._applied_guided = self._shared_get("guided")
         self._refresh_unapplied_warning()
 
     def _target_holds_a_chart(self) -> bool:
@@ -35176,7 +35494,8 @@ class TabChart(QWidget):
             pending = (base is not None
                        and self._target_holds_a_chart()
                        and not self._chart_build_in_flight()
-                       and self._chart_settings_fingerprint() != base)
+                       and (self._chart_settings_fingerprint() != base
+                            or self._guided_values_moved()))
             # `isHidden`, not `isVisible`: a widget whose window is not on
             # screen yet reports invisible however it was set, so a test (and
             # the first paint) would read the wrong state from it.
@@ -35659,6 +35978,10 @@ class TabChart(QWidget):
             log.exception("could not stamp chart meta.json")
 
     def _on_save_defaults(self) -> None:
+        with self._the_panel_moves_by_itself():
+            self._save_as_defaults()
+
+    def _save_as_defaults(self) -> None:
         # A GUIDED CHANGE MANUAL HAS NOT SEEN YET IS SAVED AS MANUAL WILL SHOW
         # IT (B8-1299). The instrument is linked both ways, the paper is
         # carried on the next switch to Manual (`_carry_shared_settings`). A

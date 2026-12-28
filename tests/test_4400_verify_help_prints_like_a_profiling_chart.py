@@ -5,7 +5,7 @@ The tool runs Argyll's profcheck (``workflow/profcheck_runner.py``), which
 sends each patch's device values from the ``.ti3`` forward through the
 profile and compares the answer with the measured colour. That only means
 something when those device values reached the paper unchanged, i.e. the
-chart was printed like a profiling chart, colour management off
+chart was printed like a profiling chart, without a profile
 (``docs/design/verification_printing_and_target.md`` §2b; Check & Refine
 already warns, ``M_CM_PROFCHECK_CONVERTED``). A print made THROUGH a profile
 is what "Verify against reference" compares.
@@ -34,23 +34,23 @@ WRONG_EN = (
     "print through the profile → measure",
 )
 
-# Per language: (a "like a profiling chart" fragment, a "colour management"
-# fragment), taken from each catalogue's own terms for "profiling chart" and
-# "Colour management" (stems, so grammatical case may differ).
+# Per language: a "like a profiling chart" fragment, taken from each
+# catalogue's own term for "profiling chart" (stems, so grammatical case may
+# differ).
 RIGHT = {
-    "de": ("profilierungs-chart", "farbmanagement"),
-    "es": ("carta de perfilado", "gestión del color"),
-    "fr": ("mire de profilage", "gestion des couleurs"),
-    "it": ("grafico di profilazione", "gestione del colore"),
-    "ja": ("プロファイリングチャート", "カラーマネジメント"),
-    "nl": ("profileringskaart", "kleurbeheer"),
-    "no": ("profileringskart", "fargestyring"),
-    "pl": ("wzorzec profilowania", "zarządzan"),
-    "pt": ("carta de perfilagem", "gestão de cores"),
-    "ru": ("мишень профилирования", "управлени"),
-    "sv": ("profileringsdiagram", "färghantering"),
-    "uk": ("профілювання", "керуван"),
-    "zh_CN": ("特性化色卡", "色彩管理"),
+    "de": "profilierungs-chart",
+    "es": "carta de perfilado",
+    "fr": "mire de profilage",
+    "it": "grafico di profilazione",
+    "ja": "プロファイリングチャート",
+    "nl": "profileringskaart",
+    "no": "profileringskart",
+    "pl": "wzorzec profilowania",
+    "pt": "carta de perfilagem",
+    "ru": "мишень профилирования",
+    "sv": "profileringsdiagram",
+    "uk": "профілювання",
+    "zh_CN": "特性化色卡",
 }
 
 # Each language's old step 2 ("print it through the profile you want to
@@ -105,7 +105,10 @@ def _file_guide_key() -> str:
 def _english_texts() -> dict[str, str]:
     d = _dialog()
     title, body = _tip_texts()
-    return {"DESCRIPTION": d.DESCRIPTION, "HELP": d.HELP,
+    # the literal, not d.HELP: the button's name is filled in at {raw}
+    help_ = _tr_literals(ROOT / "ui" / "dialogs" / "tools_dialogs.py",
+                         "This is the most honest way to answer")
+    return {"DESCRIPTION": d.DESCRIPTION, "HELP": help_,
             "tip title": title, "tip body": body,
             "file guide": _file_guide_key()}
 
@@ -122,8 +125,14 @@ def test_the_english_text_never_says_print_through_the_profile():
 def test_the_english_text_says_print_it_like_a_profiling_chart(where):
     text = _english_texts()[where].lower()
     assert "same way as a profiling chart" in text
-    assert "colour management off" in text
     assert "no profile" in text
+    # Since 4.3.132 it no longer orders "colour management off": on a Mac and
+    # on Linux there is nothing to switch off. Only the help says what to do
+    # on each system, in the words of the Print Chart tab.
+    assert "colour management off" not in text
+    if where == "HELP":
+        assert "leave the colour settings as they are" in text
+        assert "colour adjustment off" in text
 
 
 def test_the_help_explains_why_and_where():
@@ -132,7 +141,7 @@ def test_the_help_explains_why_and_where():
     assert "Why no profile when printing?" in h
     assert "the numbers would mean nothing" in h
     # Verification runs: the Colour row's button is "Raw — no profile".
-    assert "choose “Raw”, with no profile, in the Colour row" in h
+    assert "choose “Raw — no profile” in the Colour row" in h
     # The tip does not tie Verify against reference to a through-print.
     assert ("If you want to compare a print with colour targets (for example "
             "values someone else gave you), use “Verify against reference”."
@@ -151,7 +160,7 @@ def test_no_em_dash_in_the_touched_strings():
 @pytest.mark.parametrize("lang", LANGS)
 def test_every_translation_says_print_it_like_a_profiling_chart(lang):
     cat = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
-    prof, cm = RIGHT[lang]
+    prof = RIGHT[lang]
     for where, key in _english_texts().items():
         assert key in cat, f"{lang}: no translation for {where}"
         val = cat[key]
@@ -159,7 +168,6 @@ def test_every_translation_says_print_it_like_a_profiling_chart(lang):
         if where in ("DESCRIPTION", "HELP", "tip body", "file guide"):
             low = val.lower()
             assert prof.lower() in low, f"{lang} {where}: no {prof!r}"
-            assert cm.lower() in low, f"{lang} {where}: no {cm!r}"
     joined = "\n".join(v for v in cat.values() if isinstance(v, str))
     assert WRONG_TR[lang] not in joined, (
         f"{lang}: the old 'print it through the profile' step is still there")
@@ -184,30 +192,20 @@ def test_the_old_english_keys_are_gone_from_every_catalogue():
                 assert not key.startswith(old), f"{lang}: stale key {old[:40]!r}"
 
 
-# Each catalogue's own first part of the Colour row's button
-# tr("Raw — no profile") (ui/tabs/tab_print.py), quoted in the help and the
-# file guide line. Russian translates the button as "Без профиля" only.
-RAW = {
-    "de": "„Roh“", "es": "\"En bruto\"", "fr": "«\u00a0Brut\u00a0»", "it": "«Raw»",
-    "ja": "「そのまま」", "nl": "‘Raw’", "no": "«Rå»", "pl": "„Surowy”",
-    "pt": "«Em bruto»", "ru": "«Без профиля»", "sv": "\"Rått\"",
-    "uk": "«Без перетворення»", "zh_CN": "「原样」",
-}
-
-
+# The Colour row's button is quoted by filling its own translation in, so no
+# language can quote a button that does not exist.
 @pytest.mark.parametrize("lang", LANGS)
-def test_every_translation_quotes_its_own_raw_button(lang):
+def test_every_translation_quotes_the_raw_button_by_its_own_name(lang):
     cat = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
-    button = cat["Raw — no profile"]
-    word = RAW[lang].strip("„“”«»‘’「」\" ").strip()
-    assert button.startswith(word), (lang, button, word)
+    assert cat["Raw — no profile"]
     for where in ("HELP", "file guide"):
-        val = cat[_english_texts()[where]]
-        assert RAW[lang] in val, f"{lang} {where}: does not quote {RAW[lang]}"
+        assert "{raw}" in cat[_english_texts()[where]], f"{lang} {where}"
 
 
 def test_the_english_quotes_raw_in_the_file_guide():
-    assert _english_texts()["file guide"].endswith("printed with “Raw” (no profile)")
+    from ui.file_guide import file_guide_body
+    assert _english_texts()["file guide"].endswith("printed with “{raw}”")
+    assert "{name}-verify.ti3 printed with “Raw — no profile”" in file_guide_body()
 
 
 def test_the_dialog_shows_its_labels_and_tips_in_german(qapp):

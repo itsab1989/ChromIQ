@@ -26,7 +26,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtTest import QTest                            # noqa: E402
 from PyQt6.QtWidgets import QApplication                  # noqa: E402
 
-WARNING = "No response from chartread after sending a key"
+#: the words since 4.3.132; before, the "No response from chartread ..." above
+WARNING = "There was no answer after the last key"
 INTERVAL_MS = 400
 
 

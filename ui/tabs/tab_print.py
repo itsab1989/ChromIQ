@@ -103,14 +103,16 @@ from ui.warning_sign import inform, set_question_icon, set_warning_icon, warn
 _PAPER_QUALITY_OPTS = ("CNIJPrintQuality", "EPIJ_Qual")
 
 
-def _with_plain_paper(body: str) -> str:
+def _with_plain_paper(body: str, at: int = 2) -> str:
     """A macOS Print Chart help, with the plain-paper paragraph after the
-    paragraph that explains the paper types (beta 17). In both macOS helps
-    that is the second paragraph (the paper profile and the media type), so
-    it goes third; a shorter help gets it at the end."""
+    paragraphs that explain the paper types (beta 17). In the help of the
+    direct route that is the second paragraph, so it goes third; a shorter
+    help gets it at the end. The help of the print dialog explains the colours
+    last (4.3.132: what to do comes first), so there it goes before the last
+    paragraph (*at* -1)."""
     paras = body.split("\n\n")
     extra = tr(_TT_PLAIN_PAPER)
-    at = 2 if len(paras) > 2 else len(paras)
+    at = at if len(paras) > 2 else len(paras)
     return "\n\n".join(paras[:at] + [extra] + paras[at:])
 
 
@@ -153,38 +155,39 @@ def _html_escape(text: str) -> str:
 _TT_TITLE_PRINT = "Step 2 — Print the chart"
 
 _TT_BODY_PRINT_MACOS_BYPASS = (
-    "This step sends the chart from step 1 straight to your printer's queue. "
-    "On a Canon or Epson, ChromIQ sends it the way Photoshop sends an image "
-    "when Photoshop manages colours: the medium's paper profile is attached, "
-    "so macOS leaves the chart's numbers unchanged. Other printers get the "
-    "chart with colour management switched off.\n\n"
-    "ChromIQ knows which paper profile goes with which paper type for the "
-    "Canon and Epson models whose drivers it can read, and for the models it "
-    "has measured. For any other model it learns this one paper type at a "
-    "time, from a print through the macOS print dialog. Until then it tells "
-    "you before printing and offers the dialog. On plain paper, cards and "
-    "printable discs a Canon keeps its own colour processing switched on, as "
-    "it does for prints from Photoshop.\n\n"
+    "This step sends the chart from step 1 straight to your printer's queue. On "
+    "a Canon or Epson, ChromIQ sends it the way Photoshop sends an image when "
+    "Photoshop manages colours: the medium's paper profile is attached, so "
+    "macOS leaves the chart's numbers unchanged. Other printers get the chart "
+    "with colour management switched off.\n\n"
+    "ChromIQ knows which paper profile goes with which paper type for the Canon "
+    "and Epson models whose drivers it can read, and for the models it has "
+    "measured. For any other model it learns this one paper type at a time, "
+    "from a print through the macOS print dialog. Until then it tells you "
+    "before printing and offers the dialog. On plain paper, cards and printable "
+    "discs a Canon keeps its own colour processing switched on, as it does for "
+    "prints from Photoshop.\n\n"
     "**Before you print:**\n"
-    "• Load the exact paper you chose in step 1. Different paper = "
-    "different profile.\n"
+    "• Load the exact paper you chose in step 1. Different paper = different "
+    "profile.\n"
     "• Make sure the printer is on, has ink, and is selected below.\n"
-    "• Use the same ink, paper, and print settings every time you "
-    "re-profile this printer: the profile only matches that recipe.\n\n"
+    "• Use the same ink, paper, and print settings every time you re-profile "
+    "this printer: the profile only matches that recipe.\n\n"
     "**How to use this screen:**\n"
-    "• Pick the printer, paper size and media type. If a quality setting "
-    "is shown, choose the one you will use for real prints. On a Canon or "
-    "Epson the quality row lists the qualities the driver allows for this "
-    "paper; ChromIQ preselects the one you last used in the print dialog for "
-    "it, otherwise the driver's standard.\n"
-    "• Click \"Print All Pages\" (or \"Print Current Page\" for just the page on screen). No print dialog will appear: the chart goes "
-    "straight to the queue.\n\n"
-    "**After printing:** let the print dry fully (at least 1 hour, 24 h for "
-    "best accuracy with pigment inks) before measuring. Wet ink reads "
-    "wrong.\n\n"
-    "If you'd rather use the macOS print dialog (e.g. to pick a specific "
-    "paper feed), enable \u201cUse default macOS printer dialog\u201d in Preferences. "
-    "The dialog works with any printer."
+    "• Pick the printer, paper size and media type. If a quality setting is "
+    "shown, choose the one you will use for real prints. On a Canon or Epson "
+    "the quality row lists the qualities the driver allows for this paper; "
+    "ChromIQ preselects the one you last used in the print dialog for it, "
+    "otherwise the driver's standard.\n"
+    "• Click \"Print All Pages\" (or \"Print Current Page\" for just the page "
+    "on screen). No print dialog will appear: the chart goes straight to the "
+    "queue.\n\n"
+    "**After printing:** let the print dry for at least 1 hour before you "
+    "measure it. With pigment inks, 24 hours give the most accurate result. Wet "
+    "ink reads wrong.\n\n"
+    "If you'd rather use the macOS print dialog (e.g. to pick a specific paper "
+    "feed), enable “Use default macOS printer dialog” in Preferences. The "
+    "dialog works with any printer."
 )
 
 #: Beta 17 (Basti, 2026-10-09, approving the help drafted in
@@ -201,82 +204,88 @@ _TT_PLAIN_PAPER = (
     "quality there.")
 
 _TT_BODY_PRINT_MACOS_NATIVE = (
-    "This step opens macOS's standard print dialog so you can pick paper "
-    "feed, media type, quality, and copies yourself.\n\n"
-    "ChromIQ asks for application colour matching, as Photoshop does. After "
-    "you close the dialog it attaches the paper profile of the medium you "
-    "chose to the chart, so macOS does not change its colours. Pick the right "
-    "media type: the paper profile follows it. Afterwards the Print Chart tab "
-    "says what the printing system holds for the job.\n\n"
-    "This works with any printer: where the driver has paper profiles, its "
-    "own dialog chooses one. ChromIQ also remembers that choice, so a Canon "
-    "or Epson model it did not know can then print straight to the queue on "
-    "that paper type as well.\n\n"
+    "Here you print the chart. ChromIQ opens the normal print dialog of macOS, "
+    "where you choose the paper and the print quality.\n\n"
     "**Before you print:**\n"
     "• Load the exact paper you chose in step 1.\n"
     "• Make sure the printer is on, has ink, and is selected.\n\n"
-    "**How to use this screen:**\n"
-    "• Click \"Print All Pages\" (or \"Print Current Page\" for just the page on screen). The macOS print dialog appears.\n"
-    "• Pick the right paper / media type and print quality.\n"
-    "• You don't need to change any colour setting.\n\n"
-    "Prefer ChromIQ to print straight to the queue with no dialog? Untick "
-    "\u201cUse default macOS printer dialog\u201d in Preferences to use the lp path "
-    "instead.\n\n"
-    "Let the print dry fully (1 h minimum, 24 h for pigment inks) before "
-    "measuring."
+    "**How to print:**\n"
+    "1. Click “Print All Pages”. (“Print Current Page” prints only the page you "
+    "see.)\n"
+    "2. In the print dialog, choose the media type that fits your paper, and "
+    "the print quality you will use for your photos.\n"
+    "3. Leave the colour settings as they are, and print.\n\n"
+    "**After printing:** let the print dry for at least 1 hour before you "
+    "measure it. With pigment inks, 24 hours give the most accurate result.\n\n"
+    "**What ChromIQ does with the colours:** it tells macOS that it looks after "
+    "the colours itself, as Photoshop does. So that macOS leaves the chart's "
+    "colours unchanged, ChromIQ also marks the chart with the profile that the "
+    "printer driver has for the media type you chose. That is why the right "
+    "media type matters. This driver profile is not the profile you are making. After printing, "
+    "the Print Chart tab shows how the job was sent.\n\n"
+    "This works with any printer. ChromIQ also remembers which driver profile "
+    "belongs to the media type, so a Canon or Epson model it did not know can "
+    "then print on that paper without the dialog as well.\n\n"
+    "**Without the dialog:** untick “Use default macOS printer dialog” in "
+    "Preferences, and ChromIQ sends the chart straight to the printer."
 )
 
 _TT_BODY_PRINT_LINUX = (
-    "This step sends the TIFF from step 1 straight to your printer via "
-    "CUPS, with all colour management turned off. ChromIQ converts the "
-    "chart to PostScript and sends it through the \"lp\" command in raw "
-    "mode, so the printer's own driver corrections don't touch the "
-    "patches. That's deliberate: to profile a printer we need to see how "
-    "it behaves on its own, before any correction.\n\n"
+    "This step sends the chart straight to your printer, with all colour "
+    "management turned off. That is deliberate: to make a profile, ChromIQ has "
+    "to see how the printer behaves on its own, before any correction.\n\n"
     "**Before you print:**\n"
-    "• Load the exact paper you chose in step 1. Different paper = "
-    "different profile.\n"
-    "• Make sure the printer is on, has ink, and shows up in CUPS "
-    "(the system print queue). If you don't see it below, check "
-    "System Settings → Printers, or visit http://localhost:631.\n"
-    "• Use the same ink, paper, and print settings every time you re-profile this printer: the profile only matches that recipe.\n\n**How to use this screen:**\n• Pick the printer and paper size. Quality should usually be the "
-    "highest setting you'll print at in real use.\n"
-    "• Click \"Print All Pages\" (or \"Print Current Page\" for just the page on screen). No print dialog will appear: the chart goes straight to the CUPS queue.\n\n"
-    "**After printing:** let the print dry fully (at least 1 hour, 24 h for "
-    "best accuracy with pigment inks) before measuring. Wet ink reads "
-    "wrong.\n\n"
-    "**Note:** on Linux there is no native dialog option: ChromIQ always "
-    "prints via the CUPS bypass path, which is the right choice for "
-    "profiling anyway."
+    "• Load the exact paper you chose in step 1. Different paper = different "
+    "profile.\n"
+    "• Make sure the printer is on, has ink, and shows up in CUPS (the system "
+    "print queue). If you don't see it below, check System Settings → Printers, "
+    "or visit http://localhost:631.\n"
+    "• Use the same ink, paper, and print settings every time you re-profile "
+    "this printer: the profile only matches that recipe.\n\n"
+    "**How to use this screen:**\n"
+    "• Pick the printer and paper size. If a quality setting is shown, choose "
+    "the one you will use for real prints.\n"
+    "• Click \"Print All Pages\" (or \"Print Current Page\" for just the page "
+    "on screen). No print dialog will appear: the chart goes straight to the "
+    "CUPS queue.\n\n"
+    "**After printing:** let the print dry for at least 1 hour before you "
+    "measure it. With pigment inks, 24 hours give the most accurate result. Wet "
+    "ink reads wrong.\n\n"
+    "**Good to know:** on Linux ChromIQ never opens a print dialog. It always "
+    "sends the chart straight to the printer, which is the right way for a "
+    "profile. (It converts the chart to PostScript and sends it with the “lp” "
+    "command in raw mode through CUPS, the print system of Linux.)"
 )
 
 _TT_BODY_PRINT_WINDOWS = (
-    "This step opens Windows' standard print dialog so you can pick the "
-    "printer and its options. IMPORTANT: ChromIQ cannot disable the "
-    "printer driver's colour management for you on Windows. You must turn it off yourself before printing, or the printer will apply "
-    "its own corrections and the chart will be unusable for profiling.\n\n"
+    "This step opens Windows' standard print dialog so you can pick the printer "
+    "and its options. IMPORTANT: ChromIQ cannot disable the printer driver's "
+    "colour management for you on Windows. You must turn it off yourself before "
+    "printing, or the printer will apply its own corrections and the chart will "
+    "be unusable for profiling.\n\n"
     "**Before you print:**\n"
     "• Load the exact paper you chose in step 1.\n"
     "• Make sure the printer is on, has ink, and is selected.\n\n"
     "**How to use this screen:**\n"
-    "• Click \"Print All Pages\" (or \"Print Current Page\" for just the page on screen) to open the dialog.\n"
-    "• In the dialog, open the printer's Properties / Preferences and "
-    "find its colour-management section. Set it to OFF / \"No Color "
-    "Adjustment\" / \"Application-Managed Colors\" (the names differ a "
-    "little from model to model):\n"
-    "    – Canon:  \"Main\" tab → \"Color/Intensity\": \"Manual\" → "
-    "\"Set...\" → \"Matching\" tab → \"Color Correction\": \"None\"\n"
+    "• Click \"Print All Pages\" (or \"Print Current Page\" for just the page "
+    "on screen) to open the dialog.\n"
+    "• In the dialog, open the printer's Properties / Preferences and find its "
+    "colour-management section. Set it to OFF / \"No Color Adjustment\" / "
+    "\"Application-Managed Colors\" (the names differ a little from model to "
+    "model):\n"
+    "    – Canon:  \"Main\" tab → \"Color/Intensity\": \"Manual\" → \"Set...\" "
+    "→ \"Matching\" tab → \"Color Correction\": \"None\"\n"
     "    – Epson:  depending on the model. SureColor P700 and P900: \"Main\" "
     "tab → \"Mode\": \"Off (No Color Adjustment)\". SureColor T series: "
-    "\"Printer Settings\" tab → \"Advanced Settings\" → \"Color Mode\": "
-    "\"Off (No Color Management)\"\n"
+    "\"Printer Settings\" tab → \"Advanced Settings\" → \"Color Mode\": \"Off "
+    "(No Color Management)\"\n"
     "    – HP:     \"Color\" tab → \"Application-Managed Colors\"\n"
-    "    – Others: look for \"No Color Management\", \"Off\", or "
-    "\"Application Controlled\"\n"
-    "• Pick the right paper / media type and print quality. Confirm "
-    "colour management is OFF before clicking Print.\n\n"
-    "**After printing:** let the print dry fully (1 h minimum, 24 h for "
-    "pigment inks) before measuring."
+    "    – Others: look for \"No Color Management\", \"Off\", or \"Application "
+    "Controlled\"\n"
+    "• Pick the right paper / media type and print quality. Confirm colour "
+    "management is OFF before clicking Print.\n\n"
+    "**After printing:** let the print dry for at least 1 hour before you "
+    "measure it. With pigment inks, 24 hours give the most accurate result."
 )
 
 
@@ -298,33 +307,39 @@ _TT_PRINT_WINDOWS_DIALOG_EXTRA = (
 
 #: #205 (4.3.8): the help of ChromIQ's own route on Windows.
 _TT_BODY_PRINT_WINDOWS_DIRECT = (
-    "This step prints the chart from step 1 directly, without a print "
-    "dialog.\n\n**How the chart reaches the printer:**\n• A PostScript "
-    "printer receives the chart straight from ChromIQ. (PostScript is a "
-    "printer language that many office, large-format and professional "
-    "photo printers understand.) The printer driver is bypassed, so "
-    "nothing on the way can adjust the colours: the printer gets the "
-    "chart's own RGB, CMYK or ink values, at exactly 100% size. CMYK and "
-    "multi-ink charts work too.\n• Most home and photo inkjet printers do "
-    "not understand PostScript. For these, ChromIQ opens the Windows print "
-    "dialog for an RGB chart. There, open the printer's Properties window "
-    "and switch its colour adjustment off. A CMYK or multi-ink chart "
-    "cannot reach such a printer unchanged, so ChromIQ tells you and does "
-    "not print it.\n\n**Before you print:**\n• Load the exact paper you chose "
-    "in step 1. Different paper = different profile.\n• Make sure the "
-    "printer is on, has ink, and is selected below.\n• Use the same ink, "
-    "paper and print settings every time you re-profile this printer: the "
-    "profile only matches that recipe.\n\n**How to use this screen:**\n• Pick "
-    "the printer and the paper size, and the media type and quality if the "
-    "printer offers them. ChromIQ puts these settings into the print job "
-    "itself. Settings you made earlier in the printer's own Properties "
-    "window in Windows are not used for this print.\n• Click \"Print All Pages\" (or \"Print Current Page\" for just the page on screen). No "
-    "print dialog appears: the chart goes straight to the "
-    "printer.\n\n**After printing:** let the print dry fully (at least 1 "
-    "hour, 24 h for best accuracy with pigment inks) before measuring. Wet "
-    "ink reads wrong.\n\nIf you'd rather use the Windows print dialog for "
-    "every printer, tick \u201cUse default Windows printer dialog\u201d in "
-    "Preferences."
+    "This step prints the chart from step 1 directly, without a print dialog.\n"
+    "\n"
+    "**How the chart reaches the printer:**\n"
+    "• A PostScript printer receives the chart straight from ChromIQ. "
+    "(PostScript is a printer language that many office, large-format and "
+    "professional photo printers understand.) The printer driver is bypassed, "
+    "so nothing on the way can adjust the colours: the printer gets the chart's "
+    "own RGB, CMYK or ink values, at exactly 100% size. CMYK and multi-ink "
+    "charts work too.\n"
+    "• Most home and photo inkjet printers do not understand PostScript. For "
+    "these, ChromIQ opens the Windows print dialog for an RGB chart. There, "
+    "open the printer's Properties window and switch its colour adjustment off. "
+    "A CMYK or multi-ink chart cannot reach such a printer unchanged, so "
+    "ChromIQ tells you and does not print it.\n\n"
+    "**Before you print:**\n"
+    "• Load the exact paper you chose in step 1. Different paper = different "
+    "profile.\n"
+    "• Make sure the printer is on, has ink, and is selected below.\n"
+    "• Use the same ink, paper and print settings every time you re-profile "
+    "this printer: the profile only matches that recipe.\n\n"
+    "**How to use this screen:**\n"
+    "• Pick the printer and the paper size, and the media type and quality if "
+    "the printer offers them. ChromIQ puts these settings into the print job "
+    "itself. Settings you made earlier in the printer's own Properties window "
+    "in Windows are not used for this print.\n"
+    "• Click \"Print All Pages\" (or \"Print Current Page\" for just the page "
+    "on screen). No print dialog appears: the chart goes straight to the "
+    "printer.\n\n"
+    "**After printing:** let the print dry for at least 1 hour before you "
+    "measure it. With pigment inks, 24 hours give the most accurate result. Wet "
+    "ink reads wrong.\n\n"
+    "If you'd rather use the Windows print dialog for every printer, tick “Use "
+    "default Windows printer dialog” in Preferences."
 )
 
 #: #205 (4.3.8): the tab's notice on the Windows dialog route gains this
@@ -341,20 +356,23 @@ _WIN_DIALOG_NOTICE_EXTRA = (
 
 #: #205 (4.3.8): the tab's notice on ChromIQ's own Windows route.
 _WIN_DIRECT_NOTICE = (
-    "⚠  Check that all print settings above match the paper you are "
-    "printing on.\n\nWrong media type or quality settings put down the wrong "
-    "amount of ink, and the colours you measure will be wrong. Allow "
-    "pigment inks to dry fully before measuring (at least 1 h; 24 h for "
-    "best accuracy).\n\nChromIQ prints this chart itself, without a print "
-    "dialog. A PostScript printer receives the chart directly, bypassing "
-    "the printer driver, so nothing can change the colours on the way: it "
-    "gets the chart's own colour values at exactly 100% size. The settings "
-    "above are part of the print job. Settings made in the printer's own "
-    "Properties window in Windows are not used.\n\nA printer that does not "
-    "understand PostScript (most home and photo inkjets) gets an RGB chart "
-    "through the Windows print dialog, where you switch its colour "
-    "adjustment off yourself. ChromIQ does not print a CMYK or multi-ink "
-    "chart on such a printer, because its colours would be changed."
+    "⚠  Check that all print settings above match the paper you are printing "
+    "on.\n\n"
+    "Wrong media type or quality settings put down the wrong amount of ink, and "
+    "the colours you measure will be wrong. Let the print dry for at least 1 "
+    "hour before you measure it. With pigment inks, 24 hours give the most "
+    "accurate result.\n\n"
+    "ChromIQ prints this chart itself, without a print dialog. A PostScript "
+    "printer receives the chart directly, bypassing the printer driver, so "
+    "nothing can change the colours on the way: it gets the chart's own colour "
+    "values at exactly 100% size. The settings above are part of the print job. "
+    "Settings made in the printer's own Properties window in Windows are not "
+    "used.\n\n"
+    "A printer that does not understand PostScript (most home and photo "
+    "inkjets) gets an RGB chart through the Windows print dialog, where you "
+    "switch its colour adjustment off yourself. ChromIQ does not print a CMYK "
+    "or multi-ink chart on such a printer, because its colours would be "
+    "changed."
 )
 
 #: #205 (4.3.8): the options box for a printer whose driver is not PostScript
@@ -399,60 +417,60 @@ _WIN_PS_NO_OPTIONS = (
 _CM_COLOUR_HELP_TITLE = "Printing this chart through your profile"
 _CM_COLOUR_HELP_BODY = (
     "This decides how the colours on this sheet are worked out before it is "
-    "printed — and it is the setting that makes a verification mean "
-    "something.\n\n"
+    "printed. It is the setting that makes a verification mean something.\n\n"
     "**What a verification is for.** When you built your profile, you taught "
     "ChromIQ how your printer and this paper behave together. A verification "
     "asks the follow-up question: does the printer still do what the profile "
-    "says it does? Ink settles, paper batches differ, printheads age — so it "
-    "is worth checking, and worth checking the same way every time.\n\n"
-    "**Through the profile (recommended).** ChromIQ looks up, for every "
-    "single patch on the sheet, the exact amount of each ink your profile "
-    "predicts will produce that colour. Those amounts are what gets printed. "
-    "So the sheet coming out of your printer is your profile's own prediction, "
-    "made real — and when you measure it, the difference between what was "
-    "promised and what landed on the paper is exactly the number you are "
-    "looking for. Pick this one unless you have a particular reason not to.\n\n"
-    "**Raw — no profile.** The chart's own numbers go to the printer "
-    "untouched, with no profile involved anywhere. This is the right way to "
-    "print a chart you are going to build a profile from, because it shows "
-    "the printer's raw behaviour. It is the wrong way to check a profile, "
-    "because no profile took part — the measurement would describe your "
-    "printer, not the profile you wanted to test.\n\n"
-    "You do not have to change anything in the print dialog. Whichever you "
-    "choose, ChromIQ does all of the colour work itself and hands the printer "
-    "a finished sheet, with the printer's own colour adjustment switched off. "
-    "That is deliberate: if the printer driver also tried to adjust the "
-    "colours, they would be converted twice, the sheet would be wrong, and "
-    "nothing afterwards could tell that it had happened.\n\n"
+    "says it does? Ink settles, paper batches differ, printheads age, so it is "
+    "worth checking, and worth checking the same way every time.\n\n"
+    "**Through the profile (recommended).** ChromIQ looks up, for every single "
+    "patch on the sheet, the colour values that, according to your profile, "
+    "make the printer print that colour. Those values are what gets printed. So "
+    "the sheet shows what your profile predicts, on real paper, and when you "
+    "measure it, the difference between what was promised and what landed on "
+    "the paper is exactly the number you are looking for. Pick this one unless "
+    "you have a particular reason not to.\n\n"
+    "**{raw}.** The chart's own numbers go to the printer untouched, with no "
+    "profile involved anywhere. This is the right way to print a chart you are "
+    "going to build a profile from, because it shows the printer's raw "
+    "behaviour. It is the wrong way to check a profile, because no profile took "
+    "part: the measurement would describe your printer, not the profile you "
+    "wanted to test.\n\n"
+    "**The print dialog.** Whichever you choose, ChromIQ does the colour work "
+    "itself and hands the printer a finished sheet. On a Mac, leave the colour "
+    "settings in the print dialog as they are: ChromIQ sets them itself. On "
+    "Linux there is nothing to set. If a Windows print dialog opens, switch the "
+    "printer's own colour adjustment off in the printer's Properties window. "
+    "Otherwise the colours are converted twice, the sheet is wrong, and nothing "
+    "afterwards can tell that it happened.\n\n"
     "Your choice is written onto the report next to the results, because two "
-    "sheets printed different ways cannot be compared with each other — and "
-    "six months from now, nobody remembers which way a sheet was printed.\n\n"
+    "sheets printed different ways cannot be compared with each other, and six "
+    "months from now, nobody remembers which way a sheet was printed.\n\n"
     "There is also a third way that does not use this tab at all: print the "
-    "chart from your own application — Photoshop, for example — with this "
-    "run's profile applied there. That checks your everyday printing chain "
-    "end to end. When you measure such a sheet, ChromIQ asks how it was "
-    "printed and then judges it relative to the sheet's own paper white, "
-    "because prints made that way map white to the paper.\n\n"
+    "chart from your own application (Photoshop, for example) with this run's "
+    "profile applied there. That checks your everyday printing chain end to "
+    "end. When you measure such a sheet, ChromIQ asks how it was printed and "
+    "then judges it relative to the sheet's own paper white, because prints "
+    "made that way map white to the paper.\n\n"
     "**Default:** through the profile."
 )
 
 _CM_INTENT_HELP_TITLE = "Which rendering intent to print with"
 _CM_INTENT_HELP_BODY = (
-    "Your printer cannot make every colour that exists — no printer can. "
+    "Your printer cannot make every colour that exists; no printer can. "
     "Rendering intent is the rule for what happens to the colours it cannot "
     "reach.\n\n"
     "**Relative colorimetric (recommended).** Every colour your printer can "
-    "actually make is reproduced exactly, and the few it cannot reach are "
-    "moved to the closest colour it can manage. Paper white is treated as "
-    "white. This is the usual choice for checking a profile, because it asks "
-    "“did you hit the colours you could hit?” without punishing the "
+    "make is printed as closely as the profile can manage, and the few it "
+    "cannot reach are moved to the closest colour it can manage. Paper white is "
+    "treated as white. This is the usual choice for checking a profile, because "
+    "it asks “did you hit the colours you could hit?” without punishing the "
     "printer for the ones nobody could print.\n\n"
     "**Absolute colorimetric.** The same, except that the paper’s own shade "
-    "counts too. If your paper is slightly warm or slightly blue, that shows "
-    "up as an error on every patch, so the numbers come out higher. Choose "
-    "this when you have to match figures somebody else produced this way, or "
-    "when the exact paper white matters to you.\n\n"
+    "counts too. If your paper is slightly warm or slightly blue, that shows up "
+    "as an error on every patch, so the numbers come out higher. Choose this "
+    "when you have to match figures somebody else produced this way, or when "
+    "the exact paper white matters to you.\n\n"
     "Perceptual and Saturation are meant for photographs and graphics rather "
     "than for measurement. They deliberately shift colours to look pleasing, "
     "which is the opposite of what a measurement wants, so they are here for "
@@ -464,32 +482,32 @@ _CM_INTENT_HELP_BODY = (
 
 _CM_ROUTE_HELP_TITLE = "Printing this chart somewhere other than ChromIQ"
 _CM_ROUTE_HELP_BODY = (
-    "Pick this when you would rather drive the printer from an application "
-    "you trust. ChromIQ then shows you where the sheets are and exactly what "
-    "that application must be set to, and prints nothing itself.\n\n"
-    "There is one rule, and everything depends on it: nothing between here "
-    "and the paper may change the colours. The sheets ChromIQ hands over are "
-    "already finished — if another application converts them again, it prints "
-    "different colours, your measurement describes those different colours, "
-    "and nothing afterwards can tell that it happened.\n\n"
+    "Pick this when you would rather drive the printer from an application you "
+    "trust. ChromIQ then shows you where the sheets are and exactly what that "
+    "application must be set to, and prints nothing itself.\n\n"
+    "There is one rule, and everything depends on it: nothing between here and "
+    "the paper may change the colours. The sheets ChromIQ hands over are "
+    "already finished: if another application converts them again, it prints "
+    "different colours, your measurement describes those different colours, and "
+    "nothing afterwards can tell that it happened.\n\n"
     "**So in the other application:** no output profile, no “let the printer "
-    "manage colours”, no proofing or simulation, no scaling or fitting "
-    "to page, and no auto-tone or vivid mode.\n\n"
-    "Your answer is written on the report, so a surprising result has "
-    "somewhere obvious to start.\n\n"
+    "manage colours”, no proofing or simulation, no scaling or fitting to page, "
+    "and no auto-tone or vivid mode.\n\n"
+    "Your answer is written on the report, so a surprising result has somewhere "
+    "obvious to start.\n\n"
     "**Default:** print here."
 )
 
 #: S6 — the on-panel notice while "Through the profile" is selected.
 _CM_NOTICE_THROUGH = (
-    "ChromIQ will work out the ink amounts your profile predicts for every "
-    "patch and print exactly those, so the sheet is your profile’s own "
-    "prediction made real. The printer’s own colour adjustment stays "
-    "switched off, so nothing between here and the paper changes the "
-    "colours.<br><br>"
-    "You do not need to change any colour setting in the print dialog. The "
-    "finished sheets are kept in the <b>cache</b> folder beside the chart, "
-    "which is always safe to delete."
+    "ChromIQ will work out the colour values your profile gives for every patch "
+    "and print exactly those, so the sheet shows what your profile predicts, on "
+    "real paper. Nothing between here and the paper may change these "
+    "colours.<br><br>On a Mac, leave the colour settings in the print dialog as "
+    "they are: ChromIQ sets them itself. On Linux there is nothing to set. If a "
+    "Windows print dialog opens, switch the printer’s own colour adjustment off "
+    "in the printer’s Properties window. The finished sheets are kept in the "
+    "<b>cache</b> folder beside the chart, which is always safe to delete."
 )
 
 #: S6 without its second sentence (combined review of 4.3.5, item b): where
@@ -500,24 +518,26 @@ _CM_NOTICE_THROUGH = (
 #: stays switched off, so nothing between here and the paper changes the
 #: colours." is untrue and is left out.
 _CM_NOTICE_THROUGH_CONVERTED_ON_THE_WAY = (
-    "ChromIQ will work out the ink amounts your profile predicts for every "
-    "patch and print exactly those, so the sheet is your profile’s own "
-    "prediction made real.<br><br>"
-    "You do not need to change any colour setting in the print dialog. The "
-    "finished sheets are kept in the <b>cache</b> folder beside the chart, "
-    "which is always safe to delete."
+    "ChromIQ will work out the colour values your profile gives for every patch "
+    "and print exactly those, so the sheet shows what your profile predicts, on "
+    "real paper.<br><br>On a Mac, leave the colour settings in the print dialog "
+    "as they are: ChromIQ sets them itself. On Linux there is nothing to set. "
+    "If a Windows print dialog opens, switch the printer’s own colour "
+    "adjustment off in the printer’s Properties window. The finished sheets are "
+    "kept in the <b>cache</b> folder beside the chart, which is always safe to "
+    "delete."
 )
 
 #: S7 — the on-panel notice when the run has no built profile (§3.1 A4).
 _CM_NOTICE_NO_PROFILE = (
-    "<b>There is no finished profile in this run yet</b>, so there is "
-    "nothing for ChromIQ to print through. You can still print this sheet "
-    "raw and measure it — but the result would describe your printer, not a "
-    "profile, so it cannot tell you how accurate a profile is.<br><br>"
-    "To get there: set <b>Run type</b> to <b>Profiling</b>, then create, "
-    "print and measure the profiling chart as usual, and build the profile "
-    "on the <b>Build Profile</b> tab. Come back here afterwards and this "
-    "option will be waiting for you."
+    "<b>There is no finished profile in this run yet</b>, so there is nothing "
+    "for ChromIQ to print through. You can still print this sheet raw and "
+    "measure it, but the result would describe your printer, not a profile, so "
+    "it cannot tell you how accurate a profile is.<br><br>To get there: set "
+    "<b>Run type</b> to <b>Profiling</b>, then create, print and measure the "
+    "profiling chart as usual, and build the profile on the <b>Build "
+    "Profile</b> tab. Come back here afterwards and this option will be waiting "
+    "for you."
 )
 
 #: S7b — A4 when the PROJECT has a profile, just not in the run the bar points
@@ -552,30 +572,29 @@ _CM_NOTICE_PROFILE_IN_OTHER_RUNS = (
 
 #: §3.1a — the notice for a chart that was converted when it was made.
 _CM_NOTICE_ALREADY_CONVERTED = (
-    "<b>This chart already has your profile applied, so it prints exactly "
-    "as it is.</b><br><br>"
-    "When you created it, ChromIQ asked your profile which ink amounts would "
-    "produce each of the colours being tested, and stored the answer in the "
-    "chart itself. The sheet is your profile’s prediction already — "
-    "there is nothing left to convert.<br><br>"
-    "That is why “Through the profile” is switched off "
-    "here. Applying the profile a second time would print different colours "
-    "from the ones being tested, your measurement would faithfully describe "
-    "those different colours, and nothing afterwards could tell that it had "
-    "happened.<br><br>"
-    "You do not need to change anything. Print as usual — and if you print "
-    "from another application, simply make sure it does not convert the "
-    "colours either."
+    "<b>This chart already has your profile applied, so it prints exactly as it "
+    "is.</b><br><br>When you created it, ChromIQ asked your profile which "
+    "colour values would produce each of the colours being tested, and stored "
+    "the answer in the chart itself. The sheet is your profile’s prediction "
+    "already: there is nothing left to convert.<br><br>That is why “Through the "
+    "profile” is switched off here. Applying the profile a second time would "
+    "print different colours from the ones being tested, your measurement would "
+    "faithfully describe those different colours, and nothing afterwards could "
+    "tell that it had happened.<br><br>You do not need to convert anything. On "
+    "a Mac, leave the colour settings in the print dialog as they are: ChromIQ "
+    "sets them itself. On Linux there is nothing to set. If a Windows print "
+    "dialog opens, switch the printer’s own colour adjustment off in the "
+    "printer’s Properties window. If you print from another application, make "
+    "sure it does not convert the colours either."
 )
 
 #: A3c — the chart claims stored colorimetric targets but the file is gone.
 _CM_NOTICE_REFERENCE_MISSING = (
     "<b>This chart's records say its colours were already converted, but the "
-    "stored reference file beside it is missing.</b> ChromIQ plays it safe "
-    "and prints the chart exactly as it is — converting it again could not "
-    "be undone and could not be detected afterwards. The measurement report "
-    "may not be able to use the stored targets until the reference file is "
-    "back."
+    "stored reference file beside it is missing.</b> ChromIQ plays it safe and "
+    "prints the chart exactly as it is: converting it again could not be undone "
+    "and could not be detected afterwards. The measurement report may not be "
+    "able to use the stored targets until the reference file is back."
 )
 
 #: §3.1b — raw chosen on a regular chart: a different question, not an error.
@@ -816,9 +835,9 @@ class TabPrint(QWidget):
         from ui.widgets import RevealFolderButton
         self._reveal_btn = RevealFolderButton(SPEC_AMBER, _trailing)
         self._reveal_btn.setToolTip(tr(
-            "Open this chart's folder in {manager} — where "
-            "the printable pages live. Handy if you'd rather print the pages "
-            "from another application.").format(manager=file_manager_name()))
+            "Open this chart's folder in {manager}, where the printable pages "
+            "live. Handy if you'd rather print the pages from another "
+            "application.").format(manager=file_manager_name()))
         self._reveal_btn.clicked.connect(self._reveal_folder)
         _tl.addWidget(self._reveal_btn)
         self._header = TabHeader(
@@ -910,7 +929,17 @@ class TabPrint(QWidget):
         self._warn_lbl = QLabel("", scroll_content)
         self._warn_lbl.setObjectName("warning")
         self._warn_lbl.setWordWrap(True)
-        scl.addWidget(self._warn_lbl)
+        # Why the macOS dialog shows a colour profile: one sentence in the
+        # notice, the whole reason behind this ⓘ (4.3.132). Only on that route.
+        from workflow.measurement_messages import M_PRINT_DIALOG_COLOUR_MATCHING
+        _cm_title, _cm_body = M_PRINT_DIALOG_COLOUR_MATCHING.render()
+        self._warn_tip = TooltipButton(_cm_title, _cm_body, scroll_content)
+        self._warn_tip.setVisible(False)
+        warn_row = QHBoxLayout()
+        warn_row.setSpacing(6)
+        warn_row.addWidget(self._warn_lbl, 1)
+        warn_row.addWidget(self._warn_tip, 0, Qt.AlignmentFlag.AlignTop)
+        scl.addLayout(warn_row)
 
         # M-PRINT-VERIFY-ROUTE (approved by Basti, 2026-10-10): what a
         # verification print needs, under the notice above, on macOS, for a
@@ -1531,7 +1560,8 @@ class TabPrint(QWidget):
         cl.addStretch(1)
         self._cm_colour_row = row(tr("Colour"), choice,
                                   tr(_CM_COLOUR_HELP_TITLE),
-                                  tr(_CM_COLOUR_HELP_BODY))
+                                  tr(_CM_COLOUR_HELP_BODY).format(
+                                      raw=tr("Raw — no profile")))
         gl.addWidget(self._cm_colour_row)
 
         # -- Rendering intent (verification only, and only when converting) -
@@ -2314,7 +2344,7 @@ class TabPrint(QWidget):
             try:
                 def _progress(n: int, total: int) -> None:
                     self._set_status(tr(
-                        "Working out the ink amounts your profile predicts — "
+                        "Working out the colour values your profile predicts: "
                         "page {n} of {total}…").format(n=n, total=total))
                     QApplication.processEvents()
 
@@ -3210,20 +3240,19 @@ class TabPrint(QWidget):
             box_layout.addWidget(title)
 
             body = QLabel(
-                tr("macOS often installs an <b>AirPrint</b> or <b>Driverless</b> driver "
-                "automatically when you add a printer. These work fine for everyday "
-                "printing, but don't expose the detailed settings needed for ICC profiling."
-                "<br><br>"
-                "<b>How to check:</b><br>"
-                "Open <i>System Settings → Printers &amp; Scanners</i>, select your "
-                "printer, and look at the <i>Kind</i> field. If it says "
-                "\"AirPrint\" or \"Driverless\", that's the cause."
-                "<br><br>"
-                "<b>How to fix:</b><br>"
-                "1. Click the <b>−</b> button to remove the printer.<br>"
-                "2. Download the native driver from your printer manufacturer's website.<br>"
-                "3. Re-add the printer — macOS should now use the native PPD driver "
-                "with all options available."),
+                tr("macOS often installs an <b>AirPrint</b> or "
+                   "<b>Driverless</b> driver automatically when you add a "
+                   "printer. These work fine for everyday printing, but don't "
+                   "expose the detailed settings needed for ICC "
+                   "profiling.<br><br><b>How to check:</b><br>Open <i>System "
+                   "Settings → Printers &amp; Scanners</i>, select your "
+                   "printer, and look at the <i>Kind</i> field. If it says "
+                   "\"AirPrint\" or \"Driverless\", that's the "
+                   "cause.<br><br><b>How to fix:</b><br>1. Click the <b>−</b> "
+                   "button to remove the printer.<br>2. Download the native "
+                   "driver from your printer manufacturer's website.<br>3. "
+                   "Re-add the printer: macOS should now use the native PPD "
+                   "driver with all options available."),
                 box,
             )
             body.setWordWrap(True)
@@ -4990,7 +5019,7 @@ class TabPrint(QWidget):
         if is_macos():
             if bool(self._settings.get("use_native_print_dialog", False)):
                 return tr(_TT_TITLE_PRINT), _with_plain_paper(
-                    tr(_TT_BODY_PRINT_MACOS_NATIVE))
+                    tr(_TT_BODY_PRINT_MACOS_NATIVE), at=-1)
             return tr(_TT_TITLE_PRINT), _with_plain_paper(
                 tr(_TT_BODY_PRINT_MACOS_BYPASS))
         return tr(_TT_TITLE_PRINT), _with_plain_paper(
@@ -5050,6 +5079,7 @@ class TabPrint(QWidget):
             native = bool(self._settings.get("use_native_print_dialog", False))
         if native and is_macos():
             self._warn_lbl.setText(self._macos_dialog_notice())
+            self._warn_tip.setVisible(True)
 
     def _macos_dialog_notice(self) -> str:
         """The notice of the macOS print dialog route, the same for every
@@ -5067,35 +5097,38 @@ class TabPrint(QWidget):
         printer gets M-PRINT-CMYK-RASTER-ROUTE once per run
         (``_tell_cmyk_raster_once``), and every job's read-back status line
         says what the printing system holds for it."""
-        full = tr("⚠  You are printing via the macOS printer dialog. Verify that the "
-                  "paper, media type, and quality you pick match the media you are "
-                  "printing on: wrong settings cause incorrect ink laydown and invalid "
-                  "colour measurements.\n\n"
-                  "ChromIQ asks for application colour matching, as Photoshop does. "
-                  "After you close the dialog it attaches the paper profile of the "
-                  "medium you chose to the chart, so macOS does not change its "
-                  "colours. Pick the right media type: the paper profile follows it. "
-                  "Afterwards the Print Chart tab says what the printing system holds "
-                  "for the job.\n\n"
+        full = tr("⚠  You are printing via the macOS printer dialog. Before you "
+                  "print, choose the media type and the quality there that fit "
+                  "the paper in the printer. With a wrong media type the "
+                  "printer uses too much or too little ink, and the profile "
+                  "will not fit your later prints.\n\n"
+                  "ChromIQ asks for application colour matching, as Photoshop "
+                  "does. After you close the dialog it attaches the paper "
+                  "profile of the medium you chose to the chart, so macOS does "
+                  "not change its colours. Pick the right media type: the paper "
+                  "profile follows it. Afterwards the Print Chart tab says what "
+                  "the printing system holds for the job.\n\n"
                   "This works with any printer: where the driver has paper "
-                  "profiles, its own dialog chooses one. You don't need to change "
-                  "any colour setting.\n\n"
-                  "Prefer no dialog at all? Untick \u201cUse default macOS printer dialog\u201d "
-                  "in Preferences to send the chart straight to the queue via lp.\n\n"
-                  "Allow pigment inks to dry fully before measuring "
-                  "(at least 1 h; 24 h for best accuracy).")
+                  "profiles, its own dialog chooses one. You don't need to "
+                  "change any colour setting.\n\n"
+                  "Prefer no dialog at all? Untick “Use default macOS printer "
+                  "dialog” in Preferences to send the chart straight to the "
+                  "printer.\n\n"
+                  "Let the print dry for at least 1 hour before you measure it. "
+                  "With pigment inks, 24 hours give the most accurate result.")
         paras = full.split("\n\n")
         if len(paras) != 5:
             return full
         kept = tr("ChromIQ asks for application colour matching, as Photoshop does. "
                   "Afterwards the Print Chart tab says what the printing system holds "
                   "for the job.")
-        # Why the dialog shows a colour profile it will not let you switch
-        # off (Knut, #182 6144104040, M-PRINT-DIALOG-COLOUR-MATCHING):
-        # measured, the dialog's Colour Matching choice does not change the
-        # job (report folder 2026-10-13_b3_knut/item3).
+        # The dialog shows a colour profile it will not let you switch off
+        # (Knut, #182 6144104040). Measured, the dialog's Colour Matching
+        # choice does not change the job (report folder
+        # 2026-10-13_b3_knut/item3). One sentence here, the reason behind
+        # the ⓘ beside the notice (M-PRINT-DIALOG-COLOUR-MATCHING).
         from workflow import measurement_messages as _MM
-        cm = _MM.M_PRINT_DIALOG_COLOUR_MATCHING
+        cm = _MM.M_PRINT_DIALOG_COLOUR_MATCHING_SHORT
         kept = kept + "\n\n" + cm.render()[1]
         return "\n\n".join([paras[0], kept, paras[3], paras[4]])
 
@@ -5128,27 +5161,34 @@ class TabPrint(QWidget):
         # panel went to pure emptiness while the warning was pushed out of
         # the viewport, invisible behind macOS's overlay scrollbar.
         self._native_warn_spacer.setVisible(False)
+        self._warn_tip.setVisible(bool(enabled) and is_macos())
         if enabled:
             if _sys.platform == "win32":
                 self._warn_lbl.setText(
-                    tr("⚠  You are printing via the Windows printer dialog. You must disable "
-                    "colour management in your printer driver before printing. Otherwise "
-                    "the printer applies its own corrections and the chart will be unusable "
-                    "for accurate ICC profiling.\n\n"
-                    "How to disable colour management: after clicking Print, open the "
-                    "printer's Properties / Preferences and look for a colour-management "
-                    "section (the names differ a little from model to model):\n"
-                    "  • Canon:  \"Main\" tab → \"Color/Intensity\": \"Manual\" → "
-                    "\"Set...\" → \"Matching\" tab → \"Color Correction\": \"None\"\n"
-                    "  • Epson:  depending on the model. SureColor P700 and P900: "
-                    "\"Main\" tab → \"Mode\": \"Off (No Color Adjustment)\". SureColor "
-                    "T series: \"Printer Settings\" tab → \"Advanced Settings\" → "
-                    "\"Color Mode\": \"Off (No Color Management)\"\n"
-                    "  • HP:     \"Color\" tab → \"Application-Managed Colors\"\n"
-                    "  • Others: look for \"No Color Management\", \"Off\", or "
-                    "\"Application Controlled\"\n\n"
-                    "Allow pigment inks to dry fully before measuring "
-                    "(at least 1 h; 24 h for best accuracy).")
+                    tr("⚠  You are printing via the Windows printer dialog. You "
+                       "must disable colour management in your printer driver "
+                       "before printing. Otherwise the printer applies its own "
+                       "corrections and the chart will be unusable for accurate "
+                       "ICC profiling.\n\n"
+                       "How to disable colour management: after clicking Print, "
+                       "open the printer's Properties / Preferences and look "
+                       "for a colour-management section (the names differ a "
+                       "little from model to model):\n"
+                       "  • Canon:  \"Main\" tab → \"Color/Intensity\": "
+                       "\"Manual\" → \"Set...\" → \"Matching\" tab → \"Color "
+                       "Correction\": \"None\"\n"
+                       "  • Epson:  depending on the model. SureColor P700 and "
+                       "P900: \"Main\" tab → \"Mode\": \"Off (No Color "
+                       "Adjustment)\". SureColor T series: \"Printer Settings\" "
+                       "tab → \"Advanced Settings\" → \"Color Mode\": \"Off (No "
+                       "Color Management)\"\n"
+                       "  • HP:     \"Color\" tab → \"Application-Managed "
+                       "Colors\"\n"
+                       "  • Others: look for \"No Color Management\", \"Off\", "
+                       "or \"Application Controlled\"\n\n"
+                       "Let the print dry for at least 1 hour before you "
+                       "measure it. With pigment inks, 24 hours give the most "
+                       "accurate result.")
                     + "\n\n" + tr(_WIN_DIALOG_NOTICE_EXTRA)
                 )
             else:
@@ -5179,24 +5219,29 @@ class TabPrint(QWidget):
             if is_macos():
                 # Beta 15 (approved by Sebastian, 2026-10-08).
                 self._warn_lbl.setText(tr(
-                    "⚠  Verify that all print settings above match the media you are "
-                    "printing on.\n\n"
-                    "Wrong media type or quality settings will cause incorrect ink laydown "
-                    "and invalid colour measurements. Allow pigment inks to dry fully "
-                    "before measuring (at least 1 h; 24 h for best accuracy).\n\n"
-                    "On a Canon or Epson the chart goes as Photoshop sends an image it has "
-                    "colour-managed, with the paper profile attached so macOS leaves it "
-                    "unchanged; other printers get it with colour management switched "
-                    "off. {fallback}"
+                    "⚠  Verify that all print settings above match the media "
+                    "you are printing on.\n\n"
+                    "Wrong media type or quality settings put down the wrong "
+                    "amount of ink, and the colours you measure will be wrong. "
+                    "Let the print dry for at least 1 hour before you measure "
+                    "it. With pigment inks, 24 hours give the most accurate "
+                    "result.\n\n"
+                    "On a Canon or Epson the chart goes as Photoshop sends an "
+                    "image it has colour-managed, with the paper profile "
+                    "attached so macOS leaves it unchanged; other printers get "
+                    "it with colour management switched off. {fallback}"
                 ).format(fallback=fallback_sentence))
                 return
             self._warn_lbl.setText(tr(
-                "⚠  Verify that all print settings above match the media you are printing on.\n\n"
-                "Wrong media type or quality settings will cause incorrect ink laydown and "
-                "invalid colour measurements. Allow pigment inks to dry fully before measuring "
-                "(at least 1 h; 24 h for best accuracy).\n\n"
-                "Colour management is disabled automatically. ChromIQ converts the chart to "
-                "PostScript and sends it via lp, bypassing ColorSync entirely. {fallback}"
+                "⚠  Verify that all print settings above match the media you "
+                "are printing on.\n\n"
+                "Wrong media type or quality settings put down the wrong amount "
+                "of ink, and the colours you measure will be wrong. Let the "
+                "print dry for at least 1 hour before you measure it. With "
+                "pigment inks, 24 hours give the most accurate result.\n\n"
+                "ChromIQ switches the colour management off by itself. It "
+                "converts the chart to PostScript and sends it straight to the "
+                "printer. {fallback}"
             ).format(fallback=fallback_sentence))
 
     def _print_native(self, pages: list[tuple[Path, int]],

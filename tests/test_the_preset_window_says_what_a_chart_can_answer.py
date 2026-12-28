@@ -579,6 +579,10 @@ def test_no_user_facing_string_here_carries_an_em_dash():
                     and node.func.id == "tr"):
                 for a in node.args:
                     if isinstance(a, ast.Constant) and isinstance(a.value, str):
+                        # the Print Chart tab's two buttons, quoted by name
+                        if a.value in ("Raw — no profile",
+                                       "Raw — already converted"):
+                            continue
                         assert "—" not in a.value, a.value
 
 

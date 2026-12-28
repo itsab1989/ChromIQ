@@ -436,9 +436,9 @@ parameters:
       tooltip_body: |
         Pomija pusty brzeg, który ArgyllCMS zostawia po lewej stronie arkusza dla rodziny i1Pro. Ten brzeg jest przeznaczony dla uchwytu wzorca, którego zacisk chwyta tam papier.
 
-        **Jeśli nie masz pewności:** zostaw tę opcję włączoną. Zyskujesz wtedy około 16 do 20 mm szerokości, zależnie od marginesu, i na stronie mieści się więcej pól.
+        **Jeśli nie masz pewności:** wyłącz tę opcję. Brzeg pozostaje wtedy wolny, a wzorzec pasuje też do uchwytu lub podkładki z linijką i zaciskiem.
 
-        **Wyłącz ją,** jeśli wkładasz wzorzec do uchwytu albo kładziesz go na podkładce z linijką i zaciskiem. Inaczej zacisk może zakryć pierwsze pola i trzeba będzie wydrukować wzorzec ponownie.
+        **Zostaw ją włączoną,** jeśli nigdy nie używasz takiego zacisku. Zyskujesz wtedy około 16 do 20 mm szerokości, zależnie od marginesu, i na stronie mieści się więcej pól. Zacisk mógłby jednak zakryć pierwsze pola i trzeba byłoby wydrukować wzorzec ponownie.
 
         Dotyczy to tylko przyrządów i1Pro, a dla innych jest ukryte.
     "-a":

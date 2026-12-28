@@ -69,6 +69,15 @@ class UpdateAvailableDialog(QDialog):
         later_btn.clicked.connect(self.reject)
         inner.addWidget(bb)
 
+        # The ticked box, the focus ring and the main button wear this window's
+        # own accent, the magenta of the masthead above (dialog_masthead's
+        # default), as the Tools windows do since 4.3.131. Before the size
+        # below is measured.
+        from ui.dialogs.tools_dialogs import neutral_controls_qss
+        from ui.styles import SPEC_MAGENTA
+        self.setStyleSheet(
+            neutral_controls_qss(SPEC_MAGENTA, popup=SPEC_MAGENTA))
+
         # THE WINDOW MAY NOT OPEN SHORTER THAN ITS OWN TEXT. Knut, 2026-09-22:
         # *"Sometime the window opens too short in height, making the text
         # being cut ... The window should always show all text, and not keep

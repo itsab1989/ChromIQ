@@ -38,7 +38,7 @@ with its messages, are hidden in the pictures.</sub>
 - **A few sheets of plain white paper**, or of the paper you profile, to lay under the
   chart while you measure.
 - **Time.** Making the chart takes a moment, and so does pressing Print. Then the
-  print has to dry, at least an hour, better a whole day. So it is easiest to print on
+  print has to dry, at least 1 hour, and with pigment inks better 24. So it is easiest to print on
   one day and measure on the next.
 
 **Windows:** your instrument may need a driver first. Open **Preferences →
@@ -162,7 +162,8 @@ there, without "fit to page", and with every colour correction off.
 > combination, and you will need it for every photo. The run description in Create
 > Chart is a good place.
 
-**Let it dry**, flat and not in a stack: at least an hour, better a whole day.
+**Let it dry**, flat and not in a stack, for at least 1 hour before you measure it.
+With pigment inks, 24 hours give the most accurate result.
 The colours still change while the ink dries.
 
 **Did it work?** Look at the sheet before you measure it:
@@ -455,8 +456,9 @@ your first profile stays as it is.
 
 **An example.** You have a good profile and want to know whether three pages are
 better than one. Choose **New run**, set three pages, generate, print, measure and
-build. Now you have two profiles for the same paper and can compare them in Check &
-Refine. Nothing of run 1 has changed.
+build. Now you have two profiles for the same paper. To compare them, print and measure one
+more chart, without a profile and different from both, and check both profiles against
+it with **Tools ▸ Verify a profile (independent check)**. Nothing of run 1 has changed.
 
 ## Is it still right? Verification
 
@@ -498,6 +500,9 @@ Make one when something changes that the profile describes:
 - another ink, or refilled cartridges from another source,
 - another media type or quality in the print settings,
 - another printer, even of the same model.
+
+**For another paper, make a new project**, so that each paper keeps its own name and its
+own files. A **new run** is for trying the same paper again with other settings.
 
 If nothing has changed but the prints look different, run a nozzle check first. Then
 print a [verification](#is-it-still-right-verification). If its numbers are clearly

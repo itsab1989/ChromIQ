@@ -47,7 +47,8 @@ def test_it_greys_with_a_tooltip_that_names_the_way_out(qapp):
     # The tooltip has to say WHY and WHAT TO DO — that is the whole point of
     # greying the entry instead of moving the user off the tab.
     tip = item.toolTip()
-    assert "Build Profile" in tip and "Change tab" in tip
+    assert "Build Profile" in tip and "never builds a profile" in tip
+    assert "Change to another tab" in tip
 
 
 def test_the_grey_survives_the_list_being_rebuilt(qapp):

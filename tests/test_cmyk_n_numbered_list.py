@@ -39,8 +39,9 @@ def test_the_card_becomes_a_real_ordered_list(qapp):
     assert html, "the CMYK+N body was not recognised as a numbered list"
     assert html.count("<ol") == 1
     assert html.count("<ul>") == 1, "item 5's sub-points are not a nested list"
-    # Six items, plus the three sub-points inside one of them.
-    assert html.count("<li>") == 9
+    # Six items, plus the two sub-points inside one of them (the third,
+    # "Extra-ink handling", named a setting that does not exist; 4.3.132).
+    assert html.count("<li>") == 8
 
 
 @pytest.mark.parametrize("bad,why", [
@@ -67,7 +68,7 @@ def test_it_refuses_rather_than_guesses(qapp, bad, why):
 def test_every_translation_keeps_the_list_shape(qapp, path):
     """If this fails, that language's card silently falls back to flat prose.
 
-    Keep the ASCII markers `1)`…`6)` and the three `  • ` sub-points when
+    Keep the ASCII markers `1)`…`6)` and the two `  • ` sub-points when
     translating this string — the numbers are structure, not wording.
     """
     body = _body()
@@ -77,8 +78,8 @@ def test_every_translation_keeps_the_list_shape(qapp, path):
     marks = re.findall(r"^\s*(\d+)\)", val, re.M)
     assert marks == ["1", "2", "3", "4", "5", "6"], (
         f"{path.stem}: markers are {marks}, so the card loses its numbered list")
-    assert val.count("  • ") == 3, (
-        f"{path.stem}: {val.count('  • ')} sub-points, expected 3")
+    assert val.count("  • ") == body.count("  • ") == 2, (
+        f"{path.stem}: {val.count('  • ')} sub-points, expected 2")
 
 
 # ---------------------------------------------------------------------------

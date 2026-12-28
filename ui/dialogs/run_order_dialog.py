@@ -42,8 +42,12 @@ class RunOrderDialog(QDialog):
     """The Change Order window. :meth:`result_ids` is the order chosen."""
 
     def __init__(self, run_ids, *, description_for=None, selected: str = "",
-                 parent=None) -> None:
+                 parent=None, accent: "str | None" = None) -> None:
         super().__init__(parent)
+        if accent:
+            # The colour of the tab it was opened from (Basti, 2026-12-28).
+            from ui.dialogs.tools_dialogs import neutral_controls_qss
+            self.setStyleSheet(neutral_controls_qss(accent, popup=accent))
         self.setObjectName("run_order_dialog")
         self.setWindowTitle(tr("Change Order"))
         self.setModal(True)

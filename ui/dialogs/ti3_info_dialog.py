@@ -54,6 +54,7 @@ from ui.widgets import (
     open_file_dialog,
     open_files_dialog,
     save_file_dialog,
+    set_ink,
 )
 from ui.window_place import open_centred
 from workflow.ti3_analysis import (
@@ -93,7 +94,7 @@ MEASUREMENT_DROP_SUFFIXES = (".ti3",)
 READING_DROP_SUFFIXES = (".ti3", ".txt", ".mxf", ".cxf")
 
 _HELP = tr(
-    "Open a measurement file (.ti3) — the raw readings of every patch on a "
+    "Open a measurement file (.ti3): the raw readings of every patch on a "
     "printed chart, taken with your instrument before any profile is built. "
     "Because it's the real data a profile is fitted to, it can tell you things "
     "the finished profile only smooths over:\n\n"
@@ -102,7 +103,8 @@ _HELP = tr(
     "then has to correct),\n"
     "  •  how saturated a colour your paper-and-ink reached,\n"
     "  •  whether the measurement looks clean or a strip was misread, and\n"
-    "  •  how the paper behaves under different lighting (from its spectral data).\n\n"
+    "  •  how the paper behaves under different lighting (from its spectral "
+    "data).\n\n"
     "Hover any value for a friendly explanation of what it means and what you "
     "can learn from it."
 )
@@ -242,16 +244,20 @@ class Ti3InfoDialog(QDialog):
         mode_row.setSpacing(10)
         mode_lbl = QLabel(tr("Mode:"), self)
         mode_tip = tr(
-            "Choose how to read this measurement — ChromIQ can't tell from the "
-            "file alone, so you decide:\n\n"
-            "• Inspect (raw chart): the chart was printed with colour management "
-            "OFF — the normal profiling chart. The figures describe what your "
-            "paper-and-ink can do and the printer's uncorrected character.\n\n"
-            "• Verify (managed print): the chart was printed THROUGH a profile. "
-            "The greys are re-read as the cast left over AFTER correction, and you "
-            "can attach the profile or a reference to score colour accuracy.\n\n"
-            "What it can't do: it can't judge accuracy in Verify mode without a "
-            "profile or reference attached — it can only show the residual cast.")
+            "How was this chart printed? ChromIQ cannot tell from the file, so "
+            "please choose.\n\n"
+            "**If unsure:** a chart you made to build a profile is “Inspect "
+            "(raw chart)”.\n\n"
+            "• **Inspect (raw chart):** the chart was printed without a "
+            "profile, as a profiling chart normally is. The figures show what "
+            "your paper and ink can do, and how the printer behaves without "
+            "correction.\n\n"
+            "• **Verify (managed print):** the chart was printed through a "
+            "profile. The greys then show the tint that is left after the "
+            "correction.\n\n"
+            "In Verify, attach a profile or a reference as well. Without either "
+            "of them, ChromIQ can only show the tint left in the greys, not how accurate "
+            "the colours are.")
         mode_lbl.setToolTip(mode_tip)
         mode_row.addWidget(mode_lbl)
         self._mode_group = QButtonGroup(self)
@@ -281,16 +287,17 @@ class Ti3InfoDialog(QDialog):
         cmp_row.setSpacing(8)
         cmp_lbl = QLabel(tr("Compare against:"), self)
         cmp_tip = tr(
-            "Optional — attach something to score how accurate the managed print "
+            "Optional: attach something to score how accurate the managed print "
             "is, patch by patch:\n\n"
-            "• Profile (.icc): checks the round trip — does the print match what "
+            "• Profile (.icc): checks the round trip: does the print match what "
             "this profile predicts those values should look like? Best for "
             "verifying the profile you just built. (Uses ArgyllCMS; v2 profiles "
             "only.)\n\n"
-            "• Reference: compares each patch to a target Lab/XYZ table (another "
-            ".ti3 or reference file), matched by patch ID. Best when you have "
-            "known target values to hit.\n\n"
-            "Leave on “None” to just see the residual grey cast without a score.")
+            "• Reference: compares each patch to a target Lab/XYZ table "
+            "(another .ti3 or reference file), matched by patch ID. Best when "
+            "you have known target values to hit.\n\n"
+            "Leave on “None” to just see the residual grey cast without a "
+            "score.")
         cmp_lbl.setToolTip(cmp_tip)
         # Pin the label so it can't absorb the leftover width when the path is
         # hidden (which would shove the combo to the right edge).
@@ -327,15 +334,15 @@ class Ti3InfoDialog(QDialog):
         basis_row.setSpacing(8)
         basis_lbl = QLabel(tr("Neutral basis:"), self)
         basis_tip = tr(
-            "Which white the leftover grey cast is measured against — match it to "
-            "the rendering intent the print used:\n\n"
-            "• Relative to paper white (default): treats the paper's own tint as "
-            "neutral, so only the profile's residual error shows. This is right "
-            "for a relative-colorimetric print (what almost every photo print "
-            "uses).\n\n"
-            "• Absolute (D50): measures against the fixed D50 white, so a tinted "
-            "or brightened paper still reads as a cast. Right for an absolute / "
-            "paper-simulating (proofing) print.")
+            "Which white the leftover grey cast is measured against; match it "
+            "to the rendering intent the print used:\n\n"
+            "• Relative to paper white (default): treats the paper's own tint "
+            "as neutral, so only the profile's residual error shows. This is "
+            "right for a relative-colorimetric print (what almost every photo "
+            "print uses).\n\n"
+            "• Absolute (D50): measures against the fixed D50 white, so a "
+            "tinted or brightened paper still reads as a cast. Right for an "
+            "absolute / paper-simulating (proofing) print.")
         basis_lbl.setToolTip(basis_tip)
         basis_row.addWidget(basis_lbl)
         self._basis_combo = NoScrollComboBox(self)
@@ -1835,9 +1842,8 @@ class Ti3InfoDialog(QDialog):
 
     def _section(self, title: str, tooltip: str = "") -> None:
         lbl = QLabel(title, self._details)
-        lbl.setStyleSheet(
-            f"color: {_ACCENT}; font-weight: 600; font-size: 12px;"
-            f" padding-top: {'10px' if self._row else '0px'}; padding-bottom: 2px;")
+        set_ink(lbl, _ACCENT, " font-weight: 600; font-size: 12px;"
+                f" padding-top: {'10px' if self._row else '0px'}; padding-bottom: 2px;")
         if tooltip:
             lbl.setToolTip(tooltip)
         self._grid.addWidget(lbl, self._row, 0, 1, 2)
@@ -1867,7 +1873,7 @@ class Ti3InfoDialog(QDialog):
         """Inspect mode: the printer's native (uncorrected) grey cast vs D50."""
         self._section(tr("Grey balance"), tr(
             "How neutral your greys measured before profiling. A printer's raw "
-            "greys almost always have a colour tint — this is exactly what the "
+            "greys almost always have a colour tint: this is exactly what the "
             "profile then corrects, so a bigger cast here means the profile is "
             "working harder, not that your prints will look wrong."))
         self._row_kv(
@@ -1886,9 +1892,9 @@ class Ti3InfoDialog(QDialog):
                "happened at. Casts often peak in the shadows or highlights."))
         self._row_kv(
             tr("Tendency"), _cast_text(a.cast_token),
-            tr("Which way the greys lean overall — for example slightly warm/"
-               "yellow or cool/blue. Tells you the character of your raw output "
-               "that the profile neutralises."))
+            tr("Which way the greys lean overall, for example slightly "
+               "warm/yellow or cool/blue. Tells you the character of your raw "
+               "output that the profile neutralises."))
 
     def _grey_residual_section(self, a: Ti3Analysis) -> None:
         """Verify mode: the cast LEFT OVER after the profile corrected the
@@ -1899,7 +1905,7 @@ class Ti3InfoDialog(QDialog):
         self._section(tr("Grey balance — residual"), tr(
             "How neutral the greys are AFTER correction, now that the chart was "
             "printed through a profile. This is the cast the profile couldn't "
-            "remove — so here, lower is better (a good profile lands near 0). "
+            "remove, so here, lower is better (a good profile lands near 0). "
             "Measured {basis}.").format(basis=basis_word))
         self._row_kv(
             tr("Neutral patches"), tr("{n}").format(n=a.n_neutral),
@@ -1951,9 +1957,9 @@ class Ti3InfoDialog(QDialog):
         self._row_kv(
             tr("Average ΔE₀₀"), tr("{de:.2f}").format(de=acc.mean_de),
             tr("The typical colour error across all matched patches. As a rough "
-               "guide: under 1 is excellent, under 2 very good, under 3 good; "
-               "above ~5 something is off (wrong intent, wrong profile, or a "
-               "misprint)."))
+               "guide: under 1 is excellent, under 2 good, under 4 acceptable. "
+               "Above that something is probably off (wrong intent, wrong "
+               "profile, or a misprint)."))
         self._row_kv(
             tr("Worst ΔE₀₀"), tr("{de:.2f}  (patch {id}, {hue})").format(
                 de=acc.peak_de, id=acc.worst_id, hue=_bucket_text(acc.worst_hue)),
@@ -1967,7 +1973,7 @@ class Ti3InfoDialog(QDialog):
         self._row_kv(
             tr("By colour"), bd,
             tr("Average error split by colour direction (and the neutrals). It "
-               "shows where the profile is weakest — for example a high blue "
+               "shows where the profile is weakest: for example a high blue "
                "number means blues are the hardest for this paper-and-ink."))
 
     def _populate(self, a: Ti3Analysis) -> None:
@@ -1990,8 +1996,8 @@ class Ti3InfoDialog(QDialog):
         self._row_kv(
             tr("Device"), kw.get("DEVICE_CLASS", "—") + "  ·  "
             + kw.get("COLOR_REP", ""),
-            tr("What kind of device was measured (here an OUTPUT printer) and the "
-               "colour encoding — for example iRGB_XYZ means device RGB in, "
+            tr("What kind of device was measured (here an OUTPUT printer) and "
+               "the colour encoding; for example iRGB_XYZ means device RGB in, "
                "measured XYZ out."))
         spec = (tr("yes — {b} bands, {lo:.0f}–{hi:.0f} nm").format(
                     b=len(a.data.wavelengths), lo=a.data.wavelengths[0],
@@ -2029,11 +2035,11 @@ class Ti3InfoDialog(QDialog):
         # --- Tone & contrast ---------------------------------------------
         self._section(tr("Tone & contrast"), tr(
             "How light the paper is, how dark the black is, and the range "
-            "between them — taken straight from the lightest and darkest "
-            "patches actually measured."))
+            "between them, taken straight from the lightest and darkest patches "
+            "actually measured."))
         self._row_kv(
             tr("Paper white L*"), tr("{l:.1f}").format(l=a.white_lab[0]),
-            tr("Lightness of the blank paper on the 0–100 L* scale — the "
+            tr("Lightness of the blank paper on the 0–100 L* scale: the "
                "brightest your prints can be. Higher is a whiter paper."))
         self._row_kv(
             tr("Max black L*"), tr("{l:.1f}").format(l=a.black_lab[0]),
@@ -2044,18 +2050,17 @@ class Ti3InfoDialog(QDialog):
             tr("Contrast ratio"), tr("{r:,.0f} : 1").format(r=a.contrast_ratio),
             tr("How many times brighter the paper white is than the deepest "
                "black. Bigger means punchier prints. This is the measured "
-               "contrast — the honest figure for this paper-and-ink, which is "
-               "what you started out asking about."))
+               "contrast, the honest figure for this paper-and-ink."))
         self._row_kv(
             tr("Dynamic range"), tr("{d:.2f} D").format(d=a.dynamic_range),
             tr("The same contrast written as optical density, the way print and "
-               "photo people measure it — the span from lightest to darkest "
+               "photo people measure it: the span from lightest to darkest "
                "tone. Each whole step is a ten-fold change in reflected light; "
                "around 2.2 D and up is excellent for inkjet."))
         self._row_kv(
             tr("Lightness range ΔL*"), tr("{d:.1f}").format(d=a.delta_lstar),
-            tr("The plain lightness gap between paper white and max black on the "
-               "L* scale — a quick, perceptual feel for the contrast."))
+            tr("The plain lightness gap between paper white and max black on "
+               "the L* scale: a quick, perceptual feel for the contrast."))
 
         # --- Grey balance (wording + maths depend on mode) ---------------
         if self._mode == "verify":
@@ -2071,9 +2076,7 @@ class Ti3InfoDialog(QDialog):
         self._row_kv(
             tr("Most saturated"), tr("C* {c:.0f}  ({hue})").format(
                 c=a.max_chroma, hue=_hue_text(a.max_chroma_hue)),
-            tr("The single most vivid patch measured and roughly its hue. On "
-               "most inkjet papers this is a yellow or orange, which the eye "
-               "sees as the punchiest colour."))
+            tr("The single most vivid patch measured and roughly its hue."))
         prim = a.primary_chroma
         # Universal channel letters (R Y G C B M) — not translated.
         letters = {"red": "R", "yellow": "Y", "green": "G",
@@ -2084,12 +2087,12 @@ class Ti3InfoDialog(QDialog):
             tr("Per-hue peak C*"), prim_txt,
             tr("The strongest chroma reached in each colour direction (Red, "
                "Yellow, Green, Cyan, Blue, Magenta). Lets you see if one "
-               "direction — say, a weak cyan — is limiting your gamut."))
+               "direction (say, a weak cyan) is limiting your gamut."))
         if a.has_rolloff:
             self._row_kv(
                 tr("Note"), tr("⚠ see tooltip"),
                 tr("Full-ink primaries measured notably less saturated than "
-                   "mid-tone ones — sometimes a sign the printer driver applied "
+                   "mid-tone ones, sometimes a sign the printer driver applied "
                    "colour management despite a “No Correction” setting. Worth "
                    "checking if the print looked dull."))
 
@@ -2097,7 +2100,7 @@ class Ti3InfoDialog(QDialog):
         self._section(tr("Measurement quality"), tr(
             "Sanity checks that catch a bad read before you build a profile "
             "from it."))
-        mono = (tr("clean — greys get lighter step by step")
+        mono = (tr("clean: greys get lighter step by step")
                 if a.neutral_non_monotonic == 0
                 else tr("1 reversal — possible misread")
                 if a.neutral_non_monotonic == 1
@@ -2107,7 +2110,7 @@ class Ti3InfoDialog(QDialog):
             tr("Neutral ramp"), mono,
             tr("Going up the grey ramp, each step should measure lighter than "
                "the last. A step that goes darker usually means a strip was "
-               "read in the wrong order or place — a classic cause of broken "
+               "read in the wrong order or place, a classic cause of broken "
                "profiles. Clean is what you want here."))
         if a.duplicate_max_de is not None:
             self._row_kv(
@@ -2116,7 +2119,7 @@ class Ti3InfoDialog(QDialog):
                     de=a.duplicate_max_de, n=a.duplicate_count),
                 tr("Some charts print the same colour more than once. This is "
                    "the biggest colour difference between copies of the same "
-                   "patch — a direct measure of how repeatable the read was. "
+                   "patch, a direct measure of how repeatable the read was. "
                    "Under ~1 ΔE is excellent; large values hint at instrument "
                    "noise or a smudged chart."))
 
@@ -2133,11 +2136,11 @@ class Ti3InfoDialog(QDialog):
                     p.name,
                     tr("L* {l:.1f}   a* {a:+.1f}   b* {b:+.1f}   ·   {r:,.0f}:1").format(
                         l=p.lab[0], a=p.lab[1], b=p.lab[2], r=p.contrast_ratio),
-                    tr("The paper white's lightness (L*) and tint (a* green↔red, "
-                       "b* blue↔yellow) under {name}, plus the contrast ratio. "
-                       "Compare the rows: if a*/b* change a lot between lights, "
-                       "your paper is metameric or brightened and will look "
-                       "different depending on where it's displayed.").format(
+                    tr("The paper white's lightness (L*) and tint (a* "
+                       "green↔red, b* blue↔yellow) under {name}, plus the "
+                       "contrast ratio. Compare the rows: if a*/b* change a lot "
+                       "between lights, your paper will look different "
+                       "depending on the light it is shown in.").format(
                            name=p.name))
             if a.paper_shift_d50_d65 is not None:
                 self._row_kv(
@@ -2147,8 +2150,9 @@ class Ti3InfoDialog(QDialog):
                        "daylight (D50, the printing standard) and cool daylight "
                        "(D65, a typical screen white). A small number means the "
                        "paper looks consistent across lighting; a large one "
-                       "means it's strongly brightened (lots of optical "
-                       "brightener) and will change noticeably."))
+                       "means its colour will change noticeably. Optical "
+                       "brighteners in the paper are a common reason, but this "
+                       "number alone does not prove them."))
 
 
 def _bucket_text(name: str) -> str:

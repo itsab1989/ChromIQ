@@ -436,9 +436,9 @@ parameters:
       tooltip_body: |
         Omite a margem vazia que o ArgyllCMS deixa livre do lado esquerdo da folha para a família i1Pro. Essa margem destina-se a um suporte de cartas cujo grampo prende o papel aí.
 
-        **Na dúvida:** deixe isto ligado. Ganha então cerca de 16 a 20 mm de largura, conforme a margem, e cabem mais amostras na página.
+        **Na dúvida:** desligue isto. A margem fica então livre, e a carta também serve para um suporte ou uma base com régua e grampo.
 
-        **Desligue** se colocar a carta num suporte ou numa base com régua e grampo. Caso contrário, o grampo pode tapar as primeiras amostras, e tem de imprimir a carta de novo.
+        **Deixe ligado** se nunca usar um grampo desses. Ganha então cerca de 16 a 20 mm de largura, conforme a margem, e cabem mais amostras na página. Com um grampo, as primeiras amostras poderiam ficar tapadas, e teria de imprimir a carta de novo.
 
         Só diz respeito aos instrumentos i1Pro, e fica oculto para os outros.
     "-a":

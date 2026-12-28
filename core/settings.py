@@ -1234,6 +1234,65 @@ def without_room_for_the_letters(key: str, row: dict[str, Any]
     return row
 
 
+def _guided_needs(label: str, combo: str) -> dict[str, float]:
+    """What the instrument needs, edge by edge, where its shipped row asks for
+    more (see :func:`minimums_of_a_guided_chart`); {} for the others."""
+    from data.patch_db import INSTRUMENT_DEFAULT_MARGIN as page
+    if label == "i1Pro":
+        return {"T": _I1_LETTERS_TOP[label]}
+    if label == "i1Pro 3+":
+        return {"T": _I1_LETTERS_TOP[label], "R": page["p3"],
+                "L": _I1_PRIMARY["L"] if combo in _PRIMARY_COMBOS
+                else page["p3"]}
+    if label == "CR30":
+        return {"L": 13, "R": page["CR30"], "B": page["CR30"]}
+    if label == "SpectroScan":
+        return {"L": 11}
+    return {}
+
+
+def minimums_of_a_guided_chart(key: str, row: dict[str, Any]
+                               ) -> dict[str, Any]:
+    """The minimums a chart made in Guided is judged against, where the SHIPPED
+    row asks for more than the instrument needs.
+
+    Guided has no margin boxes and does not lay out from these rows, so ChromIQ
+    marked its own charts red (review of 2026-12-27: i1Pro 3 of 9 sheets, i1Pro
+    3+ 6 of 9, CR30 12 of 12, SpectroScan 11 of 11):
+
+      i1Pro     Top: the room for the letters and the bare paper before a
+                strip, as on the larger sheets (`_I1_LETTERS_TOP`), not 38
+      i1Pro 3+  Top the same, not 40; Left the 26 mm clip border ArgyllCMS
+                keeps, not 28, on the sheets of the ruler; Right, and Left on
+                the other sheets, the 6 mm page margin
+      CR30, SpectroScan   Left: room for the row numbers. The patches begin
+                at 14.4 mm (hexagons 13.4) and at 11 mm; whole millimetres
+                here. The row's 33.5 / 30.2 also hold a clip border, which
+                Guided never draws for them. CR30: its 5 mm page margin at the
+                right and bottom
+
+    EVERYTHING ELSE IS THE ROW'S, because there the row is right: the clip of
+    the ruler board (clip border off), the i1Pro's 9 mm at the right and bottom
+    (its optics lose a patch 6 mm from the edge, and "-m 6" can be chosen for
+    Guided in Preferences), its 19 mm at the bottom of A4 (a strip longer than
+    the ruler), the ColorMunki's 33 mm (two knobs catch the edge of the sheet).
+    The numbers never come from the chart itself: that would pass any chart.
+
+    PER EDGE, A NUMBER A PERSON CHANGED IN PREFERENCES STAYS THE MINIMUM, and
+    no minimum is raised. docs/dev_margin_inspector.md.
+    """
+    label, _, combo = key.partition("|")
+    shipped = _MARGIN_SEED.get(key, {})
+    out = dict(row)
+    for edge, mm in _guided_needs(label, combo).items():
+        try:
+            if float(row[edge]) == float(shipped[edge]):
+                out[edge] = min(float(row[edge]), float(mm))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
 def add_cr30_spectroscan_rows(
     table: dict[str, dict[str, Any]]
 ) -> tuple[dict[str, dict[str, Any]], bool]:

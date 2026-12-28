@@ -185,12 +185,13 @@ def build_from_help() -> str:
     average_missing_reason), workflow/fwa_gate.py (an M1/M2 file refuses
     -f) and `_build_from_suffix`."""
     return "\n\n".join((
-        tr("**What this choice does.** With the Beta option “X-Rite i1Pro 3 and i1Pro 2: "
-           "keep M0, M1 and M2 from every scan” switched on, the i1Pro 3 "
-           "gives three sets of readings from the same scan, one for each "
-           "standard measurement condition. Here you choose which of them "
-           "the profile is built from. Your measurement itself is not "
-           "changed, and the other readings stay saved, so you can build "
+        tr("**What this choice does.** With the Beta option “X-Rite i1Pro 3 and "
+           "i1Pro 2: keep M0, M1 and M2 from every scan” switched on, the i1Pro "
+           "3 gives three sets of readings from the same scan, one for each "
+           "standard measurement condition. The i1Pro 2 gives the same three "
+           "when you read each strip twice (the dual scan). Here you choose "
+           "which of them the profile is built from. Your measurement itself is "
+           "not changed, and the other readings stay saved, so you can build "
            "again from another condition at any time."),
         tr("**M0** is the light of the instrument's own lamp. How much "
            "ultraviolet (UV) light it contains is not defined, so papers with "
@@ -224,18 +225,18 @@ def build_from_help() -> str:
            "passes -f to ArgyllCMS for such a build, even if a preset or the "
            "extra arguments ask for it. Building from M0, FWA can be used as "
            "before."),
-        tr("**Why an entry can be greyed out.** An entry is offered only "
-           "when these exact readings exist in that condition. It is greyed "
-           "out when the measurement was made with the Beta option switched "
-           "off, with another instrument (only the i1Pro 3 gives all three), "
-           "when the readings were changed in another way since (for example "
-           "imported, or replaced), when an averaged measurement has a read "
-           "without that condition, or when the build merges earlier "
-           "measurements. A measurement that does not record which condition "
-           "it was measured in (this can happen when a measurement ended "
-           "unexpectedly) is offered only “As measured (condition not "
-           "recorded)”, and the other conditions are greyed out for it. "
-           "Point at a greyed entry to see the reason for it."),
+        tr("**Why an entry can be greyed out.** An entry is offered only when "
+           "these exact readings exist in that condition. It is greyed out when "
+           "the measurement was made with the Beta option switched off, with "
+           "another instrument (only the i1Pro 3 gives all three, and the i1Pro "
+           "2 with its dual scan), when the readings were changed in another "
+           "way since (for example imported, or replaced), when an averaged "
+           "measurement has a read without that condition, or when the build "
+           "merges earlier measurements. A measurement that does not record "
+           "which condition it was measured in (this can happen when a "
+           "measurement ended unexpectedly) is offered only “As measured "
+           "(condition not recorded)”, and the other conditions are greyed out "
+           "for it. Point at a greyed entry to see the reason for it."),
         tr("**The profile's name.** A profile built from M1 or M2 gets “-M1” "
            "or “-M2” at the end of its default description, so you can tell "
            "it apart later. A description you typed yourself is left as it "
@@ -325,24 +326,26 @@ def _viewing_conditions() -> "list[tuple[str, str]]":
 
 _TOOLTIP_TITLE_NORMAL = "Step 4 — Build the profile"
 _TOOLTIP_BODY_NORMAL = (
-    "This screen turns the measurements from step 3 into an .icc "
-    "profile — the file that applications like Lightroom, Photoshop, "
-    "or Preview use to print accurate colour on your printer.\n\n"
+    "This screen turns the measurements from step 3 into an .icc profile, the "
+    "file that applications like Lightroom, Photoshop, or Preview use to print "
+    "accurate colour on your printer.\n\n"
     "**Before you build:**\n"
-    "• You need a finished .ti3 measurement file from step 3. ChromIQ "
-    "pre-fills it for you if you came straight from tab 3.\n\n"
+    "• You need a finished .ti3 measurement file from step 3. ChromIQ pre-fills "
+    "it for you if you came straight from tab 3.\n\n"
     "**How to use this screen:**\n"
-    "• Quality controls how detailed the profile's colour tables are. "
-    "Higher = more accurate but slower to build and slightly larger. "
-    "\"Medium\" is a fine starting point.\n"
-    "• Profile description is the human-readable name you'll see in "
-    "print dialogs later. Include the printer, paper, and date so "
-    "you can tell profiles apart.\n"
-    "• Click “Build Profile” and ChromIQ runs Argyll's colprof. When it's done "
-    "you'll have a .icc file you can install on macOS.\n\n"
-    "**What happens next:** install the .icc into ~/Library/ColorSync/"
-    "Profiles (ChromIQ can do this for you), then verify it on tab 5 "
-    "before relying on it for important prints."
+    "• Profile description is the name you will see in print dialogs later. "
+    "ChromIQ suggests one. Include the printer and the paper. Here a date helps "
+    "as well, because it tells two profiles for the same paper apart. (In the "
+    "project name you do not need it.)\n"
+    "• Click “Build Profile” and ChromIQ runs Argyll's colprof. When it's done, "
+    "you have an .icc file you can install on your computer.\n"
+    "• In MANUAL you can also choose the quality, that is how detailed the "
+    "profile's colour tables are. Higher is more accurate, but slower to build "
+    "and slightly larger. If unsure, keep “Medium”. GUIDED chooses the quality "
+    "for you.\n\n"
+    "**What happens next:** install the profile (ChromIQ can do this for you; "
+    "on a Mac it goes into ~/Library/ColorSync/Profiles), then check it on tab "
+    "5 before relying on it for important prints."
 )
 
 _TOOLTIP_TITLE_CAL = "Calibration & Profiling: the order of operations"
@@ -353,7 +356,8 @@ _TOOLTIP_BODY_CAL = (
     "has its own small chart, and its result is a small file ending in .cal.\n\n"
     "New to this, or you just want a good profile? Then you do not need "
     "calibration: switch “Enable calibration options” off in Preferences and "
-    "use the simple 4-tab flow. Nearly everyone who prints photos through "
+    "simply follow the tabs from 1 to 5. Nearly everyone who prints photos "
+    "through "
     "the normal printer driver is in this group. Calibration is for printers "
     "that you drive through a RIP (special print software) with their real "
     "inks, or whose output changes over time and has to be brought back to "
@@ -422,8 +426,9 @@ _TOOLTIP_BODY_CAL = (
     "• Way A: set “Run type” back to “Profiling”, click Apply Calibration "
     "again for the profile from step 5, and install the new calibrated.icc. "
     "Way B: load the new file into the printer or RIP.\n\n"
-    "Another paper, inks of another kind, or a new “Initial calibration” (it "
-    "sets new goals in place of the old ones): make a new profile as well.\n\n"
+    "Inks of another kind, or a new “Initial calibration” (it sets new goals "
+    "in place of the old ones): make a new profile as well. For another "
+    "paper, make a new project, with a calibration of its own.\n\n"
     "In short: make the calibration, use it in the profiling chart, print, "
     "measure, build the profile. Then put the calibration into the profile, "
     "but only if nothing else applies it."
@@ -797,11 +802,11 @@ class TabProfile(QWidget):
         from ui.widgets import MeasuredChartButton, RevealFolderButton
         self._load_btn = MeasuredChartButton(SPEC_CYAN, self)
         self._load_btn.setToolTip(tr(
-            "Load your measurement data — a ChromIQ .ti3, or an i1Profiler "
+            "Load your measurement data: a ChromIQ .ti3, or an i1Profiler "
             "measurement which ChromIQ converts for you: i1Profiler's own saved "
             "file (.mxf, no export step needed), or a .txt / .cxf export.\n\n"
             "This is the file the Measure tab saved after reading your printed "
-            "chart — the patch colours your instrument actually measured. "
+            "chart: the patch colours your instrument actually measured. "
             "ChromIQ builds the ICC profile from it. If a matching chart (.ti2) "
             "sits next to it, ChromIQ picks it up automatically."))
         self._load_btn.clicked.connect(self._on_load_ti3)
@@ -810,9 +815,9 @@ class TabProfile(QWidget):
         self._load_btn_tip_profiling = self._load_btn.toolTip()
         self._reveal_btn = RevealFolderButton(SPEC_CYAN, self)
         self._reveal_btn.setToolTip(tr(
-            "Open this chart's folder in {manager} — where "
-            "the measurement and the finished ICC profile live. Handy for "
-            "finding the profile after you build it, to install or share it.").format(manager=file_manager_name()))
+            "Open this chart's folder in {manager}, where the measurement and "
+            "the finished ICC profile live. Handy for finding the profile after "
+            "you build it, to install or share it.").format(manager=file_manager_name()))
         self._reveal_btn.clicked.connect(self._reveal_folder)
         _hdr_trailing = QWidget(self)
         _ht = QHBoxLayout(_hdr_trailing)
@@ -1718,7 +1723,8 @@ class TabProfile(QWidget):
         # section so it is the same everywhere inside the app" (Sebastian,
         # 2026-08-11). The button object stays for its wiring and tests.
         self._pc_load_btn.setVisible(False)
-        self._pc_ti3_lbl = QLabel(tr("No file selected — measure a calibration chart first."), grp_ti3)
+        self._pc_ti3_lbl = QLabel(tr("No file selected: measure a calibration "
+                                     "chart first."), grp_ti3)
         _paint_note(self._pc_ti3_lbl)
         self._pc_ti3_lbl.setWordWrap(True)
         in_row.addWidget(self._pc_ti3_lbl, stretch=1)
@@ -1826,7 +1832,8 @@ class TabProfile(QWidget):
 
         # ---- Dry run ----
         dry_row = QHBoxLayout()
-        self._pc_dry_run_cb = QCheckBox(tr("Dry run (-d)  —  simulate without writing any files"), grp)
+        self._pc_dry_run_cb = QCheckBox(tr("Dry run (-d): simulate without writing "
+                                           "any files"), grp)
         dry_row.addWidget(self._pc_dry_run_cb)
         dry_row.addStretch()
         dry_row.addWidget(TooltipButton(
@@ -2889,13 +2896,14 @@ class TabProfile(QWidget):
 
         install_desc = QLabel(
             (
-                tr("<b>Install on this Mac</b> — adds the calibrated profile to your Mac's "
-                   "colour management system so it is immediately available in Photoshop, "
-                   "Lightroom, and other colour-managed apps.")
+                tr("<b>Install on this Mac</b>: adds the calibrated profile to "
+                   "your Mac's colour management system so it is immediately "
+                   "available in Photoshop, Lightroom, and other colour-managed "
+                   "apps.")
                 if is_macos() else
-                tr("<b>Install Profile</b> — copies the calibrated profile to your system's "
-                   "colour profile directory so it is immediately available in "
-                   "colour-managed applications.")
+                tr("<b>Install Profile</b>: copies the calibrated profile to "
+                   "your system's colour profile directory so it is immediately "
+                   "available in colour-managed applications.")
             ),
             dlg,
         )
@@ -3137,8 +3145,8 @@ class TabProfile(QWidget):
         set_folder_icon(self._m_preset_reveal_btn, "folder_build")
         self._m_preset_reveal_btn.setToolTip(
             tr("Open this tab's presets folder in {manager}.\n"
-            "Each preset is a plain .json file — copy one to a colleague\n"
-            "and they can drop it into their own folder to share.").format(manager=file_manager_name())
+               "Each preset is a plain .json file: copy one to a colleague\n"
+               "and they can drop it into their own folder to share.").format(manager=file_manager_name())
         )
         self._m_preset_reveal_btn.clicked.connect(
             lambda: reveal_in_file_manager(tab_dir("build_profile"))
@@ -7901,14 +7909,13 @@ class TabProfile(QWidget):
             tr("ChromIQ could not start {tool}").format(tool=tool),
             tr(
                 "The profile could not be built because ChromIQ could not run "
-                "“{tool}” at all — the program was not found where ChromIQ is "
+                "“{tool}” at all: the program was not found where ChromIQ is "
                 "looking for it.\n\n"
                 "This almost always means the ArgyllCMS folder is set to the "
                 "wrong place, or ArgyllCMS has been moved or removed. Open "
-                "Preferences (the gear at the top right) and check the "
-                "ArgyllCMS folder — it should be the “bin” folder inside your "
-                "ArgyllCMS installation, for example "
-                "“/Applications/Argyll/bin”.\n\n"
+                "Preferences (top right) and check the ArgyllCMS folder: it "
+                "should be the “bin” folder inside your ArgyllCMS installation, "
+                "for example “/Applications/Argyll/bin”.\n\n"
                 "Nothing was changed in your project."
             ).format(tool=tool),
             self, min_width=540,
@@ -8109,21 +8116,22 @@ class TabProfile(QWidget):
 
     def _show_fwa_instrument_error(self) -> None:
         dlg = InfoDialog(
-            "FWA Compensation Not Supported by This Instrument",
-            "FWA (Fluorescent Whitening Agent) compensation was enabled, but the instrument "
-            "used to create your ti3 file does not support it.\n\n"
-            "Why this happens:\n"
-            "FWA compensation requires a spectrophotometer that can measure the full UV "
-            "spectrum. Instruments like the ColorMunki, i1Studio, and CC Studio are "
-            "colorimetric instruments that intentionally filter out ultraviolet light — "
-            "so they cannot capture the UV data ArgyllCMS needs to model the optical "
-            "brightening effect in the paper.\n\n"
-            "What to do:\n"
-            "• Disable FWA Compensation and rebuild. This is the right choice for most "
-            "workflows. FWA is only meaningful if your paper has strong optical brighteners "
-            "and you require illuminant-specific accuracy.\n"
-            "• If you specifically need FWA compensation, use an instrument with full UV "
-            "range, such as the X-Rite i1Pro 2 or i1Pro 3.",
+            tr("FWA Compensation is not possible with this instrument"),
+            tr("FWA (Fluorescent Whitening Agent) Compensation was switched on, "
+               "but the instrument that made this measurement cannot be used "
+               "for it. The profile was not built.\n\n"
+               "**Why:** many papers contain brighteners that shine blue-white "
+               "under ultraviolet (UV) light. To allow for them, ArgyllCMS "
+               "needs readings made with UV light. The ColorMunki, i1Studio "
+               "and ColorChecker Studio always measure without UV, so their "
+               "readings do not show what the brighteners do.\n\n"
+               "**What to do:**\n"
+               "• Switch FWA Compensation off and build again. This is the "
+               "right choice for most people.\n"
+               "• If you really need it (for a paper with strong brighteners, "
+               "and prints for one particular light), measure the chart with "
+               "an instrument that has UV light, such as the X-Rite i1Pro 2 or "
+               "i1Pro 3."),
             self,
             min_width=540,
         )
@@ -8141,7 +8149,8 @@ class TabProfile(QWidget):
         layout.setSpacing(14)
 
         if issues:
-            headline = QLabel(tr("<b>Your ICC profile has been built — with warnings.</b>"), dlg)
+            headline = QLabel(tr("<b>Your ICC profile has been built, with "
+                                 "warnings.</b>"), dlg)
         else:
             headline = QLabel(tr("<b>Your ICC profile has been built successfully.</b>"), dlg)
         headline.setStyleSheet("font-size: 14px;")
@@ -8181,12 +8190,13 @@ class TabProfile(QWidget):
 
         install_desc = QLabel(
             (
-                tr("<b>Install on this Mac</b> — adds the profile to your Mac's colour management "
-                   "system so it is immediately available in Photoshop, Lightroom, and other "
-                   "colour-managed apps.")
+                tr("<b>Install on this Mac</b>: adds the profile to your Mac's "
+                   "colour management system so it is immediately available in "
+                   "Photoshop, Lightroom, and other colour-managed apps.")
                 if is_macos() else
-                tr("<b>Install Profile</b> — copies the profile to your system's colour profile "
-                   "directory so it is immediately available in colour-managed applications.")
+                tr("<b>Install Profile</b>: copies the profile to your system's "
+                   "colour profile directory so it is immediately available in "
+                   "colour-managed applications.")
             ),
             dlg,
         )
@@ -8200,9 +8210,9 @@ class TabProfile(QWidget):
         layout.addWidget(install_desc)
 
         check_desc = QLabel(
-            tr("<b>Check Profile Quality</b> — runs a quality check to see how accurately "
-            "the profile represents your printer's colours. Recommended before using "
-            "the profile for critical prints."),
+            tr("<b>Check Profile Quality</b>: runs a quality check to see how "
+               "accurately the profile represents your printer's colours. "
+               "Recommended before using the profile for critical prints."),
             dlg,
         )
         check_desc.setWordWrap(True)

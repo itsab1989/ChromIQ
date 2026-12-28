@@ -28,7 +28,7 @@
   "operatingSystem": "macOS, Windows, Linux",
   "applicationCategory": "DesignApplication",
   "applicationSubCategory": "Colour management / printer profiling",
-  "softwareVersion": "4.3.131",
+  "softwareVersion": "4.3.132",
   "license": "https://www.gnu.org/licenses/agpl-3.0.html",
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
   "url": "https://itsab1989.github.io/ChromIQ/",
@@ -686,9 +686,10 @@ a.feat:hover{border-color:var(--dim);transform:translateY(-2px)}
     <div class="scanner reveal">
       <div class="scanner-copy">
         <p class="eyebrow" style="color:var(--cyn)">Where your work lives</p>
-        <h2 class="serif">One project per printer. As many profiles inside it as you like.</h2>
-        <p>Every printer gets a project folder, and inside it as many <b>profile runs</b> as you
-          need: one per paper, per ink set, per second attempt. A run keeps its own chart,
+        <h2 class="serif">One project per printer and paper. As many attempts inside it as you like.</h2>
+        <p>Every printer and paper gets a project folder, and inside it as many <b>profile
+          runs</b> as you need: one per attempt, with another print quality, another chart or
+          another instrument. A run keeps its own chart,
           measurement, settings, description and verification history, so an older run shows
           exactly what it was made with.</p>
         <ul class="ticks">
@@ -702,21 +703,21 @@ a.feat:hover{border-color:var(--dim);transform:translateY(-2px)}
         </ul>
       </div>
       <div class="tree">
-<pre><b>~/ChromIQ/Canon-PRO-300/</b>
+<pre><b>~/ChromIQ/PRO-300-Baryta/</b>
 ├─ project.json                  <i>the manifest</i>
 ├─ cal/                          <i>shared calibration</i>
 ├─ runs/
-│  ├─ <b>run1/</b>                     <i>Hahnemühle Photo Rag</i>
-│  │  ├─ Canon-PRO-300.ti2 · Canon-PRO-300_01.tif
-│  │  ├─ Canon-PRO-300.ti3       <i>the measurement</i>
-│  │  ├─ Canon-PRO-300.icc       <i>the profile</i>
+│  ├─ <b>run1/</b>                     <i>your first attempt</i>
+│  │  ├─ PRO-300-Baryta.ti2 · PRO-300-Baryta_01.tif
+│  │  ├─ PRO-300-Baryta.ti3       <i>the measurement</i>
+│  │  ├─ PRO-300-Baryta.icc       <i>the profile</i>
 │  │  ├─ chart/                  <i>the sheet measured</i>
 │  │  ├─ verifications/
 │  │  │  ├─ 2026-03-04_101122/   <i>+ report</i>
 │  │  │  └─ 2026-06-19_144005/   <i>+ report</i>
 │  │  ├─ reports/ · exports/ · cache/
 │  │  └─ old/                    <i>what you replaced, dated</i>
-│  └─ <b>run2/</b>                     <i>Canon Pro Platinum</i>
+│  └─ <b>run2/</b>                     <i>the same paper, refined</i>
 └─ Where are my files.txt</pre>
         <p class="cap">The layout ChromIQ writes, plain and self-describing.</p>
       </div>

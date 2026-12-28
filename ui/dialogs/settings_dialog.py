@@ -3526,23 +3526,26 @@ class SettingsDialog(QDialog):
         )
         refine_tip = TooltipButton(
             tr("ChromIQ-style refinement process"),
-            tr("Builds a more accurate profile by REUSING the measurements you "
-            "already made for an earlier profile, instead of throwing them away.\n\n"
+            tr("Builds a more accurate profile by also using the "
+               "measurements you already made for an earlier profile.\n\n"
             "Normally, every profiling run starts from scratch: you print a chart, "
             "measure it, and build a profile from only those patches. If you later "
             "make a second, refined chart for the same printer and paper, the "
             "measurements from the first run are not used again.\n\n"
-            "With this option ON, ChromIQ can carry those earlier measurements "
-            "forward. Here is the whole journey, step by step:\n\n"
-            "  1. In Create Chart, you tick \"Refinement profile\" and pick the ICC "
+            "With this option on, ChromIQ can use those earlier measurements "
+            "again, step by step:\n\n"
+            "  1. In Create Chart, you tick \"Pre-conditioning profile (refinement)\" and pick the ICC "
             "profile from your earlier run. ChromIQ quietly keeps a copy of that "
             "profile's measurement data (a \"preconditioning.ti3\" file) inside the working folder, "
             "so it is not deleted when the new chart is generated.\n\n"
-            "  2. You print and measure the new chart as usual. In the Measure tab a "
-            "new option appears: \"Also use measurement data from the pre-conditioning "
-            "profile\". It only shows up when such saved data is actually present.\n\n"
-            "  3. When you build the profile, ChromIQ combines the new measurements "
-            "with the saved earlier ones and builds from the larger, combined set. "
+            "  2. You print and measure the new chart as usual. The Measure "
+            'tab then shows one more option: "Also use measurement data from '
+            'the pre-conditioning profile". Tick it if you want to use the '
+            "earlier measurements too, and untick it if you do not. It is "
+            "only shown when such saved data exists.\n\n"
+            "  3. If you ticked it, ChromIQ combines the new measurements "
+            "with the saved earlier ones when you build the profile, and "
+            "builds from the larger, combined set. "
             "More measured colours generally means a more accurate profile.\n\n"
             "Your freshly measured file is never altered: the combining happens on a "
             "separate copy only at build time, so you can re-measure or refine "
@@ -3550,7 +3553,7 @@ class SettingsDialog(QDialog):
             "Check & Refine analysis still looks only at the strips you physically "
             "printed, so it will never ask you to re-measure a patch that came from "
             "the earlier run.\n\n"
-            "When this option is OFF, ChromIQ behaves exactly as it always has: "
+            "When this option is off, "
             "nothing in your normal workflow changes. Leave it off unless you "
             "specifically want to reuse measurements across refinement runs."),
             self,
@@ -7159,6 +7162,7 @@ class SettingsDialog(QDialog):
         v.setSpacing(10)
         v.setContentsMargins(12, 12, 12, 12)
 
+        from ui.margin_inspector_panel import guided_minimums_note
         intro_row = QHBoxLayout()
         intro = QLabel(tr(
             "The smallest margins and the longest strip that suit your "
@@ -7191,7 +7195,8 @@ class SettingsDialog(QDialog):
                "the value here. You can print the chart anyway. The two tick "
                "boxes above hide the panel or switch the warning off.\n\n"
                "**If you lay the sheet sideways into the ruler:** the values "
-               "always belong to the sheet as the preview shows it."),
+               "always belong to the sheet as the preview shows it.")
+            + "\n\n" + guided_minimums_note(),
             self,
         ))
         v.addLayout(intro_row)
@@ -7996,6 +8001,7 @@ class SettingsDialog(QDialog):
         # same neutral way (checkboxes, radios and the focus ring on text/number/
         # combo inputs).
         from ui.dialogs.tools_dialogs import neutral_controls_qss
+        from ui.styles import combo_popup_qss
         # neutral_controls_qss restyles :checked indicators in the window's
         # colour; its own :checked:disabled rule (`_disabled_indicator_qss`)
         # greys a disabled ticked box and KEEPS ITS TICK (4.3.11, Basti: the
@@ -8029,7 +8035,12 @@ class SettingsDialog(QDialog):
         )
         self.setStyleSheet(
             neutral_controls_qss(indicator, mode=mode) + disabled_qss
-            + buttons_qss)
+            + buttons_qss
+            # The chosen row of its dropdowns, its lists and the file windows
+            # it opens: the fill of its own OK button, dark in Light and light
+            # in Dark (Basti, 2026-12-27), not the application's blue or cyan
+            # nor the colour of the tab it was opened from.
+            + combo_popup_qss(fill, label))
         for btn in self.findChildren(TooltipButton):
             btn._color_override = indicator
             btn._set_icon()

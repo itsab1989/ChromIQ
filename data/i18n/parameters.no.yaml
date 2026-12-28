@@ -436,9 +436,9 @@ parameters:
       tooltip_body: |
         Utelater den tomme kanten som ArgyllCMS holder fri på venstre side av arket for i1Pro-familien. Den kanten er ment for en kartholder med en klemme som griper papiret der.
 
-        **Er du usikker:** la dette være på. Du vinner da omtrent 16 til 20 mm i bredden, avhengig av margen, og det blir plass til flere felt på siden.
+        **Er du usikker:** slå dette av. Kanten forblir da fri, og kartet passer også i en holder eller på en linjalplate med klemme.
 
-        **Slå det av** hvis du legger kartet i en holder eller på en linjalplate med klemme. Ellers kan klemmen dekke de første feltene, og du må skrive ut kartet på nytt.
+        **La det være på** hvis du aldri bruker en slik klemme. Du vinner da omtrent 16 til 20 mm i bredden, avhengig av margen, og det blir plass til flere felt på siden. Med en klemme kan de første feltene bli dekket, og da må du skrive ut kartet på nytt.
 
         Det gjelder bare i1Pro-instrumentene, og er skjult for de andre.
     "-a":

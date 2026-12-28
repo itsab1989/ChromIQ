@@ -540,7 +540,7 @@ class MeasurementTargetController(QObject):
         # (#130, Knut 2026-07-27).
         run = self.selected_run()
         if run is None:
-            return False, tr("Create the chart for this run first — there is "
+            return False, tr("Create the chart for this run first: there is "
                              "nothing measured yet to restore a chart from")
         if not slot_has_snapshot(slot_for(run)):
             return False, tr("This profile run has no stored chart yet. A copy "
@@ -780,13 +780,13 @@ class MeasurementTargetController(QObject):
         proj = self.project_or_none()
         if proj is None:
             return False, tr(
-                "Open or create a printer profile first — there is no run yet "
-                "to duplicate.")
+                "Open or create a printer profile first: there is no run yet to "
+                "duplicate.")
         if self.target.is_calibration():
             return False, tr(
                 "Duplicating works on a profiling run. A project has exactly "
-                "one calibration, so there is nothing to duplicate here — "
-                "switch “Run type” to Profiling to duplicate a run.")
+                "one calibration, so there is nothing to duplicate here. Switch "
+                "“Run type” to Profiling to duplicate a run.")
         if self.target.is_verification():
             return False, tr(
                 "Duplicating works on a profiling run. Switch “Run type” to "
@@ -794,8 +794,8 @@ class MeasurementTargetController(QObject):
         run_id = self.target.profile_run
         if not run_id or not proj.has_run(run_id):
             return False, tr(
-                "Select an existing profile run first — there is nothing yet "
-                "to duplicate.")
+                "Select an existing profile run first: there is nothing yet to "
+                "duplicate.")
         if self.duplicate_source() is None:
             # Knut, #130 beta.120: *"the tool-tip should also mention the
             # minimum requirement for a duplicate to be possible (Which chart
@@ -824,7 +824,7 @@ class MeasurementTargetController(QObject):
             "Duplicate this run. Makes a new run holding a copy of this run's "
             "chart, its measurement and the profile built from it, so you can "
             "carry on from here without changing anything you already have.\n\n"
-            "Nothing is moved and nothing is overwritten — this run stays "
+            "Nothing is moved and nothing is overwritten: this run stays "
             "exactly as it is. Verification runs and their chart are not "
             "copied, so the new run is free to use a different one.")
 
@@ -1325,13 +1325,19 @@ class MeasurementTargetBar(QWidget):
         self._run_combo.setToolTip(tr(
             "Which profile build this applies to. Every profile you make is a "
             "“run”, kept in its own folder. Pick an existing run to work on it "
-            "again — that overwrites that run's files — or choose “New run” to "
-            "start a fresh profile alongside the ones you already have. Your "
-            "older runs are never touched unless you select them here.\n\n"
+            "again. Picking it deletes nothing: “overwrite” behind its name "
+            "only means that what you make next takes the place of what is "
+            "in that run. If you generate a new profiling chart there, the "
+            "run's measurement and profile move to its “old” folder. Choose "
+            "“New run” to "
+            "start a fresh profile alongside the ones you already have, for "
+            "example to try the same paper again with other settings. For "
+            "another paper, make a new project. Your other runs are not "
+            "touched.\n\n"
             "While “Run type” is set to Calibration this shows “Project "
             "calibration” and cannot be changed: a calibration describes your "
-            "printer, your paper and your inks — not one particular profile — "
-            "so a project keeps exactly one, in its “cal” folder, and every "
+            "printer, your paper and your inks, not one particular profile, so "
+            "a project keeps exactly one, in its “cal” folder, and every "
             "profile run can use it. There is no run to pick.")
             + "\n\n" + tr(
             "After you have used “Change Order”, each run is listed as, for "
@@ -1379,28 +1385,28 @@ class MeasurementTargetBar(QWidget):
         self._type_combo.addItem(tr("Profiling"), RUN_TYPE_PROFILING)
         self._type_combo.addItem(tr("Verification"), RUN_TYPE_VERIFICATION)
         self._type_combo.setToolTip(tr(
-"Are you preparing the printer first, building the profile "
-            "itself, or checking a finished one?\n\n"
-            "The list follows the order of the work: you calibrate, then "
-            "you profile, then you verify. Most of the time you want "
-            "Profiling, which is why it stays the one already selected.\n\n"
-            "• Calibration: measure a special chart that brings the "
-            "printer itself to a known, repeatable state before any profile "
-            "is built. It produces a calibration file (.cal) which every "
-            "profile run of this project can then use. One calibration is "
-            "shared by the whole project, so there is nothing to choose "
+            "Are you preparing the printer first, building the profile itself, or checking "
+            "a finished one?\n\n"
+            "The list follows the order of the work: you calibrate, then you profile, then "
+            "you verify. Most of the time you want Profiling, which is why it stays the one "
+            "already selected.\n\n"
+            "• Calibration: measure a special chart that brings the printer itself to a "
+            "known, repeatable state before any profile is built. It produces a calibration "
+            "file (.cal) which every profile run of this project can then use. One "
+            "calibration is shared by the whole project, so there is nothing to choose "
             "under “Profile run” while this is selected. This step is "
-            "optional; use it when you want your printer to behave the same "
-            "way today and in six months. It is offered only while "
-            "calibration options are switched on in Preferences.\n\n"
-            "• Profiling: measure a chart printed with colour management "
-            "OFF, so ChromIQ can learn your printer and build a profile "
-            "from it. This is the normal choice.\n\n"
-            "• Verification: measure a (usually smaller) chart printed "
-            "THROUGH a finished profile, with colour management ON, to "
-            "check how accurate that profile still is. A verification never "
-            "builds a profile; it is kept as a dated record so you can "
-            "watch a profile hold up, or change, over time."))
+            "optional. If you print photos through the normal printer "
+            "driver, you do not need it. It is meant for printers that you "
+            "drive through a RIP (special print software), or whose output "
+            "changes over time and has to be brought back to the same state. "
+            "It is "
+            "offered only while calibration options are switched on in Preferences.\n\n"
+            "• Profiling: measure a chart printed without a profile, so ChromIQ can learn "
+            "your printer and build a profile from it. This is the normal choice.\n\n"
+            "• Verification: measure a (usually smaller) chart printed THROUGH a finished "
+            "profile (ChromIQ does this for you), to check how accurate that profile still "
+            "is. A verification never builds a profile; it is kept as a dated record so you "
+            "can watch a profile hold up, or change, over time."))
         self._type_combo.currentIndexChanged.connect(self._on_type_changed)
         # …and the WRITE trigger, before the list even appears.
         self._type_combo.about_to_open.connect(
@@ -1433,24 +1439,31 @@ class MeasurementTargetBar(QWidget):
         # icon closes up behind Run type by itself.
         self._tip_btn = TooltipButton(
             tr("Profile run and Run type"),
-            tr("These two choices decide what your next action works on, and "
-            "they stay in step across the Create Chart, Print Chart and Measure "
-            "tabs, so the right chart is always the one shown, printed and "
-            "measured.\n\n"
-            "“Profile run” picks which profile build you're working on (or a "
-            "new one). “Run type” switches between building the profile "
-            "(Profiling) and checking a finished profile (Verification). When "
-            "you choose Verification, an extra box lets you start a new dated "
-            "check or re-measure an existing one.\n\n"
-            "Choosing “New run” creates nothing yet — it copies the chart "
-            "settings of the run you were just on as your starting point. "
-            "Adjust whatever you like, and the moment you press “Generate "
-            "Chart” a new run is made with exactly those settings. That makes "
-            "“another run like this one, with one change” a ten-second job, "
-            "and the run you came from is never touched.\n\n"
-            "A verification always belongs to a finished profile, so if the "
-            "selected run has no profile yet, ChromIQ will ask you to build one "
-            "first."),
+            tr("These two choices decide what your next action works on. They "
+               "stay the same on the Create Chart, Print Chart, Measure and "
+               "Build Profile tabs, so the right chart is always the one shown, "
+               "printed and measured.\n\n"
+               "**If unsure:** leave “Run type” on Profiling. That is the "
+               "choice for building a profile.\n\n"
+               "**Profile run** picks which profile build you are working on, "
+               "or a new one.\n\n"
+               "**Run type** says what the work is for: Profiling builds the "
+               "profile, Verification checks a finished one. When you choose "
+               "Verification, an extra box lets you start a new dated check or "
+               "measure an existing one again. If calibration options are "
+               "switched on in Preferences, there is also Calibration, which "
+               "prepares the printer before any profile is built.\n\n"
+               "**On two tabs you can choose less:** Build Profile offers no "
+               "Verification, because a verification never builds a profile. On "
+               "Check & Refine both choices are greyed, because that tab works "
+               "on the measurement file you load into it.\n\n"
+               "**“New run” creates nothing yet.** It copies the chart settings "
+               "of the run you were just on as your starting point. Change "
+               "whatever you like; when you press “Generate Chart”, a new run "
+               "is made with exactly those settings. The run you came from is "
+               "never touched.\n\n"
+               "**A verification needs a finished profile.** If the selected "
+               "run has none yet, ChromIQ asks you to build one first."),
             self)
         row.addWidget(self._tip_btn)
 
@@ -1515,26 +1528,25 @@ class MeasurementTargetBar(QWidget):
         self._duplicate_tip = TooltipButton(
             tr("Duplicate"),
             tr("Makes a NEW profile run containing a copy of everything in the "
-               "selected run that describes your work so far — the chart, the "
+               "selected run that describes your work so far: the chart, the "
                "measurement, and the profile built from it.\n\n"
                "Nothing is moved and nothing is overwritten. The run you "
                "duplicate stays exactly as it is; the copy is somewhere fresh "
                "to carry on from.\n\n"
-               "WHAT IT IS FOR\n"
+               "**What it is for:**\n"
                "•  Measuring the same chart again, without losing the "
                "measurement you already have.\n"
                "•  Building a different profile from a measurement you have "
                "already taken.\n"
-               "•  Changing the chart your verification runs use — the copy "
-               "starts with no verification chart, so you can give it a new "
-               "one while the original run keeps its history.\n\n"
-               "WHAT IS NOT COPIED\n"
-               "Verification runs and their chart, and anything ChromIQ can "
-               "rebuild by itself. You are shown exactly what will be copied, "
-               "and asked, before anything happens.\n\n"
-               "It becomes available once a profile run is selected — not "
-               "“New run” — with “Run type” set to Profiling and a chart "
-               "already in that run."),
+               "•  Changing the chart your verification runs use: the copy "
+               "starts with no verification chart, so you can give it a new one "
+               "while the original run keeps its history.\n\n"
+               "**What is not copied:** verification runs and their chart, and "
+               "anything ChromIQ can rebuild by itself. You are shown exactly "
+               "what will be copied, and asked, before anything happens.\n\n"
+               "It becomes available once a profile run is selected (not “New "
+               "run”), with “Run type” set to Profiling and a chart already in "
+               "that run."),
             self)
         row.addWidget(self._duplicate_tip)
 
@@ -1551,35 +1563,38 @@ class MeasurementTargetBar(QWidget):
                "you can put it back until you empty that. What it removes "
                "depends on “Run type”, and you are always shown exactly what "
                "will go, and asked, before anything is deleted.\n\n"
-               "RUN TYPE = PROFILING\n"
-               "Deletes the whole selected profile run: its chart, its "
-               "measurement, its profile, its reports and its verifications. "
-               "The remaining runs are then renumbered so the numbering stays "
-               "unbroken: delete run 6 of 10 and run 7 becomes run 6, and so "
-               "on, and ChromIQ moves to the last run in the list. The "
-               "files inside the remaining runs are not renamed, but the saved "
-               "measurement reports that name runs follow the new numbers: a "
-               "report of run 7 now names run 6. If one of those reports "
-               "cannot be rewritten, nothing is deleted and nothing "
+               "**Run type Profiling:** deletes the whole selected profile run: "
+               "its chart, its measurement, its profile, its reports and its "
+               "verifications. The remaining runs are then renumbered so the "
+               "numbering stays unbroken: delete run 6 of 10 and run 7 becomes "
+               "run 6, and so on, and ChromIQ moves to the last run in the "
+               "list. The files inside the remaining runs are not renamed, but "
+               "the saved measurement reports that name runs follow the new "
+               "numbers: a report of run 7 now names run 6. If one of those "
+               "reports cannot be rewritten, nothing is deleted and nothing "
                "changes.\n\n"
                "If the run you pick is the only one in the project, it cannot "
                "be deleted on its own, because a project always has at least "
                "one run. You are offered two ways forward instead: empty that "
                "run, or delete the whole project.\n\n"
-               "RUN TYPE = VERIFICATION\n"
-               "With several verification dates and one of them selected, only "
-               "that date is deleted. Otherwise the run's whole verification "
-               "folder goes (the verification chart, any result in it, and the "
-               "exports, archives and reports that belong to it), because with "
-               "the last verification gone there is nothing left for those to "
-               "belong to. The profiling side of the run is never touched.\n\n"
-               "IN BOTH CASES\n"
-               "What you confirm is moved to your {trash}, so you can put it "
-               "back from there until you empty it. Nothing is kept in an "
-               "“old” folder inside the project. The button is "
-               "greyed whenever there is nothing specific to delete: during a "
-               "measurement, or when the selection says “{new_run}” or "
-               "“{new_verification}”, which name nothing on disk yet."
+               "**Run type Verification:** with several verification dates and "
+               "one of them selected, only that date is deleted. Otherwise the "
+               "run's whole verification folder goes (the verification chart, "
+               "any result in it, and the exports, archives and reports that "
+               "belong to it), because with the last verification gone there is "
+               "nothing left for those to belong to. The profiling side of the "
+               "run is never touched.\n\n"
+               "**Run type Calibration:** nothing can be deleted here. A "
+               "project has exactly one calibration, and it is replaced rather "
+               "than deleted: making a new calibration chart moves the "
+               "calibration you have measured into the project's “cal/old” "
+               "folder, named with the date.\n\n"
+               "**Good to know:** what you delete is not kept in an “old” folder "
+               "inside the project, only in your {trash}. The button is "
+               "greyed whenever there is nothing "
+               "specific to delete: during a measurement, or when the selection "
+               "says “{new_run}” or “{new_verification}”, because there is "
+               "nothing to delete yet."
                ).format(trash=trash_name(), new_run=tr("New run"),
                         new_verification=tr("New verification")),
             self)
@@ -1724,8 +1739,9 @@ class MeasurementTargetBar(QWidget):
                 return
             item.setEnabled(selectable)
             item.setToolTip("" if selectable else tr(
-                "Not while standing on Build Profile / Calibration & "
-                "Profiling tab. Change tab to select verification run."))
+                "You cannot choose this on the Build Profile (or Calibration & "
+                "Profiling) tab, because a verification never builds a profile. "
+                "Change to another tab first."))
 
     def set_locked(self, locked: bool) -> None:
         """Grey the whole selection out, keeping it readable (Knut, #130
@@ -3343,7 +3359,7 @@ class MeasurementTargetBar(QWidget):
         dlg = RunOrderDialog(self._ctl.run_ids(),
                              description_for=self._ctl.run_description,
                              selected=self._ctl.target.profile_run,
-                             parent=self.window())
+                             parent=self.window(), accent=self._accent)
         self._order_dialog = dlg
         try:
             if dlg.exec() != dlg.DialogCode.Accepted:

@@ -47,7 +47,7 @@ Line numbers are from `feature/measurement-sounds-131` at the time of writing; t
 | The `cal/` folder model | `Calibration` (`core/file_manager.py:318-384`) — `stem`, `dir`, `cal_path`, `ti1/ti2/ti3/icc/cht/ps`, `chart_tiffs()`, `exists()`, `ensure_dir()` | **Reuse whole.** |
 | Archive-instead-of-delete | `Run.old_dir` (`:716`), `Run.archive_to_old` (`:732-748`) — dated subfolder | **Lift the same two onto `Calibration`.** Fixes **D1**. |
 | Chart snapshot / Restore | `ChartSlot` (`workflow/chart_slot.py:64`) is a plain dataclass of `live_dir` / `snapshot_dir` / `stem` / `suffixes`; `slot_for_run:115`, `slot_for_verification:123`, `slot_for:132`; `snapshot_slot` (`workflow/verify_chart_snapshot.py:289`), `restore_slot:395`, `snapshot_matches_live:211` | **Add `slot_for_calibration`, ~6 lines.** No new snapshot logic at all. This is what makes decision 3 cheap and what fixes **D3**. |
-| Calibration chart knobs | `_on_cal_target_toggled` (`ui/tabs/tab_chart.py:3612-3636`) with `_pre_cal_snapshot` restore | **Move the handler to the run-type switch**, and extend it (§4.2a). |
+| Calibration chart knobs | the checkbox's own handler (`ui/tabs/tab_chart.py:3612-3636` then; removed with the hidden checkbox in 4.3.132, today `_apply_calibration_knobs`) with `_pre_cal_snapshot` restore | **Move the handler to the run-type switch**, and extend it (§4.2a). |
 | Routing a build to `cal/` | `ChartParams.cal_target` (`workflow/chart_creator.py:519`), consumed at `:594`, `:989`, `:1147`, `:1310`, `:1583`, `:1646` | **Reuse.** Transient field, in no preset and no settings key → **no migration**. |
 | The `.cal` prefill | `_check_for_cal_file` (`ui/tabs/tab_chart.py:3545`), `set_cal_file_paths` (`:3536`) | **Reuse, with the D4/D6 fixes.** |
 | Calibration preference | `calibration_mode` (`core/settings.py:158`), fanned out by `MainWindow._apply_calibration_mode` (`ui/main_window.py:1142-1146`) to four tabs' `set_calibration_mode` | **Reuse; the bar becomes a fifth listener.** |
@@ -110,7 +110,7 @@ Input condition: `MeasurementTarget.run_type`. Read at `MeasurementTargetBar._sy
 
 ### Table B · Run type → Create Chart controls (§4.2a, decision 9)
 
-Read at the run-type change handler (**T6**, the code moving out of `_on_cal_target_toggled`, `ui/tabs/tab_chart.py:3612`).
+Read at the run-type change handler (**T6**, the code moved out of the old checkbox's handler, today `_apply_calibration_knobs` in `ui/tabs/tab_chart.py`).
 
 | Control | → Calibration | → back to Profiling / Verification | Acted at |
 |---|---|---|---|

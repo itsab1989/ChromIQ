@@ -63,8 +63,9 @@ _PATCH_RE = re.compile(r"^(\S+?)(?:\s+\S+?)?:.*?\bde\s+([\d.]+)\s*$")
 # its internal v[] which is Lab regardless of the file's PCS). Lets us split each
 # patch's error into lightness (ΔL*) vs colour (Δa*b*) without a second tool.
 # colverify.c ~L1303:  printf("%s%s%s: %f %f %f <=> %f %f %f  de %f\n", …)
+# An id may hold spaces itself ("Dark Skin A1: …"): any words before the colon.
 _PATCH_FULL_RE = re.compile(
-    r"^(\S+?)(?:\s+\S+?)?:\s*"
+    r"^(\S+?)(?:\s+\S.*?)?:\s*"
     r"(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*<=>\s*"
     r"(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+de\s+([\d.]+)\s*$"
 )
@@ -78,7 +79,8 @@ _BEST90_RE = re.compile(
     r"Best\s*90%\s*errors[^:]*:\s*peak\s*=\s*([\d.]+),\s*avg\s*=\s*([\d.]+)",
     re.IGNORECASE,
 )
-# "  avg err L* %f, a* %f, b* %f"  (colverify.c ~L1446) — mean signed component error.
+# "  avg err L* %f, a* %f, b* %f"  (colverify.c ~L1446): the mean of the
+# ABSOLUTE differences (fabs, ~L1070), so it never says which way the print is off.
 _COMP_RE = re.compile(
     r"avg\s*err\s*L\*\s*(-?[\d.]+),\s*a\*\s*(-?[\d.]+),\s*b\*\s*(-?[\d.]+)",
     re.IGNORECASE,
@@ -495,7 +497,7 @@ class ColverifyParams:
     ref_ti3: Path                 # target (reference) — built by write_reference_ti3
     measured_ti3: Path            # the user's chartread measurement
     de_formula: str = "-k"        # "" = CIE76, "-c" = CIE94, "-k" = CIEDE2000
-    sort: bool = True             # -s : sort patches worst-first
+    sort: bool = True             # -s : sort patches worst-first (with a profile ChromIQ sorts)
     match_by_location: bool = False  # -l : pair by SAMPLE_LOC instead of SAMPLE_ID
     per_patch: bool = True        # -v 2 : print every patch's ΔE
     gamut_profile: Path | None = None  # -L : skip reference colours outside this profile's gamut
@@ -514,7 +516,7 @@ class ColverifyResult:
     worst10_peak: float | None = None
     best90_avg: float | None = None
     best90_peak: float | None = None
-    comp_l: float | None = None   # mean signed ΔL* across in-gamut patches
+    comp_l: float | None = None   # mean ABSOLUTE ΔL*, as colverify prints it: no direction
     comp_a: float | None = None
     comp_b: float | None = None
     in_gamut: int | None = None   # only set when a gamut profile (-L) was supplied
@@ -555,6 +557,131 @@ def _rejoin_split_patch_lines(lines: "list[str]") -> "list[str]":
     return out
 
 
+# ---------------------------------------------------------------------------
+# A run with a gamut profile (-L), 4.3.132
+# ---------------------------------------------------------------------------
+# colverify 3.5.0 leaves the colours outside the profile's gamut out of its
+# total average, peak, component means and patch lines, but with -s it asks the
+# flag of patch i while it counts patch sort[i] (colverify.c ~L1282): colours
+# the profile cannot print are counted and printable ones are dropped. Its
+# "Worst 10%" and "Best 90%" lines do that with AND without -s (~L1384, ~L1400).
+# Measured 2026-12-27: an average of 8.63 where .95 is right. So with a profile
+# ChromIQ does not pass -s, sorts the patch lines itself, and works those two
+# lines out from the patch lines by colverify's own rule. A colverify that has
+# this mended prints the same two numbers, and its lines are then left alone.
+
+#: The lines that matter, whole: colverify prints every number with six
+#: decimals (%f), so a line cut inside its last number is told from a whole one.
+_WHOLE_LINE_RES = (
+    re.compile(_PATCH_FULL_RE.pattern.removesuffix(r"([\d.]+)\s*$")
+               + r"\d+\.\d{6}$"),
+    re.compile(r"^(?:Total|Worst\s*10%|Best\s*90%)\s*errors[^:]*:"
+               r"\s*peak = \d+\.\d{6}, avg = \d+\.\d{6}$"),
+    re.compile(r"^avg err (?:X|L\*)\s.*(?:Z|b\*)\s+\d+\.\d{6}$"),
+)
+_ALL_PATCHES_RE = re.compile(r"^No of test patches = (\d+)$")
+_SHARE_COUNT_RE = re.compile(
+    r"^No of test patches in (?:worst 10|best 90)% are = \d+$")
+#: What is left of a patch line cut inside its number or its place on the
+#: sheet: "38" / "9: 17.4 …", "52 A" / "P8: 37.4 …".
+_PATCH_HEAD_RE = re.compile(r"^[^\s:]+(?: [^\s:]*)?$")
+
+
+def _rejoin_split_lines(lines: "list[str]") -> "list[str]":
+    """:func:`_rejoin_split_patch_lines` for a run whose output is worked on
+    before it is shown: the summary lines are put back together too, and a
+    patch line cut inside its patch number."""
+    total = next((m.group(1) for ln in lines
+                  if (m := _ALL_PATCHES_RE.match(ln.strip()))), None)
+
+    def whole(s: str) -> bool:
+        s = s.strip()
+        if s.startswith("No of test patches in gamut"):
+            m = _GAMUT_RE.search(s)
+            return m is not None and total in (None, m.group(2))
+        return any(r.match(s) for r in _WHOLE_LINE_RES)
+
+    out: list[str] = []
+    for ln in lines:
+        if out:
+            prev = out[-1]
+            if whole(prev):
+                join = False
+            elif whole(ln):
+                join = prev.isspace() or (_PATCH_HEAD_RE.match(prev)
+                                          and _PATCH_FULL_RE.match(ln.strip()))
+            else:
+                join = (whole(prev + ln)
+                        or _SHARE_COUNT_RE.match((prev + ln).strip()))
+            if join:
+                out[-1] = prev + ln
+                continue
+        out.append(ln)
+    return out
+
+
+def worst10_best90(des: "list[float]") -> "tuple[float, float, float, float]":
+    """``(worst peak, worst average, best peak, best average)`` of *des*, by
+    colverify's own rule (colverify.c ~L1381): the 10 % and the 90 % are each
+    rounded to whole patches, so in some counts one patch is in both, or in
+    neither. No patches give 0, as colverify prints it."""
+    des = sorted(des, reverse=True)
+    n = len(des)
+    n10 = int(n / 10.0 + 0.5)
+    n90 = int(n * 9.0 / 10.0 + 0.5)
+    worst, best = des[:n10], des[n - n90:]
+    return (max(worst, default=0.0), sum(worst) / n10 if n10 else 0.0,
+            max(best, default=0.0), sum(best) / n90 if n90 else 0.0)
+
+
+def gamut_run_log(lines: "list[str]", sort: bool) -> "list[str]":
+    """The output of a colverify run with ``-L`` and without ``-s``, as
+    ChromIQ shows and keeps it: the patch lines worst first when *sort*, and
+    the "Worst 10%" and "Best 90%" lines with the numbers of the patches that
+    were counted. When ArgyllCMS printed other numbers there, a sentence after
+    them says so."""
+    lines = _rejoin_split_lines(lines)
+    at = [i for i, ln in enumerate(lines) if _PATCH_FULL_RE.match(ln.strip())]
+    de = {i: float(_PATCH_FULL_RE.match(lines[i].strip()).group(8)) for i in at}
+    if sort:
+        worst_first = [lines[i] for i in sorted(at, key=lambda i: -de[i])]
+        for i, ln in zip(at, worst_first):
+            lines[i] = ln
+
+    counted = next((int(m.group(1)) for ln in lines
+                    if (m := _GAMUT_RE.search(ln))), None)
+    right = worst10_best90(list(de.values()))
+    summary = []                   # (line number, match, right peak, right average)
+    for i, ln in enumerate(lines):
+        if (m := _WORST10_RE.search(ln)) is not None:
+            summary.append((i, m, *right[:2]))
+        elif (m := _BEST90_RE.search(ln)) is not None:
+            summary.append((i, m, *right[2:]))
+    if counted != len(at):
+        # Not every counted patch has its line, so the right numbers are not
+        # known: better no number than one that may be wrong.
+        log.warning("colverify: %d patch lines for %s counted patches; its "
+                    "worst 10%% and best 90%% lines are left out",
+                    len(at), counted)
+        drop = {i for i, *_ in summary}
+        return [ln for i, ln in enumerate(lines) if i not in drop]
+    # The patch lines carry six decimals, so the last one may differ.
+    if all(abs(float(m.group(1)) - peak) < 5e-6
+           and abs(float(m.group(2)) - avg) < 5e-6
+           for _i, m, peak, avg in summary):
+        return lines
+    for i, m, peak, avg in summary:
+        ln = lines[i]
+        lines[i] = (f"{ln[:m.start(1)]}{peak:f}{ln[m.end(1):m.start(2)]}"
+                    f"{avg:f}{ln[m.end(2):]}")
+    from core.i18n import tr
+    lines.insert(summary[-1][0] + 1, tr(
+        "ChromIQ worked out the lines “Worst 10%” and “Best 90%” itself, from "
+        "the patches listed above. ArgyllCMS also counts the left-out colours "
+        "there, so its own numbers would be wrong."))
+    return lines
+
+
 def _path_from(target: Path, cwd: Path) -> str:
     """*target* as a program running in *cwd* can open it: its bare name when
     it sits in *cwd*, otherwise its path relative to *cwd*, the way
@@ -589,14 +716,14 @@ class ColverifyRunner:
 
     def _build_args(self, p: ColverifyParams) -> list[str]:
         args: list[str] = []
-        if p.per_patch:
-            args += ["-v", "2"]
+        if p.per_patch or p.gamut_profile is not None:
+            args += ["-v", "2"]    # gamut_run_log needs the patch lines
         if p.de_formula:
             args.append(p.de_formula)
         if p.match_by_location:
             args.append("-l")
-        if p.sort:
-            args.append("-s")
+        if p.sort and p.gamut_profile is None:
+            args.append("-s")      # with a profile: gamut_run_log sorts
         if p.vrml:
             args.append("-w")
         if p.gamut_profile is not None:
@@ -631,8 +758,25 @@ class ColverifyRunner:
             self._last_log += line + "\n"
             on_line(line)
 
+        if params.gamut_profile is None:
+            self._runner.run(
+                "colverify", args, cwd, on_line=_accumulate,
+                on_finish=on_finish,
+            )
+            return
+
+        # With a profile the lines are shown when colverify is through (it
+        # takes a second or two): the order and two of the numbers need all.
+        held: list[str] = []
+
+        def _finish(code: int) -> None:
+            for line in (gamut_run_log(held, params.sort) if code == 0
+                         else held):
+                _accumulate(line)
+            on_finish(code)
+
         self._runner.run(
-            "colverify", args, cwd, on_line=_accumulate, on_finish=on_finish,
+            "colverify", args, cwd, on_line=held.append, on_finish=_finish,
         )
 
     @property
@@ -690,22 +834,27 @@ class ColverifyRunner:
 # ---------------------------------------------------------------------------
 # Average-ΔE bands, kept in step with profcheck's quality grading so the two
 # verify paths speak the same language to the user.
-_GRADE_LABELS = ("excellent", "good", "acceptable", "in need of work")
 _AVG_THRESHOLDS = (1.0, 2.0, 4.0)
 # Below this, a mean signed component error is just measurement noise, not a
 # meaningful lightness/colour lean.
 _COMP_NOISE = 0.5
+# "Most of the difference is in …" is only said when the number it names is at
+# least this many times the other part.
+_CLEARLY = 1.5
 
 
-def _grade(avg_de: float) -> str:
+def _overall(avg_de: float) -> str:
+    """The closing sentence: a whole sentence per grade, so that every
+    language can word it properly."""
+    from core.i18n import tr
     t1, t2, t3 = _AVG_THRESHOLDS
     if avg_de < t1:
-        return _GRADE_LABELS[0]
+        return tr("Overall, this match is excellent.")
     if avg_de < t2:
-        return _GRADE_LABELS[1]
+        return tr("Overall, this match is good.")
     if avg_de < t3:
-        return _GRADE_LABELS[2]
-    return _GRADE_LABELS[3]
+        return tr("Overall, this match is acceptable.")
+    return tr("Overall, this match needs work.")
 
 
 def interpret(result: ColverifyResult) -> str:
@@ -716,58 +865,92 @@ def interpret(result: ColverifyResult) -> str:
     *lightness* (a black-point / paper-reachability limit, often expected) or
     mostly *colour* (a real accuracy problem worth chasing).
     """
+    from core.i18n import decimal_text, tr
+
+    def num(x: float, form: str) -> str:
+        return decimal_text(format(x, form))
+
+    if result.avg_de is None and result.in_gamut == 0:
+        return tr(
+            "There is nothing to compare: according to the chosen profile, "
+            "this printer and paper cannot reproduce any of the reference "
+            "colours. Please check that you chose the profile the chart was "
+            "printed with, and that the reference belongs to this chart.")
     if result.avg_de is None:
-        return (
-            "colverify didn't return a result. Check that your measured .ti3 has "
-            "the same patches as the reference (they're matched by patch number)."
-        )
+        return tr(
+            "ArgyllCMS did not return a result. Please check that your "
+            "measured .ti3 has the same patches as the reference: they are "
+            "matched by their patch numbers.")
 
-    parts: list[str] = []
-
-    peak = f"  ·  Peak ΔE {result.peak_de:.2f}" if result.peak_de is not None else ""
     n = len(result.patch_errors)
-    parts.append(f"Average ΔE {result.avg_de:.2f}{peak}" + (f"  ({n} patches)" if n else ""))
+    if result.peak_de is None:
+        head = tr("Average ΔE {avg}").format(avg=num(result.avg_de, ".2f"))
+    elif not n:
+        head = tr("Average ΔE {avg}  ·  Peak ΔE {peak}").format(
+            avg=num(result.avg_de, ".2f"), peak=num(result.peak_de, ".2f"))
+    else:
+        head = tr("Average ΔE {avg}  ·  Peak ΔE {peak}  (patches: {n})").format(
+            avg=num(result.avg_de, ".2f"), peak=num(result.peak_de, ".2f"), n=n)
+    parts: list[str] = [head]
 
-    # Gamut skip — explain why some patches vanished, so the result isn't a mystery.
+    # Gamut skip: explain why some patches vanished, so the result isn't a mystery.
     if (
         result.in_gamut is not None
         and result.total_patches is not None
         and result.in_gamut < result.total_patches
     ):
-        skipped = result.total_patches - result.in_gamut
-        parts.append(
-            f"{skipped} of {result.total_patches} reference colours fall outside "
-            "what this paper/profile can physically reproduce, so they were left "
-            "out — otherwise their large, unavoidable errors would dominate "
-            f"everything. The numbers describe the {result.in_gamut} colours your "
-            "paper can actually make."
-        )
+        parts.append(tr(
+            "Patches left out: {skipped} of {total}. This printer and paper "
+            "cannot reproduce their colours, so their large errors cannot be "
+            "avoided and would hide everything else. The numbers here "
+            "describe only the colours that can be printed.").format(
+                skipped=result.total_patches - result.in_gamut,
+                total=result.total_patches))
 
-    # Lightness vs colour — the core insight.
-    if result.comp_l is not None and result.comp_a is not None and result.comp_b is not None:
-        colour_mag = math.hypot(result.comp_a, result.comp_b)
-        if abs(result.comp_l) > _COMP_NOISE and abs(result.comp_l) > colour_mag:
-            direction = "lighter" if result.comp_l > 0 else "darker"
-            parts.append(
-                "Most of the difference is in lightness, not colour: on average "
-                f"the print came out {direction} than the reference (ΔL* "
-                f"{result.comp_l:+.1f}) while the actual colour was much closer "
-                f"(Δa*b* {colour_mag:.1f}). That's typical when the reference "
-                "values were made for a different paper or finish — the hue and "
-                "saturation match better than the ΔE alone suggests."
-            )
-        elif colour_mag > _COMP_NOISE and colour_mag > abs(result.comp_l):
-            parts.append(
-                f"The difference is mostly in colour (Δa*b* {colour_mag:.1f}) "
-                f"rather than brightness (ΔL* {result.comp_l:+.1f}) — a genuine "
-                "colour shift worth a closer look, not just a black-point limit."
-            )
+    # Lightness vs colour: the core insight. Worked out from the patch lines
+    # (measured minus reference; colverify leaves patches outside the gamut
+    # out of them), because its own component means are absolute and cannot
+    # tell lighter from darker. How LARGE each part is comes from the sizes,
+    # and a direction is only named when most of the difference points that way
+    # and the number shown for it is clearly the larger of the two shown.
+    if result.patches:
+        m = len(result.patches)
+        size_l = sum(abs(p.dl) for p in result.patches) / m
+        size_c = sum(p.dab for p in result.patches) / m
+        shift_l = sum(p.dl for p in result.patches) / m
+        shift_c = math.hypot(
+            sum(p.measured[1] - p.target[1] for p in result.patches) / m,
+            sum(p.measured[2] - p.target[2] for p in result.patches) / m)
+        if abs(shift_l) > max(_COMP_NOISE, size_l / 2, _CLEARLY * size_c):
+            values = {"light": num(shift_l, "+.1f"), "colour": num(size_c, ".1f")}
+            if shift_l > 0:
+                said = tr(
+                    "Most of the difference is in lightness, not in colour. "
+                    "On average the print is lighter than the reference (ΔL* "
+                    "{light}), while the colour itself is much closer (Δa*b* "
+                    "{colour}). This is typical when the reference values "
+                    "were made for another paper or surface: hue and "
+                    "saturation match better than the ΔE alone suggests.")
+            else:
+                said = tr(
+                    "Most of the difference is in lightness, not in colour. "
+                    "On average the print is darker than the reference (ΔL* "
+                    "{light}), while the colour itself is much closer (Δa*b* "
+                    "{colour}). This is typical when the reference values "
+                    "were made for another paper or surface: hue and "
+                    "saturation match better than the ΔE alone suggests.")
+            parts.append(said.format(**values))
+        elif shift_c > max(_COMP_NOISE, size_c / 2, _CLEARLY * size_l):
+            values = {"light": num(shift_l, "+.1f"), "colour": num(shift_c, ".1f")}
+            parts.append(tr(
+                "Most of the difference is in colour (Δa*b* {colour}), not in "
+                "lightness (ΔL* {light}). This is a real colour shift and "
+                "worth a closer look.").format(**values))
 
     if result.best90_avg is not None and n > 10:
-        parts.append(
-            f"Setting aside the worst 10% of patches, the rest match at average "
-            f"ΔE {result.best90_avg:.2f}."
-        )
+        parts.append(tr(
+            "Without the worst 10% of the patches, the average is ΔE "
+            "{value}.").format(value=num(result.best90_avg, ".2f")))
 
-    parts.append(f"Overall, this match is {_grade(result.avg_de)}.")
+    parts.append(_overall(result.avg_de))
     return "\n\n".join(parts)

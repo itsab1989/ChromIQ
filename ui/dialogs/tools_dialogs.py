@@ -115,9 +115,10 @@ def neutral_controls_qss(color: str, popup: str | None = None,
     input), so every dialog in the app highlights its controls the same way.
 
     ``popup`` is the accent a combobox POPUP's hovered row wears — a tool's own,
-    the accent on its masthead, which it also passes as ``color``. Left at
-    ``None`` no popup rule is emitted at all, so Preferences, which must stay
-    neutral, is unaffected by this helper.
+    the accent on its masthead, which it also passes as ``color``. The
+    selected row of the window's lists wears it too (``list_selection_qss``).
+    Left at ``None`` neither rule is emitted: Preferences adds its own, in the
+    dark or light fill of its OK button.
     """
     # ONE ACCENT UNDER NEUTRAL. A tool's own hue under its dropdown is the
     # right answer in the two coloured appearances and has no meaning in a
@@ -611,6 +612,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         # …but never wider than the work area: the clamp only MOVES a window
         # sideways, so a too-wide one would hang off the right edge
         width = max(self.MIN_WIDTH, min(width, self._work_area_width_cap(width)))
+        width = max(width, self._hold_the_rows_width())
         lack = self._rows_lack()
         height = max(floor_h, min(self.height() + lack, cap_h))
         if (width, height) != (self.width(), self.height()):
@@ -621,6 +623,22 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
             self.resize(self.width(), max(floor_h,
                                           min(self.height() + lack, cap_h)))
             self._keep_inside_the_work_area()
+
+    def _hold_the_rows_width(self) -> int:
+        """Pin the minimum width to what the rows inside the scroll area need,
+        with the vertical bar that comes when the window is made low. The
+        scroll area hides that need from the layout, so "Verify a profile"
+        could be dragged to 660 px and lost the right end of its option row,
+        in every language with longer labels (4.3.132). Never wider than the
+        work area. Returns the minimum width."""
+        bar = self._scroll.verticalScrollBar()
+        need = (self.width() - self._scroll.viewport().width()
+                + self._scroll.widget().minimumSizeHint().width())
+        if not bar.isVisible():
+            need += bar.sizeHint().width()
+        self.setMinimumWidth(max(self.MIN_WIDTH,
+                                 min(need, self._work_area_width_cap(need))))
+        return self.minimumWidth()
 
     def _work_area_width_cap(self, fallback: int) -> int:
         """The widest CLIENT width that still fits the screen's work area,
@@ -983,40 +1001,41 @@ class AverageMeasurementsDialog(_ToolDialogBase):
     ACCENT      = SPEC_GREEN
     RUN_LABEL   = tr("Average")
     HELP = (
-        tr("Measured the same chart a few times? This tool blends those readings "
-        "into one cleaner result.\n\n"
-        "Every measurement has a little random noise in it. If you read the same "
-        "chart two or three times and combine the results, those random wobbles "
-        "tend to cancel out, so each patch ends up with a steadier, more "
-        "trustworthy colour — and one unlucky bad sweep matters far less.\n\n"
-        "Here's how:\n\n"
-        "1. Add two or more measurement files (.ti3), each one a separate reading "
-        "of the very same printed chart.\n"
-        "2. Choose how to combine them. \"Mean\" simply averages all the readings. "
-        "\"Median\" instead takes the middle reading and ignores the odd one out, "
-        "which is handy if one sweep went wrong — it just needs at least three "
-        "files to do anything different from Mean.\n"
-        "3. Pick where to save the result and what to call it.\n"
-        "4. Click Average.\n\n"
-        "You'll get a single measurement file that you can take straight to the "
-        "Build Profile tab.\n\n"
-        "Just one thing to watch: every file you add has to be the same chart "
-        "(same patches, same instrument) — otherwise there's nothing matching to "
-        "average together."))
+        tr("Measured the same chart a few times? This tool blends those "
+           "readings into one cleaner result.\n\n"
+           "Every measurement has a little random noise in it. If you read the "
+           "same chart two or three times and combine the results, those random "
+           "wobbles tend to cancel out, so each patch ends up with a steadier, "
+           "more trustworthy colour, and one unlucky bad sweep matters far "
+           "less.\n\n"
+           "Here's how:\n\n"
+           "1. Add two or more measurement files (.ti3), each one a separate "
+           "reading of the very same printed chart.\n"
+           "2. Choose how to combine them. \"Mean\" simply averages all the "
+           "readings. \"Median\" instead takes the middle reading and ignores "
+           "the odd one out, which is handy if one sweep went wrong; it just "
+           "needs at least three files to do anything different from Mean.\n"
+           "3. Pick where to save the result and what to call it.\n"
+           "4. Click Average.\n\n"
+           "You'll get a single measurement file that you can take straight to "
+           "the Build Profile tab.\n\n"
+           "Just one thing to watch: every file you add has to be the same "
+           "chart (same patches, same instrument), otherwise there's nothing "
+           "matching to average together."))
     DESCRIPTION = (
-        tr("Combine two or more readings of the same printed chart into a single "
-        "averaged measurement. Reading the chart several times and averaging "
-        "the results reduces instrument noise — every patch's colour value "
-        "becomes the mean across the reads, so a stray bad sweep has less "
-        "influence on the final profile.\n\n"
-        "Method: 'mean' averages every value; 'median' picks the middle value "
-        "and ignores the extremes, which is more robust to a single bad "
-        "reading. Median needs at least three input files to behave "
-        "differently from mean — with only two reads the two methods are "
-        "mathematically identical, so the choice is locked to mean.\n\n"
-        "Requirements: every input must be a .ti3 measurement of the SAME chart "
-        "(identical patch list, made with the same instrument). The averaged "
-        ".ti3 can then be loaded into Build Profile.")
+        tr("Combine two or more readings of the same printed chart into a "
+           "single averaged measurement. Reading the chart several times and "
+           "averaging the results reduces instrument noise: every patch's "
+           "colour value becomes the mean across the reads, so a stray bad "
+           "sweep has less influence on the final profile.\n\n"
+           "Method: 'mean' averages every value; 'median' picks the middle "
+           "value and ignores the extremes, which is more robust to a single "
+           "bad reading. Median needs at least three input files to behave "
+           "differently from mean: with only two reads the two methods are "
+           "mathematically identical, so the choice is locked to mean.\n\n"
+           "Requirements: every input must be a .ti3 measurement of the SAME "
+           "chart (identical patch list, made with the same instrument). The "
+           "averaged .ti3 can then be loaded into Build Profile.")
     )
 
     def __init__(self, runner: "ArgyllRunner", settings: "AppSettings", parent: QWidget | None = None) -> None:
@@ -1028,7 +1047,8 @@ class AverageMeasurementsDialog(_ToolDialogBase):
         self._refresh()
 
     def _build_inputs(self) -> None:
-        info = QLabel(tr("Measurement files to average (.ti3) — pick at least two:"), self)
+        info = QLabel(tr("Measurement files to average (.ti3), pick at least "
+                         "two:"), self)
         self._content.addWidget(info)
 
         self._list = QListWidget(self)
@@ -1214,31 +1234,32 @@ class MergeMeasurementsDialog(_ToolDialogBase):
     ACCENT      = SPEC_GREEN
     RUN_LABEL   = tr("Merge")
     HELP = (
-        tr("This tool joins several measurement files together into one bigger set "
-        "of patches.\n\n"
-        "It's easy to mix this up with averaging, so here's the difference in "
-        "plain terms: averaging is for when you measured the SAME chart a few "
-        "times and want to blend those reads into one. Merging is for when you "
-        "have DIFFERENT sets of patches and want to pool them — for example an "
-        "earlier \"pre-conditioning\" chart plus a fresh one. The more (well "
-        "spread out) patches a profile is built from, the better it usually turns "
-        "out.\n\n"
-        "Here's how:\n\n"
-        "1. Add the measurement files you'd like to combine.\n"
-        "2. Pick where to save the result and what to call it.\n"
-        "3. Click Merge.\n\n"
-        "You'll get a single measurement file containing all of the patches from "
-        "your inputs, ready to build a profile from."))
+        tr("This tool joins several measurement files together into one bigger "
+           "set of patches.\n\n"
+           "It's easy to mix this up with averaging, so here's the difference "
+           "in plain terms: averaging is for when you measured the SAME chart a "
+           "few times and want to blend those reads into one. Merging is for "
+           "when you have DIFFERENT sets of patches and want to pool them, for "
+           "example an earlier \"pre-conditioning\" chart plus a fresh one. The "
+           "more (well spread out) patches a profile is built from, the better "
+           "it usually turns out.\n\n"
+           "Here's how:\n\n"
+           "1. Add the measurement files you'd like to combine.\n"
+           "2. Pick where to save the result and what to call it.\n"
+           "3. Click Merge.\n\n"
+           "You'll get a single measurement file containing all of the patches "
+           "from your inputs, ready to build a profile from."))
     DESCRIPTION = (
         tr("Combine the patches of several measurement files into one. Unlike "
-        "averaging (which mixes repeated reads of the same chart), merging "
-        "stacks the patches from DIFFERENT charts so the profiler has more data "
-        "points to fit — useful for combining a pre-conditioning chart with a "
-        "refinement chart, or for fusing complementary patch sets.\n\n"
-        "Requirements: every file must use the same colour space and the same "
-        "data layout (e.g. all spectral, all made with comparable instruments). "
-        "Header information is taken from the primary file; the additional "
-        "files contribute only their patches.")
+           "averaging (which mixes repeated reads of the same chart), merging "
+           "stacks the patches from DIFFERENT charts so the profiler has more "
+           "data points to fit: useful for combining a pre-conditioning chart "
+           "with a refinement chart, or for fusing complementary patch sets.\n"
+           "\n"
+           "Requirements: every file must use the same colour space and the "
+           "same data layout (e.g. all spectral, all made with comparable "
+           "instruments). Header information is taken from the primary file; "
+           "the additional files contribute only their patches.")
     )
 
     def __init__(self, settings: "AppSettings", parent: QWidget | None = None) -> None:
@@ -1249,7 +1270,8 @@ class MergeMeasurementsDialog(_ToolDialogBase):
         self._refresh()
 
     def _build_inputs(self) -> None:
-        self._primary_lbl = QLabel(tr("Primary measurement (.ti3) — its header is kept:"), self)
+        self._primary_lbl = QLabel(tr("Primary measurement (.ti3; its header is "
+                                      "kept):"), self)
         self._content.addWidget(self._primary_lbl)
         row = QHBoxLayout()
         self._primary_field = QLineEdit(self)
@@ -1263,7 +1285,7 @@ class MergeMeasurementsDialog(_ToolDialogBase):
                                             self._use_primary)
 
         self._additional_lbl = QLabel(
-            tr("Additional measurements (.ti3) — their patches are appended:"), self
+            tr("Additional measurements (.ti3; their patches are appended):"), self
         )
         self._content.addWidget(self._additional_lbl)
 
@@ -1413,35 +1435,39 @@ class Ti1ToI1ProfilerDialog(_ToolDialogBase):
     EYEBROW     = tr("FORMAT CONVERSION")
     RUN_LABEL   = tr("Convert")
     HELP = (
-        tr("Want to measure a ChromIQ chart using X-Rite's i1Profiler software (for "
-        "example to drive an i1iSis scanner)? This tool gets your chart ready for "
-        "it.\n\n"
-        "ChromIQ describes charts in Argyll's own \"TI1\" format, which i1Profiler "
-        "doesn't understand. This converts that description into files i1Profiler "
-        "can open, so the very same chart can be measured over there.\n\n"
-        "Here's how:\n\n"
-        "1. Pick the ChromIQ chart definition (.ti1) you want to measure.\n"
-        "2. Choose what to write out (the patch set, and/or a ready-made "
-        "i1Profiler workflow file).\n"
-        "3. Pick where to save it and what to call it.\n"
-        "4. Click Convert.\n\n"
-        "Then open the result in i1Profiler, print and measure as usual. When "
-        "you're done, come back and use the “Convert i1Profiler → TI3” tool to bring "
-        "those measurements into ChromIQ.\n\n"
-        "Good to know: this works with RGB charts."))
+        tr("Want to measure a ChromIQ chart using X-Rite's i1Profiler software "
+           "(for example to drive an i1iSis scanner)? This tool gets your chart "
+           "ready for it.\n\n"
+           "ChromIQ describes charts in Argyll's own \"TI1\" format, which "
+           "i1Profiler doesn't understand. This converts that description into "
+           "files i1Profiler can open, so the very same chart can be measured "
+           "over there.\n\n"
+           "Here's how:\n\n"
+           "1. Pick the ChromIQ chart definition (.ti1) you want to measure.\n"
+           "2. Choose what to write out (the patch set, and/or a ready-made "
+           "i1Profiler workflow file).\n"
+           "3. Pick where to save it and what to call it.\n"
+           "4. Click Convert.\n\n"
+           "Then open the result in i1Profiler, print and measure as usual. "
+           "When you're done, come back and use the “Convert i1Profiler → TI3” "
+           "tool to bring those measurements into ChromIQ.\n\n"
+           "Good to know: this works with RGB, CMYK and CMYK + extra inks "
+           "charts. The ready-made workflow file is offered for RGB charts "
+           "only, and a chart with extra inks is written as .pxf only, because "
+           "i1Profiler accepts nothing else for it."))
     DESCRIPTION = (
         tr("Convert an Argyll TI1 chart definition into the formats that X-Rite "
-        "i1Profiler reads. Use this when you want an i1iSis (or another "
-        "i1Profiler-driven instrument) to measure a chart that Argyll's targen "
-        "produced.\n\n"
-        "Patch set (always written):\n"
-        "  • RGB    — writes both .txt (CGATS) and .pxf (CxF3)\n"
-        "  • CMYK   — writes both .txt and .pxf\n"
-        "  • CMYK+N — writes .pxf only (i1Profiler accepts extended-gamut sets "
-        "only as CxF3)\n\n"
-        "Optionally also write a workflow file (.pwxf) — RGB only — that opens "
-        "in i1Profiler with the instrument, paper and patch layout already set "
-        "up, so you don't have to configure them by hand.")
+           "i1Profiler reads. Use this when you want an i1iSis (or another "
+           "i1Profiler-driven instrument) to measure a chart that Argyll's "
+           "targen produced.\n\n"
+           "Patch set (always written):\n"
+           "  • RGB: writes both .txt (CGATS) and .pxf (CxF3)\n"
+           "  • CMYK: writes both .txt and .pxf\n"
+           "  • CMYK+N: writes .pxf only (i1Profiler accepts extended-gamut "
+           "sets only as CxF3)\n\n"
+           "Optionally also write a workflow file (.pwxf), RGB only, that opens "
+           "in i1Profiler with the instrument, paper and patch layout already "
+           "set up, so you don't have to configure them by hand.")
     )
 
     def __init__(self, settings: "AppSettings", parent: QWidget | None = None) -> None:
@@ -1491,22 +1517,21 @@ class Ti1ToI1ProfilerDialog(_ToolDialogBase):
         shuf_row.addWidget(
             TooltipButton(
                 tr("Keep your chart layout in i1Profiler"),
-                tr("When you load a patch set into i1Profiler, it arranges the "
-                "patches on the page in the order they appear in the file. A "
-                "chart straight out of ChromIQ lists its colours in a tidy, "
-                "systematic order — which can put very similar colours right "
-                "next to each other on the printed strip. That is a little "
-                "harder to read by eye and slightly less ideal for the "
-                "instrument.\n\n"
-                "Tick this box and ChromIQ saves a second copy whose patches "
-                "are shuffled into a mixed-up order, with “-shuffled” "
-                "added to the file name. Hand that shuffled copy to i1Profiler "
-                "and it keeps exactly this mixed order instead of lining the "
-                "colours back up — so similar colours end up spread apart "
-                "across the chart.\n\n"
-                "Both copies are always written, so you can pick whichever you "
-                "prefer. If you are unsure, the shuffled copy is the safer one "
-                "to print and measure."),
+                tr("Saves a second copy of the i1Profiler files with the "
+                   "patches in a mixed-up order. Its file name ends in "
+                   "“-shuffled”.\n\n"
+                   "**If unsure:** tick it, and use the shuffled copy in "
+                   "i1Profiler.\n\n"
+                   "**Why:** i1Profiler arranges the patches on the page in the "
+                   "order they have in the file. A patch set from ChromIQ often "
+                   "lists its colours in a tidy order, so very similar colours "
+                   "can end up right next to each other on the printed strip. "
+                   "That is harder to check by eye and less good for the "
+                   "instrument. In the shuffled copy, similar colours are "
+                   "spread apart, and i1Profiler keeps that order.\n\n"
+                   "**What you get:** the normal files are always written. With "
+                   "the tick you get the shuffled ones as well, so you can pick "
+                   "whichever you prefer."),
                 self, min_width=460, color=self._accent),
             0, Qt.AlignmentFlag.AlignVCenter)
         self._content.addLayout(shuf_row)
@@ -1525,16 +1550,18 @@ class Ti1ToI1ProfilerDialog(_ToolDialogBase):
             TooltipButton(
                 tr("What an i1Profiler workflow file does"),
                 tr("A workflow file (.pwxf) is a ready-made i1Profiler project, "
-                "not just the list of colour patches. On top of the patches it "
-                "also remembers which measuring instrument you use, the paper "
-                "size, and how the patches should be laid out on the page.\n\n"
-                "When you open a .pwxf in i1Profiler, all of that is already "
-                "filled in — you can go straight to printing and measuring the "
-                "chart, without clicking through i1Profiler's setup screens or "
-                "picking those settings by hand every time.\n\n"
-                "This is only offered for RGB charts. Leave it off if you just "
-                "want the plain patch set (.pxf / .txt) and prefer to choose "
-                "the instrument and layout inside i1Profiler yourself."),
+                   "not just the list of colour patches. On top of the patches "
+                   "it also remembers which measuring instrument you use, the "
+                   "paper size, and how the patches should be laid out on the "
+                   "page.\n\n"
+                   "When you open a .pwxf in i1Profiler, all of that is already "
+                   "filled in: you can go straight to printing and measuring "
+                   "the chart, without clicking through i1Profiler's setup "
+                   "screens or picking those settings by hand every time.\n\n"
+                   "This is only offered for RGB charts. Leave it off if you "
+                   "just want the plain patch set (.pxf / .txt) and prefer to "
+                   "choose the instrument and layout inside i1Profiler "
+                   "yourself."),
                 self, min_width=460, color=self._accent),
             0, Qt.AlignmentFlag.AlignVCenter)
         self._content.addLayout(wf_row)
@@ -1808,19 +1835,20 @@ class I1ProfilerToTi3Dialog(_ToolDialogBase):
         "it was measured. If the file names no instrument, the report shows "
         "“i1Profiler (unspecified)”."))
     DESCRIPTION = (
-        tr("Bring an i1Profiler measurement into ChromIQ as an Argyll .ti3 file. "
-        "Use this when you measured a chart in i1Profiler — often because you have "
-        "an i1iSis or i1iO that lays out and reads its own chart — and want to "
-        "build the ICC profile (or check accuracy) in ChromIQ.\n\n"
-        "Two kinds of file work:\n"
-        "  • i1Profiler's own saved measurement (.mxf) — pick it directly, no "
-        "export step; ChromIQ reads the readings, the measuring instrument and "
-        "the measurement date straight from it.\n"
-        "  • a measurement you exported from i1Profiler as text/CGATS (.txt), or "
-        "an .cxf file.\n\n"
-        "Either way you need REAL measured colour (spectral or Lab/XYZ) for every "
-        "patch, not just a reference patch list. The resulting .ti3 loads into "
-        "Build Profile and into the Measurement Report.")
+        tr("Bring an i1Profiler measurement into ChromIQ as an Argyll .ti3 "
+           "file. Use this when you measured a chart in i1Profiler (often "
+           "because you have an i1iSis or i1iO that lays out and reads its own "
+           "chart) and want to build the ICC profile (or check accuracy) in "
+           "ChromIQ.\n\n"
+           "Two kinds of file work:\n"
+           "  • i1Profiler's own saved measurement (.mxf): pick it directly, no "
+           "export step; ChromIQ reads the readings, the measuring instrument "
+           "and the measurement date straight from it.\n"
+           "  • a measurement you exported from i1Profiler as text/CGATS "
+           "(.txt), or an .cxf file.\n\n"
+           "Either way you need REAL measured colour (spectral or Lab/XYZ) for "
+           "every patch, not just a reference patch list. The resulting .ti3 "
+           "loads into Build Profile and into the Measurement Report.")
     )
 
     def __init__(self, runner: "ArgyllRunner", settings: "AppSettings", parent: QWidget | None = None) -> None:
@@ -1923,7 +1951,8 @@ class I1ProfilerToTi3Dialog(_ToolDialogBase):
             # converts nothing.
             from ui.dialogs.cxf_condition_dialog import choose_cxf_condition
             condition = choose_cxf_condition(
-                self, self._txt, log=self._log.appendPlainText)
+                self, self._txt, log=self._log.appendPlainText,
+                accent=self._accent)
             if condition is None:
                 self._finish(False)
                 return
@@ -2067,32 +2096,35 @@ class I1ProfilerToTi1Dialog(_ToolDialogBase):
     RUN_LABEL   = tr("Convert")
     HELP = (
         tr("Have a chart from X-Rite's i1Profiler that you'd like to print and "
-        "measure in ChromIQ? This brings it across.\n\n"
-        "It takes i1Profiler's chart description and turns it into the format "
-        "ChromIQ uses, so you can lay the chart out, print it, and measure it just "
-        "like any other.\n\n"
-        "Here's how:\n\n"
-        "1. Pick your i1Profiler chart — a patch set (.pxf), a workflow file "
-        "(.pwxf), or an exported list.\n"
-        "2. Pick where to save the result and what to call it.\n"
-        "3. Click Convert.\n\n"
-        "You'll get a ChromIQ chart definition (.ti1) you can open in the chart "
-        "layout editor, print, and then measure.\n\n"
-        "Good to know: this works with RGB charts; ChromIQ reconstructs the patch "
-        "colours so it can lay the chart out for printing."))
+           "measure in ChromIQ? This brings it across.\n\n"
+           "It takes i1Profiler's chart description and turns it into the "
+           "format ChromIQ uses, so you can lay the chart out, print it, and "
+           "measure it just like any other.\n\n"
+           "Here's how:\n\n"
+           "1. Pick your i1Profiler chart: a patch set (.pxf), a workflow file "
+           "(.pwxf), or an exported list.\n"
+           "2. Pick where to save the result and what to call it.\n"
+           "3. Click Convert.\n\n"
+           "You'll get a patch set (.ti1). Open it with “Load patch set” on the "
+           "Create Chart tab, which lays it out for printing. To change its "
+           "colours first, use Tools ▸ “Edit / create chart patch set”.\n\n"
+           "Good to know: this works with RGB charts only. ChromIQ reconstructs "
+           "the patch colours so it can lay the chart out for printing."))
     DESCRIPTION = (
-        tr("Convert an i1Profiler patch set (.pxf), a workflow file (.pwxf), or a "
-        ".cgats table into an Argyll TI1 chart definition. Use this to bring a "
-        "chart that only exists in i1Profiler — for example a TC9.18 target, or "
-        "a workflow someone sent you — into the Argyll workflow, so you can lay "
-        "it out with printtarg, print it, and read it with chartread.\n\n"
-        "This is the reverse of 'Convert TI1 → i1Profiler'. The input only "
-        "carries device RGB values, so ChromIQ reconstructs each patch's "
-        "approximate colour (treating the values as sRGB) — printtarg needs "
-        "that to space the patches for reliable strip reading.\n\n"
-        "Supported colour space: RGB only. A .pwxf carries its layout/instrument "
-        "settings too, but only the patch list is read; the patch order is "
-        "preserved and printtarg re-lays-out the chart anyway.")
+        tr("Convert an i1Profiler patch set (.pxf), a workflow file (.pwxf), or "
+           "a .cgats table into an Argyll TI1 chart definition. Use this to "
+           "bring a chart that only exists in i1Profiler (for example a TC9.18 "
+           "target, or a workflow someone sent you) into the Argyll workflow, "
+           "so you can lay it out with printtarg, print it, and read it with "
+           "chartread.\n\n"
+           "This is the reverse of 'Convert TI1 → i1Profiler'. The input only "
+           "carries device RGB values, so ChromIQ reconstructs each patch's "
+           "approximate colour (treating the values as sRGB); printtarg needs "
+           "that to space the patches for reliable strip reading.\n\n"
+           "Supported colour space: RGB only. A .pwxf carries its "
+           "layout/instrument settings too, but only the patch list is read; "
+           "the patch order is preserved and printtarg re-lays-out the chart "
+           "anyway.")
     )
 
     def __init__(self, settings: "AppSettings", parent: QWidget | None = None) -> None:
@@ -2219,18 +2251,28 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
         "paper physically can't reproduce, so they stop dominating the score.\n\n"
         "It's a quick way to sanity-check a profile, compare one paper or ink "
         "batch against another, or keep an eye on how a printer changes over time, "
-        "all without building anything."))
+        "all without building anything.")
+        # behind the icon, not in the window: there it pushed the last row of
+        # the form out of sight (4.3.132)
+        + "\n\n" +
+        tr("**Which value belongs to which patch:** a reference file with patch "
+           "numbers is matched by those numbers. Pasted values must stand in "
+           "the order of the patch numbers, as in the chart's .ti1 file. That "
+           "is usually not the order on the printed sheet, because the patches "
+           "are shuffled there. A reference file without patch numbers is "
+           "matched line by line with your measurement file."))
     MIN_WIDTH   = 660
     DESCRIPTION = (
-        tr("Compare a measured chart against a set of expected colour values and "
-        "report the colour error (ΔE) per patch — without building a "
-        "profile. Use this to check how closely a print matches known target "
-        "values, e.g. a profile-evaluation target someone shared with you.\n\n"
-        "Paste (or load) the expected values — one patch per line, in the same "
-        "order as the chart — pick your measured .ti3, and optionally the "
-        "chart's .ti1/.ti2 so the patch count is cross-checked. ChromIQ builds "
-        "a reference file whose patch IDs line up with your measurement and "
-        "runs Argyll's colverify.")
+        tr("Compare a measured chart against a set of expected colour values "
+           "and report the colour error (ΔE) per patch, without building a "
+           "profile. If you only want to know how good your own profile is, use "
+           "“Verify a profile (independent check)” instead. Use this to check "
+           "how closely a print matches known target values, e.g. a "
+           "profile-evaluation target someone shared with you.\n\n"
+           "Load a reference file, or paste the expected values, one patch per "
+           "line. Pick your measured .ti3, and optionally the chart's .ti1/.ti2 "
+           "so that ChromIQ can check the number of patches. ArgyllCMS (its "
+           "program colverify) then works out the differences.")
     )
 
     def __init__(self, runner: "ArgyllRunner", settings: "AppSettings", parent: QWidget | None = None) -> None:
@@ -2297,8 +2339,10 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
 
         self._ref_edit = QPlainTextEdit(self)
         self._ref_edit.setPlaceholderText(
-            tr("One patch per line, in chart order, e.g.:\n"
-            "100  0  0\n95.2  -1.1  2.3\n…")
+            tr("One patch per line, in the order of the patch numbers, e.g.:\n"
+               "100  0  0\n"
+               "95.2  -1.1  2.3\n"
+               "…")
         )
         self._ref_edit.setFixedHeight(110)
         self._ref_edit.textChanged.connect(self._refresh)
@@ -2339,7 +2383,8 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                                              self._use_measured)
 
         self._content.addWidget(
-            QLabel(tr("Chart definition (.ti1 / .ti2) — optional, cross-checks patch count:"), self)
+            QLabel(tr("Chart definition (.ti1 / .ti2), optional, cross-checks "
+                      "patch count:"), self)
         )
         row, self._chart_field = self._file_row(self._pick_chart,
                                                 self._clear_chart)
@@ -2349,22 +2394,28 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
         prof_row = QHBoxLayout()
         prof_row.addWidget(
             QLabel(
-                tr("Your profile (.icc) — optional, skips reference colours this "
-                "paper can't print:"), self
+                tr("Your profile (.icc, optional). Skips reference colours this "
+                   "paper can't print:"), self
             )
         )
         prof_row.addWidget(
             TooltipButton(
                 tr("Skip unprintable colours"),
-                with_drop_hint(tr("If your reference values were made for a different paper or finish "
-                "(say glossy values checked on matte), some of them are colours your "
-                "paper simply can't produce — most often the very darkest shadows, "
-                "because matte paper can't go as dark as glossy. Comparing against "
-                "those is unfair and makes the error look alarmingly high.\n\n"
-                "Point this at the profile for the paper you actually printed on, and "
-                "ChromIQ asks Argyll to leave those unreachable colours out of the "
-                "score, then tells you how many it skipped. What's left is a fair "
-                "measure of how well the colours your paper CAN make were reproduced.")),
+                with_drop_hint(tr("If your reference values were made for a "
+                                  "different paper or finish (say glossy values "
+                                  "checked on matte), some of them are colours "
+                                  "your paper simply can't produce, most often "
+                                  "the very darkest shadows, because matte "
+                                  "paper can't go as dark as glossy. Comparing "
+                                  "against those is unfair and makes the error "
+                                  "look alarmingly high.\n\n"
+                                  "Point this at the profile for the paper you "
+                                  "actually printed on, and ChromIQ asks Argyll "
+                                  "to leave those unreachable colours out of "
+                                  "the score, then tells you how many it "
+                                  "skipped. What's left is a fair measure of "
+                                  "how well the colours your paper CAN make "
+                                  "were reproduced.")),
                 self, min_width=520, color=self._accent,
             ),
             0, Qt.AlignmentFlag.AlignVCenter,
@@ -2387,10 +2438,10 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
         opts.addWidget(
             TooltipButton(
                 tr("ΔE formula"),
-                tr("How the colour difference is scored. CIEDE2000 is the modern "
-                "standard and best matches what your eye sees — leave it on this "
-                "unless you need to match an older report. CIE94 and CIE76 are older "
-                "formulas kept for comparison."),
+                tr("How the colour difference is scored. CIEDE2000 is the "
+                   "modern standard and best matches what your eye sees: leave "
+                   "it on this unless you need to match an older report. CIE94 "
+                   "and CIE76 are older formulas kept for comparison."),
                 self, min_width=460, color=self._accent,
             ),
             0, Qt.AlignmentFlag.AlignVCenter,
@@ -2758,6 +2809,13 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                             "[NOTE] A 3D map was requested but colverify produced no "
                             "plot file."
                         )
+            elif code == 0 and result.in_gamut == 0:
+                # every reference colour is outside the profile's gamut:
+                # colverify gives up, and the patches are not the reason
+                self._banner.setText(interpret(result))
+                self._log.appendPlainText(interpret(result))
+                self._show_banner()
+                self._finish(False)
             else:
                 self._log.appendPlainText(
                     "[ERROR] colverify did not return a result. Check that the "
@@ -2787,43 +2845,49 @@ class VerifyProfileDialog(_ToolDialogBase):
     # which makes the result meaningless (that is Verify against reference's
     # job). tests/test_4400_verify_help_prints_like_a_profiling_chart.py
     DESCRIPTION = (
-        tr("Check how accurate a finished profile really is by testing it against a "
-        "chart it has never seen.\n\n"
-        "Pick your profile (.icc) and a measured chart (.ti3). Print that chart "
-        "the same way as a profiling chart, with colour management off and no "
-        "profile applied, then measure it. ChromIQ runs Argyll's profcheck, "
-        "which asks the profile what each patch should look like and compares that "
-        "to what you actually measured, then grades the result for you.")
+        tr("Check how accurate a finished profile really is by testing it "
+           "against a chart it has never seen.\n\n"
+           "Pick your profile (.icc) and a measured chart (.ti3). Print that "
+           "chart the same way as a profiling chart, with no profile, then "
+           "measure it. ChromIQ runs Argyll's profcheck, which asks the profile "
+           "what each patch should look like and compares that to what you "
+           "actually measured, then grades the result for you.")
     )
     HELP = (
-        tr("This is the most honest way to answer “is my profile any good?”.\n\n"
-        "Why a separate chart? When you build a profile, it is tuned to the exact "
-        "patches you measured, so checking it against those same patches almost "
-        "always looks great, even if the profile is weak elsewhere. Printing and "
-        "measuring a different chart and checking the profile against that is a "
-        "real test: the profile has to predict colours it was never trained on. "
-        "Colour managers call this a round-trip or cross-check.\n\n"
-        "How to do it:\n\n"
-        "1. In ChromIQ, create a small chart (a few hundred patches is plenty) that "
-        "is different from the one you built the profile with. The Create Chart tab "
-        "can make one for you.\n"
-        "2. Print it the same way as a profiling chart: on the Print Chart tab, with "
-        "colour management off and no profile applied (in a Verification run, choose “Raw”, "
-        "with no profile, in the Colour row). Then measure it on the Measure tab. That gives you a "
-        ".ti3 measurement file.\n"
-        "3. Come back here, pick that profile and that measurement, and click "
-        "Verify profile.\n\n"
-        "Why no profile when printing? This check sends each patch's own colour "
-        "values through the profile and compares the answer with what you measured. "
-        "If the chart was printed through the profile, the printer received "
-        "different values, and the numbers would mean nothing.\n\n"
-        "You'll get an average and a peak ΔE (colour-difference score, where smaller "
-        "is better and 0 is perfect) plus a plain-language grade. A good printer "
-        "profile typically lands in the “excellent/good” range; a high peak with a "
-        "low average usually means one or two odd patches rather than a bad profile.\n\n"
-        "Tip: this checks the profile itself. If you want to compare a print with "
-        "colour targets (for example values someone else gave you), use “Verify "
-        "against reference”.")
+        tr("This is the most honest way to answer “is my profile any good?”.\n"
+           "\n"
+           "**Why a separate chart?** When you build a profile, it is tuned to "
+           "the exact patches you measured, so checking it against those same "
+           "patches almost always looks great, even if the profile is weak "
+           "elsewhere. Printing and measuring a different chart and checking "
+           "the profile against that is a real test: the profile has to predict "
+           "colours it was never trained on.\n\n"
+           "**How to do it:**\n\n"
+           "1. In ChromIQ, create a small chart (a few hundred patches is "
+           "plenty) that is different from the one you built the profile with. "
+           "The Create Chart tab can make one for you.\n"
+           "2. Print it the same way as a profiling chart: on the Print Chart "
+           "tab, with no profile applied (in a Verification run, choose “{raw}” "
+           "in the Colour row). On a Mac, leave the colour settings as they "
+           "are: ChromIQ sets them itself. If a Windows print dialog opens, "
+           "switch the printer's own colour adjustment off in the printer's "
+           "Properties window. Then measure it on the Measure tab. That gives "
+           "you a .ti3 measurement file.\n"
+           "3. Come back here, pick that profile and that measurement, and "
+           "click Verify profile.\n\n"
+           "**Why no profile when printing?** This check sends each patch's own "
+           "colour values through the profile and compares the answer with what "
+           "you measured. If the chart was printed through the profile, the "
+           "printer received different values, and the numbers would mean "
+           "nothing.\n\n"
+           "You'll get an average and a peak ΔE (colour-difference score, where "
+           "smaller is better and 0 is perfect) plus a plain-language grade. A "
+           "good printer profile typically lands in the “excellent/good” range; "
+           "a high peak with a low average usually means one or two odd patches "
+           "rather than a bad profile.\n\n"
+           "Tip: this checks the profile itself. If you want to compare a print "
+           "with colour targets (for example values someone else gave you), use "
+           "“Verify against reference”.").format(raw=tr("Raw — no profile"))
     )
 
     def __init__(self, runner: "ArgyllRunner", settings: "AppSettings",
@@ -2875,12 +2939,12 @@ class VerifyProfileDialog(_ToolDialogBase):
         self._content.addLayout(self._label_with_tip(
             tr("Measured chart (.ti3):"),
             tr("Measured chart: use a fresh one"),
-            tr("A chart you printed the same way as a profiling chart (colour "
-               "management off, no profile applied) and then measured on the "
-               "Measure tab. For a meaningful test use a chart that is DIFFERENT "
-               "from the one you built the profile with: checking a profile "
-               "against its own training patches almost always looks good even "
-               "when the profile isn't. A few hundred fresh patches are plenty."),
+            tr("A chart you printed the same way as a profiling chart (with no "
+               "profile) and then measured on the Measure tab. For a meaningful "
+               "test use a chart that is DIFFERENT from the one you built the "
+               "profile with: checking a profile against its own training "
+               "patches almost always looks good even when the profile isn't. A "
+               "few hundred fresh patches are plenty."),
         ))
         row, self._measured_field = self._file_row(self._pick_measured)
         self._measured_zone = self._drop_row(row, self._content, (".ti3",),
@@ -2895,10 +2959,10 @@ class VerifyProfileDialog(_ToolDialogBase):
         opts.addWidget(self._formula)
         formula_tip = TooltipButton(
             tr("ΔE formula"),
-            tr("How the colour difference is scored. CIEDE2000 is the modern standard "
-            "and best matches what your eye sees — leave it on this unless you need "
-            "to match an older report. CIE94 and CIE76 are older formulas kept for "
-            "comparison."),
+            tr("How the colour difference is scored. CIEDE2000 is the modern "
+               "standard and best matches what your eye sees: leave it on this "
+               "unless you need to match an older report. CIE94 and CIE76 are "
+               "older formulas kept for comparison."),
             self, min_width=460, color=self._accent,
         )
         opts.addWidget(formula_tip, 0, Qt.AlignmentFlag.AlignVCenter)

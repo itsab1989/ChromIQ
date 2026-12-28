@@ -449,7 +449,7 @@ def test_gen_sets_help_matches_new_chart_tooltip():
                    "Colour extremes", "Pure white & black",
                    "Even coverage (targen)", "Per-ink ramps",
                    "Ink-pair overprints", "Ink-triple overprints",
-                   "Rich-black ramp", "preconditioning profile",
+                   "Rich-black ramp", "pre-conditioning profile",
                    "paper-white filler"):
         assert needle in _GEN_SETS_HELP, f"help lost its {needle!r} coverage"
 

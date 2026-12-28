@@ -162,7 +162,7 @@ def make_scanner_target_row(parent, checked: bool, *, accent: str = "#56d6a5",
         0, Qt.AlignmentFlag.AlignVCenter)
     outer.addLayout(top)
 
-    hint = QLabel(tr("For scanning — or photographing — the printed chart to "
+    hint = QLabel(tr("For scanning (or photographing) the printed chart to "
                      "profile your scanner or camera; not needed for printer "
                      "profiling."), row)
     hint.setWordWrap(True)
@@ -401,9 +401,9 @@ def _REREAD_TOOLTIP() -> str:
     not properly explain the consequences when clicking them")."""
     return tr(
         "Goes back to the chart so you can read single strips again.\n\n"
-        "Everything you have already measured stays exactly as it is — a strip "
-        "you do not read again keeps the reading it has. Only the strips you "
-        "do read are replaced.\n\n"
+        "Everything you have already measured stays exactly as it is: a strip "
+        "you do not read again keeps the reading it has. Only the strips you do "
+        "read are replaced.\n\n"
         "Strips you re-read in this session are marked in the preview, so you "
         "can see what you have done. When you have finished, press Stop: your "
         "measurement is saved either way, and because the chart is already "
@@ -1585,10 +1585,10 @@ _PRECOND_TIP_BODY = (
 # #134: tooltip for the "Show overlay from existing measurement" toggle.
 _OVERLAY_TIP_BODY = (
     "Paints the colours from a measurement you already made onto the chart in "
-    "the preview — each patch split between the colour the chart EXPECTED and "
+    "the preview, each patch split between the colour the chart EXPECTED and "
     "what your instrument actually MEASURED, with the far-off ones outlined. It "
-    "reads the .ti3 measurement file sitting next to this chart, so you can look "
-    "back at how a print turned out without measuring it again.\n\n"
+    "reads the .ti3 measurement file sitting next to this chart, so you can "
+    "look back at how a print turned out without measuring it again.\n\n"
     "This option appears only when a measurement (.ti3) is found for the loaded "
     "chart. If the measurement came from a different chart (no matching patch "
     "layout), open it in Tools ▸ Inspect a measurement to see the numbers "
@@ -3625,7 +3625,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         continue
                     cb.setToolTip(tr(
                         "This chart was made for the CR30, and ChromIQ reads "
-                        "that instrument one patch at a time — it has no strip "
+                        "that instrument one patch at a time: it has no strip "
                         "reading to offer. So patch-by-patch is switched on for "
                         "you and cannot be turned off here; the box is ticked "
                         "so you can see the mode the measurement is really "
@@ -3883,10 +3883,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # here and the one on the Print tab. The reveal-folder icon stays.
         self._reveal_btn = RevealFolderButton(_TAB_COLOR, top_widget)
         self._reveal_btn.setToolTip(tr(
-            "Open this chart's folder in {manager} — where "
-            "the chart, its measurements and the finished profile all live. "
-            "Handy for finding the printable pages, or the ICC profile after "
-            "you build it.").format(manager=file_manager_name()))
+            "Open this chart's folder in {manager}, where the chart, its "
+            "measurements and the finished profile all live. Handy for finding "
+            "the printable pages, or the ICC profile after you build it.").format(manager=file_manager_name()))
         self._reveal_btn.clicked.connect(self._reveal_chart_folder)
         _hdr_trailing = QWidget(top_widget)
         _ht = QHBoxLayout(_hdr_trailing)
@@ -4227,7 +4226,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # applied at polish — so it is measured from the widget's own metrics
         # once that has happened. See _fit_log_height.
         self._log_visible_lines = 9
-        self._log.setPlaceholderText(tr("chartread output will appear here…"))
+        self._log.setPlaceholderText(tr("Messages about the measurement appear "
+                                        "here…"))
         lo_layout.addWidget(self._log)
         lc_layout.addWidget(log_outer)
         # The 2 px taken out of the wrapper above. Outside it, so it survives
@@ -4930,8 +4930,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         set_folder_icon(self._m_preset_reveal_btn, "folder_measure")
         self._m_preset_reveal_btn.setToolTip(
             tr("Open this tab's presets folder in {manager}.\n"
-            "Each preset is a plain .json file — copy one to a colleague\n"
-            "and they can drop it into their own folder to share.").format(manager=file_manager_name())
+               "Each preset is a plain .json file: copy one to a colleague\n"
+               "and they can drop it into their own folder to share.").format(manager=file_manager_name())
         )
         self._m_preset_reveal_btn.clicked.connect(
             lambda: reveal_in_file_manager(tab_dir("measure"))
@@ -5479,8 +5479,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         lbl.setText(
             tr("Guided leaves these at their standard settings:") + "\n"
             + " · ".join(fixed) + "\n"
-            + tr("Need one of them? Switch to MANUAL at the top — "
-                 "it gives you every option."))
+            + tr("Need one of them? Switch to MANUAL at the top: it gives you "
+                 "every option."))
 
     def _make_manual_chartread_options(
             self, parent: QWidget,
@@ -5570,7 +5570,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 # only i1pro3.c (n, 5, u; p with I1PRO3_CAP_POL) and ss.c
                 # (n, 6, u, p) handle it, i1pro.c and munki.c fall to
                 # inst_get_set_opt_def = inst_unsupported.
-                tr("Sets the filter or measurement mode chartread measures "
+                tr("Sets the filter or measurement mode ChromIQ measures "
                    "with.\n\n"
                    "Some instruments take a physical filter that you fit "
                    "yourself (for example the Spectrolino); others, such as "
@@ -5589,11 +5589,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                    "the D65 daylight filter, M2 and M3, and instruments "
                    "without such modes or filters, such as the i1Pro 2 and "
                    "the ColorMunki, accept none of them: the measurement then "
-                   "does not start, and chartread says “Setting requested "
+                   "does not start, and the output field says “Setting "
+                   "requested "
                    "filter not supported by instrument”.\n\n"
                    "While this row is switched off, which it is unless you "
-                   "switch it on, ChromIQ does not pass -F at all, and "
-                   "chartread measures in the instrument's normal mode: on the "
+                   "switch it on, ChromIQ does not pass -F at all and "
+                   "measures in the instrument's normal mode: on the "
                    "i1Pro family that is M0, the instrument's own lamp without "
                    "a filter. When you switch the row on, “M1: D50 daylight "
                    "(with UV)” is selected to start with.\n\n"
@@ -6273,13 +6274,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         engine_on = self._engine_selected()
         intro = QLabel(tr(
             "A measurement (.ti3) already exists for this chart, so anything "
-            "you measure here builds on readings that are already saved. "
-            "Choose what you'd like to do — you can change either of these any "
-            "time from the options panel:") if engine_on else tr(
+            "you measure here builds on readings that are already saved. Choose "
+            "what you'd like to do; you can change either of these any time "
+            "from the options panel:") if engine_on else tr(
             "A measurement (.ti3) already exists for this chart, so anything "
-            "you measure here builds on readings that are already saved. "
-            "Choose what you'd like to do — you can change this any time from "
-            "the options panel:"), dlg)
+            "you measure here builds on readings that are already saved. Choose "
+            "what you'd like to do; you can change this any time from the "
+            "options panel:"), dlg)
         intro.setWordWrap(True)
         lay.addWidget(intro)
 
@@ -6324,8 +6325,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         show_cb.setChecked(bool(self._settings.get("overlay_prompt_show_overlay", True)))
         show_sub = QLabel(tr(
             "Each patch is split between the colour the chart EXPECTED and what "
-            "your instrument actually MEASURED, with the far-off ones outlined "
-            "— so you can see how the print turned out without measuring again."),
+            "your instrument actually MEASURED, with the far-off ones outlined, "
+            "so you can see how the print turned out without measuring again."),
             dlg)
         show_sub.setWordWrap(True); show_sub.setObjectName("overlay_note")
         show_sub.setStyleSheet(_info_css)
@@ -6359,7 +6360,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         resume_cb.setChecked(bool(_panel_resume) if _panel_resume is not None
                              else bool(self._settings.get("overlay_prompt_resume", False)))
         resume_sub = QLabel(tr(
-            "With this on, a new measurement re-uses the existing one — you only "
+            "With this on, a new measurement re-uses the existing one: you only "
             "scan the strips you want to update or add, and everything already "
             "measured is kept."), dlg)
         resume_sub.setWordWrap(True); resume_sub.setObjectName("overlay_note")
@@ -6382,18 +6383,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # for all windows."
         buttons_note = QLabel(tr(
             "What each button does:\n\n"
-            "•  OK — applies the two choices above to this chart. Nothing is "
+            "•  OK: applies the two choices above to this chart. Nothing is "
             "measured and nothing is written yet; you still press Start "
             "Measurement when you are ready.\n\n"
-            "•  Cancel — changes nothing at all. The chart stays loaded, your "
+            "•  Cancel: changes nothing at all. The chart stays loaded, your "
             "existing measurement is untouched, and both settings stay as they "
             "were. You can set either of them later in the options panel.")
             if engine_on else tr(
             "What each button does:\n\n"
-            "•  OK — applies the choice above to this chart. Nothing is "
-            "measured and nothing is written yet; you still press Start "
-            "Measurement when you are ready.\n\n"
-            "•  Cancel — changes nothing at all. The chart stays loaded, your "
+            "•  OK: applies the choice above to this chart. Nothing is measured "
+            "and nothing is written yet; you still press Start Measurement when "
+            "you are ready.\n\n"
+            "•  Cancel: changes nothing at all. The chart stays loaded, your "
             "existing measurement is untouched, and the setting stays as it "
             "was. You can set it later in the options panel."), dlg)
         buttons_note.setWordWrap(True)
@@ -10917,10 +10918,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         self._start_btn.setToolTip(tr(
             "There is no laid-out chart to measure. ChromIQ measures the "
-            "chart's .ti2 file, which says where every patch sits on the "
-            "sheet, and this run does not have one.\n\n"
-            "Create the chart in the “Create Chart” tab — or load a .ti2 with "
-            "“Open Chart File (.ti2)” — and this button becomes available."))
+            "chart's .ti2 file, which says where every patch sits on the sheet, "
+            "and this run does not have one.\n\n"
+            "Create the chart in the “Create Chart” tab, or load a .ti2 with "
+            "“Open Chart File (.ti2)”, and this button becomes available."))
 
     def _blocked_by_missing_chart_file(self) -> bool:
         """A last guard for the same thing, in case Start is reached anyway."""
@@ -12141,6 +12142,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return True
 
         dlg = QDialog(self)
+        from workflow import measurement_messages as _MM4
         dlg.setWindowTitle(tr("Bidirectional reading on a fixed-order chart"))
         dlg.setMinimumWidth(560)
         lay = QVBoxLayout(dlg)
@@ -12157,21 +12159,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         lay.addWidget(heading)
 
         body = QLabel(
-            tr("Forcing bidirectional reading lets you scan each strip in either "
-            "direction. To do that reliably, chartread depends on the patches "
-            "being printed in a shuffled (randomised) order — that is what gives "
-            "every strip a unique colour signature.<br><br>"
-            "On a fixed-order chart the strips can look alike, so chartread may "
-            "lock onto the <i>wrong</i> strip or the wrong direction. That "
-            "usually produces no error message — just a measurement file that "
-            "builds a profile with colour casts.<br><br>"
-            "<b>What to do:</b><br>"
-            "• Safest: set Strip recognition to <b>Argyll default</b> (turn "
-            "<i>Auto</i> off and pick it), then scan every strip the same way.<br>"
-            "• Or regenerate this chart with randomisation enabled, then measure "
-            "that copy.<br>"
-            "• If you know this chart's patch order is already well mixed, it is "
-            "safe to continue."),
+            _MM4.M_BIDIR_FIXED_ORDER.render()[1],
             dlg,
         )
         body.setWordWrap(True)
@@ -13666,13 +13654,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # 4.3.116 (issue 226): in the person's language, like the rest of
         # the log
         self._log.appendPlainText(tr(
-            "[WARNING] No response from chartread after sending a key. "
-            "The keystroke may not have reached the instrument. "
-            "Try pressing the key again, or click Stop and restart the measurement."
+            "[WARNING] There was no answer after the last key. The key press "
+            "may not have arrived. Press the key again, or click Stop and "
+            "start the measurement again."
         ))
         self._log.ensureCursorVisible()
         self._flash_status(
-            tr("chartread is not responding: the last keystroke may have been "
+            tr("There is no answer yet: the last key press may have been "
                "lost."),
             duration_ms=8000,
         )
@@ -13685,7 +13673,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         )
         self._log.ensureCursorVisible()
         self._flash_status(
-            tr("ChromIQ could not send the key “{key}” to chartread. "
+            tr("ChromIQ could not pass on the key “{key}”. "
                "Click Stop and start the measurement again.").format(
                    key=key_label),
             duration_ms=8000,
@@ -14274,6 +14262,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         QApplication.instance().removeEventFilter(self)
 
         dlg = QDialog(self)
+        from workflow import measurement_messages as _MM4
         dlg.setWindowTitle(tr("Instrument in Wrong Position"))
         dlg.setMinimumWidth(500)
 
@@ -14282,15 +14271,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setContentsMargins(24, 20, 24, 20)
 
         msg = QLabel(
-            tr("<b>The measurement device is in the wrong position.</b><br><br>"
-            "It looks like the instrument is still in its <b>calibration position</b> "
-            "(sensor facing up or to the side). "
-            "To scan a strip, it needs to be switched to <b>measuring position</b> "
-            "(sensor facing down, resting on the paper).<br><br>"
-            "How to fix it:<br>"
-            "&nbsp;&nbsp;1. Flip or slide the sensor head so it faces <b>downward</b>.<br>"
-            "&nbsp;&nbsp;2. Place the instrument at the beginning of the strip.<br>"
-            "&nbsp;&nbsp;3. Press <b>OK</b> — chartread is still waiting and you can scan straight away."),
+            _MM4.M_SENSOR_WRONG_POSITION.render()[1],
             dlg,
         )
         msg.setWordWrap(True)
@@ -14319,9 +14300,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         msg = QLabel(
             tr("<b>The strip read was stopped before it finished.</b><br><br>"
             "This usually happens if the instrument switch is pressed mid-scan "
-            "or if scanning is interrupted by another process.<br><br>"
-            "&nbsp;&nbsp;<b>{resume}</b>: chartread is still waiting; "
-            "re-position the instrument at the start of the current strip and continue.<br><br>"
+            "or if another program interrupts the "
+            "scan.<br><br>&nbsp;&nbsp;<b>{resume}</b>: ChromIQ is still "
+            "waiting. Put the instrument back at the start of the current "
+            "strip and scan it again.<br><br>"
             "&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement. If anything has "
             "been measured, ChromIQ first asks whether to keep it."
             ).format(resume=tr("Resume"), give_up=tr("Give Up")),
@@ -14410,6 +14392,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _legacy_patches_still_unread(self, patch_info: str) -> str:
         dlg = QDialog(self)
+        from workflow import measurement_messages as _MM4
         dlg.setWindowTitle(tr("Patches Still Unread"))
         dlg.setMinimumWidth(500)
 
@@ -14418,7 +14401,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setContentsMargins(24, 20, 24, 20)
 
         msg = QLabel(
-            tr("<b>The chart is not fully measured yet.</b><br><br>At least one patch is still unread: <b>{patch_info}</b>.<br><br>&nbsp;&nbsp;<b>Save Partial</b> — save what's been measured so far. You can resume later by ticking <i>Refine / resume existing measurement (-r)</i>.<br><br>&nbsp;&nbsp;<b>Keep Measuring</b> — return to the strip menu and continue.").format(patch_info=patch_info),
+            _MM4.M_CHART_NOT_FULLY_MEASURED.render(patch_info=patch_info)[1],
             dlg,
         )
         msg.setWordWrap(True)
@@ -19445,8 +19428,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_calibration_done(layout, dlg)
 
         if self._spot_session:
-            dlg.setWindowTitle(tr("Calibration Complete — How to Measure"))
-
             # The instrument's OWN steps belong here too — this window was the
             # only one of the three that dropped them, so patch by patch you
             # were told "take a reading" without being told how your particular
@@ -19455,6 +19436,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # to reading patches (Knut, #182 6166519230; M-CAL-DONE-STEPS-PATCH,
             # shown while it waits in §M-PROPOSED).
             from workflow import measurement_messages as _MMp
+            dlg.setWindowTitle(tr(_MMp._CAL_DONE_WINDOW_TITLE))
             msg = QLabel(tr(_MMp._CAL_DONE_READY_PATCH), dlg)
             msg.setTextFormat(Qt.TextFormat.RichText)
             msg.setWordWrap(True)
@@ -19521,20 +19503,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         elif self._guided_refinement_active and self._strip_list:
             first = self._strip_list[0]
             n = len(self._strip_list)
-            dlg.setWindowTitle(tr("Calibration Complete — Guided Refinement Ready"))
-
+            from workflow import measurement_messages as _MMg
             # Real singular and plural, never "(s)": one strip to re-measure is
-            # a common case here, and "1 strip(s)" reads like a bug.
-            body = (tr("<b>Calibration complete. The app will guide you to the "
-                       "strip.</b><br><br>There is <b>1 strip</b> to re-measure. "
-                       "The app will navigate chartread to it for you — <b>you "
-                       "do not need to press f or b yourself.</b>")
-                    if n == 1 else
-                    tr("<b>Calibration complete. The app will guide you to each "
-                       "strip.</b><br><br>There are <b>{n} strips</b> to "
-                       "re-measure. The app will automatically navigate "
-                       "chartread to each one — <b>you do not need to press f "
-                       "or b yourself.</b>").format(n=n))
+            # a common case here (M-CAL-DONE-GUIDED).
+            _gt, body = _MMg.M_CAL_DONE_GUIDED.render(n=n)
+            dlg.setWindowTitle(_gt)
             msg = QLabel(body, dlg)
             msg.setWordWrap(True)
             layout.addWidget(msg)
@@ -19549,7 +19522,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             hfl.addWidget(hdr)
             for bullet_text in (
                 tr("Watch the <b>highlighted strip</b> in the preview panel on the right."),
-                tr("Or follow the <b>output field</b> below — it will name the strip."),
+                tr(_MMg._CAL_DONE_GUIDED_OR_LOG),
             ):
                 b = QLabel(tr("  •  {bullet_text}").format(bullet_text=bullet_text), dlg)
                 b.setWordWrap(True)
@@ -19602,20 +19575,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             layout.addWidget(footnote)
 
         elif self._resume_active:
-            dlg.setWindowTitle(tr("Calibration Complete — Manual Re-measurement"))
+            from workflow import measurement_messages as _MMm
+            _mt, _mb = _MMm.M_CAL_DONE_MANUAL.render()
+            dlg.setWindowTitle(_mt)
 
-            msg = QLabel(
-                tr("<b>Calibration complete. You are ready to re-measure strips manually.</b><br><br>"
-                "chartread is resuming from your existing measurement. Re-scan any strip "
-                "to overwrite it, or scan unread strips to fill them in — follow the steps "
-                "below to pick which one."),
-                dlg,
-            )
+            msg = QLabel(_mb, dlg)
             msg.setWordWrap(True)
             layout.addWidget(msg)
 
             layout.addWidget(self._calibration_steps_frame(dlg, [
-                tr("Press <b>f</b> (forward) or <b>b</b> (back) until chartread shows the strip you want."),
+                tr("Press <b>f</b> (forward) or <b>b</b> (back) until "
+                   "ChromIQ shows the strip you want."),
                 _how,
                 tr("Repeat for each strip you want to update, then press <b>d</b> to finish and save."),
             ], _frame_style, _key_style, _plain_style))
@@ -19636,9 +19606,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             layout.addWidget(footnote)
 
         else:
-            dlg.setWindowTitle(tr("Calibration Complete — How to Measure"))
-
             from workflow import measurement_messages as _MMc
+            dlg.setWindowTitle(tr(_MMc._CAL_DONE_WINDOW_TITLE))
+
             # THE SAME TO-DO POINTS AS THE MANUAL RE-MEASUREMENT WINDOW
             # (Knut, #182 6154440320; M-CAL-DONE-STEPS, approved 2026-10-14):
             # which strip, how to read it, and how to finish, as three
@@ -20013,20 +19983,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # waits in §M-PROPOSED). It closed on the strip window before.
             spot = bool(getattr(self, "_spot_session", False))
             from workflow import measurement_messages as _MMv
-            if spot:
-                _vt, _vb = _MMv.M_VERIFY_ALL_PATCHES_READ.render()
-                dlg.setWindowTitle(_vt)
-            else:
-                dlg.setWindowTitle(tr("Verification Measurement — All Strips Read"))
-            msg = QLabel(_vb if spot else tr(
-                "<b>All strips have been read.</b><br><br>This is a "
-                "<b>verification measurement</b> of a colour-managed print, so it "
-                "will be saved as a separate <b>verify</b> file and is <b>not</b> "
-                "for building a profile.<br><br>Click <b>Finish</b> to save it, "
-                "then open it in <b>Tools ▸ Inspect a measurement</b> to check how "
-                "the profile performed. Or click <b>Re-read Individual Strips</b> to scan a "
-                "strip again (<b>f</b>&nbsp;/&nbsp;<b>b</b> to move, <b>n</b> for "
-                "the next unread, <b>d</b> when done)."), dlg)
+            _vt, _vb = (_MMv.M_VERIFY_ALL_PATCHES_READ if spot
+                        else _MMv.M_VERIFY_ALL_STRIPS_READ).render()
+            dlg.setWindowTitle(_vt)
+            msg = QLabel(_vb, dlg)
             msg.setWordWrap(True)
             lay.addWidget(msg)
 
@@ -20180,21 +20140,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                      + _html.escape(_nb).replace("\n", "<br>"))
             msg = QLabel(_opening + _rebuild + _next, dlg)
         elif is_cal:
+            from workflow import measurement_messages as _MMs
             dlg.setWindowTitle(tr("Calibration Measurement Complete"))
-            msg = QLabel(
-                tr("<b>All strips of your calibration chart have been read successfully.</b><br><br>"
-                "The measurement data has been saved. The next step is to turn it into a "
-                "<b>calibration file (.cal)</b> — click <b>Create Calibration File</b> to go "
-                "directly to the <b>4. Calibration &amp; Profiling</b> tab, where the file "
-                "path is already filled in and ready to go.<br><br>"
-                "If you would like to re-read any strip first, click <b>Re-read Individual Strips</b>. "
-                "Use <b>f</b>&nbsp;/&nbsp;<b>b</b> to move forward and back between strips, "
-                "<b>n</b> to jump to the next unread strip, and press <b>d</b> when you "
-                "are done.<br><br>"
-                "<span style='color:#909090;'>These instructions are always visible in "
-                "the output log below.</span>"),
-                dlg,
-            )
+            msg = QLabel(_MMs.M_CAL_ALL_STRIPS_READ.render()[1], dlg)
         elif self._spot_session:
             dlg.setWindowTitle(tr("All Patches Read"))
             msg = QLabel(
@@ -20330,10 +20278,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                            dlg.reject()))
         build_btn = QPushButton(accept_label, dlg)
         build_btn.setObjectName("primary")
-        build_btn.setToolTip(tr(
-            "Saves the measurement and opens the {tab} tab. The profile is not "
-            "built yet — press “Build Profile” there when your settings are how "
-            "you want them.").format(tab=self._profile_tab_name()))
+        from workflow import measurement_messages as _MMb
+        build_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_TAB_TIP).format(
+            tab=self._profile_tab_name()))
         build_btn.setDefault(True)
         build_btn.setAutoDefault(True)
         build_btn.clicked.connect(dlg.accept)
@@ -20402,6 +20349,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
         )
 
+        from workflow import measurement_messages as _MMb
         self._play_measurement_finished_once()   # read is done — sound it now
 
         prior = (
@@ -20419,23 +20367,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setContentsMargins(24, 20, 24, 20)
 
         if in_set:
-            body = tr(
-                "<b>All strips read — {n} reads of this chart are now saved.</b>"
-                "<br><br>"
-                "Combining repeated reads of the same chart averages out instrument "
-                "noise and can improve profile accuracy.<br><br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Average all reads &amp; build</b> — combine all "
-                "{n} reads into one measurement, then continue to Build Profile.<br>"
-                "&nbsp;&nbsp;•&nbsp; <b>{measure_again}</b> — read the whole "
-                "chart once more and add it to the set.<br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Use last read only</b> — build from this most "
-                "recent read and ignore the others.<br><br>"
-                "<span style='color:#909090;'>After <b>{measure_again}</b> the "
-                "instrument is set up again — this can take a few seconds and may ask you "
-                "to recalibrate before the next read starts, so a brief pause here is "
-                "normal.</span>"
-            ).format(n=n_total,
-                     measure_again=tr("Measure again to average"))
+            body = _MMb.M_ALL_STRIPS_READ_AGAIN.render(
+                n=n_total, measure_again=tr("Measure again to average"))[1]
         else:
             body = tr(
                 "<b>All strips have been read successfully.</b><br><br>"
@@ -20475,7 +20408,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # the selection on accidental page-scroll.
             method_combo = NoScrollComboBox(dlg)
             method_combo.addItem(tr("Mean (recommended)"), "mean")
-            method_combo.addItem(tr("Median — needs 3+ reads"), "median")
+            method_combo.addItem(tr("Median (needs 3+ reads)"), "median")
             saved = self._settings.get("average_method", "mean")
             method_combo.setCurrentIndex(max(0, method_combo.findData(saved)))
             method_combo.setToolTip(
@@ -20532,15 +20465,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             build_btn = QPushButton(tr("Go to {tab} Tab →").format(
                 tab=self._profile_tab_name_btn()), dlg)
             build_btn.setObjectName("primary")
-            build_btn.setToolTip(tr(
-                "Saves the measurement and opens the Build Profile tab. The "
-                "profile is not built yet — press “Build Profile” there when "
-                "your settings are how you want them."))
+            build_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_BUILD_TIP))
             build_btn.clicked.connect(lambda: _pick("build"))
             build_btn.setDefault(True)
             for b in (reread_btn, again_btn, close_btn, build_btn):
                 btn_row.addWidget(b)
         layout.addLayout(btn_row)
+        # NEVER NARROWER THAN ITS BUTTONS. Qt opens a window at two thirds of the
+        # screen at most, and a minimum width set by hand switches the layout's
+        # own minimum off: in Ukrainian the green button was cut at the edge.
+        layout.setSizeConstraint(QVBoxLayout.SizeConstraint.SetMinimumSize)
 
         tint_dialog_primary(dlg, _TAB_COLOR)
         dlg.exec()
@@ -20667,9 +20601,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._log.appendPlainText(
             "\n" + tr("[OK] Verification measurement saved.")
             + f"\nSaved: {dst}\n\n"
-            + tr("→ This file is for verification only — do not build a profile "
-                 "from it. Open it in Tools ▸ Inspect a measurement to check the "
-                 "profile."))
+            + tr("→ This file is for verification only: do not build a profile "
+                 "from it. Open it in Tools ▸ Measurement report (accuracy & "
+                 "trends) to check the profile."))
         # The date now holds readings, so "Refine / resume" and "Show overlay"
         # are offered for it, as they are for a profiling run that has just
         # been measured (Knut, #182 5951427228).
@@ -20947,7 +20881,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         row.addWidget(self._import_file_lbl, stretch=1)
         from ui.file_drop import CONTEXT, FileDropTarget, with_drop_hint
         self._import_browse_btn = make_browse_button(grp, tooltip=with_drop_hint(tr(
-            "Choose the measurement file to import — i1Profiler's own "
+            "Choose the measurement file to import: i1Profiler's own "
             "measurement (.mxf or .cxf), its CGATS text export (.txt), or a "
             "measurement already in Argyll's .ti3 format.")),
             color=_TAB_COLOR)
@@ -21253,10 +21187,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         elif path is None:
             self._import_file_lbl.setText(tr("No file chosen yet"))
             parts.append(tr(
-                "Press the green folder button above and choose the "
-                "measurement you made in i1Profiler — its own measurement "
-                "file (.mxf or .cxf), its CGATS text export (.txt), or a "
-                "ready .ti3."))
+                "Press the green folder button above and choose the measurement "
+                "you made in i1Profiler: its own measurement file (.mxf or "
+                ".cxf), its CGATS text export (.txt), or a ready .ti3."))
         else:
             # THE SAME MARK THE BUILD ICC PROFILE TAB PUTS ON THE SAME FAULT,
             # on the label rather than in a tooltip nobody hovers over. One
@@ -21393,14 +21326,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     "changes.").format(name=chart.name))
         parts.append(self._import_destination_text(run))
         parts.append(tr(
-            "Your original file is not moved or changed — ChromIQ files a "
-            "copy."))
+            "Your original file is not moved or changed: ChromIQ files a copy."))
         self._import_box_body.setText("\n\n".join(parts))
 
         ok = path is not None and self._import_available()
         self._import_go_btn.setEnabled(ok)
         self._import_go_btn.setToolTip("" if ok else tr(
-            "Choose a measurement file first — press the green folder button "
+            "Choose a measurement file first: press the green folder button "
             "above."))
 
     def _import_chart_for(self, run) -> "Path | None":
@@ -21425,8 +21357,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return self._import_destination_text_profiling(run)
         if run is None:
             return tr(
-                "Pick a profile run in the bar above first — the measurement "
-                "is filed into that run's verifications folder.")
+                "Pick a profile run in the bar above first: the measurement is "
+                "filed into that run's verifications folder.")
         vid = ctl.target.verification_id if ctl is not None else ""
         if vid:
             v = run.verification(vid)
@@ -23456,21 +23388,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._usb_claimed_by_vm = False
             from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout
             dlg = QDialog(self)
+            from workflow import measurement_messages as _MM4
             dlg.setWindowTitle(tr("Instrument Not Accessible"))
             dlg.setMinimumWidth(500)
             layout = QVBoxLayout(dlg)
             layout.setSpacing(16)
             layout.setContentsMargins(24, 20, 24, 20)
             msg = QLabel(
-                tr("<b>Your measurement device could not be opened — it appears to be "
-                "connected to a virtual machine.</b><br><br>"
-                "When a device is assigned to a VM (Parallels, VMware, VirtualBox, etc.), "
-                "the host operating system cannot access it at the same time.<br><br>"
-                "To fix this:<br>"
-                "&nbsp;&nbsp;1. In your VM software, disconnect the device from the "
-                "virtual machine<br>"
-                "&nbsp;&nbsp;2. Reconnect the USB cable if needed<br>"
-                "&nbsp;&nbsp;3. Press <b>Start Measurement</b> again"),
+                _MM4.M_INSTRUMENT_IN_VM.render()[1],
                 dlg,
             )
             msg.setWordWrap(True)
@@ -23492,18 +23417,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._device_busy = False
             from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout
             dlg = QDialog(self)
+            from workflow import measurement_messages as _MM4
             dlg.setWindowTitle(tr("Instrument Not Available"))
             dlg.setMinimumWidth(480)
             layout = QVBoxLayout(dlg)
             layout.setSpacing(16)
             layout.setContentsMargins(24, 20, 24, 20)
             msg = QLabel(
-                tr("<b>The instrument could not be opened — it is already in use by "
-                "another process.</b><br><br>"
-                "This usually happens when a previous measurement session was not "
-                "stopped properly before closing the app. ChromIQ automatically "
-                "tries to free the device when starting a new measurement.<br><br>"
-                "Please click OK and then press <b>Start Measurement</b> again."),
+                _MM4.M_INSTRUMENT_IN_USE.render()[1],
                 dlg,
             )
             msg.setWordWrap(True)
@@ -23540,13 +23461,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._inst_init_failed_msg = None
             from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout
             dlg = QDialog(self)
+            from workflow import measurement_messages as _MM4
             dlg.setWindowTitle(tr("Instrument Failed to Initialize"))
             dlg.setMinimumWidth(480)
             layout = QVBoxLayout(dlg)
             layout.setSpacing(16)
             layout.setContentsMargins(24, 20, 24, 20)
             msg = QLabel(
-                tr("<b>The instrument could not be initialised.</b><br><br>Argyll reported: <i>{_b_init_msg}</i><br><br><b>Try again first.</b> This often happens for a few seconds straight after a measurement ends, while the instrument is still letting go of the previous session — waiting a moment and pressing <b>Start Measurement</b> again is usually all it takes.<br><br>If it keeps happening:<br>&nbsp;&nbsp;• Unplug and replug the USB cable<br>&nbsp;&nbsp;• Make sure the instrument is switched on<br>&nbsp;&nbsp;• Close any other application that might be using it").format(_b_init_msg=_b_init_msg),
+                _MM4.M_INSTRUMENT_NOT_INITIALISED.render(
+                    _b_init_msg=_b_init_msg)[1],
                 dlg,
             )
             msg.setWordWrap(True)
@@ -24004,15 +23927,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         if n_reads >= 2:
             body = tr(
-                "<b>Measurement complete — {n} reads of this chart are saved.</b>"
-                "<br><br>"
+                "<b>Measurement complete: {n} reads of this chart are "
+                "saved.</b><br><br>"
                 "Combining repeated reads of the same chart averages out instrument "
                 "noise and can improve profile accuracy.<br><br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Average all reads &amp; build</b> — combine all "
-                "{n} reads into one measurement, then continue to Build Profile.<br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Use last read only</b> — build from the most "
-                "recent read and ignore the others.<br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Measure again</b> — read the chart once more and "
+                "&nbsp;&nbsp;•&nbsp; <b>Average all reads &amp; build</b>: "
+                "combine all {n} reads into one measurement and open tab 4, "
+                "where you then build the profile. If unsure, choose this "
+                "one.<br>&nbsp;&nbsp;•&nbsp; <b>Use last read only</b>: go "
+                "on with the most recent read and leave the others "
+                "out.<br>&nbsp;&nbsp;•&nbsp; <b>Measure again</b>: read the "
+                "chart once more and "
                 "add it to the set."
             ).format(n=n_reads)
         else:
@@ -24047,7 +23972,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # wheel-scroll guard. See _input_bg_qss in ui/widgets.py.
             method_combo = NoScrollComboBox(dlg)
             method_combo.addItem(tr("Mean (recommended)"), "mean")
-            method_combo.addItem(tr("Median — needs 3+ reads"), "median")
+            method_combo.addItem(tr("Median (needs 3+ reads)"), "median")
             saved = self._settings.get("average_method", "mean")
             method_combo.setCurrentIndex(max(0, method_combo.findData(saved)))
             method_combo.setToolTip(
@@ -24088,10 +24013,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             cont_btn = QPushButton(tr("Go to {tab} Tab →").format(
                 tab=self._profile_tab_name_btn()), dlg)
             cont_btn.setObjectName("primary")
-            cont_btn.setToolTip(tr(
-                "Saves the measurement and opens the Build Profile tab. The "
-                "profile is not built yet — press “Build Profile” there when "
-                "your settings are how you want them."))
+            from workflow import measurement_messages as _MMb
+            cont_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_BUILD_TIP))
             cont_btn.clicked.connect(lambda: _pick("continue"))
             cont_btn.setDefault(True)
             for b in (again_btn, close_btn, cont_btn):
@@ -24338,6 +24261,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # instrument fault, so it takes the general reading-failure sound.
         self._cue_window("STRIP_FAIL")
         from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout
+        from workflow import measurement_messages as _MMb
         dlg = QDialog(self)
         dlg.setWindowTitle(tr("Averaging Failed"))
         dlg.setMinimumWidth(500)
@@ -25278,12 +25202,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "One time for each strip you have read in this session, under "
                 "the strip it belongs to.\n\n"
                 "A time with an ✕ after it means that strip was swiped faster "
-                "than your instrument can measure reliably — read that strip "
-                "again, more slowly, and the ✕ disappears with the new time.\n\n"
+                "than your instrument can measure reliably: read that strip "
+                "again, more slowly, and the ✕ disappears with the new time.\n"
+                "\n"
                 "While you are refining an existing measurement this is also "
                 "how you see your own progress: every strip on the sheet "
                 "already has a reading, so the overlay looks the same whether "
-                "you have re-read a strip or not — but only the strips you have "
+                "you have re-read a strip or not, but only the strips you have "
                 "read now have a time here."))
             group.setVisible(bool(columns))
         panel.set_content("", sorted(columns), verdict, colour)

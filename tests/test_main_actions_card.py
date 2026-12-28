@@ -105,7 +105,9 @@ def test_printing_through_a_profile_is_a_main_action_now():
     _what, routes = row
     body = " ".join(routes)
     assert "Through the profile" in body, "it must name the exact control"
-    assert "colour management off" in body, "it must explain WHY it is safe"
+    assert "nothing is converted twice" in body, "it must explain WHY"
+    # not "ChromIQ keeps it off": in a Windows print dialog the user does that
+    assert "colour adjustment off" in body
     assert "verification run" in body, "it must state the prerequisite"
 
 

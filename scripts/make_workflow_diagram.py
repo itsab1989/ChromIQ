@@ -19,7 +19,8 @@ real text string while the SVG export outlines most of them. This script:
   4. repairs the one defect the PDF carries (the legend title is truncated
      to "Lege…" in the export — every language, English included, gets the
      full word);
-  5. writes ``assets/help/workflow/<code>.svg`` for en + every catalogue
+  5. puts the example's own names in (``EXAMPLE_NAMES``);
+  6. writes ``assets/help/workflow/<code>.svg`` for en + every catalogue
      language, cropped to the drawing.
 
 Label translations: the box/tab names come from the app's own i18n
@@ -240,6 +241,17 @@ TABLE = [
 #: too — with every label mapped to itself.
 EN_SELF = {"legend": ["Legend:"], "__drop__": [""]}
 
+#: The example names in the drawing, the same in every language (4.3.132). In
+#: the PDF the three runs are three papers of one project. The help recommends
+#: a project for each paper and a run for the same paper with other settings,
+#: so the picture shows that: {index: (in the PDF, in the picture)}.
+EXAMPLE_NAMES = {
+    1: ("Canon_Pro1000_Hahnemuehle_A4_i1Pro/", "Canon_Pro1000_PhotoRagBaryta/"),
+    63: ("PhotoRagBaryta_Glossy_HighQ", "HighQuality_i1Pro"),
+    106: ("PhotoRagBaryta_Glossy_Fast", "Fast_i1Pro"),
+    115: ("PhotoRagBaryta_Matte_Fast", "Fast_ColorMunki"),
+}
+
 _TEXT_RE = re.compile(
     r'(<text[^>]*font-family="(?P<font>[^"]+)"[^>]*>)'
     r'<tspan(?P<attrs>[^>]*)>(?P<content>[^<]*)</tspan></text>')
@@ -309,6 +321,10 @@ def generate() -> int:
     for idx, expect, _k, _ln, _a, _n in TABLE:
         if idx >= len(texts) or texts[idx] != expect:
             got = texts[idx] if idx < len(texts) else "<missing>"
+            problems.append(f"index {idx}: expected {expect!r}, got {got!r}")
+    for idx, (expect, _new) in EXAMPLE_NAMES.items():
+        got = texts[idx] if idx < len(texts) else "<missing>"
+        if got != expect:
             problems.append(f"index {idx}: expected {expect!r}, got {got!r}")
     if problems:
         print("The PDF no longer matches the label table — re-derive it:")
@@ -405,6 +421,11 @@ def generate() -> int:
             if "Bold" in font and "font-weight" not in head:
                 head = head[:-1] + ' font-weight="bold">'
 
+            if idx in EXAMPLE_NAMES:
+                left, _cx = _run_center(attrs)
+                y = re.search(r'y="([^"]+)"', attrs)
+                return (head[:-1] + f' x="{left:.3f}" y="{y.group(1) if y else 0}">'
+                        + html.escape(EXAMPLE_NAMES[idx][1], quote=False) + "</text>")
             row = by_index.get(idx)
             if row is None:
                 return head + f"<tspan{attrs}>{content}</tspan></text>"

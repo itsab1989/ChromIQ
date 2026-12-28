@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.131-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.132-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms: macOS, Windows, Linux" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License: AGPLv3" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -373,7 +373,7 @@ be off, because the chart has to show what the printer does by itself. ChromIQ
 takes care of that where it can, and the tab tells you what to check on your
 system.
 
-Then let the print dry: at least an hour, better a whole day.
+Let the print dry for at least 1 hour before you measure it. With pigment inks, 24 hours give the most accurate result.
 [More about this step](docs/guides/printer-profile.md#2-print-it)
 
 <p align="center">
@@ -460,7 +460,7 @@ When you print a photo, choose your new profile in Photoshop, Lightroom or
 whatever you print from, and use the same paper type and quality as for the
 chart. Switch the printer's own colour correction off, so that the colours are
 not corrected twice. A profile belongs to one combination of printer, ink,
-paper and settings: for another paper, make another profile.
+paper and settings: for another paper, make a new project.
 [How to do it in Photoshop and Lightroom](docs/guides/printer-profile.md#6-print-a-photo-with-your-profile)
 
 ### More than one profile, and checking it again

@@ -630,29 +630,35 @@ class TabCheckRefine(QWidget):
             tr("STEP 05 · SANITY CHECK"), tr("Check & refine"), "#9f82ff", left,
             tooltip_title=tr("Step 5 — Check the profile"),
             tooltip_body=tr(
-                "On this final screen you sanity-check the profile you just built. "
-                "ChromIQ compares the measurements (.ti3) against the profile "
-                "(.icc) and reports how accurately the profile predicts your "
-                "printer's behaviour, so you know whether to trust it for real "
-                "prints.\n\n"
+                "On this final screen you check the profile you just built. "
+                "ChromIQ compares the measurements (.ti3) with the profile "
+                "(.icc) and shows how closely the profile describes what your "
+                "printer did.\n\n"
+                "**What this check can tell you:** it uses the same patches the "
+                "profile was built from, so the result nearly always looks "
+                "good. It is best at finding strips that were misread. How "
+                "accurate the profile really is, you find out with other "
+                "patches: make a verification run (“Run type” above the tabs), "
+                "or use Tools ▸ “Verify a profile (independent check)”.\n\n"
                 "**How to use this screen:**\n"
-                "• The .ti3 and .icc fields are pre-filled if you came from step 4. "
-                "You can also load any older pair to re-check an existing profile.\n"
-                "• Click “Analyse Profile Quality” to see the error report. Lower "
-                "Delta-E (ΔE) values "
-                "mean the profile is more accurate. As a rough rule: average ΔE "
-                "under 2 is great, under 4 is fine for most uses, above 6 means "
-                "something likely went wrong earlier (bad measurements, wrong "
-                "paper, smudged patches).\n"
-                "• When the report appears, “← Guide Me Through Refinement” at the "
-                "bottom of it walks you through feeding those errors back into a "
-                "slightly better profile. This is entirely optional — your profile "
-                "is already usable.\n\n"
-                "The 3D viewer on the right shows your profile's gamut — the volume "
-                "of colours your printer can reproduce. Bigger and smoother is "
-                "generally better; sharp dents usually indicate measurement issues.\n\n"
-                "**When you're happy:** install the .icc and use it in your image "
-                "editor's “soft-proofing” or print dialog."
+                "• The .ti3 and .icc fields are already filled in if you came "
+                "from step 4. You can also load any older pair to check an "
+                "existing profile again.\n"
+                "• Click “Analyse Profile Quality” to see the report. ΔE is the "
+                "size of a colour difference, so smaller is better. As a rough "
+                "guide for the average: under 1 is excellent, under 2 good, "
+                "under 4 acceptable. Above that, something probably went wrong "
+                "earlier (bad measurements, wrong paper, smudged patches).\n"
+                "• When the report appears, “← Guide Me Through Refinement” at "
+                "the bottom of it helps you measure the worst strips again and "
+                "build a slightly better profile. This is entirely optional: "
+                "your profile is already usable.\n\n"
+                "**The 3D viewer on the right** shows your profile's gamut, the "
+                "range of colours your printer can print. Bigger and smoother "
+                "is generally better; sharp dents can be a sign of measurement "
+                "errors.\n\n"
+                "**When you're happy:** install the .icc and use it in your "
+                "image editor's “soft-proofing” or print dialog."
             ),
         ))
 
@@ -1124,8 +1130,8 @@ class TabCheckRefine(QWidget):
         set_folder_icon(self._m_preset_reveal_btn, "folder_check")
         self._m_preset_reveal_btn.setToolTip(
             tr("Open this tab's presets folder in {manager}.\n"
-            "Each preset is a plain .json file — copy one to a colleague\n"
-            "and they can drop it into their own folder to share.").format(manager=file_manager_name())
+               "Each preset is a plain .json file: copy one to a colleague\n"
+               "and they can drop it into their own folder to share.").format(manager=file_manager_name())
         )
         self._m_preset_reveal_btn.clicked.connect(
             lambda: reveal_in_file_manager(tab_dir("check_refine"))
@@ -2602,14 +2608,15 @@ class TabCheckRefine(QWidget):
             # reprint is more accurate for scanning their own prints (Knut, #97).
             _dark = _scanner_tip_on_dark()
             scanner_tip = QLabel(
-                tr("This saves recognition files from the chart you just measured "
-                   "— great for general use, and they work for profiling a scanner "
-                   "or a camera (scan the printed chart, or photograph it). For the "
-                   "most accurate scanner profile of your own colour-managed "
-                   "prints, print a fresh chart through your normal print workflow "
-                   "and measure it too. (For a camera, accuracy depends on the "
-                   "light you shoot under rather than a reprint — see “Profiling a "
-                   "camera” in the Build window.)"),
+                tr("This saves recognition files from the chart you just "
+                   "measured: great for general use, and they work for "
+                   "profiling a scanner or a camera (scan the printed chart, or "
+                   "photograph it). For the most accurate scanner profile of "
+                   "your own colour-managed prints, print a fresh chart through "
+                   "your normal print workflow and measure it too. (For a "
+                   "camera, accuracy depends on the light you shoot under "
+                   "rather than a reprint, see “Profiling a camera” in the "
+                   "Build window.)"),
                 dlg)
             scanner_tip.setWordWrap(True)
             scanner_tip.setStyleSheet(

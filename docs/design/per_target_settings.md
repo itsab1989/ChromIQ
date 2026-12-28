@@ -473,6 +473,45 @@ landscape (792 -> 720) on the i1Pro 3 Plus. He agreed to these too, on 2026-12-2
 
 (`tests/test_i1pro_margins_leave_room_for_the_letters.py`)
 
+### 1.14 ⏳ Awaiting confirmation: which minimums a chart made in Guided is judged against (4.3.132)
+
+**Confirmed by:** *nobody yet.*
+
+Sebastian saw the red lines and agreed on 2026-12-27 to a second review and to what it
+recommends. What was built has not been confirmed.
+
+* **The fault.** Guided has no margin boxes and does not lay out from Preferences >
+  Instrument Limits (§1.13), but its charts were judged against those rows. ChromIQ
+  marked its own charts red: all of the CR30 and the SpectroScan, 6 of 9 sheets of the
+  i1Pro 3 Plus and 3 of 9 of the i1Pro (clip border on).
+* **The rule.** Where a row still holds the shipped number and the instrument needs
+  less, "min" is what the instrument needs:
+
+  | | Left | Right | Top | Bottom |
+  |---|---|---|---|---|
+  | i1Pro | row | row | 22 | row |
+  | i1Pro 3 Plus | 26 on the sheets of the ruler, else 6 | 6 | 33 | row |
+  | CR30 | 13 | 5 | row | 5 |
+  | SpectroScan | 11 | row | row | row |
+
+  Every other instrument keeps its row. No minimum is raised, and none is taken from
+  the chart itself. One place: `core.settings.minimums_of_a_guided_chart`, with the
+  derivation of each number.
+* **A number a person changed counts**, edge by edge, larger or smaller, as §1.12 and
+  §1.13 say. A person who types exactly the shipped number cannot be told from one who
+  typed nothing.
+* **What stays red**, because it is a real problem: the clip border switched off on a
+  sheet of the ruler board; the i1Pro with the layout "-m 6" of Preferences and less
+  than 9 mm at the right; an i1Pro strip longer than the ruler (Bottom of A4 portrait
+  and A3 landscape); the triple density of the ColorMunki (33 mm at the top, two knobs
+  under the instrument catch the edge of the sheet).
+* **Said to the reader:** the tooltip of such a "min", the ⓘ of "Measured from Preview"
+  and the ⓘ of Instrument Limits.
+* **Nothing else changes:** no chart, no row of the table, no chart made in MANUAL or
+  from a preset, no chart without the record that Guided made it.
+
+(`tests/test_a_guided_chart_is_judged_by_what_the_instrument_needs.py`)
+
 ## 2. When settings are loaded
 
 Knut asked for this to be pinned down and checked:
@@ -842,6 +881,77 @@ Code: `TabChart._open_moves_the_bar`, `_paint_what_the_bar_move_did_not`,
 `tests/test_opening_a_project_never_writes_the_target_it_leaves.py` and
 `test_a_fresh_open_shows_the_chart_and_files_nothing_of_it` in
 `tests/test_reopening_the_open_project_keeps_the_runs_settings.py`.
+
+### ⏳ Awaiting confirmation: a run made in Guided comes back as its chart (4.3.132)
+
+**Confirmed by:** *nobody yet.*
+
+Built to §2.2 (the chart wins; the warning only when somebody changed
+something) and §4c D-4 (a default is not an answer). No rule is changed.
+
+* **What is stored.** Guided has no layout panel. While Manual has not been
+  opened since Guided's build, Manual's panel holds something nobody chose for
+  this target (often another instrument's layout). A write of §3 files the
+  layout of the target's own chart instead, with its shuffle, in the form the
+  panel itself writes. Before, the leftover was filed as the run's own, the
+  shield defended it, and the next return to Create Chart put it on screen with
+  the warning. Behind MANUAL now stands the run's own chart.
+  "Not opened" means nothing in that panel has moved since the build: a value
+  typed in FROM PROFILE GAMUT, which shows the same panel, is a choice.
+* **The principle.** A false warning is a nuisance; a lost value or another
+  chart is a fault. Where the two conflict, the value is kept.
+* **The mark.** The stored record says whose Manual's panel is
+  (`create_chart_ui["manual_panel"]`): `of` is "chart" (nobody touched it, the
+  chart's layout is stored) or "person". For a record with the mark nothing is
+  ever guessed: what is stored is shown. 4.3.131 and older ignore the key and
+  write the record anew without it, so a run they saved carries no mark, never
+  an old one.
+* **Manual opened once.** Opening Manual takes the Guided chart's values into
+  some rows (page scale, margin, `-L`, `-P`, the refinement profile `-c`),
+  while the chart's record holds what those rows said before, and it leaves
+  the seed open. The mark notes these rows, value and tick, and the open seed.
+  When the chart is painted, a row the target still holds exactly as noted
+  stays; every other row was changed by hand and raises the warning. The open
+  seed counts as the seed Guided drew only until a person moves the "Use a
+  fixed seed" box: clearing it raises the warning.
+* **Runs stored by 4.3.131 and older (no mark).** On loading, the chart's
+  layout replaces the stored one only if all of this holds: the chart's record
+  says Guided made it; Guided was the mode in use and still shows the chart's
+  instrument; the stored layout is for ANOTHER instrument (both modes always
+  show one); and it is exactly what the panel opens on by itself (factory,
+  stored preset or "Save as Defaults"), without a mark that a person set
+  anything, or exactly the layout of another chart of the project. On the
+  chart's own instrument nothing is guessed, because one typed number can make
+  two layouts equal.
+* **What is therefore kept as stored,** with the warning, until the run is
+  generated: an old leftover on the chart's own instrument; an old run whose
+  Manual was opened once; a leftover from a preset, another project, a chart
+  generated again since, or defaults changed since.
+* **What cannot be told apart (accepted, rare).** On such an old run, a layout
+  that a person set in Manual for another instrument, without generating it, and
+  that equals another chart of the project in every value, looks exactly like the
+  leftover and is replaced by the run's own chart, once. The same values are
+  still in that other chart. From this version on the mark prevents it.
+* **A panel that moves by itself.** After a build in Guided, "Save as Defaults"
+  in Guided or a changed row of Preferences > Instrument Limits moves Manual's
+  panel although nobody opened it. If nothing in the panel had moved since the
+  build, it still counts as untouched afterwards: the mark stays "chart" and no
+  warning comes. If a person had changed it before, or a change of Guided's own
+  controls was waiting to be generated, it is a person's, as before.
+* **A change in Guided.** While Guided is open on a chart it made, its own
+  controls (pages, paper, refinement profile and so on) raise the warning too,
+  and it goes when the value is put back. Before, only the instrument did,
+  through Manual's panel; pages and paper showed it only by the fault above.
+* **"Auto" patch count after a calibration.** On the way from a calibration to
+  a run the main window loads the run while the calibration still holds the
+  Auto boxes off. The tab's handler then no longer writes that into the run.
+  A run that already stores Auto off keeps it (it may have been a choice).
+
+Code: `workflow/guided_panel.py`, `TabChart._manual_waits_for_guideds_chart`,
+`_with_the_guided_charts_layout`, `_note_whose_the_panel_is`,
+`_keep_rows_manual_took`, `_on_seed_box_toggled`,
+`_calibration_holds_a_runs_boxes`, `_the_panel_moves_by_itself`; tests:
+`tests/test_a_guided_run_comes_back_as_its_chart.py`.
 
 ## 3. When settings are written
 

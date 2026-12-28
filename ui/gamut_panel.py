@@ -575,7 +575,7 @@ class GamutPanel(QWidget):
         # litres. Found on 2026-08-08 when a translator asked what "cc" meant.
         _unit_tip = tr(
             "The volume of the gamut, in cubic units of the colour space shown "
-            "above — ArgyllCMS calls these cubic colorspace units. It is not a "
+            "above; ArgyllCMS calls these cubic colorspace units. It is not a "
             "physical volume, and two figures are only comparable when both "
             "were measured in the same space.")
         for _lbl in (self._vol_label, self._compare_vol_label,

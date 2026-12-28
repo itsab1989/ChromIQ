@@ -46,6 +46,6 @@ def test_save_defaults_in_guided_keeps_manuals_stamp():
     Defaults made in Guided must not write that into Manual's setting."""
     import inspect
     from ui.tabs.tab_chart import TabChart
-    src = inspect.getsource(TabChart._on_save_defaults)
+    src = inspect.getsource(TabChart._save_as_defaults)
     i = src.index('s.set("chart_stamp_commands"')
     assert 'if self._current_mode() != "guided":' in src[max(0, i - 400):i]

@@ -11,14 +11,14 @@ parameters:
 
         **Les choix courants :**
         • Impression RVB (-d2) : une imprimante à laquelle tu envoies des images RVB, par son pilote normal.
-        • CMYK (-d4) : une imprimante ou un RIP (un logiciel d'impression spécialisé) auxquels tu envoies quatre quantités d'encre : cyan, magenta, jaune et noir. Règle alors aussi une Limite totale d'encre (-l), sinon certaines plages reçoivent jusqu'à 400 % d'encre.
-        • CMY (-d5) : trois encres, sans noir séparé.
+        • CMJN (CMYK) (-d4) : une imprimante ou un RIP (un logiciel d'impression spécialisé) auxquels tu envoies quatre quantités d'encre : cyan, magenta, jaune et noir. Règle alors aussi une Limite totale d'encre (-l), sinon certaines plages reçoivent jusqu'à 400 % d'encre.
+        • CMJ (CMY) (-d5) : trois encres, sans noir séparé.
         • Impression grise (-d0) : un seul canal de gris.
         • Vidéo grise et Vidéo RVB (-d1, -d3) : des écrans et des projecteurs, pas des imprimantes.
 
-        **Les listes d'encres plus longues** sont pour une imprimante ou un RIP qui te laisse commander toi-même chaque encre supplémentaire, comme l'orange, le vert ou le cyan clair. ArgyllCMS peut créer et mesurer de telles mires, mais il ne crée des profils d'imprimante que pour RVB, CMY et CMYK. Pour plus de quatre encres, il te faut aussi « Moteur de profils ChromIQ (bêta) » dans Préférences > Bêta.
+        **Les listes d'encres plus longues** sont pour une imprimante ou un RIP qui te laisse commander toi-même chaque encre supplémentaire, comme l'orange, le vert ou le cyan clair. ArgyllCMS peut créer et mesurer de telles mires, mais il ne crée des profils d'imprimante que pour RVB, CMJ et CMJN. Pour plus de quatre encres, il te faut aussi « Moteur de profils ChromIQ (bêta) » dans Préférences > Bêta.
 
-        **Ce que signifient les nombres :** en RVB, 0/0/0 est le noir et les valeurs maximales sont le blanc du papier. En CMYK, en CMY, en impression grise et dans les listes d'encres, c'est l'inverse : 0 est le papier nu, et les valeurs maximales sont la pleine encre.
+        **Ce que signifient les nombres :** en RVB, 0/0/0 est le noir et les valeurs maximales sont le blanc du papier. En CMJN, en CMJ, en impression grise et dans les listes d'encres, c'est l'inverse : 0 est le papier nu, et les valeurs maximales sont la pleine encre.
 
         **Si tu fais le mauvais choix,** la mire ne peut pas être imprimée comme prévu et son profil ne sert à rien. Tu dois alors créer et imprimer une nouvelle mire.
       labels:
@@ -26,18 +26,18 @@ parameters:
         - "Vidéo grise"
         - "Impression RVB (recommandé)"
         - "Vidéo RVB"
-        - "CMYK"
-        - "CMY"
-        - "CMYK + CM clair"
-        - "CMYK + CMK clair"
-        - "CMYK + rouge + bleu"
-        - "CMYK + orange + vert"
-        - "CMYK + rouge + vert + bleu"
-        - "CMYK + orange + vert + violet"
-        - "CMYK + orange + vert + bleu"
-        - "CMYK + CMK clair + K très clair"
-        - "CMYK + orange + vert + CM clair"
-        - "CMYK + CM clair + CM moyen"
+        - "CMJN (CMYK)"
+        - "CMJ (CMY)"
+        - "CMJN + CM clair"
+        - "CMJN + CMK clair"
+        - "CMJN + rouge + bleu"
+        - "CMJN + orange + vert"
+        - "CMJN + rouge + vert + bleu"
+        - "CMJN + orange + vert + violet"
+        - "CMJN + orange + vert + bleu"
+        - "CMJN + CMK clair + K très clair"
+        - "CMJN + orange + vert + CM clair"
+        - "CMJN + CM clair + CM moyen"
     "-D":
       name: "Colorant +/−"
       tooltip_title: "Ajouter/retirer un colorant (-D)"
@@ -46,7 +46,7 @@ parameters:
 
         **En cas de doute :** laisse l'option désactivée. Avec Impression RVB, tu n'en as jamais besoin.
 
-        **Quand tu en as besoin :** seulement si ton imprimante ou ton RIP (un logiciel d'impression spécialisé) te laisse commander toi-même chaque encre, et qu'aucune entrée de la liste Type de périphérique n'a exactement tes encres. Un exemple est CMYK plus orange seulement : choisis CMYK, puis Orange ici.
+        **Quand tu en as besoin :** seulement si ton imprimante ou ton RIP (un logiciel d'impression spécialisé) te laisse commander toi-même chaque encre, et qu'aucune entrée de la liste Type de périphérique n'a exactement tes encres. Un exemple est CMJN plus orange seulement : choisis CMJN, puis Orange ici.
 
         Chaque colorant que tu actives ouvre une ligne de plus, jusqu'à 11 en tout.
 
@@ -113,7 +113,7 @@ parameters:
 
         **En cas de doute :** laisse Auto coché. ChromIQ prend alors 2 à 8 plages, selon la taille de la mire.
 
-        **Avec CMYK ou plus d'encres, règle d'abord une Limite totale d'encre (-l).** Cette plage contient toutes les encres à la fois. Sans limite, elle reçoit jusqu'à 400 % d'encre, plus que la plupart des papiers n'en supportent : elle peut couler, baver et salir l'imprimante.
+        **Avec CMJN ou plus d'encres, règle d'abord une Limite totale d'encre (-l).** Cette plage contient toutes les encres à la fois. Sans limite, elle reçoit jusqu'à 400 % d'encre, plus que la plupart des papiers n'en supportent : elle peut couler, baver et salir l'imprimante.
 
         **Si tu le règles à la main :** désactive d'abord Auto. 4 est un bon nombre pour une imprimante RVB. Plusieurs valent mieux qu'une seule, parce qu'une mauvaise mesure fait alors moins de dégâts. Avec 0 ou 1, les tons les plus sombres du profil peuvent devenir moins exacts.
 
@@ -154,11 +154,11 @@ parameters:
 
         **En cas de doute :** laisse le réglage tel quel. Pour un profil normal, c'est 0. Quand « Type d'exécution », au-dessus des onglets, est sur Calibration, ChromIQ met de lui-même 20.
 
-        **Ce que tu obtiens :** avec Impression RVB, chaque suite va du blanc du papier à une couleur pure et pleine : au cyan, au magenta et au jaune. Avec CMYK, chaque encre a sa propre suite, du papier nu à la pleine encre.
+        **Ce que tu obtiens :** avec Impression RVB, chaque suite va du blanc du papier à une couleur pure et pleine : au cyan, au magenta et au jaune. Avec CMJN, chaque encre a sa propre suite, du papier nu à la pleine encre.
 
         **Quand l'utiliser :** pour une mire de calibration, qui n'est faite que de ces suites, ou pour regarder chaque canal séparément. Pour une calibration plus fine, ArgyllCMS conseille 50 pas ou plus. Dans une mire normale, les plages réparties régulièrement décrivent aussi ces couleurs.
 
-        **Attention au nombre :** il vaut pour chaque canal. 20 pas font environ 60 plages en RVB et environ 80 en CMYK. Elles font partie du nombre total de plages. Si tu en mets trop, rien ne casse, mais il reste moins de plages pour les autres couleurs.
+        **Attention au nombre :** il vaut pour chaque canal. 20 pas font environ 60 plages en RVB et environ 80 en CMJN. Elles font partie du nombre total de plages. Si tu en mets trop, rien ne casse, mais il reste moins de plages pour les autres couleurs.
     "-c":
       name: "Profil précondition."
       tooltip_title: "Profil de préconditionnement (-c)"
@@ -172,7 +172,7 @@ parameters:
         **Avec d'autres options :**
         • Il fonctionne avec chaque Distribution des plages, sauf celles qui indiquent « périphérique ».
         • Pas de l'axe neutre (-n) a besoin de ce profil.
-        • En CMYK, la limite d'encre est reprise de ce profil si tu ne règles pas toi-même Limite totale d'encre (-l).
+        • En CMJN, la limite d'encre est reprise de ce profil si tu ne règles pas toi-même Limite totale d'encre (-l).
 
         **Si la création de la mire prend très longtemps,** le profil est peut-être irrégulier, par exemple parce qu'il a été créé à partir de peu de plages ou avec des plages mal lues. Essaie alors « Quasi-aléatoire » (-Q) sous Distribution des plages, ou crée la mire sans profil.
     "-C":
@@ -181,7 +181,7 @@ parameters:
       tooltip_body: |
         Ne concerne que la limite d'encre, et seulement si tu utilises un Profil de préconditionnement (-c).
 
-        **En cas de doute :** laisse le champ vide. Tu n'en as besoin que si trois choses sont vraies à la fois : tu imprimes en CMYK ou avec plus d'encres, tu utilises un Profil de préconditionnement, et tu as fait une nouvelle calibration depuis la création de ce profil.
+        **En cas de doute :** laisse le champ vide. Tu n'en as besoin que si trois choses sont vraies à la fois : tu imprimes en CMJN ou avec plus d'encres, tu utilises un Profil de préconditionnement, et tu as fait une nouvelle calibration depuis la création de ce profil.
 
         **Ce que cela fait :** ArgyllCMS calcule à partir de ce profil combien d'encre le papier supporte. Si l'imprimante était calibrée, son fichier de calibration (.cal) fait partie de ce calcul. Ici, tu indiques le fichier plus récent à utiliser à la place de celui enregistré dans le profil. Pour n'utiliser aucune calibration, saisis « none » (sans les guillemets).
 
@@ -237,17 +237,17 @@ parameters:
       name: "Limite totale d'encre (%)"
       tooltip_title: "Limite totale d'encre (-l)"
       tooltip_body: |
-        La plus grande quantité d'encre qu'ArgyllCMS peut mettre sur une plage, toutes les encres additionnées. Cyan et noir à 100 % chacun font 200 % ; le CMYK complet ferait 400 %.
+        La plus grande quantité d'encre qu'ArgyllCMS peut mettre sur une plage, toutes les encres additionnées. Cyan et noir à 100 % chacun font 200 % ; le CMJN complet ferait 400 %.
 
         **Avec Impression RVB, laisse l'option désactivée.** Le pilote limite lui-même l'encre. En RVB, le blanc du papier compte pour 300 % : une limite plus basse ici rend donc grises les plages blanches de la mire, et le profil est gâché.
 
-        **Avec CMYK ou plus d'encres, règle-la.** Sans limite, certaines plages reçoivent jusqu'à 400 % d'encre, plus que la plupart des papiers n'en supportent. Trop d'encre sèche lentement, bave, coule ou fait gondoler le papier, et de telles plages donnent aussi de mauvaises mesures.
+        **Avec CMJN ou plus d'encres, règle-la.** Sans limite, certaines plages reçoivent jusqu'à 400 % d'encre, plus que la plupart des papiers n'en supportent. Trop d'encre sèche lentement, bave, coule ou fait gondoler le papier, et de telles plages donnent aussi de mauvaises mesures.
 
         **Comment trouver la valeur :** regarde dans la documentation de ton imprimante, de ton papier ou de ton RIP (un logiciel d'impression spécialisé). Si elle ne dit rien, imprime une feuille d'essai avec des quantités d'encre croissantes et prends la plus élevée qui sèche proprement. Elle varie beaucoup d'un papier à l'autre.
 
         Règle exactement la plus grande quantité d'encre que tu veux dans tes tirages. ChromIQ utilise le même nombre pour le profil fini. (ArgyllCMS conseille pour la mire une limite supérieure de 10 % à celle du profil, mais ChromIQ n'a pas de réglage à part pour cela en ce moment.)
 
-        **Bon à savoir :** si tu utilises un Profil de préconditionnement (-c) et ne règles rien ici, ArgyllCMS reprend la limite de ce profil et y ajoute 10 %. Ce nombre plus élevé passe alors aussi dans ton nouveau profil, et il grandit à nouveau chaque fois que tu affines. Avec CMYK ou plus d'encres, règle toi-même la limite ici.
+        **Bon à savoir :** si tu utilises un Profil de préconditionnement (-c) et ne règles rien ici, ArgyllCMS reprend la limite de ce profil et y ajoute 10 %. Ce nombre plus élevé passe alors aussi dans ton nouveau profil, et il grandit à nouveau chaque fois que tu affines. Avec CMJN ou plus d'encres, règle toi-même la limite ici.
     "__targen_distribution__":
       name: "Distribution des plages"
       tooltip_title: "Distribution des plages (-t / -r / -R / -q / -Q / -i / -I)"
@@ -284,7 +284,7 @@ parameters:
 
         **En cas de doute :** laisse l'option désactivée. ArgyllCMS choisit alors lui-même une bonne valeur, plus élevée si tu utilises un Profil de préconditionnement (-c).
 
-        **Quand la changer :** si une mire avec un Profil de préconditionnement prend très longtemps ou ne se termine pas. Essaie 0.5, puis 0.0. La mire se crée alors plus facilement, mais profite moins de ce que sait le profil. En CMYK, ArgyllCMS ne descend pas en dessous de 0.5.
+        **Quand la changer :** si une mire avec un Profil de préconditionnement prend très longtemps ou ne se termine pas. Essaie 0.5, puis 0.0. La mire se crée alors plus facilement, mais profite moins de ce que sait le profil. En CMJN, ArgyllCMS ne descend pas en dessous de 0.5.
 
         **Une mauvaise valeur fait peu de mal :** la mire est utilisable dans tous les cas, ses plages sont seulement un peu moins bien placées. Sans Profil de préconditionnement, une valeur élevée n'apporte rien.
 
@@ -299,7 +299,7 @@ parameters:
 
         **Quand l'utiliser :** quand il te faut des valeurs de couleur fixes, les mêmes dans chaque mire, par exemple pour comparer des papiers ou des imprimantes plage par plage.
 
-        **Le nombre grandit vite.** En RVB, 3 pas font 27 plages, 6 pas en font 216 et 8 pas en font 512. En CMYK, 6 pas en font déjà 1296. Elles font partie du nombre total de plages ; s'il y en a plus que le total ne le permet, la mire devient plus grande.
+        **Le nombre grandit vite.** En RVB, 3 pas font 27 plages, 6 pas en font 216 et 8 pas en font 512. En CMJN, 6 pas en font déjà 1296. Elles font partie du nombre total de plages ; s'il y en a plus que le total ne le permet, la mire devient plus grande.
 
         **Si tu en mets trop,** la mire demande plus de papier et plus de temps de mesure, et il reste moins de plages pour les autres couleurs. Le profil n'en souffre pas.
 
@@ -436,9 +436,9 @@ parameters:
       tooltip_body: |
         Supprime le bord vide qu'ArgyllCMS garde libre sur le côté gauche de la feuille pour la famille i1Pro. Ce bord est prévu pour un support de mire dont la pince serre le papier à cet endroit.
 
-        **En cas de doute :** laisse l'option activée. Tu gagnes alors environ 16 à 20 mm de largeur, selon la marge, et il tient plus de plages sur la page.
+        **En cas de doute :** désactive l'option. Le bord reste alors libre, et la mire convient aussi à un support ou à une planche à règle avec une pince.
 
-        **Désactive-la** si tu poses la mire dans un support ou sur une planche à règle avec une pince. Sinon, la pince peut couvrir les premières plages, et tu dois imprimer la mire à nouveau.
+        **Laisse-la activée** si tu n'utilises jamais une telle pince. Tu gagnes alors environ 16 à 20 mm de largeur, selon la marge, et il tient plus de plages sur la page. Avec une pince, les premières plages pourraient être couvertes, et tu devrais imprimer la mire à nouveau.
 
         Elle ne concerne que les instruments i1Pro, et elle est masquée pour les autres.
     "-a":
@@ -711,16 +711,16 @@ parameters:
         sombre qu'il vise est un peu plus clair que le noir le plus sombre
         que les encres peuvent atteindre. C'est ainsi qu'ArgyllCMS est censé
         fonctionner, comme son auteur l'a expliqué. La BPC vise un noir
-        neutre ; avec Colorimétrique relatif et la BPC activée, le noir sort
+        neutre ; avec Colorimétrie relative et la BPC activée, le noir sort
         donc légèrement relevé et les derniers paliers d'un dégradé sombre
         peuvent beaucoup se ressembler. L'effet est plus fort sur papier mat,
         dont le noir est plus clair (autour de L* 20) que celui d'un papier
         brillant.
 
         Tes trois choix à l'impression :
-        • Colorimétrique relatif avec la BPC activée : un rendu doux jusque
+        • Colorimétrie relative avec la BPC activée : un rendu doux jusque
           dans les ombres, avec un noir légèrement relevé.
-        • Colorimétrique relatif avec la BPC désactivée : le noir le plus
+        • Colorimétrie relative avec la BPC désactivée : le noir le plus
           profond et plus de punch, mais les détails plus sombres que le noir
           de l'imprimante sont écrêtés en noir.
         • Perceptif : le noir complet et des paliers sombres bien séparés, au
@@ -744,7 +744,7 @@ parameters:
         Règle à part la qualité des tables inverses (B2A) du profil. Ces
         tables convertissent les couleurs d'une image en quantités d'encre ;
         ce sont donc elles qui servent chaque fois que tu imprimes avec
-        ce profil : la table colorimétrique pour Colorimétrique relatif, la
+        ce profil : la table colorimétrique pour Colorimétrie relative, la
         table perceptive pour Perceptif. L'épreuve écran d'une impression
         les utilise aussi.
 
@@ -853,13 +853,13 @@ parameters:
       name: "Intention de rendu"
       tooltip_title: "Intention de rendu (-I)"
       tooltip_body: |-
-        Le colorimétrique absolu vérifie la précision colorimétrique
+        La colorimétrie absolue vérifie la précision colorimétrique
         absolue du profil, point blanc compris — le standard pour le
         profilage d'imprimantes.
-        Le colorimétrique relatif normalise au point blanc du support.
+        La colorimétrie relative normalise au point blanc du support.
       labels:
-        - "a : colorimétrique absolu (par défaut)"
-        - "r : colorimétrique relatif"
+        - "a : colorimétrie absolue (par défaut)"
+        - "r : colorimétrie relative"
     "-s":
       name: "Pires ΔE en premier"
       tooltip_title: "Trier par ΔE (-s)"

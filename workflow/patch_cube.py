@@ -404,7 +404,7 @@ def lab_payload(
     }
     from core.i18n import tr
     if stats is None:
-        stats = tr("{n} patches · Lab positions via the preconditioning profile"
+        stats = tr("{n} patches · positions from the pre-conditioning profile"
                    ).format(n=len(labs))
     data = [neutral]
     layout = _lab_layout(bg, fg, grid)

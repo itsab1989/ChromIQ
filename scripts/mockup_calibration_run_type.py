@@ -168,11 +168,8 @@ def chart_tab_as_calibration(win) -> None:
     tab._switch_mode("manual")
     win._tabs.setCurrentIndex(0)
     pump(200)
-    # The checkbox the run type replaces.
-    tab._cal_target_grp.setVisible(False)
-    # …but its knob preset still applies — the handler moves to the run-type
-    # switch, so calling it here reproduces what the Run type will do.
-    tab._on_cal_target_toggled(True)
+    # The knob preset the Run type applies.
+    tab._apply_calibration_knobs(True)
     # EVERY "Auto" GOES OFF, AND SINGLE CHANNEL STEPS GOES TO 20.
     #
     # Sebastian, 2026-08-05: *"setting run type to calibration turns the auto
@@ -253,8 +250,7 @@ def chart_tab_prefill(win):
     tab = win._tab_chart
     tab._switch_mode("manual")
     win._tabs.setCurrentIndex(0)
-    tab._cal_target_grp.setVisible(True)
-    tab._cal_target_check.setVisible(False)      # the retired control
+    tab._cal_status_holder.setVisible(True)
     cal = f"{PROJECT_SHOWN}/cal/{PROJECT.name}-cal.cal"
     for pw in (tab._manual_cal_k_pw, tab._manual_cal_i_pw):
         if pw is not None:

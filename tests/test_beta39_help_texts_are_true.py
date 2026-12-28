@@ -191,8 +191,8 @@ def test_bound_and_report_limits_entries_say_what_a_report_across_places_does():
 
 
 def test_a_rename_and_a_run_delete_say_the_reports_follow(english_keys):
-    assert "Saved measurement reports that name the project follow the " \
-           "new name" in _glossary("Printer profile project name")
+    assert "Saved measurement reports that name the project then get the " \
+           "new name too" in _glossary("Printer profile project name")
     assert any("the saved measurement reports that name runs follow the new "
                "numbers" in k for k in english_keys)
     # the rename window (agent 23: it says "project" where it means one)
@@ -202,7 +202,7 @@ def test_a_rename_and_a_run_delete_say_the_reports_follow(english_keys):
 
 @pytest.mark.parametrize("phrase", [
     # the window guide
-    "  • Calibration: with Run type Calibration, the window opens on",
+    "  • **Calibration:** with Run type Calibration, the window opens on",
     "The set belongs to the report: every measurement ticked in it",   # K31
     "directly with “Add Profile's Measurements…”",
     # Report shown

@@ -48,7 +48,7 @@ from ui.tooltip_button import InfoDialog, TooltipButton            # noqa: E402
 OUT = ROOT / "docs" / "mockups" / "cm130"
 
 from ui.tabs.tab_print import (                                    # noqa: E402
-    _CM_COLOUR_HELP_BODY as INTENT_HELP_BODY,
+    _CM_COLOUR_HELP_BODY,
     _CM_COLOUR_HELP_TITLE as INTENT_HELP_TITLE,
     _CM_INTENT_HELP_BODY,
     _CM_INTENT_HELP_TITLE,
@@ -59,6 +59,8 @@ from ui.tabs.tab_print import (                                    # noqa: E402
     _CM_ROUTE_HELP_BODY,
     _CM_ROUTE_HELP_TITLE,
 )
+
+INTENT_HELP_BODY = _CM_COLOUR_HELP_BODY.format(raw="Raw — no profile")
 
 def _row(parent, label, control, tip_title, tip_body, accent):
     row = QWidget(parent)

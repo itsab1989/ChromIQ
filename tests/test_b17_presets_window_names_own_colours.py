@@ -35,13 +35,15 @@ def test_the_tooltip_begins_with_what_the_columns_count():
 
 
 def test_the_help_explains_both_uses_of_own_colours():
-    h = pv.OWN_COLOURS_HELP
+    # as the window fills it in: the two buttons exactly as they read
+    h = pv.OWN_COLOURS_HELP.format(raw="Raw — no profile",
+                                   converted="Raw — already converted")
     for part in ("**What the two columns count:**", "**Own colours:**",
                  "**From Profile Gamut:**", "**Why the two counts differ:**",
                  "**Which count applies:**",
                  "(Print Chart ▸ Colour: “Through the profile”)",
                  "(Print Chart ▸ Colour: “Raw — no profile”)",
-                 "(“Raw — already converted”)",
+                 "the Print Chart tab chooses “Raw — already converted” by",
                  "this is one of the Verification charts",
                  "these are the Profiling charts with estimated colours"):
         assert part in h, part

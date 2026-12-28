@@ -244,10 +244,10 @@ class MastheadHeader(QWidget):
         self._close_project_btn.setToolTip(tr(
             "Close Project\n\n"
             "Puts ChromIQ back where it starts, with no project open.\n\n"
-            "Nothing is deleted and nothing on disk changes — every run, "
-            "chart, measurement and profile stays where it is, and you can "
-            "open the project again at any time with “Open Project”. Only "
-            "what you have typed and not yet used is let go."))
+            "Nothing is deleted and nothing on disk changes: every run, chart, "
+            "measurement and profile stays where it is, and you can open the "
+            "project again at any time with “Open Project”. Only what you have "
+            "typed and not yet used is let go."))
         self._close_project_btn.setFixedSize(QSize(44, 44))
         self._close_project_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._close_project_btn.clicked.connect(self.close_project_clicked)
@@ -799,10 +799,10 @@ class MastheadHeader(QWidget):
                 None if self._has_project else tr(
                     "No project is open, so there is nothing to close.\n\n"
                     "This button puts ChromIQ back to its starting state. It "
-                    "becomes available as soon as a project is open — type a "
-                    "name in “Printer profile project name” on the Create "
-                    "Chart tab and press “Generate Chart”, or use “Open "
-                    "Project” to the left.")))
+                    "becomes available as soon as a project is open: type a "
+                    "name in “Printer profile project name” on the Create Chart "
+                    "tab and press “Generate Chart”, or use “Open Project” to "
+                    "the left.")))
 
     @staticmethod
     def _busy_tooltip(busy: "str | None") -> "str | None":

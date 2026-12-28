@@ -29,7 +29,7 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32",
 
 KEEP = "Keep what you have measured so far?"
 CAL = "Calibration Required"
-HOW = "Calibration Complete \u2014 How to Measure"
+HOW = "Calibration Complete: How to Measure"
 FAILED = "Strip Read Failed"
 
 

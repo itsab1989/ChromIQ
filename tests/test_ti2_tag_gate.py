@@ -110,7 +110,7 @@ def test_unsafe_unforced_left_untagged(dlg, tmp_path):
     ti2 = _ti2(tmp_path, _UNSAFE)
     note = dlg._maybe_tag_randomised(ti2)
     assert "RANDOM_START" not in ti2.read_text(encoding="utf-8")
-    assert "untagged" in note.lower()
+    assert "not marked as randomised" in note.lower()
 
 
 def test_unsafe_forced_suppressed_tags_silently(dlg, tmp_path):

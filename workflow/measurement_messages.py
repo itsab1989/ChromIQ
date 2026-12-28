@@ -4090,14 +4090,17 @@ M_EARLIER_NOT_ALL_MOVED = (
 # verification_printing_and_target.md §5 A0.1) gives the instruction a real
 # control to name: the Print Chart tab's "Colour" row. The revised step is
 # proposed in §M-PROPOSED and awaits approval; only that one step changed.
+# 4.3.132: that step no longer says that ChromIQ keeps the printer's own colour
+# management off, which is not true for a Windows print dialog; the em dashes
+# of both texts are gone.
 M_VERIFY_NO_PROFILE = _m(
     "M-VERIFY-NO-PROFILE",
     "This run has no profile to verify yet",
-    "A verification checks a finished profile — but this profile run doesn't "
+    "A verification checks a finished profile, but this profile run doesn't "
     "have a built profile yet.\n\n"
     "To build the profile first:\n"
     "  1. Set “Run type” to “Profiling”.\n"
-    "  2. Create, print and measure the profiling chart as normal — its "
+    "  2. Create, print and measure the profiling chart as normal. Its "
     "measurement is stored in the run folder.\n"
     "  3. Build the profile on the Build Profile tab (this makes the profile's "
     ".icc / .icm file).\n\n"
@@ -4105,9 +4108,10 @@ M_VERIFY_NO_PROFILE = _m(
     "  4. Set “Run type” back to “Verification”.\n"
     "  5. Create a verification chart in the Create Chart tab.\n"
     "  6. Print that chart from the Print Chart tab with “Colour” set to "
-    "“Through the profile” — ChromIQ applies the profile for you and "
-    "keeps the printer's own colour management off.\n"
-    "  7. Measure it here with “Run type” = “Verification” — the result is "
+    "“Through the profile”: ChromIQ applies the profile for you. If a Windows "
+    "print dialog opens, switch the printer's own colour adjustment off in the "
+    "printer's Properties window.\n"
+    "  7. Measure it here with “Run type” = “Verification”. The result is "
     "kept in a dated folder under this run's “verifications” folder.",
     approved=False)
 
@@ -4119,9 +4123,10 @@ M_VERIFY_NO_CHART = _m(
     "  1. Go to the Create Chart tab and, with “Run type” = “Verification”, "
     "create the verification chart (a smaller chart is fine).\n"
     "  2. Print it from the Print Chart tab with “Colour” set to "
-    "“Through the profile” — ChromIQ applies the profile for you and keeps "
-    "the printer's own colour management off.\n"
-    "  3. Come back here with “Run type” = “Verification” and measure it — the "
+    "“Through the profile”: ChromIQ applies the profile for you. If a Windows "
+    "print dialog opens, switch the printer's own colour adjustment off in the "
+    "printer's Properties window.\n"
+    "  3. Come back here with “Run type” = “Verification” and measure it. The "
     "result is stored in a dated folder under this run's “verifications” "
     "folder.",
     approved=False)
@@ -5457,7 +5462,7 @@ M_CM_PROFCHECK_CONVERTED = _m(
 M_CM_CONVERT_FAILED = _m(
     "M-CM-CONVERT-FAILED",
     "This sheet could not be prepared",
-    "ChromIQ was working out the ink amounts your profile predicts for page "
+    "ChromIQ was working out the colour values your profile predicts for page "
     "{n} of {total}, and that did not finish. Nothing has been printed and "
     "nothing has been changed.\n\n"
     "The most common reason is that the profile file is damaged or is not a "
@@ -6570,7 +6575,7 @@ M_HELP_PS_NOTE_PROJECT = _m(
     "for your photos.",
     approved=True)   # Knut, 2026-10-15 (#182 6181524471): "All the messages are otherwise approved"
 
-# --- APPROVED: a verification's closing window, patch by patch ---------------
+# --- PROPOSED again (4.3.132): a verification's closing window, patch by patch ---------------
 #: 4.3.5 beta 5. Knut, approving M-MEASURED-SUSPECTS-VERIFY (#182
 #: 6166519230): "same message applies also to patch-by-patch mode, in the
 #: 'All Patches Read' window". A verification read patch by patch closed on
@@ -6581,18 +6586,185 @@ M_HELP_PS_NOTE_PROJECT = _m(
 _VERIFY_ALL_PATCHES_TITLE = "Verification Measurement: All Patches Read"
 _VERIFY_ALL_PATCHES_BODY = (
     "<b>All patches have been read.</b><br><br>This is a <b>verification "
-    "measurement</b> of a colour-managed print, so it will be saved as a "
+    "measurement</b>: it checks a finished profile. It will be saved as a "
     "separate <b>verify</b> file and is <b>not</b> for building a "
     "profile.<br><br>Click <b>Finish</b> to save it, then open it in "
-    "<b>Tools ▸ Inspect a measurement</b> to check how the profile performed. "
-    "Or click <b>Re-read Patches</b> to read a patch again (<b>f</b>&nbsp;/"
+    "<b>Tools ▸ Measurement report (accuracy &amp; trends)</b> to check how the "
+    "profile performed. Or click <b>Re-read Patches</b> to read a patch again (<b>f</b>&nbsp;/"
     "&nbsp;<b>b</b> to move, <b>n</b> for the next unread, click a patch in "
     "the preview to jump to it, <b>d</b> when done).")
 M_VERIFY_ALL_PATCHES_READ = _m(
     "M-VERIFY-ALL-PATCHES-READ",
     _VERIFY_ALL_PATCHES_TITLE,
     _VERIFY_ALL_PATCHES_BODY,
-    approved=True)   # Knut, 2026-10-15 (#182 6181524471): "All the messages are otherwise approved"
+    #: 4.3.132: approved by Knut on 2026-10-15 with "Inspect a measurement";
+    #: it names the Measurement report now, which has the limits and the trend.
+    approved=False)
+
+# --- PROPOSED: the measurement windows older than the catalogue (4.3.132) ----
+#: Their texts stood in the Measure tab, each with an em dash. The words are
+#: the same, only the dash gave way to a colon, a comma or a full stop. The
+#: bodies are rich text.
+M_BIDIR_FIXED_ORDER = _m(
+    "M-BIDIR-FIXED-ORDER",
+    "Bidirectional reading on a fixed-order chart",
+    "Forcing bidirectional reading lets you scan each strip in either "
+    "direction. For that to be reliable, the patches must be printed in a "
+    "shuffled (randomised) order: that is what gives "
+    "every strip a unique colour signature.<br><br>"
+    "On a fixed-order chart the strips can look alike, so the <i>wrong</i> "
+    "strip or the wrong direction may be recognised. That "
+    "usually produces no error message, just a measurement file that "
+    "builds a profile with colour casts.<br><br>"
+    "<b>What to do:</b><br>"
+    "• Safest: set Strip recognition to <b>Argyll default</b> (turn "
+    "<i>Auto</i> off and pick it), then scan every strip the same way.<br>"
+    "• Or regenerate this chart with randomisation enabled, then measure "
+    "that copy.<br>"
+    "• If you know this chart's patch order is already well mixed, it is "
+    "safe to continue.",
+    approved=False)
+M_SENSOR_WRONG_POSITION = _m(
+    "M-SENSOR-WRONG-POSITION",
+    "Instrument in Wrong Position",
+    "<b>The measurement device is in the wrong position.</b><br><br>"
+    "It looks like the instrument is still in its <b>calibration position</b> "
+    "(sensor facing up or to the side). "
+    "To scan a strip, it needs to be switched to <b>measuring position</b> "
+    "(sensor facing down, resting on the paper).<br><br>"
+    "How to fix it:<br>"
+    "&nbsp;&nbsp;1. Flip or slide the sensor head so it faces <b>downward</b>.<br>"
+    "&nbsp;&nbsp;2. Place the instrument at the beginning of the strip.<br>"
+    "&nbsp;&nbsp;3. Press <b>OK</b>: ChromIQ is still waiting, and you can "
+    "scan straight away.",
+    approved=False)
+M_CHART_NOT_FULLY_MEASURED = _m(
+    "M-CHART-NOT-FULLY-MEASURED",
+    "Patches Still Unread",
+    "<b>The chart is not fully measured yet.</b><br><br>At least one patch is "
+    "still unread: <b>{patch_info}</b>.<br><br>&nbsp;&nbsp;<b>Save "
+    "Partial</b>: save what's been measured so far. You can resume later by "
+    "ticking <i>Refine / resume existing measurement (-r)</i>.<br><br>"
+    "&nbsp;&nbsp;<b>Keep Measuring</b>: return to the strip menu and continue.",
+    approved=False)
+#: The title of the Calibration Complete window of a fresh read, by strip and
+#: by patch (the window of M-CAL-DONE-STEPS and M-CAL-DONE-STEPS-PATCH).
+_CAL_DONE_WINDOW_TITLE = "Calibration Complete: How to Measure"
+_CAL_DONE_GUIDED_OR_LOG = (
+    "Or follow the <b>output field</b> below: it will name the strip.")
+M_CAL_DONE_GUIDED = _m(
+    "M-CAL-DONE-GUIDED",
+    "Calibration Complete: Guided Refinement Ready",
+    "<b>Calibration complete. The app will guide you to each strip.</b>"
+    "<br><br>There are <b>{n} strips</b> to re-measure. ChromIQ takes you to "
+    "each one: <b>you do not need to "
+    "press f or b yourself.</b>",
+    body_one="<b>Calibration complete. The app will guide you to the "
+    "strip.</b><br><br>There is <b>1 strip</b> to re-measure. ChromIQ takes "
+    "you to it: <b>you do not need to press f or b "
+    "yourself.</b>",
+    count_key="n",
+    approved=False)
+M_CAL_DONE_MANUAL = _m(
+    "M-CAL-DONE-MANUAL",
+    "Calibration Complete: Manual Re-measurement",
+    "<b>Calibration complete. You are ready to re-measure strips "
+    "manually.</b><br><br>"
+    "ChromIQ goes on from the measurement you already have. Scan a strip "
+    "again to replace its values, or scan an unread strip to fill it in. The "
+    "steps below show how to pick a strip.",
+    approved=False)
+M_VERIFY_ALL_STRIPS_READ = _m(
+    "M-VERIFY-ALL-STRIPS-READ",
+    "Verification Measurement: All Strips Read",
+    "<b>All strips have been read.</b><br><br>This is a "
+    "<b>verification measurement</b>: it checks a finished profile. It "
+    "will be saved as a separate <b>verify</b> file and is <b>not</b> "
+    "for building a profile.<br><br>Click <b>Finish</b> to save it, "
+    "then open it in <b>Tools ▸ Measurement report (accuracy &amp; "
+    "trends)</b> to check how "
+    "the profile performed. Or click <b>Re-read Individual Strips</b> to scan a "
+    "strip again (<b>f</b>&nbsp;/&nbsp;<b>b</b> to move, <b>n</b> for "
+    "the next unread, <b>d</b> when done).",
+    approved=False)
+M_CAL_ALL_STRIPS_READ = _m(
+    "M-CAL-ALL-STRIPS-READ",
+    "Calibration Measurement Complete",
+    "<b>All strips of your calibration chart have been read successfully.</b><br><br>"
+    "The measurement data has been saved. The next step is to turn it into a "
+    "<b>calibration file (.cal)</b>: click <b>Create Calibration File</b> to go "
+    "directly to the <b>4. Calibration &amp; Profiling</b> tab, where the file "
+    "path is already filled in and ready to go.<br><br>"
+    "If you would like to re-read any strip first, click <b>Re-read Individual Strips</b>. "
+    "Use <b>f</b>&nbsp;/&nbsp;<b>b</b> to move forward and back between strips, "
+    "<b>n</b> to jump to the next unread strip, and press <b>d</b> when you "
+    "are done.<br><br>"
+    "<span style='color:#909090;'>These instructions are always visible in "
+    "the output log below.</span>",
+    approved=False)
+M_ALL_STRIPS_READ_AGAIN = _m(
+    "M-ALL-STRIPS-READ-AGAIN",
+    "All Strips Read",
+    "<b>All strips read: {n} reads of this chart are now saved.</b>"
+    "<br><br>"
+    "Combining repeated reads of the same chart averages out instrument "
+    "noise and can improve profile accuracy.<br><br>"
+    "&nbsp;&nbsp;•&nbsp; <b>Average all reads &amp; build</b>: combine all "
+    "{n} reads into one measurement and open tab 4, where you then build the "
+    "profile. If unsure, choose this one.<br>"
+    "&nbsp;&nbsp;•&nbsp; <b>{measure_again}</b>: read the whole "
+    "chart once more and add it to the set.<br>"
+    "&nbsp;&nbsp;•&nbsp; <b>Use last read only</b>: go on with this most "
+    "recent read and leave the others out.<br><br>"
+    "<span style='color:#909090;'>After <b>{measure_again}</b> the "
+    "instrument is set up again. This can take a few seconds and may ask you "
+    "to recalibrate before the next read starts, so a brief pause here is "
+    "normal.</span>",
+    approved=False)
+#: the help of the button that goes on to the next tab, in the same windows
+_ALL_READ_GO_TO_TAB_TIP = (
+    "Saves the measurement and opens the {tab} tab. The profile is not "
+    "built yet: press “Build Profile” there when your settings are how "
+    "you want them.")
+_ALL_READ_GO_TO_BUILD_TIP = (
+    "Saves the measurement and opens the Build Profile tab. The "
+    "profile is not built yet: press “Build Profile” there when "
+    "your settings are how you want them.")
+M_INSTRUMENT_IN_VM = _m(
+    "M-INSTRUMENT-IN-VM",
+    "Instrument Not Accessible",
+    "<b>Your measurement device could not be opened: it appears to be "
+    "connected to a virtual machine.</b><br><br>"
+    "When a device is assigned to a VM (Parallels, VMware, VirtualBox, etc.), "
+    "the host operating system cannot access it at the same time.<br><br>"
+    "To fix this:<br>"
+    "&nbsp;&nbsp;1. In your VM software, disconnect the device from the "
+    "virtual machine<br>"
+    "&nbsp;&nbsp;2. Reconnect the USB cable if needed<br>"
+    "&nbsp;&nbsp;3. Press <b>Start Measurement</b> again",
+    approved=False)
+M_INSTRUMENT_IN_USE = _m(
+    "M-INSTRUMENT-IN-USE",
+    "Instrument Not Available",
+    "<b>The instrument could not be opened: it is already in use by "
+    "another program.</b><br><br>"
+    "This usually happens when a previous measurement session was not "
+    "stopped properly before closing the app. ChromIQ automatically "
+    "tries to free the device when starting a new measurement.<br><br>"
+    "Please click OK and then press <b>Start Measurement</b> again.",
+    approved=False)
+M_INSTRUMENT_NOT_INITIALISED = _m(
+    "M-INSTRUMENT-NOT-INITIALISED",
+    "Instrument Failed to Initialize",
+    "<b>The instrument could not be initialised.</b><br><br>Argyll reported: "
+    "<i>{_b_init_msg}</i><br><br><b>Try again first.</b> This often happens "
+    "for a few seconds straight after a measurement ends, while the "
+    "instrument is still letting go of the previous session. Waiting a moment "
+    "and pressing <b>Start Measurement</b> again is usually all it takes."
+    "<br><br>If it keeps happening:<br>&nbsp;&nbsp;• Unplug and replug the USB "
+    "cable<br>&nbsp;&nbsp;• Make sure the instrument is switched on<br>"
+    "&nbsp;&nbsp;• Close any other application that might be using it",
+    approved=False)
 
 # ---------------------------------------------------------------------------
 #: Knut wrote this text himself (beta.150) to replace the original "No
@@ -13862,6 +14034,16 @@ M_PRINT_DIALOG_COLOUR_MATCHING = _m(
     "In the print dialog, under Colour Matching, macOS may show \u201cColorSync\u201d with a profile already chosen (often your default profile), and it offers no way to switch colour matching off. You can leave it as it is. ChromIQ tells macOS that it manages the chart\u2019s colours itself, the same way Photoshop does with \u201cPhotoshop Manages Colors\u201d, so this setting is not applied to the chart. Measured: with \u201cColorSync\u201d and a profile, or with \u201cIn printer\u201d, the printer received exactly the same job. How the chart\u2019s colours reach the printer is decided by ChromIQ, by the settings on this tab.",
     approved=True)  # Knut, 2026-10-13 (#182 6152691121)
 
+# --- PROPOSED (4.3.132): the short form of it in the notice itself --------
+#: The notice on the Print Chart tab says only this; the approved text above
+#: is behind the ⓘ beside the notice, word for word, with its headline.
+M_PRINT_DIALOG_COLOUR_MATCHING_SHORT = _m(
+    "M-PRINT-DIALOG-COLOUR-MATCHING-SHORT",
+    "The print dialog may show a colour profile",
+    "The print dialog may show “ColorSync” with a profile under Colour "
+    "Matching. Leave it as it is: it does not change the chart.",
+    approved=False)
+
 # --- PROPOSED (4.3.5 beta 3, Knut #182 6143186611): the PostScript question,
 # explained choice by choice ------------------------------------------------
 #: Knut: "the message must explain each choice to the user properly, so that
@@ -20832,6 +21014,10 @@ CATALOGUE = {m.id: m for m in (
     M_PATCH_LIMIT,
     M_MEASURED_SUSPECTS, M_MEASURED_SUSPECTS_VERIFY, M_CAL_DONE_STEPS,
     M_CAL_DONE_STEPS_PATCH, M_VERIFY_ALL_PATCHES_READ,
+    M_BIDIR_FIXED_ORDER, M_SENSOR_WRONG_POSITION, M_CHART_NOT_FULLY_MEASURED,
+    M_CAL_DONE_GUIDED, M_CAL_DONE_MANUAL, M_VERIFY_ALL_STRIPS_READ,
+    M_CAL_ALL_STRIPS_READ, M_ALL_STRIPS_READ_AGAIN, M_INSTRUMENT_IN_VM,
+    M_INSTRUMENT_IN_USE, M_INSTRUMENT_NOT_INITIALISED,
     M_CAL_DONE_STEPS_PATCH_SPECTROSCAN, M_CAL_DONE_DUAL_STEPS,
     M_CAL_DONE_BEEP_COLORMUNKI,
     M_HELP_PS_NOTE_PROJECT,
@@ -20991,6 +21177,7 @@ CATALOGUE = {m.id: m for m in (
     M_CHART_CLIP_LINE_PART_CUT, M_CHART_CLIP_LINES_NOT_PRINTED,
     M_PRINT_PS_ASK_EXPLAINED, M_PRINT_PS_FORM_CHOICE_EXPLAINED,
     M_PRINT_PS_FORM_HELP_PROJECT_EXPLAINED, M_PRINT_DIALOG_COLOUR_MATCHING,
+    M_PRINT_DIALOG_COLOUR_MATCHING_SHORT,
     *CONVERT_MESSAGES,
     *STRIP_FAILED_MESSAGES,
     M_RESUME_LAYOUT_DIFFERS, M_REFINE_REBUILD, M_REFINE_REBUILD_CAL,

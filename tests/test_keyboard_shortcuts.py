@@ -203,8 +203,10 @@ def test_the_card_says_which_engine_each_key_belongs_to(qapp):
     assert "Which engine" in measure_table
     assert "ChromIQ engine" in measure_table, "the engine-only key is unmarked"
     assert "Both engines" in measure_table
-    # The one difference that can cost readings must be spelled out.
-    assert "ArgyllCMS chartread" in h and "throws away" in h
+    # Esc and Q never cost readings any more (they are Stop on ArgyllCMS
+    # chartread since 2026-12-24), and the card must not say they do.
+    assert "ArgyllCMS chartread" in h and "throws away" not in h
+    assert "not thrown away without a question" in h
 
 
 def test_the_card_uses_the_words_the_rest_of_the_app_uses(qapp):
@@ -217,7 +219,24 @@ def test_the_card_uses_the_words_the_rest_of_the_app_uses(qapp):
     h = keyboard_shortcuts_html().replace("chart-reading", "")
     assert "reader" not in h.lower(), "the card invented a word for 'engine'"
     # …and it points at the tab by its real name.
-    assert "Preferences → Beta." in h   # the engine setting, still on the Beta tab
+    assert "Preferences → Measurement." in h
+
+
+def test_the_engine_switch_is_on_the_tab_the_card_names():
+    """The card said Beta for months after the switch had moved."""
+    import inspect
+    from ui.dialogs.settings_dialog import SettingsDialog
+    src = inspect.getsource(SettingsDialog._build_measurement_tab)
+    assert "self._measure_engine_block" in src
+
+
+def test_the_card_does_not_promise_keys_a_window_takes(qapp):
+    """Every warning opens a window with its own buttons, and in “Wrong Strip
+    Read” Enter is Retry: “Enter keeps the reading” was wrong."""
+    from ui.keyboard_help import _measurement_keys
+    text = " ".join(a for _k, a, _w in _measurement_keys())
+    assert "keep the reading anyway" not in text
+    assert "press the filled button" in text
 
 
 def test_keyboard_help_icon_paints(qapp):

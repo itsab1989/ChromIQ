@@ -739,13 +739,9 @@ def test_the_file_guide_says_what_the_code_does():
 
 def _cal_old_guide_text() -> str:
     """The `cal/old/` row of the file guide, whichever function builds it."""
-    import inspect
-
     import ui.file_guide as fg
 
-    src = inspect.getsource(fg)
-    i = src.index('("cal/old/"')
-    return src[i:src.index("\n", i)]
+    return next(text for folder, text in fg._folders() if folder == "cal/old/")
 
 
 # --------------------------------------------------------------------------

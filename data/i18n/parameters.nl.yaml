@@ -7,24 +7,24 @@ parameters:
       tooltip_body: |
         Zegt ArgyllCMS welke inkten (of welk licht, bij een scherm) je apparaat gebruikt. Elk meetveld, dus elk gekleurd vlak van de kaart, wordt daaruit gemengd.
 
-        **Als je twijfelt:** kies Druk RGB. Dat klopt voor bijna elke fotoprinter op een bureau, ook met acht of tien inkten: het printerstuurprogramma neemt RGB-kleuren aan en mengt de inkten zelf.
+        **Als je twijfelt:** kies “RGB printen”. Dat klopt voor bijna elke fotoprinter op een bureau, ook met acht of tien inkten: het printerstuurprogramma neemt RGB-kleuren aan en mengt de inkten zelf.
 
         **De gangbare keuzes:**
-        • Druk RGB (-d2): een printer waar je RGB-beelden naartoe stuurt, via zijn gewone stuurprogramma.
+        • RGB printen (-d2): een printer waar je RGB-beelden naartoe stuurt, via zijn gewone stuurprogramma.
         • CMYK (-d4): een printer of RIP (speciale afdruksoftware) waar je vier hoeveelheden inkt naartoe stuurt: cyaan, magenta, geel en zwart. Stel dan ook een Totale inktlimiet (-l) in, anders krijgen sommige meetvelden tot 400 % inkt.
         • CMY (-d5): drie inkten, zonder apart zwart.
-        • Druk grijs (-d0): één grijskanaal.
+        • Grijs printen (-d0): één grijskanaal.
         • Video grijs en Video RGB (-d1, -d3): schermen en projectoren, geen printers.
 
         **De langere inktlijsten** zijn voor een printer of RIP waarbij je elke extra inkt zelf kunt aansturen, zoals oranje, groen of lichtcyaan. ArgyllCMS kan zulke kaarten maken en meten, maar maakt alleen printerprofielen voor RGB, CMY en CMYK. Voor meer dan vier inkten heb je ook "ChromIQ-profielengine (bèta)" in Voorkeuren > Bèta nodig.
 
-        **Wat de getallen betekenen:** in RGB is 0/0/0 zwart en zijn volle waarden papierwit. In CMYK, CMY, druk grijs en de inktlijsten is het andersom: 0 is onbedrukt papier, en volle waarden zijn volle inkt.
+        **Wat de getallen betekenen:** in RGB is 0/0/0 zwart en zijn volle waarden papierwit. In CMYK, CMY, grijs printen en de inktlijsten is het andersom: 0 is onbedrukt papier, en volle waarden zijn volle inkt.
 
         **Kies je verkeerd,** dan kan de kaart niet worden afgedrukt zoals bedoeld en heb je niets aan het profiel ervan. Je moet dan een nieuwe kaart maken en afdrukken.
       labels:
-        - "Druk grijs"
+        - "Grijs printen"
         - "Video grijs"
-        - "Druk RGB (aanbevolen)"
+        - "RGB printen (aanbevolen)"
         - "Video RGB"
         - "CMYK"
         - "CMY"
@@ -44,13 +44,13 @@ parameters:
       tooltip_body: |
         Voegt één inkt toe aan de set die onder Apparaattype (-d) is gekozen, of haalt er een uit: een inkt die al in de set zit, wordt verwijderd, een inkt die er niet in zit, wordt toegevoegd.
 
-        **Als je twijfelt:** laat dit uit. Met Druk RGB heb je het nooit nodig.
+        **Als je twijfelt:** laat dit uit. Met “RGB printen” heb je het nooit nodig.
 
         **Wanneer je het nodig hebt:** alleen als je bij je printer of RIP (speciale afdruksoftware) elke inkt zelf kunt aansturen, en geen regel in de lijst Apparaattype precies jouw inkten heeft. Een voorbeeld is CMYK plus alleen oranje: kies CMYK, en dan hier Oranje.
 
         Elk kleurmiddel dat je inschakelt, opent een volgende regel, tot 11 in totaal.
 
-        **Gebruik dit niet met Druk RGB.** Een RGB-printer verbergt zijn inkten achter het stuurprogramma, dus er valt niets toe te voegen, en ArgyllCMS stopt dan met een fout in plaats van een kaart te maken.
+        **Gebruik dit niet met “RGB printen”.** Een RGB-printer verbergt zijn inkten achter het stuurprogramma, dus er valt niets toe te voegen, en ArgyllCMS stopt dan met een fout in plaats van een kaart te maken.
       labels:
         - "Additief"
         - "Cyaan"
@@ -154,7 +154,7 @@ parameters:
 
         **Als je twijfelt:** laat dit zoals het is. Voor een normaal profiel is dat 0. Staat "Runtype" boven de tabbladen op Kalibratie, dan zet ChromIQ het zelf op 20.
 
-        **Wat je krijgt:** met Druk RGB loopt elke reeks van papierwit naar één volle, zuivere kleur: naar cyaan, naar magenta en naar geel. Met CMYK krijgt elke inkt een eigen reeks, van onbedrukt papier tot volle inkt.
+        **Wat je krijgt:** met “RGB printen” loopt elke reeks van papierwit naar één volle, zuivere kleur: naar cyaan, naar magenta en naar geel. Met CMYK krijgt elke inkt een eigen reeks, van onbedrukt papier tot volle inkt.
 
         **Wanneer je dit gebruikt:** voor een kalibratiekaart, die alleen uit deze reeksen bestaat, of om elk kanaal apart te bekijken. Voor een fijnere kalibratie raadt ArgyllCMS 50 stappen of meer aan. In een normale kaart beschrijven de gelijkmatig verdeelde meetvelden deze kleuren ook.
 
@@ -239,7 +239,7 @@ parameters:
       tooltip_body: |
         De meeste inkt die ArgyllCMS op één meetveld mag zetten, alle inkten bij elkaar opgeteld. Cyaan en zwart met elk 100 % zijn samen 200 %; volle CMYK zou 400 % zijn.
 
-        **Laat dit met Druk RGB uit.** Het stuurprogramma beperkt de inkt zelf. In RGB telt papierwit als 300 %, dus een lagere limiet maakt hier de witte meetvelden van de kaart grijs, en dan is het profiel bedorven.
+        **Laat dit met “RGB printen” uit.** Het stuurprogramma beperkt de inkt zelf. In RGB telt papierwit als 300 %, dus een lagere limiet maakt hier de witte meetvelden van de kaart grijs, en dan is het profiel bedorven.
 
         **Stel dit met CMYK of meer inkten wel in.** Zonder limiet krijgen sommige meetvelden tot 400 % inkt, meer dan de meeste papiersoorten aankunnen. Te veel inkt droogt langzaam, vlekt, loopt uit of maakt het papier golvend, en zulke meetvelden geven ook slechte metingen.
 
@@ -436,9 +436,9 @@ parameters:
       tooltip_body: |
         Laat de lege rand weg die ArgyllCMS voor de i1Pro-familie links op het vel vrijhoudt. Die rand is bedoeld voor een kaarthouder waarvan de klem het papier daar vastpakt.
 
-        **Als je twijfelt:** laat dit aan. Je wint dan ongeveer 16 tot 20 mm breedte, afhankelijk van de marge, en er passen meer meetvelden op de pagina.
+        **Als je twijfelt:** zet dit uit. De rand blijft dan vrij, en de kaart past ook in een houder of op een liniaalplank met een klem.
 
-        **Zet dit uit** als je de kaart in een houder of op een liniaalplank met een klem legt. Anders kan de klem de eerste meetvelden bedekken, en moet je de kaart opnieuw afdrukken.
+        **Laat dit aan** als je zo'n klem nooit gebruikt. Je wint dan ongeveer 16 tot 20 mm breedte, afhankelijk van de marge, en er passen meer meetvelden op de pagina. Met een klem kunnen de eerste meetvelden bedekt zijn, en dan zou je de kaart opnieuw moeten afdrukken.
 
         Het gaat alleen om de i1Pro-instrumenten, en is voor de andere verborgen.
     "-a":

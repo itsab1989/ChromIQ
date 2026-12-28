@@ -67,20 +67,24 @@ def _tooltip_body() -> str:
         "This name follows the whole job. It becomes the folder inside your "
         "ChromIQ folder, it is printed on the chart itself so you can tell two "
         "printed sheets apart months later, and it becomes the name of the ICC "
-        "profile your other programs will show in their profile lists.\n\n"
+        "profile. Your other programs show this name in their profile lists, "
+        "unless you type another “Profile description” on the Build Profile "
+        "tab.\n\n"
         "Put in what you will want to recognise later: the printer, the paper, "
-        "and, if you use more than one, the ink set. For example "
-        "“Canon PRO-300 Hahnemuehle Photo Rag 308” or “Epson P900 Baryta "
-        "Gloss”.\n\n"
+        "and, if you use more than one, the ink set. For example “Canon PRO-300 "
+        "Hahnemuehle Photo Rag 308” or “Epson P900 Baryta Gloss”.\n\n"
+        "For another paper, make a new project. Use a new run to try the same "
+        "paper again with other settings.\n\n"
         "Leave out the date and the number of patches. ChromIQ records both by "
         "itself, and a date in the name only makes the folder look out of date "
         "later.\n\n"
         "You can use letters, numbers, spaces, hyphens and full stops. Spaces "
         "become hyphens in the folder name. The characters / \\ : * ? \" < > | "
-        "cannot be used, because a folder cannot contain them.\n\n"
-        "Nothing here is permanent. Rename the project whenever you like and "
-        "ChromIQ offers to move the folder, the chart files and the profile "
-        "with it."
+        "cannot be used, so that the folder works on every computer.\n\n"
+        "Until the profile is built you can rename the project whenever you "
+        "like, and ChromIQ offers to rename the folder and the files with it. "
+        "After that the name is fixed, because it is written inside the "
+        "profile, and you copy the project to a new name instead."
     )
 
 
@@ -280,7 +284,7 @@ def ask_for_project_name(parent: QWidget | None, *, prefill: str = "",
     # THE SAME ACCENT AS THE LINE UNDER THE NAME BOX (Basti, 2026-08-31). It is
     # the same sentence about the same fact, so it must not arrive in a
     # different colour depending on which window the person is looking at.
-    exists_lbl.setStyleSheet(f"color: {SPEC_MAGENTA}; font-size: 11px;")
+    set_ink(exists_lbl, SPEC_MAGENTA, " font-size: 11px;")
     lay.addWidget(exists_lbl)
 
     folder_lbl = QLabel("", dlg)
