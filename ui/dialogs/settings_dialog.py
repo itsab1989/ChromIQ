@@ -3526,23 +3526,26 @@ class SettingsDialog(QDialog):
         )
         refine_tip = TooltipButton(
             tr("ChromIQ-style refinement process"),
-            tr("Builds a more accurate profile by REUSING the measurements you "
-            "already made for an earlier profile, instead of throwing them away.\n\n"
+            tr("Builds a more accurate profile by also using the "
+               "measurements you already made for an earlier profile.\n\n"
             "Normally, every profiling run starts from scratch: you print a chart, "
             "measure it, and build a profile from only those patches. If you later "
             "make a second, refined chart for the same printer and paper, the "
             "measurements from the first run are not used again.\n\n"
-            "With this option ON, ChromIQ can carry those earlier measurements "
-            "forward. Here is the whole journey, step by step:\n\n"
+            "With this option on, ChromIQ can use those earlier measurements "
+            "again, step by step:\n\n"
             "  1. In Create Chart, you tick \"Pre-conditioning profile (refinement)\" and pick the ICC "
             "profile from your earlier run. ChromIQ quietly keeps a copy of that "
             "profile's measurement data (a \"preconditioning.ti3\" file) inside the working folder, "
             "so it is not deleted when the new chart is generated.\n\n"
-            "  2. You print and measure the new chart as usual. In the Measure tab a "
-            "new option appears: \"Also use measurement data from the pre-conditioning "
-            "profile\". It only shows up when such saved data is actually present.\n\n"
-            "  3. When you build the profile, ChromIQ combines the new measurements "
-            "with the saved earlier ones and builds from the larger, combined set. "
+            "  2. You print and measure the new chart as usual. The Measure "
+            'tab then shows one more option: "Also use measurement data from '
+            'the pre-conditioning profile". Tick it if you want to use the '
+            "earlier measurements too, and untick it if you do not. It is "
+            "only shown when such saved data exists.\n\n"
+            "  3. If you ticked it, ChromIQ combines the new measurements "
+            "with the saved earlier ones when you build the profile, and "
+            "builds from the larger, combined set. "
             "More measured colours generally means a more accurate profile.\n\n"
             "Your freshly measured file is never altered: the combining happens on a "
             "separate copy only at build time, so you can re-measure or refine "
@@ -3550,7 +3553,7 @@ class SettingsDialog(QDialog):
             "Check & Refine analysis still looks only at the strips you physically "
             "printed, so it will never ask you to re-measure a patch that came from "
             "the earlier run.\n\n"
-            "When this option is OFF, ChromIQ behaves exactly as it always has: "
+            "When this option is off, "
             "nothing in your normal workflow changes. Leave it off unless you "
             "specifically want to reuse measurements across refinement runs."),
             self,

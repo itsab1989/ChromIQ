@@ -196,7 +196,9 @@ def _keeping() -> "list[tuple[str, str]]":
          tr("Set “Profile run” to “New run” before you build a new chart. Your "
             "earlier run keeps its own chart, measurement and profile. To "
             "build on what you already have rather than start over, use "
-            "“← Use as Pre-conditioning”. A new run is for the same paper "
+            "“← Use as Pre-conditioning”. This button is in the window that "
+            "appears when you have built or checked a profile. A new run is "
+            "for the same paper "
             "with other settings. For another paper, make a new project.")),
         # docs/design/per_target_settings.md §2.2, confirmed by Knut and
         # Sebastian on 2026-09-10: the second of the two things he asked for is

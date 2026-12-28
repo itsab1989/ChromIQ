@@ -6586,7 +6586,7 @@ M_HELP_PS_NOTE_PROJECT = _m(
 _VERIFY_ALL_PATCHES_TITLE = "Verification Measurement: All Patches Read"
 _VERIFY_ALL_PATCHES_BODY = (
     "<b>All patches have been read.</b><br><br>This is a <b>verification "
-    "measurement</b> of a colour-managed print, so it will be saved as a "
+    "measurement</b>: it checks a finished profile. It will be saved as a "
     "separate <b>verify</b> file and is <b>not</b> for building a "
     "profile.<br><br>Click <b>Finish</b> to save it, then open it in "
     "<b>Tools ▸ Measurement report (accuracy &amp; trends)</b> to check how the "
@@ -6609,11 +6609,11 @@ M_BIDIR_FIXED_ORDER = _m(
     "M-BIDIR-FIXED-ORDER",
     "Bidirectional reading on a fixed-order chart",
     "Forcing bidirectional reading lets you scan each strip in either "
-    "direction. To do that reliably, chartread depends on the patches "
-    "being printed in a shuffled (randomised) order: that is what gives "
+    "direction. For that to be reliable, the patches must be printed in a "
+    "shuffled (randomised) order: that is what gives "
     "every strip a unique colour signature.<br><br>"
-    "On a fixed-order chart the strips can look alike, so chartread may "
-    "lock onto the <i>wrong</i> strip or the wrong direction. That "
+    "On a fixed-order chart the strips can look alike, so the <i>wrong</i> "
+    "strip or the wrong direction may be recognised. That "
     "usually produces no error message, just a measurement file that "
     "builds a profile with colour casts.<br><br>"
     "<b>What to do:</b><br>"
@@ -6635,7 +6635,7 @@ M_SENSOR_WRONG_POSITION = _m(
     "How to fix it:<br>"
     "&nbsp;&nbsp;1. Flip or slide the sensor head so it faces <b>downward</b>.<br>"
     "&nbsp;&nbsp;2. Place the instrument at the beginning of the strip.<br>"
-    "&nbsp;&nbsp;3. Press <b>OK</b>: chartread is still waiting and you can "
+    "&nbsp;&nbsp;3. Press <b>OK</b>: ChromIQ is still waiting, and you can "
     "scan straight away.",
     approved=False)
 M_CHART_NOT_FULLY_MEASURED = _m(
@@ -6656,12 +6656,12 @@ M_CAL_DONE_GUIDED = _m(
     "M-CAL-DONE-GUIDED",
     "Calibration Complete: Guided Refinement Ready",
     "<b>Calibration complete. The app will guide you to each strip.</b>"
-    "<br><br>There are <b>{n} strips</b> to re-measure. The app will "
-    "automatically navigate chartread to each one: <b>you do not need to "
+    "<br><br>There are <b>{n} strips</b> to re-measure. ChromIQ takes you to "
+    "each one: <b>you do not need to "
     "press f or b yourself.</b>",
     body_one="<b>Calibration complete. The app will guide you to the "
-    "strip.</b><br><br>There is <b>1 strip</b> to re-measure. The app will "
-    "navigate chartread to it for you: <b>you do not need to press f or b "
+    "strip.</b><br><br>There is <b>1 strip</b> to re-measure. ChromIQ takes "
+    "you to it: <b>you do not need to press f or b "
     "yourself.</b>",
     count_key="n",
     approved=False)
@@ -6670,15 +6670,15 @@ M_CAL_DONE_MANUAL = _m(
     "Calibration Complete: Manual Re-measurement",
     "<b>Calibration complete. You are ready to re-measure strips "
     "manually.</b><br><br>"
-    "chartread is resuming from your existing measurement. Re-scan any strip "
-    "to overwrite it, or scan unread strips to fill them in. Follow the steps "
-    "below to pick which one.",
+    "ChromIQ goes on from the measurement you already have. Scan a strip "
+    "again to replace its values, or scan an unread strip to fill it in. The "
+    "steps below show how to pick a strip.",
     approved=False)
 M_VERIFY_ALL_STRIPS_READ = _m(
     "M-VERIFY-ALL-STRIPS-READ",
     "Verification Measurement: All Strips Read",
     "<b>All strips have been read.</b><br><br>This is a "
-    "<b>verification measurement</b> of a colour-managed print, so it "
+    "<b>verification measurement</b>: it checks a finished profile. It "
     "will be saved as a separate <b>verify</b> file and is <b>not</b> "
     "for building a profile.<br><br>Click <b>Finish</b> to save it, "
     "then open it in <b>Tools ▸ Measurement report (accuracy &amp; "
@@ -6710,11 +6710,12 @@ M_ALL_STRIPS_READ_AGAIN = _m(
     "Combining repeated reads of the same chart averages out instrument "
     "noise and can improve profile accuracy.<br><br>"
     "&nbsp;&nbsp;•&nbsp; <b>Average all reads &amp; build</b>: combine all "
-    "{n} reads into one measurement, then continue to Build Profile.<br>"
+    "{n} reads into one measurement and open tab 4, where you then build the "
+    "profile. If unsure, choose this one.<br>"
     "&nbsp;&nbsp;•&nbsp; <b>{measure_again}</b>: read the whole "
     "chart once more and add it to the set.<br>"
-    "&nbsp;&nbsp;•&nbsp; <b>Use last read only</b>: build from this most "
-    "recent read and ignore the others.<br><br>"
+    "&nbsp;&nbsp;•&nbsp; <b>Use last read only</b>: go on with this most "
+    "recent read and leave the others out.<br><br>"
     "<span style='color:#909090;'>After <b>{measure_again}</b> the "
     "instrument is set up again. This can take a few seconds and may ask you "
     "to recalibrate before the next read starts, so a brief pause here is "
@@ -6746,7 +6747,7 @@ M_INSTRUMENT_IN_USE = _m(
     "M-INSTRUMENT-IN-USE",
     "Instrument Not Available",
     "<b>The instrument could not be opened: it is already in use by "
-    "another process.</b><br><br>"
+    "another program.</b><br><br>"
     "This usually happens when a previous measurement session was not "
     "stopped properly before closing the app. ChromIQ automatically "
     "tries to free the device when starting a new measurement.<br><br>"

@@ -161,10 +161,10 @@ _HELP = tr(
     "• Monitor profile: set this to your display's own profile for a truer "
     "match; left empty, the preview assumes a standard sRGB screen.\n\n"
     "**Two honest caveats:** the preview is an approximation, not a fully "
-    "colour-managed proof, and it assumes an sRGB-like display unless you set a "
-    "monitor profile. Also, ArgyllCMS reads only ICC v2 profiles, so a v4 "
-    "printer profile (often from i1Profiler) can't be used here. Open it with Tools "
-    "▸ “Inspect a profile” instead."
+    "colour-managed proof. Also, ArgyllCMS reads only ICC v2 profiles, so a "
+    "v4 printer profile (often from i1Profiler) can't be used here. You can "
+    "look at its data with Tools ▸ “Inspect a profile”, but for a preview "
+    "you need the profile as version 2."
 )
 
 

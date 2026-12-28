@@ -14194,14 +14194,14 @@ class TabChart(QWidget):
                       "already taken, such as a new project name or a chart "
                       "moved to the “old” folder, stay as they are. To make "
                       "an ordinary chart instead, untick “Pre-conditioning "
-                      "profile (refinement)” in Guided.")
+                      "profile (refinement)” in GUIDED.")
         else:
             tail = tr("Nothing was changed: no run was added and no files "
                       "were moved. The refinement stays set up, so Generate "
                       "Chart tries again with {run}. To make an ordinary "
                       "chart instead, untick “Pre-conditioning profile "
                       "(refinement)” in "
-                      "Guided.").format(run=name)
+                      "GUIDED.").format(run=name)
         body = (tr("ChromIQ could not start a new run for the refined chart "
                    "from {run}.").format(run=name)
                 + " " + problem + "\n\n" + tail)

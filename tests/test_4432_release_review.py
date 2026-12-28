@@ -25,7 +25,7 @@ def test_the_4432_changelog_names_the_change():
     text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     section = text.split("## v4.3.132", 1)[1].split("\n## v", 1)[0]
     for word in ("14 languages", "GUIDED", "One project per printer and paper",
-                 "List worst patches first", "colour of its window", "Change Order",
+                 "with your profile chosen", "colour of its window", "Change Order",
                  "HEIC", "All Strips Read"):
         assert word in section, word
     for heading in [l for l in section.splitlines() if l.startswith("### ")]:
