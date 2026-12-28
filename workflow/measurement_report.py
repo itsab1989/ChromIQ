@@ -1980,6 +1980,18 @@ def build_report(ti3_path: str | Path, worst_n: int = 16,
     report.update(measurement_facts(ti3_path, data=data, lab=lab))
     if _cond_rec is not None:
         report["measurement_condition"] = _cond_rec
+    # 4.3.134 (Sebastian, 2026-12-28): which condition the readings are in, and
+    # which others were kept from the same scan, for the Report Scope. Only a
+    # measurement that has or is M1 or M2 gets it; no figure depends on it.
+    from workflow.i1pro3_conditions import conditions_held
+    _own, _full, _partly = conditions_held(src)
+    if _full or _partly or _own in ("M1", "M2"):
+        _shown = (_cond_rec or {}).get("condition") or _own
+        report["conditions"] = {
+            "judged": _shown,
+            "also": [c for c in ("M0", "M1", "M2")
+                     if c != _shown and (c in _full or c == _own)],
+            "partly": _partly}
 
     # Device RGB, normalised to Argyll's 0..100 device scale. i1Profiler
     # measurement exports carry 0..255 code values; ChromIQ's own charts are

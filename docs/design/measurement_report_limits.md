@@ -10374,3 +10374,24 @@ profile was built from, read from the build's `measurement_mode` record. Nothing
 changes: the report still reads `measurement_condition` (`profile_condition`), and the Measure
 tab asks no question when this section's rule will already judge the verification in the
 profile's mode.
+
+
+## ⏳ Awaiting confirmation: the measurement condition in the Report Scope (2026-12-28, for 4.3.134)
+
+**Confirmed by:** *nobody yet.*
+
+Decision: M1 and M2 are to be named in the report's Scope and in the Measurement Inspector
+(Sebastian, 2026-12-28). The details below are ours and wait for confirmation.
+
+* **When the line is there.** Only when a measurement in the report has M1 or M2 readings kept
+  beside it (`conditions/`), or is itself recorded as M1 or M2. A plain M0 measurement gives the
+  report it gave before, and its saved report has no new key.
+* **What it says.** "Measurement condition:" and, below it, the condition the figures come from,
+  then "also measured: M1, M2", or "also measured for some of the patches: M1, M2" when a condition
+  was not read for every patch. Several measurements that differ get one line each, with the number
+  of measurements. One without a record says "not recorded": nothing is guessed.
+* **Saved reports** hold the answer as `conditions` (`judged`, `also`, `partly`) and are shown as
+  saved. A report saved before 4.3.134 has no such line.
+* **No figure, limit, limit name or verdict depends on it.**
+* **Measurement Inspector:** the row "Measurement condition" stays, and also appears for a file
+  that names none but has M1 or M2 beside it. A new row "Also measured" names those kept beside it.

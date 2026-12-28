@@ -11665,5 +11665,10 @@
  "The second pass (UV light) lies beside the first": "第二遍（UV 光）偏到了第一遍的旁边",
  "The whole second pass (UV light) lies about {mm} mm beside the first pass. This can happen when the instrument or the ruler moves a little while you change direction. ChromIQ does not use this pass, to be on the safe side. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light, without lifting the instrument in between. Hold the ruler firmly, and pause for a moment before you slide back. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.": "整个第二遍（UV 光）比第一遍偏了约 {mm} mm。换方向时，如果仪器或尺子稍微移动了一下，就可能出现这种情况。为稳妥起见，ChromIQ 不使用这一遍。请重新读取此色条的两遍：先照常用灯进行第一遍，再用紫外光进行第二遍，中间不要拿起仪器。请按牢尺子，往回滑动之前稍等片刻。目前 ChromIQ 总是把一条色条的两遍一起读取，因此第一遍也会重新读取。",
  "The whole second pass (UV light) lies about {mm} mm beside the first pass. This can happen when the instrument or the ruler moves a little while you change direction. Your speed was fine. ChromIQ does not use this pass, to be on the safe side. Read this strip once more, both passes: the first pass with the lamp as usual, then the second pass with the UV light, without lifting the instrument in between. Hold the ruler firmly, and pause for a moment before you slide back. For now ChromIQ always reads the two passes of a strip together, so the first pass is read again too.": "整个第二遍（UV 光）比第一遍偏了约 {mm} mm。换方向时，如果仪器或尺子稍微移动了一下，就可能出现这种情况。您的速度没有问题。为稳妥起见，ChromIQ 不使用这一遍。请重新读取此色条的两遍：先照常用灯进行第一遍，再用紫外光进行第二遍，中间不要拿起仪器。请按牢尺子，往回滑动之前稍等片刻。目前 ChromIQ 总是把一条色条的两遍一起读取，因此第一遍也会重新读取。",
- "Measured ({condition})": "实测 ({condition})"
+ "Measured ({condition})": "实测 ({condition})",
+ "also measured: {conditions}": "同时测量：{conditions}",
+ "also measured for some of the patches: {conditions}": "部分色块同时测量：{conditions}",
+ "Also measured": "同时测量",
+ "{condition}, for some of the patches": "{condition}，仅部分色块",
+ "The same patches in the other measurement conditions, read in the same go and kept beside this file. This window shows the readings of the file itself. On the Build Profile tab you can choose which condition the profile is built from, as long as every patch was read in it.": "同一批色块在其他测量条件下的读数，在同一次读取中获得，并保存在此文件旁边。此窗口显示的是文件本身的读数。只要每个色块都在该条件下读取过，就可以在「生成配置文件」选项卡中选择用哪种条件来构建特性文件。"
 }

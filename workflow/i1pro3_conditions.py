@@ -280,6 +280,32 @@ def no_pair_kept(main_ti3: "str | Path | None") -> bool:
     return False
 
 
+def conditions_held(main_ti3: "str | Path | None"
+                    ) -> "tuple[str, list[str], list[str]]":
+    """``(own, others, partly)`` of a measurement, for the windows that name
+    them: the condition its file RECORDS ("" when it records none), the
+    others kept in step for every patch, and those kept for some patches
+    only. Nothing is guessed, and an unreadable file has none."""
+    from workflow.measurement_condition import read_condition
+    try:
+        main = Path(main_ti3)
+        own = (read_condition(main) or "").upper()
+        have = file_condition(main)
+        full, partly = [], []
+        for c in CONDITIONS:
+            if not have or c == have:
+                continue
+            if condition_file(main, c) is not None:
+                full.append(c)
+            else:
+                p = partial_sibling_path(main, c)
+                if p is not None and sibling_in_step(main, p):
+                    partly.append(c)
+        return own or (have if full or partly else ""), full, partly
+    except Exception:  # noqa: BLE001 - a window is never stopped by this
+        return "", [], []
+
+
 def averaged_read_count(main_ti3: "str | Path | None") -> int:
     """How many reads *main_ti3* is the average of: the run's measurement
     while the run keeps two or more reads (``reads/readN.ti3``, the rule
