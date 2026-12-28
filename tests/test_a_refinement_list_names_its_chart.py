@@ -117,6 +117,17 @@ def test_a_fresh_measurement_ends_the_old_list_whatever_the_file_times(tmp_path)
     assert P.refine_list_fits_measurement(lst, fresh) == "other_measurement"
 
 
+def test_a_chance_near_match_is_another_reading_and_rounding_is_not(tmp_path):
+    """Two real readings of one patch can agree to 0.0003; a file rewritten
+    with fewer digits differs by its rounding only."""
+    old = _ti3(tmp_path / "x.ti3", CHECKED)
+    lst = _list(tmp_path, old)
+    near = _ti3(tmp_path / "near.ti3", {k: v + 0.0003 for k, v in CHECKED.items()})
+    assert P.refine_list_fits_measurement(lst, near) == "other_measurement"
+    rounded = _ti3(tmp_path / "r.ti3", {k: v + 0.00005 for k, v in CHECKED.items()})
+    assert P.refine_list_fits_measurement(lst, rounded) == ""
+
+
 def test_the_same_measurement_copied_or_restored_keeps_its_list(tmp_path):
     ti3 = _ti3(tmp_path / "x.ti3", CHECKED)
     lst = _list(tmp_path, ti3)

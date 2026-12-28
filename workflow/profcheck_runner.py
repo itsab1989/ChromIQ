@@ -588,9 +588,12 @@ def refine_list_fits_chart(path: "str | Path", chart: "str | Path | None"
 #: listed patch: ``#R A1<tab>XYZ<tab>x y z``. A ChromIQ before 4.3.133 reads
 #: past them.
 READING_LINE_PREFIX = "#R "
-#: Two readings this close are the same reading written twice. A patch read
-#: again differs far more (sensor noise alone is some thousandths).
-_SAME_READING = 0.0005
+#: Two readings this close are the same reading written twice: files carry six
+#: decimals, and one rounded to four still agrees. A patch read again differs
+#: far more (sensor noise alone is some thousandths). Not wider: at 0.0005, 0 to
+#: 3 of up to 1,944 patches of two real readings agreed by chance, and one
+#: is enough to tick an old list.
+_SAME_READING = 0.00006
 
 
 def _patch_readings(ti3: "str | Path") -> "dict[str, list[tuple]]":
