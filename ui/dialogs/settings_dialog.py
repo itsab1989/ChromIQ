@@ -3541,7 +3541,7 @@ class SettingsDialog(QDialog):
             "  2. You print and measure the new chart as usual. The Measure "
             'tab then shows one more option: "Also use measurement data from '
             'the pre-conditioning profile". Tick it if you want to use the '
-            "earlier measurements too, because it is off at first. It is "
+            "earlier measurements too, and untick it if you do not. It is "
             "only shown when such saved data exists.\n\n"
             "  3. If you ticked it, ChromIQ combines the new measurements "
             "with the saved earlier ones when you build the profile, and "

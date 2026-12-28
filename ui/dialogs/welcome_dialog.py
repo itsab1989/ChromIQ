@@ -690,7 +690,7 @@ WORKFLOWS: list[dict] = [
                 "(refinement)”, click "
                 "the folder button beside it and pick the existing .icc for "
                 "this printer and paper. In MANUAL, the same choice is "
-                "called “Pre-conditioning Profile (-c)”."),
+                "called “Pre-conditioning Profile”, under “Expert Options”."),
              False,
              ((tr("What the seed profile changes"),
                tr("ArgyllCMS reads from it what the colours look like on your "
