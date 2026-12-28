@@ -351,6 +351,49 @@ def test_f1_the_measure_tab_shows_and_stores_the_runs_choice(tmp_path, qapp):
     assert r2.meta_path.read_bytes() == before
 
 
+def test_a_run_without_a_choice_shows_the_default_not_the_last_runs(
+        tmp_path, qapp):
+    """4.3.133: run 2 ticked, then run 3 (never chosen) in the same session:
+    run 3 showed run 2's tick, and its build stored it."""
+    from PyQt6.QtWidgets import QCheckBox, QWidget
+    from ui.tabs.tab_measure import TabMeasure
+
+    class Stub:
+        _update_precond_availability = TabMeasure._update_precond_availability
+        _stored_precond_choice = TabMeasure._stored_precond_choice
+        _on_precond_choice_toggled = TabMeasure._on_precond_choice_toggled
+
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    r3 = proj.new_run(preconditioning_from=proj.run("run1"))
+    assert r3.load_meta().merge_preconditioning is None
+    s = Stub()
+    s._settings = _Settings(chromiq_refinement=True)
+    s._use_precond_cb, s._m_use_precond_cb = QCheckBox(), QCheckBox()
+    s._precond_tip, s._m_precond_tip = QWidget(), QWidget()
+    boxes = (s._use_precond_cb, s._m_use_precond_cb)
+    for cb in boxes:
+        cb.toggled.connect(s._on_precond_choice_toggled)
+    s._ti1_path = r2.dir / "P.ti2"
+    s._update_precond_availability()
+    s._use_precond_cb.setChecked(True)          # the user's choice for run 2
+    s._ti1_path = r3.dir / "P.ti2"
+    s._update_precond_availability()
+    assert not any(cb.isChecked() for cb in boxes)
+    # showing the default is not a choice: nothing is written for run 3
+    assert r3.load_meta().merge_preconditioning is None
+    s._ti1_path = r2.dir / "P.ti2"              # and run 2 keeps its own
+    s._update_precond_availability()
+    assert all(cb.isChecked() for cb in boxes)
+    # a run whose choice cannot be stored keeps the tick through a refresh
+    s._ti1_path = r3.dir / "P.ti2"
+    s._update_precond_availability()
+    r3.meta_path.unlink()
+    s._m_use_precond_cb.setChecked(True)
+    s._update_precond_availability()
+    assert all(cb.isChecked() for cb in boxes)
+
+
 # ------------------------------------------------- review of 90775c462
 def test_s1_a_run_without_a_build_record_is_answered_as_before(tmp_path):
     """Both profiles, no record (built before the record existed, or never

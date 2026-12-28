@@ -7158,6 +7158,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             run = Run.for_dir(self._ti1_path.parent)
             if run.preconditioning_ti3.exists():
                 found = run.preconditioning_ti3
+        # A RUN WITHOUT A CHOICE OF ITS OWN SHOWS THE DEFAULT, UNTICKED
+        # (4.3.133). The box kept what the run before it showed, and a build
+        # then stored that for this run. Only when another run comes up: a
+        # tick the user just made here stays through every later refresh.
+        another = found != getattr(self, "_precond_ti3", None)
         self._precond_ti3 = found
         visible = found is not None
         # THE RUN'S OWN CHOICE, when it made one (fault F1 of the 2026-12-09
@@ -7175,6 +7180,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     cb.setChecked(False)
                 elif stored is not None:
                     cb.setChecked(stored)
+                elif another:
+                    cb.setChecked(False)
         finally:
             self._precond_restoring = False
 

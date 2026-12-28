@@ -1795,6 +1795,16 @@ paper (Guided's paper and number of sheets, Manual's recipe). How it is cut is n
 target: it is worked out at Generate and stored with the chart. Tests:
 `tests/test_i1io_pieces_persist.py`.
 
+#### ⏳ Awaiting confirmation: "Also use measurement data from the pre-conditioning profile" never carries over (2026-12-28, for 4.3.133)
+
+**Confirmed by:** *nobody yet.*
+
+The tick belongs to the run (`merge_preconditioning` in its `meta.json`, fault
+F1 of 2026-12-09). A refined run that never made the choice shows the default,
+not ticked. Before, the box kept what the run shown before it had, and a build
+then stored that for the new run. Showing the default writes nothing. A tick
+made on a run that has no `meta.json` stays while that run is shown.
+
 ## 10a. Related documents
 
 - [`per_run_description.md`](per_run_description.md) — the description field; §5 T5.1 of it is reversed by §4 here
