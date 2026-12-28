@@ -146,12 +146,33 @@ def test_the_app_log_takes_the_line_whole(moved):
     which must not take the many numbers for something to hide."""
     from core.log_privacy import ScrubbingFormatter
     src = (ROOT / "core" / "argyll_runner.py").read_text(encoding="utf-8")
-    assert 'log.debug("[argyll-pty] %s", out)' in src and 'log.debug("[argyll-pipe] %s", out)' in src
+    # the Measure tab runs the helper over plain pipes (use_pty=False): _on_ready_read
+    assert 'log.debug("[argyll] %s", line)' in src
     fmt = ScrubbingFormatter("%(message)s")
     for kind in ("moves", "tremble"):
         text = json.dumps(one(moved(kind)), separators=(",", ":"))
-        rec = logging.LogRecord("t", logging.DEBUG, "", 0, "[argyll-pty] %s", (text,), None)
-        assert fmt.format(rec) == "[argyll-pty] " + text
+        rec = logging.LogRecord("t", logging.DEBUG, "", 0, "[argyll] %s", (text,), None)
+        assert fmt.format(rec) == "[argyll] " + text
+
+
+def test_a_line_that_arrives_in_pieces_is_one_line_for_the_app(moved):
+    """A pipe hands the line over in as many reads as it likes: the app's reader puts the
+    pieces together again (ArgyllRunner._take_complete), and nothing around it is lost."""
+    from core.argyll_runner import ArgyllRunner
+    from workflow.chartread_engine import parse_engine_line
+
+    class Reader:                       # only what _take_complete uses
+        _PARTIAL_JSON_LIMIT = ArgyllRunner._PARTIAL_JSON_LIMIT
+
+    ev = one(moved("tremble"))
+    raw = (b"Trigger instrument switch to start reading.\n"
+           + json.dumps(ev, separators=(",", ":")).encode() + b'\n{"event":"scan_ready"}\n')
+    for size in (1, 7, 4096, 16384):
+        r, lines = Reader(), []
+        for i in range(0, len(raw), size):
+            whole = ArgyllRunner._take_complete(r, raw[i:i + size])
+            lines += [ln for ln in whole.decode().splitlines() if ln.startswith("{")]
+        assert [parse_engine_line(ln) for ln in lines] == [ev, {"event": "scan_ready"}], size
 
 
 def test_nothing_reads_the_line_back():

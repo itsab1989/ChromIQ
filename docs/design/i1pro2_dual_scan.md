@@ -1723,7 +1723,9 @@ judgement, no value and no text a person sees.
 * **Why.** Some accepted lamp passes were followed by UV passes about 4 ruler steps beside them. The log
   had only each pass's travel, so it could not say whether steps were lost or the reader really moved.
 * **What.** One line `dual_ruler` (DEBUG) for every hand dual strip whose two passes left a ruler record,
-  accepted or refused. A strip left without the second press has none.
+  accepted or refused. A strip left without the second press has none, nor one whose second pass failed
+  before its light came on (`dual_uv_read_failed` with `ruler_record` false): there is no UV pass to
+  look at then. A second pass whose reading timed out has a line.
   * `samples` (2-bit ruler samples that came), `kept` (of them in the change list), `ms`, `usb_errs`
     (USB errors read on after), `icom_err`, `giveup`, `ended`, `pause_ms` (lamp pass's end to the UV
     trigger), `clocks` and `clock_us` (one sample is one clock);
@@ -1740,5 +1742,12 @@ judgement, no value and no text a person sees.
   keeps 30 MB.
 * **Nothing waits for it.** The strip's result, its values and the next strip's question go out first; the
   line is worked out and written by a thread of its own while the helper waits for the person, or at the end.
-* **Reading it.** Fewer steps in `net` of the UV pass, a `!` or a long gap just after the turn, with the
-  first third already off: steps were lost there. A smooth record with an offset: the reader moved.
+* **Reading it.** `thirds` says where the offset begins; it is the same for lost steps and for a reader that
+  moved. What tells them apart is the gaps of `ch` in the first 30 steps of the way back:
+  * **steps lost while the reader moved:** one gap about five times its neighbours, or a `!`. With 4 steps
+    taken out of the 13 recorded strips, from the 3rd or the 12th step on, the largest gap was 4.8 to 8.3
+    times its neighbours; in the recorded strips themselves 1.1 to 2.8 times;
+  * **the very first steps lost, or the reader moved while it stood:** both leave a smooth record, because
+    the missing steps hide in the pause. One line cannot tell these two apart. Several can hint at it: with
+    the first steps lost, the count starts at nearly full speed (largest gap 1.1 to 1.3).
+  * So a smooth record with an offset does not prove that the reader moved.
