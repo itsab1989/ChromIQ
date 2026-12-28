@@ -59,9 +59,9 @@ from core.resource_path import resource_path
 from core.strip_utils import letter_to_idx, parse_passes_per_page
 from ui.cr30_calibration import Cr30CalibrationMixin
 from ui import option_help
-from ui.fade_scroll import (OPTIONS_VIEW, FadeScrollArea, OptionsScroll,
+from ui.fade_scroll import (OPTIONS_LEAST, OPTIONS_VIEW, OptionsScroll,
                             RoomWatch, YieldingGroup, banner_shown,
-                            count_only_the_page_on_show)
+                            count_only_the_page_on_show, scrolled_column)
 from ui.tab_header import TabHeader
 from ui.tooltip_button import TooltipButton
 from ui.widgets import TailFollowLog, log_can_give, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, SameSizeComboBox, own_tooltip, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
@@ -4367,6 +4367,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._pace_patches = 0
 
         splitter.addWidget(right)
+        # THE PREVIEW GIVES WAY, as on Create Chart and Check & Refine: the left
+        # panel is fixed at 580 px and the preview asked for up to 355, more than
+        # the 900 px window has. The splitter then laid one over the other, and
+        # buttons, fields and scroll bars reached across the divider (4.3.135).
+        right.setMinimumWidth(200)
 
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 1)
@@ -4641,10 +4646,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         ll.addStretch(1)
 
-        scroll.setWidget(left)
         # The scroll's inner content — disabled during a measurement while the
         # scroll AREA stays live, so the panel is still scrollable (#42).
         self._g_options = left
+        self._g_scroll = scroll
+        self._g_scrolled = scrolled_column(scroll, left)
         # Wrap the scroll so the guided module gets the same always-visible
         # "Live preview" group below it (#44, Basti) — usable while a read runs.
         container = QWidget()
@@ -4660,6 +4666,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _vg_wl.addWidget(YieldingGroup(self._make_live_preview_group("g")))
         gcl.addWidget(_vg_wrap)
         self._g_view_wrap = _vg_wrap
+        self._g_column = gcl
         self._g_view_grp.setVisible(self._engine_selected())
         return container
 
@@ -5237,14 +5244,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         ll.addWidget(self._m_engine_tip)
         ll.addStretch(1)
 
-        scroll.setWidget(left)
         self._m_options = left          # scroll content — locked during a read
+        self._m_scroll = scroll
+        self._m_scrolled = scrolled_column(scroll, left)
         cl.addWidget(scroll, stretch=1)
 
         # "Live preview" view controls — their own group BELOW the scroll, so
         # they stay visible + usable while a measurement locks the parameters,
         # and save as defaults / in a preset (#126 follow-up, Knut/Basti).
-        cl.addWidget(YieldingGroup(self._make_live_preview_group("m")))
+        self._m_live_view = YieldingGroup(self._make_live_preview_group("m"))
+        cl.addWidget(self._m_live_view)
         # Only meaningful with the chart-reading engine on; hidden otherwise.
         self._m_view_grp.setVisible(self._engine_selected())
         return container
@@ -20412,9 +20421,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         cont_btn.clicked.connect(dlg.reject)
         # Knut (#131): a way to keep the measurement and go nowhere.
         close_btn = QPushButton(tr("Close"), dlg)
-        close_btn.setToolTip(tr(
-            "Keeps your measurement and closes this window without going "
-            "anywhere. You can build the profile whenever you like."))
+        if not is_cal:      # (a calibration chart makes no profile)
+            close_btn.setToolTip(tr(
+                "Keeps your measurement and closes this window without going "
+                "anywhere. You can build the profile whenever you like."))
         closed = {"chosen": False}
         close_btn.clicked.connect(lambda: (closed.__setitem__("chosen", True),
                                            dlg.reject()))
@@ -20976,6 +20986,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return                              # the tab is still being built
         page = self._stack.currentIndex()
         pane = self._stack.parentWidget()
+
+        def live_scrolls(view, column, scrolled, scroll, have) -> None:
+            """"Live preview" stands below the options while they keep two
+            rows in view, and scrolls with them (outside the part a read
+            locks) where they would not. Its height is the one it has when it
+            stands: narrower beside a scroll bar its rows may wrap, and asking
+            for that height would move it back and forth."""
+            high = getattr(self, "_live_high", None)
+            if high is None:
+                high = self._live_high = {}
+            if column.indexOf(view) >= 0 or page not in high:
+                high[page] = tall(view)
+            stands = 0 if view.isHidden() else high[page]
+            fixed = have - stands >= OPTIONS_LEAST
+            home = column if fixed else scrolled
+            if home.indexOf(view) < 0:
+                home.addWidget(view)
+            scroll.set_least(have - (stands if fixed else 0))
         # what everything but the options and the banner needs at the least; the
         # log counts with its least two lines: it takes only what is left over
         # (`_max_lines_for`)
@@ -20988,6 +21016,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             banner_shown(calm, have - calm.sizeHint().height()
                          - tall(getattr(self, "_g_view_wrap", None))
                          >= OPTIONS_VIEW)
+            banner = (0 if calm.maximumHeight() == 0
+                      else calm.minimumSizeHint().height())
+            live_scrolls(self._g_view_wrap, self._g_column, self._g_scrolled,
+                         self._g_scroll, have - banner)
         elif page == 1:
             view = self._m_presets_view
             live = self._m_view_grp
@@ -20995,6 +21027,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             home = self._m_column if fixed else self._m_options.layout()
             if home.indexOf(view) < 0:
                 home.insertWidget(0, view)
+            around = self._m_column.contentsMargins()
+            live_scrolls(self._m_live_view, self._m_column, self._m_scrolled,
+                         self._m_scroll,
+                         have - 8 - around.top() - around.bottom()
+                         - (tall(view) if fixed else 0))
+        else:
+            self._import_scroll.set_least(have)
+        if getattr(self, "_table_room_before", None) is None:
+            from ui.widgets import log_gives_way      # (else: `_table_room`)
+            log_gives_way(log)
 
     # ------------------------------------------------------------------
     # IMPORT module (#133) — file a measurement made in i1Profiler
@@ -21006,7 +21048,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         do and where the measurement will be filed. No chartread options — an
         imported file carries its own facts (instrument, date, patch values),
         and the destination comes from the bar above."""
-        scroll = FadeScrollArea()
+        # (OptionsScroll: it asks for the height of the file row. A plain scroll
+        # area asks for 44 px, and the log had the rest.)
+        self._import_scroll = scroll = OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
 

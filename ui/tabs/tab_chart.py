@@ -75,7 +75,8 @@ from data.patch_db import (
     query_patches,
 )
 from ui.dialogs.target_change_dialog import TargetChangeAction, TargetChangeDialog
-from ui.fade_scroll import FadeScrollArea
+from ui.fade_scroll import (OPTIONS_LEAST, OPTIONS_VIEW, FadeScrollArea,
+                            OptionsScroll, RoomWatch)
 from ui.option_pair_row import OptionPairRow
 from ui.parameter_widget import ParameterWidget
 from ui.styles import SPEC_AMBER, SPEC_CYAN, SPEC_GREEN, SPEC_MAGENTA, SPEC_VIOLET
@@ -7237,6 +7238,8 @@ class TabChart(QWidget):
         self._stack.setSizePolicy(_sp)
         self._stack_scroll.setWidget(self._stack)
         left_layout.addWidget(self._stack_scroll, stretch=1)
+        self._room_watch = RoomWatch(self._stack_scroll,
+                                     self._share_the_manual_module)
         # The paper filter (Knut, #182 5832303551): the pulldown follows the
         # paper selected in Create Chart, live, in whichever mode is shown.
         # Bound methods, never lambdas (CLAUDE.md, the fade-scroll crash).
@@ -8912,7 +8915,7 @@ class TabChart(QWidget):
         self._sync_preset_verify_visibility()
         layout.addWidget(presets_grp)
 
-        scroll = FadeScrollArea(w)
+        self._manual_scroll = scroll = OptionsScroll(w)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
         # Without this the word-wrapped command-preview label reports its full
@@ -26821,6 +26824,19 @@ class TabChart(QWidget):
     # #133 feature B — FROM PROFILE GAMUT: a verification chart out of the
     # colours the run's own profile claims it can print.
     # ------------------------------------------------------------------
+
+    def _share_the_manual_module(self) -> None:
+        """Manual's parameters take what the module leaves them, as long as
+        that is two rows. Where it is less the whole module scrolls anyway, and
+        they keep about three rows: 44 px, one row, was left of them in the
+        900 x 650 window (4.3.135)."""
+        scroll = getattr(self, "_manual_scroll", None)
+        if scroll is None or self._stack.currentIndex() != 1:
+            return
+        left = (self._stack_scroll.viewport().height()
+                - self._stack.widget(1).minimumSizeHint().height()
+                + scroll.minimumSizeHint().height())
+        scroll.set_least(left if left >= OPTIONS_LEAST else OPTIONS_VIEW)
 
     def _embed_gamut_module(self) -> None:
         """Build the module's own controls and slot them into the MANUAL panel

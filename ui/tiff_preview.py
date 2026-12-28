@@ -11,7 +11,7 @@ from PIL import Image
 from PyQt6 import sip
 from PyQt6.QtCore import (QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt,
                           QTimer, pyqtSignal)
-from PyQt6.QtGui import (QColor, QFont, QFontMetricsF, QImage, QPainter,
+from PyQt6.QtGui import (QColor, QFont, QFontMetrics, QFontMetricsF, QImage, QPainter,
                          QPainterPath, QPixmap, QRegion, qGray)
 from PyQt6.QtWidgets import (
     QHBoxLayout,
@@ -1963,6 +1963,7 @@ class _ProgressHeader(QWidget):
         super().__init__(parent)
         self._fraction: "float | None" = None
         self._accent = QColor(SPEC_GREEN)
+        self.middle: tuple = ()     # the caption and the file name (labels)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
 
     def set_progress(self, percent: "float | None") -> None:
@@ -2022,16 +2023,49 @@ class _ProgressHeader(QWidget):
             if w > 0:
                 p.fillRect(0, 0, w, self.height(), fill)
         if self._show_label():
-            pct = 0.0 if self._fraction is None else self._fraction
-            f = QFont("Menlo")
-            f.setPointSize(10)
-            p.setFont(f)
+            p.setFont(self._label_font())
             p.setPen(self.palette().color(self.foregroundRole()))
             p.drawText(QRect(8, 0, self.width() - 16, self.height()),
                        int(Qt.AlignmentFlag.AlignLeft
                            | Qt.AlignmentFlag.AlignVCenter),
-                       tr("Progress: {pct}%").format(pct=decimal_text(pct, 1)))
+                       self.label_text())
         p.end()
+
+    #: The least free room between the progress and the text in the middle.
+    LABEL_GAP = 12
+
+    @staticmethod
+    def _label_font() -> QFont:
+        f = QFont("Menlo")
+        f.setPointSize(10)
+        return f
+
+    def _label_end(self, words: bool) -> int:
+        """Where the label ends at its longest, "100.0%": asked of that one, so
+        it does not change its form while the number grows."""
+        text = f"{decimal_text(100.0, 1)}%"
+        if words:
+            text = tr("Progress: {pct}%").format(pct=decimal_text(100.0, 1))
+        return 8 + QFontMetrics(self._label_font()).horizontalAdvance(text)
+
+    def label_text(self) -> str:
+        """The words and the number, or the number alone where the words would
+        come closer than LABEL_GAP to the caption or the file name (a narrow
+        window; 4.3.135: "Progress: 100.0%" touched "CHART PREVIEW")."""
+        pct = decimal_text(0.0 if self._fraction is None else self._fraction, 1)
+        middle = max((w.fontMetrics().horizontalAdvance(w.text())
+                      for w in self.middle if w.text() and not w.isHidden()),
+                     default=0)
+        if (self._label_end(True) + self.LABEL_GAP
+                > (self.width() - middle) / 2):
+            return f"{pct}%"
+        return tr("Progress: {pct}%").format(pct=pct)
+
+    def room_in_the_middle(self) -> int:
+        """How wide a text in the middle may be beside the number."""
+        side = (self._label_end(False) + self.LABEL_GAP
+                if self._show_label() else 8)
+        return self.width() - 2 * side
 
     # The label shows whenever progress is being tracked at all, including at
     # 0.0% — it is how the user knows the feature is on and simply has nothing
@@ -3083,6 +3117,7 @@ class TiffPreview(QWidget):
             return
         hdr.set_label_visible(tracking)
         hdr.set_progress(percent if tracking else None)
+        self._fit_file_name()
 
     def measurement_progress(self) -> "float | None":
         """What the bar is showing, for tests and for the Measure tab."""
@@ -3652,6 +3687,18 @@ class TiffPreview(QWidget):
         self._zoom = new_zoom
         self._repaint_label()
 
+    def _fit_file_name(self) -> None:
+        """A long name loses its middle in a narrow preview: centred, it lost
+        both its ends and ran under the progress (4.3.135)."""
+        full = getattr(self, "_file_stem", "")
+        if not full or not self._filename_lbl.text() or not self.isVisible():
+            return
+        room = max(40, self._header.room_in_the_middle())
+        shown = self._filename_lbl.fontMetrics().elidedText(
+            full, Qt.TextElideMode.ElideMiddle, room)
+        if shown != self._filename_lbl.text():
+            self._filename_lbl.setText(shown)
+
     def set_banner(self, text: str | None) -> None:
         """Show an advisory banner above the image, or hide it (text=None/empty)."""
         if text:
@@ -3682,7 +3729,8 @@ class TiffPreview(QWidget):
         from core.file_manager import beside_the_chart
         # (a printed sheet of pieces is named as its chart)
         stem = re.sub(r"_(\d{1,3})$", "", beside_the_chart(first).stem)
-        self._filename_lbl.setText(self._elide_middle(stem, 60))
+        self._file_stem = self._elide_middle(stem, 60)
+        self._filename_lbl.setText(self._file_stem)
         try:
             folder = first.resolve().parent
         except Exception:
@@ -3696,6 +3744,7 @@ class TiffPreview(QWidget):
         self._filename_lbl.setCursor(Qt.CursorShape.WhatsThisCursor)
         self._filename_lbl.setVisible(True)
         self._style_caption()
+        self._fit_file_name()
         self._header_image_gap.setVisible(True)
 
     def eventFilter(self, obj, ev):  # noqa: N802
@@ -4727,6 +4776,7 @@ class TiffPreview(QWidget):
         )
         self._filename_lbl.setVisible(False)
         hl.addWidget(self._filename_lbl)
+        header.middle = (self._caption_lbl, self._filename_lbl)
 
         # Advisory banner — shown only when something noteworthy needs to be
         # communicated about the preview.
@@ -5143,7 +5193,11 @@ class TiffPreview(QWidget):
         need = (2 * getattr(self, "_nav_full_w", 84)
                 + self._page_label.minimumWidth()
                 + 2 * lay.spacing() + m.left() + m.right())
-        compact = nav.width() < need and prev.isVisible()
+        # THE PREVIEW'S OWN WIDTH, not the row's (4.3.135): this runs inside
+        # the preview's resize, before the row has been laid out, so the row
+        # still had its old width and the words stayed: "Next" left the
+        # 900 px window in Russian and Ukrainian.
+        compact = self.width() < need and prev.isVisible()
         if compact == getattr(self, "_nav_compact", False):
             return
         self._nav_compact = compact
@@ -5154,13 +5208,16 @@ class TiffPreview(QWidget):
                 # minimum width, `fit_button_width`) comes back with the words
                 btn.setProperty("_nav_full_qss", btn.styleSheet())
                 btn.setText(arrow)
-                btn.setToolTip(word.replace("‹", "").replace("›", "").strip())
+                name = word.replace("‹", "").replace("›", "").strip()
+                btn.setToolTip(name)
+                btn.setAccessibleName(name)
                 btn.setStyleSheet("QPushButton { min-width: 0px;"
                                   " padding-left: 0px; padding-right: 0px; }")
                 btn.setFixedWidth(self._NAV_COMPACT_W)
             else:
                 btn.setText(word)
                 btn.setToolTip("")
+                btn.setAccessibleName("")       # its text again
                 btn.setFixedWidth(84)
                 btn.setStyleSheet(btn.property("_nav_full_qss") or "")
 
@@ -8313,9 +8370,14 @@ class TiffPreview(QWidget):
         self._place_print_chip()
         self._place_render_badge()
         self._fit_nav_to_width()
+        self._header.resize(self.width(), self._header.height())
+        self._fit_file_name()
 
     def showEvent(self, event) -> None:  # type: ignore[override]
         super().showEvent(event)
+        # the buttons get their real width when they are first shown (4.3.135)
+        self._fit_nav_to_width()
+        self._fit_file_name()
         if getattr(self, "_print_view_stale", False):
             self._print_view_stale = False
             QTimer.singleShot(0, self._update_display)

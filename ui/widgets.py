@@ -633,6 +633,37 @@ def _fit_capped(log, n: int) -> None:
         pass
 
 
+def log_gives_way(log) -> None:
+    """Make *log* smaller while its column is too low for its controls, and
+    give it its size back when there is room again.
+
+    A log was fitted when the window changed its size or a tab was opened,
+    never when another module or one more option asked for room: it then kept
+    about 120 px while buttons, fields and the heading above it were drawn
+    lower than they need (4.3.135). For a column's `RoomWatch`. A log that
+    was not made smaller here is left alone, so nothing moves where all fits.
+    """
+    global _APPLYING
+    if _APPLYING or not log.isVisible():
+        return
+    pane = log.parentWidget()
+    if pane is not None and pane.objectName() == "log_container":
+        pane = pane.parentWidget()
+    lay = pane.layout() if pane is not None else None
+    if lay is None:
+        return
+    over = lay.minimumSize().height() > pane.height()
+    if not over and not getattr(log, "_cq_gave_way", False):
+        return
+    _APPLYING = True
+    try:
+        want = log_visible_lines()
+        _fit_capped(log, want)
+        log._cq_gave_way = log.minimumHeight() < log_height_for_lines(log, want)
+    finally:
+        _APPLYING = False
+
+
 def _apply_lines(n: int, *, remember: bool) -> int:
     """Give every panel *n* lines, each capped by what its own column can show.
 
@@ -6372,6 +6403,23 @@ def reapply_ink(root, mode: str | None = None) -> None:
         wgt.setStyleSheet(f"color: {ink_for(src, mode, level=level)};{extra}")
 
 
+def styled_for_mode(widget, make) -> None:
+    """Give *widget* the sheet ``make(None)`` and keep *make*, so that
+    :func:`restyle_for_mode` can write it again for another appearance while
+    the window is open. *make* takes the mode, or None for the one on screen;
+    it must not hold on to the window."""
+    widget._cq_make_qss = make
+    widget.setStyleSheet(make(None))
+
+
+def restyle_for_mode(root, mode: str) -> None:
+    """Write every :func:`styled_for_mode` sheet of *root* and below again."""
+    for wgt in (root, *root.findChildren(QWidget)):
+        make = getattr(wgt, "_cq_make_qss", None)
+        if make is not None:
+            wgt.setStyleSheet(make(mode))
+
+
 def make_browse_button(
     parent: QWidget | None = None,
     tooltip: str = "Browse…",
@@ -6403,23 +6451,6 @@ def make_browse_button(
 def replace_log_line(
     log: QPlainTextEdit,
     prev_text: str | None,
-def styled_for_mode(widget, make) -> None:
-    """Give *widget* the sheet ``make(None)`` and keep *make*, so that
-    :func:`restyle_for_mode` can write it again for another appearance while
-    the window is open. *make* takes the mode, or None for the one on screen;
-    it must not hold on to the window."""
-    widget._cq_make_qss = make
-    widget.setStyleSheet(make(None))
-
-
-def restyle_for_mode(root, mode: str) -> None:
-    """Write every :func:`styled_for_mode` sheet of *root* and below again."""
-    for wgt in (root, *root.findChildren(QWidget)):
-        make = getattr(wgt, "_cq_make_qss", None)
-        if make is not None:
-            wgt.setStyleSheet(make(mode))
-
-
     new_text: str | None,
 ) -> str | None:
     """Replace a single tracked status line in a QPlainTextEdit log, in place.

@@ -1140,6 +1140,11 @@ class TabPrint(QWidget):
         self._preview.set_caption(tr("PRINT PREVIEW"))
         rl.addWidget(self._preview, stretch=1)
         splitter.addWidget(right)
+        # THE PREVIEW GIVES WAY, as on Create Chart and Check & Refine: the left
+        # panel is fixed at 580 px and the preview asked for up to 355, more than
+        # the 900 px window has. The splitter then laid one over the other, and
+        # buttons, fields and scroll bars reached across the divider (4.3.135).
+        right.setMinimumWidth(200)
 
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 1)

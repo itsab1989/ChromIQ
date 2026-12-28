@@ -185,7 +185,12 @@ class MainWindow(QMainWindow):
         cal_repair.set_notifier(self._on_cal_table_repaired)
 
         self.setWindowTitle(tr("ChromIQ — Printer Profiling"))
-        self.setMinimumSize(900, 650)
+        # 672, not 650 (4.3.135): without a project the bar above the tabs has a
+        # line more (22 px in Japanese), and the file rows of Check & Refine were
+        # pressed together.
+        # With the title bar it still fits a 1280 x 800 screen with menu bar
+        # and Dock.
+        self.setMinimumSize(900, 672)
         # SEEDED FROM THE APPEARANCE ALREADY RESOLVED, NOT ASSUMED DARK.
         #
         # This drives the real title bar (_apply_title_bar), the masthead popup —

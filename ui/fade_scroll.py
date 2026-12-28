@@ -17,7 +17,8 @@ from PyQt6.QtCore import QEvent, QObject, QSize, Qt
 from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPaintEvent
 from PyQt6.QtWidgets import (QAbstractScrollArea, QAbstractSpinBox,
                              QApplication, QComboBox, QScrollArea,
-                             QSizePolicy, QWidget)
+                             QSizePolicy, QWidget,
+                             QVBoxLayout)
 
 from ui import neutral_styles
 
@@ -296,6 +297,9 @@ def attach_edge_fades(area: QAbstractScrollArea, *, surface: str = "dialog") -> 
 #: was one (40 px): the log, which takes whatever the column's minimums leave,
 #: and the groups around the options had the rest (4.3.122).
 OPTIONS_VIEW = 110
+#: The least of them before a group that stands beside them scrolls too: two
+#: rows (4.3.135; in the 900 x 650 window there was one).
+OPTIONS_LEAST = 80
 
 
 class OptionsScroll(FadeScrollArea):
@@ -320,6 +324,19 @@ class OptionsScroll(FadeScrollArea):
         high = (self._least if inner is None
                 else min(self._least, inner.sizeHint().height()))
         return QSize(super().minimumSizeHint().width(), high)
+
+
+def scrolled_column(scroll: QScrollArea, options: QWidget):
+    """Put *options* into *scroll* inside a holder, and return the holder's
+    layout: a group that scrolls along in a low window joins it there. It is
+    then not a child of *options*, which a measurement locks."""
+    holder = QWidget()
+    column = QVBoxLayout(holder)
+    column.setContentsMargins(0, 0, 0, 0)
+    column.setSpacing(0)
+    column.addWidget(options, 1)
+    scroll.setWidget(holder)
+    return column
 
 
 def count_only_the_page_on_show(stack) -> None:
