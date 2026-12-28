@@ -377,6 +377,16 @@ def test_choosing_m0_in_the_row_takes_the_note_away_again(tmp_path, monkeypatch)
     assert line.isHidden()
 
 
+def test_guided_never_takes_an_m1_from_a_saved_row(tmp_path, monkeypatch):
+    """GUIDED shows no such choice, so a value that reaches it asks for nothing."""
+    tab = _tab(monkeypatch, D.CHOICE_M1_M2, INSTRUMENTS[2], mode="guided",
+               ti1=_chart(tmp_path, "profiling"))
+    monkeypatch.setattr(tab, "_measure_filter_code", lambda *a, **k: "5")
+    assert not tab._dual_asked_for() and not tab._dual_concerns_now()
+    assert tab._dual_note_now() == ("", "", "")
+    assert not tab._dual_plan_now().dual
+
+
 # ---- the Read single patches window ------------------------------------------------------
 
 def test_the_spot_window_offers_the_row_only_to_a_known_i1pro2(monkeypatch):

@@ -103,4 +103,4 @@ def test_both_new_texts_are_translated(code):
                     / f"{code}.json").read_text(encoding="utf-8"))
     head = d["Strip {strip}: pass 1 did not read. Read pass 2 anyway"]
     assert "{strip}" in head
-    assert d["The first pass of a dual scan strip did not read (i1Pro 2, Beta)"]
+    assert d["The first pass of a dual scan strip did not read (i1Pro 2)"]

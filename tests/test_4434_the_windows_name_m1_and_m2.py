@@ -116,8 +116,8 @@ def test_the_inspector_has_the_row(tmp_path, qapp):
 def test_the_explanation_uses_the_names_the_app_shows():
     import json
     from pathlib import Path
-    names = ("Build Profile", "Build from", "Preferences", "Beta",
-             "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan")
+    # 4.3.135: "Build from" goes by the files that exist, so no option is named any more
+    names = ("Build Profile", "Build from")
     files = sorted((Path(__file__).resolve().parents[1] / "data" / "i18n").glob("*.json"))
     assert len(files) >= 13
     for f in files:
