@@ -28152,8 +28152,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # box's own size hint before `exec()` said 683 px with its title bar,
         # and the frame it then opened with was 827. A QMessageBox lays its
         # text out for its final width only when it is shown, so a guard asked
-        # beforehand passes boxes that do not fit. So it is asked on the first
-        # turn of the box's own event loop, of `frameGeometry()`.
+        # beforehand passes boxes that do not fit. So it is asked of
+        # `frameGeometry()` inside the box's Show event, when that has happened
+        # and nothing of the box is on the screen yet (4.3.134; until then one
+        # turn later, and the box jumped).
         def _fit_the_screen() -> None:
             try:
                 if _preflight_fits(box):
@@ -28174,7 +28176,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 # …AND IF EVEN THE ONE LINE DOES NOT FIT (4.3.16: 999 px in
                 # German on a work area below 1000), its text goes into a
                 # scroll area. Asked once the shorter box has been laid out.
-                QTimer.singleShot(0, _scroll_if_still_too_tall)
+                _scroll_if_still_too_tall()
+                from ui.window_place import centre_now
+                centre_now(box)         # for the size it has now
             except Exception:      # noqa: BLE001 — never block the window
                 log.debug("pre-flight fit check failed", exc_info=True)
 
@@ -28184,8 +28188,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     _scroll_the_preflight_text(box)
             except Exception:      # noqa: BLE001 — never block the window
                 log.debug("pre-flight scroll check failed", exc_info=True)
-        from PyQt6.QtCore import QTimer
-        QTimer.singleShot(0, _fit_the_screen)
+        from ui.window_place import before_it_is_seen
+        before_it_is_seen(box, _fit_the_screen)
         self._preflight_open = True
         self._preflight_missed = False
         shown = self._preflight_key()

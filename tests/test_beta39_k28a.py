@@ -385,8 +385,9 @@ def test_the_popup_is_widened_and_guarded():
     assert "_preflight_fits(box)" in src
     assert "short=True" in src
     # asked of the SHOWN box: before it is shown its size hint was measured
-    # 144 px short of the frame it opened with
-    assert "QTimer.singleShot(0, _fit_the_screen)" in src
+    # 144 px short of the frame it opened with (4.3.134: inside its Show
+    # event, when its size is final and nobody sees it yet)
+    assert "before_it_is_seen(box, _fit_the_screen)" in src
 
 
 # ===========================================================================

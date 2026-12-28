@@ -144,7 +144,7 @@ def test_the_preflight_asks_for_it_only_after_the_one_line_does_not_fit():
     from ui.tabs.tab_measure import TabMeasure
     src = inspect.getsource(TabMeasure._show_verification_preflight_now)
     one_line = src.index("short=True")
-    queued = src.index("QTimer.singleShot(0, _scroll_if_still_too_tall)")
+    queued = src.index("                _scroll_if_still_too_tall()")
     assert one_line < queued
     body = src[src.index("def _scroll_if_still_too_tall"):]
     assert body.index("if not _preflight_fits(box):") < \

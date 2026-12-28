@@ -2645,7 +2645,10 @@ class SettingsDialog(QDialog):
         super().showEvent(event)
         self._keep_on_screen()
         from PyQt6.QtCore import QTimer
-        QTimer.singleShot(0, self._keep_on_screen)
+        # not on the next turn: a window opened with exec() has a wrong
+        # position then on macOS (ui/window_place.py)
+        from ui.window_place import SETTLE_MS
+        QTimer.singleShot(SETTLE_MS, self._keep_on_screen)
         handle = self.windowHandle()
         if handle is not None and not getattr(self, "_follows_screen", False):
             self._follows_screen = True
