@@ -24,7 +24,8 @@
  * wavelength-LED peak and a faint UV-LED level; the EEPROM-derived values are
  * invented in the shape of the driver's (no instrument data). With
  * CQ_WIRE_FAIL_AT=<n> the n-th 0xD4 trigger fails as an unplugged
- * instrument's would (a USB error).
+ * instrument's would (a USB error). With CQ_WIRE_LATE_TRIGGER=<ms> the driver's
+ * trigger thread comes that much later, as on a busy machine.
  * AGPL-3.0 like the rest of the helper (see ../../instlib/License.txt). */
 
 #ifdef SALONEINSTLIB
@@ -59,6 +60,8 @@ int cq_helper_main(int argc, char *argv[]);
 static int last_flags = -1;
 static int d4_count = 0, fail_at = 0, failed = 0;
 static int restored = 0;
+static volatile int triggered = 0;		/* a 0xD4 came since the read began */
+static int late_trigger = 0;			/* CQ_WIRE_LATE_TRIGGER, ms */
 
 static void hex(const unsigned char *b, int n) {
 	int i;
@@ -70,12 +73,15 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
                         int index, unsigned char *rwbuf, int rwsize,
                         int *xferred, double tout) {
 	(void)p; (void)value; (void)index; (void)tout;
-	if (failed)
+	if (failed) {
+		triggered = 1;
 		return ICOM_USBW;		/* unplugged: nothing answers any more */
+	}
 	if ((request & 0xff) == 0xD4 && fail_at > 0 && ++d4_count == fail_at) {
 		failed = 1;
 		fprintf(stderr, "WIRE D4-FAILED\n");
 		fflush(stderr);
+		triggered = 1;
 		return ICOM_USBW;
 	}
 	fprintf(stderr, "WIRE CTL %02x ", request & 0xff);
@@ -95,6 +101,8 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 	}
 	if ((request & 0xff) == 0xD4 && rwsize >= 14)
 		last_flags = (rwbuf[12] << 8) | rwbuf[13];
+	if ((request & 0xff) == 0xD4)
+		triggered = 1;
 	return ICOM_OK;
 }
 
@@ -141,12 +149,22 @@ static int fake_read(icoms *p, usb_cancelt *c, int ep, unsigned char *buf,
 	int i;
 	(void)p; (void)tout;
 	if ((ep & 0xff) == 0x82 && c != NULL) {	/* the read began: the trigger may go */
+		int first = 0;
 		amutex_lock(c->cmtx);
 		if (c->state == 0) {
 			c->state = 1;
+			triggered = 0;
+			first = 1;
 			amutex_unlock(c->condx);
 		}
 		amutex_unlock(c->cmtx);
+		/* NOTHING IS READ BEFORE THE TRIGGER, as on the instrument. It was 20 ms
+		 * whatever the trigger did: a trigger thread later than that found the
+		 * next measurement's sync taken, and the driver, which waits for that
+		 * thread before the next trigger, stood still for ever (2026-12-28, one
+		 * run in a busy test run). */
+		for (i = 0; first && !triggered && i < 2000; i++)
+			msec_sleep(5);
 		msec_sleep(20);
 	}
 	if (failed) {
@@ -165,6 +183,8 @@ static int fake_read(icoms *p, usb_cancelt *c, int ep, unsigned char *buf,
 
 static int fake_wait_io(icoms *p, usb_cancelt *c) {
 	(void)p;
+	if (late_trigger > 0)
+		msec_sleep(late_trigger);
 	amutex_lock(c->condx);
 	amutex_unlock(c->condx);
 	return ICOM_OK;
@@ -390,6 +410,8 @@ int main(int argc, char *argv[]) {
 #endif
 	if ((fa = getenv("CQ_WIRE_FAIL_AT")) != NULL)
 		fail_at = atoi(fa);
+	if ((fa = getenv("CQ_WIRE_LATE_TRIGGER")) != NULL)
+		late_trigger = atoi(fa);
 	for (i = 2; i < argc && strcmp(argv[i], "--") != 0; i++)
 		if (strcmp(argv[i], "restored") == 0)
 			restored = 1;

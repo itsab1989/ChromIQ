@@ -347,6 +347,16 @@ def test_j_a_failed_start_calibration_is_answered_and_ends(exe, chart, tmp_path)
     assert s.kinds("spot_session_end")[-1]["why"] == "stopped"
 
 
+def test_j_a_late_trigger_thread_changes_nothing(exe, chart, tmp_path, monkeypatch):
+    """A busy machine: the driver's trigger thread comes 60 ms late. The fake
+    instrument answered before it was triggered, and the driver then waited
+    for ever (one red run on 2026-12-28)."""
+    on_time = run(exe, tmp_path / "a", "patch", chart=chart, presses=2, fail_at=4, timeout=60)
+    monkeypatch.setenv("CQ_WIRE_LATE_TRIGGER", "60")
+    late = run(exe, tmp_path / "b", "patch", chart=chart, presses=2, fail_at=4, timeout=60)
+    assert late.wire == on_time.wire
+
+
 def test_i_the_app_gone_in_the_middle(exe, chart, tmp_path):
     """The app's end of the pipe closes after the first reading. Patch by
     patch the exit guard ends the process 1.5 s later (no close of its own,
