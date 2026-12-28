@@ -199,8 +199,8 @@ def test_after_duplicate_and_a_fresh_measurement_the_box_is_not_ticked(
     t, lst = _tab_on(qapp, tmp_path, {"A1": 12.0, "A2": 22.0}, CHECKED)
     for cb in (t._refine_cb, t._m_refine_cb):
         assert cb.isEnabled() and not cb.isChecked()
-        assert "earlier measurement" in cb.toolTip()
-    assert "earlier measurement" in t._log.toPlainText()
+        assert "no longer in your measurement" in cb.toolTip()
+    assert "no longer in your measurement" in t._log.toPlainText()
     assert lst.is_file(), "a list is never deleted"
 
 

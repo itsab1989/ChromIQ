@@ -1427,8 +1427,8 @@ class MeasurementTargetBar(QWidget):
             "When you switch to Verification or choose another profile run, "
             "the box shows the latest date, or “New verification” when there "
             "is none yet. A new check gets its date when you press START "
-            "MEASUREMENT on the Measure tab; “Generate Chart” only makes the "
-            "chart."))
+            "MEASUREMENT on the Measure tab or import a measurement there; "
+            "“Generate Chart” only makes the chart."))
         self._verify_combo.currentIndexChanged.connect(self._on_verify_changed)
         row.addWidget(self._verify_combo)
 

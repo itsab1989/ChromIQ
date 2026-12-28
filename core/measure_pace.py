@@ -816,8 +816,9 @@ def explanation_for(key) -> "tuple[str, str]":
             "taken well inside a patch, and leaves out those near its edges. "
             "It wants at least 3 of them on every patch, and accepts 2 on up "
             "to three patches of a strip. With fewer, it asks you to read the "
-            "strip again. So the number it shows is much smaller than the "
-            "time per patch would suggest. That is normal.")
+            "strip again. So the number of readings in the line under the "
+            "preview is much smaller than the time per patch would suggest. "
+            "That is normal.")
     if key == "i1pro3":
         return tr("i1Pro 3"), tr(
             "The i1Pro 3 takes 400 readings per second, twice as many as the "

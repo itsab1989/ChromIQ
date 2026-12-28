@@ -7069,11 +7069,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     "sure the list still fits, you can tick the box "
                     "yourself."),
                 "other_measurement": tr(
-                    "This list of strips to read again was made from an "
-                    "earlier measurement. Every patch it lists has a new "
-                    "reading since the check that wrote the list, so it says "
-                    "nothing about the measurement you have now, and it is "
-                    "not ticked for you. Run Check & Refine again to get a "
+                    "This list of strips to read again is out of date: the "
+                    "readings that put these strips on the list are no longer "
+                    "in your measurement, for example because you have read "
+                    "the strips again. That is why it is not ticked for you. "
+                    "Run Check & Refine again to get a "
                     "list for the measurement you have now. If you still want "
                     "to read exactly these strips again, you can tick the box "
                     "yourself."),

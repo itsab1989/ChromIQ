@@ -13057,19 +13057,19 @@ alone.
 
 ### M-DUAL-PASS-PACE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-21
 
-*New 2026-11-21 (after 4.3.54; the owner approved "show and log the pace"), revised in the fix round of the same day (review m3, m4): after each hand dual strip whose two passes were accepted, when the engine says the pace (helper 2026-11-21b and later): in the Measure log and as the reading-speed line under the chart, which for such a strip shows only this verdict (review M2). {lamp_s} / {uv_s} each pass's seconds of reading (its readings x their integration time; the time under the strip is the same number), {fewest} the UV readings of the patch that got the fewest, {need} the least ChromIQ takes (3). Green while there is room; else M-DUAL-PASS-PACE-CLOSE. Reworded 2026-12-28 (4.3.133): a tester read “every patch got at least 10 readings” as all readings of the pass and missed about 40. Shown in the Beta while awaiting approval. See i1pro2_dual_scan.md section 17.*
+*New 2026-11-21 (after 4.3.54; the owner approved "show and log the pace"), revised in the fix round of the same day (review m3, m4): after each hand dual strip whose two passes were accepted, when the engine says the pace (helper 2026-11-21b and later): in the Measure log and as the reading-speed line under the chart, which for such a strip shows only this verdict (review M2). {lamp_s} / {uv_s} each pass's seconds of reading (its readings x their integration time; the time under the strip is the same number), {fewest} the UV readings of the patch that got the fewest, {need} the least ChromIQ takes (3). Green while there is room; else M-DUAL-PASS-PACE-CLOSE. Reworded 2026-12-28 (4.3.133): a tester read “every patch got at least 10 readings” as all readings of the pass and missed about 40; the verdict comes first, so the line can be read at a glance. Shown in the Beta while awaiting approval. See i1pro2_dual_scan.md section 17.*
 
 > **Strip {strip}: both passes read**
 >
-> Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of reading. In pass 2, even the patch with the fewest clean readings got {fewest} of them, and {need} are enough: this pace leaves room. Readings near the edge of a patch are not counted.
+> Good pace, with room to spare. Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds. Fewest clean readings on a patch in pass 2: {fewest} ({need} are enough).
 
 ### M-DUAL-PASS-PACE-CLOSE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-21
 
-*New 2026-11-21 (after 4.3.54), revised in the fix round (review m4) and for 4.3.129 (2 readings are enough on up to three patches, Basti 2026-12-25; the wording awaits approval): as M-DUAL-PASS-PACE, amber, when one reading fewer on the emptiest patches would have had the pass refused: a patch with fewer than {need} readings, or more than three patches with {need}.*
+*New 2026-11-21 (after 4.3.54), revised in the fix round (review m4) and for 4.3.129 (2 readings are enough on up to three patches, Basti 2026-12-25; the wording awaits approval): as M-DUAL-PASS-PACE, amber, when one reading fewer on the emptiest patches would have had the pass refused: a patch with fewer than {need} readings, or more than three patches with {need}. “Clean readings” since 4.3.133, the same words as in M-DUAL-PASS-PACE.*
 
 > **Strip {strip}: both passes read, with little room to spare**
 >
-> Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of reading. This strip is good. Its emptiest patch got {fewest} readings in pass 2. ChromIQ asks for at least {need} on every patch, and accepts 2 on up to three patches of a strip. A little slower and more even over the next strips gives you more room.
+> Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of reading. This strip is good. Its emptiest patch got {fewest} clean readings in pass 2. ChromIQ asks for at least {need} on every patch, and accepts 2 on up to three patches of a strip. A little slower and more even over the next strips gives you more room.
 
 ### M-DUAL-PASS-TOO-FAST · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-21
 
