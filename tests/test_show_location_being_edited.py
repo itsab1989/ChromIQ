@@ -93,9 +93,10 @@ def test_hiding_the_line_changes_nothing_else(bar):
     assert b._ctl.location_being_edited() == before
 
 
-def test_the_line_stays_hidden_with_no_project_even_when_enabled(qapp, tmp_path):
-    """The preference must not override the older rule: an empty app shows no
-    half-formed path."""
+def test_with_no_project_the_line_says_so_and_shows_no_path(qapp, tmp_path):
+    """The older rule stands: an empty app shows no half-formed path. Since
+    4.3.135 the line is there all the same and says that no project is
+    open, so the bar keeps its height when one is."""
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
     s.set("custom_output_path", str(tmp_path))
@@ -103,7 +104,9 @@ def test_the_line_stays_hidden_with_no_project_even_when_enabled(qapp, tmp_path)
     b = MeasurementTargetBar(MeasurementTargetController(FileManager(s)),
                              show_verification=True)
     b.refresh()
-    assert b._location.isHidden()
+    assert not b._location.isHidden()
+    assert b._location.text().startswith("No project open.")
+    assert "›" not in b._location.text()
 
 
 def test_a_missing_setting_shows_the_line(bar):

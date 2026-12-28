@@ -132,8 +132,8 @@ def test_the_selection_is_forgotten(qapp, tmp_path):
 
 
 def test_the_bar_goes_back_to_its_no_project_state(qapp, tmp_path):
-    """What the user sees: greyed selectors, the "load or name a project" hint,
-    and no location line naming a folder that is gone."""
+    """What the user sees: greyed selectors, and a line that says no project
+    is open (4.3.135) instead of naming a folder that is gone."""
     import shutil
     fm, root = _fm(tmp_path)
     Project.create(root / "Demo", "Demo")
@@ -151,9 +151,9 @@ def test_the_bar_goes_back_to_its_no_project_state(qapp, tmp_path):
 
     assert not bar._run_combo.isEnabled()
     assert not bar._type_combo.isEnabled()
-    assert bar._hint.isVisibleTo(bar), "the empty-app hint is missing"
-    assert bar._location.text() == ""
-    assert not bar._location.isVisibleTo(bar)
+    assert bar._location.isVisibleTo(bar)
+    assert bar._location.text().startswith("No project open."), "the empty-app hint is missing"
+    assert bar._location._sections == []
 
 
 # ---- the window: every tab lets go, in a safe order ----------------------
@@ -310,7 +310,7 @@ def test_his_exact_sequence_leaves_the_app_empty(qapp, win, monkeypatch):
     assert not (root / "Demo-Verify-History").exists(), \
         "walking the tabs created the deleted project again"
     assert fm._target_name == "", "the app still names the deleted project"
-    assert win._target_bar._location.text() == "", \
+    assert win._target_bar._location.text().startswith("No project open."), \
         "the location line still points into the deleted project"
     assert win._tab_chart._manual_target_name_edit.text() == "", \
         "the name field still holds the deleted project's name"

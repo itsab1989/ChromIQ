@@ -299,14 +299,14 @@ def test_with_no_project_the_location_line_follows_typing(qapp, tmp_path,
         assert ctl.project_or_none() is None
         field = w._tab_chart._manual_target_name_edit
         field.clear()
-        assert bar._location.text() == ""
+        assert bar._location.text().startswith("No project open.")
         _type(field, "My Printer")
         assert bar._location.text().endswith("My-Printer › runs › run1"), (
             bar._location.text())
         _type(field, "2")
         assert bar._location.text().endswith("My-Printer2 › runs › run1")
         field.clear()
-        assert bar._location.text() == ""
+        assert bar._location.text().startswith("No project open.")
         assert not (work / "My-Printer2").exists(), "nothing is made early"
     finally:
         w.close()

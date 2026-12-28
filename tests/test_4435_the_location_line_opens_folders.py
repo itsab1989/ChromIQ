@@ -173,7 +173,7 @@ def test_a_folder_gone_since_the_line_was_drawn_is_not_made_again(qapp, tmp_path
 
 def test_only_a_typed_name_leads_to_the_main_folder_alone(qapp, tmp_path, opened):
     _h, bar, ctl, _s = _app(tmp_path, create=False)
-    assert bar._location.isHidden() and bar._location.text() == ""
+    assert bar._location.is_sentence() and bar._location._sections == []
     ctl.set_pending_project_name("New Printer")
     assert bar._location.text() == "ChromIQ › New-Printer › runs › run1"
     _click_all(bar._location)

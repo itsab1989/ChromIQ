@@ -411,6 +411,9 @@ class MeasurementTargetController(QObject):
         from pathlib import Path
         nothing = ([], -1, None, None)
         try:
+            root = Path(self._fm.root_dir())
+            main = Section(root.name, root, expected=True)
+            nothing = ([], -1, main, None)
             proj = self.project_or_none()
             if proj is None:
                 # No project folder yet. Use the name shown in "Printer profile
@@ -427,11 +430,9 @@ class MeasurementTargetController(QObject):
                     FileManager.strip_workfile_ext(self._pending_name))
                 if not clean:
                     return nothing
-                proj_root = Path(self._fm.root_dir()) / clean
+                proj_root = root / clean
             else:
                 proj_root = Path(proj.root)
-            root = Path(self._fm.root_dir())
-            main = Section(root.name, root, expected=True)
             sections, outside = [main], None
             opened = proj is not None
             try:
@@ -1342,7 +1343,9 @@ class MeasurementTargetBar(QWidget):
         # underneath it (#130, Knut 2026-07-25).
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(2)
+        # With LocationLine.BELOW the two points between the row and the line:
+        # the line stands a little nearer to the boxes than to the tabs.
+        column.setSpacing(2 - LocationLine.BELOW)
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
@@ -1637,42 +1640,24 @@ class MeasurementTargetBar(QWidget):
             self)
         row.addWidget(self._delete_tip)
 
-        # Hole 7 (State B): shown next to the greyed selectors when no profile
-        # project is loaded — a first chart is made from Create Chart's name
-        # field, not from here, so there's nothing to select yet.
-        self._hint = self._mk_label(tr(
-            "Load a profile project, or specify a profile project name and "
-            "create your first chart, then you may choose a profile run.").format(trash=trash_name()))
+        # Said here, beside the marks, while no project is open and the line
+        # under the boxes is switched off (4.3.135; `_no_project_sentences`).
+        # Never in a line of its own, never more than two small lines, and
+        # neither its width nor its height is ever asked for by the layout:
+        # opening, closing or naming a project cannot change the bar's height.
+        self._hint = self._mk_label("")
         self._hint.setObjectName("target_bar_hint")
-        self._hint.setVisible(False)
-        # It stays where it belongs — to the right of the ⓘ, beside the boxes it
-        # is about — and WRAPS there rather than running past the version text
-        # (Knut, #130 2026-07-27: my first fix moved it below the row, which is
-        # the place reserved for "Location being edited:"). It takes the row's
-        # leftover width and gives the rest back, so a long sentence turns into
-        # a second line instead of a longer bar.
+        self._hint.setStyleSheet("QLabel#target_bar_hint { font-size: 11px; }")
         self._hint.setWordWrap(True)
-        # heightForWidth is what makes a wrapped label ask for the height its
-        # GIVEN width needs. Without it the layout sizes it from a sizeHint that
-        # assumes some other width, and the bar grows to a ridiculous height.
-        _hp = QSizePolicy(QSizePolicy.Policy.Preferred,
-                          QSizePolicy.Policy.Minimum)
-        _hp.setHeightForWidth(True)
-        self._hint.setSizePolicy(_hp)
-        # No minimum of its own: a wrapped sentence can always take another
-        # line, and a minimum here is added to the BAR's minimum — which at
-        # narrow window widths pushed the whole bar out over the version text
-        # instead of wrapping (measured at 1000 px).
-        self._hint.setMinimumWidth(0)
+        self._hint.setSizePolicy(QSizePolicy.Policy.Ignored,
+                                 QSizePolicy.Policy.Fixed)
+        self._hint.setFixedHeight(self._ROW_BAND)
         self._hint.setAlignment(Qt.AlignmentFlag.AlignLeft
                                 | Qt.AlignmentFlag.AlignVCenter)
-        # It takes essentially all the slack in the row, so its box runs from the
-        # ⓘ to the version text rather than sharing the space with the trailing
-        # stretch — which is what wrapped it into a narrow column of four lines
-        # (Knut, #131 2026-07-27). The stretch still packs the boxes to the left
-        # whenever the sentence is hidden, which is the usual case.
-        self._hint_beside = True
-        self._hint_wanted = False
+        self._hint.setVisible(False)
+        #: Which step of `_place_sentence` is shown; None: no sentence here.
+        self._step: "int | None" = None
+        self._step_of: "tuple[str, ...]" = ()
         row.addWidget(self._hint, _HINT_STRETCH)
         # Everything in the row stays left-aligned and in sequence, so switching
         # Run type to Verification simply adds its boxes on the right (Knut,
@@ -1969,12 +1954,12 @@ class MeasurementTargetBar(QWidget):
         """Whether the bar should be given the whole rail rather than just its
         own preferred width.
 
-        True while the hint sentence is shown: its box has to reach the version
-        text so the sentence wraps against that edge and follows the window as it
-        is resized (Knut, #131 2026-07-27). At every other time the bar is
-        exactly as wide as its boxes need, which is what keeps them packed left.
+        True while no project is open and no name is typed: the sentence
+        that says so then has the room up to the version text, in the row or
+        in the line under it. At every other time the bar is exactly as wide
+        as its boxes need, which is what keeps them packed left.
         """
-        return bool(self._hint.isVisible())
+        return self._location.is_sentence() or self._sentence_in_the_row()
 
     def set_available_width(self, px: int) -> None:
         """Tell the bar how much room it has, so it can give way gracefully.
@@ -1998,32 +1983,26 @@ class MeasurementTargetBar(QWidget):
         a box, and the labels used to be asked only when the width changed. At
         1000 px they stayed, and all three boxes were squeezed to three
         characters each beside them (4.3.123)."""
-        # ORDER MATTERS. The boxes are sized for the layout they will be in,
-        # not the one they were in: placing after fitting meant the squeeze was
-        # computed against the PREVIOUS placement, which is half of the
-        # beside/below flip-flop (a 6-rung oscillation, measured 1200-1140 px).
-        self._place_labels()     # rung 1 — a label is the cheapest thing to lose
-        self._place_hint()       # rung 2 — decide where the sentence lives …
-        self._fit_widths(verify_labels)   # … then size the boxes
-        self._place_hint()       # … and confirm, now the widths are known
+        if self._sentence_in_the_row():
+            self._place_sentence(verify_labels)
+        else:
+            if self._step is not None:
+                # A project is open now: the labels follow their own rule
+                # again, from the start.
+                self._step = None
+                self._show_labels(True)
+            self._hint.setVisible(False)
+            self._place_labels()     # a label is the cheapest thing to lose
+        self._fit_widths(verify_labels)   # … then size the boxes for that
         self.layout().activate()
 
-    #: The narrowest the hint sentence may be beside the boxes. Below this it
-    #: wraps into a column one or two words wide and the bar grows absurdly tall
-    #: (measured: 47 px → 21 lines), so it moves under the row instead. Chosen so
-    #: that Knut's rule still holds at 1200 px, a common window width.
-    _HINT_FLOOR = 200
+    #: How tall the row of marks is, and so all the sentence may take: two
+    #: small lines.
+    _ROW_BAND = 34
 
-    #: The tallest the hint sentence may be while it sits BESIDE the marks —
-    #: one row band, i.e. at most two lines. Beyond this it is a narrow column
-    #: whose first and last lines are clipped (Basti: "a narrow column of 3
-    #: lines with the top and bottom lines cut off"), so it takes a full-width
-    #: line under the row instead, where it is read in one go.
-    _HINT_BAND = 34
-
-    #: Hysteresis on every ladder rung: a rung is given up at its own
-    #: threshold and taken back only this much wider, so dragging the window
-    #: edge across the boundary cannot make the bar chatter between layouts.
+    #: Hysteresis on every step: a step is given up at its own threshold and
+    #: taken back only this much wider, so dragging the window edge across the
+    #: boundary cannot make the bar chatter between layouts.
     _RUNG_HYSTERESIS = 24
 
     def _label_pairs(self):
@@ -2068,14 +2047,6 @@ class MeasurementTargetBar(QWidget):
             count += 1
         return total + row.spacing() * max(0, count - 1)
 
-    def _free_for_hint(self) -> int:
-        """The room the sentence would really be given beside the boxes."""
-        avail = getattr(self, "_avail", 0)
-        if not avail:
-            return 0
-        return (avail - self._fixed_row_width(getattr(self, "_labels_on", True))
-                - self.layout().itemAt(0).layout().spacing())
-
     def _place_labels(self) -> None:
         """Drop "Profile run:" / "Run type:" / "Verification:" when the row
         cannot hold them, and bring them back when it can.
@@ -2097,56 +2068,96 @@ class MeasurementTargetBar(QWidget):
         on = (avail >= need - self._RUNG_HYSTERESIS) if was else (avail >= need)
         if on == was:
             return
+        self._show_labels(on)
+
+    def _show_labels(self, on: bool) -> None:
         self._labels_on = on
         for lbl in self._wanted_labels():
             lbl.setVisible(on)
 
-    def _place_hint(self) -> None:
-        """Keep the hint sentence beside the boxes for as long as it fits there.
+    # ---- while no project is open -----------------------------------------
+    def _no_project_sentences(self) -> "list[str]":
+        """What to say while no project is open, the fullest first; empty with
+        a project. THE ONE SOURCE of these words (4.3.135).
 
-        Knut's rule (#131, 2026-07-27) is that the sentence lives to the right of
-        the two ⓘ and wraps against the version text. That holds at every window
-        width where it CAN hold. Below about 1100 px the row's own boxes already
-        fill the rail, and honouring the rule there would give the sentence forty
-        pixels — a column one word wide, twenty-one lines tall. At that point it
-        moves to its own line under the row, where the whole window width is
-        available, and returns the moment there is room again.
+        Seen on all five tabs, so it says where a name is entered. With
+        "Calibration" offered in Preferences it adds that a calibration needs
+        no run, because "Run type" can be used right away then; not on Check &
+        Refine, where the whole selection is greyed.
         """
-        if self._hint is None:
-            return
-        avail = getattr(self, "_avail", 0)
-        if not avail:
-            return
-        row = self.layout().itemAt(0).layout()
-        # The honest criterion, replacing a flat 200 px: the sentence may stay
-        # beside the marks only while it costs the row nothing — i.e. while it
-        # still wraps within the row's own band. Measured against the room it
-        # would REALLY get (`_free_for_hint`), not against a row minimum that
-        # changes as soon as this decision moves the label. That self-reference
-        # is what latched the old predicate into a flip-flop.
-        free = self._free_for_hint()
-        was = getattr(self, "_hint_beside", True)
-        band = self._HINT_BAND
-        beside = free > 0 and self._hint.heightForWidth(free) <= band
-        # …plus hysteresis, so the boundary is not a chattering edge.
-        if beside != was:
-            probe = free + (self._RUNG_HYSTERESIS if was
-                            else -self._RUNG_HYSTERESIS)
-            beside = (probe > 0
-                      and self._hint.heightForWidth(max(1, probe)) <= band)
-        if beside == was:
-            return
-        self._hint_beside = beside
-        col = self.layout()
-        row.removeWidget(self._hint)
-        col.removeWidget(self._hint)
-        if beside:
-            row.insertWidget(row.count() - 1, self._hint, _HINT_STRETCH)
+        if self._ctl.project_or_none() is not None:
+            return []
+        short = tr("No project open")
+        if self._ctl.target.is_calibration():
+            return [tr("No project open. Open one, or enter a name in Create "
+                       "Chart and create your calibration chart."), short]
+        plain = tr("No project open. Open one, or enter a name in Create "
+                   "Chart and create your first chart.")
+        if self._ctl.calibration_allowed and not getattr(self, "_locked", False):
+            return [tr("No project open. Open one, or enter a name in Create "
+                       "Chart and create your first chart. A calibration "
+                       "needs no run."), plain, short]
+        return [plain, short]
+
+    def _sentence_in_the_row(self) -> bool:
+        """The line under the boxes says it when there is one; else the row."""
+        return (self._ctl.project_or_none() is None
+                and not self._settings_show_location())
+
+    def _place_sentence(self, verify_labels) -> None:
+        """Show as much of the sentence beside the marks as the row can hold.
+
+        In this order: the whole sentence; without the labels of the boxes;
+        a shorter form; nothing, and then only the hints of the greyed boxes
+        say it (they always do, see `_sync_from_controller`).
+
+        Decided from the room and from size hints alone, never from the
+        layout the decision changes, so it cannot flip back and forth.
+        """
+        said = self._no_project_sentences()
+        steps = [(said[0], True)] + [(text, False) for text in said]
+        if self._step is None or tuple(said) != self._step_of:
+            self._step, self._step_of = len(steps), tuple(said)
+            margin = 0                      # a new sentence has no past
         else:
-            col.insertWidget(1, self._hint)      # under the row, above location
-        self._hint.setParent(self)
-        self._hint.setVisible(self._hint_wanted)
-        col.activate()
+            margin = self._RUNG_HYSTERESIS
+        avail = getattr(self, "_avail", 0)
+        # At their comfortable widths: the boxes are not cut for a sentence.
+        self._fit_boxes(verify_labels)
+        step = len(steps)
+        for i, (text, labels) in enumerate(steps):
+            free = (avail - self._fixed_row_width(labels)
+                    - self.layout().itemAt(0).layout().spacing()
+                    - (margin if i < self._step else 0))
+            if not avail or self._sentence_fits(text, free,
+                                                text == said[-1]):
+                step = i
+                break
+        given_up = step == len(steps) and self._step < step
+        self._step = step
+        if step < len(steps):
+            text, labels = steps[step]
+            self._hint.setText(text)
+            self._show_labels(labels)
+        else:
+            if given_up:
+                self._show_labels(True)     # they made room for nothing
+            self._place_labels()
+        self._hint.setVisible(step < len(steps))
+
+    def _sentence_fits(self, text: str, free: int, one_line: bool) -> bool:
+        """Does *text* stand in *free* px, in at most two lines (or one)?"""
+        if free <= 0:
+            return False
+        self._hint.ensurePolished()
+        fm = self._hint.fontMetrics()
+        if one_line:
+            return fm.horizontalAdvance(text) < free
+        need = fm.boundingRect(
+            QRect(0, 0, free, 10_000),
+            int(Qt.AlignmentFlag.AlignLeft) | int(Qt.TextFlag.TextWordWrap),
+            text)
+        return need.width() <= free and need.height() <= self._ROW_BAND
 
     def _squeeze_to_fit(self) -> None:
         """Take width off the widest box until the row fits the space given."""
@@ -2155,15 +2166,6 @@ class MeasurementTargetBar(QWidget):
             return
         row = self.layout().itemAt(0).layout()
         natural = row.minimumSize().width()
-        # The sentence is part of the row when it is shown, and it must keep a
-        # readable width — so the boxes are squeezed for it, not the other way
-        # round (Knut, #131 2026-07-27).
-        # …but only while the sentence IS in the row. Charging the row 200 px
-        # for a label that has moved below it crushed both boxes to their hard
-        # floor at every narrow width — "New r" and "Profill" — while the row
-        # itself had room to spare.
-        if self._hint.isVisible() and getattr(self, "_hint_beside", True):
-            natural += self._HINT_FLOOR
         excess = natural - avail
         if excess <= 0:
             return
@@ -2230,7 +2232,14 @@ class MeasurementTargetBar(QWidget):
         return widest + (self._combo_chrome(box) or self._COMBO_CHROME) + 4
 
     def _fit_widths(self, verify_labels=()) -> None:
-        """Give every box and the Restore button a width that stays put."""
+        """Give every box a width that stays put, and squeeze the boxes when
+        the rail cannot hold the row at those widths."""
+        self._fit_boxes(verify_labels)
+        self.layout().activate()
+        self._squeeze_to_fit()
+
+    def _fit_boxes(self, verify_labels=()) -> None:
+        """Give every box the width its longest entry needs."""
         self._last_labels = tuple(verify_labels)
         self._fit_box(self._run_combo,
                       [self._run_combo.itemText(i)
@@ -2255,11 +2264,7 @@ class MeasurementTargetBar(QWidget):
         # for (#130, Knut 2026-07-29). Nothing here may widen them — a label
         # that isn't painted must not reserve room.
 
-        # …and if that comfortable row does not fit the rail, give way.
-        self.layout().activate()
-        self._squeeze_to_fit()
 
-    # ---- compact helpers --------------------------------------------------
     def _mk_label(self, text: str) -> QLabel:
         lbl = QLabel(text, self)
         lbl.setObjectName("target_bar_label")
@@ -2868,28 +2873,10 @@ class MeasurementTargetBar(QWidget):
         """
         # Only the controls that draw the row's visual band are asked. A label
         # in a QHBoxLayout is given the whole row height, so including labels
-        # would measure the slack this method exists to remove — and the hint
-        # sentence, which is a wrapped label, reports a height for a width it
-        # has not got.
+        # would measure the slack this method exists to remove.
         band = (self._run_combo, self._type_combo, self._verify_combo,
                 self._restore_btn, self._duplicate_btn, self._delete_btn)
         tallest = 0
-        # The hint is a wrapped label in the same row, and its sizeHint is
-        # computed for some other width — 48 px (three lines) where the text
-        # actually needs 16 at the width it is given. Left to inflate the row,
-        # it puts the controls back in the middle of slack, which is the
-        # complaint this method exists to answer (Basti, beta.142, twice). So
-        # the row is made as tall as the hint REALLY needs and no taller.
-        hint_below = (getattr(self, "_hint_wanted", False)
-                      and self._hint.isVisible()
-                      and not getattr(self, "_hint_beside", True))
-        if getattr(self, "_hint_wanted", False) and not hint_below:
-            # Measured at the width the sentence is ABOUT to get, not at the
-            # width the previous layout left on it — a stale narrow width
-            # reports three lines where two are needed and inflates the row.
-            free = self._free_for_hint()
-            if free > 0:
-                tallest = max(tallest, self._hint.heightForWidth(free))
         for control in band:
             if control is None or not control.isVisibleTo(self):
                 continue
@@ -2899,15 +2886,6 @@ class MeasurementTargetBar(QWidget):
             tallest = max(tallest, control.height() or control.sizeHint().height())
         if not tallest:
             return 0
-        if hint_below:
-            # BELOW the row its height ADDS to the row's; it does not compete
-            # with it. Taking the max instead left the row 16 px tall with
-            # 34 px children, so the sentence was laid out INSIDE the band and
-            # painted straight through the Restore, Duplicate and Delete
-            # icons — at 30 of 53 window widths, measured.
-            width = getattr(self, "_avail", 0) or self.width() or self._hint.width()
-            return (tallest + self.ROW_BREATHING + self.layout().spacing()
-                    + self._hint.heightForWidth(max(1, width)))
         return tallest + self.ROW_BREATHING
 
     def showEvent(self, event) -> None:        # noqa: N802
@@ -2936,44 +2914,17 @@ class MeasurementTargetBar(QWidget):
         if not getattr(self, "_fitted_on_show", False):
             self._fitted_on_show = True
             self.ensurePolished()
-            self._fit_widths(getattr(self, "_last_labels", ()))
+            self._refit()
             self._pin_row_when_alone()
         else:
-            self._fit_widths(getattr(self, "_last_labels", ()))
+            self._refit()
 
-    def resizeEvent(self, event) -> None:      # noqa: N802
-        """Re-pin when the width changes — the hint wraps differently, so the
-        height it needs changes with it. The location line shortens itself.
-
-        This was two methods of the same name (dup1, beta 9): the second, the
-        location line's, replaced the first, so the re-pin never ran from
-        August 5 on. ``_pin_row_when_alone`` counts on it: it skips a pass
-        while the hint has no width yet and leaves the pin to "the next one,
-        a resize"."""
-        super().resizeEvent(event)
-        if event.oldSize().width() != event.size().width():
-            self._pin_row_when_alone()
-
-    def _apply_hint_text(self) -> None:
-        """Say what can be done from here, which depends on the preference.
-
-        With calibration switched on, "Run type" is live even before a project
-        exists (Knut's option 2), so the hint has to say so — a sentence that
-        tells you to go and make a chart first, beside a dropdown you can use
-        right now, is worse than no sentence at all.
-        """
-        if self._ctl.calibration_allowed:
-            # Kept to the length of the sentence beside it, which has never
-            # clipped: the hint wraps against the version text in a row whose
-            # width it does not control, and a longer sentence is how you find
-            # that out (Basti, beta.142).
-            self._hint.setText(tr(
-                "Load a project, or name one in Create Chart and generate a "
-                "chart, then choose a run. Calibration needs no run."))
+    def _refit(self) -> None:
+        labels = getattr(self, "_last_labels", ())
+        if self._sentence_in_the_row():
+            self._share_the_row(labels)     # its letters are measured too
         else:
-            self._hint.setText(tr(
-                "Load a profile project, or specify a profile project name and "
-                "create your first chart, then you may choose a profile run."))
+            self._fit_widths(labels)
 
     def _pin_row_when_alone(self) -> None:
         """Stop the selection row taking the whole bar when it is alone in it.
@@ -2985,15 +2936,7 @@ class MeasurementTargetBar(QWidget):
         masthead with the line off than with it on, and why the space under
         them did not match the space over them.
         """
-        # `_row_content_height` already accounts for the hint when it is shown,
-        # so the pin no longer has to stand down for it — standing down was
-        # what let the hint's inflated sizeHint push the controls apart again.
         needed = self._row_content_height()
-        # The hint's width is only known once it has been laid out. Until then
-        # there is nothing trustworthy to pin to, so this pass is skipped and
-        # the next one — a resize, or the refresh that follows — does it.
-        if getattr(self, "_hint_wanted", False) and self._hint.width() <= 0:
-            return
         if self._location.isVisible() or needed <= 0:
             self.setMaximumHeight(_QWIDGETSIZE_MAX)
         else:
@@ -3036,21 +2979,24 @@ class MeasurementTargetBar(QWidget):
             return True
 
     def _update_location(self) -> None:
-        """Refresh the "Location being edited" line for the current selection
-        (#130, Knut). Hidden entirely until a profile project is open, so an
-        empty app never shows a half-formed path."""
+        """Refresh the line under the boxes: the folder of the current
+        selection (#130, Knut) or, with no project and no name typed, the
+        sentence that says so (4.3.135). It is there or not there by the
+        preference ALONE, so no project can change the bar's height."""
         sections, project, main, outside = self._ctl.location_sections()
         # Turned off in Preferences → General, the line goes entirely — Knut
         # settled the polarity (#130, 2026-07-31): *"I prefer 'Show the location
         # being edited', enabled shows."* Read here rather than cached, so the
         # bar follows the preference the moment it is changed.
         show = bool(self._settings_show_location())
-        self._location.setVisible(bool(sections) and show)
+        self._location.setVisible(show)
         self._pin_row_when_alone()
         # Emptied while it is hidden, so it can never surface a stale path if
         # something shows it again later, and the disk is not asked in vain.
+        say = self._no_project_sentences() if show and not sections else []
         self._location.set_location(sections if show else [], project, main,
-                                    outside)
+                                    outside, sentence=say)
+        self.updateGeometry()
 
     # ---- rebuild the run + verification lists from the project -----------
     def refresh(self) -> None:
@@ -3064,7 +3010,7 @@ class MeasurementTargetBar(QWidget):
         try:
             t = self._ctl.target
             # Hole 7 (State B): with no profile project loaded, grey the
-            # selectors and show the hint; enable + hide it once a project exists.
+            # selectors and say what to do; a project enables them.
             has_project = self._ctl.project_or_none() is not None
             # Two different reasons to go quiet, and they read differently:
             # the tab-lock says "this selection isn't used here", measuring
@@ -3114,20 +3060,15 @@ class MeasurementTargetBar(QWidget):
                 self._run_combo.setEnabled(False)
                 if not locked:
                     self._run_combo.setToolTip(self._run_combo_cal_tip)
-            self._hint_wanted = not has_project
-            self._apply_hint_text()
-            self._hint.setVisible(self._hint_wanted)
-            # Pin AGAIN, now that the hint's state is actually known. The first
-            # attempt happens inside _update_location(), which runs at the TOP
-            # of this method — 46 lines before `_hint_wanted` is worked out —
-            # so it can only ever act on the previous refresh's answer. That
-            # one-beat lag is visible: Basti, beta.142, *"when loading the app
-            # now something in the bar changes its size. first it seems to look
-            # good and then it gets bigger."* Idempotent, so running it twice
-            # costs nothing and is far cheaper than reordering a method this
-            # much of the bar depends on.
-            self._pin_row_when_alone()
-            self._place_hint()
+            # With no project the greyed boxes say what to do as well: the
+            # only place left for it when the row has no room, and while a
+            # typed name's path stands in the line under the boxes.
+            said = self._no_project_sentences()
+            if said:
+                for w in (self._run_combo, self._type_combo,
+                          self._verify_combo):
+                    if not w.isEnabled():
+                        w.setToolTip(said[0] + "\n\n" + own_tooltip(w))
             # Run dropdown: "Run N (overwrite)" per existing run + "New run".
             self._run_combo.clear()
             is_cal = t.is_calibration()

@@ -231,6 +231,11 @@ class LocationLine(QLabel):
     #: Where the first name starts; the symbol's click area ends there.
     TEXT_X = 18
 
+    #: Free space kept under the letters. The bar's column gives the same back
+    #: above the line, so everything in it stands one point higher at the same
+    #: height of the bar, and no letter is cut (tails, accents, kanji).
+    BELOW = 1
+
     def __init__(self, parent: "QWidget | None" = None) -> None:
         super().__init__(parent)
         self.setObjectName("target_bar_location")
@@ -241,6 +246,7 @@ class LocationLine(QLabel):
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self._sections: "list[Section]" = []
         self._project = -1
+        self._sentence: "list[str]" = []
         self._main: "Section | None" = None
         self._outside: "Path | None" = None
         self._names: "list[_Name]" = []
@@ -250,15 +256,22 @@ class LocationLine(QLabel):
     # ---- what it shows ----------------------------------------------------
     def set_location(self, sections: "list[Section]", project: int = -1,
                      main: "Section | None" = None,
-                     outside: "Path | None" = None) -> None:
+                     outside: "Path | None" = None,
+                     sentence: "list[str] | None" = None) -> None:
         """Show *sections*; *project* is the index of the project's name.
+
+        With no sections, *sentence* stands in the line instead, behind the
+        same symbol: the first of its forms that fits, the fullest first.
 
         *main* is the ChromIQ folder, for the symbol. *outside* is the open
         project's folder when it is not kept inside the ChromIQ folder.
         """
         self._sections = list(sections)
         self._project = project
-        self._main = (main or self._sections[0]) if self._sections else None
+        self._sentence = [] if self._sections else list(sentence or ())
+        first = self._sections[0] if self._sections else None
+        self._main = ((main or first) if self._sections or self._sentence
+                      else None)
         self._outside = outside
         while len(self._names) < len(self._sections):
             self._names.append(_Name(self))
@@ -267,16 +280,21 @@ class LocationLine(QLabel):
                             else None)
             name.setVisible(name.section is not None)
         self._symbol.section = self._main
-        self._symbol.setVisible(bool(self._sections))
+        self._symbol.setVisible(self._main is not None)
         self.setToolTip(self._line_tip())
         spoken = (tr("Location being edited: {path}").format(
-            path=self._sections[-1].path) if self._sections else "")
+            path=self._sections[-1].path) if self._sections
+                  else self._sentence[0] if self._sentence else "")
         self.setAccessibleName(spoken)
         self.setAccessibleDescription(spoken)
         self._arrange()
         for button in (self._symbol, *self._names):
             if button.section is not None:
                 button.check()
+
+    def is_sentence(self) -> bool:
+        """Does the line show a sentence rather than a path?"""
+        return bool(self._sentence)
 
     def _arrange(self) -> None:
         fm = QFontMetricsF(self.font())
@@ -293,6 +311,11 @@ class LocationLine(QLabel):
             self._names[i].place(x, width)
             x += width
         text = SEPARATOR.join(shown)
+        if self._sentence:
+            room = self.width() - self.TEXT_X
+            text = next((form for form in self._sentence
+                         if fm.horizontalAdvance(form) <= room),
+                        self._sentence[-1])
         if text != self.text():
             self.setText(text)
         self.update()
@@ -335,7 +358,7 @@ class LocationLine(QLabel):
 
     def _line_tip(self) -> str:
         if not self._sections:
-            return ""
+            return self._sentence[0] if self._sentence else ""
         return str(self._sections[-1].path) + "\n\n" + tr(
             "This is the folder your current choice of “Profile run” and “Run "
             "type” works in. The charts, measurements and profiles you make "
@@ -371,13 +394,13 @@ class LocationLine(QLabel):
 
     def baseline(self) -> int:
         fm = QFontMetrics(self.font())
-        return (self.height() - fm.height()) // 2 + fm.ascent()
+        return (self.height() - self.BELOW - fm.height()) // 2 + fm.ascent()
 
     def capitals_middle(self) -> float:
         return self.baseline() - QFontMetricsF(self.font()).capHeight() / 2
 
     def sizeHint(self) -> QSize:               # noqa: N802
-        return QSize(0, QFontMetrics(self.font()).height())
+        return QSize(0, QFontMetrics(self.font()).height() + self.BELOW)
 
     def minimumSizeHint(self) -> QSize:        # noqa: N802
         return self.sizeHint()
@@ -400,4 +423,6 @@ class LocationLine(QLabel):
         p.setPen(self.ink())
         for x in self._gaps:
             p.drawText(QPointF(x, self.baseline()), SEPARATOR)
+        if self._sentence:
+            p.drawText(QPointF(self.TEXT_X, self.baseline()), self.text())
         p.end()

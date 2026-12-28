@@ -181,104 +181,47 @@ def test_both_info_icons_follow_the_active_tab(qapp, tmp_path):
     assert bar._restore_tip._color_override == "#123456", "the Restore ⓘ must follow too"
 
 
-# ---- the hint's box reaches the version text (Knut, #131 2026-07-27) ------
+# ---- the sentence shown while no project is open ---------------------------
+# It stood beside the boxes at every width that could hold it and moved under
+# the row at the others (#131, 2026-07-27). Since 4.3.135 it never leaves the
+# row, so the bar keeps its height: test_4435_the_no_project_sentence.py has
+# the new rules. What stays of the older ones is asked here.
 def _hint_bar(tmp_path, avail):
-    """A bar whose hint is shown, sized the way the masthead sizes it: told how
-    much rail there is, and then given exactly that much."""
-    bar, _run = _bar(tmp_path)
-    bar._hint_wanted = True
-    bar._hint.setVisible(True)
+    """A bar with no project and the line under the boxes off, sized the way
+    the masthead sizes it: told how much rail there is, and given that much."""
+    s = AppSettings()
+    s._qs = QSettings(str(tmp_path / "h.ini"), QSettings.Format.IniFormat)
+    s.set("custom_output_path", str(tmp_path / "none"))
+    s.set("show_location_being_edited", False)
+    bar = MeasurementTargetBar(MeasurementTargetController(FileManager(s)))
+    from ui.styles import APP_STYLESHEET
+    bar.setStyleSheet(APP_STYLESHEET)
+    bar.show()
     bar.set_available_width(avail)
-    bar.resize(avail, bar.sizeHint().height())
+    bar.resize(avail, bar.maximumHeight())
     QApplication.processEvents(); bar.layout().activate()
     return bar
 
 
 def test_the_hint_takes_the_room_up_to_the_version_text(qapp, tmp_path):
-    """Knut's correction of my first fix: "This cell width should reach all the
-    way to the left side of the app version number text … The invisible frame
-    with the sentence inside should then follow any change of the window size."
-
-    The masthead hands the bar exactly that room; the sentence must claim what
-    is left of it rather than share it with the row's trailing stretch, which is
-    what wrapped it into a narrow column of four lines.
-    """
+    """Knut, #131: "This cell width should reach all the way to the left side
+    of the app version number text … The invisible frame with the sentence
+    inside should then follow any change of the window size."""
     from _fontcheck import skip_without_fonts
     skip_without_fonts()                 # hint width pivots on real text widths
-    bar = _hint_bar(tmp_path, 1400)
-    row = bar.layout().itemAt(0).layout()
-    boxes_end = max(row.itemAt(i).widget().geometry().right()
-                    for i in range(row.count())
-                    if row.itemAt(i).widget() is not None
-                    and row.itemAt(i).widget() is not bar._hint)
-
-    hint = bar._hint
-    assert hint.x() > bar._restore_tip.x(), "it sits right of the second ⓘ"
-    # Everything the row has left of it, give or take the row spacing.
-    assert hint.width() >= (bar.width() - boxes_end) - row.spacing() - 2, (
-        f"the sentence got {hint.width()}px of the "
-        f"{bar.width() - boxes_end}px left in the row")
-
-
-def test_the_box_follows_the_window_width(qapp, tmp_path):
-    """Wider window, wider box — that is what "follows any change of the window
-    size" means."""
-    # The widths are chosen above the point where the sentence still fits beside
-    # the boxes. That point moved out when the Delete button joined the row
-    # (#130, 2026-07-28) — the row is about 110 px wider, so it needs a wider
-    # window before there is 200 px left for the sentence. Below that it drops
-    # to its own line, which is the designed behaviour and is covered by
-    # test_a_narrow_bar_puts_the_sentence_under_the_row. What THIS test is
-    # about is unchanged: while it does sit beside, its width follows the
-    # window.
-    from _fontcheck import skip_without_fonts
-    skip_without_fonts()                 # box width pivots on real text widths
     widths = []
-    for avail in (1400, 1600, 1800):
+    for avail in (1100, 1400, 1600):
         bar = _hint_bar(tmp_path, avail)
-        if bar._hint_beside:
-            widths.append((avail, bar._hint.width()))
-    assert len(widths) >= 2, "the sentence should sit beside at these widths"
-    assert [w for _a, w in widths] == sorted(w for _a, w in widths), widths
-    assert widths[0][1] != widths[-1][1], "it must not be a fixed width"
+        hint = bar._hint
+        assert hint.isVisible() and hint.x() > bar._delete_tip.x()
+        assert hint.x() - bar._delete_tip.geometry().right() < 10
+        assert bar.width() - hint.geometry().right() < 10
+        assert bar.wants_full_width()
+        widths.append(hint.width())
+    assert widths == sorted(set(widths)), widths
 
 
-def test_it_wraps_instead_of_running_off(qapp, tmp_path):
-    bar = _hint_bar(tmp_path, 1400)
-    hint = bar._hint
-    assert hint.wordWrap()
-    assert hint.x() + hint.width() <= bar.width() + 1
-    needed = hint.fontMetrics().horizontalAdvance(hint.text())
-    if needed > hint.width():
-        assert hint.height() > hint.fontMetrics().height(), "cut off, not wrapped"
-
-
-def test_a_rail_too_narrow_for_it_puts_it_under_the_row_instead(qapp, tmp_path):
-    """At 900 px the boxes already fill the rail. Honouring the rule there would
-    give the sentence forty pixels — one word wide and twenty-one lines tall
-    (measured). It goes under the row at that point, and comes back up as soon
-    as there is room."""
-    from _fontcheck import skip_without_fonts
-    skip_without_fonts()                 # beside/below pivots on real text widths
-    narrow = _hint_bar(tmp_path, 700)
-    assert not narrow._hint_beside
-    assert narrow._hint.y() > narrow.layout().itemAt(0).layout().geometry().bottom() - 1
-    assert narrow.height() < 120, f"the bar grew to {narrow.height()}px"
-
-    wide = _hint_bar(tmp_path, 1600)
-    assert wide._hint_beside, "it must return to the row when there is room"
-
-
-def test_the_bar_never_grows_absurdly_tall(qapp, tmp_path):
-    """The failure this whole mechanism exists to prevent."""
+def test_the_bar_never_grows_for_the_sentence(qapp, tmp_path):
     for avail in (600, 700, 900, 1100, 1400, 1900):
         bar = _hint_bar(tmp_path, avail)
-        assert bar.height() < 140, f"{bar.height()}px at {avail}px of rail"
-
-
-def test_only_the_location_line_is_below_when_it_fits_beside(qapp, tmp_path):
-    from _fontcheck import skip_without_fonts
-    skip_without_fonts()                 # beside/below pivots on real text widths
-    bar = _hint_bar(tmp_path, 1600)
-    assert bar._hint_beside
-    assert bar._hint.y() < bar._location.y()
+        assert bar.height() == bar._delete_btn.height(), avail

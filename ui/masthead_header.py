@@ -76,11 +76,8 @@ _PALETTE_DARK = {
     "ver_bg":         "#070707",
     "ver_fg":         "#6a6a6a",
     "tag_fg":         "#4a4a4a",
-    #: The first-run sentence on the rail. Brighter than `tag_fg` on purpose:
-    #: it is instruction, not decoration, and it is the only thing telling a
-    #: new user what to do. 4.56:1 against this rail (WCAG AA wants 4.5:1).
-    "rail_hint_fg":   "#787878",
-    #: The folder path under the bar: small letters, so 7.2:1.
+    #: The small letters of the bar: the folder path, and the sentence shown
+    #: while no project is open (4.3.135: one quiet style for both). 7.2:1.
     "rail_path_fg":   "#9a9a9a",
     "wordmark":       "#ffffff",   # "Chrom"
     "wordmark_accent": _ACCENT,    # "IQ" — the magenta, unchanged
@@ -93,7 +90,6 @@ _PALETTE_LIGHT = {
     "ver_bg":         "#eeebe5",
     "ver_fg":         "#7a7570",
     "tag_fg":         "#b8b4ae",
-    "rail_hint_fg":   "#404040",      # 8.71:1 against the light rail
     "rail_path_fg":   "#6a6560",      # 4.84:1, quieter than the boxes above it
     "wordmark":       "#1c1b18",
     "wordmark_accent": _ACCENT,    # "IQ" — the magenta, unchanged
@@ -113,7 +109,6 @@ _PALETTE_NEUTRAL = {
     "ver_bg":         neutral_styles.NM_BG_VIEWER,    # the rail, one step down
     "ver_fg":         neutral_styles.NM_TEXT_DIM,     # 10.60:1 on the rail
     "tag_fg":         neutral_styles.NM_TEXT_FAINT,   # tertiary
-    "rail_hint_fg":   neutral_styles.NM_TEXT_MAIN,    # instruction, not decoration
     "rail_path_fg":   neutral_styles.NM_TEXT_FAINT,   # 7.1:1 on the rail
     "wordmark":       _NEUTRAL_WORDMARK,              # "Chrom" - see above
     "wordmark_accent": neutral_styles.NM_TEXT_MAIN,   # "IQ"
@@ -346,7 +341,7 @@ class MastheadHeader(QWidget):
         pal = self._palette
         w.setStyleSheet(
             f"QLabel#target_bar_label {{ color: {pal['ver_fg']}; }}"
-            f"QLabel#target_bar_hint  {{ color: {pal['rail_hint_fg']}; }}"
+            f"QLabel#target_bar_hint  {{ color: {pal['rail_path_fg']}; }}"
             f"QLabel#target_bar_location {{ color: {pal['rail_path_fg']}; }}")
 
     # ------------------------------------------------------------------
@@ -489,9 +484,9 @@ class MastheadHeader(QWidget):
         # WIDTH BEFORE HEIGHT, AND IN THAT ORDER ONLY.
         #
         # `_fit_rail_to_center` sizes the rail from the centre widget's
-        # maximumHeight, and the Profile-run bar only works that number out
-        # inside `set_available_width` (it depends on how the hint sentence
-        # wraps, which depends on the width). Asking for the height first meant
+        # maximumHeight, and a bar may only work that number out inside
+        # `set_available_width` (the Profile-run bar did while its sentence
+        # could take more lines). Asking for the height first meant
         # the rail was always sized for the PREVIOUS width: at every window
         # width where the sentence gains a line, the bar was given a rectangle
         # taller than the rail and the masthead's fixed height cut the last
@@ -525,9 +520,8 @@ class MastheadHeader(QWidget):
         floor = w.minimumSizeHint().width()
         width = min(cw, room) if room > 0 else cw
         # A widget may ask for the whole rail instead of its own preferred
-        # width — the Profile-run bar does while its hint sentence is shown, so
-        # that the sentence wraps against the version text rather than inside a
-        # narrow column of its own (Knut, #131 2026-07-27).
+        # width — the Profile-run bar does while no project is open, so that
+        # the sentence saying so has all the room up to the version text.
         if room > 0 and getattr(w, "wants_full_width", lambda: False)():
             width = room
         width = max(width, floor)

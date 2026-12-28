@@ -8044,7 +8044,7 @@ M_CAL_ARCHIVED_HERE = _m(
 # to disk and the app still standing outside the project it was copied into: no
 # manifest above the copy, an open that was attempted and failed, and no Create
 # Chart tab to perform the open with. All three ended in a `log.warning` and a
-# bar that said "Load a profile project" about a project ChromIQ had just made,
+# bar that said no project was open about a project ChromIQ had just made,
 # which is the exact fault the door was rewritten to remove.
 #
 # The person is told the one thing they cannot work out for themselves: WHERE
