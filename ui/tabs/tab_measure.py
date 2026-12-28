@@ -4510,7 +4510,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         refine_rl = QHBoxLayout(self._refine_row)
         refine_rl.setContentsMargins(20, 0, 0, 0)
         refine_rl.setSpacing(6)
-        self._refine_cb = QCheckBox(
+        self._refine_cb = WrappingCheckBox(
             tr("Use refinement strips file for guided re-measurement"),
             self._refine_row,
         )
@@ -5094,7 +5094,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         m_refine_rl = QHBoxLayout(self._m_refine_row)
         m_refine_rl.setContentsMargins(20, 0, 0, 0)
         m_refine_rl.setSpacing(6)
-        self._m_refine_cb = QCheckBox(
+        self._m_refine_cb = WrappingCheckBox(
             tr("Use refinement strips file for guided re-measurement"),
             self._m_refine_row,
         )
