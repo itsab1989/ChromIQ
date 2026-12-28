@@ -282,3 +282,22 @@ def test_the_question_windows_hold_the_reader():
         assert re.search(r"with _reader_held\(self\)|_release_reader_after_window", src), caller
     src = inspect.getsource(TabMeasure._confirm_end_of_session)
     assert "with _reader_held(self):\n                box.exec()" in src
+
+
+# --- B6: the log names the strip that failed --------------------------------
+
+def test_the_refused_strip_is_logged_by_its_own_name_and_before_the_window(mid):
+    """Strip D failed while the window about C was open; its line said C."""
+    mgr = mid._manager
+    lines, order = [], []
+    mgr._strip_log = SimpleNamespace(clock=1, ready=lambda: None)
+    mgr._strip_decided = lambda strip, *a, **k: (lines.append(strip),
+                                                 order.append("line"))
+    mgr.strip_error.disconnect()              # the tab's window is not wanted
+    mgr.strip_error.connect(lambda *_: order.append("window"))
+    mgr._dual_strip_now = "C"
+    _feed(mgr, {"event": "ruler_strip", "strip": "D"})
+    _feed(mgr, {"event": "error", "kind": "misread",
+                "detail": "Not enough patches"})
+    assert lines == ["D"]
+    assert order == ["line", "window"]

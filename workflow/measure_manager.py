@@ -1097,6 +1097,8 @@ class MeasureManager(QObject):
         self._dual_end_kept: bool = False
         #: The strip at the last strip prompt ("" patch by patch).
         self._dual_strip_now: str = ""
+        #: the strip the ruler's record named since the last scan began
+        self._ruler_strip_now: str = ""
         #: A move held during a first pass: said when the UV wait begins.
         self._dual_held_early: str = ""
         #: K was pressed while it could not go out; sent at the next prompt.
@@ -4026,6 +4028,77 @@ class MeasureManager(QObject):
         self._held_since_scan = True
         self._runner.write_stdin(_json.dumps({"cmd": "hold"}) + "\n")
 
+    def _hold_at_this_menu(self, sent_before: int) -> None:
+        """The end of a strip or patch menu: a window that wants the reader to
+        hold is open (or about to be), so hold here. Only when nothing sent at
+        this menu, and nothing still under way, moves the reader; the strip it
+        moves to is held instead."""
+        if (self._window_hold == "wanted"
+                and self._commands_sent == sent_before
+                and self._cmd_in_flight is None
+                and not self._an_ending_is_under_way()):
+            self._send_window_hold()
+
+    def _note_cmd_in_flight(self, cmd: dict) -> None:
+        """*cmd* is on its way: remember it until its menu has come back."""
+        name = str(cmd.get("cmd") or "")
+        if name in ("calibrate", "cal_cancel", "value"):
+            return                          # not in the engine's one-key slot
+        # Menus that arrive before *cmd* has acted: those on their way, and
+        # the one with which the engine leaves a hold for a command the hold
+        # does not take itself (cq_hold_wait takes the four moves).
+        skip = self._menus_owed
+        if (self._window_hold == "asked" and name not in (
+                "goto", "forward", "back", "next_unread")):
+            skip += 1
+        target = str(cmd.get("strip") or cmd.get("patch") or "").strip()
+        self._cmd_in_flight = {
+            "target": target if name == "goto" else "", "skip": skip}
+
+    def _menu_arrived(self, at: str) -> bool:
+        """The engine offers strip or patch *at*. Keeps the hold's books and
+        returns True when this is the SAME offer again after a hold: nothing
+        was read and nothing moved."""
+        at = str(at or "").strip()
+        again = bool(self._held_since_scan and at and at == self._offered_now)
+        self._offered_now = at
+        self._menus_owed = max(0, self._menus_owed - 1)
+        self._hold_after_for = ""
+        fly = self._cmd_in_flight
+        if fly is not None:
+            if fly["skip"] <= 0 or (fly["target"] and fly["target"] == at):
+                self._cmd_in_flight = None
+            else:
+                fly["skip"] -= 1
+        if (self._window_hold == "asked"
+                and self._commands_sent != self._window_hold_mark):
+            # the engine left the hold with a command
+            self._window_hold = "wanted" if self._window_hold_depth else None
+        return again
+
+    def _scan_or_question(self, read: bool = False) -> None:
+        """The reader is past its menu: a scan began, a strip was read or
+        refused, or the engine asks something. A hold it did not take there is
+        asked for again at the next menu while a window still wants it."""
+        self._cmd_in_flight = None
+        self._held_since_scan = False
+        self._offered_now = ""
+        self._menus_owed = int(read)
+        if self._window_hold == "asked":
+            self._window_hold = "wanted" if self._window_hold_depth else None
+
+    def _strip_that_failed(self, ev: dict) -> str:
+        """The strip a refused read belongs to, for the app log. The ruler's
+        record names the strip it was read as; `_dual_strip_now` is the last
+        menu handled HERE, and that can be one strip behind: a window opened
+        by a read keeps the menu after it waiting (a tester's log named strip
+        C for D's failure, 4.3.131)."""
+        return (str(ev.get("strip") or "").strip()
+                or (getattr(self, "_spot_patch_now", "")
+                    if self._spot_mode else "")
+                or getattr(self, "_ruler_strip_now", "")
+                or getattr(self, "_dual_strip_now", "") or "?")
+
     def release_window_hold(self) -> None:
         """The window closed and the measurement goes on (Re-read Individual
         Strips, Keep measuring, Continue Anyway): the engine offers the strip
@@ -4451,7 +4524,7 @@ class MeasureManager(QObject):
         menu, so it is safe whichever one is listening.
         """
         if getattr(self, "_strip_log", None) is not None:
-            self._strip_decided(getattr(self, "_dual_strip_now", "") or "?",
+            self._strip_decided(self._strip_that_failed({}),
                                     "skipped", by="person",
                                     mode="patch" if self._spot_mode else "strip")
         if self._engine_active and self._spot_mode:
@@ -5875,6 +5948,8 @@ class MeasureManager(QObject):
                 pass
 
         elif kind in ("ruler", "ruler_strip"):
+            if kind == "ruler_strip":
+                self._ruler_strip_now = str(ev.get("strip") or "").strip()
             # The ruler check (Preferences > Beta, 2026-11-14): lines for the
             # log and the diagnostics file; never a window, never a reading.
             self._on_ruler_event(kind, ev, on_line)
@@ -6492,6 +6567,14 @@ class MeasureManager(QObject):
                 # B1: whether this instrument's button can answer the window
                 # (the engine knows the connected model and the strip mode).
                 self.misread_button_retry = bool(ev.get("button_retry"))
+                # WRITTEN BEFORE THE WINDOW, as for a communication failure
+                # below: while it is open the reader can move on, and what is
+                # answered there (Skip Strip) is the next decision.
+                if getattr(self, "_strip_log", None) is not None:
+                    self._strip_decided(
+                        self._strip_that_failed(ev),
+                        "refused", reason="misread", detail=detail or None,
+                        mode="patch" if self._spot_mode else "strip")
                 self.strip_error.emit(detail or "misread")
                 self.misread_button_retry = False
             elif ekind == "patch_not_found":
@@ -6553,9 +6636,7 @@ class MeasureManager(QObject):
                 # NEXT decision, so it must come after this one.
                 if getattr(self, "_strip_log", None) is not None:
                     self._strip_decided(
-                        getattr(self, "_dual_strip_now", "")
-                        or (getattr(self, "_spot_patch_now", "")
-                            if self._spot_mode else "") or "?",
+                        self._strip_that_failed(ev),
                         "refused", reason="coms",
                         timeout=bool(self.last_coms_timeout),
                         usb_step=ev.get("usb_step") or None,
