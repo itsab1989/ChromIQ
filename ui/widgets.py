@@ -6403,6 +6403,23 @@ def make_browse_button(
 def replace_log_line(
     log: QPlainTextEdit,
     prev_text: str | None,
+def styled_for_mode(widget, make) -> None:
+    """Give *widget* the sheet ``make(None)`` and keep *make*, so that
+    :func:`restyle_for_mode` can write it again for another appearance while
+    the window is open. *make* takes the mode, or None for the one on screen;
+    it must not hold on to the window."""
+    widget._cq_make_qss = make
+    widget.setStyleSheet(make(None))
+
+
+def restyle_for_mode(root, mode: str) -> None:
+    """Write every :func:`styled_for_mode` sheet of *root* and below again."""
+    for wgt in (root, *root.findChildren(QWidget)):
+        make = getattr(wgt, "_cq_make_qss", None)
+        if make is not None:
+            wgt.setStyleSheet(make(mode))
+
+
     new_text: str | None,
 ) -> str | None:
     """Replace a single tracked status line in a QPlainTextEdit log, in place.

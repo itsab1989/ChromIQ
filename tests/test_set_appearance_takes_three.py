@@ -339,6 +339,31 @@ def _tooltip_button():
     return TooltipButton("t", "b"), "set_appearance"
 
 
+# --- the tool windows, open while the appearance changes (4.3.135) ----
+# They write their own sheets again for the mode they are told, and keep none.
+
+def _with_settings(make):
+    from core.argyll_runner import ArgyllRunner
+    from core.settings import AppSettings
+    s = AppSettings()
+    return make(ArgyllRunner(s), s), "set_appearance"
+
+
+def _tool_dialog():
+    from ui.dialogs.tools_dialogs import AverageMeasurementsDialog
+    return _with_settings(AverageMeasurementsDialog)
+
+
+def _patch_set_editor():
+    from ui.dialogs.ti2_relayout_dialog import Ti2RelayoutDialog
+    return _with_settings(Ti2RelayoutDialog)
+
+
+def _new_patch_set():
+    from ui.dialogs.ti2_relayout_dialog import _NewChartDialog
+    return _with_settings(lambda _r, s: _NewChartDialog(ROOT, s))
+
+
 #: (name, builder, attribute the mode lands in or None for a no-op component)
 COMPONENTS = [
     ("ToolsPopup",           _tools_popup,           "_mode"),
@@ -379,6 +404,9 @@ COMPONENTS = [
     # Stores the mode: its ring colour is resolved at draw time, so it has to
     # remember which appearance it was last told about.
     ("TooltipButton",        _tooltip_button,        "_mode"),
+    ("_ToolDialogBase",      _tool_dialog,           None),
+    ("Ti2RelayoutDialog",    _patch_set_editor,      None),
+    ("_NewChartDialog",      _new_patch_set,         None),
 ]
 
 _IDS = [c[0] for c in COMPONENTS]
