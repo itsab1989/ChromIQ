@@ -6726,10 +6726,6 @@ _ALL_READ_GO_TO_TAB_TIP = (
     "Saves the measurement and opens the {tab} tab. The profile is not "
     "built yet: press “Build Profile” there when your settings are how "
     "you want them.")
-_ALL_READ_GO_TO_BUILD_TIP = (
-    "Saves the measurement and opens the Build Profile tab. The "
-    "profile is not built yet: press “Build Profile” there when "
-    "your settings are how you want them.")
 M_INSTRUMENT_IN_VM = _m(
     "M-INSTRUMENT-IN-VM",
     "Instrument Not Accessible",

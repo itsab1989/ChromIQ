@@ -20421,8 +20421,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         build_btn = QPushButton(accept_label, dlg)
         build_btn.setObjectName("primary")
         from workflow import measurement_messages as _MMb
-        build_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_TAB_TIP).format(
-            tab=self._profile_tab_name()))
+        if not is_cal:
+            build_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_TAB_TIP).format(
+                tab=self._profile_tab_name()))
         build_btn.setDefault(True)
         build_btn.setAutoDefault(True)
         build_btn.clicked.connect(dlg.accept)
@@ -20514,8 +20515,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         else:
             body = tr(
                 "<b>All strips have been read successfully.</b><br><br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Build Profile</b>: finalise the measurement and "
-                "go to the Build Profile tab.<br>"
+                "&nbsp;&nbsp;•&nbsp; <b>{go_to_tab}</b>: {what_it_does}<br>"
                 "&nbsp;&nbsp;•&nbsp; <b>{measure_again}</b>: read the whole chart "
                 "once more; the reads are averaged together to reduce instrument noise. "
                 "The average becomes this run's measurement, and every single read is "
@@ -20527,7 +20527,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "instrument is set up again. This can take a few seconds and may ask you "
                 "to recalibrate before the next read starts, so a brief pause here is "
                 "normal.</span>"
-            ).format(measure_again=tr("Measure again to average"))
+            ).format(
+                measure_again=tr("Measure again to average"),
+                # the button as it reads: tab 4 has another name while the
+                # calibration options are on (4.3.135)
+                go_to_tab=html.escape(tr("Go to {tab} Tab →").format(
+                    tab=self._profile_tab_name()).replace("→", "").strip()),
+                what_it_does=html.escape(tr(_MMb._ALL_READ_GO_TO_TAB_TIP).format(
+                    tab=self._profile_tab_name())))
         msg = QLabel(body, dlg)
         msg.setWordWrap(True)
         layout.addWidget(msg)
@@ -20607,7 +20614,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             build_btn = QPushButton(tr("Go to {tab} Tab →").format(
                 tab=self._profile_tab_name_btn()), dlg)
             build_btn.setObjectName("primary")
-            build_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_BUILD_TIP))
+            build_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_TAB_TIP).format(
+                tab=self._profile_tab_name()))
             build_btn.clicked.connect(lambda: _pick("build"))
             build_btn.setDefault(True)
             for b in (reread_btn, again_btn, close_btn, build_btn):
@@ -24156,7 +24164,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 tab=self._profile_tab_name_btn()), dlg)
             cont_btn.setObjectName("primary")
             from workflow import measurement_messages as _MMb
-            cont_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_BUILD_TIP))
+            cont_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_TAB_TIP).format(
+                tab=self._profile_tab_name()))
             cont_btn.clicked.connect(lambda: _pick("continue"))
             cont_btn.setDefault(True)
             for b in (again_btn, close_btn, cont_btn):
