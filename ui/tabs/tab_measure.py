@@ -4226,7 +4226,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # applied at polish — so it is measured from the widget's own metrics
         # once that has happened. See _fit_log_height.
         self._log_visible_lines = 9
-        self._log.setPlaceholderText(tr("chartread output will appear here…"))
+        self._log.setPlaceholderText(tr("Messages about the measurement appear "
+                                        "here…"))
         lo_layout.addWidget(self._log)
         lc_layout.addWidget(log_outer)
         # The 2 px taken out of the wrapper above. Outside it, so it survives
@@ -5569,7 +5570,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 # only i1pro3.c (n, 5, u; p with I1PRO3_CAP_POL) and ss.c
                 # (n, 6, u, p) handle it, i1pro.c and munki.c fall to
                 # inst_get_set_opt_def = inst_unsupported.
-                tr("Sets the filter or measurement mode chartread measures "
+                tr("Sets the filter or measurement mode ChromIQ measures "
                    "with.\n\n"
                    "Some instruments take a physical filter that you fit "
                    "yourself (for example the Spectrolino); others, such as "
@@ -5588,11 +5589,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                    "the D65 daylight filter, M2 and M3, and instruments "
                    "without such modes or filters, such as the i1Pro 2 and "
                    "the ColorMunki, accept none of them: the measurement then "
-                   "does not start, and chartread says “Setting requested "
+                   "does not start, and the output field says “Setting "
+                   "requested "
                    "filter not supported by instrument”.\n\n"
                    "While this row is switched off, which it is unless you "
-                   "switch it on, ChromIQ does not pass -F at all, and "
-                   "chartread measures in the instrument's normal mode: on the "
+                   "switch it on, ChromIQ does not pass -F at all and "
+                   "measures in the instrument's normal mode: on the "
                    "i1Pro family that is M0, the instrument's own lamp without "
                    "a filter. When you switch the row on, “M1: D50 daylight "
                    "(with UV)” is selected to start with.\n\n"
@@ -13652,13 +13654,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # 4.3.116 (issue 226): in the person's language, like the rest of
         # the log
         self._log.appendPlainText(tr(
-            "[WARNING] No response from chartread after sending a key. "
-            "The keystroke may not have reached the instrument. "
-            "Try pressing the key again, or click Stop and restart the measurement."
+            "[WARNING] There was no answer after the last key. The key press "
+            "may not have arrived. Press the key again, or click Stop and "
+            "start the measurement again."
         ))
         self._log.ensureCursorVisible()
         self._flash_status(
-            tr("chartread is not responding: the last keystroke may have been "
+            tr("There is no answer yet: the last key press may have been "
                "lost."),
             duration_ms=8000,
         )
@@ -13671,7 +13673,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         )
         self._log.ensureCursorVisible()
         self._flash_status(
-            tr("ChromIQ could not send the key “{key}” to chartread. "
+            tr("ChromIQ could not pass on the key “{key}”. "
                "Click Stop and start the measurement again.").format(
                    key=key_label),
             duration_ms=8000,
@@ -14298,9 +14300,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         msg = QLabel(
             tr("<b>The strip read was stopped before it finished.</b><br><br>"
             "This usually happens if the instrument switch is pressed mid-scan "
-            "or if scanning is interrupted by another process.<br><br>"
-            "&nbsp;&nbsp;<b>{resume}</b>: chartread is still waiting; "
-            "re-position the instrument at the start of the current strip and continue.<br><br>"
+            "or if another program interrupts the "
+            "scan.<br><br>&nbsp;&nbsp;<b>{resume}</b>: ChromIQ is still "
+            "waiting. Put the instrument back at the start of the current "
+            "strip and scan it again.<br><br>"
             "&nbsp;&nbsp;<b>{give_up}</b>: stop the measurement. If anything has "
             "been measured, ChromIQ first asks whether to keep it."
             ).format(resume=tr("Resume"), give_up=tr("Give Up")),
@@ -19581,7 +19584,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             layout.addWidget(msg)
 
             layout.addWidget(self._calibration_steps_frame(dlg, [
-                tr("Press <b>f</b> (forward) or <b>b</b> (back) until chartread shows the strip you want."),
+                tr("Press <b>f</b> (forward) or <b>b</b> (back) until "
+                   "ChromIQ shows the strip you want."),
                 _how,
                 tr("Repeat for each strip you want to update, then press <b>d</b> to finish and save."),
             ], _frame_style, _key_style, _plain_style))
@@ -23923,15 +23927,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         if n_reads >= 2:
             body = tr(
-                "<b>Measurement complete — {n} reads of this chart are saved.</b>"
-                "<br><br>"
+                "<b>Measurement complete: {n} reads of this chart are "
+                "saved.</b><br><br>"
                 "Combining repeated reads of the same chart averages out instrument "
                 "noise and can improve profile accuracy.<br><br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Average all reads &amp; build</b> — combine all "
-                "{n} reads into one measurement, then continue to Build Profile.<br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Use last read only</b> — build from the most "
-                "recent read and ignore the others.<br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Measure again</b> — read the chart once more and "
+                "&nbsp;&nbsp;•&nbsp; <b>Average all reads &amp; build</b>: "
+                "combine all {n} reads into one measurement and open tab 4, "
+                "where you then build the profile. If unsure, choose this "
+                "one.<br>&nbsp;&nbsp;•&nbsp; <b>Use last read only</b>: go "
+                "on with the most recent read and leave the others "
+                "out.<br>&nbsp;&nbsp;•&nbsp; <b>Measure again</b>: read the "
+                "chart once more and "
                 "add it to the set."
             ).format(n=n_reads)
         else:

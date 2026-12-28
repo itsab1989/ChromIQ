@@ -89,9 +89,9 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
            "Use it before re-measuring, before building a different profile "
            "from the same readings, or to give verification runs a different "
            "chart."),
-        tr("Create a New run, then “← Use as Pre-conditioning” on Build Profile "
-           "or Check & Refine: that copies the run's profile and measurement in "
-           "as seeds."),
+        tr("“← Use as Pre-conditioning”, shown when you have built or checked "
+           "a profile: the next Generate Chart starts a new run from that "
+           "profile and its measurement."),
     ]),
     (tr("Keep a measurement you already have"), [
         tr("“Duplicate” the run first, then measure in the copy: the original "

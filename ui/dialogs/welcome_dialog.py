@@ -497,9 +497,7 @@ WORKFLOWS: list[dict] = [
                   "paper, make a new project. Spaces are fine: "
                   "they become hyphens in the folder name. Leave out the date "
                   "and the number of patches, because ChromIQ records both "
-                  "itself. Beside the chart TIFF, ChromIQ also writes a .ti2 "
-                  "file, which records exactly where every patch sits on the "
-                  "page.").format(manager=file_manager_name())),
+                  "itself.").format(manager=file_manager_name())),
               (tr("Two boxes worth filling in while you are here"),
                tr("Both are optional and both start empty. “Run 1 "
                   "Description” is your own note about what this attempt is. "
@@ -686,11 +684,13 @@ WORKFLOWS: list[dict] = [
         "title": tr("Improve an existing ICC profile"),
         "subtitle": tr("Seed ChromIQ with a current profile to build a sharper one."),
         "steps": [
-            (1, tr("On the Create Chart tab, open the “Refinement "
-                "(Optional)” section, tick “Pre-conditioning profile "
+            (1, tr("On the Create Chart tab, choose GUIDED and go to the "
+                   "“Refinement (Optional)” section. Tick “Pre-conditioning "
+                   "profile "
                 "(refinement)”, click "
-                "“Select pre-conditioning profile” and pick the existing "
-                ".icc for this printer and paper."),
+                "the folder button beside it and pick the existing .icc for "
+                "this printer and paper. In MANUAL, the same choice is "
+                "called “Pre-conditioning Profile (-c)”."),
              False,
              ((tr("What the seed profile changes"),
                tr("ArgyllCMS reads from it what the colours look like on your "
@@ -2085,10 +2085,11 @@ GLOSSARY += [
         "Chart tab. A project is for one printer and one paper; for another "
         "paper, make a new project. The name is the same as the project folder on disk and the base "
         "name of every file inside it (chart, measurements, the finished "
-        "profile). Rename it and ChromIQ offers to rename the folder and files "
-        "to match. Saved measurement reports that name the project follow the "
-        "new name: its own, those in the reports folder beside it, and those "
-        "of the projects beside it. Not to be confused with the printer "
+        "profile). Until the profile is built you can rename it, and ChromIQ "
+        "offers to rename the folder and files to match. Saved measurement "
+        "reports that name the project then get the new name too. Once the "
+        "profile is built the name is fixed, and you copy the project to a "
+        "new name instead. Not to be confused with the printer "
         "profile itself.")),
     (tr("Printer profile (the file)"),
      tr("The finished .icc / .icm file a project produces, the thing you "
@@ -2109,9 +2110,9 @@ GLOSSARY += [
         "verification run. A project can hold several profile runs, so you "
         "can try the same paper again with other settings and keep your "
         "earlier work. For another paper, make a new project. With “Run type” set to "
-        "Profiling you work on the profile run itself, and a measurement "
-        "report of it is a Printing record of its profiling measurement, "
-        "which is never judged.")
+        "Profiling you work on the profile run itself. A measurement report "
+        "of it is called a Printing record: it shows the values of the "
+        "profiling measurement and does not say whether they are good or bad.")
      + " " + tr("The open “Profile run” list shows each run's description "
                 "under its name. When the project has two runs or more, and "
                 "“Run type” is not Calibration, its last line, “{line}”, "
@@ -2132,8 +2133,7 @@ GLOSSARY += [
         "the chart size, the instrument, whatever makes it different from the other runs in the "
         "project. It is optional and stays empty until you fill it in. You type "
         "it in the “Run N Description” box on the Create Chart tab, and it "
-        "stays with that run, so bringing back an earlier chart with “Restore "
-        "Used Chart” never changes it. ChromIQ also offers it at the end of the "
+        "stays with that run. ChromIQ also offers it at the end of the "
         "profile's own description in the tab where you build the profile "
         "(called “4. Build Profile”, or “4. Calibration & Profiling” when "
         "calibration options are switched on in Preferences), so the finished "

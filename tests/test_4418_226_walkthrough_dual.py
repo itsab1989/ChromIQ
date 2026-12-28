@@ -123,7 +123,7 @@ def test_the_restarts_window_names_the_strip_and_not_f_b_to_find_it(qapp, monkey
     w = _cal_window(monkeypatch, restart="C")
     assert w["title"] == "Calibration Complete: Continue at Strip C"
     text = " ".join(w["labels"])
-    assert "normally strip <b>C</b>" in text and "until chartread shows the strip you want" not in text
+    assert "normally strip <b>C</b>" in text and "until ChromIQ shows the strip you want" not in text
     assert "calibration_steps" in w["frames"] and "calibration_key_list" in w["frames"]
     assert "These instructions are always visible in the output log below." in w["labels"]
     assert w["after"] == ""            # once: the next window is an ordinary one
@@ -133,7 +133,7 @@ def test_the_restarts_window_names_the_strip_and_not_f_b_to_find_it(qapp, monkey
 def test_an_ordinary_resume_keeps_the_manual_re_measurement_window(qapp, monkeypatch):
     w = _cal_window(monkeypatch, restart="")
     assert "Manual Re-measurement" in w["title"]
-    assert any("until chartread shows the strip you want" in t for t in w["labels"])
+    assert any("until ChromIQ shows the strip you want" in t for t in w["labels"])
 
 
 def test_the_restart_marks_its_start_and_an_ending_clears_it():

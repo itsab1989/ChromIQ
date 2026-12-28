@@ -448,7 +448,7 @@ def test_s2_a_late_refusal_does_not_say_nothing_was_changed(
     assert "Run 2 is no longer in this project." in late[0]
     assert "no files were moved" not in late[0]
     assert "No new run was added." in late[0]
-    assert "“Pre-conditioning profile (refinement)” in Guided" in late[0]
+    assert "“Pre-conditioning profile (refinement)” in GUIDED" in late[0]
     root_b = fm.root_dir() / "ProjB"
     assert not (root_b / "runs" / "run2").exists()
     assert sorted(str(p.relative_to(root_a)) for p in root_a.rglob("*")) == a_before
