@@ -484,6 +484,7 @@ def test_both_marks_follow_the_active_tab(qapp, tmp_path):
     from PyQt6.QtGui import QIcon
     fm, _proj, _run = _project(tmp_path)
     _ctl, bar = _bar(fm)
+    bar.set_accent("#ff4573")      # a new bar may already wear the colour set below
     before = [btn.icon().pixmap(BarIconButton.ICON, BarIconButton.ICON, QIcon.Mode.Normal).toImage()
               for btn in (bar._restore_btn, bar._delete_btn)]
     bar.set_accent("#37bcd6")

@@ -247,7 +247,11 @@ def test_eight_files_skip_wholesale_without_it():
     # dual scan against the real helper (test_4430_red_at_once.py)
     # 49 in part with 4.3.131 (2026-12-26): the i1Pro 3 Plus's longest strips read to
     # the end (test_the_i1pro3plus_strips_use_the_long_ruler.py)
-    assert len(whole) == 12 and len(partial) == 49, (
+    # 50 in part with 4.3.134 (2026-12-28): "All Strips Read" on every route, with both
+    # readers (test_4434_all_read_never_over_a_question.py)
+    # 51 in part with 4.3.134 (2026-12-28): a dual scan whose second pass lies beside the
+    # first (the ruler record and its message, on the real helper)
+    assert len(whole) == 12 and len(partial) == 51, (
         "the number of files gated on the chart-reading helper has changed "
         f"({len(whole)} wholesale, {len(partial)} in part) -> update the "
         f"header in tests/conftest.py. wholesale={whole} partial={partial}")

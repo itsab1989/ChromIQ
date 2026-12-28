@@ -14539,6 +14539,21 @@ M_RUN_DUPLICATED_CHART_ONLY = _m(
     "•  Make a different chart for this run, on the Create Chart tab.",
     approved=False)
 
+#: 4.3.134: an extra profile in the run's folder could not be read (ui/measurement_target_bar.py).
+#: {names}: one line each.
+M_DUPLICATE_NOT_EVERY_FILE = _m(
+    "M-DUPLICATE-NOT-EVERY-FILE",
+    "Not every file was copied",
+    "The new run is ready. ChromIQ could not read the following in the folder of the "
+    "run you duplicated, so the copy does not contain it:\n\n"
+    "{names}\n\n"
+    "Everything else that ChromIQ listed before you confirmed was copied, and the run "
+    "you duplicated is unchanged. Only additional profiles are missing, not the one "
+    "ChromIQ itself works with, so the new run works without them. If you would like to "
+    "have them in the new run too, check that you are allowed to open the files, and "
+    "then copy them into the folder of the new run yourself.",
+    approved=False)
+
 M_MERGE_NOT_ALIKE_LINE = _m(
     "M-MERGE-NOT-ALIKE-LINE",
     "Merge: one measurement of the question",
@@ -17145,6 +17160,42 @@ M_DUAL_PASS_FEW_STEADY = _m(
     "the UV light right after it, without lifting the instrument. For now "
     "ChromIQ always reads the two passes of a strip together, so the first "
     "pass is read again too.",
+    approved=False)
+
+#: 4.3.134 (Sebastian, 2026-12-28): a second pass refused by its OFFSET ALONE, the whole pass
+#: beside the first (docs/design/i1pro2_dual_scan.md section 30). M-DUAL-PASS-SHIFTED spoke of the
+#: edges of some patches and of a steady movement; neither was the matter. {mm}: 2 to 4.
+M_DUAL_PASS_BESIDE = _m(
+    "M-DUAL-PASS-BESIDE",
+    "The second pass (UV light) is shifted against the first",
+    "The whole second pass (UV light) is shifted along the strip, by about {mm} mm "
+    "against the first pass. This can happen when the instrument or the ruler moves a "
+    "little between the two passes. To be on the safe side, ChromIQ does not use this "
+    "pass.\n\n"
+    "Please read this strip once more, with both passes:\n"
+    "1. Read the first pass with the lamp as usual.\n"
+    "2. Do not lift the instrument. Hold the ruler firmly and pause for a moment: that "
+    "may help.\n"
+    "3. Read the second pass with the UV light.\n\n"
+    "For now, ChromIQ always reads the two passes of a strip together, so the first one "
+    "is needed again too. The strips you have already read are kept.",
+    approved=False)
+
+#: The same when the readings per patch show that the pass was slow enough.
+M_DUAL_PASS_BESIDE_SPEED_FINE = _m(
+    "M-DUAL-PASS-BESIDE-SPEED-FINE",
+    "The second pass (UV light) is shifted against the first",
+    "The whole second pass (UV light) is shifted along the strip, by about {mm} mm "
+    "against the first pass. This can happen when the instrument or the ruler moves a "
+    "little between the two passes. The speed of your second pass was fine. To be on "
+    "the safe side, ChromIQ does not use this pass.\n\n"
+    "Please read this strip once more, with both passes:\n"
+    "1. Read the first pass with the lamp as usual.\n"
+    "2. Do not lift the instrument. Hold the ruler firmly and pause for a moment: that "
+    "may help.\n"
+    "3. Read the second pass with the UV light.\n\n"
+    "For now, ChromIQ always reads the two passes of a strip together, so the first one "
+    "is needed again too. The strips you have already read are kept.",
     approved=False)
 
 #: 4.3.129 (E): the window "Unexpected Colour Response". It used to blame the alignment or a wrong
@@ -20910,7 +20961,8 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED, M_DUAL_FILTER_OFF_PARENT,
     M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_TOO_FAST,
     M_DUAL_PASS_TOO_FAST_UNEVEN, M_DUAL_PASS_TOO_FAST_EVEN, M_DUAL_PASS_TOO_FAST_LINE,
-    M_DUAL_PASS_SHIFTED, M_DUAL_PASS_FEW_STEADY, M_UNEXPECTED_COLOUR,
+    M_DUAL_PASS_SHIFTED, M_DUAL_PASS_BESIDE, M_DUAL_PASS_BESIDE_SPEED_FINE,
+    M_DUAL_PASS_FEW_STEADY, M_UNEXPECTED_COLOUR,
     M_DUAL_CONTINUE_M0, M_DUAL_NOCAL_REFUSED, M_DUAL_PASS_ONE_NO_CAL,
     M_DUAL_CAL_AGAIN, M_DUAL_PASS_HELD, M_DUAL_HIGHRES_REFUSED,
     M_DUAL_PASS_ONE_NO_CAL_KEPT,
@@ -20942,6 +20994,7 @@ CATALOGUE = {m.id: m for m in (
     M_MERGE_CONDITION, M_MERGE_CONDITION_TOOLS, M_AVERAGE_CONDITION,
     M_MERGE_CONDITION_ASK, M_AVERAGE_CONDITION_ASK, M_CONDITION_ASK_PARTS,
     M_MERGE_NOT_ALIKE_ASK, M_MERGE_NOT_ALIKE_LINE, M_RUN_DUPLICATED_CHART_ONLY,
+    M_DUPLICATE_NOT_EVERY_FILE,
     M_CONDITION_NOT_ASKED, M_RESUME_CONDITION, M_RESUME_CONDITION_PARTS,
     M_GESTURE_STATUS,
     M_PAGE_PAUSE, M_PAGE_PAUSE_END, M_PAGE_PAUSE_OTHER_PAGES,

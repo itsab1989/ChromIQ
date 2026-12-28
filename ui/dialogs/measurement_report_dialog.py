@@ -14293,6 +14293,49 @@ class MeasurementReportDialog(QDialog):
         margin = view.document().documentMargin() if view.document() else 4.0
         return max(200.0, float(vp) - 2.0 * float(margin) - 2.0)
 
+    @staticmethod
+    def _conditions_scope_html(runs: list) -> str:
+        """Report Scope: the measurement condition (M0, M1 or M2) the figures
+        come from, and the ones kept beside it from the same scan
+        (Sebastian, 2026-12-28). Nothing when no measurement in the report has
+        or is M1 or M2, and for a report saved before 4.3.134. "Not recorded"
+        is said only of a measurement whose file records no condition."""
+        from collections import Counter
+        from workflow.measurement_condition import condition_name
+
+        def more_than_m0(r: dict) -> bool:
+            c = r.get("conditions")
+            return isinstance(c, dict) and bool(
+                c.get("judged") in ("M1", "M2") or c.get("also")
+                or c.get("partly"))
+        if not any(more_than_m0(r) for r in runs):
+            return ""
+        lines: "Counter[str]" = Counter()
+        for r in runs:
+            c = r.get("conditions")
+            if not isinstance(c, dict):
+                lines[tr("not recorded")] += 1
+                continue
+            text = condition_name(str(c.get("judged") or ""))
+            also = ", ".join(str(v) for v in (c.get("also") or ()))
+            partly = ", ".join(str(v) for v in (c.get("partly") or ()))
+            if also:
+                text += "  ·  " + tr("also measured: {conditions}").format(
+                    conditions=also)
+            if partly:
+                text += "  ·  " + tr(
+                    "also measured for some of the patches: {conditions}"
+                ).format(conditions=partly)
+            lines[text] += 1
+        several = len(lines) > 1
+        rows = "".join(
+            "<div style='margin:0 0 0 1.6em'>" + html.escape(
+                text + ("  ·  " + tr("Measurements: {n}").format(n=n)
+                        if several else "")) + "</div>"
+            for text, n in lines.items())
+        return ("<div><b>" + html.escape(tr("Measurement condition:"))
+                + "</b></div>" + rows)
+
     def _scope_html(self, runs: list, dropped: "list | None" = None) -> str:
         """Report Scope (Knut): which profiles + instruments are included, the run
         count and date range, and red warnings for mixed instruments or missing
@@ -14454,7 +14497,8 @@ class MeasurementReportDialog(QDialog):
                + "<div><b>" + html.escape(tr("No. of Measurements:")) + "</b></div>"
                + f"<div style='{ind}'>{sc['total']}</div>"
                + "<div><b>" + html.escape(tr("Date range:")) + "</b></div>"
-               + f"<div style='{ind}'>{html.escape(d0)} – {html.escape(d1)}</div>")
+               + f"<div style='{ind}'>{html.escape(d0)} – {html.escape(d1)}</div>"
+               + self._conditions_scope_html(runs))
         # WHICH METRICS THIS KIND OF REPORT JUDGES, when it judges fewer than
         # the limit set defines. Knut, on beta 32: the Grey and tone check
         # showed three rows while the set had thresholds for far more, and

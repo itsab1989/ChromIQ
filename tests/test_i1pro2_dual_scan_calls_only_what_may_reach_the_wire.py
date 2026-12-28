@@ -136,6 +136,11 @@ HELPER_MAY_CALL = _LIBC | {
     # with the lights Beta on and the light off, never while a trigger is pending
     # (tests/test_4433_dual_ready_light.py, on the real driver)
     "i1pro2_cq_lights_ready",
+    # 4.3.134 (helper 2026-12-28b): the strip's ruler record as one line for the app log
+    # (cq_dd_rlog_*): sums over a copy the strip no longer needs, and stdout, in a thread of
+    # its own. No instrument handle is given to it: nothing here can send
+    "new_athread", "cq_dd_rl_th->wait", "cq_dd_rl_th->del", "atexit",
+    "cq_out_lock", "cq_out_unlock", "fprintf", "fflush",
 }
 
 

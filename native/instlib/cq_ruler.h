@@ -102,6 +102,9 @@ typedef struct {
 	int cand_no[CQ_RULER_MAXCAND];
 	int cand_flags[CQ_RULER_MAXCAND];
 	void *cand_vals;	/* ipatch[ncand] (inst.h), malloc'd by the driver */
+	/* 4.3.134 (additive, i1Pro 2, for the app log's dual_ruler line only) */
+	int usb_errs;		/* USB errors the reader met and read on after */
+	long kept;			/* samples behind the change list (the rest was drained) */
 } cq_ruler_rec;
 
 /* Free what a record owns and clear it. */

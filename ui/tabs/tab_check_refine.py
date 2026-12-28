@@ -281,7 +281,11 @@ class _FitsItsText(QObject):
             # dialog over its parent, and a move() here, at the not yet
             # placed (0, 0), set WA_Moved, so the dialog was never centred
             # and opened in the top-left corner of the screen.
-            QTimer.singleShot(0, self._keep_on_screen)
+            # Right after that, before the window is seen (4.3.134), and once
+            # more when the platform has said how tall its title bar is.
+            from ui.window_place import SETTLE_MS, before_it_is_seen
+            before_it_is_seen(win, self._keep_on_screen)
+            QTimer.singleShot(SETTLE_MS, self._keep_on_screen)
 
     def _keep_on_screen(self) -> None:
         """Move the window so its frame lies inside the usable area. Asked

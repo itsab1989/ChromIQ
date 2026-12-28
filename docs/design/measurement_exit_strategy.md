@@ -686,6 +686,46 @@ replay engine.)
 * **An engine without the hold** (a session that does not announce
   `hold_here`, ArgyllCMS's own `chartread`) behaves as before.
 
+## Note 16: "All Strips Read" never over another question, and not after the end (4.3.134)
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* (Found in the
+review of 4.3.134, 2026-12-28, and reproduced with both readers.)
+
+* **What went wrong.** The window opens half a second after the last reading,
+  so that its sound does not cover the reading's own. Whoever pressed Stop or
+  Esc in that half second got it on top of *Keep what you have measured so
+  far?*. After *Save and stop* or *Discard and stop* it opened for a
+  measurement that was over, and its buttons sent `d` to a reader that was
+  gone.
+* **Over a question it waits.** This holds for every form of the window (*All
+  Strips Read*, *All Patches Read*, *Re-measurement Complete*, *Calibration
+  Measurement Complete*, the verification's, the averaging one) and for *Some
+  patches are still not read*. The window follows once the question is
+  answered, its answer has been acted on, and the measurement goes on
+  (*Keep measuring*). The reader holds
+  meanwhile (note 12).
+* **An ending on its way counts as a question.** Until the reader has gone, the
+  window waits. If a *Save and stop* is called off, the window comes. A `d`
+  pressed in that half second counts for 3 seconds at most: on a complete
+  chart it ends the reader without a question.
+* **After an ending it does not come**, however the measurement ended. The
+  reader is let go once all the same. What the end of a measurement says and
+  asks stays as it was: the averaging choice is asked in *Measurement
+  Complete*, and a refinement's note about the profile, which the window would
+  have carried, is shown on its own.
+
+| Route to the window | Reader running, session live as it opens | Now |
+|---|---|---|
+| ChromIQ's reader or ArgyllCMS's `chartread`: strips, single patches, a resumed chart, a refinement's strips or patches, an averaging set, a verification, a calibration, Guided and Manual | yes, both | as above |
+| The pause after the last strip | yes, both (it comes after Continue) | as above |
+| Held back by *Strip Read Quickly*, *Strip Read Failed*, the ruler check, *Was a strip read twice?* or *These readings are too bright for paper* | yes, both | as above |
+| The i1iO table and the i1iSis | no: they have let go by then | unchanged, they open it themselves and never wait |
+| Whole sheets in one go (SpectroScan and the like), the FD-9 | they never open it | unchanged |
+
+Code: `TabMeasure._show_all_stripes_done_while_held`,
+`_finishing_window_waits`, `MeasureManager.ending_under_way`; tests:
+`tests/test_4434_all_read_never_over_a_question.py`.
+
 ## Note 13 — double and triple presses of the instrument's button (4.3.14)
 
 ⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* (Basti approved the feature on 2026-10-25, after jctay's forum post 149841; the details below are ours.)

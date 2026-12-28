@@ -370,6 +370,9 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-DUAL-PASS-TOO-FAST-EVEN",
     "M-DUAL-PASS-TOO-FAST-LINE",
     "M-DUAL-PASS-SHIFTED",
+    # 2026-12-28, 4.3.134: the whole second pass beside the first
+    "M-DUAL-PASS-BESIDE",
+    "M-DUAL-PASS-BESIDE-SPEED-FINE",
     # 2026-12-25, 4.3.129 (E): just above the limit; the unexpected colour window
     "M-DUAL-PASS-FEW-STEADY",
     "M-UNEXPECTED-COLOUR",
@@ -413,6 +416,7 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-DRIVE-FIRST-I1PRO-FIRST-ROW",
     "M-I1IO-DRIVE-FIRST-I1PRO-NO-ROWS",
     "M-I1IO-DRIVE-ANOTHER-STANDARD", "M-MERGE-NOT-ALIKE-ASK", "M-MERGE-NOT-ALIKE-LINE",
+    "M-DUPLICATE-NOT-EVERY-FILE",             # 2026-12-28, 4.3.134
     "M-RUN-DUPLICATED-CHART-ONLY", "M-I1IO-DRIVE-CAL-NOT-SEATED", "M-I1IO-DRIVE-READINGS-SAFE",
     # 4.3.124: Report a problem with no reading to keep; the last page below the text of a stop
     "M-I1IO-DRIVE-PROBLEM-NO-READINGS", "M-I1IO-DRIVE-DONE-AFTER-A-STOP",

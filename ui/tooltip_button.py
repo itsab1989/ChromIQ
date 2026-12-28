@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 
 from core.logger import get_logger
 from core.i18n import tr
+from ui.styles import SPEC_CYAN
 
 log = get_logger(__name__)
 
@@ -32,8 +33,9 @@ _ICON_SIZE = 18  # logical px
 class TooltipButton(QToolButton):
     """Small ⓘ icon button that opens a modal info dialog on click."""
 
-    # Set by MainWindow._on_tab_changed() each time the tab switches.
-    ACCENT: str = "#1FB7C7"
+    # Set by MainWindow._on_tab_changed() each time the tab switches. Until then one of the
+    # five tab colours, never a sixth (tests/test_4434_no_accent_of_its_own.py).
+    ACCENT: str = SPEC_CYAN
 
     # The ⓘ glyph is fully determined by its colour and the screen's device
     # pixel ratio (the size and font are constants), so identical-colour buttons

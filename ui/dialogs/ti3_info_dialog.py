@@ -2019,7 +2019,11 @@ class Ti3InfoDialog(QDialog):
             self._row_kv(tr("Measured on"), display_date(measured_on), tr(
                 "When the chart was read. Inks and paper can change over time, so "
                 "an old measurement may no longer match today's prints."))
-        condition = kw.get("MEASUREMENT_CONDITION")
+        # M1 and M2 kept from the same scan (Sebastian, 2026-12-28)
+        from workflow.i1pro3_conditions import conditions_held
+        _own, _full, _partly = conditions_held(a.data.path)
+        condition = kw.get("MEASUREMENT_CONDITION") or (
+            _own if _full or _partly else "")
         if condition:
             from workflow.measurement_condition import condition_name
             self._row_kv(tr("Measurement condition"), condition_name(condition), tr(
@@ -2028,6 +2032,23 @@ class Ti3InfoDialog(QDialog):
                 "daylight with its ultraviolet, and M2 cuts the ultraviolet "
                 "out, as if the paper had no optical brighteners. Brightener "
                 "compensation (FWA) only works with M0 readings."))
+        if _full or _partly:
+            from workflow.measurement_condition import condition_name
+            _also = [condition_name(c) for c in _full]
+            _also += [tr("{condition}, for some of the patches").format(
+                condition=condition_name(c)) for c in _partly]
+            self._row_kv(tr("Also measured"), "\n".join(_also), tr(
+                "These are the same patches in the other measurement "
+                "conditions. They were read at the same time and are kept "
+                "beside this file. This window shows the readings of the "
+                "file itself. If you build a profile from this "
+                "measurement, you can choose the condition on the Build "
+                "Profile tab, under “Build from”. That choice is there "
+                "while “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
+                "from every scan” is switched on in Preferences > Beta. A "
+                "condition can only be chosen when every patch was read "
+                "in it. If one is greyed out, point at it to see the "
+                "reason."))
 
         # --- Other readings of this chart (4.3.32) ----------------------
         self._second_section()

@@ -542,9 +542,9 @@ def test_s5_a_duplicate_answers_with_the_same_profile(tmp_path):
         "the copy answers with the stale merged.icc again (S5)")
 
 
-def test_s5_a_duplicate_without_merged_profile_starts_without_a_record(tmp_path):
-    """Option OFF (no merged.icc): the copy's meta.json is what 4.3.98 wrote,
-    with no build record, whether the source has one or not."""
+def test_s5_a_duplicate_without_merged_profile_keeps_the_record(tmp_path):
+    """Option OFF (no merged.icc): the build record goes with the profile it
+    describes (Sebastian, 2026-12-28; before 4.3.134 it was dropped)."""
     proj = Project.create(tmp_path / "P", "P")
     r1 = proj.current_run()
     _ti3(r1.measurement_ti3, 6)
@@ -552,7 +552,7 @@ def test_s5_a_duplicate_without_merged_profile_starts_without_a_record(tmp_path)
     r1.record_profile_build({"builder": "colprof", "profile": r1.profile_icc.name})
     copy = proj.duplicate_run(r1)
     meta = json.loads(copy.meta_path.read_text(encoding="utf-8"))
-    assert meta["profile_build"] == {}
+    assert meta["profile_build"] == r1.load_meta().profile_build != {}
     assert "merge_preconditioning" not in meta
 
 

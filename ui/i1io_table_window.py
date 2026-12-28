@@ -3061,6 +3061,17 @@ class TableMeasureWindow(QFrame):
         """The look of the tab's own Stop, for the pop-up's End measurement."""
         self._stop_qss = str(qss or "")
 
+    def _refit_popup_unseen(self) -> None:
+        """The re-fits of an opening pop-up while Qt shows it and the screen does not yet. Placing
+        only. Twice: the second one knows the heights the texts and the answers have at the width
+        the first one gave them."""
+        pop = self._popup
+        for _ in range(2):
+            for w in [*reversed(pop.findChildren(QWidget)), pop]:       # the innermost first
+                if w.layout() is not None:
+                    w.layout().activate()
+            self._refit_popup()
+
     def _refit_popup(self) -> None:
         try:
             if self._popup is not None and self._popup.isVisible():
@@ -3131,7 +3142,14 @@ class TableMeasureWindow(QFrame):
             snd = POPUP_SOUND.get(page_id)
             if snd:
                 self.cue.emit(snd)          # W-1: as the window appears
+            # 4.3.134: its place and size before it is seen. The first page of a sitting was
+            # seen about 66 px too low for about 30 ms, and grew by a line of text. The window
+            # itself is made (hidden) before it is placed: made by show(), macOS counted its
+            # title bar twice
+            pop.winId()
             self._move_popup_into_place()
+            from ui.window_place import before_it_is_seen
+            before_it_is_seen(pop, self._refit_popup_unseen)
             pop.show()
             self._ask_for_attention(pop)
         # once shown and polished, again from the real heights (and once the text has been
@@ -6872,15 +6890,29 @@ class TableMeasureWindow(QFrame):
         """4.3.124, for the record of the confirmed patches: ``read_here``, the patches whose
         reading of THIS sitting is kept, ``read_xyz``, those readings as they were shown (the file
         holds them scaled when the table's stored white is used), and ``file_xyz``, every colour
-        of the saved file. Empty when it cannot be told (the record is then not written)."""
+        of the saved file. ``read_conditions`` and ``file_conditions`` are the same two for M1 and
+        M2, {"M1": {patch: XYZ}}: a reading judged in M1 is compared with these (4.3.134). Empty when it cannot be told (the record is then not written)."""
         try:
             from workflow.i1io.table import measurement as ms
             from workflow.i1io.table.job import _xyz_by_loc
-            here = {str(a["loc"]): a.get("xyz") for _f, rec in ms.row_records(
-                [self._run.i1io_table_session_dir(self.job.stamp)])
-                for a in rec.get("accepted") or []}
+            here: "dict[str, object]" = {}
+            conds: "dict[str, dict]" = {"M1": {}, "M2": {}}
+            for f, rec in ms.row_records([self._run.i1io_table_session_dir(self.job.stamp)]):
+                names = rec.get("conditions") or {}
+                rows = {c: _xyz_by_loc(f.parent / names[c]) for c in conds
+                        if names.get(c) and (f.parent / names[c]).is_file()}
+                for a in rec.get("accepted") or []:
+                    loc = str(a["loc"])
+                    here[loc] = a.get("xyz")
+                    for c, kept in conds.items():       # the reading kept last, or none
+                        kept.pop(loc, None)
+                        if loc in rows.get(c, {}):
+                            kept[loc] = rows[c][loc]
+            saved = {c: ms.base_condition_file(self._run.measurement_ti3, c) for c in conds}
             return {"read_here": set(here), "read_xyz": {q: x for q, x in here.items() if x},
-                    "file_xyz": _xyz_by_loc(self._run.measurement_ti3)}
+                    "file_xyz": _xyz_by_loc(self._run.measurement_ti3),
+                    "read_conditions": conds,
+                    "file_conditions": {c: _xyz_by_loc(p) for c, p in saved.items() if p}}
         except Exception:      # noqa: BLE001 - never breaks a save that has worked
             log.debug("what the saved file holds was not read", exc_info=True)
             return {}

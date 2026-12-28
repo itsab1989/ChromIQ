@@ -4118,10 +4118,10 @@ DUPLICATE_META_FRESH: frozenset = frozenset({
     # Lifecycle, and nothing in the app reads or writes it — leave it at the
     # fresh default rather than propagate a state nothing maintains.
     "status",
-    # How the SOURCE run's profile was last built (a record for diagnosis).
-    # The profile itself is an optional part of a duplicate, and the record
-    # is only true beside the very file it was written for, so the copy
-    # starts without one; the source run keeps it.
+    # How the SOURCE run's profile was last built. The profile itself is an
+    # optional part of a duplicate, and the record is only true beside the
+    # very file it was written for, so it is not carried HERE but by
+    # `duplicate_run` itself, and only when that file came across.
     "profile_build",
     # #182: the copy has no verifications/, so nothing has been judged with
     # its limits yet: the binding moment is fresh and the copy starts locked
@@ -5055,6 +5055,12 @@ class Project:
                 f"{run_id} could not be recorded ({_plain_os_reason(exc)}).") from exc
         return new_run
 
+    #: A profile whatever it is called, its suffix in capitals or not.
+    ANY_PROFILE: tuple = ("*.[iI][cC][cC]", "*.[iI][cC][mM]")
+    #: The profile the run was refined with, in capitals or not, .icc or .icm.
+    PRECONDITIONING_PROFILE = "".join(
+        f"[{c}{c.upper()}]" for c in "preconditioning") + ".[iI][cC][cCmM]"
+
     #: What Duplicate copies, as ``(group key, [glob relative to the run])``.
     #: Order is the order the confirmation window lists them in.
     #:
@@ -5091,11 +5097,18 @@ class Project:
         # a copy of the chart stays theirs. No folder, no copy.
         ("measurement", ("{stem}.ti3", "{stem}.confirmed.json", "reads/**/*",
                          "conditions/**/*", "pages/**/*")),
+        # EVERY profile in the run's own folder (Sebastian, 2026-12-28): also
+        # the ICC version 4 twin ("<name>-v4.icc"), a renamed one and one
+        # built elsewhere and kept here; only the first names were copied, and
+        # the rest was left behind without a word. The known names stay first.
+        # The profile the run was refined with belongs to "refinement"
+        # (`DUPLICATE_NOT_THE_PROFILE`); old/ is history and stays out.
         ("profile", ("{stem}.icc", "{stem}.icm", "merged.ti3", "merged.icc",
                      "merged.icm", "calibrated.icc", "calibrated.icm",
-                     COLPROF_COMPARISON_NAME,
+                     COLPROF_COMPARISON_NAME, *ANY_PROFILE,
                      "*.x3d.html", "x3dom.css", "x3dom.js")),
-        ("refinement", ("preconditioning.ti3", "preconditioning.icc")),
+        ("refinement", ("preconditioning.ti3", "preconditioning.icc",
+                        PRECONDITIONING_PROFILE)),
         # Knut named these three exactly (2026-08-01): the quality report, the
         # re-measure list and the report JSONs belong with the measurement and
         # profile they describe. Anything else under reports/ does not.
@@ -5103,6 +5116,11 @@ class Project:
                      "reports/report_*.json")),
         ("exports", ("exports/**/*",)),
     )
+
+    #: Profiles in the run's folder that are not a profile OF the run: what
+    #: "*.icc" must not list a second time (it is copied with "refinement").
+    DUPLICATE_NOT_THE_PROFILE: tuple = ("preconditioning.icc",
+                                        "preconditioning.icm")
 
     #: Never duplicated. ``meta.json`` is written fresh (a copy would make the
     #: new run claim to BE the old one); ``verifications/`` is excluded because
@@ -5158,6 +5176,9 @@ class Project:
                 hits = (sorted(source.dir.glob(filled)) if "/" in filled
                         else files_matching(source.dir, filled))
                 for p in hits:
+                    if (pat in self.ANY_PROFILE
+                            and p.name.lower() in self.DUPLICATE_NOT_THE_PROFILE):
+                        continue
                     if (p.is_file() and p not in found
                             and nfc(str(p)) not in turned_keys):
                         found.append(p)
@@ -5204,8 +5225,30 @@ class Project:
             write_merged_order(order, I1ProfilerTurnedFiles(
                 new_run.exports_dir, source.chart_ti2.stem).order)
 
+    def _extra_profiles(self, source: Run) -> "set[Path]":
+        """The profiles :meth:`duplicate_run` copies only because they lie in
+        the run's folder (:data:`ANY_PROFILE`): ChromIQ does not work with them,
+        though it may have made one (the ICC version 4 twin)."""
+        named = [pat.format(stem=glob_escape(nfc(source.stem)))
+                 for pat in dict(self.DUPLICATE_GROUPS)["profile"]
+                 if pat not in self.ANY_PROFILE]
+        return (set(files_matching(source.dir, *self.ANY_PROFILE))
+                - set(files_matching(source.dir, *named)))
+
+    @staticmethod
+    def _can_be_read(path: Path) -> bool:
+        """Every byte of *path*, not only its first."""
+        try:
+            with open(path, "rb") as fh:
+                while fh.read(1 << 20):
+                    pass
+            return True
+        except OSError:
+            return False
+
     def duplicate_run(self, source: Run,
-                      groups: "tuple[str, ...] | None" = None) -> Run:
+                      groups: "tuple[str, ...] | None" = None, *,
+                      left_out: "list[str] | None" = None) -> Run:
         """Copy *source*'s work into a brand-new run and make it current.
 
         Knut and Sebastian chose this over archiving a run's files whenever its
@@ -5219,6 +5262,12 @@ class Project:
         Copying the old one would have given the new folder a manifest naming
         the old run — the exact kind of silent mismatch this model exists to
         prevent.
+
+        *left_out* receives the names of extra profiles that could not be
+        read and are missing in the copy (4.3.134); the caller tells the
+        person. A file of the run's own that cannot be copied still ends the
+        whole duplicate, and so does an extra one when the fault is not its
+        own (a full disk).
         """
         # *groups* limits WHAT is copied, to the names in `DUPLICATE_GROUPS`.
         # None keeps the whole run, which is what the Duplicate button means.
@@ -5234,10 +5283,18 @@ class Project:
         # Create Chart and `ti2_loader._copy_files` place it.
         turned_names = {nfc(q.name) for q in I1ProfilerTurnedFiles(
             source.dir, source.chart_ti2.stem).all()}
+        extra = self._extra_profiles(source)
         new_run = self.new_run()
         try:
             for _group, files, _size in plan:
                 for src in files:
+                    if (_group == "profile" and src in extra
+                            and not self._can_be_read(src)):
+                        log.warning("Duplicate: %s cannot be read and is left "
+                                    "out of the copy", src.name)
+                        if left_out is not None:
+                            left_out.append(src.name)
+                        continue
                     rel = src.relative_to(source.dir)
                     dst = new_run.dir / rel
                     if (_group == "chart" and nfc(src.name) in turned_names
@@ -5281,10 +5338,12 @@ class Project:
         # THE COPY ANSWERS WITH THE PROFILE ITS SOURCE ANSWERS WITH (review
         # S5): when both chart.icc and merged.icc came across, the build record
         # is what says which one the last build wrote (`built_profile_icc`).
-        # Only then: a copy without merged.icc (every run built with
-        # ChromIQ-style refinement off) starts without a record, as before.
-        if (src_meta.profile_build and new_run.merged_icc.exists()
-                and new_run.profile_icc.exists()):
+        # And since 4.3.134 (Sebastian, 2026-12-28) whenever the profile it
+        # answers with came across: the record also says from which readings
+        # (M0, M1 or M2) and with which colorimetry that profile was built, and
+        # without it Check & Refine, the report and the live colour check
+        # judged the copy's M1 profile as if nothing were known about it.
+        if src_meta.profile_build and self._profile_came_along(source, new_run):
             meta.profile_build = dict(src_meta.profile_build)
         # …and so does what the user wrote about it. The description is marked
         # as a copy so two runs cannot read as the same work, and the marker
@@ -5299,6 +5358,13 @@ class Project:
         log.info("Duplicated %s into %s (%d files)", source.id, new_run.id,
                  sum(len(f) for _g, f, _s in plan))
         return new_run
+
+    @staticmethod
+    def _profile_came_along(source: Run, new_run: Run) -> bool:
+        """Is the profile *source* answers with in *new_run* too, under the
+        same name? Then its build record is as true there."""
+        built = source.built_profile_icc()
+        return built.is_file() and (new_run.dir / built.name).is_file()
 
     def _copied_reports_name_the_new_run(self, source: Run, new_run: Run,
                                          plan) -> None:

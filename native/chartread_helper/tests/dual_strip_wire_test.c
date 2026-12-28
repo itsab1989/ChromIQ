@@ -37,6 +37,12 @@
  * does after every time-out. CQ_WIRE_OPEN_US / CQ_WIRE_CLOSED_US=<n>: another rate, in
  * microseconds a packet. CQ_WIRE_RED=ctl | bulk | stall: the request of a red
  * over the open stream times out, or half of its bytes are taken, or none.
+ * 4.3.134: CQ_WIRE_RULER=moves (with CQ_WIRE_LAMP_PATCHES): the ruler's stream is
+ * the movement of the two passes, one sample per integration clock as on the
+ * instrument: MOVE_READINGS readings a step along the lamp pass, a pause, and back
+ * again in the UV pass, whose readings see the same patches. =lost4 (any number): the
+ * first four steps of the way back are missing from the stream; =jump: one change of two codes
+ * at once in the middle of the way back; =tremble: the edge trembles in the pause.
  * CQ_WIRE_PRESS_LATE=1: the button is pressed in the wait for the first UV pass
  * when a light is already due and before the helper sends it (the driver looks
  * for lights before it looks at the button).
@@ -99,6 +105,11 @@ static int uv_timeout = 0;				/* CQ_WIRE_UV=timeout */
 static const char *red_fault = "";		/* CQ_WIRE_RED */
 static int open_us = 5700;				/* CQ_WIRE_OPEN_US: a 64-byte packet over the open stream */
 static int press_late = 0;				/* CQ_WIRE_PRESS_LATE */
+#define MOVE_READINGS 4				/* readings a ruler step */
+#define MOVE_CLOCKS 139				/* the scan's integration clocks */
+#define MOVE_PAUSE 20000				/* samples between the passes */
+static int ruler_moves = 0, ruler_lost = 0, ruler_jump = 0, ruler_trembles = 0;	/* CQ_WIRE_RULER */
+static volatile long mpos = 0;			/* samples of the moving stream handed out */
 static int closed_us = 2000;			/* CQ_WIRE_CLOSED_US: ...with the stream closed */
 static volatile int presses = 0;
 static volatile int scanning = 0;
@@ -109,6 +120,27 @@ static volatile int wedged = 0;			/* the planted fault */
 static volatile int cancelled = 0;
 static volatile long rpos = 0;
 static const unsigned char quad[4] = { 0, 1, 3, 2 };
+
+static int pass_readings(void) { return 2 * 60 + 40 * lamp_patches; }
+
+/* the moving ruler's code at sample s (CQ_WIRE_RULER) */
+static unsigned char move_code(long s) {
+	long n = (long)pass_readings() * MOVE_CLOCKS, k;
+	const long step = MOVE_READINGS * MOVE_CLOCKS;
+	if (s < n)
+		k = s / step;
+	else if (s < n + MOVE_PAUSE)
+		k = (n - 1) / step + (ruler_trembles && s < n + MOVE_PAUSE - 100 ? (s / 2) % 2 : 0);
+	else {
+		long gone = (s - n - MOVE_PAUSE) / step;
+		if (ruler_lost)
+			gone = gone > ruler_lost ? gone - ruler_lost : 0;
+		if (ruler_jump && gone == (n / step) / 2)
+			gone++;				/* this step's code never came: two at once */
+		k = (n - 1) / step - gone;
+	}
+	return quad[((k % 4) + 4) % 4];
+}
 
 static void hex(const unsigned char *b, int n) {
 	int i;
@@ -168,12 +200,15 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 			}
 			else if ((fl & 0xff00) == 0x0200 && uv_readings > 0)
 				scan_total = scan_left = uv_readings;	/* a tap */
+			else if (ruler_moves)
+				scan_total = scan_left = pass_readings();
 		} else
 			scanning = 0;
 		if (fl & I1PRO2_MMF_RULER_START) {
 			stream_open = 1;
 			end_due = end_now = 0;
 			cancelled = 0;
+			mpos = 0;
 		}
 		if (fl & I1PRO2_MMF_RULER_END)
 			end_due = 1;
@@ -227,6 +262,8 @@ static void put16(unsigned char *b, int v) {
  * idx = the reading's place in a lamp pass with patches (-1: none) */
 static void fill_reading(unsigned char *b, int idx) {
 	int j, k, v, lv = 30000;
+	if (ruler_moves && idx >= 0 && (last_flags & 0xff00) == 0x0200)
+		idx = pass_readings() - 1 - idx;	/* the way back sees the same patches */
 	if (idx >= 60 && lamp_patches > 0 && idx < 60 + 40 * lamp_patches) {
 		int pt = (idx - 60) / 40;	/* paper, then 40 readings a patch, then paper */
 		lv = (pt % 2) == 0 ? 6000 + 300 * (pt % 5) : 18000 + 500 * (pt % 3);
@@ -244,7 +281,8 @@ static void fill_reading(unsigned char *b, int idx) {
 			double d = (j - WL_PEAK_RAW) / 4.0;
 			v += (int)(20000.0 * exp(-0.5 * d * d));
 		} else if ((last_flags & 0xff00) == 0x0200)
-			v += 400 + 4 * (j % 7);	/* the UV LED */
+			v += ruler_moves ? (int)(9000.0 * lv / 30000.0) + 4 * (j % 7)
+			                 : 400 + 4 * (j % 7);	/* the UV LED */
 		put16(b + 2 * (6 + j), v);
 	}
 }
@@ -272,6 +310,26 @@ static int fake_read(icoms *p, usb_cancelt *c, int ep, unsigned char *buf,
 		if (cancelled) {
 			*bread = 0;
 			return ICOM_CANC;
+		}
+		if (ruler_moves) {		/* the movement; the way back once its pass is over */
+			long n = (long)pass_readings() * MOVE_CLOCKS;
+			long before = (n + MOVE_PAUSE) / bsize * bsize, all = 2 * n + MOVE_PAUSE - 5;
+			while (mpos >= before && !end_now && !cancelled)
+				msec_sleep(5);
+			if (cancelled) {
+				*bread = 0;
+				return ICOM_CANC;
+			}
+			for (i = 0; i < bsize && mpos < all; i++)
+				buf[i] = move_code(mpos++);
+			*bread = i;
+			if (i == bsize)
+				return ICOM_OK;
+			stream_open = 0;
+			end_due = end_now = 0;
+			fprintf(stderr, "WIRE RULER END short\n");
+			fflush(stderr);
+			return ICOM_SHORT;
 		}
 		if (end_now) {
 			stream_open = 0;
@@ -607,6 +665,13 @@ int main(int argc, char *argv[]) {
 		uv_timeout = 1;
 	if (getenv("CQ_WIRE_RED") != NULL)
 		red_fault = getenv("CQ_WIRE_RED");
+	if (getenv("CQ_WIRE_RULER") != NULL && lamp_patches > 0) {
+		ruler_moves = 1;
+		ruler_lost = strncmp(getenv("CQ_WIRE_RULER"), "lost", 4) == 0
+		             ? atoi(getenv("CQ_WIRE_RULER") + 4) : 0;
+		ruler_jump = strcmp(getenv("CQ_WIRE_RULER"), "jump") == 0;
+		ruler_trembles = strcmp(getenv("CQ_WIRE_RULER"), "tremble") == 0;
+	}
 	if (getenv("CQ_WIRE_PRESS_LATE") != NULL)
 		press_late = 1;
 	if (getenv("CQ_WIRE_OPEN_US") != NULL)

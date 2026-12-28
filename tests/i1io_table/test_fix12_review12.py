@@ -389,14 +389,16 @@ def test_s4_f7_the_legend_is_painted_outside_the_keep_out(qtbot, tmp_path):
     qtbot.waitExposed(pv)
     QApplication.processEvents()
     qtbot.waitUntil(lambda: pv._legend_rect is not None, timeout=3000)
+    # the repaint that opening the preview asked for is over: on a busy machine it
+    # already was, and `update()` below draws no chip again (red on 2026-12-28)
+    qtbot.waitUntil(lambda: not pv._refresh_timer.isActive(), timeout=3000)
     free = QRect(pv._legend_rect)
     s, ox, oy = pv._paint_geom
     sy = pv._paint_scale_y or s
     ko = QRectF((free.x() - ox) / s, (free.y() - oy) / sy, free.width() / s,
                 free.height() / sy)
-    pv._legend_keepout = {pv._current: [ko]}
-    pv.update()
-    qtbot.wait(100)
+    pv.set_legend_keepout({pv._current: [ko]})      # as the app does
+    qtbot.waitUntil(lambda: not pv._refresh_timer.isActive(), timeout=3000)
     QApplication.processEvents()
     s, ox, oy = pv._paint_geom
     sy = pv._paint_scale_y or s

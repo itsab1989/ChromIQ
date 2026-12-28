@@ -131,15 +131,24 @@ def test_the_window_is_still_centred_over_its_parent(qapp, tmp_path,
     the not yet placed window there set WA_Moved, so QDialog never centred it
     and it opened in the top-left corner of the screen (frame at 0,34 under a
     main window at 0,34, where a208f069 put it at 251,91). Keeping it on
-    screen waits until QDialog has placed it."""
+    screen waits until QDialog has placed it, and since 4.3.134 happens right
+    after that, before the window is seen."""
     from PyQt6.QtCore import Qt
     cr = _room(monkeypatch, 1470, 931)
     _tab, dlg = _window(qapp, tmp_path, monkeypatch, "run3-2.0")
+    found = []
+    keep = cr._FitsItsText._keep_on_screen
+
+    def spy(self):
+        found.append((dlg.testAttribute(Qt.WidgetAttribute.WA_Moved),
+                      dlg.isVisible()))
+        keep(self)
+    monkeypatch.setattr(cr._FitsItsText, "_keep_on_screen", spy)
     try:
         dlg.show()
-        # Straight after show(): QDialog has centred it (and cleared the
-        # flag), nothing moved it by hand.
-        assert not dlg.testAttribute(Qt.WidgetAttribute.WA_Moved)
+        # Inside show(): when the check looks, QDialog has centred the window
+        # (and cleared the flag) and nothing has moved it by hand.
+        assert found == [(False, True)]
         _settle()
         # And the deferred check still keeps it inside the usable area.
         room = cr._screen_room(dlg)
@@ -150,9 +159,9 @@ def test_the_window_is_still_centred_over_its_parent(qapp, tmp_path,
         dlg.deleteLater()
 
 
-def test_keeping_it_on_screen_never_moves_it_inside_the_show_event():
+def test_keeping_it_on_screen_waits_until_qdialog_has_placed_it():
     import inspect
     import ui.tabs.tab_check_refine as cr
     src = inspect.getsource(cr._FitsItsText._fit)
-    assert "QTimer.singleShot(0, self._keep_on_screen)" in src
+    assert "before_it_is_seen(win, self._keep_on_screen)" in src
     assert "self._keep_on_screen()" not in src

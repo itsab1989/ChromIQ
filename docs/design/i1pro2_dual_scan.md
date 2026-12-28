@@ -1714,3 +1714,71 @@ adds only the opt-in red at once of section 18).
 * **Not changed:** the i1iO 2 table's own calibration (`chromiq_tablescan.c`), the single scan, every
   other light.
 
+### 29. ⏳ Awaiting confirmation: the ruler record of a hand dual strip in the app log (2026-12-28, for 4.3.134, helper 2026-12-28b)
+
+**Confirmed by:** *nobody yet.* **Never run on a real instrument.** Proved on the fake USB layer and on
+recorded strips (`tests/test_4434_dual_ruler_log.py`). Only the log changes: nothing sent, no timing, no
+judgement, no value and no text a person sees.
+
+* **Why.** Some accepted lamp passes were followed by UV passes about 4 ruler steps beside them. The log
+  had only each pass's travel, so it could not say whether steps were lost or the reader really moved.
+* **What.** One line `dual_ruler` (DEBUG) for every hand dual strip whose two passes left a ruler record,
+  accepted or refused. A strip left without the second press has none, nor one whose second pass failed
+  before its light came on (`dual_uv_read_failed` with `ruler_record` false): there is no UV pass to
+  look at then. A second pass whose reading timed out has a line.
+  * `samples` (2-bit ruler samples that came), `kept` (of them in the change list), `ms`, `usb_errs`
+    (USB errors read on after), `icom_err`, `giveup`, `ended`, `pause_ms` (lamp pass's end to the UV
+    trigger), `clocks` and `clock_us` (one sample is one clock);
+  * `lamp` and `uv`: first and end sample of each pass's readings, as the cut places them (-1: none);
+  * `net`, `jumps`, `changes`: in the lamp pass, between, and in the UV pass: steps counted, changes of
+    two codes at once (at least one was missed), changes of the code;
+  * `thirds`: the UV pass's offset on the first, middle and last third of the strip in the order the UV
+    pass read them, each `[offset, rise, 1 = clear]`, by the function that lines up the whole pass;
+  * `first`, `at`, `ch`: the whole ruler stream from the lamp pass's start to the UV pass's end, the pause
+    included: the first code, then per change the samples since the last one. `+` one step forward, `-`
+    one back, `!` two at once; a space repeats the sign before it. At most the last 6000 changes
+    (`skipped`: how many came before them).
+* **Size.** About 4 kB for a strip as long as the i1Pro 2 reads; about 0.45 MB for 100 strips. The app log
+  keeps 30 MB.
+* **Nothing waits for it.** The strip's result, its values and the next strip's question go out first; the
+  line is worked out and written by a thread of its own while the helper waits for the person, or at the end.
+* **Reading it.** `thirds` says where the offset begins; it is the same for lost steps and for a reader that
+  moved. What tells them apart is the gaps of `ch` in the first 30 steps of the way back:
+  * **steps lost while the reader moved:** one gap about five times its neighbours, or a `!`. With 4 steps
+    taken out of the 13 recorded strips, from the 3rd or the 12th step on, the largest gap was 4.8 to 8.3
+    times its neighbours; in the recorded strips themselves 1.1 to 2.8 times;
+  * **the very first steps lost, or the reader moved while it stood:** both leave a smooth record, because
+    the missing steps hide in the pause. One line cannot tell these two apart. Several can hint at it: with
+    the first steps lost, the count starts at nearly full speed (largest gap 1.1 to 1.3).
+  * So a smooth record with an offset does not prove that the reader moved.
+
+### 30. A second pass beside the first: its own message (2026-12-28, for 4.3.134, helper 2026-12-28c)
+
+**Confirmed by:** Sebastian, 2026-12-28 (the decision). The app has its own message for a UV pass that is
+refused by its offset alone, about 2 mm beside the lamp pass. It does not blame an uneven movement; the cause
+is named only as something that can happen; "your speed was fine" is said only when the readings show it.
+
+#### ⏳ Awaiting confirmation: how it is told apart, and the numbers
+
+**Confirmed by:** *nobody yet.* **Never run on a real instrument.** Proved on the fake USB layer
+(`tests/test_4434_dual_ruler_log.py`) and for the texts in `tests/test_4434_a_pass_beside_the_first.py`.
+
+* **Which refusal.** `why` is `uv_pass_shifted` and `align` is `refused`: the two passes fit, clearly, but
+  more than 3 ruler steps apart (section 21). Every other `uv_pass_shifted` keeps M-DUAL-PASS-SHIFTED or
+  M-DUAL-PASS-FEW-STEADY.
+* **The distance.** `|offset + 0.5| x 0.5 mm`, in whole mm, at least 2. Half a step is the offset two good
+  passes have; a step is about half a millimetre. That gives 2 to 4 mm: just over the limit is about 1.3 mm
+  and is called 2, and the helper looks no further than 6.5 steps, so a pass that lies farther off is given as
+  3 or 4 mm as well ("about" in the text). For the text only.
+* **The speed.** The helper counts the readings per patch as they would be without the offset
+  (`aligned_counts` in `dual_pass_result`, only for this refusal; the pass stays refused). When every patch
+  has at least `need`, the text is M-DUAL-PASS-BESIDE-SPEED-FINE, else M-DUAL-PASS-BESIDE. An older helper
+  sends no counts: M-DUAL-PASS-BESIDE.
+* **What the text says.** The shift is along the strip. The three steps are for either direction of the second
+  pass. That a pause helps is not known, so the text says "may help". The strips read before are kept: a
+  refused pass is a misread, the readings already in the file stay, and a strip read well before keeps both
+  its passes.
+* **No verdict changes**, and nothing is sent to the instrument.
+* **Where.** Every hand dual scan with an i1Pro 2 and ChromIQ's reader: profiling and verification, Guided
+  and Manual. Not the i1iO table (its own cut never gives this reason), not the original reader (no dual
+  scan), not the i1Pro 3 (one pass), not calibration charts (never read with two passes).

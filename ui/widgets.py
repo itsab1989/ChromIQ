@@ -1677,8 +1677,9 @@ def keep_message_box_inside_the_work_area(
        own and which therefore has no height to overflow with. The split is
        MECHANICAL — the first paragraph stays, the whole original goes below —
        so no sentence is invented and nothing is lost.
-    3. **Clamp the frame**, on the next turn of the event loop, once the window
-       is real and its caption has a height. Same arithmetic as
+    3. **Clamp the frame**, while the window is being shown and before anything
+       of it is on the screen (until 4.3.134 on the next turn of the event
+       loop, and the person saw it jump). Same arithmetic as
        :class:`WorkAreaClamped`, which a ``QMessageBox`` cannot inherit because
        it is Qt's class and not ours.
 
@@ -1831,7 +1832,10 @@ def keep_message_box_inside_the_work_area(
                 (label.styleSheet() + " " if label.styleSheet() else "")
                 + "QLabel { font-weight: 400; }")
 
-        # --- 3. clamp the frame once it is real ---------------------------
+        # --- 3. clamp and place it, before it is seen ---------------------
+        # In the box's own Show event: its text is wrapped and its size is
+        # final, and nothing is on the screen yet, so nobody sees it move
+        # (`ui.window_place`; until 4.3.134 one turn later, and it jumped).
         def _clamp() -> None:
             try:
                 sc = box.screen() or QGuiApplication.primaryScreen()
@@ -1863,7 +1867,15 @@ def keep_message_box_inside_the_work_area(
             except Exception:      # noqa: BLE001
                 pass
 
-        QTimer.singleShot(0, _clamp)
+        from ui.window_place import (before_it_is_seen, check_the_edge,
+                                     is_opening)
+        if is_opening(box):
+            _clamp()                            # nobody sees it yet
+        elif box.isVisible():
+            QTimer.singleShot(0, _clamp)        # an open box got a new text
+        else:
+            before_it_is_seen(box, _clamp)
+            before_it_is_seen(box, lambda: check_the_edge(box))
     except Exception:      # noqa: BLE001 — a warning must never be what raises
         _log.debug("could not fit the message box to the work area",
                    exc_info=True)

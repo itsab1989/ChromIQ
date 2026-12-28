@@ -801,7 +801,8 @@ class Cr30CalibrationMixin:
         # width, so asking once opens the window a couple of hundred pixels
         # too short and puts a scrollbar on a message that would have fitted.
         # The real height is only knowable from `heightForWidth`, and only
-        # after the layout has settled -- hence the second pass, once shown.
+        # after the layout has settled -- hence the second pass, while it is
+        # being shown and before anything of it is on the screen.
         screen = dlg.screen() or QApplication.primaryScreen()
         room = (screen.availableGeometry().height() - 80) if screen else 900
         dlg.resize(dlg.sizeHint().width(),
@@ -822,7 +823,8 @@ class Cr30CalibrationMixin:
                 from ui.window_place import open_centred
                 open_centred(dlg)       # it grew after Qt had placed it
 
-        QTimer.singleShot(0, _fit_to_its_own_words)
+        from ui.window_place import before_it_is_seen
+        before_it_is_seen(dlg, _fit_to_its_own_words)
 
         result: dict = {}
         # TWO DIFFERENT QUESTIONS, AND THEY WERE ONE FLAG.

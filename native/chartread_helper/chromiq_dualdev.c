@@ -281,6 +281,7 @@ typedef struct {
 	int harm_judged;			/* patches judged by it (-1 not asked) */
 	const char *harm_by;		/* "harm", "flatness" or "" */
 	double align_off, align_rise;	/* the UV pass's measured offset and its sharpness */
+	const int *aligned;		/* 4.3.134: readings per patch without the offset, or NULL */
 	const char *align_state;
 	cq_dual_times t;
 } cq_dd_pace;
@@ -359,7 +360,7 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
                          const int *counts, int npatch, const cq_dual_uv *u, const char *pairing,
                          int calibrate, const cq_dd_pace *pc) {
 	char sb[64], pace[1536];
-	char *lc = NULL, *uc = NULL;
+	char *lc = NULL, *uc = NULL, *ac = NULL;
 	int i, mn = -1;
 	cq_json_escape(sb, sizeof(sb), strip != NULL ? strip : "");
 	for (i = 0; counts != NULL && i < npatch; i++)
@@ -371,6 +372,7 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 		unsigned int b = pc->t.lamp_done;
 		lc = cq_dd_list(pc->cells, pc->npatch);
 		uc = cq_dd_list(pc->counts, pc->npatch);
+		ac = cq_dd_list(pc->aligned, pc->npatch_all);
 		snprintf(pace, sizeof(pace),
 		         ",\"pace\":true,\"need\":%d,\"few\":%d,\"max_few\":%d,\"edge_steps\":%.2f,\"reading_ms\":%.3f,"
 		         "\"lamp_readings\":%d,\"lamp_s\":%.2f,\"lamp_travel\":%.0f,\"lamp_dir\":%d,"
@@ -396,15 +398,17 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 	}
 	cq_emit_raw("{\"event\":\"dual_pass_result\",\"what\":\"%s\",\"strip\":\"%s\",\"ok\":%s,"
 	            "\"why\":\"%s\",\"uv_readings\":%d,\"fewest_per_patch\":%d,\"uv_triggers\":%d,"
-	            "\"volts\":[%d,%d],\"pairing\":\"%s\",\"calibrate\":%s%s%s%s%s%s}",
+	            "\"volts\":[%d,%d],\"pairing\":\"%s\",\"calibrate\":%s%s%s%s%s%s%s%s}",
 	            what, sb, why == NULL ? "true" : "false", why != NULL ? why : "", nuv, mn,
 	            u != NULL ? u->uv_triggers : 0,
 	            u != NULL ? u->volts_before : -1, u != NULL ? u->volts_after : -1,
 	            pairing != NULL ? pairing : "", calibrate ? "true" : "false", pace,
 	            lc != NULL ? ",\"lamp_cells\":" : "", lc != NULL ? lc : "",
-	            uc != NULL ? ",\"uv_counts\":" : "", uc != NULL ? uc : "");
+	            uc != NULL ? ",\"uv_counts\":" : "", uc != NULL ? uc : "",
+	            ac != NULL ? ",\"aligned_counts\":" : "", ac != NULL ? ac : "");
 	free(lc);
 	free(uc);
+	free(ac);
 }
 
 /* 4.3.49: the first reading after a calibration that cannot give M1 / M2 is
@@ -478,6 +482,197 @@ static int cq_dd_positions(const cq_ruler_rec *r, int n1, int n2, double **lp, d
 	                         n1, n2, r->clocks, *lp, *up);
 }
 
+/* ---- 4.3.134: THE RULER RECORD OF A HAND DUAL STRIP, FOR THE APP LOG ----
+ * One line per strip whose two passes were read, accepted or refused (event
+ * "dual_ruler"): the whole ruler stream from the start of the lamp pass to
+ * the end of the UV pass, the pause between them included, as ChromIQ's app
+ * writes every line of the helper into its log. A tester's UV passes lay 4
+ * ruler steps beside their lamp pass now and then; a gap or a jump in this
+ * record just after turning round means steps were lost, a smooth record
+ * means the instrument or the ruler really moved.
+ *
+ * NOTHING WAITS FOR IT. cq_dd_strip only hands its buffers over when the
+ * strip is decided (it freed them before). The sums and the line are made by
+ * a thread of their own, started once the strip's own events are out and the
+ * helper waits for the person (cq_dd_rlog_flush: the next strip's prompt, a
+ * question's prompt), or at the end of the process. Nothing here is read by
+ * anything else, and nothing is sent to the instrument.
+ *
+ *   "samples"  bytes that came (one 2-bit sample each), "kept" of them behind
+ *              the change list, "ms" from the lamp pass's start to the end of
+ *              the UV pass's read, "usb_errs" USB errors read on after
+ *   "lamp", "uv"  [first, end) sample of each pass's readings, as
+ *              cq_dual_positions places them; -1 when the pass has none
+ *   "net", "jumps", "changes"  in the lamp pass, between, in the UV pass:
+ *              steps counted, changes of two codes at once (not legal: at
+ *              least one was missed), changes of the code
+ *   "thirds"   the UV pass's offset (cq_dual_align, as "offset_steps" of
+ *              dual_pass_result) on the first, middle and last third of the
+ *              strip's length in the order the UV pass read them: [offset,
+ *              rise, 1 = clear enough to line up by]
+ *   "first", "at", "ch"  the code, the sample it was reached at, and then per
+ *              change the samples since the change before, with a sign when
+ *              it differs from the one before it: + one step forward, - one
+ *              back, ! two at once
+ * About 4 bytes a change: 4 to 5 kB for a long strip. A ruler edge that
+ * trembles could make many more, so only the LAST CQ_DD_RLOG_MAX changes are
+ * written ("skipped" says how many were left out before them). */
+#define CQ_DD_RLOG_MAX 6000
+
+typedef struct {
+	char strip[64];			/* escaped */
+	char why[40];
+	char align[24];
+	cq_ruler_rec r;			/* owned */
+	int n1, n2;				/* readings of the lamp / UV pass */
+	long pause_ms;			/* lamp pass's end to the UV trigger */
+	double *lp, *up;		/* owned: the positions (up less *off* when lined up) */
+	int nl, nu;				/* readings behind the two signals */
+	double *lsig, *usig;	/* owned: what the passes were lined up by */
+	double lo, hi, off;
+} cq_dd_rlog;
+
+static cq_dd_rlog *cq_dd_rl = NULL;		/* waits to be written */
+static athread *cq_dd_rl_th = NULL;		/* writes one */
+
+static void cq_dd_rlog_free(cq_dd_rlog *g) {
+	if (g == NULL)
+		return;
+	cq_ruler_rec_clear(&g->r);
+	free(g->lp);
+	free(g->up);
+	free(g->lsig);
+	free(g->usig);
+	free(g);
+}
+
+static int cq_dd_rlog_write(void *pp) {
+	cq_dd_rlog *g = (cq_dd_rlog *)pp;
+	static const int order[4] = { 0, 1, 3, 2 };
+	const cq_ruler_rec *r = &g->r;
+	long lend = -1, u0 = -1, at = 0, at0 = 0, net[3] = { 0, 0, 0 };
+	int jumps[3] = { 0, 0, 0 }, changes[3] = { 0, 0, 0 };
+	int i, prev = r->first & 3, first = r->first & 3, n = 0, skip, sign = 0;
+	double off[3], rise[3];
+	int clear[3];
+
+	if (g->n1 > 0 && r->clocks > 0)
+		lend = (long)g->n1 * r->clocks;
+	if (g->n2 > 0 && r->clocks > 0 && (u0 = r->samples - ((long)g->n2 * r->clocks - 5)) < 0)
+		u0 = -1;
+	skip = r->nch > CQ_DD_RLOG_MAX ? r->nch - CQ_DD_RLOG_MAX : 0;
+	for (i = 0; i < r->nch; i++) {
+		int c = r->ch_code[i] & 3, d = (order[c] - order[prev] + 4) % 4, w;
+		at += r->ch_gap[i];
+		prev = c;
+		if (i + 1 == skip) {
+			first = c;
+			at0 = at;
+		}
+		w = u0 >= 0 && at >= u0 ? 2 : lend >= 0 && at < lend ? 0 : 1;
+		changes[w]++;
+		if (d == 2)
+			jumps[w]++;
+		else
+			net[w] += d == 1 ? 1 : d == 3 ? -1 : 0;
+	}
+	if (g->lsig != NULL && g->usig != NULL && g->lp != NULL && g->up != NULL && g->hi > g->lo) {
+		double t = (g->hi - g->lo) / 3.0;
+		int back = g->up[g->nu - 1] < g->up[0];
+		for (i = 0; i < g->nu; i++)
+			g->up[i] += g->off;			/* as read, before it was lined up */
+		for (n = 0; n < 3; n++) {
+			int k = back ? 2 - n : n;
+			const char *w = cq_dual_align(g->nl, g->lp, g->lsig, g->nu, g->up, g->usig,
+			                              g->lo + k * t, g->lo + (k + 1) * t, &off[n], &rise[n]);
+			clear[n] = w == NULL || strcmp(w, CQ_DUAL_NOT_LINED_UP) != 0;
+			if (!(rise[n] < 1e6))
+				rise[n] = -1.0;
+		}
+	}
+	cq_out_lock();
+	fprintf(stdout, "\n{\"event\":\"dual_ruler\",\"strip\":\"%s\",\"why\":\"%s\",\"align\":\"%s\","
+	        "\"ended\":%d,\"giveup\":%d,\"icom_err\":%d,\"usb_errs\":%d,"
+	        "\"samples\":%ld,\"kept\":%ld,\"ms\":%d,\"pause_ms\":%ld,\"clocks\":%d,\"clock_us\":%.4g,"
+	        "\"lamp\":[%ld,%ld],\"uv\":[%ld,%ld],\"net\":[%ld,%ld,%ld],\"jumps\":[%d,%d,%d],"
+	        "\"changes\":[%d,%d,%d],\"dropped\":%ld,\"thirds\":[",
+	        g->strip, g->why, g->align, r->ended, r->giveup, r->icom_err, r->usb_errs,
+	        r->samples, r->kept, r->rate_ms, g->pause_ms, r->clocks, r->clock_s * 1e6,
+	        lend >= 0 ? 0L : -1L, lend, u0, u0 >= 0 ? r->samples : -1L,
+	        net[0], net[1], net[2], jumps[0], jumps[1], jumps[2],
+	        changes[0], changes[1], changes[2], r->ch_dropped);
+	for (i = 0; i < n; i++)
+		fprintf(stdout, "%s[%.2f,%.3g,%d]", i ? "," : "", off[i], rise[i], clear[i]);
+	fprintf(stdout, "],\"skipped\":%d,\"first\":%d,\"at\":%ld,\"ch\":\"", skip, first, at0);
+	prev = first;
+	for (i = skip; i < r->nch; i++) {
+		int c = r->ch_code[i] & 3, d = (order[c] - order[prev] + 4) % 4;
+		int s = d == 1 ? '+' : d == 3 ? '-' : '!';
+		fprintf(stdout, "%c%d", s != sign ? s : ' ', r->ch_gap[i]);
+		sign = s;
+		prev = c;
+	}
+	fprintf(stdout, "\"}\n");
+	fflush(stdout);
+	cq_out_unlock();
+	cq_dd_rlog_free(g);
+	return 0;
+}
+
+static void cq_dd_rlog_join(void) {
+	if (cq_dd_rl_th == NULL)
+		return;
+	cq_dd_rl_th->wait(cq_dd_rl_th);
+	cq_dd_rl_th->del(cq_dd_rl_th);
+	cq_dd_rl_th = NULL;
+}
+
+/* The strip's own events are out and the helper waits: write what waits. */
+static void cq_dd_rlog_flush(void) {
+	cq_dd_rlog *g = cq_dd_rl;
+	if (g == NULL)
+		return;
+	cq_dd_rl = NULL;
+	cq_dd_rlog_join();			/* the strip before: long done */
+	if ((cq_dd_rl_th = new_athread(cq_dd_rlog_write, (void *)g)) == NULL)
+		cq_dd_rlog_write((void *)g);
+}
+
+/* The end of the process: the last strip's line, whole. */
+static void cq_dd_rlog_atexit(void) {
+	cq_dd_rlog *g = cq_dd_rl;
+	if (cq_exiting_on_signal)
+		return;
+	cq_dd_rlog_join();
+	cq_dd_rl = NULL;
+	if (g != NULL)
+		cq_dd_rlog_write((void *)g);
+}
+
+/* The strip is decided: *r and the positions move into the waiting line. */
+static void cq_dd_rlog_keep(cq_dd_rlog *g, const char *strip_esc, const char *why,
+                            const char *align, cq_ruler_rec *r, int n1, int n2, double **lp,
+                            double **up, long pause_ms) {
+	static int registered = 0;
+	snprintf(g->strip, sizeof(g->strip), "%s", strip_esc);
+	snprintf(g->why, sizeof(g->why), "%s", why != NULL ? why : "");
+	snprintf(g->align, sizeof(g->align), "%s", align != NULL ? align : "");
+	g->r = *r;
+	memset(r, 0, sizeof(*r));
+	g->n1 = n1;
+	g->n2 = n2;
+	g->pause_ms = pause_ms;
+	g->lp = *lp;
+	g->up = *up;
+	*lp = *up = NULL;
+	if (!registered) {
+		registered = 1;
+		atexit(cq_dd_rlog_atexit);
+	}
+	cq_dd_rlog_free(cq_dd_rl);		/* never two: each prompt writes the one before */
+	cq_dd_rl = g;
+}
+
 /* SECOND FIX ROUND (2026-11-21): the UV pass lined up with the lamp pass.
  * The driver kept the lamp pass's own 380-400 nm readings; weighted by the
  * tile's T / W there they are what the UV pass must read at the same place
@@ -489,7 +684,8 @@ static int cq_dd_positions(const cq_ruler_rec *r, int n1, int n2, double **lp, d
  * with 4.3.54's central window (state "not_lined_up"). */
 static const char *cq_dd_align(int npatch, const int (*cells)[2], int n1, const double *lp,
                                int nuv, double *up, const double *U,
-                               double *off, double *rise, const char **state) {
+                               double *off, double *rise, const char **state,
+                               cq_dd_rlog *rl) {
 	double *ls = NULL, *lsig = NULL, *usig = NULL, lo = 0.0, hi = 0.0;
 	int nls = 0, nl, i, k;
 	const char *why = NULL;
@@ -536,8 +732,43 @@ static const char *cq_dd_align(int npatch, const int (*cells)[2], int n1, const 
 			for (i = 0; i < nuv; i++)
 				up[i] -= *off;
 	}
-	free(ls); free(lsig); free(usig);
+	free(ls);
+	if (rl != NULL) {			/* 4.3.134: handed on to the log's line */
+		rl->nl = nl;
+		rl->nu = nuv;
+		rl->lsig = lsig;
+		rl->usig = usig;
+		rl->lo = lo;
+		rl->hi = hi;
+		rl->off = strcmp(*state, "lined_up") == 0 ? *off : 0.0;
+	} else {
+		free(lsig);
+		free(usig);
+	}
 	return why;
+}
+
+/* 4.3.134: a UV pass refused by its offset alone (CQ_DUAL_MAX_OFFSET): how many
+ * readings each patch would have had without the offset, so the app says "your
+ * speed was fine" only when it was. Numbers for the text and the log; the pass
+ * stays refused. The caller frees it; NULL: not known. */
+static int *cq_dd_aligned_counts(int npatch, const int (*cells)[2], int n1, const double *lp,
+                                 int nuv, const double *up, const double *U, double off) {
+	double *x = (double *)malloc(sizeof(double) * (size_t)(nuv > 0 ? nuv : 1));
+	double *cut = (double *)malloc(sizeof(double) * CQ_DUAL_NB * (size_t)npatch);
+	int *c = (int *)calloc((size_t)npatch, sizeof(int)), i;
+	if (x != NULL && cut != NULL && c != NULL) {
+		for (i = 0; i < nuv; i++)
+			x[i] = up[i] - off;
+		(void)cq_dual_cut(CQ_DUAL_NB, npatch, cells, n1, lp, nuv, x, U, CQ_DUAL_TRIM,
+		                  CQ_DUAL_MIN_UV, CQ_DUAL_EDGE_STEPS, cut, c);
+	} else {
+		free(c);
+		c = NULL;
+	}
+	free(x);
+	free(cut);
+	return c;
 }
 
 /* (c) a hand strip, right after the lamp pass's read_strip. */
@@ -549,6 +780,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	ipatch *v2 = NULL;
 	double *lp = NULL, *up = NULL, *cutv = NULL;
 	int *counts = NULL;
+	int *aligned = NULL;	/* 4.3.134: a pass refused by its offset alone, counted in place */
 	inst_code rv2;
 	int lamp_ok, got_r = 0, calibrate = 0, left_open = 0;
 	double flat_c = -1.0, flat_w = -1.0;	/* -1: not measured / not judged */
@@ -556,6 +788,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	int harm_judged = -1;		/* patches the harm judged (-1 not asked) */
 	const char *harm_by = "";	/* "harm", "flatness" (too few judged) or "" */
 	char *wjs = NULL;	/* 4.3.118: the per-patch UV windows for the log (cq_dd_windows_json) */
+	cq_dd_rlog *rl = NULL;	/* 4.3.134: the ruler record for the log */
 	double align_off = 0.0, align_rise = -1.0;	/* the UV pass's measured offset */
 	const char *align_state = "not_reached";
 	const char *why = NULL, *pairing = "";
@@ -697,6 +930,8 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	free(v2);
 	(void)i1pro2_cq_dual_take_uv(it, &u);
 	got_r = i1pro2_cq_ruler_take(it, &r);
+	if (got_r && r.valid)	/* no memory: no line, nothing else */
+		rl = (cq_dd_rlog *)calloc(1, sizeof(cq_dd_rlog));
 	/* 4.3.72: the bound ran out without the press: the ruler stream is still
 	 * open (nothing closes it but that press); said after the strip's result */
 	left_open = cq_dd_end_key != 0 && (rv2 & inst_mask) == inst_user_abort;
@@ -777,7 +1012,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 				/* second fix round of 2026-11-21: line the UV pass up with the lamp
 				 * pass by their 380-400 nm readings (cq_dual_align), then cut */
 				why = cq_dd_align(npatch, (const int (*)[2])cells, n1, lp, u.n, up, u.U,
-				                  &align_off, &align_rise, &align_state);
+				                  &align_off, &align_rise, &align_state, rl);
 				if (why == NULL)
 				why = cq_dual_cut(CQ_DUAL_NB, npatch, (const int (*)[2])cells, n1, lp,
 				                  u.n, up, u.U, CQ_DUAL_TRIM, CQ_DUAL_MIN_UV,
@@ -813,6 +1048,10 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 				}
 				wjs = cq_dd_windows_json(npatch, (const int (*)[2])cells, n1, lp, u.n, up, u.U,
 				                         cq_dd_edge(align_state));
+				if (strcmp(align_state, "refused") == 0 && why != NULL
+				 && strcmp(why, "uv_pass_shifted") == 0)
+					aligned = cq_dd_aligned_counts(npatch, (const int (*)[2])cells, n1, lp,
+					                               u.n, up, u.U, align_off);
 				free(cells);
 				if (strcmp(align_state, "refused") == 0) {
 					free(counts);		/* no cut was made: no counts to report */
@@ -856,6 +1095,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 			pc.align_off = align_off;
 			pc.align_rise = align_rise;
 			pc.align_state = align_state;
+			pc.aligned = aligned;
 			if (counts != NULL && got_r && r.ncut == npatch) {
 				pc.cells = r.cut_no;
 				pc.counts = counts;
@@ -864,6 +1104,9 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 		}
 		cq_dd_result("strip", strip, why, u.n, why == NULL || counts != NULL ? counts : NULL,
 		             counts != NULL ? npatch : 0, &u, pairing, calibrate, &pc);
+		if (rl != NULL)		/* 4.3.134: written later (cq_dd_rlog_flush) */
+			cq_dd_rlog_keep(rl, sb, why, align_state, &r, pc.n1, pc.n2, &lp, &up,
+			                cq_dd_after(pc.t.uv_trigger, pc.t.lamp_done));
 	}
 	free(l.L);
 	free(u.U);
@@ -871,6 +1114,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	free(up);
 	free(cutv);
 	free(counts);
+	free(aligned);
 	cq_ruler_rec_clear(&r);
 	if (wjs != NULL) {
 		cq_emit_raw("{\"event\":\"dual_pass_windows\",\"strip\":\"%s\",\"why\":\"%s\","

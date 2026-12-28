@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from core.stem_paths import without_ext
 
-from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
@@ -8894,6 +8894,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     loc = str(ev.get("loc", ""))
                     reading = {"loc": loc, "xyz": list(xyz[:3]),
                                "same_aims": bool(ev.get("same_aims"))}
+                    if ev.get("cond"):      # M1 and M2 of a row read twice
+                        reading["cond"] = dict(ev["cond"])
                     # review 10, S-7: the chart's own expected colour, as
                     # the hand path's engine sends it (exyz, and ΔE*ab
                     # CIE76 against it); without it the split was black
@@ -9255,8 +9257,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                 convert=self._memory_in_corrected_numbers)
                 self._slipped_locs = (set(getattr(self, "_slipped_locs", ()) or ())
                                       | (lost & self._table_slipped_before))
-            judge.take_back(judge.not_held({**held, **shown}), {})
-            judge.same_aims_in_the_file(shown, held)
+            # A patch judged in M1 or M2 (a profile built from it) is looked
+            # for among the readings kept in that condition (4.3.134).
+            read_c = detail.get("read_conditions") or {}
+            inside = {}
+            for cond, by_loc in (detail.get("file_conditions") or {}).items():
+                there = labs(by_loc)
+                inside[cond] = ({loc: lab for loc, lab in
+                                 labs(read_c.get(cond) or {}).items()
+                                 if loc in there}, there)
+            judge.take_back(judge.not_held(
+                {**held, **shown},
+                {c: {**there, **seen} for c, (seen, there) in inside.items()}), {})
+            judge.same_aims_in_the_file(shown, held, inside)
             self._save_confirmed_memory(
                 ti3, "patch" if getattr(self, "_table_patch_by_patch", False)
                 else "strip")
@@ -11982,6 +11995,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # (the log was cleared before the calibration — see above)
         self._auto_proceed = False
         self._all_done_shown = False
+        self._all_done_due = False       # one still due belongs to the last one
+        self._start_loop_level = QThread.currentThread().loopLevel()
         self._spot_current_loc = ""
         self._spot_click_on = False
         # Remember whether this is a patch-by-patch (spot) session, so the
@@ -12330,7 +12345,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             title, body = self._refine_rebuild_texts()
             self._log.appendPlainText(f"\n[{title}]\n{body}")
             self._log.ensureCursorVisible()
-            if not getattr(self, "_all_done_shown", False):
+            # ...or was due when the measurement was ended, and did not open.
+            if (not getattr(self, "_all_done_shown", False)
+                    or getattr(self, "_all_done_due", None)):
                 self._say_on_screen(title, body)
         elif out.added:
             # §3: every outcome is reported ON SCREEN, not only in the log —
@@ -19828,7 +19845,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             QTimer.singleShot(_ALL_DONE_SOUND_GAP_MS,
                               self._show_patches_left_pending)
             return
-        self._all_done_shown = True
+        self._all_done_shown = self._all_done_due = True
         self._hold_reader_for_window()
         self._note_completion_to_manager()
 
@@ -19875,11 +19892,57 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if callable(release):
             release()
 
+    #: "All Strips Read" is on its way and has not opened. False once it has,
+    #: and from every Start; None before either.
+    _all_done_due: "bool | None" = None
+
+    #: How deep the event loops were nested as the measurement started.
+    _start_loop_level: "int | None" = None
+
+    def _finishing_window_waits(self) -> bool:
+        """The measurement is on, and the window that finishes the chart may
+        not open now: another question is open, or an ending the person chose
+        is on its way (it is either carried out, or called off).
+
+        A question counts until its answer has been acted on. As its button is
+        clicked the question disappears, but its event loop still finishes the
+        turn it is in, and a timer due in that turn runs before the answer is
+        known (seen on screen: "Save and stop", and then this window)."""
+        if not (self._runner.is_running
+                and getattr(self, "_session_live", False)):
+            return False
+        level = getattr(self, "_start_loop_level", None)
+        return (self._a_question_is_open()
+                or (level is not None
+                    and QThread.currentThread().loopLevel() > level)
+                or getattr(getattr(self, "_manager", None),
+                           "ending_under_way", False) is True)
+
     def _show_all_stripes_done_while_held(self) -> None:
-        """The timer's slot: the window, then the reader let go."""
+        """The timer's slot: the window, then the reader let go.
+
+        Never on top of another question, and not at all once the measurement
+        has ended (4.3.134): it opened over "Keep what you have measured so
+        far?", and after its "Save and stop", sending its key to a reader that
+        was gone. Every caller of this slot has a running reader; the i1iO
+        table and the i1iSis, whose reader has let go by then, call
+        `_show_all_stripes_done` themselves."""
+        if getattr(self, "_all_done_due", None) is False:
+            return              # from a measurement before this one
         if not TabMeasure._after_too_bright(
                 self, self._show_all_stripes_done_while_held):
             return
+        if TabMeasure._finishing_window_waits(self):
+            QTimer.singleShot(_QUESTION_WAIT_MS,
+                              self._show_all_stripes_done_while_held)
+            return
+        if not (self._runner.is_running
+                and getattr(self, "_session_live", False)):
+            log.info("all strips read: the measurement has ended, so its "
+                     "window does not open")
+            self._release_reader_after_window()
+            return
+        self._all_done_due = False
         try:
             self._show_all_stripes_done()
         finally:
@@ -19893,8 +19956,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if not TabMeasure._after_too_bright(
                 self, self._show_patches_left_pending):
             return
-        if (self._runner.is_running and getattr(self, "_session_live", False)
-                and self._a_question_is_open()):
+        if TabMeasure._finishing_window_waits(self):
             QTimer.singleShot(_QUESTION_WAIT_MS, self._show_patches_left_pending)
             return
         try:
@@ -26153,7 +26215,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 str(p.get("loc", "")),
                 xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(p))),
                 meas_lab, de_p, warn,
-                standout=chart_de(p) - _median, live=True, slipped=slipped)
+                standout=chart_de(p) - _median, live=True, slipped=slipped,
+                condition=str(p.get("compared_in") or ""))
             items.append((box, _QC(*exp_rgb), _QC(*meas_rgb), flag))
             # Numbers behind the split, for the "values on hover" tile. The tile
             # shows the SAME sRGB as the swatch (so card and patch always agree)
@@ -26164,6 +26227,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "meas_rgb": meas_rgb,
                 "exp_lab": exp_lab,
                 "meas_lab": meas_lab,
+                "compared_in": str(p.get("compared_in") or ""),
                 "de": de_p,
                 # Why a red outline, for the card (Knut, #202 5951426710).
                 "warn": warn, "warn_de": warn_de, "fenced": fence > 0.0,
@@ -26423,13 +26487,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _judge_patch(self, loc, exp_lab, meas_lab, de, flagged, *,
                      standout=None, live=True,
                      reread_only=False, warn=None,
-                     slipped=False, same_aims=False) -> "tuple[object, dict]":
+                     slipped=False, same_aims=False,
+                     condition=None) -> "tuple[object, dict]":
         """The outline for one patch and the hover card's extra facts.
 
         Returns ``(flag, extra)``: *flag* is what the preview draws (no
         outline, red, or one of the two yellows of workflow/patch_flags.py),
-        *extra* goes into the patch's hover info.
+        *extra* goes into the patch's hover info. *condition*: "M1" or "M2"
+        when the reading is compared in it (UMM 10.6c), "" when not; None (a
+        patch judged again without a new reading): as it was.
         """
+        judged_in = self.__dict__.setdefault("_judged_in", {})
+        if condition is None:
+            condition = judged_in.get(str(loc), "")
+        judged_in[str(loc)] = str(condition)
         predicted = self._expected_is_predicted()
         accurate = self._chart_expected_is_accurate() or predicted
         extra = {"accurate": accurate,
@@ -26485,7 +26556,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                          warn=None if warn is None
                                          else bool(warn),
                                          slipped=bool(slipped),
-                                         same_aims=bool(same_aims))
+                                         same_aims=bool(same_aims),
+                                         condition=str(condition))
         except Exception:          # noqa: BLE001 — never lose the red outline
             log.debug("could not judge patch %s", loc, exc_info=True)
             return bool(flagged), extra
@@ -26853,7 +26925,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _judge_with_neighbours(self, loc, exp_lab, meas_lab, de, warn, *,
                                standout=None, live=True, slipped=False,
-                               same_aims=False):
+                               same_aims=False, condition=""):
         """:meth:`_judge_patch`, with the neighbour check's verdict added to
         the red rule's *warn*, and remembered so the patch can be judged
         again when a later reading changes its neighbours.
@@ -26881,7 +26953,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                         standout=standout, live=live,
                                         reread_only=f is not None,
                                         warn=bool(warn), slipped=slipped,
-                                        same_aims=same_aims)
+                                        same_aims=same_aims,
+                                        condition=condition)
         extra.update(self._neighbour_extra(f))
         return flag, extra
 
@@ -27206,7 +27279,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             loc, xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(ev))),
             meas_lab, de_p, _past_limit(de_p, warn_de),
             standout=None,
-            live=True, same_aims=bool(ev.get("same_aims")))
+            live=True, same_aims=bool(ev.get("same_aims")),
+            condition=str(ev.get("compared_in") or ""))
         self._last_patch_flag = (loc, flag)
         if extra.get("same_aims"):
             import time as _time
@@ -27218,6 +27292,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             "meas_rgb": meas_rgb,
             "exp_lab": exp_lab,
             "meas_lab": meas_lab,
+            "compared_in": str(ev.get("compared_in") or ""),
             "de": de_p,
             "warn": _past_limit(de_p, warn_de), "warn_de": warn_de,
             "fenced": False,
@@ -27312,7 +27387,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             flag, extra = self._judge_with_neighbours(
                 loc, xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(p))),
                 meas_lab, de_p, warn, standout=standout,
-                live=live)
+                live=live, condition=str(p.get("compared_in") or ""))
             items.setdefault(page, []).append(
                 (box, _QC(*exp_rgb), _QC(*meas_rgb), flag))
             infos.setdefault(page, []).append((box, {
@@ -27321,6 +27396,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "meas_rgb": meas_rgb,
                 "exp_lab": exp_lab,
                 "meas_lab": meas_lab,
+                "compared_in": str(p.get("compared_in") or ""),
                 "de": de_p,
                 "warn": warn, "warn_de": warn_de, "fenced": fence > 0.0,
                 **extra,
@@ -28103,8 +28179,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # box's own size hint before `exec()` said 683 px with its title bar,
         # and the frame it then opened with was 827. A QMessageBox lays its
         # text out for its final width only when it is shown, so a guard asked
-        # beforehand passes boxes that do not fit. So it is asked on the first
-        # turn of the box's own event loop, of `frameGeometry()`.
+        # beforehand passes boxes that do not fit. So it is asked of
+        # `frameGeometry()` inside the box's Show event, when that has happened
+        # and nothing of the box is on the screen yet (4.3.134; until then one
+        # turn later, and the box jumped).
         def _fit_the_screen() -> None:
             try:
                 if _preflight_fits(box):
@@ -28125,7 +28203,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 # …AND IF EVEN THE ONE LINE DOES NOT FIT (4.3.16: 999 px in
                 # German on a work area below 1000), its text goes into a
                 # scroll area. Asked once the shorter box has been laid out.
-                QTimer.singleShot(0, _scroll_if_still_too_tall)
+                _scroll_if_still_too_tall()
+                from ui.window_place import centre_now
+                centre_now(box)         # for the size it has now
             except Exception:      # noqa: BLE001 — never block the window
                 log.debug("pre-flight fit check failed", exc_info=True)
 
@@ -28135,8 +28215,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     _scroll_the_preflight_text(box)
             except Exception:      # noqa: BLE001 — never block the window
                 log.debug("pre-flight scroll check failed", exc_info=True)
-        from PyQt6.QtCore import QTimer
-        QTimer.singleShot(0, _fit_the_screen)
+        from ui.window_place import before_it_is_seen
+        before_it_is_seen(box, _fit_the_screen)
         self._preflight_open = True
         self._preflight_missed = False
         shown = self._preflight_key()

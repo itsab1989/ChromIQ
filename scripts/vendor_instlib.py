@@ -2385,6 +2385,23 @@ I1PRO_IMP_H_RED_4431 = [
 PATCHES["i1pro_imp.c"] = _fold_dual(PATCHES["i1pro_imp.c"], I1PRO_IMP_C_RED_4431)
 PATCHES["i1pro_imp.h"] = _fold_dual(PATCHES["i1pro_imp.h"], I1PRO_IMP_H_RED_4431)
 
+# ---- 4.3.134: how many USB errors the ruler's reader met and how many samples it kept, for
+# the app log's ruler record of a hand dual strip (a count beside the last error's code that
+# was kept already). Nothing in the driver reads them; no request, no wait changes. ----
+I1PRO_IMP_C_RULERLOG_4434 = [
+    ("\tvolatile int stop, done, end, err;\n",
+     "\tvolatile int stop, done, end, err;\n"
+     "\tvolatile int nerrs;\t\t/* 4.3.134: the USB errors counted, for the log only */\n"),
+    ("\t\tc->err = se;\t\t\t/* a USB error: retried while the scan runs */\n",
+     "\t\tc->err = se;\t\t\t/* a USB error: retried while the scan runs */\n"
+     "\t\tc->nerrs++;\n"),
+    ("\tr->bytes = kept + c->extra;\n",
+     "\tr->bytes = kept + c->extra;\n"
+     "\tr->usb_errs = c->nerrs;\t\t/* 4.3.134: for the log only */\n"
+     "\tr->kept = kept;\n"),
+]
+PATCHES["i1pro_imp.c"] = _fold_dual(PATCHES["i1pro_imp.c"], I1PRO_IMP_C_RULERLOG_4434)
+
 # (source-relative, dest-name) — dest flat like the instlib zip
 FILES = []
 
@@ -2708,6 +2725,12 @@ prov.write_text(
     "  time limit of 0.5 s. This program was never sent to a real instrument.\n"
     "  Without the argument nothing here is called. No new request, no EEPROM\n"
     "  write.\n"
+    "\n"
+    "- **`i1pro_imp.c`: the ruler reader's counts, for the app log** (ChromIQ\n"
+    "  4.3.134). The reader thread counts the USB errors it met, and the record\n"
+    "  says how many samples it kept (`usb_errs`, `kept` in ChromIQ's own\n"
+    "  `cq_ruler.h`). Nothing in the driver reads them. No request, no wait and\n"
+    "  no value changes.\n"
     "\n"
     "| patched file | upstream sha256 (first 16) | shipped sha256 (first 16) |\n"
     "|---|---|---|\n" + "\n".join(patched) + "\n\n"
