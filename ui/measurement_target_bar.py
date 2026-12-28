@@ -2634,16 +2634,9 @@ class MeasurementTargetBar(QWidget):
         names = list(getattr(self._ctl, "duplicate_left_out", None) or [])
         if not names:
             return
-        warn(self, tr("Not every file was copied"),
-             tr("The new run is ready. ChromIQ could not read the following "
-                "in the folder of the run you duplicated, so it is missing in "
-                "the copy:\n\n{names}\n\n"
-                "Everything else was copied, and the run you duplicated is "
-                "unchanged. ChromIQ did not make what is listed here for the "
-                "run, so the new run works without it. If you would like to have it "
-                "there too, check that it can be opened, and then copy it into "
-                "the folder of the new run yourself.").format(
-                    names="\n".join(f"•  {n}" for n in names)))
+        from workflow import measurement_messages as M
+        warn(self, *M.M_DUPLICATE_NOT_EVERY_FILE.render(
+            names="\n".join(f"•  {n}" for n in names)))
 
     def _run_phrase(self, run_id: str) -> str:
         """"run 3" for a run id, for use inside a sentence.

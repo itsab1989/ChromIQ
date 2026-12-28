@@ -14539,6 +14539,20 @@ M_RUN_DUPLICATED_CHART_ONLY = _m(
     "•  Make a different chart for this run, on the Create Chart tab.",
     approved=False)
 
+#: 4.3.134: an extra profile in the run's folder could not be read (ui/measurement_target_bar.py).
+#: {names}: one line each.
+M_DUPLICATE_NOT_EVERY_FILE = _m(
+    "M-DUPLICATE-NOT-EVERY-FILE",
+    "Not every file was copied",
+    "The new run is ready. ChromIQ could not read the following in the folder of the run you "
+    "duplicated, so it is missing in the copy:\n\n"
+    "{names}\n\n"
+    "Everything else was copied, and the run you duplicated is unchanged. ChromIQ did not make "
+    "what is listed here for the run, so the new run works without it. If you would like to have "
+    "it there too, check that it can be opened, and then copy it into the folder of the new run "
+    "yourself.",
+    approved=False)
+
 M_MERGE_NOT_ALIKE_LINE = _m(
     "M-MERGE-NOT-ALIKE-LINE",
     "Merge: one measurement of the question",
@@ -20975,6 +20989,7 @@ CATALOGUE = {m.id: m for m in (
     M_MERGE_CONDITION, M_MERGE_CONDITION_TOOLS, M_AVERAGE_CONDITION,
     M_MERGE_CONDITION_ASK, M_AVERAGE_CONDITION_ASK, M_CONDITION_ASK_PARTS,
     M_MERGE_NOT_ALIKE_ASK, M_MERGE_NOT_ALIKE_LINE, M_RUN_DUPLICATED_CHART_ONLY,
+    M_DUPLICATE_NOT_EVERY_FILE,
     M_CONDITION_NOT_ASKED, M_RESUME_CONDITION, M_RESUME_CONDITION_PARTS,
     M_GESTURE_STATUS,
     M_PAGE_PAUSE, M_PAGE_PAUSE_END, M_PAGE_PAUSE_OTHER_PAGES,
