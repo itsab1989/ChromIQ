@@ -4049,7 +4049,7 @@
  "The limits come from Preferences → Measurement, and the defaults are set to give good-quality readings. If you would rather trade some quality for speed, lower the minimum readings per patch there and this warning will follow your setting.": "这些限值来自「偏好设置 → 测量」，默认值的设定是为了得到高质量的读数。如果你宁愿牺牲一点质量换取速度，就在那里把每色块的最少读取次数调低，这条提醒会跟着你的设置走。",
  "The limits of the report shown, and your own ISO values from compliance/iso12647.json when you have supplied them": "显示的报告的限值，以及你提供了时来自 compliance/iso12647.json 的你自己的 ISO 数值",
  "The line with the folder symbol under the Profile-run bar (a click opens the folder), the reveal-folder button, the log (which names every file written), or the “Where are my files?” help card in this window.": "配置文件运行栏下面带文件夹图标的那一行（点击即可打开文件夹）、「显示文件夹」按钮、日志 — 它会写出每一个写入文件的名称 — 或者本窗口里的「我的文件在哪里？」帮助卡片。",
- "The line with the folder symbol under the Profile-run bar. A click on a folder name opens that folder.": "配置文件运行栏下面带文件夹图标的那一行。点击某个文件夹名称会打开那个文件夹。",
+ "The line with the folder symbol under the Profile-run bar.": "配置文件运行栏下面带文件夹图标的那一行。",
  "The list could not be saved.": "无法保存列表。",
  "The list of patch colours (the recipe, before it's laid out on paper).": "色块颜色列表（配方，在排版到纸张之前）。",
  "The list of strips to re-measure after a check; the guided refinement reads it back.": "检查后需重测的色条列表；引导式优化会将其读回。",

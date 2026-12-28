@@ -337,7 +337,7 @@ def test_nothing_takes_the_keyboard_and_everything_has_a_name(qapp, tmp_path):
     assert line.focusPolicy() == Qt.FocusPolicy.NoFocus
     for b in (line._symbol, *_names(line)):
         assert b.focusPolicy() == Qt.FocusPolicy.NoFocus
-        assert b.accessibleName()
+        assert b.accessibleName() and b.accessibleDescription() == b.accessibleName()
     assert _names(line)[1].accessibleName() == "Open the folder “My-Printer”"
     assert line._symbol.accessibleName() == "Open your ChromIQ folder"
     assert line.accessibleName().endswith(str(Path("My-Printer/runs/run1")))

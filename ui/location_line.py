@@ -126,7 +126,11 @@ class _FolderButton(QAbstractButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor if there
                        else Qt.CursorShape.ArrowCursor)
         self.setToolTip(self._line._tip_for(self, there))
-        self.setAccessibleName(self._spoken(there))
+        spoken = self._spoken(there)
+        self.setAccessibleName(spoken)
+        # Without one of its own a screen reader takes the hint, and macOS
+        # reads that INSTEAD of the name: a long path before the word "open".
+        self.setAccessibleDescription(spoken if there else self.toolTip())
         self.update()
         return there
 
@@ -265,9 +269,10 @@ class LocationLine(QLabel):
         self._symbol.section = self._main
         self._symbol.setVisible(bool(self._sections))
         self.setToolTip(self._line_tip())
-        self.setAccessibleName(
-            tr("Location being edited: {path}").format(
-                path=self._sections[-1].path) if self._sections else "")
+        spoken = (tr("Location being edited: {path}").format(
+            path=self._sections[-1].path) if self._sections else "")
+        self.setAccessibleName(spoken)
+        self.setAccessibleDescription(spoken)
         self._arrange()
         for button in (self._symbol, *self._names):
             if button.section is not None:

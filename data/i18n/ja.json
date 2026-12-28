@@ -4049,7 +4049,7 @@
  "The limits come from Preferences → Measurement, and the defaults are set to give good-quality readings. If you would rather trade some quality for speed, lower the minimum readings per patch there and this warning will follow your setting.": "この制限は 環境設定 → 測定 から来ており、既定値は良質な読み取りが得られるように設定されています。品質を少し犠牲にして速さを取りたい場合は、そこでパッチあたりの最小読み取り回数を下げてください。この警告も、その設定に従うようになります。",
  "The limits of the report shown, and your own ISO values from compliance/iso12647.json when you have supplied them": "表示中のレポートの許容値と、用意した場合は compliance/iso12647.json にあるご自分の ISO の値",
  "The line with the folder symbol under the Profile-run bar (a click opens the folder), the reveal-folder button, the log (which names every file written), or the “Where are my files?” help card in this window.": "プロファイル実行バーの下にある、フォルダの記号が付いた行（クリックするとフォルダが開きます）、フォルダを表示するボタン、書き出されたすべてのファイル名が出るログ、あるいはこのウィンドウの「ファイルはどこ？」のヘルプカードです。",
- "The line with the folder symbol under the Profile-run bar. A click on a folder name opens that folder.": "プロファイル実行バーの下にある、フォルダの記号が付いた行です。フォルダ名をクリックするとそのフォルダが開きます。",
+ "The line with the folder symbol under the Profile-run bar.": "プロファイル実行バーの下にある、フォルダの記号が付いた行です。",
  "The list could not be saved.": "リストを保存できませんでした。",
  "The list of patch colours (the recipe, before it's laid out on paper).": "パッチの色のリスト（用紙に配置される前のレシピ）。",
  "The list of strips to re-measure after a check; the guided refinement reads it back.": "検証後に再測定するストリップのリスト。ガイド付き改良がこれを読み戻します。",

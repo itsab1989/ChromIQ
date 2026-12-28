@@ -483,6 +483,27 @@ value to type, and what must then be visible.
 `…/<project>/cal/`. A calibration is not in a run, so naming one pointed at a
 folder nothing was being written to (Knut, beta.147).
 
+### ⏳ Awaiting confirmation: the look and the clicks of the folder line (2026-12-29, for 4.3.135)
+
+**Confirmed by:** *nobody yet.*
+
+WHAT the line names is unchanged (T1.4, T1.7, and NP-4 of `per_target_settings.md`).
+New is how it looks and what it does (`ui/location_line.py`):
+
+* A folder symbol, then the path in small letters with " › " between the folders:
+  `ChromIQ › My-Printer › runs › run1`. The words "Location being edited:" are no
+  longer in the bar; a screen reader still speaks them.
+* A click on a name opens that folder in the system's file manager, the real one
+  also for a project in a sub-folder or outside the ChromIQ folder. The symbol
+  always opens the ChromIQ folder (the output folder set in Preferences).
+* A folder that is not there is plain text. No click ever makes a folder.
+* Opening a folder is possible during a measurement and a build too.
+* Right-click: "Copy path", also for a folder still to be made.
+* The line keeps one height whatever it names. A path too long for the bar loses
+  letters in the middle of the project's name first, then in the folders around
+  it; the last folder always stays whole. The hint shows the full path.
+* With "Show the location being edited" off, everything is as before.
+
 **T5.9 (I/S)** 🆕 Text typed while "New run" is selected is written into the run
 **Generate Chart creates**, and stays on screen afterwards. There is nowhere to
 save it until that moment, so it is held in the fields and flushed by

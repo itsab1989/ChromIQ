@@ -180,8 +180,7 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
                trash=trash_name()),
     ]),
     (tr("Find your files"), [
-        tr("The line with the folder symbol under the Profile-run bar. A "
-           "click on a folder name opens that folder."),
+        tr("The line with the folder symbol under the Profile-run bar."),
         tr("The reveal-folder button."),
         tr("The log, which names every file written."),
         tr("The “Where are my files?” help card in this window."),
