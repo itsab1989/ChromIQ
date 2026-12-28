@@ -37,13 +37,25 @@ def qapp():
     return QApplication.instance() or QApplication([])
 
 
+class _Screen:
+    def __init__(self, area):
+        self._area = area
+
+    def availableGeometry(self):
+        return self._area
+
+
+_BIG = QRect(0, 25, 1728, 1083)
+_LAPTOP = QRect(0, 25, 1280, 705)     # 1280 x 800, menu bar and Dock
+
+
 @pytest.fixture
 def window(qapp, tmp_path):
     skip_without_fonts()
     before = i18n.current_language()
     made = []
 
-    def make(lang):
+    def make(lang, area=None):
         from ui.dialogs.ti3_info_dialog import Ti3InfoDialog
         i18n.set_language(lang)
         s = AppSettings()
@@ -54,6 +66,8 @@ def window(qapp, tmp_path):
         dlg = Ti3InfoDialog(ArgyllRunner(s), s, None)
         dlg.setStyleSheet(LIGHT_STYLESHEET + dlg.styleSheet())
         made.append(dlg)
+        if area is not None:
+            dlg.screen = lambda: _Screen(area)
         dlg.show()
         for name in ("a.ti3", "b.ti3"):
             (tmp_path / name).write_text(_TI3, encoding="utf-8")
@@ -119,22 +133,15 @@ def test_nothing_lies_over_the_details_at_the_smallest_size(
 
 
 @pytest.mark.parametrize("lang", shipped_languages())
-def test_the_smallest_size_fits_a_small_laptop(qapp, window, monkeypatch,
-                                               tmp_path, lang):
+def test_the_smallest_size_fits_a_small_laptop(qapp, window, tmp_path, lang):
     """1280 x 800 less the menu bar and the Dock."""
-    dlg = window(lang)
+    dlg = window(lang, _LAPTOP)
     dlg._rb_verify.setChecked(True)
-
-    class _Laptop:
-        def availableGeometry(self):
-            return QRect(0, 25, 1280, 705)
-    monkeypatch.setattr(dlg, "screen", _Laptop)
-    dlg._pin_smallest()
+    _settle(qapp)
     assert dlg.minimumWidth() <= 1280
     assert dlg.minimumHeight() <= 705 - 32, (lang, dlg.minimumSize())
     dlg.add_readings([tmp_path / "b.ti3"])
     _settle(qapp)
-    dlg._pin_smallest()
     assert dlg.minimumHeight() <= 705 - 32, (lang, "a second reading",
                                              dlg.minimumSize())
 
@@ -160,7 +167,7 @@ def _hint(dlg) -> dict:
             "add": box(dlg._second_browse), "icon": box(icon),
             "zone": box(zone),
             "lines": hint.heightForWidth(hint.width())
-            // hint.fontMetrics().lineSpacing()}
+            // hint.heightForWidth(100_000)}      # one line, as drawn
 
 
 def _in_its_place(dlg) -> str:
@@ -185,7 +192,7 @@ def test_the_hint_is_never_a_narrow_column(qapp, window, lang):
     dlg = window(lang)
     opening = dlg.width()
     places = [_in_its_place(dlg)]
-    if lang == "en":
+    if lang in ("en", "ja", "zh_CN"):
         assert places == ["beside"]             # the opening look stays
     _smallest(qapp, dlg)
     places.append(_in_its_place(dlg))
@@ -233,3 +240,50 @@ def test_the_row_answers_qt_after_python_has_emptied_it(qapp, window):
         row.invalidate()
     finally:
         row.__dict__.update(kept)
+
+
+@pytest.mark.parametrize("area", [_BIG, _LAPTOP], ids=["big", "laptop"])
+@pytest.mark.parametrize("lang", ["en", "de", "ja"])
+def test_readings_never_make_the_window_taller_than_it_needs(
+        qapp, window, tmp_path, lang, area):
+    """719 px became 965 where 817 were enough, and 860 became 943 where
+    nothing had to grow: the smallest height was read from rows Qt had not
+    worked out again yet. Twice in one window: the second time was wrong by
+    less."""
+    dlg = window(lang, area)
+    dlg._rb_verify.setChecked(True)
+    a, b = tmp_path / "b.ti3", tmp_path / "c.ti3"
+    b.write_text(_TI3, encoding="utf-8")
+
+    def step(what, act):
+        before = dlg.height()
+        act()
+        _settle(qapp)
+        assert dlg.height() == max(before, dlg.minimumHeight()), (
+            lang, what, before, dlg.height(), dlg.minimumHeight())
+        assert not _faults(dlg), (lang, what, _faults(dlg))
+
+    for more in (0, 140, 0):
+        _smallest(qapp, dlg)
+        dlg.resize(dlg.width(), dlg.minimumHeight() + more)
+        _settle(qapp)
+        alone = dlg.minimumHeight()
+        step("add one", lambda: dlg.add_readings([a]))
+        step("add another", lambda: dlg.add_readings([b]))
+        step("a notice", lambda: dlg.add_readings([b]))
+        step("remove one", lambda: dlg.remove_readings([0]))
+        step("clear", dlg._on_second_clear)
+        assert dlg.minimumHeight() == alone, (lang, "not back again")
+
+
+@pytest.mark.parametrize("lang", ["en", "de", "ja"])
+def test_it_opens_inside_a_small_laptops_screen(qapp, window, tmp_path, lang):
+    """From the Measure tab: the measurement is loaded before the window is
+    shown."""
+    dlg = window(lang, _LAPTOP)
+    dlg._rb_verify.setChecked(True)
+    dlg.hide()
+    dlg.show()
+    _settle(qapp)
+    assert dlg.height() <= 705 - 32, (lang, dlg.size())
+    assert not _faults(dlg), (lang, _faults(dlg))

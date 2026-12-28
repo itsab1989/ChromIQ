@@ -89,6 +89,8 @@ if TYPE_CHECKING:
 
 log = get_logger(__name__)
 
+#: Qt's own largest widget size (PyQt6 does not export it).
+QWIDGETSIZE_MAX = 16777215
 _ACCENT = SPEC_CYAN
 # What a drop may bring (4.3.32, jctay 150152): the files the two choosers'
 # own filters offer. Anything else dropped is left out.
@@ -204,9 +206,13 @@ class _HintBesideOrUnder(QLayout):
         return width - self._row.sizeHint().width() - self._row.spacing()
 
     def _beside(self, width: int) -> bool:
+        # A line as high as the text is really drawn: Japanese and Chinese
+        # come from another font than `fontMetrics()` speaks of, 19 px a line
+        # and not 16, so two lines of theirs were taken for three.
         room = self._room(width)
+        line = self._hint.heightForWidth(QWIDGETSIZE_MAX)
         return room > 0 and (self._hint.heightForWidth(room)
-                             <= self.LINES * self._hint.fontMetrics().lineSpacing())
+                             <= self.LINES * line)
 
     def hasHeightForWidth(self) -> bool:    # noqa: N802 (Qt override)
         return True
@@ -558,6 +564,13 @@ class Ti3InfoDialog(QDialog):
             self, min_width=720, wrap_labels=(self._body, self._banner),
             inner_margins=self._inner.contentsMargins(), resize_width=True)
         self._pin_smallest()
+        # A small screen: the opening size is above the 90 % where even the
+        # details' 240 px were too much, and they can give way further now.
+        screen = self.screen()
+        if screen is not None:
+            room = int(screen.availableGeometry().height() * 0.9)
+            if self.height() > room:
+                self.resize(self.width(), max(room, self.minimumHeight()))
         open_centred(self)
 
     def event(self, event) -> bool:  # noqa: N802
@@ -584,6 +597,12 @@ class Ti3InfoDialog(QDialog):
         screen = self.screen() or QGuiApplication.primaryScreen()
         if layout is None or screen is None:
             return
+        # Work the rows out NOW: just after a list or a row was shown or hidden
+        # their old heights are still remembered, and a minimum that was too
+        # tall for a moment leaves the window too tall for good.
+        for row in (self._others_zone, self._tol_box, self._verify_box):
+            row.layout().activate()
+        layout.activate()
         area = screen.availableGeometry()
         width = min(max(720, layout.minimumSize().width()), area.width())
         rest = (layout.minimumHeightForWidth(width)
