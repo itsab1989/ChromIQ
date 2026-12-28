@@ -2282,6 +2282,7 @@ class TabCheckRefine(QWidget):
                         folder, stem, plan.chosen(),
                         patches=plan.chosen_patches(),
                         chart=chart_for_measurement(self._ti3_path),
+                        measurement=self._ti3_path,
                         colour_note=self._colour_strips_note())
                     self._log.appendPlainText(
                         f"[OK] Refinement strips file saved: {folder.name}/{strips_file.name}")
@@ -2727,6 +2728,7 @@ class TabCheckRefine(QWidget):
                             plan.chosen(first_only=False), target=strips_file,
                             patches=plan.chosen_patches(first_only=False),
                             chart=chart_for_measurement(ti3),
+                            measurement=ti3,
                             colour_note=self._colour_strips_note())
                     except OSError as exc:
                         log.warning("could not rewrite %s: %s", strips_file, exc)

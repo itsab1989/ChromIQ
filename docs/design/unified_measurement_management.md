@@ -19914,6 +19914,33 @@ Built in `workflow/refine_plan.py`; proved by
 * **The help of Create Chart's "Refinement profile"** now says what
   `targen -c` does and does not do, in the same terms as CR-8.
 
+### ⏳ Awaiting confirmation: a strips file steers only the measurement it was made from (2026-12-28, for 4.3.133)
+
+**Confirmed by:** *nobody yet.* (A tester, 4.3.131: after Duplicate, the old
+run's `Refine_Strips_N` came along in `reports/`; the copy was then measured
+afresh, and "Use refinement strips file" was ticked with the old run's list.)
+
+* **The file names its measurement.** Check & Refine writes, beside each
+  listed patch, the reading it judged (comment lines `#R <patch> XYZ x y z`,
+  or `LAB`). An older ChromIQ reads past them.
+* **It is ticked for you only while it still speaks about the measurement
+  that is there:** at least one listed patch still has the reading that was
+  checked. So a refinement stopped half way goes on with the same list. When
+  every listed patch has another reading (a fresh measurement, a new average,
+  the refinement is done), the box is not ticked. It stays available, and its
+  tooltip and one line in the Measure log say why and that Check & Refine
+  makes a new list.
+* **By the readings, not by the clock.** A copied project, a duplicated run
+  that kept its measurement and a restored backup keep their list, whatever
+  the file times say. A dated verification is compared with its own readings.
+* **A list from an older ChromIQ** records no readings. It is not ticked when
+  the measurement was written after it.
+* **The chart rule stays** (a list for another chart is not ticked, 4.3.14).
+* **"Guide me"** in Check & Refine ticks the list it has just written, as
+  before; once every patch on it was read again, a settings load no longer
+  puts that tick back.
+* **No list is deleted or changed.**
+
 ### 11b. Confirmed behaviour — asking whether a strip was read twice
 
 **Confirmed by:** Knut, 2026-10-03 (#182 [5963903650](https://github.com/itsab1989/ChromIQ/issues/182#issuecomment-5963903650) Q5, *"Yes."*, to the check as proposed in 5960926048 and 5963737221; sound: [5963044182](https://github.com/itsab1989/ChromIQ/issues/182#issuecomment-5963044182))

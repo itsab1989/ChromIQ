@@ -7037,10 +7037,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # fingerprint since 4.3.14; an older list without one counts as
             # not matching when the chart was written after it. Either way
             # the box stays available and says why it is not ticked.
-            from workflow.profcheck_runner import refine_list_fits_chart
+            # ...AND ONLY ONE MADE FROM THE MEASUREMENT THAT IS THERE NOW
+            # (4.3.133): Duplicate copies the list along, and after a fresh
+            # measurement of the copy it was ticked and steered the reader.
+            from workflow.profcheck_runner import (
+                refine_list_fits_chart, refine_list_fits_measurement)
             try:
-                why = refine_list_fits_chart(
+                why = (refine_list_fits_chart(
                     refine_file, self._chart_file_for(self._ti1_path))
+                    or (refine_list_fits_measurement(refine_file, ti3)
+                        if has_ti3 else ""))
             except Exception:      # noqa: BLE001 - never block measuring
                 why = ""
             tip = {
@@ -7062,6 +7068,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     "to get a list for the chart you have now. If you are "
                     "sure the list still fits, you can tick the box "
                     "yourself."),
+                "other_measurement": tr(
+                    "This list of strips to read again was made from an "
+                    "earlier measurement. Every patch it lists has a new "
+                    "reading since the check that wrote the list, so it says "
+                    "nothing about the measurement you have now, and it is "
+                    "not ticked for you. Run Check & Refine again to get a "
+                    "list for the measurement you have now. If you still want "
+                    "to read exactly these strips again, you can tick the box "
+                    "yourself."),
+                "older_than_measurement": tr(
+                    "This list of strips to read again was saved before the "
+                    "measurement you have now, and it was written by an older "
+                    "ChromIQ that did not record which measurement it was "
+                    "made from. It may therefore be for an earlier "
+                    "measurement, so it is not ticked for you. Run Check & "
+                    "Refine again to get a list for the measurement you have "
+                    "now. If you are sure the list still fits, you can tick "
+                    "the box yourself."),
             }.get(why, "")
             for rcb in (self._refine_cb, self._m_refine_cb):
                 rcb.setEnabled(True)
@@ -7374,6 +7398,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if armed is None:
             return
         if armed != self._chart_identity():
+            self._refinement_armed_for = None
+            return
+        # ...and it is done once every patch on the list was read again.
+        from workflow.profcheck_runner import refine_list_fits_measurement
+        listed = getattr(self, "_refine_strips_path", None)
+        ti3_of = getattr(self, "_selected_measurement_ti3", None)
+        if listed is not None and callable(ti3_of) and (
+                refine_list_fits_measurement(listed, ti3_of())
+                == "other_measurement"):
             self._refinement_armed_for = None
             return
         for cb in (getattr(self, "_resume_cb", None),
