@@ -618,10 +618,10 @@ def test_the_measure_tab_offers_and_guides_to_the_strips_with_m0_only(
         strips=tr_("strip {names}").format(names="B"))
     assert TabMeasure._fill_guided_strips(res, []) == ["B", "C", "D"]
     assert TabMeasure._fill_guided_strips(res, ["D", "A"]) == ["A", "B", "C", "D"]
-    # the dual scan switched off: Continue is refused, nothing is offered
-    no_dual = _fill_fake(base, True, _S({ic.SETTING: True}))
-    assert TabMeasure._fill_note_text(no_dual) == ("", "")
-    assert TabMeasure._fill_guided_strips(no_dual, ["D"]) == ["D"]
+    # 4.3.135: "Off" means no NEW dual scan; this measurement is completed as it was started
+    no_dual = _fill_fake(base, True, _S({D.SETTING: D.CHOICE_OFF}))
+    assert TabMeasure._fill_note_text(no_dual) == TabMeasure._fill_note_text(res)
+    assert TabMeasure._fill_guided_strips(no_dual, ["D"]) == ["B", "C", "D"]
 
 
 def tr_(s):

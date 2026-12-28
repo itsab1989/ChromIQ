@@ -492,16 +492,17 @@ def test_mixed_is_said_and_nothing_set(qapp, tmp_path, windows):
     assert "more than one measurement mode" in tab._vm_line_lbl.text()
 
 
-def test_an_i1pro2_dual_profile_without_the_beta_cannot_be_set(qapp, tmp_path, windows):
+def test_an_i1pro2_dual_profile_with_the_dual_scan_off_cannot_be_set(qapp, tmp_path, windows):
     s, run, ctl, tab = _env(tmp_path, mode="M1", instrument=I1PRO2, dual=True,
-                            chart_instrument="X-Rite i1Pro 2")
+                            chart_instrument="X-Rite i1Pro 2",
+                            settings={"i1pro2_dual_scan": "off"})
     assert _row(tab) == (False, "5"), "set although START would only refuse it"
     assert "cannot be set to that mode here" in tab._vm_line_lbl.text()
     tab._stack.setCurrentIndex(1)
     seen, answer = windows
     assert tab._verify_mode_start_cancelled() is True
     assert sorted(seen[-1][3]) == ["Cancel", "Measure in M0"]
-    assert "switch on" in seen[-1][2]
+    assert "Preferences > Measurement" in seen[-1][2]
 
 
 def test_another_instrument_is_never_set_or_asked(qapp, tmp_path, windows):
@@ -653,7 +654,8 @@ def test_the_reading_programs_list_is_not_asked_while_the_dual_scan_is_off(
     """_vm_keeps / _vm_situation ask `_dual_caps()` (which may start the helper with --caps)
     only while the dual scan Beta is on."""
     s, run, ctl, tab = _env(tmp_path, mode="M1", beta="M1",
-                            settings={"i1pro3_conditions_beta": True})
+                            settings={"i1pro3_conditions_beta": True,
+                                      "i1pro2_dual_scan": "off"})
 
     def boom():
         raise AssertionError("_dual_caps asked with the dual scan off")

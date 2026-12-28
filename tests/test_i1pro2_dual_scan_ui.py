@@ -58,8 +58,9 @@ def _on(**kw):
 # ------------------------------------------------------------------ the rules
 
 @pytest.mark.parametrize("settings", [
-    _S(), _S({"i1pro3_conditions_beta": True}), _S({D.SETTING: D.CHOICE_M1_M2})])
-def test_off_or_without_the_i1pro3_beta_there_is_no_dual_scan(settings):
+    _S({D.SETTING: D.CHOICE_OFF}),
+    _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_OFF})])
+def test_off_there_is_no_dual_scan(settings):
     plan = D.plan_for(settings, CAPS, None, "5")
     assert plan.dual is False and plan.refusal == "" and plan.args() == []
 
@@ -434,8 +435,9 @@ def _tab_fake(tmp_path, plan, **kw):
         _is_verification_run=lambda: False,
         _log=SimpleNamespace(appendPlainText=logged.append,
                              ensureCursorVisible=lambda: None),
-        _dual_plan_now=lambda: plan, **kw)
+        _dual_plan_now=lambda: plan, _dual_concerns_now=lambda: plan.dual, **kw)
     fake._condition_dir_for = lambda p: TabMeasure._condition_dir_for(fake, p)
+    fake._condition_dir_path = lambda p: TabMeasure._condition_dir_path(fake, p)
     return fake, logged
 
 
@@ -569,14 +571,15 @@ def test_until_every_strip_has_both_passes_it_says_why(qapp, tmp_path):
 def test_the_filter_refused_variant_points_to_the_dual_scan(qapp):
     from ui.tabs.tab_measure import TabMeasure
     fake = SimpleNamespace(
-        _settings=_S({"i1pro3_conditions_beta": True}),
+        _settings=_S({D.SETTING: D.CHOICE_OFF}),
         _reported_instrument="X-Rite i1 Pro 2", _dual_caps=lambda: CAPS,
         _measure_filter_code=lambda: "5",
         _start_button_name=lambda: "Start Measurement")
     t, b = TabMeasure._dual_filter_refused_variant(fake, "M1")
     assert t == "The i1Pro 2 gives M1 and M2 only with a dual scan"
-    assert D.switch_label() in b and "Preferences > Beta" in b
-    # today's text: another instrument, M0, an old helper, or the Beta on
+    assert D.switch_label() in b and "Preferences > Measurement" in b
+    assert D.choice_label(D.CHOICE_M1_M2) in b
+    # today's text: another instrument, M0, an old helper, or the dual scan on
     for change in ({"_reported_instrument": "X-Rite i1 Pro 3"},
                    {"_measure_filter_code": lambda: "n"},
                    {"_dual_caps": lambda: frozenset()},
@@ -585,7 +588,7 @@ def test_the_filter_refused_variant_points_to_the_dual_scan(qapp):
         assert TabMeasure._dual_filter_refused_variant(f2, "M1") is None
 
 
-def test_preferences_the_switch_lives_under_the_i1pro3_beta(qapp, tmp_path):
+def test_preferences_the_setting_does_not_depend_on_the_i1pro3_beta(qapp, tmp_path):
     from ui.dialogs.settings_dialog import SettingsDialog
     from core.settings import AppSettings
     s = AppSettings()
@@ -593,17 +596,18 @@ def test_preferences_the_switch_lives_under_the_i1pro3_beta(qapp, tmp_path):
     s.set(D.SETTING, D.CHOICE_OFF)
     d = SettingsDialog(s)
     try:
-        assert d._i1pro2_dual_check.text() == D.switch_label()
-        assert not d._i1pro2_dual_check.isEnabled()
-        d._i1pro3_conditions_check.setChecked(True)
-        assert d._i1pro2_dual_check.isEnabled()
-        d._i1pro2_dual_check.setChecked(True)
+        assert d._dual_choice_lbl.text().rstrip(":") == D.switch_label()
+        assert d._dual_choice_combo.isEnabled()
+        assert d._dual_choice_combo.currentData() == D.CHOICE_OFF
+        assert not d._beta_page.isAncestorOf(d._dual_choice_combo)
+        d._dual_choice_combo.setCurrentIndex(
+            d._dual_choice_combo.findData(D.CHOICE_ALWAYS))
         d._save_and_close()
-        assert s.get(D.SETTING) is True
+        assert s.get(D.SETTING) == D.CHOICE_ALWAYS
+        assert s.get("i1pro3_conditions_beta") is False
     finally:
         d.reject()
-        s.set("i1pro3_conditions_beta", False)
-        s.set(D.SETTING, D.CHOICE_OFF)
+        s.unset(D.SETTING)
 
 
 # ------------------------------------- where the pass prompt lives (Basti)

@@ -38,6 +38,7 @@ def _tab(tmp_path, mode=D.MODE_M1_M2, **settings):
         s.set(k, v)
     tab._dual_caps = lambda: CAPS
     tab._dual_model_for_plan = lambda: "i1Pro 2"
+    tab._dual_fixed_order = lambda ti1: False    # its own test: test_4435_...
     tab._stack.setCurrentIndex(1)            # MANUAL: the filter row is there
     return tab
 
@@ -68,14 +69,12 @@ def test_will_run(qapp, tmp_path):
     tab.close()
 
 
-def test_m0_chosen_under_only_for_m1_or_m2(qapp, tmp_path):
+def test_m0_chosen_under_only_for_m1_or_m2_says_nothing(qapp, tmp_path):
+    """4.3.135 (the owner, 2026-12-27): silence for everybody who asked for no dual scan."""
     tab = _tab(tmp_path)
-    for code in (None, "n"):
+    for code in (None, "n", "p", "6"):
         _choose(tab, code)
-        kind, title, body = tab._dual_note_now()
-        assert kind == "m0_chosen" and title == M.M_DUAL_M0_CHOSEN.render(
-            row="", start="", always="", option="", where="")[0]
-        assert "Spectral filter type (-F)" in body and "always" in body
+        assert tab._dual_note_now() == ("", "", ""), code
     tab.close()
 
 
@@ -86,15 +85,12 @@ def test_m0_chosen_under_always_still_runs(qapp, tmp_path):
     tab.close()
 
 
-def test_guided_under_only_for_m1_or_m2_reads_one_pass_and_says_where_m1_m2_are(
+def test_guided_under_only_for_m1_or_m2_reads_one_pass_and_says_nothing(
         qapp, tmp_path):
     tab = _tab(tmp_path)
+    _choose(tab, "5")                       # Manual's row does not count in GUIDED
     tab._stack.setCurrentIndex(0)
-    kind, title, body = tab._dual_note_now()
-    assert kind == "guided_single" and title == M.M_DUAL_GUIDED_SINGLE.render(row="")[0]
-    assert "MANUAL" in body and "Spectral filter type (-F)" in body
-    tab._refresh_dual_note()
-    assert 'href="dual-hide:guided_single"' in tab._status_bar_lbl.text()
+    assert tab._dual_note_now() == ("", "", "")
     tab.close()
 
 
@@ -163,7 +159,7 @@ def test_highres_is_said_before_start(qapp, tmp_path):
     assert "Or choose M0" in body              # only for M1 or M2, Manual
     # with M0 chosen the single scan reads with -H: nothing to refuse
     _choose(tab, None)
-    assert tab._dual_note_now()[0] == "m0_chosen"
+    assert tab._dual_note_now() == ("", "", "")
     tab.close()
 
 
@@ -184,7 +180,7 @@ def test_nocal_is_said_before_start(qapp, tmp_path):
 
 
 def test_the_polariser_is_said_before_start(qapp, tmp_path):
-    tab = _tab(tmp_path)
+    tab = _tab(tmp_path, mode=D.MODE_ALWAYS)
     _choose(tab, "p")
     assert tab._dual_note_now()[0] == "cannot:filter"
     tab.close()
@@ -194,6 +190,9 @@ def test_not_an_i1pro2(qapp, tmp_path):
     tab = _tab(tmp_path)
     tab._dual_model_for_plan = lambda: D.NOT_I1PRO2
     _choose(tab, "5")
+    # an i1Pro 3 takes M1 by itself: nothing to say unless "Always" was asked for
+    assert tab._dual_note_now() == ("", "", "")
+    tab._settings.set(D.SETTING, D.CHOICE_ALWAYS)
     kind, title, _b = tab._dual_note_now()
     assert kind == "cannot:other_instrument" and "not an i1Pro 2" in title
     tab.close()
@@ -271,11 +270,6 @@ def test_dismissed_per_kind_survives_a_restart_and_the_reset_brings_it_back(qapp
     assert lbl.isHidden(), "dismissed: the line goes, nothing left in its place"
     assert tab._dual_before_start_text() == ("", "")
     # a different kind still shows
-    _choose(tab, None)
-    tab._refresh_dual_note()
-    assert not lbl.isHidden() and "M0 is chosen" in lbl.text()
-    # a new reason shows although another "cannot" was dismissed
-    lbl.linkActivated.emit("dual-hide:m0_chosen")
     _choose(tab, "u")
     _highres(tab)
     tab._refresh_dual_note()
@@ -291,7 +285,7 @@ def test_dismissed_per_kind_survives_a_restart_and_the_reset_brings_it_back(qapp
     s2 = AppSettings()
     s2._qs = QSettings(tab._settings._qs.fileName(), QSettings.Format.IniFormat)
     hidden = set(str(s2.get("dual_scan_notes_hidden")).split(","))
-    assert hidden == {"will_run", "m0_chosen", "cannot:highres"}
+    assert hidden == {"will_run", "cannot:highres"}
     # Restore Factory Defaults
     tab._settings.reset_to_defaults()
     assert tab._dual_notes_hidden() == set()
@@ -300,20 +294,26 @@ def test_dismissed_per_kind_survives_a_restart_and_the_reset_brings_it_back(qapp
 
 def test_the_app_log_says_the_decision_also_when_the_note_is_off(qapp, tmp_path, caplog):
     tab = _tab(tmp_path)
-    _choose(tab, None)
-    tab._dual_hide_note("m0_chosen")
+    _choose(tab, "5")
+    tab._dual_hide_note("will_run")
     with caplog.at_level(logging.INFO):
         tab._log_dual_decision("hand")
     lines = [r.getMessage() for r in caplog.records if "dual scan decision" in r.getMessage()]
     assert len(lines) == 1, lines
-    assert "kind=m0_chosen" in lines[0] and "mode=m1_m2" in lines[0]
-    assert "hidden=on" in lines[0] and "M0 is chosen" in lines[0]
+    assert "kind=will_run" in lines[0] and "mode=m1_m2" in lines[0]
+    assert "hidden=on" in lines[0] and "read twice" in lines[0]
+    # nobody asked for a dual scan: no line at all (4.3.135)
+    caplog.clear()
+    _choose(tab, None)
+    with caplog.at_level(logging.INFO):
+        tab._log_dual_decision("hand")
+    assert not [r for r in caplog.records if "dual scan decision" in r.getMessage()]
     tab.close()
 
 
 def test_the_session_header_names_the_mode():
     from core import beta_registry as br
-    assert D.MODE_SETTING in br.LOGGED_KEYS
+    assert D.SETTING in br.LOGGED_KEYS
 
 
 def test_the_stopped_line_is_not_a_dismissible_note(qapp, tmp_path):
@@ -339,6 +339,7 @@ def test_a_note_that_takes_the_asked_for_dual_scan_away_shows_at_every_start(qap
     tab = _tab(tmp_path)
     _choose(tab, "5")                                   # M1 asked for
     if case == "other_instrument":
+        tab._settings.set(D.SETTING, D.CHOICE_ALWAYS)    # else an i1Pro 3 reads M1 by itself
         tab._dual_model_for_plan = lambda: D.NOT_I1PRO2
     elif case == "helper":
         tab._dual_caps = lambda: frozenset()
@@ -367,11 +368,11 @@ def test_under_always_with_m0_the_same_holds(qapp, tmp_path):
     tab.close()
 
 
-def test_the_same_reason_without_the_ask_stays_dismissible(qapp, tmp_path):
-    """M0 chosen under "only for M1 or M2": nothing asked was taken away: the link stays."""
+def test_the_same_reason_without_the_ask_says_nothing(qapp, tmp_path):
+    """M0 chosen under "Only when M1 or M2 is chosen": nothing asked was taken away, so there
+    is nothing to say (4.3.135; until then a note that could be switched off)."""
     tab = _tab(tmp_path)
     _choose(tab, None)
     tab._dual_model_for_plan = lambda: D.NOT_I1PRO2
-    tab._refresh_dual_note()
-    assert 'href="dual-hide:cannot:other_instrument"' in tab._status_bar_lbl.text()
+    assert tab._dual_note_now() == ("", "", "")
     tab.close()

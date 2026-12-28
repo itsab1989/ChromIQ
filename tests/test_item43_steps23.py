@@ -472,8 +472,10 @@ def _dialog(monkeypatch, family, *, stored="M0", conditions_beta=False,
     s.set("spot_read_instrument", "argyll")
     s.set("spot_read_condition", stored)
     s.set("i1pro3_conditions_beta", bool(conditions_beta or dual_beta))
-    s.set("i1pro2_dual_scan_beta", bool(dual_beta))
-    s.set("i1pro2_dual_scan_mode", dual_mode)
+    s.set("i1pro2_dual_scan", dual_mode if dual_beta else "off")
+    if family == IM.FAMILY_I1PRO:
+        # an i1Pro and an i1Pro 2 have one USB id: the row is for a KNOWN i1Pro 2 (4.3.135)
+        IM.remember_reported(s, "i1Pro2")
     runner = ArgyllRunner(s)
     runs: list = []
     monkeypatch.setattr(runner, "run",
@@ -770,7 +772,10 @@ def test_the_dual_scan_hint(qapp, monkeypatch, cond_beta, dual_beta, family, sho
     from workflow import measurement_messages as M
     d = _dialog(monkeypatch, family, conditions_beta=cond_beta, dual_beta=dual_beta)
     assert (not d._dual_hint.isHidden()) is shown
-    assert d._dual_hint.text() == M.M_SPOT_DUAL_HINT.render()[0]
+    from workflow.dual_scan import session as DS
+    assert d._dual_hint.text() == M.M_SPOT_DUAL_HINT.render(
+        option=DS.switch_label(), where=DS.where_label(),
+        value=DS.choice_label(DS.CHOICE_M1_M2))[0]
     if shown:
         d._mode.setCurrentIndex(1)                  # emissive: no hint
         assert d._dual_hint.isHidden()
