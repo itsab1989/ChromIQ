@@ -64,7 +64,7 @@ def test_an_accepted_strip_with_room_is_green_and_says_both_passes():
     assert (title, body) == M.M_DUAL_PASS_PACE.render(
         strip="B", fewest=5, need=3, lamp_s="3.7", uv_s="4.1")
     assert colour == P.GOOD
-    assert "3.7 seconds" in body and "4.1 seconds of reading" in body and "at least 5" in body
+    assert "3.7 seconds" in body and "4.1 seconds of reading" in body and "got 5 of them" in body
 
 
 @pytest.mark.parametrize("f,short", [(3, 1), (3, 3), (4, 12)])

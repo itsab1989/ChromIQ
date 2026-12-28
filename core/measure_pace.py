@@ -808,7 +808,16 @@ def explanation_for(key) -> "tuple[str, str]":
             "only about 17. The row starts at 2.5 seconds, because it counts "
             "a strip of 25 patches, and for that length 2.5 seconds are "
             "enough."
-        ) + closing + _calculation_note(key)
+        ) + closing + _calculation_note(key) + "\n\n" + tr(
+            "**If each strip is read twice** (the option “M0, M1 and M2 from "
+            "one scan (beta)”, once with the lamp and once with the UV "
+            "light), this row has no effect. ChromIQ then checks the second "
+            "pass in its own way. It counts only the clean readings, the ones "
+            "taken well inside a patch, and leaves out those near its edges. "
+            "It wants at least 3 of them on every patch, and accepts 2 on up "
+            "to three patches of a strip. With fewer, it asks you to read the "
+            "strip again. So the number it shows is much smaller than the "
+            "time per patch would suggest. That is normal.")
     if key == "i1pro3":
         return tr("i1Pro 3"), tr(
             "The i1Pro 3 takes 400 readings per second, twice as many as the "

@@ -17004,8 +17004,9 @@ M_DUAL_PASS_PACE = _m(
     "M-DUAL-PASS-PACE",
     "Strip {strip}: both passes read",
     "Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of reading. "
-    "Every patch got at least {fewest} readings in pass 2 (ChromIQ needs {need}): "
-    "this pace leaves room.",
+    "In pass 2, even the patch with the fewest clean readings got {fewest} of "
+    "them, and {need} are enough: this pace leaves room. Readings near the edge "
+    "of a patch are not counted.",
     approved=False)
 
 M_DUAL_PASS_PACE_CLOSE = _m(
