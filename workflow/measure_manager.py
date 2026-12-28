@@ -4012,8 +4012,11 @@ class MeasureManager(QObject):
         engine's own, not during a scan, and not while a dual strip's second
         pass is due: that wait may only be left by the press, and the helper
         would take a hold there for an ending. After a strip it was asked to
-        hold after (the pause between pages) the engine holds by itself."""
+        hold after (the pause between pages) the engine holds by itself, and
+        in a pause made with the instrument's button it holds already: the
+        window's release would end that pause."""
         if (self._scan_in_progress or self._cmd_in_flight is not None
+                or self._gesture_held is not None
                 or self._at_retry_prompt or self._at_unread_prompt
                 or getattr(self, "_dual_pass_due", "")):
             return False

@@ -667,6 +667,8 @@ replay engine.)
   takes no command. The hold is taken back (`resume` in its place) and sent
   again at the next strip while the window is still open, so it can never stop
   the reader after the window has closed.
+* **In a pause made with the instrument's button** the engine holds already:
+  nothing is sent, and the pause is still there when the window closes.
 * **How it ends.** However the window closes. *Re-read Strip* sends its own
   `goto`, which the hold takes: the strip is offered, nothing else is armed in
   between. *Continue Anyway*, Escape and the close button send `resume`: the

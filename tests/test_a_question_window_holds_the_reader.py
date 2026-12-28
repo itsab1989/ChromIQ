@@ -203,6 +203,17 @@ def test_a_scan_takes_back_no_command_the_window_sent(mid):
     assert mid._written == [HOLD, {"cmd": "goto", "strip": "C"}]
 
 
+def test_a_pause_made_with_the_button_outlives_a_window(mid):
+    """Double press = pause: the engine holds already. Stop and "Keep
+    measuring" must not end that pause."""
+    mgr = mid._manager
+    _feed(mgr, {"event": "strip_ready", "strip": "D"})
+    mgr._gesture_held = {"where": "strip", "label": "D"}
+    mgr.hold_for_window()
+    mgr.release_window_hold()
+    assert not mid._written and mgr._gesture_held
+
+
 def test_patch_by_patch_the_same(spot_tab):
     mgr = spot_tab._manager
     mgr._unread_locs = {"E1", "E2"}
