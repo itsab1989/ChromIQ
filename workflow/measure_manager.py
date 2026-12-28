@@ -4084,6 +4084,16 @@ class MeasureManager(QObject):
         self._held_since_scan = False
         self._offered_now = ""
         self._menus_owed = int(read)
+        if (self._window_hold == "asked"
+                and self._commands_sent == self._window_hold_mark):
+            # A press was faster than the hold. The drivers take no command
+            # while they scan, so it would wait in the engine and stop the
+            # reader at the next strip, perhaps after the window has closed
+            # and with nobody left to let it go. The engine keeps one waiting
+            # command: a resume takes the hold's place, and anywhere but in a
+            # hold the engine drops it.
+            import json as _json
+            self._runner.write_stdin(_json.dumps({"cmd": "resume"}) + "\n")
         if self._window_hold == "asked":
             self._window_hold = "wanted" if self._window_hold_depth else None
 

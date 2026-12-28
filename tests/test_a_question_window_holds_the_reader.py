@@ -173,6 +173,36 @@ def test_nothing_is_written_once_the_measurement_has_ended(mid, monkeypatch):
     assert mid._written == [HOLD]
 
 
+@pytest.mark.parametrize("window", ["closes first", "stays open"])
+def test_a_press_that_was_faster_than_the_hold_leaves_no_hold_behind(
+        mid, window):
+    """The button was pressed a moment before the hold went out. The drivers
+    take no command while they scan, so the hold would wait in the engine and
+    stop the reader at the NEXT strip, with no window left to let it go."""
+    mgr = mid._manager
+    _feed(mgr, {"event": "strip_ready", "strip": "D"})
+    mgr.hold_for_window()
+    _feed(mgr, {"event": "scan_started"})
+    assert mid._written == [HOLD, RESUME], "the hold still waits in the engine"
+    if window == "closes first":
+        mgr.release_window_hold()
+    _feed(mgr, {"event": "strip_read", "strip": "D", "patches": []})
+    _feed(mgr, {"event": "strip_ready", "strip": "E"})
+    want = [HOLD, RESUME] + ([HOLD] if window == "stays open" else [])
+    assert mid._written == want
+
+
+def test_a_scan_takes_back_no_command_the_window_sent(mid):
+    """The engine keeps one command: a resume would replace the goto."""
+    mgr = mid._manager
+    _feed(mgr, {"event": "strip_ready", "strip": "D"})
+    mgr.hold_for_window()
+    mgr.goto_strip("C")
+    _feed(mgr, {"event": "scan_started"})
+    mgr.release_window_hold()
+    assert mid._written == [HOLD, {"cmd": "goto", "strip": "C"}]
+
+
 def test_patch_by_patch_the_same(spot_tab):
     mgr = spot_tab._manager
     mgr._unread_locs = {"E1", "E2"}

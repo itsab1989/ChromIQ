@@ -663,6 +663,10 @@ replay engine.)
   then the strip it moves to is held. Not at a question of the engine's own,
   not in the pause between pages (the engine holds by itself there), and never
   while the second pass of an i1Pro 2 dual strip is due.
+* **A press faster than the hold.** The instrument is then scanning already and
+  takes no command. The hold is taken back (`resume` in its place) and sent
+  again at the next strip while the window is still open, so it can never stop
+  the reader after the window has closed.
 * **How it ends.** However the window closes. *Re-read Strip* sends its own
   `goto`, which the hold takes: the strip is offered, nothing else is armed in
   between. *Continue Anyway*, Escape and the close button send `resume`: the
