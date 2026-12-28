@@ -55,7 +55,8 @@ class Sitting:
     def __init__(self, tab, reader: Path, chart: Path, work: Path, monkeypatch, *,
                  patch_mode=False, resume_from: "Path | None" = None, plan="", cal="",
                  start_cal=False, dial=False, answers=None, extra="",
-                 scan_ms=300, cal_ms=300, split="", split_ms=300, hold=None):
+                 scan_ms=300, cal_ms=300, split="", split_ms=300, hold=None,
+                 params=None):
         from PyQt6.QtWidgets import QApplication
         from workflow.measure_manager import MeasureParams
         self.app = QApplication.instance()
@@ -108,8 +109,14 @@ class Sitting:
         self.m.start(
             MeasureParams(ti1_path=self.stem.with_suffix(".ti1"), instrument="1",
                           patch_by_patch=patch_mode, resume=resume_from is not None,
-                          suppress_warnings=False, extra_args=extra),
+                          suppress_warnings=False, extra_args=extra,
+                          **self._more(params, script)),
             self.lines.append, self.codes.append)
+
+    @staticmethod
+    def _more(params, script: Path) -> dict:
+        """More `MeasureParams`: a dict, or a function of the readings' file."""
+        return dict(params(script) if callable(params) else params or {})
 
     @property
     def text(self) -> str:

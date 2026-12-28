@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from core.stem_paths import without_ext
 
-from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
@@ -11982,6 +11982,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # (the log was cleared before the calibration — see above)
         self._auto_proceed = False
         self._all_done_shown = False
+        self._all_done_due = False       # one still due belongs to the last one
+        self._start_loop_level = QThread.currentThread().loopLevel()
         self._spot_current_loc = ""
         self._spot_click_on = False
         # Remember whether this is a patch-by-patch (spot) session, so the
@@ -12330,7 +12332,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             title, body = self._refine_rebuild_texts()
             self._log.appendPlainText(f"\n[{title}]\n{body}")
             self._log.ensureCursorVisible()
-            if not getattr(self, "_all_done_shown", False):
+            # ...or was due when the measurement was ended, and did not open.
+            if (not getattr(self, "_all_done_shown", False)
+                    or getattr(self, "_all_done_due", None)):
                 self._say_on_screen(title, body)
         elif out.added:
             # §3: every outcome is reported ON SCREEN, not only in the log —
@@ -19828,7 +19832,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             QTimer.singleShot(_ALL_DONE_SOUND_GAP_MS,
                               self._show_patches_left_pending)
             return
-        self._all_done_shown = True
+        self._all_done_shown = self._all_done_due = True
         self._hold_reader_for_window()
         self._note_completion_to_manager()
 
@@ -19875,11 +19879,57 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if callable(release):
             release()
 
+    #: "All Strips Read" is on its way and has not opened. False once it has,
+    #: and from every Start; None before either.
+    _all_done_due: "bool | None" = None
+
+    #: How deep the event loops were nested as the measurement started.
+    _start_loop_level: "int | None" = None
+
+    def _finishing_window_waits(self) -> bool:
+        """The measurement is on, and the window that finishes the chart may
+        not open now: another question is open, or an ending the person chose
+        is on its way (it is either carried out, or called off).
+
+        A question counts until its answer has been acted on. As its button is
+        clicked the question disappears, but its event loop still finishes the
+        turn it is in, and a timer due in that turn runs before the answer is
+        known (seen on screen: "Save and stop", and then this window)."""
+        if not (self._runner.is_running
+                and getattr(self, "_session_live", False)):
+            return False
+        level = getattr(self, "_start_loop_level", None)
+        return (self._a_question_is_open()
+                or (level is not None
+                    and QThread.currentThread().loopLevel() > level)
+                or getattr(getattr(self, "_manager", None),
+                           "ending_under_way", False) is True)
+
     def _show_all_stripes_done_while_held(self) -> None:
-        """The timer's slot: the window, then the reader let go."""
+        """The timer's slot: the window, then the reader let go.
+
+        Never on top of another question, and not at all once the measurement
+        has ended (4.3.134): it opened over "Keep what you have measured so
+        far?", and after its "Save and stop", sending its key to a reader that
+        was gone. Every caller of this slot has a running reader; the i1iO
+        table and the i1iSis, whose reader has let go by then, call
+        `_show_all_stripes_done` themselves."""
+        if getattr(self, "_all_done_due", None) is False:
+            return              # from a measurement before this one
         if not TabMeasure._after_too_bright(
                 self, self._show_all_stripes_done_while_held):
             return
+        if TabMeasure._finishing_window_waits(self):
+            QTimer.singleShot(_QUESTION_WAIT_MS,
+                              self._show_all_stripes_done_while_held)
+            return
+        if not (self._runner.is_running
+                and getattr(self, "_session_live", False)):
+            log.info("all strips read: the measurement has ended, so its "
+                     "window does not open")
+            self._release_reader_after_window()
+            return
+        self._all_done_due = False
         try:
             self._show_all_stripes_done()
         finally:
@@ -19893,8 +19943,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if not TabMeasure._after_too_bright(
                 self, self._show_patches_left_pending):
             return
-        if (self._runner.is_running and getattr(self, "_session_live", False)
-                and self._a_question_is_open()):
+        if TabMeasure._finishing_window_waits(self):
             QTimer.singleShot(_QUESTION_WAIT_MS, self._show_patches_left_pending)
             return
         try:
