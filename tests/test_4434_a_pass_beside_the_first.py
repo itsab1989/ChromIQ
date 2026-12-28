@@ -33,6 +33,11 @@ def test_the_speed_is_praised_only_when_every_patch_had_enough(counts, fine):
     assert ("Your speed was fine." in t[1]) is fine
 
 
+@pytest.mark.parametrize("steps, mm", [(-3.1, 2), (3.1, 2), (-4.6, 2), (4.6, 3), (-6.5, 3), (6.5, 4)])
+def test_the_distance_is_two_to_four_mm(steps, mm):
+    assert pace.beside_mm({**EV, "offset_steps": steps}) == mm
+
+
 def test_an_older_helper_says_nothing_about_the_speed():
     assert "speed" not in text()[1]
 

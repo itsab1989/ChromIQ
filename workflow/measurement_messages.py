@@ -17149,7 +17149,7 @@ M_DUAL_PASS_FEW_STEADY = _m(
 
 #: 4.3.134 (Sebastian, 2026-12-28): a second pass refused by its OFFSET ALONE, the whole pass
 #: beside the first (docs/design/i1pro2_dual_scan.md section 30). M-DUAL-PASS-SHIFTED spoke of the
-#: edges of some patches and of a steady movement; neither was the matter. {mm}: 2 or 3.
+#: edges of some patches and of a steady movement; neither was the matter. {mm}: 2 to 4.
 M_DUAL_PASS_BESIDE = _m(
     "M-DUAL-PASS-BESIDE",
     "The second pass (UV light) lies beside the first",

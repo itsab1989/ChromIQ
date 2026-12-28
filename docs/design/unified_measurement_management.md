@@ -13129,7 +13129,7 @@ alone.
 
 ### M-DUAL-PASS-BESIDE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-12-28
 
-*New 2026-12-28 for 4.3.134 (docs/design/i1pro2_dual_scan.md section 30): in place of M-DUAL-PASS-SHIFTED when the two passes fitted each other clearly but the whole second pass lay too far beside the first (more than 3 ruler steps). The old text spoke of the edges of some patches and of an uneven movement; on the ten refused passes of a tester's i1Pro 2 neither was the matter. The cause is not known, so it is only named as something that can happen. {mm} is 2 or 3. The {reason} of M-DUAL-PASS-FAILED and the log; its headline is the reading-speed line. Direction approved by Sebastian on 2026-12-28; this wording awaits approval and is shown meanwhile.*
+*New 2026-12-28 for 4.3.134 (docs/design/i1pro2_dual_scan.md section 30): in place of M-DUAL-PASS-SHIFTED when the two passes fitted each other clearly but the whole second pass lay too far beside the first (more than 3 ruler steps). The old text spoke of the edges of some patches and of an uneven movement; on the ten refused passes of a tester's i1Pro 2 neither was the matter. The cause is not known, so it is only named as something that can happen. {mm} is 2 to 4. The {reason} of M-DUAL-PASS-FAILED and the log; its headline is the reading-speed line. Direction approved by Sebastian on 2026-12-28; this wording awaits approval and is shown meanwhile.*
 
 > **The second pass (UV light) lies beside the first**
 >

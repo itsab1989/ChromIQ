@@ -233,7 +233,8 @@ USUAL_OFFSET = -0.5
 
 def beside_mm(ev: dict) -> "int | None":
     """How far, in whole mm, the second pass lies beside the first, when it was refused by its
-    offset alone (``align`` "refused": the two passes DID fit, clearly, but too far apart)."""
+    offset alone (``align`` "refused": the two passes DID fit, clearly, but too far apart). From 2
+    to 4: the helper looks no further than 6.5 steps, so a pass farther off is given as 3 or 4 mm."""
     ev = ev or {}
     off = _num(ev.get("offset_steps"))
     if (str(ev.get("why") or "") != "uv_pass_shifted" or str(ev.get("align") or "") != "refused"

@@ -1767,7 +1767,9 @@ is named only as something that can happen; "your speed was fine" is said only w
   more than 3 ruler steps apart (section 21). Every other `uv_pass_shifted` keeps M-DUAL-PASS-SHIFTED or
   M-DUAL-PASS-FEW-STEADY.
 * **The distance.** `|offset + 0.5| x 0.5 mm`, in whole mm, at least 2. Half a step is the offset two good
-  passes have; a step is about half a millimetre. For the text only.
+  passes have; a step is about half a millimetre. That gives 2 to 4 mm: just over the limit is about 1.3 mm
+  and is called 2, and the helper looks no further than 6.5 steps, so a pass that lies farther off is given as
+  3 or 4 mm as well ("about" in the text). For the text only.
 * **The speed.** The helper counts the readings per patch as they would be without the offset
   (`aligned_counts` in `dual_pass_result`, only for this refusal; the pass stays refused). When every patch
   has at least `need`, the text is M-DUAL-PASS-BESIDE-SPEED-FINE, else M-DUAL-PASS-BESIDE. An older helper
