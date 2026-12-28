@@ -64,7 +64,8 @@ def test_an_accepted_strip_with_room_is_green_and_says_both_passes():
     assert (title, body) == M.M_DUAL_PASS_PACE.render(
         strip="B", fewest=5, need=3, lamp_s="3.7", uv_s="4.1")
     assert colour == P.GOOD
-    assert "3.7 seconds" in body and "4.1 seconds of reading" in body and "at least 5" in body
+    assert "3.7 seconds" in body and "4.1 seconds." in body and "pass 2: 5 (3 are enough)" in body
+    assert body.startswith("Good pace, with room to spare.")
 
 
 @pytest.mark.parametrize("f,short", [(3, 1), (3, 3), (4, 12)])
@@ -88,7 +89,7 @@ def test_an_accepted_strip_near_the_limit_is_amber(f, short):
     title, body, colour = P.accepted_text(_ev(fewest=f, short=short), "B")
     assert title == M.M_DUAL_PASS_PACE_CLOSE.render(
         strip="B", fewest=f, need=3, lamp_s="3.7", uv_s="4.1")[0]
-    assert colour == P.CLOSE and f"emptiest patch got {f} readings" in body
+    assert colour == P.CLOSE and f"emptiest patch got {f} clean readings" in body
     assert "leaves room" not in body
 
 

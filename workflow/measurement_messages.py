@@ -16198,6 +16198,18 @@ M_STRIP_TURNED = _m(
     "patch. Nothing was read again.",
     approved=False)
 
+#: The status line and the Measure log (the body only) when the instrument's
+#: button is pressed while a window is open and the reader holds behind it
+#: (`MeasureManager.hold_for_window`, 4.3.133). The press does not answer the
+#: window and reads nothing; without a word it looked like a dead button.
+M_PRESS_BEHIND_WINDOW = _m(
+    "M-PRESS-BEHIND-WINDOW",
+    "The button does nothing while a window is open",
+    "The button on your instrument was pressed while ChromIQ is waiting for "
+    "your answer in the open window. Nothing was read. Please answer the "
+    "window first.",
+    approved=False)
+
 #: The same finding in the Measurement Report, beside its Worst patches table
 #: and under its Report Results, one paragraph per strip
 #: (`report["shifted_strips"]`). {first}/{last}, {base}/{best} and
@@ -16986,21 +16998,22 @@ M_DUAL_PASS_NOTE = _m(
 #: chart. {lamp_s} / {uv_s} the passes' seconds of reading (readings x their
 #: integration time; the time under the strip is the same number), {fewest}
 #: the UV readings of the patch that got the fewest, {need} the least ChromIQ
-#: takes (3). Green from {need} + 2; the _CLOSE variant (amber) below that,
-#: where a pass about a quarter faster is refused (review m4).
+#: asks for (3). Green while one reading fewer would still be accepted, so also
+#: with {fewest} == {need} on up to three patches (4.3.129); else the _CLOSE
+#: variant (amber), see `workflow/dual_scan/pace.py::little_room`.
 M_DUAL_PASS_PACE = _m(
     "M-DUAL-PASS-PACE",
     "Strip {strip}: both passes read",
-    "Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of reading. "
-    "Every patch got at least {fewest} readings in pass 2 (ChromIQ needs {need}): "
-    "this pace leaves room.",
+    "Good pace, with room to spare. Pass 1 (lamp): {lamp_s} seconds, pass 2 "
+    "(UV light): {uv_s} seconds. Fewest clean readings on a patch in pass 2: "
+    "{fewest} ({need} are enough).",
     approved=False)
 
 M_DUAL_PASS_PACE_CLOSE = _m(
     "M-DUAL-PASS-PACE-CLOSE",
     "Strip {strip}: both passes read, with little room to spare",
     "Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of "
-    "reading. This strip is good. Its emptiest patch got {fewest} readings "
+    "reading. This strip is good. Its emptiest patch got {fewest} clean readings "
     "in pass 2. ChromIQ asks for at least {need} on every patch, and "
     "accepts 2 on up to three patches of a strip. A little slower and more "
     "even over the next strips gives you more room.",
@@ -20883,6 +20896,7 @@ CATALOGUE = {m.id: m for m in (
     M_STRIP_FAILED_INCONSISTENT_AGAIN,
     M_STRIP_REVERSED_TURN,
     M_STRIP_TURNED,
+    M_PRESS_BEHIND_WINDOW,
     M_STRIP_RULER_NOT_COVERED,
     M_I1PRO2_LIGHTS_LEFT_ON,
     M_FILTER_REFUSED,

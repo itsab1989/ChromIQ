@@ -1688,3 +1688,29 @@ adds only the opt-in red at once of section 18).
     usually only an estimate; the buttons do what they did.
   * *The margin tolerance* (Beta) does nothing in a dual scan. Its help now says so; nothing else
     about it is changed.
+
+### 28. ⏳ Awaiting confirmation: the ready light after the dual calibration (2026-12-28, for 4.3.133, helper 2026-12-28a)
+
+**Confirmed by:** *nobody yet.* **Never run on a real instrument.** Proved on the fake USB layer
+(`tests/test_4433_dual_ready_light.py`). Preferences > Beta, instrument lights on, a dual scan.
+
+* **Before.** ArgyllCMS's calibration ends with the ready light (PULSE, request `0xD6` length 2306 and
+  its 2306 bytes on endpoint `0x03`, `i1pro.c`). A dual scan then reads the white tile once more with
+  the UV LED. That reading starts dark, as every calibration reading does (OFF_SLOW about 10 ms after
+  the pulse), and nothing lit the light again: three times in a tester's log the instrument was dark
+  when the Measure log had promised a softly pulsing white.
+* **Now.** When that tile reading has succeeded, the helper asks for the ready light once more
+  (`i1pro2_cq_lights_ready`, called in `cq_dd_after_cal`): the same call, the same program and the
+  same time limit as after ArgyllCMS's own calibration. On the wire, two transfers right after the
+  tile reading's last request (`0xD8`): `0xD6` 2306, then the 2306 bytes. After the start-up
+  calibration and after one asked for between strips.
+* **The same guards.** Nothing is sent with the lights off, while a light is on, once the lights were
+  given up, or while a trigger is still to be sent. Nothing is sent when the tile reading failed.
+* **The quiet time.** The next trigger waits 2.1 s (or the user's own wait) from the END of the write,
+  as after every light (rule B). So a strip begun within about two seconds of the calibration starts
+  its lamp a little later, as in a single scan; the beep comes when it reads.
+* **With "ready light only"** the light is now on when the session ends without another light, so the
+  close switches it off with the ordinary OFF_NOW (`0xD6` 15), which was not needed before.
+* **Not changed:** the i1iO 2 table's own calibration (`chromiq_tablescan.c`), the single scan, every
+  other light.
+

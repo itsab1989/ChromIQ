@@ -8,6 +8,7 @@ import shlex
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -204,6 +205,21 @@ _REFINE_FILE_HELP = (
     "chart, for example from before the chart was built again, is offered "
     "but not ticked, and the box's own tooltip says why. You can still tick "
     "it yourself.")
+
+
+@contextmanager
+def _reader_held(tab):
+    """While a window asks about the measurement, the reader holds where it
+    waits: a press of the instrument's button behind the window reads nothing
+    (`MeasureManager.hold_for_window`). It is let go however the window closes
+    (a button, Escape, the close button, the measurement ending under it), and
+    only after the answer was acted on, so "read it again" sends its own goto
+    from the hold and the next strip is never armed in between."""
+    TabMeasure._hold_reader_for_window(tab)
+    try:
+        yield
+    finally:
+        TabMeasure._release_reader_after_window(tab)
 
 
 def remeasured_opening(strips: int, patches: int = 0,
@@ -2454,6 +2470,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._manager.strip_error.connect(self._report_failed_strip_pace)
         self._manager.strip_error.connect(self._on_strip_error)
         self._manager.instrument_button.connect(self._on_instrument_button)
+        self._manager.press_behind_window.connect(self._on_press_behind_window)
         # Instrument button shortcuts (Basti, 2026-10-25)
         self._manager.instrument_gesture.connect(self._on_instrument_gesture)
         self._manager.gesture_moved.connect(self._on_gesture_moved)
@@ -7020,10 +7037,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # fingerprint since 4.3.14; an older list without one counts as
             # not matching when the chart was written after it. Either way
             # the box stays available and says why it is not ticked.
-            from workflow.profcheck_runner import refine_list_fits_chart
+            # ...AND ONLY ONE MADE FROM THE MEASUREMENT THAT IS THERE NOW
+            # (4.3.133): Duplicate copies the list along, and after a fresh
+            # measurement of the copy it was ticked and steered the reader.
+            from workflow.profcheck_runner import (
+                refine_list_fits_chart, refine_list_fits_measurement)
             try:
-                why = refine_list_fits_chart(
+                why = (refine_list_fits_chart(
                     refine_file, self._chart_file_for(self._ti1_path))
+                    or (refine_list_fits_measurement(refine_file, ti3)
+                        if has_ti3 else ""))
             except Exception:      # noqa: BLE001 - never block measuring
                 why = ""
             tip = {
@@ -7045,6 +7068,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     "to get a list for the chart you have now. If you are "
                     "sure the list still fits, you can tick the box "
                     "yourself."),
+                "other_measurement": tr(
+                    "This list of strips to read again is out of date: the "
+                    "readings that put these strips on the list are no longer "
+                    "in your measurement, for example because you have read "
+                    "the strips again. That is why it is not ticked for you. "
+                    "Run Check & Refine again to get a "
+                    "list for the measurement you have now. If you still want "
+                    "to read exactly these strips again, you can tick the box "
+                    "yourself."),
+                "older_than_measurement": tr(
+                    "This list of strips to read again was saved before the "
+                    "measurement you have now, and it was written by an older "
+                    "ChromIQ that did not record which measurement it was "
+                    "made from. It may therefore be for an earlier "
+                    "measurement, so it is not ticked for you. Run Check & "
+                    "Refine again to get a list for the measurement you have "
+                    "now. If you are sure the list still fits, you can tick "
+                    "the box yourself."),
             }.get(why, "")
             for rcb in (self._refine_cb, self._m_refine_cb):
                 rcb.setEnabled(True)
@@ -7117,6 +7158,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             run = Run.for_dir(self._ti1_path.parent)
             if run.preconditioning_ti3.exists():
                 found = run.preconditioning_ti3
+        # A RUN WITHOUT A CHOICE OF ITS OWN SHOWS THE DEFAULT, UNTICKED
+        # (4.3.133). The box kept what the run before it showed, and a build
+        # then stored that for this run. Only when another run comes up: a
+        # tick the user just made here stays through every later refresh.
+        another = found != getattr(self, "_precond_ti3", None)
         self._precond_ti3 = found
         visible = found is not None
         # THE RUN'S OWN CHOICE, when it made one (fault F1 of the 2026-12-09
@@ -7134,6 +7180,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     cb.setChecked(False)
                 elif stored is not None:
                     cb.setChecked(stored)
+                elif another:
+                    cb.setChecked(False)
         finally:
             self._precond_restoring = False
 
@@ -7357,6 +7405,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if armed is None:
             return
         if armed != self._chart_identity():
+            self._refinement_armed_for = None
+            return
+        # ...and it is done once every patch on the list was read again.
+        from workflow.profcheck_runner import refine_list_fits_measurement
+        listed = getattr(self, "_refine_strips_path", None)
+        ti3_of = getattr(self, "_selected_measurement_ti3", None)
+        if listed is not None and callable(ti3_of) and (
+                refine_list_fits_measurement(listed, ti3_of())
+                == "other_measurement"):
             self._refinement_armed_for = None
             return
         for cb in (getattr(self, "_resume_cb", None),
@@ -10262,122 +10319,123 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # the panel under the preview still shows the verdict — only the
             # window is held back.
             return
-        # THE SAME NUMBERS AS THE LINE UNDER THE PREVIEW (Knut, #202
-        # 5951426710): the strip time is the limit times the patches, rounded
-        # UP to a tenth, so 27 x 120 ms reads "3.3 s" here too. It said "3 s",
-        # rounded to the nearest second, which is below the 3.24 s limit.
-        from core.measure_pace import _ms, _tenths
-        ms = _ms(pace.mean_seconds, up=False)
-        target_ms = _ms(config.target_seconds, up=True)
-        good_secs = config.strip_target_seconds(pace.patches) or 0.0
+        with _reader_held(self):
+            # THE SAME NUMBERS AS THE LINE UNDER THE PREVIEW (Knut, #202
+            # 5951426710): the strip time is the limit times the patches, rounded
+            # UP to a tenth, so 27 x 120 ms reads "3.3 s" here too. It said "3 s",
+            # rounded to the nearest second, which is below the 3.24 s limit.
+            from core.measure_pace import _ms, _tenths
+            ms = _ms(pace.mean_seconds, up=False)
+            target_ms = _ms(config.target_seconds, up=True)
+            good_secs = config.strip_target_seconds(pace.patches) or 0.0
 
-        QApplication.instance().removeEventFilter(self)
-        dlg = QDialog(self)
-        dlg.setWindowTitle(tr("Strip Read Quickly"))
-        dlg.setMinimumWidth(560)
-        layout = QVBoxLayout(dlg)
-        layout.setSpacing(16)
-        layout.setContentsMargins(24, 20, 24, 20)
+            QApplication.instance().removeEventFilter(self)
+            dlg = QDialog(self)
+            dlg.setWindowTitle(tr("Strip Read Quickly"))
+            dlg.setMinimumWidth(560)
+            layout = QVBoxLayout(dlg)
+            layout.setSpacing(16)
+            layout.setContentsMargins(24, 20, 24, 20)
 
-        detail = tr(
-            "<b>Strip {name} was accepted, but it was read quickly.</b><br><br>"
-            "It took {secs} s for {n} patches — about <b>{ms} ms</b> on each "
-            "patch, where this instrument is set to want at least "
-            "<b>{target} ms</b>. Reading the whole strip in about "
-            "<b>{good} s</b> would sit comfortably above that."
-        ).format(name=strip, secs=decimal_text(pace.elapsed, 1), n=pace.patches, ms=ms,
-                 target=target_ms, good=_tenths(good_secs, up=True))
-        if pace.est_samples is not None:
+            detail = tr(
+                "<b>Strip {name} was accepted, but it was read quickly.</b><br><br>"
+                "It took {secs} s for {n} patches — about <b>{ms} ms</b> on each "
+                "patch, where this instrument is set to want at least "
+                "<b>{target} ms</b>. Reading the whole strip in about "
+                "<b>{good} s</b> would sit comfortably above that."
+            ).format(name=strip, secs=decimal_text(pace.elapsed, 1), n=pace.patches, ms=ms,
+                     target=target_ms, good=_tenths(good_secs, up=True))
+            if pace.est_samples is not None:
+                detail += "<br><br>" + tr(
+                    "At this speed each patch received roughly <b>{n} readings</b> "
+                    "instead of the {want} asked for."
+                ).format(n=pace.est_samples, want=config.min_samples)
             detail += "<br><br>" + tr(
-                "At this speed each patch received roughly <b>{n} readings</b> "
-                "instead of the {want} asked for."
-            ).format(n=pace.est_samples, want=config.min_samples)
-        detail += "<br><br>" + tr(
-            "<b>Why it matters:</b> the instrument averages the readings it "
-            "takes while passing over a patch. Fewer readings mean a noisier "
-            "measurement, and that noise is carried into the profile you build "
-            "from it. ArgyllCMS only refuses a strip once it is unusable, so a "
-            "strip can pass and still be thinner than you want."
-        ) + "<br><br>" + tr(
-            "The limits come from Preferences → Measurement, and the defaults "
-            "are set to give good-quality readings. If you would rather trade "
-            "some quality for speed, lower the minimum readings per patch "
-            "there and this warning will follow your setting."
-        ) + "<br><br>" + tr(
-            "&nbsp;&nbsp;<b>Re-read Strip</b> — read strip {name} again, more "
-            "slowly. The new reading replaces this one.<br>"
-            "&nbsp;&nbsp;<b>Continue Anyway</b> — keep what was just read and "
-            "carry on to the next strip."
-        ).format(name=strip)
+                "<b>Why it matters:</b> the instrument averages the readings it "
+                "takes while passing over a patch. Fewer readings mean a noisier "
+                "measurement, and that noise is carried into the profile you build "
+                "from it. ArgyllCMS only refuses a strip once it is unusable, so a "
+                "strip can pass and still be thinner than you want."
+            ) + "<br><br>" + tr(
+                "The limits come from Preferences → Measurement, and the defaults "
+                "are set to give good-quality readings. If you would rather trade "
+                "some quality for speed, lower the minimum readings per patch "
+                "there and this warning will follow your setting."
+            ) + "<br><br>" + tr(
+                "&nbsp;&nbsp;<b>Re-read Strip</b> — read strip {name} again, more "
+                "slowly. The new reading replaces this one.<br>"
+                "&nbsp;&nbsp;<b>Continue Anyway</b> — keep what was just read and "
+                "carry on to the next strip."
+            ).format(name=strip)
 
-        msg = QLabel(detail, dlg)
-        msg.setWordWrap(True)
-        layout.addWidget(msg)
+            msg = QLabel(detail, dlg)
+            msg.setWordWrap(True)
+            layout.addWidget(msg)
 
-        quiet = QCheckBox(
-            tr("Do not show this message for the rest of the measurement "
-               "session"), dlg)
-        quiet.setToolTip(tr(
-            "Keeps the reading-speed window out of your way while you finish "
-            "this chart. The slow-down sound still plays, and the reading times "
-            "and verdict under the chart still update, so you can see the pace "
-            "without being interrupted. It comes back for your next "
-            "measurement."))
-        layout.addWidget(quiet)
+            quiet = QCheckBox(
+                tr("Do not show this message for the rest of the measurement "
+                   "session"), dlg)
+            quiet.setToolTip(tr(
+                "Keeps the reading-speed window out of your way while you finish "
+                "this chart. The slow-down sound still plays, and the reading times "
+                "and verdict under the chart still update, so you can see the pace "
+                "without being interrupted. It comes back for your next "
+                "measurement."))
+            layout.addWidget(quiet)
 
-        chosen = ["continue"]
-        row = QHBoxLayout()
-        row.setSpacing(8)
-        row.addStretch(1)
-        again = QPushButton(tr("Re-read Strip"), dlg)
-        again.setObjectName("primary")
-        again.setFixedHeight(32)
-        again.clicked.connect(lambda: (chosen.__setitem__(0, "reread"),
-                                       dlg.accept()))
-        keep = QPushButton(tr("Continue Anyway"), dlg)
-        keep.setFixedHeight(32)
-        keep.clicked.connect(lambda: (chosen.__setitem__(0, "continue"),
-                                      dlg.accept()))
-        row.addWidget(keep)
-        row.addWidget(again)
-        layout.addLayout(row)
+            chosen = ["continue"]
+            row = QHBoxLayout()
+            row.setSpacing(8)
+            row.addStretch(1)
+            again = QPushButton(tr("Re-read Strip"), dlg)
+            again.setObjectName("primary")
+            again.setFixedHeight(32)
+            again.clicked.connect(lambda: (chosen.__setitem__(0, "reread"),
+                                           dlg.accept()))
+            keep = QPushButton(tr("Continue Anyway"), dlg)
+            keep.setFixedHeight(32)
+            keep.clicked.connect(lambda: (chosen.__setitem__(0, "continue"),
+                                          dlg.accept()))
+            row.addWidget(keep)
+            row.addWidget(again)
+            layout.addLayout(row)
 
-        tint_dialog_primary(dlg, _TAB_COLOR)
-        # While this is open, a modal dialog runs a nested event loop, so the
-        # engine's "all strips read" arrives and would open its window on top of
-        # this one — two windows and two sounds at once on the last strip (Knut,
-        # #131 2026-07-26). Held back here and released below.
-        self._pace_prompt_open = True
-        try:
-            self._exec_measurement_window(dlg)
-        finally:
-            self._pace_prompt_open = False
-        if quiet.isChecked():
-            self._suppress_fast_prompt = True
-            self._log.appendPlainText(
-                "\n" + tr("The reading-speed window will stay out of the way "
-                          "for the rest of this measurement. The slow-down "
-                          "sound and the times under the chart still appear."))
-            self._log.ensureCursorVisible()
-        QApplication.instance().installEventFilter(self)
+            tint_dialog_primary(dlg, _TAB_COLOR)
+            # While this is open, a modal dialog runs a nested event loop, so the
+            # engine's "all strips read" arrives and would open its window on top of
+            # this one — two windows and two sounds at once on the last strip (Knut,
+            # #131 2026-07-26). Held back here and released below.
+            self._pace_prompt_open = True
+            try:
+                self._exec_measurement_window(dlg)
+            finally:
+                self._pace_prompt_open = False
+            if quiet.isChecked():
+                self._suppress_fast_prompt = True
+                self._log.appendPlainText(
+                    "\n" + tr("The reading-speed window will stay out of the way "
+                              "for the rest of this measurement. The slow-down "
+                              "sound and the times under the chart still appear."))
+                self._log.ensureCursorVisible()
+            QApplication.instance().installEventFilter(self)
 
-        if chosen[0] == "reread":
-            # Back to measuring: the chart is no longer finished, so the
-            # "All Strips Read" window must not appear — whether it arrived
-            # while this window was open or arrives just after it closes
-            # (Knut, #131 2026-07-27).
-            self._all_done_deferred = False
-            self._skip_next_all_done = True
-            self._manager.goto_strip(strip)     # the next swipe overwrites it
-            self._log.appendPlainText(
-                "\n" + tr("Re-reading strip {name} — take it more slowly this "
-                          "time.").format(name=strip))
-            self._log.ensureCursorVisible()
-        elif getattr(self, "_all_done_deferred", False):
-            # "Continue Anyway" on the last strip: now show the window that was
-            # held back, alone and after this one.
-            self._all_done_deferred = False
-            self._on_all_stripes_done()
+            if chosen[0] == "reread":
+                # Back to measuring: the chart is no longer finished, so the
+                # "All Strips Read" window must not appear — whether it arrived
+                # while this window was open or arrives just after it closes
+                # (Knut, #131 2026-07-27).
+                self._all_done_deferred = False
+                self._skip_next_all_done = True
+                self._manager.goto_strip(strip)     # the next swipe overwrites it
+                self._log.appendPlainText(
+                    "\n" + tr("Re-reading strip {name} — take it more slowly this "
+                              "time.").format(name=strip))
+                self._log.ensureCursorVisible()
+            elif getattr(self, "_all_done_deferred", False):
+                # "Continue Anyway" on the last strip: now show the window that was
+                # held back, alone and after this one.
+                self._all_done_deferred = False
+                self._on_all_stripes_done()
 
     def _on_strip_error_sound(self, reason: str) -> None:
         """Strip-failure sound (#131): Argyll's own 'Slow Down!' comes through
@@ -12452,9 +12510,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         if self._a_question_is_open():
             return              # its release asks again
-        n, mode = getattr(self, "_unread_choice_args", (0, "strip"))
-        answer = self._unread_choice_window(n, mode)
-        mgr.answer_unread_choice(answer)
+        with _reader_held(self):
+            n, mode = getattr(self, "_unread_choice_args", (0, "strip"))
+            answer = self._unread_choice_window(n, mode)
+            mgr.answer_unread_choice(answer)
 
     def _unread_choice_window(self, n: int, mode: str) -> "str | None":
         """§M's M-UNREAD-NEXT-OR-JUMP-STRIP / -PATCH, in the measurement frame.
@@ -12612,30 +12671,31 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if self._a_question_is_open():
             QTimer.singleShot(_QUESTION_WAIT_MS, self._ask_too_bright)
             return
-        self._too_bright_found = None
-        # as every window over a read: no keys to the engine meanwhile, and
-        # "All Strips Read" waits its turn
-        self._pace_prompt_open = self._too_bright_open = True
-        QApplication.instance().removeEventFilter(self)
-        try:
-            choice = self._too_bright_window(found)
-        finally:
-            self._pace_prompt_open = self._too_bright_open = False
-            QApplication.instance().installEventFilter(self)
-        if choice == "keep":
-            from workflow import too_bright
-            self._too_bright_state = "kept"
-            too_bright.remember(self._settings, found, kept=True)
-        elif choice == "stop":
-            self._too_bright_open = True
+        with _reader_held(self):
+            self._too_bright_found = None
+            # as every window over a read: no keys to the engine meanwhile, and
+            # "All Strips Read" waits its turn
+            self._pace_prompt_open = self._too_bright_open = True
+            QApplication.instance().removeEventFilter(self)
             try:
-                self._on_stop()
+                choice = self._too_bright_window(found)
             finally:
-                self._too_bright_open = False
-        if getattr(self, "_all_done_deferred", False):
-            self._all_done_deferred = False
-            if not self._ending_chosen:
-                self._on_all_stripes_done()
+                self._pace_prompt_open = self._too_bright_open = False
+                QApplication.instance().installEventFilter(self)
+            if choice == "keep":
+                from workflow import too_bright
+                self._too_bright_state = "kept"
+                too_bright.remember(self._settings, found, kept=True)
+            elif choice == "stop":
+                self._too_bright_open = True
+                try:
+                    self._on_stop()
+                finally:
+                    self._too_bright_open = False
+            if getattr(self, "_all_done_deferred", False):
+                self._all_done_deferred = False
+                if not self._ending_chosen:
+                    self._on_all_stripes_done()
 
     def _after_too_bright(self, show) -> bool:
         """The window that finishes the chart is due (*show*, a timer's slot).
@@ -12751,30 +12811,31 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         if self._a_question_is_open():
             return              # that window's release asks again
-        choice = self._strip_read_twice_window(*args)
-        # Kept for the window that closes the measurement (#182 beta 11).
-        try:
-            self._read_twice_log = list(getattr(self, "_read_twice_log", []))
-            self._read_twice_log.append((str(args[0]), str(args[1]), choice))
-        except Exception:      # noqa: BLE001 — a summary never blocks a read
-            pass
-        mgr.answer_read_twice(choice)
-        # THE READING IS JUDGED NOW, FOR THE STRIP THE ANSWER GIVES IT (Knut,
-        # #182 6094941512): until this answer it was held, unjudged.
-        self._release_read_twice_hold(str(args[0]), choice)
-        # A reading set aside holds another strip's colours: the neighbour
-        # check forgets it now, not when the strip is next read (review of
-        # beta 11), so it is neither a suspect in the closing window nor a
-        # comparison for the patches of other strips.
-        self._neighbour_forget(self._set_aside_locs()
-                               - self._earlier_coming_back_locs())
-        # "Every strip read" came while the reading was held (the window
-        # opened on the last strip): decided now, with the answer in
-        # (review R1 of 4.3.4 beta 1).
-        if (getattr(self, "_all_done_after_answer", False)
-                and not getattr(self, "_read_twice_held", None)):
-            self._all_done_after_answer = False
-            self._on_all_stripes_done()
+        with _reader_held(self):
+            choice = self._strip_read_twice_window(*args)
+            # Kept for the window that closes the measurement (#182 beta 11).
+            try:
+                self._read_twice_log = list(getattr(self, "_read_twice_log", []))
+                self._read_twice_log.append((str(args[0]), str(args[1]), choice))
+            except Exception:      # noqa: BLE001 — a summary never blocks a read
+                pass
+            mgr.answer_read_twice(choice)
+            # THE READING IS JUDGED NOW, FOR THE STRIP THE ANSWER GIVES IT (Knut,
+            # #182 6094941512): until this answer it was held, unjudged.
+            self._release_read_twice_hold(str(args[0]), choice)
+            # A reading set aside holds another strip's colours: the neighbour
+            # check forgets it now, not when the strip is next read (review of
+            # beta 11), so it is neither a suspect in the closing window nor a
+            # comparison for the patches of other strips.
+            self._neighbour_forget(self._set_aside_locs()
+                                   - self._earlier_coming_back_locs())
+            # "Every strip read" came while the reading was held (the window
+            # opened on the last strip): decided now, with the answer in
+            # (review R1 of 4.3.4 beta 1).
+            if (getattr(self, "_all_done_after_answer", False)
+                    and not getattr(self, "_read_twice_held", None)):
+                self._all_done_after_answer = False
+                self._on_all_stripes_done()
 
     def _on_strip_filed_as(self, ev: dict) -> None:
         """"I read strip B", carried out (Knut, #182 6102031563): *ev* is the
@@ -13225,7 +13286,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # since nothing can be written after it (4.3.127).
             self._exec_until_the_end(box)
         else:
-            box.exec()
+            with _reader_held(self):
+                box.exec()
         clicked = box.clickedButton()
         if clicked is save:
             return "save"
@@ -13698,99 +13760,100 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         now describes the net's finding the same way
         (`_engine_slip_finding`), and it asks this question; a strip two
         patches out asks M-STRIP-WHOLE-SLIPPED-TWO-LATE / -EARLY."""
-        self._cue_window("STRIP_FAIL")
-        from PyQt6.QtWidgets import QDialog, QLabel, QVBoxLayout
-        from workflow import measurement_messages as M
-        f = dict(finding or {})
-        strip = str(f.get("strip") or "?")
-        late = int(f.get("offset") or 0) > 0
-        # R2 (4.3.39): a strip filed back to front IN STEP can be turned
-        # round by the engine, on the person's click only.
-        turnable = False
-        if f.get("reversed"):
-            message = M.M_STRIP_REVERSED
-            try:
-                in_step = not int(f.get("offset") or 0)
-            except (TypeError, ValueError):
-                in_step = False
-            can = getattr(self._manager, "can_turn_strips", None)
-            turnable = bool(in_step and callable(can) and can())
-            if turnable:
-                message = M.M_STRIP_REVERSED_TURN
-        elif int(f.get("shift_k") or 0) >= 1:
-            # 4.3.50: the shift score at an end of the strip (asked only when
-            # the rules above found nothing). Its words say only what it
-            # measured: one paper-like reading (k = 1), or the end readings
-            # together fitting "one place along" better (k = 2, 3).
-            if int(f.get("shift_k") or 0) == 1:
-                message = (M.M_STRIP_END_PAPER_LATE if late
-                           else M.M_STRIP_END_PAPER_EARLY)
+        with _reader_held(self):
+            self._cue_window("STRIP_FAIL")
+            from PyQt6.QtWidgets import QDialog, QLabel, QVBoxLayout
+            from workflow import measurement_messages as M
+            f = dict(finding or {})
+            strip = str(f.get("strip") or "?")
+            late = int(f.get("offset") or 0) > 0
+            # R2 (4.3.39): a strip filed back to front IN STEP can be turned
+            # round by the engine, on the person's click only.
+            turnable = False
+            if f.get("reversed"):
+                message = M.M_STRIP_REVERSED
+                try:
+                    in_step = not int(f.get("offset") or 0)
+                except (TypeError, ValueError):
+                    in_step = False
+                can = getattr(self._manager, "can_turn_strips", None)
+                turnable = bool(in_step and callable(can) and can())
+                if turnable:
+                    message = M.M_STRIP_REVERSED_TURN
+            elif int(f.get("shift_k") or 0) >= 1:
+                # 4.3.50: the shift score at an end of the strip (asked only when
+                # the rules above found nothing). Its words say only what it
+                # measured: one paper-like reading (k = 1), or the end readings
+                # together fitting "one place along" better (k = 2, 3).
+                if int(f.get("shift_k") or 0) == 1:
+                    message = (M.M_STRIP_END_PAPER_LATE if late
+                               else M.M_STRIP_END_PAPER_EARLY)
+                else:
+                    message = (M.M_STRIP_ENDS_SHIFTED_LATE if late
+                               else M.M_STRIP_ENDS_SHIFTED_EARLY)
+            elif f.get("whole") and int(f.get("shift") or 1) >= 2:
+                # The engine's net also finds a strip two patches out (4.3.11)
+                message = (M.M_STRIP_WHOLE_SLIPPED_TWO_LATE if late
+                           else M.M_STRIP_WHOLE_SLIPPED_TWO_EARLY)
+            elif f.get("whole"):
+                message = (M.M_STRIP_WHOLE_SLIPPED_LATE if late
+                           else M.M_STRIP_WHOLE_SLIPPED_EARLY)
+            elif f.get("single"):
+                # A short slip at an end of the strip whose run is one patch
+                # (agent 19's study, approved by Basti 2026-10-23).
+                message = (M.M_STRIP_ONE_SLIPPED_LATE if late
+                           else M.M_STRIP_ONE_SLIPPED_EARLY)
+            elif f.get("kind") == "middle":
+                message = (M.M_STRIP_MID_SLIPPED_LATE if late
+                           else M.M_STRIP_MID_SLIPPED_EARLY)
+            elif f.get("kind") == "end" and not late:
+                # Early right up to the last patch, which read the paper: nothing
+                # comes after the slip to be "in step again".
+                message = M.M_STRIP_END_SLIPPED_EARLY
             else:
-                message = (M.M_STRIP_ENDS_SHIFTED_LATE if late
-                           else M.M_STRIP_ENDS_SHIFTED_EARLY)
-        elif f.get("whole") and int(f.get("shift") or 1) >= 2:
-            # The engine's net also finds a strip two patches out (4.3.11)
-            message = (M.M_STRIP_WHOLE_SLIPPED_TWO_LATE if late
-                       else M.M_STRIP_WHOLE_SLIPPED_TWO_EARLY)
-        elif f.get("whole"):
-            message = (M.M_STRIP_WHOLE_SLIPPED_LATE if late
-                       else M.M_STRIP_WHOLE_SLIPPED_EARLY)
-        elif f.get("single"):
-            # A short slip at an end of the strip whose run is one patch
-            # (agent 19's study, approved by Basti 2026-10-23).
-            message = (M.M_STRIP_ONE_SLIPPED_LATE if late
-                       else M.M_STRIP_ONE_SLIPPED_EARLY)
-        elif f.get("kind") == "middle":
-            message = (M.M_STRIP_MID_SLIPPED_LATE if late
-                       else M.M_STRIP_MID_SLIPPED_EARLY)
-        elif f.get("kind") == "end" and not late:
-            # Early right up to the last patch, which read the paper: nothing
-            # comes after the slip to be "in step again".
-            message = M.M_STRIP_END_SLIPPED_EARLY
-        else:
-            message = (M.M_STRIP_PART_SLIPPED_LATE if late
-                       else M.M_STRIP_PART_SLIPPED_EARLY)
-        dlg = QDialog(self)
-        dlg.setWindowTitle(tr("Strip may be misaligned"))
-        dlg.setMinimumWidth(540)
-        layout = QVBoxLayout(dlg)
-        layout.setSpacing(16)
-        layout.setContentsMargins(24, 20, 24, 20)
-        msg = QLabel(_catalogue_html(*message.render(
-            strip=strip, first=str(f.get("first") or "?"),
-            last=str(f.get("last") or "?"),
-            lead_line=M.slip_lead_line(f.get("lead"),
-                                       bool(f.get("lead_paper")),
-                                       f.get("leads")),
-            base=M.slip_de_text(f.get("base")),
-            best=M.slip_de_text(f.get("best")),
-            # 4.3.50 (re-review S2): the shift questions' ΔE00 sentence, only
-            # when the colours one place along are nearer as shown
-            numbers_line=M.shift_numbers_line(f.get("base"), f.get("best")),
-            twice=str(f.get("twice") or "?"),
-            # M-STRIP-REVERSED says how far the strip also slipped (review 36)
-            shift_line=M.slip_shift_line(f.get("offset")),
-            middle_line=M.slip_middle_line(f.get("offset")),
-            remeasure=tr("Re-measure this strip"), keep=tr("Keep it"),
-            turn=tr("Turn this strip round"),
-            stop=tr("Stop"))), dlg)
-        choice = self._misaligned_strip_buttons(dlg, layout, msg,
-                                                turn=turnable)
-        self._exec_measurement_window(dlg)
-        # R5: which question, and the answer, for the diagnostics file
-        note = getattr(self._manager, "note_question_answer", None)
-        if callable(note):
-            note(strip, "back_to_front" if f.get("reversed") else "slip",
-                 choice[0])
-        # A4 (4.3.50): the question by its catalogue id and the answer, by
-        # name, in the app log (the window's own line has the button too)
-        try:   # S1: the answer is handled whatever the log line does
-            from core.question_log import answered as _answered
-            _answered(message.id, choice[0], strip=strip,
-                      window="Strip may be misaligned")
-        except Exception:      # noqa: BLE001
-            pass
-        self._after_misaligned_strip_choice(choice[0], strip)
+                message = (M.M_STRIP_PART_SLIPPED_LATE if late
+                           else M.M_STRIP_PART_SLIPPED_EARLY)
+            dlg = QDialog(self)
+            dlg.setWindowTitle(tr("Strip may be misaligned"))
+            dlg.setMinimumWidth(540)
+            layout = QVBoxLayout(dlg)
+            layout.setSpacing(16)
+            layout.setContentsMargins(24, 20, 24, 20)
+            msg = QLabel(_catalogue_html(*message.render(
+                strip=strip, first=str(f.get("first") or "?"),
+                last=str(f.get("last") or "?"),
+                lead_line=M.slip_lead_line(f.get("lead"),
+                                           bool(f.get("lead_paper")),
+                                           f.get("leads")),
+                base=M.slip_de_text(f.get("base")),
+                best=M.slip_de_text(f.get("best")),
+                # 4.3.50 (re-review S2): the shift questions' ΔE00 sentence, only
+                # when the colours one place along are nearer as shown
+                numbers_line=M.shift_numbers_line(f.get("base"), f.get("best")),
+                twice=str(f.get("twice") or "?"),
+                # M-STRIP-REVERSED says how far the strip also slipped (review 36)
+                shift_line=M.slip_shift_line(f.get("offset")),
+                middle_line=M.slip_middle_line(f.get("offset")),
+                remeasure=tr("Re-measure this strip"), keep=tr("Keep it"),
+                turn=tr("Turn this strip round"),
+                stop=tr("Stop"))), dlg)
+            choice = self._misaligned_strip_buttons(dlg, layout, msg,
+                                                    turn=turnable)
+            self._exec_measurement_window(dlg)
+            # R5: which question, and the answer, for the diagnostics file
+            note = getattr(self._manager, "note_question_answer", None)
+            if callable(note):
+                note(strip, "back_to_front" if f.get("reversed") else "slip",
+                     choice[0])
+            # A4 (4.3.50): the question by its catalogue id and the answer, by
+            # name, in the app log (the window's own line has the button too)
+            try:   # S1: the answer is handled whatever the log line does
+                from core.question_log import answered as _answered
+                _answered(message.id, choice[0], strip=strip,
+                          window="Strip may be misaligned")
+            except Exception:      # noqa: BLE001
+                pass
+            self._after_misaligned_strip_choice(choice[0], strip)
 
     def _misaligned_strip_buttons(self, dlg, layout, msg,
                                   turn: bool = False) -> list:
@@ -19777,21 +19840,38 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                           self._show_all_stripes_done_while_held)
 
     def _hold_reader_for_window(self) -> None:
-        """The window that finishes the measurement is about to open: the
-        reader holds where it is, so a press of the instrument's button
-        behind the window reads nothing (Basti's ColorMunki hand test,
-        2026-10-23: a press and a slide while "All Strips Read" was open
-        would have read strip F again and replaced its reading in the file).
+        """A window about the measurement is about to open: the reader holds
+        where it is, so a press of the instrument's button behind the window
+        reads nothing (Basti's ColorMunki hand test, 2026-10-23: a press and a
+        slide while "All Strips Read" was open would have read strip F again
+        and replaced its reading in the file; 4.3.131, a tester's i1Pro 2: the
+        same behind "Strip Read Quickly", where the slide is read as the NEXT
+        strip). For a question opened over a strip use `_reader_held`.
         """
-        hold = getattr(self._manager, "hold_for_window", None)
+        self._press_behind_told = False
+        hold = getattr(getattr(self, "_manager", None), "hold_for_window", None)
         if callable(hold):
             hold()
+
+    def _on_press_behind_window(self) -> None:
+        """M-PRESS-BEHIND-WINDOW: the instrument's button was pressed while
+        the reader holds behind an open window. It read nothing and does not
+        answer the window; the status line says so at every press, the
+        Measure log once per window."""
+        from workflow import measurement_messages as M
+        _t, body = M.M_PRESS_BEHIND_WINDOW.render()
+        self._flash_status(body)
+        if not getattr(self, "_press_behind_told", False):
+            self._press_behind_told = True
+            self._log.appendPlainText(body)
+            self._log.ensureCursorVisible()
 
     def _release_reader_after_window(self) -> None:
         """The window closed and the measurement goes on: the reader offers
         its strip again. Nothing happens when the window ended the
         measurement (its own command already left the hold)."""
-        release = getattr(self._manager, "release_window_hold", None)
+        release = getattr(getattr(self, "_manager", None),
+                          "release_window_hold", None)
         if callable(release):
             release()
 
@@ -25455,84 +25535,85 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from workflow import measurement_messages as M
         if not self._manager.engine_active or not strip:
             return
-        msg = M.CATALOGUE["M-STRIP-RULER-NOT-COVERED"]
-        direction = bool(ruler.get("ask_direction")) and not ruler.get("ask")
-        mm = ruler.get("mm_per_step")
-        if mm and ruler.get("span_mm"):
-            moved = tr("about {n} mm").format(
-                n=int(round((ruler.get("coverage_steps")
-                             or ruler.get("travel_steps") or 0) * mm)))
-            need = tr("about {n} mm").format(n=int(round(ruler["span_mm"])))
-        else:
-            moved = tr("about {n} ruler steps").format(
-                n=int(round(ruler.get("coverage_steps")
-                            or ruler.get("travel_steps") or 0)))
-            need = tr("at least about {n} ruler steps").format(
-                n=int(round(ruler.get("span_steps") or 0)))
-        QApplication.instance().removeEventFilter(self)
-        dlg = QDialog(self)
-        dlg.setObjectName("ruler_not_covered_window")
-        if direction:
-            # 4.3.37: the same window and buttons for a strip the ruler says
-            # was scanned the other way than it was saved
-            dlg.setObjectName("ruler_direction_window")
-            title, body = self._ruler_direction_texts(
-                strip, ruler.get("direction_colours_verdict"))
-        else:
-            title, body = msg.render(strip=strip, moved=moved, need=need)
-        dlg.setWindowTitle(title)
-        dlg.setMinimumWidth(560)
-        layout = QVBoxLayout(dlg)
-        layout.setSpacing(16)
-        layout.setContentsMargins(24, 20, 24, 20)
-        text = QLabel("<b>" + title + "</b><br><br>"
-                      + body.replace("\n", "<br>"), dlg)
-        text.setWordWrap(True)
-        layout.addWidget(text)
-        # Escape / the title-bar X: kept as Continue Anyway (exit spec),
-        # recorded as "closed" so that it is not taken as an answer about
-        # how the sheet lies (4.3.40, second look MINOR-B)
-        chosen = ["closed"]
-        row = QHBoxLayout()
-        row.setSpacing(8)
-        row.addStretch(1)
-        again = QPushButton(tr("Re-read Strip"), dlg)
-        again.setObjectName("primary")
-        again.setFixedHeight(32)
-        again.clicked.connect(lambda: (chosen.__setitem__(0, "reread"),
-                                       dlg.accept()))
-        keep = QPushButton(tr("Continue Anyway"), dlg)
-        keep.setFixedHeight(32)
-        keep.clicked.connect(lambda: (chosen.__setitem__(0, "continue"),
-                                      dlg.accept()))
-        row.addWidget(keep)
-        row.addWidget(again)
-        again.setDefault(True)
-        layout.addLayout(row)
-        tint_dialog_primary(dlg, _TAB_COLOR)
-        self._pace_prompt_open = True
-        try:
-            self._cue_window("STRIP_FAIL")
-            self._exec_measurement_window(dlg)
-        finally:
-            self._pace_prompt_open = False
-        QApplication.instance().installEventFilter(self)
-        try:
-            self._manager.ruler_answer(strip, chosen[0])
-        except Exception:      # noqa: BLE001
-            pass
-        if chosen[0] == "reread":
-            self._all_done_deferred = False
-            self._skip_next_all_done = True
-            self._manager.goto_strip(strip)
-            self._log.appendPlainText(
-                "\n" + tr("Re-reading strip {name}: please read it from the "
-                          "white paper before the first patch to the white "
-                          "paper after the last.").format(name=strip))
-            self._log.ensureCursorVisible()
-        elif getattr(self, "_all_done_deferred", False):
-            self._all_done_deferred = False
-            self._on_all_stripes_done()
+        with _reader_held(self):
+            msg = M.CATALOGUE["M-STRIP-RULER-NOT-COVERED"]
+            direction = bool(ruler.get("ask_direction")) and not ruler.get("ask")
+            mm = ruler.get("mm_per_step")
+            if mm and ruler.get("span_mm"):
+                moved = tr("about {n} mm").format(
+                    n=int(round((ruler.get("coverage_steps")
+                                 or ruler.get("travel_steps") or 0) * mm)))
+                need = tr("about {n} mm").format(n=int(round(ruler["span_mm"])))
+            else:
+                moved = tr("about {n} ruler steps").format(
+                    n=int(round(ruler.get("coverage_steps")
+                                or ruler.get("travel_steps") or 0)))
+                need = tr("at least about {n} ruler steps").format(
+                    n=int(round(ruler.get("span_steps") or 0)))
+            QApplication.instance().removeEventFilter(self)
+            dlg = QDialog(self)
+            dlg.setObjectName("ruler_not_covered_window")
+            if direction:
+                # 4.3.37: the same window and buttons for a strip the ruler says
+                # was scanned the other way than it was saved
+                dlg.setObjectName("ruler_direction_window")
+                title, body = self._ruler_direction_texts(
+                    strip, ruler.get("direction_colours_verdict"))
+            else:
+                title, body = msg.render(strip=strip, moved=moved, need=need)
+            dlg.setWindowTitle(title)
+            dlg.setMinimumWidth(560)
+            layout = QVBoxLayout(dlg)
+            layout.setSpacing(16)
+            layout.setContentsMargins(24, 20, 24, 20)
+            text = QLabel("<b>" + title + "</b><br><br>"
+                          + body.replace("\n", "<br>"), dlg)
+            text.setWordWrap(True)
+            layout.addWidget(text)
+            # Escape / the title-bar X: kept as Continue Anyway (exit spec),
+            # recorded as "closed" so that it is not taken as an answer about
+            # how the sheet lies (4.3.40, second look MINOR-B)
+            chosen = ["closed"]
+            row = QHBoxLayout()
+            row.setSpacing(8)
+            row.addStretch(1)
+            again = QPushButton(tr("Re-read Strip"), dlg)
+            again.setObjectName("primary")
+            again.setFixedHeight(32)
+            again.clicked.connect(lambda: (chosen.__setitem__(0, "reread"),
+                                           dlg.accept()))
+            keep = QPushButton(tr("Continue Anyway"), dlg)
+            keep.setFixedHeight(32)
+            keep.clicked.connect(lambda: (chosen.__setitem__(0, "continue"),
+                                          dlg.accept()))
+            row.addWidget(keep)
+            row.addWidget(again)
+            again.setDefault(True)
+            layout.addLayout(row)
+            tint_dialog_primary(dlg, _TAB_COLOR)
+            self._pace_prompt_open = True
+            try:
+                self._cue_window("STRIP_FAIL")
+                self._exec_measurement_window(dlg)
+            finally:
+                self._pace_prompt_open = False
+            QApplication.instance().installEventFilter(self)
+            try:
+                self._manager.ruler_answer(strip, chosen[0])
+            except Exception:      # noqa: BLE001
+                pass
+            if chosen[0] == "reread":
+                self._all_done_deferred = False
+                self._skip_next_all_done = True
+                self._manager.goto_strip(strip)
+                self._log.appendPlainText(
+                    "\n" + tr("Re-reading strip {name}: please read it from the "
+                              "white paper before the first patch to the white "
+                              "paper after the last.").format(name=strip))
+                self._log.ensureCursorVisible()
+            elif getattr(self, "_all_done_deferred", False):
+                self._all_done_deferred = False
+                self._on_all_stripes_done()
 
     def _on_scan_started(self) -> None:
         """The instrument fired: the swipe starts now (#131, Knut 2026-07-26).

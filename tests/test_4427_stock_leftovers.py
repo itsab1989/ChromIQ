@@ -420,9 +420,12 @@ def test_esc_in_the_middle_of_the_line_asks(sit, patch):
     """The only sign of the reading is half a line, and it has not ended."""
     s = sit(patch_mode=patch, split="Patch read OK" if patch else "Strip read OK",
             split_ms=2500, answers={KEEP: "Save and stop"})
-    seen = len(s.lines)
+    # the half line itself, not any new line: under load the end of the menu
+    # still came in here, and Esc was pressed before anything was read
+    half = "Patch" if patch else "Strip"
+    seen = s.text.count(half)
     s.push_button()
-    s.spin(lambda: len(s.lines) > seen, what="the first half")
+    s.spin(lambda: s.text.count(half) > seen, what="the first half")
     assert s.m.readings_this_session == 0
     s.press_esc()
     s.ended(25)

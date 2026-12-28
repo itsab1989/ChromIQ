@@ -268,7 +268,18 @@ def test_the_note_is_never_appended_to_the_red_warning_block():
     assert sc["notes"]
 
 
-def test_the_rendered_note_carries_the_counts_and_is_not_the_fail_colour(qapp):
+@pytest.fixture(params=["light", "dark"])
+def report_colours(request, monkeypatch):
+    """The report's colours, chosen here. They are one module global that every
+    report sets before it is built; a test that calls one builder directly gets
+    the colours of whatever report an earlier test built (4.3.133's first gate:
+    the Neutral ones, where FAIL is the text colour on purpose)."""
+    from ui.dialogs import measurement_report_dialog as mrd
+    monkeypatch.setattr(mrd, "_C", dict(mrd._REPORTS[request.param]))
+
+
+def test_the_rendered_note_carries_the_counts_and_is_not_the_fail_colour(
+        qapp, report_colours):
     """MUTATION: render the note through `_scope_warnings_html` instead and
     this goes red on the colour, which is the only thing that separates a
     plain note from a warning on the page."""

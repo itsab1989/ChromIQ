@@ -11,7 +11,8 @@ the cause: only a real instrument can prove it.
 Proved on the REAL helper through the REAL vendored driver on the fake USB layer
 (``native/chartread_helper/tests/dual_strip_wire_test.c``):
 
-* OFF: every request, in order, is what the helper of 4.3.129 sent, and so are
+* OFF: every request, in order, is what the helper of 4.3.129 sent (and, since
+  4.3.133, the ready light after the dual calibration, ``since_4_3_133``), and so are
   the lights' and the dual scan's events (``tests/data/red_at_once_43129.json``,
   recorded from the source of the tag v4.3.129 with this same fake);
 * ON: the red goes out once, RED2's first block alone, 0.55 s after the refused pass,
@@ -198,6 +199,26 @@ def run(exe: Path, chart: Path, work: Path, passes, flags=(), env=None,
     return Run(events, wire, p.returncode)
 
 
+def since_4_3_133(want: dict, flags) -> dict:
+    """The recording of 4.3.129 with the ONE thing sent since: the ready light
+    after the dual calibration's own tile reading (4.3.133). Its request and
+    bytes go out right after that reading's last request; the press 0.3 s
+    later waits the rest of the 2.1 s (a "held" event); and where no light
+    came after it, it is on at the end and gets its ordinary off."""
+    if "--i1pro2-lights" not in flags:
+        return want
+    req, ev = list(want["requests"]), list(want["events"])
+    i = req.index("CTL d8 in4") + 1
+    req[i:i] = ["CTL d6 00000902", "WR 03 2306 bytes a3422646626c1117"]
+    held = {"event": "lights"}                # digest() leaves its time out
+    j = [k for k, e in enumerate(ev) if e == held][1] + 1
+    ev[j:j] = [{"event": "lights", "sent": "pulse"}, held]
+    if [e["sent"] for e in want["events"] if "sent" in e][-1] == "off_slow":
+        req += ["CTL d6 0000000f", "WR 03 000000010000000700000002000001"]
+        ev.append({"event": "lights", "sent": "off_now"})
+    return {"requests": req, "events": ev}
+
+
 # --------------------------------------------------------------- the option OFF
 
 OFF_RUNS = {
@@ -224,6 +245,7 @@ def off_digests(exe: Path, chart: Path, tmp: Path) -> dict:
 def test_off_is_4_3_129_request_for_request_and_event_for_event(exe, chart, tmp_path, name):
     want = json.loads(GOLDEN.read_text(encoding="utf-8"))["runs"][name]
     passes, flags, env = OFF_RUNS[name]
+    want = since_4_3_133(want, flags)
     got = run(exe, chart, tmp_path / "r", passes, flags, env)
     assert got.code == 0
     d = got.digest()
@@ -236,6 +258,7 @@ def test_the_argument_alone_changes_nothing_where_it_does_not_apply(exe, chart, 
     """No lights, no result signals, or an accepted first pass."""
     want = json.loads(GOLDEN.read_text(encoding="utf-8"))["runs"][name]
     passes, flags, env = OFF_RUNS[name]
+    want = since_4_3_133(want, flags)
     got = run(exe, chart, tmp_path / "r", passes, [*flags, "--lights-red-at-once"], env)
     assert got.digest() == want
 
@@ -494,9 +517,9 @@ def test_the_red_is_opt_in_and_only_for_the_i1pro_2():
     imp = (ROOT / "native/instlib/i1pro_imp.c").read_text(encoding="utf-8")
     assert (drv + imp).count("CQ_LIGHTS_RED2_SHORT, CQ_RED2_SHORT_TOUT") == 1    # one sender
     ext = (ROOT / "native/chartread_helper/chromiq_ext.h").read_text(encoding="utf-8")
-    assert '"chromiq-chartread 2026-12-26b ' in ext and "+red-at-once+red-short" in ext
+    assert '"chromiq-chartread 2026-12-28a ' in ext and "+red-at-once+red-short" in ext
     data = (ROOT / "native/chromiq-chartread").read_bytes()
-    assert b"chromiq-chartread 2026-12-26b " in data and b"i1pro2_red_short" in data
+    assert b"chromiq-chartread 2026-12-28a " in data and b"i1pro2_red_short" in data
     assert b"i1pro2_red_at_once" not in data       # an older app never switches this one on
 
 

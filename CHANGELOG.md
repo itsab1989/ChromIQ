@@ -1,5 +1,22 @@
 # Changelog
 
+## v4.3.133
+
+**Fixes for measuring, found by a tester with an i1Pro 2. While ChromIQ asks you about a strip, the button on your instrument no longer starts the next one.**
+
+### Changed
+
+- **Strips read twice (M0, M1 and M2 from one scan, Beta):** the line under the preview now says first whether your pace was good, and that it counts only clean readings.
+- **Help texts:** clearer about the minimum readings when each strip is read twice, the name of an installed profile, and when a new verification is created.
+
+### Fixed
+
+- **Measure:** while ChromIQ asked you about a strip it had just read, for example in "Strip Read Quickly", the button on your instrument could already start the next strip behind the window. Now a press reads nothing while the question is open, and ChromIQ tells you to answer the window first.
+- **Measure:** an old list of strips to read again could send a new measurement to the wrong strip, for example after you duplicated a run and measured it again. Such a list is no longer ticked by itself, and ChromIQ tells you why. Check & Refine makes a new one.
+- **i1Pro 2, strips read twice (Beta):** with the instrument lights on, the white light should now also pulse after the calibration. This has not been tried on a real instrument yet.
+- **Refinement:** the tick "Also use measurement data from the pre-conditioning profile" stayed on when you went on to another refined run. Tick it for each refined run where you want it.
+- **Measure log:** when a strip could not be read, the log could name the strip before it.
+
 ## v4.3.132
 
 **The everyday help has been checked and rewritten too: Getting started, the five tabs, the Tools, the reports and the file guide, in all 14 languages. In Create Chart, a run you made in GUIDED now comes back the way you left it.**

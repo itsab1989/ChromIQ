@@ -584,6 +584,117 @@ def refine_list_fits_chart(path: "str | Path", chart: "str | Path | None"
     return ""
 
 
+#: The readings a Refine_Strips file was made from, one comment line per
+#: listed patch: ``#R A1<tab>XYZ<tab>x y z``. A ChromIQ before 4.3.133 reads
+#: past them.
+READING_LINE_PREFIX = "#R "
+#: Two readings this close are the same reading written twice: files carry six
+#: decimals, and one rounded to four still agrees. A patch read again differs
+#: far more (sensor noise alone is some thousandths). Not wider: at 0.0005, 0 to
+#: 3 of up to 1,944 patches of two real readings agreed by chance, and one
+#: is enough to tick an old list.
+_SAME_READING = 0.00006
+
+
+def _patch_readings(ti3: "str | Path") -> "dict[str, list[tuple]]":
+    """``{location: [(kind, a, b, c), ...]}`` of a measurement's first table:
+    its XYZ values, else its Lab values. Empty when it cannot be read."""
+    try:
+        text = Path(ti3).read_text(encoding="latin-1")
+    except (OSError, TypeError, ValueError):
+        return {}
+    fields: "list[str]" = []
+    where = ""
+    loc_at, kind, at = -1, "", (0, 0, 0)
+    out: "dict[str, list[tuple]]" = {}
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line in ("BEGIN_DATA_FORMAT", "BEGIN_DATA"):
+            where = line
+            if line == "BEGIN_DATA":
+                for k in ("XYZ", "LAB"):
+                    names = [f"{k}_{c}" for c in k]
+                    if "SAMPLE_LOC" in fields and all(n in fields for n in names):
+                        loc_at, kind = fields.index("SAMPLE_LOC"), k
+                        at = tuple(fields.index(n) for n in names)
+                        break
+                if not kind:
+                    return {}
+            continue
+        if line == "END_DATA":
+            break
+        if line == "END_DATA_FORMAT":
+            where = ""
+            continue
+        if where == "BEGIN_DATA_FORMAT":
+            fields += line.split()
+        elif where == "BEGIN_DATA" and line:
+            parts = re.findall(r'"[^"]*"|\S+', line)
+            try:
+                vals = tuple(float(parts[i]) for i in at)
+                loc = parts[loc_at].strip('"')
+            except (IndexError, ValueError):
+                continue
+            out.setdefault(loc, []).append((kind, *vals))
+    return out
+
+
+def refine_list_readings(path: "str | Path") -> "list[tuple]":
+    """The readings a Refine_Strips file records: ``(location, kind, a, b, c)``
+    each. Empty for a file written before 4.3.133."""
+    out: "list[tuple]" = []
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError, TypeError, ValueError):
+        return out
+    for line in lines:
+        if not line.startswith(READING_LINE_PREFIX):
+            continue
+        parts = line[len(READING_LINE_PREFIX):].split("\t")
+        try:
+            a, b, c = (float(v) for v in parts[2].split())
+            out.append((parts[0].strip(), parts[1].strip(), a, b, c))
+        except (IndexError, ValueError):
+            continue
+    return out
+
+
+def refine_list_fits_measurement(path: "str | Path",
+                                 ti3: "str | Path | None") -> str:
+    """Whether a Refine_Strips file still speaks about the measurement *ti3*:
+    ``""`` when it does, ``"other_measurement"`` when every patch it lists has
+    another reading now, ``"older_than_measurement"`` when it records no
+    readings and the measurement was written after it.
+
+    BY THE READINGS, NOT BY THE CLOCK (4.3.133). Duplicate copies reports/ to
+    the new run, and after a fresh measurement there the old run's list sent a
+    tester to strips that were never checked. The readings also stay right
+    where file times do not: a copied project, a restored backup. ONE listed
+    patch with the reading that was checked is enough: a refinement that was
+    stopped half way goes on with the same list. When all of them were read
+    again (a fresh measurement, a new average, the refinement is done), the
+    list has nothing left to say; the next check writes a new one."""
+    if ti3 is None or not Path(ti3).is_file():
+        return ""
+    recorded = refine_list_readings(path)
+    if recorded:
+        now = _patch_readings(ti3)
+        if not now:
+            return ""
+        for loc, kind, *vals in recorded:
+            for k, *cur in now.get(loc, ()):
+                if k == kind and all(abs(x - y) <= _SAME_READING
+                                     for x, y in zip(vals, cur)):
+                    return ""
+        return "other_measurement"
+    try:
+        if Path(ti3).stat().st_mtime > Path(path).stat().st_mtime + 1.0:
+            return "older_than_measurement"
+    except OSError:
+        return ""
+    return ""
+
+
 def write_refine_strips(
     folder: Path,
     stem: str,
@@ -592,6 +703,7 @@ def write_refine_strips(
     patches: "list[tuple[str, float]] | None" = None,
     chart: "Path | None" = None,
     colour_note: str = "",
+    measurement: "Path | None" = None,
 ) -> Path:
     """Write Refine_Strips_<n>_<stem>.txt, incrementing n until the name is free.
 
@@ -637,6 +749,13 @@ def write_refine_strips(
         lines.append("# Patches above the limit (patch-by-patch guidance):")
         for loc, de in patches:
             lines.append(f"{PATCH_LINE_PREFIX}{loc}\t{de:.2f}")
+        # WHICH MEASUREMENT IT WAS MADE FROM, see refine_list_fits_measurement.
+        if measurement is not None:
+            readings = _patch_readings(measurement)
+            for loc in dict.fromkeys(loc for loc, _de in patches):
+                for kind, *v in readings.get(loc, ()):
+                    lines.append(f"{READING_LINE_PREFIX}{loc}\t{kind}\t"
+                                 + " ".join(f"{x:.6f}" for x in v))
     target.write_text("\n".join(lines) + "\n", encoding="utf-8")
     log.info("Refine strips file written to %s", target)
     return target

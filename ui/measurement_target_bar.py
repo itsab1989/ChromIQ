@@ -1426,7 +1426,9 @@ class MeasurementTargetBar(QWidget):
             "an existing date to see that check again or to re-measure it. "
             "When you switch to Verification or choose another profile run, "
             "the box shows the latest date, or “New verification” when there "
-            "is none yet."))
+            "is none yet. A new check gets its date when you press START "
+            "MEASUREMENT on the Measure tab or import a measurement there; "
+            "“Generate Chart” only makes the chart."))
         self._verify_combo.currentIndexChanged.connect(self._on_verify_changed)
         row.addWidget(self._verify_combo)
 
@@ -1463,7 +1465,12 @@ class MeasurementTargetBar(QWidget):
                "is made with exactly those settings. The run you came from is "
                "never touched.\n\n"
                "**A verification needs a finished profile.** If the selected "
-               "run has none yet, ChromIQ asks you to build one first."),
+               "run has none yet, ChromIQ asks you to build one first.\n\n"
+               "**When a new verification is created:** when you press START "
+               "MEASUREMENT on the Measure tab, or import a measurement there. "
+               "That gives it its date. “Generate Chart” only makes the chart "
+               "to print, and you can use the same chart for many "
+               "verifications."),
             self)
         row.addWidget(self._tip_btn)
 
