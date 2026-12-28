@@ -31,16 +31,13 @@ from PyQt6.QtWidgets import (QButtonGroup, QDialog, QHBoxLayout, QLabel,
 from core.i18n import tr
 from workflow import measurement_messages as M
 
-#: The accent the window's primary button takes when the caller names none.
-_DEFAULT_ACCENT = "#5aa9e6"
-
 
 class CxfConditionDialog(QDialog):
     """Asks for one of the conditions a CxF file holds; :meth:`condition`
     is the one picked (the preselection until the person picks another)."""
 
     def __init__(self, parent: "QWidget | None", name: str, conditions,
-                 accent: str = _DEFAULT_ACCENT) -> None:
+                 accent: str = "") -> None:
         super().__init__(parent)
         self.setObjectName("cxf_condition_dialog")
         self._conditions = conditions
@@ -118,9 +115,12 @@ class CxfConditionDialog(QDialog):
         row.addWidget(cancel)
         row.addWidget(go)
         lay.addLayout(row)
+        # The accent of the tab or tool that asks. Without one, the app's own
+        # near-black or near-white fill (it was a blue used nowhere else).
         try:
             from ui.widgets import tint_dialog_primary
-            tint_dialog_primary(self, accent)
+            if accent:
+                tint_dialog_primary(self, accent)
         except Exception:       # noqa: BLE001 - a colour is never worth a crash
             pass
 
@@ -145,7 +145,7 @@ def _run(dlg: CxfConditionDialog) -> bool:
 
 def choose_cxf_condition(parent: "QWidget | None", path: "str | Path",
                          *, log: "Callable[[str], None] | None" = None,
-                         accent: str = _DEFAULT_ACCENT,
+                         accent: str = "",
                          as_cxf: bool = False,
                          prefer: str = "") -> "str | None":
     """The condition to import *path* under, asking when there is a choice.
