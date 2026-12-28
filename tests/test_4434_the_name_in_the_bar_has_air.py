@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The bar above the preview: the name under the caption keeps clear of the bar's lower
-edge (Sebastian, 2026-12-28), and the bar is not higher than before."""
+edge (Sebastian, 2026-12-28), and the bar is not higher than before. The heading of
+Check & Refine, which copies this bar, keeps the same distances."""
 from __future__ import annotations
 
 import pytest
@@ -42,3 +43,27 @@ def test_a_caption_alone_is_as_before(preview, tmp_path):
     assert cap.sizeHint().height() == alone - 4
     preview._update_filename_label([])
     assert cap.sizeHint().height() == alone
+
+
+def test_the_heading_of_check_and_refine_matches(qapp, qtbot, tmp_path):
+    from core.argyll_runner import ArgyllRunner
+    from core.settings import AppSettings
+    from ui.gamut_panel import GamutPanel
+    settings = AppSettings()
+    panel = GamutPanel(runner=ArgyllRunner(settings), settings=settings)
+    qtbot.addWidget(panel)
+    title, names = panel._hdr_lbl, panel._profile_lbl
+    panel._icc_path = panel._compare_path = None
+    panel._update_profile_header()
+    alone = title.sizeHint().height()
+    assert "padding: 4px;" in title.styleSheet()
+    for mode in (None, "light", "dark", "neutral"):
+        if mode:
+            panel.set_appearance(mode)
+        panel._icc_path = tmp_path / "Harbour-gpyqj.icc"
+        panel._update_profile_header()
+        assert "padding: 0 8px 4px 8px;" in names.styleSheet(), mode
+        assert title.sizeHint().height() == alone - 4, mode
+        panel._icc_path = None
+        panel._update_profile_header()
+        assert title.sizeHint().height() == alone, mode

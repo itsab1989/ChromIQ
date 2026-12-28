@@ -301,13 +301,10 @@ class GamutPanel(QWidget):
                 self._load_html(current_html)
             else:
                 self._show_placeholder()
-        self._hdr_lbl.setStyleSheet(
-            f"color: {hdr_color}; background: transparent; padding: 4px;"
-            " font-family: Menlo, Consolas, 'Courier New', monospace;"
-            " font-size: 9px; font-weight: 300;"
-        )
+        self._hdr_colour = hdr_color
+        self._style_header()
         self._profile_lbl.setStyleSheet(
-            f"color: {profile_color}; background: transparent; padding: 0 8px 0 8px;"
+            f"color: {profile_color}; background: transparent; padding: 0 8px 4px 8px;"
             " font-family: Menlo, Consolas, 'Courier New', monospace;"
             " font-size: 11px;"
         )
@@ -347,6 +344,20 @@ class GamutPanel(QWidget):
         self._reset_results()
         self._update_profile_header()
 
+    def _style_header(self) -> None:
+        """The section title's colour and the air around it, as in
+        ``TiffPreview._style_caption``: with the profile names under it the two
+        lines share the air, alone it keeps 4 px on every side."""
+        air = "3px 4px 1px 4px" if self._profile_lbl.text() else "4px"
+        look = (
+            f"color: {getattr(self, '_hdr_colour', TEXT_DIM)};"
+            f" background: transparent; padding: {air};"
+            " font-family: Menlo, Consolas, 'Courier New', monospace;"
+            " font-size: 9px; font-weight: 300;"
+        )
+        if look != self._hdr_lbl.styleSheet():
+            self._hdr_lbl.setStyleSheet(look)
+
     def _update_profile_header(self) -> None:
         """Show 'A: <stem>   B: <stem>' under the header, full paths on hover.
 
@@ -359,6 +370,7 @@ class GamutPanel(QWidget):
         if not primary and not compare:
             self._profile_lbl.clear()
             self._profile_lbl.setVisible(False)
+            self._style_header()
             self._profile_gap.setVisible(False)
             for w in (self._hdr_lbl, self._profile_lbl, self._viewer_widget):
                 w.setToolTip("")
@@ -386,6 +398,7 @@ class GamutPanel(QWidget):
         self._hdr_lbl.setCursor(Qt.CursorShape.WhatsThisCursor)
         self._profile_lbl.setCursor(Qt.CursorShape.WhatsThisCursor)
         self._profile_lbl.setVisible(True)
+        self._style_header()
         self._profile_gap.setVisible(True)
 
     @staticmethod
@@ -419,7 +432,7 @@ class GamutPanel(QWidget):
         self._profile_lbl = QLabel("", self)
         self._profile_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._profile_lbl.setStyleSheet(
-            "color: #b8b8b8; background: transparent; padding: 0 8px 0 8px;"
+            "color: #b8b8b8; background: transparent; padding: 0 8px 4px 8px;"
             " font-family: Menlo, Consolas, 'Courier New', monospace;"
             " font-size: 11px;"
         )
