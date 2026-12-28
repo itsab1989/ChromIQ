@@ -15,7 +15,7 @@ Usage in main_window.py:
 from __future__ import annotations
 
 from PyQt6.QtCore import QRect, Qt
-from PyQt6.QtGui import QColor, QFont, QPainter, QPen
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PyQt6.QtWidgets import QStyleOptionTab, QTabBar, QWidget
 
 from ui import index_rule, neutral_styles
@@ -134,9 +134,41 @@ class SpectrumTabBar(QTabBar):
             # Use the parent (QTabWidget) width so tabs stretch full bar
             parent = self.parent()
             total = parent.width() if parent else self.width()
-            sh.setWidth(max(120, total // n))
+            sh.setWidth(max(120, self._share_of(index, total, n)))
         sh.setHeight(48)
         return sh
+
+    def _label_font(self, active: bool = True) -> QFont:
+        font = self.font()
+        font.setFamilies(["Inter"])
+        font.setPixelSize(13)
+        font.setWeight(QFont.Weight.DemiBold if active
+                       else QFont.Weight.Medium)
+        return font
+
+    def _share_of(self, index: int, total: int, n: int) -> int:
+        """An equal share of *total*, as long as every name fits into it. In a
+        narrow window a tab with a longer name takes what its name needs and
+        the others share the rest: "5. Перевірити та уточнити" lost both its
+        ends at 900 px, "4. Calibration & Profiling" in several languages
+        (4.3.135). Measured in the weight of the chosen tab, the widest one,
+        so choosing a tab moves nothing."""
+        share = total // n
+        fm = QFontMetrics(self._label_font())
+        need = [fm.horizontalAdvance(self.tabText(i)) + 2 * self.LABEL_PAD + 2
+                for i in range(n)]
+        if max(need) <= share or sum(need) > total:
+            return share
+        wide: set = set()
+        while True:
+            rest = (total - sum(need[i] for i in wide)) // (n - len(wide))
+            more = {i for i in range(n) if i not in wide and need[i] > rest}
+            if not more:
+                return need[index] if index in wide else rest
+            wide |= more
+
+    #: The room kept free on each side of a tab's name.
+    LABEL_PAD = 8
 
     def minimumTabSizeHint(self, index: int):  # type: ignore[override]
         """The narrowest a tab may be: its own label, never its share of the
