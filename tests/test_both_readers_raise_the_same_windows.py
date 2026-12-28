@@ -72,13 +72,13 @@ HELPER_C = (Path(__file__).resolve().parent.parent
 # lines (a move, nothing else changed)
 HELPER_LINES = {
     "capability":  ("Need reflection spot, strip, xy or chart reading capability,",
-                    "Need reflection spot, strip, xy or chart reading capability", 3978),
+                    "Need reflection spot, strip, xy or chart reading capability", 4016),
     "ccmx_set":    ("Setting Colorimeter Correction Matrix failed with error :'x' (0x1)",
-                    "Setting Colorimeter Correction Matrix failed with error", 4037),
+                    "Setting Colorimeter Correction Matrix failed with error", 4075),
     "ccmx_read":   ("Reading CCMX/CCSS File 'x.ccmx' failed with error 2:'nope'",
-                    "Reading CCMX/CCSS File", 4059),
+                    "Reading CCMX/CCSS File", 4097),
     "mode_set":    ("Setting instrument mode failed with error :'unsupported' (0x2)",
-                    "Setting instrument mode failed with error", 4405),
+                    "Setting instrument mode failed with error", 4443),
     "init_fail":   ("Initialising instrument failed with message 'Communications failure'",
                     None, None),
     "coms_fail":   ("Establishing communications with instrument failed with message 'timeout'",

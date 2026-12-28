@@ -34,8 +34,9 @@ def test_a_long_plain_box_is_shortened_without_an_error(_app, caplog,
                                                         monkeypatch):
     from ui import widgets
     scheduled = []
-    monkeypatch.setattr("PyQt6.QtCore.QTimer.singleShot",
-                        lambda ms, fn: scheduled.append(fn))
+    # placed while it is being shown, not a turn later (4.3.134)
+    monkeypatch.setattr("ui.window_place.before_it_is_seen",
+                        lambda win, work: scheduled.append(work))
     first = "The first paragraph says what happened, on its own."
     rest = "\n\n".join(f"Paragraph {i} adds a detail." for i in range(_too_tall(_app)))
     box = QMessageBox()
@@ -60,8 +61,9 @@ def test_a_rich_text_body_never_goes_behind_show_details(_app, caplog,
                                                          monkeypatch):
     from ui import widgets
     scheduled = []
-    monkeypatch.setattr("PyQt6.QtCore.QTimer.singleShot",
-                        lambda ms, fn: scheduled.append(fn))
+    # placed while it is being shown, not a turn later (4.3.134)
+    monkeypatch.setattr("ui.window_place.before_it_is_seen",
+                        lambda win, work: scheduled.append(work))
     html = "".join(f"<p>Paragraph {i} of a rich text body.</p>"
                    for i in range(_too_tall(_app)))
     box = QMessageBox()
