@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING
 
 from PIL import Image
 
-from PyQt6.QtCore import Qt, QTimer, QUrl
+from PyQt6.QtCore import QRect, Qt, QTimer, QUrl
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -38,6 +38,8 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QSlider,
     QStackedWidget,
+    QStyle,
+    QStyleOptionComboBox,
     QVBoxLayout,
     QWidget,
 )
@@ -55,8 +57,8 @@ from ui.theme import resolve_mode
 from ui.tiff_preview import TiffPreview
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.widgets import (
-    NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog,
-    save_file_dialog, tint_dialog_primary,
+    NoScrollComboBox, NoScrollDoubleSpinBox, WrappingCheckBox, make_browse_button,
+    open_file_dialog, save_file_dialog, tint_dialog_primary,
 )
 from ui.window_place import open_centred
 from workflow.icc_info import is_v4
@@ -445,7 +447,7 @@ class SoftproofDialog(QDialog):
                "that they fit."),
             self, min_width=520, color=self._pal()["accent"]), 0, 2)
 
-        int_lbl = QLabel(tr("Intent:"), self)
+        int_lbl = self._intent_lbl = QLabel(tr("Intent:"), self)
         self._opt_labels.append(int_lbl)
         grid.addWidget(int_lbl, 1, 0)
         self._intent_combo = NoScrollComboBox(self)
@@ -459,13 +461,13 @@ class SoftproofDialog(QDialog):
         # show the paper's actual off-white instead of mapping it to display
         # white. Overrides the intent for the preview, so grey the intent while
         # it's on.
-        self._paper_white_cb = QCheckBox(tr("Simulate paper white"), self)
+        self._paper_white_cb = WrappingCheckBox(tr("Simulate paper white"), self)
         self._paper_white_cb.setToolTip(
             tr("Render the preview with the paper's actual (often cream) white "
                "instead of bright display white: a more realistic proof. The "
                "out-of-gamut figure is unaffected."))
         self._paper_white_cb.toggled.connect(self._on_paper_white_toggled)
-        grid.addWidget(self._paper_white_cb, 2, 1)
+        grid.addWidget(self._paper_white_cb, 2, 1, 1, 2)
 
         de_lbl = QLabel(tr("Out-of-gamut ΔE:"), self)
         self._opt_labels.append(de_lbl)
@@ -497,6 +499,8 @@ class SoftproofDialog(QDialog):
         self._highlight_combo.addItem(tr("Cyan"), "cyan")
         grid.addWidget(self._highlight_combo, 4, 1)
         self._left.addLayout(grid)
+        self._option_grid = grid
+        self._make_room_for_the_lists()
 
         # v4 / advisory banner
         self._banner = QLabel("", self)
@@ -511,6 +515,55 @@ class SoftproofDialog(QDialog):
         self._intent_combo.currentIndexChanged.connect(self._schedule_rerun)
         self._threshold_spin.valueChanged.connect(self._schedule_rerun)
         self._highlight_combo.currentIndexChanged.connect(self._schedule_rerun)
+
+    def _make_room_for_the_lists(self) -> None:
+        """The column is 380 px wide in every language, and the longest label
+        left the lists 124 px in Russian: "Embedded" and "Relative
+        colorimetric" lost their ends (also in German, Italian, Ukrainian and
+        Japanese; 4.3.135). The labels wrap where the colour space needs their
+        room, and the intent, which has no info icon beside it, may reach to
+        the edge, and takes from its own label where even that is too
+        little (Russian)."""
+        def needs(combo) -> int:
+            combo.ensurePolished()
+            opt = QStyleOptionComboBox()
+            combo.initStyleOption(opt)
+            opt.rect = QRect(0, 0, 300, 36)
+            text = combo.style().subControlRect(
+                QStyle.ComplexControl.CC_ComboBox, opt,
+                QStyle.SubControl.SC_ComboBoxEditField, combo).width()
+            fm = combo.fontMetrics()
+            return 300 - text + 4 + max(fm.horizontalAdvance(combo.itemText(i))
+                                        for i in range(combo.count()))
+
+        grid, gap = self._option_grid, self._option_grid.horizontalSpacing()
+        # 380 px: the column (`left_panel`); the icon stands in column 2
+        icon = grid.itemAtPosition(0, 2).widget().sizeHint().width()
+        for lbl in self._opt_labels:
+            lbl.ensurePolished()
+        asked = max(lbl.sizeHint().width() for lbl in self._opt_labels)
+        labels = min(asked, 380 - icon - 2 * gap - needs(self._source_combo))
+        if labels < asked:
+            for lbl in self._opt_labels:
+                lbl.setWordWrap(True)
+                lbl.setFixedWidth(labels)
+                lbl.setMinimumHeight(lbl.heightForWidth(labels))
+        intent = needs(self._intent_combo)
+        if intent <= 380 - labels - icon - 2 * gap:
+            return
+        grid.removeWidget(self._intent_combo)
+        if intent <= 380 - labels - gap:
+            grid.addWidget(self._intent_combo, 1, 1, 1, 2)
+            return
+        lbl = self._intent_lbl
+        grid.removeWidget(lbl)
+        lbl.setWordWrap(True)
+        lbl.setFixedWidth(max(40, 380 - gap - intent))
+        row = QHBoxLayout()
+        row.setSpacing(gap)
+        row.addWidget(lbl)
+        row.addWidget(self._intent_combo, 1)
+        grid.addLayout(row, 1, 0, 1, 3)
 
     def _build_action_group(self) -> None:
         """Bottom-of-left group: status, on/off + highlight display options, and
