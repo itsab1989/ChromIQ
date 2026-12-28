@@ -117,8 +117,16 @@ class CxfConditionDialog(QDialog):
         lay.addLayout(row)
         # The accent of the tab or tool that asks. Without one, the app's own
         # near-black or near-white fill (it was a blue used nowhere else).
+        # The chosen radio button follows by the window's own sheet: until
+        # 4.3.134 it only did when the window it opened over had one, and was
+        # the Light sheet's blue otherwise. Without an accent it is the neutral
+        # colour of the ticks in Preferences.
         try:
+            from ui.dialogs.tools_dialogs import neutral_controls_qss
+            from ui.theme import active_mode
             from ui.widgets import tint_dialog_primary
+            self.setStyleSheet(neutral_controls_qss(accent or (
+                "#1c1b18" if active_mode() == "light" else "#d0d0d0")))
             if accent:
                 tint_dialog_primary(self, accent)
         except Exception:       # noqa: BLE001 - a colour is never worth a crash

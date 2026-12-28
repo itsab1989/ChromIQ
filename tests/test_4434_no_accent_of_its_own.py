@@ -76,6 +76,74 @@ def test_that_check_sees_each_form(code):
     assert foreign(code)
 
 
+#: The blue of the Light appearance's own sheet, on whatever no window tints.
+LIGHT_BLUE = "#2979ff"
+#: Windows with ticks, fields or pulldowns and no colour for them of their own: the window they
+#: open over has one, and Qt hands its sheet down to them.
+TINTED_BY_THEIR_OPENER = {
+    "BuiltinPresetsShownDialog": "Create Chart", "PresetVerificationDialog": "Create Chart",
+    "PreflightDialog": "Print and Measure", "FD9Setup": "Measure",
+    "_WaitsForAChoice": "Measure", "ScannerAdvancedDialog": "Build Profile with Scanner or Camera",
+    "_InstallNameDialog": "Build Profile and the tools that install a profile",
+    "_AddPatchesDialog": "a _NewChartDialog, which has its own",
+    **{n: "a _ToolDialogBase, which has its own" for n in (
+        "AverageMeasurementsDialog", "MergeMeasurementsDialog", "I1ProfilerToTi3Dialog",
+        "I1ProfilerToTi1Dialog", "VerifyAgainstReferenceDialog", "VerifyProfileDialog")},
+}
+CONTROL = re.compile(r"\b\w*(?:CheckBox|RadioButton|LineEdit|ComboBox|SpinBox)\(")
+TINT = re.compile(r"neutral_controls_qss|indicator:checked|QComboBox:focus")
+
+
+def test_no_window_leaves_its_ticks_and_fields_to_the_light_sheets_blue():
+    """`ui/light_styles.py` ticks, chosen radio buttons and focus rings in a blue that is none of
+    the five. Every window puts its accent over it, or opens over one that does."""
+    from ui import light_styles
+    assert light_styles.ACCENT_BLUE == LIGHT_BLUE
+    blue = set()
+    for p in sorted(UI.rglob("*.py")):
+        source = p.read_text(encoding="utf-8")
+        if p.name != "light_styles.py":
+            code = "\n".join(ln for ln in source.splitlines() if not ln.lstrip().startswith("#"))
+            assert f'"{LIGHT_BLUE}"' not in code.lower(), p.name
+        for x in ast.walk(ast.parse(source)):
+            if not (isinstance(x, ast.ClassDef) and any(
+                    "Dialog" in ast.unparse(b) or "QMessageBox" in ast.unparse(b) for b in x.bases)):
+                continue
+            body = ast.get_source_segment(source, x)
+            if CONTROL.search(body) and not TINT.search(body):
+                blue.add(x.name)
+    assert blue - set(TINTED_BY_THEIR_OPENER) == set(), "give the window neutral_controls_qss(accent)"
+
+
+@pytest.mark.parametrize("mode", ["light", "dark", "neutral"])
+@pytest.mark.parametrize("accent", ["", TAB_COLORS[2]], ids=["none", "green"])
+def test_the_chosen_condition_wears_the_windows_accent(mode, accent, monkeypatch):
+    """Painted, with nothing behind it that could lend it a colour."""
+    from PyQt6.QtGui import QColor
+
+    from ui import theme
+    from ui.dialogs.cxf_condition_dialog import CxfConditionDialog
+    app = QApplication.instance() or QApplication([])
+    assert app is not None
+    monkeypatch.setattr(theme, "active_mode", lambda: mode)
+    sheets = {"light": "light_styles", "dark": "styles", "neutral": "neutral_styles"}
+    import importlib
+    mod = importlib.import_module("ui." + sheets[mode])
+    sheet = next(v for n, v in vars(mod).items()
+                 if n.endswith("STYLESHEET") and isinstance(v, str))
+    conds = SimpleNamespace(available=["M0", "M1"], preselect="M1", selected=None, selected_raw="")
+    dlg = CxfConditionDialog(None, "a.mxf", conds, accent)
+    try:
+        dlg.setStyleSheet(sheet + dlg.styleSheet())       # the application's sheet lies under it
+        image = dlg._radios["M1"].grab().toImage()
+        seen = {image.pixelColor(x, y).name() for x in range(20) for y in range(image.height())}
+        assert LIGHT_BLUE not in seen
+        want = accent or ("#1c1b18" if mode == "light" else "#d0d0d0")
+        assert QColor(theme.accent_for(want, mode)).name() in seen
+    finally:
+        dlg.deleteLater()
+
+
 def test_the_condition_window_without_an_accent_wears_the_apps_own_fill():
     app = QApplication.instance() or QApplication([])
     assert app is not None
