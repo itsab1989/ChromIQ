@@ -9,13 +9,13 @@ stays as it was.
 """
 from __future__ import annotations
 
-import inspect
+from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QLabel, QMessageBox,
-                             QScrollArea)
+                             QScrollArea, QWidget)
 
 
 @pytest.fixture
@@ -137,15 +137,80 @@ def test_return_still_presses_ok(_app, monkeypatch):
     box.deleteLater()
 
 
-def test_the_preflight_asks_for_it_only_after_the_one_line_does_not_fit():
-    """MUTATION: call `_scroll_the_preflight_text` without asking
-    `_preflight_fits` first, or before the one-line version is in, and this
-    goes red."""
-    from ui.tabs.tab_measure import TabMeasure
-    src = inspect.getsource(TabMeasure._show_verification_preflight_now)
-    one_line = src.index("short=True")
-    queued = src.index("                _scroll_if_still_too_tall()")
-    assert one_line < queued
-    body = src[src.index("def _scroll_if_still_too_tall"):]
-    assert body.index("if not _preflight_fits(box):") < \
-        body.index("_scroll_the_preflight_text(box)")
+@pytest.mark.parametrize("fits, shown, scrolls", [
+    ("both", "full", False), ("one line", "short", False), ("neither", "short", True)])
+def test_the_one_line_is_tried_first_and_only_then_it_scrolls(
+        _app, monkeypatch, fits, shown, scrolls):
+    """The window itself, on a screen that holds the full text, only the one
+    line, or not even that."""
+    from ui.tabs import tab_measure as TM
+    texts = {"full": "A sentence of the full paragraph. " * 160,
+             "short": "A sentence of the one line. " * 60}
+    asked = []
+
+    class Tab(QWidget):
+        _show = TM.TabMeasure._show_verification_preflight_now
+
+        def isVisible(self):
+            return True
+
+        def _verification_preflight_html(self, _row, short=False):
+            asked.append("short" if short else "full")
+            return "Title", texts[asked[-1]]
+
+    for name, value in {
+            "_another_window_is_open": False, "_verification_preflight_due": True,
+            "_preflight_chart_row": SimpleNamespace(chart=None),
+            "_preflight_selection": (None, None, {}), "_preflight_scope": None,
+            "_preflight_key": None, "_after_preflight_closed": None}.items():
+        setattr(Tab, name, lambda _self, *_a, _value=value: _value)
+    from workflow import preset_eligibility
+    monkeypatch.setattr(preset_eligibility, "assess_any", lambda *_a: None)
+    order, end = [], {}
+    real_fits, real_scroll = TM._preflight_fits, TM._scroll_the_preflight_text
+
+    def fits_there(box):
+        order.append("asked for " + ("full" if box.text() == texts["full"] else "short"))
+        return real_fits(box)
+
+    def scroll(box):
+        order.append("scrolled")
+        return real_scroll(box)
+    monkeypatch.setattr(TM, "_preflight_fits", fits_there)
+    monkeypatch.setattr(TM, "_scroll_the_preflight_text", scroll)
+
+    def height_of(text):
+        box = QMessageBox()
+        box.setTextFormat(Qt.TextFormat.RichText)
+        box.setText(text)
+        box.addButton(QMessageBox.StandardButton.Ok)
+        widen_message_box(box, TM.preflight_text_width(box))
+        _show(box, _app)
+        tall = box.frameGeometry().height()
+        box.close()
+        box.deleteLater()
+        return tall
+    from ui.widgets import widen_message_box
+    full, short = height_of(texts["full"]), height_of(texts["short"])
+    assert full > short + 200
+    work = {"both": full + 200, "one line": (full + short) // 2, "neither": short - 80}[fits]
+    monkeypatch.setattr(TM, "_preflight_work_height", lambda _b: work)
+
+    def run(box):
+        _show(box, _app)
+        end["text"] = box.text()
+        end["scroll"] = box.findChild(QScrollArea, "preflightScroll") is not None
+        end["height"] = box.frameGeometry().height()
+        box.close()
+        return 0
+    monkeypatch.setattr(QMessageBox, "exec", run)
+    tab = Tab()
+    try:
+        tab._show()
+    finally:
+        tab.deleteLater()
+    assert end["text"] == texts[shown] and end["scroll"] is scrolls
+    assert end["height"] <= work
+    assert order == (["asked for full"] + ["asked for short"] * (shown == "short")
+                     + ["scrolled"] * scrolls)
+    assert asked == ["full"] + ["short"] * (shown == "short")
