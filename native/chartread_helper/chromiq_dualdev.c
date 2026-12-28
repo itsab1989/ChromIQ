@@ -144,6 +144,16 @@ static void cq_dd_after_cal(inst *p) {
 	cq_dd.cal.have_uv_tile = 0;
 	cq_dd.cal_asked = 0;		/* a new calibration: asked again if it cannot count either */
 	ev = i1pro2_cq_dual_tile(p, &t);
+	/* 4.3.133: the ready light again. ArgyllCMS's calibration ended with it
+	 * (i1pro.c), the tile's own reading above then switched it off as every
+	 * calibration reading does, and the instrument stayed dark until the first
+	 * strip. The same call, the same program (PULSE, 0xD6 + bytes on 0x03) and
+	 * the same guards as there: only with the lights in use, only when they are
+	 * off, never while a trigger is still to be sent. The next trigger waits
+	 * the quiet time from its end (RULE B). Not after a reading that failed:
+	 * nothing more is sent to an instrument that has just not answered. */
+	if (ev == 0)
+		i1pro2_cq_lights_ready(p);
 	if (ev != 0 || !t.ok)
 		why = "no_dual_calibration";
 	else {

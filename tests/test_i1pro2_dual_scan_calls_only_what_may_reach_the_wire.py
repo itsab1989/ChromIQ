@@ -130,6 +130,12 @@ HELPER_MAY_CALL = _LIBC | {
     # read_strip, which returns before any trigger on an abort (tests/test_dual_strip_stop_in_
     # the_wait.py, on the real driver)
     "cq_dd_end_take", "cq_dd_end_give_back", "cq_dd_end_press_ms", "cq_now_ms",
+    # 4.3.133 (helper 2026-12-28a): THE ONE LIGHT CALL HERE, and it does send: the ready light
+    # (PULSE, 0xD6 + its recorded bytes on 0x03) once, after a dual calibration whose tile
+    # reading succeeded. ArgyllCMS's i1pro.c makes the same call after every calibration. Only
+    # with the lights Beta on and the light off, never while a trigger is pending
+    # (tests/test_4433_dual_ready_light.py, on the real driver)
+    "i1pro2_cq_lights_ready",
 }
 
 
@@ -162,7 +168,8 @@ def test_the_helper_part_reaches_the_instrument_only_through_the_dual_api():
     extra = _calls(HELPER) - HELPER_MAY_CALL - own
     assert not extra, (
         f"chromiq_dualdev.c calls {sorted(extra)}: the helper side may reach the instrument only "
-        "through the dual API and read_strip (no set_opt, no lights, no ruler stop)")
+        "through the dual API, read_strip and the one ready light (no set_opt, no other light, "
+        "no ruler stop)")
 
 
 def test_the_allow_list_holds_no_function_that_sends_anything_else():
