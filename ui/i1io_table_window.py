@@ -6872,15 +6872,29 @@ class TableMeasureWindow(QFrame):
         """4.3.124, for the record of the confirmed patches: ``read_here``, the patches whose
         reading of THIS sitting is kept, ``read_xyz``, those readings as they were shown (the file
         holds them scaled when the table's stored white is used), and ``file_xyz``, every colour
-        of the saved file. Empty when it cannot be told (the record is then not written)."""
+        of the saved file. ``read_conditions`` and ``file_conditions`` are the same two for M1 and
+        M2, {"M1": {patch: XYZ}}: a reading judged in M1 is compared with these (4.3.134). Empty when it cannot be told (the record is then not written)."""
         try:
             from workflow.i1io.table import measurement as ms
             from workflow.i1io.table.job import _xyz_by_loc
-            here = {str(a["loc"]): a.get("xyz") for _f, rec in ms.row_records(
-                [self._run.i1io_table_session_dir(self.job.stamp)])
-                for a in rec.get("accepted") or []}
+            here: "dict[str, object]" = {}
+            conds: "dict[str, dict]" = {"M1": {}, "M2": {}}
+            for f, rec in ms.row_records([self._run.i1io_table_session_dir(self.job.stamp)]):
+                names = rec.get("conditions") or {}
+                rows = {c: _xyz_by_loc(f.parent / names[c]) for c in conds
+                        if names.get(c) and (f.parent / names[c]).is_file()}
+                for a in rec.get("accepted") or []:
+                    loc = str(a["loc"])
+                    here[loc] = a.get("xyz")
+                    for c, kept in conds.items():       # the reading kept last, or none
+                        kept.pop(loc, None)
+                        if loc in rows.get(c, {}):
+                            kept[loc] = rows[c][loc]
+            saved = {c: ms.base_condition_file(self._run.measurement_ti3, c) for c in conds}
             return {"read_here": set(here), "read_xyz": {q: x for q, x in here.items() if x},
-                    "file_xyz": _xyz_by_loc(self._run.measurement_ti3)}
+                    "file_xyz": _xyz_by_loc(self._run.measurement_ti3),
+                    "read_conditions": conds,
+                    "file_conditions": {c: _xyz_by_loc(p) for c, p in saved.items() if p}}
         except Exception:      # noqa: BLE001 - never breaks a save that has worked
             log.debug("what the saved file holds was not read", exc_info=True)
             return {}

@@ -9257,8 +9257,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                 convert=self._memory_in_corrected_numbers)
                 self._slipped_locs = (set(getattr(self, "_slipped_locs", ()) or ())
                                       | (lost & self._table_slipped_before))
-            judge.take_back(judge.not_held({**held, **shown}), {})
-            judge.same_aims_in_the_file(shown, held)
+            # A patch judged in M1 or M2 (a profile built from it) is looked
+            # for among the readings kept in that condition (4.3.134).
+            read_c = detail.get("read_conditions") or {}
+            inside = {}
+            for cond, by_loc in (detail.get("file_conditions") or {}).items():
+                there = labs(by_loc)
+                inside[cond] = ({loc: lab for loc, lab in
+                                 labs(read_c.get(cond) or {}).items()
+                                 if loc in there}, there)
+            judge.take_back(judge.not_held(
+                {**held, **shown},
+                {c: {**there, **seen} for c, (seen, there) in inside.items()}), {})
+            judge.same_aims_in_the_file(shown, held, inside)
             self._save_confirmed_memory(
                 ti3, "patch" if getattr(self, "_table_patch_by_patch", False)
                 else "strip")
@@ -26204,7 +26215,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 str(p.get("loc", "")),
                 xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(p))),
                 meas_lab, de_p, warn,
-                standout=chart_de(p) - _median, live=True, slipped=slipped)
+                standout=chart_de(p) - _median, live=True, slipped=slipped,
+                condition=str(p.get("compared_in") or ""))
             items.append((box, _QC(*exp_rgb), _QC(*meas_rgb), flag))
             # Numbers behind the split, for the "values on hover" tile. The tile
             # shows the SAME sRGB as the swatch (so card and patch always agree)
@@ -26475,13 +26487,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _judge_patch(self, loc, exp_lab, meas_lab, de, flagged, *,
                      standout=None, live=True,
                      reread_only=False, warn=None,
-                     slipped=False, same_aims=False) -> "tuple[object, dict]":
+                     slipped=False, same_aims=False,
+                     condition=None) -> "tuple[object, dict]":
         """The outline for one patch and the hover card's extra facts.
 
         Returns ``(flag, extra)``: *flag* is what the preview draws (no
         outline, red, or one of the two yellows of workflow/patch_flags.py),
-        *extra* goes into the patch's hover info.
+        *extra* goes into the patch's hover info. *condition*: "M1" or "M2"
+        when the reading is compared in it (UMM 10.6c), "" when not; None (a
+        patch judged again without a new reading): as it was.
         """
+        judged_in = self.__dict__.setdefault("_judged_in", {})
+        if condition is None:
+            condition = judged_in.get(str(loc), "")
+        judged_in[str(loc)] = str(condition)
         predicted = self._expected_is_predicted()
         accurate = self._chart_expected_is_accurate() or predicted
         extra = {"accurate": accurate,
@@ -26537,7 +26556,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                          warn=None if warn is None
                                          else bool(warn),
                                          slipped=bool(slipped),
-                                         same_aims=bool(same_aims))
+                                         same_aims=bool(same_aims),
+                                         condition=str(condition))
         except Exception:          # noqa: BLE001 — never lose the red outline
             log.debug("could not judge patch %s", loc, exc_info=True)
             return bool(flagged), extra
@@ -26905,7 +26925,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _judge_with_neighbours(self, loc, exp_lab, meas_lab, de, warn, *,
                                standout=None, live=True, slipped=False,
-                               same_aims=False):
+                               same_aims=False, condition=""):
         """:meth:`_judge_patch`, with the neighbour check's verdict added to
         the red rule's *warn*, and remembered so the patch can be judged
         again when a later reading changes its neighbours.
@@ -26933,7 +26953,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                         standout=standout, live=live,
                                         reread_only=f is not None,
                                         warn=bool(warn), slipped=slipped,
-                                        same_aims=same_aims)
+                                        same_aims=same_aims,
+                                        condition=condition)
         extra.update(self._neighbour_extra(f))
         return flag, extra
 
@@ -27258,7 +27279,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             loc, xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(ev))),
             meas_lab, de_p, _past_limit(de_p, warn_de),
             standout=None,
-            live=True, same_aims=bool(ev.get("same_aims")))
+            live=True, same_aims=bool(ev.get("same_aims")),
+            condition=str(ev.get("compared_in") or ""))
         self._last_patch_flag = (loc, flag)
         if extra.get("same_aims"):
             import time as _time
@@ -27365,7 +27387,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             flag, extra = self._judge_with_neighbours(
                 loc, xyz_to_lab(tuple(v / 100.0 for v in chart_exyz(p))),
                 meas_lab, de_p, warn, standout=standout,
-                live=live)
+                live=live, condition=str(p.get("compared_in") or ""))
             items.setdefault(page, []).append(
                 (box, _QC(*exp_rgb), _QC(*meas_rgb), flag))
             infos.setdefault(page, []).append((box, {

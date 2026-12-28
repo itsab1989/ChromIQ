@@ -545,6 +545,11 @@ class _Reading:
     #: re-read is compared with it, it is nobody's similar patch, and it is
     #: never yellow itself.
     slipped: bool = False
+    #: "M1" or "M2" when the reading was judged in that measurement condition
+    #: (a profile built from it, UMM 10.6c), "" in the measurement's own. Two
+    #: readings are only ever the same reading in the same condition: on
+    #: paper with brightener one patch has another colour in each.
+    condition: str = ""
 
 
 @dataclass
@@ -558,6 +563,7 @@ class _Reference:
     de: float
     prev_de: "float | None"
     standout: "float | None"
+    condition: str = ""              # as :class:`_Reading`
 
 
 @dataclass(frozen=True)
@@ -669,6 +675,8 @@ def _pair_ok(test: str, a: _Reading, b: _Reading, radius: float,
         return False
     if not (a.strip and b.strip and a.strip != b.strip):
         return False
+    if a.condition != b.condition:
+        return False           # errors of two measurement conditions
     if a.slipped or b.slipped:
         return False           # read a patch or two out (#210)
     if a.unsettled or b.unsettled:
@@ -750,18 +758,33 @@ class FlagJudge:
         self.load(mine if convert is None else convert(mine), stored=mine)
         self.rejudge()
 
-    def not_held(self, labs: dict) -> "set[str]":
+    def not_held(self, labs: dict, in_condition: "dict | None" = None
+                 ) -> "set[str]":
         """The confirmed patches whose colour is not the one the measurement
-        holds (*labs*, {loc: L*a*b*}): another reading of them was kept."""
+        holds (*labs*, {loc: L*a*b*}): another reading of them was kept.
+        *in_condition*: the same for its M1 and M2 readings, {"M1": {loc:
+        L*a*b*}}. A patch judged in M1 is looked for there and nowhere else;
+        where the measurement has no such reading, it is not held."""
+        def there(ref) -> dict:
+            return ((in_condition or {}).get(ref.condition) or {}
+                    if ref.condition else labs)
         return {loc for loc, ref in self._refs.items()
-                if loc not in labs or _norm(_sub(ref.meas_lab, labs[loc]))
+                if loc not in there(ref)
+                or _norm(_sub(ref.meas_lab, there(ref)[loc]))
                 > self.same_reading_de}
 
-    def same_aims_in_the_file(self, shown: dict, held: dict) -> None:
+    def same_aims_in_the_file(self, shown: dict, held: dict,
+                              in_condition: "dict | None" = None) -> None:
         """The measurement is saved: what was read again on the same aims is
         found in it by the colour it has THERE (*held*), where the reading kept
-        is the one that was judged (*shown*; both {loc: L*a*b*})."""
+        is the one that was judged (*shown*; both {loc: L*a*b*}).
+        *in_condition*: {"M1": (shown, held)}, for a patch judged in M1."""
+        own = (shown, held)
         for loc, was in list(self._same_aims_red.items()):
+            last = self._last.get(loc)
+            cond = last.condition if last is not None else ""
+            shown, held = ((in_condition or {}).get(cond, ({}, {})) if cond
+                           else own)
             if loc in shown and _norm(_sub(shown[loc], was)) <= SAME_AIMS_FILE_DE:
                 self._same_aims_red[loc] = tuple(held[loc])
 
@@ -1101,7 +1124,9 @@ class FlagJudge:
             out[loc] = {"kind": "confirmed", "de": ref.de, "prev_de": ref.prev_de,
                         "exp_lab": list(ref.exp_lab),
                         "meas_lab": list(ref.meas_lab),
-                        "shift": list(ref.shift), "standout": ref.standout}
+                        "shift": list(ref.shift), "standout": ref.standout,
+                        **({"condition": ref.condition} if ref.condition
+                           else {})}
         for loc, v in self._verdicts.items():
             if (loc in out or isinstance(v.flag, bool)
                     or v.flag != FLAG_CONFIRMED):
@@ -1134,7 +1159,9 @@ class FlagJudge:
                         "readings": [
                             {"de": r.de, "meas_lab": list(r.meas_lab),
                              # #210: a slipped one stays slipped when loaded
-                             **({"slipped": True} if r.slipped else {})}
+                             **({"slipped": True} if r.slipped else {}),
+                             **({"condition": r.condition} if r.condition
+                                else {})}
                             for r in hist[:-1] if r.flagged]}
         # WHAT NO LIVE READING TOUCHED IS GIVEN BACK AS IT IS STORED (4.3.126):
         # a limit only hides it, and an earlier version reads its own numbers.
@@ -1180,7 +1207,8 @@ class FlagJudge:
                     readings = [
                         _Reading(tuple(float(v) for v in r["meas_lab"][:3]),
                                  float(r["de"]), True,
-                                 slipped=r.get("slipped") is True)
+                                 slipped=r.get("slipped") is True,
+                                 condition=str(r.get("condition") or ""))
                         for r in e.get("readings") or ()]
                 except (KeyError, TypeError, ValueError):
                     continue
@@ -1204,13 +1232,14 @@ class FlagJudge:
             if len(exp_lab) != 3 or len(meas_lab) != 3:
                 continue
             loc = str(loc)
+            cond = str(e.get("condition") or "")
             self._refs[loc] = _Reference(
                 loc=loc, exp_lab=exp_lab, meas_lab=meas_lab,
                 shift=_sub(meas_lab, exp_lab), de=de, prev_de=prev,
-                standout=so)
+                standout=so, condition=cond)
             was = self._ranges.pop(loc, None)
             self._set_reading(loc, _Reading(meas_lab, de, True, exp_lab, so,
-                                           pe=True),
+                                           pe=True, condition=cond),
                               was)
             n += 1
         self._refs_changed()
@@ -1448,7 +1477,8 @@ class FlagJudge:
               limit: "float | None" = None,
               warn: "bool | None" = None,
               slipped: bool = False,
-              same_aims: bool = False) -> Verdict:
+              same_aims: bool = False,
+              condition: str = "") -> Verdict:
         """The outline for this reading of *loc*, as things stand now.
 
         *flagged* is the red rule's answer (past the limit and, reading strips
@@ -1484,6 +1514,10 @@ class FlagJudge:
         stands beside it again and reads the same wrong colour, so the same
         colour does not confirm it: it stays red. Everything else holds as
         usual, and what was confirmed before stays confirmed.
+        *condition*: "M1" or "M2" when the reading is judged in that condition.
+        A reading in another condition than an earlier one is not a second
+        reading of the same colour: it confirms nothing, and the two are not
+        readings that disagree either.
 
         THE RE-READ RULES (Knut, #182 6045500910, for a patch red by the
         limit). A live re-read is compared with EVERY earlier reading of the
@@ -1527,8 +1561,14 @@ class FlagJudge:
         # 6094941512).
         from workflow.misread_settings import above, within
 
+        condition = str(condition or "")
+
         def same(a, b) -> bool:
             return within(_norm(_sub(a, b)), self.same_reading_de)
+
+        def alike(r) -> bool:
+            """*r* gave this colour, in this condition."""
+            return r.condition == condition and same(meas_lab, r.meas_lab)
 
         def by_of(r) -> str:
             return "neighbour" if r.reread_only else "limit"
@@ -1540,10 +1580,10 @@ class FlagJudge:
         # readings, of which one or more were past the limit too.
         unsettled: tuple = ()
         if reread and flagged and lim is not None and above(de, lim):
-            red_before = [r for r in earlier if r.flagged]
+            red_before = [r for r in earlier
+                          if r.flagged and r.condition == condition]
             if (any(past(r) for r in red_before)
-                    and not any(same(meas_lab, r.meas_lab)
-                                for r in red_before)):
+                    and not any(alike(r) for r in red_before)):
                 unsettled = tuple(float(r.de) for r in red_before if past(r))
         pe = (bool(flagged) and not reread_only) if warn is None \
             else bool(warn and flagged)
@@ -1551,7 +1591,7 @@ class FlagJudge:
                       None if standout is None else float(standout),
                       None if strip is None else str(strip),
                       bool(reread_only and flagged), bool(unsettled), pe,
-                      slipped)
+                      slipped, condition)
         if live:
             self._stored.pop(loc, None)
             hist.append(rd)
@@ -1559,7 +1599,7 @@ class FlagJudge:
                 self._unsettled[loc] = unsettled
             elif not slipped:
                 self._unsettled.pop(loc, None)
-        elif hist and same(meas_lab, hist[-1].meas_lab):
+        elif hist and alike(hist[-1]):
             # A repaint of the same reading: it only brings the flag up to
             # date (a later strip cleared the neighbour check, say).
             rd.unsettled = bool(hist[-1].unsettled and flagged)
@@ -1636,8 +1676,7 @@ class FlagJudge:
                 # which names both (6188067361, row 30, Knut 6196599132).
                 self._corrected[loc] = (float(over.de), by_of(over))
             elif (live and prev is not None and prev.flagged
-                    and (prev.reread_only
-                         or not same(meas_lab, prev.meas_lab))):
+                    and (prev.reread_only or not alike(prev))):
                 self._corrected[loc] = (float(prev.de), by_of(prev))
             elif pending is not None:
                 # A live re-read already corrected the misread while another
@@ -1658,13 +1697,13 @@ class FlagJudge:
         match = None
         if flagged:
             for r in reversed(earlier):
-                if r.flagged and same(meas_lab, r.meas_lab):
+                if r.flagged and alike(r):
                     match = r
                     break
         if live:
             self._same_aims_red.pop(loc, None)
             if (same_aims and match is not None
-                    and not (own is not None and same(meas_lab, own.meas_lab))):
+                    and not (own is not None and alike(own))):
                 self._same_aims_red[loc] = meas_lab
         if reread:
             # Flagged again by a live reading: no longer corrected.
@@ -1681,6 +1720,7 @@ class FlagJudge:
                     self._pending[loc] = (float(over.de), "limit",
                                           over.meas_lab)
                 elif (match is None and prev is not None and prev.flagged
+                        and prev.condition == condition
                         and not same(meas_lab, prev.meas_lab)):
                     # A re-read to a clearly different colour that is still
                     # flagged (say, the neighbour check still suspects it):
@@ -1689,14 +1729,14 @@ class FlagJudge:
                     # that one, and corrects nothing.
                     self._pending[loc] = (float(prev.de), by_of(prev),
                                           prev.meas_lab)
-        if own is not None and same(meas_lab, own.meas_lab):
+        if own is not None and alike(own):
             pass                          # the same colour once more: confirmed
         else:
             if match is not None and not same_aims:
                 self._refs[loc] = _Reference(
                     loc=loc, exp_lab=exp_lab, meas_lab=meas_lab,
                     shift=_sub(meas_lab, exp_lab), de=de, prev_de=match.de,
-                    standout=rd.standout)
+                    standout=rd.standout, condition=condition)
                 self._refs_changed()
             elif reread and own is not None:
                 # Re-read to a clearly different colour: it is not confirmed now.

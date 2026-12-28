@@ -119,6 +119,13 @@ def ti3_sha256(ti3_path: "str | Path") -> "str | None":
         return None
 
 
+def _condition_of(entry: dict) -> dict:
+    """``{"condition": "M1"}`` of a reading judged in M1 or M2 (4.3.134); {}
+    for one judged in the measurement's own condition, as in every older file."""
+    cond = entry.get("condition")
+    return {"condition": cond} if cond in ("M1", "M2") else {}
+
+
 def _clean_entry(entry: dict) -> "dict | None":
     """One stored patch, checked; None when it is not one this code wrote.
 
@@ -163,6 +170,7 @@ def _clean_entry(entry: dict) -> "dict | None":
                 one = {"de": de, "meas_lab": lab}
                 if r.get("slipped") is True:
                     one["slipped"] = True        # #210
+                one.update(_condition_of(r))
                 readings.append(one)
         except (KeyError, TypeError, ValueError):
             return None
@@ -196,6 +204,7 @@ def _clean_entry(entry: dict) -> "dict | None":
             "shift": lab("shift"),
             "standout": (None if entry.get("standout") is None
                          else num(entry["standout"], 3)),
+            **_condition_of(entry),
         }
     except (TypeError, ValueError):
         return None

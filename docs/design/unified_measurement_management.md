@@ -19278,6 +19278,13 @@ in one condition are unchanged.
   table, an i1Pro 3 with its three conditions from one pass. Not: the original reader (it keeps one condition),
   the FD-9 (one condition is chosen), profiling and calibration charts (no profile to compare with), a chart made
   with a pre-conditioning profile (its run does not record that profile's condition: as before).
+* **A second reading counts only in the same condition.** A patch read with both passes and then again with the
+  first pass only has one reading in M1 and one in M0: neither confirms the other (yellow), and they are not
+  "readings that disagree" either. Similar patches confirm each other only in the same condition. A re-read under
+  the limit is green as always.
+* **The record of the confirmed patches** (`<name>.confirmed.json`) names the condition (`"condition": "M1"`) of a
+  reading judged in M1 or M2, and nothing for any other. When the i1iO table's measurement is saved, such a patch
+  is looked for among the readings kept in that condition; without one there it is not confirmed any more.
 * The measurement file, the Measurement Report and every limit are unchanged.
 
 ### ⏳ Awaiting confirmation — the confirmed patches are kept with the measurement (K4)
