@@ -105,7 +105,12 @@ def _renders(tab, monkeypatch) -> list:
     monkeypatch.setattr(tab, "_current_mode", lambda: "manual", raising=False)
     monkeypatch.setattr(tab, "_chart_build_in_flight", lambda: False,
                         raising=False)
-    monkeypatch.setattr(tc, "_is_named", lambda _fm: True)
+    # A PROJECT NAME FOR THIS TAB ONLY. The function is the module's, so "True"
+    # for everybody opened the gate for a tab another file had left behind, its
+    # timer due: it drew a real chart and opened "The chart's pages could not be
+    # drawn" in here (red on 2026-12-28).
+    monkeypatch.setattr(
+        tc, "_is_named", lambda fm, **_k: fm is tab._file_mgr)
     monkeypatch.setattr(tab, "_target_run", lambda: None, raising=False)
     monkeypatch.setattr(tab, "_is_verification_target", lambda: False,
                         raising=False)
@@ -147,6 +152,14 @@ def test_a_real_change_still_renders(tab, monkeypatch):
     assert len(calls) == 1, (
         "nothing re-rendered after a genuine layout change — the fire-time "
         "check has swallowed the feature instead of the bug")
+
+
+def test_the_open_gates_are_this_tabs_only(tab, monkeypatch):
+    """A tab left behind by another file still has no project."""
+    import ui.tabs.tab_chart as tc
+    _renders(tab, monkeypatch)
+    assert tc._is_named(tab._file_mgr)
+    assert not tc._is_named(FileManager(tab._settings))
 
 
 # ------------------------------------------------------------- mode switch
