@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (QAbstractButton, QAbstractScrollArea,  # noqa: E402
 
 from core.i18n import set_language, tr  # noqa: E402
 from ui.light_styles import LIGHT_STYLESHEET  # noqa: E402
-from ui.widgets import ButtonFontFilter, refit_log_panes  # noqa: E402
+from ui.widgets import ButtonFontFilter  # noqa: E402
 
 LANGS = ["en", "de", "fr", "es", "it", "nl", "pt", "sv", "no", "pl", "ru",
          "uk", "ja", "zh_CN"]
@@ -46,11 +46,10 @@ def buttons_as_in_the_app(qapp):
 
 def _settle(rounds=4):
     app = QApplication.instance()
-    for _ in range(rounds):
+    # (no refit_log_panes here: the app does not call it either when only the
+    # module changes, and it hid that the log had not given way)
+    for _ in range(rounds * 10):    # (a column is shared out in a few steps)
         app.processEvents()
-        refit_log_panes()
-        for _ in range(8):          # (a column is shared out in a few steps)
-            app.processEvents()
 
 
 def _pages(folder, n=12, name="chart"):
@@ -89,6 +88,19 @@ def _scrolls_away(x, root):
     return False
 
 
+def _cut_by_its_holder(x, root):
+    """The pixels of *x*'s height that a lower holder cuts away."""
+    p, box = x.parentWidget(), None
+    while p is not None and p is not root:
+        if p.height() == 0 or isinstance(p.parentWidget(), QAbstractScrollArea):
+            return 0                # put away, or it scrolls
+        box = _box(x, p)
+        if box.bottom() >= p.height():
+            return box.bottom() + 1 - p.height()
+        p = p.parentWidget()
+    return 0
+
+
 def _faults(tab):
     split = next((s for s in tab.findChildren(QSplitter) if s.isVisible()), None)
     left = split.widget(0) if split is not None else tab
@@ -117,6 +129,10 @@ def _faults(tab):
         if (x.height() + slack < need and x.maximumHeight() >= need
                 and x.visibleRegion().boundingRect().height()):
             found.append(f"{_name(x)}: {x.height()} high, needs {need}")
+    for x in _leaves(left):
+        cut = _cut_by_its_holder(x, left)
+        if cut > 3 and x.height() > 1:     # (3: the margin of an icon button)
+            found.append(f"{_name(x)}: {cut} px cut at the bottom")
     for area in tab.findChildren(QScrollArea):
         # nothing brings back what such an area cuts at its right edge
         if (area.isVisible() and area.widget() is not None
@@ -445,3 +461,23 @@ def test_all_strips_read_names_the_button_it_has(
         assert text.count("•") == 3
     finally:
         tab.deleteLater()
+
+
+@pytest.mark.parametrize("lang", EVERY)
+def test_a_tall_log_gives_way_before_the_controls(window, lang):
+    """A window that was small from the start kept the log's usual height, and
+    the two file rows of Check & Refine were cut at the bottom."""
+    from ui.widgets import log_height_for_lines
+    win = window(lang)
+    found = []
+    for tag, tab in _every_module(win):
+        log = getattr(tab, "_log", None)
+        if tag[:5] not in ("tab 3", "tab 4", "tab 5") or not log.isVisible():
+            continue
+        high = log_height_for_lines(log, 6)
+        log.setMinimumHeight(high)
+        log.setMaximumHeight(high)
+        _settle()
+        assert log.height() < high, tag
+        found += [f"{tag}: {f}" for f in _faults(tab)]
+    assert not found, "\n".join(found)

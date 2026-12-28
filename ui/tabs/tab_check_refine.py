@@ -51,7 +51,7 @@ from ui.gamut_panel import GamutPanel
 from ui.tab_header import TabHeader
 from ui.theme import note_ink
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import own_tooltip, TailFollowLog, add_log_row, fit_log_height, log_can_give, GatedOption, ElidingComboBox, NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
+from ui.widgets import own_tooltip, TailFollowLog, add_log_row, fit_log_height, log_can_give, log_gives_way, GatedOption, ElidingComboBox, NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
 from ui.ti2_loader import (has_spectral_data,
                           instrument_label, is_colormunki,
                           read_target_instrument, spectral_options_unavailable)
@@ -846,6 +846,12 @@ class TabCheckRefine(QWidget):
         root.addWidget(splitter)
 
     def _share_the_column(self) -> None:
+        self._share_out()
+        # the log gives way before the file rows do, also when no resize
+        # follows (another module, a chart loaded; 4.3.135)
+        log_gives_way(self._log)
+
+    def _share_out(self) -> None:
         """In a window too low for everything the banner goes first. It used
         to stand, and the two file rows were cut in half (2026-12-22)."""
         if self._current_mode() == "manual":
