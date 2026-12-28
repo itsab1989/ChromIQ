@@ -80,6 +80,8 @@ _PALETTE_DARK = {
     #: it is instruction, not decoration, and it is the only thing telling a
     #: new user what to do. 4.56:1 against this rail (WCAG AA wants 4.5:1).
     "rail_hint_fg":   "#787878",
+    #: The folder path under the bar: small letters, so 7.2:1.
+    "rail_path_fg":   "#9a9a9a",
     "wordmark":       "#ffffff",   # "Chrom"
     "wordmark_accent": _ACCENT,    # "IQ" — the magenta, unchanged
     "ver_separator":  "#000000",
@@ -92,6 +94,7 @@ _PALETTE_LIGHT = {
     "ver_fg":         "#7a7570",
     "tag_fg":         "#b8b4ae",
     "rail_hint_fg":   "#404040",      # 8.71:1 against the light rail
+    "rail_path_fg":   "#6a6560",      # 4.84:1, quieter than the boxes above it
     "wordmark":       "#1c1b18",
     "wordmark_accent": _ACCENT,    # "IQ" — the magenta, unchanged
     "ver_separator":  "#d8d4ce",
@@ -111,6 +114,7 @@ _PALETTE_NEUTRAL = {
     "ver_fg":         neutral_styles.NM_TEXT_DIM,     # 10.60:1 on the rail
     "tag_fg":         neutral_styles.NM_TEXT_FAINT,   # tertiary
     "rail_hint_fg":   neutral_styles.NM_TEXT_MAIN,    # instruction, not decoration
+    "rail_path_fg":   neutral_styles.NM_TEXT_FAINT,   # 7.1:1 on the rail
     "wordmark":       _NEUTRAL_WORDMARK,              # "Chrom" - see above
     "wordmark_accent": neutral_styles.NM_TEXT_MAIN,   # "IQ"
     "ver_separator":  neutral_styles.NM_BORDER,
@@ -327,9 +331,9 @@ class MastheadHeader(QWidget):
         (`~/Desktop/ChromIQ-beta18-proof/combined-round-3/J-result.json`,
         `J1-dark-the-rail.png`).
 
-        It takes `rail_hint_fg` rather than `ver_fg`: a path is read
-        deliberately, like the first-run sentence, and not glanced at like the
-        word "Profile run:".
+        It has a colour of its own, `rail_path_fg`: a path is read
+        deliberately and in small letters (4.3.135), so it is never as faint
+        as `ver_fg`, and stays quieter than the boxes above it.
 
         `tests/test_masthead_rail_text_is_legible.py` no longer takes a list of
         names from anybody. It walks every `QLabel` actually on the hosted
@@ -343,7 +347,7 @@ class MastheadHeader(QWidget):
         w.setStyleSheet(
             f"QLabel#target_bar_label {{ color: {pal['ver_fg']}; }}"
             f"QLabel#target_bar_hint  {{ color: {pal['rail_hint_fg']}; }}"
-            f"QLabel#target_bar_location {{ color: {pal['rail_hint_fg']}; }}")
+            f"QLabel#target_bar_location {{ color: {pal['rail_path_fg']}; }}")
 
     # ------------------------------------------------------------------
     def setVersion(self, v: str) -> None:

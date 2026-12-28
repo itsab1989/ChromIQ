@@ -143,7 +143,7 @@ def _a_bar_with_every_label_showing(qapp, tmp_path):
     bar.refresh()
     # The two that only appear in one state each, filled in by hand so the
     # walk above sees them whatever the controller happens to be showing.
-    bar._location.setText("Location being edited: projects/P/runs/run1/")
+    assert bar._location.text(), "the location line is empty"
     bar._location.setVisible(True)
     bar._hint.setText("Load a profile project.")
     bar._hint.setVisible(True)

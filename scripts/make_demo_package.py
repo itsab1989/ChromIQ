@@ -828,14 +828,14 @@ SEQUENCES = {
              "Set Profile run = **New run**, Run type = Profiling. *Expected:* "
              "the boxes read **“Run 4 Description”** and **“Run 4 Chart "
              "Notes”** — the number of the run a Generate would create. Check "
-             "it against the **“Location being edited”** line just under the "
-             "bar: it says **/run4/**, and the two must always agree. [[ON-SCREEN]]",
+             "it against the small line with the folder symbol just under the "
+             "bar: it ends in **run4**, and the two must always agree. [[ON-SCREEN]]",
              "Still on **New run**, set Run type = **Verification**. "
              "*Expected:* **“Run 4 Description”** and **“Verification Chart "
              "Notes”**. [[ON-SCREEN]]",
-             "Set Run type = **Calibration** and look at the **“Location being "
-             "edited”** line under the bar. *Expected:* it ends in "
-             "**/cal/** — a calibration is not in a run, so it must not name "
+             "Set Run type = **Calibration** and look at the line with the "
+             "folder symbol under the bar. *Expected:* it ends in "
+             "**cal** — a calibration is not in a run, so it must not name "
              "one. Switch back to Profiling and it names the run folder "
              "again. [[ON-SCREEN]]",
              "**The text you type for a run that does not exist yet.** Set "

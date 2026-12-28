@@ -5,10 +5,14 @@
 macOS: ``open -R <file>`` (Finder, the file selected). Windows: ``explorer /select,<file>``.
 Linux and others: the folder, through ``xdg-open`` (no common way to select a file). A
 missing file falls back to its folder, made if needed. Started detached, never waited
-for; never raises (a failure is logged and False returned)."""
+for; never raises (a failure is logged and False returned).
+
+:func:`open_folder` opens a folder itself and never makes one (the location line under the
+Profile-run bar)."""
 from __future__ import annotations
 
 import logging
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -49,4 +53,35 @@ def reveal_file(path, platform: "str | None" = None, runner=None) -> bool:
         return True
     except Exception as exc:      # noqa: BLE001
         log.warning("could not show %s in the file manager: %s", path, exc)
+        return False
+
+
+def open_command(folder: Path, platform: "str | None" = None) -> "list[str] | str":
+    """The command that opens *folder* itself (not its parent with it selected).
+
+    Windows: a string with the quotes round the path only, see
+    :func:`reveal_command`."""
+    plat = platform or sys.platform
+    if plat == "darwin":
+        return ["open", str(folder)]
+    if plat == "win32":
+        return f'explorer "{folder}"'
+    return ["xdg-open", str(folder)]
+
+
+def open_folder(folder, platform: "str | None" = None, runner=None) -> bool:
+    """Open *folder* in the file manager. Returns True when the command was started.
+
+    A folder that is not there is NOT made, unlike :func:`reveal_file`: False."""
+    try:
+        p = Path(folder)
+        if not os.path.isdir(str(p)):
+            log.info("folder not opened, it is not there: %s", p)
+            return False
+        (runner or subprocess.Popen)(open_command(p, platform), stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+        log.info("folder opened: %s", p)
+        return True
+    except Exception as exc:      # noqa: BLE001
+        log.warning("could not open %s in the file manager: %s", folder, exc)
         return False

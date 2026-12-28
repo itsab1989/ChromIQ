@@ -21,6 +21,7 @@ from core.logger import get_logger
 from core.measurement_target import (
     RUN_TYPE_CALIBRATION, RUN_TYPE_PROFILING, RUN_TYPE_VERIFICATION,
     MeasurementTarget, coerce_run_type)
+from ui.location_line import LocationLine, Section
 from ui.tooltip_button import TooltipButton
 from ui.widgets import NoScrollComboBox, SameSizeComboBox, own_tooltip
 from ui.warning_sign import inform, warn
@@ -394,7 +395,21 @@ class MeasurementTargetController(QObject):
         generated. Returns an empty string only when nothing is named at all, so
         a freshly-started app shows no half-formed path.
         """
+        names = [s.name for s in self.location_sections()[0]]
+        return "/".join(names) + "/" if names else ""
+
+    def location_sections(self):
+        """The same folder, one :class:`Section` per folder name, each
+        with the REAL folder behind it.
+
+        Returns ``(sections, project_index, main, outside)``: which of them is
+        the project, the ChromIQ folder, and the open project's own folder
+        when it is kept outside the ChromIQ folder (None otherwise). Such a
+        project is written as if it stood in the ChromIQ folder; its sections
+        still lead to where it really is.
+        """
         from pathlib import Path
+        nothing = ([], -1, None, None)
         try:
             proj = self.project_or_none()
             if proj is None:
@@ -406,20 +421,29 @@ class MeasurementTargetController(QObject):
                 # worse than showing nothing: it names a folder the user never
                 # chose and that may never exist.
                 if not self._pending_name:
-                    return ""
+                    return nothing
                 from core.file_manager import FileManager
                 clean = FileManager._sanitise(
                     FileManager.strip_workfile_ext(self._pending_name))
                 if not clean:
-                    return ""
+                    return nothing
                 proj_root = Path(self._fm.root_dir()) / clean
             else:
                 proj_root = Path(proj.root)
             root = Path(self._fm.root_dir())
+            main = Section(root.name, root, expected=True)
+            sections, outside = [main], None
+            opened = proj is not None
             try:
-                rel = proj_root.resolve().relative_to(root.resolve())
-            except (ValueError, OSError):
-                rel = Path(proj_root.name)          # project outside the folder
+                at = root
+                for part in proj_root.resolve().relative_to(root.resolve()).parts:
+                    at = at / part
+                    sections.append(Section(part, at, expected=opened))
+            except (ValueError, OSError):           # project outside the folder
+                sections.append(Section(proj_root.name, proj_root,
+                                        expected=opened))
+                outside = proj_root
+            project, at = len(sections) - 1, sections[-1].path
             if self._target.is_calibration():
                 # A CALIBRATION IS NOT IN A RUN. It is the project's one
                 # calibration, in `cal/` — so naming a run folder here pointed
@@ -427,7 +451,8 @@ class MeasurementTargetController(QObject):
                 # *"With Run type = Calibration, the 'Location being edited'
                 # must show the path to the calibration folder
                 # project_name/cal/ in relation to the ChromIQ default folder."*
-                return "/".join([root.name, *rel.parts, "cal"]) + "/"
+                sections.append(Section("cal", at / "cal"))
+                return sections, project, main, outside
             run_id = self._target.profile_run
             if not run_id:
                 # "New run" — name the folder that would be created, so the user
@@ -437,12 +462,15 @@ class MeasurementTargetController(QObject):
                         else "run1"
                 except Exception:      # noqa: BLE001
                     run_id = "run…"
-            parts = [root.name, *rel.parts, "runs", run_id]
+            parts = ["runs", run_id]
             if self._target.is_verification():
                 parts.append("verifications")
-            return "/".join(parts) + "/"
+            for part in parts:
+                at = at / part
+                sections.append(Section(part, at))
+            return sections, project, main, outside
         except Exception:      # noqa: BLE001 — a label must never break the bar
-            return ""
+            return nothing
 
     # ---- Restore Used Chart (#130, Knut 2026-07-25) -----------------------
     def selected_verification(self):
@@ -1675,26 +1703,7 @@ class MeasurementTargetBar(QWidget):
 
         # The folder this selection writes into, spelled out from the ChromIQ
         # folder down so "where are my files?" is answered on the spot.
-        self._location = QLabel("", self)
-        self._location.setObjectName("target_bar_location")
-        self._location.setTextInteractionFlags(
-            Qt.TextInteractionFlag.TextSelectableByMouse)
-        self._location.setToolTip(tr(
-            "The folder your current Profile run and Run type selection works "
-            "in. Charts you create, print or measure for this selection are "
-            "read from and written to this folder, inside your ChromIQ folder. "
-            "It follows the two dropdowns above, so you can always see where "
-            "your files are going before you do anything.\n\n"
-            "If you would rather not see it, you can turn this line off in "
-            "Preferences → General with “Show the location being edited”."))
-        # The path can be long, and it must never be what decides how wide the
-        # bar has to be: a label that refuses to shrink drags the bar out past
-        # the version text, or — worse — forces a minimum the rail cannot give,
-        # which is what makes the boxes above overlap. Its width is ignored and
-        # the text is shortened in the middle when space is tight; the full path
-        # stays in the tooltip.
-        self._location.setSizePolicy(QSizePolicy.Policy.Ignored,
-                                     QSizePolicy.Policy.Preferred)
+        self._location = LocationLine(self)
         column.addWidget(self._location)
 
         # Each ⓘ travels with the mark it explains, so the gaps within each pair
@@ -2934,7 +2943,7 @@ class MeasurementTargetBar(QWidget):
 
     def resizeEvent(self, event) -> None:      # noqa: N802
         """Re-pin when the width changes — the hint wraps differently, so the
-        height it needs changes with it — and re-elide the location line.
+        height it needs changes with it. The location line shortens itself.
 
         This was two methods of the same name (dup1, beta 9): the second, the
         location line's, replaced the first, so the re-pin never ran from
@@ -2944,7 +2953,6 @@ class MeasurementTargetBar(QWidget):
         super().resizeEvent(event)
         if event.oldSize().width() != event.size().width():
             self._pin_row_when_alone()
-        self._apply_location_text()
 
     def _apply_hint_text(self) -> None:
         """Say what can be done from here, which depends on the preference.
@@ -3031,37 +3039,18 @@ class MeasurementTargetBar(QWidget):
         """Refresh the "Location being edited" line for the current selection
         (#130, Knut). Hidden entirely until a profile project is open, so an
         empty app never shows a half-formed path."""
-        where = self._ctl.location_being_edited()
+        sections, project, main, outside = self._ctl.location_sections()
         # Turned off in Preferences → General, the line goes entirely — Knut
         # settled the polarity (#130, 2026-07-31): *"I prefer 'Show the location
         # being edited', enabled shows."* Read here rather than cached, so the
         # bar follows the preference the moment it is changed.
         show = bool(self._settings_show_location())
-        self._location.setVisible(bool(where) and show)
+        self._location.setVisible(bool(sections) and show)
         self._pin_row_when_alone()
-        # Clear the text too, so a hidden label can never surface a stale path
-        # if something shows it again later.
-        self._location_full = (
-            tr("Location being edited: {path}").format(path=where) if where else "")
-        self._apply_location_text()
-
-    def _apply_location_text(self) -> None:
-        """Show the path, shortened in the middle if it does not fit."""
-        full = getattr(self, "_location_full", "")
-        if not full:
-            self._location.setText("")
-            return
-        # Measured against the bar, which the label spans: the label's own
-        # width is meaningless until the layout has run, and eliding against a
-        # stale value shortens a path that would have fitted.
-        room = self.width()
-        fm = self._location.fontMetrics()
-        if room > 40 and fm.horizontalAdvance(full) > room:
-            from PyQt6.QtCore import Qt as _Qt
-            self._location.setText(fm.elidedText(full, _Qt.TextElideMode.ElideMiddle,
-                                                 room))
-        else:
-            self._location.setText(full)
+        # Emptied while it is hidden, so it can never surface a stale path if
+        # something shows it again later, and the disk is not asked in vain.
+        self._location.set_location(sections if show else [], project, main,
+                                    outside)
 
     # ---- rebuild the run + verification lists from the project -----------
     def refresh(self) -> None:

@@ -95,6 +95,8 @@ def test_the_merged_bar_still_pins_on_resize_and_fits_on_every_show():
     import inspect
     resize = inspect.getsource(MeasurementTargetBar.resizeEvent)
     assert "_pin_row_when_alone" in resize
-    assert "_apply_location_text" in resize
+    # the location line shortens itself in its own resizeEvent (4.3.135)
+    from ui.location_line import LocationLine
+    assert "_arrange" in inspect.getsource(LocationLine.resizeEvent)
     show = inspect.getsource(MeasurementTargetBar.showEvent)
     assert "ensurePolished" in show and show.count("_fit_widths") == 2
