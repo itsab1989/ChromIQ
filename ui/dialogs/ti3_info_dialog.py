@@ -56,7 +56,7 @@ from ui.widgets import (
     save_file_dialog,
     set_ink,
 )
-from ui.window_place import open_centred
+from ui.window_place import keep_on_screen, open_centred
 from workflow.ti3_analysis import (
     AccuracyResult,
     Ti3Analysis,
@@ -456,15 +456,49 @@ class Ti3InfoDialog(QDialog):
         pin_min_height(
             self, min_width=720, wrap_labels=(self._body, self._banner),
             inner_margins=self._inner.contentsMargins(), resize_width=True)
+        self._pin_smallest()
         open_centred(self)
+
+    def event(self, event) -> bool:  # noqa: N802
+        """A row came, went or changed its height: the smallest size again."""
+        from PyQt6.QtCore import QEvent
+        done = super().event(event)
+        if event.type() == QEvent.Type.LayoutRequest and self.isVisible():
+            self._pin_smallest()
+        return done
+
+    def _pin_smallest(self) -> None:
+        """The smallest size at which nothing lies over anything else.
+
+        The window OPENS with details of up to 720 px; that height must not
+        be its floor as well. It was, and it was worked out for the opening
+        width: dragged to 720 px wide, the hint beside the reading buttons
+        wrapped to as many as ten lines, and the bottom buttons were left on
+        top of the details (4.3.134 walkthrough). So the height is asked for
+        at the smallest WIDTH, where the texts wrap most, and the details,
+        which scroll, give way first: down to 240 px, or as far as 120 px on
+        a small laptop's screen."""
+        from PyQt6.QtGui import QGuiApplication
+        layout = self.layout()
+        screen = self.screen() or QGuiApplication.primaryScreen()
+        if layout is None or screen is None:
+            return
+        area = screen.availableGeometry()
+        width = min(max(720, layout.minimumSize().width()), area.width())
+        rest = (layout.minimumHeightForWidth(width)
+                - self._scroll.minimumHeight())
+        floor = max(120, min(240, int(area.height() * 0.9) - rest))
+        if self._scroll.minimumHeight() != floor:
+            self._scroll.setMinimumHeight(floor)
+        if (self.minimumWidth(), self.minimumHeight()) != (width,
+                                                           rest + floor):
+            self.setMinimumSize(width, rest + floor)
+            keep_on_screen(self)
 
     def _fit_details_floor(self) -> None:
         """The details' height floor: as much of 720 px as this screen
-        affords beside everything else. Called again when the list of other
-        readings grows or shrinks, which moves "everything else": measured
-        on screen 2026-11-11, a floor set before the list appeared pushed the
-        dialog's minimum past the window and the bottom buttons sat on top of
-        the details."""
+        affords beside everything else. For the opening size only:
+        `_pin_smallest` lets the window be made smaller afterwards."""
         from PyQt6.QtGui import QGuiApplication
         screen = self.screen() or QGuiApplication.primaryScreen()
         if screen is not None and self.layout() is not None:
@@ -803,21 +837,13 @@ class Ti3InfoDialog(QDialog):
             self._refit_for_banner()
 
     def _refit_for_banner(self) -> None:
-        """The banner changed its text while the window is open: pin its
-        wrapped height again, give the details what is left, and pin the
-        window's floor. Measured on screen 2026-11-12 (and so in 4.3.31):
-        the banner's height was pinned once, at first show, for its empty
-        text, so a notice of several lines did not count in the window's
-        floor and the bottom buttons covered the last detail rows."""
-        kw = dict(min_width=720, wrap_labels=(self._body, self._banner),
-                  inner_margins=self._inner.contentsMargins())
-        # Unpin first: a label's heightForWidth never answers below its own
-        # minimum, so a short notice after a long one kept the long one's
-        # height (measured on screen 2026-11-12: two lines in a box of ten).
+        """The banner changed its text while the window is open: the window
+        keeps its size and the details give way, unless the notice needs more
+        than they can give; then the window grows."""
+        # A label's heightForWidth never answers below its own minimum, so a
+        # height pinned when the window opened would stay.
         self._banner.setMinimumHeight(0)
-        pin_min_height(self, **kw)
-        self._fit_details_floor()
-        pin_min_height(self, **kw)
+        self._pin_smallest()
 
     @staticmethod
     def _not_added_text(not_added, refused) -> str:
@@ -945,8 +971,6 @@ class Ti3InfoDialog(QDialog):
             from PyQt6.QtCore import QTimer
             QTimer.singleShot(0, self._fit_list_height)
         self._update_reading_buttons()
-        if self.isVisible():
-            self._fit_details_floor()
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802 — Qt's name
         from PyQt6.QtCore import QEvent
