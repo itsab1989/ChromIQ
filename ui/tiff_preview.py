@@ -2363,13 +2363,8 @@ class TiffPreview(QWidget):
         img_bg         = pal["img_bg"]
         img_border     = pal["img_border"]
         img_text       = pal["img_text"]
-        self._caption_look = (caption_color, tooltip)
+        self._caption_look = (caption_color, filename_color, tooltip)
         self._style_caption()
-        self._filename_lbl.setStyleSheet(
-            f"QLabel {{ color: {filename_color}; background: transparent; padding: 0 8px 4px 8px;"
-            " font-family: Menlo; font-size: 11px; }"
-            + tooltip
-        )
         self._img_label.setStyleSheet(
             f"QLabel {{ background: {img_bg};"
             f" border: 1px solid {img_border};"
@@ -2473,25 +2468,37 @@ class TiffPreview(QWidget):
         return len(self._pages)
 
     def _style_caption(self) -> None:
-        """The caption's colour and the air around it.
+        """The colours of the caption and the file name, and the air around them.
 
         With a file name under it the two lines share the air: 3 px above, 1 px
         between, 4 px under the name, so the tails of g, p and y do not touch the
         edge of the bar. The bar is as high as it was with 4 px around the caption
-        and none under the name. Alone, the caption keeps its 4 px on every side.
+        and none under the name. Alone, the caption keeps its 4 px on every side,
+        and a name without a caption keeps none, so no bar changes its height.
         """
-        colour, tooltip = getattr(self, "_caption_look", ("#808080", _TOOLTIP_QSS))
-        air = "3px 4px 1px 4px" if self._filename_lbl.text() else "4px"
+        colour, name_colour, tooltip = getattr(
+            self, "_caption_look", ("#808080", "#b8b8b8", _TOOLTIP_QSS))
+        both = bool(self._filename_lbl.text() and self._caption_lbl.text())
+        air = "3px 4px 1px 4px" if both else "4px"
+        below = "4px" if both else "0"
         self._caption_lbl.setStyleSheet(
             f"QLabel {{ color: {colour}; background: transparent; padding: {air};"
             " font-family: Menlo; font-size: 9px; font-weight: 300; }"
             + tooltip
         )
+        self._filename_lbl.setStyleSheet(
+            f"QLabel {{ color: {name_colour}; background: transparent; padding: 0 8px {below} 8px;"
+            " font-family: Menlo; font-size: 11px; }"
+            + tooltip
+        )
 
     def set_caption(self, text: str) -> None:
         """Set the small ALL-CAPS caption above the preview (e.g. 'PRINT PREVIEW')."""
+        had = bool(self._caption_lbl.text())
         self._caption_lbl.setText(text)
         self._caption_lbl.setVisible(bool(text))
+        if had != bool(text):
+            self._style_caption()
 
     def set_scan_grid(self, rows, completed=(), active=None) -> None:
         """Acquisition cells in image pixels; separate from colorimetric flags."""
@@ -4714,7 +4721,7 @@ class TiffPreview(QWidget):
         self._filename_lbl = QLabel("", header)
         self._filename_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._filename_lbl.setStyleSheet(
-            "QLabel { color: #b8b8b8; background: transparent; padding: 0 8px 4px 8px;"
+            "QLabel { color: #b8b8b8; background: transparent; padding: 0 8px 0 8px;"
             " font-family: Menlo; font-size: 11px; }"
             + _TOOLTIP_QSS
         )

@@ -45,6 +45,17 @@ def test_a_caption_alone_is_as_before(preview, tmp_path):
     assert cap.sizeHint().height() == alone
 
 
+def test_a_name_without_a_caption_is_as_before(preview, tmp_path):
+    """The 4.3.83 reference charts are compared in such a preview."""
+    name = preview._filename_lbl
+    preview._update_filename_label([tmp_path / "chart.tif"])
+    with_caption = name.sizeHint().height()
+    preview.set_caption("")
+    assert name.sizeHint().height() == with_caption - 4
+    preview.set_caption("CHART PREVIEW")
+    assert name.sizeHint().height() == with_caption
+
+
 def test_the_heading_of_check_and_refine_matches(qapp, qtbot, tmp_path):
     from core.argyll_runner import ArgyllRunner
     from core.settings import AppSettings
