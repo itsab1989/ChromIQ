@@ -187,3 +187,14 @@ def test_the_committed_helper_writes_it():
     data = (ROOT / "native" / "chromiq-chartread").read_bytes()
     assert b"+dual-ruler-log" in data
     assert b'{"event":"dual_ruler"' in data
+
+
+def test_a_pass_refused_by_its_offset_alone_says_how_many_readings_it_had(moved):
+    """4.3.134: `aligned_counts`, so that the app says "your speed was fine" only when it was
+    (workflow/dual_scan/pace.py speed_was_fine). No other verdict carries them."""
+    ev = [e for e in moved("lost5").kinds("dual_pass_result") if e["what"] == "strip"][-1]
+    assert ev["why"] == "uv_pass_shifted" and ev["align"] == "refused"
+    assert "uv_counts" not in ev
+    assert len(ev["aligned_counts"]) == 21 and min(ev["aligned_counts"]) >= ev["need"]
+    ev = [e for e in moved("moves").kinds("dual_pass_result") if e["what"] == "strip"][-1]
+    assert "aligned_counts" not in ev

@@ -17147,6 +17147,38 @@ M_DUAL_PASS_FEW_STEADY = _m(
     "pass is read again too.",
     approved=False)
 
+#: 4.3.134 (Sebastian, 2026-12-28): a second pass refused by its OFFSET ALONE, the whole pass
+#: beside the first (docs/design/i1pro2_dual_scan.md section 30). M-DUAL-PASS-SHIFTED spoke of the
+#: edges of some patches and of a steady movement; neither was the matter. {mm}: 2 or 3.
+M_DUAL_PASS_BESIDE = _m(
+    "M-DUAL-PASS-BESIDE",
+    "The second pass (UV light) lies beside the first",
+    "The whole second pass (UV light) lies about {mm} mm beside the first "
+    "pass. This can happen when the instrument or the ruler moves a little "
+    "while you change direction. ChromIQ does not use this pass, to be on "
+    "the safe side. Read this strip once more, both passes: the first pass "
+    "with the lamp as usual, then the second pass with the UV light, "
+    "without lifting the instrument in between. Hold the ruler firmly, and "
+    "pause for a moment before you slide back. For now ChromIQ always "
+    "reads the two passes of a strip together, so the first pass is read "
+    "again too.",
+    approved=False)
+
+#: The same when the readings per patch show that the pass was slow enough.
+M_DUAL_PASS_BESIDE_SPEED_FINE = _m(
+    "M-DUAL-PASS-BESIDE-SPEED-FINE",
+    "The second pass (UV light) lies beside the first",
+    "The whole second pass (UV light) lies about {mm} mm beside the first "
+    "pass. This can happen when the instrument or the ruler moves a little "
+    "while you change direction. Your speed was fine. ChromIQ does not use "
+    "this pass, to be on the safe side. Read this strip once more, both "
+    "passes: the first pass with the lamp as usual, then the second pass "
+    "with the UV light, without lifting the instrument in between. Hold "
+    "the ruler firmly, and pause for a moment before you slide back. For "
+    "now ChromIQ always reads the two passes of a strip together, so the "
+    "first pass is read again too.",
+    approved=False)
+
 #: 4.3.129 (E): the window "Unexpected Colour Response". It used to blame the alignment or a wrong
 #: strip only, and never said that the expected colours are an estimate.
 M_UNEXPECTED_COLOUR = _m(
@@ -20910,7 +20942,8 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED, M_DUAL_FILTER_OFF_PARENT,
     M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_TOO_FAST,
     M_DUAL_PASS_TOO_FAST_UNEVEN, M_DUAL_PASS_TOO_FAST_EVEN, M_DUAL_PASS_TOO_FAST_LINE,
-    M_DUAL_PASS_SHIFTED, M_DUAL_PASS_FEW_STEADY, M_UNEXPECTED_COLOUR,
+    M_DUAL_PASS_SHIFTED, M_DUAL_PASS_BESIDE, M_DUAL_PASS_BESIDE_SPEED_FINE,
+    M_DUAL_PASS_FEW_STEADY, M_UNEXPECTED_COLOUR,
     M_DUAL_CONTINUE_M0, M_DUAL_NOCAL_REFUSED, M_DUAL_PASS_ONE_NO_CAL,
     M_DUAL_CAL_AGAIN, M_DUAL_PASS_HELD, M_DUAL_HIGHRES_REFUSED,
     M_DUAL_PASS_ONE_NO_CAL_KEPT,

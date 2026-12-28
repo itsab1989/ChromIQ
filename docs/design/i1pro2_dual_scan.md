@@ -1751,3 +1751,28 @@ judgement, no value and no text a person sees.
     the missing steps hide in the pause. One line cannot tell these two apart. Several can hint at it: with
     the first steps lost, the count starts at nearly full speed (largest gap 1.1 to 1.3).
   * So a smooth record with an offset does not prove that the reader moved.
+
+### 30. A second pass beside the first: its own message (2026-12-28, for 4.3.134, helper 2026-12-28c)
+
+**Confirmed by:** Sebastian, 2026-12-28 (the decision). The app has its own message for a UV pass that is
+refused by its offset alone, about 2 mm beside the lamp pass. It does not blame an uneven movement; the cause
+is named only as something that can happen; "your speed was fine" is said only when the readings show it.
+
+#### ⏳ Awaiting confirmation: how it is told apart, and the numbers
+
+**Confirmed by:** *nobody yet.* **Never run on a real instrument.** Proved on the fake USB layer
+(`tests/test_4434_dual_ruler_log.py`) and for the texts in `tests/test_4434_a_pass_beside_the_first.py`.
+
+* **Which refusal.** `why` is `uv_pass_shifted` and `align` is `refused`: the two passes fit, clearly, but
+  more than 3 ruler steps apart (section 21). Every other `uv_pass_shifted` keeps M-DUAL-PASS-SHIFTED or
+  M-DUAL-PASS-FEW-STEADY.
+* **The distance.** `|offset + 0.5| x 0.5 mm`, in whole mm, at least 2. Half a step is the offset two good
+  passes have; a step is about half a millimetre. For the text only.
+* **The speed.** The helper counts the readings per patch as they would be without the offset
+  (`aligned_counts` in `dual_pass_result`, only for this refusal; the pass stays refused). When every patch
+  has at least `need`, the text is M-DUAL-PASS-BESIDE-SPEED-FINE, else M-DUAL-PASS-BESIDE. An older helper
+  sends no counts: M-DUAL-PASS-BESIDE.
+* **No verdict changes**, and nothing is sent to the instrument.
+* **Where.** Every hand dual scan with an i1Pro 2 and ChromIQ's reader: profiling and verification, Guided
+  and Manual. Not the i1iO table (its own cut never gives this reason), not the original reader (no dual
+  scan), not the i1Pro 3 (one pass), not calibration charts (never read with two passes).

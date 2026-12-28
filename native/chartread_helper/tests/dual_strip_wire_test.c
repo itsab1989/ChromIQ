@@ -40,8 +40,8 @@
  * 4.3.134: CQ_WIRE_RULER=moves (with CQ_WIRE_LAMP_PATCHES): the ruler's stream is
  * the movement of the two passes, one sample per integration clock as on the
  * instrument: MOVE_READINGS readings a step along the lamp pass, a pause, and back
- * again in the UV pass, whose readings see the same patches. =lost4: the first four
- * steps of the way back are missing from the stream; =jump: one change of two codes
+ * again in the UV pass, whose readings see the same patches. =lost4 (any number): the
+ * first four steps of the way back are missing from the stream; =jump: one change of two codes
  * at once in the middle of the way back; =tremble: the edge trembles in the pause.
  * CQ_WIRE_PRESS_LATE=1: the button is pressed in the wait for the first UV pass
  * when a light is already due and before the helper sends it (the driver looks
@@ -667,7 +667,8 @@ int main(int argc, char *argv[]) {
 		red_fault = getenv("CQ_WIRE_RED");
 	if (getenv("CQ_WIRE_RULER") != NULL && lamp_patches > 0) {
 		ruler_moves = 1;
-		ruler_lost = strcmp(getenv("CQ_WIRE_RULER"), "lost4") == 0 ? 4 : 0;
+		ruler_lost = strncmp(getenv("CQ_WIRE_RULER"), "lost", 4) == 0
+		             ? atoi(getenv("CQ_WIRE_RULER") + 4) : 0;
 		ruler_jump = strcmp(getenv("CQ_WIRE_RULER"), "jump") == 0;
 		ruler_trembles = strcmp(getenv("CQ_WIRE_RULER"), "tremble") == 0;
 	}

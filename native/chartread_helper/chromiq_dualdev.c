@@ -281,6 +281,7 @@ typedef struct {
 	int harm_judged;			/* patches judged by it (-1 not asked) */
 	const char *harm_by;		/* "harm", "flatness" or "" */
 	double align_off, align_rise;	/* the UV pass's measured offset and its sharpness */
+	const int *aligned;		/* 4.3.134: readings per patch without the offset, or NULL */
 	const char *align_state;
 	cq_dual_times t;
 } cq_dd_pace;
@@ -359,7 +360,7 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
                          const int *counts, int npatch, const cq_dual_uv *u, const char *pairing,
                          int calibrate, const cq_dd_pace *pc) {
 	char sb[64], pace[1536];
-	char *lc = NULL, *uc = NULL;
+	char *lc = NULL, *uc = NULL, *ac = NULL;
 	int i, mn = -1;
 	cq_json_escape(sb, sizeof(sb), strip != NULL ? strip : "");
 	for (i = 0; counts != NULL && i < npatch; i++)
@@ -371,6 +372,7 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 		unsigned int b = pc->t.lamp_done;
 		lc = cq_dd_list(pc->cells, pc->npatch);
 		uc = cq_dd_list(pc->counts, pc->npatch);
+		ac = cq_dd_list(pc->aligned, pc->npatch_all);
 		snprintf(pace, sizeof(pace),
 		         ",\"pace\":true,\"need\":%d,\"few\":%d,\"max_few\":%d,\"edge_steps\":%.2f,\"reading_ms\":%.3f,"
 		         "\"lamp_readings\":%d,\"lamp_s\":%.2f,\"lamp_travel\":%.0f,\"lamp_dir\":%d,"
@@ -396,15 +398,17 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 	}
 	cq_emit_raw("{\"event\":\"dual_pass_result\",\"what\":\"%s\",\"strip\":\"%s\",\"ok\":%s,"
 	            "\"why\":\"%s\",\"uv_readings\":%d,\"fewest_per_patch\":%d,\"uv_triggers\":%d,"
-	            "\"volts\":[%d,%d],\"pairing\":\"%s\",\"calibrate\":%s%s%s%s%s%s}",
+	            "\"volts\":[%d,%d],\"pairing\":\"%s\",\"calibrate\":%s%s%s%s%s%s%s%s}",
 	            what, sb, why == NULL ? "true" : "false", why != NULL ? why : "", nuv, mn,
 	            u != NULL ? u->uv_triggers : 0,
 	            u != NULL ? u->volts_before : -1, u != NULL ? u->volts_after : -1,
 	            pairing != NULL ? pairing : "", calibrate ? "true" : "false", pace,
 	            lc != NULL ? ",\"lamp_cells\":" : "", lc != NULL ? lc : "",
-	            uc != NULL ? ",\"uv_counts\":" : "", uc != NULL ? uc : "");
+	            uc != NULL ? ",\"uv_counts\":" : "", uc != NULL ? uc : "",
+	            ac != NULL ? ",\"aligned_counts\":" : "", ac != NULL ? ac : "");
 	free(lc);
 	free(uc);
+	free(ac);
 }
 
 /* 4.3.49: the first reading after a calibration that cannot give M1 / M2 is
@@ -744,6 +748,29 @@ static const char *cq_dd_align(int npatch, const int (*cells)[2], int n1, const 
 	return why;
 }
 
+/* 4.3.134: a UV pass refused by its offset alone (CQ_DUAL_MAX_OFFSET): how many
+ * readings each patch would have had without the offset, so the app says "your
+ * speed was fine" only when it was. Numbers for the text and the log; the pass
+ * stays refused. The caller frees it; NULL: not known. */
+static int *cq_dd_aligned_counts(int npatch, const int (*cells)[2], int n1, const double *lp,
+                                 int nuv, const double *up, const double *U, double off) {
+	double *x = (double *)malloc(sizeof(double) * (size_t)(nuv > 0 ? nuv : 1));
+	double *cut = (double *)malloc(sizeof(double) * CQ_DUAL_NB * (size_t)npatch);
+	int *c = (int *)calloc((size_t)npatch, sizeof(int)), i;
+	if (x != NULL && cut != NULL && c != NULL) {
+		for (i = 0; i < nuv; i++)
+			x[i] = up[i] - off;
+		(void)cq_dual_cut(CQ_DUAL_NB, npatch, cells, n1, lp, nuv, x, U, CQ_DUAL_TRIM,
+		                  CQ_DUAL_MIN_UV, CQ_DUAL_EDGE_STEPS, cut, c);
+	} else {
+		free(c);
+		c = NULL;
+	}
+	free(x);
+	free(cut);
+	return c;
+}
+
 /* (c) a hand strip, right after the lamp pass's read_strip. */
 static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, int sguide,
                         double pwid, double gwid, double twid) {
@@ -753,6 +780,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	ipatch *v2 = NULL;
 	double *lp = NULL, *up = NULL, *cutv = NULL;
 	int *counts = NULL;
+	int *aligned = NULL;	/* 4.3.134: a pass refused by its offset alone, counted in place */
 	inst_code rv2;
 	int lamp_ok, got_r = 0, calibrate = 0, left_open = 0;
 	double flat_c = -1.0, flat_w = -1.0;	/* -1: not measured / not judged */
@@ -1020,6 +1048,10 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 				}
 				wjs = cq_dd_windows_json(npatch, (const int (*)[2])cells, n1, lp, u.n, up, u.U,
 				                         cq_dd_edge(align_state));
+				if (strcmp(align_state, "refused") == 0 && why != NULL
+				 && strcmp(why, "uv_pass_shifted") == 0)
+					aligned = cq_dd_aligned_counts(npatch, (const int (*)[2])cells, n1, lp,
+					                               u.n, up, u.U, align_off);
 				free(cells);
 				if (strcmp(align_state, "refused") == 0) {
 					free(counts);		/* no cut was made: no counts to report */
@@ -1063,6 +1095,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 			pc.align_off = align_off;
 			pc.align_rise = align_rise;
 			pc.align_state = align_state;
+			pc.aligned = aligned;
 			if (counts != NULL && got_r && r.ncut == npatch) {
 				pc.cells = r.cut_no;
 				pc.counts = counts;
@@ -1081,6 +1114,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	free(up);
 	free(cutv);
 	free(counts);
+	free(aligned);
 	cq_ruler_rec_clear(&r);
 	if (wjs != NULL) {
 		cq_emit_raw("{\"event\":\"dual_pass_windows\",\"strip\":\"%s\",\"why\":\"%s\","

@@ -676,6 +676,8 @@ static int cq_bidi_ok(int row) {
 	return cq_row_bidi != NULL ? cq_row_bidi[row] : 0;
 }
 
+static void cq_cx_json(char *b, size_t n, chcol *c);	/* 4.3.134, below cq_cx_of */
+
 /* Emit the full per-patch payload for an accepted strip. Everything here
  * is data chartread already computed — it was simply discarded before. */
 static void cq_emit_strip_read(chcol **scb, int stipa, const char *label,
@@ -696,7 +698,9 @@ static void cq_emit_strip_read(chcol **scb, int stipa, const char *label,
 	for (i = 0; i < stipa; i++) {
 		double lab_m[3], lab_e[3], xyz[3];
 		double de;
+		char cond[160];
 		int j;
+		cq_cx_json(cond, sizeof(cond), scb[i]);
 		for (j = 0; j < 3; j++)
 			xyz[j] = scb[i]->XYZ[j] / 100.0;
 		icmXYZ2Lab(&icmD50, lab_m, xyz);
@@ -706,10 +710,10 @@ static void cq_emit_strip_read(chcol **scb, int stipa, const char *label,
 		de = icmLabDE(lab_m, lab_e);
 		fprintf(stdout,
 		        "%s{\"id\":\"%s\",\"loc\":\"%s\",\"xyz\":[%.4f,%.4f,%.4f],"
-		        "\"exyz\":[%.4f,%.4f,%.4f],\"de\":%.2f}",
+		        "\"exyz\":[%.4f,%.4f,%.4f],\"de\":%.2f%s}",
 		        i > 0 ? "," : "", scb[i]->id, scb[i]->loc,
 		        scb[i]->XYZ[0], scb[i]->XYZ[1], scb[i]->XYZ[2],
-		        scb[i]->eXYZ[0], scb[i]->eXYZ[1], scb[i]->eXYZ[2], de);
+		        scb[i]->eXYZ[0], scb[i]->eXYZ[1], scb[i]->eXYZ[2], de, cond);
 	}
 	fprintf(stdout, "]}\n");
 	fflush(stdout);
@@ -881,6 +885,32 @@ static cq_cx3 *cq_cx_of(chcol *c) {
 		return NULL;
 	i = (long)(c - cq_cx_base);
 	return (i >= 0 && i < cq_cx_npat) ? &cq_cx[i] : NULL;
+}
+
+/* 4.3.134: the other conditions of a patch just filed, for the app's live
+ * colour check of a sheet whose profile was built from M1 or M2:
+ * ,"cond":{"M1":[X,Y,Z],"M2":[X,Y,Z]}. "" without them, so every event of a
+ * session without conditions is what it was. */
+static void cq_cx_json(char *b, size_t n, chcol *c) {
+	static const char *nm[3] = { "M0", "M1", "M2" };
+	cq_cx3 *a = cq_cx_of(c);
+	size_t at = 0;
+	int k, any = 0;
+	b[0] = '\0';
+	for (k = 0; a != NULL && k < 3; k++) {
+		if (k == cq_cond_main || !(*a)[k].v)
+			continue;
+		at += (size_t)snprintf(b + at, n - at, "%s\"%s\":[%.4f,%.4f,%.4f]",
+		                       any ? "," : ",\"cond\":{", nm[k],
+		                       (*a)[k].XYZ[0], (*a)[k].XYZ[1], (*a)[k].XYZ[2]);
+		any = 1;
+		if (at + 2 >= n) {
+			b[0] = '\0';
+			return;
+		}
+	}
+	if (any)
+		snprintf(b + at, n - at, "}");
 }
 
 static void cq_cond_lose(const char *why) {
@@ -2059,7 +2089,9 @@ static void cq_emit_patch_list(chcol **scb, int stipa) {
 	for (i = 0; i < stipa; i++) {
 		double lab_m[3], lab_e[3], xyz[3];
 		double de;
+		char cond[160];
 		int j;
+		cq_cx_json(cond, sizeof(cond), scb[i]);
 		for (j = 0; j < 3; j++)
 			xyz[j] = scb[i]->XYZ[j] / 100.0;
 		icmXYZ2Lab(&icmD50, lab_m, xyz);
@@ -2069,10 +2101,10 @@ static void cq_emit_patch_list(chcol **scb, int stipa) {
 		de = icmLabDE(lab_m, lab_e);
 		fprintf(stdout,
 		        "%s{\"id\":\"%s\",\"loc\":\"%s\",\"xyz\":[%.4f,%.4f,%.4f],"
-		        "\"exyz\":[%.4f,%.4f,%.4f],\"de\":%.2f}",
+		        "\"exyz\":[%.4f,%.4f,%.4f],\"de\":%.2f%s}",
 		        i > 0 ? "," : "", scb[i]->id, scb[i]->loc,
 		        scb[i]->XYZ[0], scb[i]->XYZ[1], scb[i]->XYZ[2],
-		        scb[i]->eXYZ[0], scb[i]->eXYZ[1], scb[i]->eXYZ[2], de);
+		        scb[i]->eXYZ[0], scb[i]->eXYZ[1], scb[i]->eXYZ[2], de, cond);
 	}
 }
 
@@ -2101,7 +2133,9 @@ static void cq_emit_strip_filed_as(chcol **scb, int stipa, const char *label,
 	for (i = 0; i < stipa; i++) {
 		double lab_m[3], lab_e[3], xyz[3];
 		double de;
+		char cond[160];
 		int j;
+		cq_cx_json(cond, sizeof(cond), scb[i]);
 		for (j = 0; j < 3; j++)
 			xyz[j] = scb[i]->XYZ[j] / 100.0;
 		icmXYZ2Lab(&icmD50, lab_m, xyz);
@@ -2111,10 +2145,10 @@ static void cq_emit_strip_filed_as(chcol **scb, int stipa, const char *label,
 		de = icmLabDE(lab_m, lab_e);
 		fprintf(stdout,
 		        "%s{\"id\":\"%s\",\"loc\":\"%s\",\"xyz\":[%.4f,%.4f,%.4f],"
-		        "\"exyz\":[%.4f,%.4f,%.4f],\"de\":%.2f}",
+		        "\"exyz\":[%.4f,%.4f,%.4f],\"de\":%.2f%s}",
 		        i > 0 ? "," : "", scb[i]->id, scb[i]->loc,
 		        scb[i]->XYZ[0], scb[i]->XYZ[1], scb[i]->XYZ[2],
-		        scb[i]->eXYZ[0], scb[i]->eXYZ[1], scb[i]->eXYZ[2], de);
+		        scb[i]->eXYZ[0], scb[i]->eXYZ[1], scb[i]->eXYZ[2], de, cond);
 	}
 	fprintf(stdout, "]}\n");
 	fflush(stdout);
@@ -2138,6 +2172,7 @@ static void cq_emit_spot_ready(chcol *c, int read_done, int all_done) {
 
 static void cq_emit_patch_read(chcol *c) {
 	double lab_m[3], lab_e[3], xyz[3], de;
+	char cond[160];
 	int j;
 	if (!cq_json)
 		return;
@@ -2148,11 +2183,12 @@ static void cq_emit_patch_read(chcol *c) {
 		xyz[j] = c->eXYZ[j] / 100.0;
 	icmXYZ2Lab(&icmD50, lab_e, xyz);
 	de = icmLabDE(lab_m, lab_e);
+	cq_cx_json(cond, sizeof(cond), c);
 	cq_emit_raw("{\"event\":\"patch_read\",\"id\":\"%s\",\"loc\":\"%s\","
-	            "\"xyz\":[%.4f,%.4f,%.4f],\"exyz\":[%.4f,%.4f,%.4f],\"de\":%.2f}",
+	            "\"xyz\":[%.4f,%.4f,%.4f],\"exyz\":[%.4f,%.4f,%.4f],\"de\":%.2f%s}",
 	            c->id, c->loc,
 	            c->XYZ[0], c->XYZ[1], c->XYZ[2],
-	            c->eXYZ[0], c->eXYZ[1], c->eXYZ[2], de);
+	            c->eXYZ[0], c->eXYZ[1], c->eXYZ[2], de, cond);
 }
 
 /* CHROMIQ_EXT: whole-chart / whole-sheet result for XY and chart modes, which

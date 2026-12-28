@@ -224,12 +224,42 @@ def near_limit(ev: dict) -> bool:
             and limit < worst <= NEAR_LIMIT * limit)
 
 
+#: one step of the i1Pro 2's position ruler, in mm: about half a millimetre (from recorded strips
+#: whose patch length is known; for the text only, nothing is judged with it)
+MM_PER_STEP = 0.5
+#: the offset two good passes have (13 recorded strips and 172 of a tester's: about half a step)
+USUAL_OFFSET = -0.5
+
+
+def beside_mm(ev: dict) -> "int | None":
+    """How far, in whole mm, the second pass lies beside the first, when it was refused by its
+    offset alone (``align`` "refused": the two passes DID fit, clearly, but too far apart)."""
+    ev = ev or {}
+    off = _num(ev.get("offset_steps"))
+    if (str(ev.get("why") or "") != "uv_pass_shifted" or str(ev.get("align") or "") != "refused"
+            or off is None):
+        return None
+    return max(2, round(abs(off - USUAL_OFFSET) * MM_PER_STEP))
+
+
+def speed_was_fine(ev: dict) -> bool:
+    """The readings per patch, counted without the offset (helper 2026-12-28c, ``aligned_counts``),
+    would have been enough on every patch. An older helper does not say it: False."""
+    c, need = _counts(ev, "aligned_counts"), _num((ev or {}).get("need"))
+    return bool(c) and need is not None and min(c) >= need
+
+
 def refusal_text(ev: dict) -> "tuple[str, str] | None":
     """The window's reason for a refused second pass with a text of its own
     after 4.3.54: too fast with its numbers, or not lined up (B1); just above
-    the harm limit it says what mostly happened there (4.3.129, E)."""
+    the harm limit it says what mostly happened there (4.3.129, E), and for a
+    whole pass beside the first one that, and how far (4.3.134)."""
     from workflow import measurement_messages as M
     if str((ev or {}).get("why") or "") == "uv_pass_shifted":
+        mm = beside_mm(ev)
+        if mm is not None:
+            return (M.M_DUAL_PASS_BESIDE_SPEED_FINE if speed_was_fine(ev)
+                    else M.M_DUAL_PASS_BESIDE).render(mm=mm)
         if near_limit(ev):
             return M.M_DUAL_PASS_FEW_STEADY.render()
         return M.M_DUAL_PASS_SHIFTED.render()
@@ -250,6 +280,7 @@ def log_result(ev: dict) -> None:
               "pairing": str(ev.get("pairing") or "") or "-"}
         if has_pace(ev):
             lc, uc = _counts(ev, "lamp_cells"), _counts(ev, "uv_counts")
+            ac = _counts(ev, "aligned_counts")      # 4.3.134: refused by its offset alone
             kv.update({
                 "need": ev.get("need"), "edge_steps": _num(ev.get("edge_steps")),
                 "reading_ms": _num(ev.get("reading_ms")),
@@ -292,6 +323,8 @@ def log_result(ev: dict) -> None:
                     kv["slower_factor"] = round((need + 0.5) / f, 2)
                     kv["target_s"] = target_seconds(uv_s, f, int(need))
                     kv["cap_s"] = cap_seconds(ev)
+            if ac:
+                kv["aligned_count_min"], kv["aligned_count_median"] = min(ac), statistics.median(ac)
             line("dual pass", **kv)
             line("dual pass patches", _level=logging.DEBUG, strip=kv["strip"],
                  lamp_cells=",".join(str(v) for v in lc) or "-",

@@ -370,6 +370,9 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-DUAL-PASS-TOO-FAST-EVEN",
     "M-DUAL-PASS-TOO-FAST-LINE",
     "M-DUAL-PASS-SHIFTED",
+    # 2026-12-28, 4.3.134: the whole second pass beside the first
+    "M-DUAL-PASS-BESIDE",
+    "M-DUAL-PASS-BESIDE-SPEED-FINE",
     # 2026-12-25, 4.3.129 (E): just above the limit; the unexpected colour window
     "M-DUAL-PASS-FEW-STEADY",
     "M-UNEXPECTED-COLOUR",
