@@ -705,7 +705,9 @@ review of 4.3.134, 2026-12-28, and reproduced with both readers.)
   (*Keep measuring*). The reader holds
   meanwhile (note 12).
 * **An ending on its way counts as a question.** Until the reader has gone, the
-  window waits. If a *Save and stop* is called off, the window comes.
+  window waits. If a *Save and stop* is called off, the window comes. A `d`
+  pressed in that half second counts for 3 seconds at most: on a complete
+  chart it ends the reader without a question.
 * **After an ending it does not come**, however the measurement ended. The
   reader is let go once all the same. What the end of a measurement says and
   asks stays as it was: the averaging choice is asked in *Measurement

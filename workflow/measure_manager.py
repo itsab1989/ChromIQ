@@ -5,6 +5,7 @@ import json
 import re
 import shlex
 import shutil
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
@@ -1206,6 +1207,7 @@ class MeasureManager(QObject):
         self._window_hold_mark = 0
         self._window_hold_depth = 0
         self._abort_asked = self._ending_already_answered = False
+        self._done_key_at = 0.0
         self._held_since_scan = False
         self._offered_now = ""
         self._menus_owed = 0
@@ -2608,6 +2610,8 @@ class MeasureManager(QObject):
             # A deliberate stop, so a non-zero exit must not look like an engine
             # failure worth retrying on stock chartread.
             self._user_quit = True
+        elif key in ("d", "D"):
+            self._done_key_at = time.monotonic()
         if self._engine_active:
             from workflow.chartread_engine import (command_for_key,
                                                    repeated_command_for_key)
@@ -4402,6 +4406,13 @@ class MeasureManager(QObject):
     #: `abort` was called for this run.
     _abort_asked: bool = False
 
+    #: When 'd' ("done") last went out. On a complete chart it ends the
+    #: reader without a question, and closing the instrument takes a moment.
+    #: Only believed for a few seconds: a 'd' that ended nothing must never
+    #: keep the window that finishes the chart away.
+    _done_key_at: float = 0.0
+    DONE_KEY_S = 3.0
+
     def _an_ending_is_under_way(self) -> bool:
         return bool(getattr(self, "_stop_requested", False)
                     or self._save_partial_state is not None
@@ -4411,10 +4422,14 @@ class MeasureManager(QObject):
     def ending_under_way(self) -> bool:
         """An ending was chosen and the reader has not gone yet: Save and stop
         or Discard and stop on either reader, or the run being ended now. A
-        "Save and stop" that is called off (`cancel_save`) is none."""
+        "Save and stop" that is called off (`cancel_save`) is none. A 'd' the
+        person has just pressed counts for `DONE_KEY_S`."""
         return bool(self._an_ending_is_under_way()
                     or getattr(self, "_stock_goal", None) is not None
-                    or self._abort_asked)
+                    or self._abort_asked
+                    or (self._done_key_at > 0
+                        and time.monotonic() - self._done_key_at
+                        < self.DONE_KEY_S))
 
     def _calibration_must_wait(self) -> bool:
         """A swipe or a question is in progress, so the request is held.

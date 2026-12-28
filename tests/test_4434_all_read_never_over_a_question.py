@@ -317,6 +317,41 @@ def test_not_in_the_turn_in_which_the_question_is_answered(sit, slow_gap,
     assert early == [None] and r.s.opened == [] and rows(r.s.ti3) == 63
 
 
+def test_d_in_the_half_second_is_an_ending_too(sit, tmp_path, monkeypatch):
+    """'d' on a complete chart ends the reader without a question. A reader
+    that takes 2 s to close its instrument was still running as the window
+    came, and its button sent a second 'd' to a reader that was going."""
+    if not HELPER.exists():
+        pytest.skip("chromiq-chartread helper not built")
+    from PyQt6.QtCore import Qt
+    slow = tmp_path / "slow-to-go.sh"
+    slow.write_text(f'#!/bin/sh\n"{HELPER}" "$@"\nrc=$?\nsleep 2\nexit $rc\n',
+                    encoding="utf-8")
+    slow.chmod(0o755)
+    monkeypatch.setattr(sys.modules[__name__], "HELPER", slow)
+    r = Reads(sit, "chromiq", scan_ms=20, answers={STRIPS: "Close"})
+    r.read(2)
+    r.trigger()
+    r.s.spin(lambda: r.s.tab._all_done_shown, what="the last strip")
+    r.s.press(Qt.Key.Key_D, "d")
+    r.s.ended()
+    r.s.pause(0.8)
+    assert r.s.windows == [] and r.s.opened == [] and rows(r.s.ti3) == 63
+
+
+@pytest.mark.parametrize("which", READERS)
+def test_a_d_that_ended_nothing_only_delays_it(sit, which, monkeypatch):
+    r = Reads(sit, which, scan_ms=20, answers={STRIPS: "Close"})
+    r.read(2)
+    monkeypatch.setattr(type(r.s.m), "DONE_KEY_S", 1.5)
+    r.trigger()
+    r.s.spin(lambda: r.s.tab._all_done_shown, what="the last strip")
+    r.s.m._done_key_at = time.monotonic()
+    r.s.pause(1.0)
+    assert r.s.windows == []
+    finishes_once(r.s, STRIPS)
+
+
 def test_a_slow_machine_opens_nothing_after_the_end(sit, slow_gap):
     """The timer runs out only when the event loop comes back."""
     s = last_read_then_esc(sit, "argyll", "Save and stop")
