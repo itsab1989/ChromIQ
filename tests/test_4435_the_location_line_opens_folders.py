@@ -385,3 +385,20 @@ def test_the_symbol_stands_on_the_line_whole(qapp, tmp_path, scale):
     assert abs(len(rows) / scale - 9.4) < 1.6 and abs(len(cols) / scale - 12.0) < 1.6
     middle = (rows[0] + rows[-1] + 1) / 2 / scale
     assert abs(middle - (bar._location.capitals_middle() - 0.5)) <= 0.75
+
+
+def test_a_name_under_the_mouse_is_underlined_and_only_that_one(qapp, tmp_path):
+    head, bar, _c, _s = _app(tmp_path)
+    names = _names(bar._location)
+    calm = [n.grab().toImage() for n in names]
+    window = head.windowHandle()
+    middle = names[1].mapTo(head, names[1].rect().center())
+    QTest.mouseMove(window, QPoint(5, 5))
+    QTest.mouseMove(window, middle)
+    QApplication.processEvents()
+    if not names[1].underMouse():          # a pointer elsewhere on a real screen
+        names[1].setAttribute(Qt.WidgetAttribute.WA_UnderMouse, True)
+    now = [n.grab().toImage() for n in names]
+    assert now[1] != calm[1], "nothing shows that it can be clicked"
+    assert now[0] == calm[0] and now[2:] == calm[2:]
+    names[1].setAttribute(Qt.WidgetAttribute.WA_UnderMouse, False)

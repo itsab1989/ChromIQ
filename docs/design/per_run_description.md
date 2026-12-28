@@ -502,7 +502,24 @@ New is how it looks and what it does (`ui/location_line.py`):
 * The line keeps one height whatever it names. A path too long for the bar loses
   letters in the middle of the project's name first, then in the folders around
   it; the last folder always stays whole. The hint shows the full path.
-* With "Show the location being edited" off, everything is as before.
+* With "Show the location being edited" off there is no line.
+
+**While no project is open** (replaces the older rule of #131, 2026-07-27, that
+the sentence always stands beside the boxes and moves below them where it does
+not fit; tests/test_4435_the_no_project_sentence.py):
+
+* The bar never changes its height when a project is opened, closed or named, at
+  any window width and in any language.
+* It says "No project open. Open one, or enter a name in Create Chart and create
+  your first chart."; with "Calibration" offered in Preferences also "A
+  calibration needs no run." (not on Check & Refine, where the selection is
+  greyed); with Run type Calibration "... and create your calibration chart.".
+* With "Show the location being edited" on, the sentence stands in the path's
+  line, behind the folder symbol. A typed name puts its path there instead.
+* With it off, the sentence stands beside the marks in at most two small lines.
+  Where it does not fit, first the labels "Profile run:" and "Run type:" go, then
+  it becomes "No project open", then nothing is written.
+* The hints of the greyed boxes always begin with the whole sentence.
 
 **T5.9 (I/S)** 🆕 Text typed while "New run" is selected is written into the run
 **Generate Chart creates**, and stays on screen afterwards. There is nowhere to

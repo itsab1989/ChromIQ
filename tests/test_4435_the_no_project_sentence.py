@@ -350,3 +350,20 @@ def test_the_line_stands_a_point_nearer_to_the_boxes(qapp, tmp_path):
     assert bar.height() == row.height() + 2 + fm.height()
     middle = line._symbol.geometry().center()
     assert line._symbol.height() == line.height() and middle.y() <= line.height() // 2
+
+
+def test_a_project_brings_the_labels_back_as_if_the_sentence_never_was(qapp, tmp_path):
+    from _fontcheck import skip_without_fonts
+    skip_without_fonts()
+    app = App(tmp_path, line=False, width=1700)
+    app.open()
+    alone = {}
+    for w in range(1100, 799, -4):
+        app.width(w)
+        alone[w] = app.bar._labels_on if hasattr(app.bar, "_labels_on") else True
+    assert set(alone.values()) == {True, False}, "the widths prove nothing"
+    for w, labels in alone.items():
+        app.close()
+        app.width(w)
+        app.open()
+        assert app.bar._labels_on == labels, w

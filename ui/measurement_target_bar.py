@@ -2021,7 +2021,8 @@ class MeasurementTargetBar(QWidget):
         return [lbl for lbl, box in self._label_pairs()
                 if lbl is not None and box is not None and box.isVisibleTo(self)]
 
-    def _fixed_row_width(self, with_labels: bool) -> int:
+    def _fixed_row_width(self, with_labels: bool,
+                         as_drawn: bool = False) -> int:
         """The width the row needs, WITHOUT the hint sentence.
 
         Summed from size hints rather than read off the live layout, because
@@ -2030,6 +2031,9 @@ class MeasurementTargetBar(QWidget):
         leaves the row, so a predicate reading it is bistable — which is what
         made the placement oscillate. A hidden widget's size hint does not
         move, so this number is stable whatever the decision turns out to be.
+
+        The marks ask for about ten pixels more than they are drawn at. The
+        labels' rule has always counted those; *as_drawn* leaves them out.
         """
         row = self.layout().itemAt(0).layout()
         wanted = self._wanted_labels()
@@ -2043,7 +2047,8 @@ class MeasurementTargetBar(QWidget):
                     continue
             elif not w.isVisibleTo(self):
                 continue
-            total += max(w.sizeHint().width(), w.minimumWidth())
+            wide = max(w.sizeHint().width(), w.minimumWidth())
+            total += min(wide, w.maximumWidth()) if as_drawn else wide
             count += 1
         return total + row.spacing() * max(0, count - 1)
 
@@ -2126,7 +2131,7 @@ class MeasurementTargetBar(QWidget):
         self._fit_boxes(verify_labels)
         step = len(steps)
         for i, (text, labels) in enumerate(steps):
-            free = (avail - self._fixed_row_width(labels)
+            free = (avail - self._fixed_row_width(labels, as_drawn=True)
                     - self.layout().itemAt(0).layout().spacing()
                     - (margin if i < self._step else 0))
             if not avail or self._sentence_fits(text, free,
