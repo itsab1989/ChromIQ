@@ -11670,5 +11670,7 @@
  "also measured for some of the patches: {conditions}": "部分色块同时测量：{conditions}",
  "Also measured": "同时测量",
  "{condition}, for some of the patches": "{condition}，仅部分色块",
- "The same patches in the other measurement conditions, read in the same go and kept beside this file. This window shows the readings of the file itself. On the Build Profile tab you can choose which condition the profile is built from, as long as every patch was read in it.": "同一批色块在其他测量条件下的读数，在同一次读取中获得，并保存在此文件旁边。此窗口显示的是文件本身的读数。只要每个色块都在该条件下读取过，就可以在「生成配置文件」选项卡中选择用哪种条件来构建特性文件。"
+ "The same patches in the other measurement conditions, read in the same go and kept beside this file. This window shows the readings of the file itself. On the Build Profile tab you can choose which condition the profile is built from, as long as every patch was read in it.": "同一批色块在其他测量条件下的读数，在同一次读取中获得，并保存在此文件旁边。此窗口显示的是文件本身的读数。只要每个色块都在该条件下读取过，就可以在「生成配置文件」选项卡中选择用哪种条件来构建特性文件。",
+ "Not every file was copied": "部分文件未复制",
+ "The new run is ready. ChromIQ could not read the following in the folder of the run you duplicated, so it is missing in the copy:\n\n{names}\n\nEverything else was copied, and the run you duplicated is unchanged. ChromIQ did not make what is listed here for the run, so the new run works without it. If you would like to have it there too, check that it can be opened, and then copy it into the folder of the new run yourself.": "新的运行已就绪。ChromIQ 无法读取被复制运行的文件夹中的以下内容，因此副本中没有它：\n\n{names}\n\n其他内容均已复制，原来的运行没有变化。以上内容不是 ChromIQ 为该运行创建的，所以没有它，新的运行也能正常使用。如果你也想把它放到那里，请先确认它能够打开，然后自行复制到新运行的文件夹中。"
 }

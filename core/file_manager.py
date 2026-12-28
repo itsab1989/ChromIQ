@@ -5057,6 +5057,9 @@ class Project:
 
     #: A profile whatever it is called, its suffix in capitals or not.
     ANY_PROFILE: tuple = ("*.[iI][cC][cC]", "*.[iI][cC][mM]")
+    #: The profile the run was refined with, in capitals or not, .icc or .icm.
+    PRECONDITIONING_PROFILE = "".join(
+        f"[{c}{c.upper()}]" for c in "preconditioning") + ".[iI][cC][cCmM]"
 
     #: What Duplicate copies, as ``(group key, [glob relative to the run])``.
     #: Order is the order the confirmation window lists them in.
@@ -5104,7 +5107,8 @@ class Project:
                      "merged.icm", "calibrated.icc", "calibrated.icm",
                      COLPROF_COMPARISON_NAME, *ANY_PROFILE,
                      "*.x3d.html", "x3dom.css", "x3dom.js")),
-        ("refinement", ("preconditioning.ti3", "preconditioning.icc")),
+        ("refinement", ("preconditioning.ti3", "preconditioning.icc",
+                        PRECONDITIONING_PROFILE)),
         # Knut named these three exactly (2026-08-01): the quality report, the
         # re-measure list and the report JSONs belong with the measurement and
         # profile they describe. Anything else under reports/ does not.
@@ -5221,8 +5225,29 @@ class Project:
             write_merged_order(order, I1ProfilerTurnedFiles(
                 new_run.exports_dir, source.chart_ti2.stem).order)
 
+    def _extra_profiles(self, source: Run) -> "set[Path]":
+        """The profiles :meth:`duplicate_run` copies only because they lie in
+        the run's folder (:data:`ANY_PROFILE`), not because the run made them."""
+        named = [pat.format(stem=glob_escape(nfc(source.stem)))
+                 for pat in dict(self.DUPLICATE_GROUPS)["profile"]
+                 if pat not in self.ANY_PROFILE]
+        return (set(files_matching(source.dir, *self.ANY_PROFILE))
+                - set(files_matching(source.dir, *named)))
+
+    @staticmethod
+    def _can_be_read(path: Path) -> bool:
+        """Every byte of *path*, not only its first."""
+        try:
+            with open(path, "rb") as fh:
+                while fh.read(1 << 20):
+                    pass
+            return True
+        except OSError:
+            return False
+
     def duplicate_run(self, source: Run,
-                      groups: "tuple[str, ...] | None" = None) -> Run:
+                      groups: "tuple[str, ...] | None" = None, *,
+                      left_out: "list[str] | None" = None) -> Run:
         """Copy *source*'s work into a brand-new run and make it current.
 
         Knut and Sebastian chose this over archiving a run's files whenever its
@@ -5236,6 +5261,12 @@ class Project:
         Copying the old one would have given the new folder a manifest naming
         the old run — the exact kind of silent mismatch this model exists to
         prevent.
+
+        *left_out* receives the names of extra profiles that could not be
+        read and are missing in the copy (4.3.134); the caller tells the
+        person. A file of the run's own that cannot be copied still ends the
+        whole duplicate, and so does an extra one when the fault is not its
+        own (a full disk).
         """
         # *groups* limits WHAT is copied, to the names in `DUPLICATE_GROUPS`.
         # None keeps the whole run, which is what the Duplicate button means.
@@ -5251,10 +5282,18 @@ class Project:
         # Create Chart and `ti2_loader._copy_files` place it.
         turned_names = {nfc(q.name) for q in I1ProfilerTurnedFiles(
             source.dir, source.chart_ti2.stem).all()}
+        extra = self._extra_profiles(source)
         new_run = self.new_run()
         try:
             for _group, files, _size in plan:
                 for src in files:
+                    if (_group == "profile" and src in extra
+                            and not self._can_be_read(src)):
+                        log.warning("Duplicate: %s cannot be read and is left "
+                                    "out of the copy", src.name)
+                        if left_out is not None:
+                            left_out.append(src.name)
+                        continue
                     rel = src.relative_to(source.dir)
                     dst = new_run.dir / rel
                     if (_group == "chart" and nfc(src.name) in turned_names

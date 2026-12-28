@@ -70,3 +70,72 @@ def test_no_record_where_the_profile_did_not_come_along(tmp_path):
     run.profile_icc.unlink()
     (run.dir / "calibrated.icc").unlink()
     assert proj.duplicate_run(run).load_meta().profile_build == {}
+
+
+def _unreadable(monkeypatch, *names):
+    """`chmod 0` says nothing to an administrator: the read itself fails here."""
+    import builtins
+    import shutil
+    real, copy = builtins.open, shutil.copy2
+
+    def refuse(path):
+        if os.path.basename(str(path)) in names:
+            raise PermissionError(13, "Permission denied", str(path))
+    monkeypatch.setattr(builtins, "open", lambda f, *a, **k: (refuse(f), real(f, *a, **k))[1])
+    monkeypatch.setattr(shutil, "copy2", lambda s, d, **k: (refuse(s), copy(s, d, **k))[1])
+
+
+def test_an_extra_profile_that_cannot_be_read_is_left_out_and_named(tmp_path, monkeypatch):
+    proj, run = _run(tmp_path)
+    _unreadable(monkeypatch, "Scanner.ICM")
+    left = []
+    copy = proj.duplicate_run(run, left_out=left)
+    assert left == ["Scanner.ICM"] and not (copy.dir / "Scanner.ICM").exists()
+    assert (copy.dir / "My paper, matte.icc").is_file() and copy.profile_icc.is_file()
+
+
+@pytest.mark.parametrize("name", ["P.icc", "calibrated.icc", "preconditioning.icc", "P.ti3"])
+def test_the_runs_own_files_still_fail_loudly(tmp_path, monkeypatch, name):
+    proj, run = _run(tmp_path)
+    _unreadable(monkeypatch, name)
+    with pytest.raises(PermissionError):
+        proj.duplicate_run(run, left_out=[])
+    monkeypatch.undo()
+    assert [r.id for r in Project.load(run.dir.parent.parent).all_runs()] == [run.id]
+
+
+def test_a_full_disk_is_not_taken_for_an_unreadable_profile(tmp_path, monkeypatch):
+    import shutil
+    proj, run = _run(tmp_path)
+    copy = shutil.copy2
+
+    def full(s, d, **k):
+        if os.path.basename(str(s)) == "Scanner.ICM":
+            raise OSError(28, "No space left on device")
+        return copy(s, d, **k)
+    monkeypatch.setattr(shutil, "copy2", full)
+    with pytest.raises(OSError):
+        proj.duplicate_run(run, left_out=[])
+
+
+def test_the_refinement_profile_in_capitals(tmp_path):
+    proj, run = _run(tmp_path)
+    (run.dir / "preconditioning.icc").unlink()
+    (run.dir / "PRECONDITIONING.ICC").write_bytes(b"x")
+    plan = {g: [p.name for p in f] for g, f, _s in proj.duplicate_run_plan(run)}
+    assert plan["refinement"] == ["PRECONDITIONING.ICC"] and "PRECONDITIONING.ICC" not in plan["profile"]
+    assert "PRECONDITIONING.ICC" in {p.name for p in proj.duplicate_run(run).dir.iterdir()}
+
+
+@pytest.mark.parametrize("names", [[], ["Scanner.ICM", "b.icc"]])
+def test_the_window_names_what_is_missing(monkeypatch, names):
+    from types import SimpleNamespace
+
+    from ui import measurement_target_bar as B
+    said = []
+    monkeypatch.setattr(B, "warn", lambda _p, title, text: said.append((title, text)))
+    B.MeasurementTargetBar._say_what_the_copy_lacks(
+        SimpleNamespace(_ctl=SimpleNamespace(duplicate_left_out=names)))
+    assert len(said) == bool(names)
+    if names:
+        assert all(f"•  {n}" in said[0][1] for n in names)

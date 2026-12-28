@@ -834,7 +834,9 @@ class MeasurementTargetController(QObject):
         source = self.duplicate_source()
         if proj is None or source is None:
             return None
-        new_run = proj.duplicate_run(source)
+        #: extra profiles the last Duplicate could not read (4.3.134)
+        self.duplicate_left_out = []
+        new_run = proj.duplicate_run(source, left_out=self.duplicate_left_out)
         # Knut's point 6: "After duplicating the Profile run should switch to
         # the new run."
         self.set_run_type("Profiling")
@@ -2624,6 +2626,24 @@ class MeasurementTargetBar(QWidget):
             return
         if new_id:
             self.run_duplicated.emit(new_id)
+            self._say_what_the_copy_lacks()
+
+    def _say_what_the_copy_lacks(self) -> None:
+        """Extra profiles that could not be read are not in the copy; the rest
+        is (4.3.134). They are named, never left out in silence."""
+        names = list(getattr(self._ctl, "duplicate_left_out", None) or [])
+        if not names:
+            return
+        warn(self, tr("Not every file was copied"),
+             tr("The new run is ready. ChromIQ could not read the following "
+                "in the folder of the run you duplicated, so it is missing in "
+                "the copy:\n\n{names}\n\n"
+                "Everything else was copied, and the run you duplicated is "
+                "unchanged. ChromIQ did not make what is listed here for the "
+                "run, so the new run works without it. If you would like to have it "
+                "there too, check that it can be opened, and then copy it into "
+                "the folder of the new run yourself.").format(
+                    names="\n".join(f"•  {n}" for n in names)))
 
     def _run_phrase(self, run_id: str) -> str:
         """"run 3" for a run id, for use inside a sentence.
