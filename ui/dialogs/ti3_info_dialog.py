@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QRect, QSize, Qt
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QButtonGroup,
@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
@@ -34,6 +35,7 @@ from PyQt6.QtWidgets import (
     QSizePolicy,
     QVBoxLayout,
     QWidget,
+    QWidgetItem,
 )
 
 from core.i18n import decimal_text, tr
@@ -144,6 +146,105 @@ def _instrument_text(kw: dict) -> str:
 #: Where the file name goes in a line of the readings list, so the name
 #: alone can be shortened (`Ti3InfoDialog._elide_reading_items`).
 _NAME_SLOT = "\ue000"
+
+
+class _HintBesideOrUnder(QLayout):
+    """A row of buttons and the hint that belongs to them.
+
+    The hint stands in the free space right of the buttons while two lines
+    are enough for it there; else it stands under the row, over the full
+    width. Beside the buttons only, it became a column of ten lines in German
+    at the window's smallest width (4.3.135).
+
+    THE PLACE DEPENDS ON THE WIDTH ALONE, and `heightForWidth` knows it for
+    any width before the window has it. So nothing is moved after the fact
+    while the window is dragged, and the window's smallest height can be asked
+    for at a width it does not have yet (`Ti3InfoDialog._pin_smallest`)."""
+
+    LINES = 2
+
+    #: What Qt is told while there is nothing else to say. It asks from inside
+    #: `__init__`, and again when the closed window is thrown away: Python has
+    #: then emptied this object already, and Qt still takes the row apart
+    #: (measured on screen: an AttributeError in the log at every closing).
+    _row = None
+    _items: "list | tuple" = ()
+
+    def __init__(self, parent: QWidget, row: QHBoxLayout,
+                 buttons: QHBoxLayout, hint: QLabel) -> None:
+        super().__init__(parent)
+        self.setContentsMargins(0, 0, 0, 0)
+        self.setSpacing(6)
+        self._row, self._buttons, self._hint = row, buttons, hint
+        self.addChildLayout(row)
+        self.addChildWidget(hint)
+        self._items = [row, QWidgetItem(hint)]
+
+    # ---- QLayout plumbing ------------------------------------------------
+    def addItem(self, item) -> None:        # noqa: N802 (Qt override)
+        self._items = [*self._items, item]
+
+    def count(self) -> int:
+        return len(self._items)
+
+    def itemAt(self, index: int):           # noqa: N802 (Qt override)
+        return self._items[index] if 0 <= index < len(self._items) else None
+
+    def takeAt(self, index: int):           # noqa: N802 (Qt override)
+        return self._items.pop(index) if 0 <= index < len(self._items) else None
+
+    def invalidate(self) -> None:
+        if self._row is not None:
+            self._row.invalidate()
+        super().invalidate()
+
+    # ---- where the hint stands -------------------------------------------
+    def _room(self, width: int) -> int:
+        """The width left for the hint beside the buttons."""
+        return width - self._row.sizeHint().width() - self._row.spacing()
+
+    def _beside(self, width: int) -> bool:
+        room = self._room(width)
+        return room > 0 and (self._hint.heightForWidth(room)
+                             <= self.LINES * self._hint.fontMetrics().lineSpacing())
+
+    def hasHeightForWidth(self) -> bool:    # noqa: N802 (Qt override)
+        return True
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802 (Qt override)
+        high = self._row.sizeHint().height()
+        if self._hint.isHidden():
+            return high
+        if self._beside(width):
+            return max(high, self._hint.heightForWidth(self._room(width)))
+        return high + self.spacing() + self._hint.heightForWidth(width)
+
+    def sizeHint(self) -> QSize:            # noqa: N802 (Qt override)
+        size = self._row.sizeHint()
+        if self._hint.isHidden():
+            return size
+        return QSize(size.width() + self._row.spacing()
+                     + self._hint.sizeHint().width(), size.height())
+
+    def minimumSize(self) -> QSize:         # noqa: N802 (Qt override)
+        return self._row.minimumSize()
+
+    def setGeometry(self, rect: QRect) -> None:   # noqa: N802 (Qt override)
+        super().setGeometry(rect)
+        width = rect.width()
+        if self._hint.isHidden():
+            self._row.setGeometry(rect)
+        elif self._beside(width):
+            self._row.setGeometry(rect)
+            last = self._buttons.itemAt(self._buttons.count() - 2).geometry()
+            self._hint.setGeometry(last.right() + 1 + self._row.spacing(),
+                                   rect.y(), self._room(width), rect.height())
+        else:
+            under = self._hint.heightForWidth(width)
+            high = rect.height() - self.spacing() - under
+            self._row.setGeometry(QRect(rect.x(), rect.y(), width, high))
+            self._hint.setGeometry(rect.x(), rect.y() + high + self.spacing(),
+                                   width, under)
 
 
 class Ti3InfoDialog(QDialog):
@@ -476,8 +577,8 @@ class Ti3InfoDialog(QDialog):
         wrapped to as many as ten lines, and the bottom buttons were left on
         top of the details (4.3.134 walkthrough). So the height is asked for
         at the smallest WIDTH, where the texts wrap most, and the details,
-        which scroll, give way first: down to 240 px, or as far as 120 px on
-        a small laptop's screen."""
+        which scroll, give way first: down to 240 px, or as far as 88 px
+        (three to four rows) on a small laptop's screen."""
         from PyQt6.QtGui import QGuiApplication
         layout = self.layout()
         screen = self.screen() or QGuiApplication.primaryScreen()
@@ -487,7 +588,7 @@ class Ti3InfoDialog(QDialog):
         width = min(max(720, layout.minimumSize().width()), area.width())
         rest = (layout.minimumHeightForWidth(width)
                 - self._scroll.minimumHeight())
-        floor = max(120, min(240, int(area.height() * 0.9) - rest))
+        floor = max(88, min(240, int(area.height() * 0.9) - rest))
         if self._scroll.minimumHeight() != floor:
             self._scroll.setMinimumHeight(floor)
         if (self.minimumWidth(), self.minimumHeight()) != (width,
@@ -649,7 +750,7 @@ class Ti3InfoDialog(QDialog):
         self._others_zone = FileDropZone(self, READING_DROP_SUFFIXES,
                                          accent=_ACCENT)
         self._others_zone.files_dropped.connect(self._on_readings_dropped)
-        row = QHBoxLayout(self._others_zone)
+        row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(8)
         self._others_lbl = QLabel(tr("Other readings:"), self)
@@ -707,13 +808,14 @@ class Ti3InfoDialog(QDialog):
         self._others_empty.setWordWrap(True)
         self._others_empty.setStyleSheet(f"color: {self._text_dim};")
         self._others_empty.setToolTip(tip)
-        buttons.addWidget(self._others_empty, 1)
-        buttons.addStretch(0)
+        buttons.addStretch(1)
         col.addLayout(buttons)
         row.addLayout(col, 1)
         row.addWidget(TooltipButton(
             tr("Other readings of this chart"), tip, self, color=_ACCENT),
             0, Qt.AlignmentFlag.AlignTop)
+        _HintBesideOrUnder(self._others_zone, row, buttons,
+                           self._others_empty)
         self._inner.addWidget(self._others_zone)
 
         tol_tip = tr(

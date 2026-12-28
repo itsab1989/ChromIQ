@@ -108,7 +108,7 @@ def test_nothing_lies_over_the_details_at_the_smallest_size(
         _settle(qapp)
         _smallest(qapp, dlg)
         assert not _faults(dlg), (lang, verify, dlg.size(), _faults(dlg))
-        assert dlg._scroll.height() >= 120
+        assert dlg._scroll.height() >= 88
     dlg.add_readings([tmp_path / "b.ti3"])
     _settle(qapp)
     assert not _faults(dlg), (lang, "a second reading", _faults(dlg))
@@ -120,7 +120,7 @@ def test_nothing_lies_over_the_details_at_the_smallest_size(
 
 @pytest.mark.parametrize("lang", shipped_languages())
 def test_the_smallest_size_fits_a_small_laptop(qapp, window, monkeypatch,
-                                               lang):
+                                               tmp_path, lang):
     """1280 x 800 less the menu bar and the Dock."""
     dlg = window(lang)
     dlg._rb_verify.setChecked(True)
@@ -131,7 +131,12 @@ def test_the_smallest_size_fits_a_small_laptop(qapp, window, monkeypatch,
     monkeypatch.setattr(dlg, "screen", _Laptop)
     dlg._pin_smallest()
     assert dlg.minimumWidth() <= 1280
-    assert dlg.minimumHeight() <= 705 - 28, (lang, dlg.minimumSize())
+    assert dlg.minimumHeight() <= 705 - 32, (lang, dlg.minimumSize())
+    dlg.add_readings([tmp_path / "b.ti3"])
+    _settle(qapp)
+    dlg._pin_smallest()
+    assert dlg.minimumHeight() <= 705 - 32, (lang, "a second reading",
+                                             dlg.minimumSize())
 
 
 def test_the_window_still_opens_with_room_for_the_details(qapp, window):
@@ -141,3 +146,90 @@ def test_the_window_still_opens_with_room_for_the_details(qapp, window):
     area = dlg.screen().availableGeometry()
     assert dlg.height() >= int(area.height() * 0.9) - 2
     assert dlg.minimumHeight() < dlg.height()
+
+
+def _hint(dlg) -> dict:
+    """Where the hint, the last button and the info icon of the row stand."""
+    def box(w):
+        return QRect(w.mapTo(dlg, QPoint(0, 0)), w.size())
+    zone = dlg._others_zone
+    icon = next(b for b in zone.findChildren(QAbstractButton)
+                if type(b).__name__ == "TooltipButton")
+    hint = dlg._others_empty
+    return {"hint": box(hint), "last": box(dlg._second_clear),
+            "add": box(dlg._second_browse), "icon": box(icon),
+            "zone": box(zone),
+            "lines": hint.heightForWidth(hint.width())
+            // hint.fontMetrics().lineSpacing()}
+
+
+def _in_its_place(dlg) -> str:
+    """"beside" or "under", or what is wrong."""
+    g = _hint(dlg)
+    if g["icon"].right() != g["zone"].right() or g["icon"].top() > (
+            g["add"].bottom()):
+        return f"the info icon left the end of the button row: {g}"
+    if g["hint"].left() > g["last"].right():
+        if g["lines"] > 2 or g["hint"].right() >= g["icon"].left():
+            return f"beside, and too long for it: {g}"
+        return "beside"
+    if (g["hint"].top() > g["last"].bottom()
+            and g["hint"].width() == g["zone"].width()):
+        return "under"
+    return f"neither beside nor under: {g}"
+
+
+@pytest.mark.parametrize("lang", shipped_languages())
+def test_the_hint_is_never_a_narrow_column(qapp, window, lang):
+    """German at 720 px: ten lines beside the buttons, over an empty area."""
+    dlg = window(lang)
+    opening = dlg.width()
+    places = [_in_its_place(dlg)]
+    if lang == "en":
+        assert places == ["beside"]             # the opening look stays
+    _smallest(qapp, dlg)
+    places.append(_in_its_place(dlg))
+    if lang in ("de", "nl"):
+        assert places[-1] == "under"
+    assert set(places) <= {"beside", "under"}, (lang, opening, places)
+
+
+@pytest.mark.parametrize("lang", ["de", "en", "nl", "ja"])
+def test_dragging_moves_the_hint_once_and_nothing_jumps_back(
+        qapp, window, lang):
+    """Every width from the smallest to 1200 px and back: the hint changes
+    its place once, at the same width both ways, the window keeps the width
+    and height it is dragged to, and one pass of the layout is final."""
+    dlg = window(lang)
+    _smallest(qapp, dlg)
+    low, high = dlg.width(), dlg.height()
+    seen: dict = {}
+    widths = list(range(low, 1200, 4))
+    for way in (widths, widths[::-1]):
+        for w in way:
+            dlg.resize(w, high)
+            dlg.layout().activate()
+            first = _hint(dlg), dlg._scroll.geometry()
+            place = _in_its_place(dlg)
+            _settle(qapp)
+            assert (_hint(dlg), dlg._scroll.geometry()) == first, (lang, w)
+            assert (dlg.width(), dlg.height()) == (w, high), (lang, w)
+            assert seen.setdefault(w, place) == place, (lang, w, place)
+            assert not _faults(dlg), (lang, w, _faults(dlg))
+    order = [seen[w] for w in widths]
+    assert order == sorted(order, reverse=True), (lang, order)
+    assert order[-1] == "beside"
+
+
+def test_the_row_answers_qt_after_python_has_emptied_it(qapp, window):
+    """Closing the window in the real app logged an AttributeError: Qt takes
+    a layout apart after Python's collector has cleared its attributes."""
+    row = window("en")._others_zone.layout()
+    kept = dict(row.__dict__)
+    row.__dict__.clear()
+    try:
+        assert row.count() == 0 and row.itemAt(0) is None
+        assert row.takeAt(0) is None
+        row.invalidate()
+    finally:
+        row.__dict__.update(kept)
