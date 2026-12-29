@@ -148,3 +148,31 @@ def test_two_rows_where_the_strips_stand_close_one_where_there_is_room(
         real = (xs[-1] - xs[0]) / 29
         assert abs(got - real) < .6, (size, got, real)
     assert seen[900, 950] == 2 and seen[2300, 1900] == 1, seen
+
+
+SCREENS = {"main": (0, 0, 1512, 900), "above": (0, -1400, 2560, 1400),
+           "left": (-2560, 0, 2560, 1400), "right": (1512, 0, 2560, 1400)}
+
+
+@pytest.mark.parametrize("other", ["above", "left", "right", None])
+def test_a_window_stays_on_the_monitor_it_was_stored_on(
+        qtbot, monkeypatch, other):
+    from types import SimpleNamespace
+    import ui.main_window as mw
+
+    def screen(name):
+        r = QRect(*SCREENS[name])
+        return SimpleNamespace(name=name, geometry=lambda: r,
+                               availableGeometry=lambda: r)
+    all_ = [screen("main")] + ([screen(other)] if other else [])
+
+    class App(mw.QApplication):
+        screens = staticmethod(lambda: all_)
+        primaryScreen = staticmethod(lambda: all_[0])      # noqa: N815
+    monkeypatch.setattr(mw, "QApplication", App)
+    x, y = SCREENS[other or "above"][:2]
+    stored = QRect(x + 300, y + 100, 1500, 1200)
+    got = mw.MainWindow._screen_under(stored)
+    assert got.name == (other or "main")
+    # a window half on each: the one with more of it
+    assert mw.MainWindow._screen_under(QRect(10, 10, 800, 700)).name == "main"
