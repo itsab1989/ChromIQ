@@ -45,13 +45,14 @@ from ui.gradient_overlay import GradientOverlay
 from ui.tab_header import SpectrumStripe as _SpectrumStripe, TabHeader
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.dialogs.tools_dialogs import _popup_pair
+from ui.status_colours import set_status_ink
 from ui.theme import APPEARANCE_NEUTRAL, accent_for, active_mode, note_ink
 from ui.widgets import (
     NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox,
     PrefixLockedLineEdit, RowWrappingCheckBox, disabled_primary_qss,
     load_magenta_folder_icon,
     open_dir_dialog, open_file_dialog, primary_hover, primary_label,
-    restyle_for_mode, save_file_dialog, set_ink, spectrum_cell, styled_for_mode,
+    restyle_for_mode, save_file_dialog, spectrum_cell, styled_for_mode,
     WorkAreaClamped,
 )
 from ui.warning_sign import inform, set_warning_icon, warn
@@ -1849,7 +1850,7 @@ class _NewChartDialog(QDialog):
             if not quiet:
                 self._nch_prof_status.setText(
                     tr("✗ Not a readable ICC profile: {err}").format(err=exc))
-                set_ink(self._nch_prof_status, "#d9534f")
+                set_status_ink(self._nch_prof_status, "problem")
             return False
         n_prof = self._icc_channel_count(info.color_space)
         rep, _ = R.color_rep_for_inks(self._nch_ink_codes())
@@ -1861,14 +1862,14 @@ class _NewChartDialog(QDialog):
                        "exact printer and ink set.").format(
                         cs=info.color_space.strip(), np=n_prof or "?",
                         rep=rep, nc=n_chart))
-                set_ink(self._nch_prof_status, "#d9534f")
+                set_status_ink(self._nch_prof_status, "problem")
             return False
         if not quiet:
             desc = info.description or Path(self._precond_path).name
             self._nch_prof_status.setText(
                 tr("✓ {desc} — {cs}, {n} channels — matches").format(
                     desc=desc, cs=info.color_space.strip(), n=n_chart))
-            set_ink(self._nch_prof_status, "#5cb85c")
+            set_status_ink(self._nch_prof_status, "ok")
         return True
 
     def _refresh_nch_state(self) -> None:

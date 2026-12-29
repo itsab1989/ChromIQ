@@ -389,13 +389,14 @@ def test_light_and_dark_preview_values_are_the_ones_they_shipped():
     """A regression fence. These are the literals the two shipped appearances
     painted before the frame was made theme-aware, transcribed from the code
     they replaced — including two that the OLD code never re-themed at all and
-    so painted in both: the amber advisory banner and the #808080 ink readout.
+    so painted in both: the amber advisory banner (ChromIQ's own amber since
+    4.3.136, `ui.status_colours`) and the #808080 ink readout.
     """
     assert TP._PREVIEW_LIGHT == {
         "caption": "#7a7570", "filename": "#7a7570", "page": "#7a7570",
         "img_bg": "#efebe6", "img_border": "#d0ccc6", "img_text": "#a8a4a0",
         "readout": "#808080",
-        "banner_bg": "#f0c674", "banner_border": "#b88a2a", "banner_text": "#2a1a00",
+        "banner_bg": "#ffb42d", "banner_border": "#ffb42d", "banner_text": "#1a1000",
         "badge_bg": "rgba(30, 30, 30, 185)", "badge_text": "#f4f2ef",
         "tip_bg": "#ffffff", "tip_text": "#22211f", "tip_border": "#d0ccc6",
         "tip_swatch_border": "#b8b3ad",
@@ -404,7 +405,7 @@ def test_light_and_dark_preview_values_are_the_ones_they_shipped():
         "caption": "#808080", "filename": "#b8b8b8", "page": "#909090",
         "img_bg": "#111111", "img_border": "#333", "img_text": "#606060",
         "readout": "#808080",
-        "banner_bg": "#f0c674", "banner_border": "#b88a2a", "banner_text": "#2a1a00",
+        "banner_bg": "#ffb42d", "banner_border": "#ffb42d", "banner_text": "#1a1000",
         "badge_bg": "rgba(30, 30, 30, 185)", "badge_text": "#f4f2ef",
         "tip_bg": "#262626", "tip_text": "#e6e6e6", "tip_border": "#404040",
         "tip_swatch_border": "#5a5a5a",

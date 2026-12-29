@@ -79,6 +79,7 @@ from ui.fade_scroll import (OPTIONS_LEAST, FadeScrollArea,
                             OptionsScroll, RoomWatch)
 from ui.option_pair_row import OptionPairRow
 from ui.parameter_widget import ParameterWidget
+from ui.status_colours import set_status_ink
 from ui.styles import SPEC_AMBER, SPEC_CYAN, SPEC_GREEN, SPEC_MAGENTA, SPEC_VIOLET
 from ui.theme import accent_for
 from ui.tab_header import TabHeader
@@ -7792,7 +7793,7 @@ class TabChart(QWidget):
             self._target_text_label_candidates, _guided_lbl_w)
         self._target_name_hint = QLabel("", inner)
         self._target_name_hint.setWordWrap(True)
-        set_ink(self._target_name_hint, "#d08a3a", " font-size: 11px;")
+        set_status_ink(self._target_name_hint, "hint", " font-size: 11px;")
         self._target_name_hint.setVisible(False)
         folder_layout.addWidget(self._target_name_hint)
         # §S4.7's quiet half: which project this name points at, shown ONLY
@@ -8423,7 +8424,7 @@ class TabChart(QWidget):
         cal_status_layout.setContentsMargins(0, 0, 0, 0)
         self._cal_status_lbl = QLabel("", w)
         self._cal_status_lbl.setWordWrap(True)
-        set_ink(self._cal_status_lbl, "#56d6a5", " font-size: 11px;")
+        set_status_ink(self._cal_status_lbl, "ok", " font-size: 11px;")
         self._cal_status_lbl.setVisible(False)
         cal_status_layout.addWidget(self._cal_status_lbl)
 
@@ -8478,7 +8479,7 @@ class TabChart(QWidget):
         output_layout.addLayout(name_row)
         self._manual_target_name_hint = QLabel("", w)
         self._manual_target_name_hint.setWordWrap(True)
-        set_ink(self._manual_target_name_hint, "#d08a3a", " font-size: 11px;")
+        set_status_ink(self._manual_target_name_hint, "hint", " font-size: 11px;")
         self._manual_target_name_hint.setVisible(False)
         output_layout.addWidget(self._manual_target_name_hint)
         self._manual_project_exists_lbl = QLabel("", w)

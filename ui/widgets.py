@@ -6267,12 +6267,12 @@ def disabled_primary_qss(accent: str, mode: "str | None" = None) -> str:
 
 
 def banner_qss(accent: str, wash: str, mode: "str | None" = None,
-               kind: str = "warn") -> str:
+               kind: str = "warn", edge: "str | None" = None) -> str:
     """A one-line info / warning / error banner, as a full ``QLabel`` rule.
 
     ``accent`` is the hue the two coloured appearances use for the text and the
     edge; ``wash`` the ``rgba(...)`` fill behind it. Both are handed back
-    unchanged there.
+    unchanged there. ``edge`` gives the edge a colour of its own.
 
     Neutral has no hue to spend, so the banner is told apart by SHAPE — the
     handoff's escalation: a warning gains a 1px underline, a failure a 3px left
@@ -6282,7 +6282,7 @@ def banner_qss(accent: str, wash: str, mode: "str | None" = None,
     from ui.theme import APPEARANCE_NEUTRAL, active_mode
     if (mode or active_mode()) != APPEARANCE_NEUTRAL:
         return (f"QLabel {{ background: {wash}; color: {accent};"
-                f" border: 1px solid {accent}; border-radius: 4px;"
+                f" border: 1px solid {edge or accent}; border-radius: 4px;"
                 f" padding: 8px 10px; }}")
     from ui import neutral_styles as _n
     # "note": a plain notice of several lines, one equal edge all round
@@ -6381,6 +6381,15 @@ _INK_LEVEL = "_chromiq_ink_level"
 _INK_EXTRA = "_chromiq_ink_extra"
 
 
+def _ink_value(src: str, mode: "str | None" = None) -> str:
+    """The colour behind what a label asked for: the value itself, or the one
+    a status ("status:hint", `ui.status_colours`) has in ``mode``."""
+    from ui.status_colours import STATUS_PREFIX, status_text_colour
+    if src.startswith(STATUS_PREFIX):
+        return status_text_colour(src[len(STATUS_PREFIX):], mode)
+    return src
+
+
 def set_ink(widget, colour: str, extra: str = "", level: str = "main") -> None:
     """Colour ``widget``'s text, remembering the value it asked for.
 
@@ -6403,19 +6412,24 @@ def set_ink(widget, colour: str, extra: str = "", level: str = "main") -> None:
     widget.setProperty(_INK_SRC, colour)
     widget.setProperty(_INK_LEVEL, level)
     widget.setProperty(_INK_EXTRA, extra)
-    widget.setStyleSheet(f"color: {ink_for(colour, level=level)};{extra}")
+    widget.setStyleSheet(f"color: {ink_for(_ink_value(colour), level=level)};{extra}")
 
 
-def reapply_ink(root, mode: str | None = None) -> None:
-    """Re-resolve every :func:`set_ink` colour under ``root`` for ``mode``."""
+def reapply_ink(root, mode: str | None = None, *,
+                status_only: bool = False) -> None:
+    """Re-resolve every :func:`set_ink` colour under ``root`` for ``mode``.
+
+    ``status_only``: just the labels of `ui.status_colours`, whose colour
+    differs between Light and Dark."""
+    from ui.status_colours import STATUS_PREFIX
     from ui.theme import ink_for
     for wgt in root.findChildren(QWidget):
         src = wgt.property(_INK_SRC)
-        if not src:
+        if not src or (status_only and not src.startswith(STATUS_PREFIX)):
             continue
         level = wgt.property(_INK_LEVEL) or "main"
         extra = wgt.property(_INK_EXTRA) or ""
-        wgt.setStyleSheet(f"color: {ink_for(src, mode, level=level)};{extra}")
+        wgt.setStyleSheet(f"color: {ink_for(_ink_value(src, mode), mode, level=level)};{extra}")
 
 
 def styled_for_mode(widget, make) -> None:
