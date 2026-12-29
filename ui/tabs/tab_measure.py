@@ -4396,6 +4396,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         pg.setSpacing(0)
         self._pace_panel = StripTimesPanel(self._pace_group)
         pg.addWidget(self._pace_panel)
+        # A strip and its bar highlight each other (Basti, 2026-12-29).
+        self._preview.strip_pointed.connect(self._highlight_strip_and_bar)
+        self._pace_panel.strip_pointed.connect(self._highlight_strip_and_bar)
         self._pace_group.setVisible(False)
         pa.addWidget(self._pace_group)
 
@@ -25938,6 +25941,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     t for _i, t in sorted(said)) if said else ""))
             group.setVisible(bool(columns) and not TabMeasure._details_hidden(self))
         panel.set_bars(columns)
+        # without bars on screen there is nothing to belong to
+        self._preview.set_strip_link(
+            bool(columns) and not TabMeasure._details_hidden(self))
 
         lbl = getattr(self, "_pace_verdict_lbl", None)
         if lbl is not None:
@@ -25951,6 +25957,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             TabMeasure.refresh_details_fold(self)
             if verdict:
                 self._refit_pace_verdict_height()
+
+    def _highlight_strip_and_bar(self, index: int) -> None:
+        """The pointer is over a strip or over a bar's column: show both, the
+        strip's outline and its bar. Paints only: nothing is sent to the
+        reader, and the keyboard stays where it is."""
+        self._pace_panel.highlight(index)
+        self._preview.outline_strip(index)
 
     @staticmethod
     def _time_in_words(secs: float, ok: bool, kind: str) -> str:

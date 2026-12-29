@@ -176,9 +176,21 @@ strip it belongs to:
   on patch by patch, the bars of its strips stay. Where there is neither a bar
   nor an auto-save note to hide, there is no round button;
 * the dual scan: `i1pro2_dual_scan.md` 31.10.
+* a strip and its bar highlight each other (4.3.138). Pointer over a strip in
+  the chart, or anywhere in a bar's column: that bar is in full colour with its
+  time in bold, also where there was no room for it (the newest's time gives
+  way if they would touch); the other bars step back; the strip has a fine
+  outline, dark with a light edge, in every appearance. Never a tint and no
+  accent: the patches' colours stay true, and green, amber and magenta mean a
+  verdict. While a strip can be clicked, the pointer over it shows the click's
+  own frame, as before, and no second one. A strip without a time is only
+  outlined. It ends as the pointer leaves, with the page, and with the bars.
+  Nothing moves, there is no click on a bar, and nothing is sent to the
+  instrument.
 
 Tests: `tests/test_strip_times_panel.py`, `tests/test_4435_strip_time_bars.py`,
-`tests/test_4435_bars_by_hand_only.py`.
+`tests/test_4435_bars_by_hand_only.py`,
+`tests/test_4438_strip_and_bar_together.py`.
 
 #### ⏳ Awaiting confirmation: the ruler check is global (2026-11-14)
 
