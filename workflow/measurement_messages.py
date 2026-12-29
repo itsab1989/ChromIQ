@@ -7771,6 +7771,80 @@ def rename_failure_reason(exc: BaseException) -> str:
     why = (getattr(exc, "strerror", None) or type(exc).__name__)
     return tr(_RENAME_WHY_OTHER).format(reason=why)
 
+#: Typing another project name and choosing "Rename the existing project",
+#: when that cannot be done (4.3.136). Before, the project was closed without
+#: a word and Generate Chart built into a new, empty one.
+M_PROJECT_RENAME_FAILED = _m(
+    "M-PROJECT-RENAME-FAILED",
+    "The project could not be renamed",
+    "ChromIQ could not rename the project \u201c{name}\u201d to "
+    "\u201c{new}\u201d.\n\n"
+    "What went wrong: {error}\n\n"
+    "Nothing was changed. The project is open as it was, under its old name, "
+    "and no chart has been made.\n\n"
+    "If one of its files is open in another program, close it there. Then "
+    "type the new name again.")
+
+#: …and when the steps already taken could not be taken back either.
+M_PROJECT_RENAME_HALF_DONE = _m(
+    "M-PROJECT-RENAME-HALF-DONE",
+    "The project was only renamed in part",
+    "ChromIQ could not finish renaming the project \u201c{name}\u201d to "
+    "\u201c{new}\u201d, and could not take back what it had already "
+    "changed.\n\n"
+    "What went wrong: {error}\n\n"
+    "Nothing was deleted. The project is now in this folder:\n{folder}{files}"
+    "\n\n"
+    "ChromIQ has closed the project so that nothing more is changed. Close "
+    "other programs that may be using its files, then open the project again "
+    "with \u201cLoad profile\u201d. If its files and its folder have different "
+    "names, ChromIQ offers to finish the rename.")
+
+#: The ``{files}`` of M-PROJECT-RENAME-HALF-DONE, only when there are any.
+_RENAME_HALF_FILES = ("\n\nThese files already have the new name. Please give "
+                      "them their old name back in your file manager:\n{list}")
+
+
+def rename_half_done_text(exc, *, name: str, new: str) -> "tuple[str, str]":
+    """Title and text of M-PROJECT-RENAME-HALF-DONE for a
+    `core.file_manager.ProjectRenameHalfDone`."""
+    files = ""
+    if exc.files:
+        files = tr(_RENAME_HALF_FILES).format(
+            list="\n".join(f"\u2022 {f}" for f in exc.files))
+    return M_PROJECT_RENAME_HALF_DONE.render(
+        name=name, new=new, error=rename_failure_reason(exc.why),
+        folder=exc.folder, files=files)
+
+#: The same window's "delete" choice, when the project cannot be deleted.
+M_PROJECT_DELETE_OLD_FAILED = _m(
+    "M-PROJECT-DELETE-OLD-FAILED",
+    "The old project could not be deleted",
+    "The project \u201c{name}\u201d is still there and open as it was, under "
+    "its old name. No chart has been made.\n\n{error}")
+
+_DELETE_WHY_OUTSIDE = ("ChromIQ only deletes projects that are in your ChromIQ "
+                       "folder, and this one is somewhere else. You can delete "
+                       "it yourself in your file manager:\n{folder}")
+
+
+def delete_failure_reason(reason: str, folder) -> str:
+    """The ``{error}`` of M-PROJECT-DELETE-OLD-FAILED: what the Trash
+    answered, or why ChromIQ did not try."""
+    return reason or tr(_DELETE_WHY_OUTSIDE).format(folder=folder)
+
+#: Generate Chart, when a file the options name is not there (4.3.136). Asked
+#: before anything is moved: the build used to find out after the run's
+#: measurement had gone to old/.
+M_CHART_FILE_MISSING = _m(
+    "M-CHART-FILE-MISSING",
+    "A file for this chart is missing",
+    "ChromIQ cannot make this chart yet, because it does not find this:"
+    "\n\n{files}\n\n"
+    "Nothing was changed, and your measurements are where they were.\n\n"
+    "Choose the file again in that option, or switch the option off, and then "
+    "press Generate Chart again.")
+
 #: The one sentence M-PROJECT-EXISTS uses to say what is already in there. It
 #: is a FRAGMENT of that message rather than a message of its own, and every
 #: form it can take is written out in §M-PROPOSED so a reviewer sees all of

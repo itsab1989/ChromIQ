@@ -11710,7 +11710,7 @@ class TabChart(QWidget):
         # baked at build time. Refuse, explain, and restore the built name.
         if self._file_mgr.project_has_built_profile(old_name):
             self._warn_rename_after_profile(old_name)
-            edit.setText(old_name)
+            self._put_the_open_projects_name_back(edit, old_name)
             hint.setVisible(False)
             return
         # A name that differs only in case is THIS folder on a case-insensitive
@@ -11725,7 +11725,8 @@ class TabChart(QWidget):
         except Exception:      # noqa: BLE001 — never block the rename
             log.warning("Could not write the project being left", exc_info=True)
         if not self._handle_target_rename(new_name):
-            edit.setText(old_name)                   # cancelled → keep the old name shown
+            # cancelled, or it failed: keep the old name shown
+            self._put_the_open_projects_name_back(edit, old_name)
             return
         # Rename / keep / delete all "move on" to the new name; point the
         # FileManager at it so a later Generate lands in the right place and
@@ -11736,6 +11737,19 @@ class TabChart(QWidget):
         # moved the open one, which keeps its settings.
         if self._file_mgr.is_named() and not self._file_mgr.has_project():
             self._open_new_project_on_saved_defaults()
+
+    def _put_the_open_projects_name_back(self, edit, name: str) -> None:
+        """The name field shows the open project's name again after a rename
+        that did not happen. The project never changed, so the bar is told
+        first, the quiet way a typed name is: as a name the app writes it
+        would load the target's settings again, and what was not yet applied
+        with Generate Chart was gone (per_target_settings §2.2, 4.3.136)."""
+        if edit is None or not self._file_mgr.is_named():
+            return                       # closed: the field is empty already
+        ctl = getattr(self, "_target_ctl", None)
+        if ctl is not None and hasattr(ctl, "note_typed_project_name"):
+            ctl.note_typed_project_name(name)
+        edit.setText(name)
 
     def _offer_rename_for_a_renamed_folder(self, root) -> bool:
         """Offer to rename a project whose folder is not called what its
@@ -21163,6 +21177,8 @@ class TabChart(QWidget):
             # which a bound set's locked panel does not allow.
             if self._refuse_cal_inks_for_patch_set(ti1_path, preview=preview):
                 return False
+            if self._refuse_missing_build_files(preview=preview):   # 4.3.136
+                return False
             # THE LABEL SAYS WHO ASKED. It was keyed on `ask`, which the preset
             # routes pass as False too, so Generate on a bound patch set was
             # logged as "live preview" (Knut's log, 02:27:01) and read as one.
@@ -22604,15 +22620,42 @@ class TabChart(QWidget):
         if action == TargetChangeAction.RENAME:
             try:
                 now = self._file_mgr.rename_existing_project(old_root, new_name)
-            except (OSError, FileExistsError, FileNotFoundError) as exc:
-                # Fall back to a fresh target rather than blocking the user.
-                log.warning("Project rename failed (%s); creating fresh instead", exc)
-            else:
-                self._refresh_after_rename(new_name, old_root, now)
+            except Exception as exc:  # noqa: BLE001 - said, whatever it is
+                # It fell back to a new, empty project here, without a word:
+                # the open one was closed and every tab emptied (4.3.136).
+                log.warning("renaming the project at %s to %r failed",
+                            old_root, new_name, exc_info=True)
+                self._say_rename_failed(exc, old_name, new_root.name)
+                return False
+            self._refresh_after_rename(new_name, old_root, now)
         elif action == TargetChangeAction.DELETE:
-            self._file_mgr.delete_project_folder(old_root)
+            if not self._file_mgr.delete_project_folder(old_root):
+                from workflow import measurement_messages as M
+                title, body = M.M_PROJECT_DELETE_OLD_FAILED.render(
+                    name=old_name, error=M.delete_failure_reason(
+                        getattr(self._file_mgr, "delete_refused", ""),
+                        old_root))
+                InfoDialog(title, body, self, min_width=540).exec()
+                return False
         # KEEP: leave the old folder; set_target_name creates the fresh one.
         return True
+
+    def _say_rename_failed(self, exc: BaseException, old_name: str,
+                           new_name: str) -> None:
+        """Say that the rename did not happen and why. The project is open as
+        it was, unless its files could not be put back: then it is closed,
+        because nothing would find them under either name."""
+        from core.file_manager import ProjectRenameHalfDone
+        from workflow import measurement_messages as M
+        if isinstance(exc, ProjectRenameHalfDone):
+            title, body = M.rename_half_done_text(exc, name=old_name,
+                                                  new=new_name)
+            self._close_after_folder_rename_cancelled()
+        else:
+            title, body = M.M_PROJECT_RENAME_FAILED.render(
+                name=old_name, new=new_name,
+                error=M.rename_failure_reason(exc))
+        InfoDialog(title, body, self, min_width=540).exec()
 
     def _refresh_after_rename(self, new_name: str, old_root=None,
                               new_root=None) -> None:
@@ -22629,12 +22672,108 @@ class TabChart(QWidget):
         try:
             self._file_mgr.set_target_name(new_name)
             self._last_target_name = new_name
+            if old_root is not None:
+                self._options_follow_the_rename(old_root, new_root)
             self._show_the_targets_chart_under_its_new_name(old_root, new_root)
             ctl = getattr(self, "_target_ctl", None)
             if ctl is not None and old_root is not None:
                 ctl.project_renamed(old_root, new_root)
         except Exception:  # noqa: BLE001 — refresh must never block the rename
             log.warning("post-rename path refresh failed", exc_info=True)
+
+    def _options_follow_the_rename(self, old_root, new_root) -> None:
+        """Every path in a field of any tab that names a file of the renamed
+        project names it under the new folder: the calibration of the layout
+        panel and of -K / -I, a pre-conditioning profile, a picture.
+
+        The same files as before, so this is no change of the settings: no
+        field says "changed" (a live preview would lay the chart out again),
+        and what counted as applied, or as the preset's own, still does."""
+        from PyQt6.QtWidgets import QLineEdit
+        from core.stored_paths import after_rename, map_values
+
+        def follow(value):
+            return after_rename(value, old_root, new_root)
+
+        now = {"_applied_sig": self._chart_settings_fingerprint,
+               "_last_auto_sig": self._layout_signature}
+        for a in ("tc918", "knut", "preset_ti1", "prebuilt", "applied"):
+            now[f"_{a}_targen_sig"] = self._targen_signature
+        for a in ("prebuilt", "applied"):
+            now[f"_{a}_printtarg_sig"] = self._printtarg_signature
+        held = {a: getattr(self, a, None) for a in now}
+        same = [a for a, sig in held.items()
+                if sig is not None and sig == now[a]()]
+        top = self.window()
+        for edit in {*top.findChildren(QLineEdit),
+                     *self.findChildren(QLineEdit)}:
+            there = follow(edit.text())
+            if there is None or there == edit.text():
+                continue
+            blocked = edit.blockSignals(True)
+            try:
+                edit.setText(there)
+            finally:
+                edit.blockSignals(blocked)
+        for a, sig in held.items():
+            if a in same:
+                setattr(self, a, now[a]())
+            elif isinstance(sig, list):
+                setattr(self, a, map_values(sig, follow))
+            elif a == "_applied_sig" and isinstance(sig, str):
+                setattr(self, a, json.dumps(
+                    map_values(json.loads(sig), follow), sort_keys=True))
+        self._refresh_manual_command_preview()
+
+    def _missing_build_files(self, targen: bool) -> "list[tuple[str, str]]":
+        """``[(option, path)]`` of every file the next build would read that
+        is not there; with *targen* also those of targen's own options."""
+        want: "list[tuple[str, str]]" = []
+
+        def rows(tool):
+            for pw in self._manual_widgets.get(tool, []):
+                if (pw._param.get("type") == "file_path"
+                        and pw.is_enabled_by_user):
+                    want.append((f"{pw._param.get('name', '')} ({pw.flag})",
+                                 str(pw.get_raw_value() or "").strip()))
+
+        if self._current_mode() != "guided":
+            if targen:
+                rows("targen")
+            if self._manual_panel_lays_out():
+                panel = self._manual_layout_panel
+                want.append((tr("Printer calibration"),
+                             panel.cal_settings()[0] or ""))
+                picture = panel.clip_image_path.text().strip()
+                if (panel.get_recipe().clip_content_mode == "image"
+                        and not panel._clip_content_grp.isHidden()
+                        # a built-in preset's logo, stored with the place an
+                        # earlier installation had it in: no choice of theirs
+                        and Path(picture).name != "clip_logo.png"):
+                    want.append((tr("Clip-border content"), picture))
+            else:
+                rows("printtarg")
+        return [(n, p) for n, p in want if p and not Path(p).is_file()]
+
+    def _refuse_missing_build_files(self, *, targen: bool = False,
+                                    preview: bool = False) -> bool:
+        """True when the build must not start because a file it reads is not
+        there. Asked before any measurement is moved to old/: the build found
+        out afterwards (calibration_run_type E11, 4.3.136)."""
+        try:
+            missing = self._missing_build_files(targen)
+        except Exception:      # noqa: BLE001 - the build itself will say
+            log.warning("could not check the files of the build", exc_info=True)
+            return False
+        if not missing:
+            return False
+        log.warning("Create Chart: not built, missing: %s", missing)
+        if not preview:
+            from workflow import measurement_messages as M
+            title, body = M.M_CHART_FILE_MISSING.render(files="\n".join(
+                f"\u2022 **{n}:** {p}" for n, p in missing))
+            InfoDialog(title, body, self, min_width=560).exec()
+        return True
 
     def _show_the_targets_chart_under_its_new_name(self, old_root, new_root) -> None:
         """What `_on_target_changed` shows for the bar's target, without its
@@ -22893,6 +23032,8 @@ class TabChart(QWidget):
                 return
             if (self._refuse_a_lost_calibration_choice()     # 4.3.131
                     or self._refuse_backwards_calibration()):
+                return
+            if self._refuse_missing_build_files():           # 4.3.136
                 return
             self._log_chart_build("Generate Chart", "targen")
             # an explicit Generate is what "Use the current layout" waits for
@@ -23193,7 +23334,15 @@ class TabChart(QWidget):
             # If a target was already created this session and the user has now typed
             # a different name, switching folders would orphan the old one. Ask first
             # (rename / keep both / delete old); Cancel aborts before anything clears.
+            if self._refuse_missing_build_files(targen=True):
+                return
             if not self._handle_target_rename(name):
+                # cancelled, or it failed: the name shown is the project's
+                self._put_the_open_projects_name_back(
+                    self._active_name_field(), self._last_target_name)
+                return
+            # …and once more, for a file that went with the deleted project
+            if self._refuse_missing_build_files(targen=True):
                 return
 
             # From here on this IS a build (nothing below returns without going
@@ -23712,6 +23861,8 @@ class TabChart(QWidget):
         # which of its values are colour values, so it can be neither clamped
         # nor laid out as it is meant.
         from workflow.device_range import UnreadablePatchLine, changes_in
+        if self._refuse_missing_build_files():       # 4.3.136
+            return
         try:
             changes_in(ti1)
         except UnreadablePatchLine as exc:
@@ -23856,6 +24007,12 @@ class TabChart(QWidget):
         # does (§3 W3 beside W2, §4b P-1), and `_on_generate` and
         # `_generate_from_ti1` raise the flag at this same point.
         self._layout_owned_by_build = True
+        # (the patch set's own settings may name a file that is gone)
+        if chart_only and self._refuse_missing_build_files():
+            self._the_chart_build_could_not_start_quietly()
+            self._preset_ti1_path = None
+            self._abandon_ti1_load()
+            return
         params = self._collect_params()
         params.patch_set_given = True       # a loaded patch set (B8-1363)
         # VALUES OUTSIDE 0..100 (4.3.26, jctay): the build below holds them

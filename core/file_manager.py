@@ -4041,6 +4041,37 @@ class ProjectRenameRefused(OSError):
         return self.reason
 
 
+class ProjectRenameHalfDone(OSError):
+    """A rename that failed and could not be taken back in full.
+
+    ``folder`` is where the project is now, ``files`` the files in it that
+    kept the new name, ``why`` the failure that started it."""
+
+    def __init__(self, folder: Path, files: "list[Path]",
+                 why: BaseException) -> None:
+        super().__init__(str(why))
+        self.folder, self.files, self.why = Path(folder), list(files), why
+
+
+#: What ChromIQ writes after the project's name in a file name, see
+#: :meth:`Project.rename`.
+_PROJECT_FILE_TAIL = re.compile(
+    r"(-cal|-verify)?(-i1profiler(-turned(-i1Pro[23]|-how-to)?)?"
+    r"|-colours|-sheets)?(_\d+)?(\.control-strip)?\.[\w.]+$"
+    # an i1iO chart's printed sheets, the one name that has a second number
+    r"|(-cal|-verify)?-sheet_\d+(-\d+)?\.[\w.]+$")
+
+
+def project_file_tail(name: str, stem: str) -> "str | None":
+    """What follows the project name *stem* in the file name *name*, when
+    ChromIQ gave it that name; None for any other file."""
+    name, stem = nfc(name), nfc(stem)
+    if not stem or not name.startswith(stem):
+        return None
+    tail = name[len(stem):]
+    return tail if _PROJECT_FILE_TAIL.fullmatch(tail) else None
+
+
 def _rename_via_temporary(src: Path, dst: Path) -> "list[tuple[Path, Path]]":
     """Rename *src* to *dst* in two steps, through a temporary name beside it;
     the steps done, as ``[(from, to)]``, so a caller can undo them.
@@ -4653,27 +4684,18 @@ class Project:
         # declaration, so the control-strip rows could not be answered.
         # The beta "turned" i1Profiler export extends the -i1profiler family
         # (`I1ProfilerTurnedFiles`), so it is renamed with the rest.
-        tail_re = re.compile(
-            r"(-cal|-verify)?(-i1profiler(-turned(-i1Pro[23]|-how-to)?)?"
-            r"|-colours|-sheets)?(_\d+)?(\.control-strip)?\.[\w.]+$"
-            # an i1iO chart's printed sheets, the one name that has a second number
-            r"|(-cal|-verify)?-sheet_\d+(-\d+)?\.[\w.]+$")
-
+        # The rule itself: `project_file_tail`.
         # NFC ON BOTH SIDES. `old_stem` comes from a name ChromIQ composed;
         # the names on disk may be decomposed, because a project restored from
         # a Mac OS Extended volume is spelled that way. Compared raw, a rename
         # skipped every accented artefact and left the whole chart behind under
         # the old name while the project moved on.
-        old_stem_nfc = nfc(old_stem)
         plan: "list[tuple[Path, Path, str]]" = []   # (file, new name, how)
         for f in sorted(self._root.rglob("*")):
             if not f.is_file() or f.name in protected:
                 continue
-            name_nfc = nfc(f.name)
-            if not name_nfc.startswith(old_stem_nfc):
-                continue
-            tail = name_nfc[len(old_stem_nfc):]
-            if not tail_re.fullmatch(tail):
+            tail = project_file_tail(f.name, old_stem)
+            if tail is None:
                 continue
             dst = f.with_name(new_stem + tail)
             if same_entry(f, dst):
@@ -4752,16 +4774,27 @@ class Project:
                 self._manifest.target_name = _was_name
                 self._manifest.former_names = _was_former
                 raise
-        except OSError:
+        except Exception as why:
+            stuck = []
             for a, b in reversed(done):
                 try:
                     b.rename(a)
-                except OSError as exc:              # pragma: no cover
+                except OSError as exc:
                     log.error("could not undo %s -> %s after a failed rename: "
                               "%s", a, b, exc)
+                    stuck.append(b)
+            if stuck:
+                raise ProjectRenameHalfDone(self._root, stuck, why) from why
             raise
 
-        self.write_readme()
+        # The rename is done. A guide that cannot be written is no failure of
+        # it: raising here made the caller move the folder back, with its
+        # files and project.json already under the new name (4.3.136).
+        try:
+            self.write_readme()
+        except OSError:
+            log.warning("could not write %s after the rename",
+                        self.readme_path, exc_info=True)
         log.info("Renamed project stem %s -> %s at %s", old_stem, new_stem, self._root)
         self._rename_report_references([old_stem, *_was_former], new_stem)
 
@@ -5859,7 +5892,17 @@ class FileManager:
         if self._project is None:
             root = self.working_dir()
             self._project = Project.create_or_load(root, self.get_target_name())
+            self._mend_stored_paths(self._project)
         return self._project
+
+    @staticmethod
+    def _mend_stored_paths(proj: Project) -> None:
+        """A project that had another name once: settings that still name its
+        files under that name (renamed before 4.3.136)."""
+        former = getattr(proj._manifest, "former_names", None)
+        if former and not proj.schema_too_new:
+            from core.stored_paths import mend_former_paths
+            mend_former_paths(proj.root, former)
 
     def target_snapshot(self) -> tuple:
         """What is open right now, so a caller can put it back.
@@ -5936,6 +5979,7 @@ class FileManager:
                 self._project_root_override = (
                     new_root if new_root.parent != self.root_dir() else None)
                 self._project = proj
+                self._mend_stored_paths(proj)
                 self._notify_named_state(_was)
             return old_root
         # **A NAME THAT DIFFERS ONLY IN CASE IS THIS FOLDER, NOT ANOTHER ONE
@@ -5950,20 +5994,37 @@ class FileManager:
         if case_only:
             moved = _rename_via_temporary(old_root, new_root)
         else:
-            shutil.move(str(old_root), str(new_root))
+            # NOT `shutil.move`: where the system refuses the rename (on
+            # Windows any file open in another program), it copies the folder
+            # and deletes the original as far as it can, which leaves two
+            # halves. Beside itself a folder is renamed, or it is not.
+            old_root.rename(new_root)
             moved = [(old_root, new_root)]
-        proj = Project.load(new_root)
         try:
+            proj = Project.load(new_root)
             proj.rename(new_root.name)
-        except OSError:
+        except Exception as why:
             # The files are as they were (`Project.rename` undoes its own
             # steps); the folder goes back too, so nothing has moved.
+            half = why if isinstance(why, ProjectRenameHalfDone) else None
+            at = new_root
             for a, b in reversed(moved):
                 try:
                     Path(b).rename(a)
-                except OSError as exc:              # pragma: no cover
+                    at = Path(a)
+                except OSError as exc:
                     log.error("could not move %s back to %s: %s", b, a, exc)
+                    raise ProjectRenameHalfDone(
+                        at, half.files if half else [],
+                        half.why if half else why) from why
+            if half is not None:
+                half.folder = at
+                half.files = [at / f.relative_to(new_root) for f in half.files]
             raise
+        from core.stored_paths import follow_rename, follow_rename_in_settings
+        follow_rename(old_root, new_root)
+        follow_rename_in_settings(self._settings, old_root, new_root)
+        self._mend_stored_paths(proj)
         self._target_name = new_root.name
         # Keep the override pointing at where the project now is, or a nested
         # one silently detaches the moment it is renamed.
@@ -6042,6 +6103,7 @@ class FileManager:
         must carry a manifest.
         """
         root = self.root_dir()
+        self.delete_refused = ""
         # A PATH MAY BE PASSED, and the UI does — so that the folder the window
         # named is the folder that goes. See `rename_existing_project`.
         target = (Path(name) if isinstance(name, Path)
@@ -6063,6 +6125,8 @@ class FileManager:
         from core.trash import move_to_trash
         res = move_to_trash(target)
         if not res.ok:
+            #: why, for the window that asked
+            self.delete_refused = str(getattr(res, "reason", "") or "")
             log.warning("Could not move project folder %s to the Trash", target)
             return False
         log.info("Moved project folder %s to the Trash", target)
