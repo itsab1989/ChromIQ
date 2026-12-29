@@ -25815,8 +25815,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             parts.append(tr(
                 "Dual scan: a bar shows the time of the second pass (UV light). "
                 "A small 1 under a bar means that it shows the first pass "
-                "(lamp) instead, because the first pass failed or because only "
-                "M0 was kept for this strip."))
+                "(lamp) instead: the first pass failed, only M0 was kept for "
+                "this strip, or the dual scan had already ended when it was "
+                "read."))
         if any(b.limit for b in bars):
             parts.append(tr(
                 "The thin line marks the shortest good time for each strip. "
@@ -25911,8 +25912,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 title = (short if dual else
                          tr("Strip reading times (1 patch per strip)"))
             elif dual:
-                title = tr("Strip reading times, pass 2 (UV light) "
-                           "({n} patches per strip)").format(n=self._pace_patches)
+                title = tr("Strip reading times, pass 2 (UV light), "
+                           "{n} patches per strip").format(n=self._pace_patches)
             else:
                 title = tr("Strip reading times ({n} patches per strip)").format(
                     n=self._pace_patches)

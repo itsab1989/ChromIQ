@@ -197,8 +197,8 @@ def test_a_dual_strips_bar_is_its_second_pass_and_the_hint_has_both(m):  # noqa:
     b, _r = _bar(m, "S0")
     assert (b.seconds, b.first, b.failed) == (4.3, False, False)
     assert m._pace_panel.drawing().ones == []
-    assert m._pace_title == ("Strip reading times, pass 2 (UV light) "
-                               "(22 patches per strip)")
+    assert m._pace_title == ("Strip reading times, pass 2 (UV light), "
+                               "22 patches per strip")
     assert "Pass 1 (lamp): 3.4 seconds, pass 2 (UV light): 4.3" in m._pace_verdict
     assert "a bar shows the time of the second pass" in m._pace_group.toolTip()
     assert _tip(m) == ["Strip S0, pass 1: 3.4 s, pass 2: 4.3 s"]
