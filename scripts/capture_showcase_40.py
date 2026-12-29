@@ -178,6 +178,9 @@ def main() -> int:
                 for b in _string.ascii_uppercase]
             tabm._pace_times = {letters[i]: (4.0 + (i % 9) * 0.3, i != n // 2)
                                 for i in range(n)}
+            tabm._pace_facts = {k: (4.4, "ok" if t >= 4.4 else "close" if ok
+                                    else "fast")
+                                for k, (t, ok) in tabm._pace_times.items()}
             tabm._refresh_pace_panel()
             pump(app, 700)
             save(win, out, "10-strip-reading-times-under-the-chart")

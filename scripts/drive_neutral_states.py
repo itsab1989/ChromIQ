@@ -412,6 +412,7 @@ def main() -> int:   # noqa: PLR0915, PLR0912
             try:
                 tm._pace_times = {"A": (2.1, tag != "fast"), "B": (3.4, True)}
                 tm._pace_patches = 15
+                tm._pace_facts = {"A": (3.0, colour), "B": (3.0, "ok")}
                 tm._refresh_pace_panel(verdict, colour)
                 pump(app, 400)
                 grp = getattr(tm, "_pace_group", None)

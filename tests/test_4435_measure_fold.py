@@ -444,7 +444,8 @@ def test_the_legend_stands_beside_the_button(
                 g = w.geometry()
                 assert not r.intersects(g), (size, r, g, p._legend_paint)
                 met += r.bottom() >= g.top() and r.top() <= g.bottom()
-    assert met or page != (1600, 1150), "the case this is about came up"
+    # (folded, a wide page ends far above the corner)
+    assert met or (folded and page[0] > page[1]), "they stood side by side"
 
 
 def test_the_button_says_what_it_does_in_every_language():
