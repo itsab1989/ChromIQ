@@ -1814,7 +1814,7 @@ is refused. Tests: `tests/test_4435_dual_scan_one_setting.py`, `tests/test_4435_
 `workflow/dual_scan/session.py`, and is filled in with the version number at the bump
 (`tests/test_the_dual_scan_names_its_first_version.py` is red until it is). Nothing else names it.
 
-*Named "Save M0, M1 and M2: X-Rite i1Pro 2" and shown in the group of section 32 since 4.3.138.*
+*Named "Save M0, M1 and M2: X-Rite i1Pro 2" and shown in the group of section 32 since the i1Pro 3 option left the Beta page.*
 
 #### 31.1 One setting
 

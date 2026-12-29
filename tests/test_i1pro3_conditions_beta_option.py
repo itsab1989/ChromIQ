@@ -22,10 +22,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from tests.test_i1pro2_lights_beta_option import _Runner  # noqa: E402
 
 
-def test_the_setting_is_off_by_default():
+def test_the_setting_is_always_by_default():
+    """4.3.138: out of Beta, "Always" where nothing is stored."""
     from core.settings import DEFAULTS
     from workflow.i1pro3_conditions import SETTING
-    assert DEFAULTS[SETTING] is False
+    assert DEFAULTS[SETTING] is True
 
 
 def _args(tmp_path, monkeypatch, cdir, caps=("i1pro3_conditions",)):

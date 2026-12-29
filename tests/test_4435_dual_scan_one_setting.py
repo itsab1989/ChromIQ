@@ -75,8 +75,8 @@ def test_the_migration_table(tmp_path, cond, dual, mode, want):
             assert s._qs.value(k, None) is None, k
         else:
             assert str(s._qs.value(k)).lower() == str(v).lower(), k
-    # the i1Pro 3 option stays exactly as it was
-    assert C.stored_value(s) is bool(cond)
+    # the i1Pro 3 option stays exactly as it was; nothing stored is "Always" since 4.3.138
+    assert C.stored_value(s) is (True if cond is None else bool(cond))
 
 
 @pytest.mark.parametrize("own", D.CHOICES)

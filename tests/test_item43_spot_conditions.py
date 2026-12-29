@@ -318,6 +318,9 @@ def _dialog(monkeypatch, family, *, reader="argyll", stored=None):
                           / "s.ini"), QSettings.Format.IniFormat)
     s.set("spot_read_instrument", reader)
     s.set("spot_read_condition", stored or "M0")
+    # STEP 1's own path, stock spotread with -F: since 4.3.138 the i1Pro 3's setting is
+    # "Always" by default, and then ChromIQ's own spot session reads it (step 2's tests)
+    s.set("i1pro3_conditions_beta", False)
     runner = ArgyllRunner(s)
     runs: list = []
     monkeypatch.setattr(runner, "run",

@@ -801,8 +801,8 @@ def _instrument_beta_rows():
     if _setting_on("i1pro3_conditions_beta", True) or _dual_scan_on():
         rows += [
             ("conditions/<number>-M1.ti3, <number>-M2.ti3", "runs/runN/conditions",
-             tr("The same measurement in the two other conditions, from an "
-                "i1Pro 2's dual scan or an i1Pro 3. The number "
+             tr("The same measurement in the two other conditions, from the "
+                "dual scan of an i1Pro 2, or from an i1Pro 3. The number "
                 "ties the two files to the readings of {name}.ti3. “Build "
                 "from” in Build Profile chooses between them. Verifications "
                 "keep theirs in runs/runN/verifications/conditions."),
