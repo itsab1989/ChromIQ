@@ -123,7 +123,7 @@ def test_the_finder_leaves_greys_accents_and_comments_alone():
 @pytest.mark.parametrize("kind, light, dark", (
     ("ok", "#449e7b", SPEC_GREEN),
     ("hint", "#af7e26", SPEC_AMBER),
-    ("problem", SPEC_MAGENTA, SPEC_MAGENTA)))
+    ("problem", "#dd3f66", SPEC_MAGENTA)))
 def test_the_three_kinds(kind, light, dark):
     from ui.neutral_styles import NM_TEXT_MAIN
     from ui.status_colours import status_ink
@@ -211,3 +211,12 @@ def test_the_warning_box_of_print_chart_looks_like_the_other_notices():
     look = notice_colours("dark")
     assert f"background: {look.ground}; color: {look.body};" in rule
     assert f"border: 1px solid {look.frame};" in rule
+
+
+@pytest.mark.parametrize("name", ("_project_exists_lbl",
+                                  "_manual_project_exists_lbl"))
+def test_the_project_exists_line_is_a_status_line(name):
+    """It had the plain accent, and kept Light's answer in Neutral."""
+    src = (UI / "tabs" / "tab_chart.py").read_text(encoding="utf-8")
+    assert re.search(r"set_status_ink\(self\." + name + r',\s*"problem"', src)
+    assert f"self.{name}.setStyleSheet" not in src

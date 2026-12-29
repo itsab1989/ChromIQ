@@ -9,12 +9,13 @@ kind     what it says                   accent
 ======== ============================== =========
 ok       fine, found, saved, up to date green
 hint     a hint, a warning, a restart   amber
-problem  not found, does not fit        magenta
+problem  not found, does not fit,       magenta
+         a project of this name exists
 ======== ============================== =========
 
-As TEXT the green and the amber are darkened on Light, exactly as for the
-verdicts under the previews (:func:`ui.preview_details_fold.verdict_text_ink`);
-the magenta stays. Neutral has no hues: :func:`ui.widgets.set_ink` turns all
+As TEXT all three are darkened on Light, exactly as for the verdicts under the
+previews (:func:`ui.preview_details_fold.verdict_text_ink`); frames and bars
+keep the plain accent. Neutral has no hues: :func:`ui.widgets.set_ink` turns all
 three into dark ink there.
 
 Use :func:`set_status_ink` for a label, :func:`status_ink` for a ``<span>``
