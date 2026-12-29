@@ -43,10 +43,6 @@ from core.logger import get_logger
 
 log = get_logger(__name__)
 
-#: The Measure tab's accent, which the tile-learning window's live line wears.
-#: Kept as the same literal rather than imported from ``ui.tabs.tab_measure``:
-#: this module must not import the tab, or the tab could not import it.
-_TAB_COLOR = "#56d6a5"
 
 #: Mean reflectance above which a dark reference is reported as suspect.
 _CR30_ZERO_WARN = 0.05
@@ -783,7 +779,8 @@ class Cr30CalibrationMixin:
         # scrolled out of sight while somebody is looking at the instrument.
         heard = QLabel(tr("Waiting for the first press…"), dlg)
         heard.setWordWrap(True)
-        heard.setStyleSheet(f"color: {_TAB_COLOR}; font-weight: 600;")
+        from ui.status_colours import set_status_ink
+        set_status_ink(heard, "ok", " font-weight: 600;")
         outer.addWidget(heard, 0)
 
         buttons = QDialogButtonBox()

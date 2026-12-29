@@ -170,7 +170,7 @@ def test_a_link_in_a_warning_box_takes_the_box_colour(mode, want):
 
 def test_the_light_warning_link_reads_on_the_cream():
     assert _contrast(light_styles.LM_WARN_TITLE, light_styles.LM_WARN_BG) >= 4.5
-    assert _contrast(styles.ACCENT_WARN, "#3a2a00") >= 4.5
+    assert _contrast(styles.ACCENT_WARN, styles.WARN_BG) >= 4.5
 
 
 @pytest.mark.parametrize("mode", [APPEARANCE_LIGHT, APPEARANCE_DARK,

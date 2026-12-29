@@ -371,10 +371,10 @@ def say_filed_but_not_opened(parent, filed: Path, reason: str, *,
 
     THE THREE WAYS THAT HAPPENS ALL SAID NOTHING (round 2, T1-A/T1-B/T1-C).
     The copy was made, the project was not opened, and the whole of what the
-    person got was a `log.warning` — so the bar went on saying "Load a profile
-    project" about a project ChromIQ had just made for them, which is the exact
+    person got was a `log.warning` — so the bar went on saying that no
+    project is open about a project ChromIQ had just made for them, which is the exact
     sentence this door was rewritten to remove. Driven with a truncated
-    `project.json`: the bar said "Load a profile project…" and "Location being
+    `project.json`: the bar said "No project open…" and "Location being
     edited: out/Broken-One/runs/run1/" AT THE SAME TIME, with no window at all
     (`ROUND2/shots/repro-broken-bar.png`).
 
@@ -448,7 +448,7 @@ def open_the_project(parent, fm, name: str, root: Path, *,
         # takes the target name from the PATH and swallows the parse error, so a
         # truncated `project.json` left the app half in: `is_named()` True,
         # "Location being edited: …/runs/run1/" filled in, AND the hint
-        # "Load a profile project…" still showing, both at once. A window that
+        # "No project open…" still showing, both at once. A window that
         # explains a half-open state is worth less than not entering it.
         _the_manifest_parses(root)
         _before = Path(fm.working_dir()) if fm.is_named() else None
@@ -473,7 +473,7 @@ def open_the_project(parent, fm, name: str, root: Path, *,
         # from the PATH, not from the contents. So a short write — which
         # `save_manifest` makes an ordinary accident, as the comment above
         # already says — passed every test here, reported success, and left
-        # the bar saying "Load a profile project" and "Location being edited:
+        # the bar saying "No project open" and "Location being edited:
         # …/runs/run1/" at the same moment, with no window anywhere. The
         # project either loads or it did not open; there is no third state.
         _the_project_really_reads(fm)

@@ -41,15 +41,20 @@ def test_panel_placeholder_then_filled(app):
     panel.deleteLater()
 
 
+def _flag() -> str:
+    from ui.status_colours import status_ink
+    return status_ink("hint")
+
+
 def test_estimate_flagged_when_it_differs(app):
     from ui.chart_layout_info_panel import ChartLayoutInfoPanel
     panel = ChartLayoutInfoPanel()
     panel.set_actual(total=768, rows=32, cols=24, pages=2)
     panel.set_estimate(total=600, rows=32, cols=19, pages=2)
     # differing rows get the amber highlight; matching ones stay muted
-    assert "c47f17" in panel._estimate_labels["total"].styleSheet()
-    assert "c47f17" in panel._estimate_labels["cols"].styleSheet()
-    assert "c47f17" not in panel._estimate_labels["rows"].styleSheet()
+    assert _flag() in panel._estimate_labels["total"].styleSheet()
+    assert _flag() in panel._estimate_labels["cols"].styleSheet()
+    assert _flag() not in panel._estimate_labels["rows"].styleSheet()
     panel.deleteLater()
 
 
@@ -62,10 +67,10 @@ def test_patch_size_two_decimals_and_rounding_tolerance(app):
     assert panel._actual_labels["patch"].text() == "7.3×7.37"
     assert panel._estimate_labels["patch"].text() == "7.3×7.34"
     # sub-pixel rounding (0.03 mm) is within tolerance → NOT amber.
-    assert "c47f17" not in panel._estimate_labels["patch"].styleSheet()
+    assert _flag() not in panel._estimate_labels["patch"].styleSheet()
     # a real size difference (> tolerance) is still flagged.
     panel.set_estimate(total=756, rows=21, cols=36, pages=1, patch_w=7.30, patch_h=8.5)
-    assert "c47f17" in panel._estimate_labels["patch"].styleSheet()
+    assert _flag() in panel._estimate_labels["patch"].styleSheet()
     panel.deleteLater()
 
 

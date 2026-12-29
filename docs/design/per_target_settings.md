@@ -111,6 +111,68 @@ when the Beta is off.
   another condition is chosen.
 * Tests: `tests/test_i1pro3_conditions_owner_rulings.py`.
 
+#### ⏳ Awaiting confirmation: what the round button under a chart preview hides is global (2026-12-29, 4.3.135)
+
+**Confirmed by:** *nobody yet.*
+
+The round button in the lower right corner of the preview hides what stands
+under it: on Create Chart "Measured from Preview" and "Chart layout
+information" (`preview_details_collapsed`, since 4.3.36), on Measure the strip
+reading times, the reading-speed verdict and the auto-save note
+(`measure_details_collapsed`). Both are a view choice of the window: open by
+default, remembered in the app's settings, the same for every module and run
+type, never part of a target, a preset or Save as Defaults.
+
+On Measure:
+
+* the page buttons, every warning and every instruction stay in view, folded
+  or not; only the auto-save note is hidden with the rest;
+* folded, a badge beside the button says how the last strip was read: a green
+  tick, an amber "!" (close to the limit, or a strip that failed for another
+  reason than speed) or a magenta warning sign (too fast), with the verdict as
+  its tooltip; none before the first strip, or with the pace hint off;
+* a click sends nothing to the instrument and leaves the keyboard where it is;
+* the button is there while it has something to hide: with the reading speed
+  switched on in Preferences always, except in Import; switched off, only while
+  the auto-save note is there. The strip times and the verdict go as soon as
+  the preference is switched off, also during a measurement, and come back with
+  it. The stored choice survives both.
+
+The badge has the app's accents in both tabs: green (Create Chart: "Margins:
+OK"), amber, magenta (Create Chart: the number of warnings); the grey badge
+for notes stays grey. Neutral has no hues and says it with the glyph.
+
+Tests: `tests/test_4435_measure_fold.py`, `tests/test_preview_details_fold.py`.
+
+#### ⏳ Awaiting confirmation: the strip reading times are bars (2026-12-29, 4.3.135)
+
+**Confirmed by:** *nobody yet.*
+
+Under the preview every strip read in this session has one bar, under the
+strip it belongs to:
+
+* its height is its reading time against the shortest good time of that strip
+  (twice that time is the full height); a thin line across all strips marks
+  the shortest good time. The time is written beside the line where all
+  strips of the page have the same; without a limit the bars are grey and
+  there is no line;
+* its colour is the colour the verdict line had for that strip: green (good),
+  amber (close to the limit, or failed for a reason other than speed) or
+  magenta (too fast). In Light the line's green and amber are darkened, as
+  text; bars, ✕ and badge keep the plain accents. The verdict and the limit
+  are kept when the strip is
+  read and never worked out a second time;
+* Neutral has no hues: dark bars for the newest strip and for one that was
+  too fast or failed, quiet ones for the rest, and the hint names no colours;
+* an ✕ under a bar, and nothing else, says that reading the strip failed. A
+  strip that was too fast but kept is a hollow bar where there is the width;
+* the newest strip's time stands above its bar, always; the others' too where
+  all of them have room. The hint lists the time of every strip;
+* the panel always has the same height, so nothing in it can change the size
+  of the chart.
+
+Tests: `tests/test_strip_times_panel.py`, `tests/test_4435_strip_time_bars.py`.
+
 #### ⏳ Awaiting confirmation: the ruler check is global (2026-11-14)
 
 **Confirmed by:** *nobody yet.*

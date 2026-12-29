@@ -612,6 +612,8 @@ def _max_lines_for(log) -> int:
         # deeply the panel is nested — only that it is somewhere in this column.
         others = lay.minimumSize().height() - log.minimumHeight()
         room = pane.height() - others
+        # a column that shares its height itself says so (Create Chart)
+        room = getattr(log, "_cq_ceiling", room)
         fm = log.fontMetrics()
         extra = int(log.document().documentMargin()) * 2 + log.frameWidth() * 2
         fits = (room - extra) // max(1, fm.lineSpacing())
@@ -631,6 +633,50 @@ def _fit_capped(log, n: int) -> None:
         fit_log_height(log, max(LOG_MIN_LINES, min(int(n), _max_lines_for(log))))
     except RuntimeError:                   # its C++ side is already gone
         pass
+
+
+def fit_log_to_its_column(log) -> None:
+    """Give *log* the size everyone's log has, or what its column's
+    `_cq_ceiling` allows (`TabChart._share_the_module`)."""
+    global _APPLYING
+    if _APPLYING or not log.isVisible():
+        return
+    _APPLYING = True
+    try:
+        _fit_capped(log, log_visible_lines())
+    finally:
+        _APPLYING = False
+
+
+def log_gives_way(log) -> None:
+    """Make *log* smaller while its column is too low for its controls, and
+    give it its size back when there is room again.
+
+    A log was fitted when the window changed its size or a tab was opened,
+    never when another module or one more option asked for room: it then kept
+    about 120 px while buttons, fields and the heading above it were drawn
+    lower than they need (4.3.135). For a column's `RoomWatch`. A log that
+    was not made smaller here is left alone, so nothing moves where all fits.
+    """
+    global _APPLYING
+    if _APPLYING or not log.isVisible():
+        return
+    pane = log.parentWidget()
+    if pane is not None and pane.objectName() == "log_container":
+        pane = pane.parentWidget()
+    lay = pane.layout() if pane is not None else None
+    if lay is None:
+        return
+    over = lay.minimumSize().height() > pane.height()
+    if not over and not getattr(log, "_cq_gave_way", False):
+        return
+    _APPLYING = True
+    try:
+        want = log_visible_lines()
+        _fit_capped(log, want)
+        log._cq_gave_way = log.minimumHeight() < log_height_for_lines(log, want)
+    finally:
+        _APPLYING = False
 
 
 def _apply_lines(n: int, *, remember: bool) -> int:
@@ -6221,12 +6267,12 @@ def disabled_primary_qss(accent: str, mode: "str | None" = None) -> str:
 
 
 def banner_qss(accent: str, wash: str, mode: "str | None" = None,
-               kind: str = "warn") -> str:
+               kind: str = "warn", edge: "str | None" = None) -> str:
     """A one-line info / warning / error banner, as a full ``QLabel`` rule.
 
     ``accent`` is the hue the two coloured appearances use for the text and the
     edge; ``wash`` the ``rgba(...)`` fill behind it. Both are handed back
-    unchanged there.
+    unchanged there. ``edge`` gives the edge a colour of its own.
 
     Neutral has no hue to spend, so the banner is told apart by SHAPE — the
     handoff's escalation: a warning gains a 1px underline, a failure a 3px left
@@ -6236,7 +6282,7 @@ def banner_qss(accent: str, wash: str, mode: "str | None" = None,
     from ui.theme import APPEARANCE_NEUTRAL, active_mode
     if (mode or active_mode()) != APPEARANCE_NEUTRAL:
         return (f"QLabel {{ background: {wash}; color: {accent};"
-                f" border: 1px solid {accent}; border-radius: 4px;"
+                f" border: 1px solid {edge or accent}; border-radius: 4px;"
                 f" padding: 8px 10px; }}")
     from ui import neutral_styles as _n
     # "note": a plain notice of several lines, one equal edge all round
@@ -6335,6 +6381,15 @@ _INK_LEVEL = "_chromiq_ink_level"
 _INK_EXTRA = "_chromiq_ink_extra"
 
 
+def _ink_value(src: str, mode: "str | None" = None) -> str:
+    """The colour behind what a label asked for: the value itself, or the one
+    a status ("status:hint", `ui.status_colours`) has in ``mode``."""
+    from ui.status_colours import STATUS_PREFIX, status_text_colour
+    if src.startswith(STATUS_PREFIX):
+        return status_text_colour(src[len(STATUS_PREFIX):], mode)
+    return src
+
+
 def set_ink(widget, colour: str, extra: str = "", level: str = "main") -> None:
     """Colour ``widget``'s text, remembering the value it asked for.
 
@@ -6357,19 +6412,41 @@ def set_ink(widget, colour: str, extra: str = "", level: str = "main") -> None:
     widget.setProperty(_INK_SRC, colour)
     widget.setProperty(_INK_LEVEL, level)
     widget.setProperty(_INK_EXTRA, extra)
-    widget.setStyleSheet(f"color: {ink_for(colour, level=level)};{extra}")
+    widget.setStyleSheet(f"color: {ink_for(_ink_value(colour), level=level)};{extra}")
 
 
-def reapply_ink(root, mode: str | None = None) -> None:
-    """Re-resolve every :func:`set_ink` colour under ``root`` for ``mode``."""
+def reapply_ink(root, mode: str | None = None, *,
+                status_only: bool = False) -> None:
+    """Re-resolve every :func:`set_ink` colour under ``root`` for ``mode``.
+
+    ``status_only``: just the labels of `ui.status_colours`, whose colour
+    differs between Light and Dark."""
+    from ui.status_colours import STATUS_PREFIX
     from ui.theme import ink_for
     for wgt in root.findChildren(QWidget):
         src = wgt.property(_INK_SRC)
-        if not src:
+        if not src or (status_only and not src.startswith(STATUS_PREFIX)):
             continue
         level = wgt.property(_INK_LEVEL) or "main"
         extra = wgt.property(_INK_EXTRA) or ""
-        wgt.setStyleSheet(f"color: {ink_for(src, mode, level=level)};{extra}")
+        wgt.setStyleSheet(f"color: {ink_for(_ink_value(src, mode), mode, level=level)};{extra}")
+
+
+def styled_for_mode(widget, make) -> None:
+    """Give *widget* the sheet ``make(None)`` and keep *make*, so that
+    :func:`restyle_for_mode` can write it again for another appearance while
+    the window is open. *make* takes the mode, or None for the one on screen;
+    it must not hold on to the window."""
+    widget._cq_make_qss = make
+    widget.setStyleSheet(make(None))
+
+
+def restyle_for_mode(root, mode: str) -> None:
+    """Write every :func:`styled_for_mode` sheet of *root* and below again."""
+    for wgt in (root, *root.findChildren(QWidget)):
+        make = getattr(wgt, "_cq_make_qss", None)
+        if make is not None:
+            wgt.setStyleSheet(make(mode))
 
 
 def make_browse_button(

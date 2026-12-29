@@ -45,18 +45,20 @@ from ui.gradient_overlay import GradientOverlay
 from ui.tab_header import SpectrumStripe as _SpectrumStripe, TabHeader
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.dialogs.tools_dialogs import _popup_pair
+from ui.status_colours import set_status_ink
 from ui.theme import APPEARANCE_NEUTRAL, accent_for, active_mode, note_ink
 from ui.widgets import (
     NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox,
     PrefixLockedLineEdit, RowWrappingCheckBox, disabled_primary_qss,
     load_magenta_folder_icon,
     open_dir_dialog, open_file_dialog, primary_hover, primary_label,
-    save_file_dialog, set_ink, spectrum_cell, WorkAreaClamped,
+    restyle_for_mode, save_file_dialog, spectrum_cell, styled_for_mode,
+    WorkAreaClamped,
 )
 from ui.warning_sign import inform, set_warning_icon, warn
 
 
-def _acc() -> str:
+def _acc(mode: "str | None" = None) -> str:
     """The editor's accent for the appearance on screen.
 
     The chart editor is scoped to the app's magenta so its checked controls do
@@ -64,7 +66,7 @@ def _acc() -> str:
     those sites resolves to ACTION here rather than each learning about a third
     appearance. Light and Dark get the magenta back, unchanged.
     """
-    return accent_for(SPEC_MAGENTA)
+    return accent_for(SPEC_MAGENTA, mode)
 
 
 def _dis_ind(mode: "str | None" = None) -> str:
@@ -87,7 +89,7 @@ def _magenta_tip(title: str, body: str, parent: QWidget | None = None,
                  min_width: int = 480) -> TooltipButton:
     """A TooltipButton drawn in the editor's magenta accent."""
     return TooltipButton(title, body, parent, min_width=min_width,
-                         color=accent_for(SPEC_MAGENTA))
+                         color=SPEC_MAGENTA)     # (it asks for the mode itself)
 
 
 def _toggle_locked_prefix(edit: "PrefixLockedLineEdit", on: bool, prefix: str) -> None:
@@ -634,7 +636,7 @@ def _paper_code_known(code: str) -> bool:
     return code in PAPER_LABELS
 
 
-def _unchecked_indicator_css(settings) -> str:
+def _unchecked_indicator_css(settings, mode: "str | None" = None) -> str:
     """Border + fill for an UNCHECKED radio indicator, as explicit per-theme
     colours. The editor's scoped stylesheets used palette(mid)/palette(base),
     which renders the ring nearly invisible in dark mode — the checkboxes
@@ -642,11 +644,10 @@ def _unchecked_indicator_css(settings) -> str:
     match those tokens exactly (dark: styles.BORDER_HI on BG_INPUT; light:
     light_styles.LM_BORDER_HI on LM_BG_INPUT)."""
     from ui.theme import resolve_mode
-    light = resolve_mode(
-        settings.get("appearance", "auto") if settings else "auto") == "light"
     from ui.theme import by_mode
     from ui import neutral_styles as _n
-    mode = resolve_mode(settings.get("appearance", "auto") if settings else "auto")
+    mode = mode or resolve_mode(
+        settings.get("appearance", "auto") if settings else "auto")
     return by_mode(
         "border: 1px solid #b0aba4; background: #ffffff;",
         "border: 1px solid #4a4a4a; background: #1f1f1f;",
@@ -1104,8 +1105,8 @@ class _NewChartDialog(QDialog):
         head.setContentsMargins(16, 12, 16, 0)
         head.addWidget(TabHeader(
             tr("NEW PATCH SET · SETUP"), tr("Set up your patch set"),
-            _acc(), self, wrap_title=True), 0, Qt.AlignmentFlag.AlignVCenter)
-        GradientOverlay(accent_for(SPEC_MAGENTA), parent=self, alpha=15,
+            SPEC_MAGENTA, self, wrap_title=True), 0, Qt.AlignmentFlag.AlignVCenter)
+        GradientOverlay(SPEC_MAGENTA, parent=self, alpha=15,
                         height=95, on_top=False)
         head.addStretch(1)
         head.addWidget(_magenta_tip(
@@ -1626,8 +1627,8 @@ class _NewChartDialog(QDialog):
                               "(instrument, paper, margins, spacers…) is set in "
                               "the Create Chart tab."), self)
         _eng_note.setWordWrap(True)
-        from ui.theme import note_ink
-        _eng_note.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
+        styled_for_mode(_eng_note, lambda mode: (
+            f"color: {note_ink(mode)}; font-size: 11px;"))
         lay.addWidget(_eng_note)
 
         btns = QHBoxLayout()
@@ -1849,7 +1850,7 @@ class _NewChartDialog(QDialog):
             if not quiet:
                 self._nch_prof_status.setText(
                     tr("✗ Not a readable ICC profile: {err}").format(err=exc))
-                set_ink(self._nch_prof_status, "#d9534f")
+                set_status_ink(self._nch_prof_status, "problem")
             return False
         n_prof = self._icc_channel_count(info.color_space)
         rep, _ = R.color_rep_for_inks(self._nch_ink_codes())
@@ -1861,14 +1862,14 @@ class _NewChartDialog(QDialog):
                        "exact printer and ink set.").format(
                         cs=info.color_space.strip(), np=n_prof or "?",
                         rep=rep, nc=n_chart))
-                set_ink(self._nch_prof_status, "#d9534f")
+                set_status_ink(self._nch_prof_status, "problem")
             return False
         if not quiet:
             desc = info.description or Path(self._precond_path).name
             self._nch_prof_status.setText(
                 tr("✓ {desc} — {cs}, {n} channels — matches").format(
                     desc=desc, cs=info.color_space.strip(), n=n_chart))
-            set_ink(self._nch_prof_status, "#5cb85c")
+            set_status_ink(self._nch_prof_status, "ok")
         return True
 
     def _refresh_nch_state(self) -> None:
@@ -3501,11 +3502,12 @@ class _NewChartDialog(QDialog):
         "Create" and "Add to chart", is filled in it too (Basti, 2026-12-27),
         as in the other windows that have an accent."""
         from ui.theme import default_button_qss
-        self.setStyleSheet(f"""
+        settings = self._settings
+        styled_for_mode(self, lambda mode: f"""
             QCheckBox::indicator:checked {{
-                background: {_acc()}; border-color: {_acc()};
+                background: {_acc(mode)}; border-color: {_acc(mode)};
             }}
-            QCheckBox::indicator:hover {{ border-color: {_acc()}; }}
+            QCheckBox::indicator:hover {{ border-color: {_acc(mode)}; }}
             /* This dialog sets its own stylesheet, which drops the app-wide
                round radio geometry — so re-declare the base indicator round
                (border-radius = half ⇒ circle), else a checked radio draws as a
@@ -3513,11 +3515,11 @@ class _NewChartDialog(QDialog):
                per-theme colours, not palette(mid): see _unchecked_indicator_css. */
             QRadioButton::indicator {{
                 width: 14px; height: 14px;
-                {_unchecked_indicator_css(self._settings)}
+                {_unchecked_indicator_css(settings, mode)}
                 border-radius: 8px;
             }}
             QRadioButton::indicator:checked {{
-                background: {_acc()}; border-color: {_acc()};
+                background: {_acc(mode)}; border-color: {_acc(mode)};
             }}
             /* A ticked-but-disabled box is greyed: without this the magenta
                :checked fill wins over Qt's disabled greying, so an unselected
@@ -3525,22 +3527,26 @@ class _NewChartDialog(QDialog):
                It keeps a greyed tick (4.3.11). The two-state selector
                outranks the single :checked rule. */
             QCheckBox::indicator:checked:disabled {{
-                {_dis_ind()}
+                {_dis_ind(mode)}
             }}
             QRadioButton::indicator:checked:disabled {{
-                {_dis_ind()} border-radius: 8px;
+                {_dis_ind(mode)} border-radius: 8px;
             }}
             QLineEdit:focus, QComboBox:focus,
             QSpinBox:focus, QDoubleSpinBox:focus {{
-                border-color: {_acc()};
+                border-color: {_acc(mode)};
             }}
-        """ + combo_popup_qss(*_popup_pair(SPEC_MAGENTA))
-            + default_button_qss(SPEC_MAGENTA))
+        """ + combo_popup_qss(*_popup_pair(SPEC_MAGENTA, mode))
+            + default_button_qss(SPEC_MAGENTA, mode))
         # The dropdown's hovered row defaulted to the app-wide cyan. It needs
         # BOTH of combo_popup_qss's rules: a `selection-background-color` alone
         # (all this used to set) leaves the native menu-drawn popup rendering
         # exactly as before while the view's palette reports the new colour —
         # measured on screen, in both themes.
+
+    def set_appearance(self, mode: str) -> None:
+        """As in the editor: the appearance changed while this is open."""
+        restyle_for_mode(self, mode)
 
     def _gen_sets_active(self) -> bool:
         """Whether the generate-colour-sets panel is the active source.
@@ -5185,10 +5191,10 @@ class _AddPatchesDialog(_NewChartDialog):
         head = QHBoxLayout()
         head.setContentsMargins(16, 12, 16, 0)
         head.addWidget(TabHeader(
-            tr("EXTEND THE CHART"), tr("Add patches"), _acc(), self,
+            tr("EXTEND THE CHART"), tr("Add patches"), SPEC_MAGENTA, self,
             wrap_title=True),
             0, Qt.AlignmentFlag.AlignVCenter)
-        GradientOverlay(accent_for(SPEC_MAGENTA), parent=self, alpha=15,
+        GradientOverlay(SPEC_MAGENTA, parent=self, alpha=15,
                         height=95, on_top=False)
         head.addStretch(1)
         # ⓘ with the same generator-sets help the New-chart dialog carries, so
@@ -5386,10 +5392,10 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # The window's magenta for what only its two panels had: the selected
         # row and the dropdowns of the file windows it opens, and the focus
         # ring of the fields beside the panels.
-        self.setStyleSheet(
-            combo_popup_qss(*_popup_pair(SPEC_MAGENTA))
+        styled_for_mode(self, lambda mode: (
+            combo_popup_qss(*_popup_pair(SPEC_MAGENTA, mode))
             + "QLineEdit:focus, QComboBox:focus, QSpinBox:focus,"
-              f" QDoubleSpinBox:focus {{ border-color: {accent_for(SPEC_MAGENTA)}; }}")
+              f" QDoubleSpinBox:focus {{ border-color: {_acc(mode)}; }}"))
         # Wider default so the printtarg-options column doesn't clip its
         # row labels ("Margin (mm):", "Spacer -A:") or its combo content
         # ("A4 (210 × 297 mm) Portrait") on first open.
@@ -5525,8 +5531,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # magenta accent.
         src.addWidget(TabHeader(
             tr("CHART PATCH SET · EDITOR"), tr("Arrange and recolour your patches"),
-            _acc(), self, wrap_title=True), 0, Qt.AlignmentFlag.AlignVCenter)
-        GradientOverlay(accent_for(SPEC_MAGENTA), parent=self, alpha=15,
+            SPEC_MAGENTA, self, wrap_title=True), 0, Qt.AlignmentFlag.AlignVCenter)
+        GradientOverlay(SPEC_MAGENTA, parent=self, alpha=15,
                         height=95, on_top=False)
         src.addSpacing(16)
         load_btn = QPushButton(tr("Load patch set…"), self)
@@ -5645,16 +5651,16 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # accent so it harmonises with the rest of this dialog's accent.
         from ui.theme import resolve_mode
         _mode = resolve_mode(self._settings.get("appearance", "auto"))
-        _groove = "#1c1b18" if _mode == "light" else "#333333"
-        self._size_slider.setStyleSheet(
-            f"QSlider::groove:horizontal {{ height: 4px; background: {_groove};"
+        styled_for_mode(self._size_slider, lambda mode: (
+            "QSlider::groove:horizontal { height: 4px; background: "
+            f"{'#1c1b18' if (mode or _mode) == 'light' else '#333333'};"
             " border-radius: 2px; }"
-            f"QSlider::handle:horizontal {{ background: {accent_for(SPEC_MAGENTA)};"
+            f"QSlider::handle:horizontal {{ background: {_acc(mode)};"
             " border: none; width: 12px; height: 12px; margin: -4px 0;"
             " border-radius: 6px; }"
-            f"QSlider::sub-page:horizontal {{ background: {accent_for(SPEC_MAGENTA)};"
+            f"QSlider::sub-page:horizontal {{ background: {_acc(mode)};"
             " border-radius: 2px; }"
-        )
+        ))
         _crow1.addWidget(self._size_slider, 1)
         _crow1.addWidget(_magenta_tip(
             tr("Patch grid"),
@@ -5685,21 +5691,22 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # These two live in the swatch-grid chrome, outside the magenta-scoped
         # controls panel, so they'd fall back to the app-wide cyan indicator —
         # give them the editor's magenta accent to match the rest of the dialog.
-        _cb_magenta = (
-            f"QCheckBox::indicator:checked {{ background: {_acc()};"
-            f" border-color: {_acc()}; }}"
-            f"QCheckBox::indicator:hover {{ border-color: {_acc()}; }}")
+        def _cb_magenta(mode):
+            return (
+                f"QCheckBox::indicator:checked {{ background: {_acc(mode)};"
+                f" border-color: {_acc(mode)}; }}"
+                f"QCheckBox::indicator:hover {{ border-color: {_acc(mode)}; }}")
         # They wrap where the two names are wider than the grid (4.3.131).
         self._show_numbers_check = RowWrappingCheckBox(
             tr("Show patch number"), self)
         self._show_numbers_check.setChecked(True)
-        self._show_numbers_check.setStyleSheet(_cb_magenta)
+        styled_for_mode(self._show_numbers_check, _cb_magenta)
         self._show_numbers_check.toggled.connect(self._set_show_numbers)
         _crow2.addWidget(self._show_numbers_check)
         self._show_gap_check = RowWrappingCheckBox(
             tr("Show gap between patches"), self)
         self._show_gap_check.setChecked(True)
-        self._show_gap_check.setStyleSheet(_cb_magenta)
+        styled_for_mode(self._show_gap_check, _cb_magenta)
         self._show_gap_check.toggled.connect(self._set_show_gap)
         _crow2.addWidget(self._show_gap_check)
         _crow2.addStretch(1)
@@ -5745,8 +5752,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         grid_hint.setWordWrap(True)
         # The theme's own secondary ink: palette(mid) was nearly invisible on the
         # dark grid background, and a fixed light grey was so on the light one.
-        grid_hint.setStyleSheet(
-            f"color: {note_ink()}; font-size: 11px; font-style: italic; padding: 2px 0;")
+        styled_for_mode(grid_hint, lambda mode: (
+            f"color: {note_ink(mode)}; font-size: 11px; font-style: italic; padding: 2px 0;"))
         lv.addWidget(grid_hint, 0)
 
         self._grid = _ReorderListWidget(left)
@@ -5803,8 +5810,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # without turning on patch numbers and shrinking the swatches to find the
         # last one (Knut). Updated from the live grid on every change.
         self._grid_count_lbl = QLabel("", left)
-        self._grid_count_lbl.setStyleSheet(
-            f"color: {note_ink()}; font-size: 11px; padding: 2px 2px;")
+        styled_for_mode(self._grid_count_lbl, lambda mode: (
+            f"color: {note_ink(mode)}; font-size: 11px; padding: 2px 2px;"))
         self._grid_count_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
         lv.addWidget(self._grid_count_lbl, 0)
         # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta) are not
@@ -5813,8 +5820,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._fixed_note_lbl = QLabel("", left)
         self._fixed_note_lbl.setObjectName("fixed_places_note")
         self._fixed_note_lbl.setWordWrap(True)
-        self._fixed_note_lbl.setStyleSheet(
-            f"color: {note_ink()}; font-size: 11px; padding: 2px 2px;")
+        styled_for_mode(self._fixed_note_lbl, lambda mode: (
+            f"color: {note_ink(mode)}; font-size: 11px; padding: 2px 2px;"))
         self._fixed_note_lbl.setVisible(False)
         lv.addWidget(self._fixed_note_lbl, 0)
         # Status / info line sits under the patch grid (left column only), not
@@ -5945,16 +5952,17 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # accents on checked/focused state to match the dialog's magenta
         # drop-indicator + "What a mess!" bang, scoped to the dialog so
         # the app-wide cyan accent isn't touched.
-        panel.setStyleSheet(f"""
+        settings = self._settings
+        styled_for_mode(panel, lambda mode: f"""
             QPushButton {{ padding: 4px 8px; min-height: 26px; font-size: 11px; }}
             QGroupBox  {{ font-size: 12px; }}
             QLabel     {{ font-size: 11px; }}
             QRadioButton {{ font-size: 12px; }}
             QCheckBox  {{ font-size: 11px; }}
             QCheckBox::indicator:checked {{
-                background: {_acc()}; border-color: {_acc()};
+                background: {_acc(mode)}; border-color: {_acc(mode)};
             }}
-            QCheckBox::indicator:hover {{ border-color: {_acc()}; }}
+            QCheckBox::indicator:hover {{ border-color: {_acc(mode)}; }}
             /* This dialog sets its own stylesheet, which drops the app-wide
                round radio geometry — so re-declare the base indicator round
                (border-radius = half ⇒ circle), else a checked radio draws as a
@@ -5962,11 +5970,11 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                per-theme colours, not palette(mid): see _unchecked_indicator_css. */
             QRadioButton::indicator {{
                 width: 14px; height: 14px;
-                {_unchecked_indicator_css(self._settings)}
+                {_unchecked_indicator_css(settings, mode)}
                 border-radius: 8px;
             }}
             QRadioButton::indicator:checked {{
-                background: {_acc()}; border-color: {_acc()};
+                background: {_acc(mode)}; border-color: {_acc(mode)};
             }}
             /* A ticked-but-disabled box is greyed: without this the magenta
                :checked fill wins over Qt's disabled greying, so an unselected
@@ -5974,16 +5982,16 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                It keeps a greyed tick (4.3.11). The two-state selector
                outranks the single :checked rule. */
             QCheckBox::indicator:checked:disabled {{
-                {_dis_ind()}
+                {_dis_ind(mode)}
             }}
             QRadioButton::indicator:checked:disabled {{
-                {_dis_ind()} border-radius: 8px;
+                {_dis_ind(mode)} border-radius: 8px;
             }}
             QLineEdit:focus, QComboBox:focus,
             QSpinBox:focus, QDoubleSpinBox:focus {{
-                border-color: {_acc()};
+                border-color: {_acc(mode)};
             }}
-        """ + combo_popup_qss(*_popup_pair(SPEC_MAGENTA)))
+        """ + combo_popup_qss(*_popup_pair(SPEC_MAGENTA, mode)))
         # The dropdown's hovered row defaulted to the app-wide cyan. It needs
         # BOTH of combo_popup_qss's rules: a `selection-background-color` alone
         # (all this used to set) leaves the native menu-drawn popup rendering
@@ -6353,13 +6361,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         ml = QVBoxLayout(mess_box)
         ml.setContentsMargins(0, 0, 0, 0)
         ml.setSpacing(4)
-        mess_head = QLabel(
-            tr("What a mess<span style=\"color: {SPEC_MAGENTA}; font-style: italic;\">!</span>")
-            # THE KEY KEEPS ITS NAME — it is in thirteen catalogues. Only the
-            # VALUE handed to it follows the appearance.
-            .format(SPEC_MAGENTA=_acc()),
-            mess_box,
-        )
+        self._mess_head = mess_head = QLabel(self._mess_text(), mess_box)
         mess_head.setTextFormat(Qt.TextFormat.RichText)
         mess_head.setAlignment(Qt.AlignmentFlag.AlignCenter)
         mess_head.setStyleSheet(
@@ -6392,6 +6394,21 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # footer built by _build_action_bar() and pinned below the scroll
         # area in _build_ui(), so they're always reachable.
         return panel
+
+    @staticmethod
+    def _mess_text(mode: "str | None" = None) -> str:
+        # THE KEY KEEPS ITS NAME: it is in thirteen catalogues. Only the VALUE
+        # handed to it follows the appearance.
+        return tr("What a mess<span style=\"color: {SPEC_MAGENTA}; font-style: italic;\">!</span>"
+                  ).format(SPEC_MAGENTA=_acc(mode))
+
+    def set_appearance(self, mode: str) -> None:
+        """The appearance changed while the editor is open (also through
+        "System (Auto)"): the notes, the slider and the round buttons kept the
+        old one's colours (4.3.135). Reached by ``MainWindow.apply_theme``'s
+        broadcast."""
+        restyle_for_mode(self, mode)
+        self._mess_head.setText(self._mess_text(mode))
 
     def _build_action_bar(self, parent: QWidget) -> QWidget:
         """The always-visible action footer (Update preview / Export / Save).
@@ -6430,18 +6447,20 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # eating it as a mnemonic; the tr() key stays plain (translations carry a
         # single "&"). Styled in the scheme's magenta to mark it the lead action.
         self._apply_btn = QPushButton(tr("Apply / Save…").replace("&", "&&"), bar)
-        _apply_bg = accent_for(SPEC_MAGENTA)
-        # "white" on the magenta in the two coloured appearances, ON_ACTION on
-        # ACTION in the third — a label on a FILL, the only light-on-dark
-        # pairing this theme allows.
-        _apply_fg = "white" if _apply_bg == SPEC_MAGENTA else primary_label()
-        self._apply_btn.setStyleSheet(
-            f"QPushButton {{ background: {_apply_bg}; color: {_apply_fg}; "
-            f"border: none; border-radius: 4px; padding: 4px 10px; "
-            f"min-height: 26px; font-size: 11px; font-weight: 600; }}"
-            f"QPushButton:hover {{ background: {primary_hover(_apply_bg, None, 0.86)}; }}"
-            + disabled_primary_qss(_apply_bg)
-        )
+
+        def _apply_qss(mode):
+            bg = _acc(mode)
+            # "white" on the magenta in the two coloured appearances, ON_ACTION
+            # on ACTION in the third — a label on a FILL, the only light-on-dark
+            # pairing this theme allows.
+            fg = "white" if bg == SPEC_MAGENTA else primary_label(mode)
+            return (
+                f"QPushButton {{ background: {bg}; color: {fg}; "
+                f"border: none; border-radius: 4px; padding: 4px 10px; "
+                f"min-height: 26px; font-size: 11px; font-weight: 600; }}"
+                f"QPushButton:hover {{ background: {primary_hover(bg, mode, 0.86)}; }}"
+                + disabled_primary_qss(bg, mode))
+        styled_for_mode(self._apply_btn, _apply_qss)
         self._apply_btn.setToolTip(
             tr("Overwrite sends this patch set to the Create Chart tab, which "
                "lays it out with the page layout set there (not the one shown "

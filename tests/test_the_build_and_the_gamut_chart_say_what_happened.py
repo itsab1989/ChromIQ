@@ -129,7 +129,7 @@ def test_a_phase_names_the_bar_and_is_still_written_down(tab, line):
     assert line in tab._log.toPlainText(), (
         "the phase name must stay in the output box: it is the only thing "
         "that says which phase a restarting percentage belongs to")
-    assert tab._progress_bar._sub == line.rstrip(":"), (
+    assert tab._progress_bar._sub == colprof_phase(line) != "", (
         f"the bar does not name the phase it is showing: "
         f"{tab._progress_bar._sub!r}")
     assert tab._progress_bar._value is None, (
@@ -158,7 +158,8 @@ def test_the_chromiq_engines_output_is_never_read_as_colprof_progress(tab):
 
 def test_the_parser_reads_what_colprof_really_writes():
     for line in _MEASURED_PHASE_LINES:
-        assert colprof_phase(line) == line.rstrip(":")
+        assert colprof_phase(line)                 # a name of ours
+        assert colprof_phase(line) != line.rstrip(":")
         assert colprof_percent(line) is None
     for line in _MEASURED_PCT_LINES:
         assert colprof_phase(line) is None

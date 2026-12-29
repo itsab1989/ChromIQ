@@ -51,7 +51,8 @@ def tab(qapp, tmp_path_factory):
 def _fill(tab, patches=15):
     tab._pace_patches = patches
     tab._pace_times = {"A": (7.2, True), "B": (3.1, False)}
-    tab._pace_panel.set_content("", [(80, "7.2 s"), (300, "3.1 s")])
+    from ui.strip_times_panel import Bar
+    tab._pace_panel.set_bars([Bar(0, 7.2), Bar(1, 3.1, "fast", None, True)])
     tab._pace_group.setTitle(
         f"Strip reading times ({patches} patches per strip)")
     tab._pace_group.setVisible(True)
@@ -83,7 +84,7 @@ def test_the_title_is_singular_for_a_one_patch_strip(tab):
     """Never "(1 patches per strip)"."""
     tab._pace_patches = 1
     tab._pace_times = {"A": (1.0, True)}
-    tab._refresh_pace_panel("", "#909090")
+    tab._refresh_pace_panel("", "")
     assert tab._pace_group.title() == "Strip reading times (1 patch per strip)"
 
 

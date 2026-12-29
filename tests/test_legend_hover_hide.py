@@ -59,7 +59,9 @@ def _chip_pixels(p) -> int:
         return 0
     label = getattr(p, "_img_label", None)
     off = label.mapTo(p, QPoint(0, 0)) if label is not None else QPoint(0, 0)
-    box = r.translated(off).adjusted(-2, -2, 2, 2)
+    # (inside its edge: the chip may stand on the frame around the page, which
+    # is a dark line too)
+    box = r.translated(off).adjusted(1, 1, -1, -1)
     im = p.grab().toImage()
     n = 0
     for y in range(max(0, box.top()), min(im.height(), box.bottom() + 1)):

@@ -780,9 +780,10 @@ class TabPrint(QWidget):
         if box is not None:
             self._apply_airprint_box_styles(box)
         # …and the printer-edge note, which takes its colours from the mode
+        # (also while another tab is in front).
         if getattr(self, "_edge_note_lbl", None) is not None \
-                and self._edge_note_lbl.isVisible():
-            self._update_edge_note()
+                and not self._edge_note_lbl.isHidden():
+            self._style_edge_note()
 
     # ------------------------------------------------------------------
 
@@ -1140,6 +1141,11 @@ class TabPrint(QWidget):
         self._preview.set_caption(tr("PRINT PREVIEW"))
         rl.addWidget(self._preview, stretch=1)
         splitter.addWidget(right)
+        # THE PREVIEW GIVES WAY, as on Create Chart and Check & Refine: the left
+        # panel is fixed at 580 px and the preview asked for up to 355, more than
+        # the 900 px window has. The splitter then laid one over the other, and
+        # buttons, fields and scroll bars reached across the divider (4.3.135).
+        right.setMinimumWidth(200)
 
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 1)
@@ -3113,19 +3119,14 @@ class TabPrint(QWidget):
             # A WARNING, AND IT LOOKS LIKE ONE (review of 4.3.14): the label
             # was named "warn", which no style sheet styles, so it read as
             # plain text under the buttons beside the tab's amber notices.
-            try:
-                from ui.widgets import banner_qss
-                if getattr(self, "_mode", "dark") == "light":
-                    from ui.light_styles import LM_WARN_BG, LM_WARN_TEXT
-                    lbl.setStyleSheet(banner_qss(LM_WARN_TEXT, LM_WARN_BG,
-                                                 kind="warn"))
-                else:
-                    lbl.setStyleSheet(banner_qss("#fdd835", "#2a2000",
-                                                 kind="warn"))
-            except Exception:      # noqa: BLE001 - a look, never a blocker
-                log.debug("edge note not styled", exc_info=True)
+            self._style_edge_note()
         lbl.setText(note or "")
         lbl.setVisible(bool(note))
+
+    def _style_edge_note(self) -> None:
+        from ui.status_colours import notice_qss
+        self._edge_note_lbl.setStyleSheet(
+            notice_qss(getattr(self, "_mode", None)))
 
     def _on_printer_changed(self) -> None:
         printer = self._printer_combo.currentData() or ""
@@ -3195,21 +3196,11 @@ class TabPrint(QWidget):
         to have none. It is a warning, so ``kind="warn"`` keeps it one: in
         Neutral the amber goes and the 2 px underline says it instead.
         """
-        if self._mode == "light":
-            from ui.light_styles import LM_WARN_BG, LM_WARN_TEXT
-            # Border + title pick up the Print Chart tab's spectrum colour so
-            # the box matches the rest of the tab's accents (amber).
-            bg          = LM_WARN_BG
-            border      = SPEC_AMBER
-            body_color  = LM_WARN_TEXT
-            title_color = SPEC_AMBER
-        else:
-            bg, border    = "#2a2000", "#f9a825"
-            body_color    = "#e0d5b0"
-            title_color   = "#fdd835"
+        from ui.status_colours import notice_colours
+        look = notice_colours(self._mode)
         box.setStyleSheet(info_box_qss(
-            "airprint", bg=bg, border=border, title=title_color,
-            body=body_color, mode=self._mode, kind="warn"))
+            "airprint", bg=look.ground, border=look.frame, title=look.title,
+            body=look.body, mode=self._mode, kind="warn"))
 
     def _rebuild_option_rows(self, printer: str) -> None:
         self._clear_layout(self._opts_layout)

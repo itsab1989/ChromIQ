@@ -6726,10 +6726,6 @@ _ALL_READ_GO_TO_TAB_TIP = (
     "Saves the measurement and opens the {tab} tab. The profile is not "
     "built yet: press “Build Profile” there when your settings are how "
     "you want them.")
-_ALL_READ_GO_TO_BUILD_TIP = (
-    "Saves the measurement and opens the Build Profile tab. The "
-    "profile is not built yet: press “Build Profile” there when "
-    "your settings are how you want them.")
 M_INSTRUMENT_IN_VM = _m(
     "M-INSTRUMENT-IN-VM",
     "Instrument Not Accessible",
@@ -8044,7 +8040,7 @@ M_CAL_ARCHIVED_HERE = _m(
 # to disk and the app still standing outside the project it was copied into: no
 # manifest above the copy, an open that was attempted and failed, and no Create
 # Chart tab to perform the open with. All three ended in a `log.warning` and a
-# bar that said "Load a profile project" about a project ChromIQ had just made,
+# bar that said no project was open about a project ChromIQ had just made,
 # which is the exact fault the door was rewritten to remove.
 #
 # The person is told the one thing they cannot work out for themselves: WHERE

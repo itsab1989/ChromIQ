@@ -11,7 +11,7 @@ with `working_dir()` naming a folder that had never been created.
 
 Driven on screen, 2026-09-02: three windows, `is_named() == False`,
 `working_dir() == out/Printer_Paper_Type_Instr_2026-09-02_15-46` (absent), and
-the bar reading "Load a profile project…". These tests are the same journey
+the bar reading "No project open…". These tests are the same journey
 without a screen.
 
 They RUN the code. A string assertion cannot see a door that asks twice.

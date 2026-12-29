@@ -143,7 +143,11 @@ def test_a_long_location_line_does_not_spread_the_row(qapp, tmp_path):
     from _fontcheck import skip_without_fonts
     skip_without_fonts()                 # row width pivots on real text widths
     bar = _bar(tmp_path)
-    bar._location.setText("ChromIQ/" + "a-very-long-project-name/" * 6)
+    from pathlib import Path
+    from ui.location_line import Section
+    bar._location.set_location(
+        [Section(n, Path("/") / n)
+         for n in ["ChromIQ"] + ["a-very-long-project-name"] * 6], 6)
     QApplication.processEvents()
     bar.layout().activate()
 

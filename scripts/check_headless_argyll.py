@@ -213,6 +213,9 @@ def _finish(p, log, stdin) -> object:
 #: printtarg reads the clock (the page's date stamp, and its layout search),
 #: so two runs agree only when they start in the same second
 CLOCK_TOOLS = {"printtarg"}
+#: how often such a step is tried before its difference counts. Three were not
+#: enough beside a full gate (4.3.135); a real difference stays however often.
+CLOCK_TRIES = 12
 
 
 def run_pair(official: Path, headless: Path, out_a: Path, out_b: Path,
@@ -221,7 +224,7 @@ def run_pair(official: Path, headless: Path, out_a: Path, out_b: Path,
     in its own folder on copies of *inputs*, the two processes of a step
     started TOGETHER, so a tool that reads the clock sees the same second in
     both. A printtarg step whose outputs still differ (the pair straddled a
-    second) is run again, up to 3 times. Each step's stdout+stderr goes to
+    second) is run again, up to CLOCK_TRIES times. Each step's stdout+stderr goes to
     ``log_<step>.txt`` and its exit code to ``rc.txt``."""
     for out in (out_a, out_b):
         if out.exists():
@@ -234,7 +237,7 @@ def run_pair(official: Path, headless: Path, out_a: Path, out_b: Path,
     for name, tool, args, stdin, pre in STEPS:
         if only is not None and name not in only:
             continue
-        for attempt in range(3):
+        for attempt in range(CLOCK_TRIES):
             before = _snapshot(out_a)
             for out in (out_a, out_b):
                 if pre:

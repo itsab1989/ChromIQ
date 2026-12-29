@@ -62,7 +62,7 @@ def test_the_line_is_shown_by_default():
 def test_a_fresh_bar_shows_the_line(bar):
     b, _s = bar
     assert not b._location.isHidden()
-    assert "Location being edited" in b._location.text()
+    assert b._location.text().endswith("runs › run1")
 
 
 # ---- the toggle ----------------------------------------------------------
@@ -80,7 +80,7 @@ def test_turning_it_back_on_restores_the_line(bar):
     s.set("show_location_being_edited", True)
     b.refresh()
     assert not b._location.isHidden()
-    assert "Location being edited" in b._location.text()
+    assert b._location.text().endswith("runs › run1")
 
 
 def test_hiding_the_line_changes_nothing_else(bar):
@@ -93,9 +93,10 @@ def test_hiding_the_line_changes_nothing_else(bar):
     assert b._ctl.location_being_edited() == before
 
 
-def test_the_line_stays_hidden_with_no_project_even_when_enabled(qapp, tmp_path):
-    """The preference must not override the older rule: an empty app shows no
-    half-formed path."""
+def test_with_no_project_the_line_says_so_and_shows_no_path(qapp, tmp_path):
+    """The older rule stands: an empty app shows no half-formed path. Since
+    4.3.135 the line is there all the same and says that no project is
+    open, so the bar keeps its height when one is."""
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
     s.set("custom_output_path", str(tmp_path))
@@ -103,7 +104,9 @@ def test_the_line_stays_hidden_with_no_project_even_when_enabled(qapp, tmp_path)
     b = MeasurementTargetBar(MeasurementTargetController(FileManager(s)),
                              show_verification=True)
     b.refresh()
-    assert b._location.isHidden()
+    assert not b._location.isHidden()
+    assert b._location.text().startswith("No project open.")
+    assert "›" not in b._location.text()
 
 
 def test_a_missing_setting_shows_the_line(bar):
@@ -148,7 +151,7 @@ def test_the_preferences_tooltip_explains_both_choices(qapp):
     body = src[i:i + 2000]
     assert "WHY YOU MIGHT WANT IT ON" in body
     assert "WHY YOU MIGHT WANT IT OFF" in body
-    assert "runs/run2" in body, "a concrete example of the path it shows"
+    assert "runs › run2" in body, "a concrete example of the path it shows"
 
 
 def test_closing_preferences_refreshes_the_bar(qapp):

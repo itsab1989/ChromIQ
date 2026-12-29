@@ -40,6 +40,7 @@ from core.platform_paths import (
 from core.updater import UpdateChecker, WEBSITE_URL, _RELEASES_PAGE
 from core.version import APP_VERSION
 from ui import neutral_styles
+from ui.status_colours import set_status_ink as _status_ink, status_ink
 from ui.styles import SPEC_MAGENTA
 from ui.theme import APPEARANCE_NEUTRAL, accent_for, colour_links, ink_for
 from ui.tooltip_button import TooltipButton
@@ -3471,15 +3472,17 @@ class SettingsDialog(QDialog):
             tr("Show the location being edited"), self)
         show_location_tip = TooltipButton(
             tr("Show the Location Being Edited"),
-            tr("Keeps the line of text under the Profile-run bar that spells "
-               "out which folder ChromIQ is working in right now — for "
-               "example “ChromIQ/My-Printer/runs/run2/”.\n\n"
+            tr("Keeps the small line under the Profile-run bar that shows "
+               "which folder ChromIQ is working in right now, for example "
+               "“ChromIQ › My-Printer › runs › run2” after a folder symbol. "
+               "A click on a folder name opens that folder, and the symbol "
+               "opens your ChromIQ folder.\n\n"
                "It follows the “Profile run” and “Run type” boxes above it, so "
                "before you create, print or measure anything you can see "
                "exactly where those files will be read from and written to.\n\n"
                "WHY YOU MIGHT WANT IT ON\n"
-               "As soon as a project has more than one run — and most do, once "
-               "you make a second profile for the same printer — this line is "
+               "As soon as a project has more than one run (and most do, once "
+               "you make a second profile for the same printer), this line is "
                "the quickest way to check you are working where you think you "
                "are. It is also the first thing worth looking at if a file "
                "ever turns up somewhere unexpected.\n\n"
@@ -3806,7 +3809,7 @@ class SettingsDialog(QDialog):
             _cbh.switch_label(), _cbh.beta_help(), self, min_width=680)
         self._camera_beta_restart_hint = QLabel(
             tr("Takes effect after you restart ChromIQ."), self)
-        _ink(self._camera_beta_restart_hint, "#e6a23c", " font-size: 11px;")
+        _status_ink(self._camera_beta_restart_hint, "hint", " font-size: 11px;")
         self._camera_beta_restart_hint.setVisible(False)
         self._camera_beta_check.toggled.connect(self._camera_beta_toggled)
         self._camera_beta_check.clicked.connect(self._on_camera_beta_clicked)
@@ -4354,7 +4357,7 @@ class SettingsDialog(QDialog):
         )
         self._fd9_support_restart_hint = QLabel(
             tr("Takes effect after you restart ChromIQ."), self)
-        _ink(self._fd9_support_restart_hint, "#e6a23c", " font-size: 11px;")
+        _status_ink(self._fd9_support_restart_hint, "hint", " font-size: 11px;")
         self._fd9_support_restart_hint.setVisible(False)
         self._fd9_support_check.toggled.connect(self._fd9_support_toggled)
         _fd9row = QHBoxLayout()
@@ -4396,7 +4399,7 @@ class SettingsDialog(QDialog):
             min_width=680)
         self._i1io_support_restart_hint = QLabel(
             tr("Takes effect after you restart ChromIQ."), self)
-        _ink(self._i1io_support_restart_hint, "#e6a23c", " font-size: 11px;")
+        _status_ink(self._i1io_support_restart_hint, "hint", " font-size: 11px;")
         self._i1io_support_restart_hint.setVisible(False)
         self._i1io_support_check.toggled.connect(self._i1io_support_toggled)
         self._i1io_support_check.clicked.connect(self._on_i1io_support_clicked)
@@ -4521,7 +4524,7 @@ class SettingsDialog(QDialog):
             min_width=680)
         self._isis_charts_restart_hint = QLabel(
             tr("Takes effect after you restart ChromIQ."), self)
-        _ink(self._isis_charts_restart_hint, "#e6a23c", " font-size: 11px;")
+        _status_ink(self._isis_charts_restart_hint, "hint", " font-size: 11px;")
         self._isis_charts_restart_hint.setVisible(False)
         self._isis_charts_check.toggled.connect(self._isis_charts_toggled)
         self._isis_charts_check.clicked.connect(self._on_isis_charts_clicked)
@@ -4559,7 +4562,7 @@ class SettingsDialog(QDialog):
             min_width=680)
         self._barbieri_charts_restart_hint = QLabel(
             tr("Takes effect after you restart ChromIQ."), self)
-        _ink(self._barbieri_charts_restart_hint, "#e6a23c",
+        _status_ink(self._barbieri_charts_restart_hint, "hint",
              " font-size: 11px;")
         self._barbieri_charts_restart_hint.setVisible(False)
         self._barbieri_charts_check.toggled.connect(
@@ -4584,7 +4587,7 @@ class SettingsDialog(QDialog):
                "(beta)"), page_output_help(), self, min_width=680)
         self._page_output_restart_hint = QLabel(
             tr("Takes effect after you restart ChromIQ."), self)
-        _ink(self._page_output_restart_hint, "#e6a23c", " font-size: 11px;")
+        _status_ink(self._page_output_restart_hint, "hint", " font-size: 11px;")
         self._page_output_restart_hint.setVisible(False)
         self._page_output_check.toggled.connect(self._page_output_toggled)
         _porow = QHBoxLayout()
@@ -5211,7 +5214,7 @@ class SettingsDialog(QDialog):
 
         self._language_restart_hint = QLabel(
             tr("Takes effect after you restart ChromIQ."), self)
-        _ink(self._language_restart_hint, "#e6a23c", " font-size: 11px;")
+        _status_ink(self._language_restart_hint, "hint", " font-size: 11px;")
         self._language_restart_hint.setVisible(False)
         ap.addWidget(self._language_restart_hint, 1, 0, 1, 2)
 
@@ -8065,6 +8068,8 @@ class SettingsDialog(QDialog):
         # reopened — which is exactly how a dark-theme grey ends up on a
         # light-grey ground.
         reapply_ink(self, mode)
+        # …and the result line whose colours are written into its text
+        self._update_layout_calc()
 
     def _on_appearance_preview(self, _index: int) -> None:
         """Apply the picked theme immediately without persisting it."""
@@ -8668,7 +8673,7 @@ class SettingsDialog(QDialog):
 
         self._layout_calc = QLabel("", self)
         self._layout_calc.setWordWrap(True)
-        _ink(self._layout_calc, "#1a8f3c", " font-weight: 600;")
+        _status_ink(self._layout_calc, "ok", " font-weight: 600;")
         v.addWidget(self._layout_calc)
 
         # ---- buttons ----
@@ -9345,13 +9350,13 @@ class SettingsDialog(QDialog):
                     .format(mode=jumped) if jumped
                     else tr("Showing the layout you saved for this combination."))
             w.setText(" ".join(x for x in (head, also) if x))
-            _ink(w, "#1a8f3c", " font-size: 11px;")
+            _status_ink(w, "ok", " font-size: 11px;")
         else:
             w.setText(" ".join(x for x in (
                 tr("You have not saved a layout for this combination yet, so "
                    "you see ChromIQ's own. Change any value below to save "
                    "one."), also) if x))
-            _ink(w, "#c47f17", " font-size: 11px;")
+            _status_ink(w, "hint", " font-size: 11px;")
 
     def _other_saved_layouts(self, inst: str, paper: str,
                              mode: str) -> tuple[list[str], bool]:
@@ -9434,11 +9439,11 @@ class SettingsDialog(QDialog):
                 show=r.show_strip_indicators)
             if iw:
                 msgs.append((iw, False))
-            html = (f"<span style='color:{ink_for('#1a8f3c')};font-weight:600'>"
+            html = (f"<span style='color:{status_ink('ok')};font-weight:600'>"
                     + tr("≈ {n} patches per sheet").format(
                         n=papers.patches_on_a_sheet(cap, r)) + "</span>")
             for txt, is_err in msgs:
-                colour = ink_for("#e05252" if is_err else "#c47f17")
+                colour = ink_for("#e05252") if is_err else status_ink("hint")
                 html += f"<br><span style='color:{colour}'>⚠ {txt}</span>"
             self._layout_calc.setText(html)
         except geometry.LayoutError as exc:
@@ -9979,11 +9984,11 @@ class SettingsDialog(QDialog):
         detected = find_argyll_bin_path()
         if detected:
             self._argyll_edit.setText(str(detected))
-            _ink(self._argyll_status, "#4caf50")
+            _status_ink(self._argyll_status, "ok")
             self._argyll_status.setText(tr("Auto-detected at {detected}").format(detected=detected))
             self._argyll_status.setVisible(True)
         else:
-            _ink(self._argyll_status, "#ff5252")
+            _status_ink(self._argyll_status, "problem")
             self._argyll_status.setText(
                 tr("ArgyllCMS not found in any known location. "
                 "Install it or set the path manually.")
@@ -10022,7 +10027,7 @@ class SettingsDialog(QDialog):
                 results.append(tr("✗ {tool} (not found)").format(tool=tool))
         msg = "  ".join(results)
         all_ok = all(r.startswith("✓") for r in results)
-        _ink(self._argyll_status, "#4caf50" if all_ok else "#ff9800")
+        _status_ink(self._argyll_status, "ok" if all_ok else "hint")
         self._argyll_status.setText(msg)
         self._argyll_status.setVisible(bool(msg))
         log.info("ArgyllCMS test: %s", msg)
@@ -11017,7 +11022,7 @@ class SettingsDialog(QDialog):
     def _on_update_available(self, latest: str) -> None:
         self._update_btn.setEnabled(True)
         self._update_btn.setText(tr("Check for Updates"))
-        _ink(self._update_status, "#e67e00", " font-size: 11px;")
+        _status_ink(self._update_status, "hint", " font-size: 11px;")
         self._update_status.setText(
             colour_links(tr("{latest} available — <a href=\"{_RELEASES_PAGE}\">open GitHub Releases</a>").format(latest=latest, _RELEASES_PAGE=_RELEASES_PAGE),
                          SPEC_MAGENTA)
@@ -11027,7 +11032,7 @@ class SettingsDialog(QDialog):
     def _on_up_to_date(self) -> None:
         self._update_btn.setEnabled(True)
         self._update_btn.setText(tr("Check for Updates"))
-        _ink(self._update_status, "#4caf50", " font-size: 11px;")
+        _status_ink(self._update_status, "ok", " font-size: 11px;")
         self._update_status.setText(tr("You're up to date."))
 
     def _on_update_rate_limited(self, reset: int) -> None:
@@ -11041,7 +11046,7 @@ class SettingsDialog(QDialog):
         """
         self._update_btn.setEnabled(True)
         self._update_btn.setText(tr("Check for Updates"))
-        _ink(self._update_status, "#e67e00", " font-size: 11px;")
+        _status_ink(self._update_status, "hint", " font-size: 11px;")
         when = ""
         if reset:
             from PyQt6.QtCore import QDateTime, QLocale
@@ -11067,7 +11072,8 @@ class SettingsDialog(QDialog):
     def _on_update_failed(self, reason: str) -> None:
         self._update_btn.setEnabled(True)
         self._update_btn.setText(tr("Check for Updates"))
-        self._update_status.setStyleSheet("font-size: 11px; color: #888;")
+        # grey, no status colour: mostly there is just no internet
+        _ink(self._update_status, "#888888", " font-size: 11px;")
         self._update_status.setText(tr("Check failed: {reason}").format(reason=reason))
 
 
