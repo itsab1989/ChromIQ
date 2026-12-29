@@ -186,7 +186,9 @@ def build_from_help() -> str:
     return "\n\n".join((
         tr("**What this choice does.** This measurement has more than one set "
            "of readings, one for each standard measurement condition: M0, M1 "
-           "and M2. An i1Pro 2 gives all three when you read each strip twice "
+           "and M2. They differ in the light: M0 is the instrument's own lamp, "
+           "M1 is like daylight with its ultraviolet (UV), and M2 is without "
+           "UV. An i1Pro 2 gives all three when you read each strip twice "
            "(the dual scan), and an i1Pro 3 gives them from one scan, with the "
            "Beta option “{keep}” switched on. Here you choose "
            "which of them the profile is built from. Your measurement itself is "

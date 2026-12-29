@@ -11746,9 +11746,9 @@ def i1pro2_dual_scan_help() -> str:
            "instrument's ultraviolet (UV) light, ChromIQ can work out M1 and "
            "M2 as well. This is the dual scan.\n\n"
            "**If unsure:** leave it at “{m1m2}”. Nothing changes for you until "
-           "you choose M1 or M2 yourself. That is worth the extra work when "
-           "your paper has optical brighteners, the dyes that make it look "
-           "whiter. On a paper without them, M0 is enough.").format(**names),
+           "you choose M1 or M2 yourself. Choosing M1 or M2 is worth the "
+           "second pass when your paper has optical brighteners, the dyes "
+           "that make it look whiter. On a paper without them, M0 is enough.").format(**names),
         tr("**M0** is the light of the instrument's own lamp, the way most "
            "instruments have always measured. **M1** is light like daylight, "
            "with its UV: it suits prints that are seen in daylight. **M2** is "

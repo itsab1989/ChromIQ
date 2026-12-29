@@ -15221,6 +15221,22 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _dual_m0_instead(self) -> str:
         """How this read becomes an ordinary M0 read, true for what is chosen
         now: the setting for "Always", else M0 in the filter row."""
+        way = self._dual_m0_way()
+        if not self._dual_continues_dual():
+            return way
+        # one that was started as a dual scan goes on as one, whatever is set
+        return tr("{way}, for a new measurement (one that was started as a dual scan "
+                  "stays a dual scan when you continue it)").format(way=way)
+
+    def _dual_continues_dual(self) -> bool:
+        """This read continues a measurement that was started as a dual scan."""
+        from workflow.dual_scan import session as D
+        try:
+            return D.started_as(self._measurement_to_continue()) == "dual"
+        except Exception:      # noqa: BLE001 - a text never blocks a read
+            return False
+
+    def _dual_m0_way(self) -> str:
         from workflow.dual_scan import session as D
         row = tr("Spectral filter type (-F)")
         if D.mode(self._settings) != D.MODE_ALWAYS:
@@ -15478,7 +15494,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if fill[0]:
             return self._dual_fill_note(fill)
         more = ""
-        if D.mode(self._settings) == D.MODE_M1_M2 and self._current_mode() != "guided":
+        if (D.mode(self._settings) == D.MODE_M1_M2 and self._current_mode() != "guided"
+                and not self._dual_continues_dual()):
             more = " " + tr("Or choose M0: then each strip is read once, as without the "
                             "dual scan.")
         if self._dual_nocal_now():
@@ -16408,9 +16425,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         elif D.reason_id(why) == "uv_pass_not_lined_up":
             name = self._strip_name(strip) or strip
             if self._dual_may_keep_m0(failed):
-                title, body = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(
-                    strip=name, keep=tr("Keep M0 Only"),
-                    pbp=tr("Patch-by-patch mode (-p)"))
+                names = dict(strip=name, keep=tr("Keep M0 Only"),
+                             resume=tr("Refine / resume existing measurement (-r)"),
+                             pbp=tr("Patch-by-patch mode (-p)"))
+                if self._dual_strip_has_m1_m2(strip):
+                    skip = tr("Skip Strip")
+                    if self._is_last_unread_strip():
+                        skip = html.unescape(_save_partial_name())   # escaped below
+                    title, body = M.M_DUAL_PASS_NOT_LINED_UP_HAS.render(
+                        skip=skip, **names)
+                else:
+                    title, body = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(**names)
             else:
                 title, body = M.M_DUAL_PASS_NOT_LINED_UP.render(
                     strip=name, retry=tr("Retry"))
@@ -16450,6 +16475,22 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         and getattr(self, "_dual_unlined", {}).get(strip, 0) >= 2
                         and "i1pro2_dual_keep_m0" in self._dual_caps())
         except Exception:      # noqa: BLE001 - then only Retry, as before
+            return False
+
+    def _dual_strip_has_m1_m2(self, strip: str) -> bool:
+        """4.3.135: *strip* already has readings with M1 and M2 (it is being read
+        again), from the files the reader writes after every strip. Keep M0 Only
+        would replace them, so the window says so and names Skip Strip, which
+        leaves them as they are."""
+        from workflow import i1pro3_conditions as C
+        ti1 = getattr(self, "_ti1_path", None)
+        if ti1 is None or not strip:
+            return False
+        try:
+            have = C.locs_with_every_condition(Path(ti1).with_suffix(".ti3"))
+            return strip in C.strips_of(sorted(have), self._strip_of)
+        except Exception:      # noqa: BLE001 - the window without that paragraph
+            log.debug("dual scan: strip's M1 / M2 not known", exc_info=True)
             return False
 
     def _on_dual_strip_m0(self, ev: dict) -> None:
@@ -18005,6 +18046,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if restart_strip:
             self._dual_failed = None     # its own text below, not M-DUAL-PASS-FAILED
         keep_m0 = not is_coms and self._dual_may_keep_m0(getattr(self, "_dual_failed", None))
+        has_m1_m2 = keep_m0 and self._dual_strip_has_m1_m2(self._dual_failed[1])
         _dual_html = self._dual_failure_html()
         if restart_strip:
             from workflow import measurement_messages as M
@@ -18047,7 +18089,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "and jump to the next unread one. You can come back to it later in "
                 "this session.<br>"
             ).format(retry=tr("Retry"), skip=tr("Skip Strip"))
-        if keep_m0:
+        if has_m1_m2:
+            choices = tr(
+                "&nbsp;&nbsp;<b>{retry}</b>: read this same strip again.<br>"
+            ).format(retry=tr("Retry"))
+            if not last_one:
+                choices += tr(
+                    "&nbsp;&nbsp;<b>{skip}</b>: leave the readings of this strip as "
+                    "they are, with M1 and M2, and go on to the next strip.<br>"
+                ).format(skip=tr("Skip Strip"))
+            choices += tr(
+                "&nbsp;&nbsp;<b>{keep}</b>: replace the readings of this strip with "
+                "the first pass you have just made, with M0 only.<br>"
+            ).format(keep=tr("Keep M0 Only"))
+        elif keep_m0:
             choices += tr(
                 "&nbsp;&nbsp;<b>{keep}</b>: keep the first pass of this strip as M0 "
                 "and go on. M1 and M2 can be added later.<br>").format(

@@ -120,6 +120,7 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-DUAL-PASS-NOT-LINED-UP-HAS",  # 2026-12-28, 4.3.135
     "M-DUAL-CONTINUE-FILL-PATCH",  # 2026-12-28, 4.3.135
     "M-DUAL-STRIP-KEPT-M0",  # 2026-12-28, 4.3.135
     "M-DUAL-PASS-NOT-LINED-UP-AGAIN",  # 2026-12-28, 4.3.135

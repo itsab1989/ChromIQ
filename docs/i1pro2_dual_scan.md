@@ -204,6 +204,10 @@ strips are read with both passes again. Until that strip has its M1 and M2, a pr
 made from M0. You can add them after the measurement, and for such a strip the way to do it is
 **patch by patch** (see [below](#a-strip-whose-passes-cannot-be-lined-up-patch-by-patch)).
 
+If you are reading a strip again that **already has M1 and M2**, the window says so. **Skip Strip**
+then leaves its earlier readings exactly as they are; **Keep M0 Only** would replace them with M0
+only.
+
 ![Strip Read Failed: the second pass of strip B failed](i1pro2_dual_scan/08-second-pass-refused.png)
 
 ### When M1 and M2 stop for the rest of a sitting

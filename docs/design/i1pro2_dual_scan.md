@@ -1876,6 +1876,12 @@ every refused pass: both passes again (section 0a). **Strips too dark for the pa
   highlighted button.
 * **From the second time on the same strip** (another refusal in between does not start the count again): M-DUAL-PASS-NOT-LINED-UP-AGAIN, with the button "Keep M0
   Only" beside Retry, which stays the highlighted one. An accepted strip starts its count again.
+* **A strip that already has M1 and M2** (read again, for example after Continue Measurement): the window is
+  M-DUAL-PASS-NOT-LINED-UP-HAS instead. It says that these readings are still saved, that Skip Strip leaves them
+  exactly as they are, and that Keep M0 Only replaces them with M0 only. Whether the strip has them is read from the
+  files, which the reader writes after every strip. Nothing in the reader or the stored form changed for this: a
+  refused strip was never written, so the earlier reading is kept simply by moving on. Where the strip is the
+  only one not completely read there is no Skip Strip, and Save Partial & Quit is named.
 * **Keep M0 Only:** `{"cmd":"keep_m0"}`. The helper files the strip from its good lamp pass, without M1 and M2
   (event `dual_strip_m0`); the record goes on, the other strips keep all three, the files become the partial
   pair of section 12. **The way to complete such a strip is Continue Measurement PATCH BY PATCH:** one press reads a

@@ -231,8 +231,9 @@ def test_the_first_time_there_is_only_retry(monkeypatch):
 def test_the_second_time_the_person_chooses(monkeypatch):
     tab, sent, kept = _case(monkeypatch, 2)
     seen = _window(tab, monkeypatch, "Keep M0 Only")
-    title, _ = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(strip="AG", keep="Keep M0 Only",
-                                                       pbp="Patch-by-patch mode (-p)")
+    title, _ = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(
+        strip="AG", keep="Keep M0 Only", resume="Refine / resume existing measurement (-r)",
+        pbp="Patch-by-patch mode (-p)")
     assert title in seen["text"]
     assert seen["buttons"][0] == "Retry" and "Keep M0 Only" in seen["buttons"]
     assert "Save Partial && Quit" in seen["buttons"]
@@ -322,10 +323,14 @@ def test_the_texts_name_the_way_that_works_and_no_cause_nobody_saw():
     patch by patch it is not. No recording shows a stop or a jump."""
     from workflow.dual_scan import reasons
     pbp = "Patch-by-patch mode (-p)"
-    again = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(strip="AG", keep="K", pbp=pbp)[1]
-    log = M.M_DUAL_STRIP_KEPT_M0.render(strip="AG", resume="R", pbp=pbp)[1]
-    for text in (again, log):
+    again = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(strip="AG", keep="K", resume="Resume it",
+                                                    pbp=pbp)[1]
+    has = M.M_DUAL_PASS_NOT_LINED_UP_HAS.render(strip="AG", keep="K", skip="S",
+                                                resume="Resume it", pbp=pbp)[1]
+    log = M.M_DUAL_STRIP_KEPT_M0.render(strip="AG", resume="Resume it", pbp=pbp)[1]
+    for text in (again, has, log):
         assert pbp in text and "Continue Measurement" in text
+        assert "Resume it" in text and "first patch" in text, "every step of the way"
         assert "One press" in text
     first = M.M_DUAL_PASS_NOT_LINED_UP.render(strip="AG", retry="Retry")[1]
     for text in (first, again, reasons.reason_sentence(WHY)):
@@ -416,6 +421,109 @@ def test_a_kept_strip_is_no_failed_strip_any_more(monkeypatch):
     t = T()
     TabMeasure._on_dual_strip_m0(t, {"strip": "B"})
     assert t._pace_times == {"B": (4.1, True)} and t.said == [""]
+
+
+# ---- a strip that already has M1 and M2 (read again, and refused twice) -------------------
+
+@needs_helper
+@pytest.mark.parametrize("answer", ["skip", "keep"])
+def test_skip_keeps_the_readings_the_strip_had_and_keep_m0_replaces_them(
+        tmp_path, monkeypatch, answer):
+    """What the window says, on the real helper: Skip Strip (a Retry, then "forward", as
+    ``MeasureManager.skip_current_strip`` sends it) leaves the strip's M0, M1 and M2 to the
+    byte; Keep M0 Only replaces them. The files say it DURING the session."""
+    base, rp, truth, cdir = _session(tmp_path, monkeypatch)
+    main, first = base.with_suffix(".ti3"), sorted(truth)[0]
+
+    def strips():
+        return C.strips_of(sorted(C.locs_with_every_condition(main)))
+
+    def rows():
+        return [_spectra(C.condition_file(main, c)) for c in ("M0", "M1", "M2")]
+    with rt.ReplaySession(base, rp, extra_args=_dual_args(cdir)) as s:
+        assert strips() == []
+        _swipe(s)
+        s.wait_event("strip_ready", after=s.event_index() - 1)
+        assert strips() == [first], "the reader writes the files after every strip"
+        _swipe(s, reversed=True)
+        _done(s)
+    assert strips() == sorted(truth)
+    before = rows()
+    # the lamp readings of the new passes differ, so a replaced strip is seen
+    lines = rp.read_text(encoding="utf-8").split("\n")
+    n = next(i for i, x in enumerate(lines) if x.startswith("LAMP"))
+    v = lines[n].split()
+    v[20] = f"{float(v[20]) * 1.003:.6f}"
+    lines[n] = " ".join(v)
+    rp.write_text("\n".join(lines), encoding="utf-8")
+    with rt.ReplaySession(base, rp, extra_args=["-r"] + _dual_args(cdir)) as s:
+        s.wait_event("strip_ready")
+        i = s.event_index()
+        s.send(cmd="goto", strip=first)
+        s.wait_event("strip_ready", after=i)
+        _refused(s)
+        s.send(cmd="retry")
+        i = _refused(s)
+        assert strips() == sorted(truth), "two refusals changed nothing"
+        if answer == "keep":
+            s.send(cmd="keep_m0")
+            s.wait_event("dual_strip_m0", after=i)
+            s.wait_event("strip_ready", after=i)
+        else:
+            s.send(cmd="retry")
+            s.wait_event("strip_ready", after=i)
+            i = s.event_index()
+            s.send(cmd="forward")
+            assert s.wait_event("strip_ready", after=i)["strip"] != first
+        _done(s)
+    if answer == "skip":
+        assert strips() == sorted(truth)
+        for old, new in zip(before, rows()):
+            assert old.keys() == new.keys()
+            for loc in old:
+                np.testing.assert_array_equal(old[loc], new[loc])
+    else:
+        assert strips() == sorted(truth)[1:]
+        assert C.strips_of(C.m0_only_locs(main)) == [first]
+
+
+def test_no_files_no_readings_with_every_condition(tmp_path):
+    assert C.locs_with_every_condition(None) == set()
+    assert C.locs_with_every_condition(tmp_path / "none.ti3") == set()
+
+
+@pytest.mark.parametrize("last", [False, True])
+def test_the_window_says_what_keep_m0_would_replace(monkeypatch, last):
+    tab, sent, kept = _case(monkeypatch, 2)
+    monkeypatch.setattr(tab, "_dual_strip_has_m1_m2", lambda s: s == "AG")
+    monkeypatch.setattr(tab, "_is_last_unread_strip", lambda: last)
+    seen = _window(tab, monkeypatch, "Retry")
+    text = seen["text"]
+    assert "Strip AG already has readings with M1 and M2 from before" in text
+    assert "with M0 only" in text and "leave this strip unread" not in text
+    assert "M1 and M2 can be added later" not in text
+    assert ("Skip Strip" in seen["buttons"]) is not last
+    assert ("Skip Strip" in text) is not last, "only a button that is there is named"
+    assert ("with “Save Partial &amp; Quit” they stay" in text) is last
+    assert "&amp;amp;" not in text
+    assert seen["buttons"][0] == "Retry" and "Keep M0 Only" in seen["buttons"]
+
+
+def test_the_window_of_a_strip_without_m1_and_m2_says_nothing_of_replacing(monkeypatch):
+    tab, sent, kept = _case(monkeypatch, 2)
+    text = _window(tab, monkeypatch, "Retry")["text"]
+    assert "already has readings" not in text and "replace" not in text
+    assert "M1 and M2 can be added later" in text
+
+
+def test_the_tab_asks_the_file_the_reader_writes(monkeypatch, tmp_path):
+    tab, sent, kept = _case(monkeypatch, 2)
+    asked = []
+    tab._ti1_path = tmp_path / "chart.ti1"
+    monkeypatch.setattr(C, "locs_with_every_condition",
+                        lambda p: asked.append(p) or {"AG1", "AG2"})
+    assert tab._dual_strip_has_m1_m2("AG") and not tab._dual_strip_has_m1_m2("AH")
+    assert asked == [tmp_path / "chart.ti3"] * 2
 
 
 def test_every_dual_message_is_in_the_catalogue():

@@ -16692,11 +16692,10 @@ M_DUAL_FIXED_ORDER = _m(
 M_DUAL_BEFORE_START = _m(
     "M-DUAL-BEFORE-START",
     "Dual scan: each strip is read twice, on the ruler",
-    "First as usual with the lamp, then once more over the same strip with the UV "
-    "light, without lifting the instrument. From the two passes ChromIQ works out M1 "
-    "and M2 besides M0, and the profile is made from {chosen}. This needs the ruler "
-    "(the guide the i1Pro 2 slides along): without it only M0 is measured. M1 and M2 "
-    "are calculated.",
+    "Each strip is read twice: first as usual with the lamp, then once more with the UV "
+    "light, without lifting the instrument. From the two passes ChromIQ calculates M1 "
+    "and M2, besides M0, and the profile is made from {chosen}. This needs the ruler "
+    "(the guide the i1Pro 2 slides along): without it only M0 is measured.",
     approved=False)
 
 #: Shown in the calibration window and under the chart while the dual
@@ -16892,23 +16891,44 @@ M_DUAL_PASS_NOT_LINED_UP = _m(
     "patch by patch. This time the two passes did not match clearly enough, so ChromIQ cannot "
     "be sure which UV reading belongs to which patch.\n\n"
     "Every strip you have read before is kept. Please read strip {strip} once more, with both "
-    "passes: press {retry}, slide along the strip as usual, and then back over it "
-    "without lifting the instrument. A slow, steady movement can help.",
+    "passes. Press “{retry}”, then read the strip with the instrument's button held, as usual. "
+    "When ChromIQ asks for pass 2, leave the instrument on the ruler, hold the button again "
+    "and slide back. A slow, steady movement can help.",
     approved=False)
 
 #: ...and from the second time: the person may keep the good lamp pass.
 M_DUAL_PASS_NOT_LINED_UP_AGAIN = _m(
     "M-DUAL-PASS-NOT-LINED-UP-AGAIN",
     "The two passes of strip {strip} could not be lined up again",
-    "This does not have to be your hand. When the patches of a strip look almost alike under "
-    "the UV light, there is nothing ChromIQ could match the two passes by, and another try may "
-    "not help either.\n\n"
-    "The first pass of this strip was good, so you can also keep its M0 and go on, with {keep}. "
+    "This is not necessarily something you did wrong. When the patches of a strip look almost "
+    "alike under the UV light, there is nothing ChromIQ could match the two passes by, and "
+    "another try may not help either.\n\n"
+    "The first pass of this strip was good, so you can also keep its M0 and go on, with “{keep}”. "
     "The strip then has no M1 and M2 for now, and until it has them, a profile can only be made "
     "from M0.\n\n"
-    "To add them after this measurement, tick “{pbp}”, choose Continue Measurement and read this "
-    "strip patch by patch. One press then reads a patch with both lights, so there are no two "
-    "passes to line up.",
+    "To add them after this measurement, tick “{resume}” and “{pbp}” and press Continue "
+    "Measurement. Then click the first patch of this strip in the chart preview and read its "
+    "patches one by one. One press reads a patch with both lights, so there are no two passes to "
+    "line up.",
+    approved=False)
+
+#: ...and in its place when the strip already has readings with M1 and M2 (a strip read again):
+#: they are still in the file and {skip} (Skip Strip, or Save Partial & Quit where there is none)
+#: leaves them alone, while {keep} would replace them with M0 only.
+M_DUAL_PASS_NOT_LINED_UP_HAS = _m(
+    "M-DUAL-PASS-NOT-LINED-UP-HAS",
+    "The two passes of strip {strip} could not be lined up again",
+    "This is not necessarily something you did wrong. When the patches of a strip look almost "
+    "alike under the UV light, there is nothing ChromIQ could match the two passes by, and "
+    "another try may not help either.\n\n"
+    "Strip {strip} already has readings with M1 and M2 from before. They are still saved, and "
+    "with “{skip}” they stay exactly as they are.\n\n"
+    "“{keep}” replaces them: the strip then has only M0, from the first pass you have just made, "
+    "and until it has M1 and M2 again, a profile can only be made from M0.\n\n"
+    "To read this strip anew with M0, M1 and M2, choose “{skip}” now and do it after this "
+    "measurement: tick “{resume}” and “{pbp}” and press Continue Measurement. Then click the "
+    "first patch of this strip in the chart preview and read its patches one by one. One press "
+    "reads a patch with both lights, so there are no two passes to line up.",
     approved=False)
 
 #: The log, once the strip was kept that way.
@@ -21007,7 +21027,8 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_FILL_NOT_NOW, M_COND_FILL_NOT_NOW,
     M_DUAL_ENDED_KEPT, M_DUAL_ENDED_INSTRUMENT, M_DUAL_ENDED_VALUES,
     M_DUAL_RESTART, M_INSTRUMENT_NO_ANSWER,  # 4.3.118, issue 226
-    M_DUAL_PASS_NOT_LINED_UP, M_DUAL_PASS_NOT_LINED_UP_AGAIN, M_DUAL_STRIP_KEPT_M0,
+    M_DUAL_PASS_NOT_LINED_UP, M_DUAL_PASS_NOT_LINED_UP_AGAIN, M_DUAL_PASS_NOT_LINED_UP_HAS,
+    M_DUAL_STRIP_KEPT_M0,
     M_DUAL_RESTART_DROPPED,  # 4.3.118, review S3
     M_DUAL_RESTART_CAL_DONE,  # 4.3.118, walkthrough
     M_COND_FILL_OFFER,

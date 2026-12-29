@@ -1118,4 +1118,6 @@ No ending asks for i1Profiler. f0 is never sent with the arm out (not recorded).
 * After any other failure the reading program takes `keep_m0` as a Retry, so a strip whose first pass
   was not good is never filed this way.
 * Nothing ends: the strip counts as read, with M0, and the measurement goes on.
+* A strip that already has M1 and M2 (it is being read again) would lose them. The window then says so before
+  the choice, and that Skip Strip (`r`, then `f`, as always) leaves the earlier readings as they are.
   Detail: `i1pro2_dual_scan.md`, section 31.5.

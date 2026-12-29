@@ -1614,8 +1614,10 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
             "the calibration with the UV light was made, but the reading program for this row "
             "could not find it again, so nothing was moved. ChromIQ calibrates again before "
             "it reads any further. If this happens again after that calibration, calibrating once more "
-            "will not help: please end this step, set the dual scan to “Off” in Preferences > "
-            "Measurement to measure M0 only, and send the app log, which names the reason"),
+            "will not help: please end this step and send the app log, which names the reason. To "
+            "measure M0 only, set the dual scan to “Off” in Preferences > Measurement and start a "
+            "new measurement: one that was started as a dual scan stays a dual scan when you "
+            "continue it"),
         "dual_calibration_not_found_again": tr(
             "The reading program could not find the calibration with the UV light again, so "
             "the instrument is calibrated again first, with the arm at home."),
@@ -1645,13 +1647,16 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
             "The calibration on the white tile worked, but its second part, the reading of the "
             "tile with the UV light that M1 and M2 need, did not. Nothing has been read with "
             "this calibration. Please calibrate again; if this happens again, set the dual scan "
-            "to “Off” in Preferences > Measurement to measure M0 only."),
+            "to “Off” in Preferences > Measurement to measure M0 only. Then start a new "
+            "measurement: one that was started as a dual scan stays a dual scan when you continue "
+            "it."),
         "dual_not_available": tr(
             "this i1Pro 2 cannot do the dual scan, so nothing was moved"),
         "dual_no_uv_tables": tr(
             "this i1Pro 2 has no UV light, or does not hold the factory values the dual scan "
             "needs, so nothing was moved. To measure with it as always, without the dual "
-            "scan, set it to “Off” in Preferences > Measurement"),
+            "scan, set it to “Off” in Preferences > Measurement. Then start a new measurement: one "
+            "that was started as a dual scan stays a dual scan when you continue it"),
         "dual_high_resolution": tr(
             "The dual scan reads in the standard resolution only. Please untick “High "
             "resolution spectral mode (-H)” and start again."),
@@ -1690,7 +1695,8 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
                 "The calibration on the white tile worked, but M1 and M2 cannot be worked out "
                 "from it: {reason} Nothing has been read with this calibration. Calibrating "
                 "again does not help here: to measure this chart, set the dual scan to “Off” in "
-                "Preferences > Measurement and measure M0 only.").format(
+                "Preferences > Measurement and measure M0 only. Then start a new measurement: one "
+                "that was started as a dual scan stays a dual scan when you continue it.").format(
                     reason=D.reason_sentence(d.get("why")))
     if rid in ("free_arm_outside_area", "homing_only_from_inside_the_area"):
         push = push_text(d.get("push") or {})

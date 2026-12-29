@@ -299,6 +299,29 @@ def m0_only_locs(main_ti3: "str | Path | None") -> "list[str]":
         return []
 
 
+def locs_with_every_condition(main_ti3: "str | Path | None") -> "set[str]":
+    """4.3.135: the patches of *main_ti3* that have the other two conditions
+    as well, in the complete or the partial pair (in step). The engine writes
+    the files after every strip, so during a session this is what a strip read
+    again would lose. Empty when nothing can be read."""
+    if not main_ti3:
+        return set()
+    main = Path(main_ti3)
+    try:
+        own = file_condition(main) if main.is_file() else ""
+        if not own:
+            return set()
+        have = set(_locs_of(main))
+        for c in (c for c in CONDITIONS if c != own):
+            sib = condition_file(main, c) or partial_sibling_path(main, c)
+            if sib is None or not sibling_in_step(main, sib):
+                return set()
+            have &= set(_locs_of(sib))
+        return have
+    except Exception:  # noqa: BLE001 - unreadable: nothing known
+        return set()
+
+
 def no_pair_kept(main_ti3: "str | Path | None") -> bool:
     """4.3.49 review SHOULD-1: *main_ti3* is a dual measurement whose read
     patches are ALL M0 only because no pair at all belongs to its readings
@@ -538,7 +561,10 @@ def no_file_reason(main: Path) -> str:
                 "Measure tab, tick “Refine / resume existing measurement "
                 "(-r)” and press Continue Measurement: ChromIQ takes you back "
                 "to {strips} for a "
-                "new reading with both passes. Until then this measurement "
+                "new reading with both passes. If the two passes of such a "
+                "strip could not be lined up, tick “Patch-by-patch mode (-p)” "
+                "as well, then click its first patch in the chart preview and "
+                "read its patches one by one. Until then this measurement "
                 "can be built from M0 only.").format(strips=named)
         if dual.read_dual_record(main).dual:
             return tr(
@@ -548,7 +574,10 @@ def no_file_reason(main: Path) -> str:
                 "tab, tick “Refine / resume existing measurement (-r)” and "
                 "press Continue Measurement: ChromIQ takes you back to "
                 "{strips} for a new reading with "
-                "both passes. Until then this measurement can be built from M0 "
+                "both passes. If the two passes of such a strip could not be "
+                "lined up, tick “Patch-by-patch mode (-p)” as well, then click "
+                "its first patch in the chart preview and read its patches one "
+                "by one. Until then this measurement can be built from M0 "
                 "only.").format(strips=named)
         own = file_condition(main) or "M0"
         others = [c for c in CONDITIONS if c != own]
@@ -620,7 +649,9 @@ def no_file_reason(main: Path) -> str:
             "i1Pro 2 dual scan, so it has M0 only. For M1 and M2, choose M1 or "
             "M2 under “{row}” on the Measure tab (in MANUAL), and measure the "
             "chart again as a new measurement: each strip is then read "
-            "twice.").format(row=tr("Spectral filter type (-F)")) + " " + tr(
+            "twice. If the dual scan is set to “{off}” in Preferences > "
+            "Measurement, change that first.").format(
+                row=tr("Spectral filter type (-F)"), off=tr("Off")) + " " + tr(
             "Instrument: {instrument}.").format(instrument=inst)
     if inst and model_key(inst) not in ("i1pro3", "i1pro3plus"):
         return tr(

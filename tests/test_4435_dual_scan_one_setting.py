@@ -344,6 +344,7 @@ def test_off_continues_a_dual_measurement_as_one_and_says_so(tmp_path, monkeypat
     want = M.M_DUAL_CONTINUES_OFF.render(option=D.switch_label(), where=D.where_label(),
                                          off=D.choice_label(D.CHOICE_OFF))
     assert kind == "" and title == want[0] and body.startswith(want[1])
+    assert tab._dual_continues_dual() and "for a new measurement" in tab._dual_m0_instead()
     # a new measurement beside it is an ordinary one
     monkeypatch.setattr(tab, "_measurement_to_continue", lambda: None)
     assert _what_start_does(tab, ti1, None, monkeypatch, caplog)["dual"] is None
@@ -474,3 +475,29 @@ def test_the_spot_window_offers_the_row_only_to_a_known_i1pro2(monkeypatch):
     assert ask(default, IM.FAMILY_I1PRO, "i1Pro2") is True
     assert ask(default, IM.FAMILY_I1PRO, seen="i1Pro2") is True
     assert ask(D.CHOICE_ALWAYS, IM.FAMILY_I1PRO) is True
+
+
+def test_a_continued_dual_scan_is_never_told_that_m0_alone_makes_it_one_pass(
+        tmp_path, monkeypatch):
+    """A measurement started as a dual scan goes on as one, whatever the row or the setting
+    says: every "or measure M0 instead" then names the new measurement it takes."""
+    ti1 = _chart(tmp_path, "profiling")
+    tab = _tab(monkeypatch, D.CHOICE_M1_M2, INSTRUMENTS[2], row="5", ti1=ti1)
+    monkeypatch.setattr(tab, "_dual_nocal_now", lambda: True)
+    monkeypatch.setattr(tab, "_measurement_to_continue", lambda: None)
+    assert "new measurement" not in tab._dual_m0_instead()
+    assert "Or choose M0" in tab._dual_note_now()[2]
+    monkeypatch.setattr(tab, "_dual_continues_dual", lambda: True)
+    way = tab._dual_m0_instead()
+    assert way.startswith(tab._dual_m0_way()) and "for a new measurement" in way
+    kind, _title, body = tab._dual_note_now()
+    assert kind == "cannot:nocal" and "Or choose M0" not in body
+
+
+def test_the_tables_way_out_with_off_names_the_new_measurement():
+    from ui import i1io_table_window as W
+    texts = [W.reason_text(r) for r in ("dual_calibration_not_kept", "dual_no_uv_tables",
+                                        "dual_calibration_failed")]
+    texts.append(W.reason_text("dual_calibration_failed", {"why": "no_uv_tables"}))
+    for t in texts:
+        assert "“Off”" in t and "stays a dual scan when you continue it" in t, t
