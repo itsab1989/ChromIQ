@@ -28284,15 +28284,9 @@ class TabChart(QWidget):
             return None
         # ALL OF THEM OR NONE (4.3.136): a file that could not be copied was
         # passed over in silence, and the build then removed the original.
-        from core.file_manager import make_profiling_aside
-        from core.keep_files import copy_aside
-        aside = make_profiling_aside(run.dir)
-        try:
-            copy_aside(present + ([exports] if handed else []), aside)
-        except OSError:
-            shutil.rmtree(aside, ignore_errors=True)
-            raise
-        return aside
+        from core.file_manager import copy_profiling_aside
+        return copy_profiling_aside(
+            run.dir, present + ([exports] if handed else []))
 
     def _restore_profiling_chart(self) -> None:
         """Move the snapshotted profiling chart back to the run root after a

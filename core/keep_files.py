@@ -11,6 +11,7 @@ import errno
 import filecmp
 import os
 import shutil
+import stat
 from datetime import datetime
 from pathlib import Path
 from typing import Iterable, NamedTuple
@@ -38,6 +39,42 @@ def _same(a: Path, b: Path) -> bool:
         return False
 
 
+#: Written into a copy before its first file goes back. Found when a project
+#: is opened, it says that files of this copy may be back already and that the
+#: person may have worked in the folder since: then nothing is swept there and
+#: nothing is replaced (4.3.136; both cost files).
+PUTTING_BACK = ".putting-back"
+
+
+def putting_back_began(aside: Path) -> bool:
+    return (aside / PUTTING_BACK).exists()
+
+
+def _mark(aside: Path) -> None:
+    try:
+        (aside / PUTTING_BACK).touch()
+    except OSError as exc:          # (a full disk: moving back needs no room)
+        log.warning("could not mark %s: %s", aside, exc)
+
+
+def _taken(p: Path) -> OSError:
+    return FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(p))
+
+
+def _no_other_chart(aside: Path, place: Path) -> bool:
+    """The copy's own .ti2 goes back last. So while it is still in the copy
+    and *place* holds no other one, nobody has made a chart there since, and
+    what is missing belongs to this one. Otherwise an old page or reading
+    would lie beside a chart it does not belong to."""
+    def charts(folder):             # (not the "._" files of a foreign drive)
+        return [p for p in folder.glob("*.ti2") if not p.name.startswith(".")]
+    try:
+        return bool(charts(aside)) and all(
+            _same(aside / p.name, p) for p in charts(place))
+    except OSError:
+        return False
+
+
 def _is_folder(p: Path) -> bool:
     return p.is_dir() and not p.is_symlink()
 
@@ -56,6 +93,25 @@ def _files_below(p: Path) -> "list[Path]":
     return sorted(out)
 
 
+def _holds_a_file(p: Path) -> bool:
+    try:
+        return bool(_files_below(p))
+    except OSError:                 # (what cannot be read is not empty)
+        return True
+
+
+def _unlock_our_copy(p: Path) -> None:
+    """Take the lock that was copied with a locked file off the COPY, which
+    could be neither renamed nor removed with it. The person's file keeps
+    its own."""
+    st = p.stat()
+    locks = getattr(st, "st_flags", 0) & (stat.UF_IMMUTABLE | stat.UF_APPEND)
+    if locks:
+        os.chflags(p, st.st_flags & ~locks)
+    if os.name == "nt":             # "Read-only" does the same on Windows
+        p.chmod(st.st_mode | stat.S_IWRITE)
+
+
 def copy_checked(src: Path, dst: Path) -> None:
     """Copy *src* to *dst*; *dst* is complete or what it was before."""
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -64,6 +120,8 @@ def copy_checked(src: Path, dst: Path) -> None:
         shutil.copy2(src, tmp, follow_symlinks=False)
         if not src.is_symlink() and tmp.stat().st_size != src.stat().st_size:
             raise OSError(errno.EIO, os.strerror(errno.EIO), str(src))
+        if not src.is_symlink():
+            _unlock_our_copy(tmp)
         os.replace(tmp, dst)
     except BaseException:
         try:
@@ -99,10 +157,12 @@ def set_aside(p: Path, into: Path) -> None:
         log.warning("Could not clear %s: %s", p, exc)
 
 
-def _put_one_back(src: Path, dst: Path) -> None:
+def _put_one_back(src: Path, dst: Path, *, replace: bool) -> None:
     if _same(src, dst):
         src.unlink()
         return
+    if not replace and os.path.lexists(dst):
+        raise _taken(dst)
     if _is_folder(dst):
         raise IsADirectoryError(errno.EISDIR, os.strerror(errno.EISDIR),
                                 str(dst))
@@ -118,15 +178,28 @@ def _put_one_back(src: Path, dst: Path) -> None:
 
 def put_back(aside: Path, place: Path) -> "KeptFiles | None":
     """Put every file of *aside* back into *place*: the chart's own files
-    first, folders (exports/) last. None when all of them are back and
-    *aside* is gone. Otherwise what is left is kept in ``old/<date>/`` and
-    returned."""
+    first, then folders (exports/), and the .ti2 last. None when all of them
+    are back and *aside* is gone. Otherwise what is left is kept in
+    ``old/<date>/`` and returned.
+
+    A copy that was marked by an earlier try replaces nothing, and all of it
+    is kept when *place* has another chart by now."""
     left: "list[str]" = []
     first: "OSError | None" = None
     try:
-        items = sorted(aside.iterdir(), key=lambda p: (_is_folder(p), p.name))
+        again = putting_back_began(aside)
+        items = sorted((p for p in aside.iterdir() if p.name != PUTTING_BACK),
+                       key=lambda p: (p.suffix.lower() == ".ti2",
+                                      _is_folder(p), p.name))
     except OSError as exc:
         return KeptFiles(aside, place, [], exc)
+    if not any(_holds_a_file(p) for p in items):
+        shutil.rmtree(aside, ignore_errors=True)
+        return None
+    _mark(aside)
+    if again and not _no_other_chart(aside, place):
+        return KeptFiles(_keep(aside, place), place,
+                         [p.name for p in items], _taken(place))
     for item in items:
         try:
             files = _files_below(item)
@@ -136,7 +209,7 @@ def put_back(aside: Path, place: Path) -> "KeptFiles | None":
         for f in files:
             rel = f.relative_to(aside)
             try:
-                _put_one_back(f, place / rel)
+                _put_one_back(f, place / rel, replace=not again)
             except OSError as exc:
                 log.warning("Could not put %s back: %s", rel, exc)
                 left.append(rel.as_posix())
@@ -166,6 +239,11 @@ def _keep(aside: Path, place: Path) -> Path:
             os.rename(aside, dest)
         except OSError as exc2:
             log.warning("%s stays where it is: %s", aside, exc2)
+            _mark(aside)            # (if there was no room for it before)
             return aside
+    try:
+        (dest / PUTTING_BACK).unlink(missing_ok=True)
+    except OSError:
+        log.debug("could not clear the mark", exc_info=True)
     log.warning("kept what could not be put back in %s", dest)
     return dest

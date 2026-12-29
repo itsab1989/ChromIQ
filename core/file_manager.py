@@ -53,7 +53,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
-from core.keep_files import KeptFiles, put_back, set_aside
+from core.keep_files import (PUTTING_BACK, KeptFiles, copy_aside, put_back,
+                             putting_back_began, set_aside)
 from core.logger import get_logger
 from core.platform_paths import default_output_root
 from core.stem_paths import without_ext
@@ -1717,27 +1718,47 @@ def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
 #: not in the system's temp folder: the same drive, so putting a file back
 #: needs no room, and nobody else clears it.
 PROFILING_ASIDE_PREFIX = ".profiling-chart-"
+#: its name until every file is in it: one of this name is never put back
+PROFILING_COPY_PREFIX = ".profiling-copy-"
 
 
-def make_profiling_aside(folder: Path) -> Path:
-    """A new, empty folder for that copy. Raises OSError."""
+def copy_profiling_aside(folder: Path, paths: "Iterable[Path]") -> Path:
+    """That copy of *paths*, complete. Raises OSError, and leaves none then."""
     n = 0
     while True:
-        d = folder / f"{PROFILING_ASIDE_PREFIX}{os.getpid()}-{n}"
+        copying = folder / f"{PROFILING_COPY_PREFIX}{os.getpid()}-{n}"
+        done = folder / f"{PROFILING_ASIDE_PREFIX}{os.getpid()}-{n}"
+        n += 1
+        if done.exists():
+            continue
         try:
-            d.mkdir()
-            return d
+            copying.mkdir()
+            break
         except FileExistsError:
-            n += 1
+            continue
+    try:
+        copy_aside(paths, copying)
+        os.rename(copying, done)
+    except OSError:
+        shutil.rmtree(copying, ignore_errors=True)
+        raise
+    return done
 
 
-def recover_profiling_asides(folder: Path) -> None:
+def recover_profiling_asides(folder: Path, *, marked: bool) -> None:
     """Put back what a ChromIQ that ended in the middle of a verification
-    build left aside. One of this very process belongs to a build that runs."""
+    build left aside: the copies whose files had begun to go back (*marked*,
+    `core.keep_files.PUTTING_BACK`) or the others. One of this very process
+    belongs to a build that runs."""
     if not folder.is_dir():
         return
+    for d in folder.glob(PROFILING_COPY_PREFIX + "*"):
+        # not complete, so its build never started: the files are in the run
+        if not d.name.startswith(f"{PROFILING_COPY_PREFIX}{os.getpid()}-"):
+            shutil.rmtree(d, ignore_errors=True)
     for d in sorted(folder.glob(PROFILING_ASIDE_PREFIX + "*")):
-        if d.is_dir() and not d.name.startswith(
+        if d.is_dir() and putting_back_began(d) == marked \
+                and not d.name.startswith(
                 f"{PROFILING_ASIDE_PREFIX}{os.getpid()}-"):
             log.info("Putting back the profiling chart set aside in %s", d)
             put_back(d, folder)
@@ -1774,6 +1795,11 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
     Never raises. A file that cannot go back does not stop the others, and is
     not deleted with the stash (4.3.136): it is kept in ``old/<date>/`` and
     named in the answer, so the person can be told.
+
+    ONE EXCEPTION TO THE SWEEP: a stash whose files had begun to go back
+    (`core.keep_files.PUTTING_BACK`) and that is found again when the project
+    is opened. What lies in *folder* then is the old chart's own files or what
+    the person made since, so nothing is taken and nothing is replaced.
     """
     if stash is None or not Path(stash).is_dir():
         return None
@@ -1793,7 +1819,8 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
     # behind for the next open to find. Before the sweep existed that leftover
     # was harmless.
     try:
-        if not any(q for q in stash.iterdir() if q.name != STASH_SUPERSEDED):
+        if not any(q for q in stash.iterdir()
+                   if q.name not in (STASH_SUPERSEDED, PUTTING_BACK)):
             log.info("An empty chart stash was left in %s; removing it and "
                      "leaving the folder alone", folder)
             shutil.rmtree(stash, ignore_errors=True)
@@ -1807,8 +1834,9 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
         # the dead build wrote under a name the OLD chart never had simply
         # stayed — raise the page count, press Generate, press Stop, and the run
         # kept two extra page images for a one-page chart.
+        began = putting_back_began(stash)
         try:
-            dead = list(leftovers())
+            dead = [] if began else list(leftovers())
         except Exception as exc:      # noqa: BLE001 — a restore must not fail
             log.warning("Could not list what the unfinished build left in "
                         "%s: %s", folder, exc)
@@ -1828,7 +1856,7 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
             log.debug("could not clear the stash's mark", exc_info=True)
         for p in stash.iterdir():
             # a folder comes back whole: what the dead build put there goes
-            if p.is_dir() and (folder / p.name).is_dir():
+            if not began and p.is_dir() and (folder / p.name).is_dir():
                 shutil.rmtree(folder / p.name, ignore_errors=True)
         kept = put_back(stash, folder)
         log.info("Chart build did not finish — the previous chart was put "
@@ -4386,9 +4414,16 @@ class Project:
         # stash is settled here instead, on the next open.
         #
         # Which way it ended is decided from what is on disk — see below.
+        #
+        # A copy whose files had begun to go back comes after the others: the
+        # chart of the build that died is the newer one, and the run is empty
+        # while that build runs, so an older copy would take its place.
         try:
-            for _run in proj.all_runs():
+            for _run, _marked in [(r, m) for r in proj.all_runs()
+                                  for m in (False, True)]:
                 for _stash in _run.chart_stash_dirs():
+                    if putting_back_began(_stash) != _marked:
+                        continue
                     # A STASH THAT IS STILL HERE MEANS THE BUILD NEVER FINISHED.
                     # That is exact, not a guess: every ending a build can have
                     # goes through `_finish`, which settles the stash and removes
@@ -4408,16 +4443,16 @@ class Project:
                              "it was superseded, so the copy is dropped"
                              if _built else "putting it back")
                     _run.settle_chart_stash(_stash, built=_built)
+                recover_profiling_asides(_run.dir, marked=_marked)
             # …AND THE CALIBRATION'S, which is set aside the same way and by the
             # same code since the owner ruled that an unmeasured calibration
             # chart is an experiment (2026-09-02). A stash left in `cal/` by a
             # process that died is the one case where the user would otherwise
             # be left with neither chart: the old one hidden in a dot-folder and
             # no new one built.
-            for _run in proj.all_runs():
-                recover_profiling_asides(_run.dir)
             _cal = proj.calibration
-            for _stash in _cal.chart_stash_dirs():
+            for _stash in sorted(_cal.chart_stash_dirs(),
+                                 key=putting_back_began):
                 _built = (_stash / STASH_SUPERSEDED).exists()
                 log.info("Found a calibration chart set aside in %s by a build "
                          "that never finished — %s", _cal.dir,
