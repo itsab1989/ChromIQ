@@ -87,7 +87,7 @@ def test_nothing_is_cut_at_the_sides(qapp, tmp_path, monkeypatch, lang, case, bu
         i18n.set_language("en")
 
 
-@pytest.mark.parametrize("room", [(1280, 640), (1024, 600)])
+@pytest.mark.parametrize("room", [(1280, 480), (1024, 480)])
 def test_nothing_is_cut_beside_the_scroll_bar(qapp, tmp_path, monkeypatch, room):
     """On a low screen the list scrolls, and the bar takes its own room."""
     from PyQt6.QtWidgets import QScrollArea
