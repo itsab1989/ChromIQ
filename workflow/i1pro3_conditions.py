@@ -199,6 +199,45 @@ def partial_sibling_path(main_ti3: "str | Path", cond: str) -> "Path | None":
     return full.with_name(full.name[:-len(".ti3")] + PARTIAL_SUFFIX)
 
 
+def keeps_conditions(main_ti3: "str | Path | None") -> bool:
+    """2026-12-28: whether there is anything of M0, M1 and M2 BESIDE *main_ti3*'s
+    own condition: a pair (complete or partial) named by its readings, the
+    dual scan's record in its header, or, for the average of several reads, a
+    read that has a pair. This, not a switch, decides whether Build Profile
+    shows "Build from", whether the reads are averaged in every condition and
+    whether a verification finds its profile's readings: a setting that is
+    "off" never hides files that exist. Reads names and headers only; False
+    when nothing can be read. Never raises."""
+    if not main_ti3:
+        return False
+    main = Path(main_ti3)
+    try:
+        if not main.is_file():
+            return False
+        from core.file_manager import Run
+        from workflow.dual_scan.storage import read_dual_record
+        if read_dual_record(main).dual:
+            return True
+        if not Run.condition_dir_of(main).is_dir():
+            return False
+        if _has_pair_file(main):
+            return True
+        return bool(averaged_read_count(main)) and any(
+            _has_pair_file(r) for r in Run.for_dir(main.parent).reads())
+    except Exception:  # noqa: BLE001 - as a measurement with one condition
+        return False
+
+
+def _has_pair_file(main: Path) -> bool:
+    from core.file_manager import Run
+    key = data_block_hash(main)
+    if key is None:
+        return False
+    folder = Run.condition_dir_of(main)
+    return any((folder / f"{key}-{c}{end}").is_file()
+               for c in CONDITIONS for end in (".ti3", PARTIAL_SUFFIX))
+
+
 def _locs_of(path: "str | Path") -> "list[str]":
     """The SAMPLE_LOC of every row of the first table ([] when unreadable)."""
     try:
@@ -258,6 +297,29 @@ def m0_only_locs(main_ti3: "str | Path | None") -> "list[str]":
         return [loc for loc in locs if loc not in have]
     except Exception:  # noqa: BLE001 - unreadable: nothing promised
         return []
+
+
+def locs_with_every_condition(main_ti3: "str | Path | None") -> "set[str]":
+    """2026-12-28: the patches of *main_ti3* that have the other two conditions
+    as well, in the complete or the partial pair (in step). The engine writes
+    the files after every strip, so during a session this is what a strip read
+    again would lose. Empty when nothing can be read."""
+    if not main_ti3:
+        return set()
+    main = Path(main_ti3)
+    try:
+        own = file_condition(main) if main.is_file() else ""
+        if not own:
+            return set()
+        have = set(_locs_of(main))
+        for c in (c for c in CONDITIONS if c != own):
+            sib = condition_file(main, c) or partial_sibling_path(main, c)
+            if sib is None or not sibling_in_step(main, sib):
+                return set()
+            have &= set(_locs_of(sib))
+        return have
+    except Exception:  # noqa: BLE001 - unreadable: nothing known
+        return set()
 
 
 def no_pair_kept(main_ti3: "str | Path | None") -> bool:
@@ -497,9 +559,13 @@ def no_file_reason(main: Path) -> str:
                 "measurement, or the readings were changed afterwards (for "
                 "example imported or replaced). To add them, go to the "
                 "Measure tab, tick “Refine / resume existing measurement "
-                "(-r)” and press Continue Measurement, with the dual scan "
-                "still switched on: ChromIQ takes you back to {strips} for a "
-                "new reading with both passes. Until then this measurement "
+                "(-r)” and press Continue Measurement: ChromIQ takes you back "
+                "to {strips} for a "
+                "new reading with both passes. If the two passes of such a "
+                "strip could not be lined up, tick “Patch-by-patch mode (-p)” "
+                "as well before you press Continue Measurement, then click its "
+                "first patch in the chart preview and "
+                "read its patches one by one. Until then this measurement "
                 "can be built from M0 only.").format(strips=named)
         if dual.read_dual_record(main).dual:
             return tr(
@@ -507,9 +573,13 @@ def no_file_reason(main: Path) -> str:
                 "from {strips}, read with M0 only. The other strips keep their "
                 "M1 and M2. To complete the measurement, go to the Measure "
                 "tab, tick “Refine / resume existing measurement (-r)” and "
-                "press Continue Measurement, with the dual scan still switched "
-                "on: ChromIQ takes you back to {strips} for a new reading with "
-                "both passes. Until then this measurement can be built from M0 "
+                "press Continue Measurement: ChromIQ takes you back to "
+                "{strips} for a new reading with "
+                "both passes. If the two passes of such a strip could not be "
+                "lined up, tick “Patch-by-patch mode (-p)” as well before you "
+                "press Continue Measurement, then click "
+                "its first patch in the chart preview and read its patches one "
+                "by one. Until then this measurement can be built from M0 "
                 "only.").format(strips=named)
         own = file_condition(main) or "M0"
         others = [c for c in CONDITIONS if c != own]
@@ -545,8 +615,9 @@ def no_file_reason(main: Path) -> str:
                 "Continue Measurement does not complete an average, because "
                 "it would replace the averaged readings of every strip it "
                 "reads with a single reading. For M1 and M2, measure the "
-                "chart again with the dual scan switched on, each time you "
-                "measure a read to average, so that every read has them."
+                "chart again with M1 or M2 chosen on the Measure tab, each "
+                "time you measure a read to average, so that every read has "
+                "them."
                 ).format(n=n_reads)
         rec = dual.pass_record_of(main)
         unread = ([s for (s, which) in rec.missing() if which == "lamp"]
@@ -554,9 +625,9 @@ def no_file_reason(main: Path) -> str:
         if unread:
             return tr(
                 "M1 and M2 are not available yet: not every strip has been "
-                "read. Continue Measurement, with the dual scan still "
-                "switched on, reads the strips still missing ({strips}) with "
-                "both passes; until then this measurement is M0."
+                "read. Continue Measurement reads the strips still missing "
+                "({strips}) with both passes; until then this measurement is "
+                "M0."
                 ).format(strips=", ".join(unread))
         due = dual.strips_without_second_pass(main)
         if due:
@@ -575,14 +646,14 @@ def no_file_reason(main: Path) -> str:
     if inst and model_key(inst) == "i1pro2":
         # 4.3.54 (guide gaps of 2026-11-20, C4): "Only an X-Rite i1Pro 3 ..." read as
         # "the i1Pro 2 cannot", the opposite of its dual scan
-        from workflow.dual_scan.session import switch_label, where_label
         return tr(
             "This measurement was read with one pass per strip, without the "
-            "i1Pro 2 dual scan, so it has M0 only. For M1 and M2, switch on "
-            "“{option}” in {where}, choose M1 or M2 in the Measure tab (or "
-            "“{always}” beside the option), and measure the chart again as a new "
-            "measurement: each strip is then read twice.").format(
-                option=switch_label(), where=where_label(), always=tr("always")) + " " + tr(
+            "i1Pro 2 dual scan, so it has M0 only. For M1 and M2, choose M1 or "
+            "M2 under “{row}” on the Measure tab (in MANUAL), and measure the "
+            "chart again as a new measurement: each strip is then read "
+            "twice. If the dual scan is set to “{off}” in Preferences > "
+            "Measurement, change that first.").format(
+                row=tr("Spectral filter type (-F)"), off=tr("Off")) + " " + tr(
             "Instrument: {instrument}.").format(instrument=inst)
     if inst and model_key(inst) not in ("i1pro3", "i1pro3plus"):
         return tr(
@@ -591,16 +662,24 @@ def no_file_reason(main: Path) -> str:
             ).format(instrument=inst)
     return tr(
         "There are no readings in this condition for the measurement as it "
-        "is now. They are kept only for a measurement made with the option "
-        "“X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan” "
-        "switched on, and only until its readings are changed in another "
-        "way (for example averaged, imported or replaced).")
+        "is now. They are kept only for a measurement made with “{keep}” "
+        "switched on, or with the dual scan of an i1Pro 2, and only until its "
+        "readings are changed in another way (for example averaged, imported "
+        "or replaced).").format(keep=option_label())
 
 
 # ---------------------------------------------------------------------------
 # Verifications (Basti, 2026-11-15): a verification is judged in the
 # condition its run's profile was built from
 # ---------------------------------------------------------------------------
+
+def option_label() -> str:
+    """The Beta option by its name in Preferences > Beta (without "(beta)").
+    2026-12-28: it names the i1Pro 3 only; the i1Pro 2 has its own setting
+    (``workflow.dual_scan.session``)."""
+    from core.i18n import tr
+    return tr("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan")
+
 
 def beta_on() -> bool:
     """The switch as Preferences holds it, for code that has no settings

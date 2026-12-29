@@ -106,6 +106,7 @@ whether the handler works.**
 | | *the instrument's button* (i1Pro, i1Pro 2, i1Pro 3 / 3 Plus, ColorMunki; **note 10**, approved by Basti 2026-10-21) | the window's own Retry is clicked → `\r` → `{"cmd":"ok"}` | exactly Retry; the next press is the normal scan press | ✅ not an exit |
 | | *a double or triple press of the button* (Instrument button shortcuts on; **note 13**, ⏳ awaiting confirmation) | the window closes as Skip Strip does: `{"cmd":"ok"}`, then `back` / `forward` / `next_unread` | the reader moves; nothing is read or written | ✅ not an exit |
 | | Skip Strip | `skip_current_strip()` | | ✅ not an exit |
+| | Keep M0 Only (i1Pro 2 dual scan, from the second time the two passes of the same strip could not be lined up; **note 17**, ⏳ awaiting confirmation) | `{"cmd":"keep_m0"}` | the strip is filed from its good first pass, without M1 and M2, and the next strip is offered | ✅ not an exit |
 | | Save Partial & Quit | `send_save_partial_and_quit()` | the two-`q` chain | ⚠️ as note 1 |
 | **Patch Read Failed** | Retry | `retry` | | ✅ not an exit |
 | | Skip Patch | `skip` | | ✅ not an exit |
@@ -1107,3 +1108,16 @@ without i1Profiler".
 | the USB link lost | nothing | not known | the power switch, then START (the same) |
 
 No ending asks for i1Profiler. f0 is never sent with the arm out (not recorded).
+
+## Note 17: Keep M0 Only (2026-12-28)
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.*
+
+* Only in an i1Pro 2 dual scan by hand, and only from the second refusal `uv_pass_not_lined_up` on the
+  same strip. Retry stays the filled button. Esc, the X and the instrument's button do what they did.
+* After any other failure the reading program takes `keep_m0` as a Retry, so a strip whose first pass
+  was not good is never filed this way.
+* Nothing ends: the strip counts as read, with M0, and the measurement goes on.
+* A strip that already has M1 and M2 (it is being read again) would lose them. The window then says so before
+  the choice, and that Skip Strip (`r`, then `f`, as always) leaves the earlier readings as they are.
+  Detail: `i1pro2_dual_scan.md`, section 31.5.

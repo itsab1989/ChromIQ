@@ -120,6 +120,15 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-DUAL-ON-PATCH",  # 2026-12-28, 4.3.135
+    "M-DUAL-BEFORE-START-PATCH",  # 2026-12-28, 4.3.135
+    "M-DUAL-PASS-NOT-LINED-UP-HAS",  # 2026-12-28
+    "M-DUAL-CONTINUE-FILL-PATCH",  # 2026-12-28
+    "M-DUAL-STRIP-KEPT-M0",  # 2026-12-28
+    "M-DUAL-PASS-NOT-LINED-UP-AGAIN",  # 2026-12-28
+    "M-DUAL-PASS-NOT-LINED-UP",  # 2026-12-28
+    "M-DUAL-FIXED-ORDER",  # 2026-12-28
+    "M-DUAL-CONTINUES-OFF",  # 2026-12-28
     # 2026-12-27, 4.3.132: Measure tab windows that were older than the catalogue
     "M-BIDIR-FIXED-ORDER", "M-SENSOR-WRONG-POSITION",
     "M-CHART-NOT-FULLY-MEASURED", "M-CAL-DONE-GUIDED",
@@ -377,11 +386,9 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-DUAL-PASS-FEW-STEADY",
     "M-UNEXPECTED-COLOUR",
     # 2026-11-20, 4.3.54: the dual scan's notes before START (when it runs)
-    "M-DUAL-GUIDED-SINGLE",
     "M-I1IO-ROW-SPEED-END",
     "M-DUAL-OLD-FILE",
     "M-DUAL-BEFORE-START-TABLE",
-    "M-DUAL-M0-CHOSEN",
     "M-DUAL-SINGLE-CONTINUES",
     "M-DUAL-NOT-I1PRO2",
     "M-DUAL-NOT-THIS-CHART",
@@ -586,7 +593,6 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-DUAL-ON",
     "M-DUAL-PASS-NOTE",
     "M-DUAL-START-REFUSED",
-    "M-DUAL-FILTER-OFF-PARENT",
     "M-DUAL-CONTINUE-M0",
     "M-DUAL-NOCAL-REFUSED",
     "M-DUAL-PASS-ONE-NO-CAL",

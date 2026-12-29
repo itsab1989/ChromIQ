@@ -57,14 +57,15 @@ def test_a_new_dual_measurement_over_a_one_pass_measurement_runs(tmp_path, monke
     assert main.is_file() and storage.read_dual_record(main).dual is False
     old_text = main.read_text(encoding="latin-1")
     # 2. START: the plan (a NEW measurement: nothing continued) and the engine's arguments
-    settings = _S({"i1pro3_conditions_beta": True, D.SETTING: True, D.MODE_SETTING: mode})
+    settings = _S({"i1pro3_conditions_beta": True, D.SETTING: mode})
     plan = D.plan_for(settings, CAPS, "i1Pro 2", code, None)
     assert plan.dual, plan
     cdir = tmp_path / "conditions"
     cdir.mkdir()
     fake = SimpleNamespace(_settings=settings, _ti1_path=base.with_suffix(".ti2"),
                            _dual_plan_now=lambda: plan,
-                           _condition_dir_for=lambda p: cdir)
+                           _dual_concerns_now=lambda: True,
+                           _condition_dir_path=lambda p: cdir)
     p = SimpleNamespace(extra_args="-S" + (f" -F {code}" if code else ""),
                         ti1_path=fake._ti1_path, engine_condition_dir=cdir,
                         engine_dual_args=None, resume=False)

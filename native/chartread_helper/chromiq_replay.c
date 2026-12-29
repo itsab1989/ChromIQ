@@ -928,6 +928,13 @@ int cq_replay_dual_ready(void) {
 /* The last reading's raw record (n patches): 1 and the pointers, else 0.
  * *uv is NULL when the script gave no UV lines for it (the second pass is
  * missing); *cal is NULL when the script has no DUALCAL. */
+static int cq_not_lined_up = 0;
+int cq_replay_not_lined_up(void) {
+	int r = cq_not_lined_up;
+	cq_not_lined_up = 0;
+	return r;
+}
+
 int cq_replay_dual_take(int n, const cq_dual_cal **cal, const double **lamp,
                         const double **uv) {
 	if (n <= 0 || n != cq_rd_n)
@@ -1013,6 +1020,11 @@ static inst_code cq_read_strip(inst *p, char *name, int npatch, char *pname,
 			cq_rm_n = 0;		/* the margin tolerance: this swipe's segments only */
 			cq_rm_nudge = 0;
 
+			/* 2026-12-28: the strip is read, its UV pass "could not be lined up":
+			 * the strip loop refuses it (cq_replay_not_lined_up) */
+			cq_not_lined_up = strcmp(fault, "not_lined_up") == 0;
+			if (cq_not_lined_up)
+				fault[0] = '\0';
 			if (fault[0] != '\0') {
 				strncpy(cq_last_reason, cq_swipe_reason, sizeof(cq_last_reason) - 1);
 				cq_last_reason[sizeof(cq_last_reason) - 1] = '\0';
@@ -1113,6 +1125,36 @@ void cq_replay_arm_spot_n(int n) {
 	cq_spot_n_patch = k;
 	cq_spot_n_armed = 1;
 }
+
+#ifdef CQ_REPLAY_DUAL_SPOTS
+/* 2026-12-29, A TEST BUILD ONLY (target chartread_replay_dual_spots, never in
+ * the shipped helper, whose code is the same with and without these lines):
+ * the chart's patch loop at location *loc* ("B7"). When the script has the LAMP
+ * spectrum of that patch, the press reads it, and its UV spectrum, as an
+ * i1Pro 2 dual spot gives a lamp and a UV reading of one patch. Without it
+ * the expected value is echoed, as in the shipped replay. */
+void cq_replay_arm_spot_at(const char *loc) {
+	char lab[8];
+	int n = 0, s, k;
+	cq_spot_n_armed = 0;
+	if (!cq_replay_dual_ready() || loc == NULL)
+		return;
+	while (loc[n] != '\0' && !(loc[n] >= '0' && loc[n] <= '9') && n < (int)sizeof(lab) - 1) {
+		lab[n] = loc[n];
+		n++;
+	}
+	lab[n] = '\0';
+	k = atoi(loc + n) - 1;
+	for (s = 0; s < cq_nstrips; s++)
+		if (strcmp(cq_strips[s].label, lab) == 0)
+			break;
+	if (s >= cq_nstrips || k < 0 || k >= cq_strips[s].dl)
+		return;
+	cq_spot_n_strip = s;
+	cq_spot_n_patch = k;
+	cq_spot_n_armed = 1;
+}
+#endif
 
 /* the armed patch into val and the press's records (one value) */
 static void cq_replay_spot_n_fill(ipatch *val) {

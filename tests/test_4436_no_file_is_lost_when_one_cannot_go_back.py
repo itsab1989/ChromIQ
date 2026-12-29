@@ -296,3 +296,53 @@ def test_a_kept_folder_can_be_seen_when_old_takes_nothing(
     assert left.folder.parent == place
     assert left.folder.name.startswith(
         "chart-files-kept-" if any_name_works else PROFILING_ASIDE_PREFIX)
+
+
+def _a_copy(tmp_path):
+    from core.file_manager import PROFILING_ASIDE_PREFIX
+    place = tmp_path / "run1"
+    aside = place / f"{PROFILING_ASIDE_PREFIX}1-0"
+    aside.mkdir(parents=True)
+    (aside / "a.ti2").write_bytes(b"the chart")
+    (aside / "a.ti3").write_bytes(b"the old reading")
+    return aside, place
+
+
+def test_a_marked_copy_replaces_nothing(tmp_path):
+    """The mark says an earlier try had begun: what lies in the folder now
+    may be the person's newer work, so it stays and the copy's file is kept."""
+    from core.keep_files import PUTTING_BACK, put_back
+    aside, place = _a_copy(tmp_path)
+    (aside / PUTTING_BACK).touch()
+    (place / "a.ti3").write_bytes(b"read again since")
+    left = put_back(aside, place)
+    assert (place / "a.ti3").read_bytes() == b"read again since"
+    assert (place / "a.ti2").read_bytes() == b"the chart"
+    assert left.files == ["a.ti3"]
+    assert (left.folder / "a.ti3").read_bytes() == b"the old reading"
+    assert left.folder.parent == place / "old"
+
+
+def test_a_copy_that_has_to_stay_is_marked_at_the_second_try(
+        monkeypatch, tmp_path):
+    """No room for the mark at first, and the copy cannot be moved to old/:
+    it stays, and the next start must know that it was begun."""
+    from core.keep_files import PUTTING_BACK, put_back, putting_back_began
+    aside, place = _a_copy(tmp_path)
+    (place / "a.ti2").mkdir()                       # nothing can replace that
+    real, tries = Path.touch, []
+
+    def touch(self, *a, **k):
+        if self.name == PUTTING_BACK:
+            tries.append(self)
+            if len(tries) == 1:
+                raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+        return real(self, *a, **k)
+
+    def no(a, b):
+        raise PermissionError(errno.EACCES, "no")
+    monkeypatch.setattr(Path, "touch", touch)
+    monkeypatch.setattr(os, "rename", no)
+    left = put_back(aside, place)
+    assert left.folder == aside and (aside / "a.ti2").is_file()
+    assert len(tries) == 2 and putting_back_began(aside)

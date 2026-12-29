@@ -285,6 +285,9 @@ HOOKED_FILES = {
     # 2026-12-02: the folder guide lists this Beta's files only while its
     # switch is on (`file_guide._instrument_beta_rows`)
     "ui/file_guide.py",
+    # 2026-12-29: no reading-time bars for an instrument that moves by itself; it asks the
+    # name only and changes no chart, file or argument
+    "workflow/hand_strips.py",
 }
 
 

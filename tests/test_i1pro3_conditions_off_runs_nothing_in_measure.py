@@ -46,6 +46,7 @@ def test_the_measure_tab_reaches_the_feature_at_four_named_points():
         "tab_measure._average_the_conditions",
         "tab_measure._prune_condition_pairs",
         "tab_measure._condition_dir_for",
+        "tab_measure._condition_dir_path",     # 2026-12-28: shared with the dual scan
         "measure_manager.start",
         # 4.3.49: strips with the main condition only (each asks the switch
         # first, through _fill_main; test_off_none_of_the_points_runs_...)
@@ -55,6 +56,8 @@ def test_the_measure_tab_reaches_the_feature_at_four_named_points():
         "tab_measure._fill_guided_strips",
         # 4.3.50 (A10): the condition files' provenance, after asking the switch
         "tab_measure._stamp_provenance_at_end",
+        # 2026-12-28: only in the window of a dual strip refused twice
+        "tab_measure._dual_strip_has_m1_m2",
     }, users
     # the manager uses it only where the folder was given (`engine_condition_dir`)
     for m in re.finditer(r"i1pro3_conditions", mm):

@@ -115,7 +115,7 @@ read ended at start-up and the user has to change a setting. The value is ours.
 | A patch was read and looks off | Patch by patch | Patch reading looks off |
 | A strip was accepted | Strip reading | Strip read OK |
 | A strip was accepted but read quickly | Strip reading | Slow down |
-| The first pass of a dual scan strip did not read (i1Pro 2, Beta) *(awaiting confirmation, 4l)* | Strip reading | Strip read failed |
+| The first pass of a dual scan strip did not read (i1Pro 2) *(awaiting confirmation, 4l)* | Strip reading | Strip read failed |
 | The measurement finished | Both | Measurement finished |
 | A profile finished building | — | Profile build finished |
 
@@ -402,7 +402,7 @@ on the quiet mode's pop-up windows (awaiting confirmation there), and comes from
 
 **Confirmed by:** *nobody yet.*
 
-The X-Rite i1Pro 2 dual scan (Preferences > Beta), strips by hand. When ArgyllCMS did not
+The X-Rite i1Pro 2 dual scan (Preferences > Measurement), strips by hand. When ArgyllCMS did not
 recognise a strip's first pass (the lamp pass), the engine still asks for the second pass,
 because that pass closes the instrument's position reading. A tester (pharmacist, thread 17593)
 asked to be told at once. The Measure tab now plays **Strip read failed** once, as the second

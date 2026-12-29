@@ -92,7 +92,7 @@ def test_the_row_page_no_longer_sends_the_person_round_in_a_loop(qapp):
     t = reason_text("dual_calibration_not_kept")
     assert "was made" in t and "could not find it again" in t
     assert "Please calibrate again" not in t
-    assert "calibrating once more will not help" in t and "Preferences > Beta" in t
+    assert "calibrating once more will not help" in t and "Preferences > Measurement" in t
     assert "app log" in t
     again = reason_text("dual_calibration_not_found_again")
     assert "about to run out" not in again and "could not find the calibration" in again

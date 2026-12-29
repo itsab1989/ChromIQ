@@ -1,5 +1,30 @@
 # Changelog
 
+## v4.3.137
+
+**M1 and M2 with an X-Rite i1Pro 2 are now a normal part of ChromIQ: choose M1 or M2 on the Measure tab (in MANUAL), and ChromIQ guides you through a second pass with the UV light.**
+
+### New
+
+- **M1 and M2 by hand with the i1Pro 2 (dual scan):** no longer a beta option. Each strip is read twice on the ruler, first with the lamp, then with the UV light, and ChromIQ works out M1 and M2 besides M0. If you do not choose M1 or M2, an i1Pro 2 measures as before.
+  - The setting is in **Preferences > Measurement**: "X-Rite i1Pro 2: M1 and M2 by a dual scan", with "Only when M1 or M2 is chosen", "Always" and "Off".
+  - If you had chosen "always" in the beta, it stays "Always". In every other case it starts at "Only when M1 or M2 is chosen".
+  - The first time you choose M1 or M2, ChromIQ may ask **Which instrument do you measure with?**, because the USB connection cannot tell a first i1Pro from an i1Pro 2. Choose yours, and ChromIQ remembers it.
+- **Keep M0 Only:** when the two passes of a strip cannot be lined up a second time, you can now keep its first pass as M0 and go on. You can add its M1 and M2 afterwards, patch by patch.
+
+### Changed
+
+- **Strip reading times in a dual scan:** one bar for each strip shows the second pass, with the UV light. The line below names the times of both passes. A small 1 under a bar means that it shows the first pass.
+- **Strip reading times** now appear only when you read strips by hand, because that is where they help. The i1iO table and instruments that move by themselves have none.
+- **Build Profile:** the list "Build from", where you pick M0, M1 or M2 for the profile, is now there whenever a measurement has M1 and M2, whatever is switched on in Preferences.
+- **i1Pro 3:** the option in Preferences > Beta is now called "X-Rite i1Pro 3: keep M0, M1 and M2 from every scan". It works as before.
+- **i1iO 2 table with an i1Pro 2:** a filter that this instrument does not have (a polarising filter or D65) is now refused before the start. Until now the table measured M0 without telling you.
+
+### Good to know
+
+- Testers have used the dual scan with real i1Pro 2 instruments in earlier versions. What is new in this version has so far run with a simulated instrument only: "Keep M0 Only", adding M1 and M2 patch by patch, and the new bars.
+- A step-by-step guide with pictures: https://github.com/itsab1989/ChromIQ/blob/master/docs/i1pro2_dual_scan.md
+
 ## v4.3.136
 
 **Renaming a project now keeps everything together, and Generate Chart tells you about a missing file before it moves anything.**

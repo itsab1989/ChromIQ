@@ -49,7 +49,7 @@ class _S(dict):
 
 
 def _on(**kw):
-    return _S({"i1pro3_conditions_beta": True, D.SETTING: True, **kw})
+    return _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_M1_M2, **kw})
 
 
 def _fake(tmp_path, strips=("A", "B"), **kw):
@@ -229,19 +229,19 @@ def test_no_ruler_says_both_passes_again_like_every_pass_reason():
     assert "both passes" in REASONS["no_ruler"]
 
 
-def test_the_filter_refused_window_names_the_option_the_dual_switch_is_under(
-        qapp):
+def test_the_filter_refused_window_names_the_one_setting(qapp):
     from ui.tabs.tab_measure import TabMeasure
     fake = SimpleNamespace(
-        _settings=_S({}), _reported_instrument="X-Rite i1 Pro 2",
+        _settings=_S({D.SETTING: D.CHOICE_OFF}), _reported_instrument="X-Rite i1 Pro 2",
         _dual_caps=lambda: CAPS, _measure_filter_code=lambda: "5",
         _start_button_name=lambda: "Start Measurement")
     t, b = TabMeasure._dual_filter_refused_variant(fake, "M1")
-    assert D.parent_label() in b and D.switch_label() in b
-    # with the option above on, only the dual switch is named
-    fake._settings = _S({"i1pro3_conditions_beta": True})
-    _t, b2 = TabMeasure._dual_filter_refused_variant(fake, "M1")
-    assert D.switch_label() in b2 and D.parent_label() not in b2
+    from workflow import i1pro3_conditions as ic
+    assert D.switch_label() in b and D.where_label() in b
+    # 2026-12-28: the i1Pro 3 option has nothing to do with it any more
+    assert ic.option_label() not in b
+    fake._settings = _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_OFF})
+    assert TabMeasure._dual_filter_refused_variant(fake, "M1") == (t, b)
 
 
 # --------------------------------------------------------------------- M-1
@@ -269,7 +269,7 @@ def test_m1_and_m2_that_ended_are_completed_by_continue(qapp, tmp_path):
     assert "measure the chart again" not in why
     # the note before START
     from ui.tabs.tab_measure import TabMeasure
-    fill = M.M_DUAL_CONTINUE_FILL.render(strips="strip A")
+    fill = M.M_DUAL_CONTINUE_FILL.render(strips="strip A", pbp="Patch by patch")
     fake = SimpleNamespace(_dual_plan_now=lambda: plan,
                            _fill_note_text=lambda: fill,
                            # 4.3.54: the note goes through _dual_note_now
@@ -277,6 +277,8 @@ def test_m1_and_m2_that_ended_are_completed_by_continue(qapp, tmp_path):
                            _ti1_path=main, _start_button_name=lambda: "START",
                            _chart_is_cr30=lambda: False,
                            _chart_is_an_i1io_chart=lambda: False,
+                           _dual_concerns_now=lambda: True,
+                           _dual_fixed_order=lambda ti1: False,
                            _dual_notes_hidden=lambda: set())
     fake._dual_note_plan = lambda: TabMeasure._dual_note_plan(fake)
     fake._dual_note_now = lambda: TabMeasure._dual_note_now(fake)
@@ -386,6 +388,7 @@ def _start_fake(tmp_path, plan, nocal):
         _measurement_to_continue=lambda: None, _dual_caps=lambda: CAPS,
         _dual_model_for_plan=lambda: None,
         _filter_label=lambda c: str(c), _measure_filter_code=lambda: "u",
+        _dual_m0_instead=lambda: "choose M0",
         _start_button_name=lambda: "Start Measurement",
         _log=SimpleNamespace(appendPlainText=lambda *_a: None,
                              ensureCursorVisible=lambda: None),
@@ -398,7 +401,7 @@ def test_skip_initial_calibration_with_the_dual_scan_is_refused(tmp_path):
     blocked, said = _start_fake(tmp_path, plan, nocal=True)
     assert blocked
     assert said[0][0] == M.M_DUAL_NOCAL_REFUSED.render(
-        nocal="x", start="y", option="z", where="w")[0]
+        nocal="x", start="y", m0_instead="z")[0]
     assert "Skip initial calibration (-N)" in said[0][1]
     blocked, said = _start_fake(tmp_path, plan, nocal=False)
     assert not blocked and said == []
@@ -526,12 +529,13 @@ def test_the_report_is_remembered_and_wins_over_a_choice():
     assert "asks" in IM.describe(s)
 
 
-def _question_fake(settings, answer, plan=None):
+def _question_fake(settings, answer, plan=None, concerns=True):
     from ui.tabs.tab_measure import TabMeasure
     asked = []
     fake = SimpleNamespace(
         _settings=settings, _engine_selected=lambda: True,
         _dual_plan_now=lambda: plan or D.plan_for(_on(), CAPS, None, "u"),
+        _dual_concerns_now=lambda: concerns,
         _dual_ask_model=lambda fam: asked.append(fam) or answer)
     fake._dual_model_decision = (
         lambda fresh=False: TabMeasure._dual_model_decision(fake, fresh))
@@ -559,7 +563,7 @@ def test_no_question_when_usb_tells_or_the_beta_is_off(qapp, monkeypatch):
     # the Beta off: not even the USB list is read
     monkeypatch.setattr(argyll_instruments, "usb_devices",
                         lambda: (_ for _ in ()).throw(AssertionError("read")))
-    got, asked, _ = _question_fake(_S(), "i1pro2")
+    got, asked, _ = _question_fake(_S({D.SETTING: D.CHOICE_OFF}), "i1pro2", concerns=False)
     assert asked == [] and got is False
 
 
@@ -608,6 +612,7 @@ def test_an_i1pro3_measures_exactly_as_on_master_with_the_switch_on(
     run_dir = tmp_path / "P" / "runs" / "run1"
     run_dir.mkdir(parents=True)
     f2 = SimpleNamespace(_settings=_on(), _ti1_path=run_dir / "P.ti1",
+                         _dual_concerns_now=lambda: True,
                          _dual_plan_now=lambda: plan)
     p = SimpleNamespace(extra_args="-F u -T 0.7", ti1_path=f2._ti1_path,
                         engine_condition_dir=run_dir / "conditions",
@@ -659,6 +664,8 @@ def _report_fake(tmp_path, assumed, *, relaunch_ok=True, settings=None):
         _on(), CAPS, TabMeasure._dual_model_for_plan(fake), "u")
     fake._dual_model_decision = lambda fresh=False: IM.Decision(IM.ASK)
     fake._condition_dir_for = lambda p: run_dir / "conditions"
+    fake._condition_dir_path = lambda p: run_dir / "conditions"
+    fake._dual_concerns_now = lambda: True
     fake._apply_dual_scan = lambda p: TabMeasure._apply_dual_scan(fake, p)
     return fake, relaunched, logged, notices
 
@@ -712,13 +719,21 @@ def test_after_a_reading_it_goes_on_as_started_and_says_so(qapp, tmp_path):
     assert fake._dual_model_line == "Other instrument: no dual scan this time"
 
 
-def test_with_the_beta_off_a_report_writes_nothing(qapp, tmp_path):
+def test_with_the_dual_scan_off_a_report_writes_nothing(qapp, tmp_path):
+    from ui.tabs.tab_measure import TabMeasure
+    s = _S({D.SETTING: D.CHOICE_OFF})
+    fake, relaunched, logged, _ = _report_fake(tmp_path, "", settings=s)
+    TabMeasure._dual_check_reported(fake, "i1Pro3")
+    assert dict(s) == {D.SETTING: D.CHOICE_OFF} and relaunched == [] and logged == []
+
+
+def test_under_the_default_a_report_is_remembered_and_nothing_is_said(qapp, tmp_path):
     from ui.tabs.tab_measure import TabMeasure
     s = _S()
-    fake, relaunched, logged, _ = _report_fake(tmp_path, IM.I1PRO2,
-                                               settings=s)
+    fake, relaunched, logged, notices = _report_fake(tmp_path, "", settings=s)
     TabMeasure._dual_check_reported(fake, "i1Pro3")
-    assert dict(s) == {} and relaunched == [] and logged == []
+    assert IM.remembered(s).kind == IM.OTHER
+    assert relaunched == [] and logged == [] and notices == []
 
 
 def test_the_manager_starts_again_before_the_first_reading_only(
@@ -779,7 +794,7 @@ def test_preferences_shows_changes_and_forgets_the_instrument(qapp):
     from ui.dialogs.settings_dialog import SettingsDialog
     s = AppSettings()
     s.set("i1pro3_conditions_beta", True)
-    s.set(D.SETTING, True)
+    s.set(D.SETTING, D.CHOICE_M1_M2)
     IM.remember_reported(s, "i1Pro2")
     d = SettingsDialog(s)
     try:
@@ -800,38 +815,38 @@ def test_preferences_shows_changes_and_forgets_the_instrument(qapp):
         d.reject()
     d = SettingsDialog(s)
     try:
-        d._i1pro2_dual_check.setChecked(False)
-        assert not d._dual_model_combo.isEnabled(), "follows the switch"
-        d._i1pro2_dual_check.setChecked(True)
+        box = d._dual_choice_combo
+        box.setCurrentIndex(box.findData(D.CHOICE_OFF))
+        assert not d._dual_model_combo.isEnabled(), "follows the setting"
+        box.setCurrentIndex(box.findData(D.CHOICE_M1_M2))
         d._dual_model_combo.setCurrentIndex(
             d._dual_model_combo.findData("other"))
         d._save_and_close()
         assert IM.remembered(s) == IM.Remembered(IM.OTHER, "", "chosen")
     finally:
         d.reject()
-        for k in ("i1pro3_conditions_beta", D.SETTING):
-            s.set(k, False)
+        s.set("i1pro3_conditions_beta", False)
+        s.unset(D.SETTING)
         IM.forget(s)
 
 
-def test_the_beta_option_names_the_i1pro2_too(qapp):
-    """The owner's decision 1 (2026-11-18): the i1Pro 3 Beta is renamed so
-    that its name names the i1Pro 2, whose dual-scan switch sits under it.
-    The settings key is unchanged (no migration)."""
+def test_the_beta_option_is_the_i1pro3s_own_again(qapp):
+    """The owner's decision of 2026-12-27 (it replaces decision 1 of 2026-11-18): the dual
+    scan left Beta with a setting of its own, so the Beta option names the i1Pro 3 only.
+    Its settings key is unchanged."""
     from core.settings import AppSettings
     from ui.dialogs.settings_dialog import SettingsDialog
     from workflow import i1pro3_conditions as ic
-    s = AppSettings()
-    d = SettingsDialog(s)
+    d = SettingsDialog(AppSettings())
     try:
         text = d._i1pro3_conditions_check.text()
-        assert text.startswith("X-Rite i1Pro 3 and i1Pro 2:")
-        assert D.parent_label() in text
+        assert text.startswith("X-Rite i1Pro 3:") and "i1Pro 2" not in text
+        assert ic.option_label() in text
     finally:
         d.reject()
     assert ic.SETTING == "i1pro3_conditions_beta"
-    # no user-facing text quotes the old name any more
-    old = "X-Rite i1Pro 3: keep M0, M1 and M2"
+    # no user-facing text quotes the name it had until 4.3.134
+    old = "X-Rite i1Pro 3 and i1Pro 2: keep"
     for path in list((ROOT / "ui").rglob("*.py")) + list(
             (ROOT / "workflow").rglob("*.py")):
         for lit in re.findall(r'tr\(\s*((?:"(?:[^"\\]|\\.)*"\s*)+)',

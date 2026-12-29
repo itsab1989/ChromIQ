@@ -2597,8 +2597,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._manager.mode_set_failed.connect(self._on_mode_set_failed)
         if hasattr(self._manager, "filter_refused"):
             self._manager.filter_refused.connect(self._on_filter_refused)
-        # The X-Rite i1Pro 2 dual scan (Preferences > Beta, 2026-11-18): the
-        # engine's events only ever come with the Beta on (--dual-scale).
+        # The X-Rite i1Pro 2 dual scan (Preferences > Measurement, 2026-11-18): the
+        # engine's events only ever come from a dual scan (--dual-scale).
         for _sig, _slot in (("dual_session", self._on_dual_session),
                             ("dual_ended", self._on_dual_ended),
                             ("dual_calibration", self._on_dual_calibration),
@@ -2607,6 +2607,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                             ("dual_pass_held", self._on_dual_pass_held),
                             ("dual_press_to_end", self._on_dual_press_to_end),
                             ("dual_end_without_press", self._on_dual_end_without_press),
+                            ("dual_strip_m0", self._on_dual_strip_m0),
                             ("dual_red_replug", self._on_dual_red_replug),
                             ("dual_start_refused", self._on_dual_start_refused)):
             if hasattr(self._manager, _sig):
@@ -3382,8 +3383,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             "used for this chart. Your setting is remembered for other "
             "charts.")
         out = []
-        # the X-Rite i1Pro 2 dual scan on the table (Preferences > Beta): the filter row
-        # chooses M0 / M1 / M2 (recorded, never sent as -F), so it has a meaning then
+        # the X-Rite i1Pro 2 dual scan on the table (Preferences > Measurement): the filter
+        # row chooses M0 / M1 / M2 (recorded, never sent as -F), so it has a meaning then
         try:
             from workflow.dual_scan import session as _D
             dual_on = _D.switched_on(self._settings) and _D.helper_can(self._dual_caps())
@@ -3420,7 +3421,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if on:
             if snap is None:
                 snap = self._table_options_snapshot = {}
-            for w, why, opt in self._table_dead_widgets():
+            dead = self._table_dead_widgets()
+            # the dual scan's setting was changed while this chart is loaded: a row that has
+            # a meaning again is put back as it was
+            for key in set(snap) - {id(w) for w, _why, _opt in dead}:
+                w, enabled, tip = snap.pop(key)
+                w.setEnabled(enabled)
+                w.setToolTip(tip)
+                for opt in ((getattr(self, "_chartread_opts", None) or [])
+                            + (getattr(self, "_m_chartread_opts", None) or [])):
+                    if w is opt.checkbox or w is opt.widget:
+                        opt.suppressed = False
+                        _sync_option_widget(opt)
+            for w, why, opt in dead:
                 if id(w) not in snap:
                     snap[id(w)] = (w, w.isEnabled(), own_tooltip(w))
                 w.setEnabled(False)
@@ -3527,6 +3540,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._pbp_table_note_follow()
         from PyQt6.QtCore import QTimer
         QTimer.singleShot(0, self._pbp_table_note_follow)
+        # (the round button: patch by patch there are no strip times to hide)
+        QTimer.singleShot(0, self.refresh_details_fold)
 
     def _pbp_table_note_follow(self, *_a) -> None:
         """4.3.52: each module's line follows its own box, live: shown for a table chart only
@@ -5688,7 +5703,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                    "In ArgyllCMS 3.5.0 the i1Pro 3 accepts M0, M1 and M2 (M3 "
                    "only if it has a polariser), the Spectrolino accepts M0, "
                    "the D65 daylight filter, M2 and M3, and instruments "
-                   "without such modes or filters, such as the i1Pro 2 and "
+                   "without such modes or filters, such as the first i1Pro and "
                    "the ColorMunki, accept none of them: the measurement then "
                    "does not start, and the output field says “Setting "
                    "requested "
@@ -5705,18 +5720,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 # 4.3.54 (guide gaps of 2026-11-20, C1): with the i1Pro 2 dual scan
                 # the row is a choice of condition, never sent; what it does in each mode
                 + "\n\n" + tr(
-                   "WITH THE i1Pro 2 DUAL SCAN (Preferences > Beta)\n"
-                   "This row is then not sent to the instrument. It chooses "
-                   "which condition your profile is made from, and the list "
-                   "beside the dual scan option decides what is measured:\n\n"
-                   "  • “always”: every strip is read twice, and M0, M1 and M2 "
-                   "are all saved. This row only chooses which of them the "
-                   "profile is made from.\n"
-                   "  • “only for M1 or M2”: with M0 chosen (or this row off), "
-                   "each strip is read once and only M0 is saved. With M1 or M2 "
-                   "chosen, each strip is read twice, M0, M1 and M2 are all "
-                   "saved, and the profile is made from the one you chose.\n\n"
-                   "You measure the chart once, not once for each condition.")
+                   "WITH AN i1Pro 2: M1 AND M2 BY A DUAL SCAN\n"
+                   "Choose M1 or M2 here, and ChromIQ reads each strip twice: "
+                   "first with the lamp, then with the instrument's UV light. "
+                   "M0, M1 and M2 are then all saved, and the profile is made "
+                   "from the one you chose. With M0 chosen, or with this row "
+                   "off, each strip is read once and only M0 is saved. The row "
+                   "is not sent to an i1Pro 2, because it has no filter to "
+                   "switch.\n\n"
+                   "You measure the chart once, not once for each condition.\n\n"
+                   "In Preferences > Measurement, “X-Rite i1Pro 2: M1 and M2 by "
+                   "a dual scan” decides when this happens. Set to “Always”, "
+                   "every strip is read twice whatever is chosen here, and this "
+                   "row only chooses what the profile is made from. Set to "
+                   "“Off”, an i1Pro 2 measures M0 only.")
             ),
             widget=filter_combo,
         ))
@@ -5925,7 +5942,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._apply_cr30_dead_options()
         # FD-9 (Beta): its panel follows the chart; nothing when it is off.
         _fd9_ask(self, "_refresh_fd9_panel")
-        # The i1Pro 2 dual scan (Beta): its note follows the chart.
+        # The i1Pro 2 dual scan: its note follows the chart.
         self._refresh_dual_note()
         # #134 / K1 (Knut): the overlay auto-offer is a MEASURE-tab feature, but
         # set_ti1_path is also driven cross-tab — the Print tab's ti2_loaded, the
@@ -6880,10 +6897,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if name:
             return str(name), "seen_in_this_app_run"
         try:
-            from workflow.dual_scan import session as _D
-            if _D.switched_on(self._settings):
+            # 2026-12-28: only for a read that really is a dual scan, with the i1Pro 2 it is
+            # remembered for; for everybody else Auto decides as it did without the dual
+            # scan, so no other instrument is sent another -b (second review, L2)
+            from workflow.dual_scan import instrument_model as IM
+            if self._dual_concerns_now():
                 name = self._settings.get("dual_scan_instrument_name", "") or ""
-                if name:
+                if IM.kind_of(name) == IM.I1PRO2 and self._dual_plan_now().dual:
                     return str(name), "the_dual_scan_setting"
         except Exception:      # noqa: BLE001 - nothing known then
             pass
@@ -7306,6 +7326,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     cb.setChecked(bool(checked))
         finally:
             self._precond_restoring = False
+        self._refresh_dual_note()        # it says what the profile is made from
         try:
             run = Run.for_dir(self._precond_ti3.parent)
             if not run.meta_path.is_file():
@@ -8315,7 +8336,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from core import i1pro2_lights_marker as _lights
         if self._blocked_by_i1pro2_lights_left_on(family=_lights.CHART_FAMILY):
             return True
-        # THE X-Rite i1Pro 2 DUAL SCAN ON THE TABLE (Preferences > Beta, 2026-11-18, a first
+        # THE X-Rite i1Pro 2 DUAL SCAN ON THE TABLE (Preferences > Measurement; a first
         # try): the hand dual scan's own plan (the filter row's choice, never mixed), refused
         # with its own words before anything is opened or written. None: the table as always.
         table_dual = self._table_dual_setup()
@@ -8399,11 +8420,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             run = run.run.verification_chart(
                 _vid, getattr(self, "_staged_from", None) if _staged is not None else None)
         args = self._manager._build_args(params)
-        if table_dual is not None or self._table_row_is_choice_only():
-            # the dual scan records the filter row's choice instead of sending -F (as by hand);
-            # 4.3.54: also when "only for M1 or M2" reads this chart once (M0 chosen, or a
-            # single-scan measurement continued): the row is a choice of condition then
-            args = self._args_without_filter(args)
+        # the table never gets the row as -F: the i1Pro 2 in its arm refuses every filter. It
+        # is the choice of M0 / M1 / M2 there (recorded, as by hand), and with the dual scan
+        # "Off" it has no meaning, whether or not the greyed row was refreshed
+        args = self._args_without_filter(args)
         # W8 ON THE TABLE PATH TOO (4.3.57, item 35): per_target_settings.md
         # §3, "Start Measurement / Continue Measurement pressed" writes the
         # Measure tab's settings for the target. The hand path does it in
@@ -8466,6 +8486,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                  mode=self._current_mode(), replace_agreed=at_risk,
                                  archive=self._archive_measurement_before_replacing,
                                  presentation=presentation, dual=table_dual,
+                                 dual_use="" if table_dual is None else
+                                 self._dual_use(table_dual.chosen, "table"),
                                  chosen=strips_choice, chosen_note=strips_note,
                                  strip_of=self._strip_of, aim_at=aim_at)
         win.saved.connect(self._on_table_measurement_saved)
@@ -10329,17 +10351,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         started = getattr(self, "_scan_started_at", None)
         self._scan_started_at = None
         self._scan_awaiting_ready = False      # a late beep is not the next strip's
-        # Reading patch by patch there is no swipe to have been too quick, so
-        # none of this applies — and its advice ("check that the swipe starts
-        # before the first patch…") describes something the user is not doing
-        # (Knut, #131 2026-07-27).
-        if bool(getattr(self, "_spot_session", False)):
+        # Without a swipe by hand (patch by patch, a table) none of this
+        # applies — and its advice ("check that the swipe starts before the
+        # first patch…") describes something the user is not doing (Knut,
+        # #131 2026-07-27).
+        if not TabMeasure._session_reads_strips_by_hand(self):
             return
         # 4.3.116 (issue 226): a communication failure is not a swipe. Its
         # time is the USB timeout (32.5 s for a tester's i1Pro 2), so it
         # gets no speed advice and no place in the pace list.
         from core.measure_pace import failure_kind as _failure_kind
         if _failure_kind(reason) == "coms":
+            self._dual_second_due = False
             return
         if not self._settings.get("pace_hint_enabled", True):
             return
@@ -10347,10 +10370,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             import time
             from core.measure_pace import (failure_advice, paced_failure_kind,
                                            strip_seconds_text)
-            patches = getattr(getattr(self, "_manager", None),
-                              "steps_per_pass", 0)
-            if not isinstance(patches, int) or patches <= 0:
-                patches = getattr(self, "_last_strip_patches", 0)
+            patches = TabMeasure._patches_per_strip(self)
             if not started:
                 return
             elapsed = time.monotonic() - started
@@ -10362,6 +10382,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 if lamp_s is None:
                     return
                 elapsed = lamp_s
+            from workflow.dual_scan import pace as _P
+            # a refused second pass: the bar has the seconds the helper states,
+            # and the limit that belongs to them
+            _uv = (getattr(self, "_dual_result_ev", None) or {}
+                   ) if getattr(self, "_dual_second_due", False) else {}
+            _uv_s = _P.reading_seconds(_uv)
+            elapsed = _uv_s or elapsed
             tracker = self._pace_tracker()          # config re-read from settings
             # 4.3.118 (issue 226): judged with the pace really measured, so a
             # well-paced "Not enough patches" is not called too quick
@@ -10374,7 +10401,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # this strip's verdict, in one short line (fix round, review m2),
             # and the time under the strip is the pass's seconds of reading,
             # the number the texts state (review m3)
-            from workflow.dual_scan import pace as _P
             fev = getattr(self, "_dual_failed_ev", None)
             dual_line = None
             if fev:
@@ -10385,13 +10411,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     dual_line = _P.too_fast_line(fev)
             if dual_line is not None:
                 letter = getattr(self, "_current_strip_letter", "") or "?"
+                TabMeasure._note_dual_passes(self, letter)
                 self._pace_times[letter] = (_P.reading_seconds(fev) or elapsed, False)
                 TabMeasure._note_pace_fact(self, letter, _P.limit_seconds(fev),
                                            _P.TOO_FAST)
                 self._pace_last = letter
-                self._refresh_pace_panel(
-                    f"{dual_line[0]} · {dual_line[1]}" if dual_line[1] else dual_line[0],
-                    _P.TOO_FAST)
+                self._refresh_pace_panel(TabMeasure._with_both_passes(
+                    self, letter, " · ".join(x for x in dual_line if x)), _P.TOO_FAST)
                 return
             if kind == "too_fast":
                 headline = tr("Too fast: that is probably why the strip failed")
@@ -10405,11 +10431,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # The failed strip is listed with its time like any other (Knut:
             # "even if OK or failed"), marked so it reads as a failure.
             letter = getattr(self, "_current_strip_letter", "") or "?"
+            TabMeasure._note_dual_passes(self, letter)
             self._pace_times[letter] = (elapsed, False)
             TabMeasure._note_pace_fact(
-                self, letter, tracker.config.strip_target_seconds(patches), speed)
+                self, letter, _P.limit_seconds(_uv) if _uv_s else
+                tracker.config.strip_target_seconds(patches), speed)
             self._pace_last = letter
-            self._refresh_pace_panel(headline, speed)
+            self._refresh_pace_panel(
+                TabMeasure._with_both_passes(self, letter, headline), speed)
 
             note = failure_advice(reason, tracker.config, _mean)
             if pace is not None and pace.mean_seconds > 0:
@@ -11826,7 +11855,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # this read would measure under (review round 2, S-A1): the reader
         # rewrites the header on a resume, so the mixed file would say
         # nothing, or the new half's condition, about readings of both.
-        # …the X-Rite i1Pro 2 dual scan (Preferences > Beta): which
+        # …the X-Rite i1Pro 2 dual scan (Preferences > Measurement): which
         # instrument this is, asked once when neither the USB connection nor
         # an earlier measurement tells (the owner, 2026-11-18). Before the
         # condition check, which needs to know whether -F is sent.
@@ -11834,9 +11863,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         if self._blocked_by_a_differing_condition():
             return
-        # …and the X-Rite i1Pro 2 dual scan (Preferences > Beta, 2026-11-18):
+        # …and the X-Rite i1Pro 2 dual scan (Preferences > Measurement):
         # a filter it has nothing for, or a measurement it must not continue.
-        # Nothing at all with the Beta off and no dual measurement here.
+        # Nothing at all where nobody asked for one and none is continued.
         if self._blocked_by_dual_scan():
             return
         # …and when it was measured at another spectral resolution than
@@ -11862,7 +11891,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._sound.arm(reading_engine=self._engine_wanted())
         # A fresh read starts with a clean pace panel (Knut: it must be cleared
         # when a strip is re-read, a chart is re-read, or measuring is stopped).
-        self._clear_pace_readout()
+        self._clear_pace_readout(keep_bars=bool(
+            self._pace_times and self._is_pbp_checked()
+            and self._read_builds_on_existing()))
         self._finish_sound_played = False
         # Each run gets one immediate instrument-fault sound.
         self._instrument_fault_sounded = False
@@ -14803,10 +14834,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._filter_refused = True
 
     # ------------------------------------------------------------------
-    # The X-Rite i1Pro 2 dual scan (Preferences > Beta, 2026-11-18;
-    # docs/design/i1pro2_dual_scan.md section 8, workflow/dual_scan/session.py).
+    # The X-Rite i1Pro 2 dual scan (Preferences > Measurement since 2026-12-28;
+    # docs/design/i1pro2_dual_scan.md sections 8 and 31, workflow/dual_scan/session.py).
     # Every entry point below does nothing unless the engine was started with
-    # --dual-scale, which needs the Beta on: with it off the tab is unchanged.
+    # --dual-scale, which needs M1 / M2 chosen, "Always", or a dual measurement
+    # being continued: for everybody else the tab is unchanged.
     # ------------------------------------------------------------------
     def _dual_reset(self) -> None:
         """A fresh session: nothing of the last one's dual scan is kept."""
@@ -14815,11 +14847,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_buffer = []           # record entries until the next save
         self._dual_record = None         # the pass record being kept
         self._dual_failed = None         # (what, strip, why) for the window
+        # 2026-12-28: how often a strip's passes could not be lined up,
+        # and the strip kept with M0 only until its reading is reported
+        self._dual_unlined = {}
+        self._dual_kept_m0 = ""
         # 4.3.118 (issue 226): the strip whose second pass could not be read,
         # for the window's Restart Instrument (`_dual_restart_strip`)
         self._dual_restart_offer = ""
         self._dual_lamp_refused = None   # 4.3.58: strip whose pass 1 was refused
         self._dual_lamp_refused_s = None  # ...and its lamp pass's seconds
+        # for the strip's bar (`_note_dual_passes`):
+        self._dual_second_due = False    # a second pass follows this strip's first
+        self._dual_lamp_s = None         # its first pass's seconds, by the clock
+        self._dual_result_ev = None      # what the helper said of its passes
         self._dual_pass_again = None     # (strip, reason): pass 1 asked for again
         self._dual_cal_ev = None        # the last dual_calibration event
         self._dual_cal_id = ""           # its id, while it is usable
@@ -14888,7 +14928,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         size), not the small grey status type (review of 2026-11-18, NOTE).
         Added to the style the main window gives the line (its padding stays,
         photographed 2026-11-18), and that style is given back unchanged when
-        the dual line goes. Nothing with the Beta off."""
+        the dual line goes. Nothing without a dual line."""
         lbl = getattr(self, "_status_bar_lbl", None)
         if lbl is None:
             return
@@ -14916,19 +14956,28 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _table_dual_setup(self):
         """The i1Pro 2 dual scan on the i1iO 2 table (2026-11-18, a first try): what START
         does about it, by the hand dual scan's own rules (``workflow.dual_scan.session``).
-        ``None``: the table measures as always (the Beta off, or this helper cannot do it on
-        the table, which the log says); ``False``: refused, and said, before anything is
+        ``None``: the table measures as always (no dual scan asked for, or this helper cannot
+        do it on the table, which the log says); ``False``: refused, and said, before anything is
         opened; else the ``dual_rows.DualSetup`` the table job reads with. The table always
         reads with ChromIQ's own helper and an i1Pro 2, so neither the engine choice nor the
         model question applies here."""
         from workflow.dual_scan import session as D
         try:
-            if not D.switched_on(self._settings):
+            try:
+                main = self._measurement_to_continue()
+            except Exception:      # noqa: BLE001
+                main = None
+            # the polariser or the D65 filter in the row, which chooses the condition here
+            # and is never sent as -F: refused, never M0 without a word, for every
+            # setting that leaves the row open and every kind of chart (31.7)
+            if TabMeasure._table_filter_not_dual(self):
+                self._show_dual_refusal("filter_not_dual")
+                return False
+            if not D.applies(self._settings, main):
                 return None
             # 4.3.118 (calibration audit, 2026-12-21): the calibration chart is read with the
             # lamp only, as by hand (`_dual_plan_now`: "not_this_chart"; `_condition_dir_for`:
-            # no conditions folder for a calibration) and as the note before START says
-            # (M-DUAL-NOT-THIS-CHART). The table read it with the dual scan, and its Save then
+            # no conditions folder for a calibration). The table read it with the dual scan, and its Save then
             # failed on M1 / M2 a calibration has no place for (`Calibration.condition_ti3`).
             _ti1 = getattr(self, "_ti1_path", None)
             if _ti1 is not None and Path(_ti1).parent.name == "cal":
@@ -14941,10 +14990,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             caps = self._dual_caps()
             if not D.helper_can(caps):
                 return None
-            try:
-                main = self._measurement_to_continue()
-            except Exception:      # noqa: BLE001
-                main = None
             _mode = getattr(self, "_current_mode", None)
             plan = D.plan_for(self._settings, caps, "i1Pro 2", self._measure_filter_code(),
                               main, condition_offered=not (callable(_mode) and _mode() == "guided"))
@@ -14967,23 +15012,25 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return None
 
     def _table_row_is_choice_only(self) -> bool:
-        """4.3.54: the table's filter row is not greyed while the dual scan is on
-        (`_table_dead_widgets`), so it is a condition choice there and never -F, also
-        when the "only for M1 or M2" rule reads this chart as a single scan."""
+        """4.3.54: the table's filter row is not greyed while the dual scan can be
+        chosen (`_table_dead_widgets`), so it is a condition choice there and never
+        -F, whatever it says: the i1Pro 2 in the arm refuses every -F. (With the row
+        greyed it was not sent either, so a table read without M1 / M2 has the
+        command line it always had.)"""
         try:
             from workflow.dual_scan import session as D
-            if not (D.switched_on(self._settings) and D.helper_can(self._dual_caps())):
-                return False
-            try:
-                main = self._measurement_to_continue()
-            except Exception:      # noqa: BLE001
-                main = None
-            return D.plan_for(self._settings, self._dual_caps(), "i1Pro 2",
-                              self._measure_filter_code(), main,
-                              condition_offered=self._current_mode() != "guided"
-                              ).single_i1pro2
+            return bool(D.switched_on(self._settings)
+                        and D.helper_can(self._dual_caps()))
         except Exception:      # noqa: BLE001 - as before
             return False
+
+    def _table_filter_not_dual(self) -> bool:
+        """The table's filter row asks for a filter the i1Pro 2 in the arm does not have
+        (the polariser, D65), while the row is the choice of M0 / M1 / M2."""
+        from workflow.dual_scan import session as D
+        return (TabMeasure._table_row_is_choice_only(self)
+                and str(self._measure_filter_code() or "").strip().lower()
+                in D.NOT_DUAL_FILTERS)
 
     @staticmethod
     def _args_without_filter(args) -> list:
@@ -15026,26 +15073,53 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _dual_plan_now(self):
         """What START would do about the dual scan now (session.plan_for)."""
         from workflow.dual_scan import session as D
-        if not D.switched_on(self._settings) or not self._engine_selected():
+        try:
+            main = self._measurement_to_continue()
+        except Exception:      # noqa: BLE001
+            main = None
+        if not D.applies(self._settings, main) or not self._engine_selected():
             return D.Plan(False, why_not="off")
+        code = self._measure_filter_code()
+        offered = self._current_mode() != "guided"
         ti1 = getattr(self, "_ti1_path", None)
-        if ti1 is None or Path(ti1).parent.name == "cal" or _fd9_ask(
+        if ti1 is not None and Path(ti1).parent.name == "cal":
+            # always the lamp only (section 31); on a known i1Pro 2 the row's M0 /
+            # M1 / M2 is not sent as -F, which that instrument refuses
+            single = (code is not None and str(code).strip().lower() in D.FILTER_CHOICE
+                      and D.asked_for(self._settings, code, offered)
+                      and self._dual_model_for_plan() == "i1Pro 2")
+            return D.Plan(False, why_not="not_this_chart", single_i1pro2=single)
+        if ti1 is None or _fd9_ask(
                 self, "_is_fd9_target") or self._chart_is_cr30():
             return D.Plan(False, why_not="not_this_chart")
         if self._chart_is_an_i1io_chart():
             # the i1iO table plans its own dual scan (_table_dual_setup) and says it on its
             # own first page: the hand note ("on the ruler") is not this measurement's
             return D.Plan(False, why_not="table_chart")
+        # 2026-12-28: the USB list is read (and the instrument thought about) only
+        # where the answer matters; a read nobody wants as a dual scan and with
+        # no -F in the row asks nothing at all
+        model = (self._dual_model_for_plan()
+                 if (offered and code is not None)
+                 or D.asked_for(self._settings, code, offered)
+                 or D.started_as(main) == "dual" else None)
+        # 4.3.54: Guided offers no condition choice, so the "only when M1 or
+        # M2 is chosen" rule has nothing to go by there (session.plan_for)
+        return D.plan_for(self._settings, self._dual_caps(), model, code, main,
+                          condition_offered=offered)
+
+    def _dual_concerns_now(self) -> bool:
+        """The dual scan has anything to say about the next read: the person
+        asked for it ("Always", or M1 / M2 chosen in MANUAL), or the measurement
+        being continued was started as one. Everybody else hears nothing: no
+        note, no question, no refusal, no log line (section 31)."""
+        from workflow.dual_scan import session as D
         try:
-            main = self._measurement_to_continue()
-        except Exception:      # noqa: BLE001
-            main = None
-        # 4.3.54: Guided offers no condition choice, so the "only for M1 or
-        # M2" rule has nothing to go by there (session.plan_for)
-        return D.plan_for(self._settings, self._dual_caps(),
-                          self._dual_model_for_plan(),
-                          self._measure_filter_code(), main,
-                          condition_offered=self._current_mode() != "guided")
+            if self._dual_asked_for():
+                return True
+            return D.started_as(self._measurement_to_continue()) == "dual"
+        except Exception:      # noqa: BLE001 - as without the dual scan
+            return False
 
     # ---- which instrument (the owner, 2026-11-18; instrument_model.py) ----
     def _dual_model_decision(self, fresh: bool = False):
@@ -15059,7 +15133,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if fresh or cached is None or now - cached[0] > 30.0:
             cached = (now, IM.attached_family())
             self._dual_usb_cache = cached
-        return IM.resolve(self._settings, cached[1])
+        found = IM.resolve(self._settings, cached[1])
+        if found.source != "usb" and cached[1] is None:
+            # (second review, L3): a SpectroScan is on a serial port, so the USB
+            # list never shows it. With a chart made for it and no i1Pro on USB, its owner
+            # is not asked about an i1Pro 2 and reads no note about a ruler.
+            from ui.ti2_loader import is_spectroscan
+            from workflow.dual_scan import session as D
+            if is_spectroscan(getattr(self, "_chart_named_instrument", None)) and (
+                    D.started_as(self._measurement_to_continue()) != "dual"):
+                return IM.Decision(IM.OTHER, "chart", None)
+        return found
 
     def _dual_model_for_plan(self) -> "str | None":
         """The model the plan is made for: "i1Pro 2" or None (plan the dual
@@ -15080,15 +15164,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         return "i1Pro 2" if dec.kind == IM.I1PRO2 else None
 
     def _dual_question_cancelled(self) -> bool:
-        """Before START, with the dual scan on: when neither the USB
+        """Before START of a dual scan: when neither the USB
         connection nor what is remembered tells which instrument this is,
         ask once (M-DUAL-MODEL-ASK). True: the person cancelled, nothing
-        starts. Nothing at all with the Beta off."""
+        starts. Nothing at all where nobody asked for a dual scan."""
         from workflow.dual_scan import instrument_model as IM
-        from workflow.dual_scan import session as D
         self._dual_assume_once = None
         try:
-            if not D.switched_on(self._settings) or not self._engine_selected():
+            if not self._engine_selected() or not self._dual_concerns_now():
                 return False
             dec = self._dual_model_decision(fresh=True)
             if dec.kind != IM.ASK:
@@ -15160,10 +15243,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from workflow.dual_scan import instrument_model as IM
         from workflow.dual_scan import session as D
         try:
-            if not model or not D.switched_on(self._settings):
+            assumed = getattr(self, "_dual_assumed", "")
+            if not model or not (assumed or D.switched_on(self._settings)):
                 return
             IM.remember_reported(self._settings, model)
-            assumed = getattr(self, "_dual_assumed", "")
             if not IM.differs(assumed, model) or getattr(
                     self, "_dual_model_checked", False):
                 return
@@ -15212,7 +15295,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         new.extra_args, new.engine_condition_dir = master
         new.engine_dual_args = None
         if reported == IM.OTHER:
-            return new                  # exactly as without the Beta
+            if getattr(self, "_dual_forced_bidir", False):
+                new.force_bidir = False     # -b came only from the i1Pro 2 assumed
+            return new                  # exactly as without the dual scan
         # an i1Pro 2 where START assumed another instrument: the dual plan,
         # only when it would have applied and nothing refuses it
         self._dual_assume_once = IM.I1PRO2
@@ -15271,13 +15356,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         elif refusal == "highres":
             title, body = M.M_DUAL_HIGHRES_REFUSED.render(
                 highres=tr("High resolution spectral mode (-H)"),
-                start=self._start_button_name(), option=D.switch_label(),
-                where=D.where_label())
+                start=self._start_button_name(), m0_instead=self._dual_m0_instead())
         elif refusal == "nocal":
             title, body = M.M_DUAL_NOCAL_REFUSED.render(
                 nocal=tr("Skip initial calibration (-N)"),
-                start=self._start_button_name(), option=D.switch_label(),
-                where=D.where_label())
+                start=self._start_button_name(), m0_instead=self._dual_m0_instead())
         else:
             _why = getattr(self, "_dual_refusal_reason", None)
             title, body = M.M_DUAL_START_REFUSED.render(
@@ -15292,6 +15375,37 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 pass
         self._say_on_screen(title, body)
         return True
+
+    def _dual_m0_instead(self) -> str:
+        """How this read becomes an ordinary M0 read, true for what is chosen
+        now: the setting for "Always", else M0 in the filter row."""
+        way = self._dual_m0_way()
+        if not self._dual_continues_dual():
+            return way
+        # one that was started as a dual scan goes on as one, whatever is set
+        return tr("{way}, for a new measurement (one that was started as a dual scan "
+                  "stays a dual scan when you continue it)").format(way=way)
+
+    def _dual_continues_dual(self) -> bool:
+        """This read continues a measurement that was started as a dual scan."""
+        from workflow.dual_scan import session as D
+        try:
+            return D.started_as(self._measurement_to_continue()) == "dual"
+        except Exception:      # noqa: BLE001 - a text never blocks a read
+            return False
+
+    def _dual_m0_way(self) -> str:
+        from workflow.dual_scan import session as D
+        row = tr("Spectral filter type (-F)")
+        if D.mode(self._settings) != D.MODE_ALWAYS:
+            return tr("choose M0 in “{row}”").format(row=row)
+        names = dict(option=D.switch_label(), where=D.where_label(),
+                     value=D.choice_label(D.CHOICE_M1_M2))
+        if self._current_mode() != "guided" and D.asked_for(
+                {D.SETTING: D.CHOICE_M1_M2}, self._measure_filter_code()):
+            return tr("choose M0 in “{row}” and set “{option}” in {where} to "
+                      "“{value}”").format(row=row, **names)
+        return tr("set “{option}” in {where} to “{value}”").format(**names)
 
     def _dual_highres_now(self) -> bool:
         """The reader's arguments for this read ask for -H."""
@@ -15320,8 +15434,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         p.engine_dual_args = None
         self._dual_chosen = "M0"
         # what this START assumes about the instrument, and the read as it
-        # would be without the Beta, for `_dual_check_reported`
+        # would be without the dual scan, for `_dual_check_reported`
         self._dual_master = (p.extra_args, p.engine_condition_dir)
+        try:
+            self._dual_forced_bidir = bool(
+                p.force_bidir and self._bidir_widgets(self._current_mode())[0].isChecked()
+                and self._bidir_auto_decision()[2] == "the_dual_scan_setting")
+        except Exception:      # noqa: BLE001 - never stop a Start
+            self._dual_forced_bidir = False
         self._dual_ended_before = False
         self._dual_params = p
         self._dual_assumed = ""
@@ -15343,12 +15463,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if plan.why_not == "other_instrument":
                 from workflow.dual_scan import instrument_model as IM
                 self._dual_assumed = IM.OTHER
-            if plan.why_not not in ("off", ""):
+            if plan.why_not not in ("off", "") and self._dual_concerns_now():
                 log.info("dual scan: not used for this read (%s)",
                          plan.why_not)
             if plan.single_i1pro2:
-                # 4.3.54, "only for M1 or M2": an ordinary single scan of an
-                # i1Pro 2. The filter row is the condition choice there, so
+                # 4.3.54, an ordinary single scan of an i1Pro 2. The filter row is the condition choice there, so
                 # "-F n" is not sent (an i1Pro 2 refuses every -F); with no
                 # -F in the row nothing changes at all, so the read is the
                 # one made with the dual scan off. When something was taken
@@ -15366,7 +15485,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         from workflow.dual_scan import session as D
         p.extra_args = D.without_filter(p.extra_args)
-        p.engine_condition_dir = self._condition_dir_for(p)
+        # its own files, whether or not the i1Pro 3 Beta is on (section 31)
+        p.engine_condition_dir = self._condition_dir_path(p)
         if p.engine_condition_dir is None:
             log.info("dual scan: no conditions folder for this read; not used")
             return
@@ -15402,16 +15522,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                 "cannot:helper", "cannot:engine", "cannot:old_helper_file")
 
     def _dual_asked_for(self) -> bool:
-        """The person asked for the dual scan: mode "always", or M1 / M2 chosen in MANUAL."""
+        """The person asked for the dual scan: "Always", or M1 / M2 chosen in MANUAL."""
         from workflow.dual_scan import session as D
         try:
             if D.mode(self._settings) == D.MODE_ALWAYS:
                 return True
-            if self._current_mode() == "guided":
+            if not D.switched_on(self._settings) or self._current_mode() == "guided":
                 return False
-            code = self._measure_filter_code()
-            code = str(code).strip().lower() if code is not None else None
-            return D.FILTER_CHOICE.get(code, "M0") in ("M1", "M2")
+            return D.asked_for(self._settings, self._measure_filter_code(), True)
         except Exception:      # noqa: BLE001
             return False
 
@@ -15462,18 +15580,30 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _dual_note_now(self) -> "tuple[str, str, str]":
         """(kind, title, body) of the status line's note before START. *kind* names
-        what "Don't show this again" switches off ("will_run", "m0_chosen",
-        "cannot:<reason>"); "" for the notes that cannot be switched off (the
-        strips to complete, a measurement that continues as M0). Every reason the dual
-        scan does not run has its sentence; nothing at all with the Beta off."""
+        what "Don't show this again" switches off ("will_run", "cannot:<reason>");
+        "" for the notes that cannot be switched off (the strips to complete, a
+        measurement that continues as M0 or as the dual scan it was started as).
+        Nothing at all for everybody who asked for no dual scan and continues none
+        (section 31); for a person who did, every reason it does not run has its
+        sentence, except where the read simply is what it is without it: another
+        instrument than an i1Pro 2, and a calibration chart."""
+        if getattr(self, "_stack", None) is not None and self._stack.currentIndex() == 2:
+            return "", "", ""          # IMPORT: nothing is read there
         from workflow import measurement_messages as M
         from workflow.dual_scan import session as D
-        from workflow.measurement_condition import condition_name
         fill = self._fill_note_text()
-        if not D.switched_on(self._settings):
+        if TabMeasure._table_filter_not_dual(self) and TabMeasure._table_chart_loaded(self):
+            # START refuses it on the table, whoever chose it (31.7)
+            return ("cannot:filter",) + M.M_DUAL_FILTER_NOTE.render(
+                setting=self._filter_label(self._measure_filter_code()),
+                row=tr("Spectral filter type (-F)"), start=self._start_button_name())
+        if not self._dual_concerns_now():
             return ("",) + tuple(fill)
+        always = D.mode(self._settings) == D.MODE_ALWAYS
         start = self._start_button_name()
         if not self._engine_selected():
+            if not always and self._dual_model_for_plan() != "i1Pro 2":
+                return "", "", ""      # another reader, perhaps another instrument
             return ("cannot:engine",) + M.M_DUAL_NO_ENGINE.render(why=tr(
                 "The dual scan needs “{engine}”, which is switched off in "
                 "Preferences.").format(engine=tr("ChromIQ chart-reading engine")))
@@ -15481,9 +15611,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if ti1 is None:
             return "", "", ""
         if Path(ti1).parent.name == "cal":
-            return ("cannot:cal_chart",) + M.M_DUAL_NOT_THIS_CHART.render(why=tr(
-                "This is the calibration chart. It is read with the lamp only, as always."))
+            return "", "", ""          # read with the lamp only, as always
         if _fd9_ask(self, "_is_fd9_target") or self._chart_is_cr30():
+            if not always:
+                return "", "", ""
             return ("cannot:other_chart",) + M.M_DUAL_NOT_THIS_CHART.render(why=tr(
                 "This chart is read with another instrument than an i1Pro 2."))
         plan, table = self._dual_note_plan()
@@ -15501,15 +15632,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return ("cannot:helper",) + M.M_DUAL_NO_ENGINE.render(why=tr(
                     "The chart-reading engine in this copy of ChromIQ does not offer "
                     "the dual scan."))
+            if plan.why_not == "other_instrument" and not always:
+                return ("",) + tuple(fill)     # an i1Pro 3 takes M1 / M2 by itself
+            if (plan.why_not == "other_instrument"
+                    and self._dual_model_decision().source == "chart"):
+                return ("cannot:other_chart",) + M.M_DUAL_NOT_THIS_CHART.render(why=tr(
+                    "This chart is read with another instrument than an i1Pro 2."))
             if plan.why_not == "other_instrument":
                 return ("cannot:other_instrument",) + M.M_DUAL_NOT_I1PRO2.render(
                     known=self._dual_known_as(), model_row=tr("Instrument for the dual scan:").rstrip(": "),
-                    where=D.where_label())
-            if plan.why_not == "guided":
-                return ("guided_single",) + M.M_DUAL_GUIDED_SINGLE.render(row=row)
-            if plan.why_not == "m0_chosen":
-                return ("m0_chosen",) + M.M_DUAL_M0_CHOSEN.render(
-                    row=row, start=start, always=tr("always"), option=D.switch_label(),
                     where=D.where_label())
             if plan.why_not == "single_record":
                 if fill[0]:
@@ -15518,12 +15649,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return self._dual_fill_note(fill)
         if plan.ended_before:
             return ("",) + tuple(M.M_DUAL_CONTINUE_M0.render())
+        if plan.continues_off:
+            # "Off" means no NEW dual scan: this one goes on as it was started
+            title, body = M.M_DUAL_CONTINUES_OFF.render(
+                option=D.switch_label(), where=D.where_label(),
+                off=D.choice_label(D.CHOICE_OFF))
+            if self._resolve_patch_by_patch(self._current_mode()):
+                # no passes there: one press reads a patch with both lights
+                title = fill[0] or tr("Dual scan")
+            return "", title, body + (" " + fill[1] if fill[0] else "")
         if fill[0]:
             return self._dual_fill_note(fill)
         more = ""
-        if D.mode(self._settings) == D.MODE_M1_M2 and self._current_mode() != "guided":
-            more = " " + tr("Or choose M0: then each strip is read once, as without the "
-                            "dual scan.")
+        if (D.mode(self._settings) == D.MODE_M1_M2 and self._current_mode() != "guided"
+                and not self._dual_continues_dual()):
+            more = " " + (
+                tr("Or choose M0: then each patch is read once, as without the dual scan.")
+                if self._resolve_patch_by_patch(self._current_mode()) else
+                tr("Or choose M0: then each strip is read once, as without the dual scan."))
         if self._dual_nocal_now():
             return ("cannot:nocal",) + M.M_DUAL_NOCAL_NOTE.render(
                 nocal=tr("Skip initial calibration (-N)"), start=start, more=more)
@@ -15537,8 +15680,40 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if last in self._DUAL_LAST_REASONS:
             return ("cannot:last_" + last,) + M.M_DUAL_LAST_CANNOT.render(
                 reason=D.reason_sentence(last))
-        msg = M.M_DUAL_BEFORE_START_TABLE if table else M.M_DUAL_BEFORE_START
-        return ("will_run",) + msg.render(chosen=condition_name(plan.chosen))
+        msg = (M.M_DUAL_BEFORE_START_TABLE if table
+               else M.M_DUAL_BEFORE_START_PATCH
+               if self._resolve_patch_by_patch(self._current_mode())
+               else M.M_DUAL_BEFORE_START)
+        title, body = msg.render(use=self._dual_use(plan.chosen))
+        if (not table and "fixed_order" not in self._dual_notes_hidden()
+                and self._dual_fixed_order(ti1)):
+            # the owner, 2026-12-28: one short note, no check of the strips
+            fixed, more = M.M_DUAL_FIXED_ORDER.render()
+            return "fixed_order", fixed, more + "\n\n" + body
+        return "will_run", title, body
+
+    def _dual_use(self, chosen: str, where: str = "note") -> str:
+        """What M1 and M2 are for in the run this tab measures."""
+        from workflow.dual_scan import session as D
+        from workflow.measurement_condition import condition_name
+        return D.what_it_is_for(
+            chosen if where == "table" else condition_name(chosen), where=where,
+            verifying=TabMeasure._is_verification_run(self),
+            merging=getattr(self, "_precond_ti3", None) is not None
+            and self.preconditioning_choice() is not None)
+
+    def _dual_fixed_order(self, ti1) -> bool:
+        """The chart is in fixed order (its .ti2 has no RANDOM_START, as the
+        reading program itself tells it) and is read in strips by hand. False
+        when the file cannot be read: no note without a reason."""
+        try:
+            from ui.ti2_loader import is_randomized
+            chart = Path(ti1).with_suffix(".ti2")
+            if not chart.is_file() or is_randomized(chart):
+                return False
+            return not self._resolve_patch_by_patch(self._current_mode())
+        except Exception:      # noqa: BLE001 - a note never stops anything
+            return False
 
     def _dual_refusal_reason(self, refusal: str) -> str:
         """4.3.54 (issue 217, R2): "mixed_scan_kind" in words true for the case: a one-pass
@@ -15636,15 +15811,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     #: the app log's words for each decision (English, plain), `_log_dual_decision`
     _DUAL_LOG_WORDS = {
-        "will_run": "the dual scan runs: each strip is read twice, M0, M1 and M2 are saved",
-        "m0_chosen": "not used: M0 is chosen and the mode is 'only for M1 or M2', so each strip is read once and only M0 is saved",
-        "guided_single": "not used: GUIDED has no condition choice and the mode is 'only for M1 or M2', so each strip is read once and only M0 is saved",
+        "will_run": "the dual scan runs: each strip (patch by patch: each patch) is read twice, M0, M1 and M2 are saved",
+        "fixed_order": "the dual scan runs: each strip is read twice, M0, M1 and M2 are saved (chart in fixed order, noted)",
         "cannot:old_helper_file": "not used: an older chart-reading program and the run's one-pass measurement beside the chart (the program would say 'mixed')",
         "cannot:single_record": "not used: the measurement continued was started with one pass per strip, so it continues that way (M0 only)",
         "cannot:engine": "not used: ChromIQ's chart-reading engine is switched off",
         "cannot:helper": "not used: this chart-reading engine does not offer the dual scan",
         "cannot:other_instrument": "not used: the instrument known before the read is not an i1Pro 2",
-        "cannot:cal_chart": "not used: the calibration chart is read with the lamp only",
         "cannot:other_chart": "not used: this chart is read with another instrument",
         "cannot:filter": "START refused: the polariser or D65 is chosen",
         "cannot:highres": "START refused: High resolution spectral mode (-H) is on",
@@ -15652,12 +15825,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     }
 
     def _log_dual_decision(self, where: str = "hand") -> None:
-        """4.3.54: at every START with the dual scan on, one app-log line with the mode
-        and whether the dual scan runs, and why not, in plain words, also when its note
-        was switched off on screen. Never raises; nothing with the Beta off."""
+        """4.3.54: at every START somebody wants as a dual scan (or that continues one),
+        one app-log line with the setting and whether the dual scan runs, and why not, in
+        plain words, also when its note was switched off on screen. Never raises; nothing
+        for everybody else."""
         try:
             from workflow.dual_scan import session as D
-            if not D.switched_on(self._settings):
+            if not self._dual_concerns_now():
                 return
             kind, title, _body = self._dual_note_now()
             words = self._DUAL_LOG_WORDS.get(kind)
@@ -15670,7 +15844,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 else:
                     words = "as the note says: " + (title or "-")
             from core.app_log import line
-            line("dual scan decision", where=where, mode=D.mode(self._settings),
+            line("dual scan decision", where=where, mode=D.choice(self._settings),
                  kind=kind or "-", hidden=bool(kind) and kind in self._dual_notes_hidden(),
                  why=words)
         except Exception:      # noqa: BLE001
@@ -15679,33 +15853,33 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     # ---- 4.3.49: strips with the main condition only (Basti, 2026-11-19) ----
     def _fill_main(self) -> "Path | None":
         """The measurement of the chart on screen, when it has readings and
-        the Beta "keep M0, M1 and M2" is on; else None."""
+        either is a dual scan (2026-12-28: whatever the setting says) or the i1Pro 3
+        Beta "keep M0, M1 and M2" is on; else None."""
         from workflow import i1pro3_conditions as _c
-        if not _c.stored_value(self._settings) or not self._engine_selected():
+        from workflow.dual_scan import storage as _ds
+        if not self._engine_selected():
             return None
         try:
             ti3 = self._selected_measurement_ti3()
         except Exception:      # noqa: BLE001
             return None
-        if ti3 is None or not Path(ti3).is_file() or _cgats_has_no_readings(
-                Path(ti3)):
+        if ti3 is None or not Path(ti3).is_file():
+            return None
+        if not _c.stored_value(self._settings) and not _ds.read_dual_record(ti3).dual:
+            return None
+        if _cgats_has_no_readings(Path(ti3)):
             return None
         return Path(ti3)
 
     def _fill_strips(self, main: "Path | None" = None) -> "list[str]":
         """The strips of the measurement that have the main condition only
         while the others keep all three (`i1pro3_conditions.m0_only_locs`),
-        in chart order. [] when there are none, or the measurement is a dual
-        scan and the dual scan is off (Continue is refused then)."""
+        in chart order. [] when there are none."""
         from workflow import i1pro3_conditions as _c
-        from workflow.dual_scan import session as D, storage
         main = main if main is not None else self._fill_main()
         if main is None:
             return []
         try:
-            if storage.read_dual_record(main).dual and not D.switched_on(
-                    self._settings):
-                return []
             strips = _c.strips_of(_c.m0_only_locs(main), self._strip_of)
             return sorted(strips, key=lambda s: (self._strip_index(s), s))
         except Exception:      # noqa: BLE001 - a note never blocks the tab
@@ -15748,12 +15922,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         table = bool(dual and not none_kept and callable(loaded) and loaded())
         rows = _c.rows_phrase(strips) if table else ""
         if resuming:
+            if dual and not table:
+                try:
+                    one_by_one = self._resolve_patch_by_patch(self._current_mode())
+                except Exception:      # noqa: BLE001 - a note never breaks the tab
+                    one_by_one = False
+                if one_by_one:
+                    # no guide goes to the strips there, and nothing is lined up
+                    return M.M_DUAL_CONTINUE_FILL_PATCH.render(strips=names)
             if none_kept:
                 return M.M_DUAL_CONTINUE_FILL_ALL.render(strips=names)
             if table:
                 return M.M_I1IO_DRIVE_DUAL_CONTINUE_FILL.render(rows=rows)
             if dual:
-                return M.M_DUAL_CONTINUE_FILL.render(strips=names)
+                return M.M_DUAL_CONTINUE_FILL.render(
+                    strips=names, pbp=tr("Patch-by-patch mode (-p)"))
             return M.M_COND_CONTINUE_FILL.render(
                 strips=names, own=own, first=first, second=second)
         if none_kept:
@@ -15780,10 +15963,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from workflow.dual_scan import instrument_model as IM
         try:
             if dual:
-                plan = self._dual_plan_now()
-                if plan.why_not == "other_instrument":
+                from workflow.dual_scan import session as D
+                model = self._dual_model_for_plan()
+                if D.other_instrument(model):
                     return "no"
-                return "yes" if plan.dual else ""
+                return "yes" if model == "i1Pro 2" else ""
             dec = self._dual_model_decision()
             fam = getattr(dec, "family", None)
             if fam == IM.FAMILY_I1PRO3:
@@ -15868,7 +16052,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if kind and kind in self._dual_notes_hidden():
                 kind, title, body = "", "", ""   # switched off: the app log still says it
             if title or getattr(self, "_dual_status_text", ""):
-                self._dual_status(title, body, hide_kind=kind)  # nothing at all, Beta off
+                self._dual_status(title, body, hide_kind=kind)
             if title and getattr(self, "_dual_note_logged", "") != body:
                 self._dual_note_logged = body
                 self._log.appendPlainText(f"[{title}]\n{body}")
@@ -15886,6 +16070,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         # 4.3.54: the note also says why the dual scan will not run (-H, -N, the module)
         for _w, _sig in ((getattr(self, "_m_nocal_cb", None), "toggled"),
+                         # 2026-12-28: patch by patch the note says another way
+                         (getattr(self, "_pbp_cb", None), "toggled"),
+                         (getattr(self, "_m_pbp_cb", None), "toggled"),
                          (getattr(self, "_stack", None), "currentChanged")):
             if _w is not None and hasattr(_w, _sig):
                 getattr(_w, _sig).connect(self._refresh_dual_note)
@@ -15900,7 +16087,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """The engine keeps M0, M1 and M2 from dual scans (M-DUAL-ON)."""
         from workflow import measurement_messages as M
         from workflow.dual_scan import session as D
-        from workflow.measurement_condition import condition_name
         self._dual_live = True
         self._dual_started = True
         chosen = str(ev.get("chosen") or "M0").upper()
@@ -15911,9 +16097,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             factor = decimal_text(float(ev.get('scale')), 3)
         except (TypeError, ValueError):
             factor = str(ev.get("scale") or "")
-        title, body = M.M_DUAL_ON.render(
+        msg = (M.M_DUAL_ON_PATCH if getattr(self, "_spot_session", False)   # set at START
+               else M.M_DUAL_ON)
+        title, body = msg.render(
             source=D.source_word(str(ev.get("scale_source") or "")),
-            factor=factor, chosen=condition_name(chosen))
+            factor=factor, use=TabMeasure._dual_use(
+                self, chosen, "patches" if getattr(self, "_spot_session", False)
+                else "strips"))
         self._log.appendPlainText(f"[Engine] {title}: {body}")
         self._log.ensureCursorVisible()
 
@@ -16163,7 +16353,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         name = self._strip_name(str(ev.get("strip") or "")) or str(
             ev.get("strip") or "")
         self._dual_failed = None      # a new pair of passes is under way
-        self._dual_failed_ev = None
+        self._dual_kept_m0 = ""
+        self._dual_failed_ev = self._dual_result_ev = None
         self._dual_held_said = False  # M-DUAL-PASS-HELD once per wait
         # (4.3.49: after a calibration that cannot give M1 / M2 the engine
         # reads the strip once and asks for none, so this is never that case)
@@ -16177,13 +16368,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         lamp_ok = bool(ev.get("lamp_ok", True))
         self._dual_lamp_refused = None if lamp_ok else str(ev.get("strip") or "")
         self._dual_lamp_refused_s = None
+        self._dual_second_due = lamp_ok
+        import time as _t
+        _st = getattr(self, "_scan_started_at", None)
+        self._dual_lamp_s = None if _st is None else _t.monotonic() - _st
         if not lamp_ok:
-            import time as _t
-            _st = getattr(self, "_scan_started_at", None)
-            if _st is not None:
-                # the lamp pass's own time, for the failed-strip pace line (the
-                # press that follows would otherwise be timed as the strip)
-                self._dual_lamp_refused_s = _t.monotonic() - _st
+            # the lamp pass's own time, for the failed-strip pace line (the
+            # press that follows would otherwise be timed as the strip)
+            self._dual_lamp_refused_s = self._dual_lamp_s
         msg = M.M_DUAL_PASS_TWO if lamp_ok else M.M_DUAL_PASS_ONE_REFUSED
         if not lamp_ok and ev.get("red_at_once"):
             msg = M.M_DUAL_PASS_ONE_REFUSED_RED     # 4.3.130, opt-in
@@ -16333,9 +16525,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from workflow.dual_scan import pace as _P
         self._dual_pace_line = None
         self._dual_failed_ev = None
+        # the verdict as it came, whatever it says: both passes' times for the
+        # strip's bar (`_dual_failed_ev` only has a refusal with a text of its own)
+        self._dual_result_ev = dict(ev) if what == "strip" else None
         if ev.get("ok"):
             self._dual_failed = None
             if what == "strip" and strip:
+                getattr(self, "_dual_unlined", {}).pop(strip, None)
                 _txt = _P.accepted_text(ev, self._strip_name(strip) or strip)
                 if _txt is not None:
                     _t, _b, _c = _txt
@@ -16385,6 +16581,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                              or "") == strip
                          or ev.get("uv_triggers") == 0)):
                 self._dual_restart_offer = strip
+            if rid == "uv_pass_not_lined_up" and strip:
+                seen = self.__dict__.setdefault("_dual_unlined", {})
+                seen[strip] = seen.get(strip, 0) + 1
             if _P.refusal_text(ev) is not None:
                 self._dual_failed_ev = dict(ev)   # the window says what and by how much
             if what == "strip" and strip:
@@ -16416,6 +16615,23 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         elif what == "spot":
             title, body = M.M_DUAL_SPOT_FAILED.render(
                 reason=D.reason_sentence(why))
+        elif D.reason_id(why) == "uv_pass_not_lined_up":
+            name = self._strip_name(strip) or strip
+            if self._dual_may_keep_m0(failed):
+                names = dict(strip=name, keep=tr("Keep M0 Only"),
+                             resume=tr("Refine / resume existing measurement (-r)"),
+                             pbp=tr("Patch-by-patch mode (-p)"))
+                if self._dual_strip_has_m1_m2(strip):
+                    skip = tr("Skip Strip")
+                    if self._is_last_unread_strip():
+                        skip = html.unescape(_save_partial_name())   # escaped below
+                    title, body = M.M_DUAL_PASS_NOT_LINED_UP_HAS.render(
+                        skip=skip, **names)
+                else:
+                    title, body = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(**names)
+            else:
+                title, body = M.M_DUAL_PASS_NOT_LINED_UP.render(
+                    strip=name, retry=tr("Retry"))
         else:
             # after 4.3.54: "too fast" says by how much when the engine tells
             from workflow.dual_scan import pace as _P
@@ -16439,6 +16655,67 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     # save, open the instrument again with a new calibration (white tile and
     # UV light), and go on at the same strip with M1 / M2 (M-DUAL-RESTART).
     # ------------------------------------------------------------------
+
+    def _dual_may_keep_m0(self, failed) -> bool:
+        """(Basti, 2026-12-28): from the second time that the
+        two passes of a strip could not be lined up, the person may keep its
+        M0 instead of trying again. Its first pass was good; every other
+        refusal reads both passes again, as before."""
+        from workflow.dual_scan import session as D
+        try:
+            what, strip, why = failed
+            return bool(what == "strip" and D.reason_id(why) == "uv_pass_not_lined_up"
+                        and getattr(self, "_dual_unlined", {}).get(strip, 0) >= 2
+                        and "i1pro2_dual_keep_m0" in self._dual_caps())
+        except Exception:      # noqa: BLE001 - then only Retry, as before
+            return False
+
+    def _dual_strip_has_m1_m2(self, strip: str) -> bool:
+        """2026-12-28: *strip* already has readings with M1 and M2 (it is being read
+        again), from the files the reader writes after every strip. Keep M0 Only
+        would replace them, so the window says so and names Skip Strip, which
+        leaves them as they are."""
+        from workflow import i1pro3_conditions as C
+        ti1 = getattr(self, "_ti1_path", None)
+        if ti1 is None or not strip:
+            return False
+        try:
+            have = C.locs_with_every_condition(Path(ti1).with_suffix(".ti3"))
+            return strip in C.strips_of(sorted(have), self._strip_of)
+        except Exception:      # noqa: BLE001 - the window without that paragraph
+            log.debug("dual scan: strip's M1 / M2 not known", exc_info=True)
+            return False
+
+    def _on_dual_strip_m0(self, ev: dict) -> None:
+        """The engine files the strip from its first pass, M0 only."""
+        from workflow import measurement_messages as M
+        strip = str((ev or {}).get("strip") or "")
+        self._dual_kept_m0 = strip
+        getattr(self, "_dual_unlined", {}).pop(strip, None)
+        title, body = M.M_DUAL_STRIP_KEPT_M0.render(
+            strip=self._strip_name(strip) or strip,
+            resume=tr("Refine / resume existing measurement (-r)"),
+            pbp=tr("Patch-by-patch mode (-p)"))
+        self._log.appendPlainText(f"[{title}]\n{body}")
+        self._log.ensureCursorVisible()
+        # the strip is accepted: its bar and the line under the bars are no failure any more.
+        # What counts is the first pass, which its M0 comes from, judged as every pass with
+        # the lamp; without its time (another strip's event) nothing is judged
+        if strip not in getattr(self, "_pace_times", {}):
+            return
+        from workflow.dual_scan import pace as _P
+        last = getattr(self, "_dual_result_ev", None) or {}
+        lamp_s = _P.lamp_seconds(last) if str(last.get("strip") or "") == strip else None
+        patches = TabMeasure._patches_per_strip(self)
+        if lamp_s and patches:
+            tracker = self._pace_tracker()
+            TabMeasure._show_strip_pace(
+                self, strip, tracker.strip_timed(lamp_s, patches), tracker.config,
+                passes=_P.Passes(first=True, other=_P.NOT_COUNTED))
+            return
+        self._pace_times[strip] = (self._pace_times[strip][0], True)
+        TabMeasure._note_pace_fact(self, strip, None, "ok")
+        self._refresh_pace_panel()
 
     def _dual_restart_strip(self) -> str:
         """The strip for which the open window is the guided restart, or ""
@@ -16689,6 +16966,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _dual_strip_measured(self, ev: dict) -> None:
         """A strip read after M1 / M2 ended: M0 only, its second pass due."""
         self._dual_model_notice = ""      # the first strip: the notice goes
+        kept = getattr(self, "_dual_kept_m0", "")
+        if kept and kept == str((ev or {}).get("strip") or ""):
+            # 2026-12-28: kept with M0 only while the dual scan goes on
+            self._dual_kept_m0 = ""
+            self._dual_buffer.append(("lamp_only", kept, "uv_pass_not_lined_up"))
+            return
         if not getattr(self, "_dual_started", False) or getattr(
                 self, "_dual_live", False):
             return
@@ -16776,16 +17059,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if D.FILTER_CHOICE.get(self._measure_filter_code()) not in (
                     "M1", "M2"):
                 return None
-            if not D.parent_on(self._settings):
-                # the dual switch is greyed under it: name both (review of
-                # 2026-11-18, texts M3)
-                return M.M_DUAL_FILTER_OFF_PARENT.render(
-                    setting=setting, parent=D.parent_label(),
-                    option=D.switch_label(), where=D.where_label(),
-                    start=self._start_button_name())
             return M.M_DUAL_FILTER_OFF.render(
                 setting=setting, option=D.switch_label(),
-                where=D.where_label(), start=self._start_button_name())
+                where=D.where_label(), start=self._start_button_name(),
+                value=D.choice_label(D.CHOICE_M1_M2))
         except Exception:      # noqa: BLE001 - today's text then
             return None
 
@@ -17974,6 +18251,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         restart_strip = "" if is_coms else self._dual_restart_strip()
         if restart_strip:
             self._dual_failed = None     # its own text below, not M-DUAL-PASS-FAILED
+        keep_m0 = not is_coms and self._dual_may_keep_m0(getattr(self, "_dual_failed", None))
+        has_m1_m2 = keep_m0 and self._dual_strip_has_m1_m2(self._dual_failed[1])
         _dual_html = self._dual_failure_html()
         if restart_strip:
             from workflow import measurement_messages as M
@@ -18016,6 +18295,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "and jump to the next unread one. You can come back to it later in "
                 "this session.<br>"
             ).format(retry=tr("Retry"), skip=tr("Skip Strip"))
+        if has_m1_m2:
+            choices = tr(
+                "&nbsp;&nbsp;<b>{retry}</b>: read this same strip again.<br>"
+            ).format(retry=tr("Retry"))
+            if not last_one:
+                choices += tr(
+                    "&nbsp;&nbsp;<b>{skip}</b>: leave the readings of this strip as "
+                    "they are, with M1 and M2, and go on to the next strip.<br>"
+                ).format(skip=tr("Skip Strip"))
+            choices += tr(
+                "&nbsp;&nbsp;<b>{keep}</b>: replace the readings of this strip with "
+                "the first pass you have just made, with M0 only.<br>"
+            ).format(keep=tr("Keep M0 Only"))
+        elif keep_m0:
+            choices += tr(
+                "&nbsp;&nbsp;<b>{keep}</b>: keep the first pass of this strip as M0 "
+                "and go on. M1 and M2 can be added later.<br>").format(
+                    keep=tr("Keep M0 Only"))
         if restart_strip:
             choices = tr(
                 "&nbsp;&nbsp;<b>{restart}</b>: save your readings, start the "
@@ -18107,6 +18404,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "You can come back to it later — the chart is not finished "
                 "until every patch has a reading."))
         save_btn  = QPushButton(tr("Save Partial && Quit"), dlg)
+        keep_btn = QPushButton(tr("Keep M0 Only"), dlg) if keep_m0 else None
+        if keep_btn is not None:
+            keep_btn.setFixedHeight(32)
         retry_btn.setObjectName("primary")
         retry_btn.setFixedHeight(32)
         if skip_btn is not None:
@@ -18125,12 +18425,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             chosen[0] = "save"
             dlg.accept()
 
+        def _keep():
+            chosen[0] = "keep_m0"
+            dlg.accept()
+
         retry_btn.clicked.connect(_retry)
+        if keep_btn is not None:
+            keep_btn.clicked.connect(_keep)
         if skip_btn is not None:
             skip_btn.clicked.connect(_skip)
         save_btn.clicked.connect(_save)
 
         btn_row.addWidget(retry_btn)
+        if keep_btn is not None:
+            btn_row.addWidget(keep_btn)
         if skip_btn is not None:
             btn_row.addWidget(skip_btn)
         btn_row.addStretch()
@@ -18153,13 +18461,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._strip_error_window = None
         self._pace_prompt_open = False
         if getattr(self, "_all_done_deferred", False) and chosen[0] not in (
-                "retry", "skip", "restart"):
+                "retry", "skip", "restart", "keep_m0"):
             # Nothing more will be read, so the completion window that arrived
             # while this one was up may now have its turn (Knut: it is always
             # the last window).
             self._all_done_deferred = False
             self._on_all_stripes_done()
-        elif chosen[0] in ("retry", "skip") or chosen[0].startswith("gesture:"):
+        elif chosen[0] in ("retry", "skip", "keep_m0") or chosen[0].startswith("gesture:"):
             self._all_done_deferred = False   # back to measuring
 
         if chosen[0].startswith("gesture:"):
@@ -18172,6 +18480,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._manager.send_post_retry_key(_key)
         elif chosen[0] == "retry":
             self._manager.send_key("\r")
+        elif chosen[0] == "keep_m0":
+            self._manager.keep_strip_m0()
         elif chosen[0] == "restart":
             self._dual_begin_restart(restart_strip)
         elif chosen[0] == "skip":
@@ -24462,13 +24772,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _average_the_conditions(self, result: Path, reads: "list[Path]",
                                 method: str) -> None:
-        """"X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2" (Beta; Basti, 2026-11-15):
-        the same reads averaged in the two other conditions as well, kept in
-        step with the averaged measurement; a condition one of the reads has
-        no readings in is not averaged, and the log says which read. Nothing
-        with the option off."""
+        """M0, M1 and M2 of every read (Basti, 2026-11-15): the same reads
+        averaged in the two other conditions as well, kept in step with the
+        averaged measurement; a condition one of the reads has no readings in is
+        not averaged, and the log says which read. Asked of the files since
+        2026-12-28: reads that have M1 / M2 are averaged in them whatever the
+        settings say; nothing for reads that have none, unless the i1Pro 3 Beta
+        is on (which then says why, as before)."""
         from workflow import i1pro3_conditions as _c
-        if not _c.stored_value(self._settings):
+        if not _c.stored_value(self._settings) and not any(
+                _c.keeps_conditions(r) for r in reads):
             return
         try:
             done = _c.average_conditions(
@@ -24481,19 +24794,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         for cond, why in sorted(done.items()):
             if not why:
                 self._log.appendPlainText(tr(
-                    "[INFO] M0, M1 and M2 from one scan (beta): the {condition} "
+                    "[INFO] M0, M1 and M2: the {condition} "
                     "readings of the same reads were averaged too, so Build "
                     "Profile can make the profile from them.").format(
                         condition=condition_name(cond)))
             elif why == "average":
                 self._log.appendPlainText(tr(
-                    "[INFO] M0, M1 and M2 from one scan (beta): the {condition} "
+                    "[INFO] M0, M1 and M2: the {condition} "
                     "readings could not be averaged, so Build Profile does not "
                     "offer them for this measurement.").format(
                         condition=condition_name(cond)))
             else:
                 self._log.appendPlainText(tr(
-                    "[INFO] M0, M1 and M2 from one scan (beta): {read} has no "
+                    "[INFO] M0, M1 and M2: {read} has no "
                     "{condition} readings, so the average has none either and "
                     "Build Profile does not offer them for this "
                     "measurement.").format(read=why,
@@ -24949,6 +25262,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         on = self._engine_selected()
         self._sync_calibrate_btn_visible()
         if not initial:
+            # the i1iO table's filter row follows the dual scan's setting; every other
+            # chart has nothing to refresh here
+            if getattr(self, "_table_options_snapshot", None) is not None:
+                self._apply_i1io_table_options()
             self._refresh_dual_note()
         for grp in (getattr(self, "_g_view_grp", None),
                     getattr(self, "_m_view_grp", None)):
@@ -25246,12 +25563,56 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             facts = self._pace_facts = {}
         facts[strip] = (limit or None, kind)
 
-    def _show_strip_pace(self, strip: str, pace, config) -> None:
+    def _session_reads_strips_by_hand(self) -> bool:
+        """Do the strips of the measurement now running get a reading time?"""
+        from workflow.hand_strips import reads_strips_by_hand
+        return reads_strips_by_hand(
+            getattr(self, "_reported_instrument", None)
+            or getattr(self, "_chart_named_instrument", None),
+            patch_by_patch=bool(getattr(self, "_spot_session", False)),
+            whole_chart=bool(getattr(self, "_session_whole_chart", False)))
+
+    def _has_strip_times_to_come(self) -> bool:
+        """The same, for the round button: before START as the tab is set."""
+        if getattr(self, "_session_live", False):
+            return TabMeasure._session_reads_strips_by_hand(self)
+        from workflow.hand_strips import reads_strips_by_hand
+        return reads_strips_by_hand(
+            getattr(self, "_chart_named_instrument", None),
+            patch_by_patch=self._is_pbp_checked())
+
+    def _patches_per_strip(self) -> int:
+        """How many patches the reader reads in every strip: its own figure,
+        said when the measurement starts, else that of the last strip read."""
+        n = getattr(getattr(self, "_manager", None), "steps_per_pass", 0)
+        if not isinstance(n, int) or n <= 0:
+            n = getattr(self, "_last_strip_patches", 0)
+        return int(n or 0)
+
+    def _note_dual_passes(self, strip: str, passes=None) -> None:
+        """In a dual scan: which of the two passes this strip's bar shows, and
+        what became of the other one (`workflow.dual_scan.pace.Passes`). Asked
+        where the strip's time is kept; the next strip starts from nothing."""
+        kept = self.__dict__.setdefault("_pace_passes", {})
+        due, self._dual_second_due = getattr(self, "_dual_second_due", False), False
+        if not getattr(self, "_dual_started", False):
+            kept.pop(strip, None)
+            return
+        if passes is None:
+            from workflow.dual_scan import pace as _P
+            passes = (_P.Passes(False, _P.lamp_seconds(
+                getattr(self, "_dual_result_ev", None))
+                or getattr(self, "_dual_lamp_s", None)) if due
+                else _P.Passes(True, _P.NOT_READ))
+        kept[strip] = passes
+
+    def _show_strip_pace(self, strip: str, pace, config, passes=None) -> None:
         """Record this strip's time and redraw the panel under the preview."""
         if pace.patches <= 0 or pace.mean_seconds <= 0:
             return
         self._pace_patches = pace.patches
         key = strip or "?"
+        TabMeasure._note_dual_passes(self, key, passes)
         if key in self._pace_times and self._pace_times[key][1]:
             again = getattr(self, "_strips_read_again", None)
             if again is None:
@@ -25290,7 +25651,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 limit=strip_limit_fact(config, pace.patches))
         TabMeasure._note_pace_fact(
             self, key, config.strip_target_seconds(pace.patches), kind)
-        self._refresh_pace_panel(f"{verdict} · {measured}. {limit}", kind)
+        self._refresh_pace_panel(TabMeasure._with_both_passes(
+            self, key, f"{verdict} · {measured}. {limit}"), kind)
 
     def _completion_summary(self) -> str:
         """The reading-time summary and, under it, the suspected misreads
@@ -25434,7 +25796,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         a made-up one."""
         try:
             from core.measure_pace import session_summary
-            times = getattr(self, "_pace_times", None)
+            # (bars kept from the strips before are not this session's)
+            times = (None if getattr(self, "_pace_times_kept", False)
+                     else getattr(self, "_pace_times", None))
             started = getattr(self, "_measure_started_at", None)
             if not times or started is None:
                 return ""
@@ -25449,12 +25813,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return ""
 
     @staticmethod
-    def _bars_hint(bars) -> str:
+    def _bars_hint(bars, dual: bool = False) -> str:
         """What the bars under the preview mean, as they are drawn now."""
         from ui.theme import APPEARANCE_NEUTRAL, active_mode
         parts = [tr(
             "One bar for each strip you have read in this session, "
             "under the strip it belongs to.")]
+        if dual:
+            parts.append(tr(
+                "Dual scan: a bar shows the time of the second pass (UV light). "
+                "A small 1 under a bar means that it shows the first pass "
+                "(lamp) instead: the first pass failed, only M0 was kept for "
+                "this strip, or the dual scan had already ended when it was "
+                "read."))
         if any(b.limit for b in bars):
             parts.append(tr(
                 "The thin line marks the shortest good time for each strip. "
@@ -25501,10 +25872,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         panel = getattr(self, "_pace_panel", None)
         if panel is None:
             return
-        from core.measure_pace import strip_seconds_text
         from ui.strip_times_panel import Bar
         columns, said = [], []
         facts = getattr(self, "_pace_facts", {})
+        passes = getattr(self, "_pace_passes", {})
+        # the title and the marks speak of two passes where there are two
+        dual = bool(passes) and (bool(getattr(self, "_dual_live", False))
+                                 or not all(p.first for p in passes.values()))
         panel.newest = None
         try:
             centres = self._preview.stripe_x_centres()
@@ -25522,12 +25896,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 page, local_idx, _rect = self._locate_strip(letter)
                 if page == page_now and 0 <= local_idx < len(centres):
                     limit, how = facts.get(letter, (None, "ok"))
-                    fast = ok and how == "fast"
-                    text = (tr("{secs} s (too fast)") if fast else
-                            tr("{secs} s") if ok else tr("{secs} s ✕")).format(
-                                secs=strip_seconds_text(secs, how == "fast"))
-                    columns.append(Bar(local_idx, secs, how, limit, not ok))
-                    said.append((local_idx, f"{letter}: {text}"))
+                    text = TabMeasure._time_in_words(secs, ok, how)
+                    both = passes.get(letter) if dual else None
+                    columns.append(Bar(local_idx, secs, how, limit, not ok,
+                                       both is not None and both.first))
+                    said.append((local_idx, f"{letter}: {text}"
+                                 if both is None else
+                                 TabMeasure._both_passes(letter, text, both)))
                     if letter == getattr(self, "_pace_last", None):
                         panel.newest = local_idx
         except Exception:      # noqa: BLE001 — a panel must never break a read
@@ -25539,21 +25914,28 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # #131 2026-07-27). Singular and plural both spelled out.
         group = getattr(self, "_pace_group", None)
         if group is not None:
+            short = (tr("Strip reading times, pass 2 (UV light)") if dual
+                     else tr("Strip reading times"))
             if self._pace_patches == 1:
-                title = tr("Strip reading times (1 patch per strip)")
+                title = (short if dual else
+                         tr("Strip reading times (1 patch per strip)"))
+            elif dual:
+                title = tr("Strip reading times, pass 2 (UV light), "
+                           "{n} patches per strip").format(n=self._pace_patches)
             else:
                 title = tr("Strip reading times ({n} patches per strip)").format(
                     n=self._pace_patches)
-            self._pace_title = (title if self._pace_patches else
-                                tr("Strip reading times"))
+            self._pace_title = title if self._pace_patches else short
+            self._pace_title_short = short
             self._fit_times_title()
             # Which strips have you read in THIS session? Exactly the ones with
             # a time under them — which matters most while refining, where every
             # strip already holds a reading and the overlay looks the same
             # either way (Knut, #131 2026-07-27).
-            group.setToolTip(TabMeasure._bars_hint(columns)
+            group.setToolTip(TabMeasure._bars_hint(columns, dual)
                 # every time, also those whose number has no room
-                + ("\n\n" + ", ".join(t for _i, t in sorted(said)) if said else ""))
+                + ("\n\n" + ("\n" if dual else ", ").join(
+                    t for _i, t in sorted(said)) if said else ""))
             group.setVisible(bool(columns) and not TabMeasure._details_hidden(self))
         panel.set_bars(columns)
 
@@ -25569,6 +25951,39 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             TabMeasure.refresh_details_fold(self)
             if verdict:
                 self._refit_pace_verdict_height()
+
+    @staticmethod
+    def _time_in_words(secs: float, ok: bool, kind: str) -> str:
+        from core.measure_pace import strip_seconds_text
+        fast = ok and kind == "fast"
+        return (tr("{secs} s (too fast)") if fast else
+                tr("{secs} s") if ok else tr("{secs} s ✕")).format(
+                    secs=strip_seconds_text(secs, kind == "fast"))
+
+    def _with_both_passes(self, strip: str, line: str) -> str:
+        """The line under the bars for a strip whose reading speed is not that
+        of an accepted pair (`accepted_text` names both times by itself)."""
+        passes = getattr(self, "_pace_passes", {}).get(strip)
+        secs, ok = self._pace_times[strip]
+        from workflow.dual_scan import pace as _P
+        if passes is None or (ok and passes == _P.Passes(True, _P.NOT_READ)):
+            return line             # read with one pass, as without a dual scan
+        kind = getattr(self, "_pace_facts", {}).get(strip, (None, "ok"))[1]
+        return TabMeasure._both_passes(
+            strip, TabMeasure._time_in_words(secs, ok, kind), passes) + " · " + line
+
+    @staticmethod
+    def _both_passes(strip: str, shown: str, passes) -> str:
+        """Both times of a strip read in a dual scan, for hint and line."""
+        from core.measure_pace import strip_seconds_text
+        from workflow.dual_scan import pace as _P
+        other = {_P.NOT_READ: lambda: tr("not read"),
+                 _P.NOT_COUNTED: lambda: tr("does not count, only M0 was kept"),
+                 None: lambda: "–"}.get(passes.other, lambda: tr(
+                     "{secs} s").format(secs=strip_seconds_text(passes.other, False)))()
+        one, two = (shown, other) if passes.first else (other, shown)
+        return tr("Strip {strip}, pass 1: {one}, pass 2: {two}").format(
+            strip=strip, one=one, two=two)
 
     def _ink_pace_verdict(self) -> None:
         """Colour the verdict line for its kind and the appearance on screen."""
@@ -25635,6 +26050,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _on_details_pages_shown(self, n: int) -> None:
         self._details_fold.set_has_chart(n > 0)
+        self.refresh_details_fold()      # another chart, another instrument
 
     def refresh_details_fold(self) -> None:
         """The button while it has something to hide, and its badge: how the
@@ -25645,8 +26061,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if fold is None:
             return
         pace = bool(self._settings.get("pace_hint_enabled", True))
-        speed = pace and (self._stack.currentIndex() != 2 or bool(
-            self._pace_times or getattr(self, "_pace_verdict", "")))
+        speed = pace and (
+            (self._stack.currentIndex() != 2 and self._has_strip_times_to_come())
+            or bool(self._pace_times or getattr(self, "_pace_verdict", "")))
         fold.set_available(speed or self._preview.has_quiet_notice())
         # what it hides is what it says it hides
         from ui.preview_details_fold import (measure_fold_tooltip,
@@ -25664,7 +26081,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _fit_times_title(self) -> None:
         """The frame's title without the patches per strip where the whole
         one would be cut: a frame's title cannot wrap (4.3.135)."""
-        group, short = self._pace_group, tr("Strip reading times")
+        group = self._pace_group
+        short = getattr(self, "_pace_title_short", "")
         whole = getattr(self, "_pace_title", "")
         if not whole:
             return
@@ -25785,12 +26203,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001 — a verdict must never break a read
             log.debug("could not refit the pace verdict height", exc_info=True)
 
-    def _clear_pace_readout(self) -> None:
+    def _clear_pace_readout(self, *, keep_bars: bool = False) -> None:
         """Forget the pace shown on screen — a new or re-read chart starts from
-        nothing, so an old strip's verdict can never be mistaken for this one."""
-        self._pace_times = {}
-        self._pace_facts = {}
-        self._pace_patches = 0
+        nothing, so an old strip's verdict can never be mistaken for this one.
+
+        *keep_bars*: the same measurement goes on patch by patch. Nothing takes
+        the place of its strips' bars then, so they stay (Basti, 2026-12-29);
+        the line about the last strip goes as always."""
+        self._pace_times_kept = keep_bars
+        if not keep_bars:
+            self._pace_times = {}
+            self._pace_facts = {}
+            self._pace_passes = {}
+            self._pace_patches = 0
         self._scan_started_at = None
         self._scan_awaiting_ready = False
         # Each measurement decides for itself whether the reading-speed window
@@ -25798,6 +26223,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # seeing once (Knut, #131 2026-07-26).
         self._suppress_fast_prompt = False
         self._pace_verdict = ""
+        if keep_bars:
+            self._refresh_pace_panel()
+            return
         panel = getattr(self, "_pace_panel", None)
         if panel is not None:
             panel.clear()
@@ -26105,8 +26533,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """
         # This strip is over: a beep still on its way belongs to it (#202).
         self._scan_awaiting_ready = False
-        if not self._settings.get("pace_hint_enabled", True):
-            # No pace judgement wanted, so the strip simply sounds as read.
+        if not self._settings.get("pace_hint_enabled", True) or \
+                not TabMeasure._session_reads_strips_by_hand(self):
+            # No pace judgement wanted, or no hand that has a pace, so the
+            # strip simply sounds as read.
             self._strip_verdict(ev, too_fast=False)
             return
         try:
@@ -26142,6 +26572,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if _dual is not None and str(_dual[0]) == str((ev or {}).get("strip", "")):
                 self._dual_pace_line = None
                 self._pace_patches = pace.patches
+                TabMeasure._note_dual_passes(self, str(_dual[0]) or "?")
                 self._pace_times[str(_dual[0]) or "?"] = (_dual[3] or pace.elapsed, True)
                 TabMeasure._note_pace_fact(
                     self, str(_dual[0]) or "?",
@@ -26151,8 +26582,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 self._refresh_pace_panel(_dual[1], _dual[2])
                 self._strip_verdict(ev, too_fast=False)
                 return
+            _passes = None
+            _last = getattr(self, "_dual_result_ev", None)
+            if getattr(self, "_dual_second_due", False) and _last \
+                    and not _last.get("ok"):
+                # its second pass does not count and only M0 was kept: the
+                # first pass is the reading, so that one is timed and judged
+                from workflow.dual_scan import pace as _P
+                lamp_s = _P.lamp_seconds(_last) or getattr(self, "_dual_lamp_s", None)
+                if lamp_s:
+                    pace = tracker.strip_timed(lamp_s, patches)
+                    _passes = _P.Passes(True, _P.NOT_COUNTED)
             self._show_strip_pace(str((ev or {}).get("strip", "")), pace,
-                                  tracker.config)
+                                  tracker.config, *([_passes] if _passes else []))
             msg = strip_pace_message(pace, tracker.config)
             if msg:
                 self._log.appendPlainText("\n" + msg)
@@ -27938,7 +28380,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         n, low, high = found
         from PyQt6.QtWidgets import QMessageBox
         from workflow import measurement_messages as M
-        title, body = M.M_I1IO_DRIVE_DUAL_SPOT_WHOLE.render(n=n, low=low, high=high)
+        title, body = M.M_I1IO_DRIVE_DUAL_SPOT_WHOLE.render(
+            n=n, low=low, high=high, m0_instead=self._dual_m0_instead())
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.NoIcon)
         box.setWindowTitle(title)
@@ -28883,9 +29326,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if getattr(self, "_session_resumes", False) and guard is not None \
                     and getattr(guard, "archive", None):
                 tp.stamp_row_speed(ti3, sources=[guard.archive])
-            # the condition files only with the M0/M1/M2 Beta on (off, its
-            # code is never reached: test_i1pro3_conditions_off_...)
-            if not bool(self._settings.get("i1pro3_conditions_beta", False)):
+            # the condition files only where there are any
+            if not Run.condition_dir_of(ti3).is_dir():
                 return
             from workflow import i1pro3_conditions as _c
             for cond in ("M0", "M1", "M2"):
@@ -30325,22 +30767,26 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         return p
 
     def _prune_condition_pairs(self) -> None:
-        """The M0/M1/M2 Beta, at the end of every session: condition files
+        """M0, M1 and M2, at the end of every session: condition files
         that no measurement file of this run holds the readings of any more
         (a measurement replaced, a read discarded) are deleted, so the
         folder does not grow (`i1pro3_conditions.prune_run`). Run while the
         session's measurement and every copy of an earlier one (old/, reads/)
-        are still on disk, so nothing in use is taken. Nothing with the
-        option off."""
+        are still on disk, so nothing in use is taken. Nothing in a run that
+        has no conditions folder."""
         from workflow import i1pro3_conditions as _c
-        if not _c.stored_value(self._settings) or self._ti1_path is None:
+        if self._ti1_path is None:
             return
         try:
             from core.file_manager import VERIFICATIONS_DIRNAME
             d = Path(self._ti1_path).parent
             if d.name == VERIFICATIONS_DIRNAME:
                 d = d.parent
-            gone = _c.prune_run(Run.for_dir(d))
+            run = Run.for_dir(d)
+            if not (run.condition_dir.is_dir()
+                    or run.verification_condition_dir.is_dir()):
+                return
+            gone = _c.prune_run(run)
             if gone:
                 log.info("M0/M1/M2: %d condition file(s) no measurement "
                          "holds any more were removed", len(gone))
@@ -30358,6 +30804,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from workflow import i1pro3_conditions as _c
         if not _c.stored_value(self._settings):
             return None
+        return self._condition_dir_path(p)
+
+    def _condition_dir_path(self, p: MeasureParams) -> "Path | None":
+        """The folder itself, for a read that keeps more than one condition
+        (the i1Pro 3 Beta, or a dual scan); None where there is none."""
+        from workflow import i1pro3_conditions as _c
         try:
             from workflow.measurement_condition import filter_code_from_args
             if _c.main_condition(filter_code_from_args(p.extra_args)) is None:

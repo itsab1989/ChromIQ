@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.136-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.137-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms: macOS, Windows, Linux" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License: AGPLv3" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -498,6 +498,10 @@ measurements in them are simulated.</sub>
   measurement you replace is moved to an `old` folder, not deleted.
 - **Refining.** Read single strips again, or use a finished profile to spread the
   colours of a second chart evenly by how they look on your paper.
+- **M0, M1 and M2 with an i1Pro 2.** ChromIQ can read each strip a second time with
+  the instrument's UV light, the dual scan. That gives three kinds of measurement
+  instead of one: M0 (the lamp as it is), M1 (as in daylight, with its UV) and M2
+  (without UV). [Guide](docs/i1pro2_dual_scan.md)
 
 **For checking prints**
 
@@ -627,7 +631,6 @@ off, ChromIQ works as if it were not there. Some need a restart.
 | Beta | What it does | Tried on real hardware? |
 |---|---|---|
 | **X-Rite i1iO 2** | The table moves your i1Pro 2, or first-generation i1Pro, over the chart by itself. [More below](#measuring-with-an-x-rite-i1io-2-table-beta) | **Yes, on two tables**, one on macOS and one on Windows 11. Large sheets cut into pieces: not yet |
-| **i1Pro 2 dual scan** | Reads each strip a second time with the instrument's UV light. That gives three kinds of measurement instead of one: M0 (the lamp as it is), M1 (as in daylight, with its UV) and M2 (without UV). [Guide](docs/i1pro2_dual_scan.md) | **Yes**, by several people, by hand and on the i1iO 2 |
 | **Konica Minolta FD-9** | Reads whole sheets over the network. Contributed by [lessbones](https://github.com/lessbones) | **Yes**, on the contributor's FD-9 |
 | **X-Rite i1iSis** | Charts for the i1iSis, measured in i1Profiler and imported. ChromIQ can also try to drive the i1iSis itself. [Guide](docs/guides/i1io_and_i1isis_beta.md) | **Partly.** Charts: yes, on an i1iSis XL. Driving it: not yet |
 | **Barbieri Spectro 100xy** | Charts with the numbers for Barbieri's software, and import of the result. [Guide](docs/barbieri_spectro100xy.md) | **Not yet** |
@@ -708,7 +711,7 @@ a test image before you rely on such a profile.
 | [A printer profile with a camera](docs/guides/printer-profile-with-camera.md) (beta) | Your camera in place of the instrument |
 | [i1iO 2 quick start](docs/i1io_table_quick_start.md) (beta) | From switching it on to the finished measurement |
 | [i1iO 2 and i1iSis](docs/guides/i1io_and_i1isis_beta.md) (beta) | Step by step, with example charts |
-| [i1Pro 2 dual scan](docs/i1pro2_dual_scan.md) (beta) | M0, M1 and M2, step by step |
+| [i1Pro 2 dual scan](docs/i1pro2_dual_scan.md) | M0, M1 and M2, step by step |
 | [Barbieri Spectro 100xy](docs/barbieri_spectro100xy.md) (beta) | Making the chart and importing the measurement |
 | [Film recorder](docs/film_recorder_pages.md) (beta) | Pages as exact pixels |
 

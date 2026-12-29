@@ -39,12 +39,12 @@ def all_betas_on():
     from workflow.isis import support as isis
     s = AppSettings()
     s.set("i1pro3_conditions_beta", True)
-    s.set("i1pro2_dual_scan_beta", True)
+    s.set("i1pro2_dual_scan", "m1_m2")
     for mod in (table, isis, barbieri, fd9):
         mod.set_enabled_for_this_process(True)
     yield
     s.unset("i1pro3_conditions_beta")
-    s.unset("i1pro2_dual_scan_beta")
+    s.unset("i1pro2_dual_scan")
     for mod in (table, isis, barbieri, fd9):
         mod.set_enabled_for_this_process(None)
 
@@ -173,16 +173,16 @@ def test_the_dual_scan_note_matches_the_calibration_complete_window(
             "</b>", "").lower(), f"the window no longer says {fact!r}"
 
 
-def test_the_dual_scan_note_names_the_switch_it_needs(all_betas_on):
-    """S3: the dual scan works only with the M0/M1/M2 switch on as well, as
-    the dual scan's own (i) in Preferences > Beta says."""
+def test_the_dual_scan_note_names_its_one_setting(all_betas_on):
+    """2026-12-28: one setting of its own, in Preferences > Measurement; neither the note nor
+    its (i) sends the person to the i1Pro 3 option or to the Beta page."""
     from ui.dialogs.settings_dialog import i1pro2_dual_scan_help
-    keep = ("X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every "
-            "scan")
-    assert "It works only with “" + keep + "” switched on" in \
-        i1pro2_dual_scan_help()
-    assert "It works only with “" + keep + "” switched on" in \
-        hb.dual_scan_note()[1]
+    from workflow.dual_scan import session as D
+    note = hb.dual_scan_note()[1]
+    assert D.switch_label() in note and D.where_label() in note
+    for text in (note, i1pro2_dual_scan_help()):
+        assert "It works only with" not in text
+        assert "Beta" not in text and "(beta)" not in text
 
 
 def test_the_instrument_note_has_every_family_the_window_knows():
@@ -362,6 +362,7 @@ def test_the_masthead_has_three_buttons_on_the_left():
 def test_the_folder_guide_is_unchanged_with_every_beta_off(monkeypatch):
     import ui.file_guide as fg
     monkeypatch.setattr(fg, "_setting_on", lambda key, default=False: False)
+    monkeypatch.setattr(fg, "_dual_scan_on", lambda: False)      # no Beta, but "Off" here
     monkeypatch.setattr("workflow.i1io.support.i1io_enabled", lambda: False)
     monkeypatch.setattr("workflow.isis.support.isis_enabled", lambda: False)
     monkeypatch.setattr("workflow.barbieri.support.barbieri_enabled",

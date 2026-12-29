@@ -608,20 +608,20 @@ def test_the_measure_tab_offers_and_guides_to_the_strips_with_m0_only(
         _read(s)
         _read(s, m0=True)
         _done(s, unread=True)
-    on = _S({ic.SETTING: True, D.SETTING: True})
+    on = _S({ic.SETTING: True, D.SETTING: D.CHOICE_M1_M2})
     off = _fill_fake(base, False, on)
     assert TabMeasure._fill_note_text(off) == M.M_DUAL_FILL_OFFER.render(
         strips=tr_("strip {names}").format(names="B"), resume=tr_("Refine / resume existing measurement (-r)"),
         start=tr_("Continue Measurement"))
     res = _fill_fake(base, True, on)
     assert TabMeasure._fill_note_text(res) == M.M_DUAL_CONTINUE_FILL.render(
-        strips=tr_("strip {names}").format(names="B"))
+        strips=tr_("strip {names}").format(names="B"), pbp=tr_("Patch-by-patch mode (-p)"))
     assert TabMeasure._fill_guided_strips(res, []) == ["B", "C", "D"]
     assert TabMeasure._fill_guided_strips(res, ["D", "A"]) == ["A", "B", "C", "D"]
-    # the dual scan switched off: Continue is refused, nothing is offered
-    no_dual = _fill_fake(base, True, _S({ic.SETTING: True}))
-    assert TabMeasure._fill_note_text(no_dual) == ("", "")
-    assert TabMeasure._fill_guided_strips(no_dual, ["D"]) == ["D"]
+    # 2026-12-28: "Off" means no NEW dual scan; this measurement is completed as it was started
+    no_dual = _fill_fake(base, True, _S({D.SETTING: D.CHOICE_OFF}))
+    assert TabMeasure._fill_note_text(no_dual) == TabMeasure._fill_note_text(res)
+    assert TabMeasure._fill_guided_strips(no_dual, ["D"]) == ["B", "C", "D"]
 
 
 def tr_(s):

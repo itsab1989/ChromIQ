@@ -98,6 +98,12 @@ REASONS: "dict[str, str]" = {
         "The second pass (UV light) does not line up with the first pass: "
         "the instrument was probably lifted or moved off the ruler between "
         "the two passes. " + _BOTH_AGAIN),
+    # (Basti, 2026-12-28): it used to be accepted without a word
+    "uv_pass_not_lined_up": (
+        "ChromIQ could not line up the second pass (UV light) with the first "
+        "one, so it cannot be sure which UV reading belongs to which patch. "
+        "A slow, steady movement on the ruler, without a stop, can help. "
+        + _BOTH_AGAIN),
     # fix round of 2026-11-21 (review B1): the passes lined up over the
     # readings that are averaged (cut.py MAX_EDGE_FLATNESS)
     # 4.3.118 (issue 226): the old sentence blamed lifting and tilting; the

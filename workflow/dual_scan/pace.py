@@ -31,6 +31,7 @@ from __future__ import annotations
 import logging
 import math
 import statistics
+from typing import NamedTuple
 
 from core.i18n import decimal_text
 from core.measure_pace import strip_seconds_text
@@ -137,6 +138,24 @@ def reading_seconds(ev: dict) -> "float | None":
     return _num((ev or {}).get("uv_s")) if has_pace(ev) else None
 
 
+def lamp_seconds(ev: "dict | None") -> "float | None":
+    """The first pass's seconds of reading."""
+    s = _num((ev or {}).get("lamp_s")) if has_pace(ev or {}) else None
+    return s if s and s > 0 else None
+
+
+NOT_READ, NOT_COUNTED = "not read", "not counted"
+
+
+class Passes(NamedTuple):
+    """The two passes of a strip, for its one bar (Basti, 2026-12-29: one bar a
+    strip, the second pass, and the first one where that is what counts)."""
+    first: bool                         #: the bar shows the first pass
+    #: the other pass: its seconds, `NOT_READ`, `NOT_COUNTED` (only M0 was
+    #: kept), or None when nobody timed it
+    other: "float | str | None" = None
+
+
 def limit_seconds(ev: dict) -> "float | None":
     """The seconds of reading at which this strip's emptiest patch would have
     had exactly the readings asked for: the verdict's own rule as a time, for
@@ -159,8 +178,8 @@ def accepted_text(ev: dict, strip_name: str) -> "tuple[str, str, str] | None":
     msg, colour = ((M.M_DUAL_PASS_PACE_CLOSE, CLOSE) if little_room(ev)
                    else (M.M_DUAL_PASS_PACE, GOOD))
     title, body = msg.render(strip=strip_name, fewest=f, need=need,
-                             lamp_s=decimal_text(_num(ev["lamp_s"]), 1),
-                             uv_s=decimal_text(_num(ev["uv_s"]), 1))
+                             lamp_s=strip_seconds_text(_num(ev["lamp_s"]), False),
+                             uv_s=strip_seconds_text(_num(ev["uv_s"]), False))
     return title, body, colour
 
 

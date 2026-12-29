@@ -1217,6 +1217,7 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         if own is not None:
             return own
     from workflow import measurement_messages as M
+    from workflow.dual_scan import session as D
     d = detail or {}
     texts = {
         "chart_not_for_i1io2_with_i1pro2": tr(
@@ -1614,8 +1615,10 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
             "the calibration with the UV light was made, but the reading program for this row "
             "could not find it again, so nothing was moved. ChromIQ calibrates again before "
             "it reads any further. If this happens again after that calibration, calibrating once more "
-            "will not help: please end this step, switch the dual scan off in Preferences > "
-            "Beta to measure M0 only, and send the app log, which names the reason"),
+            "will not help: please end this step and send the app log, which names the reason. To "
+            "measure M0 only, set the dual scan to “Off” in Preferences > Measurement and start a "
+            "new measurement: one that was started as a dual scan stays a dual scan when you "
+            "continue it"),
         "dual_calibration_not_found_again": tr(
             "The reading program could not find the calibration with the UV light again, so "
             "the instrument is calibrated again first, with the arm at home."),
@@ -1644,14 +1647,20 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         "dual_calibration_failed": tr(
             "The calibration on the white tile worked, but its second part, the reading of the "
             "tile with the UV light that M1 and M2 need, did not. Nothing has been read with "
-            "this calibration. Please calibrate again; if this happens again, switch the dual "
-            "scan off in Preferences > Beta to measure M0 only."),
+            "this calibration. Please calibrate again; if this happens again, set the dual scan "
+            "to “Off” in Preferences > Measurement and start a new measurement, which then "
+            "measures M0 only. (A measurement that was started as a dual scan stays a dual scan "
+            "when you continue it.)"),
         "dual_not_available": tr(
             "this i1Pro 2 cannot do the dual scan, so nothing was moved"),
         "dual_no_uv_tables": tr(
             "this i1Pro 2 has no UV light, or does not hold the factory values the dual scan "
             "needs, so nothing was moved. To measure with it as always, without the dual "
-            "scan, switch the dual scan off in Preferences > Beta"),
+            "scan, choose M0 in “{row}”. If the dual scan is set to “{always}” in Preferences > "
+            "Measurement, set it to “{off}” there as well. Then start a new measurement: one that was "
+            "started as a dual scan stays a dual scan when you continue it").format(
+                row=tr("Spectral filter type (-F)"), always=D.choice_label(D.CHOICE_ALWAYS),
+                off=D.choice_label(D.CHOICE_OFF)),
         "dual_high_resolution": tr(
             "The dual scan reads in the standard resolution only. Please untick “High "
             "resolution spectral mode (-H)” and start again."),
@@ -1673,7 +1682,7 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         "mixed_scan_kind": tr(
             "The readings this measurement would complete were made in another way (with or "
             "without the dual scan), so they cannot go into one file. Please start a new "
-            "measurement, or switch the dual scan in Preferences > Beta as it was."),
+            "measurement."),
         "mixed_factor": tr(
             "The readings this measurement would complete were made with another factor for "
             "M1 and M2, so they cannot go into one file."),
@@ -1684,13 +1693,14 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         # 4.3.115 (issue 226, review of 2026-12-18): "calibrate again" only when a new
         # calibration can help (session.CALIBRATION_MENDS, the helper's cq_dd_cal_reason); for
         # the factory tables or a value that is not a number the reason itself is said instead
-        from workflow.dual_scan import session as D
         if not D.calibration_mends(d.get("why")):
             return tr(
                 "The calibration on the white tile worked, but M1 and M2 cannot be worked out "
                 "from it: {reason} Nothing has been read with this calibration. Calibrating "
-                "again does not help here: to measure this chart, switch the dual scan off in "
-                "Preferences > Beta and measure M0 only.").format(
+                "again does not help here. To measure this chart, set the dual scan to “Off” in "
+                "Preferences > Measurement and start a new measurement, which then measures M0 "
+                "only. (A measurement that was started as a dual scan stays a dual scan when you "
+                "continue it.)").format(
                     reason=D.reason_sentence(d.get("why")))
     if rid in ("free_arm_outside_area", "homing_only_from_inside_the_area"):
         push = push_text(d.get("push") or {})
@@ -2315,7 +2325,7 @@ class TableMeasureWindow(QFrame):
     def __init__(self, parent, settings, sheet: dict, run, chart_args, *, only_locs=None,
                  mode: str = "manual", replace_agreed: bool = False, archive=None,
                  stamp: "str | None" = None, presentation: "str | None" = None,
-                 dual=None, chosen=None, chosen_note: str = "", strip_of=None,
+                 dual=None, dual_use: str = "", chosen=None, chosen_note: str = "", strip_of=None,
                  aim_at: "str | None" = None) -> None:
         super().__init__(parent)
         self.setObjectName("i1io_table_window")
@@ -2323,6 +2333,11 @@ class TableMeasureWindow(QFrame):
         #: the X-Rite i1Pro 2 dual scan on the table (Preferences > Beta, 2026-11-18, a first
         #: try): workflow.i1io.table.dual_rows.DualSetup, or None (the table as always)
         self._dual = dual
+        #: what its M1 and M2 are for, a sentence true for the run type (the Measure tab says it)
+        if dual is not None and not dual_use:
+            from workflow.dual_scan.session import what_it_is_for
+            dual_use = what_it_is_for(dual.chosen, where="table")
+        self._dual_use = dual_use
         #: 4.3.122: whether the notice about a first i1Pro (Rev A to D) was shown
         self._first_i1pro_said = False
         self._standard_said = False
@@ -4258,7 +4273,7 @@ class TableMeasureWindow(QFrame):
         # 4.3.52: where the i1Pro 2 is calibrated (Preferences > Beta): the job takes it as its
         # place, so the window never answers a question of the job itself
         self.job.calibration_place_preference = calibration_place(self._settings)
-        # the i1Pro 2 dual scan (Preferences > Beta): decided at START, None = off
+        # the i1Pro 2 dual scan (Preferences > Measurement): decided at START, None = off
         self.job.dual = self._dual
         # 4.3.124: where the arm stood over a page, worked out for the app log only
         try:
@@ -4548,13 +4563,12 @@ class TableMeasureWindow(QFrame):
         if self._dual is not None:
             # the i1Pro 2 dual scan on the table (proposed text): a first try, both modes
             body += "\n\n" + (M.M_I1IO_DRIVE_DUAL_ROWS if self.job.row_kind == "strip"
-                              else M.M_I1IO_DRIVE_DUAL_SPOT).render(
-                chosen=self._dual.chosen)[1]
+                              else M.M_I1IO_DRIVE_DUAL_SPOT).render(use=self._dual_use)[1]
         if self.job.row_kind == "strip":
             notes.append(M.M_I1IO_DRIVE_STRIP_FIRST_TRY.render()[1])
         if self._dual is not None:
             notes.append((M.M_I1IO_DRIVE_DUAL_ROWS if self.job.row_kind == "strip"
-                          else M.M_I1IO_DRIVE_DUAL_SPOT).render(chosen=self._dual.chosen)[1])
+                          else M.M_I1IO_DRIVE_DUAL_SPOT).render(use=self._dual_use)[1])
         body += "\n\n" + (tr("The i1Pro 2 is calibrated on the table's white tile; it stays "
                               "in the arm.")
                            if calibration_place(self._settings) == "table tile" else

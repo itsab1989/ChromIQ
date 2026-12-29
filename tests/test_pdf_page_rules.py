@@ -705,8 +705,8 @@ def test_a_straddling_row_is_pushed_by_breaking_after_the_row_above(qapp):
 # printed 15 on A4 and 18 on US Letter and was shortened until they agreed.
 @MEASURED_WITH_CORETEXT
 @pytest.mark.parametrize("page,expect", [
-    ("A4", {"main_actions": 3, "file_guide": 16}),
-    ("Letter", {"main_actions": 3, "file_guide": 16}),
+    ("A4", {"main_actions": 3, "file_guide": 17}),
+    ("Letter", {"main_actions": 3, "file_guide": 17}),
 ])
 def test_the_price_of_whole_rows_is_pinned(qapp, tmp_path, page, expect):
     """Keeping a row whole costs very little once the page skip is gone.
@@ -727,6 +727,8 @@ def test_the_price_of_whole_rows_is_pinned(qapp, tmp_path, page, expect):
     root, three folder rows, five feature rows and a new four-row group. The
     number it must NEVER be adjusted to is one that differs between the two
     page sizes: A4 and US Letter agreeing is the guarantee, and they still do.
+    **16 → 17, 2026-12-28, content again:** the i1Pro 2 dual scan left Beta (2026-12-28),
+    so its two rows (`conditions/`, `dual_scan/`) are in the guide unless it is "Off".
     Re-measure with `scripts/proof_help_cards_through_the_real_printer.py`
     before touching it.
     """

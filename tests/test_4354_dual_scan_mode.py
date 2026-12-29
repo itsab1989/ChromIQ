@@ -8,13 +8,14 @@ only do the regular scan and m1 or m2 would do the 2 pass dual scan and save all
 Pinned here (docs/design/i1pro2_dual_scan.md section 16):
 
 * "always": every strip twice, as 4.3.53 (the plan is 4.3.53's, argument for argument);
-* "m1_m2": M0 chosen = the ordinary single scan (no --dual-*, no -F n), M1 / M2 chosen =
+* "m1_m2": M0 chosen = the ordinary single scan (no --dual-*), M1 / M2 chosen =
   the dual scan with every condition saved, exactly as "always";
-* Guided offers no condition choice: there the dual scan runs as with "always";
+* Guided offers no condition choice: under "m1_m2" it reads one pass;
 * a continued measurement keeps the kind it was STARTED with (its own record), whatever
   is chosen now;
-* the default: "m1_m2" for a new store, "always" written ONCE for a store whose dual scan
-  was already on when 4.3.54 first ran.
+* the default: "m1_m2" for a new store; the old keys' own step (schema 35) still writes
+  "always" ONCE for a store whose dual scan was already on when 4.3.54 first ran. Since
+  2026-12-28 one setting holds all of it (`tests/test_4435_dual_scan_one_setting.py`).
 """
 from __future__ import annotations
 
@@ -41,10 +42,7 @@ class _S(dict):
 
 
 def _on(mode=None, **kw):
-    s = _S({"i1pro3_conditions_beta": True, D.SETTING: True, **kw})
-    if mode is not None:
-        s[D.MODE_SETTING] = mode
-    return s
+    return _S({D.SETTING: mode or D.CHOICE_M1_M2, **kw})
 
 
 def _main(tmp_path, *, dual):
@@ -65,15 +63,15 @@ def _main(tmp_path, *, dual):
 
 def test_the_mode_reads_only_its_two_words_and_defaults_to_m1_m2():
     assert D.mode(_S()) == D.MODE_M1_M2
-    assert D.mode(_S({D.MODE_SETTING: "always"})) == D.MODE_ALWAYS
-    assert D.mode(_S({D.MODE_SETTING: " ALWAYS "})) == D.MODE_ALWAYS
-    assert D.mode(_S({D.MODE_SETTING: "sometimes"})) == D.MODE_M1_M2
-    assert [k for k, _ in D.mode_labels()] == [D.MODE_ALWAYS, D.MODE_M1_M2]
+    assert D.mode(_S({D.SETTING: "always"})) == D.MODE_ALWAYS
+    assert D.mode(_S({D.SETTING: " ALWAYS "})) == D.MODE_ALWAYS
+    assert D.mode(_S({D.SETTING: "sometimes"})) == D.MODE_M1_M2
+    assert [k for k, _ in D.mode_labels()] == list(D.CHOICES)
 
 
 def test_the_default_in_the_store_is_m1_m2():
     from core.settings import DEFAULTS
-    assert DEFAULTS[D.MODE_SETTING] == D.MODE_M1_M2
+    assert DEFAULTS[D.SETTING] == D.MODE_M1_M2
 
 
 # ------------------------------------------------------------------ mode x condition x module
@@ -91,8 +89,10 @@ def test_always_is_4353_argument_for_argument(code):
 def test_m1_m2_with_m0_chosen_is_the_ordinary_single_scan(code):
     plan = D.plan_for(_on(D.MODE_M1_M2), CAPS, None, code)
     assert plan.dual is False and plan.refusal == ""
-    assert plan.why_not == "m0_chosen" and plan.single_i1pro2
-    assert plan.args() == []
+    assert plan.why_not == "m0_chosen" and plan.args() == []
+    # 2026-12-28: "-F n" is dropped only for an instrument KNOWN to be an i1Pro 2
+    assert not plan.single_i1pro2
+    assert D.plan_for(_on(D.MODE_M1_M2), CAPS, "i1Pro 2", code).single_i1pro2
 
 
 @pytest.mark.parametrize("code,chosen", [("5", "M1"), ("u", "M2")])
@@ -108,7 +108,7 @@ def test_guided_reads_one_pass_under_only_for_m1_or_m2(code):
     """The owner, 2026-11-21: "make it single pass in guided only and leave the condition
     choice and in turn the dual scan to manual module"."""
     plan = D.plan_for(_on(D.MODE_M1_M2), CAPS, None, code, condition_offered=False)
-    assert plan.dual is False and plan.why_not == "guided" and plan.single_i1pro2
+    assert plan.dual is False and plan.why_not == "guided"
     assert plan.chosen == "M0" and plan.args() == []
 
 
@@ -124,14 +124,17 @@ def test_guided_continues_a_dual_measurement_as_one(tmp_path):
     assert plan.dual is True
 
 
-@pytest.mark.parametrize("mode", D.MODES)
+@pytest.mark.parametrize("mode", (D.MODE_ALWAYS, D.MODE_M1_M2))
 def test_off_other_instrument_and_refusals_come_first_in_both_modes(mode):
-    assert D.plan_for(_S({D.MODE_SETTING: mode}), CAPS, None, "5").why_not == "off"
+    assert D.plan_for(_on(D.CHOICE_OFF), CAPS, None, "5").why_not == "off"
     assert D.plan_for(_on(mode), frozenset(), None, "5").why_not == "helper"
-    assert D.plan_for(_on(mode), CAPS, "i1Pro3", "n").why_not == "other_instrument"
+    assert D.plan_for(_on(mode), CAPS, "i1Pro3", "5").why_not == "other_instrument"
     assert not D.plan_for(_on(mode), CAPS, "i1Pro3", "n").single_i1pro2
     for code in ("p", "6"):
-        assert D.plan_for(_on(mode), CAPS, None, code).refusal == "filter_not_dual"
+        # 2026-12-28: only a person who asked for the dual scan is refused here
+        plan = D.plan_for(_on(mode), CAPS, None, code)
+        assert plan.refusal == ("filter_not_dual" if mode == D.MODE_ALWAYS else "")
+        assert not plan.dual
 
 
 # ------------------------------------------------------------------ Continue: the record decides
@@ -161,7 +164,10 @@ def test_m1_m2_a_single_scan_measurement_continues_as_a_single_scan(tmp_path, co
     main = _main(tmp_path, dual=False)
     plan = D.plan_for(_on(D.MODE_M1_M2), CAPS, None, code, main)
     assert plan.dual is False and plan.refusal == ""
-    assert plan.why_not == "single_record" and plan.single_i1pro2
+    if code in ("5", "u"):
+        assert plan.why_not == "single_record" and plan.single_i1pro2
+    else:
+        assert plan.why_not == "m0_chosen"
 
 
 def test_m1_m2_a_dual_measurement_whose_header_lost_the_record_is_still_dual(tmp_path):
@@ -185,7 +191,7 @@ def test_always_continues_a_single_scan_measurement_as_one_too(tmp_path):
 
 def test_guided_continues_by_the_record_too(tmp_path):
     main = _main(tmp_path, dual=False)
-    plan = D.plan_for(_on(D.MODE_M1_M2), CAPS, None, None, main, condition_offered=False)
+    plan = D.plan_for(_on(D.MODE_ALWAYS), CAPS, None, None, main, condition_offered=False)
     assert plan.why_not == "single_record"
 
 
@@ -198,8 +204,9 @@ def _tab_fake(tmp_path, plan):
     fake = SimpleNamespace(
         _settings=_on(), _ti1_path=run_dir / "P.ti1", _is_verification_run=lambda: False,
         _log=SimpleNamespace(appendPlainText=lambda *_: None, ensureCursorVisible=lambda: None),
-        _dual_plan_now=lambda: plan)
+        _dual_plan_now=lambda: plan, _dual_concerns_now=lambda: plan.dual)
     fake._condition_dir_for = lambda p: TabMeasure._condition_dir_for(fake, p)
+    fake._condition_dir_path = lambda p: TabMeasure._condition_dir_path(fake, p)
     return fake
 
 
@@ -224,7 +231,7 @@ def test_m0_chosen_without_minus_f_is_the_read_with_the_dual_scan_off(tmp_path, 
 def test_m0_chosen_with_minus_f_n_drops_it_and_assumes_an_i1pro2(tmp_path):
     from ui.tabs.tab_measure import TabMeasure
     from workflow.dual_scan import instrument_model as IM
-    fake = _tab_fake(tmp_path, D.plan_for(_on(D.MODE_M1_M2), CAPS, None, "n"))
+    fake = _tab_fake(tmp_path, D.plan_for(_on(D.MODE_M1_M2), CAPS, "i1Pro 2", "n"))
     p = _params(fake, "-F n -T 0.7")
     TabMeasure._apply_dual_scan(fake, p)
     assert p.extra_args == "-T 0.7" and p.engine_dual_args is None
@@ -269,14 +276,15 @@ def _store(tmp_path, monkeypatch, values: dict, schema: int = 34):
 
 @pytest.mark.parametrize("stored", [True, "true"])
 def test_a_store_with_the_dual_scan_already_on_keeps_always(tmp_path, monkeypatch, stored):
-    AS = _store(tmp_path, monkeypatch, {D.SETTING: stored})
+    AS = _store(tmp_path, monkeypatch, {D.OLD_SETTING: stored,
+                                        "i1pro3_conditions_beta": True})
     s = AS()
     s.migrate()
     assert D.mode(s) == D.MODE_ALWAYS
-    assert s.is_stored(D.MODE_SETTING)
+    assert s.is_stored(D.OLD_MODE_SETTING)
 
 
-@pytest.mark.parametrize("values", [{}, {D.SETTING: False}, {D.SETTING: "false"}])
+@pytest.mark.parametrize("values", [{}, {D.OLD_SETTING: False}, {D.OLD_SETTING: "false"}])
 def test_a_store_with_the_dual_scan_off_or_absent_gets_m1_m2(tmp_path, monkeypatch, values):
     AS = _store(tmp_path, monkeypatch, values)
     s = AS()
@@ -290,18 +298,19 @@ def test_it_is_decided_once_and_never_again(tmp_path, monkeypatch):
     AS = _store(tmp_path, monkeypatch, {})
     s = AS()
     s.migrate()
-    s.set(D.SETTING, True)
+    s.set(D.SETTING, D.CHOICE_M1_M2)
     s2 = AS()
     s2.migrate()
     assert D.mode(s2) == D.MODE_M1_M2
     # and a person's own choice is never overwritten by a later start
-    s2.set(D.MODE_SETTING, D.MODE_ALWAYS)
+    s2.set(D.SETTING, D.MODE_ALWAYS)
     AS().migrate()
     assert D.mode(AS()) == D.MODE_ALWAYS
 
 
 def test_a_mode_already_stored_is_never_overwritten_by_the_step(tmp_path, monkeypatch):
-    AS = _store(tmp_path, monkeypatch, {D.SETTING: True, D.MODE_SETTING: "m1_m2"})
+    AS = _store(tmp_path, monkeypatch, {
+        "i1pro3_conditions_beta": True, D.OLD_SETTING: True, D.OLD_MODE_SETTING: "m1_m2"})
     s = AS()
     s.migrate()
     assert D.mode(s) == D.MODE_M1_M2
@@ -336,8 +345,8 @@ def test_on_the_wire_m0_chosen_is_the_measurement_with_the_dual_scan_off(
     tests/test_i1pro2_dual_scan_device.py, 'a single scan sends exactly what it sent before').
     "-F n" with the dual scan OFF goes to ArgyllCMS, which refuses it for an i1Pro 2 before a
     reading: there the only difference is that the measurement now starts."""
-    b = _argv(tmp_path, monkeypatch, D.plan_for(_on(D.MODE_M1_M2), CAPS, None, "n" if "-F" in extra
-                                                else None), extra)
+    b = _argv(tmp_path, monkeypatch, D.plan_for(_on(D.MODE_M1_M2), CAPS, "i1Pro 2",
+                                                "n" if "-F" in extra else None), extra)
     off = _argv(tmp_path, monkeypatch, D.Plan(False, why_not="off"), extra.replace("-F n ", ""))
     assert b == off
     assert not any(a.startswith("--dual") for a in b) and "-F" not in b

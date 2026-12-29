@@ -281,6 +281,9 @@ HOOKED_FILES = {
     # underline from their ink, asked of a geometry whose key is "B100XY",
     # which exists only while the switch is on (`instruments.build`)
     "workflow/layout_engine/raster.py",
+    # 2026-12-29: no reading-time bars for an instrument that moves by itself; it asks the
+    # name only and changes no chart, file or argument
+    "workflow/hand_strips.py",
 }
 
 

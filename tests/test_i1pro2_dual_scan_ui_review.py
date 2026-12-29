@@ -35,7 +35,7 @@ def _fake(tmp_path, strips=("A", "B")):
     run_dir = tmp_path / "P" / "runs" / "run1"
     run_dir.mkdir(parents=True, exist_ok=True)
     logged = []
-    settings = _S({"i1pro3_conditions_beta": True, D.SETTING: True})
+    settings = _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_M1_M2})
     fake = SimpleNamespace(
         _settings=settings, _ti1_path=run_dir / "P.ti1",
         _log=SimpleNamespace(appendPlainText=logged.append,

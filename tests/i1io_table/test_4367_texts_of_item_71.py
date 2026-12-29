@@ -132,7 +132,8 @@ def test_the_question_at_start(tab, monkeypatch, answer, goes):  # noqa: F811
     box = _Box(monkeypatch, answer)
     assert tab._confirm_dual_patch_by_patch(SHORT, None, ["-v", "chart"]) is goes
     title, body, buttons, default = box.seen[0]
-    assert (title, body) == M.M_I1IO_DRIVE_DUAL_SPOT_WHOLE.render(n=638, low=28, high=33)
+    assert (title, body) == M.M_I1IO_DRIVE_DUAL_SPOT_WHOLE.render(
+        n=638, low=28, high=33, m0_instead=tab._dual_m0_instead())
     assert default == "Not now" and set(buttons) == {"Read it patch by patch", "Not now"}
     assert "28 to 33 minutes" in body
 

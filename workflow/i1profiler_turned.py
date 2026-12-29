@@ -1255,8 +1255,9 @@ def note_qualified(plan: TurnedPlan, chart_name: str, files: TurnedFiles,
         "want M1 and M2 as well; each row is then read twice, forwards and "
         "back. With an i1Pro 3: Single scan (M0,M1,M2 and OBC), which gives "
         "M0, M1 and M2 in one pass. Calibrate, and measure the rows from top "
-        "to bottom, each one from left to right, starting and ending on the "
-        "white paper beside the row."))
+        "to bottom, each one from left to right. In a dual scan, the first "
+        "pass of each row goes from left to right and the second pass back "
+        "again. Start and end every pass on the white paper beside the row."))
     parts.append(tr(
         "   i1Profiler checks every row as you read it, against the colours "
         "it expects on that row, and asks you to read it again if it does "

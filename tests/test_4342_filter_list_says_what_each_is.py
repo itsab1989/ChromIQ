@@ -148,7 +148,7 @@ def test_the_rows_help_names_the_entries_and_not_the_old_labels(tab):
     # which instruments accept which, and what happens on one that does not
     assert "the i1Pro 3 accepts M0, M1 and M2 (M3 only if it has a polariser)" in body
     assert "the Spectrolino accepts M0, the D65 daylight filter, M2 and M3" in body
-    assert "i1Pro 2 and the ColorMunki, accept none of them" in body
+    assert "the first i1Pro and the ColorMunki, accept none of them" in body
     assert "Setting requested filter not supported by instrument" in body
 
 

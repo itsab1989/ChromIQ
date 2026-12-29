@@ -92,7 +92,9 @@ def test_a_condition_one_read_lacks_is_not_offered_and_says_which(tmp_path):
     assert "read2.ti3" in ch["M2"].reason and "average" in ch["M2"].reason
 
 
-def test_the_measure_tab_averages_them_only_with_the_beta_on(tmp_path):
+def test_the_measure_tab_averages_them_where_the_reads_have_them(tmp_path):
+    """2026-12-28: the files decide. Reads that have M1 are averaged in it with every switch
+    off; reads with M0 only say and write nothing."""
     from types import SimpleNamespace
     from ui.tabs.tab_measure import TabMeasure
 
@@ -110,9 +112,10 @@ def test_the_measure_tab_averages_them_only_with_the_beta_on(tmp_path):
     run, reads = _reads(tmp_path, m2_in_both=False)
     main = _average_main(run, reads)
     fake = SimpleNamespace(_settings=_S({C.SETTING: False}), _log=_Log())
-    TabMeasure._average_the_conditions(fake, main, reads, "mean")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(C, "keeps_conditions", lambda ti3: False)
+        TabMeasure._average_the_conditions(fake, main, reads, "mean")
     assert fake._log.lines == [] and C.condition_file(main, "M1") is None
-    fake._settings = _S({C.SETTING: True})
     TabMeasure._average_the_conditions(fake, main, reads, "mean")
     assert C.condition_file(main, "M1") is not None
     text = "\n".join(fake._log.lines)

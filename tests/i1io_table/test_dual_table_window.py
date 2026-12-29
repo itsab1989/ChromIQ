@@ -37,8 +37,9 @@ def test_a_whole_dual_measurement_in_the_window(qtbot, monkeypatch, tmp_path, se
     assert p.page() == "prepare"
     msg = M.M_I1IO_DRIVE_DUAL_ROWS if mode == "rows" else M.M_I1IO_DRIVE_DUAL_SPOT
     other = M.M_I1IO_DRIVE_DUAL_SPOT if mode == "rows" else M.M_I1IO_DRIVE_DUAL_ROWS
-    assert msg.render(chosen="M1")[1] in win._text.text()
-    assert other.render(chosen="M1")[1] not in win._text.text()
+    use = "Build Profile starts at M1, the condition chosen in the filter row."
+    assert msg.render(use=use)[1] in win._text.text()
+    assert other.render(use=use)[1] not in win._text.text()
     assert p.drive_until("end_of_session") == "end_of_session"
     job = sim.jobs[0]
     assert job.dual is not None and job.dual.chosen == "M1"
@@ -93,8 +94,7 @@ def _on(settings, on=True):
     from workflow import i1pro3_conditions as ic
     from workflow.dual_scan import session as D
     settings.set(ic.SETTING, on)
-    settings.set(D.SETTING, on)
-    settings.set(D.MODE_SETTING, D.MODE_ALWAYS)   # 4.3.54: 4.3.53's behaviour
+    settings.set(D.SETTING, D.MODE_ALWAYS if on else D.CHOICE_OFF)   # 4.3.54: 4.3.53's behaviour
 
 
 def test_start_on_the_table_with_the_dual_scan_off_is_unchanged(settings):

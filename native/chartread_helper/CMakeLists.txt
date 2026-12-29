@@ -572,6 +572,29 @@ target_include_directories(dual_strip_wire_test PRIVATE
   ${INSTLIB} ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(dual_strip_wire_test PRIVATE instlib)
 
+# 2026-12-29: the helper with its replay instrument reading a patch of a chart
+# as an i1Pro 2 dual spot does, a lamp and a UV reading (LAMP / UV lines of the
+# replay script). For tests/test_4435_a_strip_completed_patch_by_patch.py and
+# the on-screen drivers. Never part of a shipped build: the shipped helper is
+# compiled without CQ_REPLAY_DUAL_SPOTS.
+add_executable(chartread_replay_dual_spots EXCLUDE_FROM_ALL
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_chartread.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_json.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_margin.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_replay.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_dualscan.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_cal.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_stubs.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_usbwatch.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_tablescan.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_presswait.c
+  ${INSTLIB}/alphix.c
+)
+target_include_directories(chartread_replay_dual_spots PRIVATE
+  ${INSTLIB} ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(chartread_replay_dual_spots PRIVATE instlib)
+target_compile_definitions(chartread_replay_dual_spots PRIVATE CQ_REPLAY_DUAL_SPOTS)
+
 # 4.3.126: ArgyllCMS's own, unchanged chartread with a simulated instrument
 # (tests/test_4426_stock_esc_keeps_readings.py). Never part of a shipped build.
 add_executable(stock_chartread_sim EXCLUDE_FROM_ALL
@@ -589,7 +612,7 @@ list(APPEND _cq_link_targets i1pro2_lights_modes_test i1pro3_lights_modes_test)
 list(APPEND _cq_link_targets i1pro2_dual_test i1io_table_dual_test i1pro2_dual_lights_test)
 list(APPEND _cq_link_targets i1pro2_startcal_test spot_session_wire_test dual_strip_wire_test)
 list(APPEND _cq_link_targets i1pro_ruler_scan_test i1pro3_ruler_test)
-list(APPEND _cq_link_targets stock_chartread_sim)
+list(APPEND _cq_link_targets stock_chartread_sim chartread_replay_dual_spots)
 list(APPEND _cq_link_targets i1pro2_lights_modes_test_watched
      i1pro3_lights_modes_test_watched i1pro_ruler_scan_test_watched
      usb_failure_detail_test)

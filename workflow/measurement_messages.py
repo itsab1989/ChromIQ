@@ -8548,7 +8548,7 @@ M_SPOT_SAVE_CONDITION_FILES = _m(
 
 # --- PROPOSED: item 43 steps 2-3, every condition per reading --------------
 #: ChromIQ's own spot session keeps M0, M1 and M2 of every reading (an i1Pro 3
-#: with the conditions Beta; an i1Pro 2 with the dual scan Beta). Shown once
+#: with the conditions Beta; an i1Pro 2 with the dual scan). Shown once
 #: above the Ready line of such a session; the headline is not shown.
 M_SPOT_ALL_CONDITIONS = _m(
     "M-SPOT-ALL-CONDITIONS",
@@ -8609,16 +8609,15 @@ M_SPOT_CONDITION_FALLBACK = _m(
     "lost.",
     approved=False)
 
-#: A one-line hint in Read single patches for an i1Pro (2) while the Beta
-#: "keep M0, M1 and M2" is on and the dual scan is off: the line is the
+#: A one-line hint in Read single patches for an i1Pro 2 while the i1Pro 3 Beta
+#: "keep M0, M1 and M2" is on and the dual scan is set to "Off": the line is the
 #: headline, the body is its tooltip.
 M_SPOT_DUAL_HINT = _m(
     "M-SPOT-DUAL-HINT",
-    "M1 and M2 need the dual scan (Beta)",
-    "An i1Pro 2 measures M1 and M2 only with the dual scan, a Beta option: "
-    "Preferences > Beta, \u201cX-Rite i1Pro 2: also M1 and M2, by a dual "
-    "scan\u201d. Without it this window reads with the instrument's own lamp "
-    "(M0).",
+    "M1 and M2 need the dual scan",
+    "An i1Pro 2 measures M1 and M2 only with the dual scan, and that is switched "
+    "off. Set “{option}” in {where} to “{value}”, and you can choose M1 or M2 here. "
+    "Until then this window reads M0, with the instrument's own lamp.",
     approved=False)
 
 #: A calibration asked for in ChromIQ's own spot session failed. Nothing is
@@ -16789,7 +16788,7 @@ M_FILTER_REFUSED = _m(
     approved=False)
 
 
-# --- PROPOSED: the X-Rite i1Pro 2 dual scan (Preferences > Beta, 2026-11-18)
+# --- PROPOSED: the X-Rite i1Pro 2 dual scan (Preferences > Measurement, 2026-11-18)
 #: `workflow/dual_scan/session.py` decides which applies; the Measure tab
 #: shows them. Every one is §M-PROPOSED, shown in the Beta while awaiting
 #: review. {reason} is a sentence of `workflow/dual_scan/reasons.REASONS`.
@@ -16799,17 +16798,16 @@ M_FILTER_REFUSED = _m(
 M_DUAL_FILTER_OFF = _m(
     "M-DUAL-FILTER-OFF",
     "The i1Pro 2 gives M1 and M2 only with a dual scan",
-    "The measurement did not start. On the Measure tab, “Spectral filter "
-    "type (-F)” is set to “{setting}”, and the i1Pro 2 reads M0 in a single "
-    "scan: it has no filter that ArgyllCMS could switch.\n\n"
-    "The i1Pro 2 can also give M1 and M2 with a dual scan: each strip is "
-    "read twice, first with the lamp and then with the instrument's UV "
-    "light, and ChromIQ works out M1 and M2 from the two passes. To use it, "
-    "switch on “{option}” in {where}, then press “{start}” again: ChromIQ "
-    "asks you to calibrate, and the calibration then reads the white tile "
-    "with the UV light as well.\n\n"
-    "Or choose “M0: no filter (lamp as it is)”, or switch the row off, to "
-    "measure M0 now.\n\n"
+    "The measurement did not start. On the Measure tab, “Spectral filter type (-F)” "
+    "is set to “{setting}”, and the i1Pro 2 reads M0 in a single scan: it has no "
+    "filter that ArgyllCMS could switch.\n\n"
+    "The i1Pro 2 can also give M1 and M2 with a dual scan: each strip is read twice, "
+    "first with the lamp and then with the instrument's UV light, and ChromIQ works "
+    "out M1 and M2 from the two passes. To use it, set “{option}” in {where} to "
+    "“{value}”, then press “{start}” again: ChromIQ asks you to calibrate, and the "
+    "calibration then reads the white tile with the UV light as well.\n\n"
+    "Or choose “M0: no filter (lamp as it is)”, or switch the row off, to measure M0 "
+    "now.\n\n"
     "Nothing has been measured or changed.",
     approved=False)
 
@@ -16818,23 +16816,55 @@ M_DUAL_FILTER_NOT_DUAL = _m(
     "M-DUAL-FILTER-NOT-DUAL",
     "The i1Pro 2 has no polarising filter and no D65 mode",
     "The measurement did not start. “Spectral filter type (-F)” is set to "
-    "“{setting}”, and the i1Pro 2 has neither. With the dual scan, which is "
-    "switched on in Preferences > Beta, it gives M0, M1 and M2: choose one "
-    "of those in the row (or switch the row off for M0), then press "
-    "“{start}” again.\n\n"
+    "“{setting}”, and the i1Pro 2 has neither. With the dual scan it gives M0, M1 "
+    "and M2: choose one of those in the row (or switch the row off for M0), then "
+    "press “{start}” again.\n\n"
     "Nothing has been measured or changed.",
     approved=False)
 
-#: The Measure tab before START, while the dual scan applies.
+#: 2026-12-28: the Measure tab before START, when the setting is "Off" and the measurement to
+#: continue was started as a dual scan: it goes on as one ("Off" means no NEW dual scan).
+M_DUAL_CONTINUES_OFF = _m(
+    "M-DUAL-CONTINUES-OFF",
+    "Dual scan: this measurement goes on with two passes per strip",
+    "This measurement was started as a dual scan, so ChromIQ continues it as one, although "
+    "“{option}” is set to “{off}” in {where}. That setting only decides about new "
+    "measurements. This way every strip of this chart gets M0, M1 and M2.",
+    approved=False)
+
+#: (the owner, 2026-12-28): one short, friendly note before START of a dual scan on a chart
+#: in fixed order (its file has no RANDOM_START): strips there can look alike, and ChromIQ then
+#: cannot always notice that the second pass went over a neighbouring strip.
+M_DUAL_FIXED_ORDER = _m(
+    "M-DUAL-FIXED-ORDER",
+    "Fixed order: both passes on the same strip",
+    "The patches of this chart are not shuffled, so neighbouring strips can look very much "
+    "alike. ChromIQ then cannot always notice when the second pass goes over the wrong strip. "
+    "So please leave the ruler where it is until both passes of a strip are done, and only then "
+    "move on to the next one.",
+    approved=False)
+
+#: The Measure tab before START, while the dual scan applies. {use}, here and in the six
+#: other texts that have it: what M1 and M2 are for in this run type, a sentence of its
+#: own (`workflow.dual_scan.session.what_it_is_for`).
 M_DUAL_BEFORE_START = _m(
     "M-DUAL-BEFORE-START",
-    "Dual scan (beta): each strip is read twice, on the ruler",
-    "First as usual with the lamp, then once more over the same strip with "
-    "the UV light, without lifting the instrument. From the two passes "
-    "ChromIQ works out M1 and M2 besides M0, and the profile is made from "
-    "{chosen}. This needs the ruler (the guide the i1Pro 2 slides along): "
-    "without it only M0 is measured. M1 and M2 are calculated. Testers have "
-    "read whole charts this way with real i1Pro 2 instruments.",
+    "Dual scan: each strip is read twice, on the ruler",
+    "Each strip is read twice: first as usual with the lamp, then once more with the UV "
+    "light, without lifting the instrument. From the two passes ChromIQ calculates M1 "
+    "and M2, besides M0. {use} The dual scan needs the ruler (the guide the "
+    "i1Pro 2 slides along): without it only M0 is measured.",
+    approved=False)
+
+#: 2026-12-29: the same with "Patch-by-patch mode (-p)" ticked, by hand: no strips, no passes,
+#: no ruler. One press takes the lamp reading and the UV reading (cq_dd_spot in the helper).
+M_DUAL_BEFORE_START_PATCH = _m(
+    "M-DUAL-BEFORE-START-PATCH",
+    "Dual scan: one press reads each patch with both lights",
+    "Each patch is read with the lamp and then with the UV light. One press does both, so "
+    "please keep the instrument still on the patch until both are done. From the two "
+    "readings ChromIQ works out M1 and M2 besides M0. You do not need the ruler for "
+    "this. {use}",
     approved=False)
 
 #: Shown in the calibration window and under the chart while the dual
@@ -17020,6 +17050,66 @@ M_DUAL_SPOT_FAILED = _m(
     "{reason}",
     approved=False)
 
+#: (Basti, 2026-12-28): in the Strip Read Failed window when the UV pass
+#: of a strip belongs to it but cannot be lined up with its lamp pass
+#: (``uv_pass_not_lined_up``): the first time on this strip...
+M_DUAL_PASS_NOT_LINED_UP = _m(
+    "M-DUAL-PASS-NOT-LINED-UP",
+    "The two passes of strip {strip} could not be lined up",
+    "For M1 and M2, ChromIQ matches the first pass (lamp) and the second pass (UV light) "
+    "patch by patch. This time the two passes did not match clearly enough, so ChromIQ cannot "
+    "be sure which UV reading belongs to which patch.\n\n"
+    "Every strip you have read before is kept. Please read strip {strip} once more, with both "
+    "passes. Press “{retry}”, then read the strip with the instrument's button held, as usual. "
+    "When ChromIQ asks for pass 2, leave the instrument on the ruler, hold the button again "
+    "and slide back. A slow, steady movement can help.",
+    approved=False)
+
+#: ...and from the second time: the person may keep the good lamp pass.
+M_DUAL_PASS_NOT_LINED_UP_AGAIN = _m(
+    "M-DUAL-PASS-NOT-LINED-UP-AGAIN",
+    "The two passes of strip {strip} could not be lined up again",
+    "This is not necessarily something you did wrong. When the patches of a strip look almost "
+    "alike under the UV light, there is nothing ChromIQ could match the two passes by, and "
+    "another try may not help either.\n\n"
+    "The first pass of this strip was good, so you can also keep its M0 and go on, with “{keep}”. "
+    "The strip then has no M1 and M2 for now, and until it has them, a profile can only be made "
+    "from M0.\n\n"
+    "To add them after this measurement, tick “{resume}” and “{pbp}” and press Continue "
+    "Measurement. Then click the first patch of this strip in the chart preview and read its "
+    "patches one by one. One press reads a patch with both lights, so there are no two passes to "
+    "line up.",
+    approved=False)
+
+#: ...and in its place when the strip already has readings with M1 and M2 (a strip read again):
+#: they are still in the file and {skip} (Skip Strip, or Save Partial & Quit where there is none)
+#: leaves them alone, while {keep} would replace them with M0 only.
+M_DUAL_PASS_NOT_LINED_UP_HAS = _m(
+    "M-DUAL-PASS-NOT-LINED-UP-HAS",
+    "The two passes of strip {strip} could not be lined up again",
+    "This is not necessarily something you did wrong. When the patches of a strip look almost "
+    "alike under the UV light, there is nothing ChromIQ could match the two passes by, and "
+    "another try may not help either.\n\n"
+    "Strip {strip} already has readings with M1 and M2 from before. They are still saved, and "
+    "with “{skip}” they stay exactly as they are.\n\n"
+    "“{keep}” replaces them: the strip then has only M0, from the first pass you have just made, "
+    "and until it has M1 and M2 again, a profile can only be made from M0.\n\n"
+    "To read this strip anew with M0, M1 and M2, choose “{skip}” now and do it after this "
+    "measurement: tick “{resume}” and “{pbp}” and press Continue Measurement. Then click the "
+    "first patch of this strip in the chart preview and read its patches one by one. One press "
+    "reads a patch with both lights, so there are no two passes to line up.",
+    approved=False)
+
+#: The log, once the strip was kept that way.
+M_DUAL_STRIP_KEPT_M0 = _m(
+    "M-DUAL-STRIP-KEPT-M0",
+    "Strip {strip}: M0 is kept, without M1 and M2",
+    "The strips after it are read with both passes again. To add M1 and M2 to strip {strip} "
+    "after this measurement, tick “{resume}” and “{pbp}” and press Continue Measurement. Then "
+    "click the first patch of strip {strip} in the chart preview and read its patches one by "
+    "one. One press reads a patch with both lights, so there are no two passes to line up.",
+    approved=False)
+
 #: 4.3.118 (issue 226, Basti 2026-12-20: the guided restart). In the Strip
 #: Read Failed window, in place of M-DUAL-PASS-FAILED, when the second pass
 #: of a hand strip could not be READ (the helper's dual_uv_read_failed, or
@@ -17112,12 +17202,11 @@ M_DUAL_ENDED_KEPT = _m(
     "M-DUAL-ENDED-KEPT",
     "Dual scan: M1 and M2 stop for the rest of this sitting",
     "{reason}\n\n"
-    "The strips already read with both passes keep their M1 and M2. From "
-    "here on ChromIQ reads M0 as always, one pass per strip: carry on "
-    "measuring. To give the strips read from now on their M1 and M2 as "
-    "well, press Continue Measurement later with the dual scan still "
-    "switched on: after a new calibration ChromIQ takes you to those strips "
-    "and reads them again with both passes.",
+    "The strips already read with both passes keep their M1 and M2. From here on "
+    "ChromIQ reads M0 as always, one pass per strip: carry on measuring. To give the "
+    "strips read from now on their M1 and M2 as well, press Continue Measurement "
+    "later: after a new calibration ChromIQ takes you to those strips and reads them "
+    "again with both passes.",
     approved=False)
 
 #: 4.3.115 (issue 226, Basti 2026-12-18): M-DUAL-ENDED / M-DUAL-ENDED-KEPT
@@ -17150,11 +17239,19 @@ M_DUAL_ENDED_VALUES = _m(
 #: In the log when a session keeps all three conditions from dual scans.
 M_DUAL_ON = _m(
     "M-DUAL-ON",
-    "Dual scan (beta)",
+    "Dual scan",
     "Every strip is read twice, with the lamp and with the UV light. This "
-    "measurement is saved in M0 as usual, and M1 and M2, worked out from "
-    "the two passes with the {source} factor {factor}, are kept beside it. "
-    "Build Profile is set to {chosen} once every strip has both passes.",
+    "measurement is saved in M0 as usual, and M1 and M2, worked out from the two "
+    "passes with the {source} factor {factor}, are kept beside it. {use}",
+    approved=False)
+
+#: 2026-12-29: the same patch by patch.
+M_DUAL_ON_PATCH = _m(
+    "M-DUAL-ON-PATCH",
+    "Dual scan",
+    "Each patch is read with the lamp and then with the UV light. This measurement is "
+    "saved in M0 as usual, and M1 and M2, worked out from the two readings with the "
+    "{source} factor {factor}, are kept beside it. {use}",
     approved=False)
 
 #: In the log for a second pass that was accepted with something unchecked.
@@ -17383,25 +17480,6 @@ M_DUAL_START_REFUSED = _m(
     approved=False)
 
 
-#: M-DUAL-FILTER-OFF when the option the dual scan sits under is off too
-#: (review of 2026-11-18, texts M3: the dual switch is greyed then).
-M_DUAL_FILTER_OFF_PARENT = _m(
-    "M-DUAL-FILTER-OFF-PARENT",
-    "The i1Pro 2 gives M1 and M2 only with a dual scan",
-    "The measurement did not start. On the Measure tab, “Spectral filter "
-    "type (-F)” is set to “{setting}”, and the i1Pro 2 reads M0 in a single "
-    "scan: it has no filter that ArgyllCMS could switch.\n\n"
-    "The i1Pro 2 can also give M1 and M2 with a dual scan: each strip is "
-    "read twice, first with the lamp and then with the instrument's UV "
-    "light, and ChromIQ works out M1 and M2 from the two passes. To use it, "
-    "switch on “{parent}” in {where} and, under it, “{option}”, then press "
-    "“{start}” again: ChromIQ asks you to calibrate, and the calibration "
-    "then reads the white tile with the UV light as well.\n\n"
-    "Or choose “M0: no filter (lamp as it is)”, or switch the row off, to "
-    "measure M0 now.\n\n"
-    "Nothing has been measured or changed.",
-    approved=False)
-
 #: The Measure tab before START, when the measurement to continue is a dual
 #: scan whose M1 and M2 ended (review of 2026-11-18, M-1): the engine cannot
 #: take them up again (its condition files no longer belong to the readings).
@@ -17419,22 +17497,11 @@ M_DUAL_CONTINUE_M0 = _m(
 #: (`TabMeasure._dual_note_now`); each can be switched off for good, per kind.
 M_DUAL_BEFORE_START_TABLE = _m(
     'M-DUAL-BEFORE-START-TABLE',
-    "Dual scan (beta): the table reads everything twice",
-    "In rows, each row is read twice: first with the lamp, then once more "
-    "with the UV light. Patch by patch, each patch is read with the lamp and "
-    "then with the UV light. From the two readings ChromIQ works out M1 and "
-    "M2 besides M0, and the profile is made from {chosen}. One table owner "
-    "has read whole charts both ways, in rows and patch by patch. M1 and M2 "
-    "are calculated.",
-    approved=False)
-
-M_DUAL_M0_CHOSEN = _m(
-    'M-DUAL-M0-CHOSEN',
-    'Dual scan: not used, because M0 is chosen',
-    'Each strip is read once, as without the dual scan, and only M0 is '
-    'saved. To read M1 and M2 as well, choose M1 or M2 in “{row}” before '
-    'you press “{start}”. Or choose “{always}” beside “{option}” in '
-    '{where}.',
+    "Dual scan: the table reads everything twice",
+    "In rows, each row is read twice: first with the lamp, then once more with the "
+    "UV light. Patch by patch, each patch is read with the lamp and then with the UV "
+    "light. From the two readings ChromIQ works out M1 and M2 besides M0. One table "
+    "owner has read whole charts both ways, in rows and patch by patch. {use}",
     approved=False)
 
 M_DUAL_SINGLE_CONTINUES = _m(
@@ -17541,14 +17608,6 @@ M_I1IO_ROW_SPEED_END = _m(
     'you build a profile from it.',
     approved=False)
 
-M_DUAL_GUIDED_SINGLE = _m(
-    'M-DUAL-GUIDED-SINGLE',
-    'Dual scan: not used in GUIDED',
-    'GUIDED has no choice of measurement condition, so each strip is read '
-    'once and only M0 is saved. To read M1 and M2 as well, switch to MANUAL '
-    'and choose M1 or M2 in “{row}”.',
-    approved=False)
-
 M_DUAL_OLD_FILE = _m(
     'M-DUAL-OLD-FILE',
     'Dual scan: the earlier measurement in this run is in the way',
@@ -17562,14 +17621,12 @@ M_DUAL_OLD_FILE = _m(
 M_DUAL_NOCAL_REFUSED = _m(
     "M-DUAL-NOCAL-REFUSED",
     "The dual scan needs a calibration at the start",
-    "The measurement did not start. “{nocal}” is switched on, and the dual "
-    "scan needs a new calibration at the start of every measurement: only "
-    "then is the white tile read with the UV light as well, and M1 and M2 "
-    "are worked out from that reading. A calibration kept from before has "
-    "no such reading.\n\n"
-    "Switch “{nocal}” off and press “{start}” again: ChromIQ then asks you "
-    "to calibrate. Or, to measure M0 without calibrating, switch off "
-    "“{option}” in {where}.\n\n"
+    "The measurement did not start. “{nocal}” is switched on, and the dual scan "
+    "needs a new calibration at the start of every measurement: only then is the "
+    "white tile read with the UV light as well, and M1 and M2 are worked out from "
+    "that reading. A calibration kept from before has no such reading.\n\n"
+    "Switch “{nocal}” off and press “{start}” again: ChromIQ then asks you to "
+    "calibrate. Or, to measure M0 without calibrating, {m0_instead}.\n\n"
     "Nothing has been measured or changed.",
     approved=False)
 
@@ -17629,7 +17686,24 @@ M_DUAL_CONTINUE_FILL = _m(
     "only. The other strips keep their M1 and M2. Continue Measurement "
     "starts with a calibration, reads the strips not read yet with both "
     "passes, and takes you back to {strips} for a new reading with both "
-    "passes. Then the whole measurement has M1 and M2.",
+    "passes. Then the whole measurement has M1 and M2.\n\n"
+    "If the two passes of a strip could not be lined up before, tick "
+    "“{pbp}” as well: one press then reads a patch with both lights, and "
+    "there are no two passes to line up.",
+    approved=False)
+
+#: (second review, H1): the same note with "Patch-by-patch mode (-p)"
+#: ticked. There no guide takes the reader to the strips (it is strip mode's),
+#: and nothing has to be lined up: the way out for a strip that never can be.
+M_DUAL_CONTINUE_FILL_PATCH = _m(
+    "M-DUAL-CONTINUE-FILL-PATCH",
+    "Dual scan: read {strips} again, patch by patch",
+    "M1 and M2 are missing from {strips} of this measurement, read with M0 "
+    "only. Continue Measurement starts with a calibration. Then click the "
+    "first patch of such a strip in the chart preview and read its patches "
+    "one by one: one press reads a patch with both lights. As soon as every "
+    "patch of the chart has been read this way or with both passes, the "
+    "whole measurement has M1 and M2.",
     approved=False)
 
 #: 4.3.50: the same note for a chart the i1iO table reads (the table reads
@@ -17776,11 +17850,11 @@ M_DUAL_PASS_HELD = _m(
 M_DUAL_HIGHRES_REFUSED = _m(
     "M-DUAL-HIGHRES-REFUSED",
     "The dual scan reads in the standard resolution only",
-    "The measurement did not start. “{highres}” is switched on, and the dual "
-    "scan cannot use it: the i1Pro 2's factory values that M1 and M2 are "
-    "worked out from are given only in 10 nm steps.\n\n"
-    "Switch “{highres}” off and press “{start}” again. Or, to measure M0 in "
-    "high resolution, switch off “{option}” in {where}.\n\n"
+    "The measurement did not start. “{highres}” is switched on, and the dual scan "
+    "cannot use it: the i1Pro 2's factory values that M1 and M2 are worked out from "
+    "are given only in 10 nm steps.\n\n"
+    "Switch “{highres}” off and press “{start}” again. Or, to measure M0 in high "
+    "resolution, {m0_instead}.\n\n"
     "Nothing has been measured or changed.",
     approved=False)
 
@@ -17790,7 +17864,7 @@ M_DUAL_HIGHRES_REFUSED = _m(
 M_DUAL_MODEL_ASK = _m(
     "M-DUAL-MODEL-ASK",
     "Which instrument do you measure with?",
-    "The dual scan (beta) works only with an X-Rite i1Pro 2. {usb} Your "
+    "The dual scan works only with an X-Rite i1Pro 2. {usb} Your "
     "answer is remembered; you can change it in {where}.\n\n"
     "How to tell the instruments apart:\n\n"
     "•  The i1Pro 2 is the second generation of the i1Pro. ArgyllCMS, which "
@@ -18243,39 +18317,32 @@ M_I1IO_DRIVE_STRIP_FIRST_TRY = _m(
 
 #: THE X-Rite i1Pro 2 DUAL SCAN ON THE i1iO 2 TABLE (2026-11-18, a first try; the owner: "you
 #: have the commands so you will do patch by patch and strip mode so it can be tried"): the
-#: table panel's first page with the dual scan on, rows (strip) or patch by patch. {chosen}
-#: the condition chosen in the filter row (M0, M1 or M2).
+#: table panel's first page with the dual scan on, rows (strip) or patch by patch.
 M_I1IO_DRIVE_DUAL_ROWS = _m(
     "M-I1IO-DRIVE-DUAL-ROWS",
-    "M1 and M2 by a dual scan (beta)",
-    "The dual scan is switched on (Preferences > Beta), so the table reads "
-    "every row twice, as i1Profiler does: first forward with the lamp, then "
-    "straight back over the same row with the UV light. ChromIQ works out M1 "
-    "and M2 from the two passes and keeps M0 as well. Build Profile starts at "
-    "{chosen}, the condition chosen in the filter row. The calibration also "
-    "reads the white tile with the UV light, so keep the white tile clean and "
-    "uncovered.\n\n"
-    "One table owner has read a whole chart of 528 patches this way. Every "
-    "command ChromIQ sends to the table and to the i1Pro 2 was recorded "
-    "while i1Profiler was working with a volunteer's table, and ChromIQ "
-    "keeps every reading of "
-    "both passes in this measurement's folder so that it can be checked. A "
-    "row whose second pass does not match its first is offered to you again, "
-    "as a row or patch by patch.",
+    "M1 and M2 by a dual scan",
+    "This chart is read with the dual scan, so the table reads every row twice, as "
+    "i1Profiler does: first forward with the lamp, then straight back over the same "
+    "row with the UV light. ChromIQ works out M1 and M2 from the two passes and "
+    "keeps M0 as well. {use} The calibration also reads the white tile with the UV light, so "
+    "keep the white tile clean and uncovered.\n\n"
+    "One table owner has read a whole chart of 528 patches this way. "
+    "ChromIQ keeps every reading of both passes in this measurement's folder, so "
+    "that it can be checked. A row whose second pass does not match its first is "
+    "offered to you again, as a row or patch by patch.",
     approved=False)
 
 M_I1IO_DRIVE_DUAL_SPOT = _m(
     "M-I1IO-DRIVE-DUAL-SPOT",
-    "M1 and M2, patch by patch (beta)",
-    "The dual scan is switched on (Preferences > Beta), so the i1Pro 2 reads "
-    "every patch twice on the same spot, as i1Profiler does: once with its "
-    "lamp and once with its UV light. The table moves exactly as in any "
-    "measurement patch by patch. ChromIQ works out M1 and M2 and keeps M0 as "
-    "well. Build Profile starts at {chosen}, the condition chosen in the "
-    "filter row. The calibration also reads the white tile with the UV light.\n\n"
-    "One table owner has read a whole chart of 638 patches this way, in about "
-    "34 minutes. A patch whose reading with the UV light does not succeed is "
-    "read again, both readings together.",
+    "M1 and M2, patch by patch",
+    "This chart is read with the dual scan, so the i1Pro 2 reads every patch twice "
+    "on the same spot, as i1Profiler does: once with its lamp and once with its UV "
+    "light. The table moves exactly as in any measurement patch by patch. ChromIQ "
+    "works out M1 and M2 and keeps M0 as well. {use} The calibration also reads the white tile "
+    "with the UV light.\n\n"
+    "One table owner has read a whole chart of 638 patches this way, in about 34 "
+    "minutes. A patch whose reading with the UV light does not succeed is read "
+    "again, both readings together.",
     approved=False)
 
 #: START of a chart whose patches are too short for a dual row (the chart layout "Compact"), rows
@@ -18284,11 +18351,12 @@ M_I1IO_DRIVE_DUAL_SPOT = _m(
 M_I1IO_DRIVE_DUAL_SPOT_WHOLE = _m(
     "M-I1IO-DRIVE-DUAL-SPOT-WHOLE",
     "With the dual scan, this chart is read patch by patch",
-    "The patches of this chart are too short to be read twice in one movement of the arm, as the "
-    "dual scan does. So the table reads every patch by itself, once with the lamp and once with "
-    "the UV light. For {n} patches that takes about {low} to {high} minutes.\n\n"
-    "To read the rows as strips instead, much faster and with M0 only, press “Not now”, switch "
-    "the dual scan off in Preferences > Beta and start again.",
+    "The patches of this chart are too short to be read twice in one movement of the "
+    "arm, as the dual scan does. So the table reads every patch by itself, once with "
+    "the lamp and once with the UV light. For {n} patches that takes about {low} to "
+    "{high} minutes.\n\n"
+    "To read the rows as strips instead, much faster and with M0 only, press “Not "
+    "now”, {m0_instead}, and start again.",
     approved=False)
 
 #: a row whose patches are too short for a dual row: read patch by patch with the dual scan
@@ -18800,8 +18868,8 @@ M_I1IO_DRIVE_ROW_M0_ONLY_STRIP = _m(
     "this row has no M1 and M2 yet. What would you like to do?\n"
     "  •  Read it again as a strip, with both passes.\n"
     "  •  Read it patch by patch: slower, but more careful.\n"
-    "  •  Skip it: the row keeps M0 only. Continue Measurement, with the dual scan still "
-    "switched on, reads it again later with both passes.\n"
+    "  •  Skip it: the row keeps M0 only. Continue Measurement "
+    "reads it again later with both passes.\n"
     "  •  End this step.",
     approved=False)
 
@@ -18812,8 +18880,8 @@ M_I1IO_DRIVE_ROW_M0_ONLY = _m(
     "Row {row} of page {page} was read, and its M0 values are kept, but the reading program "
     "did not write the row's M1 and M2 values. So this row has no M1 and M2 yet.\n\n"
     "•  Read it again: ChromIQ first asks you to take your hands away, then reads the row "
-    "again with the UV light too.\n•  Skip it: the row keeps M0 only. Continue Measurement, "
-    "with the dual scan still switched on, reads it again later.\n•  End this step: nothing "
+    "again with the UV light too.\n•  Skip it: the row keeps M0 only. Continue Measurement "
+    "reads it again later.\n•  End this step: nothing "
     "more is read now, and nothing moves until you choose what happens next.",
     approved=False)
 
@@ -18826,8 +18894,8 @@ M_I1IO_DRIVE_ROW_M1_M2_NOT_WRITTEN = _m(
     "write the row's M1 and M2 values into this run's folder. The M0 values read so far are "
     "kept. Reading the row again now would end the same way, so ChromIQ does not offer it.\n\n"
     "Please check that the disk is not full and that ChromIQ may write into this run's folder.\n\n"
-    "•  Skip it: ChromIQ goes on with the next row. Continue Measurement, with the dual scan "
-    "still switched on, reads this row again later.\n•  End this step: nothing more is read "
+    "•  Skip it: ChromIQ goes on with the next row. Continue Measurement "
+    "reads this row again later.\n•  End this step: nothing more is read "
     "now, and nothing moves until you choose what happens next.",
     approved=False)
 
@@ -20867,7 +20935,8 @@ AIM_AT_MESSAGES = (
 # workflow/verify_mode.py, ui/verify_mode_ui.py. {run}: the profile run's name; {mode},
 # {profile_mode}, {chosen_mode}: a mode by the name the "Spectral filter type (-F)" list gives
 # it ("M1: D50 daylight (with UV)"); {profile_short}, {chosen_short}: "M1"; {setting}: the
-# control's own name; {option}, {where}, {keep}: the Beta switches as Preferences names them.
+# control's own name; {option}, {where}: the dual scan's setting, {value} / {off} two of its
+# entries; {keep}: the i1Pro 3 Beta switch, as Preferences names them.
 
 #: the Measure tab's line, verification targets only (Guided, Manual and Import alike)
 M_VERIFY_MODE_LINE = _m(
@@ -20930,12 +20999,13 @@ M_VERIFY_MODE_INFO = _m(
     "In Guided mode, the measurement mode cannot be chosen: the readings it saves as the "
     "measurement are always taken in “{m0}”. To measure in M1 or M2, switch to MANUAL mode at the "
     "top and choose the mode under “{filter_setting}”.\n\n"
-    "An X-Rite i1Pro 2 can give M1 and M2 only through the dual scan (“{option}”, in {where}). "
-    "While that is switched off, a verification of a profile made from M1 or M2 readings of an "
-    "i1Pro 2 cannot be measured in that mode, and the line says so.\n\n"
-    "With “{keep}” switched on, an X-Rite i1Pro 3, or an i1Pro 2 measuring with the dual scan, "
-    "keeps M0, M1 and M2 from the same scan, and the report then compares in the profile's mode "
-    "whatever you choose here. ChromIQ does not ask in that case.\n\n"
+    "An X-Rite i1Pro 2 gives M1 and M2 only through the dual scan, which reads every strip "
+    "twice: first with the lamp, then with the UV light. So a verification of a profile made from "
+    "M1 or M2 is read with two passes as well. If “{option}” in {where} is set to “{off}”, an "
+    "i1Pro 2 cannot measure a verification in M1 or M2, and the line says so.\n\n"
+    "A dual scan always keeps M0, M1 and M2, and an X-Rite i1Pro 3 keeps all three from one pass "
+    "while “{keep}” is switched on. The report then compares in the profile's mode whatever you "
+    "choose here, so ChromIQ does not ask in that case.\n\n"
     "When the profile does not record its mode (it was built before ChromIQ kept this, it was "
     "replaced or copied in afterwards, or it was built from imported readings that do not say), "
     "nothing is set for you and nothing is checked.",
@@ -21001,10 +21071,10 @@ M_VERIFY_MODE_START_GUIDED = _m(
 M_VERIFY_MODE_START_DUAL_OFF = _m(
     "M-VERIFY-MODE-START-DUAL-OFF",
     "This verification would be measured in a different mode from the profile's readings",
-    "An X-Rite i1Pro 2 gives M1 and M2 only through the dual scan, which is switched off. To "
-    "measure in “{profile_mode}” with an i1Pro 2, press Cancel and switch on “{option}” in "
-    "{where}. That switch sits under “{keep}”, which has to be switched on first. Or press "
-    "“Measure in {chosen_short}” if you want to measure in “{chosen_mode}” on purpose.\n\n"
+    "An X-Rite i1Pro 2 gives M1 and M2 only through the dual scan, which is switched "
+    "off. To measure in “{profile_mode}” with an i1Pro 2, press Cancel and set "
+    "“{option}” in {where} to “{value}”. Or press “Measure in {chosen_short}” if you "
+    "want to measure in “{chosen_mode}” on purpose.\n\n"
     "Nothing has been measured yet.",
     approved=False)
 
@@ -21025,10 +21095,11 @@ M_VERIFY_MODE_START_TABLE = _m(
 M_VERIFY_MODE_MAYBE_KEPT = _m(
     "M-VERIFY-MODE-MAYBE-KEPT",
     "This verification would be measured in a different mode from the profile's readings",
-    "Good to know: with “{keep}” switched on, an X-Rite i1Pro 3, or an i1Pro 2 measuring with "
-    "the dual scan, also keeps the readings in “{profile_mode}” from the same scan, and the "
-    "report then compares those. ChromIQ cannot tell yet which instrument you will use. With "
-    "any other instrument, only “{chosen_mode}” is measured.",
+    "Good to know: an X-Rite i1Pro 3 with “{keep}” switched on, or an i1Pro 2 "
+    "measuring with the dual scan, also keeps the readings in “{profile_mode}” from "
+    "the same measurement, and the report then compares those. ChromIQ cannot tell "
+    "yet which instrument you will use. With any other instrument, only "
+    "“{chosen_mode}” is measured.",
     approved=False)
 
 VERIFY_MODE_MESSAGES = (
@@ -21108,13 +21179,15 @@ CATALOGUE = {m.id: m for m in (
     M_I1PRO2_LIGHTS_LEFT_ON,
     M_FILTER_REFUSED,
     M_DUAL_FILTER_OFF, M_DUAL_FILTER_NOT_DUAL, M_DUAL_BEFORE_START,
+    M_DUAL_CONTINUES_OFF, M_DUAL_FIXED_ORDER,
+    M_DUAL_BEFORE_START_PATCH, M_DUAL_ON_PATCH,
     M_DUAL_CAL_TILE, M_DUAL_CAL_DONE, M_DUAL_CAL_REFUSED, M_DUAL_CAL_CANNOT,
     M_DUAL_PASS_ONE, M_DUAL_PASS_TWO, M_DUAL_PASS_TWO_UNREAD,
     M_DUAL_PASS_ONE_REFUSED, M_DUAL_PASS_ONE_AGAIN,
     M_DUAL_PRESS_TO_END, M_DUAL_REPLUG,
     M_DUAL_PASS_ONE_REFUSED_RED, M_DUAL_RED_REPLUG,
     M_DUAL_PASS_FAILED, M_DUAL_SPOT_FAILED, M_DUAL_ENDED, M_DUAL_ON,
-    M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED, M_DUAL_FILTER_OFF_PARENT,
+    M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED,
     M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_TOO_FAST,
     M_DUAL_PASS_TOO_FAST_UNEVEN, M_DUAL_PASS_TOO_FAST_EVEN, M_DUAL_PASS_TOO_FAST_LINE,
     M_DUAL_PASS_SHIFTED, M_DUAL_PASS_BESIDE, M_DUAL_PASS_BESIDE_SPEED_FINE,
@@ -21122,18 +21195,20 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_CONTINUE_M0, M_DUAL_NOCAL_REFUSED, M_DUAL_PASS_ONE_NO_CAL,
     M_DUAL_CAL_AGAIN, M_DUAL_PASS_HELD, M_DUAL_HIGHRES_REFUSED,
     M_DUAL_PASS_ONE_NO_CAL_KEPT,
-    M_DUAL_CONTINUE_FILL, M_DUAL_FILL_OFFER, M_I1IO_DRIVE_DUAL_CONTINUE_FILL,
+    M_DUAL_CONTINUE_FILL, M_DUAL_CONTINUE_FILL_PATCH, M_DUAL_FILL_OFFER, M_I1IO_DRIVE_DUAL_CONTINUE_FILL,
     M_I1IO_DRIVE_DUAL_FILL_OFFER, M_COND_CONTINUE_FILL,
     M_DUAL_CONTINUE_FILL_ALL, M_DUAL_FILL_OFFER_ALL,
     M_DUAL_FILL_NOT_NOW, M_COND_FILL_NOT_NOW,
     M_DUAL_ENDED_KEPT, M_DUAL_ENDED_INSTRUMENT, M_DUAL_ENDED_VALUES,
     M_DUAL_RESTART, M_INSTRUMENT_NO_ANSWER,  # 4.3.118, issue 226
+    M_DUAL_PASS_NOT_LINED_UP, M_DUAL_PASS_NOT_LINED_UP_AGAIN, M_DUAL_PASS_NOT_LINED_UP_HAS,
+    M_DUAL_STRIP_KEPT_M0,
     M_DUAL_RESTART_DROPPED,  # 4.3.118, review S3
     M_DUAL_RESTART_CAL_DONE,  # 4.3.118, walkthrough
     M_COND_FILL_OFFER,
     M_DUAL_MODEL_ASK, M_DUAL_MODEL_CORRECTED,
     M_DUAL_MODEL_NOTED,
-    M_DUAL_BEFORE_START_TABLE, M_DUAL_M0_CHOSEN, M_DUAL_SINGLE_CONTINUES, M_DUAL_NOT_I1PRO2, M_DUAL_NOT_THIS_CHART, M_DUAL_NO_ENGINE, M_DUAL_HIGHRES_NOTE, M_DUAL_NOCAL_NOTE, M_DUAL_FILTER_NOTE, M_DUAL_CANNOT_CONTINUE, M_DUAL_LAST_CANNOT, M_DUAL_GUIDED_SINGLE, M_DUAL_OLD_FILE, M_I1IO_ROW_SPEED_END,
+    M_DUAL_BEFORE_START_TABLE, M_DUAL_SINGLE_CONTINUES, M_DUAL_NOT_I1PRO2, M_DUAL_NOT_THIS_CHART, M_DUAL_NO_ENGINE, M_DUAL_HIGHRES_NOTE, M_DUAL_NOCAL_NOTE, M_DUAL_FILTER_NOTE, M_DUAL_CANNOT_CONTINUE, M_DUAL_LAST_CANNOT, M_DUAL_OLD_FILE, M_I1IO_ROW_SPEED_END,
     M_STRIP_FAILED_COMS_DETAIL,
     M_STRIP_FAILED_COMS_TIMEOUT,
     M_STRIP_FAILED_OLD_USB_DRIVER,

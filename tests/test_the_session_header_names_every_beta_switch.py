@@ -26,7 +26,10 @@ class _FakeSettings:
 
 def test_every_beta_default_is_registered():
     registered = set(br.BETA_SWITCHES)
-    missing = [k for k in DEFAULTS if k.endswith("_beta") and k not in registered]
+    # the i1Pro 2 dual scan's two Beta keys (to 4.3.134): kept for an older version, never read
+    from workflow.dual_scan.session import OLD_SETTING
+    missing = [k for k in DEFAULTS if k.endswith("_beta") and k not in registered
+               and k != OLD_SETTING]
     assert not missing, missing
     for k in br.LOGGED_KEYS:
         assert k in DEFAULTS, k
@@ -61,7 +64,7 @@ def test_the_header_names_each_switch_with_its_state(caplog):
     text = "\n".join(lines)
     for key in br.BETA_SWITCHES + br.BETA_SUB_OPTIONS + br.MEASURE_OPTIONS:
         assert f" {key}=" in text, key
-    assert "ruler_check_beta=on" in text and "i1pro2_dual_scan_beta=off" in text
+    assert "ruler_check_beta=on" in text and "i1pro2_dual_scan=m1_m2" in text
     assert "language=de" in text and "numeric_locale=" in text and "arch=" in text
     assert "chromiq=" in text and "os=" in text and "qt=" in text
     assert "beta_in_effect fd9=" in text and "misalign_safenet=on" in text
@@ -73,7 +76,7 @@ def test_the_header_names_each_switch_with_its_state(caplog):
 
 
 #: the keys the test below changes (4.3.64 gate: they leaked into the worker's shared store)
-_CHANGED = ("i1pro2_dual_scan_beta", "i1io_table_extra_logging", "log_visible_lines")
+_CHANGED = ("i1pro2_dual_scan", "i1io_table_extra_logging", "log_visible_lines")
 
 
 def test_a_changed_beta_switch_is_logged_once(caplog, tmp_path, monkeypatch):
@@ -91,12 +94,12 @@ def test_a_changed_beta_switch_is_logged_once(caplog, tmp_path, monkeypatch):
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
     with caplog.at_level(logging.INFO, logger="core.settings"):
-        s.set("i1pro2_dual_scan_beta", True)
-        s.set("i1pro2_dual_scan_beta", True)    # unchanged: no second line
+        s.set("i1pro2_dual_scan", "always")
+        s.set("i1pro2_dual_scan", "always")   # unchanged: no second line
         s.set("i1io_table_extra_logging", False)          # on by default
         s.set("log_visible_lines", 12)           # not an option the log follows
     msgs = [r.getMessage() for r in caplog.records if "option changed" in r.getMessage()]
-    assert msgs == ["option changed: i1pro2_dual_scan_beta=on (was off)",
+    assert msgs == ["option changed: i1pro2_dual_scan=always (was m1_m2)",
                     "option changed: i1io_table_extra_logging=off (was on)"]
     assert {k: AppSettings().get(k) for k in _CHANGED} == before    # nothing leaked
 

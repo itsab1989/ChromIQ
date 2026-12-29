@@ -219,7 +219,7 @@ def test_the_orphan_rule_is_what_is_saving_those_sheets(qapp, tmp_path,
 
 @MEASURED_WITH_CORETEXT
 @pytest.mark.parametrize("key,pages", [
-    ("first_profile", 3), ("cmyk_n", 1), ("file_guide", 16),
+    ("first_profile", 3), ("cmyk_n", 1), ("file_guide", 17),
 ])
 def test_us_letter_costs_no_more_sheets_than_a4(qapp, tmp_path, key, pages):
     """US Letter's shorter body must not buy a sheet for one grey line.
@@ -254,6 +254,9 @@ def test_us_letter_costs_no_more_sheets_than_a4(qapp, tmp_path, key, pages):
 
     Re-measured 2026-10-13 (4.3.5 beta 3): 2 -> 3 on A4 AND Letter, the
     notes approved by Knut and Basti and on the card.
+
+    Re-measured 2026-12-29: "file_guide" 16 -> 17 on A4 AND Letter. The i1Pro 2 dual scan is no
+    Beta any more, so its two rows (the M1 / M2 files and the pass record) are listed by default.
     """
     for size in _SIZES:
         _pdf, got, _pr = _print_card(key, size, tmp_path)

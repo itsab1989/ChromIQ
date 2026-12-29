@@ -324,7 +324,9 @@ def test_pairs_no_measurement_holds_are_pruned_and_nothing_else(tmp_path):
         assert p.is_file(), p
 
 
-def test_the_measure_tab_prunes_only_with_the_beta_on(tmp_path):
+def test_the_measure_tab_prunes_whatever_the_settings_say(tmp_path):
+    """2026-12-28: asked of the folder, not of a switch: a dual scan's files, or files
+    kept while the i1Pro 3 option was on, do not pile up once it is off."""
     from types import SimpleNamespace
     from ui.tabs.tab_measure import TabMeasure
     run = _run(tmp_path)
@@ -334,8 +336,5 @@ def test_the_measure_tab_prunes_only_with_the_beta_on(tmp_path):
     _age(orphan)
     fake = SimpleNamespace(_settings=_S({C.SETTING: False}),
                            _ti1_path=run.dir / "Paper.ti1")
-    TabMeasure._prune_condition_pairs(fake)
-    assert orphan.is_file()
-    fake._settings = _S({C.SETTING: True})
     TabMeasure._prune_condition_pairs(fake)
     assert not orphan.exists()

@@ -2204,9 +2204,7 @@ class Ti3InfoDialog(QDialog):
                 "beside this file. This window shows the readings of the "
                 "file itself. If you build a profile from this "
                 "measurement, you can choose the condition on the Build "
-                "Profile tab, under “Build from”. That choice is there "
-                "while “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
-                "from every scan” is switched on in Preferences > Beta. A "
+                "Profile tab, under “Build from”. A "
                 "condition can only be chosen when every patch was read "
                 "in it. If one is greyed out, point at it to see the "
                 "reason."))

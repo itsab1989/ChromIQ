@@ -295,7 +295,7 @@ def test_the_bundled_helper_takes_the_waits():
     if not exe.is_file():
         pytest.skip("no bundled helper in this checkout")
     data = exe.read_bytes()
-    assert b"chromiq-chartread 2026-12-28c " in data and b"+instrument-waits" in data
+    assert b"chromiq-chartread 2026-12-28d " in data and b"+instrument-waits" in data
     for s in (b"--lamp-off-ms", b"--lights-blue-quiet-ms", b"--lights-blue-after-ms",
               b"instrument_waits"):
         assert s in data, s
@@ -443,8 +443,8 @@ def _set_state(d, *, lights, signals, cond, dual):
     d._i1pro2_lights_check.setChecked(lights)
     d._lights_signals_combo.setCurrentIndex(1 if signals else 0)
     d._i1pro3_conditions_check.setChecked(cond)
-    d._dual_follows()
-    d._i1pro2_dual_check.setChecked(dual)
+    d._dual_choice_combo.setCurrentIndex(d._dual_choice_combo.findData(
+        "m1_m2" if dual else "off"))
     d._lights_choices_follow()
 
 
@@ -452,7 +452,7 @@ def _set_state(d, *, lights, signals, cond, dual):
     (False, True, True, True, False, False),
     (True, False, True, True, True, False),     # ready light only: no blue light is sent
     (True, True, True, False, True, False),     # no dual scan
-    (True, True, False, True, True, False),     # the dual scan's own switch is off
+    (True, True, False, True, True, True),      # the i1Pro 3 option has no say (2026-12-28)
     (True, True, True, True, True, True),
 ])
 def test_greying_follows_meaning_only(dialog, lights, signals, cond, dual, quiet, blue):

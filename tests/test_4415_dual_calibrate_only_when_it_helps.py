@@ -657,9 +657,11 @@ def test_every_fill_note_before_start_goes_through_the_check():
     import inspect
     from ui.tabs.tab_measure import TabMeasure
     src = inspect.getsource(TabMeasure._dual_note_now)
-    # with the Beta off the dual fill list is empty (`_fill_strips`): only the i1Pro 3's note
+    # two fill notes of an ordinary read stay as they are (nobody asked for a dual scan, or an
+    # i1Pro 3 takes M1 / M2 by itself); every other one goes through the check
     src = src[src.index("start = self._start_button_name()"):]
-    assert 'return ("",) + tuple(fill)' not in src
+    assert src.count('return ("",) + tuple(fill)') == 1
+    assert 'plan.why_not == "other_instrument" and not always' in src
     assert src.count("self._dual_fill_note(fill)") == 3
 
 

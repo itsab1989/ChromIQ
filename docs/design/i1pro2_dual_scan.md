@@ -37,6 +37,11 @@ branch 1) and the device side of the helper (section 7). No user interface yet.
 
 **Confirmed by:** Sebastian, 2026-11-18
 
+> **Superseded** by the feature owner's decision of 27 December 2026: the dual scan left Beta and
+> has one setting of its own in Preferences > Measurement, separate from the i1Pro 3 option, whose name
+> names the i1Pro 3 only again. How it works now: section 31. The text below is kept as the record of what
+> held until 4.3.134.
+
 * The existing Beta option in Preferences > Beta that the dual-scan switch sits under is named
   "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan (beta)" (it was "X-Rite i1Pro 3:
   keep M0, M1 and M2 from every scan"), because the i1Pro 2's dual scan is switched on under it.
@@ -176,10 +181,14 @@ mismatch (white at 154 clocks, strip at 139), which `calibration_mismatch` refus
   `cq_ruler.h`) is to be reused, not a second one.
 * Per strip, the state of each pass, the UV pass's per-patch data and the calibration each came
   from are kept in the run (`dual_scan/<stem>.passes.json`, `workflow/dual_scan/record.py`), never
-  in a shared file, no serial. Privacy (review, S5): it keeps only what recomputing needs: per
-  calibration Te = (T/W) x EMIS at 380-550 nm (18 numbers) and its clocks; per UV pass the UV
-  readings already in those emission units at 380-550 nm; per lamp pass its readings (M0). The
-  white, the tile under the UV LED and EMIS are never written. A measurement stopped early keeps an honest M0 of what was read;
+  in a shared file, no serial. **What the file really holds** (corrected 2026-12-29; until then this
+  section said that the readings of the passes were in it): per pass its state, the reason of a
+  refusal and its calibration's name, and per calibration the clocks of both lights. The passes are
+  combined inside the reading program, which hands ChromIQ the finished M0, M1 and M2 and never the UV
+  readings, so the UV readings, the lamp readings and Te are **not** in the file: their places
+  (`data`, `lamp_values`, `te`) are empty in every measurement made with the instrument. M1 and M2
+  can therefore not be worked out again from a saved measurement, for example with another factor.
+  Privacy (review, S5): the white, the tile under the UV LED and EMIS are never written. A measurement stopped early keeps an honest M0 of what was read;
   M1 / M2 exist only for strips with both passes and are offered for the measurement only when
   every strip has both; "Continue Measurement" asks only for the missing passes after a new dual
   calibration and records that the passes come from more than one calibration.
@@ -319,6 +328,8 @@ mismatch (white at 154 clocks, strip at 139), which `calibration_mismatch` refus
   with 41. Everything here is a first try until a real i1Pro 2 has shown it.
 
 ### 8. The hand measurement in the Measure tab (UI step, 2026-11-18)
+
+> Since 2026-12-28 where it is chosen, who hears of it, and what happens without it are section 31's.
 
 **Confirmed by:** *nobody yet.* Built and driven on screen against a simulated helper (the real
 helper's replay instrument plus the device path's events, `tests/helpers/dual_sim_helper.py`);
@@ -840,6 +851,9 @@ decisions; the lights are a Beta option and a light cannot harm anything).
 
 ### 16. When the dual scan runs: "always" or "only for M1 or M2" (2026-11-20, for 4.3.54)
 
+> Since 2026-12-28 it is no Beta option, and the choice is one setting with three values: section 31.
+> The notes "not used, because M0 is chosen" and "not used in GUIDED" are gone.
+
 **Confirmed by:** *nobody yet.* Built on the owner's words of 2026-11-20, quoted as given:
 *"for the dual scan i think this could be nice to leave it always on but then at least
 selectable in a combobox as part of this option one should be able to choose whether to only
@@ -938,6 +952,9 @@ whose profile was built from M1 or M2 may open with M1 or M2 pre-selected in the
 (`per_target_settings.md` F1a), which under "only for M1 or M2" means a dual scan.
 
 ### 17. ⏳ Awaiting confirmation: the UV pass counted over the whole clean middle, and the pace after each strip (2026-11-21, after 4.3.54)
+
+> Since 2026-12-28 a strip whose UV pass cannot be lined up is refused, not accepted with the narrower
+> window: section 31. A strip too dark for its pairing to be checked is accepted as before.
 
 **Confirmed by:** *nobody yet.*
 
@@ -1228,6 +1245,9 @@ i1pro2_startcal_test.c`). Helper 2026-11-23b (`+dual-startup-wavelength`).
   calibration" (`-N`) still does not calibrate.
 
 ### 20. ⏳ Awaiting confirmation: Read single patches keeps M0, M1 and M2 of every reading (2026-11-24, item 43 steps 2-3)
+
+> Since 2026-12-28 the window follows the setting of section 31, whatever the i1Pro 3 option says, and shows
+> its condition row for an i1Pro 2 only when the instrument is known to be one.
 
 **Confirmed by:** *nobody yet.* Built on the decisions Basti gave for the item 43 study on
 2026-11-24 (2: every reading keeps all three conditions, the list switches without measuring
@@ -1782,3 +1802,164 @@ is named only as something that can happen; "your speed was fine" is said only w
 * **Where.** Every hand dual scan with an i1Pro 2 and ChromIQ's reader: profiling and verification, Guided
   and Manual. Not the i1iO table (its own cut never gives this reason), not the original reader (no dual
   scan), not the i1Pro 3 (one pass), not calibration charts (never read with two passes).
+
+### 31. ⏳ Awaiting confirmation: the dual scan leaves Beta (2026-12-28, helper 2026-12-28d)
+
+**Confirmed by:** *nobody yet.* Built on the feature owner's decisions of 27 and 28 December 2026: the i1Pro 2
+gets one setting of its own, nobody who does not use it notices anything, and a strip that cannot be lined up
+is refused. Tests: `tests/test_4435_dual_scan_one_setting.py`, `tests/test_4435_strip_not_lined_up.py`,
+`tests/i1io_table/test_the_table_never_drops_a_filter_in_silence.py`.
+
+**The first version that has it** is written in ONE place, `OUT_OF_BETA_SINCE` in
+`workflow/dual_scan/session.py`, and is filled in with the version number at the bump
+(`tests/test_the_dual_scan_names_its_first_version.py` is red until it is). Nothing else names it.
+
+#### 31.1 One setting
+
+Preferences > Measurement, **"X-Rite i1Pro 2: M1 and M2 by a dual scan"** (`i1pro2_dual_scan`):
+
+| value | what a NEW measurement does |
+|---|---|
+| "Only when M1 or M2 is chosen" (`m1_m2`, the default) | two passes per strip when M1 or M2 is chosen in MANUAL's "Spectral filter type (-F)" row; else one |
+| "Always" (`always`) | two passes per strip, in MANUAL and in GUIDED |
+| "Off" (`off`) | one pass |
+
+Three questions are asked separately, never one for the other: may a new dual scan run
+(`session.switched_on`, `asked_for`), is the i1Pro 3 option on (`i1pro3_conditions.stored_value`), and do M1 / M2
+files exist for a measurement (`i1pro3_conditions.keeps_conditions`).
+
+**Taken over once** from 4.3.134 (settings schema 41); the old keys stay in the store:
+
+| 4.3.134 | now | the i1Pro 3 option |
+|---|---|---|
+| both switches on, "always" | Always | stays on |
+| both on, "only for M1 or M2" | Only when M1 or M2 is chosen | stays on |
+| only the i1Pro 3 option on | Only when M1 or M2 is chosen | stays on |
+| the dual switch on, the i1Pro 3 option off (it had no effect) | Only when M1 or M2 is chosen | stays off |
+| nothing, or off | Only when M1 or M2 is chosen | stays off |
+
+Nobody is given "Off": Preferences closed with OK stored "off" for everybody, so it says nothing about a wish.
+
+#### 31.2 Silence
+
+Whoever chooses neither M1 / M2 nor "Always", and continues no dual measurement, gets the measurement of a
+ChromIQ without the dual scan: the same command line, the same files, no note, no question, no refusal, no
+"Build from" row, no line in the log. This holds for every instrument, chart, run type and module.
+
+* **One exception, on purpose:** when the instrument is KNOWN to be an i1Pro 2 (it reported itself, or the
+  person said so) and M0 is set in the filter row, `-F n` is not sent. An i1Pro 2 refuses every `-F`, and the
+  measurement would not start.
+* **Another instrument with M1 / M2 chosen** (an i1Pro 3 measures them by itself) is measured as before,
+  without a note. With "Always" the note says why there is no dual scan.
+* **Read single patches** shows the condition row for the i1Pro family only when the instrument is known to be
+  an i1Pro 2, or with "Always": the first i1Pro has the same USB number.
+* **Auto strip recognition** goes by the remembered i1Pro 2 only for a read somebody wants as a dual scan.
+* **The instrument's own report is still remembered** (`dual_scan_instrument`), without a word, so that the
+  question which instrument this is can be left out later.
+
+#### 31.3 By run type
+
+* **Profiling and refinement:** MANUAL with M1 or M2 = two passes. GUIDED has no condition choice: one pass,
+  unless "Always".
+* **Verification:** with a profile made from M1 or M2, MANUAL starts in that condition
+  (`per_target_settings.md`), so each strip is read twice and the line under the log says so before START. In
+  GUIDED, the existing question before START names MANUAL (M-VERIFY-MODE-START-GUIDED).
+* **Calibration:** always one pass with the lamp, whatever is set, and no note about it.
+* **Continue Measurement:** a measurement goes on the way it was started. A dual measurement goes on as one also
+  with "Off", and the line says so (M-DUAL-CONTINUES-OFF).
+
+#### 31.4 "Off" hides nothing
+
+M1 and M2 that exist stay usable with every value: averaging, "Build from", verification, and completing strips
+that have M0 only. "Build from" is shown where M1 / M2 files exist (or an M1 / M2 choice is stored for the
+target, which is then shown greyed with its reason), and nowhere else, also with the i1Pro 3 option on.
+
+#### 31.5 A strip whose UV pass cannot be lined up is refused
+
+Until 4.3.134 such a strip was accepted, with a narrower window (section 17, `align` = `not_lined_up` or
+`not_measured`). Now, when the pairing was checked, it is refused (`uv_pass_not_lined_up`), a misread like
+every refused pass: both passes again (section 0a). **Strips too dark for the pairing to be checked
+(`pairing_not_checked`) are accepted as before.** The table's cut does not use this alignment and is unchanged.
+
+* **The first time on a strip:** M-DUAL-PASS-NOT-LINED-UP in the Strip Read Failed window. Retry is the
+  highlighted button.
+* **From the second time on the same strip** (another refusal in between does not start the count again): M-DUAL-PASS-NOT-LINED-UP-AGAIN, with the button "Keep M0
+  Only" beside Retry, which stays the highlighted one. An accepted strip starts its count again.
+* **A strip that already has M1 and M2** (read again, for example after Continue Measurement): the window is
+  M-DUAL-PASS-NOT-LINED-UP-HAS instead. It says that these readings are still saved, that Skip Strip leaves them
+  exactly as they are, and that Keep M0 Only replaces them with M0 only. Whether the strip has them is read from the
+  files, which the reader writes after every strip. Nothing in the reader or the stored form changed for this: a
+  refused strip was never written, so the earlier reading is kept simply by moving on. Where the strip is the
+  only one not completely read there is no Skip Strip, and Save Partial & Quit is named.
+* **Keep M0 Only:** `{"cmd":"keep_m0"}`. The helper files the strip from its good lamp pass, without M1 and M2
+  (event `dual_strip_m0`); the record goes on, the other strips keep all three, the files become the partial
+  pair of section 12. **The way to complete such a strip is Continue Measurement PATCH BY PATCH:** one press reads a
+  patch with both lights and nothing has to be lined up, while a new sweep of a strip that looks alike meets the
+  same refusal. The window, the log after Keep M0 Only and the note before START (M-DUAL-CONTINUE-FILL, and
+  M-DUAL-CONTINUE-FILL-PATCH with "Patch-by-patch mode (-p)" ticked) say so. Until then M1 and M2 cannot be chosen
+  for the whole chart. After any other failure the command is a
+  Retry, so a strip whose lamp pass was not good can never be filed this way. A helper without the word
+  `i1pro2_dual_keep_m0` in its `--caps` gets no such button.
+* **The reading time of a kept strip:** its bar under the preview and the line below are those of the first
+  pass, which its M0 comes from: that pass's seconds, the limit of a pass with the lamp, and the colour of its
+  speed, no longer those of the refusal.
+  The mark and the words for it: 31.10.
+* **Why the person is asked:** a strip whose patches look alike at 380 to 400 nm, or one with fewer than 20 UV
+  readings, gives the comparison nothing to go by, however well it is read. A third try would fail as well.
+* **How often:** in the testers' app logs on file, 4 of 482 accepted passes had `not_lined_up` with a checked
+  pairing (0.8 %) and would now be refused. None had `not_measured`. All four are different strips of ONE tester's
+  chart on one day, 4 of that tester's 53 accepted passes (7.5 %). In all four the UV pass travelled as far as the
+  lamp pass, so the window names no stop or jump as the cause.
+* **The instrument** sees nothing new: a refused strip is read again exactly as after any refused pass.
+
+#### 31.6 A chart in fixed order
+
+Before START of a dual scan by hand in strips, on a chart whose `.ti2` has no `RANDOM_START`, one note
+(M-DUAL-FIXED-ORDER) asks to leave the ruler where it is until both passes are done. "Don't show this again"
+switches it off. There is **no** further check that the second pass went over the right strip (the owner,
+28 December 2026).
+
+#### 31.7 The i1iO 2 table and "Spectral filter type (-F)"
+
+On a chart the i1iO 2 table reads, the row chooses M0, M1 or M2 and is never sent as `-F`: the i1Pro 2 in the
+arm refuses every filter.
+
+| the setting | the row | START |
+|---|---|---|
+| "Only when M1 or M2 is chosen", "Always" | open | M0, M1 and M2 start. **The polariser and D65 are refused** with M-DUAL-FILTER-NOT-DUAL, before anything is opened or written, and the line before START says so (M-DUAL-FILTER-NOTE) |
+| "Off" | greyed with its reason, the choice remembered | M0 |
+
+* This holds for every read: a new one, a saved target or preset, Continue Measurement, the next read of an
+  averaging set, in rows and patch by patch, and the calibration chart.
+* When the setting changes while a table chart is loaded, the row follows as soon as Preferences close.
+
+#### 31.8 What stays Beta
+
+The i1Pro 3 option, the i1Pro 2's lights, the ruler check, the margin tolerance and the i1iO 2 table.
+
+#### 31.9 A strip completed patch by patch
+
+* A strip kept with M0 only gets M1 and M2 when its patches are read one by one with Continue Measurement and
+  "Patch-by-patch mode (-p)", in one go or with a stop in between. The calculation is the same as for a strip.
+* The pass record knows strips only and has no entry for such patches. The files decide: when M1 and M2 are kept
+  for every patch that was read, no strip in them is due any more, and Build Profile starts at the condition
+  chosen in the Measure tab. A strip that was never read stays due.
+* Before START and in the log the texts speak of patches when "Patch-by-patch mode (-p)" is ticked
+  (M-DUAL-BEFORE-START-PATCH, M-DUAL-ON-PATCH): one press takes both readings, and no ruler is needed. The table's
+  note already names both ways.
+* A calibration chart has M0 only, as a strip and patch by patch (31.3).
+* Tests: `tests/test_4435_a_strip_completed_patch_by_patch.py`, with a test build of the reading program
+  (`chartread_replay_dual_spots`, never shipped).
+
+#### 31.10 The reading-time bars in a dual scan
+
+A strip has ONE bar also in a dual scan (Basti chose this over two bars, 2026-12-29):
+
+* The bar is the second pass (UV light). The title over the bars says so: "Strip reading times, pass 2 (UV light), 22 patches per strip".
+* It is the first pass (lamp), with a small 1 under it, when the first pass was refused, when only M0 was kept for
+  the strip, or when the strip was read with one pass because M1 and M2 had ended.
+* The line under the bars names both times of the last strip, also after a refusal. The hint has one line per strip
+  with both.
+* Without a second pass in any strip, the title and the hint are those of every other measurement.
+* Which measurements have bars at all: `per_target_settings.md`, "the strip reading times are bars".
+* Tests: `tests/test_4435_bars_by_hand_only.py`.

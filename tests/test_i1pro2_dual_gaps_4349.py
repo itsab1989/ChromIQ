@@ -56,7 +56,7 @@ class _S(dict):
 
 
 def _on(**kw):
-    return _S({"i1pro3_conditions_beta": True, D.SETTING: True, **kw})
+    return _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_M1_M2, **kw})
 
 
 def _code(text: str) -> str:
@@ -433,6 +433,7 @@ def _start_fake(plan, *, nocal=False, highres=False):
         _measurement_to_continue=lambda: None, _dual_caps=lambda: CAPS,
         _dual_model_for_plan=lambda: None,
         _filter_label=lambda c: str(c), _measure_filter_code=lambda: "u",
+        _dual_m0_instead=lambda: "choose M0",
         _start_button_name=lambda: "Start Measurement",
         _log=SimpleNamespace(appendPlainText=lambda *_a: None,
                              ensureCursorVisible=lambda: None),
@@ -446,7 +447,7 @@ def test_4_high_resolution_with_the_dual_scan_is_refused_before_start():
     assert blocked
     title, body = said[0]
     assert title == M.M_DUAL_HIGHRES_REFUSED.render(
-        highres="x", start="y", option="z", where="w")[0]
+        highres="x", start="y", m0_instead="z")[0]
     assert "High resolution spectral mode (-H)" in body
     assert "Nothing has been measured or changed." in body
     blocked, said = _start_fake(plan, highres=False)

@@ -351,6 +351,9 @@ HOOKED_FILES = {
     # shows a word of it (tests/test_help_cards_beta_notes_follow_their_
     # switch.py); nothing there opens or reads a chart's side file.
     "ui/help_beta_notes.py",
+    # 2026-12-29: no reading-time bars on the table. Asked only while i1io_enabled() answers
+    # True: off, such a chart is read by hand and keeps its bars
+    "workflow/hand_strips.py",
 }
 
 

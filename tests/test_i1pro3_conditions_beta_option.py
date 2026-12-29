@@ -80,6 +80,7 @@ def test_which_measurements_get_it(qapp, tmp_path, where, extra, wanted):
 
     fake = SimpleNamespace(_settings=_S(i1pro3_conditions_beta=True),
                            _is_verification_run=lambda: False)
+    fake._condition_dir_path = lambda p: TabMeasure._condition_dir_path(fake, p)
     d = tmp_path / where
     d.mkdir(parents=True)
     p = SimpleNamespace(extra_args=extra, ti1_path=d / "chart.ti1")
@@ -154,6 +155,7 @@ def test_a_verification_on_the_runs_own_chart_writes_to_the_verifications_folder
     d.mkdir(parents=True)
     fake = SimpleNamespace(_settings=_S(i1pro3_conditions_beta=True),
                            _is_verification_run=lambda: True)
+    fake._condition_dir_path = lambda p: TabMeasure._condition_dir_path(fake, p)
     p = SimpleNamespace(extra_args="", ti1_path=d / "chart.ti1")
     assert (TabMeasure._condition_dir_for(fake, p)
             == Run.for_dir(d).verification_condition_dir

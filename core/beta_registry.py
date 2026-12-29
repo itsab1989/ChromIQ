@@ -21,7 +21,6 @@ BETA_SWITCHES: "tuple[str, ...]" = (
     "ruler_check_beta",
     "margin_tolerance_beta",
     "i1pro3_conditions_beta",
-    "i1pro2_dual_scan_beta",
     "i1profiler_turned_export",
     "fd9_support_beta",
     "i1io_support_beta",
@@ -32,7 +31,7 @@ BETA_SWITCHES: "tuple[str, ...]" = (
     "splash_classic",
 )
 
-#: what the switches' own rows choose (lights, dual-scan instrument, the table's
+#: what the switches' own rows choose (lights, the table's
 #: calibration place, FD-9 rotation, ...)
 BETA_SUB_OPTIONS: "tuple[str, ...]" = (
     "profile_engine_colprof_comparison",
@@ -44,9 +43,6 @@ BETA_SUB_OPTIONS: "tuple[str, ...]" = (
     "i1pro2_blue_after_s",
     "i1pro_lamp_off_s",
     "i1pro2_lamp_off_s",
-    "dual_scan_instrument",
-    "dual_scan_instrument_source",
-    "i1pro2_dual_scan_mode",
     "i1io_table_extra_logging",
     "i1io_table_calibration_place",
     "i1io_table_stored_tile_white",
@@ -65,6 +61,10 @@ BETA_SUB_OPTIONS: "tuple[str, ...]" = (
 #: ordinary options a reading depends on, named in the header beside the Betas
 #: ("Warn me if a strip looks misaligned" is ``misalign_safenet``)
 MEASURE_OPTIONS: "tuple[str, ...]" = (
+    # the i1Pro 2 dual scan, out of Beta since 2026-12-28, and its instrument
+    "i1pro2_dual_scan",
+    "dual_scan_instrument",
+    "dual_scan_instrument_source",
     "chartread_engine",
     "misalign_safenet",
     "use_chromiq_layout_engine",

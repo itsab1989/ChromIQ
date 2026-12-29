@@ -141,7 +141,7 @@ def test_a_failed_strip_is_failed_until_it_is_read_again(m, why, kind):
     assert f"S1: {shown} s ✕" in m._pace_group.toolTip()
     assert "reading this strip failed" in m._pace_group.toolTip()
     m._show_strip_pace("S1", tracker.strip_timed(6.0, 22), c)
-    assert _bar(m, "S1")[0][2:] == ("ok", pytest.approx(4.4), False)
+    assert _bar(m, "S1")[0][2:] == ("ok", pytest.approx(4.4), False, False)
     assert "✕," not in m._pace_group.toolTip()
 
 
