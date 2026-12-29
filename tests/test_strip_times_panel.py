@@ -203,6 +203,32 @@ def test_the_colours_are_the_apps_accents(qapp):
     assert max(c.red(), c.green(), c.blue()) - min(c.red(), c.green(), c.blue()) < 12
 
 
+def test_neutral_says_it_without_a_hue(qapp):
+    """Dark for the newest, the too-fast and the failed; quiet for the rest."""
+    from tests.test_neutral_states_and_configs import _in_appearance
+    from ui.theme import active_mode
+    was = active_mode()
+    p = _panel([50, 100, 150, 200, 250, 300],
+               [B(0, 6, GOOD, 4), B(1, 4.1, CLOSE, 4), B(2, 2, FAST, 4),
+                B(3, 1, FAILED, 4), B(4, 9, MISREAD, 4), B(5, 6, GOOD, 4)], newest=5)
+    try:
+        _in_appearance("neutral")
+        im = p.grab().toImage()
+        k = im.width() / p.width()
+        light = []
+        for _b, r, _h in p.drawing().bars:
+            c = im.pixelColor(int((r.left() + 1) * k), int((r.bottom() - 3) * k))
+            assert max(c.red(), c.green(), c.blue()) - min(c.red(), c.green(), c.blue()) <= 6
+            light.append(c.lightness())
+        assert min(light[:2]) - max(light[2:]) > 60, light
+        for x in range(0, im.width(), 2):
+            for y in range(0, im.height(), 2):
+                c = im.pixelColor(x, y)
+                assert c.hsvSaturation() < 25, (x, y, c.name())
+    finally:
+        _in_appearance(was)
+
+
 def test_the_panel_follows_the_preview_it_is_anchored_to(qapp):
     host = QWidget()
     host.resize(800, 300)

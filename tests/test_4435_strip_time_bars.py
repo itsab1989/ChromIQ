@@ -70,6 +70,8 @@ def test_the_colours_follow_the_appearance_while_the_window_is_open(m):
     from ui import neutral_styles as N
     win, line, fold = m.window(), m._pace_verdict_lbl, m._details_fold
     was = m._mode
+    off = PaceConfig(min_samples=20, sample_hz=100.0, min_patch_seconds=0.0)
+    m._show_strip_pace("S1", PaceTracker(off).strip_timed(6.0, 22), off)
     try:
         for kind, light in (("ok", "#449e7b"), ("close", "#af7e26"),
                             ("fast", VERDICT_INK["fast"])):
@@ -79,6 +81,10 @@ def test_the_colours_follow_the_appearance_while_the_window_is_open(m):
                 _in_appearance(mode)
                 win.apply_theme(mode)
                 sheet, badge = line.styleSheet(), fold.badge.styleSheet()
+                tip = m._pace_group.toolTip()
+                hues = [w in tip for w in ("Green", "Amber", "Magenta", "green")]
+                assert hues == [mode != "neutral"] * 4 and "hollow" in tip, mode
+                assert ("Darker bars" in tip) == (mode == "neutral")
                 if mode == "neutral":
                     assert not any(c in sheet + badge for c in VERDICT_INK.values())
                     assert N.NM_TEXT_MAIN in badge
@@ -109,7 +115,7 @@ def test_an_instrument_without_a_limit_has_grey_bars_and_no_line(m):
     d = m._pace_panel.drawing()
     assert d.band is None and d.label is None and d.bars[0][0].limit is None
     tip = m._pace_group.toolTip()
-    assert "Grey" in tip and "The thin line" not in tip and "Green" not in tip
+    assert "There is no line here" in tip and "The thin line" not in tip and "Green" not in tip
     assert m._pace_verdict_kind == d.bars[0][0].kind
 
 

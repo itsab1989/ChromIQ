@@ -3835,7 +3835,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._apply_import_box_style()
         if hasattr(self, "_page_pause_panel"):
             self._apply_page_pause_style()
-        self._ink_pace_verdict()
+        self.refresh_details_preference()   # the verdict's ink, the hint's words
 
     def _apply_stop_btn_style(self) -> None:
         # The button keeps its light-grey "always-stand-out" base in both
@@ -25430,23 +25430,36 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     @staticmethod
     def _bars_hint(bars) -> str:
         """What the bars under the preview mean, as they are drawn now."""
+        from ui.theme import APPEARANCE_NEUTRAL, active_mode
         parts = [tr(
-            "One bar for each strip you have read in this session, under the "
-            "strip it belongs to. The longer you took, the taller the bar.")]
+            "One bar for each strip you have read in this session, "
+            "under the strip it belongs to.")]
         if any(b.limit for b in bars):
             parts.append(tr(
-                "The thin line marks the shortest good time for a strip. A bar "
-                "that reaches the line was read slowly enough.\n\n"
+                "The thin line marks the shortest good time for each "
+                "strip. The longer you took compared with that time, the "
+                "taller the bar. A bar that reaches the line was read "
+                "slowly enough."))
+            # Neutral has no hues: the shapes say it there
+            parts.append((tr(
+                "Darker bars: the strip you read last, and every strip "
+                "that was too fast or failed. If it was too fast, reading "
+                "the strip again more slowly usually gives a more accurate "
+                "reading.")
+                if active_mode() == APPEARANCE_NEUTRAL else tr(
                 "Green: good reading speed. The strip you read last is a "
                 "stronger green.\n"
-                "Amber: close to the limit, or reading the strip failed for a "
-                "reason other than speed.\n"
-                "Magenta: too fast. Reading the strip again more slowly "
-                "usually gives a more accurate reading."))
+                "Amber: close to the limit, or reading the strip failed "
+                "for a reason other than being too fast.\n"
+                "Magenta: too fast or, in a dual scan, the two passes did "
+                "not match. If it was too fast, reading the strip again "
+                "more slowly usually gives a more accurate reading."))
+                + "\n" + tr("A hollow bar: the strip was read too fast, but kept."))
         else:
             parts.append(tr(
-                "Grey bars: ChromIQ has no shortest good time to compare "
-                "them with here."))
+                "There is no line here, because ChromIQ has no shortest "
+                "good time to compare the bars with. The longer you took, "
+                "the taller the bar."))
         parts[-1] += "\n" + tr(
             "An ✕ under a bar: reading this strip failed. Read it again, and the "
             "new bar takes the place of this one.")
@@ -25574,7 +25587,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             or not self._settings.get("pace_hint_enabled", True))
 
     def refresh_details_preference(self) -> None:
-        """Preferences closed: "pace_hint_enabled" may have changed."""
+        """The strip times and their line again, as they are: Preferences
+        closed ("pace_hint_enabled" may have changed), or another appearance."""
         self._refresh_pace_panel(
             getattr(self, "_pace_verdict", ""),
             getattr(self, "_pace_verdict_kind", ""))

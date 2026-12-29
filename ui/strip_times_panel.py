@@ -10,7 +10,8 @@ bars are Basti's choice (2026-12-29, 4.3.135):
   read slowly enough;
 * a bar has the colour the verdict line had for that strip: green, amber
   (close to the limit, or failed for a reason other than speed) or magenta
-  (too fast); the older green ones are paler;
+  (too fast); the older green ones are paler. Neutral, which has no hues,
+  has dark and quiet bars instead;
 * an ✕ under a bar, and nothing else, says that reading that strip failed;
 * a strip kept although it was read too fast is a hollow bar, where there is
   the width for it;
@@ -152,6 +153,22 @@ class StripTimesPanel(QWidget):
             f.setPixelSize(12)
         return f
 
+    def _ink(self, b: Bar, ground: QColor, dim: QColor, *,
+             judged: bool) -> QColor:
+        """A bar's colour. Neutral has no hues: dark for the newest strip and
+        for one that was too fast or failed, quiet for the others."""
+        from ui.theme import APPEARANCE_NEUTRAL, active_mode, ink_for
+        newest = b.index == self.newest
+        if active_mode() == APPEARANCE_NEUTRAL:
+            strong = QColor(ink_for("#909090"))
+            loud = newest or b.failed or (judged and b.kind == "fast")
+            return strong if loud else _mix(ground, strong, .42)
+        if not b.failed and not judged:
+            return dim                      # nothing to judge it by
+        colour = QColor(VERDICT_INK.get(b.kind, VERDICT_INK["ok"]))
+        return (_mix(ground, colour, .62) if b.kind == "ok" and not newest
+                else colour)
+
     def _muted_ink(self) -> str:
         """The quiet ink of the appearance on screen NOW (asked at paint time).
         In Neutral `#909090` would read as "disabled": darker there."""
@@ -257,11 +274,7 @@ class StripTimesPanel(QWidget):
         if d.band is not None:
             p.fillRect(d.band, _mix(ground, dim, .18))
         for b, r, hollow in d.bars:
-            colour = QColor(VERDICT_INK.get(b.kind, VERDICT_INK["ok"]))
-            if not b.failed and d.band is None:
-                colour = dim                # nothing to judge it by
-            elif b.kind == "ok" and b.index != self.newest:
-                colour = _mix(ground, colour, .62)
+            colour = self._ink(b, ground, dim, judged=d.band is not None)
             radius = min(r.width() / 2, 2.0)
             if hollow and d.band is not None:
                 p.setPen(QPen(colour, 1.3))

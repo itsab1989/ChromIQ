@@ -30,11 +30,13 @@ def test_a_strip_read_again_on_purpose_is_named(qapp, tmp_path, monkeypatch):
     monkeypatch.setattr("core.measure_pace.strip_limit_fact", lambda c, n: "y")
     tab._pace_times = {}
     tab._strips_read_again = []
+    from core.measure_pace import PaceConfig
+    config = PaceConfig()
     for s in ("A", "B", "C", "A", "L", "A"):
-        tab._show_strip_pace(s, _pace(), None)
+        tab._show_strip_pace(s, _pace(), config)
     lines = tab._misread_summary().splitlines()
     assert M._SUM_READ_AGAIN_ONE.format(list="A") in lines
-    tab._show_strip_pace("B", _pace(), None)
+    tab._show_strip_pace("B", _pace(), config)
     lines = tab._misread_summary().splitlines()
     assert M._SUM_READ_AGAIN.format(n=2, list="A, B") in lines
 

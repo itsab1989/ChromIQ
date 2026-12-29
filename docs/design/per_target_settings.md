@@ -162,6 +162,8 @@ strip it belongs to:
   text; bars, ✕ and badge keep the plain accents. The verdict and the limit
   are kept when the strip is
   read and never worked out a second time;
+* Neutral has no hues: dark bars for the newest strip and for one that was
+  too fast or failed, quiet ones for the rest, and the hint names no colours;
 * an ✕ under a bar, and nothing else, says that reading the strip failed. A
   strip that was too fast but kept is a hollow bar where there is the width;
 * the newest strip's time stands above its bar, always; the others' too where
