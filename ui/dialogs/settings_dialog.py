@@ -128,6 +128,11 @@ def _label_reinstall_driver() -> str:
     return tr("Reinstall Driver")
 
 
+def _label_what_helps() -> str:
+    """Opens the FAQ section for Windows on ARM; it installs nothing."""
+    return tr("What helps…")
+
+
 def _label_open_zadig() -> str:
     return tr("Open Zadig")
 
@@ -318,6 +323,69 @@ def usb_unknown_publisher_line() -> str:
         + " " + usb_unknown_publisher_sentence()
 
 
+def windows_on_arm_notice_text(expected: str) -> str:
+    """The notice above the install buttons on a Windows on ARM computer.
+
+    *expected* is `core.usb_driver_installer.driver_refusal_expected`: "off" (test mode is
+    off, Windows refuses the driver: measured), "unknown" (it could not be read, so the
+    sentence promises less) or "" (every other computer: no notice at all).
+    """
+    if not expected:
+        return ""
+    if expected == "off":
+        first = tr(
+            "<b>Windows will most likely refuse the USB driver on this "
+            "computer.</b> The driver is put together and signed on your own "
+            "computer, for your instrument, and Windows on ARM, which runs "
+            "here, normally does not accept that signature. Computers with an "
+            "Intel or AMD processor do not have this problem.")
+    else:
+        first = tr(
+            "<b>Windows may refuse the USB driver on this computer.</b> The "
+            "driver is put together and signed on your own computer, for your "
+            "instrument, and Windows on ARM, which runs here, accepts that "
+            "signature only while its test mode is on. ChromIQ could not find "
+            "out whether it is on.")
+    return first + "<br><br>" + tr(
+        "You can still try the installation. If Windows refuses, there is a "
+        "way round it, and you can also measure on another computer. "
+        "<b>{button}</b> opens the step-by-step guide on the web (in English)."
+    ).format(button=_in_prose(_label_what_helps()))
+
+
+def usb_refused_by_windows_text() -> str:
+    """The second window after Windows on ARM refused the driver. No Zadig here: it installs
+    drivers through the same library, so it is expected to be refused in the same way."""
+    return "<br><br>".join([
+        tr("<b>Windows refused the driver, so it was not installed.</b>"),
+        tr("You did nothing wrong, and your instrument and its cable are not "
+           "the cause. This computer runs Windows on ARM. The driver is put "
+           "together and signed on your own computer, for your instrument, and "
+           "Windows on ARM normally does not accept that signature."),
+        tr("<b>You have two ways to go on:</b><br>"
+           "&nbsp;&nbsp;• <b>Install it with Windows' test mode on.</b> This "
+           "takes a few restarts, and Windows is less protected until you "
+           "switch everything back. Windows may ask for your BitLocker "
+           "recovery key after a restart, so have it ready before you begin. "
+           "<b>{button}</b> opens the step-by-step guide on the web (in "
+           "English).<br>"
+           "&nbsp;&nbsp;• <b>Measure on another computer</b>: a Mac, a Linux "
+           "computer, or a Windows computer with an Intel or AMD processor. "
+           "Copy your project folder there and back again afterwards.").format(
+               button=_in_prose(_label_what_helps())),
+        tr("Zadig, the other tool for such drivers, installs them in the same "
+           "way, so we expect Windows to refuse it here too."),
+    ])
+
+
+def open_windows_on_arm_help(_checked: bool = False) -> None:
+    """The FAQ section, in the person's browser."""
+    from PyQt6.QtCore import QUrl
+    from PyQt6.QtGui import QDesktopServices
+    from core.usb_driver_installer import WINDOWS_ON_ARM_HELP_URL
+    QDesktopServices.openUrl(QUrl(WINDOWS_ON_ARM_HELP_URL))
+
+
 def usb_certificate_notice_line() -> str:
     """The paragraph the user reads BEFORE the driver is installed.
 
@@ -449,7 +517,9 @@ def usb_certificate_details_text() -> str:
         + "<br><br>"
         + tr("<b>What was measured, and what was not.</b> This was measured on "
              "Windows 11 on ARM64, installing the libusb-win32 driver (the "
-             "only driver ChromIQ installs) for one instrument. It is how the "
+             "only driver ChromIQ installs) for one instrument, with Windows' "
+             "test mode switched on; with test mode off, Windows on ARM "
+             "refused the driver. The certificate is how the "
              "installer works rather than something peculiar to that machine, "
              "but one machine is what was checked. Deleting the certificate "
              "and restarting was not tested, which is why the paragraph above "
@@ -700,8 +770,9 @@ def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]"
             "the repair, and you did nothing wrong. "
             "Afterwards Windows may list your instrument under a driver "
             "name you do not recognise. That is normal: it is the driver "
-            "ArgyllCMS reads instruments through. It is signed, so Windows "
-            "needs no special mode, and it works on x64 and ARM64.</i>"
+            "ArgyllCMS reads instruments through. On a computer with an Intel "
+            "or AMD processor Windows installs it without any special "
+            "mode.</i>"
         ).format(button=_label_install_driver(),
                  state=tr("driver not installed"),
                  publisher=" " + usb_unknown_publisher_sentence()) \
@@ -1002,6 +1073,7 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
                         stopped_watching: bool,
                         target_names: "list[str] | None" = None,
                         not_attempted_names: "list[str] | None" = None,
+                        refused_by_windows: bool = False,
                         ) -> "tuple[str, bool]":
     """What the second window says, and whether it offers a Zadig button.
 
@@ -1055,6 +1127,9 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
     "it failed" and gets *"Automatic installation failed or was cancelled"* plus
     a Zadig button — the single worst sentence to show about an install that is
     succeeding, which is the fault this argument exists to fix.
+
+    `refused_by_windows` is `InstallAttempt.REFUSED_BY_WINDOWS`: Windows on ARM did not
+    accept the driver's signature. It defaults to the ending every other computer has.
 
     `not_attempted_names` are the instruments ChromIQ never got as far as, and
     they are the SECOND fault in the same expression as the timeout one. The
@@ -1166,6 +1241,9 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
                        opener=_in_prose(tr("Instrument drivers…")),
                        button=_in_prose(_label_check_again())),
             ])), False)
+        if refused_by_windows:
+            # Windows on ARM with its test mode off. No Zadig: see the text's docstring.
+            return _with_the_unreached(usb_refused_by_windows_text()), False
         if not ran_ok:
             # THIS BRANCH OPENS ZADIG AND USED TO SAY NOTHING ABOUT IT.
             # `offer_zadig` is True here, so pressing the button in the window
@@ -10109,7 +10187,8 @@ class SettingsDialog(QDialog):
         dlg.resize(width, min(wanted, dlg.maximumHeight()))
 
     def _driver_notice(self, title: str, text: str,
-                       extra_label: "str | None" = None) -> bool:
+                       extra_label: "str | None" = None, *,
+                       extra_only_informs: bool = False) -> bool:
         """Show a read-only window, and report whether the extra action was taken.
 
         ALWAYS shows the window. Returns True only when *extra_label*'s button
@@ -10164,7 +10243,7 @@ class SettingsDialog(QDialog):
 
             extra.clicked.connect(_accept_the_action)
         ok = box.addButton(QDialogButtonBox.StandardButton.Ok)
-        if extra_label:
+        if extra_label and not extra_only_informs:
             # AND WHEN THERE IS SOMETHING TO DECLINE, IT SAYS SO. Only the
             # text changes: the button stays `StandardButton.Ok` so it keeps
             # its role, its place in the row and its identity to everything
@@ -10537,7 +10616,7 @@ class SettingsDialog(QDialog):
         from core.usb_driver_installer import (
             ISIS_CHOICE_WORDS, TABLE_CHOICE_WORDS, ExplicitIsisChoice, ExplicitTableChoice,
             InstallAttempt, enumerate_connected, install_winusb, isis_device_for, launch_zadig,
-            table_device_for, table_driver_can_help, unbound_targets,
+            driver_refusal_expected, table_device_for, table_driver_can_help, unbound_targets,
         )
         # THE i1iO TABLE, LISTED LIKE AN INSTRUMENT (owner's ruling, 2026-11-18), only with
         # the Beta "X-Rite i1iO support" on: Beta off, this window is exactly as before.
@@ -10629,6 +10708,27 @@ class SettingsDialog(QDialog):
             body_lay = QVBoxLayout(body)
             body_lay.setSpacing(14)
             body_lay.setContentsMargins(0, 0, 0, 0)
+
+            # --- Windows on ARM: said before any install button (4.3.138) ----
+            # "" on every other computer and with test mode on, and nothing is built then.
+            arm_notice = windows_on_arm_notice_text(driver_refusal_expected()) \
+                if (devices or table_devices or tables_not_offered
+                    or isis_devices or isis_not_offered) else ""
+            if arm_notice:
+                arm_grp = QGroupBox(tr("Windows on ARM"), dlg)
+                arm_lay = QVBoxLayout(arm_grp)
+                arm_lay.setSpacing(12)
+                arm_msg = QLabel(arm_notice, arm_grp)
+                arm_msg.setWordWrap(True)
+                arm_msg.setTextFormat(Qt.TextFormat.RichText)
+                arm_lay.addWidget(arm_msg)
+                row = QHBoxLayout()
+                row.addStretch()
+                help_btn = QPushButton(_label_what_helps(), arm_grp)
+                help_btn.clicked.connect(open_windows_on_arm_help)
+                row.addWidget(help_btn)
+                arm_lay.addLayout(row)
+                body_lay.addWidget(arm_grp)
 
             # --- the WinUSB half, word for word as it always was ------------
             usb_grp = QGroupBox(
@@ -10848,6 +10948,8 @@ class SettingsDialog(QDialog):
                 not_attempted = targets[len(attempts):]
                 stopped_watching = any(a is InstallAttempt.STILL_RUNNING
                                        for a in attempts)
+                refused = any(a is InstallAttempt.REFUSED_BY_WINDOWS
+                              for a in attempts)
                 # `len(attempts) == len(targets)` is not redundant with the
                 # `all(...)`: an empty list makes `all` True and would claim a
                 # success nobody attempted.
@@ -10889,6 +10991,7 @@ class SettingsDialog(QDialog):
                     stopped_watching=stopped_watching,
                     still_unbound_names=[d.name for d in still_unbound],
                     not_attempted_names=[d.name for d in not_attempted],
+                    refused_by_windows=refused,
                     zadig_status=None,
                     # `needs_install` is the list read BEFORE the button was
                     # pressed, so it is the only thing that can tell a repair
@@ -10906,6 +11009,12 @@ class SettingsDialog(QDialog):
                     driver_was_missing=driver_was_missing,
                     target_names=[d.name for d in targets],
                 )
+
+            if _wdi_available and refused and not stopped_watching:
+                if self._driver_notice(tr("Driver Installation"), outcome_text,
+                                       _label_what_helps(), extra_only_informs=True):
+                    open_windows_on_arm_help()
+                break
 
             if self._driver_notice(tr("Driver Installation"), outcome_text,
                                    tr("Try Zadig") if offer_zadig else None):

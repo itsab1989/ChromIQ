@@ -182,7 +182,8 @@ Instrument drivers window and the log file
 ChromIQ's **Instrument drivers…** button installs libusb-win32, the driver
 ArgyllCMS reads these instruments through. On ordinary Intel and AMD PCs it
 installs version 1.2.7.3, the very same driver file that ArgyllCMS itself
-ships. On Windows on ARM it installs version 1.4.0.2.
+ships. On Windows on ARM it installs version 1.4.0.2, if Windows accepts it:
+see [Windows on ARM: the USB driver is not installed](#windows-on-arm-the-usb-driver-is-not-installed).
 
 Earlier versions of ChromIQ installed version 1.4.0.0. With that driver an
 i1Pro 2 sometimes sent the readings of a strip too late, so the strip read
@@ -200,3 +201,107 @@ ArgyllCMS installation; Device Manager then also offers "Eye-One Pro
 (Argyll)" under Update driver > Browse my computer > Let me pick from a list.
 ChromIQ works with either. The app log names the driver in use: look for the
 lines that start with `USB driver (`.
+
+### Windows on ARM: the USB driver is not installed
+
+**What happens.** On a computer with Windows on ARM (for example a laptop with
+a Snapdragon processor), ChromIQ starts to install the USB driver, and Windows
+refuses it. The Instrument drivers window says so before you start and again
+afterwards.
+
+**Why.** The driver is put together and signed on your own computer, for your
+instrument. Windows on ARM normally does not accept that signature. You did
+nothing wrong, and your instrument and its cable are fine.
+
+**Who is affected.** Only computers with Windows on ARM, and only instruments
+that need this driver: the i1Pro family, the ColorMunki, the i1Studio, and the
+i1iO table and i1iSis if you use them from ChromIQ. Windows computers with an
+Intel or AMD processor install it normally. To see what you have, open
+**Settings > System > About** and look at "System type".
+
+You have two ways to go on.
+
+#### Way 1: measure on another computer
+
+This is the easier way if you have one. A Mac, a Linux computer, or a Windows
+computer with an Intel or AMD processor will do.
+
+1. Install ChromIQ and ArgyllCMS there.
+2. Close the project in ChromIQ on the first computer. Copy its whole folder
+   (it has the name of the project and is in your ChromIQ output folder) into
+   the ChromIQ output folder of the other computer.
+3. Click **Open Project** there and measure as usual.
+4. Close the project and copy the folder back in the same way. Your
+   measurements are in it. Change the project on one computer at a time only,
+   so that no copy replaces newer work.
+
+#### Way 2: install the driver with Windows' test mode on
+
+Windows accepts the driver while its test mode is on. Read this first:
+
+- **Have your BitLocker recovery key ready before you begin.** Many laptops
+  are encrypted without saying so, and Windows may then ask for this key after
+  each of the changes below. Without it you cannot get into your computer. You
+  usually find it at <https://aka.ms/myrecoverykey>, in your Microsoft account.
+  Write it down or open it on your phone.
+- **Your computer is less protected in the meantime.** Secure Boot makes sure
+  that only trusted software runs when the computer starts, and test mode lets
+  Windows accept drivers it would otherwise refuse. Do only this one
+  installation, then switch both back.
+- On a computer that belongs to a company or a school, ask the people who look
+  after it first.
+
+Then, step by step:
+
+1. **Switch Secure Boot off.** It is in the firmware settings of your computer.
+   In Windows, open **Settings > System > Recovery**, click **Restart now**
+   next to "Advanced startup", then choose **Troubleshoot > Advanced options >
+   UEFI Firmware Settings > Restart**. The settings look different on every
+   computer; "Secure Boot" is often under "Security" or "Boot". Save, and let
+   Windows start.
+2. **Switch test mode on.** Right-click the Start button, choose **Terminal
+   (Admin)**, type this line and press Enter:
+
+   ```
+   bcdedit /set testsigning on
+   ```
+
+3. **Restart Windows.** The words "Test Mode" at the bottom right of the
+   desktop tell you that it is on.
+4. **Install the driver.** Connect your instrument, open **Preferences >
+   General > ArgyllCMS Binaries > Instrument drivers…** in ChromIQ, click
+   **Install Driver** and accept the Windows prompt. Wait until ChromIQ says
+   that it worked.
+5. **Switch test mode off again**, in the same kind of terminal window:
+
+   ```
+   bcdedit /set testsigning off
+   ```
+
+6. **Switch Secure Boot on again** in the firmware settings, as in step 1, and
+   let Windows start.
+7. **Check that everything is back.** The words "Test Mode" are gone from the
+   desktop. Press **Windows + R**, type `msinfo32` and press Enter: "Secure
+   Boot State" says "On".
+8. Open the Instrument drivers window once more. Your instrument should be
+   listed with "driver installed".
+
+**What we know, and what we do not.** We tested the installation on Windows 11
+on ARM in a virtual machine, without an instrument: with test mode on, the
+driver was installed; with it off, Windows refused it. That the instrument goes
+on working after test mode is off and Secure Boot is on again was reported by
+one developer, for an i1Pro 2 on one laptop. We have not tested that ourselves.
+If it does not work for you, or if it does, please
+[tell us](https://github.com/itsab1989/ChromIQ/issues).
+
+**What does not help.** The same developer reported that "Disable driver
+signature enforcement" in the startup settings of Windows made no difference,
+and that ArgyllCMS's own driver package was refused too. Zadig installs drivers
+in the same way as ChromIQ, so we expect the same there.
+
+**For a report.** The app log has one line that starts with `USB driver
+install:`. It names the processor type of the computer, whether test mode is
+on, and the exit code of the installer (`-12` is what we saw when Windows
+refused the driver). Windows' own log, `C:\Windows\INF\setupapi.dev.log`, then
+says "Driver package signer is not trusted by system, and Code Integrity is
+enforced", with the code `0xE0000243`.

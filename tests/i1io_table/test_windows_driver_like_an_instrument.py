@@ -361,7 +361,11 @@ def _with_4_3_94_texts(text: str) -> str:
              "Click Yes to continue." + _PUBLISHER + "Only the instruments"),
             ("to run the installer again.Besides",
              "to run the installer again.A Windows security prompt will appear. Click Yes to "
-             "continue." + _PUBLISHER + "Besides")):
+             "continue." + _PUBLISHER + "Besides"),
+            # 4.3.138: false on Windows on ARM, where Windows refuses the driver
+            ("It is signed, so Windows needs no special mode, and it works on x64 and ARM64.",
+             "On a computer with an Intel or AMD processor Windows installs it without any "
+             "special mode.")):
         text = text.replace(old, new)
     return text
 
