@@ -60,6 +60,7 @@ def test_the_calibration_is_the_projects_and_not_a_profile_runs(qapp, tmp_path):
     from ui.main_window import MainWindow
     from core.measurement_target import RUN_TYPE_CALIBRATION
     tab, ctl = _tab_with_project(tmp_path)
+    ctl.set_calibration_allowed(True)
     ctl.set_run_type(RUN_TYPE_CALIBRATION)
     for text in (tab._no_chart_guidance(),
                  MainWindow._no_chart_guidance_text(SimpleNamespace(_target_ctl=ctl))):

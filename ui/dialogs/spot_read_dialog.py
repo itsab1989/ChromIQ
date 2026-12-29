@@ -146,9 +146,9 @@ class _SwatchCellDelegate(QStyledItemDelegate):
 
     _FRAME = 3
 
-    def __init__(self, frame_colour: str, parent=None) -> None:
+    def __init__(self, accent: str, parent=None) -> None:
         super().__init__(parent)
-        self._frame_colour = QColor(frame_colour)
+        self._accent = accent
 
     def initStyleOption(self, option, index) -> None:  # noqa: N802
         super().initStyleOption(option, index)
@@ -160,7 +160,8 @@ class _SwatchCellDelegate(QStyledItemDelegate):
         if not selected:
             return
         painter.save()
-        pen = QPen(self._frame_colour)
+        # asked when it is drawn, so it follows a look switched meanwhile
+        pen = QPen(QColor(_popup_pair(self._accent)[0]))
         pen.setWidth(self._FRAME)
         pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
         painter.setPen(pen)
@@ -862,9 +863,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         # list gets it from `neutral_controls_qss`; the menu is said here.
         # The Colour cell is the reading itself: selected, it keeps its own
         # colour and shows the selection as a frame (_SwatchCellDelegate).
-        self._swatch_cells = _SwatchCellDelegate(
-            _popup_pair(_ACCENT)[0], self._table)
-        self._table.setItemDelegateForColumn(7, self._swatch_cells)
+        self._table.setItemDelegateForColumn(
+            7, _SwatchCellDelegate(_ACCENT, self._table))
         styled_for_mode(self, _own_qss)
         # Tint the Start button with the Measure tab's green accent — this tool
         # is measurement work and reads as part of that family.
@@ -1883,12 +1883,6 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
     # definition, so the earlier pair, which started the "→ <reader>" label's
     # refresh, never ran and the label could go stale with the window open.
     # `tests/test_b18_spot_reader_label_follows_usb.py` holds them together.
-    def set_appearance(self, mode: str) -> None:
-        """The look was switched while the window is open: the frame around a
-        selected colour is painted, not styled (``MainWindow.apply_theme``)."""
-        self._swatch_cells._frame_colour = QColor(_popup_pair(_ACCENT, mode)[0])
-        self._table.viewport().update()
-
     def showEvent(self, event) -> None:   # noqa: N802, D102
         if not event.spontaneous():
             self._settle_size()

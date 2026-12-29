@@ -130,3 +130,17 @@ def test_the_rule_under_a_heading_shows_the_step_in_every_look(qtbot, monkeypatc
     host = QWidget()
     qtbot.addWidget(host)
     assert dialog_masthead(host, "MEASURE", "Title", accent=SPEC_GREEN)[2].step() == 3
+
+
+def test_a_length_field_is_built_without_an_error(qtbot, capfd):
+    """The base asks for its text while it is built, before the field knows
+    its unit: an error in a Qt slot, which ends the app outside of a test."""
+    from ui.dialogs.length_units import LEN_IN, LengthSpinBox
+    box = LengthSpinBox()
+    qtbot.addWidget(box)
+    box.setDecimals(2)
+    box.setMaximum(1000)
+    box.setValue(25.4)
+    assert box.text() == "25.40"
+    assert box._len_unit != LEN_IN
+    assert "AttributeError" not in capfd.readouterr().err
