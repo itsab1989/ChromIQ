@@ -23,7 +23,7 @@ Proof is produced by driving the REAL app in a REAL window
 
 | tool | what it does | run | needs |
 |---|---|---|---|
-| `scripts/userdrive.py` | the shared harness: `Drive(out_dir)` builds the fully styled app, sandboxes settings and presets, runs your script as a generator inside the app's own event loop (so real `exec()` windows can be answered), photographs, and always ends | import it: `from userdrive import Drive` (see its docstring) | display, sandbox |
+| `scripts/userdrive.py` | the shared harness: `Drive(out_dir)` builds the fully styled app, sandboxes settings and presets, runs your script as a generator inside the app's own event loop (so real `exec()` windows can be answered), photographs, and always ends; refuses a simulated instrument on a chart made for another one, and brings a ready i1Pro project (`projects=["i1Pro-Demo"]`) | import it: `from userdrive import Drive` (see its docstring) | display, sandbox |
 | `scripts/capture_screens.py` | builds the application as `main.py` does (`build_app`, `set_theme`); also refreshes the documentation screenshots | `python scripts/capture_screens.py` | display, sandbox, ArgyllCMS |
 | `scripts/onscreen_capture.py` | photographs a window by its id even behind other windows (`capture_window`), wakes the display, keeps it awake for a run, gives the keyboard back (`FocusGiveBack`), and answers unscripted questions safely (`PopupWatchdog`) | import it | macOS, Screen Recording allowed |
 | `scripts/onscreen_capture_win.py` | the same idea on Windows | import it | Windows |
@@ -706,7 +706,7 @@ Every file in `scripts/` (583 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/probe_182_c3_mutate_capture_guard.py` | example | Prove the third round's two capture-guard fixes actually land. | - |
 | `scripts/render_49_reference.py` | example | Render one FIXED TiffPreview scene to a PNG, so the same scene can be rendered from two commits and diffed. Imports only ui.tiff_preview, so it runs unchanged inside a git worktree of an older commit. | - |
 | `scripts/splice_landing_shots.py` | example | Put freshly captured screenshots into the landing page (docs/index.html). | - |
-| `scripts/userdrive.py` | TOOL | Drive ChromIQ ON SCREEN the way a user does, and read the log afterwards. | display, settings sandbox |
+| `scripts/userdrive.py` | TOOL | Drive ChromIQ ON SCREEN the way a user does, and read the log afterwards. | display, settings sandbox, ArgyllCMS |
 
 ### Other one-off checks (91)
 
