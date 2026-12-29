@@ -92,6 +92,20 @@ def test_each_name_opens_its_own_folder_and_the_symbol_the_main_one(qapp, tmp_pa
     assert opened == [root, root, p, p / "runs", p / "runs" / "run1"]
 
 
+@pytest.mark.parametrize("run_type,parts", [
+    (RUN_TYPE_VERIFICATION, ("runs", "run1", "verifications")),
+    (RUN_TYPE_CALIBRATION, ("cal",))])
+def test_the_folder_of_each_run_type_opens(qapp, tmp_path, opened, run_type, parts):
+    _h, bar, ctl, _s = _app(tmp_path)
+    at = (tmp_path / "ChromIQ" / "My-Printer").joinpath(*parts)
+    at.mkdir()
+    ctl.set_run_type(run_type)
+    last = _names(bar._location)[-1]
+    assert last.label == parts[-1]
+    QTest.mouseClick(last, Qt.MouseButton.LeftButton)
+    assert opened == [at]
+
+
 def test_a_project_in_sub_folders_opens_every_folder_on_the_way(qapp, tmp_path, opened):
     root = tmp_path / "ChromIQ"
     at = root / "customers" / "2026" / "My-Printer"
@@ -567,7 +581,7 @@ def test_the_hints_name_the_folder_and_what_a_click_does(qapp, tmp_path):
     for b in (line._symbol, *_names(line)):
         assert b.toolTip().startswith(str(b.section.path))
         assert "Click to open" in b.toolTip() and "Right-click" in b.toolTip()
-    assert "holds all your projects" in line._symbol.toolTip()
+    assert "New projects are kept here" in line._symbol.toolTip()
     assert line.toolTip().startswith(str(_names(line)[-1].section.path))
 
 

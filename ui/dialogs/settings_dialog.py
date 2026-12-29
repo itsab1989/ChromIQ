@@ -3473,7 +3473,7 @@ class SettingsDialog(QDialog):
             tr("Show the Location Being Edited"),
             tr("Keeps the small line under the Profile-run bar that shows "
                "which folder ChromIQ is working in right now, for example "
-               "“ChromIQ › My-Printer › runs › run2” behind a folder symbol. "
+               "“ChromIQ › My-Printer › runs › run2” after a folder symbol. "
                "A click on a folder name opens that folder, and the symbol "
                "opens your ChromIQ folder.\n\n"
                "It follows the “Profile run” and “Run type” boxes above it, so "

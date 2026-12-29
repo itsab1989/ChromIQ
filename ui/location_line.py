@@ -363,7 +363,7 @@ class LocationLine(QLabel):
             return ""
         parts = [str(section.path)]
         if self._main is not None and section.path == self._main.path:
-            parts.append(tr("Your ChromIQ folder. It holds all your projects."))
+            parts.append(tr("Your ChromIQ folder. New projects are kept here."))
             if self._outside is not None:
                 parts.append(tr(
                     "The project that is open now is kept somewhere else: "

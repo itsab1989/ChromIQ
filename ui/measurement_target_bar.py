@@ -397,7 +397,7 @@ class MeasurementTargetController(QObject):
         generated. Returns an empty string only when nothing is named at all, so
         a freshly-started app shows no half-formed path.
         """
-        names = [s.name for s in self.location_sections()[0]]
+        names = [s.name for s in self.location_sections(self.project_or_none())[0]]
         return "/".join(names) + "/" if names else ""
 
     def location_sections(self, proj):
