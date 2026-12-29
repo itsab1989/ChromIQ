@@ -201,3 +201,13 @@ def test_the_check_before_printing_looks_like_print_chart(qapp, monkeypatch, mod
         assert f"border: 1px solid {look.frame}" in box.styleSheet()
         assert f"color: {look.body}" in box.styleSheet()
     dlg.deleteLater()
+
+
+def test_the_warning_box_of_print_chart_looks_like_the_other_notices():
+    """`QLabel#warning` in Dark had its long text in amber."""
+    from ui.status_colours import notice_colours
+    from ui.styles import APP_STYLESHEET
+    rule = re.search(r"QLabel#warning\s*\{(.*?)\}", APP_STYLESHEET, re.S).group(1)
+    look = notice_colours("dark")
+    assert f"background: {look.ground}; color: {look.body};" in rule
+    assert f"border: 1px solid {look.frame};" in rule

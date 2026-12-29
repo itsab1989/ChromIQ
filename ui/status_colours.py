@@ -32,7 +32,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from ui.styles import SPEC_AMBER, TEXT_MAIN
+from ui.styles import SPEC_AMBER, TEXT_MAIN, WARN_BG
 
 #: What a status label remembers instead of a colour, so that
 #: `ui.widgets.reapply_ink` can answer again for another appearance.
@@ -83,7 +83,7 @@ def notice_colours(mode: "str | None" = None) -> NoticeColours:
     from ui.theme import active_mode
     title = status_text_colour("hint", mode)
     if has_dark_ground(mode or active_mode()):
-        return NoticeColours("#2a2000", SPEC_AMBER, title, TEXT_MAIN)
+        return NoticeColours(WARN_BG, SPEC_AMBER, title, TEXT_MAIN)
     return NoticeColours(LM_WARN_BG, SPEC_AMBER, title, LM_WARN_TEXT)
 
 
