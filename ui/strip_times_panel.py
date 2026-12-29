@@ -1,85 +1,95 @@
-"""The reading-time strip under the chart preview (#131, Knut 2026-07-26).
+"""The strip reading times under the chart preview: one small bar per strip.
 
-Each strip's scan time is drawn **under the strip it belongs to**, turned on its
-side so that even a chart with thirty-five strips across an A4 landscape page
-still has room for every one. Knut's layout:
+Each strip that was read has a bar **under the strip it belongs to** (#131,
+Knut 2026-07-26). Until 4.3.134 its time stood there as a number turned on its
+side; on a chart with narrow strips there was no room for all of them. The
+bars are Basti's choice (2026-12-29, 4.3.135):
 
-* one label on the left — *"Strip reading times, 15 patches:"* — rather than
-  repeating the patch count against every strip;
-* each time rotated a quarter-turn clockwise, reading downwards from the top of
-  the panel, centred on its own strip and aligned exactly with the strip labels
-  above it;
-* the verdict line centred underneath, in the colour of the verdict.
+* a bar's height is its time against the shortest good time OF THAT STRIP; a
+  thin line across all strips marks that time, and a bar that reaches it was
+  read slowly enough;
+* green: read well (the newest one in full colour); amber: accepted although
+  too fast; magenta with an ✕ under it: reading that strip failed;
+* the newest strip's time stands above its bar, always; the others' too where
+  every one of them has room;
+* the panel is always equally high, so nothing painted here can decide how
+  high the chart is.
 
-The panel knows nothing about measuring: it is given strip indices, the texts,
-and a *position provider* answering "where is strip N right now?", so its
-geometry can be tested without an instrument.
-
-Positions are resolved at PAINT time, never stored. Storing them looked fine
-until the panel's own appearance re-fitted the preview a little smaller — the
-strips compressed, the stored positions kept the old, wider spacing, and every
-time drifted further right of its strip the further along the sheet it sat
-(Sebastian, 2026-08-11: "they tend to start more on the left and then go more
-to the right"). Live resolution also makes the times follow every window
-resize for free.
+The panel knows nothing about measuring and judges nothing: the tab gives it
+the verdict and the limit that belong to each strip, and a *position provider*
+answering "where is strip N right now?". Positions are asked at PAINT time,
+never stored: stored ones kept the old spacing when the chart changed its size
+(Sebastian, 2026-08-11).
 """
 from __future__ import annotations
 
-from typing import Callable
+from typing import Callable, NamedTuple
 
-from PyQt6.QtCore import QEvent, QSize, Qt
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
+from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen
 from PyQt6.QtWidgets import QWidget
+
+from core.i18n import decimal_text, tr
+from ui.styles import SPEC_AMBER, SPEC_GREEN, SPEC_MAGENTA
+
+GOOD, FAST, FAILED = "good", "fast", "failed"
+#: ChromIQ's own accents (Basti, 2026-12-29), also for the verdict's line and
+#: the fold's badge
+_INK = {GOOD: SPEC_GREEN, FAST: SPEC_AMBER, FAILED: SPEC_MAGENTA}
+VERDICT_INK = {"ok": SPEC_GREEN, "close": SPEC_AMBER, "fast": SPEC_MAGENTA}
+
+
+class Bar(NamedTuple):
+    """One strip that was read."""
+    index: int                      #: the strip's place on the page
+    seconds: float
+    state: str = GOOD               #: the verdict, as the tab gave it
+    limit: "float | None" = None    #: the shortest good time of this strip
+
+
+class Drawing(NamedTuple):
+    """What a paint draws, in this panel's own coordinates."""
+    bars: "list[tuple[Bar, QRectF, bool]]"      #: the strip, its bar, hollow?
+    numbers: "list[tuple[int, QRectF, str]]"    #: strip, place, text
+    band: "QRectF | None"                       #: from the line to the base
+    label: "tuple[QRectF, str] | None"          #: the line's words
+
+
+def _mix(a: QColor, b: QColor, share: float) -> QColor:
+    return QColor(*(round(p + (q - p) * share) for p, q in zip(
+        (a.red(), a.green(), a.blue()), (b.red(), b.green(), b.blue()))))
 
 
 class StripTimesPanel(QWidget):
-    """Per-strip reading times, drawn on their sides under the preview."""
+    """One bar per strip read, drawn under the preview."""
 
-    #: room around the rotated times
-    PAD_TOP = 10
-    PAD_BOTTOM = 8
-    #: both of them where one row is all there is room for (`set_one_band`)
-    PAD_TIGHT = 4
-    #: gap between the times and the verdict line
-    GAP = 6
-    #: vertical gap between the two staggered bands on a small preview
-    BAND_GAP = 4
+    #: the panel's height, always the same
+    HEIGHT = 58
+    BASE = 45               #: the line the bars stand on
+    FULL = 26               #: a bar at twice the limit, and the highest one
+    LEAST = 6               #: the lowest one
+    NUMBERS = 8             #: the middle of the numbers above the bars
+    CROSS = 52              #: the middle of a failed strip's ✕
+    WIDEST = 12             #: a bar's greatest width
+    HOLLOW = 7              #: from this width a too-fast bar is hollow
+    AIR = 4                 #: the least room between two numbers
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._label = ""
         self._reference: "QWidget | None" = None
         self._moving_part: "QWidget | None" = None
         self._provider: "Callable[[], list[int]] | None" = None
-        # (strip index on the current page, "5.1 s", failed?)
-        self._columns: list[tuple[int, str, bool]] = []
-        self._verdict = ""
-        self._verdict_colour = "#909090"
-        self._muted = "#909090"
-        self._frame = "#3a3a3a"          # the faint border around this area
-        #: how many staggered bands the last paint needed (1 = normal)
-        self._bands = 1
-        #: a short window has room for one band only (`set_one_band`)
-        self._one_band = False
-        #: the rows of times the tab has worked out (`set_bands`); None: the
-        #: panel is on its own and finds them out while painting
-        self._told_bands: "int | None" = None
-        #: the strip read last: its time stays when others make room
+        self._bars: "list[Bar]" = []
+        #: the strip read last
         self.newest: "int | None" = None
-        #: this page's strips in the order they were read, the last one last
-        self.read_order: "list[int]" = []
         self.setVisible(False)
 
     # ---- content ----------------------------------------------------------
     def set_reference_widget(self, widget: "QWidget | None",
                              moving_part: "QWidget | None" = None) -> None:
-        """The widget whose coordinate space the provider's x values live in —
-        the chart preview. The translation into THIS panel's space happens at
-        paint time, when both widgets' geometry is real: mapping at
-        set_content time returned identity while the panel was still hidden
-        with unset geometry, and every time sat a constant 21 px right of its
-        strip (Sebastian, 2026-08-11). The panel watches the reference for
-        resizes so the times move the moment the preview does, and
+        """The widget whose coordinates the provider's x values are in (the
+        chart preview). They are mapped into this panel at paint time, when
+        both have their real places. The panel watches it for resizes, and
         *moving_part*, the chart's own area in it, which also changes alone."""
         for w in (self._reference, self._moving_part):
             if w is not None:
@@ -92,8 +102,8 @@ class StripTimesPanel(QWidget):
     def set_position_provider(
             self, provider: "Callable[[], list[int]] | None") -> None:
         """A callable answering, right now, where each strip of the current
-        page sits — a list of x centres in the reference widget's coordinates,
-        indexed by strip position. Queried fresh on every paint."""
+        page sits: x centres in the reference widget's coordinates, by the
+        strip's place on the page. Asked again at every paint."""
         self._provider = provider
 
     def eventFilter(self, obj, ev) -> bool:      # noqa: N802
@@ -105,265 +115,174 @@ class StripTimesPanel(QWidget):
                 self.update()
         return False
 
-    def set_content(self, label: str, columns, verdict: str = "",
-                    verdict_colour: str = "#909090") -> None:
-        """Show *columns* — ``(strip_index, text)`` or
-        ``(strip_index, text, important)`` tuples. *important* marks a failed
-        strip: its time gets a place before the others when strips sit too
-        close for every label.
-
-        *label* may carry a newline; it is drawn as two lines so a long caption
-        cannot run into the first strip's time on charts whose strips start
-        close to the page edge (Knut, #131 2026-07-27).
-        """
-        self._label = label or ""
-        self._columns = [(int(c[0]), str(c[1]),
-                          bool(c[2]) if len(c) > 2 else False)
-                         for c in columns]
-        self._verdict = verdict or ""      # kept for callers; drawn by the host
-        self._verdict_colour = verdict_colour
-        self.setVisible(bool(self._columns))
-        # A layout may shrink a widget to its minimum, and the verdict line is
-        # what disappears first when it does — so the minimum IS what we draw
-        # (Knut saw the red warning vanish twice). setMinimumHeight forces it,
-        # where minimumSizeHint alone can still be overridden by a stretch.
+    def set_bars(self, bars) -> None:
+        """The strips read on this page."""
+        self._bars = sorted(bars)
+        self.setVisible(bool(self._bars))
         self.setMinimumHeight(self.sizeHint().height())
         self.updateGeometry()
         self.update()
 
     def clear(self) -> None:
-        self.set_content("", [])
+        self.set_bars([])
+
+    def shared_limit(self) -> "float | None":
+        """The shortest good time, where every strip on the page has the same."""
+        known = [b.limit for b in self._bars if b.limit]
+        return known[0] if known and max(known) - min(known) < 1e-6 else None
 
     # ---- geometry ---------------------------------------------------------
-    def _times_height(self) -> int:
-        """How tall the rotated times are: the longest text, laid on its side."""
-        if not self._columns:
-            return 0
-        fm = QFontMetrics(self._time_font())
-        return max(fm.horizontalAdvance(t) for _i, t, _imp in self._columns)
-
-    def _time_font(self) -> QFont:
-        """The times are read at a glance while measuring, so they are set at
-        the interface's normal size — not smaller (Knut, #131 2026-07-27)."""
-        return QFont(self.font())
-
-    def _muted_ink(self) -> str:
-        """The times' ink for the appearance on screen NOW.
-
-        THIS PANEL IS ONLY EVER ON SCREEN WHILE A STRIP IS BEING READ, so no
-        pixel census has drawn it — and the census would not have flagged it if
-        one had: `#909090` is a perfect grey, chroma 0, and an instrument that
-        looks for hue cannot see that a grey is the wrong LIGHTNESS. It is
-        2.53:1 on the Neutral panel, where low contrast means "disabled" and
-        nothing else (handoff rule 3) — and a time being written under a strip
-        as you swipe it is the opposite of disabled. `ui.spectrum_progress`
-        moved its two label greys for exactly this reason.
-
-        Asked at paint time so the panel follows an appearance switched under
-        it. Light and Dark get `#909090` straight back from `ink_for`.
-        """
-        from ui.theme import ink_for
-        return ink_for(self._muted, level="dim")
-
-    def set_one_band(self, on: bool) -> None:
-        """Keep to one row of times although the strips stand too close for
-        all of them: the ones that matter stay, the rest is in the tooltip."""
-        if on != self._one_band:
-            self._one_band = on
-            self.setMinimumHeight(self.sizeHint().height())
-            self.updateGeometry()
-            self.update()
-
-    def set_bands(self, bands: int) -> None:
-        """One or two rows of times, as the tab worked it out from the size
-        of the window. Never found out by painting then: the rows decide how
-        high the chart is, and that decided the rows, so at some heights the
-        tab swung between two layouts without end (4.3.135)."""
-        if bands != self._told_bands:
-            self._told_bands = self._bands = bands
-            self.setMinimumHeight(self.sizeHint().height())
-            self.updateGeometry()
-            self.update()
-
-    def strips_shown(self) -> "list[int]":
-        """The strips on this page that have a time."""
-        return [i for i, _t, _imp in self._columns]
-
-    def gap_needed(self) -> int:
-        """A rotated glyph column needs about a line-height of room across."""
-        return QFontMetrics(self._time_font()).height() + 1
-
-    def height_for(self, bands: int, tight: bool) -> int:
-        """The panel's height with *bands* rows; *tight*: one, small margins."""
-        if not self._columns:
-            return 0
-        if tight:
-            return 2 * self.PAD_TIGHT + self._times_height()
-        return (self.PAD_TOP + self.PAD_BOTTOM + bands * self._times_height()
-                + (bands - 1) * self.BAND_GAP)
-
     def sizeHint(self) -> QSize:      # noqa: N802
-        if not self._columns and not self._verdict:
-            return QSize(200, 0)      # nothing to say: take no room at all
-        th = self._times_height()
-        bands = 1 if self._one_band else self._bands
-        pads = (2 * self.PAD_TIGHT if self._one_band
-                else self.PAD_TOP + self.PAD_BOTTOM)
-        return QSize(200, max(0, pads + th * bands
-                              + (bands - 1) * self.BAND_GAP))
+        return QSize(200, self.HEIGHT if self._bars else 0)
 
     def minimumSizeHint(self) -> QSize:      # noqa: N802
-        """The same as the hint: this panel must never be given less than it
-        draws. It used to hold the verdict too, and that was always the first
-        thing a squeeze removed (Knut saw it vanish three times) — the verdict
-        is now a label of its own in the layout, which cannot be painted over
-        the edge of anything."""
         return self.sizeHint()
 
-    @staticmethod
-    def _column_translate_x(x: int, fm: QFontMetrics) -> int:
-        """Where to translate so the rotated glyph column is CENTRED on *x*.
+    def _font(self, *, bold: bool = False) -> QFont:
+        """The interface's normal size (Knut, #131 2026-07-27), as long as it
+        fits above the highest bar."""
+        f = QFont(self.font())
+        f.setBold(bold)
+        room = 2 * self.NUMBERS + 2
+        if QFontMetricsF(f).height() > room:
+            f.setPixelSize(12)
+        return f
 
-        After ``rotate(90)`` a glyph column drawn at the origin occupies
-        widget-x from ``tx - descent`` to ``tx + ascent`` — its visual centre
-        sits at ``tx + (ascent - descent) / 2``, not at ``tx``. The old
-        ``x + height/3`` nudge compounded that: every time sat ~10 px right
-        of its strip before the panel-offset was even counted (Sebastian
-        remembered the times "very far right of the strip" — measured
-        2026-08-11 at +21 px, constant across strips)."""
-        return x - (fm.ascent() - fm.descent()) // 2
-
-    def _placed_columns(self, dx: int, fm: QFontMetrics
-                        ) -> list[tuple[int, str, bool, int]]:
-        """The columns as they will be drawn RIGHT NOW — ``(x, text,
-        important, band)``: each strip index resolved through the position
-        provider's current answer and shifted into this panel's space.
-
-        While every rotated label has room, everything sits in one band
-        (band 0). On a small preview, where strips sit closer than a label
-        is wide, the labels split into TWO staggered bands — odd strips a
-        label-length lower — which halves the room each one needs before
-        any label has to be dropped ("for this very small one we still need
-        a solution" — Sebastian, 2026-08-11). Only when even that is not
-        enough are times left out; no two are ever drawn over each other.
-
-        Updates ``self._bands`` so sizeHint asks for the extra band's room.
-        """
-        if self._provider is None:
-            return []
+    def _offset(self) -> int:
+        if self._reference is None:
+            return 0
         try:
-            xs = list(self._provider())
-        except Exception:      # noqa: BLE001 — never break a paint
-            return []
-        placed = [(xs[i] + dx, text, important, i)
-                  for i, text, important in self._columns
-                  if 0 <= i < len(xs)]
-        placed.sort()
-        min_gap = self.gap_needed()
-        fits = all(b[0] - a[0] >= min_gap for a, b in zip(placed, placed[1:]))
-        if fits and self._bands == 2 and len(placed) > 1:
-            # hysteresis: drop back to one band only with room to spare, so a
-            # width sitting exactly on the boundary cannot flip-flop (the
-            # panel's own height changes the preview's, which changes this).
-            fits = all(b[0] - a[0] >= min_gap * 1.2
-                       for a, b in zip(placed, placed[1:]))
-        if self._told_bands is not None:
-            fits = fits if self._one_band else self._told_bands == 1
-        else:
-            self._bands = 1 if fits else 2
-        if self._told_bands == 1 and not self._one_band:
-            min_gap -= 1        # worked out in fractions, placed in whole px
-        # Who gets a place first: the newest strip, then the failed ones, the
-        # newer before the older, then the rest from the left. A time only
-        # goes where it touches no other: in a small window two failed
-        # neighbours were drawn on top of each other (4.3.135). What is left
-        # out is in the frame's tooltip.
-        age = {i: n for n, i in enumerate(self.read_order)}
+            return self.mapFromGlobal(
+                self._reference.mapToGlobal(QPoint(0, 0))).x()
+        except Exception:      # noqa: BLE001 - never break a paint
+            return 0
 
-        def rank(at: int):
-            _x, _t, failed, i = placed[at]
-            return (i != self.newest, not failed,
-                    -age.get(i, -1) if failed else 0, at)
-        one = fits or self._one_band
-        taken: "tuple[list[int], ...]" = ([],) if one else ([], [])
-        out: list[tuple[int, str, bool, int]] = []
-        for at in sorted(range(len(placed)), key=rank):
-            x, text, failed, _i = placed[at]
-            own = at % len(taken)       # every second strip a row lower
-            for band in sorted(range(len(taken)), key=lambda b: b != own):
-                if all(abs(x - k) >= min_gap for k in taken[band]):
-                    taken[band].append(x)
-                    out.append((x, text, failed, band))
+    def drawing(self) -> "Drawing | None":
+        """Everything the next paint draws. Decides nothing for the layout."""
+        try:
+            xs = [x + self._offset() for x in self._provider()]
+        except Exception:      # noqa: BLE001 - never break a paint
+            return None
+        bars = [b for b in self._bars if 0 <= b.index < len(xs)]
+        if not bars:
+            return None
+        across = sorted(xs)
+        gaps = [b - a for a, b in zip(across, across[1:])]
+        pitch = min(gaps) if gaps else 2.0 * self.WIDEST
+        if pitch < 2:       # a chart turned on its side: strips above each other
+            pitch = min(30.0, self.width() / (len(xs) + 1))
+            first = (self.width() - pitch * (len(xs) - 1)) / 2
+            xs = [first + pitch * i for i in range(len(xs))]
+            across = xs
+        wide = max(2.0, min(pitch * .66, self.WIDEST))
+        half = self.FULL / 2
+        limits = any(b.limit for b in bars)
+        common = self.shared_limit()
+        longest = max(b.seconds for b in bars) or 1.0
+        out = []
+        for b in bars:
+            limit = b.limit or common
+            if limit:
+                h = b.seconds / limit * half
+                if b.state == FAST or (b.state == FAILED and b.seconds < limit):
+                    h = min(h, half - 1.5)          # clearly below the line
+                elif b.state == GOOD:
+                    h = max(h, half)                # the verdict's own margin
+            else:
+                h = b.seconds / longest * self.FULL
+            h = max(self.LEAST, min(self.FULL, h))
+            out.append((b, QRectF(xs[b.index] - wide / 2, self.BASE - h, wide, h),
+                        b.state == FAST and wide >= self.HOLLOW))
+        band = label = None
+        if limits:
+            left = max(0.0, across[0] - pitch / 2 - 4)
+            right = min(float(self.width()), across[-1] + pitch / 2 + 4)
+            band = QRectF(left, self.BASE - half, right - left, half)
+            text = (tr("min {secs} s").format(secs=tenths(common, up=True))
+                    if common else tr("minimum"))
+            fm = QFontMetricsF(self._font())
+            w = fm.horizontalAdvance(text) + 1
+            for x in (right + 5, left - 5 - w):
+                if 0 <= x and x + w <= self.width():
+                    label = (QRectF(x, band.top() - fm.height() / 2, w,
+                                    fm.height()), text)
                     break
-        out.sort()
-        return out
+        return Drawing(out, self._numbers(out), band, label)
+
+    def _numbers(self, bars) -> "list[tuple[int, QRectF, str]]":
+        """All of them where no two come close, else only the newest's."""
+        out = []
+        for b, r, _hollow in bars:
+            newest = b.index == self.newest
+            text = tenths(b.seconds, up=None if b.state != FAST else False)
+            if newest:
+                text = tr("{secs} s").format(secs=text)
+            fm = QFontMetricsF(self._font(bold=newest))
+            w = fm.horizontalAdvance(text) + 1
+            x = max(0.0, min(self.width() - w, r.center().x() - w / 2))
+            out.append((b.index, QRectF(x, self.NUMBERS - fm.height() / 2, w,
+                                        fm.height()), text))
+        row = sorted(out, key=lambda n: n[1].left())
+        if all(b[1].left() - a[1].right() >= self.AIR
+               for a, b in zip(row, row[1:])):
+            return row
+        return [n for n in out if n[0] == self.newest]
 
     # ---- painting ---------------------------------------------------------
     def paintEvent(self, _ev) -> None:      # noqa: N802
-        # Font metrics are only final once the widget has been polished, so a
-        # height worked out before that can be too small and clip the verdict.
-        # Asking for a re-layout here corrects it before anyone sees it — the
-        # same trap as style-sheet padding (see the target bar).
-        # Font metrics are only final once the widget has been polished, so the
-        # height worked out in set_content can be too small — and the verdict is
-        # the first thing to fall off the bottom. Re-apply it here, which lands
-        # before anyone sees the result.
+        d = self.drawing()
+        if d is None:
+            return
+        from ui.theme import ink_for
+        ground = self.palette().window().color()
+        ink = self.palette().windowText().color()
+        # (asked at paint time: the appearance may be switched under the panel)
+        dim = QColor(ink_for("#909090", level="dim"))
         p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-        # No frame of its own any more: it lives inside a group box that looks
-        # like every other framed panel in the window, and the box's title
-        # carries the caption (Knut, #131 2026-07-27 — "replace this hard box
-        # with a frame, same frames used in left part of the window").
-        times_h = self._times_height()
-        pad_top = self.PAD_TIGHT if self._one_band else self.PAD_TOP
-
-        dx = 0
-        if self._reference is not None:
-            try:
-                from PyQt6.QtCore import QPoint
-                dx = self.mapFromGlobal(
-                    self._reference.mapToGlobal(QPoint(0, 0))).x()
-            except Exception:      # noqa: BLE001 — never break a paint
-                dx = 0
-
-        if self._columns:
-            p.setFont(self._time_font())
-            p.setPen(QColor(self._muted_ink()))
-            fm = QFontMetrics(self._time_font())
-            placed = self._placed_columns(dx, fm)
-            # _placed_columns may have changed the band count, and polish may
-            # have changed the font — re-request the height this paint needs
-            # (equality, not only growth: dropping back to one band must give
-            # the preview its room back).
-            want = self.sizeHint().height()
-            if want != self.minimumHeight():
-                self.setMinimumHeight(want)
-                self.updateGeometry()
-            for x, text, _important, band in placed:
-                # A quarter-turn clockwise: the text starts at the top of the
-                # panel and reads downwards, so it sits in the strip's own
-                # column however narrow that column is. Band 1 (a small
-                # preview's every second strip) starts a label-length lower.
-                p.save()
-                p.translate(self._column_translate_x(x, fm),
-                            pad_top + band * (times_h + self.BAND_GAP))
-                p.rotate(90)
-                p.drawText(0, 0, text)
-                p.restore()
-
-            if self._label and placed:
-                # Centred on the block of times, at the left edge — and never
-                # allowed to run into the first strip's time, which owns its x.
-                p.setPen(QColor(self._muted_ink()))
-                lfm = QFontMetrics(self._time_font())
-                lines = self._label.split("\n")
-                room = min(x for x, _t, _i, _b in placed) - 8
-                if room > 20:
-                    block = lfm.height() * len(lines)
-                    top = pad_top + max(0, (times_h - block) // 2)
-                    for i, line in enumerate(lines):
-                        p.drawText(0, top + lfm.ascent() + i * lfm.height(),
-                                   lfm.elidedText(line, Qt.TextElideMode.ElideRight,
-                                                  room))
-
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        if d.band is not None:
+            p.fillRect(d.band, _mix(ground, dim, .18))
+        for b, r, hollow in d.bars:
+            colour = QColor(_INK[b.state])
+            if b.state != FAILED and d.band is None:
+                colour = dim                # nothing to judge it by
+            elif b.state == GOOD and b.index != self.newest:
+                colour = _mix(ground, colour, .62)
+            radius = min(r.width() / 2, 2.0)
+            if hollow and d.band is not None:
+                p.setPen(QPen(colour, 1.3))
+                p.setBrush(_mix(ground, colour, .25))
+                p.drawRoundedRect(r.adjusted(.65, .65, -.65, -.65), radius, radius)
+                p.setPen(Qt.PenStyle.NoPen)
+            else:
+                p.setBrush(colour)
+                p.drawRoundedRect(r, radius, radius)
+            if b.state == FAILED:
+                a = max(1.4, min(2.5, r.width() * .45))
+                at = QPointF(r.center().x(), self.CROSS)
+                p.setPen(QPen(colour, 1.4))
+                p.drawLine(at + QPointF(-a, -a), at + QPointF(a, a))
+                p.drawLine(at + QPointF(-a, a), at + QPointF(a, -a))
+                p.setPen(Qt.PenStyle.NoPen)
+        if d.band is not None:
+            p.setPen(QPen(dim, .9))
+            p.drawLine(d.band.topLeft(), d.band.topRight())
+        flags = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextDontClip
+        for i, r, text in d.numbers:
+            newest = i == self.newest
+            p.setFont(self._font(bold=newest))
+            p.setPen(ink if newest else dim)
+            p.drawText(r, flags, text)
+        if d.label is not None:
+            p.setFont(self._font())
+            p.setPen(dim)
+            p.drawText(d.label[0], flags, d.label[1])
         p.end()
+
+
+def tenths(seconds: float, *, up: "bool | None" = None) -> str:
+    """Seconds with one decimal. A limit is rounded up and a too-fast time
+    down, as in the verdict's own sentence (`core.measure_pace`)."""
+    from core.measure_pace import _tenths
+    return decimal_text(seconds, 1) if up is None else _tenths(seconds, up=up)

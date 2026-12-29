@@ -406,9 +406,9 @@ def main() -> int:   # noqa: PLR0915, PLR0912
 
         # S3 the strip-times panel and its verdict, all three bands.
         for tag, verdict, colour in (
-                ("fast", "Too fast — read more slowly", "#ff6b6b"),
-                ("marginal", "Close to the limit", "#e0a63a"),
-                ("good", "Good reading speed", "#5cb85c")):
+                ("fast", "Too fast — read more slowly", "fast"),
+                ("marginal", "Close to the limit", "close"),
+                ("good", "Good reading speed", "ok")):
             try:
                 tm._pace_times = {"A": (2.1, tag != "fast"), "B": (3.4, True)}
                 tm._pace_patches = 15

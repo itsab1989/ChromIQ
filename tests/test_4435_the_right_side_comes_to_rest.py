@@ -68,10 +68,10 @@ def _measuring(win, monkeypatch, tmp_path, strips):
 
 
 CASES = [
-    ("Good reading speed", "#5cb85c", lambda m: m._set_autosave_banner(1234)),
-    ("Too fast — read more slowly", "#ff6b6b",
+    ("Good reading speed", "ok", lambda m: m._set_autosave_banner(1234)),
+    ("Too fast — read more slowly", "fast",
      lambda m: m._on_autosave_failed("a", "b", "c")),
-    ("Too fast — read more slowly", "#ff6b6b", lambda m: m._preview.set_notice(None)),
+    ("Too fast — read more slowly", "fast", lambda m: m._preview.set_notice(None)),
 ]
 
 

@@ -258,7 +258,7 @@ def test_strip_time_verdict_keeps_its_severity_without_the_hue():
     assert "set_ink" in src
     assert 'font-weight: 700' in src
     assert 'APPEARANCE_NEUTRAL' in src
-    assert '"#ff6b6b", "#e0a63a"' in src        # which two mean "act"
+    assert 'kind in ("fast", "close")' in src        # which two mean "act"
 
 
 def test_strip_times_are_not_mistaken_for_disabled_in_neutral():

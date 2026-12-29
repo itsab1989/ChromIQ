@@ -445,9 +445,6 @@ def _dual_ended_short() -> str:
     """One line for the M-DUAL-ENDED messages under a small chart."""
     return tr("Dual scan: M1 and M2 stop, M0 goes on")
 
-#: the verdict's colours, as the fold's badge says them
-_FOLD_KINDS = {"#5cb85c": "ok", "#e0a63a": "close", "#ff6b6b": "fast"}
-
 #: ~2-3 mm of air above and below the frame, so the page buttons and the warning
 #: line are not crammed against it (Knut, #131 2026-07-27).
 _PACE_GAP = 10
@@ -4321,7 +4318,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._preview.page_changed.connect(self._on_preview_page_changed)
         self._preview.page_changed.connect(lambda _i: self._refresh_pace_panel(
             getattr(self, "_pace_verdict", ""),
-            getattr(self, "_pace_verdict_colour", "#909090")))
+            getattr(self, "_pace_verdict_kind", "")))
         self._preview.patch_clicked.connect(self._on_preview_patch_clicked)
         self._preview.set_caption(tr("CHART PREVIEW"))
         rl.addWidget(self._preview, stretch=1)
@@ -4386,6 +4383,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._right_watch = RoomWatch(right, self._fit_right_column)
         # Times measured so far, per strip letter, plus whether each passed.
         self._pace_times: dict = {}
+        # ... and what its verdict was made of: (the shortest good time of
+        # that strip or None, too fast although accepted). Noted where the
+        # verdict is given, so a bar never judges by a rule of its own.
+        self._pace_facts: dict = {}
         # ONE ROUND BUTTON HIDES WHAT IS NOT ESSENTIAL HERE, as on Create
         # Chart (Basti, 2026-12-29). Open it costs nothing; the warnings and
         # every instruction stay in view either way (`set_notice(quiet=...)`).
@@ -10348,8 +10349,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     dual_line = _P.too_fast_line(fev)
             if dual_line is not None:
                 letter = getattr(self, "_current_strip_letter", "") or "?"
-                self._pace_times.pop(letter, None)      # the last read is last
                 self._pace_times[letter] = (_P.reading_seconds(fev) or elapsed, False)
+                TabMeasure._note_pace_fact(self, letter, _P.limit_seconds(fev))
                 self._pace_last = letter
                 self._refresh_pace_panel(
                     f"{dual_line[0]} · {dual_line[1]}" if dual_line[1] else dual_line[0],
@@ -10357,20 +10358,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return
             if kind == "too_fast":
                 headline = tr("Too fast: that is probably why the strip failed")
-                colour = "#ff6b6b"
+                speed = "fast"
             elif kind == "too_slow":
                 headline = tr("Uneven swipe: too many patches were found")
-                colour = "#e0a63a"
+                speed = "close"
             else:
                 headline = tr("Strip failed: this does not look like speed")
-                colour = "#e0a63a"
+                speed = "close"
             # The failed strip is listed with its time like any other (Knut:
             # "even if OK or failed"), marked so it reads as a failure.
             letter = getattr(self, "_current_strip_letter", "") or "?"
-            self._pace_times.pop(letter, None)          # the last read is last
             self._pace_times[letter] = (elapsed, False)
+            TabMeasure._note_pace_fact(
+                self, letter, tracker.config.strip_target_seconds(patches))
             self._pace_last = letter
-            self._refresh_pace_panel(headline, colour)
+            self._refresh_pace_panel(headline, speed)
 
             note = failure_advice(reason, tracker.config, _mean)
             if pace is not None and pace.mean_seconds > 0:
@@ -16303,6 +16305,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     self._log.appendPlainText(f"[{_t}]\n{_b}")
                     self._dual_pace_line = (strip, f"{_t} · {_b}", _c,
                                             _P.reading_seconds(ev))
+                    self._dual_pace_limit = _P.limit_seconds(ev)
             notes = []
             if str(ev.get("pairing") or "") == "pairing_not_checked":
                 notes.append("pairing_not_checked")
@@ -25217,6 +25220,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._log.appendPlainText(
                 tr("[Engine] Jumping to strip {strip}…").format(strip=letter))
 
+    def _note_pace_fact(self, strip: str, limit, too_fast: bool = False) -> None:
+        """What the verdict just given was made of, for this strip's bar."""
+        facts = getattr(self, "_pace_facts", None)
+        if facts is None:
+            facts = self._pace_facts = {}
+        facts[strip] = (limit or None, bool(too_fast))
+
     def _show_strip_pace(self, strip: str, pace, config) -> None:
         """Record this strip's time and redraw the panel under the preview."""
         if pace.patches <= 0 or pace.mean_seconds <= 0:
@@ -25229,8 +25239,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 again = self._strips_read_again = []
             if key not in again:
                 again.append(key)
-        self._pace_times.pop(key, None)                 # the last read is last
         self._pace_times[key] = (pace.elapsed, True)
+        TabMeasure._note_pace_fact(
+            self, key, config.strip_target_seconds(pace.patches), pace.too_fast)
         self._pace_last = key
         # #149, approved by Knut 2026-08-14. Two things changed: the whole-strip
         # limit is stated as well as the per-patch one, because "milliseconds
@@ -25247,20 +25258,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                        strip_limit_phrase)
         measured = measured_phrase(pace)
         if pace.too_fast:
-            colour, verdict = "#ff6b6b", tr("Too fast — read more slowly")
+            kind, verdict = "fast", tr("Too fast — read more slowly")
             limit = tr("Aim for {limit}.").format(
                 limit=strip_limit_phrase(config, pace.patches))
         elif pace.marginal:
-            colour, verdict = "#e0a63a", tr("Close to the limit")
+            kind, verdict = "close", tr("Close to the limit")
             limit = tr("Aim for {limit}.").format(
                 limit=strip_limit_phrase(config, pace.patches))
         else:
-            colour, verdict = "#5cb85c", tr("Good reading speed")
+            kind, verdict = "ok", tr("Good reading speed")
             # Already faster than the limit, so the limit is stated as a fact
             # rather than as an instruction to do what they are doing.
             limit = tr("{limit}.").format(
                 limit=strip_limit_fact(config, pace.patches))
-        self._refresh_pace_panel(f"{verdict} · {measured}. {limit}", colour)
+        self._refresh_pace_panel(f"{verdict} · {measured}. {limit}", kind)
 
     def _completion_summary(self) -> str:
         """The reading-time summary and, under it, the suspected misreads
@@ -25414,7 +25425,37 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             log.warning("could not build the measurement summary", exc_info=True)
             return ""
 
-    def _refresh_pace_panel(self, verdict: str = "", colour: str = "#909090") -> None:
+    @staticmethod
+    def _bars_hint(bars) -> str:
+        """What the bars under the preview mean, as they are drawn now."""
+        parts = [tr(
+            "One bar for each strip you have read in this session, under the "
+            "strip it belongs to. The longer you took, the taller the bar.")]
+        if any(b.limit for b in bars):
+            parts.append(tr(
+                "The thin line marks the shortest good time for a strip. A bar "
+                "that reaches the line was read slowly enough.\n\n"
+                "Green: read well. The strip you read last is a stronger "
+                "green.\n"
+                "Amber: ChromIQ kept the reading, but you were too fast. "
+                "Reading the strip again more slowly usually gives a more "
+                "accurate one."))
+        else:
+            parts.append(tr(
+                "The bars are grey because ChromIQ has no shortest good time "
+                "to compare them with here."))
+        parts[-1] += "\n" + tr(
+            "Magenta with an ✕: reading this strip failed. Read it again, and the "
+            "new bar takes the place of this one.")
+        parts.append(tr(
+            "While you are refining an existing measurement this is also "
+            "how you see your own progress: every strip on the sheet "
+            "already has a reading, so the overlay looks the same whether "
+            "you have re-read a strip or not, but only the strips you have "
+            "read now have a time here."))
+        return "\n\n".join(parts)
+
+    def _refresh_pace_panel(self, verdict: str = "", kind: str = "") -> None:
         """Lay the recorded times out under the strips they belong to.
 
         A time is only drawn for a strip on the page currently shown, and only
@@ -25424,9 +25465,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         panel = getattr(self, "_pace_panel", None)
         if panel is None:
             return
+        from ui.strip_times_panel import FAILED, FAST, GOOD, Bar, tenths
         columns, said = [], []
+        facts = getattr(self, "_pace_facts", {})
         panel.newest = None
-        panel.read_order = []
         try:
             centres = self._preview.stripe_x_centres()
             page_now = self._preview.current_page()
@@ -25442,20 +25484,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             for letter, (secs, ok) in self._pace_times.items():
                 page, local_idx, _rect = self._locate_strip(letter)
                 if page == page_now and 0 <= local_idx < len(centres):
-                    text = (tr("{secs} s").format(secs=decimal_text(secs, 1)) if ok
-                            else tr("{secs} s ✕").format(
-                                secs=decimal_text(secs, 1)))
-                    # a failed strip's time gets a place before the others
-                    # when a small preview has no room for every one
-                    columns.append((local_idx, text, not ok))
+                    limit, fast = facts.get(letter, (None, False))
+                    state = FAILED if not ok else FAST if fast else GOOD
+                    text = {FAILED: tr("{secs} s ✕"), GOOD: tr("{secs} s"),
+                            FAST: tr("{secs} s (too fast)")}[state].format(
+                                secs=tenths(secs, up=False if state == FAST
+                                            else None))
+                    columns.append(Bar(local_idx, secs, state, limit))
                     said.append((local_idx, f"{letter}: {text}"))
-                    panel.read_order.append(local_idx)
                     if letter == getattr(self, "_pace_last", None):
                         panel.newest = local_idx
         except Exception:      # noqa: BLE001 — a panel must never break a read
             columns = []
         self._pace_verdict = verdict
-        self._pace_verdict_colour = colour
+        self._pace_verdict_kind = kind
         # The caption is the FRAME'S TITLE now, so it sits above the times and a
         # reading can be drawn in any column without colliding with it (Knut,
         # #131 2026-07-27). Singular and plural both spelled out.
@@ -25473,22 +25515,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # a time under them — which matters most while refining, where every
             # strip already holds a reading and the overlay looks the same
             # either way (Knut, #131 2026-07-27).
-            group.setToolTip(tr(
-                "One time for each strip you have read in this session, under "
-                "the strip it belongs to.\n\n"
-                "A time with an ✕ after it means that reading this strip "
-                "failed: read it again, and the ✕ disappears with the new "
-                "time.\n"
-                "\n"
-                "While you are refining an existing measurement this is also "
-                "how you see your own progress: every strip on the sheet "
-                "already has a reading, so the overlay looks the same whether "
-                "you have re-read a strip or not, but only the strips you have "
-                "read now have a time here.")
-                # every time, also those a narrow page leaves out
+            group.setToolTip(TabMeasure._bars_hint(columns)
+                # every time, also those whose number has no room
                 + ("\n\n" + ", ".join(t for _i, t in sorted(said)) if said else ""))
             group.setVisible(bool(columns) and not TabMeasure._details_hidden(self))
-        panel.set_content("", sorted(columns), verdict, colour)
+        panel.set_bars(columns)
 
         lbl = getattr(self, "_pace_verdict_lbl", None)
         if lbl is not None:
@@ -25496,7 +25527,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # dot is what the line says when the room is short
             lbl.set_texts(verdict or "", (verdict or "").split(" · ", 1)[0])
             # THE VERDICT ONLY EXISTS WHILE A STRIP IS BEING READ, which is why
-            # no census had ever drawn it: red for "Too fast", amber for "Close
+            # no census had ever drawn it: magenta for "Too fast", amber for "Close
             # to the limit", green for "Good reading speed", and an instrument
             # in your hand is the only way to get any of the three on screen.
             #
@@ -25509,11 +25540,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # three hues and their normal weight — `set_ink` hands the value
             # back untouched there, and the extra rule is empty for them.
             from ui.theme import APPEARANCE_NEUTRAL, active_mode
-            _needs_action = colour in ("#ff6b6b", "#e0a63a")
+            _needs_action = kind in ("fast", "close")
             _extra = (" font-weight: 700;"
                       if _needs_action and active_mode() == APPEARANCE_NEUTRAL
                       else "")
-            set_ink(lbl, colour, _extra,
+            from ui.strip_times_panel import VERDICT_INK
+            set_ink(lbl, VERDICT_INK.get(kind, "#909090"), _extra,
                     level="main" if _needs_action else "dim")
             lbl.setVisible(bool(verdict) and not TabMeasure._details_hidden(self))
             self._sync_pace_area_visible()
@@ -25536,7 +25568,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """Preferences closed: "pace_hint_enabled" may have changed."""
         self._refresh_pace_panel(
             getattr(self, "_pace_verdict", ""),
-            getattr(self, "_pace_verdict_colour", "#909090"))
+            getattr(self, "_pace_verdict_kind", ""))
 
     def _on_details_toggled(self, hidden: bool) -> None:
         """The person hid or showed the strip times, the verdict and the
@@ -25552,7 +25584,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._preview.hide_quiet_notices(hidden)
             self._refresh_pace_panel(
                 getattr(self, "_pace_verdict", ""),
-                getattr(self, "_pace_verdict_colour", "#909090"))
+                getattr(self, "_pace_verdict_kind", ""))
             right.layout().activate()
         finally:
             right.setUpdatesEnabled(True)
@@ -25581,9 +25613,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         else:
             fold.set_words(note_fold_tooltip(),
                            tr("Hide or show the auto-save note"))
-        kind = _FOLD_KINDS.get(getattr(self, "_pace_verdict_colour", ""), "")
+        kind = getattr(self, "_pace_verdict_kind", "")
         words = getattr(self, "_pace_verdict", "") if pace and kind else ""
-        fold.set_verdict(kind if words else "none", 0, words)
+        fold.set_verdict(f"speed {kind}" if words else "none", 0, words)
 
     def _fit_times_title(self) -> None:
         """The frame's title without the patches per strip where the whole
@@ -25602,8 +25634,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _fit_right_column(self) -> None:
         """The chart keeps its 200 px; what stands under it gives way, in this
         order: the note becomes one short line, the reading-speed verdict its
-        first part (the rest is each line's tooltip), the strip times keep to
-        one row and the gaps close up, the margin under it all does so too,
+        first part (the rest is each line's tooltip), the gaps close up, the
+        margin under it all does so too,
         and at last the verdict keeps to one line.
 
         Worked out from the column's size and the texts, never from what is on
@@ -25621,22 +25653,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         wide = right.width()
         self._fit_times_title()
         has_note, has_verdict = not note.isHidden(), not verdict.isHidden()
-        times = self._pace_panel
         has_times = not self._pace_group.isHidden()
-        if has_times:
-            # the frame and its title
-            frame = (self._pace_group.sizeHint().height()
-                     - times.sizeHint().height())
+        # (always equally high, whatever is drawn in it)
+        times = self._pace_group.sizeHint().height() if has_times else 0
 
         def need(note_brief: bool, verdict_brief: bool, tight: bool,
-                 line: bool = False, bands: "int | None" = None) -> int:
+                 line: bool = False) -> int:
             gap = _PACE_GAP_TIGHT if tight else _PACE_GAP
-            high = (p.height_beside_image(tight=tight)
+            high = (p.height_beside_image(tight=tight) + times
                     + gap * (has_times + has_verdict))
-            if has_times:
-                if bands is None:
-                    bands = rows(note_brief, verdict_brief, tight)
-                high += frame + times.height_for(bands, tight)
             if has_note:
                 high += note.height_for(wide, brief=note_brief)
             if has_verdict:
@@ -25644,17 +25669,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     verdict.height_for(wide - 2 * _PACE_SIDE_MARGIN,
                                        brief=verdict_brief)
             return high
-
-        def rows(note_brief: bool, verdict_brief: bool, tight: bool) -> int:
-            """One row of times where the strips stand far enough apart even
-            on the smaller chart that two rows would leave, else two."""
-            if tight or not has_times:
-                return 1
-            high = p.IMAGE_FLOOR + room - need(note_brief, verdict_brief,
-                                               False, bands=2)
-            apart = p.stripe_gap_at(wide, max(p.IMAGE_FLOOR, high),
-                                    times.strips_shown())
-            return 2 if apart is not None and apart < times.gap_needed() else 1
 
         # (its wrapped form is measured; the last step below sets the other)
         was_line = verdict._one_line
@@ -25669,8 +25683,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         verdict._one_line = was_line
         p.set_notice_brief(note_brief)
         p.set_tight(tight)
-        times.set_bands(rows(note_brief, verdict_brief, tight))
-        times.set_one_band(tight)
         margin = self._right_margin - (spare if lower else 0)
         if lay.contentsMargins().bottom() != margin:
             m = lay.contentsMargins()
@@ -25733,6 +25745,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """Forget the pace shown on screen — a new or re-read chart starts from
         nothing, so an old strip's verdict can never be mistaken for this one."""
         self._pace_times = {}
+        self._pace_facts = {}
         self._pace_patches = 0
         self._scan_started_at = None
         self._scan_awaiting_ready = False
@@ -26085,8 +26098,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if _dual is not None and str(_dual[0]) == str((ev or {}).get("strip", "")):
                 self._dual_pace_line = None
                 self._pace_patches = pace.patches
-                self._pace_times.pop(str(_dual[0]) or "?", None)
                 self._pace_times[str(_dual[0]) or "?"] = (_dual[3] or pace.elapsed, True)
+                TabMeasure._note_pace_fact(
+                    self, str(_dual[0]) or "?",
+                    getattr(self, "_dual_pace_limit", None) if _dual[3] else None)
                 self._pace_last = str(_dual[0]) or "?"
                 self._refresh_pace_panel(_dual[1], _dual[2])
                 self._strip_verdict(ev, too_fast=False)

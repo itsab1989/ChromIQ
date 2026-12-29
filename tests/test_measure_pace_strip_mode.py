@@ -61,10 +61,10 @@ def test_a_hurried_strip_is_reported_as_too_fast(tab, monkeypatch):
     clock[0] += 3.0
     tab._report_strip_pace(_strip(11))
 
-    assert bool(tab._pace_panel._verdict)
-    text = tab._pace_panel._verdict
+    assert bool(tab._pace_verdict)
+    text = tab._pace_verdict
     assert "Too fast" in text, text
-    assert "ff6b6b" in tab._pace_panel._verdict_colour, "the verdict must be red"
+    assert tab._pace_verdict_kind == "fast", "the verdict must be red"
 
 
 def test_an_unhurried_strip_is_reported_as_good(tab, monkeypatch):
@@ -75,8 +75,8 @@ def test_an_unhurried_strip_is_reported_as_good(tab, monkeypatch):
     clock[0] += 9.0                      # 818 ms per patch
     tab._report_strip_pace(_strip(11))
 
-    assert "Good reading speed" in tab._pace_panel._verdict
-    assert "5cb85c" in tab._pace_panel._verdict_colour, "the verdict must be green"
+    assert "Good reading speed" in tab._pace_verdict
+    assert tab._pace_verdict_kind == "ok", "the verdict must be green"
 
 
 def test_the_scan_time_is_measured_from_the_instrument_firing(tab, monkeypatch):
@@ -91,7 +91,7 @@ def test_the_scan_time_is_measured_from_the_instrument_firing(tab, monkeypatch):
     clock[0] += 3.0
     tab._report_strip_pace(_strip(11))
 
-    assert "Too fast" in tab._pace_panel._verdict, \
+    assert "Too fast" in tab._pace_verdict, \
         "the pause before the swipe must not count as reading time"
 
 
@@ -118,13 +118,13 @@ def test_the_readout_is_cleared_for_a_fresh_read(tab, monkeypatch):
     tab._on_scan_started()
     clock[0] += 3.0
     tab._report_strip_pace(_strip(11))
-    assert bool(tab._pace_panel._verdict)
+    assert bool(tab._pace_verdict)
 
     tab._clear_pace_readout()
 
-    assert not tab._pace_panel._verdict
+    assert not tab._pace_verdict
     assert not tab._pace_times
-    assert tab._pace_panel._verdict == "" and " ".join(tab._pace_times.values()) == ""
+    assert tab._pace_verdict == "" and " ".join(tab._pace_times.values()) == ""
 
 
 def test_no_verdict_without_a_scan_start(tab):
@@ -132,7 +132,7 @@ def test_no_verdict_without_a_scan_start(tab):
     no such event) says nothing rather than inventing a number."""
     tab._clear_pace_readout()
     tab._report_strip_pace(_strip(11))
-    assert not tab._pace_panel._verdict
+    assert not tab._pace_verdict
 
 
 def test_the_pace_panel_respects_the_preference(tab, monkeypatch):
@@ -142,7 +142,7 @@ def test_the_pace_panel_respects_the_preference(tab, monkeypatch):
     tab._on_scan_started()
     clock[0] += 3.0
     tab._report_strip_pace(_strip(11))
-    assert not tab._pace_panel._verdict
+    assert not tab._pace_verdict
 
 
 # ---- the completion sound belongs to the measurement, not the next step ----
@@ -177,8 +177,8 @@ def test_a_failed_strip_is_told_it_was_read_too_fast(tab, monkeypatch):
     clock[0] += 2.1                              # 140 ms per patch
     tab._report_failed_strip_pace("Not enough patches")
 
-    assert "Too fast" in tab._pace_panel._verdict
-    assert "ff6b6b" in tab._pace_panel._verdict_colour
+    assert "Too fast" in tab._pace_verdict
+    assert tab._pace_verdict_kind == "fast"
 
 
 def test_a_failure_that_is_not_about_speed_is_not_blamed_on_speed(tab,
@@ -196,8 +196,8 @@ def test_a_failure_that_is_not_about_speed_is_not_blamed_on_speed(tab,
     clock[0] += 12.0
     tab._report_failed_strip_pace("Swipe didn't start and end on the media")
 
-    assert "does not look like speed" in tab._pace_panel._verdict
-    assert "Too fast" not in tab._pace_panel._verdict
+    assert "does not look like speed" in tab._pace_verdict
+    assert "Too fast" not in tab._pace_verdict
 
 
 def test_too_many_patches_is_called_uneven_not_too_fast(tab, monkeypatch):
@@ -211,7 +211,7 @@ def test_too_many_patches_is_called_uneven_not_too_fast(tab, monkeypatch):
     tab._on_scan_started(); clock[0] += 20.0
     tab._report_failed_strip_pace("Too many patches")
 
-    assert "Uneven swipe" in tab._pace_panel._verdict
+    assert "Uneven swipe" in tab._pace_verdict
 
 
 def test_a_failure_is_listed_even_when_the_patch_count_is_unknown(tab,
@@ -228,8 +228,8 @@ def test_a_failure_is_listed_even_when_the_patch_count_is_unknown(tab,
 
     secs, ok = next(iter(tab._pace_times.values()))
     assert secs == pytest.approx(1.0) and ok is False, tab._pace_times
-    assert bool(tab._pace_panel._verdict)
-    assert "ms per patch" not in tab._pace_panel._verdict
+    assert bool(tab._pace_verdict)
+    assert "ms per patch" not in tab._pace_verdict
 
 
 # ---- accepted, but under the threshold (Knut, #131 2026-07-26) ------------
@@ -325,7 +325,7 @@ def test_no_offer_without_the_engine(tab, monkeypatch):
     tab._report_strip_pace(_strip(11, "A"))
 
     assert seen["n"] == 0
-    assert "Too fast" in tab._pace_panel._verdict, "the verdict still shows"
+    assert "Too fast" in tab._pace_verdict, "the verdict still shows"
 
 
 def test_choosing_re_read_jumps_back_to_that_strip(tab, monkeypatch):
@@ -462,7 +462,7 @@ def test_the_slow_down_sound_still_plays_when_the_window_is_silenced(
     tab._report_strip_pace(_strip(11, "A"))
 
     assert "slow_down" in played
-    assert "Too fast" in tab._pace_panel._verdict, \
+    assert "Too fast" in tab._pace_verdict, \
         "the verdict under the chart must still be shown"
 
 

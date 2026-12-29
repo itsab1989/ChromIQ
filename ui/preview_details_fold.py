@@ -24,7 +24,7 @@ never part of a target or a preset (per_target_settings §1.1).
 The Measure tab has the same button for what stands under its preview (Basti,
 2026-12-29, 4.3.135): the strip reading times, the reading-speed verdict and
 the auto-save note. Its texts are its own (`measure_fold_tooltip`), its badge
-says how the last strip was read ("ok", "close" or "fast", with the verdict's
+says how the last strip was read ("speed ok", "speed close" or "speed fast", with the verdict's
 words), and a click never takes the keyboard, which belongs to the instrument
 while a chart is read.
 """
@@ -53,14 +53,12 @@ BADGE_GREEN = "#2e7d4f"
 #: white (review of 2026-11-14: red here sent people looking for a red line
 #: that is not there).
 BADGE_NOTE = "#5a5650"
-#: The Measure tab's middle verdict, "Close to the limit": the amber of that
-#: line, darkened until white on it is 5.3:1.
-BADGE_AMBER = "#94600a"
-
 #: kind: (glyph, ground); "{n}" is the count
 _GLYPHS = {"warnings": ("⚠ {n}", BADGE_RED), "notes": ("ⓘ {n}", BADGE_NOTE),
-           "ok": ("✓", BADGE_GREEN), "fast": ("⚠", BADGE_RED),
-           "close": ("!", BADGE_AMBER)}
+           "ok": ("✓", BADGE_GREEN)}
+#: Measure's reading speed, on the colour its line and its bars have
+#: (`ui.strip_times_panel.VERDICT_INK`)
+_SPEED_GLYPHS = {"ok": "✓", "close": "!", "fast": "⚠"}
 
 
 def fold_tooltip() -> str:
@@ -96,7 +94,7 @@ def measure_fold_tooltip() -> str:
         "to act on still appear. Once you have read a strip, a small badge "
         "beside this button tells you how the last one went: a green tick "
         "when your speed was good, an amber exclamation mark when you should "
-        "have a look, and a red warning sign when you were too fast or, in a "
+        "have a look, and a magenta warning sign when you were too fast or, in a "
         "dual scan, the two passes did not match. Point at the badge to read the "
         "details, and click this button or the badge to see everything "
         "again.\n\n"
@@ -203,15 +201,22 @@ class VerdictBadge(QLabel):
             self.setVisible(False)
             return
         glyph, ground = _GLYPHS.get(kind, _GLYPHS["ok"])
+        ink = "#ffffff"
+        if kind.startswith("speed "):
+            from ui.strip_times_panel import VERDICT_INK
+            from ui.styles import BG_DARK
+            from ui.tiff_preview import chip_contrast
+            glyph, ground = _SPEED_GLYPHS[kind[6:]], VERDICT_INK[kind[6:]]
+            ink = max((ink, BG_DARK), key=lambda c: chip_contrast(c, ground))
         glyph = glyph.format(n=n)
         if active_mode() == "neutral":
             from ui.neutral_styles import NM_TEXT_MAIN
-            ground = NM_TEXT_MAIN
+            ground, ink = NM_TEXT_MAIN, "#ffffff"
         self.setText(glyph)
         self.setToolTip(words)
         self.setAccessibleName(words)
         self.setStyleSheet(
-            f"QLabel {{ background: {ground}; color: #ffffff;"
+            f"QLabel {{ background: {ground}; color: {ink};"
             f" font-weight: 700; font-size: 12px;"
             f" border-radius: {(PILL - 2) // 2}px; padding: 0 8px; }}")
         self.adjustSize()
