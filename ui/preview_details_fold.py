@@ -24,7 +24,7 @@ never part of a target or a preset (per_target_settings §1.1).
 The Measure tab has the same button for what stands under its preview (Basti,
 2026-12-29, 4.3.135): the strip reading times, the reading-speed verdict and
 the auto-save note. Its texts are its own (`measure_fold_tooltip`), its badge
-says how the last strip was read ("speed ok", "speed close" or "speed fast", with the verdict's
+says how the last strip was read ("ok", "close" or "fast", with the verdict's
 words), and a click never takes the keyboard, which belongs to the instrument
 while a chart is read.
 """
@@ -35,30 +35,34 @@ from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import QAbstractButton, QLabel
 
 from core.i18n import tr
+from ui.styles import BG_DARK, SPEC_AMBER, SPEC_GREEN, SPEC_MAGENTA
 
 #: The round button's diameter and the room left round it for the focus
 #: ring: the top-right chip's own sizes (`print_view_chip.PILL_H`, `RING`).
 PILL = 22
 RING = 3
 
-#: The badge's colours. White on them is 5.4:1 (red) and 5.1:1 (green), so a
-#: bold digit or tick reads on any appearance; the badge brings its own
-#: ground, so the preview's grey (light) or near-black (dark) never decides
-#: whether it is seen. Neutral, which carries no hues, gets its dark ink and
-#: says it in the glyph (⚠ or ✓) and the tooltip.
-BADGE_RED = "#c0392b"
-BADGE_GREEN = "#2e7d4f"
-#: Notices that are not red when the frames are opened (they sit on the ⓘ):
-#: neither red nor the green tick, but the chip's own grey ink, 7.3:1 with
-#: white (review of 2026-11-14: red here sent people looking for a red line
-#: that is not there).
+#: The badge's colours, the same in both tabs: ChromIQ's own accents (Basti,
+#: 2026-12-29), with the near-black ink on them that reads best (5.8:1 and
+#: more). The badge brings its own ground, so the preview's grey (light) or
+#: near-black (dark) never decides whether it is seen. Neutral, which carries
+#: no hues, gets its dark ink and says it in the glyph and the tooltip.
+BADGE_GREEN = SPEC_GREEN
+BADGE_AMBER = SPEC_AMBER
+BADGE_MAGENTA = SPEC_MAGENTA
+BADGE_INK = BG_DARK
+#: Notices that are not warnings when the frames are opened (they sit on the
+#: ⓘ): neither magenta nor the green tick, but the chip's own grey ink, with
+#: white on it at 7.3:1 (review of 2026-11-14: a warning's colour here sent
+#: people looking for a line that is not there).
 BADGE_NOTE = "#5a5650"
-#: kind: (glyph, ground); "{n}" is the count
-_GLYPHS = {"warnings": ("⚠ {n}", BADGE_RED), "notes": ("ⓘ {n}", BADGE_NOTE),
-           "ok": ("✓", BADGE_GREEN)}
-#: Measure's reading speed, on the colour its line and its bars have
-#: (`ui.strip_times_panel.VERDICT_INK`)
-_SPEED_GLYPHS = {"ok": "✓", "close": "!", "fast": "⚠"}
+#: kind: (glyph, ground, ink); "{n}" is the count. The first three are Create
+#: Chart's margins, "ok", "close" and "fast" Measure's last strip.
+_GLYPHS = {"warnings": ("⚠ {n}", BADGE_MAGENTA, BADGE_INK),
+           "notes": ("ⓘ {n}", BADGE_NOTE, "#ffffff"),
+           "ok": ("✓", BADGE_GREEN, BADGE_INK),
+           "close": ("!", BADGE_AMBER, BADGE_INK),
+           "fast": ("⚠", BADGE_MAGENTA, BADGE_INK)}
 
 
 def fold_tooltip() -> str:
@@ -68,7 +72,7 @@ def fold_tooltip() -> str:
         "“Chart layout information”, both at once.\n\n"
         "Hidden, the chart preview gets their room. A small badge beside this "
         "button then still tells you how the chart's margins look: a green "
-        "tick when everything fits, or the number of warnings in red. Point "
+        "tick when everything fits, or the number of warnings in magenta. Point "
         "at the badge to read it, and click this button or the badge (or "
         "press Space while the button is selected) to see the boxes again.\n\n"
         "ChromIQ remembers your choice, also after a restart.")
@@ -200,14 +204,7 @@ class VerdictBadge(QLabel):
         if not words:
             self.setVisible(False)
             return
-        glyph, ground = _GLYPHS.get(kind, _GLYPHS["ok"])
-        ink = "#ffffff"
-        if kind.startswith("speed "):
-            from ui.strip_times_panel import VERDICT_INK
-            from ui.styles import BG_DARK
-            from ui.tiff_preview import chip_contrast
-            glyph, ground = _SPEED_GLYPHS[kind[6:]], VERDICT_INK[kind[6:]]
-            ink = max((ink, BG_DARK), key=lambda c: chip_contrast(c, ground))
+        glyph, ground, ink = _GLYPHS.get(kind, _GLYPHS["ok"])
         glyph = glyph.format(n=n)
         if active_mode() == "neutral":
             from ui.neutral_styles import NM_TEXT_MAIN

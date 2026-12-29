@@ -129,8 +129,8 @@ On Measure:
   or not; only the auto-save note is hidden with the rest;
 * folded, a badge beside the button says how the last strip was read: a green
   tick, an amber "!" (close to the limit, or a strip that failed for another
-  reason than speed) or a red warning sign (too fast), with the verdict as its
-  tooltip; none before the first strip, or with the pace hint off;
+  reason than speed) or a magenta warning sign (too fast), with the verdict as
+  its tooltip; none before the first strip, or with the pace hint off;
 * a click sends nothing to the instrument and leaves the keyboard where it is;
 * the button is there while it has something to hide: with the reading speed
   switched on in Preferences always, except in Import; switched off, only while
@@ -138,7 +138,36 @@ On Measure:
   the preference is switched off, also during a measurement, and come back with
   it. The stored choice survives both.
 
-Tests: `tests/test_4435_measure_fold.py`.
+The badge has the app's accents in both tabs: green (Create Chart: "Margins:
+OK"), amber, magenta (Create Chart: the number of warnings); the grey badge
+for notes stays grey. Neutral has no hues and says it with the glyph.
+
+Tests: `tests/test_4435_measure_fold.py`, `tests/test_preview_details_fold.py`.
+
+#### ⏳ Awaiting confirmation: the strip reading times are bars (2026-12-29, 4.3.135)
+
+**Confirmed by:** *nobody yet.*
+
+Under the preview every strip read in this session has one bar, under the
+strip it belongs to:
+
+* its height is its reading time against the shortest good time of that strip
+  (twice that time is the full height); a thin line across all strips marks
+  the shortest good time. The time is written beside the line where all
+  strips of the page have the same; without a limit the bars are grey and
+  there is no line;
+* its colour is the colour the verdict line had for that strip: green (good),
+  amber (close to the limit, or failed for a reason other than speed) or
+  magenta (too fast). The verdict and the limit are kept when the strip is
+  read and never worked out a second time;
+* an ✕ under a bar, and nothing else, says that reading the strip failed. A
+  strip that was too fast but kept is a hollow bar where there is the width;
+* the newest strip's time stands above its bar, always; the others' too where
+  all of them have room. The hint lists the time of every strip;
+* the panel always has the same height, so nothing in it can change the size
+  of the chart.
+
+Tests: `tests/test_strip_times_panel.py`, `tests/test_4435_strip_time_bars.py`.
 
 #### ⏳ Awaiting confirmation: the ruler check is global (2026-11-14)
 

@@ -114,20 +114,21 @@ def test_open_costs_no_pixel_and_unfolding_brings_everything_back(
 
 def test_the_badge_says_how_the_last_strip_went(
         window, monkeypatch, tmp_path):  # noqa: F811
-    from ui.preview_details_fold import BADGE_AMBER, BADGE_GREEN, BADGE_RED
+    from ui.styles import SPEC_AMBER, SPEC_GREEN, SPEC_MAGENTA
     win, m, fold = _tab(window, monkeypatch, tmp_path)
     v = dict(_verdicts(m))
     _click(fold.button)
     assert not fold.badge.isVisible(), "nothing before the first strip"
-    looks = {"good": ("✓", BADGE_GREEN), "close": ("!", BADGE_AMBER),
-             "too fast": ("⚠", BADGE_RED), "both passes": ("!", BADGE_AMBER),
-             "second pass too fast": ("⚠", BADGE_RED)}
+    looks = {"good": ("✓", SPEC_GREEN), "close": ("!", SPEC_AMBER),
+             "too fast": ("⚠", SPEC_MAGENTA), "both passes": ("!", SPEC_AMBER),
+             "second pass too fast": ("⚠", SPEC_MAGENTA)}
     for name, (glyph, ground) in looks.items():
         v[name]()
         _settle(1)
         assert fold.badge.isVisible(), name
         assert (fold.badge.text(), ground in fold.badge.styleSheet()) == (glyph, True), name
         assert fold.badge.toolTip() == m._pace_verdict != ""
+        assert ground in m._pace_verdict_lbl.styleSheet(), "the line's colour"
     assert "ms per patch" in (v["good"]() or fold.badge.toolTip())
     _click(fold.badge)
     assert not fold.is_collapsed() and not fold.badge.isVisible()
@@ -141,15 +142,18 @@ def test_the_badge_says_how_the_last_strip_went(
     assert not fold.badge.isVisible()
 
 
-def test_white_on_the_badges_is_readable():
-    from ui.preview_details_fold import BADGE_AMBER, BADGE_GREEN, BADGE_RED
-
-    def lum(c):
-        v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-        v = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in v]
-        return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
-    for c in (BADGE_AMBER, BADGE_GREEN, BADGE_RED):
-        assert 1.05 / (lum(c) + .05) >= 4.5, c
+def test_the_badges_glyph_is_readable(qtbot):
+    from ui.preview_details_fold import PreviewDetailsFold
+    from ui.strip_times_panel import VERDICT_INK
+    from ui.styles import BG_DARK
+    from ui.tiff_preview import chip_contrast
+    fold = PreviewDetailsFold(None, collapsed=True)
+    for w in (fold.button, fold.badge):
+        qtbot.addWidget(w)
+    for kind, ground in VERDICT_INK.items():
+        fold.badge.show_verdict(kind, 0, "words")
+        assert f"background: {ground}; color: {BG_DARK};" in fold.badge.styleSheet()
+        assert chip_contrast(BG_DARK, ground) >= 4.5, kind
 
 
 def test_one_place_in_every_state(window, monkeypatch, tmp_path):  # noqa: F811
@@ -283,11 +287,14 @@ def test_remembered_for_the_window_and_only_there(
 @pytest.mark.parametrize("kind", ["PROFILING", "CALIBRATION", "VERIFICATION"])
 def test_the_same_in_every_run_type(window, monkeypatch, tmp_path, kind):  # noqa: F811
     from core import measurement_target as MT
+    want = getattr(MT, "RUN_TYPE_" + kind)
     win, m, fold = _tab(window, monkeypatch, tmp_path)
     ctl = m._target_ctl
-    monkeypatch.setattr(type(ctl), "run_type",
-                        property(lambda self: getattr(MT, "RUN_TYPE_" + kind)),
-                        raising=False)
+    # the bar's own answer, which every tab asks
+    monkeypatch.setattr(ctl.target, "run_type", want)
+    assert ctl.target.is_verification() == (kind == "VERIFICATION")
+    assert m._is_verification_run() == (kind == "VERIFICATION")
+    assert ctl.target.is_calibration() == (kind == "CALIBRATION")
     dict(_verdicts(m))["good"]()
     _click(fold.button)
     assert m._pace_group.isHidden() and fold.badge.isVisible()

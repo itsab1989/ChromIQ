@@ -8,8 +8,12 @@ bars are Basti's choice (2026-12-29, 4.3.135):
 * a bar's height is its time against the shortest good time OF THAT STRIP; a
   thin line across all strips marks that time, and a bar that reaches it was
   read slowly enough;
-* green: read well (the newest one in full colour); amber: accepted although
-  too fast; magenta with an ✕ under it: reading that strip failed;
+* a bar has the colour the verdict line had for that strip: green, amber
+  (close to the limit, or failed for a reason other than speed) or magenta
+  (too fast); the older green ones are paler;
+* an ✕ under a bar, and nothing else, says that reading that strip failed;
+* a strip kept although it was read too fast is a hollow bar, where there is
+  the width for it;
 * the newest strip's time stands above its bar, always; the others' too where
   every one of them has room;
 * the panel is always equally high, so nothing painted here can decide how
@@ -30,21 +34,20 @@ from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen
 from PyQt6.QtWidgets import QWidget
 
 from core.i18n import decimal_text, tr
-from ui.styles import SPEC_AMBER, SPEC_GREEN, SPEC_MAGENTA
+from ui.preview_details_fold import BADGE_AMBER, BADGE_GREEN, BADGE_MAGENTA
 
-GOOD, FAST, FAILED = "good", "fast", "failed"
-#: ChromIQ's own accents (Basti, 2026-12-29), also for the verdict's line and
-#: the fold's badge
-_INK = {GOOD: SPEC_GREEN, FAST: SPEC_AMBER, FAILED: SPEC_MAGENTA}
-VERDICT_INK = {"ok": SPEC_GREEN, "close": SPEC_AMBER, "fast": SPEC_MAGENTA}
+#: ChromIQ's own accents (Basti, 2026-12-29) for the kinds of the verdict: its
+#: line, the strip's bar and the fold's badge
+VERDICT_INK = {"ok": BADGE_GREEN, "close": BADGE_AMBER, "fast": BADGE_MAGENTA}
 
 
 class Bar(NamedTuple):
     """One strip that was read."""
     index: int                      #: the strip's place on the page
     seconds: float
-    state: str = GOOD               #: the verdict, as the tab gave it
+    kind: str = "ok"                #: the verdict's kind (`VERDICT_INK`)
     limit: "float | None" = None    #: the shortest good time of this strip
+    failed: bool = False            #: reading it failed: an ✕ under the bar
 
 
 class Drawing(NamedTuple):
@@ -53,6 +56,7 @@ class Drawing(NamedTuple):
     numbers: "list[tuple[int, QRectF, str]]"    #: strip, place, text
     band: "QRectF | None"                       #: from the line to the base
     label: "tuple[QRectF, str] | None"          #: the line's words
+    cross: "tuple[float, float]"                #: an ✕: half its width, its pen
 
 
 def _mix(a: QColor, b: QColor, share: float) -> QColor:
@@ -148,6 +152,12 @@ class StripTimesPanel(QWidget):
             f.setPixelSize(12)
         return f
 
+    def _muted_ink(self) -> str:
+        """The quiet ink of the appearance on screen NOW (asked at paint time).
+        In Neutral `#909090` would read as "disabled": darker there."""
+        from ui.theme import ink_for
+        return ink_for("#909090", level="dim")
+
     def _offset(self) -> int:
         if self._reference is None:
             return 0
@@ -184,15 +194,16 @@ class StripTimesPanel(QWidget):
             limit = b.limit or common
             if limit:
                 h = b.seconds / limit * half
-                if b.state == FAST or (b.state == FAILED and b.seconds < limit):
+                if b.seconds < limit if b.failed else b.kind == "fast":
                     h = min(h, half - 1.5)          # clearly below the line
-                elif b.state == GOOD:
+                elif not b.failed:
                     h = max(h, half)                # the verdict's own margin
             else:
                 h = b.seconds / longest * self.FULL
             h = max(self.LEAST, min(self.FULL, h))
             out.append((b, QRectF(xs[b.index] - wide / 2, self.BASE - h, wide, h),
-                        b.state == FAST and wide >= self.HOLLOW))
+                        b.kind == "fast" and not b.failed
+                        and wide >= self.HOLLOW))
         band = label = None
         if limits:
             left = max(0.0, across[0] - pitch / 2 - 4)
@@ -207,14 +218,18 @@ class StripTimesPanel(QWidget):
                     label = (QRectF(x, band.top() - fm.height() / 2, w,
                                     fm.height()), text)
                     break
-        return Drawing(out, self._numbers(out), band, label)
+        # two neighbours' ✕ stay at least 1 pt apart
+        pen = 1.4 if pitch >= 6 else 1.0
+        cross = min(2.5, (pitch - 1 - .75 * pen) / 2), pen
+        return Drawing(out, self._numbers(out), band, label, cross)
 
     def _numbers(self, bars) -> "list[tuple[int, QRectF, str]]":
         """All of them where no two come close, else only the newest's."""
         out = []
         for b, r, _hollow in bars:
             newest = b.index == self.newest
-            text = tenths(b.seconds, up=None if b.state != FAST else False)
+            text = tenths(b.seconds, up=(
+                False if b.kind == "fast" and not b.failed else None))
             if newest:
                 text = tr("{secs} s").format(secs=text)
             fm = QFontMetricsF(self._font(bold=newest))
@@ -233,21 +248,19 @@ class StripTimesPanel(QWidget):
         d = self.drawing()
         if d is None:
             return
-        from ui.theme import ink_for
         ground = self.palette().window().color()
         ink = self.palette().windowText().color()
-        # (asked at paint time: the appearance may be switched under the panel)
-        dim = QColor(ink_for("#909090", level="dim"))
+        dim = QColor(self._muted_ink())
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setPen(Qt.PenStyle.NoPen)
         if d.band is not None:
             p.fillRect(d.band, _mix(ground, dim, .18))
         for b, r, hollow in d.bars:
-            colour = QColor(_INK[b.state])
-            if b.state != FAILED and d.band is None:
+            colour = QColor(VERDICT_INK.get(b.kind, VERDICT_INK["ok"]))
+            if not b.failed and d.band is None:
                 colour = dim                # nothing to judge it by
-            elif b.state == GOOD and b.index != self.newest:
+            elif b.kind == "ok" and b.index != self.newest:
                 colour = _mix(ground, colour, .62)
             radius = min(r.width() / 2, 2.0)
             if hollow and d.band is not None:
@@ -258,10 +271,10 @@ class StripTimesPanel(QWidget):
             else:
                 p.setBrush(colour)
                 p.drawRoundedRect(r, radius, radius)
-            if b.state == FAILED:
-                a = max(1.4, min(2.5, r.width() * .45))
+            if b.failed:
+                a, pen = d.cross
                 at = QPointF(r.center().x(), self.CROSS)
-                p.setPen(QPen(colour, 1.4))
+                p.setPen(QPen(colour, pen, cap=Qt.PenCapStyle.FlatCap))
                 p.drawLine(at + QPointF(-a, -a), at + QPointF(a, a))
                 p.drawLine(at + QPointF(-a, a), at + QPointF(a, -a))
                 p.setPen(Qt.PenStyle.NoPen)

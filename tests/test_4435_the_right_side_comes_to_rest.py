@@ -85,7 +85,7 @@ def _put(m, case):
 
 def _state(m):
     p, t = m._preview, m._pace_panel
-    return (p._img_label.height(), p._notice_lbl.height(), t._bands, t._one_band,
+    return (p._img_label.height(), p._notice_lbl.height(),
             t.height(), m._pace_verdict_lbl.height(), m._pace_verdict_lbl.shown_text())
 
 
@@ -109,7 +109,7 @@ def test_every_height_comes_to_rest(
     # every note and verdict meets every width; the languages share them out
     for wide, case in ((900, CASES[n]), (1280, CASES[(n + 1) % len(CASES)])):
         _put(m, case)
-        assert len(m._pace_panel._columns) == strips
+        assert len(m._pace_panel._bars) == strips
         assert m._pace_group.isHidden() == folded
         for high in [*range(650, 1001), *range(1000, 649, -7)]:
             win.resize(wide, high)
@@ -129,55 +129,6 @@ def test_every_height_comes_to_rest(
                 break
     assert not bad, "\n".join(map(str, bad))
     assert not _wrong(m)
-
-
-def test_two_rows_where_the_strips_stand_close_one_where_there_is_room(
-        window, monkeypatch, tmp_path):  # noqa: F811
-    win = window("en")
-    m = _measuring(win, monkeypatch, tmp_path, 30)
-    _put(m, CASES[2])
-    seen = {}
-    for size in ((900, 672), (900, 950), (1500, 1000), (2300, 1900)):
-        win.resize(*size)
-        _settle(2)
-        seen[size] = m._pace_panel._bands
-        got = m._preview.stripe_gap_at(
-            m._preview._img_label.width(), m._preview._img_label.height(),
-            list(range(30)))
-        xs = m._preview.stripe_x_centres()
-        real = (xs[-1] - xs[0]) / 29
-        assert abs(got - real) < .6, (size, got, real)
-    assert seen[900, 950] == 2 and seen[2300, 1900] == 1, seen
-
-
-def test_failed_neighbours_can_be_read_and_the_tooltip_has_every_strip(
-        window, monkeypatch, tmp_path):  # noqa: F811
-    win = window("en")
-    m = _measuring(win, monkeypatch, tmp_path, 30)
-    m._pace_times = {f"S{i}": (1.4, i not in (3, 4, 19, 20)) for i in range(30)}
-    # S3 is read again and fails again: now it is newer than its neighbour
-    m._pace_times.pop("S3")
-    m._pace_times["S3"] = (1.6, False)
-    m._pace_times.pop("S29")
-    m._pace_times["S29"] = (6.2, True)
-    m._pace_last = "S29"
-    _put(m, CASES[2])
-    from PyQt6.QtGui import QFontMetrics
-    t = m._pace_panel
-    fm = QFontMetrics(t._time_font())
-    for size in ((900, 672), (900, 950), (1280, 850), (2300, 1900)):
-        win.resize(*size)
-        _settle(3)
-        placed = t._placed_columns(0, fm)
-        for band in (0, 1):
-            xs = [x for x, _t, _f, b in placed if b == band]
-            assert all(b - a >= fm.height() for a, b in zip(xs, xs[1:])), size
-        texts = [x[1] for x in placed]
-        assert "6.2 s" in texts and "1.6 s ✕" in texts, (size, texts)
-    tip = m._pace_group.toolTip()
-    assert all(f"S{i}: " in tip for i in range(30))
-    assert tip.index("S3: ") < tip.index("S4: ") < tip.index("S29: ")
-    assert "reading this strip failed" in tip
 
 
 def test_the_page_is_drawn_for_the_room_a_longer_note_leaves(
@@ -224,3 +175,40 @@ def test_a_window_stays_on_the_monitor_it_was_stored_on(
     assert got.name == (other or "main")
     # a window half on each: the one with more of it
     assert mw.MainWindow._screen_under(QRect(10, 10, 800, 700)).name == "main"
+
+
+@pytest.mark.parametrize("other", ["above", "left", "right"])
+def test_the_window_starts_on_that_monitor_with_its_size(
+        qtbot, monkeypatch, tmp_path, other):
+    """The start itself, not only the choice of the screen."""
+    from types import SimpleNamespace
+    import ui.main_window as mw
+    from core.settings import AppSettings
+
+    def screen(name):
+        r = QRect(*SCREENS[name])
+        return SimpleNamespace(name=name, geometry=lambda: r,
+                               availableGeometry=lambda: r)
+    all_ = [screen("main"), screen(other)]
+
+    class App:
+        screens = staticmethod(lambda: all_)
+        primaryScreen = staticmethod(lambda: all_[0])      # noqa: N815
+
+        def __getattr__(self, name):
+            return getattr(QApplication, name)
+    x, y = SCREENS[other][:2]
+    stored = QRect(x + 300, y + 100, 1500, 1200)
+    monkeypatch.setattr(mw, "QApplication", App())
+    # (the offscreen platform has one small screen and would move it there)
+    monkeypatch.setattr(mw.MainWindow, "restoreGeometry",
+                        lambda self, _b: self.setGeometry(stored) or True)
+    s = AppSettings()
+    s.set("custom_output_path", str(tmp_path / "out"))
+    s.set("window_geometry", b"stored")
+    try:
+        win = mw.MainWindow(s)
+        qtbot.addWidget(win)
+    finally:
+        s.set("window_geometry", None)
+    assert win.geometry() == stored
