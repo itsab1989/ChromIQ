@@ -336,7 +336,7 @@ def _gradient_overlay():
 
 def _verdict_badge(*_a):
     from ui.preview_details_fold import PreviewDetailsFold
-    return PreviewDetailsFold(collapsed=True).badge
+    return PreviewDetailsFold(collapsed=True).badge, "set_appearance"
 
 
 def _tooltip_button():
