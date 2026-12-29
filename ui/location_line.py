@@ -216,7 +216,7 @@ class _Name(_FolderButton):
         font.setUnderline(self._hot())
         p.setFont(font)
         p.setPen(self._line.ink())
-        p.drawText(QPointF(self._dx, self._line.baseline()), self.text())
+        p.drawText(QPointF(self._dx, self._line.letters()), self.text())
         p.end()
 
 
@@ -231,9 +231,11 @@ class LocationLine(QLabel):
     #: Where the first name starts; the symbol's click area ends there.
     TEXT_X = 18
 
-    #: Free space kept under the letters. The bar's column gives the same back
-    #: above the line, so everything in it stands one point higher at the same
-    #: height of the bar, and no letter is cut (tails, accents, kanji).
+    #: Free space kept over and under the letters. The bar's column has no gap
+    #: of its own above the line in return: everything in the line stands one
+    #: point higher than in the middle, at the same height of the bar, and no
+    #: letter is cut (accents, tails, kanji).
+    ABOVE = 1
     BELOW = 1
 
     def __init__(self, parent: "QWidget | None" = None) -> None:
@@ -394,13 +396,22 @@ class LocationLine(QLabel):
 
     def baseline(self) -> int:
         fm = QFontMetrics(self.font())
-        return (self.height() - self.BELOW - fm.height()) // 2 + fm.ascent()
+        return (self.ABOVE + fm.ascent()
+                + (self.height() - self.ABOVE - self.BELOW - fm.height()) // 2)
+
+    def letters(self) -> float:
+        """Where the letters stand: the font's own ascent, not rounded up to a
+        whole point, as every QLabel draws. Half a point higher at 2x."""
+        font = self.font()
+        return (self.baseline() - QFontMetrics(font).ascent()
+                + QFontMetricsF(font).ascent())
 
     def capitals_middle(self) -> float:
         return self.baseline() - QFontMetricsF(self.font()).capHeight() / 2
 
     def sizeHint(self) -> QSize:               # noqa: N802
-        return QSize(0, QFontMetrics(self.font()).height() + self.BELOW)
+        return QSize(0, self.ABOVE + QFontMetrics(self.font()).height()
+                     + self.BELOW)
 
     def minimumSizeHint(self) -> QSize:        # noqa: N802
         return self.sizeHint()
@@ -422,7 +433,7 @@ class LocationLine(QLabel):
         p.setFont(self.font())
         p.setPen(self.ink())
         for x in self._gaps:
-            p.drawText(QPointF(x, self.baseline()), SEPARATOR)
+            p.drawText(QPointF(x, self.letters()), SEPARATOR)
         if self._sentence:
-            p.drawText(QPointF(self.TEXT_X, self.baseline()), self.text())
+            p.drawText(QPointF(self.TEXT_X, self.letters()), self.text())
         p.end()

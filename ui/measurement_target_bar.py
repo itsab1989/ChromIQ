@@ -1343,9 +1343,9 @@ class MeasurementTargetBar(QWidget):
         # underneath it (#130, Knut 2026-07-25).
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
-        # With LocationLine.BELOW the two points between the row and the line:
-        # the line stands a little nearer to the boxes than to the tabs.
-        column.setSpacing(2 - LocationLine.BELOW)
+        # The line under the row brings its own space along (LocationLine.ABOVE
+        # and BELOW), so that it stands a little nearer to the boxes.
+        column.setSpacing(0)
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)

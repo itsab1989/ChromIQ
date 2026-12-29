@@ -14,7 +14,7 @@ import shutil
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PyQt6.QtCore import QRect, QSettings, Qt              # noqa: E402
+from PyQt6.QtCore import QPointF, QRect, QSettings, Qt     # noqa: E402
 from PyQt6.QtGui import QFontMetrics, QImage, QPainter     # noqa: E402
 from PyQt6.QtTest import QTest                             # noqa: E402
 from PyQt6.QtWidgets import QApplication                   # noqa: E402
@@ -329,7 +329,7 @@ def test_no_letter_of_the_line_is_cut(qapp, tmp_path, text, scale):
         if widget_only:                     # as the widget cuts it
             p.setClipRect(QRect(0, 0, 300, line.height()))
         p.setFont(line.font())
-        p.drawText(line.TEXT_X, line.baseline(), text)
+        p.drawText(QPointF(line.TEXT_X, line.letters()), text)
         p.end()
         return img
     assert ink(True) == ink(False)
@@ -342,11 +342,11 @@ def test_the_line_stands_a_point_nearer_to_the_boxes(qapp, tmp_path):
     app.open()
     bar, line = app.bar, app.bar._location
     fm = line.fontMetrics()
-    assert line.BELOW == 1
-    assert line.height() == fm.height() + 1
-    assert line.baseline() == fm.ascent()
+    assert line.height() == fm.height() + 2
+    assert line.y() + line.baseline() == bar._delete_btn.height() + 1 + fm.ascent()
+    assert 0 <= line.baseline() - line.letters() < 1
     row = bar.layout().itemAt(0).layout().geometry()
-    assert line.y() - (row.y() + row.height()) == 1
+    assert line.y() - (row.y() + row.height()) == 0
     assert bar.height() == row.height() + 2 + fm.height()
     middle = line._symbol.geometry().center()
     assert line._symbol.height() == line.height() and middle.y() <= line.height() // 2
