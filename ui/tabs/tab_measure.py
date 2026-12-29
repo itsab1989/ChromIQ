@@ -15615,8 +15615,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         more = ""
         if (D.mode(self._settings) == D.MODE_M1_M2 and self._current_mode() != "guided"
                 and not self._dual_continues_dual()):
-            more = " " + tr("Or choose M0: then each strip is read once, as without the "
-                            "dual scan.")
+            more = " " + (
+                tr("Or choose M0: then each patch is read once, as without the dual scan.")
+                if self._resolve_patch_by_patch(self._current_mode()) else
+                tr("Or choose M0: then each strip is read once, as without the dual scan."))
         if self._dual_nocal_now():
             return ("cannot:nocal",) + M.M_DUAL_NOCAL_NOTE.render(
                 nocal=tr("Skip initial calibration (-N)"), start=start, more=more)
@@ -15630,7 +15632,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if last in self._DUAL_LAST_REASONS:
             return ("cannot:last_" + last,) + M.M_DUAL_LAST_CANNOT.render(
                 reason=D.reason_sentence(last))
-        msg = M.M_DUAL_BEFORE_START_TABLE if table else M.M_DUAL_BEFORE_START
+        msg = (M.M_DUAL_BEFORE_START_TABLE if table
+               else M.M_DUAL_BEFORE_START_PATCH
+               if self._resolve_patch_by_patch(self._current_mode())
+               else M.M_DUAL_BEFORE_START)
         title, body = msg.render(chosen=condition_name(plan.chosen))
         if (not table and "fixed_order" not in self._dual_notes_hidden()
                 and self._dual_fixed_order(ti1)):
@@ -15748,7 +15753,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     #: the app log's words for each decision (English, plain), `_log_dual_decision`
     _DUAL_LOG_WORDS = {
-        "will_run": "the dual scan runs: each strip is read twice, M0, M1 and M2 are saved",
+        "will_run": "the dual scan runs: each strip (patch by patch: each patch) is read twice, M0, M1 and M2 are saved",
         "fixed_order": "the dual scan runs: each strip is read twice, M0, M1 and M2 are saved (chart in fixed order, noted)",
         "cannot:old_helper_file": "not used: an older chart-reading program and the run's one-pass measurement beside the chart (the program would say 'mixed')",
         "cannot:single_record": "not used: the measurement continued was started with one pass per strip, so it continues that way (M0 only)",
@@ -16035,7 +16040,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             factor = decimal_text(float(ev.get('scale')), 3)
         except (TypeError, ValueError):
             factor = str(ev.get("scale") or "")
-        title, body = M.M_DUAL_ON.render(
+        msg = (M.M_DUAL_ON_PATCH if getattr(self, "_spot_session", False)   # set at START
+               else M.M_DUAL_ON)
+        title, body = msg.render(
             source=D.source_word(str(ev.get("scale_source") or "")),
             factor=factor, chosen=condition_name(chosen))
         self._log.appendPlainText(f"[Engine] {title}: {body}")

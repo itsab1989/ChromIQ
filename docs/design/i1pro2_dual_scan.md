@@ -1943,6 +1943,9 @@ The i1Pro 3 option, the i1Pro 2's lights, the ruler check, the margin tolerance 
 * The pass record knows strips only and has no entry for such patches. The files decide: when M1 and M2 are kept
   for every patch that was read, no strip in them is due any more, and Build Profile starts at the condition
   chosen in the Measure tab. A strip that was never read stays due.
+* Before START and in the log the texts speak of patches when "Patch-by-patch mode (-p)" is ticked
+  (M-DUAL-BEFORE-START-PATCH, M-DUAL-ON-PATCH): one press takes both readings, and no ruler is needed. The table's
+  note already names both ways.
 * A calibration chart has M0 only, as a strip and patch by patch (31.3).
 * Tests: `tests/test_4435_a_strip_completed_patch_by_patch.py`, with a test build of the reading program
   (`chartread_replay_dual_spots`, never shipped).

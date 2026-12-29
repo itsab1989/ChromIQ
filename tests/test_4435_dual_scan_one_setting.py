@@ -373,6 +373,39 @@ def test_the_fixed_order_note_is_said_once_and_can_be_switched_off(tmp_path, mon
     assert tab._dual_note_now()[0] == "will_run"
 
 
+@pytest.mark.parametrize("setting,mode,row", [
+    (D.CHOICE_M1_M2, "manual", "5"), (D.CHOICE_M1_M2, "manual", "u"),
+    (D.CHOICE_ALWAYS, "manual", ""), (D.CHOICE_ALWAYS, "guided", "")])
+@pytest.mark.parametrize("chart", ["profiling", "fixed order"])
+def test_patch_by_patch_the_note_speaks_of_patches(tmp_path, monkeypatch, setting, mode, row, chart):
+    """2026-12-29: it said "each strip is read twice, on the ruler" with "-p" ticked, where one
+    press reads a patch with both lights and no ruler is used."""
+    from workflow.measurement_condition import condition_name
+    tab = _tab(monkeypatch, setting, INSTRUMENTS[2], mode=mode, row=row,
+               ti1=_chart(tmp_path, chart))
+    chosen = condition_name({"5": "M1", "u": "M2"}.get(row, "M0"))
+    box = tab._pbp_cb if mode == "guided" else tab._m_pbp_cb
+    box.setChecked(True)
+    assert tab._dual_note_now() == ("will_run",) + tuple(
+        M.M_DUAL_BEFORE_START_PATCH.render(chosen=chosen))
+    assert "strip" not in " ".join(tab._dual_note_now())
+    said = []
+    monkeypatch.setattr(tab._log, "appendPlainText", said.append)
+    tab._spot_session = tab._is_pbp_checked()       # what START does
+    tab._on_dual_session({"chosen": "M1", "scale": 1.156, "scale_source": "standard"})
+    assert "Each patch is read" in said[-1] and "strip" not in said[-1]
+    # why it cannot run: the way out names patches as well
+    if setting == D.CHOICE_M1_M2:
+        monkeypatch.setattr(tab, "_dual_highres_now", lambda: True)
+        assert "each patch is read once" in tab._dual_note_now()[2]
+        monkeypatch.setattr(tab, "_dual_highres_now", lambda: False)
+    box.setChecked(False)
+    assert "strip" in tab._dual_note_now()[2]
+    tab._spot_session = tab._is_pbp_checked()
+    tab._on_dual_session({"chosen": "M1", "scale": 1.156, "scale_source": "standard"})
+    assert "Every strip is read twice" in said[-1]
+
+
 def test_choosing_m0_in_the_row_takes_the_note_away_again(tmp_path, monkeypatch):
     """Ticking the row starts at M1, so the note shows; M0, or no tick, hides it at once."""
     from ui.tabs.tab_measure import TabMeasure

@@ -16694,6 +16694,17 @@ M_DUAL_BEFORE_START = _m(
     "(the guide the i1Pro 2 slides along): without it only M0 is measured.",
     approved=False)
 
+#: 2026-12-29: the same with "Patch-by-patch mode (-p)" ticked, by hand: no strips, no passes,
+#: no ruler. One press takes the lamp reading and the UV reading (cq_dd_spot in the helper).
+M_DUAL_BEFORE_START_PATCH = _m(
+    "M-DUAL-BEFORE-START-PATCH",
+    "Dual scan: one press reads each patch with both lights",
+    "Each patch is read with the lamp and then with the UV light. One press does both, so "
+    "please keep the instrument still on the patch until both are done. From the two "
+    "readings ChromIQ works out M1 and M2 besides M0, and the profile is made from "
+    "{chosen}. You do not need the ruler for this.",
+    approved=False)
+
 #: Shown in the calibration window and under the chart while the dual
 #: calibration reads the tile with the UV light (safety review S5), until
 #: the helper's cal_done.
@@ -17071,6 +17082,16 @@ M_DUAL_ON = _m(
     "measurement is saved in M0 as usual, and M1 and M2, worked out from the two "
     "passes with the {source} factor {factor}, are kept beside it. Build Profile is "
     "set to {chosen} once every strip has both passes.",
+    approved=False)
+
+#: 2026-12-29: the same patch by patch.
+M_DUAL_ON_PATCH = _m(
+    "M-DUAL-ON-PATCH",
+    "Dual scan",
+    "Each patch is read with the lamp and then with the UV light. This measurement is "
+    "saved in M0 as usual, and M1 and M2, worked out from the two readings with the "
+    "{source} factor {factor}, are kept beside it. Build Profile is set to {chosen} once "
+    "every patch has M1 and M2.",
     approved=False)
 
 #: In the log for a second pass that was accepted with something unchecked.
@@ -21003,6 +21024,7 @@ CATALOGUE = {m.id: m for m in (
     M_FILTER_REFUSED,
     M_DUAL_FILTER_OFF, M_DUAL_FILTER_NOT_DUAL, M_DUAL_BEFORE_START,
     M_DUAL_CONTINUES_OFF, M_DUAL_FIXED_ORDER,
+    M_DUAL_BEFORE_START_PATCH, M_DUAL_ON_PATCH,
     M_DUAL_CAL_TILE, M_DUAL_CAL_DONE, M_DUAL_CAL_REFUSED, M_DUAL_CAL_CANNOT,
     M_DUAL_PASS_ONE, M_DUAL_PASS_TWO, M_DUAL_PASS_TWO_UNREAD,
     M_DUAL_PASS_ONE_REFUSED, M_DUAL_PASS_ONE_AGAIN,

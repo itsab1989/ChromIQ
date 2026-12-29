@@ -252,7 +252,8 @@ def test_eight_files_skip_wholesale_without_it():
     # 51 in part with 4.3.134 (2026-12-28): a dual scan whose second pass lies beside the
     # first (the ruler record and its message, on the real helper)
     # 52 in part since 2026-12-28: a dual strip whose passes cannot be lined up
-    assert len(whole) == 12 and len(partial) == 52, (
+    # 53 in part since 2026-12-29: a dual strip completed patch by patch
+    assert len(whole) == 12 and len(partial) == 53, (
         "the number of files gated on the chart-reading helper has changed "
         f"({len(whole)} wholesale, {len(partial)} in part) -> update the "
         f"header in tests/conftest.py. wholesale={whole} partial={partial}")

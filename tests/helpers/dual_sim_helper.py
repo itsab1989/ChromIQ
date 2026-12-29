@@ -114,7 +114,10 @@ replay has no dual
 record, so its conditions end (``record``) after the first patch;
 the simulation swallows that event (the device path computes M1 / M2 for a
 patch, cq_dd_spot), so the tab behaves as with the real helper while the
-files of a patch-by-patch run hold no M1 / M2.
+files of a patch-by-patch run hold no M1 / M2. Where the files matter, build the CMake
+target ``chartread_replay_dual_spots`` (a test build, never shipped) and name it in
+``CHROMIQ_DUAL_SIM_REAL``: it gives every single patch its lamp and UV reading, so M1 and
+M2 are in the files (tests/test_4435_a_strip_completed_patch_by_patch.py).
 """
 from __future__ import annotations
 
