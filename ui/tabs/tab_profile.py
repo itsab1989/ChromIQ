@@ -2469,7 +2469,7 @@ class TabProfile(QWidget):
         verify = self._pc_mode_combo.currentData() == "verify"
         self._pc_progress.set_label(
             tr("Checking calibration…") if verify
-            else tr("Creating calibration…"), "printcal")
+            else tr("Creating calibration…"), "")
         self._pc_progress.set_value(None)
         self._pc_progress.start()
 
@@ -2826,7 +2826,7 @@ class TabProfile(QWidget):
         _out_before, _started_ns = _stamp(out_icc), _time.time_ns()
         self._ac_log.clear()
         self._ac_run_btn.setEnabled(False)
-        self._ac_progress.set_label(self._ac_mode_words()[1], "applycal")
+        self._ac_progress.set_label(self._ac_mode_words()[1], "")
         self._ac_progress.set_value(None)
         self._ac_progress.start()
 
@@ -7472,7 +7472,7 @@ class TabProfile(QWidget):
         # the first log line are where a Guided user sees which one runs.
         self._progress_bar.set_label(
             tr("Building"),
-            "colprof" if engine == "colprof"
+            "ArgyllCMS" if engine == "colprof"
             else tr("ChromIQ profile engine (beta)"))
         self._progress_bar.set_value(None)
         self._progress_bar.start()
@@ -7520,7 +7520,8 @@ class TabProfile(QWidget):
 
         The percentage colprof reports is **per phase and restarts at zero for
         each**, so that is exactly what the bar shows — this phase, this far,
-        with the tool's own name for the phase beside it. There is no
+        with a plain name for the phase beside it (the tool's own English
+        line stands in the log). There is no
         whole-build percentage in the output and none is invented here. Before
         the first percentage of a phase arrives the bar goes back to its
         indeterminate animation, which is the honest reading of colprof's one
@@ -7541,8 +7542,7 @@ class TabProfile(QWidget):
         pct = colprof_percent(line)
         if pct is None:
             return False
-        bar.set_label(tr("Building"),
-                      getattr(self, "_colprof_phase", "") or "colprof")
+        bar.set_label(tr("Building"), getattr(self, "_colprof_phase", ""))
         bar.set_value(pct)
         return True
 
@@ -7748,7 +7748,7 @@ class TabProfile(QWidget):
         self._fallback_notice = (title, body)
         self._fallback_reason = reason
         self._building_with = "colprof"
-        self._progress_bar.set_label(tr("Building"), "colprof")
+        self._progress_bar.set_label(tr("Building"), "ArgyllCMS")
         self._progress_bar.set_value(None)
         try:
             self._builder.build(
@@ -7807,7 +7807,7 @@ class TabProfile(QWidget):
             self._comparison = (params, cparams, work)
             self._comparison_builder = ProfileBuilder(self._runner)
             self._building_with = "colprof"
-            self._progress_bar.set_label(tr("Building"), "colprof")
+            self._progress_bar.set_label(tr("Building"), "ArgyllCMS")
             self._progress_bar.set_value(None)
             self._log.appendPlainText(tr(
                 "The new profile is ready. Now ArgyllCMS colprof builds its "
