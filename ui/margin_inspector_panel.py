@@ -24,8 +24,9 @@ from PyQt6.QtWidgets import (
 from core.i18n import decimal_text, tr
 from ui import neutral_styles
 from ui.name_column import NameColumn
+from ui.preview_details_fold import verdict_text_ink
 from ui.styles import SPEC_MAGENTA
-from ui.theme import by_mode, ok_verdict_ink
+from ui.theme import by_mode
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (NoScrollDoubleSpinBox, WrappingCheckBox, set_ink)
 from workflow.hex_support import hex_patch_width_row_note
@@ -41,7 +42,7 @@ _SPIN_CHROME_PX = 34
 _MM_PER_INCH = 25.4
 
 #: A warning wears ChromIQ's accent magenta in Light and Dark, and "Margins:
-#: OK" the accent green (`ui.theme.ok_verdict_ink`; the owner, 2026-12-29). In
+#: OK" the accent green (`verdict_text_ink`; the owner, 2026-12-29). In
 #: Neutral `set_ink` makes both of them ink.
 _WARNING = SPEC_MAGENTA
 
@@ -846,7 +847,7 @@ class MarginInspectorPanel(QGroupBox):
             return
         self._overlap_paragraph(False)
         self._status.setText(tr("Margins: OK"))
-        set_ink(self._status, ok_verdict_ink(self._mode),
+        set_ink(self._status, verdict_text_ink("ok", self._mode),
                 " font-size: 15px; font-weight: 700;", level="main")
 
     def _show_info_lines(self, lines: "list[str]") -> None:
