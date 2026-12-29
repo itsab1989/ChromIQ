@@ -11774,7 +11774,7 @@
  "Each strip is read once. Only the condition you choose is saved.": "Chaque bande est lue une fois. Seule la condition que tu choisis est enregistrée.",
  "Each strip is read twice, but only in those measurements.": "Chaque bande est lue deux fois, mais seulement pour ces mesures.",
  "Each strip is read twice, in every measurement.": "Chaque bande est lue deux fois, à chaque mesure.",
- "Each strip is read once. Only M0 is saved.": "Chaque bande est lue une fois. Seule M0 est enregistrée.",
+ "Each strip is read once. Only M0 is saved.": "Chaque bande est lue une fois. Seul M0 est enregistré.",
  "i1Pro 3: M0, M1 and M2 from one scan": "i1Pro 3 : M0, M1 et M2 en un seul scan",
  "**Read single patches** follows this setting too.": "**Mesurer des plages isolées** suit aussi ce réglage.",
  "With “{always}”, every reading of a patch with an i1Pro 3 keeps M0, M1 and M2. We have not tried this part with a real i1Pro 3 yet. If something looks wrong there, choose “{off}”, please: ChromIQ then reads single patches as it did before.": "Avec « {always} », chaque mesure d'une plage avec un i1Pro 3 conserve M0, M1 et M2. Nous n'avons pas encore essayé cette partie avec un vrai i1Pro 3. Si quelque chose y semble faux, choisis « {off} », s'il te plaît : ChromIQ mesure alors les plages isolées comme avant.",

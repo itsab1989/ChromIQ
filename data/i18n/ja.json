@@ -11791,7 +11791,7 @@
  "Zadig, the other tool for such drivers, installs them in the same way, so we expect Windows to refuse it here too.": "この種のドライバー用のもう 1 つのツールである Zadig も、同じ方法でインストールします。そのため、ここでは同じように Windows に拒否されると考えられます。",
  "The driver is installed, and nothing needs to be done. Installing it again would normally be refused: Windows on ARM does not accept this driver while its test mode is off.": "ドライバーは導入済みで、何もする必要はありません。もう一度導入しようとしても、通常は拒否されます。ARM 版 Windows は、テストモードがオフの間はこのドライバーを受け入れません。",
  "<b>The installation was cancelled, and nothing was changed.</b>": "<b>導入は中止され、何も変更されていません。</b>",
- "<b>Windows refused the driver, so it was not installed again.</b>": "<b>Windows がドライバーを拒否したため、再導入されませんでした。</b>",
+ "<b>Windows refused the driver, so it was not installed again.</b>": "<b>Windows がドライバーを拒否したため、再インストールされませんでした。</b>",
  "ChromIQ cannot tell from here whether the driver that was installed before still works. Open <b>{opener}</b> in Preferences again. If your instrument is listed there with <b>{state}</b>, try to measure with it first.": "以前に導入されたドライバーがまだ動作するかどうかは、ここからは ChromIQ には分かりません。環境設定でもう一度 <b>{opener}</b> を開いてください。お使いの測定器がそこに <b>{state}</b> と表示されていれば、まずその測定器で測定を試してください。",
  "If you still want to use <b>{button}</b>, this is what happens:": "それでも <b>{button}</b> を使う場合は、次のようになります。",
  "No calibration chart for this project yet.\n\nTo make one, keep “Run type” set to “Calibration”, choose your chart options above and click “Generate Chart”. Then print it on the Print Chart tab with your printer's colour management switched off, and measure it on the Measure tab.": "このプロジェクトのキャリブレーションチャートはまだありません。\n\n作成するには、「実行タイプ」を「キャリブレーション」のままにし、上でチャートのオプションを選んで「生成」をクリックします。次に「チャート印刷」タブで、プリンターのカラーマネジメントをオフにして印刷し、「測定」タブで測定します。",
