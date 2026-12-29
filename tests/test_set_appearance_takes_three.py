@@ -339,6 +339,44 @@ def _tooltip_button():
     return TooltipButton("t", "b"), "set_appearance"
 
 
+# --- the tool windows, open while the appearance changes (4.3.135) ----
+# They write their own sheets again for the mode they are told, and keep none.
+
+def _with_settings(make):
+    from core.argyll_runner import ArgyllRunner
+    from core.settings import AppSettings
+    s = AppSettings()
+    return make(ArgyllRunner(s), s), "set_appearance"
+
+
+def _tool_dialog():
+    from ui.dialogs.tools_dialogs import AverageMeasurementsDialog
+    return _with_settings(AverageMeasurementsDialog)
+
+
+def _tool(module, name):
+    def build():
+        import importlib
+        return _with_settings(getattr(
+            importlib.import_module("ui.dialogs." + module), name))
+    return build
+
+
+def _scanner_target():
+    from ui.dialogs.scanin_target_dialog import ScaninTargetDialog
+    return _with_settings(lambda _r, s: ScaninTargetDialog(s))
+
+
+def _patch_set_editor():
+    from ui.dialogs.ti2_relayout_dialog import Ti2RelayoutDialog
+    return _with_settings(Ti2RelayoutDialog)
+
+
+def _new_patch_set():
+    from ui.dialogs.ti2_relayout_dialog import _NewChartDialog
+    return _with_settings(lambda _r, s: _NewChartDialog(ROOT, s))
+
+
 #: (name, builder, attribute the mode lands in or None for a no-op component)
 COMPONENTS = [
     ("ToolsPopup",           _tools_popup,           "_mode"),
@@ -379,9 +417,19 @@ COMPONENTS = [
     # Stores the mode: its ring colour is resolved at draw time, so it has to
     # remember which appearance it was last told about.
     ("TooltipButton",        _tooltip_button,        "_mode"),
+    ("_ToolDialogBase",      _tool_dialog,           None),
+    ("DeviceLinkDialog",     _tool("devicelink_dialog", "DeviceLinkDialog"), None),
+    ("DeviceLinkApplyDialog",
+     _tool("devicelink_apply_dialog", "DeviceLinkApplyDialog"), None),
+    ("ScaninTargetDialog",   _scanner_target,        None),
+    ("SoftproofDialog",      _tool("softproof_dialog", "SoftproofDialog"), "_mode"),
+    ("Ti2RelayoutDialog",    _patch_set_editor,      None),
+    ("_NewChartDialog",      _new_patch_set,         None),
 ]
 
 _IDS = [c[0] for c in COMPONENTS]
+#: a `_mode` that is no appearance: which of its two ways this window works in
+OTHER_MODES = {"ScaninTargetDialog": ("chromiq", "i1profiler")}
 
 
 @pytest.mark.parametrize("name,build,attr", COMPONENTS, ids=_IDS)
@@ -392,7 +440,8 @@ def test_light_and_dark_still_land_where_they_always_did(app, name, build,
     obj, method = build()
     getattr(obj, method)(mode)
     if attr is None:
-        assert not hasattr(obj, "_mode"), (
+        assert getattr(obj, "_mode", None) in OTHER_MODES.get(name, (None,)) or \
+            not hasattr(obj, "_mode"), (
             f"{name}.set_appearance is a no-op and must invent no mode")
     else:
         assert getattr(obj, attr) == mode
@@ -406,7 +455,8 @@ def test_a_third_appearance_survives_the_door(app, third, name, build, attr):
     obj, method = build()
     getattr(obj, method)(THIRD)
     if attr is None:
-        assert not hasattr(obj, "_mode")
+        assert getattr(obj, "_mode", None) in OTHER_MODES.get(name, (None,)) or \
+            not hasattr(obj, "_mode")
     else:
         assert getattr(obj, attr) == THIRD, (
             f"{name} folded {THIRD!r} into {getattr(obj, attr)!r}")

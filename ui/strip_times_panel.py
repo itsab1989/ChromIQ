@@ -38,6 +38,8 @@ class StripTimesPanel(QWidget):
     #: room around the rotated times
     PAD_TOP = 10
     PAD_BOTTOM = 8
+    #: both of them where one row is all there is room for (`set_one_band`)
+    PAD_TIGHT = 4
     #: gap between the times and the verdict line
     GAP = 6
     #: vertical gap between the two staggered bands on a small preview
@@ -56,6 +58,10 @@ class StripTimesPanel(QWidget):
         self._frame = "#3a3a3a"          # the faint border around this area
         #: how many staggered bands the last paint needed (1 = normal)
         self._bands = 1
+        #: a short window has room for one band only (`set_one_band`)
+        self._one_band = False
+        #: the strip read last: its time stays when others make room
+        self.newest: "int | None" = None
         self.setVisible(False)
 
     # ---- content ----------------------------------------------------------
@@ -146,13 +152,32 @@ class StripTimesPanel(QWidget):
         from ui.theme import ink_for
         return ink_for(self._muted, level="dim")
 
+    def set_one_band(self, on: bool) -> None:
+        """Keep to one row of times although the strips stand too close for
+        all of them: the ones that matter stay, the rest is in the tooltip."""
+        if on != self._one_band:
+            self._one_band = on
+            self.setMinimumHeight(self.sizeHint().height())
+            self.updateGeometry()
+            self.update()
+
+    def saved_by_one_band(self) -> int:
+        """The height one row of times saves against what they want now."""
+        if not self._columns:
+            return 0
+        pads = self.PAD_TOP + self.PAD_BOTTOM - 2 * self.PAD_TIGHT
+        return pads + (self._times_height() + self.BAND_GAP
+                       if self._bands > 1 else 0)
+
     def sizeHint(self) -> QSize:      # noqa: N802
         if not self._columns and not self._verdict:
             return QSize(200, 0)      # nothing to say: take no room at all
         th = self._times_height()
-        return QSize(200, max(0, self.PAD_TOP + th * self._bands
-                              + (self._bands - 1) * self.BAND_GAP
-                              + self.PAD_BOTTOM))
+        bands = 1 if self._one_band else self._bands
+        pads = (2 * self.PAD_TIGHT if self._one_band
+                else self.PAD_TOP + self.PAD_BOTTOM)
+        return QSize(200, max(0, pads + th * bands
+                              + (bands - 1) * self.BAND_GAP))
 
     def minimumSizeHint(self) -> QSize:      # noqa: N802
         """The same as the hint: this panel must never be given less than it
@@ -197,6 +222,8 @@ class StripTimesPanel(QWidget):
             xs = list(self._provider())
         except Exception:      # noqa: BLE001 — never break a paint
             return []
+        newest = next((xs[i] + dx for i, _t, _imp in self._columns
+                       if i == self.newest and 0 <= i < len(xs)), None)
         placed = [(xs[i] + dx, text, important)
                   for i, text, important in self._columns
                   if 0 <= i < len(xs)]
@@ -214,6 +241,9 @@ class StripTimesPanel(QWidget):
             self._bands = 1
             return [(x, t, imp, 0) for x, t, imp in placed]
         self._bands = 2
+        if self._one_band:
+            return [(x, t, imp, 0) for x, t, imp in
+                    self._thin_columns(placed, min_gap, newest)]
         out: list[tuple[int, str, bool, int]] = []
         for band in (0, 1):
             cols = placed[band::2]
@@ -223,14 +253,14 @@ class StripTimesPanel(QWidget):
         return out
 
     @staticmethod
-    def _thin_columns(placed: list[tuple[int, str, bool]], min_gap: int
-                      ) -> list[tuple[int, str, bool]]:
+    def _thin_columns(placed: list[tuple[int, str, bool]], min_gap: int,
+                      newest: "int | None" = None) -> list[tuple[int, str, bool]]:
         """When the preview is small enough that strips sit closer than a
         label is wide, drawing every time turns the panel into overlapping
         ink. Keep every important time (a too-fast warning must never be
         thinned away), then as many of the rest as genuinely fit."""
         keep = [c for c in placed if c[2]]
-        for c in placed:
+        for c in sorted(placed, key=lambda c: c[0] != newest):
             if not c[2] and all(abs(c[0] - k[0]) >= min_gap for k in keep):
                 keep.append(c)
         keep.sort()
@@ -253,6 +283,7 @@ class StripTimesPanel(QWidget):
         # carries the caption (Knut, #131 2026-07-27 — "replace this hard box
         # with a frame, same frames used in left part of the window").
         times_h = self._times_height()
+        pad_top = self.PAD_TIGHT if self._one_band else self.PAD_TOP
 
         dx = 0
         if self._reference is not None:
@@ -283,7 +314,7 @@ class StripTimesPanel(QWidget):
                 # preview's every second strip) starts a label-length lower.
                 p.save()
                 p.translate(self._column_translate_x(x, fm),
-                            self.PAD_TOP + band * (times_h + self.BAND_GAP))
+                            pad_top + band * (times_h + self.BAND_GAP))
                 p.rotate(90)
                 p.drawText(0, 0, text)
                 p.restore()
@@ -297,7 +328,7 @@ class StripTimesPanel(QWidget):
                 room = min(x for x, _t, _i, _b in placed) - 8
                 if room > 20:
                     block = lfm.height() * len(lines)
-                    top = self.PAD_TOP + max(0, (times_h - block) // 2)
+                    top = pad_top + max(0, (times_h - block) // 2)
                     for i, line in enumerate(lines):
                         p.drawText(0, top + lfm.ascent() + i * lfm.height(),
                                    lfm.elidedText(line, Qt.TextElideMode.ElideRight,

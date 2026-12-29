@@ -113,7 +113,7 @@ def test_one_line_at_the_end_of_a_table_measurement(qapp, tmp_path):
     got, notice = [], []
     fake = SimpleNamespace(_log=SimpleNamespace(appendPlainText=got.append,
                                                 ensureCursorVisible=lambda: None),
-                           _preview=SimpleNamespace(set_notice=lambda b, warn: notice.append(b)))
+                           _preview=SimpleNamespace(set_notice=lambda b, warn, short=None: notice.append(b)))
     p = _file(tmp_path, "m.ti3", "factor 1.95: 22 of 22 rows faster than the safe border")
     TabMeasure._say_row_speed_at_end(fake, p)
     title, body = M.M_I1IO_ROW_SPEED_END.render(mark=tp.row_speed_mark_text(tp.read_row_speed(p)))

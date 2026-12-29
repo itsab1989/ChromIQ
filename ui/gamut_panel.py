@@ -98,6 +98,30 @@ _PALETTES = {
 _LIST_LEAST = 90
 
 
+class _RowLabel(QLabel):
+    """The name in front of a field: one line while there is room, two where
+    the panel is too narrow for it. In the smallest window the Ukrainian and
+    Russian names made the options wider than the panel, which does not scroll
+    sideways, and their right edge was cut (4.3.135)."""
+
+    def __init__(self, text: str, parent: QWidget) -> None:
+        super().__init__(text, parent)
+        self.setWordWrap(True)
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        w = self.fontMetrics().horizontalAdvance(self.text()) + 2
+        return QSize(w, self.heightForWidth(w))
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        fm = self.fontMetrics()
+        w = max((fm.horizontalAdvance(x) for x in self.text().split()),
+                default=0) + 2
+        if any(ord(c) >= 0x3000 for c in self.text()):
+            # Japanese and Chinese break between any two characters
+            w = min(w, 6 * fm.horizontalAdvance("\u4e2d") + 2)
+        return QSize(w, self.sizeHint().height())
+
+
 class GamutPanel(QWidget):
     """Embedded iccgamut/viewgam runner: 3D viewer + volume + coverage comparison."""
 
@@ -661,7 +685,7 @@ class GamutPanel(QWidget):
         og.setSpacing(8)
 
         intent_row = QHBoxLayout()
-        intent_row.addWidget(QLabel(tr("Rendering intent:"), opts_grp))
+        intent_row.addWidget(_RowLabel(tr("Rendering intent:"), opts_grp))
         self._intent_combo = ElidingComboBox(opts_grp)
         self._intent_combo.addItem(tr("Absolute colorimetric (default)"), "a")
         self._intent_combo.addItem(tr("Relative colorimetric"), "r")
@@ -700,7 +724,7 @@ class GamutPanel(QWidget):
         og.addLayout(intent_row)
 
         pcs_row = QHBoxLayout()
-        pcs_row.addWidget(QLabel(tr("Colour space:"), opts_grp))
+        pcs_row.addWidget(_RowLabel(tr("Colour space:"), opts_grp))
         self._pcs_combo = ElidingComboBox(opts_grp)
         self._pcs_combo.addItem(tr("Lab (default)"), "l")
         self._pcs_combo.addItem(tr("CIECAM02 Jab"), "j")
@@ -729,7 +753,7 @@ class GamutPanel(QWidget):
         og.addLayout(pcs_row)
 
         sres_row = QHBoxLayout()
-        sres_row.addWidget(QLabel(tr("Surface resolution:"), opts_grp))
+        sres_row.addWidget(_RowLabel(tr("Surface resolution:"), opts_grp))
         self._sres_spin = NoScrollDoubleSpinBox(opts_grp)
         self._sres_spin.setRange(1.0, 50.0)
         self._sres_spin.setSingleStep(1.0)
@@ -759,7 +783,7 @@ class GamutPanel(QWidget):
         og.addLayout(sres_row)
 
         func_row = QHBoxLayout()
-        func_row.addWidget(QLabel(tr("Mapping:"), opts_grp))
+        func_row.addWidget(_RowLabel(tr("Mapping:"), opts_grp))
         self._function_combo = ElidingComboBox(opts_grp)
         self._function_combo.addItem(tr("Forward — output gamut (default)"), "f")
         self._function_combo.addItem(tr("Backward — input gamut"), "b")

@@ -157,6 +157,11 @@ class MainWindow(QMainWindow):
     # ended without emitting `chart_finished`.
     _CHART_LOCK_GRACE_MS = 1500
 
+    #: The height every tab needs, and what a small screen may bring it down to.
+    MINIMUM_HEIGHT, LOWEST_MINIMUM_HEIGHT = 672, 650
+    #: A title bar's height before the window has one (Windows 11: 31 to 32).
+    _TITLE_BAR = 32
+
     def __init__(self, settings: AppSettings) -> None:
         super().__init__()
         # missing pages of a chart are drawn with the window alive (4.3.128)
@@ -185,7 +190,12 @@ class MainWindow(QMainWindow):
         cal_repair.set_notifier(self._on_cal_table_repaired)
 
         self.setWindowTitle(tr("ChromIQ — Printer Profiling"))
-        self.setMinimumSize(900, 650)
+        # 672, not 650 (4.3.135): without a project the bar above the tabs has a
+        # line more (22 px in Japanese), and the file rows of Check & Refine were
+        # pressed together.
+        # With the title bar it still fits a 1280 x 800 screen with menu bar
+        # and Dock. A screen with less room gets less (`_fit_minimum_height`).
+        self.setMinimumSize(900, self.MINIMUM_HEIGHT)
         # SEEDED FROM THE APPEARANCE ALREADY RESOLVED, NOT ASSUMED DARK.
         #
         # This drives the real title bar (_apply_title_bar), the masthead popup —
@@ -471,15 +481,25 @@ class MainWindow(QMainWindow):
 
         # Restore geometry
         geom = self._settings.get("window_geometry")
+        self._fit_minimum_height(QApplication.primaryScreen())
         if geom:
             try:
                 self.restoreGeometry(geom)
                 available = QApplication.primaryScreen().availableGeometry()
+                room = available.height() - self._title_bar_height()
+                if self.height() > room and not (
+                        self.isMaximized() or self.isFullScreen()):
+                    self.resize(self.width(), room)     # (not under the minimum)
                 fg = self.frameGeometry()
                 if fg.right() > available.right():
                     fg.moveRight(available.right())
-                if fg.bottom() > available.bottom():
-                    fg.moveBottom(available.bottom())
+                # (before it is shown the frame has no title bar yet)
+                bar = self._title_bar_height() - (fg.height() - self.height())
+                if fg.bottom() + bar > available.bottom():
+                    fg.moveBottom(available.bottom() - bar)
+                # the title bar is what one can still move a window by
+                if fg.top() < available.top():
+                    fg.moveTop(available.top())
                 self.move(fg.topLeft())
             except Exception:
                 pass
@@ -505,6 +525,29 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(0, self._apply_calibration_mode)
         QTimer.singleShot(3000, self._check_for_updates_on_startup)
         log.info("MainWindow initialised")
+
+
+    def _title_bar_height(self) -> int:
+        return (self.frameGeometry().height() - self.height()) or self._TITLE_BAR
+
+    def _fit_minimum_height(self, screen=None) -> None:
+        """672, or what *screen* has free under a title bar, but not less than
+        650: a 1080p laptop at 150 % leaves 672 for both, and the title bar
+        ended up above the screen (4.3.135)."""
+        screen = screen or self.screen()
+        if screen is None:
+            return
+        room = screen.availableGeometry().height() - self._title_bar_height()
+        self.setMinimumHeight(max(self.LOWEST_MINIMUM_HEIGHT,
+                                  min(self.MINIMUM_HEIGHT, room)))
+
+    def showEvent(self, event) -> None:      # noqa: N802
+        super().showEvent(event)
+        handle = self.windowHandle()
+        if handle is not None and handle is not getattr(self, "_screen_watched", None):
+            self._screen_watched = handle
+            handle.screenChanged.connect(self._fit_minimum_height)
+            self._fit_minimum_height()
 
     def _install_shortcuts(self) -> None:
         """App-wide keyboard shortcuts. Every binding carries the ⌘ modifier (or

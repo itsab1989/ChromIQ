@@ -143,7 +143,9 @@ def test_both_completion_dialogs_offer_close_and_the_renamed_button():
     # which is also what escapes the "&" Qt would otherwise eat.
     # 4.3.11: a fourth use, the re-read window's TEXT naming that button as
     # it reads (M-REFINE-DONE-NEXT), with the prose form of the tab's name.
-    assert src.count('tr("Go to {tab} Tab →").format(') == 4, \
+    # 4.3.135: a fifth, the averaging window's text, which named the button
+    # "Build Profile" whatever it read.
+    assert src.count('tr("Go to {tab} Tab →").format(') == 5, \
         "every dialog offering the step must use the renamed button"
     assert 'tr("Go to Build Profile Tab →")' not in src, \
         "a hard-coded tab name is back; it is wrong whenever calibration " \

@@ -56,7 +56,7 @@ from ui.widgets import (
     primary_hover,
     primary_label,
     confirm,
-    icc_profile_paths,
+    icc_profile_paths, styled_for_mode,
     load_folder_icon,
     make_browse_button,
     open_file_dialog,
@@ -83,6 +83,10 @@ def _embedded_icc(image_path: Path) -> bytes | None:
             return im.info.get("icc_profile")
     except Exception:  # noqa: BLE001 — unreadable/odd file → treat as "no profile"
         return None
+
+
+def _note_qss(mode: "str | None") -> str:
+    return f"color: {note_ink(mode)}; font-size: 12px;"
 
 
 class DeviceLinkApplyDialog(_ToolDialogBase):
@@ -123,14 +127,22 @@ class DeviceLinkApplyDialog(_ToolDialogBase):
         self._build_inputs()
         self._autofill_last_link()
         self._run_btn.setObjectName("primary")
-        self.setStyleSheet(self.styleSheet() + neutral_controls_qss(SPEC_AMBER))
         self._style_primary_button()
         self._refresh()
 
-    def _style_primary_button(self) -> None:
+    def _own_qss(self, mode: str) -> str:
+        # this window's own accent for boxes, focus rings and combos, after the
+        # base's rules so that it wins
+        return super()._own_qss(mode) + neutral_controls_qss(SPEC_AMBER, mode=mode)
+
+    def set_appearance(self, mode: str) -> None:
+        super().set_appearance(mode)
+        self._style_primary_button(mode)
+
+    def _style_primary_button(self, mode: "str | None" = None) -> None:
         """Amber primary button, mirroring the other tools: filled when ready,
         muted with an amber accent border when required fields aren't filled."""
-        mode = resolve_mode(self._settings.get("appearance", "auto"))
+        mode = mode or resolve_mode(self._settings.get("appearance", "auto"))
         c = accent_for(SPEC_AMBER, mode)
         hover = primary_hover(c, mode, 0.86)
         label = primary_label(mode)
@@ -198,7 +210,7 @@ class DeviceLinkApplyDialog(_ToolDialogBase):
 
         self._note = QLabel("", self)
         self._note.setWordWrap(True)
-        self._note.setStyleSheet(f"color: {note_ink()}; font-size: 12px;")
+        styled_for_mode(self._note, _note_qss)
         form.addWidget(self._note)
 
         self._label_row(
@@ -241,7 +253,7 @@ class DeviceLinkApplyDialog(_ToolDialogBase):
                "suffix. Print it raw (the same way you print a test chart, with "
                "the printer's colour management off), or load it in your RIP."), self)
         out_note.setWordWrap(True)
-        out_note.setStyleSheet(f"color: {note_ink()}; font-size: 12px;")
+        styled_for_mode(out_note, _note_qss)
         form.addWidget(out_note)
 
     def _refresh_note(self) -> None:

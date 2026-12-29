@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import html
 import json
+import re
 import shlex
 import subprocess
 import sys
@@ -59,9 +60,9 @@ from core.resource_path import resource_path
 from core.strip_utils import letter_to_idx, parse_passes_per_page
 from ui.cr30_calibration import Cr30CalibrationMixin
 from ui import option_help
-from ui.fade_scroll import (OPTIONS_VIEW, FadeScrollArea, OptionsScroll,
+from ui.fade_scroll import (OPTIONS_LEAST, OPTIONS_VIEW, OptionsScroll,
                             RoomWatch, YieldingGroup, banner_shown,
-                            count_only_the_page_on_show)
+                            count_only_the_page_on_show, scrolled_column)
 from ui.tab_header import TabHeader
 from ui.tooltip_button import TooltipButton
 from ui.widgets import TailFollowLog, log_can_give, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, SameSizeComboBox, own_tooltip, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
@@ -430,9 +431,27 @@ def _REREAD_TOOLTIP() -> str:
 #: while those stood at the row's two ends; since 2026-11-14 they are one
 #: centred group and the frame keeps the row's inset).
 _PACE_SIDE_MARGIN = 12
+
+
+def _dual_model_short(again: bool) -> str:
+    """One line for M-DUAL-MODEL-CORRECTED (*again*: the measurement starts
+    again by itself) or -NOTED (it goes on without M1 and M2) under a small
+    chart: what follows from it, not only that it happened."""
+    return (tr("Other instrument: ChromIQ starts again") if again
+            else tr("Other instrument: no dual scan this time"))
+
+
+def _dual_ended_short() -> str:
+    """One line for the M-DUAL-ENDED messages under a small chart."""
+    return tr("Dual scan: M1 and M2 stop, M0 goes on")
+
 #: ~2-3 mm of air above and below the frame, so the page buttons and the warning
 #: line are not crammed against it (Knut, #131 2026-07-27).
 _PACE_GAP = 10
+#: … and in a window too short for everything (4.3.135).
+_PACE_GAP_TIGHT = 4
+#: what a frame's title needs beside its letters: its indent and padding
+_PACE_TITLE_FRAME = 28
 
 #: How long the completion sound waits for the final strip's own cue to finish
 #: (Knut, #131 2026-07-27: "a small 0.5 second delay … so that any sound that
@@ -4336,8 +4355,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         # The verdict. A real label, wrapped, with a floor under its height, so
         # no amount of squeezing can hide it again.
-        self._pace_verdict_lbl = QLabel("", pace_area)
-        self._pace_verdict_lbl.setWordWrap(True)
+        from ui.brief_label import BriefLabel
+        self._pace_verdict_lbl = BriefLabel("", pace_area, one_line=False)
         self._pace_verdict_lbl.setAlignment(Qt.AlignmentFlag.AlignHCenter
                                             | Qt.AlignmentFlag.AlignVCenter)
         _vf = self._pace_verdict_lbl.font()
@@ -4356,6 +4375,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._pace_group.installEventFilter(self)
         self._pace_verdict_lbl.installEventFilter(self)
         rl.addWidget(pace_area)
+        # The note under the chart and the verdict share what the chart leaves
+        # (4.3.135): `_fit_right_column` gives each its long or short form.
+        self._right_column = right
+        self._preview.notice_host = self._fit_right_column
+        self._right_watch = RoomWatch(right, self._fit_right_column)
         # Times measured so far, per strip letter, plus whether each passed.
         self._pace_times: dict = {}
         # #153: patch locations measured so far, plus what the run's own
@@ -4367,6 +4391,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._pace_patches = 0
 
         splitter.addWidget(right)
+        # THE PREVIEW GIVES WAY, as on Create Chart and Check & Refine: the left
+        # panel is fixed at 580 px and the preview asked for up to 355, more than
+        # the 900 px window has. The splitter then laid one over the other, and
+        # buttons, fields and scroll bars reached across the divider (4.3.135).
+        right.setMinimumWidth(200)
 
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 1)
@@ -4510,7 +4539,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         refine_rl = QHBoxLayout(self._refine_row)
         refine_rl.setContentsMargins(20, 0, 0, 0)
         refine_rl.setSpacing(6)
-        self._refine_cb = QCheckBox(
+        self._refine_cb = WrappingCheckBox(
             tr("Use refinement strips file for guided re-measurement"),
             self._refine_row,
         )
@@ -4641,10 +4670,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         ll.addStretch(1)
 
-        scroll.setWidget(left)
         # The scroll's inner content — disabled during a measurement while the
         # scroll AREA stays live, so the panel is still scrollable (#42).
         self._g_options = left
+        self._g_scroll = scroll
+        self._g_scrolled = scrolled_column(scroll, left)
         # Wrap the scroll so the guided module gets the same always-visible
         # "Live preview" group below it (#44, Basti) — usable while a read runs.
         container = QWidget()
@@ -4660,6 +4690,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _vg_wl.addWidget(YieldingGroup(self._make_live_preview_group("g")))
         gcl.addWidget(_vg_wrap)
         self._g_view_wrap = _vg_wrap
+        self._g_column = gcl
         self._g_view_grp.setVisible(self._engine_selected())
         return container
 
@@ -5094,7 +5125,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         m_refine_rl = QHBoxLayout(self._m_refine_row)
         m_refine_rl.setContentsMargins(20, 0, 0, 0)
         m_refine_rl.setSpacing(6)
-        self._m_refine_cb = QCheckBox(
+        self._m_refine_cb = WrappingCheckBox(
             tr("Use refinement strips file for guided re-measurement"),
             self._m_refine_row,
         )
@@ -5237,14 +5268,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         ll.addWidget(self._m_engine_tip)
         ll.addStretch(1)
 
-        scroll.setWidget(left)
         self._m_options = left          # scroll content — locked during a read
+        self._m_scroll = scroll
+        self._m_scrolled = scrolled_column(scroll, left)
         cl.addWidget(scroll, stretch=1)
 
         # "Live preview" view controls — their own group BELOW the scroll, so
         # they stay visible + usable while a measurement locks the parameters,
         # and save as defaults / in a preset (#126 follow-up, Knut/Basti).
-        cl.addWidget(YieldingGroup(self._make_live_preview_group("m")))
+        self._m_live_view = YieldingGroup(self._make_live_preview_group("m"))
+        cl.addWidget(self._m_live_view)
         # Only meaningful with the chart-reading engine on; hidden otherwise.
         self._m_view_grp.setVisible(self._engine_selected())
         return container
@@ -6500,13 +6533,22 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """Show guidance in the preview when there's no chart to measure for the
         selected Profile-run / Run-type (#130, Knut)."""
         self._chart_notice = text
-        self._preview.set_notice(text)
+        self._preview.set_notice(text, short=self._chart_notice_short())
 
     def _show_standing_notice(self) -> None:
         """Take away what a reading wrote there. That the chart has no pages
         is still true then, so that sentence comes back (4.3.128)."""
         self._preview.set_notice(None if self._tiff_pages else
-                                 getattr(self, "_chart_notice", None))
+                                 getattr(self, "_chart_notice", None),
+                                 short=self._chart_notice_short())
+
+    def _chart_notice_short(self) -> "str | None":
+        """One line for the note that a chart has no pages; any other chart
+        notice stands alone in the preview and has the room."""
+        from workflow import measurement_messages as M
+        whole = getattr(self, "_chart_notice", None) or ""
+        return (tr("No pages to show or print")
+                if whole.startswith(tr(M.M_CHART_WITHOUT_PAGES.title)) else None)
 
     def clear_chart_file(self) -> None:
         self._ti1_path = None
@@ -8563,11 +8605,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         try:
             if text:
                 self._table_notice_on = True
-                self._preview.set_notice(str(text), warn=True)
+                win = getattr(self, "_table_window", None)
+                self._preview.set_notice(
+                    str(text), warn=True,
+                    short=str(getattr(win, "notice_short", "") or ""))
             elif getattr(self, "_table_notice_on", False):
                 self._table_notice_on = False
                 notice = getattr(self, "_dual_model_notice", "")
-                self._preview.set_notice(notice or None, warn=bool(notice))
+                self._preview.set_notice(notice or None, warn=bool(notice),
+                                         short=getattr(self, "_dual_model_line", None))
         except Exception:      # noqa: BLE001 - a notice, never a blocker
             log.debug("the table's notice was not shown", exc_info=True)
 
@@ -9138,7 +9184,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         body, self._row_speed_notice = getattr(self, "_row_speed_notice", None), None
         if body:
             try:
-                self._preview.set_notice(body, warn=True)
+                from workflow import measurement_messages as M
+                self._preview.set_notice(
+                    body, warn=True,
+                    short=M.M_I1IO_ROW_SPEED_END.render(mark="")[0])
             except Exception:      # noqa: BLE001
                 pass
 
@@ -10280,6 +10329,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if dual_line is not None:
                 letter = getattr(self, "_current_strip_letter", "") or "?"
                 self._pace_times[letter] = (_P.reading_seconds(fev) or elapsed, False)
+                self._pace_last = letter
                 self._refresh_pace_panel(
                     f"{dual_line[0]} · {dual_line[1]}" if dual_line[1] else dual_line[0],
                     _P.TOO_FAST)
@@ -10297,6 +10347,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # "even if OK or failed"), marked so it reads as a failure.
             letter = getattr(self, "_current_strip_letter", "") or "?"
             self._pace_times[letter] = (elapsed, False)
+            self._pace_last = letter
             self._refresh_pace_panel(headline, colour)
 
             note = failure_advice(reason, tracker.config, _mean)
@@ -11842,6 +11893,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # and pasting a log that simply did not contain the answer. The check
         # had been firing correctly the whole time.
         self._log.clear()
+        self.__dict__.pop("_short_notes_logged", None)
         if params.external_values and not params.disable_initial_cal:
             # `params`, never the checkbox. `disable_initial_cal` is hard-coded
             # False for Guided behind a comment headed "NEVER FROM A CONTROL
@@ -15068,19 +15120,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if new is not None and callable(relaunch) and relaunch(new):
             self._dual_assumed = reported
             title, body = M.M_DUAL_MODEL_CORRECTED.render(**kw)
+            line = _dual_model_short(again=True)
             log.warning("dual scan: START assumed %s, the instrument reported "
                         "%r: started again the right way", assumed, model)
         else:
             title, body = M.M_DUAL_MODEL_NOTED.render(**kw)
+            line = _dual_model_short(again=False)
             log.warning("dual scan: START assumed %s, the instrument reported "
                         "%r: goes on as started", assumed, model)
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
         # under the chart until the first strip is read (the calibration's
         # lines would otherwise replace it at once; photographed 2026-11-18)
-        self._dual_model_notice = body
+        self._dual_model_notice, self._dual_model_line = body, line
         try:
-            self._preview.set_notice(body, warn=True)
+            self._preview.set_notice(body, warn=True, short=line)
         except Exception:      # noqa: BLE001
             pass
 
@@ -15850,20 +15904,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
         self._dual_status("")
-        self._preview.set_notice(self._dual_ended_text, warn=True)
+        self._preview.set_notice(self._dual_ended_text, warn=True,
+                                 short=_dual_ended_short())
 
     def _dual_notice_shown(self) -> bool:
         """The ended line keeps its place under the chart (the autosave line
         would replace it after every strip)."""
         text = getattr(self, "_dual_ended_text", "")
         if text:
-            self._preview.set_notice(text, warn=True)
+            self._preview.set_notice(text, warn=True, short=_dual_ended_short())
             return True
         if getattr(self, "_dual_tile_wait", False):
             return True
         notice = getattr(self, "_dual_model_notice", "")
         if notice:
-            self._preview.set_notice(notice, warn=True)
+            self._preview.set_notice(notice, warn=True, short=getattr(self, "_dual_model_line", None))
             return True
         return False
 
@@ -15910,7 +15965,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from workflow import measurement_messages as M
         title, body = M.M_DUAL_CAL_TILE.render()
         self._dual_tile_wait = True
-        self._preview.set_notice(body, warn=True)
+        self._preview.set_notice(body, warn=True, short=tr(
+            "Keep the instrument on its white tile"))
         self._flash_status(title, 30000)
 
     def _dual_tile_released(self) -> None:
@@ -15919,7 +15975,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_tile_wait = False
         self._hide_status_flash()
         if getattr(self, "_dual_ended_text", ""):
-            self._preview.set_notice(self._dual_ended_text, warn=True)
+            self._preview.set_notice(self._dual_ended_text, warn=True,
+                                     short=_dual_ended_short())
         else:
             self._set_autosave_banner()
 
@@ -20412,17 +20469,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         cont_btn.clicked.connect(dlg.reject)
         # Knut (#131): a way to keep the measurement and go nowhere.
         close_btn = QPushButton(tr("Close"), dlg)
-        close_btn.setToolTip(tr(
-            "Keeps your measurement and closes this window without going "
-            "anywhere. You can build the profile whenever you like."))
+        if not is_cal:      # (a calibration chart makes no profile)
+            close_btn.setToolTip(tr(
+                "Keeps your measurement and closes this window without going "
+                "anywhere. You can build the profile whenever you like."))
         closed = {"chosen": False}
         close_btn.clicked.connect(lambda: (closed.__setitem__("chosen", True),
                                            dlg.reject()))
         build_btn = QPushButton(accept_label, dlg)
         build_btn.setObjectName("primary")
         from workflow import measurement_messages as _MMb
-        build_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_TAB_TIP).format(
-            tab=self._profile_tab_name()))
+        if not is_cal:
+            build_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_TAB_TIP).format(
+                tab=self._profile_tab_name()))
         build_btn.setDefault(True)
         build_btn.setAutoDefault(True)
         build_btn.clicked.connect(dlg.accept)
@@ -20514,8 +20573,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         else:
             body = tr(
                 "<b>All strips have been read successfully.</b><br><br>"
-                "&nbsp;&nbsp;•&nbsp; <b>Build Profile</b>: finalise the measurement and "
-                "go to the Build Profile tab.<br>"
+                "&nbsp;&nbsp;•&nbsp; <b>{go_to_tab}</b>: {what_it_does}<br>"
                 "&nbsp;&nbsp;•&nbsp; <b>{measure_again}</b>: read the whole chart "
                 "once more; the reads are averaged together to reduce instrument noise. "
                 "The average becomes this run's measurement, and every single read is "
@@ -20527,7 +20585,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "instrument is set up again. This can take a few seconds and may ask you "
                 "to recalibrate before the next read starts, so a brief pause here is "
                 "normal.</span>"
-            ).format(measure_again=tr("Measure again to average"))
+            ).format(
+                measure_again=tr("Measure again to average"),
+                # the button as it reads: tab 4 has another name while the
+                # calibration options are on (4.3.135)
+                go_to_tab=html.escape(tr("Go to {tab} Tab →").format(
+                    tab=self._profile_tab_name()).replace("→", "").strip()),
+                what_it_does=html.escape(tr(_MMb._ALL_READ_GO_TO_TAB_TIP).format(
+                    tab=self._profile_tab_name())))
         msg = QLabel(body, dlg)
         msg.setWordWrap(True)
         layout.addWidget(msg)
@@ -20607,7 +20672,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             build_btn = QPushButton(tr("Go to {tab} Tab →").format(
                 tab=self._profile_tab_name_btn()), dlg)
             build_btn.setObjectName("primary")
-            build_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_BUILD_TIP))
+            build_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_TAB_TIP).format(
+                tab=self._profile_tab_name()))
             build_btn.clicked.connect(lambda: _pick("build"))
             build_btn.setDefault(True)
             for b in (reread_btn, again_btn, close_btn, build_btn):
@@ -20968,6 +21034,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return                              # the tab is still being built
         page = self._stack.currentIndex()
         pane = self._stack.parentWidget()
+
+        def live_scrolls(view, column, scrolled, scroll, have) -> None:
+            """"Live preview" stands below the options while they keep two
+            rows in view, and scrolls with them (outside the part a read
+            locks) where they would not. Its height is the one it has when it
+            stands: narrower beside a scroll bar its rows may wrap, and asking
+            for that height would move it back and forth."""
+            high = getattr(self, "_live_high", None)
+            if high is None:
+                high = self._live_high = {}
+            if column.indexOf(view) >= 0 or page not in high:
+                high[page] = tall(view)
+            stands = 0 if view.isHidden() else high[page]
+            fixed = have - stands >= OPTIONS_LEAST
+            home = column if fixed else scrolled
+            if home.indexOf(view) < 0:
+                home.addWidget(view)
+            scroll.set_least(have - (stands if fixed else 0))
         # what everything but the options and the banner needs at the least; the
         # log counts with its least two lines: it takes only what is left over
         # (`_max_lines_for`)
@@ -20980,6 +21064,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             banner_shown(calm, have - calm.sizeHint().height()
                          - tall(getattr(self, "_g_view_wrap", None))
                          >= OPTIONS_VIEW)
+            banner = (0 if calm.maximumHeight() == 0
+                      else calm.minimumSizeHint().height())
+            live_scrolls(self._g_view_wrap, self._g_column, self._g_scrolled,
+                         self._g_scroll, have - banner)
         elif page == 1:
             view = self._m_presets_view
             live = self._m_view_grp
@@ -20987,6 +21075,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             home = self._m_column if fixed else self._m_options.layout()
             if home.indexOf(view) < 0:
                 home.insertWidget(0, view)
+            around = self._m_column.contentsMargins()
+            live_scrolls(self._m_live_view, self._m_column, self._m_scrolled,
+                         self._m_scroll,
+                         have - 8 - around.top() - around.bottom()
+                         - (tall(view) if fixed else 0))
+        else:
+            self._import_scroll.set_least(have)
+        if getattr(self, "_table_room_before", None) is None:
+            from ui.widgets import log_gives_way      # (else: `_table_room`)
+            log_gives_way(log)
 
     # ------------------------------------------------------------------
     # IMPORT module (#133) — file a measurement made in i1Profiler
@@ -20998,7 +21096,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         do and where the measurement will be filed. No chartread options — an
         imported file carries its own facts (instrument, date, patch values),
         and the destination comes from the bar above."""
-        scroll = FadeScrollArea()
+        # (OptionsScroll: it asks for the height of the file row. A plain scroll
+        # area asks for 44 px, and the log had the rest.)
+        self._import_scroll = scroll = OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
 
@@ -24156,7 +24256,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 tab=self._profile_tab_name_btn()), dlg)
             cont_btn.setObjectName("primary")
             from workflow import measurement_messages as _MMb
-            cont_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_BUILD_TIP))
+            cont_btn.setToolTip(tr(_MMb._ALL_READ_GO_TO_TAB_TIP).format(
+                tab=self._profile_tab_name()))
             cont_btn.clicked.connect(lambda: _pick("continue"))
             cont_btn.setDefault(True)
             for b in (again_btn, close_btn, cont_btn):
@@ -25107,6 +25208,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if key not in again:
                 again.append(key)
         self._pace_times[key] = (pace.elapsed, True)
+        self._pace_last = key
         # #149, approved by Knut 2026-08-14. Two things changed: the whole-strip
         # limit is stated as well as the per-patch one, because "milliseconds
         # per patch" is hard for a person to relate to; and the "close to the
@@ -25299,7 +25401,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         panel = getattr(self, "_pace_panel", None)
         if panel is None:
             return
-        columns = []
+        columns, said = [], []
+        panel.newest = None
         try:
             centres = self._preview.stripe_x_centres()
             page_now = self._preview.current_page()
@@ -25320,6 +25423,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     # not-ok times are "important": never thinned away when a
                     # small preview leaves too little room for every label.
                     columns.append((local_idx, text, not ok))
+                    said.append(f"{letter}: {text}")
+                    if letter == getattr(self, "_pace_last", None):
+                        panel.newest = local_idx
         except Exception:      # noqa: BLE001 — a panel must never break a read
             columns = []
         self._pace_verdict = verdict
@@ -25334,8 +25440,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             else:
                 title = tr("Strip reading times ({n} patches per strip)").format(
                     n=self._pace_patches)
-            group.setTitle(title if self._pace_patches else
-                           tr("Strip reading times"))
+            self._pace_title = (title if self._pace_patches else
+                                tr("Strip reading times"))
+            self._fit_times_title()
             # Which strips have you read in THIS session? Exactly the ones with
             # a time under them — which matters most while refining, where every
             # strip already holds a reading and the overlay looks the same
@@ -25351,13 +25458,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "how you see your own progress: every strip on the sheet "
                 "already has a reading, so the overlay looks the same whether "
                 "you have re-read a strip or not, but only the strips you have "
-                "read now have a time here."))
+                "read now have a time here.")
+                # every time, also those a narrow page leaves out
+                + ("\n\n" + ", ".join(said) if said else ""))
             group.setVisible(bool(columns))
         panel.set_content("", sorted(columns), verdict, colour)
 
         lbl = getattr(self, "_pace_verdict_lbl", None)
         if lbl is not None:
-            lbl.setText(verdict or "")
+            # "Good reading speed · 412 ms per patch, …": the part before the
+            # dot is what the line says when the room is short
+            lbl.set_texts(verdict or "", (verdict or "").split(" · ", 1)[0])
             # THE VERDICT ONLY EXISTS WHILE A STRIP IS BEING READ, which is why
             # no census had ever drawn it: red for "Too fast", amber for "Close
             # to the limit", green for "Good reading speed", and an instrument
@@ -25380,8 +25491,109 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     level="main" if _needs_action else "dim")
             lbl.setVisible(bool(verdict))
             self._sync_pace_area_visible()
+            self._fit_right_column()
             if verdict:
                 self._refit_pace_verdict_height()
+
+    def _fit_times_title(self) -> None:
+        """The frame's title without the patches per strip where the whole
+        one would be cut: a frame's title cannot wrap (4.3.135)."""
+        group, short = self._pace_group, tr("Strip reading times")
+        whole = getattr(self, "_pace_title", "")
+        if not whole:
+            return
+        group.ensurePolished()
+        wide = self._right_column.width() - 2 * _PACE_SIDE_MARGIN
+        title = (whole if group.fontMetrics().horizontalAdvance(whole)
+                 + _PACE_TITLE_FRAME <= wide else short)
+        if group.title() != title:
+            group.setTitle(title)
+
+    def _fit_right_column(self) -> None:
+        """The chart keeps its 200 px; what stands under it gives way, in this
+        order: the note becomes one short line, the reading-speed verdict its
+        first part (the rest is each line's tooltip), the strip times keep to
+        one row and the gaps close up, the margin under it all does so too,
+        and at last the verdict keeps to one line.
+
+        Worked out from the column's size and the texts, never from what is on
+        screen now, so two forms cannot alternate."""
+        right = getattr(self, "_right_column", None)
+        if right is None:
+            return
+        p, note, verdict = (self._preview, self._preview._notice_lbl,
+                            self._pace_verdict_lbl)
+        lay = right.layout()
+        if getattr(self, "_right_margin", None) is None:
+            self._right_margin = lay.contentsMargins().bottom()
+        room = right.height() - self._right_margin - p.IMAGE_FLOOR
+        spare = max(0, self._right_margin - _PACE_GAP_TIGHT)
+        wide = right.width()
+        self._fit_times_title()
+        has_note, has_verdict = not note.isHidden(), not verdict.isHidden()
+        times, saved = 0, 0
+        if not self._pace_group.isHidden():
+            saved = self._pace_panel.saved_by_one_band()
+            times = (self._pace_group.sizeHint().height()
+                     + (saved if self._pace_panel._one_band else 0))
+
+        def need(note_brief: bool, verdict_brief: bool, tight: bool,
+                 line: bool = False) -> int:
+            gap = _PACE_GAP_TIGHT if tight else _PACE_GAP
+            high = (p.height_beside_image(tight=tight) + times
+                    - (saved if tight else 0)
+                    + gap * (bool(times) + has_verdict))
+            if has_note:
+                high += note.height_for(wide, brief=note_brief)
+            if has_verdict:
+                high += verdict.one_line_height() if line else \
+                    verdict.height_for(wide - 2 * _PACE_SIDE_MARGIN,
+                                       brief=verdict_brief)
+            return high
+
+        # (its wrapped form is measured; the last step below sets the other)
+        was_line = verdict._one_line
+        verdict._one_line = False
+
+        note_brief, verdict_brief, tight = next(
+            (f for f in ((False, False, False), (True, False, False),
+                         (True, True, False)) if need(*f) <= room),
+            (True, True, True))
+        lower = tight and need(True, True, True) > room
+        line = lower and need(True, True, True) > room + spare
+        verdict._one_line = was_line
+        p.set_notice_brief(note_brief)
+        p.set_tight(tight)
+        self._pace_panel.set_one_band(tight)
+        margin = self._right_margin - (spare if lower else 0)
+        if lay.contentsMargins().bottom() != margin:
+            m = lay.contentsMargins()
+            lay.setContentsMargins(m.left(), m.top(), m.right(), margin)
+        area, gap = self._pace_area.layout(), \
+            _PACE_GAP_TIGHT if tight else _PACE_GAP
+        if area.spacing() != gap:
+            area.setContentsMargins(_PACE_SIDE_MARGIN, gap,
+                                    _PACE_SIDE_MARGIN, 0)
+            area.setSpacing(gap)
+        if (verdict.is_brief(), was_line) != (verdict_brief, line):
+            verdict.set_one_line(line)
+            verdict.set_brief(verdict_brief)
+            self._refit_pace_verdict_height()
+        if has_note and note_brief:
+            self._log_short_note(note.text())
+
+    def _log_short_note(self, text: str) -> None:
+        """A note shown in its short form stands whole in the log, once per
+        note (its numbers may change after every strip)."""
+        if not getattr(self._manager, "engine_active", False):
+            return
+        kind = re.sub(r"\d+", "#", text)
+        said = self.__dict__.setdefault("_short_notes_logged", set())
+        if kind in said:
+            return
+        said.add(kind)
+        if text not in self._log.toPlainText():
+            self._log.appendPlainText(text)
 
     def _refit_pace_verdict_height(self) -> None:
         """Give the verdict a height floor that matches its CURRENT width.
@@ -25399,8 +25611,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if lbl.wordWrap():
                 # 200 px is a floor for the *measurement*, not for the label:
                 # heightForWidth on a not-yet-laid-out label can be asked about
-                # width 0 and answer with a single line.
-                want = lbl.heightForWidth(max(lbl.width(), 200))
+                # width 0 and answer with a single line. And not the label's
+                # own `heightForWidth`: that is never less than the floor set
+                # here before, so a long verdict's height stayed for good.
+                want = lbl.height_for(max(lbl.width(), 200),
+                                      brief=lbl.is_brief())
             else:
                 want = lbl.sizeHint().height()
             if want > 0 and want != lbl.minimumHeight():
@@ -25763,6 +25978,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 self._dual_pace_line = None
                 self._pace_patches = pace.patches
                 self._pace_times[str(_dual[0]) or "?"] = (_dual[3] or pace.elapsed, True)
+                self._pace_last = str(_dual[0]) or "?"
                 self._refresh_pace_panel(_dual[1], _dual[2])
                 self._strip_verdict(ev, too_fast=False)
                 return
@@ -29837,12 +30053,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._preview.set_notice(tr(
                 "Auto-save on — {count} patches already safe on disk. Every "
                 "strip is written the moment it is accepted, so you can always "
-                "continue where you left off.").format(count=saved))
+                "continue where you left off.").format(count=saved),
+                short=(tr("Auto-save on: 1 patch saved") if saved == 1 else
+                       tr("Auto-save on: {count} patches saved").format(
+                           count=saved)))
         else:
             self._preview.set_notice(tr(
                 "Auto-save on — every strip is written to disk the moment it "
                 "is accepted, so if anything goes wrong you can always "
-                "continue where you left off."))
+                "continue where you left off."),
+                short=tr("Auto-save on: each strip is saved at once"))
 
     def _on_readings_saved(self, path: str, n: int) -> None:
         # A save that worked: the normal line again, after a failed one too.
@@ -29859,7 +30079,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         from workflow import measurement_messages as M
         _title, body = M.M_AUTOSAVE_RETRYING.render()
-        self._preview.set_notice(body, warn=True)
+        self._preview.set_notice(body, warn=True, short=tr(
+            "Auto-save failed, ChromIQ tries again"))
 
     def _apply_engine_params(self, p: MeasureParams) -> MeasureParams:
         """Attach the chart-reading engine when selected and usable."""

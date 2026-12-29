@@ -182,18 +182,25 @@ class DeviceLinkDialog(_ToolDialogBase):
         self._build_inputs()
         self._autofill_destination()
         # This window is cyan throughout, like its masthead: checkboxes, focus
-        # rings, combos and the primary button (appended, which keeps the base's
-        # dark-mode status-field fix intact).
+        # rings, combos (`_own_qss`) and the primary button.
         self._run_btn.setObjectName("primary")
-        self.setStyleSheet(self.styleSheet() + neutral_controls_qss(SPEC_CYAN))
         self._style_primary_button()
         self._refresh()
 
-    def _style_primary_button(self) -> None:
+    def _own_qss(self, mode: str) -> str:
+        # this window's own accent for boxes, focus rings and combos, after the
+        # base's rules so that it wins
+        return super()._own_qss(mode) + neutral_controls_qss(SPEC_CYAN, mode=mode)
+
+    def set_appearance(self, mode: str) -> None:
+        super().set_appearance(mode)
+        self._style_primary_button(mode)
+
+    def _style_primary_button(self, mode: "str | None" = None) -> None:
         """Cyan primary button that mirrors the Build Profile button: filled when
         enabled, and — when the required fields aren't filled — a muted fill with
         a cyan accent border so it reads as inactive but on-brand."""
-        mode = resolve_mode(self._settings.get("appearance", "auto"))
+        mode = mode or resolve_mode(self._settings.get("appearance", "auto"))
         light = mode == "light"
         c = accent_for(SPEC_CYAN, mode)
         hover = primary_hover(c, mode)
