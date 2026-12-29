@@ -217,7 +217,10 @@ def test_neutral_says_it_without_a_hue(qapp):
         k = im.width() / p.width()
         light = []
         for _b, r, _h in p.drawing().bars:
-            c = im.pixelColor(int((r.left() + 1) * k), int((r.bottom() - 3) * k))
+            # (the darkest at its foot: a hollow bar is only an outline)
+            c = min((im.pixelColor(int(r.center().x() * k), y)
+                     for y in range(int((r.bottom() - 3) * k), int(r.bottom() * k))),
+                    key=lambda c: c.lightness())
             assert max(c.red(), c.green(), c.blue()) - min(c.red(), c.green(), c.blue()) <= 6
             light.append(c.lightness())
         assert min(light[:2]) - max(light[2:]) > 60, light
