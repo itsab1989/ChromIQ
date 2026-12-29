@@ -1126,6 +1126,36 @@ void cq_replay_arm_spot_n(int n) {
 	cq_spot_n_armed = 1;
 }
 
+#ifdef CQ_REPLAY_DUAL_SPOTS
+/* 2026-12-29, A TEST BUILD ONLY (target chartread_replay_dual_spots, never in
+ * the shipped helper, whose code is the same with and without these lines):
+ * the chart's patch loop at location *loc* ("B7"). When the script has the LAMP
+ * spectrum of that patch, the press reads it, and its UV spectrum, as an
+ * i1Pro 2 dual spot gives a lamp and a UV reading of one patch. Without it
+ * the expected value is echoed, as in the shipped replay. */
+void cq_replay_arm_spot_at(const char *loc) {
+	char lab[8];
+	int n = 0, s, k;
+	cq_spot_n_armed = 0;
+	if (!cq_replay_dual_ready() || loc == NULL)
+		return;
+	while (loc[n] != '\0' && !(loc[n] >= '0' && loc[n] <= '9') && n < (int)sizeof(lab) - 1) {
+		lab[n] = loc[n];
+		n++;
+	}
+	lab[n] = '\0';
+	k = atoi(loc + n) - 1;
+	for (s = 0; s < cq_nstrips; s++)
+		if (strcmp(cq_strips[s].label, lab) == 0)
+			break;
+	if (s >= cq_nstrips || k < 0 || k >= cq_strips[s].dl)
+		return;
+	cq_spot_n_strip = s;
+	cq_spot_n_patch = k;
+	cq_spot_n_armed = 1;
+}
+#endif
+
 /* the armed patch into val and the press's records (one value) */
 static void cq_replay_spot_n_fill(ipatch *val) {
 	cq_strip *st = &cq_strips[cq_spot_n_strip];

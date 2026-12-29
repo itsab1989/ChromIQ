@@ -15606,6 +15606,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             title, body = M.M_DUAL_CONTINUES_OFF.render(
                 option=D.switch_label(), where=D.where_label(),
                 off=D.choice_label(D.CHOICE_OFF))
+            if self._resolve_patch_by_patch(self._current_mode()):
+                # no passes there: one press reads a patch with both lights
+                title = fill[0] or tr("Dual scan")
             return "", title, body + (" " + fill[1] if fill[0] else "")
         if fill[0]:
             return self._dual_fill_note(fill)

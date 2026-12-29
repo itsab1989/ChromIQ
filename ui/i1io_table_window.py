@@ -1217,6 +1217,7 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         if own is not None:
             return own
     from workflow import measurement_messages as M
+    from workflow.dual_scan import session as D
     d = detail or {}
     texts = {
         "chart_not_for_i1io2_with_i1pro2": tr(
@@ -1655,8 +1656,11 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         "dual_no_uv_tables": tr(
             "this i1Pro 2 has no UV light, or does not hold the factory values the dual scan "
             "needs, so nothing was moved. To measure with it as always, without the dual "
-            "scan, set it to “Off” in Preferences > Measurement. Then start a new measurement: one "
-            "that was started as a dual scan stays a dual scan when you continue it"),
+            "scan, choose M0 in “{row}”. If the dual scan is set to “{always}” in Preferences > "
+            "Measurement, set it to “{off}” there as well. Then start a new measurement: one that was "
+            "started as a dual scan stays a dual scan when you continue it").format(
+                row=tr("Spectral filter type (-F)"), always=D.choice_label(D.CHOICE_ALWAYS),
+                off=D.choice_label(D.CHOICE_OFF)),
         "dual_high_resolution": tr(
             "The dual scan reads in the standard resolution only. Please untick “High "
             "resolution spectral mode (-H)” and start again."),
@@ -1689,7 +1693,6 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         # 4.3.115 (issue 226, review of 2026-12-18): "calibrate again" only when a new
         # calibration can help (session.CALIBRATION_MENDS, the helper's cq_dd_cal_reason); for
         # the factory tables or a value that is not a number the reason itself is said instead
-        from workflow.dual_scan import session as D
         if not D.calibration_mends(d.get("why")):
             return tr(
                 "The calibration on the white tile worked, but M1 and M2 cannot be worked out "

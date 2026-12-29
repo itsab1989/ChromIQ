@@ -6372,6 +6372,10 @@ a1log *log			/* verb, debug & error log */
 				 * real instrument. */
 				if (cq_replay_active())
 					cq_replay_arm_spot(scols[pix]->eXYZ);
+#ifdef CQ_REPLAY_DUAL_SPOTS
+				if (cq_replay_active())
+					cq_replay_arm_spot_at(scols[pix]->loc);
+#endif
 
 				/* CHROMIQ_EXT: one press, exactly as the spot session reads it
 				 * (cq_spot_read_once: the calibration gate, the lights, the

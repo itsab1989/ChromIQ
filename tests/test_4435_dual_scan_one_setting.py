@@ -345,6 +345,12 @@ def test_off_continues_a_dual_measurement_as_one_and_says_so(tmp_path, monkeypat
                                          off=D.choice_label(D.CHOICE_OFF))
     assert kind == "" and title == want[0] and body.startswith(want[1])
     assert tab._dual_continues_dual() and "for a new measurement" in tab._dual_m0_instead()
+    # patch by patch no title speaks of passes per strip; a strip without M1 / M2 names it
+    monkeypatch.setattr(tab, "_resolve_patch_by_patch", lambda _mode: True)
+    assert tab._dual_note_now() == (kind, "Dual scan", body)
+    fill = M.M_DUAL_CONTINUE_FILL_PATCH.render(strips="strip B")
+    monkeypatch.setattr(tab, "_fill_note_text", lambda: fill)
+    assert tab._dual_note_now() == ("", fill[0], want[1] + " " + fill[1])
     # a new measurement beside it is an ordinary one
     monkeypatch.setattr(tab, "_measurement_to_continue", lambda: None)
     assert _what_start_does(tab, ti1, None, monkeypatch, caplog)["dual"] is None
@@ -501,3 +507,5 @@ def test_the_tables_way_out_with_off_names_the_new_measurement():
     texts.append(W.reason_text("dual_calibration_failed", {"why": "no_uv_tables"}))
     for t in texts:
         assert "“Off”" in t and "stays a dual scan when you continue it" in t, t
+    # M0 in the filter row is enough unless the setting says "Always"
+    assert "choose M0 in “Spectral filter type (-F)”. If the dual scan is set to “Always”" in texts[1]

@@ -356,6 +356,9 @@ int  cq_replay_load(const char *path);
  * so a headless patch-by-patch read echoes it back (measured == expected).
  * No-op unless replay mode is active. */
 void cq_replay_arm_spot(const double xyz[3]);
+#ifdef CQ_REPLAY_DUAL_SPOTS
+void cq_replay_arm_spot_at(const char *loc);	/* the test build's dual patches by location */
+#endif
 void cq_replay_arm_spot_n(int n);	/* the spot session (item 43): press n */
 
 /* Pending swipe injected by the command channel ({"cmd":"swipe", ...}) */
