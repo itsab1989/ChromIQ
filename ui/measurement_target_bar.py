@@ -2097,11 +2097,22 @@ class MeasurementTargetBar(QWidget):
 
         Decided on ``_fixed_row_width``, which does not move when the decision
         fires, and with hysteresis so a drag cannot chatter.
+
+        With the line under the boxes switched off the row also has to say "No
+        project open", so there the labels wait until both have room: the
+        sentence, once there, is not lost again in a wider window (the owner,
+        2026-12-29). With a project the labels wait just the same, so that
+        opening one moves nothing.
         """
         avail = getattr(self, "_avail", 0)
         if not avail:
             return
-        need = self._fixed_row_width(True)
+        if self._settings_show_location():
+            need = self._fixed_row_width(True)
+        else:
+            need = self._room_with_the_sentence(self._usual_run_width())
+            if self._verify_combo.isVisibleTo(self):
+                need = max(need, self._fixed_row_width(True))
         was = getattr(self, "_labels_on", True)
         on = (avail >= need - self._RUNG_HYSTERESIS) if was else (avail >= need)
         if on == was:
@@ -2277,28 +2288,34 @@ class MeasurementTargetBar(QWidget):
                 + [box.itemText(i) for i in rows
                    if i >= 0 and box.itemData(i) in (_NEW, _CAL, None)])
 
-    def _width_for_an_order(self) -> int:
-        """How wide the Profile run box has to be for the entries of a custom
-        order ("#2 (run 3, overwrite)"), or 0 where the window has no room
-        for that AND the short no-project sentence beside the marks.
+    def _usual_run_width(self) -> int:
+        """How wide the Profile run box is for the runs 1 to 9 in number
+        order, whatever the project has in it."""
+        box = self._run_combo
+        texts = self._run_texts([i for i in range(box.count())
+                                 if box.itemData(i) in (_NEW, _CAL, None)])
+        if self._ctl.calibration_allowed:
+            texts.append(tr("Project calibration"))
+        return max(max(map(box.fontMetrics().horizontalAdvance, texts))
+                   + (self._combo_chrome(box) or self._COMBO_CHROME) + 4,
+                   box._cq_first)
 
-        Asked of the window's width, the language and the calibration option
-        alone, for the row of a profiling run with all its marks: with a
+    def _room_with_the_sentence(self, run_width: int) -> int:
+        """What the row of a profiling run takes with its labels, a Profile
+        run box *run_width* wide, all its marks AND the short no-project
+        sentence.
+
+        It follows from the language and the calibration option alone: with a
         project, without one and whatever its order the answer is the same.
         """
-        box, row = self._run_combo, self.layout().itemAt(0).layout()
-        fm = box.fontMetrics()
-        wide = (max(fm.horizontalAdvance(
-                    self._run_entry_label(f"run{n}", {f"run{n}": n}))
-                    for n in range(1, 10))
-                + (self._combo_chrome(box) or self._COMBO_CHROME) + 4)
+        row = self.layout().itemAt(0).layout()
         need = 0
         for i in range(row.count()):
             item, w = row.itemAt(i), row.itemAt(i).widget()
             if w is None:
                 need += item.minimumSize().width()
-            elif w is box:
-                need += wide + row.spacing()
+            elif w is self._run_combo:
+                need += run_width + row.spacing()
             elif w is self._type_combo:
                 need += w._cq_floor + row.spacing()
             elif w not in (self._verify_label, self._verify_combo, self._hint):
@@ -2308,9 +2325,20 @@ class MeasurementTargetBar(QWidget):
         need += self._hint.fontMetrics().horizontalAdvance(
             tr("No project open")) + 1
         # A sentence that had given way comes back only with this much to
-        # spare (`_place_sentence`): the box must not take it first.
-        need += self._RUNG_HYSTERESIS
-        return wide if getattr(self, "_avail", 0) >= need else 0
+        # spare (`_place_sentence`): nothing else may take it first.
+        return need + self._RUNG_HYSTERESIS
+
+    def _width_for_an_order(self) -> int:
+        """How wide the Profile run box has to be for the entries of a custom
+        order ("#2 (run 3, overwrite)"), or 0 where the window has no room
+        for that AND the short no-project sentence beside labels and marks."""
+        box = self._run_combo
+        wide = (max(box.fontMetrics().horizontalAdvance(
+                    self._run_entry_label(f"run{n}", {f"run{n}": n}))
+                    for n in range(1, 10))
+                + (self._combo_chrome(box) or self._COMBO_CHROME) + 4)
+        return (wide if getattr(self, "_avail", 0)
+                >= self._room_with_the_sentence(wide) else 0)
 
     def _fit_widths(self, verify_labels=()) -> None:
         """Give every box a width that stays put, and squeeze the boxes when

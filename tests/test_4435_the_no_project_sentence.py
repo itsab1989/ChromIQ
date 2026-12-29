@@ -519,3 +519,69 @@ def test_a_custom_entry_too_long_for_the_box_is_whole_on_hover(qapp, tmp_path):
     assert not box.toolTip().startswith(text)
     # the open list holds it whole
     assert box.view().sizeHintForColumn(0) >= box.fontMetrics().horizontalAdvance(text)
+
+
+@pytest.mark.parametrize("line", [True, False], ids=["line-on", "line-off"])
+@pytest.mark.parametrize("cal", [False, True], ids=["cal-off", "cal-on"])
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_the_sentence_once_there_stays_at_every_larger_width(
+        qapp, tmp_path, language, lang, cal, line):
+    """The labels before the boxes used to come back into its room (the owner,
+    2026-12-29). All five tabs, shrinking and growing, and a second bar with a
+    project whose labels and boxes stand at the same places."""
+    language(lang)
+    (tmp_path / "with").mkdir()
+    (tmp_path / "without").mkdir()
+    app = App(tmp_path / "without", line, cal=cal, width=1600)
+    other = App(tmp_path / "with", line, cal=cal, width=1600)
+    other.open()
+    for a in (app, other):
+        a.option("calibration_mode", cal)
+    down, up = range(1600, 899, -10), range(900, 1601, 10)
+    for tab in range(1, 6):
+        for a in (app, other):
+            a.head.set_step(tab)
+            a.bar.set_locked(tab == 5)
+        for way in (down, up):
+            said, labels = {}, {}
+            for w in way:
+                app.width(w)
+                other.width(w)
+                where = f"{lang} cal={cal} line={line} tab {tab} {w}"
+                assert app.places() == other.places(), where
+                said[w], labels[w] = bool(app.says()), app.bar._labels_on
+                if line:
+                    # its own line holds the sentence: the labels go by the
+                    # row alone, as always
+                    need = app.bar._fixed_row_width(True)
+                    slack = app.bar._RUNG_HYSTERESIS if labels[w] else 0
+                    assert labels[w] == (app.bar._avail >= need - slack), where
+            for what in (said, labels):
+                first = min(w for w in up if what[w])
+                assert all(what[w] for w in up if w >= first), (where, first)
+            if not line:
+                assert all(said[w] for w in up if labels[w]), where
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_the_labels_do_not_flicker_where_they_come_back(
+        qapp, tmp_path, language, lang):
+    language(lang)
+    app = App(tmp_path, line=False, width=1600)
+    bar = app.bar
+
+    def turn(way, on):
+        for w in way:
+            app.width(w)
+            if bar._labels_on == on:
+                return w
+    gone = turn(range(1600, 700, -1), False)
+    back = turn(range(gone, 1601), True)
+    assert 20 <= back - gone <= 28
+    for w in (back - 1, back, back - 9, back + 3, gone + 1, back):
+        app.width(w)
+        assert bar._labels_on and app.says(), w
+    app.width(gone)
+    for w in (gone + 1, gone, gone + 9, back - 1):
+        app.width(w)
+        assert not bar._labels_on and app.says(), w
