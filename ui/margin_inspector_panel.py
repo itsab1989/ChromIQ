@@ -24,7 +24,8 @@ from PyQt6.QtWidgets import (
 from core.i18n import decimal_text, tr
 from ui import neutral_styles
 from ui.name_column import NameColumn
-from ui.theme import by_mode
+from ui.styles import SPEC_MAGENTA
+from ui.theme import by_mode, ok_verdict_ink
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (NoScrollDoubleSpinBox, WrappingCheckBox, set_ink)
 from workflow.hex_support import hex_patch_width_row_note
@@ -38,6 +39,11 @@ from workflow.margin_inspector import MarginReport, Violation
 _SPIN_CHROME_PX = 34
 
 _MM_PER_INCH = 25.4
+
+#: A warning wears ChromIQ's accent magenta in Light and Dark, and "Margins:
+#: OK" the accent green (`ui.theme.ok_verdict_ink`; the owner, 2026-12-29). In
+#: Neutral `set_ink` makes both of them ink.
+_WARNING = SPEC_MAGENTA
 
 #: A margin violation's edge -> its threshold key.
 _EDGE_KEY = {"Left": "L", "Right": "R", "Top": "T", "Bottom": "B"}
@@ -218,7 +224,7 @@ class MarginInspectorPanel(QGroupBox):
                "its two ends if it has them. Some rulers have a limit, for "
                "example 240 mm for the i1Pro.\n\n"
                "**The “min” column** shows the smallest margin that suits "
-               "your ruler. If a margin is smaller, its row turns red and a "
+               "your ruler. If a margin is smaller, its row turns magenta and a "
                "short warning appears. If all is well, you see a green "
                "“Margins: OK”. It is only a warning: you can print the chart "
                "anyway.\n\n"
@@ -602,7 +608,7 @@ class MarginInspectorPanel(QGroupBox):
             # empty until a chart preview exists, so nothing had rendered it in
             # the first place.
             #
-            # The red for a violated edge is decoration, not information: the
+            # The magenta for a violated edge is decoration, not information: the
             # WEIGHT beside it already flags the same edge, and the status line
             # under the table names the edge, the measurement and the threshold
             # in words. `set_ink` hands Light and Dark both of their values back
@@ -611,7 +617,7 @@ class MarginInspectorPanel(QGroupBox):
             plain = by_mode("#1c1b18", "#d8d8d8", neutral_styles.NM_TEXT_MAIN,
                             self._mode)
             for lbl in (mm_lbl, in_lbl):
-                set_ink(lbl, "#e0564b" if bad else plain,
+                set_ink(lbl, _WARNING if bad else plain,
                         f" font-family: Menlo; font-size: 11px;"
                         f" font-weight: {weight};",
                         level="main")
@@ -757,8 +763,8 @@ class MarginInspectorPanel(QGroupBox):
         # 2.89:1 — both far under the theme's own floor (its tertiary ink is
         # 8.13:1), and rule 3 of ui/neutral_styles.py says low contrast means
         # "disabled" and nothing else. `ui.theme.ink_for` returns its argument
-        # UNCHANGED in Light and Dark, so those two keep the green and the red
-        # exactly as they were; only Neutral gets dark ink.
+        # UNCHANGED in Light and Dark, so those two show the accent green and
+        # the accent magenta; only Neutral gets dark ink.
         #
         # Nothing is lost by dropping the hue here: the pass and the failure
         # already differ in their WORDS, in weight and in the leading ⚠, which
@@ -768,7 +774,7 @@ class MarginInspectorPanel(QGroupBox):
         # than leaving the last one baked in. The owner found the green one by
         # generating a chart: this panel is empty until one exists, which is
         # why every pixel census before this walked straight past it.
-        # THE OVERLAPS STAND BESIDE THE MARGIN VIOLATIONS, IN THE SAME RED.
+        # THE OVERLAPS STAND BESIDE THE MARGIN VIOLATIONS, IN THE SAME COLOUR.
         #
         # Knut asked for exactly this place and exactly this colour, and the
         # reason is that the alternative was tried and it failed him: these
@@ -797,10 +803,10 @@ class MarginInspectorPanel(QGroupBox):
             # smaller, it is still the loudest thing in the frame.
             self._overlap_paragraph(bool(overlap_warnings))
             if overlap_warnings:
-                set_ink(self._status, "#e0564b",
+                set_ink(self._status, _WARNING,
                         " font-size: 12px; font-weight: 600;", level="main")
             else:
-                set_ink(self._status, "#e0564b",
+                set_ink(self._status, _WARNING,
                         " font-size: 14px; font-weight: 700;", level="main")
             # LAST, so it hides a paragraph that has already been filled in and
             # styled. Called after `setVisible(True)` above, which is why the
@@ -815,7 +821,7 @@ class MarginInspectorPanel(QGroupBox):
         if text_warnings:
             # NO GREEN "Margins: OK" WHILE A TEXT NOTICE IS LIVE. The margins
             # really are within their thresholds, so the verdict would not be
-            # untrue — but a green headline over a red notice reads as approval
+            # untrue — but a green headline over a warning reads as approval
             # of the thing the notice is about, and suppressing it here is what
             # the single joined label did before the split.
             self._status.setText("")
@@ -840,7 +846,7 @@ class MarginInspectorPanel(QGroupBox):
             return
         self._overlap_paragraph(False)
         self._status.setText(tr("Margins: OK"))
-        set_ink(self._status, "#4fc27a",
+        set_ink(self._status, ok_verdict_ink(self._mode),
                 " font-size: 15px; font-weight: 700;", level="main")
 
     def _show_info_lines(self, lines: "list[str]") -> None:
@@ -948,6 +954,6 @@ class MarginInspectorPanel(QGroupBox):
         if not has:
             return
         self._warn_toggle.setText(self._warning_header_text())
-        set_ink(self._warn_toggle, "#e0564b",
+        set_ink(self._warn_toggle, _WARNING,
                 " font-size: 12px; font-weight: 700;", level="main")
         self._status.setVisible(self._warnings_expanded)

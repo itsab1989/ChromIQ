@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import QLabel, QWidget
 from ui import neutral_styles as nm
 from ui.light_styles import make_light_palette
 from ui.neutral_styles import make_neutral_palette
-from ui.styles import make_dark_palette
+from ui.styles import SPEC_GREEN, SPEC_MAGENTA, make_dark_palette
 
 HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
 
@@ -41,8 +41,7 @@ HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
 SHIPPED = {
     "slab_bg":  "#3a2a00",
     "slab_ink": "#ffb42d",
-    "ok":       "#4fc27a",
-    "violation": "#e0564b",
+    "violation": SPEC_MAGENTA,       # the accent (the owner, 2026-12-29)
     "quiet":    "#909090",
 }
 
@@ -155,6 +154,13 @@ def _panel(qapp):
     return MarginInspectorPanel()
 
 
+def _ok(mode: str) -> str:
+    """The green of "Margins: OK": on Light the one of the small icons over
+    the preview, on Dark the accent (the owner, 2026-12-29)."""
+    from ui.tiff_preview import chip_icon_ink
+    return chip_icon_ink(SPEC_GREEN, "light") if mode == "light" else SPEC_GREEN
+
+
 def _violation():
     from ui.margin_inspector_panel import Violation
     return Violation(edge="left", measured_mm=4.0, threshold_mm=10.0)
@@ -177,13 +183,12 @@ def test_the_margin_verdict_is_dark_ink_in_neutral(wearing, qapp, violations,
 
 
 @pytest.mark.parametrize("mode", ("light", "dark"))
-@pytest.mark.parametrize("violations,expected",
-                         (([], SHIPPED["ok"]),
-                          ("one", SHIPPED["violation"])))
-def test_the_margin_verdict_did_not_move(wearing, qapp, mode, violations,
-                                         expected):
+@pytest.mark.parametrize("violations", ([], "one"))
+def test_the_margin_verdict_wears_the_accents(wearing, qapp, mode, violations):
     wearing(mode)
     p = _panel(qapp)
+    p.set_appearance(mode)
+    expected = SHIPPED["violation"] if violations else _ok(mode)
     vs = [_violation()] if violations == "one" else []
     p._update_status(vs, thresholds_defined=True, notify=True)
     assert expected in p._status.styleSheet(), p._status.styleSheet()
@@ -192,10 +197,20 @@ def test_the_margin_verdict_did_not_move(wearing, qapp, mode, violations,
 
 def test_a_verdict_already_on_screen_follows_a_live_switch(wearing, qapp):
     """The style is per-widget, so nothing else would refresh it."""
+    from workflow.margin_inspector import MarginReport
     wearing("light")
     p = _panel(qapp)
-    p._update_status([], thresholds_defined=True, notify=True)
-    assert SHIPPED["ok"] in p._status.styleSheet()
+    p.set_appearance("light")
+    p.update_report(MarginReport(
+        left_mm=25.0, right_mm=25.0, top_mm=25.0, bottom_mm=25.0,
+        strip_width_mm=8.0, strip_length_mm=232.1, page_w_mm=210.0,
+        page_h_mm=297.0), [], thresholds_defined=True, notify=True)
+    assert _ok("light") in p._status.styleSheet()
+    assert _ok("light") != SPEC_GREEN
+
+    wearing("dark")
+    p.set_appearance("dark")
+    assert SPEC_GREEN in p._status.styleSheet()
 
     wearing("neutral")
     p.set_appearance("neutral")
@@ -204,6 +219,6 @@ def test_a_verdict_already_on_screen_follows_a_live_switch(wearing, qapp):
 
     wearing("light")
     p.set_appearance("light")
-    assert SHIPPED["ok"] in p._status.styleSheet(), (
+    assert _ok("light") in p._status.styleSheet(), (
         "the verdict did not get its green back")
     p.deleteLater()

@@ -568,9 +568,10 @@ def test_the_overlaps_reach_the_information_icon_as_well(qapp):
 
 
 # ===================================================================== 4 ====
-# …in red, in the message field of "Measured from Preview"
+# …in the warning colour, in the message field of "Measured from Preview":
+# red as Knut asked, since 2026-12-29 the accent magenta (the owner)
 
-_RED = "#e0564b"
+_RED = "#ff4573"
 
 
 def _panel(qapp, **kw):
