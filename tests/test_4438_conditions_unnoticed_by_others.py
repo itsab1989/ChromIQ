@@ -101,3 +101,21 @@ def test_a_reader_that_ends_early_leaves_no_empty_folder(
         (folder / "x-M1.ti3").write_text("x")
     finish[0](0)
     assert folder.exists() is written
+
+
+# ---- presets, defaults and the build record ---------------------------------
+
+def test_build_from_is_stored_only_where_it_is_shown(tmp_path):
+    from ui.tabs.tab_profile import TabProfile
+    tab = SimpleNamespace(_settings=_S(ON), _build_from="", _cond_combo=object(),
+                          _ti3_path=_ti3(tmp_path / "runs/run1/P.ti3"))
+    for name in ("_conditions_on", "_conditions_kept", "_build_from_suffix"):
+        setattr(tab, name, lambda _n=name: getattr(TabProfile, _n)(tab))
+    preset: dict = {}
+    TabProfile._build_from_for_store(tab, preset)
+    assert preset == {}
+    assert TabProfile._built_from_record(tab) == {}
+    assert tab._build_from_suffix() == ""
+    kept: dict = {}
+    TabProfile._carry_build_from(tab, SimpleNamespace(load_meta=lambda: None), kept)
+    assert kept == {}

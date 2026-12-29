@@ -3521,19 +3521,18 @@ class TabProfile(QWidget):
 
     def _conditions_kept(self) -> bool:
         """Whether "Build from" belongs into what is stored now (a preset, the
-        saved defaults, the build record): while it is there, or while the
-        i1Pro 3 Beta is on."""
-        from workflow.i1pro3_conditions import stored_value
-        return self._conditions_on() or stored_value(self._settings)
+        saved defaults, the build record): only while it is there to be seen.
+        No setting is asked (4.3.138): the one for the i1Pro 3 is on for
+        everybody, whatever they measure with."""
+        return self._conditions_on()
 
     def _resolve_build_from_default(self) -> None:
         """A target without a stored "Build from" starts at the saved default,
         as soon as it is known whether the measurement has other conditions."""
         if not getattr(self, "_build_from_due", False):
             return
-        from workflow.i1pro3_conditions import keeps_conditions, stored_value
-        offered = (stored_value(self._settings)
-                   or keeps_conditions(getattr(self, "_ti3_path", None)))
+        from workflow.i1pro3_conditions import keeps_conditions
+        offered = keeps_conditions(getattr(self, "_ti3_path", None))
         self._build_from = (_build_from_default(self._settings)
                             if offered else "")
 
@@ -3716,9 +3715,8 @@ class TabProfile(QWidget):
         return ch.path
 
     def _build_from_suffix(self) -> str:
-        """"M1" or "M2" when the measurement has more than one condition (or
-        the i1Pro 3 Beta is on) and the profile is built from the
-        M1 or M2 readings (the measurement's own condition or another one),
+        """"M1" or "M2" when the measurement has more than one condition and
+        the profile is built from the M1 or M2 readings (the measurement's own condition or another one),
         for the end of the default Profile Description (Basti, 2026-11-15:
         "better for clarity"); "" otherwise."""
         try:
