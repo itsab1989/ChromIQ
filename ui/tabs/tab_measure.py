@@ -10348,6 +10348,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     dual_line = _P.too_fast_line(fev)
             if dual_line is not None:
                 letter = getattr(self, "_current_strip_letter", "") or "?"
+                self._pace_times.pop(letter, None)      # the last read is last
                 self._pace_times[letter] = (_P.reading_seconds(fev) or elapsed, False)
                 self._pace_last = letter
                 self._refresh_pace_panel(
@@ -10366,6 +10367,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # The failed strip is listed with its time like any other (Knut:
             # "even if OK or failed"), marked so it reads as a failure.
             letter = getattr(self, "_current_strip_letter", "") or "?"
+            self._pace_times.pop(letter, None)          # the last read is last
             self._pace_times[letter] = (elapsed, False)
             self._pace_last = letter
             self._refresh_pace_panel(headline, colour)
@@ -25227,6 +25229,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 again = self._strips_read_again = []
             if key not in again:
                 again.append(key)
+        self._pace_times.pop(key, None)                 # the last read is last
         self._pace_times[key] = (pace.elapsed, True)
         self._pace_last = key
         # #149, approved by Knut 2026-08-14. Two things changed: the whole-strip
@@ -25423,6 +25426,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         columns, said = [], []
         panel.newest = None
+        panel.read_order = []
         try:
             centres = self._preview.stripe_x_centres()
             page_now = self._preview.current_page()
@@ -25441,10 +25445,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     text = (tr("{secs} s").format(secs=decimal_text(secs, 1)) if ok
                             else tr("{secs} s ✕").format(
                                 secs=decimal_text(secs, 1)))
-                    # not-ok times are "important": never thinned away when a
-                    # small preview leaves too little room for every label.
+                    # a failed strip's time gets a place before the others
+                    # when a small preview has no room for every one
                     columns.append((local_idx, text, not ok))
-                    said.append(f"{letter}: {text}")
+                    said.append((local_idx, f"{letter}: {text}"))
+                    panel.read_order.append(local_idx)
                     if letter == getattr(self, "_pace_last", None):
                         panel.newest = local_idx
         except Exception:      # noqa: BLE001 — a panel must never break a read
@@ -25471,9 +25476,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             group.setToolTip(tr(
                 "One time for each strip you have read in this session, under "
                 "the strip it belongs to.\n\n"
-                "A time with an ✕ after it means that strip was swiped faster "
-                "than your instrument can measure reliably: read that strip "
-                "again, more slowly, and the ✕ disappears with the new time.\n"
+                "A time with an ✕ after it means that reading this strip "
+                "failed: read it again, and the ✕ disappears with the new "
+                "time.\n"
                 "\n"
                 "While you are refining an existing measurement this is also "
                 "how you see your own progress: every strip on the sheet "
@@ -25481,7 +25486,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "you have re-read a strip or not, but only the strips you have "
                 "read now have a time here.")
                 # every time, also those a narrow page leaves out
-                + ("\n\n" + ", ".join(said) if said else ""))
+                + ("\n\n" + ", ".join(t for _i, t in sorted(said)) if said else ""))
             group.setVisible(bool(columns) and not TabMeasure._details_hidden(self))
         panel.set_content("", sorted(columns), verdict, colour)
 
@@ -26080,6 +26085,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if _dual is not None and str(_dual[0]) == str((ev or {}).get("strip", "")):
                 self._dual_pace_line = None
                 self._pace_patches = pace.patches
+                self._pace_times.pop(str(_dual[0]) or "?", None)
                 self._pace_times[str(_dual[0]) or "?"] = (_dual[3] or pace.elapsed, True)
                 self._pace_last = str(_dual[0]) or "?"
                 self._refresh_pace_panel(_dual[1], _dual[2])

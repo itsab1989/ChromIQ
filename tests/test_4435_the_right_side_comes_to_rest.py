@@ -150,6 +150,36 @@ def test_two_rows_where_the_strips_stand_close_one_where_there_is_room(
     assert seen[900, 950] == 2 and seen[2300, 1900] == 1, seen
 
 
+def test_failed_neighbours_can_be_read_and_the_tooltip_has_every_strip(
+        window, monkeypatch, tmp_path):  # noqa: F811
+    win = window("en")
+    m = _measuring(win, monkeypatch, tmp_path, 30)
+    m._pace_times = {f"S{i}": (1.4, i not in (3, 4, 19, 20)) for i in range(30)}
+    # S3 is read again and fails again: now it is newer than its neighbour
+    m._pace_times.pop("S3")
+    m._pace_times["S3"] = (1.6, False)
+    m._pace_times.pop("S29")
+    m._pace_times["S29"] = (6.2, True)
+    m._pace_last = "S29"
+    _put(m, CASES[2])
+    from PyQt6.QtGui import QFontMetrics
+    t = m._pace_panel
+    fm = QFontMetrics(t._time_font())
+    for size in ((900, 672), (900, 950), (1280, 850), (2300, 1900)):
+        win.resize(*size)
+        _settle(3)
+        placed = t._placed_columns(0, fm)
+        for band in (0, 1):
+            xs = [x for x, _t, _f, b in placed if b == band]
+            assert all(b - a >= fm.height() for a, b in zip(xs, xs[1:])), size
+        texts = [x[1] for x in placed]
+        assert "6.2 s" in texts and "1.6 s ✕" in texts, (size, texts)
+    tip = m._pace_group.toolTip()
+    assert all(f"S{i}: " in tip for i in range(30))
+    assert tip.index("S3: ") < tip.index("S4: ") < tip.index("S29: ")
+    assert "reading this strip failed" in tip
+
+
 def test_the_page_is_drawn_for_the_room_a_longer_note_leaves(
         window, monkeypatch, tmp_path):  # noqa: F811
     win = window("en")

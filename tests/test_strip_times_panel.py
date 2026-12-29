@@ -105,10 +105,9 @@ def test_a_tight_preview_staggers_into_two_bands_before_thinning(qapp):
         "the second band needs its own room"
 
 
-def test_extremely_tight_strips_are_thinned_but_warnings_never_are(qapp):
+def test_extremely_tight_strips_are_thinned_and_a_failed_one_comes_first(qapp):
     """When even two staggered bands cannot host every label, ordinary times
-    may be skipped — but a too-fast warning is the whole point of the panel
-    and must always be drawn."""
+    are left out before the one of a failed strip."""
     panel = StripTimesPanel()
     fm = QFontMetrics(panel._time_font())
     pitch = max(2, (fm.height() + 1) // 4)       # far too tight even for two
@@ -119,11 +118,55 @@ def test_extremely_tight_strips_are_thinned_but_warnings_never_are(qapp):
     placed = panel._placed_columns(0, fm)
     assert 0 < len(placed) < 12, "too-tight strips must thin, not overlap"
     assert any(t == "1.2 s ✕" for _x, t, _i, _b in placed), \
-        "a too-fast warning must never be thinned away"
+        "a failed strip's time stays before the ordinary ones"
     for band in (0, 1):
-        xs = [x for x, _t, imp, b in placed if b == band and not imp]
+        xs = [x for x, _t, _imp, b in placed if b == band]
         assert all(b_ - a >= fm.height() + 1 for a, b_ in zip(xs, xs[1:])), \
-            "the ordinary times that remain must not overlap within a band"
+            "the times that remain must not overlap within a band"
+
+
+@pytest.mark.parametrize("rows", ["one, tight", "one", "two", "its own"])
+@pytest.mark.parametrize("newest", [0, 10, 21])
+def test_no_two_times_ever_lie_on_each_other(qapp, rows, newest):
+    """A real 22-strip chart in a small window: the failed neighbours D/E and
+    T/U could not be read (review of 4.3.135). Newest first, then failed ones,
+    the newer before the older, then the rest; the same at every repaint."""
+    failed = [3, 4, 9, 10, 11, 19, 20]
+    order = [i for i in range(22) if i != newest] + [newest]
+    order.remove(3)
+    order.insert(-1 if newest != 3 else len(order), 3)     # D read again, late
+    for pitch in range(4, 41):
+        panel = StripTimesPanel()
+        fm = QFontMetrics(panel._time_font())
+        if rows != "its own":
+            panel.set_bands(2 if rows == "two" else 1)
+            panel.set_one_band(rows == "one, tight")
+        panel.set_position_provider(lambda p=pitch: [p * i for i in range(22)])
+        panel.set_content("", [(i, f"{i} s", i in failed) for i in range(22)])
+        panel.newest, panel.read_order = newest, order
+        placed = panel._placed_columns(0, fm)
+        assert placed == panel._placed_columns(0, fm), "the same again"
+        shown = {}
+        for x, text, _f, band in placed:
+            shown[int(text[:-2])] = band
+            assert text == f"{x // pitch} s"
+        for band in (0, 1):
+            xs = sorted(x for x, _t, _f, b in placed if b == band)
+            assert all(b - a >= fm.height() for a, b in zip(xs, xs[1:])), pitch
+        if rows.startswith("one"):
+            assert set(shown.values()) == {0}
+        assert newest in shown, pitch
+
+        def rank(i):
+            return (i != newest, i not in failed,
+                    -order.index(i) if i in failed else i)
+        for i in set(range(22)) - set(shown):
+            for band in ((0,) if rows.startswith("one") else (0, 1)):
+                assert any(b == band and rank(k) < rank(i)
+                           and abs(k - i) * pitch < fm.height() + 1
+                           for k, b in shown.items()), (pitch, i, shown)
+        if pitch >= fm.height() + 2:
+            assert len(shown) == 22
 
 
 def test_a_strip_index_the_provider_cannot_answer_is_skipped(qapp):
@@ -234,3 +277,13 @@ def test_rotated_time_is_centred_on_its_strip(qapp):
     left, right = tx - fm.descent(), tx + fm.ascent()
     centre = (left + right) / 2
     assert abs(centre - x) <= 1, (left, right, centre)
+
+
+def test_a_panel_being_torn_down_does_not_mind_a_last_resize(qapp):
+    """Its attributes can go before its widget does (4.3.135)."""
+    from PyQt6.QtCore import QEvent
+    from PyQt6.QtWidgets import QWidget
+    panel, preview = StripTimesPanel(), QWidget()
+    panel.set_reference_widget(preview, preview)
+    panel.__dict__.clear()
+    assert panel.eventFilter(preview, QEvent(QEvent.Type.Resize)) is False

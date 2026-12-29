@@ -51,7 +51,7 @@ class StripTimesPanel(QWidget):
         self._reference: "QWidget | None" = None
         self._moving_part: "QWidget | None" = None
         self._provider: "Callable[[], list[int]] | None" = None
-        # (strip index on the current page, "5.1 s", drawn-at-all-costs?)
+        # (strip index on the current page, "5.1 s", failed?)
         self._columns: list[tuple[int, str, bool]] = []
         self._verdict = ""
         self._verdict_colour = "#909090"
@@ -66,6 +66,8 @@ class StripTimesPanel(QWidget):
         self._told_bands: "int | None" = None
         #: the strip read last: its time stays when others make room
         self.newest: "int | None" = None
+        #: this page's strips in the order they were read, the last one last
+        self.read_order: "list[int]" = []
         self.setVisible(False)
 
     # ---- content ----------------------------------------------------------
@@ -95,17 +97,20 @@ class StripTimesPanel(QWidget):
         self._provider = provider
 
     def eventFilter(self, obj, ev) -> bool:      # noqa: N802
-        if obj in (self._reference, self._moving_part) and ev.type() in (
-                QEvent.Type.Resize, QEvent.Type.Move):
-            self.update()
+        if ev.type() in (QEvent.Type.Resize, QEvent.Type.Move):
+            # (a window being torn down: the preview still moves while this
+            # panel's own attributes are already gone)
+            mine = self.__dict__
+            if obj in (mine.get("_reference"), mine.get("_moving_part")):
+                self.update()
         return False
 
     def set_content(self, label: str, columns, verdict: str = "",
                     verdict_colour: str = "#909090") -> None:
         """Show *columns* — ``(strip_index, text)`` or
-        ``(strip_index, text, important)`` tuples. *important* marks a time
-        that must stay visible even when strips sit too close for every label
-        (a too-fast warning is the whole point of the panel).
+        ``(strip_index, text, important)`` tuples. *important* marks a failed
+        strip: its time gets a place before the others when strips sit too
+        close for every label.
 
         *label* may carry a newline; it is drawn as two lines so a long caption
         cannot run into the first strip's time on charts whose strips start
@@ -240,7 +245,7 @@ class StripTimesPanel(QWidget):
         label-length lower — which halves the room each one needs before
         any label has to be dropped ("for this very small one we still need
         a solution" — Sebastian, 2026-08-11). Only when even that is not
-        enough are ordinary times thinned; a too-fast warning never is.
+        enough are times left out; no two are ever drawn over each other.
 
         Updates ``self._bands`` so sizeHint asks for the extra band's room.
         """
@@ -250,9 +255,7 @@ class StripTimesPanel(QWidget):
             xs = list(self._provider())
         except Exception:      # noqa: BLE001 — never break a paint
             return []
-        newest = next((xs[i] + dx for i, _t, _imp in self._columns
-                       if i == self.newest and 0 <= i < len(xs)), None)
-        placed = [(xs[i] + dx, text, important)
+        placed = [(xs[i] + dx, text, important, i)
                   for i, text, important in self._columns
                   if 0 <= i < len(xs)]
         placed.sort()
@@ -268,32 +271,32 @@ class StripTimesPanel(QWidget):
             fits = fits if self._one_band else self._told_bands == 1
         else:
             self._bands = 1 if fits else 2
-        if fits:
-            return [(x, t, imp, 0) for x, t, imp in placed]
-        if self._one_band:
-            return [(x, t, imp, 0) for x, t, imp in
-                    self._thin_columns(placed, min_gap, newest)]
+        if self._told_bands == 1 and not self._one_band:
+            min_gap -= 1        # worked out in fractions, placed in whole px
+        # Who gets a place first: the newest strip, then the failed ones, the
+        # newer before the older, then the rest from the left. A time only
+        # goes where it touches no other: in a small window two failed
+        # neighbours were drawn on top of each other (4.3.135). What is left
+        # out is in the frame's tooltip.
+        age = {i: n for n, i in enumerate(self.read_order)}
+
+        def rank(at: int):
+            _x, _t, failed, i = placed[at]
+            return (i != self.newest, not failed,
+                    -age.get(i, -1) if failed else 0, at)
+        one = fits or self._one_band
+        taken: "tuple[list[int], ...]" = ([],) if one else ([], [])
         out: list[tuple[int, str, bool, int]] = []
-        for band in (0, 1):
-            cols = placed[band::2]
-            out += [(x, t, imp, band)
-                    for x, t, imp in self._thin_columns(cols, min_gap)]
+        for at in sorted(range(len(placed)), key=rank):
+            x, text, failed, _i = placed[at]
+            own = at % len(taken)       # every second strip a row lower
+            for band in sorted(range(len(taken)), key=lambda b: b != own):
+                if all(abs(x - k) >= min_gap for k in taken[band]):
+                    taken[band].append(x)
+                    out.append((x, text, failed, band))
+                    break
         out.sort()
         return out
-
-    @staticmethod
-    def _thin_columns(placed: list[tuple[int, str, bool]], min_gap: int,
-                      newest: "int | None" = None) -> list[tuple[int, str, bool]]:
-        """When the preview is small enough that strips sit closer than a
-        label is wide, drawing every time turns the panel into overlapping
-        ink. Keep every important time (a too-fast warning must never be
-        thinned away), then as many of the rest as genuinely fit."""
-        keep = [c for c in placed if c[2]]
-        for c in sorted(placed, key=lambda c: c[0] != newest):
-            if not c[2] and all(abs(c[0] - k[0]) >= min_gap for k in keep):
-                keep.append(c)
-        keep.sort()
-        return keep
 
     # ---- painting ---------------------------------------------------------
     def paintEvent(self, _ev) -> None:      # noqa: N802
