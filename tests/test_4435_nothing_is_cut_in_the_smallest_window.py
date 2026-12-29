@@ -340,6 +340,10 @@ def test_live_preview_stands_at_the_same_place_from_either_side(
             size.setHeight(size.height() + 40)      # wrapped
         return size
     monkeypatch.setattr(view, "sizeHint", hint)
+    # as in a window that opened this low: it has never stood below them
+    win.resize(1000, win.minimumHeight())
+    _settle()
+    tab._live_high = {}
     places = {}
     heights = list(range(win.minimumHeight(), 1000, 8))
     for high in heights + heights[::-1]:
