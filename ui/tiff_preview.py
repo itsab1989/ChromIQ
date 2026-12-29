@@ -4716,6 +4716,29 @@ class TiffPreview(QWidget):
                 return i
         return -1
 
+    def stripe_gap_at(self, width: int, height: int,
+                      strips: "list[int]") -> "float | None":
+        """How close the nearest two of *strips* (indexes on this page) stand,
+        in logical px, when the image area is *width* x *height*. Worked out
+        from the page, not from the picture on screen (`_repaint_label`'s own
+        fit). None: nothing to compare."""
+        rects = [self._stripe_rects[i] for i in strips
+                 if 0 <= i < len(self._stripe_rects)]
+        if not self._pixmap or len(rects) < 2:
+            return None
+        turned = self._view_rotation in (90, 270)
+        w, h = (height, width) if turned else (width, height)
+        pw, ph = max(1, self._pixmap.width()), max(1, self._pixmap.height())
+        fit = min(max(1, w - 2 * _BORDER) / pw, max(1, h - 2 * _BORDER) / ph)
+        b = self._border_px(fit * min(pw, ph)
+                            * (self._zoom if self._interactive else 1))
+        fit = min(max(1, w - 2 * b) / pw, max(1, h - 2 * b) / ph)
+        if self._interactive:
+            fit *= self._zoom
+        at = sorted(r.center().y() if turned else r.center().x()
+                    for r in rects)
+        return min(y - x for x, y in zip(at, at[1:])) * fit
+
     def stripe_x_centres(self) -> "list[int]":
         """The horizontal centre of every stripe on the current page, in **this
         widget's** coordinates — index-aligned with the stripe rects.

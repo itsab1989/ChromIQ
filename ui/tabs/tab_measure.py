@@ -25595,18 +25595,22 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         wide = right.width()
         self._fit_times_title()
         has_note, has_verdict = not note.isHidden(), not verdict.isHidden()
-        times, saved = 0, 0
-        if not self._pace_group.isHidden():
-            saved = self._pace_panel.saved_by_one_band()
-            times = (self._pace_group.sizeHint().height()
-                     + (saved if self._pace_panel._one_band else 0))
+        times = self._pace_panel
+        has_times = not self._pace_group.isHidden()
+        if has_times:
+            # the frame and its title
+            frame = (self._pace_group.sizeHint().height()
+                     - times.sizeHint().height())
 
         def need(note_brief: bool, verdict_brief: bool, tight: bool,
-                 line: bool = False) -> int:
+                 line: bool = False, bands: "int | None" = None) -> int:
             gap = _PACE_GAP_TIGHT if tight else _PACE_GAP
-            high = (p.height_beside_image(tight=tight) + times
-                    - (saved if tight else 0)
-                    + gap * (bool(times) + has_verdict))
+            high = (p.height_beside_image(tight=tight)
+                    + gap * (has_times + has_verdict))
+            if has_times:
+                if bands is None:
+                    bands = rows(note_brief, verdict_brief, tight)
+                high += frame + times.height_for(bands, tight)
             if has_note:
                 high += note.height_for(wide, brief=note_brief)
             if has_verdict:
@@ -25614,6 +25618,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     verdict.height_for(wide - 2 * _PACE_SIDE_MARGIN,
                                        brief=verdict_brief)
             return high
+
+        def rows(note_brief: bool, verdict_brief: bool, tight: bool) -> int:
+            """One row of times where the strips stand far enough apart even
+            on the smaller chart that two rows would leave, else two."""
+            if tight or not has_times:
+                return 1
+            high = p.IMAGE_FLOOR + room - need(note_brief, verdict_brief,
+                                               False, bands=2)
+            apart = p.stripe_gap_at(wide, max(p.IMAGE_FLOOR, high),
+                                    times.strips_shown())
+            return 2 if apart is not None and apart < times.gap_needed() else 1
 
         # (its wrapped form is measured; the last step below sets the other)
         was_line = verdict._one_line
@@ -25628,7 +25643,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         verdict._one_line = was_line
         p.set_notice_brief(note_brief)
         p.set_tight(tight)
-        self._pace_panel.set_one_band(tight)
+        times.set_bands(rows(note_brief, verdict_brief, tight))
+        times.set_one_band(tight)
         margin = self._right_margin - (spare if lower else 0)
         if lay.contentsMargins().bottom() != margin:
             m = lay.contentsMargins()

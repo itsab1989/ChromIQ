@@ -60,6 +60,9 @@ class StripTimesPanel(QWidget):
         self._bands = 1
         #: a short window has room for one band only (`set_one_band`)
         self._one_band = False
+        #: the rows of times the tab has worked out (`set_bands`); None: the
+        #: panel is on its own and finds them out while painting
+        self._told_bands: "int | None" = None
         #: the strip read last: its time stays when others make room
         self.newest: "int | None" = None
         self.setVisible(False)
@@ -161,13 +164,33 @@ class StripTimesPanel(QWidget):
             self.updateGeometry()
             self.update()
 
-    def saved_by_one_band(self) -> int:
-        """The height one row of times saves against what they want now."""
+    def set_bands(self, bands: int) -> None:
+        """One or two rows of times, as the tab worked it out from the size
+        of the window. Never found out by painting then: the rows decide how
+        high the chart is, and that decided the rows, so at some heights the
+        tab swung between two layouts without end (4.3.135)."""
+        if bands != self._told_bands:
+            self._told_bands = self._bands = bands
+            self.setMinimumHeight(self.sizeHint().height())
+            self.updateGeometry()
+            self.update()
+
+    def strips_shown(self) -> "list[int]":
+        """The strips on this page that have a time."""
+        return [i for i, _t, _imp in self._columns]
+
+    def gap_needed(self) -> int:
+        """A rotated glyph column needs about a line-height of room across."""
+        return QFontMetrics(self._time_font()).height() + 1
+
+    def height_for(self, bands: int, tight: bool) -> int:
+        """The panel's height with *bands* rows; *tight*: one, small margins."""
         if not self._columns:
             return 0
-        pads = self.PAD_TOP + self.PAD_BOTTOM - 2 * self.PAD_TIGHT
-        return pads + (self._times_height() + self.BAND_GAP
-                       if self._bands > 1 else 0)
+        if tight:
+            return 2 * self.PAD_TIGHT + self._times_height()
+        return (self.PAD_TOP + self.PAD_BOTTOM + bands * self._times_height()
+                + (bands - 1) * self.BAND_GAP)
 
     def sizeHint(self) -> QSize:      # noqa: N802
         if not self._columns and not self._verdict:
@@ -228,8 +251,7 @@ class StripTimesPanel(QWidget):
                   for i, text, important in self._columns
                   if 0 <= i < len(xs)]
         placed.sort()
-        # A rotated glyph column needs about a line-height of horizontal room.
-        min_gap = fm.height() + 1
+        min_gap = self.gap_needed()
         fits = all(b[0] - a[0] >= min_gap for a, b in zip(placed, placed[1:]))
         if fits and self._bands == 2 and len(placed) > 1:
             # hysteresis: drop back to one band only with room to spare, so a
@@ -237,10 +259,12 @@ class StripTimesPanel(QWidget):
             # panel's own height changes the preview's, which changes this).
             fits = all(b[0] - a[0] >= min_gap * 1.2
                        for a, b in zip(placed, placed[1:]))
+        if self._told_bands is not None:
+            fits = fits if self._one_band else self._told_bands == 1
+        else:
+            self._bands = 1 if fits else 2
         if fits:
-            self._bands = 1
             return [(x, t, imp, 0) for x, t, imp in placed]
-        self._bands = 2
         if self._one_band:
             return [(x, t, imp, 0) for x, t, imp in
                     self._thin_columns(placed, min_gap, newest)]
