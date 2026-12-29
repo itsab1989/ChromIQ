@@ -18603,14 +18603,16 @@ class TabChart(QWidget):
         return dict(pending)
 
     def _current_chart_recipe(self) -> dict | None:
-        """The current run's stored New-chart creation recipe (Set B), or None.
+        """The bar's run's stored New-chart creation recipe (Set B), or None.
+        (It was the project's own current run: with the bar on run 1 a preset
+        was saved with the last run's recipe, 4.3.136.)
 
         Read from the run's ``meta.json`` (``editor_recipe``) — present for charts
         applied from the layout editor; absent for plain targen charts."""
         try:
             if not self._file_mgr.has_project():
                 return None
-            meta = self._file_mgr.project().current_run().load_meta()
+            meta = self._target_run().load_meta()
         except Exception:  # noqa: BLE001 — recipe capture is best-effort
             return None
         return meta.editor_recipe if isinstance(meta.editor_recipe, dict) else None
@@ -29139,20 +29141,20 @@ class TabChart(QWidget):
         self.chart_finished.emit(list(tiffs), ti2, False)
 
     def _show_restored_chart_after_a_stop(self) -> None:
-        """Put the run's own chart back on screen after a build was stopped.
+        """Put the bar's target's chart back on screen after a build was
+        stopped. (It was the run's profiling chart also after a stopped
+        Calibration or Verification build, 4.3.136.)
 
         Best-effort and silent: the files are what matter, and a preview that
         cannot be redrawn is a cosmetic problem, not a reason to raise out of a
         finish handler.
         """
         try:
-            run = self._file_mgr.project().current_run()
-            tiffs = sorted(run.chart_tiffs())
-            if tiffs:
+            resolved = self._resolve_target_chart()
+            if resolved:
+                ti2, tiffs, _ti1 = resolved
                 self._preview.load_tiff(list(tiffs))
-                self._set_margin_chart(list(tiffs),
-                                       run.chart_ti2 if run.chart_ti2.exists()
-                                       else None)
+                self._set_margin_chart(list(tiffs), ti2)
             else:
                 self._preview.clear()
                 self._set_margin_chart([], None)

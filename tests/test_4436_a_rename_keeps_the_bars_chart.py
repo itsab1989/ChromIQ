@@ -183,3 +183,55 @@ def test_after_the_rename_the_bar_still_brings_each_runs_own_chart(
         assert {Path(x).parent for x in got["print"] + got["margins"]} == {
             now / "runs" / run}
     assert not root.exists()
+
+
+# ---- other places that took the project's own current run -------------------
+
+def test_a_preset_takes_the_recipe_of_the_run_in_the_bar(open_project, qapp):
+    w, root = open_project("run 1")
+    project = w._file_mgr.project()
+    assert project.current_run().id == "run3", "test setup"
+    for rid in ("run1", "run3"):
+        meta = project.run(rid).load_meta()
+        meta.editor_recipe = {"mode": "generate", "of": rid}
+        project.run(rid).save_meta(meta)
+    assert w._tab_chart._current_chart_recipe()["of"] == "run1"
+
+
+@pytest.mark.parametrize("target", ["run 1", "calibration", "verification",
+                                    "run without a chart"])
+def test_after_a_stopped_build_the_preview_shows_the_bars_chart(
+        open_project, qapp, target):
+    w, root = open_project(target)
+    c = w._tab_chart
+    want = held(w)["preview"]
+    c._preview.clear()
+    c._show_restored_chart_after_a_stop()
+    assert [str(x) for x in c._preview._rotation_paths] == want
+
+
+@pytest.mark.parametrize("target", TARGETS)
+def test_the_patch_distribution_is_of_the_bars_chart(open_project, qapp,
+                                                     monkeypatch, target):
+    """A target without a chart showed the patches of the last run as
+    "Current chart"."""
+    from ui import main_window as MW
+    from workflow import ti2_relayout
+    w, root = open_project(target)
+    asked, said = [], []
+
+    class Stop(Exception):
+        pass
+
+    def load(path):
+        asked.append(str(path))
+        raise Stop
+    monkeypatch.setattr(ti2_relayout, "load_rgb_program", load)
+    monkeypatch.setattr(MW, "inform", lambda *a, **k: said.append(a))
+    try:
+        w._show_patch_cube()
+    except Stop:
+        pass
+    chart = TARGETS[target][2]
+    assert asked == ([str(root / chart.format(p=PRJ))] if chart else [])
+    assert bool(said) is (chart is None)

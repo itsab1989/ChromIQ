@@ -25439,7 +25439,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if not times or started is None:
                 return ""
             import time
-            return session_summary(times, time.monotonic() - started)
+            return session_summary(
+                times, time.monotonic() - started,
+                too_fast={k for k, (_limit, how) in
+                          getattr(self, "_pace_facts", {}).items()
+                          if how == "fast"})
         except Exception:      # noqa: BLE001 — a summary must never block a read
             log.warning("could not build the measurement summary", exc_info=True)
             return ""

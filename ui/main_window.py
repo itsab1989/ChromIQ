@@ -2789,9 +2789,16 @@ class MainWindow(QMainWindow):
             ti2, _tiffs, ti1 = resolved
             chart = ti2 if ti2.exists() else ti1
         else:
-            run = self._file_mgr.project().current_run()
-            chart = run.chart_ti2 if run.chart_ti2.exists() else run.chart_ti1
-        if not chart.exists():
+            # Patches without pages yet: of the run the bar names, and of a
+            # Profiling run only. It was the project's own current run, so a
+            # run without a chart showed another run's patches (4.3.136).
+            target = self._target_ctl.target
+            chart = None
+            if not (target.is_new_run() or target.is_calibration()
+                    or target.is_verification()):
+                run = self._tab_chart._target_run()
+                chart = run.chart_ti2 if run.chart_ti2.exists() else run.chart_ti1
+        if chart is None or not chart.exists():
             inform(self, tr("Show patch distribution (3D)"), no_chart)
             return
 

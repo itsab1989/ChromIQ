@@ -257,6 +257,10 @@ def test_after_a_rename_the_margins_are_measured_on_the_renamed_files(
     Image.new("RGB", (60, 85), "white").save(
         run.dir / f"{run.stem}_01.tif", dpi=(72, 72))
     run.chart_ti2.write_text("x", encoding="utf-8")
+    from ui.measurement_target_bar import MeasurementTargetController
+    ctl = MeasurementTargetController(fm)
+    tab.set_target_controller(ctl)
+    ctl.set_profile_run(run.id)
     tab._set_margin_chart([run.dir / f"{run.stem}_01.tif"], run.chart_ti2)
     fm.rename_existing_project("OldName", "NewName")
     tab._refresh_after_rename("NewName")
