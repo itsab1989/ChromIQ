@@ -48,6 +48,22 @@ def test_a_button_greyed_out_since_keeps_its_grey(qtbot):
     assert btn.styleSheet() == "QPushButton { color: grey; }"
 
 
+def test_rules_added_after_the_tint_stay_last(qtbot, monkeypatch):
+    """A button that is not ready yet: its rules win over the tint."""
+    dlg = QDialog()
+    qtbot.addWidget(dlg)
+    btn = QPushButton("Done", dlg)
+    btn.setObjectName("primary")
+    monkeypatch.setattr(theme, "active_mode", lambda: "light")
+    tint_dialog_primary(dlg, SPEC_GREEN)
+    quiet = "QPushButton { background: transparent; }"
+    btn.setStyleSheet(btn.styleSheet() + quiet)
+    light = btn.styleSheet()
+    restyle_for_mode(dlg, "neutral")
+    assert btn.styleSheet() != light
+    assert btn.styleSheet().endswith(quiet)
+
+
 def test_a_tinted_folder_button_follows_the_look(qtbot, monkeypatch):
     dlg = QDialog()
     qtbot.addWidget(dlg)
