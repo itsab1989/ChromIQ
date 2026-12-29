@@ -717,6 +717,7 @@ MESSAGE_DEMOS: "dict[str, list[str]]" = {
                                  "strip is finished; needs an instrument"],
     "M-VERIFY-ALL-PATCHES-READ": ["raised when a verification read patch by "
                                   "patch is finished; needs an instrument"],
+    "M-VERIFY-CHART-NO-COPY": ["not a report message: Create Chart, a verification chart on a run whose profiling chart cannot be copied aside first (for example a full disk)"],
     "M-VERIFY-CREATE-NO-PROFILE": ["not a report message: Create Chart on a run with no profile"],
     "M-VERIFY-REFERENCE-MISMATCH": ["not a report message: Tools > Verify against reference with a reference .ti3 of another chart"],
     "M-VERIFY-REFERENCE-CHART": ["not a report message: Tools > Verify against reference with a chart definition whose patch count differs from the reference"],
