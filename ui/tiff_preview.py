@@ -3184,6 +3184,9 @@ class TiffPreview(QWidget):
     #: The chart never gets less height than this for a line under it.
     IMAGE_FLOOR = 200
 
+    #: The image area's size the page was last drawn for.
+    _painted_for = None
+
     #: Set by a tab with more lines below the preview (Measure): it decides
     #: about all of them together and calls `set_notice_brief`.
     notice_host = None
@@ -3920,6 +3923,12 @@ class TiffPreview(QWidget):
             self._place_print_chip()
             self._place_render_badge()
             self._place_corner_extras()
+            # A longer notice makes the image area smaller while this widget
+            # keeps its size: the page was then cut at the top and bottom
+            # until something else redrew it.
+            if ev.type() == _QEvent.Type.Resize \
+                    and self._img_label.size() != self._painted_for:
+                self._repaint_label()
         if obj in (self._caption_lbl, self._filename_lbl, self._img_label):
             t = ev.type()
             if t == _QEvent.Type.ToolTip:
@@ -6067,8 +6076,10 @@ class TiffPreview(QWidget):
         if self._img_label is None or sip.isdeleted(self._img_label):
             return                          # torn down before a deferred repaint
         if self._interactive:
+            self._painted_for = self._img_label.size()
             self._repaint_interactive()
             return
+        self._painted_for = self._img_label.size()
         dpr = self._img_label.devicePixelRatioF()
         # The label the UNTURNED canvas is laid out for: the real one, or with
         # width and height swapped while the view is turned a quarter turn.

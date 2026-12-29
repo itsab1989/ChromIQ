@@ -150,6 +150,24 @@ def test_two_rows_where_the_strips_stand_close_one_where_there_is_room(
     assert seen[900, 950] == 2 and seen[2300, 1900] == 1, seen
 
 
+def test_the_page_is_drawn_for_the_room_a_longer_note_leaves(
+        window, monkeypatch, tmp_path):  # noqa: F811
+    win = window("en")
+    m = _measuring(win, monkeypatch, tmp_path, 2)
+    win.resize(1280, 800)
+    _put(m, CASES[0])
+    _settle(2)
+    p = m._preview
+    for put in (lambda: m._on_autosave_failed("a", "b", "c"),
+                lambda: m._set_autosave_banner(32),
+                lambda: p.set_notice(None)):
+        put()
+        _settle(1)
+        assert p._painted_for == p._img_label.size()
+        assert p._img_label.pixmap().deviceIndependentSize().height() \
+            <= p._img_label.height()
+
+
 SCREENS = {"main": (0, 0, 1512, 900), "above": (0, -1400, 2560, 1400),
            "left": (-2560, 0, 2560, 1400), "right": (1512, 0, 2560, 1400)}
 

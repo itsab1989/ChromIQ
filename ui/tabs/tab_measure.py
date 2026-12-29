@@ -25435,7 +25435,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # the moment the panel's own appearance re-fitted the preview
             # smaller — the strips compressed, the stored spacing did not,
             # and the times drifted right across the sheet (2026-08-11).
-            panel.set_reference_widget(self._preview)
+            panel.set_reference_widget(
+                self._preview, getattr(self._preview, "_img_label", None))
             panel.set_position_provider(self._preview.stripe_x_centres)
             for letter, (secs, ok) in self._pace_times.items():
                 page, local_idx, _rect = self._locate_strip(letter)

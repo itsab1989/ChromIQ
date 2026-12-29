@@ -49,6 +49,7 @@ class StripTimesPanel(QWidget):
         super().__init__(parent)
         self._label = ""
         self._reference: "QWidget | None" = None
+        self._moving_part: "QWidget | None" = None
         self._provider: "Callable[[], list[int]] | None" = None
         # (strip index on the current page, "5.1 s", drawn-at-all-costs?)
         self._columns: list[tuple[int, str, bool]] = []
@@ -68,19 +69,23 @@ class StripTimesPanel(QWidget):
         self.setVisible(False)
 
     # ---- content ----------------------------------------------------------
-    def set_reference_widget(self, widget: "QWidget | None") -> None:
+    def set_reference_widget(self, widget: "QWidget | None",
+                             moving_part: "QWidget | None" = None) -> None:
         """The widget whose coordinate space the provider's x values live in —
         the chart preview. The translation into THIS panel's space happens at
         paint time, when both widgets' geometry is real: mapping at
         set_content time returned identity while the panel was still hidden
         with unset geometry, and every time sat a constant 21 px right of its
         strip (Sebastian, 2026-08-11). The panel watches the reference for
-        resizes so the times move the moment the preview does."""
-        if self._reference is not None:
-            self._reference.removeEventFilter(self)
-        self._reference = widget
-        if widget is not None:
-            widget.installEventFilter(self)
+        resizes so the times move the moment the preview does, and
+        *moving_part*, the chart's own area in it, which also changes alone."""
+        for w in (self._reference, self._moving_part):
+            if w is not None:
+                w.removeEventFilter(self)
+        self._reference, self._moving_part = widget, moving_part
+        for w in (widget, moving_part):
+            if w is not None:
+                w.installEventFilter(self)
 
     def set_position_provider(
             self, provider: "Callable[[], list[int]] | None") -> None:
@@ -90,7 +95,7 @@ class StripTimesPanel(QWidget):
         self._provider = provider
 
     def eventFilter(self, obj, ev) -> bool:      # noqa: N802
-        if obj is self._reference and ev.type() in (
+        if obj in (self._reference, self._moving_part) and ev.type() in (
                 QEvent.Type.Resize, QEvent.Type.Move):
             self.update()
         return False
