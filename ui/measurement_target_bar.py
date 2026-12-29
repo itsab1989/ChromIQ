@@ -2341,11 +2341,25 @@ class MeasurementTargetBar(QWidget):
         self._fit_box(self._verify_combo, list(verify_labels) or
                       [self._verify_combo.itemText(i)
                        for i in range(self._verify_combo.count())])
+        self._labels_before_the_order()
         # Restore Used Chart and Delete need no width fitting any more: they
         # carry no text, so their size is the fixed square BarIconButton asks
         # for (#130, Knut 2026-07-29). Nothing here may widen them — a label
         # that isn't painted must not reserve room.
 
+
+    def _labels_before_the_order(self) -> None:
+        """The room the Profile run box keeps for the entries of a custom order
+        is given back where, in Verification, it would cost "Profile run:",
+        "Run type:" and "Verification:" (4.3.136: gone at 1366 px)."""
+        box, avail = self._run_combo, getattr(self, "_avail", 0)
+        if not avail or not self._verify_combo.isVisibleTo(self):
+            return
+        wide, usual = box.minimumWidth(), box._cq_floor
+        need = self._fixed_row_width(True)
+        slack = self._RUNG_HYSTERESIS if getattr(self, "_labels_on", True) else 0
+        if need > avail and need - (wide - usual) <= avail + slack:
+            box.setFixedWidth(usual)
 
     def _mk_label(self, text: str) -> QLabel:
         lbl = QLabel(text, self)
