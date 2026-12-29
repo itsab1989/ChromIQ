@@ -151,7 +151,7 @@ def test_a_named_project_still_generates(fresh, monkeypatch):
     # after the guard, so refusing there proves the guard let us through.
     reached = []
     monkeypatch.setattr(type(w._tab_chart), "_handle_target_rename",
-                        lambda self, name: reached.append(name) or False)
+                        lambda self, name, **_k: reached.append(name) or False)
 
     w._tab_chart._target_name_edit.setText("Canon PRO-300 Baryta")
     w._tab_chart._on_generate()
@@ -174,7 +174,7 @@ def test_an_open_project_is_not_asked_to_name_itself(fresh, monkeypatch):
     monkeypatch.setattr(InfoDialog, "exec", lambda self: asked.append(1) or 0)
     reached = []
     monkeypatch.setattr(type(w._tab_chart), "_handle_target_rename",
-                        lambda self, name: reached.append(name) or False)
+                        lambda self, name, **_k: reached.append(name) or False)
 
     w._file_mgr.set_target_name("Already Open")
     w._tab_chart._target_name_edit.setText("")

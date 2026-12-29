@@ -302,7 +302,7 @@ def test_rename_on_leaving_the_field(world, qapp, monkeypatch):
     w, work, s = world
     tab = w._tab_chart
     monkeypatch.setattr(type(tab), "_handle_target_rename",
-                        lambda self, new: True)
+                        lambda self, new, **_k: True)
     field = tab._manual_target_name_edit
     QTest.keyClicks(field, "-2")
     _settle(qapp, w)
@@ -328,7 +328,7 @@ def test_generate_with_a_typed_new_name(world, qapp, monkeypatch):
     monkeypatch.setattr(type(tab), "_confirm_displacing_results",
                         lambda self, *a, **k: True)
     monkeypatch.setattr(type(tab), "_handle_target_rename",
-                        lambda self, new: True)
+                        lambda self, new, **_k: True)
     watch = _Watch(w)
     tab._on_generate()
     for _ in range(20):

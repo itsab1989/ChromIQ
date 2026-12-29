@@ -947,7 +947,8 @@ def test_an_armed_replace_does_not_survive_an_aborted_build(chart_tab, tmp_path,
     assert tab._pending_replace is not None
 
     # …the build aborts before the point of no return
-    monkeypatch.setattr(type(tab), "_handle_target_rename", lambda self, n: False)
+    monkeypatch.setattr(type(tab), "_handle_target_rename",
+                        lambda self, n, **_k: False)
     monkeypatch.setattr(tab._creator, "generate", lambda *a, **k: None)
     tab._on_generate()
 
