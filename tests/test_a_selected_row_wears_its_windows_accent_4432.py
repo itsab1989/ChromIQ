@@ -370,6 +370,7 @@ def test_the_headings_of_the_inspected_measurement(mode, build):  # noqa: F811
 def test_the_already_exists_line_and_the_other_entry(mode, tab, monkeypatch):
     from core.settings import AppSettings
     from ui.dialogs.name_prompt import ask_for_project_name
+    from ui.status_colours import status_ink
     from ui.target_info_combo import KIND_ROLE, TargetInfoCombo
     page, want, seen = tab(0, mode), _tab_accent(0, mode), []
 
@@ -380,7 +381,9 @@ def test_the_already_exists_line_and_the_other_entry(mode, tab, monkeypatch):
 
     monkeypatch.setattr(QDialog, "exec", _exec)
     ask_for_project_name(page, prefill="Demo", exists=lambda _n: True)
-    assert seen and {QColor(c).name() for c in seen} == {want}
+    # a status line: darker as text in Light (`ui.status_colours`)
+    line = QColor(status_ink("problem", mode)).name()
+    assert seen and {QColor(c).name() for c in seen} == {line}
 
     combo = TargetInfoCombo("paper", AppSettings(), page, other_label="Other…")
     combo.rebuild()
