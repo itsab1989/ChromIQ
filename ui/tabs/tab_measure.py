@@ -72,6 +72,13 @@ from ui.status_colours import set_status_ink
 from ui.styles import SPEC_GREEN, TAB_COLORS
 
 
+def _key_name_ink(mode: str) -> str:
+    """The key names in the lists of keys: the tab's green, in Light its dark
+    one (`make_scanner_target_row`'s), which can be read there (4.3.136)."""
+    from ui.theme import accent_for
+    return accent_for("#2f6b52" if mode == "light" else _TAB_COLOR, mode)
+
+
 def make_scanner_target_row(parent, checked: bool, *, accent: str = "#56d6a5",
                             hint_light: str = "#2f6b52",
                             hint_dark: str = "#a6e3ca"):
@@ -10317,7 +10324,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         try:
             import time
-            from core.measure_pace import failure_advice, paced_failure_kind
+            from core.measure_pace import (failure_advice, paced_failure_kind,
+                                           strip_seconds_text)
             patches = getattr(getattr(self, "_manager", None),
                               "steps_per_pass", 0)
             if not isinstance(patches, int) or patches <= 0:
@@ -10385,7 +10393,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             note = failure_advice(reason, tracker.config, _mean)
             if pace is not None and pace.mean_seconds > 0:
                 note = tr("That strip took {secs} s, about {ms} ms per patch. "
-                          ).format(secs=decimal_text(elapsed, 1),
+                          ).format(secs=strip_seconds_text(elapsed, speed == "fast"),
                                    ms=int(pace.mean_seconds * 1000)) + note
             self._log.appendPlainText("\n" + note)
             self._log.ensureCursorVisible()
@@ -10420,7 +10428,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # 5951426710): the strip time is the limit times the patches, rounded
             # UP to a tenth, so 27 x 120 ms reads "3.3 s" here too. It said "3 s",
             # rounded to the nearest second, which is below the 3.24 s limit.
-            from core.measure_pace import _ms, _tenths
+            from core.measure_pace import _ms, _tenths, strip_seconds_text
             ms = _ms(pace.mean_seconds, up=False)
             target_ms = _ms(config.target_seconds, up=True)
             good_secs = config.strip_target_seconds(pace.patches) or 0.0
@@ -10439,7 +10447,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "patch, where this instrument is set to want at least "
                 "<b>{target} ms</b>. Reading the whole strip in about "
                 "<b>{good} s</b> would sit comfortably above that."
-            ).format(name=strip, secs=decimal_text(pace.elapsed, 1), n=pace.patches, ms=ms,
+            ).format(name=strip, secs=strip_seconds_text(pace.elapsed, True), n=pace.patches, ms=ms,
                      target=target_ms, good=_tenths(good_secs, up=True))
             if pace.est_samples is not None:
                 detail += "<br><br>" + tr(
@@ -19381,7 +19389,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         grid.setVerticalSpacing(6)
         grid.setColumnStretch(1, 1)
         key_style = (f"font-family: Menlo, monospace; font-weight: 700;"
-                     f" color: {accent_for(_TAB_COLOR, mode)};"
+                     f" color: {_key_name_ink(mode)};"
                      " background: transparent; border: none;")
         plain = "background: transparent; border: none;"
         if self._spot_session:
@@ -19535,7 +19543,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         )
         _key_style = (
             f"font-family: Menlo, monospace; font-weight: 700;"
-            f" color: {accent_for(_TAB_COLOR, _mode)};"
+            f" color: {_key_name_ink(_mode)};"
             " background: transparent; border: none;"
         )
         _dim_style = f"color: {_dim_text}; background: transparent; border: none;"
@@ -25495,7 +25503,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         panel = getattr(self, "_pace_panel", None)
         if panel is None:
             return
-        from ui.strip_times_panel import Bar, tenths
+        from core.measure_pace import strip_seconds_text
+        from ui.strip_times_panel import Bar
         columns, said = [], []
         facts = getattr(self, "_pace_facts", {})
         panel.newest = None
@@ -25518,7 +25527,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     fast = ok and how == "fast"
                     text = (tr("{secs} s (too fast)") if fast else
                             tr("{secs} s") if ok else tr("{secs} s ✕")).format(
-                                secs=tenths(secs, up=False if fast else None))
+                                secs=strip_seconds_text(secs, how == "fast"))
                     columns.append(Bar(local_idx, secs, how, limit, not ok))
                     said.append((local_idx, f"{letter}: {text}"))
                     if letter == getattr(self, "_pace_last", None):

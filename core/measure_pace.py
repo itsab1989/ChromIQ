@@ -291,6 +291,14 @@ def _tenths(seconds: float, *, up: bool) -> str:
     return decimal_text(n / 10, 1)   # display only: a sentence prints it
 
 
+def strip_seconds_text(seconds: float, too_fast: bool) -> str:
+    """The time a strip took, with one decimal: THE ONE RULE for the bar, its
+    tooltip, the "Strip Read Quickly" window and the log. A too fast strip is
+    rounded down, so that it never reads as the limit it missed."""
+    from core.i18n import decimal_text
+    return _tenths(seconds, up=False) if too_fast else decimal_text(seconds, 1)
+
+
 def strip_limit_phrase(config: PaceConfig, patches: int) -> str:
     """"400 ms or more per patch — 6.0 sec. or more per strip", or just the
     per-patch half when the strip length is unknown.
