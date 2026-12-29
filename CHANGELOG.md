@@ -1,5 +1,33 @@
 # Changelog
 
+## v4.3.135
+
+**An update for the eyes: small bars show how fast you read each strip, one click gives the chart in Measure more room, and the folder you are working in stands in one small line you can click.**
+
+### New
+
+- **Hide the reading details in Measure:** a small round button in the lower right corner of the chart preview hides the strip reading times, the line about your reading speed and the auto-save note, so the chart gets their room. A small badge beside it still tells you how the last strip went, and warnings still appear. It works like the button in Create Chart, and you can use it while you are measuring.
+
+### Changed
+
+- **Strip reading times:** each strip now has a small bar instead of a number on its side, so every strip has its place even on charts with many narrow strips. A bar that reaches the thin line took long enough, and an ✕ means: read this strip again. The strip you read last also shows its time. Point at the box to see all the times.
+- **Colours:** status lines, hints and warnings now use ChromIQ's own green, amber and magenta, for example your reading speed, the margins in Create Chart and the notes in Print Chart and Preferences. The warning before printing is now easier to read in the light appearance.
+- **Location being edited:** the line under "Profile run" is now small and quiet, for example "ChromIQ › My-Printer › runs › run2". Click a name to open that folder, or the folder symbol to open your ChromIQ folder. Right-click to copy the path. You can still switch the line off in Preferences.
+- **No project open:** a short sentence now says what to do next. The bar no longer changes its height or moves when you open a project.
+- **Building a profile:** the current step above the progress bar now has a short name in your language. The log keeps the original messages of ArgyllCMS.
+- **Notes under the chart while measuring:** in a small window they are one short line. Point at the line to read the whole note.
+
+### Fixed
+
+- **Small windows:** in all five tabs, buttons and texts are no longer cut off or pushed into the preview, and notes no longer cover the chart. In a very small window, scroll down in the settings on the left to reach "Live preview".
+- **Arrow above the strip:** in a small preview it no longer covers the first patch.
+- **Page buttons under the preview:** they no longer become very narrow after you switch between the light and the dark appearance.
+- **Create Chart:** two scroll bars no longer stand side by side.
+- **Measurement info:** at its smallest size, the buttons no longer cover the details.
+- **Check & Refine:** the result window could cut off the list of strips at both sides. It is now as wide as the list needs.
+- **Reason for a failed strip:** when the very first strip of a chart failed, ChromIQ could judge its speed by the number of patches in the chart measured before.
+- **Switching the appearance:** tool windows that are already open now take the new colours too.
+
 ## v4.3.134
 
 **Windows no longer jump right after they open. The M1 and M2 readings of a measurement now have their names in the report, and the live colour check uses them.**
