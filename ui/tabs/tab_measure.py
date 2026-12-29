@@ -15832,6 +15832,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         one app-log line with the setting and whether the dual scan runs, and why not, in
         plain words, also when its note was switched off on screen. Never raises; nothing
         for everybody else."""
+        self._dual_note_in_log = ""    # the note in the log box now belongs to this measurement
         try:
             from workflow.dual_scan import session as D
             if not self._dual_concerns_now():
@@ -16056,11 +16057,42 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 kind, title, body = "", "", ""   # switched off: the app log still says it
             if title or getattr(self, "_dual_status_text", ""):
                 self._dual_status(title, body, hide_kind=kind)
+            if body != getattr(self, "_dual_note_logged", ""):
+                self._dual_note_take_back()
             if title and getattr(self, "_dual_note_logged", "") != body:
                 self._dual_note_logged = body
-                self._log.appendPlainText(f"[{title}]\n{body}")
+                self._dual_note_in_log = f"[{title}]\n{body}"
+                self._log.appendPlainText(self._dual_note_in_log)
         except Exception:      # noqa: BLE001 - a note never breaks the tab
             log.debug("dual scan: no note", exc_info=True)
+
+    def _dual_note_take_back(self) -> None:
+        """Take the note out of the log box again when it is true no more: "each strip is
+        read twice" stayed there after a switch to a calibration chart, which is read once.
+        Only while no measurement started under it (`_log_dual_decision` forgets it there):
+        what was said before a measurement belongs to that measurement."""
+        said = getattr(self, "_dual_note_in_log", "")
+        if not said:
+            return
+        self._dual_note_in_log = self._dual_note_logged = ""
+        whole = self._log.toPlainText()
+        at = whole.rfind(said)
+        if at < 0:
+            return                     # the person emptied the log
+        end = at + len(said)
+        if end < len(whole):
+            end += 1                   # its line end, or the one before it at the very end
+        elif at:
+            at -= 1
+
+        from PyQt6.QtGui import QTextCursor
+
+        def units(s: str) -> int:      # a cursor counts UTF-16 units, Python characters
+            return len(s.encode("utf-16-le")) // 2
+        cur = QTextCursor(self._log.document())
+        cur.setPosition(units(whole[:at]))
+        cur.setPosition(units(whole[:end]), QTextCursor.MoveMode.KeepAnchor)
+        cur.removeSelectedText()
 
     def _dual_watch_filter_row(self) -> None:
         """The note names the row's choice, so it follows the row."""

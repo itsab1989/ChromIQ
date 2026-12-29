@@ -911,7 +911,9 @@ instrument or table. Tests: `tests/test_4354_dual_scan_mode.py`, `tests/test_435
   (settings schema 35, `_migrate_dual_scan_mode_keep_4353`), so nothing changes silently for the
   testers who use it. Decided once (the schema step), never again at a later start.
 * **The note before START** (status line under the log, one line, the whole note on hover and
-  once in the log; texts §M-PROPOSED M-DUAL-GUIDED-SINGLE, M-DUAL-OLD-FILE, M-DUAL-M0-CHOSEN, -SINGLE-CONTINUES, -NOT-I1PRO2,
+  once in the log, where it is taken out again when it is true no more, for example after a
+  switch to a calibration chart, unless a measurement was started under it (4.3.138); texts
+  §M-PROPOSED M-DUAL-GUIDED-SINGLE, M-DUAL-OLD-FILE, M-DUAL-M0-CHOSEN, -SINGLE-CONTINUES, -NOT-I1PRO2,
   -NOT-THIS-CHART, -NO-ENGINE, -HIGHRES-NOTE, -NOCAL-NOTE, -FILTER-NOTE, -CANNOT-CONTINUE,
   -LAST-CANNOT, -BEFORE-START-TABLE beside the existing M-DUAL-BEFORE-START and
   M-DUAL-CONTINUE-M0). Every reason the code has for not running the dual scan has its sentence:
