@@ -485,7 +485,9 @@ class MainWindow(QMainWindow):
         if geom:
             try:
                 self.restoreGeometry(geom)
-                available = QApplication.primaryScreen().availableGeometry()
+                screen = self._screen_under(self.frameGeometry())
+                self._fit_minimum_height(screen)
+                available = screen.availableGeometry()
                 room = available.height() - self._title_bar_height()
                 if self.height() > room and not (
                         self.isMaximized() or self.isFullScreen()):
@@ -526,6 +528,19 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(3000, self._check_for_updates_on_startup)
         log.info("MainWindow initialised")
 
+
+    @staticmethod
+    def _screen_under(rect):
+        """The screen most of *rect* lies on: a window stored on a second
+        monitor stays there. The main screen only where there is none (that
+        monitor is gone)."""
+        def shared(screen) -> int:
+            r = screen.geometry().intersected(rect)
+            return max(0, r.width()) * max(0, r.height())
+        best = max(QApplication.screens(), key=shared, default=None)
+        if best is None or not shared(best):
+            return QApplication.primaryScreen()
+        return best
 
     def _title_bar_height(self) -> int:
         return (self.frameGeometry().height() - self.height()) or self._TITLE_BAR
@@ -2996,6 +3011,9 @@ class MainWindow(QMainWindow):
         # 2026-10-23): on or off at once.
         if hasattr(self._tab_measure, "refresh_preview_legend"):
             self._tab_measure.refresh_preview_legend()
+        # What the Measure tab's round button can hide may have changed.
+        if hasattr(self._tab_measure, "refresh_details_preference"):
+            self._tab_measure.refresh_details_preference()
         # A chart preview that may be shown turned (display only) asks its
         # rule again, so a changed angle shows at once.
         for _tab in (self._tab_chart, self._tab_measure):

@@ -384,17 +384,11 @@ def test_the_boxes_inside_keep_their_state_while_hidden(qapp, settings):
 
 
 def test_the_badge_reads_on_its_own_ground():
-    """White on the badge's red, green and grey: at least 4.5:1 (WCAG AA)."""
-    from ui.preview_details_fold import BADGE_GREEN, BADGE_NOTE, BADGE_RED
-
-    def lum(hexc):
-        def ch(c):
-            c = int(c, 16) / 255
-            return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-        r, g, b = (ch(hexc[i:i + 2]) for i in (1, 3, 5))
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    for c in (BADGE_RED, BADGE_GREEN, BADGE_NOTE):
-        assert 1.05 / (lum(c) + 0.05) >= 4.5, c
+    """The glyph on every ground the badge has: at least 4.5:1 (WCAG AA)."""
+    from ui.preview_details_fold import _GLYPHS
+    from ui.tiff_preview import chip_contrast
+    for kind, (_glyph, ground, ink) in _GLYPHS.items():
+        assert chip_contrast(ink, ground) >= 4.5, kind
 
 
 @pytest.mark.parametrize("lang", ["en", "de", "ru"])
@@ -435,9 +429,9 @@ def test_a_narrow_row_keeps_the_page_text_whole(qapp, settings, one_page_tif,
 
 @pytest.mark.parametrize("case", ["ok", "notice", "warning", "both"])
 def test_the_badge_counts_what_the_open_frame_shows(qapp, settings, case):
-    """Red only for what is red when opened (review of 2026-11-14)."""
+    """Magenta only for what is a warning when opened (review of 2026-11-14)."""
     from core.i18n import tr
-    from ui.preview_details_fold import BADGE_GREEN, BADGE_NOTE, BADGE_RED
+    from ui.preview_details_fold import BADGE_GREEN, BADGE_NOTE, BADGE_MAGENTA
     w = _window(qapp, settings)
     try:
         tab = w._tab_chart
@@ -457,9 +451,9 @@ def test_the_badge_counts_what_the_open_frame_shows(qapp, settings, case):
         elif case == "notice":
             assert red_lines == 0
             assert fold.badge.text() == "ⓘ 1" and BADGE_NOTE in sheet
-            assert BADGE_RED not in sheet
+            assert BADGE_MAGENTA not in sheet
         else:
-            assert fold.badge.text() == f"⚠ {red_lines}" and BADGE_RED in sheet
+            assert fold.badge.text() == f"⚠ {red_lines}" and BADGE_MAGENTA in sheet
             assert red_lines == 1
     finally:
         w.close()

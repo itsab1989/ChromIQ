@@ -115,6 +115,8 @@ class _Screen:
     def availableGeometry(self):  # noqa: N802
         return QRect(0, 0, 1280, self.high)
 
+    geometry = availableGeometry
+
 
 @pytest.mark.parametrize("free, want", [(900, 672), (710, 672), (704, 672),
                                         (700, 668), (690, 658), (672, 650),
@@ -148,6 +150,10 @@ def test_a_stored_window_starts_with_its_title_bar_on_the_screen(
         @staticmethod
         def primaryScreen():  # noqa: N802
             return _Screen(free)
+
+        @staticmethod
+        def screens():
+            return [_Screen(free)]
 
         def __getattr__(self, name):
             return getattr(QApplication, name)

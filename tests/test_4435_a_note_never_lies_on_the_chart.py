@@ -119,7 +119,7 @@ def _verdicts(m):
             or M.M_DUAL_PASS_TOO_FAST_LINE.render(fewest=1, need=3, uv_s="4.5")
         m._refresh_pace_panel(f"{title} · {body}", D.TOO_FAST)
 
-    return [("none", lambda: m._refresh_pace_panel("", "#909090")),
+    return [("none", lambda: m._refresh_pace_panel("", "")),
             ("too fast", strip(0.021, too_fast=True)),
             ("close", strip(0.421, marginal=True)),
             ("good", strip(0.901)),
@@ -139,7 +139,7 @@ def _measuring(win, monkeypatch, tmp_path):
     monkeypatch.setattr(m._preview, "stripe_x_centres", lambda: [80, 120])
     m._pace_patches = 21
     m._pace_times = {"A": (12.4, True), "B": (9.1, False)}
-    m._refresh_pace_panel("", "#909090")
+    m._refresh_pace_panel("", "")
     _settle()
     return m
 

@@ -334,6 +334,11 @@ def _gradient_overlay():
     return overlay, "set_appearance"
 
 
+def _verdict_badge(*_a):
+    from ui.preview_details_fold import PreviewDetailsFold
+    return PreviewDetailsFold(collapsed=True).badge, "set_appearance"
+
+
 def _tooltip_button():
     from ui.tooltip_button import TooltipButton
     return TooltipButton("t", "b"), "set_appearance"
@@ -417,6 +422,8 @@ COMPONENTS = [
     # Stores the mode: its ring colour is resolved at draw time, so it has to
     # remember which appearance it was last told about.
     ("TooltipButton",        _tooltip_button,        "_mode"),
+    # Asks which appearance is on when it is drawn again (4.3.135).
+    ("VerdictBadge",         _verdict_badge,         None),
     ("_ToolDialogBase",      _tool_dialog,           None),
     ("DeviceLinkDialog",     _tool("devicelink_dialog", "DeviceLinkDialog"), None),
     ("DeviceLinkApplyDialog",

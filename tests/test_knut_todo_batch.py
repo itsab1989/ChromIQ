@@ -128,6 +128,6 @@ def test_the_speed_verdict_is_silent_in_patch_mode():
 # ---- seeing which strips you have re-read ---------------------------------
 def test_the_times_panel_says_it_shows_this_session():
     from ui.tabs.tab_measure import TabMeasure
-    src = inspect.getsource(TabMeasure._refresh_pace_panel)
+    src = inspect.getsource(TabMeasure._bars_hint)
     assert "read in this session" in src
     assert "refining" in src
