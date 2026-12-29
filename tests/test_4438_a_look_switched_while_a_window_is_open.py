@@ -120,3 +120,13 @@ def test_the_trend_note_has_no_line_through_it(qtbot):
     p.end()
     free = int((said.left() - 3) * r)
     assert all(with_note.pixelColor(free, y).lightness() >= 250 for y in mid)
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_the_rule_under_a_heading_shows_the_step_in_every_look(qtbot, monkeypatch, mode):
+    from PyQt6.QtWidgets import QWidget
+    from ui.tab_header import dialog_masthead
+    monkeypatch.setattr(theme, "active_mode", lambda: mode)
+    host = QWidget()
+    qtbot.addWidget(host)
+    assert dialog_masthead(host, "MEASURE", "Title", accent=SPEC_GREEN)[2].step() == 3
