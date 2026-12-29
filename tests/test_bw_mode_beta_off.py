@@ -123,6 +123,9 @@ FILES_THAT_NAME_IT = {
     "ui/dialogs/bw_pictures_dialog.py",    # the window for the pictures
     "ui/tools_popup.py",              # its row, only while the Beta is on
     "ui/file_guide.py",               # its two places, only while it is on
+    "ui/help_beta_notes.py",          # its help note and actions, only while on
+    "ui/main_actions.py",             # shows those actions
+    "ui/dialogs/welcome_dialog.py",   # places the note
     "core/run_delete.py",             # names the copies, where there are any
     "ui/dialogs/target_change_dialog.py",  # the same
     "ui/tabs/tab_check_refine.py",    # says there is nothing to check

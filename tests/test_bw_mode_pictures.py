@@ -81,6 +81,18 @@ def test_a_grey_picture_gets_exactly_the_numbers_of_the_correction(
     assert pic.notes == ([] if tagged else ["no_profile"])
 
 
+def test_a_grey_picture_is_the_same_copy_from_a_tiff_and_a_colour_png(
+        tmp_path, corr):
+    """All 16 bits of a coloured PNG are used, as those of a TIFF are."""
+    a = tif(tmp_path / "a.tif", rgb(G16))
+    b = tmp_path / "b.png"
+    b.write_bytes(imagecodecs.png_encode(rgb(G16)))
+    one, two = (tifffile.imread(P.save_copy(p, tmp_path / "to", corr, SET)[0])
+                for p in (a, b))
+    assert np.array_equal(one, two)
+    assert np.array_equal(one[..., 0], corr.lut[G16])
+
+
 def test_a_grey_jpeg_gets_the_numbers_pillow_reads(tmp_path, corr):
     p = tmp_path / "a.jpg"
     Image.fromarray(G8).save(p, quality=95)
@@ -212,6 +224,14 @@ def _cut(p):
     p.write_bytes(b[:len(b) // 2])
 
 
+def _no_page(p):                         # was "more than one picture"
+    p.write_bytes(b"II*\0\0\0\0\0")
+
+
+def _page_missing(p):                    # its page would lie behind the end
+    p.write_bytes(b"II*\0\0\1\0\0" + bytes(40))
+
+
 def _no_picture(p):
     p.write_bytes(b"no picture")
 
@@ -224,6 +244,7 @@ def _nothing(_p):
     ("a.tif", _pages, "pages"), ("a.tif", _cmyk, "colour_model"),
     ("a.jpg", _cmyk, "colour_model"), ("a.tif", _lab, "colour_model"),
     ("a.tif", _float, "bits"), ("a.tif", _cut, "damaged"),
+    ("a.tif", _no_page, "damaged"), ("a.tif", _page_missing, "damaged"),
     ("a.png", _no_picture, "damaged"), ("a.jpg", _nothing, "gone")])
 def test_what_cannot_be_used_is_refused_with_its_reason(
         tmp_path, corr, name, make_it, reason):

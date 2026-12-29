@@ -1,0 +1,112 @@
+# The printer's own black and white mode (Beta)
+
+> **These specifications are binding.** They must be consulted before changing
+> code in the area they cover, and a fault that contradicts one is reported and
+> approved before it is implemented; the specification may be the part that
+> needs to change.
+
+## ⏳ Awaiting confirmation: what the black and white mode Beta does (4.3.138, 2026-12-29)
+
+**Confirmed by:** *nobody yet.*
+
+*Written from the owner's decisions of 2026-12-28 and 2026-12-29 and from what
+the app does, checked by tests and on screen with a simulated instrument. The
+method itself was tried on paper once, before it was built: one Epson printer,
+one paper, one tone. Never yet with a Canon.*
+
+### What it is for, and what it is not
+
+Many photo printers have a black and white mode of their own that mixes the
+greys inside the driver, so the usual colour profiles do not fit it. ChromIQ
+measures what that mode does with 51 greys and prepares copies of the person's
+pictures that make up for the difference. ChromIQ does not print the chart or
+the pictures in this mode, has no run type and no tab of its own for it, and is
+not a picture printing program. The tint of the greys is the printer's and is
+not changed. "Even steps" is promised nowhere: the aim is the picture's own
+tones, with black fitted to the darkest black of the ink and paper.
+
+### The switch
+
+* Preferences > Beta, "Pictures in the printer's own black and white mode
+  (beta)", off by default, restart to apply (`workflow/bw_mode/support.py`,
+  setting `bw_mode_beta`).
+* Off: nothing of it is shown, offered, loaded or read, and every chart is
+  built as in 4.3.137 (`tests/test_bw_mode_beta_off.py`).
+
+### The charts (Create Chart)
+
+* One group in the Presets list, "Black and white mode", each chart for A4 and
+  Letter: i1Pro and i1Pro 3 Plus 51 greys three times, ColorMunki and i1Studio
+  with a rig three times and by hand once, CR30 once (patches about 14 mm).
+  i1iO 2 and FD-9 (three times) are listed only while their own Beta is on as
+  well. No i1iSis, no Barbieri, no small cards.
+* On the sheet: the usual band with notes on the left and, beside it, only what
+  is needed after printing. How to print is in the window that opens with the
+  preset (M-BW-CHART-INFO, "Don't show this again") and on Print Chart.
+* The mark `bw_mode` in the chart's stored layout says what it is. It counts
+  only while every patch is grey, is kept by copying, importing and renaming,
+  and is gone with a new chart.
+* Refused with a message, nothing changed: as a verification chart
+  (M-BW-CHART-NOT-VERIFICATION) and with a printer calibration
+  (M-BW-CHART-NO-CALIBRATION).
+
+### Print Chart and Measure
+
+* Route is held on "In another application" for these charts
+  (`verification_printing_and_target.md` §4). M-BW-PRINT gives the steps. The
+  page files carry sRGB inside. Not a line of the print code is different.
+* Measuring is unchanged, averaging included.
+
+### Build Profile
+
+* The colour options give way to one box: Paper, Tone, Colour tone, Quality
+  (all may stay empty; they do not change the profile), what the run holds, and
+  Build Profile. "Build from" (M0, M1, M2) stays whenever the measurement holds
+  more than one. With any other measurement the tab is as it was.
+* Never colprof: an own calculation (`workflow/bw_mode/correction.py`). Greys
+  read several times: the middle reading counts.
+* A patch that stands out is named before the build (M-BW-STANDS-OUT): go back
+  and measure, leave it out, or use it as measured. A measurement that cannot
+  give a profile is refused with its reason (M-BW-NOT-BUILT).
+* The result is `greyscale.icc` with its record `greyscale.json` in the run's
+  folder: settings, facts, patches left out, and the readings it belongs to.
+  When those readings change it is not used any more. It is never the run's
+  colour profile: no Check & Refine (M-BW-NOT-CHECKED), no verification
+  (M-BW-NO-VERIFICATION), no pre-conditioning, no installing.
+* The window after the build says how far the greys were off, what should be
+  left (calculated, not measured), and how to go on.
+
+### Prepare black and white pictures (Tools, and from the window after the build)
+
+* Always in Tools while the Beta is on, with or without an open project. It
+  lists the black and white profiles of all projects, newest first, and comes
+  back with the one used last. A profile whose chart was measured again is
+  greyed out. None anywhere: M-BW-NO-PROFILE.
+* The three pictures shown go from sRGB through the profile of the screen, as the
+  Soft-proof window finds it: that of the main screen, read when the window opens.
+  Moving the window to another screen, or another profile meanwhile, changes
+  nothing until it is opened again. Without a usable profile they are shown as
+  sRGB. The saved copies never depend on the screen.
+* TIFF, JPEG and PNG with 8 or 16 bits, grey or colour, up to 175 megapixels.
+  Greys keep their tones; a colour picture becomes black and white by lightness.
+  All bits of a file are used.
+* Saves a 16 bit TIFF with sRGB inside and R = G = B in the picture's size and
+  resolution, into the folder `To be printed` of the profile's project or a
+  folder the person chose. The name says paper, settings and date. The
+  originals are never changed, no file is ever overwritten, and a corrected
+  copy is not corrected again (M-BW-ALREADY-CORRECTED).
+* The profile is read only: no project is opened or changed.
+
+### The words
+
+One name for the result everywhere: "black and white profile". One name for the
+output: "corrected copy". The sentences that say the profile is not installed
+are together in `ui/dialogs/bw_mode_help.py`. All messages are in §M-PROPOSED of
+`unified_measurement_management.md` (M-BW-*).
+
+### Open questions
+
+1. The heading "Black and white mode" in the Presets list is English in every
+   language, like the other headings and the names of all presets.
+2. Whether the usual warning about colours in the printer driver needs a word
+   for Canon, once somebody has tried one.

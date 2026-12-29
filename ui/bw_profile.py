@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (QDialog, QGridLayout, QGroupBox, QHBoxLayout,
 from core.file_manager import TO_BE_PRINTED_DIRNAME
 from core.i18n import tr
 from core.logger import get_logger
+from ui.dialogs import bw_mode_help
 from ui.theme import note_ink
 from ui.tooltip_button import InfoDialog, TooltipButton
 from workflow.bw_mode.support import is_bw_chart
@@ -69,9 +70,7 @@ def help_text() -> str:
            "printed with exactly these settings. You can leave a field empty."),
         tr("**Greys measured several times:** ChromIQ takes the middle "
            "one of the readings, so a single bad patch does no harm."),
-        tr("**What it is not:** a colour profile. You do not install it, and "
-           "you do not choose it in the print window. ChromIQ uses it to "
-           "prepare copies of your pictures."),
+        bw_mode_help.not_a_colour_profile(),
     ))
 
 
@@ -438,8 +437,7 @@ class BuiltDialog(QDialog):
             from html import escape
             line(tr("The settings of this chart: <b>{settings}</b>").format(
                 settings=escape(settings)))
-        line(tr("Do not install this profile and do not choose it in the "
-                "print window: it is already in the copies."), dim=True)
+        line(bw_mode_help.do_not_install(), dim=True)
         row = QHBoxLayout()
         self.pictures = QPushButton(
             tr("Prepare Black and White Pictures →"), self)

@@ -169,6 +169,8 @@ def _read_tiff(path: Path, stop) -> _Raw:
         # a small picture for a file list is no second page
         pages = [p for i, p in enumerate(t.pages)
                  if i == 0 or not getattr(p, "is_reduced", False)]
+        if not pages:                # cut off before its first page
+            raise PictureRefused("damaged")
         if len(pages) != 1:
             raise PictureRefused("pages")
         p = pages[0]
@@ -258,10 +260,6 @@ def _png16(path: Path, notes: list, stop) -> np.ndarray:
         raise PictureRefused("bits")
     if a.ndim == 3 and a.shape[2] in (2, 4):
         a = _on_white(a, a.shape[2] - 1, False, notes, stop)
-    if a.ndim == 3 and _is_grey(a, stop):
-        # THE MEASURED METHOD READ GREYS SAVED AS A COLOURED 16 BIT PNG WITH
-        # 8 BITS, and a grey picture gets exactly its numbers.
-        a = (a[..., 1] >> 8).astype(np.uint8)
     return a
 
 

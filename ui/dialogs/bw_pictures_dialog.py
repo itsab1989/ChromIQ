@@ -26,7 +26,9 @@ from core.file_manager import (FileManager, TO_BE_PRINTED_DIRNAME,
                                to_be_printed_subdir)
 from core.i18n import tr
 from core.logger import get_logger
+from core.platform_paths import detect_display_profile
 from core.reveal_file import open_folder
+from ui.dialogs import bw_mode_help
 from ui.dialogs.tools_dialogs import (_initial_dir, _remember_dir,
                                       _ToolDialogBase, neutral_controls_qss)
 from ui.file_drop import FileDropTarget, with_drop_hint
@@ -34,7 +36,7 @@ from ui.styles import SPEC_AMBER
 from ui.theme import accent_for, note_ink, resolve_mode
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.widgets import (NoScrollComboBox, disabled_primary_qss,
-                        load_folder_icon, make_browse_button,
+                        make_browse_button, set_folder_icon_beside_text,
                         open_dir_dialog, open_files_dialog, primary_hover,
                         primary_label, styled_for_mode)
 from workflow.bw_mode import pictures, profile
@@ -119,8 +121,47 @@ def _read(path: Path, stop, show: bool = False):
         raise pictures.PictureRefused("memory") from None
 
 
+class _Screen:
+    """sRGB pictures as the numbers this screen needs to show them right: the
+    profile the Soft-proof window uses, read once, as it does (the main
+    screen's, when the window opens). None or a broken one: sRGB as it is.
+    Only what is SHOWN goes through here, never a saved copy."""
+
+    def __init__(self, icc: "Path | None") -> None:
+        self._way = self._greys = None
+        if icc is None:
+            return
+        try:
+            from PIL import Image, ImageCms
+            way = ImageCms.buildTransform(
+                ImageCms.createProfile("sRGB"),
+                ImageCms.getOpenProfile(str(icc)), "RGB", "RGB",
+                renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC)
+            ramp = np.repeat(np.arange(256, dtype=np.uint8), 3)
+            greys = np.asarray(ImageCms.applyTransform(
+                Image.fromarray(ramp.reshape(1, 256, 3)), way))[0]
+        except Exception as exc:      # noqa: BLE001 - any unreadable profile
+            log.info("the screen's profile %s cannot be used, the pictures "
+                     "are shown as sRGB: %s", Path(icc).name, exc)
+            return
+        self._way, self._greys = way, greys
+
+    def shown(self, a: np.ndarray) -> np.ndarray:
+        """*a*: 8 bit sRGB, greys (two axes) or red green blue."""
+        if self._way is None:
+            return a
+        if a.ndim == 2:
+            return self._greys[a]
+        from PIL import Image, ImageCms
+        return np.asarray(ImageCms.applyTransform(
+            Image.fromarray(np.ascontiguousarray(a)), self._way))
+
+
 class _Shot(QWidget):
     """One picture, as large as its place allows, with its name above."""
+
+    #: What it asks for: more while the window opens, where the screen has it.
+    high = 195
 
     def __init__(self, name: str, parent) -> None:
         super().__init__(parent)
@@ -132,13 +173,13 @@ class _Shot(QWidget):
                            QSizePolicy.Policy.Expanding)
 
     def sizeHint(self) -> QSize:      # noqa: N802 (Qt override)
-        return QSize(290, 195)
+        return QSize(290, self.high)
 
-    def show_array(self, a: "np.ndarray | None") -> None:
+    def show_array(self, a: "np.ndarray | None", screen: _Screen) -> None:
         if a is None:
             self._image = None
         else:
-            a = np.ascontiguousarray(a)
+            a = np.ascontiguousarray(screen.shown(a))
             kind = (QImage.Format.Format_Grayscale8 if a.ndim == 2
                     else QImage.Format.Format_RGB888)
             self._image = QImage(a.tobytes(), a.shape[1], a.shape[0],
@@ -216,8 +257,10 @@ class BwPicturesDialog(_ToolDialogBase):
         self._answers: "queue.SimpleQueue" = queue.SimpleQueue()
         self._look: "_Job | None" = None          # reads one for the screen
         self._save: "_Job | None" = None
+        self._log_lines = 0
         self._seen: dict = {}                     # path -> (shown, grey, notes)
         self._scan: "_Job | None" = None          # looks for the profiles
+        self._screen = _Screen(detect_display_profile())
         self._found: list = []
         self._wanted = Path(start_with) if start_with else None
         last = str(settings.get(LAST_SETTING, "") or "")
@@ -230,8 +273,21 @@ class BwPicturesDialog(_ToolDialogBase):
         self._style_primary_button()
         self._look_for_profiles()
         self._on_profile()
-        self._log.setFixedHeight(68)
+        # the pictures need the height more: two lines, up to four when there
+        # is more to say, the rest scrolls
+        self._log.blockCountChanged.connect(self._fit_the_log)
+        self._fit_the_log()
         self._refresh()
+
+    def _fit_the_log(self, *_count) -> None:
+        lines = max(2, min(4, self._log.blockCount()))
+        if lines > self._log_lines:       # it never jumps back
+            self._log_lines = lines
+            one = self._log.fontMetrics().lineSpacing()
+            margins = self._log.contentsMargins()
+            self._log.setFixedHeight(
+                lines * one + margins.top() + margins.bottom()
+                + 2 * round(self._log.document().documentMargin()))
 
     # ------------------------------------------------------------ looks
     def _own_qss(self, mode: str) -> str:
@@ -304,8 +360,7 @@ class BwPicturesDialog(_ToolDialogBase):
         buttons = QVBoxLayout()
         buttons.setSpacing(6)
         self._add_btn = QPushButton(tr("Add Pictures…"), self)
-        self._add_btn.setIcon(load_folder_icon("folder_print"))
-        self._add_btn.setIconSize(QSize(14, 14))
+        set_folder_icon_beside_text(self._add_btn, "folder_print")
         self._add_btn.clicked.connect(self._pick)
         self._remove_btn = QPushButton(tr("Remove"), self)
         self._remove_btn.clicked.connect(self._remove)
@@ -324,9 +379,31 @@ class BwPicturesDialog(_ToolDialogBase):
             "ChromIQ recognises its own copies and does not correct them a "
             "second time."), "files")), 2, 3, top)
 
+        self._content.addLayout(g)
+        # right under the list, because they are what the window is for; the
+        # place stays while there is nothing to show, so no row moves
+        self._shot_row = QWidget(self)
+        keep = self._shot_row.sizePolicy()
+        keep.setRetainSizeWhenHidden(True)
+        self._shot_row.setSizePolicy(keep)
+        row = QHBoxLayout(self._shot_row)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(14)
+        self._shots = [_Shot(name, self._shot_row) for name in (
+            tr("Your picture"), tr("In black and white"),
+            tr("Corrected copy"))]
+        for one in self._shots:
+            row.addWidget(one, 1)
+        self._content.addWidget(self._shot_row, 1)
+        self._about = self._note()
+        self._content.addWidget(self._about)
+
+        under = QGridLayout()
+        under.setHorizontalSpacing(12)
+        under.setColumnStretch(1, 1)
         f = QHBoxLayout()
         f.setSpacing(8)
-        g.addWidget(QLabel(tr("Save in:"), self), 3, 0)
+        under.addWidget(QLabel(tr("Save in:"), self), 0, 0)
         self._folder = QLineEdit(self)
         self._folder.setReadOnly(True)
         f.addWidget(self._folder, 1)
@@ -345,8 +422,8 @@ class BwPicturesDialog(_ToolDialogBase):
         self._open_btn.setStyleSheet(_COMPACT)
         self._open_btn.clicked.connect(self._open_folder)
         f.addWidget(self._open_btn)
-        g.addLayout(f, 3, 1, 1, 2)
-        g.addWidget(self._tip(tr("Save in"), tr(
+        under.addLayout(f, 0, 1)
+        under.addWidget(self._tip(tr("Save in"), tr(
             "All copies go into one folder, so you find everything that is "
             "ready for printing in one place. Usually that is the folder "
             "“{folder}” in the project of the profile. It is made when the "
@@ -354,25 +431,8 @@ class BwPicturesDialog(_ToolDialogBase):
             "remembers it.\n\n"
             "The name of each copy says the paper, the settings and the date. "
             "ChromIQ never overwrites a file: a second copy with the same "
-            "name gets a number.").format(folder=TO_BE_PRINTED_DIRNAME)), 3, 3)
-        self._content.addLayout(g)
-        self._about = self._note()
-        self._content.addWidget(self._about)
-        # last, because they take what room there is; the place stays while
-        # there is nothing to show, so the rows above do not move
-        self._shot_row = QWidget(self)
-        keep = self._shot_row.sizePolicy()
-        keep.setRetainSizeWhenHidden(True)
-        self._shot_row.setSizePolicy(keep)
-        row = QHBoxLayout(self._shot_row)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(14)
-        self._shots = [_Shot(name, self._shot_row) for name in (
-            tr("Your picture"), tr("In black and white"),
-            tr("Corrected copy"))]
-        for one in self._shots:
-            row.addWidget(one, 1)
-        self._content.addWidget(self._shot_row, 1)
+            "name gets a number.").format(folder=TO_BE_PRINTED_DIRNAME)), 0, 2)
+        self._content.addLayout(under)
 
     # ------------------------------------------------------------ profile
     def _look_for_profiles(self) -> None:
@@ -423,6 +483,18 @@ class BwPicturesDialog(_ToolDialogBase):
         i = self._profile.currentIndex()
         return self._found[i] if 0 <= i < len(self._found) else None
 
+    def _fit_rows_on_open(self, width: int, floor_h: int, cap_h: int) -> None:
+        """It opens with room for a tall picture where the screen has it. In
+        a window made lower the pictures give way before a row does."""
+        def ask(high: int) -> None:
+            for one in self._shots:
+                one.high = high
+                one.updateGeometry()
+        least = _Shot.high
+        ask(max(least, min(300, cap_h - 750)))
+        super()._fit_rows_on_open(width, floor_h, cap_h)
+        ask(least)
+
     def _make_room(self) -> None:
         """The window opens before the settings to print with have their rows,
         and a picture can need more lines than the one before: it grows, never
@@ -431,6 +503,17 @@ class BwPicturesDialog(_ToolDialogBase):
             self.resize(self.width(), max(self.height(), min(
                 self.height() + lack, self._work_area_cap(self.height()))))
             self._keep_inside_the_work_area()
+
+    def _bring_into_view(self) -> None:
+        """On a low screen the rows scroll: the three pictures come into view,
+        with the list above them as long as there is room for both."""
+        if self._shot_row.isHidden():
+            return
+        bar = self._scroll.verticalScrollBar()
+        low = self._shot_row.geometry().bottom() + 1
+        view = self._scroll.viewport().height()
+        if low > bar.value() + view:
+            bar.setValue(low - view)
 
     def _on_profile(self, *_index) -> None:
         bw = self._bw()
@@ -457,10 +540,8 @@ class BwPicturesDialog(_ToolDialogBase):
                 "Print the copies in the black and white mode, with exactly "
                 "the settings of the chart:"))
                 + "<table style='margin-top:6px; margin-bottom:6px'><tr>"
-                + cells + "</tr></table>" + escape(tr(
-                    "Let the printer manage the colours and choose no profile "
-                    "in the print window: the correction is already in the "
-                    "copies.")))
+                + cells + "</tr></table>" + escape(
+                    bw_mode_help.choose_no_profile()))
         self._settings_box.setText(text)
         self._show_folder()
         self._show_seen()
@@ -594,14 +675,14 @@ class BwPicturesDialog(_ToolDialogBase):
         else:
             shown, grey, notes = got
             bw = self._bw()
-            original.show_array(shown)
-            black_white.show_array(grey)
+            original.show_array(shown, self._screen)
+            black_white.show_array(grey, self._screen)
             # a grey sRGB picture is its own black and white version
             black_white.setVisible(
                 "colours" in notes or "other_space" in notes)
             copy.show_array(None if bw is None else (
                 bw.correction.lut[grey.astype(np.uint16) * 257] >> 8
-            ).astype(np.uint8))
+            ).astype(np.uint8), self._screen)
             self._about.setText("\n".join(
                 [tr("The corrected copy can look lighter or darker here than "
                     "your picture. That is right: it is made for the print, "
@@ -609,6 +690,7 @@ class BwPicturesDialog(_ToolDialogBase):
                 + [t for t in map(note_text, notes) if t]))
             self._shot_row.show()
             self._make_room()
+            QTimer.singleShot(0, self._bring_into_view)
             return
         self._shot_row.hide()
         self._about.setText(text)

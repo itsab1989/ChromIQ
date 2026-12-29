@@ -500,6 +500,7 @@ def _folders():
 def _bw_folders() -> list:
     """The two places of the black and white mode, while that Beta is on."""
     from core.file_manager import TO_BE_PRINTED_DIRNAME
+    from ui.dialogs.bw_mode_help import where_the_profile_is
     from workflow.bw_mode import support as bw_mode
     if not bw_mode.enabled():
         return []
@@ -510,11 +511,7 @@ def _bw_folders() -> list:
             "pictures). They are your files: ChromIQ never changes, overwrites "
             "or deletes them by itself. If you delete the whole project, they "
             "go with it.")),
-        ("runs/runN/greyscale.icc, greyscale.json", tr(
-            "The black and white profile of that run, and what it was made "
-            "from. It belongs to your printer's black and white mode and is "
-            "only used inside ChromIQ: please do not install it or choose it "
-            "in another program.")),
+        ("runs/runN/greyscale.icc, greyscale.json", where_the_profile_is()),
     ]
 
 

@@ -5419,6 +5419,27 @@ def load_folder_icon(name: str) -> QIcon:
     return QApplication.style().standardIcon(QStyle.StandardPixmap.SP_DirOpenIcon)
 
 
+def set_folder_icon_beside_text(btn: QPushButton, name: str) -> None:
+    """The folder icon *name* on a button that also has a label. The folder is
+    drawn below the middle of its own picture, and Qt leaves 4 px before the
+    text: here its middle is that of the capitals, with 8 px before them."""
+    side, gap, up = 14, 4, 1.25
+    icon, both = load_folder_icon(name), QIcon()
+    dpr = QApplication.primaryScreen().devicePixelRatio()
+    for mode in (QIcon.Mode.Normal, QIcon.Mode.Disabled):
+        px = QPixmap(round((side + gap) * dpr), round(side * dpr))
+        px.setDevicePixelRatio(dpr)
+        px.fill(Qt.GlobalColor.transparent)
+        p = QPainter(px)
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        glyph = icon.pixmap(QSize(side, side), dpr, mode)
+        p.drawPixmap(QRectF(0, -up, side, side), glyph, QRectF(glyph.rect()))
+        p.end()
+        both.addPixmap(px, mode)
+    btn.setIcon(both)
+    btn.setIconSize(QSize(side + gap, side))
+
+
 def _has_light_ground() -> bool:
     """True when the appearance on screen paints a PALE ground.
 

@@ -30,7 +30,10 @@ _OWN_WORDS = {
     "isis": ("i1iSis",),
     "barbieri": ("Barbieri", "Spectro32"),
     "fd9": ("FD-9",),
+    "bw_mode": ("black and white mode",),
 }
+#: every switch a test turns: "bw_mode" has notes here and none at measuring
+_ALL = hb.BETAS + ("bw_mode",)
 #: the notes that belong to each Beta (their headings)
 _OWN_NOTES = {
     "dual": (hb.dual_scan_note, hb.dual_reread_note),
@@ -39,6 +42,7 @@ _OWN_NOTES = {
     "isis": (hb.isis_note,),
     "barbieri": (hb.barbieri_note,),
     "fd9": (hb.fd9_note,),
+    "bw_mode": (hb.bw_mode_note,),
 }
 
 
@@ -48,10 +52,12 @@ def switch():
     and puts everything back afterwards."""
     from core.settings import AppSettings
     from workflow.barbieri import support as barbieri
+    from workflow.bw_mode import support as bw_mode
     from workflow.fd9 import support as fd9
     from workflow.i1io import support as table
     from workflow.isis import support as isis
-    mods = {"i1io": table, "isis": isis, "barbieri": barbieri, "fd9": fd9}
+    mods = {"i1io": table, "isis": isis, "barbieri": barbieri, "fd9": fd9,
+            "bw_mode": bw_mode}
     s = AppSettings()
 
     def set_(on):
@@ -93,13 +99,13 @@ def _shown_headings() -> "set[str]":
 
 def test_with_every_beta_off_no_beta_note_is_shown(switch):
     switch(on=set())
-    for name in hb.BETAS:
+    for name in _ALL:
         assert not hb.beta_on(name), name
     for fn in (hb.dual_scan_note, hb.conditions_note, hb.table_note,
                hb.isis_note, hb.barbieri_note, hb.fd9_note,
                hb.beta_chart_note, hb.pointer_note,
                hb.calibration_pointer_note, hb.table_reread_note,
-               hb.dual_reread_note):
+               hb.dual_reread_note, hb.bw_mode_note):
         assert fn() is None, fn.__name__
     text = _all_card_text()
     assert "(Beta)" not in text and "(Betas)" not in text
@@ -108,14 +114,15 @@ def test_with_every_beta_off_no_beta_note_is_shown(switch):
         for w in words:
             assert w not in text, w
     assert hb.main_action_routes() == []
+    assert hb.bw_mode_action_rows() == []
     assert hb.import_glossary_tail() == ""
     assert hb.getting_started_measure_tail() == ""
 
 
-@pytest.mark.parametrize("beta", hb.BETAS)
+@pytest.mark.parametrize("beta", _ALL)
 def test_a_beta_that_is_off_is_not_named_while_the_others_are_on(switch,
                                                                   beta):
-    others = set(hb.BETAS) - {beta}
+    others = set(_ALL) - {beta}
     if beta == "conditions":
         # the dual scan sits under the M0/M1/M2 switch: with that off, the
         # dual scan is off too (`workflow.dual_scan.session.switched_on`)
@@ -129,7 +136,7 @@ def test_a_beta_that_is_off_is_not_named_while_the_others_are_on(switch,
         assert fn() is None
 
 
-@pytest.mark.parametrize("beta", hb.BETAS)
+@pytest.mark.parametrize("beta", _ALL)
 def test_a_beta_that_is_on_has_its_notes(switch, beta):
     switch(on={beta})
     assert hb.beta_on(beta)
@@ -184,3 +191,19 @@ def test_the_folder_guide_hides_the_colprof_comparison_when_it_is_off(
     vals["profile_engine_colprof_comparison"] = True
     names = [r[0] for r in fg._instrument_beta_rows()]
     assert "colprof-comparison.icc" in names
+
+
+def test_every_label_a_beta_note_names_is_translated():
+    """4.3.137 dropped "Preferences > Beta" from the 13 catalogues, and every
+    Beta note named the page in English."""
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    src = (root / "ui" / "help_beta_notes.py").read_text(encoding="utf-8")
+    labels = set(re.findall(r'_(?:ui|label)\(\s*"([^"]+)"\s*\)', src))
+    labels.add("Preferences > Beta")
+    assert len(labels) > 10
+    for f in sorted((root / "data" / "i18n").glob("*.json")):
+        cat = json.loads(f.read_text(encoding="utf-8"))
+        if "@language_name" in cat:
+            assert not sorted(k for k in labels if k not in cat), f.name

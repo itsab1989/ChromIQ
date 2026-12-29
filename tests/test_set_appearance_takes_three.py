@@ -602,3 +602,18 @@ def test_no_module_folds_an_appearance_into_two_values_any_more():
             if _FOLD.search(line):
                 offenders.append(f"{path.relative_to(ROOT)}:{i}: {line.strip()}")
     assert offenders == [], "\n".join(offenders)
+
+
+@pytest.mark.parametrize("mode", theme.CONCRETE_APPEARANCES)
+def test_the_help_window_takes_the_look_that_is_on_screen(app, monkeypatch, mode):
+    """Opened without a look it was always dark: a dark frame round light
+    content in a light ChromIQ. A look that is named still wins."""
+    from core.settings import AppSettings
+    from ui.dialogs.welcome_dialog import WelcomeDialog
+    monkeypatch.setattr(theme, "active_mode", lambda palette=None: mode)
+    for named, wanted in ((None, mode), ("light", "light"), ("dark", "dark")):
+        dlg = WelcomeDialog(AppSettings(), None, named) if named else WelcomeDialog(AppSettings())
+        try:
+            assert dlg._mode == wanted
+        finally:
+            dlg.deleteLater()

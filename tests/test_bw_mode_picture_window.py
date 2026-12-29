@@ -264,6 +264,74 @@ def test_before_and_after(window, root, qtbot, tmp_path):
 
 
 # ------------------------------------------------------------ the way in
+# ------------------------------------------------------------ the screen
+@pytest.fixture
+def wide_screen(tmp_path):
+    """The profile of an invented screen: Adobe RGB's colours, gamma 2.2."""
+    p = tmp_path / "screen.icc"
+    p.write_bytes((Path(__file__).resolve().parent.parent / "assets"
+                   / "profiles" / "ClayRGB1998.icm").read_bytes())
+    return p
+
+
+def test_the_pictures_are_shown_through_the_screens_profile(wide_screen):
+    """The numbers sent to the screen, read through its profile, are the
+    colours of the picture again; greys stay without a tint."""
+    from PIL import Image, ImageCms
+    srgb = np.array([[(163, 72, 21), (200, 60, 60), (60, 150, 80),
+                      (60, 70, 170), (128, 128, 128), (30, 30, 30)]], np.uint8)
+    screen = D._Screen(wide_screen)
+    sent = screen.shown(srgb)
+    assert abs(sent.astype(int) - srgb).max() > 15        # it is not sRGB
+    back = np.asarray(ImageCms.profileToProfile(
+        Image.fromarray(sent), str(wide_screen),
+        ImageCms.createProfile("sRGB"), renderingIntent=1))
+    assert abs(back.astype(int) - srgb).max() <= 2
+    ramp = np.arange(256, dtype=np.uint8)[None]
+    greys = screen.shown(ramp)
+    assert greys.shape == (1, 256, 3)
+    assert np.ptp(greys.astype(int), axis=-1).max() <= 1
+    assert (np.diff(greys[0, :, 1].astype(int)) >= 0).all()
+
+
+def test_without_a_usable_screen_profile_it_is_srgb(tmp_path):
+    broken = tmp_path / "broken.icc"
+    broken.write_bytes(b"no profile")
+    a = np.arange(12, dtype=np.uint8).reshape(2, 2, 3)
+    for icc in (None, broken, tmp_path / "gone.icc"):
+        assert D._Screen(icc).shown(a) is a
+
+
+def test_the_screens_profile_never_reaches_the_saved_copy(
+        window, root, qtbot, tmp_path, monkeypatch, wide_screen):
+    make(root, "P", 1, paper="Rag")
+    source = picture(tmp_path / "a.tif", colour=True)
+    copies, shown = [], []
+    for icc in (None, wide_screen):
+        monkeypatch.setattr(D, "detect_display_profile", lambda icc=icc: icc)
+        w = window()
+        w._add([str(source)])
+        qtbot.waitUntil(lambda w=w: w._look is None, timeout=30000)
+        shown.append(w._shots[0]._image.pixel(5, 5))
+        _save(w, qtbot)
+        new = [p for p in (root / "P" / TO_BE_PRINTED_DIRNAME).iterdir()
+               if p not in [c for c, _ in copies]]
+        copies.append((new[0], new[0].read_bytes()))
+    assert shown[0] != shown[1]
+    assert copies[0][1] == copies[1][1]
+
+
+def test_the_log_leaves_the_height_to_the_pictures(window, root):
+    make(root, "P", 1)
+    w = window()
+    line = w._log.fontMetrics().lineSpacing()
+    low = w._log.height()
+    assert low < 4 * line
+    for i in range(9):
+        w._log.appendPlainText(f"line {i}")
+    assert low < w._log.height() < 7 * line
+
+
 def test_the_tools_list_names_it_only_with_the_beta_on(app, monkeypatch):
     from ui import tools_popup as T
     for on in (True, False):

@@ -18,9 +18,9 @@ def beta_help() -> str:
         tr("Many photo printers have a black and white mode of their own "
            "(Epson: “Black and White Photo” or “Advanced B&W Photo”, Canon: "
            "“Black and White Photo Print”). It prints mostly with the black "
-           "and grey inks, which gives neutral pictures without a colour "
-           "tint. The printer mixes the greys itself, so a colour profile "
-           "cannot be used with it, and on many papers some tones come out "
+           "and grey inks, so that the greys have hardly any unwanted colour "
+           "tint. The printer mixes the greys itself, so the usual colour "
+           "profiles do not fit it, and on many papers some tones come out "
            "darker or lighter than in the picture."),
         tr("With this switched on, ChromIQ can measure that mode for your "
            "printer and paper: you print a chart of 51 greys, measure it, and "
@@ -43,3 +43,35 @@ def beta_help() -> str:
         tr("The change takes effect the next time you start ChromIQ."),
         tr("**Default:** off"),
     ))
+
+
+# ---------------------------------------------------------------------------
+# HOW THE PROFILE IS USED, AND THAT IT IS NOT INSTALLED: every sentence that
+# says so (but the four steps of the picture window's help), in one place.
+# ---------------------------------------------------------------------------
+
+def not_a_colour_profile() -> str:
+    """Build Profile, the (i) of the black and white box."""
+    return tr("**What it is not:** a colour profile. You do not install it, "
+              "and you do not choose it in the print window. ChromIQ uses it "
+              "to prepare copies of your pictures.")
+
+
+def do_not_install() -> str:
+    """The window after the build."""
+    return tr("Do not install this profile, and do not choose it in the print "
+              "window: the correction is already in the copies.")
+
+
+def choose_no_profile() -> str:
+    """The picture window, under the settings of the chart."""
+    return tr("Let the printer manage the colours and choose no profile in "
+              "the print window: the correction is already in the copies.")
+
+
+def where_the_profile_is() -> str:
+    """"Where are my files?", the row of ``greyscale.icc``."""
+    return tr("The black and white profile of that run, and what it was made "
+              "from. It belongs to your printer's black and white mode and is "
+              "only used inside ChromIQ: please do not install it or choose "
+              "it in another program.")
