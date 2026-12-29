@@ -252,7 +252,8 @@ the UV light.
 1. Tick **"Refine / resume existing measurement (-r)"** and **"Patch-by-patch mode (-p)"**, and press
    **Continue Measurement**.
 2. After the calibration, click the first patch of the strip in the chart preview.
-3. Read the patches of the strip one by one.
+3. Read the patches of the strip one by one. If other patches of the chart are not read yet, ChromIQ
+   may ask how to go on after a patch: choose **Continue to next** to stay on this strip.
 
 When every patch of the chart has its M1 and M2, Build Profile offers them again. This way has been
 checked with ChromIQ's reading program and a simulated instrument, not yet with a real i1Pro 2.
