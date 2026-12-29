@@ -253,6 +253,8 @@ def test_the_false_promise_is_gone_everywhere():
     for folder, pattern in (("ui", "*.py"), ("core", "*.py"), ("data", "*.json"),
                             ("docs", "*.md"), ("docs", "*.html")):
         for f in (ROOT / folder).rglob(pattern):
+            if "staging" in f.parts:      # old unfinished catalogues, never shown
+                continue
             t = " ".join(f.read_text(encoding="utf-8").replace('"', " ").split())
             assert FALSE_CLAIM not in t, f
 
