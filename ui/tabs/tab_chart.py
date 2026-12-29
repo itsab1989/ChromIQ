@@ -22620,7 +22620,9 @@ class TabChart(QWidget):
 
         *building*: Generate Chart asks, and the chart is made from what is on
         screen next. (Asked by the name field alone, the new project opens on
-        the saved defaults, §4e NP-1, and needs no file of the old one.)
+        the saved defaults, §4e NP-1, not on the options of the old one. If the
+        saved defaults themselves name a file of the old project, the next
+        Generate Chart says that it is missing.)
         """
         old_name = getattr(self, "_last_target_name", "")
         if not old_name or not new_name:
