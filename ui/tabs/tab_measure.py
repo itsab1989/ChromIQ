@@ -5732,8 +5732,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                    "is not sent to an i1Pro 2, because it has no filter to "
                    "switch.\n\n"
                    "You measure the chart once, not once for each condition.\n\n"
-                   "In Preferences > Measurement, “X-Rite i1Pro 2: M1 and M2 by "
-                   "a dual scan” decides when this happens. Set to “Always”, "
+                   "In Preferences > Measurement, “Save M0, M1 and M2: "
+                   "X-Rite i1Pro 2” decides when this happens. Set to “Always”, "
                    "every strip is read twice whatever is chosen here, and this "
                    "row only chooses what the profile is made from. Set to "
                    "“Off”, an i1Pro 2 measures M0 only.")
@@ -30805,7 +30805,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             log.debug("M0/M1/M2: no pruning", exc_info=True)
 
     def _condition_dir_for(self, p: MeasureParams) -> "Path | None":
-        """"X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan" (Beta): the
+        """"Save M0, M1 and M2: X-Rite i1Pro 3" (Preferences > Measurement): the
         folder the two other conditions are written to, for a profiling run
         (the run's conditions/) or a verification (the run's
         verifications/conditions/, one for all its dates; Basti,

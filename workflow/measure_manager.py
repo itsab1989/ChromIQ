@@ -5076,7 +5076,7 @@ class MeasureManager(QObject):
             extra = [str(c) for c in (ev.get("extra") or [])][:2]
             if len(extra) == 2 and getattr(self, "_conditions_verify", False):
                 on_line(tr(
-                    "[Engine] M0, M1 and M2 from one scan (beta): this "
+                    "[Engine] M0, M1 and M2 from one scan: this "
                     "verification is saved in {main} as usual, and the same "
                     "readings are also kept in {first} and {second}, so it "
                     "can be judged in the condition the run's profile was "
@@ -5087,7 +5087,7 @@ class MeasureManager(QObject):
                         second=condition_name(extra[1])))
             elif len(extra) == 2:
                 on_line(tr(
-                    "[Engine] M0, M1 and M2 from one scan (beta): this "
+                    "[Engine] M0, M1 and M2 from one scan: this "
                     "measurement is saved in {main} as usual, and the same "
                     "readings are also kept in {first} and {second}, so Build "
                     "Profile can make the profile from either of them. "
@@ -5099,7 +5099,7 @@ class MeasureManager(QObject):
                 # 4.3.49: a measurement continued with strips that have the
                 # main condition only (the Measure tab guides to them)
                 on_line(tr(
-                    "[Engine] M0, M1 and M2 from one scan (beta): some strips "
+                    "[Engine] M0, M1 and M2 from one scan: some strips "
                     "of this measurement have {main} only. Read them again "
                     "and they get {first} and {second} as well; the other "
                     "strips keep theirs.").format(
@@ -5114,7 +5114,7 @@ class MeasureManager(QObject):
         if ev.get("kept"):
             # 4.3.49 (Basti, 2026-11-19): the engine keeps what was read
             on_line(tr(
-                "[Engine] M0, M1 and M2 from one scan (beta): from here on "
+                "[Engine] M0, M1 and M2 from one scan: from here on "
                 "the strips read in this sitting are saved in the condition "
                 "chosen in the Measure tab only, because {reason}. The strips "
                 "already read keep all three. Continue Measurement can read "
@@ -5133,7 +5133,7 @@ class MeasureManager(QObject):
             return
         reasons = _condition_end_reasons()
         on_line(tr(
-            "[Engine] M0, M1 and M2 from one scan (beta): for this "
+            "[Engine] M0, M1 and M2 from one scan: for this "
             "measurement only the condition chosen in the Measure tab is "
             "saved, because {reason}. Your measurement itself is not "
             "affected.").format(reason=reasons.get(

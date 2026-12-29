@@ -4188,35 +4188,31 @@ class SettingsDialog(QDialog):
         _beta.addLayout(_marginrow)
         self._margin_tolerance_tip = margin_tip
 
-        # M0, M1 AND M2 FROM ONE SCAN (2026-11-15, workflow.i1pro3_conditions).
-        # Read at every Start: the helper is given --condition-dir and keeps
-        # the two conditions -F did not choose from the same pass; Build
-        # Profile offers them. Nothing new is sent. Off = the base command line.
-        self._i1pro3_conditions_check = QCheckBox(
-            tr("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan (beta)"),
-            self)
-        cond_tip = TooltipButton(
-            tr("M0, M1 and M2 from one scan (beta)"),
+        # M0, M1 AND M2 FROM ONE SCAN (2026-11-15, workflow.i1pro3_conditions), out of
+        # Beta and "Always" for whoever has nothing stored since 4.3.138 (the
+        # owner, 2026-12-29). Shown beside the dual scan
+        # (`_build_conditions_group`). Read at every Start. Nothing new is sent.
+        from ui.widgets import NoScrollComboBox as _NSC3
+        self._i1pro3_conditions_combo = _NSC3(self)
+        self._i1pro3_conditions_combo.setObjectName("compact_input")
+        self._i1pro3_conditions_combo.setAccessibleName("i1pro3_conditions")
+        for _text, _data in ((tr("Always"), True), (tr("Off"), False)):
+            self._i1pro3_conditions_combo.addItem(_text, _data)
+        self._i1pro3_conditions_combo.setSizeAdjustPolicy(
+            _NSC3.SizeAdjustPolicy.AdjustToContents)
+        self._i1pro3_conditions_tip = TooltipButton(
+            tr("i1Pro 3: M0, M1 and M2 from one scan"),
             i1pro3_conditions_help(), self, min_width=680)
-        self._i1pro3_conditions_check.clicked.connect(
-            self._on_i1pro3_conditions_clicked)
-        _condrow = QHBoxLayout()
-        _condrow.addWidget(self._i1pro3_conditions_check)
-        _condrow.addStretch()
-        _condrow.addWidget(cond_tip)
-        _beta.addLayout(_condrow)
-        self._i1pro3_conditions_tip = cond_tip
         # THE i1Pro 2 DUAL SCAN (2026-11-18, workflow/dual_scan/session.py): one
         # setting of its own (the owner, 2026-12-27: it leaves
         # Beta), shown on the Measurement page (`_build_measurement_tab`).
         # Built here because the lights' waits below follow it. Read at every
-        # Start; it no longer depends on the i1Pro 3 option above.
+        # Start; it does not depend on the i1Pro 3's setting above.
         from PyQt6.QtWidgets import QLabel as _QL
         from ui.widgets import NoScrollComboBox as _NSC
         from workflow.dual_scan.session import mode_labels as _dual_modes
-        from workflow.dual_scan.session import switch_label as _dual_label
         self._dual_choice_lbl = _QL(
-            tr("{option}:").format(option=_dual_label()), self)
+            tr("{option}:").format(option="X-Rite i1Pro 2"), self)
         self._dual_choice_combo = _NSC(self)
         # the themes' compact box, as the other rows of that page
         self._dual_choice_combo.setObjectName("compact_input")
@@ -4665,8 +4661,8 @@ class SettingsDialog(QDialog):
                "Preferences > Beta. Everything else comes only from options "
                "you choose yourself: for an i1Pro 2 the lights, the ruler "
                "check and the margin tolerance in Preferences > Beta, and M1 "
-               "or M2 by a dual scan; for an i1Pro 3 the lights and “keep M0, "
-               "M1 and M2 from every scan”, also in Preferences > Beta. The ⓘ "
+               "or M2 by a dual scan; for an i1Pro 3 the lights, also in "
+               "Preferences > Beta. The ⓘ "
                "of each says what it changes.\n\n"
                "**If the engine cannot be used:** ChromIQ uses chartread by "
                "itself and says so in the log. That happens if the engine is "
@@ -5388,43 +5384,74 @@ class SettingsDialog(QDialog):
         if box.exec() != QMessageBox.StandardButton.Ok:
             self._i1pro2_lights_check.setChecked(False)
 
-    def _on_i1pro3_conditions_clicked(self, checked: bool) -> None:
-        """M0, M1 and M2 from one scan (beta): the own-risk confirmation, as
-        the ruler check's (Cancel is the default and leaves the box off)."""
-        if not checked:
-            return
-        from PyQt6.QtWidgets import QMessageBox, QSpacerItem, QSizePolicy
-        box = QMessageBox(self)
-        box.setObjectName("i1pro3_conditions_confirmation")
-        box.setWindowTitle(tr("M0, M1 and M2 from one scan (beta)"))
-        box.setIcon(QMessageBox.Icon.NoIcon)
-        box.setText(i1pro3_conditions_confirmation())
-        box.setStandardButtons(QMessageBox.StandardButton.Ok
-                               | QMessageBox.StandardButton.Cancel)
-        ok_btn = box.button(QMessageBox.StandardButton.Ok)
-        cancel_btn = box.button(QMessageBox.StandardButton.Cancel)
-        ok_btn.setText(tr("Turn it on"))
-        from ui.default_button import mark_destructive
-        mark_destructive(ok_btn)
-        cancel_btn.setText(tr("Keep it off"))
-        from PyQt6.QtGui import QFontMetrics
-        from PyQt6.QtWidgets import QDialogButtonBox
-        for b in (ok_btn, cancel_btn):
-            w = QFontMetrics(b.font()).horizontalAdvance(b.text()) + 44
-            b.setMinimumWidth(w)
-        bbox = box.findChild(QDialogButtonBox)
-        if bbox is not None:
-            bbox.setCenterButtons(True)
-        grid = box.layout()
-        if grid is not None:
-            spacer = QSpacerItem(620, 1, QSizePolicy.Policy.Minimum,
-                                 QSizePolicy.Policy.Minimum)
-            grid.addItem(spacer, grid.rowCount(), 0, 1, grid.columnCount())
-        box.setDefaultButton(QMessageBox.StandardButton.Cancel)
-        from ui.widgets import keep_message_box_inside_the_work_area
-        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
-        if box.exec() != QMessageBox.StandardButton.Ok:
-            self._i1pro3_conditions_check.setChecked(False)
+    def _build_conditions_group(self):
+        """Preferences > Measurement, "Save M0, M1 and M2" (4.3.138, the
+        owner's choice of 2026-12-29): one row per instrument that can, with
+        what the choice means beside it, and below them the instrument the
+        dual scan is for."""
+        from PyQt6.QtWidgets import (QGridLayout, QGroupBox, QHBoxLayout,
+                                     QLabel, QVBoxLayout)
+        grp = QGroupBox(tr("Save M0, M1 and M2"), self)
+        v = QVBoxLayout(grp)
+        v.setSpacing(4)
+        intro = QLabel(tr(
+            "Paper with optical brighteners measures differently in M0, M1 "
+            "and M2. With all three saved, you choose in Build Profile which "
+            "one the profile is made from."), self)
+        intro.setWordWrap(True)
+        v.addWidget(intro)
+        v.addSpacing(4)
+        name3 = QLabel(tr("{option}:").format(option="X-Rite i1Pro 3"), self)
+        name3.setBuddy(self._i1pro3_conditions_combo)
+        self._i1pro3_conditions_says = QLabel("", self)
+        self._dual_choice_says = QLabel("", self)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(10)
+        grid.setVerticalSpacing(4)
+        for r, (name, combo, says, tip) in enumerate((
+                (name3, self._i1pro3_conditions_combo,
+                 self._i1pro3_conditions_says, self._i1pro3_conditions_tip),
+                (self._dual_choice_lbl, self._dual_choice_combo,
+                 self._dual_choice_says, self._i1pro2_dual_tip))):
+            says.setWordWrap(True)
+            grid.addWidget(name, r, 0)
+            grid.addWidget(combo, r, 1)
+            grid.addWidget(says, r, 2)
+            grid.addWidget(tip, r, 3)
+            grid.setRowMinimumHeight(r, 28)
+            combo.currentIndexChanged.connect(self._conditions_say)
+        grid.setColumnStretch(2, 1)
+        v.addLayout(grid)
+        model = QHBoxLayout()
+        model.setContentsMargins(28, 0, 0, 0)
+        model.addWidget(self._dual_model_lbl)
+        model.addWidget(self._dual_model_combo)
+        model.addStretch()
+        model.addStrut(28)
+        v.addLayout(model)
+        note = QHBoxLayout()
+        note.setContentsMargins(28, 0, 0, 0)
+        note.addWidget(self._dual_model_note, 1)
+        v.addLayout(note)
+        self._conditions_say()
+        self._conditions_group = grp
+        return grp
+
+    def _conditions_say(self, *_a) -> None:
+        """The sentence beside each of the two lists."""
+        from workflow.dual_scan.session import CHOICE_ALWAYS, CHOICE_M1_M2
+        self._i1pro3_conditions_says.setText(
+            tr("Each strip is read once, as usual.")
+            if self._i1pro3_conditions_combo.currentData() else
+            tr("Each strip is read once. Only the condition you choose is "
+               "saved."))
+        dual = self._dual_choice_combo.currentData()
+        self._dual_choice_says.setText(
+            tr("Each strip is read twice, but only in those measurements.")
+            if dual == CHOICE_M1_M2 else
+            tr("Each strip is read twice, in every measurement.")
+            if dual == CHOICE_ALWAYS else
+            tr("Each strip is read once. Only M0 is saved."))
 
     def _dual_on_here(self) -> bool:
         """The dual scan is not set to "Off" in this window."""
@@ -5671,26 +5698,6 @@ class SettingsDialog(QDialog):
         pl_row.addWidget(preview_legend_tip)
         opts.addLayout(pl_row)
 
-        # The i1Pro 2 dual scan (the owner 2026-12-27: it leaves
-        # Beta and has one setting of its own), with the instrument it is for.
-        dc_row = QHBoxLayout()
-        dc_row.setContentsMargins(0, 0, 0, 0)
-        dc_row.addWidget(self._dual_choice_lbl)
-        dc_row.addWidget(self._dual_choice_combo)
-        dc_row.addStretch()
-        dc_row.addWidget(self._i1pro2_dual_tip)
-        opts.addLayout(dc_row)
-        dm_row = QHBoxLayout()
-        dm_row.setContentsMargins(28, 0, 0, 0)
-        dm_row.addWidget(self._dual_model_lbl)
-        dm_row.addWidget(self._dual_model_combo)
-        dm_row.addStretch()
-        opts.addLayout(dm_row)
-        dn_row = QHBoxLayout()
-        dn_row.setContentsMargins(28, 0, 0, 0)
-        dn_row.addWidget(self._dual_model_note, 1)
-        opts.addLayout(dn_row)
-
         # Refinement and averaging, moved here from General (Basti,
         # 2026-10-25): both are about what happens to a measurement, so they
         # sit with the other measuring options, before the patch checks.
@@ -5720,6 +5727,8 @@ class SettingsDialog(QDialog):
             for _r, _g in zip(_rows, _gaps):
                 _r.setSpacing(_g)
                 _r.addStrut(28)
+
+        v.addWidget(self._build_conditions_group())
 
         # Instrument button shortcuts (Basti, 2026-10-25; jctay, forum
         # 149841): a titled section of its own, after the single options,
@@ -7745,8 +7754,9 @@ class SettingsDialog(QDialog):
             bool(s.get("ruler_check_beta", False)))
         self._margin_tolerance_check.setChecked(
             bool(s.get("margin_tolerance_beta", False)))
-        self._i1pro3_conditions_check.setChecked(
-            bool(s.get("i1pro3_conditions_beta", False)))
+        from workflow.i1pro3_conditions import stored_value as _keeps_all
+        self._i1pro3_conditions_combo.setCurrentIndex(
+            self._i1pro3_conditions_combo.findData(_keeps_all(s)))
         from workflow.dual_scan import session as _ds
         self._dual_choice_combo.setCurrentIndex(
             max(0, self._dual_choice_combo.findData(_ds.choice(s))))
@@ -9745,7 +9755,7 @@ class SettingsDialog(QDialog):
         s.set("margin_tolerance_beta",
               self._margin_tolerance_check.isChecked())
         s.set("i1pro3_conditions_beta",
-              self._i1pro3_conditions_check.isChecked())
+              bool(self._i1pro3_conditions_combo.currentData()))
         s.set("i1pro2_dual_scan", str(self._dual_choice_combo.currentData()))
         # the instrument for the dual scan: written only when it was changed
         # here, so a model the instrument reported stays as it reported it
@@ -11686,23 +11696,35 @@ def margin_tolerance_confirmation() -> str:
         "Would you like to use the margin tolerance?")
 
 
+def spot_conditions_words() -> str:
+    """What the i1Pro 3's setting does in Read single patches; the window's own
+    ⓘ says the same."""
+    return tr("With “{always}”, every reading of a patch with an i1Pro 3 "
+              "keeps M0, M1 and M2. We have not tried this part with a real "
+              "i1Pro 3 yet. If something looks wrong there, choose “{off}”, "
+              "please: ChromIQ then reads single patches as it did "
+              "before.").format(always=tr("Always"), off=tr("Off"))
+
+
 def i1pro3_conditions_help() -> str:
-    """The ⓘ of Preferences ▸ Beta ▸ M0, M1 and M2 from one scan
+    """The ⓘ of Preferences ▸ Measurement ▸ Save M0, M1 and M2, the i1Pro 3
     (2026-11-15). Checked against native/instlib/i1pro3_imp.c
     (i1pro3_comp_refl_value, i1pro3_cq_cond_*), the helper's --condition-dir
     and workflow/i1pro3_conditions.py."""
+    names = dict(always=tr("Always"), off=tr("Off"))
     return "\n\n".join((
         tr("Many papers contain optical brighteners: dyes that glow bluish "
            "when ultraviolet light (UV) falls on them, so that the paper "
            "looks whiter. How such a paper measures therefore depends on how "
            "much UV the light contains. There are three standard ways to "
            "measure, called M0, M1 and M2. An X-Rite i1Pro 3 can work out all "
-           "three from one pass over a strip. Normally ChromIQ keeps only one "
-           "of them. With this on, it keeps all three.\n\n"
-           "**If unsure:** leave it off and measure in M0, as most "
-           "instruments always have. Switch it on when your paper has "
-           "brighteners and you would like to choose, or compare, after you "
-           "have measured."),
+           "three from one pass over a strip. With “{always}”, ChromIQ saves "
+           "all three. With “{off}”, it saves only the one you choose.\n\n"
+           "**If unsure:** leave it at “{always}”. It costs no extra time, "
+           "because each strip is read once, as usual. After you have "
+           "measured, you choose in Build Profile which one the profile is "
+           "made from. If you change nothing there, it is made from the "
+           "condition you measured in, as before.").format(**names),
         tr("**M0** is the light of the instrument's own lamp, the way most "
            "instruments have always measured. How much UV it contains is not "
            "defined, so papers with brighteners can measure a little "
@@ -11743,7 +11765,7 @@ def i1pro3_conditions_help() -> str:
            "it on also keeps only that one.\n\n"
            "**This option is only for the i1Pro 3.** An i1Pro 2 measures M1 "
            "and M2 with a dual scan, which has its own setting in Preferences "
-           "> Measurement: “X-Rite i1Pro 2: M1 and M2 by a dual scan”. With "
+           "> Measurement: “Save M0, M1 and M2: X-Rite i1Pro 2”. With "
            "every other instrument ChromIQ keeps one condition."),
         tr("**How far this has been tried:** the M0, M1 and M2 values of an "
            "i1Pro 3 have been compared with X-Rite's i1Profiler on one "
@@ -11756,10 +11778,12 @@ def i1pro3_conditions_help() -> str:
            "because ArgyllCMS uses the same driver for both. Nobody has told "
            "us yet that they tried it with one. If you do, we would be glad "
            "to hear how it went."),
+        tr("**Read single patches** follows this setting too.") + " "
+        + spot_conditions_words(),
         tr("Nothing extra is sent to the instrument: it measures exactly as "
            "it does today. The option is read each time you start a "
            "measurement."),
-        tr("**Default:** off")))
+        tr("**Default:** “{always}”.").format(**names)))
 
 
 def i1pro2_dual_scan_help() -> str:
@@ -11845,30 +11869,6 @@ def i1pro2_dual_scan_help() -> str:
            "with “High resolution spectral mode (-H)”. Nothing is ever "
            "written into the instrument."),
         tr("**Default:** “{m1m2}”.").format(**names)))
-
-
-def i1pro3_conditions_confirmation() -> str:
-    """The window shown when M0, M1 and M2 from one scan is switched on."""
-    return tr(
-        "You are switching on “X-Rite i1Pro 3: keep M0, M1 and M2 from every "
-        "scan”. Here is what that means.\n\n"
-        "•  Every strip you measure with an i1Pro 3 in a profiling run is "
-        "saved in the condition chosen in the Measure tab, as it is without "
-        "this option, and also in the other two conditions, from the same "
-        "pass.\n\n"
-        "•  In Build Profile you can then choose which condition the profile "
-        "is made from.\n\n"
-        "•  ArgyllCMS's M0, M1 and M2 values for the i1Pro 3 have been "
-        "compared with X-Rite i1Profiler's on one instrument and one paper "
-        "only (they agreed within 0.15 to 0.19 ΔE00 on average); other "
-        "instruments and papers not yet. Nothing extra is sent to the "
-        "instrument.\n\n"
-        "•  With an i1Pro 2, this changes nothing: its M1 and M2 come from "
-        "the dual scan, which has its own setting in Preferences > "
-        "Measurement.\n\n"
-        "•  You use it at your own risk, and you can switch it off again at "
-        "any time.\n\n"
-        "Would you like to turn it on?")
 
 
 def ruler_check_confirmation() -> str:

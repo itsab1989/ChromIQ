@@ -126,6 +126,18 @@ names the feature by what it does, so you can find it either way.
 
 ## Measuring instruments
 
+### What are M0, M1 and M2, and which instruments give me all three?
+
+They are three standard ways to measure the same print. They differ only in how much ultraviolet (UV) light falls on the paper: M0 is the instrument's own lamp, M1 is like daylight with its UV, and M2 has no UV. On paper with optical brighteners, the dyes that make it look whiter, the three give different values. On paper without them, they are nearly the same. **If you are unsure, use M0**, as most instruments always have.
+
+- **X-Rite i1Pro 3:** gives all three from one pass over each strip, so it takes no extra time. ChromIQ saves all three, also in **Tools > Read single patches**. If you had closed Preferences with OK in a version before 4.3.138, the setting may still be off: open **Preferences > Measurement** and set "X-Rite i1Pro 3:" in the group "Save M0, M1 and M2" to "Always".
+- **X-Rite i1Pro 2:** needs a second pass over each strip with its UV light, the dual scan. Choose M1 or M2 on the Measure tab, and ChromIQ guides you through it. [The guide](i1pro2_dual_scan.md) shows every step.
+- **Other instruments**, such as the first i1Pro and the ColorMunki, measure in one way only.
+
+When a measurement has all three, "Build from" in Build Profile lets you choose which one the profile is made from. If you change nothing there, it is made from the condition you measured in.
+
+Calibration charts are always measured in one condition.
+
 ### Windows: i1Profiler and other programs find my instrument, but ChromIQ says "No measuring instrument was found".
 
 On Windows, ArgyllCMS (which ChromIQ uses for every measurement) cannot read

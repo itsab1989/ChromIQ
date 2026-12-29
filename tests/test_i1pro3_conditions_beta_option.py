@@ -114,31 +114,53 @@ def test_the_measure_log_says_it_once(ev, needle):
     assert "—" not in lines[0]
 
 
-def test_the_preferences_row_its_help_and_its_confirmation(qapp, monkeypatch):
-    from PyQt6.QtWidgets import QMessageBox
+def test_the_preferences_row_and_its_help(qapp):
+    """4.3.138: out of Beta, in the group "Save M0, M1 and M2" of Preferences >
+    Measurement, "Always" where nothing is stored."""
     from core.settings import AppSettings
     from ui.dialogs import settings_dialog as sd
     dlg = sd.SettingsDialog(AppSettings())
     try:
-        box = dlg._i1pro3_conditions_check
-        assert not box.isChecked()
-        assert "(beta)" in box.text() and "i1Pro 3" in box.text()
+        combo = dlg._i1pro3_conditions_combo
+        assert combo.currentData() is True
+        assert dlg._conditions_group.isAncestorOf(combo)
+        assert dlg._conditions_group.isAncestorOf(dlg._dual_choice_combo)
+        assert not dlg._beta_page.isAncestorOf(combo)
+        said = dlg._i1pro3_conditions_says.text()
+        combo.setCurrentIndex(combo.findData(False))
+        assert dlg._i1pro3_conditions_says.text() != said
         text = sd.i1pro3_conditions_help()
         for must in ("**M0**", "**M1**", "**M2**", "one instrument and one paper",
-                     "FWA", "Nothing extra is sent", "**Default:** off"):
-            assert must in text, must
-        assert "—" not in text + sd.i1pro3_conditions_confirmation()
-        monkeypatch.setattr(QMessageBox, "exec",
-                            lambda self: QMessageBox.StandardButton.Cancel)
-        box.click()
-        assert not box.isChecked()
-        monkeypatch.setattr(QMessageBox, "exec",
-                            lambda self: QMessageBox.StandardButton.Ok)
-        box.click()
-        assert box.isChecked()
+                     "FWA", "Nothing extra is sent", "**Default:** “Always”",
+                     "not tried this part with a real i1Pro 3"):
+            assert must in text.replace("\n", " "), must
+        assert "—" not in text and "beta" not in text.lower()
     finally:
         dlg.reject()
         dlg.deleteLater()
+
+
+@pytest.mark.parametrize("stored,wanted", [
+    (None, True), (True, True), (False, False), ("true", True), ("false", False)])
+def test_a_stored_choice_counts_and_nothing_stored_is_always(qapp, stored, wanted):
+    """Also after Preferences was closed with OK and opened a second time."""
+    from core.settings import AppSettings
+    from ui.dialogs.settings_dialog import SettingsDialog
+    from workflow import i1pro3_conditions as C
+    s = AppSettings()
+    s.unset(C.SETTING)
+    try:
+        if stored is not None:
+            s.set(C.SETTING, stored)
+        for _start in range(2):
+            assert C.stored_value(AppSettings()) is wanted
+            d = SettingsDialog(AppSettings())
+            assert d._i1pro3_conditions_combo.currentData() is wanted
+            d._save_and_close()
+            d.deleteLater()
+        assert C.stored_value(AppSettings()) is wanted
+    finally:
+        s.unset(C.SETTING)
 
 
 def test_a_verification_on_the_runs_own_chart_writes_to_the_verifications_folder(

@@ -1,5 +1,6 @@
-"""THE SWITCH, AND THE FILES, FOR "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from
-every scan" (Preferences > Beta, 2026-11-15).
+"""THE SETTING, AND THE FILES, FOR "Save M0, M1 and M2: X-Rite i1Pro 3" (Preferences >
+Measurement; a Beta option from 2026-11-15 until 4.3.138, whose key it keeps: no
+migration, a stored "off" stays off, nothing stored means "Always").
 
 An i1Pro 3 reads every strip in ONE pass, alternating its lamp LEDs and its
 ultraviolet LEDs, and ArgyllCMS's i1Pro 3 driver works out from that pass,
@@ -34,7 +35,7 @@ from pathlib import Path
 from typing import Any
 from core.cgats_row import split_row
 
-#: The AppSettings key (``core.settings.DEFAULTS``: False).
+#: The AppSettings key (``core.settings.DEFAULTS``: True).
 SETTING = "i1pro3_conditions_beta"
 
 #: The engine's capability word (``--caps``).
@@ -674,11 +675,12 @@ def no_file_reason(main: Path) -> str:
 # ---------------------------------------------------------------------------
 
 def option_label() -> str:
-    """The Beta option by its name in Preferences > Beta (without "(beta)").
+    """The setting in Preferences > Measurement, as it is named everywhere: the
+    group's title and the row's name (4.3.138; a Beta option before).
     2026-12-28: it names the i1Pro 3 only; the i1Pro 2 has its own setting
     (``workflow.dual_scan.session``)."""
     from core.i18n import tr
-    return tr("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan")
+    return tr("Save M0, M1 and M2: X-Rite i1Pro 3")
 
 
 def beta_on() -> bool:

@@ -20925,7 +20925,7 @@ AIM_AT_MESSAGES = (
 # {profile_mode}, {chosen_mode}: a mode by the name the "Spectral filter type (-F)" list gives
 # it ("M1: D50 daylight (with UV)"); {profile_short}, {chosen_short}: "M1"; {setting}: the
 # control's own name; {option}, {where}: the dual scan's setting, {value} / {off} two of its
-# entries; {keep}: the i1Pro 3 Beta switch, as Preferences names them.
+# entries; {keep}: the i1Pro 3's setting, as Preferences names them.
 
 #: the Measure tab's line, verification targets only (Guided, Manual and Import alike)
 M_VERIFY_MODE_LINE = _m(

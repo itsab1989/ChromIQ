@@ -43,7 +43,7 @@ def _vm():
 
 
 def _keep_label() -> str:
-    """The i1Pro 3 Beta's name, as Preferences > Beta shows it."""
+    """The i1Pro 3's setting, as Preferences > Measurement shows it."""
     from workflow.i1pro3_conditions import option_label
     return option_label()
 

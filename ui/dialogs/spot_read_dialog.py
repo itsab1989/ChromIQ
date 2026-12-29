@@ -376,6 +376,17 @@ _HELP = tr(
     "but no lux.")
 
 
+def _condition_help() -> str:
+    """The ⓘ of the condition row: the light, and what an i1Pro 3 saves."""
+    from ui.dialogs.settings_dialog import spot_conditions_words
+    from workflow.dual_scan.session import where_label
+    from workflow.i1pro3_conditions import option_label
+    return (_CONDITION_HELP + "\n\n" + tr(
+        "With an i1Pro 3, this follows “{option}” in {where}.").format(
+            option=option_label(), where=where_label())
+        + " " + spot_conditions_words())
+
+
 def _calibration_tip_html() -> str:
     """M-SPOT-CAL-TIP, for the rich-text Calibration Complete window."""
     import html as _html
@@ -629,11 +640,12 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._condition.setCurrentIndex(
             _CONDITION_KEYS.index(_stored_cond)
             if _stored_cond in _CONDITION_KEYS else 0)
-        self._condition.setToolTip(_CONDITION_HELP)
+        _cond_help = _condition_help()
+        self._condition.setToolTip(_cond_help)
         self._condition.currentIndexChanged.connect(self._on_condition_changed)
         cond_lay.addWidget(self._condition)
         cond_lay.addWidget(TooltipButton(
-            tr("About the measurement condition"), _CONDITION_HELP,
+            tr("About the measurement condition"), _cond_help,
             self._cond_row, color=_ACCENT))
         cond_lay.addStretch(1)
         self._cond_row.setVisible(False)
@@ -1196,8 +1208,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             return False
 
     def _i1pro3_all_offered(self) -> bool:
-        """Preferences > Beta, "X-Rite i1Pro 3: keep M0, M1 and M2 from every
-        scan", and the helper's spot session."""
+        """Preferences > Measurement, "Save M0, M1 and M2: X-Rite i1Pro 3", and
+        the helper's spot session."""
         from workflow import i1pro3_conditions as C
         from workflow.helper_spot_manager import helper_can_spot
         try:
@@ -1210,14 +1222,14 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         """Which reader a Start uses (item 43 steps 2-3). ChromIQ's own spot
         session, keeping M0, M1 and M2 of every reading, only when:
 
-        * an i1Pro 3 is known and the conditions Beta is on; or
+        * an i1Pro 3 is known and its setting is "Always"; or
         * an i1Pro 2 is known (:meth:`_i1pro2_dual_known`), and the dual
           scan's setting says it runs: "Always", or "Only when M1 or M2 is
           chosen" with M1 or M2 chosen here (decision 3 of the study,
           2026-11-24).
 
         Everything else is stock spotread, exactly as before (step 1's -F for
-        an i1Pro 3 with the Beta off). Reflective, ArgyllCMS only."""
+        an i1Pro 3 set to "Off"). Reflective, ArgyllCMS only."""
         if self._MODE_KEYS[self._mode.currentIndex()] != "reflective":
             return None
         if _INSTRUMENT_KEYS[self._instrument.currentIndex()] == "cr30":

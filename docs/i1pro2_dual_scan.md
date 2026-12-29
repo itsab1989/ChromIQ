@@ -57,7 +57,7 @@ Which instruments cannot do it:
   such an instrument then measures as always, without the dual scan (so without M1 and M2). The
   Measure log says why.
 * The **i1Pro 3** and **i1Pro 3 Plus** need no dual scan: they can measure M1 and M2 directly.
-  To keep all three from one pass there is an option of their own in **Preferences > Beta**.
+  ChromIQ keeps all three from one pass, unless you switch that off in **Preferences > Measurement**.
 
 Not available with the dual scan: **"High resolution spectral mode (-H)"** (the instrument's
 factory data for M1 and M2 is given only at 10 nm steps). Switch it off before a dual-scan
@@ -91,8 +91,8 @@ You do not have to switch anything on: choose M1 or M2 on the Measure tab (step 
 scan runs. It is no longer a beta option. **If ChromIQ is new to you, leave the setting as it is.**
 
 If you want it to work differently, open **Preferences** (the icon with the sliders at the top right of
-the window) and choose **Measurement** there. **"X-Rite i1Pro 2: M1 and
-M2 by a dual scan"** has three choices:
+the window) and choose **Measurement** there. In the group **"Save M0, M1 and M2"**, the list beside **"X-Rite i1Pro 2:"** has three
+choices. Where ChromIQ names this setting, it says "Save M0, M1 and M2: X-Rite i1Pro 2".
 
 * **"Only when M1 or M2 is chosen"** (the default): the condition you choose on the Measure tab
   decides. With M0 chosen, each strip is read once and only M0 is saved. With M1 or M2 chosen,
@@ -112,7 +112,7 @@ instrument: "Ask before the next measurement" (nothing remembered yet), "i1Pro 2
 instrument (not an i1Pro 2)". You can change it here at any time. The ⓘ beside the setting
 explains everything in more detail.
 
-![Preferences > Measurement with the setting "X-Rite i1Pro 2: M1 and M2 by a dual scan" and "Instrument for the dual scan:"](i1pro2_dual_scan/01-preferences.png)
+![Preferences > Measurement with the group "Save M0, M1 and M2": the settings for the i1Pro 3 and the i1Pro 2, and "Instrument for the dual scan:"](i1pro2_dual_scan/01-preferences.png)
 
 ## 3. The chart: ready-made, or your own
 

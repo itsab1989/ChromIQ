@@ -81,13 +81,16 @@ correction that it must be **all** of them, not a selection.
 
 **Confirmed by:** *nobody yet.*
 
-Preferences ▸ Beta ▸ "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan"
-(`i1pro3_conditions_beta`, off by default) describes your equipment, like the
+*Changed 2026-12-29 (4.3.138): no Beta option any more, see `i1pro2_dual_scan.md` section 32.*
+
+Preferences ▸ Measurement ▸ "Save M0, M1 and M2" ▸ "X-Rite i1Pro 3:"
+(`i1pro3_conditions_beta`, "Always" where nothing is stored) describes your equipment, like the
 ruler check, so it is global and read at every Start. Build Profile's "Build
 from" describes the measurement, so it is the run's own:
 `meta.profile_settings["build_from_condition"]` ("" = as measured), written
-only while the option is on and carried back unchanged while it is off, so no
-target's `meta.json` changes because the option exists.
+only while "Build from" is there to be seen (the measurement has readings in
+another condition, or M1 / M2 is chosen) and carried back unchanged otherwise, so no
+target's `meta.json` changes because the setting exists.
 
 #### ⏳ Awaiting confirmation: "Build from" in presets and Save as Defaults (M0/M1/M2 Beta, 2026-11-15)
 
@@ -95,6 +98,10 @@ target's `meta.json` changes because the option exists.
 
 Basti: "Build from" is part of presets and Save as Defaults, and is ignored
 when the Beta is off.
+
+*Changed 2026-12-29 (4.3.138): "Beta on" below reads "the row is shown" (the measurement has
+readings in another condition, or M1 / M2 is chosen), "Beta off" reads "it is not shown". No
+setting is asked, so nobody who measures with another instrument gets the key.*
 
 * **Beta on.** A Manual preset stores it (`build_from_condition`, "" = as
   measured) and applying the preset sets it; a preset without the key leaves
