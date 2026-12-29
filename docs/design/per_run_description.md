@@ -516,9 +516,13 @@ not fit; tests/test_4435_the_no_project_sentence.py):
   greyed); with Run type Calibration "... and create your calibration chart.".
 * With "Show the location being edited" on, the sentence stands in the path's
   line, behind the folder symbol. A typed name puts its path there instead.
-* With it off, the sentence stands beside the marks in at most two small lines.
-  Where it does not fit, first the labels "Profile run:" and "Run type:" go, then
-  it becomes "No project open", then nothing is written.
+* With it off, the sentence only takes the room left beside the marks: whole in at
+  most two small lines, else "No project open. Open or create one.", else "No
+  project open", else nothing is written.
+* Nothing moves sideways either. The labels "Profile run:" and "Run type:", the
+  boxes and the marks stand where they stand with a project at the same window
+  width. The Profile run box is as wide without a project as with one, for runs 1
+  to 9.
 * The hints of the greyed boxes always begin with the whole sentence.
 
 **T5.9 (I/S)** 🆕 Text typed while "New run" is selected is written into the run

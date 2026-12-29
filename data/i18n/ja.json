@@ -11288,6 +11288,7 @@
  "No chart has been made yet. Choose, then press Generate Chart again.": "まだチャートは作成されていません。選んでから、もう一度「生成」を押してください。",
  "No dashes will be printed. Tick at least one of the two boxes for the edges, or switch the markers off.": "短い線は印刷されません。端の 2 つのチェックボックスの少なくとも一方にチェックを入れるか、マーカーをオフにしてください。",
  "No project open": "プロジェクトが開かれていません",
+ "No project open. Open or create one.": "プロジェクトが開かれていません。開くか、新しく作成してください。",
  "No project open. Open one, or enter a name in Create Chart and create your calibration chart.": "プロジェクトが開かれていません。プロジェクトを開くか、「チャート作成」で名前を入力してキャリブレーションチャートを作成してください。",
  "No project open. Open one, or enter a name in Create Chart and create your first chart.": "プロジェクトが開かれていません。プロジェクトを開くか、「チャート作成」で名前を入力して最初のチャートを作成してください。",
  "No project open. Open one, or enter a name in Create Chart and create your first chart. A calibration needs no run.": "プロジェクトが開かれていません。プロジェクトを開くか、「チャート作成」で名前を入力して最初のチャートを作成してください。キャリブレーションに実行は不要です。",

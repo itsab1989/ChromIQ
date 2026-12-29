@@ -11288,6 +11288,7 @@
  "No chart has been made yet. Choose, then press Generate Chart again.": "Inget diagram har gjorts än. Välj, och tryck sedan på Generera igen.",
  "No dashes will be printed. Tick at least one of the two boxes for the edges, or switch the markers off.": "Inga streck kommer att skrivas ut. Bocka i minst en av de två rutorna för kanterna, eller stäng av markeringarna.",
  "No project open": "Inget projekt öppet",
+ "No project open. Open or create one.": "Inget projekt öppet. Öppna eller skapa ett.",
  "No project open. Open one, or enter a name in Create Chart and create your calibration chart.": "Inget projekt öppet. Öppna ett, eller ange ett namn i ”Skapa diagram” och skapa ditt kalibreringsdiagram.",
  "No project open. Open one, or enter a name in Create Chart and create your first chart.": "Inget projekt öppet. Öppna ett, eller ange ett namn i ”Skapa diagram” och skapa ditt första diagram.",
  "No project open. Open one, or enter a name in Create Chart and create your first chart. A calibration needs no run.": "Inget projekt öppet. Öppna ett, eller ange ett namn i ”Skapa diagram” och skapa ditt första diagram. En kalibrering behöver ingen körning.",

@@ -101,4 +101,4 @@ def test_the_merged_bar_still_pins_on_resize_and_fits_on_every_show():
     assert "_arrange" in inspect.getsource(LocationLine.resizeEvent)
     show = inspect.getsource(MeasurementTargetBar.showEvent)
     assert "ensurePolished" in show and show.count("_refit") == 2
-    assert "_fit_widths" in inspect.getsource(MeasurementTargetBar._refit)
+    assert "_share_the_row" in inspect.getsource(MeasurementTargetBar._refit)

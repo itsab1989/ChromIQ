@@ -1655,8 +1655,8 @@ class MeasurementTargetBar(QWidget):
         self._hint.setAlignment(Qt.AlignmentFlag.AlignLeft
                                 | Qt.AlignmentFlag.AlignVCenter)
         self._hint.setVisible(False)
-        #: Which step of `_place_sentence` is shown; None: no sentence here.
-        self._step: "int | None" = None
+        #: Which of the forms `_step_of` is shown (`_place_sentence`).
+        self._step = 0
         self._step_of: "tuple[str, ...]" = ()
         row.addWidget(self._hint, _HINT_STRETCH)
         # Everything in the row stays left-aligned and in sequence, so switching
@@ -1983,17 +1983,15 @@ class MeasurementTargetBar(QWidget):
         a box, and the labels used to be asked only when the width changed. At
         1000 px they stayed, and all three boxes were squeezed to three
         characters each beside them (4.3.123)."""
-        if self._sentence_in_the_row():
-            self._place_sentence(verify_labels)
-        else:
-            if self._step is not None:
-                # A project is open now: the labels follow their own rule
-                # again, from the start.
-                self._step = None
-                self._show_labels(True)
-            self._hint.setVisible(False)
-            self._place_labels()     # a label is the cheapest thing to lose
+        # The sentence shown with no project has no say in any of it: labels and
+        # boxes stand where they stand with one (the owner, 2026-12-29).
+        # First the widths the boxes want: still squeezed for a narrower window
+        # they asked for too little, and labels came back into a row that could
+        # not hold them, until the next refresh (opening a project, say).
+        self._fit_boxes(verify_labels)
+        self._place_labels()     # a label is the cheapest thing to lose
         self._fit_widths(verify_labels)   # … then size the boxes for that
+        self._place_sentence()   # … and the sentence takes what is left
         self.layout().activate()
 
     #: How tall the row of marks is, and so all the sentence may take: two
@@ -2073,9 +2071,6 @@ class MeasurementTargetBar(QWidget):
         on = (avail >= need - self._RUNG_HYSTERESIS) if was else (avail >= need)
         if on == was:
             return
-        self._show_labels(on)
-
-    def _show_labels(self, on: bool) -> None:
         self._labels_on = on
         for lbl in self._wanted_labels():
             lbl.setVisible(on)
@@ -2092,63 +2087,51 @@ class MeasurementTargetBar(QWidget):
         """
         if self._ctl.project_or_none() is not None:
             return []
-        short = tr("No project open")
+        shorter = [tr("No project open. Open or create one."),
+                   tr("No project open")]
         if self._ctl.target.is_calibration():
             return [tr("No project open. Open one, or enter a name in Create "
-                       "Chart and create your calibration chart."), short]
+                       "Chart and create your calibration chart."), *shorter]
         plain = tr("No project open. Open one, or enter a name in Create "
                    "Chart and create your first chart.")
         if self._ctl.calibration_allowed and not getattr(self, "_locked", False):
             return [tr("No project open. Open one, or enter a name in Create "
                        "Chart and create your first chart. A calibration "
-                       "needs no run."), plain, short]
-        return [plain, short]
+                       "needs no run."), plain, *shorter]
+        return [plain, *shorter]
 
     def _sentence_in_the_row(self) -> bool:
         """The line under the boxes says it when there is one; else the row."""
         return (self._ctl.project_or_none() is None
                 and not self._settings_show_location())
 
-    def _place_sentence(self, verify_labels) -> None:
-        """Show as much of the sentence beside the marks as the row can hold.
+    def _place_sentence(self) -> None:
+        """Show as much of the sentence as fits in the room the row leaves
+        beside its marks: the fullest form that fits, or nothing. The hints of
+        the greyed boxes say all of it in any case (`_sync_from_controller`).
 
-        In this order: the whole sentence; without the labels of the boxes;
-        a shorter form; nothing, and then only the hints of the greyed boxes
-        say it (they always do, see `_sync_from_controller`).
-
-        Decided from the room and from size hints alone, never from the
-        layout the decision changes, so it cannot flip back and forth.
+        It never moves a label or a box, and is decided from the room and from
+        size hints alone, so it cannot flip back and forth.
         """
-        said = self._no_project_sentences()
-        steps = [(said[0], True)] + [(text, False) for text in said]
-        if self._step is None or tuple(said) != self._step_of:
-            self._step, self._step_of = len(steps), tuple(said)
-            margin = 0                      # a new sentence has no past
+        said = self._no_project_sentences() if self._sentence_in_the_row() else []
+        if tuple(said) != self._step_of:
+            # a new sentence has no past
+            self._step, self._step_of = len(said), tuple(said)
+            margin = 0
         else:
             margin = self._RUNG_HYSTERESIS
         avail = getattr(self, "_avail", 0)
-        # At their comfortable widths: the boxes are not cut for a sentence.
-        self._fit_boxes(verify_labels)
-        step = len(steps)
-        for i, (text, labels) in enumerate(steps):
-            free = (avail - self._fixed_row_width(labels, as_drawn=True)
-                    - self.layout().itemAt(0).layout().spacing()
-                    - (margin if i < self._step else 0))
-            if not avail or self._sentence_fits(text, free,
-                                                text == said[-1]):
-                step = i
-                break
-        given_up = step == len(steps) and self._step < step
-        self._step = step
-        if step < len(steps):
-            text, labels = steps[step]
-            self._hint.setText(text)
-            self._show_labels(labels)
-        else:
-            if given_up:
-                self._show_labels(True)     # they made room for nothing
-            self._place_labels()
-        self._hint.setVisible(step < len(steps))
+        free = (avail - self.layout().itemAt(0).layout().spacing()
+                - self._fixed_row_width(getattr(self, "_labels_on", True),
+                                        as_drawn=True))
+        self._step = next(
+            (i for i, text in enumerate(said)
+             if not avail or self._sentence_fits(
+                 text, free - (margin if i < self._step else 0),
+                 text == said[-1])), len(said))
+        if self._step < len(said):
+            self._hint.setText(said[self._step])
+        self._hint.setVisible(self._step < len(said))
 
     def _sentence_fits(self, text: str, free: int, one_line: bool) -> bool:
         """Does *text* stand in *free* px, in at most two lines (or one)?"""
@@ -2171,6 +2154,8 @@ class MeasurementTargetBar(QWidget):
             return
         row = self.layout().itemAt(0).layout()
         natural = row.minimumSize().width()
+        if not self._hint.isHidden():
+            natural -= row.spacing()        # it only takes what is left over
         excess = natural - avail
         if excess <= 0:
             return
@@ -2224,17 +2209,33 @@ class MeasurementTargetBar(QWidget):
                     excess -= give
 
     def _current_width(self, box) -> int:
-        """The narrowest *box* may be while the entry it shows still fits."""
+        """The narrowest *box* may be while the entry it shows still fits.
+
+        For a run, and with no project, any of the runs 1 to 9: which of them
+        it is must not move what stands beside the box."""
         fm = box.fontMetrics()
-        return (fm.horizontalAdvance(box.currentText())
+        texts = [box.currentText()]
+        if box is self._run_combo and (self._ctl.target.profile_run
+                                       or self._ctl.project_or_none() is None):
+            texts += self._usual_runs()
+        return (max(map(fm.horizontalAdvance, texts))
                 + (self._combo_chrome(box) or self._COMBO_CHROME) + 4)
 
     def _readable_width(self, box) -> int:
         """The narrowest *box* may be while every entry it can show still fits."""
         fm = box.fontMetrics()
-        widest = max((fm.horizontalAdvance(box.itemText(i))
-                      for i in range(box.count())), default=0)
+        texts = [box.itemText(i) for i in range(box.count())]
+        if box is self._run_combo:
+            texts += self._usual_runs()
+        widest = max(map(fm.horizontalAdvance, texts), default=0)
         return widest + (self._combo_chrome(box) or self._COMBO_CHROME) + 4
+
+    def _usual_runs(self) -> "list[str]":
+        """The entries of runs 1 to 9, there or not. The Profile run box is
+        measured with them before a project is open too: opening one pushed
+        everything beside it up to 45 px to the right in ten languages
+        (German: 23)."""
+        return [self._run_entry_label(f"run{n}", {}) for n in range(1, 10)]
 
     def _fit_widths(self, verify_labels=()) -> None:
         """Give every box a width that stays put, and squeeze the boxes when
@@ -2254,7 +2255,8 @@ class MeasurementTargetBar(QWidget):
                       # for. Included whatever is selected, so the box does not
                       # resize as the user moves between run types.
                       + ([tr("Project calibration")]
-                         if self._ctl.calibration_allowed else []))
+                         if self._ctl.calibration_allowed else [])
+                      + self._usual_runs())
         self._fit_box(self._type_combo,
                       [self._type_combo.itemText(i)
                        for i in range(self._type_combo.count())])
@@ -2925,11 +2927,7 @@ class MeasurementTargetBar(QWidget):
             self._refit()
 
     def _refit(self) -> None:
-        labels = getattr(self, "_last_labels", ())
-        if self._sentence_in_the_row():
-            self._share_the_row(labels)     # its letters are measured too
-        else:
-            self._fit_widths(labels)
+        self._share_the_row(getattr(self, "_last_labels", ()))
 
     def _pin_row_when_alone(self) -> None:
         """Stop the selection row taking the whole bar when it is alone in it.

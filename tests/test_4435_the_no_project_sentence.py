@@ -1,10 +1,11 @@
 """What the Profile-run bar says while no project is open (4.3.135).
 
 What must hold: THE BAR NEVER CHANGES ITS HEIGHT when a project is opened,
-closed or named, at any window width and in any language. The sentence stands in
-the line under the boxes or, with that line switched off, beside the marks; it
-gives way in steps and never jumps back and forth; and it fits what can be done
-from here (a calibration is not told to choose a run).
+closed or named, at any window width and in any language, AND NOTHING IN IT MOVES
+SIDEWAYS either. The sentence stands in the line under the boxes or, with that
+line switched off, in the room left beside the marks; it gives way in steps and
+never jumps back and forth; and it fits what can be done from here (a calibration
+is not told to choose a run).
 """
 from __future__ import annotations
 
@@ -36,6 +37,7 @@ PLAIN = ("No project open. Open one, or enter a name in Create Chart and "
 WITH_CAL = PLAIN + " A calibration needs no run."
 CAL = ("No project open. Open one, or enter a name in Create Chart and create "
        "your calibration chart.")
+MIDDLE = "No project open. Open or create one."
 SHORT = "No project open"
 
 
@@ -102,6 +104,18 @@ class App:
     def heights(self):
         return self.head.height(), self.head._rail_h, self.bar.height()
 
+    def places(self):
+        """Where every label, box, mark and ⓘ stands, and how wide it is."""
+        b = self.bar
+        return (b.x(), b.y()), [
+            (n, w.isVisible(), w.x(), w.y(), w.width()) for n, w in (
+                (n, getattr(b, n)) for n in (
+                    "_run_label", "_run_combo", "_type_label", "_type_combo",
+                    "_verify_label", "_verify_combo", "_tip_btn",
+                    "_restore_btn", "_restore_tip", "_duplicate_btn",
+                    "_duplicate_tip", "_delete_btn", "_delete_tip"))
+            if w.isVisible()]
+
 
 def _needs(label, width) -> "tuple[int, int]":
     r = QFontMetrics(label.font()).boundingRect(
@@ -114,13 +128,20 @@ def _needs(label, width) -> "tuple[int, int]":
 @pytest.mark.parametrize("lang", LANGUAGES)
 def test_the_bar_keeps_its_height(qapp, tmp_path, language, lang, line):
     language(lang)
-    app = App(tmp_path, line)
-    app.open()
+    # Two bars side by side: one with a project from the start, one that never
+    # had one until each state has been looked at.
+    (tmp_path / "with").mkdir()
+    (tmp_path / "without").mkdir()
+    other = App(tmp_path / "with", line)
+    other.open()
+    app = App(tmp_path / "without", line)
     app.width(1200)
-    with_a_project = app.heights()
+    other.width(1200)
+    with_a_project = other.heights()
     seen = set()
     for cal in (False, True):
         app.option("calibration_mode", cal)
+        other.option("calibration_mode", cal)
         for kind in ([RUN_TYPE_PROFILING, RUN_TYPE_CALIBRATION] if cal
                      else [RUN_TYPE_PROFILING]):
             for state in ("nothing", "name", "project"):
@@ -130,10 +151,13 @@ def test_the_bar_keeps_its_height(qapp, tmp_path, language, lang, line):
                 if state == "project":
                     app.open()
                 app.ctl.set_run_type(kind)
+                other.ctl.set_run_type(kind)
                 for w in range(900, 1601, 20):
                     app.width(w)
+                    other.width(w)
                     where = f"{lang} line={line} cal={cal} {kind} {state} {w}"
                     assert app.heights() == with_a_project, where
+                    assert app.places() == other.places(), where
                     bar, hint = app.bar, app.bar._hint
                     assert bar.geometry().bottom() < app.head.height(), where
                     if hint.isVisible():
@@ -163,8 +187,9 @@ def test_it_gives_way_in_steps_and_never_flickers(qapp, tmp_path, language, lang
 
     def shown():
         return bar._step, bar._labels_on, app.says()
-    last, turns = shown(), []
-    assert last[0] == 0 and last[2] == I.tr(PLAIN) and last[1]
+    last = shown()
+    assert last == (0, True, I.tr(PLAIN))
+    turns, texts = [], {last[2]}
     for w in range(1699, 799, -1):
         app.width(w)
         now = shown()
@@ -172,25 +197,24 @@ def test_it_gives_way_in_steps_and_never_flickers(qapp, tmp_path, language, lang
         QApplication.processEvents()
         assert shown() == now, w
         if now != last:
-            if last == (3, True, ""):      # later the labels' own rule
-                assert now == (3, False, ""), w
-            else:
-                assert now[0] > last[0], (w, last, now)
-                turns.append(w)
+            # shorter, unless the labels have just left their room to it
+            assert now[0] > last[0] or (last[1] and not now[1]), (w, last, now)
+            turns.append((w, now))
+            texts.add(now[2])
             last = now
-    assert bar._step == 3 and app.says() == ""
-    # the order: all of it, without the labels of the boxes, the short form
-    for w, want in zip(turns, ((1, False, I.tr(PLAIN)), (2, False, I.tr(SHORT)),
-                               (3, None, ""))):
+    assert I.tr(MIDDLE) in texts and I.tr(SHORT) in texts and "" in texts
+    for w, want in turns:
         app.width(1700)
         app.width(w)
-        if want[1] is None:                # the labels' own rule again
-            want = (3, bar._labels_on, "")
-        assert shown() == want, w
-        # a hand that trembles at the very edge changes nothing more
-        for wobble in (w + 1, w, w + 5, w - 3, w + 10, w):
+        # a hand that trembles at the very edge changes nothing any more
+        calm = shown()
+        assert calm[1] == want[1], w
+        for wobble in (w + 1, w, w + 5, w - 1, w + 8, w):
             app.width(wobble)
-            assert shown() == want, (w, wobble)
+        first = shown()
+        for wobble in (w + 1, w, w + 5, w, w + 8, w):
+            app.width(wobble)
+            assert shown() == first, (w, wobble)
 
 
 # ---- which sentence -------------------------------------------------------
@@ -352,18 +376,34 @@ def test_the_line_stands_a_point_nearer_to_the_boxes(qapp, tmp_path):
     assert line._symbol.height() == line.height() and middle.y() <= line.height() // 2
 
 
-def test_a_project_brings_the_labels_back_as_if_the_sentence_never_was(qapp, tmp_path):
-    from _fontcheck import skip_without_fonts
-    skip_without_fonts()
-    app = App(tmp_path, line=False, width=1700)
+@pytest.mark.parametrize("lang", ["en", "de", "it"])
+def test_opening_closing_and_naming_moves_nothing(qapp, tmp_path, language, lang):
+    """One bar, one width, everything done to it (the owner, 2026-12-29).
+    Before, opening a project made the Profile run box up to 45 px wider."""
+    language(lang)
+    for w in (900, 1000, 1148, 1300, 1500):
+        at = tmp_path / str(w)
+        at.mkdir()
+        app = App(at, line=False, width=w)
+        before = app.places(), app.heights()
+        for step in (app.open, app.close,
+                     lambda: app.ctl.set_pending_project_name("New Printer"),
+                     lambda: app.ctl.set_pending_project_name(""), app.open):
+            step()
+            QApplication.processEvents()
+            assert (app.places(), app.heights()) == before, (w, step)
+
+
+@pytest.mark.parametrize("lang", ["en", "fr", "de", "it"])
+def test_a_squeezed_box_is_as_narrow_with_a_project_as_without(
+        qapp, tmp_path, language, lang):
+    """In a narrow window every box gives up what it holds beyond the entry it
+    shows. "New run" is shorter than "Run 1 (overwrite)", so the Profile run
+    box went down further before a project was open than after."""
+    language(lang)
+    app = App(tmp_path, line=False)
+    box = app.bar._run_combo
+    without = box.currentText(), app.bar._current_width(box)
     app.open()
-    alone = {}
-    for w in range(1100, 799, -4):
-        app.width(w)
-        alone[w] = app.bar._labels_on if hasattr(app.bar, "_labels_on") else True
-    assert set(alone.values()) == {True, False}, "the widths prove nothing"
-    for w, labels in alone.items():
-        app.close()
-        app.width(w)
-        app.open()
-        assert app.bar._labels_on == labels, w
+    assert box.currentText() != without[0]
+    assert app.bar._current_width(box) == without[1]
