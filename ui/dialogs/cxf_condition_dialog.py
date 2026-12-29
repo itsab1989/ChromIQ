@@ -124,9 +124,10 @@ class CxfConditionDialog(QDialog):
         try:
             from ui.dialogs.tools_dialogs import neutral_controls_qss
             from ui.theme import active_mode
-            from ui.widgets import tint_dialog_primary
-            self.setStyleSheet(neutral_controls_qss(accent or (
-                "#1c1b18" if active_mode() == "light" else "#d0d0d0")))
+            from ui.widgets import styled_for_mode, tint_dialog_primary
+            styled_for_mode(self, lambda mode=None: neutral_controls_qss(
+                accent or ("#1c1b18" if (mode or active_mode()) == "light"
+                           else "#d0d0d0"), mode=mode))
             if accent:
                 tint_dialog_primary(self, accent)
         except Exception:       # noqa: BLE001 - a colour is never worth a crash

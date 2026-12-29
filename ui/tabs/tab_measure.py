@@ -65,7 +65,7 @@ from ui.fade_scroll import (OPTIONS_LEAST, OPTIONS_VIEW, OptionsScroll,
                             count_only_the_page_on_show, scrolled_column)
 from ui.tab_header import TabHeader
 from ui.tooltip_button import TooltipButton
-from ui.widgets import TailFollowLog, log_can_give, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, SameSizeComboBox, own_tooltip, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
+from ui.widgets import TailFollowLog, log_can_give, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, SameSizeComboBox, own_tooltip, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, styled_for_mode, tint_dialog_primary, reserve_button_labels
 
 _TAB_COLOR = "#56d6a5"  # Measure tab accent
 from ui.status_colours import set_status_ink
@@ -77,6 +77,27 @@ def _key_name_ink(mode: str) -> str:
     one (`make_scanner_target_row`'s), which can be read there (4.3.136)."""
     from ui.theme import accent_for
     return accent_for("#2f6b52" if mode == "light" else _TAB_COLOR, mode)
+
+
+def _calibration_qss(part: str, built: str):
+    """A maker for `ui.widgets.styled_for_mode`: the "frame", the "key" names or
+    the "dim" words of the windows after a calibration, for *built*, the
+    appearance they open in, or the one that is switched to under them."""
+    def make(mode: "str | None" = None) -> str:
+        from ui import neutral_styles as _n
+        from ui.theme import by_mode
+        mode = mode or built
+        ground, border, dim = by_mode(
+            ("#f7f4ef", "#d0ccc6", "#7a7570"), ("#181818", "#2a2a2a", "#909090"),
+            (_n.NM_BG_SURFACE, _n.NM_BORDER, _n.NM_TEXT_FAINT), mode)
+        if part == "frame":
+            return (f"QFrame {{ background: {ground}; border: 1px solid {border};"
+                    " border-radius: 6px; }")
+        ink = dim if part == "dim" else _key_name_ink(mode)
+        face = ("font-family: Menlo, monospace; font-weight: 700; "
+                if part == "key" else "")
+        return f"{face}color: {ink}; background: transparent; border: none;"
+    return make
 
 
 def make_scanner_target_row(parent, checked: bool, *, accent: str = "#56d6a5",
@@ -19269,7 +19290,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "This instrument has nothing to calibrate, so measuring "
                 "carries on as before."))
 
-    def _add_calibrate_key_note(self, layout, dlg, dim_style: str) -> None:
+    def _add_calibrate_key_note(self, layout, dlg, dim_style) -> None:
         """The K line under a Calibration complete window that has no key
         list of its own (guided refinement, manual re-measurement)."""
         from PyQt6.QtWidgets import QLabel
@@ -19278,7 +19299,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         note = QLabel(tr("K: calibrate the instrument again before the next "
                          "strip."), dlg)
         note.setWordWrap(True)
-        note.setStyleSheet(dim_style)
+        styled_for_mode(note, dim_style)
         layout.addWidget(note)
 
     def _quit_key_row(self) -> "tuple[str, str]":
@@ -19304,7 +19325,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         ]
 
     @staticmethod
-    def _calibration_steps_frame(dlg, steps, frame_style: str, key_style: str,
+    def _calibration_steps_frame(dlg, steps, frame_style, key_style,
                                  plain_style: str):
         """*steps* (rich text) as the boxed, numbered to-do list of the
         Calibration Complete windows: one builder, so the window of a fresh
@@ -19313,7 +19334,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from PyQt6.QtWidgets import QFrame, QGridLayout, QLabel
         step_frame = QFrame(dlg)
         step_frame.setObjectName("calibration_steps")
-        step_frame.setStyleSheet(frame_style)
+        styled_for_mode(step_frame, frame_style)
         sfl = QGridLayout(step_frame)
         sfl.setContentsMargins(16, 12, 16, 12)
         sfl.setHorizontalSpacing(14)
@@ -19321,7 +19342,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         sfl.setColumnStretch(1, 1)
         for row, text in enumerate(steps):
             n_lbl = QLabel(f"{row + 1}.")
-            n_lbl.setStyleSheet(key_style)
+            styled_for_mode(n_lbl, key_style)
             n_lbl.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
             t_lbl = QLabel(text)
             t_lbl.setTextFormat(Qt.TextFormat.RichText)
@@ -19331,13 +19352,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             sfl.addWidget(t_lbl, row, 1)
         return step_frame
 
-    def _strip_key_frame(self, dlg, frame_style: str, key_style: str,
+    def _strip_key_frame(self, dlg, frame_style, key_style,
                          plain_style: str):
         """`_strip_key_rows` as the boxed two-column list, in *dlg*."""
         from PyQt6.QtWidgets import QFrame, QGridLayout, QLabel
         key_frame = QFrame(dlg)
         key_frame.setObjectName("calibration_key_list")
-        key_frame.setStyleSheet(frame_style)
+        styled_for_mode(key_frame, frame_style)
         kfl = QGridLayout(key_frame)
         kfl.setContentsMargins(16, 12, 16, 12)
         kfl.setHorizontalSpacing(20)
@@ -19345,7 +19366,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         kfl.setColumnStretch(1, 1)
         for row, (key, desc) in enumerate(self._strip_key_rows()):
             k = QLabel(key, key_frame)
-            k.setStyleSheet(key_style)
+            styled_for_mode(k, key_style)
             d = QLabel(desc, key_frame)
             d.setStyleSheet(plain_style)
             kfl.addWidget(k, row, 0, Qt.AlignmentFlag.AlignLeft)
@@ -19356,7 +19377,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """M-CAL-REQUESTED-DONE: the short "carry on" Calibration complete."""
         from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QFrame,
                                      QGridLayout, QLabel, QVBoxLayout)
-        from ui.theme import APPEARANCE_NEUTRAL, accent_for, resolve_mode
+        from ui.theme import resolve_mode
         from workflow import measurement_messages as MM
 
         title, body = MM.M_CAL_REQUESTED_DONE.render()
@@ -19372,25 +19393,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_calibration_done(layout, dlg)
 
         mode = resolve_mode(self._settings.get("appearance", "auto"))
-        if mode == APPEARANCE_NEUTRAL:
-            from ui import neutral_styles as _n
-            frame_bg, frame_border = _n.NM_BG_SURFACE, _n.NM_BORDER
-        elif mode == "light":
-            frame_bg, frame_border = "#f7f4ef", "#d0ccc6"
-        else:
-            frame_bg, frame_border = "#181818", "#2a2a2a"
         frame = QFrame(dlg)
-        frame.setStyleSheet(
-            f"QFrame {{ background: {frame_bg}; border: 1px solid "
-            f"{frame_border}; border-radius: 6px; }}")
+        styled_for_mode(frame, _calibration_qss("frame", mode))
         grid = QGridLayout(frame)
         grid.setContentsMargins(16, 12, 16, 12)
         grid.setHorizontalSpacing(20)
         grid.setVerticalSpacing(6)
         grid.setColumnStretch(1, 1)
-        key_style = (f"font-family: Menlo, monospace; font-weight: 700;"
-                     f" color: {_key_name_ink(mode)};"
-                     " background: transparent; border: none;")
+        key_style = _calibration_qss("key", mode)
         plain = "background: transparent; border: none;"
         if self._spot_session:
             rows = [
@@ -19414,7 +19424,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             ]
         for r, (key, desc) in enumerate(rows):
             k = QLabel(key)
-            k.setStyleSheet(key_style)
+            styled_for_mode(k, key_style)
             d = QLabel(desc)
             d.setStyleSheet(plain)
             grid.addWidget(k, r, 0, Qt.AlignmentFlag.AlignLeft)
@@ -19526,27 +19536,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # the dark one: a near-black card (`#181818`) with the Measure tab's
         # green on every key cap, in the middle of a colourless dialog. It takes
         # an instrument on the desk to reach, which is why nothing had drawn it.
-        from ui.theme import APPEARANCE_NEUTRAL, accent_for, resolve_mode
+        from ui.theme import resolve_mode
         _mode = resolve_mode(self._settings.get("appearance", "auto"))
-        if _mode == APPEARANCE_NEUTRAL:
-            from ui import neutral_styles as _n
-            _frame_bg, _frame_border, _dim_text = (_n.NM_BG_SURFACE,
-                                                   _n.NM_BORDER,
-                                                   _n.NM_TEXT_FAINT)
-        elif _mode == "light":
-            _frame_bg, _frame_border, _dim_text = "#f7f4ef", "#d0ccc6", "#7a7570"
-        else:
-            _frame_bg, _frame_border, _dim_text = "#181818", "#2a2a2a", "#909090"
-        _frame_style = (
-            f"QFrame {{ background: {_frame_bg}; border: 1px solid {_frame_border};"
-            " border-radius: 6px; }"
-        )
-        _key_style = (
-            f"font-family: Menlo, monospace; font-weight: 700;"
-            f" color: {_key_name_ink(_mode)};"
-            " background: transparent; border: none;"
-        )
-        _dim_style = f"color: {_dim_text}; background: transparent; border: none;"
+        _frame_style = _calibration_qss("frame", _mode)
+        _key_style = _calibration_qss("key", _mode)
+        _dim_style = _calibration_qss("dim", _mode)
         _plain_style = "background: transparent; border: none;"
 
         # Instrument-specific "how to scan a strip" wording, shared by all three
@@ -19631,7 +19625,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             ], _frame_style, _key_style, _plain_style))
 
             key_frame = QFrame(dlg)
-            key_frame.setStyleSheet(_frame_style)
+            styled_for_mode(key_frame, _frame_style)
             kfl = QGridLayout(key_frame)
             kfl.setContentsMargins(16, 12, 16, 12)
             kfl.setHorizontalSpacing(20)
@@ -19657,7 +19651,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             ]
             for row, (key, desc) in enumerate(key_rows):
                 k = QLabel(key)
-                k.setStyleSheet(_key_style)
+                styled_for_mode(k, _key_style)
                 d = QLabel(desc)
                 d.setStyleSheet(_plain_style)
                 kfl.addWidget(k, row, 0, Qt.AlignmentFlag.AlignLeft)
@@ -19666,7 +19660,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
             footnote = QLabel(tr("These instructions are always visible in the output log below."), dlg)
             footnote.setWordWrap(True)
-            footnote.setStyleSheet(_dim_style)
+            styled_for_mode(footnote, _dim_style)
             layout.addWidget(footnote)
 
         # (No branch for a guide that goes patch by patch, #211: it exists
@@ -19691,7 +19685,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             layout.addWidget(msg)
 
             hint_frame = QFrame(dlg)
-            hint_frame.setStyleSheet(_frame_style)
+            styled_for_mode(hint_frame, _frame_style)
             hfl = QVBoxLayout(hint_frame)
             hfl.setContentsMargins(16, 12, 16, 12)
             hfl.setSpacing(6)
@@ -19722,7 +19716,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 dlg,
             )
             footnote.setWordWrap(True)
-            footnote.setStyleSheet(_dim_style)
+            styled_for_mode(footnote, _dim_style)
             layout.addWidget(footnote)
             self._add_calibrate_key_note(layout, dlg, _dim_style)
             self._add_dual_key_note(layout, dlg, _dual_steps, _dim_style)
@@ -19749,7 +19743,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._add_dual_key_note(layout, dlg, _dual_steps, _dim_style)
             footnote = QLabel(tr("These instructions are always visible in the output log below."), dlg)
             footnote.setWordWrap(True)
-            footnote.setStyleSheet(_dim_style)
+            styled_for_mode(footnote, _dim_style)
             layout.addWidget(footnote)
 
         elif self._resume_active:
@@ -19780,7 +19774,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # #182 6154440320: the same to-do points in both windows).
             footnote = QLabel(tr("These instructions are always visible in the output log below."), dlg)
             footnote.setWordWrap(True)
-            footnote.setStyleSheet(_dim_style)
+            styled_for_mode(footnote, _dim_style)
             layout.addWidget(footnote)
 
         else:
@@ -19807,7 +19801,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
             footnote = QLabel(tr("These instructions are always visible in the output log below."), dlg)
             footnote.setWordWrap(True)
-            footnote.setStyleSheet(_dim_style)
+            styled_for_mode(footnote, _dim_style)
             layout.addWidget(footnote)
 
         btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
@@ -19832,7 +19826,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._exec_measurement_window(dlg)
         QApplication.instance().installEventFilter(self)
 
-    def _add_dual_key_note(self, layout, dlg, dual: bool, dim_style: str) -> None:
+    def _add_dual_key_note(self, layout, dlg, dual: bool, dim_style) -> None:
         """Under the key list of a dual scan's Calibration Complete window:
         between a strip's two passes only the press goes on
         (M-CAL-DONE-DUAL-STEPS; i1pro2_dual_scan.md sections 11 and 21)."""
@@ -19844,7 +19838,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         note.setObjectName("dual_key_note")
         note.setTextFormat(Qt.TextFormat.RichText)
         note.setWordWrap(True)
-        note.setStyleSheet(dim_style)
+        styled_for_mode(note, dim_style)
         layout.addWidget(note)
 
     def _on_all_stripes_done(self) -> None:

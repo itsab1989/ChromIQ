@@ -3299,11 +3299,14 @@ class MainWindow(QMainWindow):
         # Asked once for the whole method: two separate decisions below turn on
         # WHICH KIND of ground this appearance paints, not on its name.
         from ui.theme import APPEARANCE_NEUTRAL, accept_mode, has_dark_ground
-        from ui.widgets import apply_themed_icons, reapply_groupbox_surface, reapply_ink, reapply_input_stylesheet
+        from ui.widgets import apply_themed_icons, reapply_groupbox_surface, reapply_ink, reapply_input_stylesheet, restyle_for_mode
         _mode_now = accept_mode(mode)
         # the status lines in every tab: their green and amber differ between
         # Light and Dark (`ui.status_colours`)
         reapply_ink(self, _mode_now, status_only=True)
+        # …and every sheet that can be written again, also in a question window
+        # that is open just now (`ui.widgets.styled_for_mode`)
+        restyle_for_mode(self, _mode_now)
         apply_themed_icons(self)
         reapply_groupbox_surface(self)
         reapply_input_stylesheet(self)

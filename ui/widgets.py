@@ -6441,6 +6441,19 @@ def styled_for_mode(widget, make) -> None:
     widget.setStyleSheet(make(None))
 
 
+def text_ink_qss(before: str = "", after: str = ""):
+    """A maker for :func:`styled_for_mode`: *before*, the colour of ordinary
+    text in the palette on screen, then *after*. A question window that wrote
+    that colour down once was left black on black when macOS switched to Dark
+    under it (4.3.136)."""
+    def make(_mode: "str | None" = None) -> str:
+        from PyQt6.QtGui import QPalette
+        from PyQt6.QtWidgets import QApplication
+        ink = QApplication.palette().color(QPalette.ColorRole.WindowText).name()
+        return f"{before}color: {ink};{after}"
+    return make
+
+
 def detail_inks(mode: str) -> "tuple[str, str]":
     """(main, dim) ink of the details in "Inspect a measurement / a profile"."""
     from ui import neutral_styles as _n
