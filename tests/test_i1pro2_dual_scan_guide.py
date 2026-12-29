@@ -20,7 +20,7 @@ def _text() -> str:
 
 def test_every_picture_the_guide_shows_is_in_the_tree_and_small():
     names = re.findall(r"\]\(i1pro2_dual_scan/([^)]+\.png)\)", _text())
-    assert len(names) == 11, names
+    assert len(names) == 23, names
     assert sorted(names) == sorted(p.name for p in PICS.glob("*.png"))
     for n in names:
         assert (PICS / n).stat().st_size <= 400_000, n

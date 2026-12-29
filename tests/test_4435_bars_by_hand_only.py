@@ -284,9 +284,12 @@ def test_a_strip_the_reader_kept_as_m0_by_itself_is_timed_by_its_lamp(m):  # noq
     # M1 and M2 have ended: the strips after it have one pass
     m._dual_live = False
     _read(m, "S2")
-    assert _bar(m, "S2")[0].first
+    b = _bar(m, "S2")[0]
+    assert b.first and b.seconds >= 6.0
+    # the clock adds a little to 6.0 s, and a strip that is not too fast is rounded up (4.3.136)
+    from core.measure_pace import strip_seconds_text
     assert m._pace_verdict.startswith("Good reading speed")
-    assert _tip(m)[-1] == "Strip S2, pass 1: 6.0 s, pass 2: not read"
+    assert _tip(m)[-1] == f"Strip S2, pass 1: {strip_seconds_text(b.seconds, False)} s, pass 2: not read"
 
 
 def test_strips_with_one_pass_only_need_no_word_of_two(m):  # noqa: F811

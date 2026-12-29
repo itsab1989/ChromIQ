@@ -560,6 +560,9 @@ filed on the right patches, and every refusal of 6.7 has a test.
       `ui/dialogs/settings_dialog.py`;
       `tests/test_b202_every_offered_instrument_has_its_pace_row.py::NO_STRIPS`
       or `tests/test_b202_every_offered_instrument_has_its_pace_row.py::DEVICES`.
+      Reading times under the chart are for strips a person reads by hand: an
+      instrument that moves by itself, or reads patch by patch, is named in
+      `workflow/hand_strips.py::reads_strips_by_hand`.
 - [ ] **7.5** Instrument lease: `core/instrument_lease.py::acquire` with
       `core/instrument_lease.py::MEASURE_TAB`, `core/instrument_lease.py::release`
       on every ending; busy window `ui/tabs/tab_measure.py::_instrument_busy_window`.
