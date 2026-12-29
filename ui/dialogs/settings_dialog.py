@@ -51,6 +51,8 @@ from ui.widgets import (
     make_browse_button,
     open_dir_dialog,
     reapply_ink,
+    restyle_for_mode,
+    styled_for_mode,
     reserve_button_labels,
     set_ink as _ink,
 )
@@ -2692,27 +2694,31 @@ class SettingsDialog(QDialog):
         # ground, so the outline and the bands could not be seen at all.
         from ui import theme as _theme, styles as _ds
         from ui import light_styles as _ls, neutral_styles as _ns
-        line = _theme.by_mode(_ls.LM_BORDER, _ds.BORDER_HI, _ns.NM_BORDER)
-        band = _theme.by_mode(_ls.LM_BG_SURFACE, _ds.BG_WIDGET,
-                              _ns.NM_BG_VIEWER)
-        frame.setStyleSheet(
-            f"QFrame#misread_table {{ border: 1px solid {line};"
-            " border-radius: 4px; }"
-            "QFrame#misread_head, QFrame#misread_group,"
-            " QFrame#misread_group_bottom {"
-            f" background: {band}; border: none; }}"
-            "QFrame#misread_head { border-top-left-radius: 3px;"
-            " border-top-right-radius: 3px; }"
-            "QFrame#misread_group_bottom { border-bottom-left-radius: 3px;"
-            " border-bottom-right-radius: 3px; }"
-            f"QFrame#misread_merged {{ border: 1px dashed {line};"
-            " border-radius: 4px; background: transparent; }"
-            # Dark's app sheet gives EVERY QWidget its panel colour, so the
-            # cells and the tick boxes on a band painted over it in squares
-            # (the stray block at the header's right end). They are see-
-            # through here; the number boxes keep their own fill.
-            "QWidget#misread_cell, QFrame#misread_table QCheckBox,"
-            " QFrame#misread_table QLabel { background: transparent; }")
+        def sheet(mode: "str | None" = None) -> str:
+            mode = mode or _theme.active_mode()
+            line = _theme.by_mode(_ls.LM_BORDER, _ds.BORDER_HI, _ns.NM_BORDER,
+                                  mode)
+            band = _theme.by_mode(_ls.LM_BG_SURFACE, _ds.BG_WIDGET,
+                                  _ns.NM_BG_VIEWER, mode)
+            return (
+                f"QFrame#misread_table {{ border: 1px solid {line};"
+                " border-radius: 4px; }"
+                "QFrame#misread_head, QFrame#misread_group,"
+                " QFrame#misread_group_bottom {"
+                f" background: {band}; border: none; }}"
+                "QFrame#misread_head { border-top-left-radius: 3px;"
+                " border-top-right-radius: 3px; }"
+                "QFrame#misread_group_bottom { border-bottom-left-radius: 3px;"
+                " border-bottom-right-radius: 3px; }"
+                f"QFrame#misread_merged {{ border: 1px dashed {line};"
+                " border-radius: 4px; background: transparent; }"
+                # Dark's app sheet gives EVERY QWidget its panel colour, so the
+                # cells and the tick boxes on a band painted over it in squares
+                # (the stray block at the header's right end). They are see-
+                # through here; the number boxes keep their own fill.
+                "QWidget#misread_cell, QFrame#misread_table QCheckBox,"
+                " QFrame#misread_table QLabel { background: transparent; }")
+        styled_for_mode(frame, sheet)
         g = QGridLayout(frame)
         g.setContentsMargins(0, 0, 0, 0)
         g.setHorizontalSpacing(0)
@@ -8077,6 +8083,7 @@ class SettingsDialog(QDialog):
         colours, near-black on black (4.3.136). Reached by
         ``MainWindow.apply_theme``'s broadcast."""
         self._apply_indicator_theme(mode)
+        restyle_for_mode(self, mode)
 
     def _on_appearance_preview(self, _index: int) -> None:
         """Apply the picked theme immediately without persisting it."""
