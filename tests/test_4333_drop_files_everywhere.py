@@ -257,6 +257,7 @@ ROWS: list[Row] = [
 
 _DL = "ui.dialogs.devicelink_dialog"
 _DLA = "ui.dialogs.devicelink_apply_dialog"
+_BWP = "ui.dialogs.bw_pictures_dialog"
 
 
 def _dl(settings):
@@ -267,6 +268,11 @@ def _dl(settings):
 def _dla(settings):
     from ui.dialogs.devicelink_apply_dialog import DeviceLinkApplyDialog
     return DeviceLinkApplyDialog(_runner(), settings)
+
+
+def _bwp(settings):
+    from ui.dialogs.bw_pictures_dialog import BwPicturesDialog
+    return BwPicturesDialog(settings)
 
 
 def _expert_open(w):
@@ -317,6 +323,11 @@ ROWS += [
     Row("devicelink-apply-images", _dla, _cls(_DLA, "DeviceLinkApplyDialog"),
         "_use_images", lambda w: w._image_list, lambda w: w._pick_images(),
         _DLA + ":open_files_dialog", (".tif", ".jpeg"), several=True,
+        closed=_busy),
+    # -- Prepare black and white pictures (Beta) -------------------------------
+    Row("bw-pictures", _bwp, _cls(_BWP, "BwPicturesDialog"),
+        "_add", lambda w: w._list, lambda w: w._pick(),
+        _BWP + ":open_files_dialog", (".tif", ".jpg", ".png"), several=True,
         closed=_busy),
 ]
 

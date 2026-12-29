@@ -441,6 +441,8 @@ COMPONENTS = [
     ("DeviceLinkDialog",     _tool("devicelink_dialog", "DeviceLinkDialog"), None),
     ("DeviceLinkApplyDialog",
      _tool("devicelink_apply_dialog", "DeviceLinkApplyDialog"), None),
+    ("BwPicturesDialog",
+     _settings_only("bw_pictures_dialog", "BwPicturesDialog"), None),
     ("ScaninTargetDialog",   _scanner_target,        None),
     ("SoftproofDialog",      _tool("softproof_dialog", "SoftproofDialog"), "_mode"),
     ("ProfileInfoDialog",    _tool("profile_info_dialog", "ProfileInfoDialog"), "_mode"),

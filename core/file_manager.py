@@ -121,6 +121,11 @@ _NEW_READ_RE = re.compile(r"^read(\d+)$")
 REPORTS_DIRNAME = "reports"
 EXPORTS_DIRNAME = "exports"
 CACHE_DIRNAME   = "cache"
+#: In a project: the corrected copies of pictures for the printer's black and
+#: white mode (Beta, `workflow.bw_mode.pictures`). They are the user's own
+#: files, so the folder has the name the window calls it by, in every language
+#: (like exports/ and reports/): what is read on screen is found on disk.
+TO_BE_PRINTED_DIRNAME = "To be printed"
 #: Inside a run's cache/: the scanner window's working .cht/.cie (#221).
 SCANNER_WINDOW_DIRNAME = "scanner-window"
 #: Inside a run's cache/: the linear TIFF the scanner window reads from a raw
@@ -236,6 +241,12 @@ def reports_subdir(folder: Path | str) -> Path:
     (e.g. a browsed external ``.ti3``) where threading a ``Run`` through is
     not worth it. Keeps the folder name defined in exactly one place."""
     return Path(folder) / REPORTS_DIRNAME
+
+
+def to_be_printed_subdir(project_root: Path | str) -> Path:
+    """Where a project's corrected copies of pictures go; made only when the
+    first one is saved."""
+    return Path(project_root) / TO_BE_PRINTED_DIRNAME
 
 
 def exports_subdir(folder: Path | str) -> Path:
@@ -4338,6 +4349,9 @@ class Project:
     def runs_root(self) -> Path:              return self._root / "runs"
     @property
     def exports_dir(self) -> Path:            return self._root / "exports"
+    @property
+    def to_be_printed_dir(self) -> Path:
+        return to_be_printed_subdir(self._root)
     @property
     def calibration(self) -> Calibration:    return Calibration(self._root)
     @property

@@ -8035,6 +8035,38 @@ M_BW_NO_VERIFICATION = _m(
     "To go on with this run, set “Run type” back to “Profiling”. To verify a colour profile, choose a run that has one under “Profile run”.",
     approved=False)
 
+#: Why a picture cannot be used, by `workflow.bw_mode.pictures.PictureRefused`.
+_BW_PIC_TOO_LARGE = "This picture has {megapixels} megapixels, and ChromIQ can work with up to {most}. Make it smaller in your picture program first."
+_BW_PIC_PAGES = "This file holds more than one picture. Save the one you want in a file of its own."
+_BW_PIC_COLOUR_MODEL = "This picture is saved in CMYK, Lab or another form that ChromIQ cannot use here. Save it as RGB or greyscale in your picture program, then add it again."
+_BW_PIC_BITS = "ChromIQ can use pictures with 8 or 16 bits per colour, and this one has neither. Save it with 16 bits in your picture program, then add it again."
+_BW_PIC_GONE = "This picture is no longer where it was. Remove it from the list and add it again."
+_BW_PIC_LOCKED = "ChromIQ is not allowed to read this picture. Check the permissions of the file, or copy it to another folder."
+_BW_PIC_MEMORY = "This picture needs more memory than is free now. Close other programs and try again, or make the picture smaller."
+_BW_PIC_ALREADY = "This is a corrected copy already. Add the original picture instead."
+_BW_PIC_DAMAGED = "This file cannot be read as a picture. It may be damaged. Open it in your picture program and save it again."
+
+M_BW_NO_PROFILE = _m(
+    "M-BW-NO-PROFILE",
+    'There is no black and white profile yet',
+    "To make one, choose a chart from the group “Black and white mode” in the Presets list on the Create Chart tab. Print it in your printer's black and white mode, measure it, and click Build Profile. After that you find the profile here.",
+    approved=False)
+
+M_BW_ALREADY_CORRECTED = _m(
+    "M-BW-ALREADY-CORRECTED",
+    'These pictures are corrected already',
+    '{names}\n\nChromIQ made these copies, and the correction is already in them. A second one would make the tones wrong, so they were not added to the list.\n\nTo print them, open them in your picture program. To make new copies, add your original pictures.',
+    title_one='This picture is corrected already',
+    body_one='{names}\n\nChromIQ made this copy, and the correction is already in it. A second one would make the tones wrong, so it was not added to the list.\n\nTo print it, open it in your picture program. To make a new copy, add your original picture.',
+    count_key="count",
+    approved=False)
+
+M_BW_COPY_NOT_SAVED = _m(
+    "M-BW-COPY-NOT-SAVED",
+    'The corrected copy could not be saved',
+    'ChromIQ could not write into this folder:\n\n{folder}\n\n{error}\n\nYour own pictures are untouched. Check that the disk is connected and has free space, or choose another folder, then click Save Corrected Copies again.',
+    approved=False)
+
 #: The one sentence M-PROJECT-EXISTS uses to say what is already in there. It
 #: is a FRAGMENT of that message rather than a message of its own, and every
 #: form it can take is written out in §M-PROPOSED so a reviewer sees all of
@@ -21474,6 +21506,7 @@ CATALOGUE = {m.id: m for m in (
     M_BW_CHART_INFO, M_BW_CHART_NOT_VERIFICATION,
     M_BW_CHART_NO_CALIBRATION, M_BW_PRINT, M_BW_STANDS_OUT,
     M_BW_NOT_BUILT, M_BW_NOT_SAVED, M_BW_NOT_CHECKED, M_BW_NO_VERIFICATION,
+    M_BW_NO_PROFILE, M_BW_ALREADY_CORRECTED, M_BW_COPY_NOT_SAVED,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
     M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,

@@ -41,6 +41,14 @@ path construction are owned by `core/file_manager.py` via three classes:
   exports/                           # Tools-menu exports (project-wide)
     <target-name>-i1profiler.txt
     <target-name>-i1profiler.pxf
+  To be printed/                     # black and white mode Beta (4.3.138): the
+    <picture>_ChromIQ-BW_<settings>_<date>.tif   # corrected copies the person
+                                     #   prints, from every run of the project
+                                     #   (`Project.to_be_printed_dir`). Made when
+                                     #   the first copy is saved; the same name on
+                                     #   disk and in the texts, in every language.
+                                     #   The person's files: ChromIQ never changes,
+                                     #   overwrites or removes one by itself
   runs/
     run1/                            # one folder per profile build
       <target-name>.ti1 / .ti2 / .cht / .cie / .ps / .pdf / .channels.json / .strips.json
@@ -48,6 +56,10 @@ path construction are owned by `core/file_manager.py` via three classes:
       <target-name>.ti3              # the measurement (chartread output)
       <target-name>.confirmed.json   # #182 K4: re-read-confirmed patches, keyed to the .ti3's sha256
       <target-name>.icc              # the profile (colprof output)
+      greyscale.icc / greyscale.json # role-named; black and white mode Beta
+                                     #   (4.3.138): the black and white profile and
+                                     #   what it was made from. An earlier pair goes
+                                     #   to old/<date>/
       preconditioning.ti3 / .icc     # role-named; seeded from a parent run
       merged.ti3 / merged.icc        # role-named; build-time refinement merge
       calibrated.icc                 # role-named; applycal output

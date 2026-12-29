@@ -425,6 +425,7 @@ class MainWindow(QMainWindow):
         self._tab_profile.cal_file_created.connect(self._on_cal_file_created)
         self._tab_profile.cal_chart_requested.connect(self._on_cal_chart_requested)
         self._tab_profile.measure_requested.connect(self._on_measure_requested)
+        self._tab_profile.bw_pictures_requested.connect(self._open_bw_pictures)
         self._tab_profile.skips_first_calibration = (
             self._tab_measure.skips_first_calibration)
         self._tab_measure.proceed_to_profile.connect(self._on_proceed_to_profile)
@@ -2575,6 +2576,9 @@ class MainWindow(QMainWindow):
         if key == "cr30_bt_report":
             self._run_cr30_bluetooth_report()
             return
+        if key == "bw_pictures":
+            self._open_bw_pictures()
+            return
         from ui.dialogs.tools_dialogs import open_tool_dialog
         # The TI2 layout editor's "Save & apply" hands its chart folder back to
         # the Create Chart tab through this callback.
@@ -2618,6 +2622,20 @@ class MainWindow(QMainWindow):
         open_tool_dialog(key, self._runner, self._settings, self,
                          on_apply=on_apply, initial_chart=initial_chart,
                          project=project, preset_recipe=preset_recipe)
+
+    def _open_bw_pictures(self, icc: "Path | None" = None) -> None:
+        """The window for corrected copies of pictures (the black and white
+        mode Beta), with the profile *icc*, else that of the selected run when
+        it has one. It needs no open project."""
+        from ui.dialogs.bw_pictures_dialog import BwPicturesDialog
+        if icc is None and self._file_mgr.has_project():
+            try:
+                run = self._target_ctl.selected_run()
+                if run is not None and run.greyscale_files[0].is_file():
+                    icc = run.greyscale_files[0]
+            except Exception:      # noqa: BLE001 - it only selects one
+                log.debug("no run to take a profile from", exc_info=True)
+        BwPicturesDialog(self._settings, self, start_with=icc).exec()
 
     def _current_chart_ti2(self) -> "Path | None":
         """The SELECTED target's generated chart .ti2, or None when there isn't

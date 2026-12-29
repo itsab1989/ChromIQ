@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (QDialog, QGridLayout, QGroupBox, QHBoxLayout,
                              QLabel, QLineEdit, QMessageBox, QPushButton,
                              QSizePolicy, QVBoxLayout, QWidget)
 
+from core.file_manager import TO_BE_PRINTED_DIRNAME
 from core.i18n import tr
 from core.logger import get_logger
 from ui.theme import note_ink
@@ -428,9 +429,11 @@ class BuiltDialog(QDialog):
         self.how_to = line(
             tr("<b>How to use it:</b> ChromIQ prepares a copy of each picture "
                "with the correction already in it and puts it into the folder "
-               "“To be printed”. You print that copy in the program you "
+               "“{folder}”. You print that copy in the program you "
                "normally use, in the black and white mode and with the same "
-               "settings as the chart."))
+               "settings as the chart. You can do that at any time later: "
+               "Tools > Prepare black and white pictures.").format(
+                   folder=TO_BE_PRINTED_DIRNAME))
         if settings:
             from html import escape
             line(tr("The settings of this chart: <b>{settings}</b>").format(

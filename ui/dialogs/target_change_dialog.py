@@ -89,6 +89,18 @@ class TargetChangeDialog(QDialog):
 
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _copies_too(old_root: Path) -> str:
+        """Said only where there are some: they are the person's pictures."""
+        from core.file_manager import (TO_BE_PRINTED_DIRNAME,
+                                       to_be_printed_subdir)
+        from workflow.bw_mode.pictures import saved_copies
+        if not saved_copies(to_be_printed_subdir(old_root)):
+            return ""
+        return " " + tr('The corrected copies of your pictures in its folder '
+                        '"{folder}" go there too.').format(
+                            folder=TO_BE_PRINTED_DIRNAME)
+
     def _build_ui(
         self, old_name: str, new_name: str, old_root: Path, new_root: Path
     ) -> None:
@@ -173,7 +185,8 @@ class TargetChangeDialog(QDialog):
                    '(charts, measurements, profiles). You can put it back from '
                    'there until you empty it, and the space on your disk comes '
                    'back once you do.').format(new=new_name, old=old_name,
-                                               trash=trash_name()),
+                                               trash=trash_name())
+                + self._copies_too(old_root),
                 TargetChangeAction.DELETE,
                 danger=True,
             )

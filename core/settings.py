@@ -348,6 +348,11 @@ DEFAULTS: dict[str, Any] = {
     "bw_mode_beta":              False,
     #: "Don't show this again" in the window such a preset opens with.
     "bw_mode_hide_chart_info":   False,
+    #: The window for corrected copies: the folder the person chose for them
+    #: ("" = "To be printed" in the profile's project), and the profile
+    #: (its greyscale.icc) they were last saved with.
+    "bw_pictures_folder":        "",
+    "bw_pictures_last_profile":  "",
     #: Same Beta (Preferences > Paths > "Raw photos", shown only while it is
     #: on): a LibRaw the user chose instead of the one that comes with ChromIQ
     #: ("" = that one), where Adobe DNG Converter is ("" = found by itself),

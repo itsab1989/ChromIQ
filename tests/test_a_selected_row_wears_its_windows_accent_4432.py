@@ -42,6 +42,7 @@ LISTS = {
     "dialogs/project_picker.py": (1, "the tab that asked"),
     "dialogs/tools_dialogs.py": (2, "tool"),
     "dialogs/devicelink_apply_dialog.py": (1, "tool"),
+    "dialogs/bw_pictures_dialog.py": (1, "tool"),
     "dialogs/devicelink_dialog.py": (1, "tool"),
     "dialogs/ti3_info_dialog.py": (1, "tool"),
     "dialogs/measurement_report_dialog.py": (1, "tool"),

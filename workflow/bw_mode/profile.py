@@ -227,10 +227,55 @@ def load(folder: "Path | str") -> "BWProfile | None":
         want = d["measurement_sha256"]
         stale = not any(sha_of(p) == want for p in _measurements(folder))
         return BWProfile(icc, d, greys, Correction(greys), stale)
-    except (OSError, ValueError, TypeError, KeyError, IndexError, Refused):
-        log.warning("%s: the black and white profile cannot be read", rec.name,
-                    exc_info=True)
+    except (OSError, ValueError, TypeError, KeyError, IndexError,
+            Refused) as exc:
+        log.warning("the black and white profile cannot be read: %s: %r",
+                    rec, exc)
         return None
+
+
+def _folders(folder: Path) -> "list[Path]":
+    """The folders in *folder*; none when it cannot be looked into."""
+    try:
+        with os.scandir(folder) as found:
+            return sorted(Path(e.path) for e in found
+                          if e.name[:1] != "." and e.is_dir())
+    except OSError:
+        return []
+
+
+def load_all(paths) -> "list[BWProfile]":
+    """Those of the ``greyscale.icc`` *paths* that can be read."""
+    return [bw for p in paths if (bw := load(Path(p).parent)) is not None]
+
+
+def find_all(base: "Path | str", also=(), stop=lambda: False
+             ) -> "list[BWProfile]":
+    """Every black and white profile of the projects in the folder *base* (and
+    one folder deeper, where a project may be kept), and those of the projects
+    that *also* names by a ``greyscale.icc``. Only reads: no project is opened,
+    so none is migrated or written to. A folder or a file that cannot be read
+    is passed over."""
+    projects = [Path(p).parents[2] for p in also]
+    for one in _folders(Path(base)):
+        projects.append(one)
+        if not (one / "runs").is_dir():
+            projects += _folders(one)
+    runs, seen = [], set()
+    for project in projects:
+        if stop():
+            return []
+        if project not in seen:
+            seen.add(project)
+            runs += _folders(project / "runs")
+    out = []
+    for run in runs:
+        if stop():
+            return []
+        bw = load(run) if (run / GREYSCALE_RECORD).is_file() else None
+        if bw is not None:
+            out.append(bw)
+    return out
 
 
 def settings_line(settings: dict) -> str:
