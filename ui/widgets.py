@@ -124,7 +124,7 @@ def _may_be_painted_by_the_platform(btn) -> bool:
 
     For a button on a tab page it is not a fix, it is 38 px of dead width apiece
     (Sebastian, #130 2026-07-29). The application stylesheet reaches those, so
-    Menlo is not a guess. A message box is the case that escapes it.
+    its font is not a guess. A message box is the case that escapes it.
     """
     try:
         if btn.parentWidget() is None:
@@ -152,8 +152,8 @@ def fit_button_width(btn) -> None:
 
     **The one place button widths are decided** (Knut, #130 2026-07-26). A
     button works out its own width from the font it has at the time — but
-    :class:`ButtonFontFilter` then swaps every button to Menlo in capitals,
-    which is wider. The button keeps its old width and paints the new, longer
+    :class:`ButtonFontFilter` then writes every button in capitals, which are
+    wider. The button keeps its old width and paints the new, longer
     label into it, so the text is clipped at both ends. That is why pop-up
     buttons could come up with "…EPLACE THE STORED CHAR…".
 
@@ -205,7 +205,7 @@ def fit_button_width(btn) -> None:
     # label of this length — so four buttons in the Print Chart row asked for
     # 648 px inside a panel fixed at 580, and could not be made to fit however
     # the minimum was computed. A button inside the main window is painted by
-    # the application stylesheet; Menlo is not a guess there, it is a fact. It
+    # the application stylesheet; its font is not a guess there, it is a fact. It
     # is the ALERT that escapes the stylesheet, so that is where the allowance
     # belongs.
     # THE DEFAULT BUTTON IS PAINTED BOLD (ui/default_button.py:
@@ -370,8 +370,12 @@ def fit_button_width(btn) -> None:
 
 
 class ButtonFontFilter(QObject):
-    """Applies Menlo + AllUppercase to every QPushButton as it is polished, and
-    keeps it wide enough for the label that font produces."""
+    """Writes every QPushButton in capitals as it is polished, and keeps it
+    wide enough for the label its font produces.
+
+    The family set here (Menlo) shows only on a button no style sheet reaches.
+    In the application the sheet of the appearance decides, and in all three
+    that is the interface's own font, Inter (Dark had Menlo until 4.3.137)."""
 
     #: Guards against the re-entry that a style change inside fit() would cause.
     _fitting: bool = False
