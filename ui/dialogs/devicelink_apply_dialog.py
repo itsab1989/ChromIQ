@@ -57,7 +57,7 @@ from ui.widgets import (
     primary_label,
     confirm,
     icc_profile_paths, styled_for_mode,
-    load_folder_icon,
+    set_folder_icon,
     make_browse_button,
     open_file_dialog,
     open_files_dialog,
@@ -236,7 +236,7 @@ class DeviceLinkApplyDialog(_ToolDialogBase):
         btns.setContentsMargins(0, 2, 0, 6)
         self._img_add = QPushButton(tr("Add images…"), self)
         self._img_add.setStyleSheet(_COMPACT)
-        self._img_add.setIcon(load_folder_icon("folder_print"))
+        set_folder_icon(self._img_add, "folder_print")
         self._img_add.setIconSize(QSize(14, 14))
         self._img_add.clicked.connect(self._pick_images)
         self._img_remove = QPushButton(tr("Remove"), self)

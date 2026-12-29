@@ -51,7 +51,7 @@ from ui.styles import SPEC_GREEN
 from ui.tab_header import dialog_masthead
 from ui.warning_sign import inform, set_warning_icon, warn
 from ui.widgets import (NoScrollComboBox, TailFollowLog, reserve_button_labels,
-                        set_ink, tint_dialog_primary)
+                        set_ink, styled_for_mode, tint_dialog_primary)
 from workflow.spot_read_io import (MixedConditions, SpotReading, average_readings,
                                    write_csv, write_ti3_files)
 from workflow.spot_read_manager import SpotReadManager, SpotReadParams, is_i1pro3
@@ -124,6 +124,13 @@ def _ink_on(hex_colour: str) -> str:
     on_white = 1.05 / (lum + 0.05)
     return "#0a0a0a" if on_dark >= on_white else "#ffffff"
 
+
+
+def _own_qss(mode: "str | None" = None) -> str:
+    """The window's own sheet: its controls and the list's right-click menu."""
+    bg, fg = _popup_pair(_ACCENT, mode)
+    return neutral_controls_qss(_ACCENT, popup=_ACCENT, mode=mode) + (
+        f"QMenu {{ selection-background-color: {bg}; selection-color: {fg}; }}")
 
 
 class _SwatchCellDelegate(QStyledItemDelegate):
@@ -853,15 +860,12 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         # in Dark, which belongs to no window (Basti's beta-17 hand test). The
         # same pair the dropdown's hovered row uses, so all three agree. The
         # list gets it from `neutral_controls_qss`; the menu is said here.
-        _sel_bg, _sel_fg = _popup_pair(_ACCENT)
         # The Colour cell is the reading itself: selected, it keeps its own
         # colour and shows the selection as a frame (_SwatchCellDelegate).
-        self._table.setItemDelegateForColumn(
-            7, _SwatchCellDelegate(_sel_bg, self._table))
-        self.setStyleSheet(
-            neutral_controls_qss(_ACCENT, popup=_ACCENT)
-            + f"QMenu {{ selection-background-color: {_sel_bg};"
-              f" selection-color: {_sel_fg}; }}")
+        self._swatch_cells = _SwatchCellDelegate(
+            _popup_pair(_ACCENT)[0], self._table)
+        self._table.setItemDelegateForColumn(7, self._swatch_cells)
+        styled_for_mode(self, _own_qss)
         # Tint the Start button with the Measure tab's green accent — this tool
         # is measurement work and reads as part of that family.
         tint_dialog_primary(self, _ACCENT)
@@ -1879,6 +1883,12 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
     # definition, so the earlier pair, which started the "→ <reader>" label's
     # refresh, never ran and the label could go stale with the window open.
     # `tests/test_b18_spot_reader_label_follows_usb.py` holds them together.
+    def set_appearance(self, mode: str) -> None:
+        """The look was switched while the window is open: the frame around a
+        selected colour is painted, not styled (``MainWindow.apply_theme``)."""
+        self._swatch_cells._frame_colour = QColor(_popup_pair(_ACCENT, mode)[0])
+        self._table.viewport().update()
+
     def showEvent(self, event) -> None:   # noqa: N802, D102
         if not event.spontaneous():
             self._settle_size()
