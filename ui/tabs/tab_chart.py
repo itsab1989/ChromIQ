@@ -22626,6 +22626,9 @@ class TabChart(QWidget):
         if action == TargetChangeAction.CANCEL:
             return False
         if action == TargetChangeAction.RENAME:
+            if building and self._refuse_files_the_build_moves(
+                    root=old_root, targen=True):
+                return False
             try:
                 now = self._file_mgr.rename_existing_project(old_root, new_name)
             except Exception as exc:  # noqa: BLE001 - said, whatever it is
@@ -22802,6 +22805,65 @@ class TabChart(QWidget):
         InfoDialog(title, body, self, min_width=560).exec()
         return True
 
+    def _files_the_build_moves(self, root: "Path | None", targen: bool
+                               ) -> "list[Path]":
+        """What a build started now takes away before it reads its files: the
+        calibration of the project it goes into, or the pages, measurement and
+        profile of the run it overwrites. *root*: that project; by default the one named on screen."""
+        from core.file_manager import Calibration, Run, same_dir
+        here = self._target_ctl.project_or_none()
+        if root is None:
+            field = self._active_name_field()
+            typed = field.text().strip() if field is not None else ""
+            root = (self._file_mgr.resolved_root_for_name(typed) if typed
+                    else None) or (here.root if here is not None else None)
+        if root is None or not Path(root).is_dir():
+            return []
+        if self._calibration_selected():
+            return Calibration(Path(root)).files_a_new_chart_moves()
+        run = self._target_ctl.target.profile_run
+        if not run or here is None or not same_dir(here.root, root):
+            return []
+        if targen and self._refinement_armed():
+            return []                       # it goes into a run of its own
+        return Run.for_dir(Path(root) / "runs" / run).files_a_new_chart_moves(
+            keep_results=self._is_verification_target())
+
+    def _refuse_files_the_build_moves(self, *, root: "Path | None" = None,
+                                      targen: bool = False,
+                                      preview: bool = False) -> bool:
+        """True (and the person told) when the chart reads a file that the
+        build itself would move away first (4.3.136): the project's own .cal
+        for a calibration chart, or the profile of the run it overwrites for
+        targen's -c. Asked before anything is moved."""
+        from core.file_manager import same_entry
+        try:
+            going = self._files_the_build_moves(root, targen)
+            # a pending "Replace it" empties the whole project first
+            emptied = (getattr(self, "_pending_replace", None) or (None,))[0]
+            kept = Path(emptied) / "old" if emptied is not None else None
+
+            def goes(p) -> bool:
+                up = list(Path(p).resolve().parents)
+                return any(same_entry(p, g) for g in going) or (
+                    emptied is not None
+                    and any(same_entry(d, emptied) for d in up)
+                    and not any(same_entry(d, kept) for d in up))
+            used = [(n, p) for n, p in self._build_files(targen)
+                    if goes(p)]
+        except Exception:      # noqa: BLE001 - the build itself will say
+            log.warning("could not check what the build moves", exc_info=True)
+            return False
+        if not used:
+            return False
+        log.warning("Create Chart: not built, it would move away: %s", used)
+        if not preview:
+            from workflow import measurement_messages as M
+            title, body = M.M_CHART_REPLACES_ITS_FILE.render(files="\n".join(
+                f"\u2022 **{n}:** {p}" for n, p in used))
+            InfoDialog(title, body, self, min_width=560).exec()
+        return True
+
     def _refuse_missing_build_files(self, *, targen: bool = False,
                                     preview: bool = False) -> bool:
         """True when the build must not start because a file it reads is not
@@ -22813,7 +22875,8 @@ class TabChart(QWidget):
             log.warning("could not check the files of the build", exc_info=True)
             return False
         if not missing:
-            return False
+            return self._refuse_files_the_build_moves(targen=targen,
+                                                      preview=preview)
         log.warning("Create Chart: not built, missing: %s", missing)
         if not preview:
             from workflow import measurement_messages as M

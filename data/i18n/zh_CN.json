@@ -11735,6 +11735,8 @@
  "ChromIQ only deletes projects that are in your ChromIQ folder, and this one is somewhere else. You can delete it yourself in your file manager:\n{folder}": "ChromIQ 只删除位于你的 ChromIQ 文件夹中的项目，而这个项目在别处。你可以在你的文件管理器中自行删除：\n{folder}",
  "A file for this chart is missing": "缺少这张色卡所需的文件",
  "ChromIQ cannot make this chart yet, because it cannot find:\n\n{files}\n\nNothing was changed, and your measurements are where they were.\n\nChoose the file again in that option, or switch the option off, and then press Generate Chart again.": "ChromIQ 暂时无法生成这张色卡，因为找不到以下内容：\n\n{files}\n\n什么也没有更改，你的测量数据仍在原处。\n\n请在该选项中重新选择文件，或关闭该选项，然后再次点按「生成色卡」。",
+ "This chart replaces a file it needs": "这张色卡会替换它自己需要的文件",
+ "Generate Chart first clears away the files that the new chart replaces. ChromIQ would then no longer find:\n\n{files}\n\nNothing was changed, and your measurements are where they were.\n\nChoose another file in that option, or switch the option off, and then press Generate Chart again.": "「生成色卡」会先移走被新色卡替换的文件。之后 ChromIQ 将无法找到以下内容：\n\n{files}\n\n什么也没有更改，你的测量数据仍在原处。\n\n请在该选项中选择其他文件，或关闭该选项，然后再次点按「生成色卡」。",
  "A file for this chart is in the old project": "这张色卡所需的文件位于旧项目中",
  "This chart uses a file that is in the project “{name}” and would be deleted with it:\n\n{files}\n\nNothing was changed. The project is open as it was, under its old name.\n\nChoose another file in that option, or switch the option off, and type the new name again. Or type the new name again and choose to keep “{name}”.": "这张色卡使用的文件位于项目「{name}」中，会随该项目一起被删除：\n\n{files}\n\n什么也没有更改。项目以原来的名称按原样打开。\n\n请在该选项中选择其他文件，或关闭该选项，然后再次输入新名称。或者再次输入新名称，并选择保留「{name}」。"
 }

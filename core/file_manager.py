@@ -2314,6 +2314,13 @@ class Calibration(I1ioTablePlace):
                 if p.suffix.lower() in self.RESULT_SUFFIXES
                 or p.name.endswith(".ti3.engine-partial")]
 
+    def files_a_new_chart_moves(self) -> "list[Path]":
+        """The files :meth:`reset` takes out of ``cal/`` for a new chart:
+        everything when something was measured, else the chart alone."""
+        results = self.result_files()
+        return (results + self._not_a_result() if results
+                else self.chart_files())
+
     def archive_to_old(self, when: "datetime | None" = None,
                        *, only: "list[Path] | None" = None,
                        chart: "list[Path] | None" = None) -> "Path | None":
@@ -3501,6 +3508,22 @@ class Run(I1ioTablePlace):
         """See `I1ioTablePlace.i1io_table_sessions_for_a_new_chart`."""
         return self.i1io_table_sessions_for_a_new_chart()
 
+    def _finished_results(self) -> "list[Path]":
+        """The measurement and every profile, there or not."""
+        return [self.artefact(".ti3"), self.partial_ti3,
+                self.artefact(".icc"),
+                self.artefact(".icm"), self.dir / "merged.ti3",
+                self.dir / "merged.icc", self.dir / "merged.icm",
+                self.dir / "calibrated.icc",
+                self.colprof_comparison_icc]
+
+    def files_a_new_chart_moves(self, *, keep_results: bool = False
+                                ) -> "list[Path]":
+        """What :meth:`reset_chart_artefacts` takes away that an option can
+        name: the pages, and the measurement and profiles unless kept."""
+        return self.chart_tiffs() + (
+            [] if keep_results else self._finished_results())
+
     def reset_chart_artefacts(self, *, keep_results: bool = False,
                               stash: bool = False) -> "Path | None":
         """Wipe chart files + reads + measurement + merged + profile.
@@ -3547,14 +3570,7 @@ class Run(I1ioTablePlace):
         # and left the measurement it belongs to unarchived — and then the drop
         # loop below could not see it either, so the next build wrote a second
         # `.ti3` beside it. Same shape as review round 2's two defects.
-        results = [self.artefact(".ti3"), self.partial_ti3,
-                   self.artefact(".icc"),
-                   self.artefact(".icm"), self.dir / "merged.ti3",
-                   self.dir / "merged.icc", self.dir / "merged.icm",
-                   self.dir / "calibrated.icc",
-                   self.colprof_comparison_icc]
-        if keep_results:
-            results = []
+        results = [] if keep_results else self._finished_results()
         # reads/ IS ARCHIVED, NOT DELETED. `clear_reads()` used to `rmtree` it
         # at the end of this method — while §4 W4 of the model says, in as many
         # words, *"Everything is kept in old/ and nothing is deleted"*, and this

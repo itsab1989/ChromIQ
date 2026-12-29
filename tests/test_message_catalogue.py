@@ -815,6 +815,7 @@ AWAITING_APPROVAL: "set[str]" = {
                                  "M-PROJECT-DELETE-OLD-FAILED",
                                  "M-CHART-FILE-MISSING",
                                  "M-CHART-FILE-IN-OLD-PROJECT",
+                                 "M-CHART-REPLACES-ITS-FILE",
                                  "M-CR30-TRIGGER-NOT-ARMED",
                                  # Create Chart's two patch-set endings, both
                                  # of which used to happen in silence. Basti

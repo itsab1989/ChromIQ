@@ -7851,6 +7851,19 @@ M_CHART_FILE_MISSING = _m(
     "press Generate Chart again.",
     approved=False)
 
+#: Generate Chart, when a file the options name is one the build itself moves
+#: away first (4.3.136): a calibration chart laid out through the project's own
+#: .cal, which goes to cal/old/ for it.
+M_CHART_REPLACES_ITS_FILE = _m(
+    "M-CHART-REPLACES-ITS-FILE",
+    "This chart replaces a file it needs",
+    "Generate Chart first clears away the files that the new chart replaces. "
+    "ChromIQ would then no longer find:\n\n{files}\n\n"
+    "Nothing was changed, and your measurements are where they were.\n\n"
+    "Choose another file in that option, or switch the option off, and then "
+    "press Generate Chart again.",
+    approved=False)
+
 #: "Create the new project and delete the old one", when the chart about to be
 #: made reads a file of the old project (4.3.136). Asked before the project
 #: goes to the Trash.
@@ -21225,7 +21238,7 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
     M_PROJECT_RENAME_FAILED, M_PROJECT_RENAME_HALF_DONE,
     M_PROJECT_DELETE_OLD_FAILED, M_CHART_FILE_MISSING,
-    M_CHART_FILE_IN_OLD_PROJECT,
+    M_CHART_FILE_IN_OLD_PROJECT, M_CHART_REPLACES_ITS_FILE,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
     M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,
