@@ -776,9 +776,19 @@ class DeviceLinkDialog(_ToolDialogBase):
         self._refresh()
 
     def _autofill_destination(self) -> None:
+        """The profile of the run the bar names, when it has one.
+
+        This asked a FileManager of its own, in which no project is open: it
+        MADE an empty project, named after the date, in the ChromIQ folder each
+        time the window opened, and never filled the field (4.3.136)."""
         try:
-            from core.file_manager import FileManager
-            icc = FileManager(self._settings).project().current_run().icc
+            fm = getattr(self.parent(), "_file_mgr", None)
+            ctl = getattr(self.parent(), "_target_ctl", None)
+            if (fm is None or ctl is None or not fm.has_project()
+                    or ctl.target.is_new_run()):
+                return
+            from core.measurement_target import resolve_run
+            icc = resolve_run(fm.project(), ctl.target).built_profile_icc()
         except Exception:  # noqa: BLE001 — best-effort convenience only
             return
         if icc and icc.exists():

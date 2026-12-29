@@ -235,3 +235,20 @@ def test_the_patch_distribution_is_of_the_bars_chart(open_project, qapp,
     chart = TARGETS[target][2]
     assert asked == ([str(root / chart.format(p=PRJ))] if chart else [])
     assert bool(said) is (chart is None)
+
+
+@pytest.mark.parametrize("target, run", [("run 1", "run1"), ("run 2", "run2"),
+                                         ("run 3", None), ("new run", None)])
+def test_the_device_link_window_takes_the_bars_profile_and_makes_no_project(
+        open_project, qapp, target, run):
+    """It made an empty project in the ChromIQ folder at every opening."""
+    from ui.dialogs.devicelink_dialog import DeviceLinkDialog
+    w, root = open_project(target)
+    there = sorted(x.name for x in root.parent.iterdir())
+    dlg = DeviceLinkDialog(w._runner, w._settings, w)
+    assert sorted(x.name for x in root.parent.iterdir()) == there
+    assert dlg._dst_path == (root / f"runs/{run}/{PRJ}.icc" if run else None)
+    dlg.deleteLater()
+    alone = DeviceLinkDialog(w._runner, w._settings, None)
+    assert sorted(x.name for x in root.parent.iterdir()) == there
+    alone.deleteLater()
