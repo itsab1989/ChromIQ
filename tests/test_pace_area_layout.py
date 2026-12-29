@@ -51,8 +51,8 @@ def tab(qapp, tmp_path_factory):
 def _fill(tab, patches=15):
     tab._pace_patches = patches
     tab._pace_times = {"A": (7.2, True), "B": (3.1, False)}
-    from ui.strip_times_panel import FAILED, Bar
-    tab._pace_panel.set_bars([Bar(0, 7.2), Bar(1, 3.1, FAILED)])
+    from ui.strip_times_panel import Bar
+    tab._pace_panel.set_bars([Bar(0, 7.2), Bar(1, 3.1, "fast", None, True)])
     tab._pace_group.setTitle(
         f"Strip reading times ({patches} patches per strip)")
     tab._pace_group.setVisible(True)

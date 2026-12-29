@@ -158,7 +158,9 @@ strip it belongs to:
   there is no line;
 * its colour is the colour the verdict line had for that strip: green (good),
   amber (close to the limit, or failed for a reason other than speed) or
-  magenta (too fast). The verdict and the limit are kept when the strip is
+  magenta (too fast). In Light the line's green and amber are darkened, as
+  text; bars, ✕ and badge keep the plain accents. The verdict and the limit
+  are kept when the strip is
   read and never worked out a second time;
 * an ✕ under a bar, and nothing else, says that reading the strip failed. A
   strip that was too fast but kept is a hollow bar where there is the width;

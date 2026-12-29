@@ -128,7 +128,9 @@ def test_the_badge_says_how_the_last_strip_went(
         assert fold.badge.isVisible(), name
         assert (fold.badge.text(), ground in fold.badge.styleSheet()) == (glyph, True), name
         assert fold.badge.toolTip() == m._pace_verdict != ""
-        assert ground in m._pace_verdict_lbl.styleSheet(), "the line's colour"
+        from ui.preview_details_fold import verdict_text_ink
+        assert verdict_text_ink(m._pace_verdict_kind) in \
+            m._pace_verdict_lbl.styleSheet(), "the line's colour"
     assert "ms per patch" in (v["good"]() or fold.badge.toolTip())
     _click(fold.badge)
     assert not fold.is_collapsed() and not fold.badge.isVisible()
@@ -401,37 +403,48 @@ def test_create_chart_does_the_same(window, tmp_path, folded):  # noqa: F811
 
 
 @pytest.mark.parametrize("folded", [False, True])
+@pytest.mark.parametrize("page", [(1600, 1150), (1150, 1600), (1500, 1500)])
+@pytest.mark.parametrize("lang", ["en", "de", "ja"])
 def test_the_legend_stands_beside_the_button(
-        window, monkeypatch, tmp_path, folded):  # noqa: F811
-    """Where the page reaches into the corner the legend makes way."""
+        window, monkeypatch, tmp_path, lang, page, folded):  # noqa: F811
+    """Where the page reaches into the corner the legend makes way, with its
+    short words where the long ones have no room there (the badge and the
+    button lay on "approximate")."""
     from PIL import Image
-    win, m, fold = _tab(window, monkeypatch, tmp_path)
+    from PyQt6.QtGui import QColor
+    win, m, fold = _tab(window, monkeypatch, tmp_path, lang)
     p = m._preview
-    wide = tmp_path / "wide.tif"
-    Image.new("RGB", (1600, 1150), "white").save(wide, dpi=(144, 144))
-    p.load_tiff([wide])
+    tif = tmp_path / "page.tif"
+    Image.new("RGB", page, "white").save(tif, dpi=(144, 144))
+    p.load_tiff([tif])
+    across, down = (page[0] - 100) // 100, (page[1] - 150) // 100
     boxes = [QRect(60 + 100 * c, 60 + 100 * r, 90, 90)
-             for c in range(15) for r in range(10)]
-    p.set_page_patch_boxes({0: boxes})
-    p.set_stripe_rects([QRect(60 + 100 * c, 60, 90, 990) for c in range(15)], "base")
-    p.set_page_overlay(0, [(b, (200, 30, 30), (190, 40, 30)) for b in boxes]) \
-        if hasattr(p, "set_page_overlay") else None
+             for c in range(across) for r in range(down)]
+    p.set_stripe_rects([QRect(60 + 100 * c, 60, 90, 100 * down - 10)
+                        for c in range(across)], "base")
+    p.set_patch_overlay(0, [(b, QColor(200, 30, 30), QColor(190, 40, 30), False)
+                            for b in boxes])
+    p.set_legend_enabled(True)
     dict(_verdicts(m))["too fast"]()
     if folded:
         _click(fold.button)
-    for size in ((900, 672), (1000, 760), (1300, 850)):
+    met = 0
+    for size in ((900, 650), (900, 672), (900, 760), (1000, 700), (1300, 850)):
         win.resize(*size)
-        _settle(1)
-        if p._legend_rect is None:
-            pytest.skip("no legend without readings on this stand-in")
+        _settle(2)
+        assert p._legend_rect is not None, size
         image = p._img_label.geometry()
         pm = p._img_label.pixmap().deviceIndependentSize()
         r = p._legend_rect.translated(
             int(image.x() + (image.width() - pm.width()) / 2),
             int(image.y() + (image.height() - pm.height()) / 2))
+        assert image.contains(r), size
         for w in (fold.button, fold.badge):
             if w.isVisible():
-                assert not r.intersects(w.geometry().adjusted(3, 3, -3, -3)), size
+                g = w.geometry()
+                assert not r.intersects(g), (size, r, g, p._legend_paint)
+                met += r.bottom() >= g.top() and r.top() <= g.bottom()
+    assert met or page != (1600, 1150), "the case this is about came up"
 
 
 def test_the_button_says_what_it_does_in_every_language():

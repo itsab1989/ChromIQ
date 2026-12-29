@@ -254,7 +254,7 @@ def test_strip_time_verdict_keeps_its_severity_without_the_hue():
     bold when the strip must be read again — and Light and Dark keep all three
     hues and their normal weight."""
     from ui.tabs.tab_measure import TabMeasure
-    src = inspect.getsource(TabMeasure._refresh_pace_panel)
+    src = inspect.getsource(TabMeasure._ink_pace_verdict)
     assert "set_ink" in src
     assert 'font-weight: 700' in src
     assert 'APPEARANCE_NEUTRAL' in src

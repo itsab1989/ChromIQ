@@ -3835,6 +3835,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._apply_import_box_style()
         if hasattr(self, "_page_pause_panel"):
             self._apply_page_pause_style()
+        self._ink_pace_verdict()
 
     def _apply_stop_btn_style(self) -> None:
         # The button keeps its light-grey "always-stand-out" base in both
@@ -25527,33 +25528,40 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # "Good reading speed · 412 ms per patch, …": the part before the
             # dot is what the line says when the room is short
             lbl.set_texts(verdict or "", (verdict or "").split(" · ", 1)[0])
-            # THE VERDICT ONLY EXISTS WHILE A STRIP IS BEING READ, which is why
-            # no census had ever drawn it: magenta for "Too fast", amber for "Close
-            # to the limit", green for "Good reading speed", and an instrument
-            # in your hand is the only way to get any of the three on screen.
-            #
-            # THE SEVERITY IS THE INFORMATION HERE, so flattening all three to
-            # one ink would delete it rather than de-hue it. The words do say
-            # which is which — but a verdict you glance at while swiping has to
-            # be readable at a glance, so in Neutral the WEIGHT carries the
-            # escalation the colour carried: bold for a strip that must be read
-            # again, normal when nothing needs doing. Light and Dark keep all
-            # three hues and their normal weight — `set_ink` hands the value
-            # back untouched there, and the extra rule is empty for them.
-            from ui.theme import APPEARANCE_NEUTRAL, active_mode
-            _needs_action = kind in ("fast", "close")
-            _extra = (" font-weight: 700;"
-                      if _needs_action and active_mode() == APPEARANCE_NEUTRAL
-                      else "")
-            from ui.strip_times_panel import VERDICT_INK
-            set_ink(lbl, VERDICT_INK.get(kind, "#909090"), _extra,
-                    level="main" if _needs_action else "dim")
+            TabMeasure._ink_pace_verdict(self)
             lbl.setVisible(bool(verdict) and not TabMeasure._details_hidden(self))
             self._sync_pace_area_visible()
             self._fit_right_column()
             TabMeasure.refresh_details_fold(self)
             if verdict:
                 self._refit_pace_verdict_height()
+
+    def _ink_pace_verdict(self) -> None:
+        """Colour the verdict line for its kind and the appearance on screen."""
+        lbl = getattr(self, "_pace_verdict_lbl", None)
+        if lbl is None:
+            return
+        kind = getattr(self, "_pace_verdict_kind", "")
+        # THE VERDICT ONLY EXISTS WHILE A STRIP IS BEING READ, which is why
+        # no census had ever drawn it: magenta for "Too fast", amber for "Close
+        # to the limit", green for "Good reading speed", and an instrument
+        # in your hand is the only way to get any of the three on screen.
+        #
+        # THE SEVERITY IS THE INFORMATION HERE, so flattening all three to
+        # one ink would delete it rather than de-hue it. The words do say
+        # which is which — but a verdict you glance at while swiping has to
+        # be readable at a glance, so in Neutral the WEIGHT carries the
+        # escalation the colour carried: bold for a strip that must be read
+        # again, normal when nothing needs doing. Light and Dark keep all
+        # three hues and their normal weight (`verdict_text_ink`).
+        from ui.theme import APPEARANCE_NEUTRAL, active_mode
+        _needs_action = kind in ("fast", "close")
+        _extra = (" font-weight: 700;"
+                  if _needs_action and active_mode() == APPEARANCE_NEUTRAL
+                  else "")
+        from ui.preview_details_fold import verdict_text_ink
+        set_ink(lbl, verdict_text_ink(kind) if kind else "#909090", _extra,
+                level="main" if _needs_action else "dim")
 
     # ---- the fold (Basti, 2026-12-29) -----------------------------------
     def _details_hidden(self) -> bool:

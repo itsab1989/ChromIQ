@@ -132,7 +132,7 @@ def test_no_verdict_without_a_scan_start(tab):
     no such event) says nothing rather than inventing a number."""
     tab._clear_pace_readout()
     tab._report_strip_pace(_strip(11))
-    assert not tab._pace_verdict
+    assert not getattr(tab, "_pace_verdict", "") and not tab._pace_times
 
 
 def test_the_pace_panel_respects_the_preference(tab, monkeypatch):
@@ -142,7 +142,7 @@ def test_the_pace_panel_respects_the_preference(tab, monkeypatch):
     tab._on_scan_started()
     clock[0] += 3.0
     tab._report_strip_pace(_strip(11))
-    assert not tab._pace_verdict
+    assert not getattr(tab, "_pace_verdict", "") and not tab._pace_times
 
 
 # ---- the completion sound belongs to the measurement, not the next step ----

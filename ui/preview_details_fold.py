@@ -65,6 +65,20 @@ _GLYPHS = {"warnings": ("⚠ {n}", BADGE_MAGENTA, BADGE_INK),
            "fast": ("⚠", BADGE_MAGENTA, BADGE_INK)}
 
 
+def verdict_text_ink(kind: str, mode: "str | None" = None) -> str:
+    """The colour of a verdict written as TEXT: "ok", "close", "fast" or
+    "warnings". Light darkens the green and the amber as it does for the small
+    icons (`chip_icon_ink`), the magenta stays (Basti, 2026-12-29); a tick, a
+    bar or a badge keeps the plain accent. Hand the answer to `set_ink`, which
+    has Neutral's rule."""
+    from ui.theme import active_mode
+    from ui.tiff_preview import chip_icon_ink
+    ground = _GLYPHS[kind][1]
+    if (mode or active_mode()) == "light" and ground != BADGE_MAGENTA:
+        return chip_icon_ink(ground, "light")
+    return ground
+
+
 def fold_tooltip() -> str:
     return tr(
         "Hide or show the measurements and the chart layout information: the "
@@ -196,6 +210,10 @@ class VerdictBadge(QLabel):
 
     def words(self) -> str:
         return self._words
+
+    def set_appearance(self, _mode: str) -> None:
+        """The appearance was switched under the open window."""
+        self._fold._render()
 
     def show_verdict(self, kind: str, n: int, words: str = "") -> None:
         from ui.theme import active_mode

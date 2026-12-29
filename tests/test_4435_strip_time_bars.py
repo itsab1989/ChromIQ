@@ -11,6 +11,7 @@ from core.measure_pace import PaceConfig, PaceTracker
 from tests.test_4435_nothing_is_cut_in_the_smallest_window import (  # noqa: F401
     _settle, buttons_as_in_the_app, language, window)
 from tests.test_4435_the_right_side_comes_to_rest import _measuring
+from ui.preview_details_fold import verdict_text_ink
 from ui.strip_times_panel import VERDICT_INK, Bar, StripTimesPanel
 
 
@@ -58,8 +59,37 @@ def test_bar_line_and_verdict_agree_at_every_speed(m, hz, least, patches):
         assert (r.height() < half) == pace.too_fast, i
         assert m._pace_verdict_kind == ("fast" if pace.too_fast else
                                         "close" if pace.marginal else "ok")
-        assert VERDICT_INK[m._pace_verdict_kind] in m._pace_verdict_lbl.styleSheet()
+        assert verdict_text_ink(m._pace_verdict_kind) in m._pace_verdict_lbl.styleSheet()
         assert ("(too fast)" in m._pace_group.toolTip()) == pace.too_fast
+
+
+def test_the_colours_follow_the_appearance_while_the_window_is_open(m):
+    """Light darkens the green and the amber of the TEXT only; the badge has
+    the plain accents; Neutral has no hue, and bold for what needs doing."""
+    from tests.test_neutral_states_and_configs import _in_appearance
+    from ui import neutral_styles as N
+    win, line, fold = m.window(), m._pace_verdict_lbl, m._details_fold
+    was = m._mode
+    try:
+        for kind, light in (("ok", "#449e7b"), ("close", "#af7e26"),
+                            ("fast", VERDICT_INK["fast"])):
+            m._refresh_pace_panel("Words · x", kind)
+            fold.set_collapsed(True)
+            for mode in ("light", "neutral", "dark", "light", "dark", "neutral"):
+                _in_appearance(mode)
+                win.apply_theme(mode)
+                sheet, badge = line.styleSheet(), fold.badge.styleSheet()
+                if mode == "neutral":
+                    assert not any(c in sheet + badge for c in VERDICT_INK.values())
+                    assert N.NM_TEXT_MAIN in badge
+                    assert ("700" in sheet) == (kind != "ok")
+                    continue
+                want = light if mode == "light" else VERDICT_INK[kind]
+                assert f"color: {want};" in sheet and "700" not in sheet, (kind, mode)
+                assert f"background: {VERDICT_INK[kind]};" in badge, (kind, mode)
+    finally:
+        _in_appearance(was)
+        win.apply_theme(was)
 
 
 def test_strips_of_different_length_have_their_own_limits(m):
@@ -79,7 +109,7 @@ def test_an_instrument_without_a_limit_has_grey_bars_and_no_line(m):
     d = m._pace_panel.drawing()
     assert d.band is None and d.label is None and d.bars[0][0].limit is None
     tip = m._pace_group.toolTip()
-    assert "grey" in tip and "The thin line" not in tip and "Green" not in tip
+    assert "Grey" in tip and "The thin line" not in tip and "Green" not in tip
     assert m._pace_verdict_kind == d.bars[0][0].kind
 
 

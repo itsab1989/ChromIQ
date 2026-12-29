@@ -94,7 +94,7 @@ def test_bars_and_numbers_never_touch_and_nothing_is_cut(qapp, n, pitch):
             assert r.bottom() == p.BASE and r.top() > p.NUMBERS + 8
             assert hollow == ((b.kind, b.failed) == FAST and r.width() >= p.HOLLOW)
         arm, pen = d.cross
-        assert arm >= 1 and pitch - 2 * arm - .71 * pen >= 1, "the ✕ apart"
+        assert arm >= 1 and (n == 1 or pitch - 2 * arm - .71 * pen >= 1), "the ✕ apart"
         assert newest in [i for i, _r, _t in d.numbers], "the newest always"
         assert len(d.numbers) in (1, n), "all or only the newest"
         for i, r, text in d.numbers:
