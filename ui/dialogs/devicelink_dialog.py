@@ -795,13 +795,21 @@ class DeviceLinkDialog(_ToolDialogBase):
             self._set_destination(icc)
 
     def _maybe_default_output_name(self) -> None:
-        if self._output.name:
+        """A name that says which two profiles the link joins, so the link
+        from a second source does not meet the first one's. It follows the two
+        profiles until a person types a name. (The destination is filled in
+        when the window opens, and its name alone then stayed, 4.3.136.)"""
+        if self._output.name not in ("", getattr(self, "_filled_name", "")):
             return
         if self._dst_path and self._src_path:
-            self._output._name_edit.setText(
-                f"{self._dst_path.stem}-from-{self._src_path.stem}-devicelink")
+            source = self._src_path.stem[:40].rstrip(" ._-")
+            name = f"{self._dst_path.stem}-from-{source}-devicelink"
         elif self._dst_path:
-            self._output._name_edit.setText(f"{self._dst_path.stem}-devicelink")
+            name = f"{self._dst_path.stem}-devicelink"
+        else:
+            return
+        self._filled_name = name
+        self._output._name_edit.setText(name)
 
     # --------------------------------------------------------------- run
     def _on_image_selection(self) -> None:

@@ -18626,6 +18626,9 @@ class TabChart(QWidget):
         try:
             if not self._file_mgr.has_project():
                 return None
+            ctl = getattr(self, "_target_ctl", None)
+            if ctl is not None and ctl.target.is_new_run():
+                return None          # no run, so no recipe of another one
             meta = self._target_run().load_meta()
         except Exception:  # noqa: BLE001 — recipe capture is best-effort
             return None

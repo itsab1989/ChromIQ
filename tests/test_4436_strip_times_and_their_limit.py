@@ -1,6 +1,7 @@
-"""4.3.136: the seconds of a strip are always on the same side of the limit as
-its verdict, wherever they are shown: bar, tooltip, window, log and the summary
-at the end. With a limit of 1.21 s ("min 1.3 s") an accepted strip read
+"""4.3.136: a too fast strip never reads as the limit it missed and a strip at
+or over the limit never reads below it, wherever the seconds are shown: bar,
+tooltip, window, log and the summary at the end. (A strip up to 2 % under the
+limit is accepted as "close to the limit" and may read below it.) With a limit of 1.21 s ("min 1.3 s") an accepted strip read
 "1.2 s", and the summary had a rounding of its own.
 """
 from __future__ import annotations
@@ -25,7 +26,7 @@ def limits():
 
 
 @pytest.mark.parametrize("off", [1e-4, .004, .02, .049, .05, .051, .3])
-def test_the_number_is_on_the_side_of_its_verdict(off):
+def test_too_fast_reads_below_the_limit_and_at_or_over_it_never(off):
     for key, limit in limits():
         shown = float(_tenths(limit, up=True))
         assert float(strip_seconds_text(limit, False)) >= shown, key

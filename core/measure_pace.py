@@ -296,7 +296,10 @@ def strip_seconds_text(seconds: float, too_fast: bool) -> str:
     tooltip, the "Strip Read Quickly" window, the log and the summary at the
     end. A too fast strip is rounded down and any other up, as in
     :func:`measured_phrase` and as the limit itself ("min 1.3 s" for 1.21 s):
-    the number is always on the same side of the limit as the verdict."""
+    a too fast strip never reads as the limit it missed, and a strip at or over
+    the limit never reads below it. A strip up to 2 % under the limit
+    (:attr:`PaceConfig.too_fast_tolerance_percent`) is accepted as "close to
+    the limit", and may read below it, as it was."""
     return _tenths(seconds, up=not too_fast)
 
 
@@ -340,8 +343,9 @@ def measured_phrase(pace: StripPace) -> str:
     """"415 ms per patch, roughly 20 readings each" — the sample count only
     when the instrument's rate is known, never a guess dressed as a fact."""
     from core.i18n import tr
-    # A strip that was too fast is shown rounded DOWN, any other rounded UP, so
-    # the number always sits on the same side of the limit as the verdict.
+    # A strip that was too fast is shown rounded DOWN, any other rounded UP, as
+    # in `strip_seconds_text`: too fast never reads as the limit, at or over
+    # the limit never below it. One accepted up to 2 % under it may.
     ms = _ms(pace.mean_seconds, up=not pace.too_fast)
     if pace.est_samples is None:
         return tr("{ms} ms per patch").format(ms=ms)

@@ -2396,11 +2396,18 @@ class MeasurementTargetBar(QWidget):
     def _labels_before_the_order(self) -> None:
         """The room the Profile run box keeps for the entries of a custom order
         is given back where, in Verification, it would cost "Profile run:",
-        "Run type:" and "Verification:" (4.3.136: gone at 1366 px)."""
+        "Run type:" and "Verification:" (4.3.136: gone at 1366 px).
+
+        Not in a project whose runs have such an order: there the name of the
+        run would be cut instead, "#1 (run 3, overwr"."""
         box, avail = self._run_combo, getattr(self, "_avail", 0)
         if not avail or not self._verify_combo.isVisibleTo(self):
             return
         wide, usual = box.minimumWidth(), box._cq_floor
+        shown = max((box.fontMetrics().horizontalAdvance(box.itemText(i))
+                     for i in range(box.count())), default=0)
+        if shown + (self._combo_chrome(box) or self._COMBO_CHROME) + 4 > usual:
+            return
         need = self._fixed_row_width(True)
         slack = self._RUNG_HYSTERESIS if getattr(self, "_labels_on", True) else 0
         if need > avail and need - (wide - usual) <= avail + slack:

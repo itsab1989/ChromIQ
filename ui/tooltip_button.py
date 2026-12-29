@@ -534,6 +534,22 @@ class _InfoDialog(QDialog):
                 pal.setColor(role, QColor(colour))
             self._text.setPalette(pal)
 
+    def exec(self) -> int:
+        """Shown and answered, the window is freed. It stayed a hidden child
+        of the window it was opened from for as long as that lived, and every
+        change of the appearance restyled all of them: 60 help windows were
+        660 widgets and made it take 7 s instead of 4 (4.3.136).
+
+        ``deleteLater``, so it goes in the event loop it was opened from, on
+        the GUI thread; what the caller reads right after this is still
+        there."""
+        answer = super().exec()
+        try:
+            self.deleteLater()
+        except RuntimeError:         # went with its window in the meantime
+            pass
+        return answer
+
     def set_appearance(self, _mode: str) -> None:
         """The appearance changed while the window is open: its words were left
         in the old one's ink, black on black (4.3.136)."""

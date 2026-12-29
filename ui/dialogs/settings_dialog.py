@@ -5270,11 +5270,8 @@ class SettingsDialog(QDialog):
         # what `link_colour` gives for magenta), so `colour_links` leaves it
         # exactly as it is; it is called so the source check sees every link
         # go through one place. Qt underlines a link by default.
-        credit1 = QLabel(colour_links(tr(
-            "ChromIQ v{APP_VERSION} · Created by Sebastian Reiprich · "
-            "<a href=\"{url}\" style=\"color:{accent}\">Website</a>").format(
-                APP_VERSION=APP_VERSION, url=WEBSITE_URL,
-                accent=ink_for(SPEC_MAGENTA)), SPEC_MAGENTA), self)
+        credit1 = QLabel(self._website_line(), self)
+        self._website_label = credit1
         credit1.setTextFormat(Qt.TextFormat.RichText)
         credit1.setOpenExternalLinks(True)
         credit1.setToolTip(tr("Open the ChromIQ website in your browser."))
@@ -8074,8 +8071,9 @@ class SettingsDialog(QDialog):
         # reopened — which is exactly how a dark-theme grey ends up on a
         # light-grey ground.
         reapply_ink(self, mode)
-        # …and the result line whose colours are written into its text
+        # …and the two lines whose colours are written into their text
         self._update_layout_calc()
+        self._website_label.setText(self._website_line(mode))
 
     def set_appearance(self, mode: str) -> None:
         """The appearance changed while the window is open, also through macOS
@@ -8084,6 +8082,17 @@ class SettingsDialog(QDialog):
         ``MainWindow.apply_theme``'s broadcast."""
         self._apply_indicator_theme(mode)
         restyle_for_mode(self, mode)
+
+    @staticmethod
+    def _website_line(mode: "str | None" = None) -> str:
+        """The version and the "Website" link, whose colour stands in the text
+        itself: written again at every switch (4.3.136, near-black on black
+        from Neutral to Dark)."""
+        return colour_links(tr(
+            "ChromIQ v{APP_VERSION} · Created by Sebastian Reiprich · "
+            "<a href=\"{url}\" style=\"color:{accent}\">Website</a>").format(
+                APP_VERSION=APP_VERSION, url=WEBSITE_URL,
+                accent=ink_for(SPEC_MAGENTA, mode)), SPEC_MAGENTA, mode)
 
     def _on_appearance_preview(self, _index: int) -> None:
         """Apply the picked theme immediately without persisting it."""
