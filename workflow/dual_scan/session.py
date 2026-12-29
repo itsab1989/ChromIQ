@@ -494,6 +494,36 @@ def note_sentence(note: str) -> str:
     return tr(NOTES[note]) if note in NOTES else ""
 
 
+def what_it_is_for(chosen: str, *, where: str = "note", verifying: bool = False,
+                   merging: bool = False) -> str:
+    """What the M1 and M2 of this measurement are for, one sentence that is
+    true for its run type (review 5, 2026-12-29: in a verification the note
+    said that the profile is made from M1).
+
+    *chosen*: the condition chosen in the filter row, by its name. *where*:
+    "note" (before START), "strips" / "patches" (the log), "table" (the
+    table's panel). *merging*: the run also uses its pre-conditioning data,
+    which Build Profile puts together with the measurement's own M0 only
+    (``i1pro3_conditions.choices_for``). A calibration has no dual scan."""
+    if verifying:
+        # by the build record: i1pro3_conditions.profile_readings
+        return tr("A verification is judged in the condition its profile was "
+                  "built from.")
+    if merging:
+        return tr("The profile is made from M0, because this run also uses the "
+                  "measurement data from the pre-conditioning profile.")
+    if where == "strips":
+        text = tr("Build Profile is set to {chosen} once every strip has both passes.")
+    elif where == "patches":
+        text = tr("Build Profile is set to {chosen} once every patch has M1 and M2.")
+    elif where == "table":
+        text = tr("Build Profile starts at {chosen}, the condition chosen in the "
+                  "filter row.")
+    else:
+        text = tr("The profile is made from {chosen}.")
+    return text.format(chosen=chosen)
+
+
 def source_word(source: str) -> str:
     return tr("refined") if source == REFINED_SOURCE else tr("standard")
 

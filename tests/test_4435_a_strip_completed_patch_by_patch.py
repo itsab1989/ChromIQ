@@ -118,6 +118,48 @@ def _three(main):
     return out
 
 
+def _one_file_of_the_pair_is_not_enough(main):
+    """Review 5, planted fault S2: strip B is due as long as one of M1 and M2 is missing."""
+    for c in ("M1", "M2"):
+        p = C.condition_file(main, c)
+        away = p.with_suffix(".away")
+        p.rename(away)
+        assert storage.strips_without_second_pass(main) == ["B"], c
+        assert storage.build_from_preset(main)[0] == "M0", c
+        away.rename(p)
+    assert storage.strips_without_second_pass(main) == []
+
+
+def _files_out_of_step_are_not_taken(main):
+    """Review 5, planted fault S4: M1 / M2 that belong to other readings are never used, by
+    their name or by the readings they name inside."""
+    def only_m0(what):
+        assert [c.usable for c in C.choices_for(main)] == [True, False, False], what
+        assert C.condition_file(main, "M1") is None and C.condition_file(main, "M2") is None, what
+        assert storage.build_from_preset(main)[0] == "M0", what
+        assert storage.strips_without_second_pass(main) == ["B"], what
+    text = main.read_text(encoding="latin-1")
+    pair = [C.condition_file(main, c) for c in ("M1", "M2")]
+    # one value of the measurement corrected by hand: the files are those of the readings before
+    head, data = text.split("BEGIN_DATA\n", 1)
+    row, rest = data.split("\n", 1)
+    cells = row.rstrip().split(" ")
+    cells[-1] = f"{float(cells[-1]) + 1:.6f}"
+    main.write_text(head + "BEGIN_DATA\n" + " ".join(cells) + " \n" + rest,
+                    encoding="latin-1")
+    only_m0("a corrected value")
+    # ... also when somebody gives them the name the new readings ask for
+    named = [C.sibling_path(main, c) for c in ("M1", "M2")]
+    for old, new in zip(pair, named):
+        assert old != new
+        new.write_text(old.read_text(encoding="latin-1"), encoding="latin-1")
+    only_m0("the right name, the readings of another file inside")
+    for p in named:
+        p.unlink()
+    main.write_text(text, encoding="latin-1")
+    assert [(c.cond, c.usable) for c in C.choices_for(main)] == ALL
+
+
 @needs_helper
 def test_the_strip_ends_with_all_three_as_when_it_is_read_as_a_strip(
         tmp_path, monkeypatch, spots):
@@ -152,6 +194,12 @@ def test_the_strip_ends_with_all_three_as_when_it_is_read_as_a_strip(
     # ... and Build Profile now starts at the condition chosen in the Measure tab (found on
     # screen, 2026-12-29: it stayed at M0 and named strip B as missing)
     assert storage.build_from_preset(main) == ("M1", "")
+    # the app records the measurement's own condition when a session ends; without it the two
+    # files are left out before the rules below are reached
+    from workflow import measurement_condition as MC
+    MC.record_condition(main, "M0", MC.SOURCE_INSTRUMENT_DEFAULT)
+    _one_file_of_the_pair_is_not_enough(main)
+    _files_out_of_step_are_not_taken(main)
     _the_apps_record(main, ["A", "B", "C"])
     assert storage.strips_without_second_pass(main) == ["C"]      # a strip never read stays due
     assert storage.build_from_preset(main)[0] == "M0"

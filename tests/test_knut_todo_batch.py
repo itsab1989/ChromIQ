@@ -119,9 +119,10 @@ def test_the_speed_verdict_is_silent_in_patch_mode():
     """Its advice is about swipes, and there is no swipe to judge."""
     from ui.tabs.tab_measure import TabMeasure
     src = inspect.getsource(TabMeasure._report_failed_strip_pace)
-    assert '_spot_session' in src
     clock = src.index("self._scan_started_at = None")
-    guard = src.index("_spot_session")
+    guard = src.index("_session_reads_strips_by_hand")
+    # ... which asks workflow/hand_strips.py, and that says no patch by patch
+    assert '_spot_session' in inspect.getsource(TabMeasure._session_reads_strips_by_hand)
     assert clock < guard, "the clock must still be consumed before returning"
 
 

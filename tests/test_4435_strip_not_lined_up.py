@@ -177,6 +177,18 @@ def test_keep_m0_after_any_other_failure_is_only_a_retry(tmp_path, monkeypatch):
         ("M0", True), ("M1", True), ("M2", True)]
 
 
+def test_keep_m0_counts_for_one_strip_only_in_the_reading_program():
+    """Review 5, planted fault C1. Every reading starts without it, before anything can end the
+    function: else a strip that really lost its M1 / M2 later would end nothing and say nothing.
+    A pin of the source: the replay reports each loss it can play before the strip is filed."""
+    c = (CR / "chromiq_chartread.c").read_text(encoding="utf-8")
+    fn = c[c.index("static void cq_cond_after_read(int rv, int n) {"):]
+    fn = fn[:fn.index("\n}")]
+    before = fn[:fn.index("cq_dd.keep_m0 = 0;")]
+    assert before.count("return") == 1 and "if (!cq_cond_active)\n\t\treturn;" in before
+    assert c.count("cq_dd.keep_m0 = 1;") == 1
+
+
 @needs_helper
 def test_a_single_scan_knows_neither(tmp_path, monkeypatch):
     """Without --dual-scale the replay's fault is an ordinary reading: nothing new can happen
@@ -413,7 +425,7 @@ class _PaceTab:
         from core.measure_pace import PaceConfig, PaceTracker
         self.tracker = PaceTracker(PaceConfig())
         self.limit = self.tracker.config.strip_target_seconds(20)
-        self._dual_failed_ev = ev
+        self._dual_result_ev = ev
         self._pace_times = {"B": (4.1, False)}
         self._pace_facts = {"B": (3.0, "close")}       # the refusal's own colour
         self.said = []
@@ -439,7 +451,7 @@ def test_the_bar_and_the_line_of_a_kept_strip_say_what_counts(share, kind):
     with the lamp and the colour of its own speed, not the refusal's (third review, F4)."""
     from ui.tabs.tab_measure import TabMeasure
     t = _PaceTab(None)
-    t._dual_failed_ev = _pace_event(t.limit * share)
+    t._dual_result_ev = _pace_event(t.limit * share)
     TabMeasure._on_dual_strip_m0(t, {"strip": "B"})
     assert t._pace_times == {"B": (pytest.approx(t.limit * share), True)}
     assert t._pace_facts == {"B": (pytest.approx(t.limit), kind)}

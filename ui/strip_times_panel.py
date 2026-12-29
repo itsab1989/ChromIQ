@@ -13,6 +13,8 @@ bars are Basti's choice (2026-12-29, 4.3.135):
   (too fast); the older green ones are paler. Neutral, which has no hues,
   has dark and quiet bars instead;
 * an ✕ under a bar, and nothing else, says that reading that strip failed;
+* in a dual scan a bar is the second pass (the panel's title says so); a small
+  1 under a bar says that it is the first one instead;
 * a strip kept although it was read too fast is a hollow bar, where there is
   the width for it;
 * the newest strip's time stands above its bar, always; the others' too where
@@ -49,6 +51,7 @@ class Bar(NamedTuple):
     kind: str = "ok"                #: the verdict's kind (`VERDICT_INK`)
     limit: "float | None" = None    #: the shortest good time of this strip
     failed: bool = False            #: reading it failed: an ✕ under the bar
+    first: bool = False             #: a dual scan's first pass: a 1 under it
 
 
 class Drawing(NamedTuple):
@@ -58,6 +61,7 @@ class Drawing(NamedTuple):
     band: "QRectF | None"                       #: from the line to the base
     label: "tuple[QRectF, str] | None"          #: the line's words
     cross: "tuple[float, float]"                #: an ✕: half its width, its pen
+    ones: "list[tuple[int, QRectF]]"            #: strip and place of each 1
 
 
 def _mix(a: QColor, b: QColor, share: float) -> QColor:
@@ -238,7 +242,16 @@ class StripTimesPanel(QWidget):
         # two neighbours' ✕ stay at least 1 pt apart
         pen = 1.4 if pitch >= 6 else 1.0
         cross = min(2.5, (pitch - 1 - .75 * pen) / 2), pen
-        return Drawing(out, self._numbers(out), band, label, cross)
+        return Drawing(out, self._numbers(out), band, label, cross,
+                       self._ones(out, pitch))
+
+    def _ones(self, bars, pitch: float) -> "list[tuple[int, QRectF]]":
+        """The 1 stands under its bar, or to the right of the ✕ there. Left out
+        where it would touch the next strip's sign: the hint has it too."""
+        return [(b.index, QRectF(r.center().x() + (4 if b.failed else -3),
+                                 self.CROSS - 6, 6, 12))
+                for b, r, _hollow in bars
+                if b.first and pitch >= (14 if b.failed else 7)]
 
     def _numbers(self, bars) -> "list[tuple[int, QRectF, str]]":
         """All of them where no two come close, else only the newest's."""
@@ -295,6 +308,13 @@ class StripTimesPanel(QWidget):
             p.setPen(QPen(dim, .9))
             p.drawLine(d.band.topLeft(), d.band.topRight())
         flags = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextDontClip
+        if d.ones:
+            small = self._font(bold=True)
+            small.setPixelSize(10)
+            p.setFont(small)
+            p.setPen(ink)
+            for _i, r in d.ones:
+                p.drawText(r, flags, "1")
         for i, r, text in d.numbers:
             newest = i == self.newest
             p.setFont(self._font(bold=newest))

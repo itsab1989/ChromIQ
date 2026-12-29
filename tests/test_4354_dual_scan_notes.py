@@ -65,7 +65,7 @@ def test_will_run(qapp, tmp_path):
     _choose(tab, "5")
     kind, title, _b = tab._dual_note_now()
     assert kind == "will_run"
-    assert title == M.M_DUAL_BEFORE_START.render(chosen="M1")[0]
+    assert title == M.M_DUAL_BEFORE_START.render(use="")[0]
     tab.close()
 
 
@@ -247,10 +247,11 @@ def test_the_note_is_one_line_with_its_dont_show_link(qapp, tmp_path):
     tab._refresh_dual_note()
     lbl = tab._status_bar_lbl
     assert not lbl.isHidden()
-    assert M.M_DUAL_BEFORE_START.render(chosen="M1")[0] in lbl.text()
+    assert M.M_DUAL_BEFORE_START.render(use="")[0] in lbl.text()
     assert 'href="dual-hide:will_run"' in lbl.text() and "Don't show this again" in lbl.text()
     from workflow.measurement_condition import condition_name
-    assert lbl.toolTip() == M.M_DUAL_BEFORE_START.render(chosen=condition_name("M1"))[1]
+    assert lbl.toolTip() == M.M_DUAL_BEFORE_START.render(
+        use=D.what_it_is_for(condition_name("M1")))[1]
     tab.close()
 
 

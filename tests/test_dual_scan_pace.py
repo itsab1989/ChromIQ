@@ -296,7 +296,7 @@ def test_a_refused_strip_gets_the_short_line_and_one_time(qapp, tmp_path):
     T._report_failed_strip_pace(fake, "Misread")
     text, colour = calls["panel"][-1]
     assert colour == P.TOO_FAST
-    assert text == ("The second pass (UV light) was too fast · Some patches got only 2 readings "
+    assert text == ("Strip B, pass 1: 3.7 s, pass 2: 3.8 s ✕ · The second pass (UV light) was too fast · Some patches got only 2 readings "
                     "(3 needed) in 3.8 seconds of reading.")
     assert fake._pace_times["B"] == (3.8, False)
 
@@ -307,7 +307,8 @@ def test_a_pass_that_did_not_line_up_is_said_under_the_chart(qapp, tmp_path):
     T._on_dual_pass_result(fake, _ev(ok=False, fewest=5, why="uv_pass_shifted"))
     calls = _pace_fake(fake)
     T._report_failed_strip_pace(fake, "Misread")
-    assert calls["panel"][-1] == ("The second pass (UV light) did not line up with the first",
+    assert calls["panel"][-1] == ("Strip B, pass 1: 3.7 s, pass 2: 4.1 s ✕ · "
+                                  "The second pass (UV light) did not line up with the first",
                                   P.TOO_FAST)
     html = T._dual_failure_html(fake)
     assert "on the way back" in html and "The second pass of strip B failed" in html

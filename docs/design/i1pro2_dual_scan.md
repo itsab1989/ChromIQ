@@ -1903,6 +1903,7 @@ every refused pass: both passes again (section 0a). **Strips too dark for the pa
 * **The reading time of a kept strip:** its bar under the preview and the line below are those of the first
   pass, which its M0 comes from: that pass's seconds, the limit of a pass with the lamp, and the colour of its
   speed, no longer those of the refusal.
+  The mark and the words for it: 31.10.
 * **Why the person is asked:** a strip whose patches look alike at 380 to 400 nm, or one with fewer than 20 UV
   readings, gives the comparison nothing to go by, however well it is read. A third try would fail as well.
 * **How often:** in the testers' app logs on file, 4 of 482 accepted passes had `not_lined_up` with a checked
@@ -1949,3 +1950,16 @@ The i1Pro 3 option, the i1Pro 2's lights, the ruler check, the margin tolerance 
 * A calibration chart has M0 only, as a strip and patch by patch (31.3).
 * Tests: `tests/test_4435_a_strip_completed_patch_by_patch.py`, with a test build of the reading program
   (`chartread_replay_dual_spots`, never shipped).
+
+#### 31.10 The reading-time bars in a dual scan
+
+A strip has ONE bar also in a dual scan (Basti chose this over two bars, 2026-12-29):
+
+* The bar is the second pass (UV light). The title over the bars says so: "Strip reading times, pass 2 (UV light)".
+* It is the first pass (lamp), with a small 1 under it, when the first pass was refused, when only M0 was kept for
+  the strip, or when the strip was read with one pass because M1 and M2 had ended.
+* The line under the bars names both times of the last strip, also after a refusal. The hint has one line per strip
+  with both.
+* Without a second pass in any strip, the title and the hint are those of every other measurement.
+* Which measurements have bars at all: `per_target_settings.md`, "the strip reading times are bars".
+* Tests: `tests/test_4435_bars_by_hand_only.py`.

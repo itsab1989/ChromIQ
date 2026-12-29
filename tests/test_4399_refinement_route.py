@@ -320,6 +320,7 @@ def test_f1_the_measure_tab_shows_and_stores_the_runs_choice(tmp_path, qapp):
         _update_precond_availability = TabMeasure._update_precond_availability
         _stored_precond_choice = TabMeasure._stored_precond_choice
         _on_precond_choice_toggled = TabMeasure._on_precond_choice_toggled
+        _refresh_dual_note = lambda _s: None
 
     proj = _project(tmp_path)
     r2 = proj.run("run2")
@@ -362,6 +363,7 @@ def test_a_run_without_a_choice_shows_the_default_not_the_last_runs(
         _update_precond_availability = TabMeasure._update_precond_availability
         _stored_precond_choice = TabMeasure._stored_precond_choice
         _on_precond_choice_toggled = TabMeasure._on_precond_choice_toggled
+        _refresh_dual_note = lambda _s: None
 
     proj = _project(tmp_path)
     r2 = proj.run("run2")

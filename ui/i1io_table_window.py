@@ -2325,7 +2325,7 @@ class TableMeasureWindow(QFrame):
     def __init__(self, parent, settings, sheet: dict, run, chart_args, *, only_locs=None,
                  mode: str = "manual", replace_agreed: bool = False, archive=None,
                  stamp: "str | None" = None, presentation: "str | None" = None,
-                 dual=None, chosen=None, chosen_note: str = "", strip_of=None,
+                 dual=None, dual_use: str = "", chosen=None, chosen_note: str = "", strip_of=None,
                  aim_at: "str | None" = None) -> None:
         super().__init__(parent)
         self.setObjectName("i1io_table_window")
@@ -2333,6 +2333,11 @@ class TableMeasureWindow(QFrame):
         #: the X-Rite i1Pro 2 dual scan on the table (Preferences > Beta, 2026-11-18, a first
         #: try): workflow.i1io.table.dual_rows.DualSetup, or None (the table as always)
         self._dual = dual
+        #: what its M1 and M2 are for, a sentence true for the run type (the Measure tab says it)
+        if dual is not None and not dual_use:
+            from workflow.dual_scan.session import what_it_is_for
+            dual_use = what_it_is_for(dual.chosen, where="table")
+        self._dual_use = dual_use
         #: 4.3.122: whether the notice about a first i1Pro (Rev A to D) was shown
         self._first_i1pro_said = False
         self._standard_said = False
@@ -4558,13 +4563,12 @@ class TableMeasureWindow(QFrame):
         if self._dual is not None:
             # the i1Pro 2 dual scan on the table (proposed text): a first try, both modes
             body += "\n\n" + (M.M_I1IO_DRIVE_DUAL_ROWS if self.job.row_kind == "strip"
-                              else M.M_I1IO_DRIVE_DUAL_SPOT).render(
-                chosen=self._dual.chosen)[1]
+                              else M.M_I1IO_DRIVE_DUAL_SPOT).render(use=self._dual_use)[1]
         if self.job.row_kind == "strip":
             notes.append(M.M_I1IO_DRIVE_STRIP_FIRST_TRY.render()[1])
         if self._dual is not None:
             notes.append((M.M_I1IO_DRIVE_DUAL_ROWS if self.job.row_kind == "strip"
-                          else M.M_I1IO_DRIVE_DUAL_SPOT).render(chosen=self._dual.chosen)[1])
+                          else M.M_I1IO_DRIVE_DUAL_SPOT).render(use=self._dual_use)[1])
         body += "\n\n" + (tr("The i1Pro 2 is calibrated on the table's white tile; it stays "
                               "in the arm.")
                            if calibration_place(self._settings) == "table tile" else

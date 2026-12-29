@@ -364,7 +364,7 @@ def test_the_fixed_order_note_is_said_once_and_can_be_switched_off(tmp_path, mon
     kind, title, body = tab._dual_note_now()
     assert kind == "fixed_order" and title == M.M_DUAL_FIXED_ORDER.render()[0]
     assert body.startswith(M.M_DUAL_FIXED_ORDER.render()[1])
-    assert M.M_DUAL_BEFORE_START.render(chosen="M0")[1][:60] in body   # nothing is left out
+    assert M.M_DUAL_BEFORE_START.render(use="")[1][:60] in body   # nothing is left out
     tab._settings.set("dual_scan_notes_hidden", "fixed_order")
     assert tab._dual_note_now()[0] == "will_run"
     # patch by patch there is no second pass over a strip, so no such note
@@ -387,7 +387,7 @@ def test_patch_by_patch_the_note_speaks_of_patches(tmp_path, monkeypatch, settin
     box = tab._pbp_cb if mode == "guided" else tab._m_pbp_cb
     box.setChecked(True)
     assert tab._dual_note_now() == ("will_run",) + tuple(
-        M.M_DUAL_BEFORE_START_PATCH.render(chosen=chosen))
+        M.M_DUAL_BEFORE_START_PATCH.render(use=D.what_it_is_for(chosen)))
     assert "strip" not in " ".join(tab._dual_note_now())
     said = []
     monkeypatch.setattr(tab._log, "appendPlainText", said.append)
@@ -404,6 +404,42 @@ def test_patch_by_patch_the_note_speaks_of_patches(tmp_path, monkeypatch, settin
     tab._spot_session = tab._is_pbp_checked()
     tab._on_dual_session({"chosen": "M1", "scale": 1.156, "scale_source": "standard"})
     assert "Every strip is read twice" in said[-1]
+
+
+@pytest.mark.parametrize("patches", [False, True])
+@pytest.mark.parametrize("run, sentence", [
+    ("profiling", "made from M1"), ("verification", "A verification is judged in the condition its "
+                                                    "profile was built from."),
+    ("refinement", "The profile is made from M0, because this run also uses the measurement data "
+                   "from the pre-conditioning profile."),
+    ("refinement, box not ticked", "made from M1"), ("calibration", None)])
+def test_what_m1_is_for_is_true_for_the_run_type(tmp_path, monkeypatch, patches, run, sentence):
+    """Review 5: in a verification the note and the log said that the profile is made from M1."""
+    ti1 = _chart(tmp_path, run)
+    tab = _tab(monkeypatch, D.CHOICE_M1_M2, INSTRUMENTS[2], mode="manual", row="5", ti1=ti1)
+    tab._m_pbp_cb.setChecked(patches)
+    if run == "verification":
+        monkeypatch.setattr(type(tab), "_is_verification_run", lambda _s: True)
+    elif run.startswith("refinement"):
+        seed = ti1.parent / "preconditioning.ti3"
+        seed.write_text("CTI3\n", encoding="utf-8")
+        tab._precond_ti3 = seed
+        tab._m_use_precond_cb.setVisible(True)
+        tab._m_use_precond_cb.setChecked("not ticked" not in run)
+    elif run == "calibration":
+        assert "made from" not in " ".join(tab._dual_note_now() or ())
+        return
+    kind, _title, body = tab._dual_note_now()
+    assert kind == "will_run" and sentence in body, body
+    assert body.count("rofile is made") + body.count("judged") == 1
+    said = []
+    monkeypatch.setattr(tab._log, "appendPlainText", said.append)
+    tab._spot_session = patches
+    tab._on_dual_session({"chosen": "M1", "scale": 1.156, "scale_source": "standard"})
+    if "made from M1" in sentence:
+        assert "Build Profile is set to M1" in said[-1]
+    else:
+        assert sentence in said[-1] and "Build Profile" not in said[-1]
 
 
 def test_choosing_m0_in_the_row_takes_the_note_away_again(tmp_path, monkeypatch):

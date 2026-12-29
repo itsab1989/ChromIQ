@@ -12808,27 +12808,27 @@ alone.
 
 ### M-DUAL-BEFORE-START-PATCH · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-29
 
-*New 2026-12-29 (4.3.135): in place of M-DUAL-BEFORE-START, by hand with “Patch-by-patch mode (-p)” ticked. Shown as a proposed text; approved afterwards.*
+*New 2026-12-29 (4.3.135): in place of M-DUAL-BEFORE-START, by hand with “Patch-by-patch mode (-p)” ticked. Shown as a proposed text; approved afterwards.* *Revised 2026-12-29 (the dual scan leaves Beta): what M1 and M2 are for is a sentence of its own, {use}, true for the run type: the profile and its condition, M0 when the run also uses the measurement data from the pre-conditioning profile, or, in a verification, that it is judged in the condition its profile was built from.*
 
 > **Dual scan: one press reads each patch with both lights**
 >
-> Each patch is read with the lamp and then with the UV light. One press does both, so please keep the instrument still on the patch until both are done. From the two readings ChromIQ works out M1 and M2 besides M0, and the profile is made from {chosen}. You do not need the ruler for this.
+> Each patch is read with the lamp and then with the UV light. One press does both, so please keep the instrument still on the patch until both are done. From the two readings ChromIQ works out M1 and M2 besides M0. You do not need the ruler for this. {use}
 
 ### M-DUAL-ON-PATCH · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-29
 
-*New 2026-12-29 (4.3.135): in place of M-DUAL-ON in the log, by hand with “Patch-by-patch mode (-p)” ticked. Shown as a proposed text; approved afterwards.*
+*New 2026-12-29 (4.3.135): in place of M-DUAL-ON in the log, by hand with “Patch-by-patch mode (-p)” ticked. Shown as a proposed text; approved afterwards.* *Revised 2026-12-29 (the dual scan leaves Beta): what M1 and M2 are for is a sentence of its own, {use}, true for the run type: the profile and its condition, M0 when the run also uses the measurement data from the pre-conditioning profile, or, in a verification, that it is judged in the condition its profile was built from.*
 
 > **Dual scan**
 >
-> Each patch is read with the lamp and then with the UV light. This measurement is saved in M0 as usual, and M1 and M2, worked out from the two readings with the {source} factor {factor}, are kept beside it. Build Profile is set to {chosen} once every patch has M1 and M2.
+> Each patch is read with the lamp and then with the UV light. This measurement is saved in M0 as usual, and M1 and M2, worked out from the two readings with the {source} factor {factor}, are kept beside it. {use}
 
 ### M-DUAL-BEFORE-START · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-18
 
-*New 2026-11-18 (the dual scan's UI step, a first try, never run on a real instrument): the headline of the Measure tab's status line before START (the whole note on hover and once in the log), while the dual scan applies (the Beta on, ChromIQ's engine, a chart that is not a calibration's, no instrument of another model seen in this app run). {chosen} is the condition chosen in the row, by its name. It follows the row and the Preferences; it goes when a session starts (the pass prompts take its place) and comes back when it ends. Shown in the beta while awaiting approval.* *Revised 2026-12-28: the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-28 (4.3.135): the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.*
+*New 2026-11-18 (the dual scan's UI step, a first try, never run on a real instrument): the headline of the Measure tab's status line before START (the whole note on hover and once in the log), while the dual scan applies (the Beta on, ChromIQ's engine, a chart that is not a calibration's, no instrument of another model seen in this app run). {chosen} is the condition chosen in the row, by its name. It follows the row and the Preferences; it goes when a session starts (the pass prompts take its place) and comes back when it ends. Shown in the beta while awaiting approval.* *Revised 2026-12-28: the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-28 (4.3.135): the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-29 (the dual scan leaves Beta): what M1 and M2 are for is a sentence of its own, {use}, true for the run type: the profile and its condition, M0 when the run also uses the measurement data from the pre-conditioning profile, or, in a verification, that it is judged in the condition its profile was built from.*
 
 > **Dual scan: each strip is read twice, on the ruler**
 >
-> Each strip is read twice: first as usual with the lamp, then once more with the UV light, without lifting the instrument. From the two passes ChromIQ calculates M1 and M2, besides M0, and the profile is made from {chosen}. This needs the ruler (the guide the i1Pro 2 slides along): without it only M0 is measured.
+> Each strip is read twice: first as usual with the lamp, then once more with the UV light, without lifting the instrument. From the two passes ChromIQ calculates M1 and M2, besides M0. This needs the ruler (the guide the i1Pro 2 slides along): without it only M0 is measured. {use}
 
 ### M-DUAL-CAL-TILE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-18
 
@@ -12974,11 +12974,11 @@ alone.
 
 ### M-DUAL-ON · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-18
 
-*New 2026-11-18 (the dual scan's UI step, a first try, never run on a real instrument): the log line when the engine keeps M0, M1 and M2 from dual scans (conditions active, dual). {source} "standard" or "refined", {factor} the factor, {chosen} the condition chosen. Shown in the beta while awaiting approval.* *Revised 2026-12-28: the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-28 (4.3.135): the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.*
+*New 2026-11-18 (the dual scan's UI step, a first try, never run on a real instrument): the log line when the engine keeps M0, M1 and M2 from dual scans (conditions active, dual). {source} "standard" or "refined", {factor} the factor, {chosen} the condition chosen. Shown in the beta while awaiting approval.* *Revised 2026-12-28: the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-28 (4.3.135): the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-29 (the dual scan leaves Beta): what M1 and M2 are for is a sentence of its own, {use}, true for the run type: the profile and its condition, M0 when the run also uses the measurement data from the pre-conditioning profile, or, in a verification, that it is judged in the condition its profile was built from.*
 
 > **Dual scan**
 >
-> Every strip is read twice, with the lamp and with the UV light. This measurement is saved in M0 as usual, and M1 and M2, worked out from the two passes with the {source} factor {factor}, are kept beside it. Build Profile is set to {chosen} once every strip has both passes.
+> Every strip is read twice, with the lamp and with the UV light. This measurement is saved in M0 as usual, and M1 and M2, worked out from the two passes with the {source} factor {factor}, are kept beside it. {use}
 
 ### M-DUAL-PASS-NOTE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-18
 
@@ -13008,11 +13008,11 @@ alone.
 
 ### M-DUAL-BEFORE-START-TABLE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-20
 
-*New 2026-11-20 (4.3.54, when the dual scan runs; the owner): the status line before START for a chart the i1iO 2 table reads, while the dual scan will run (the table's counterpart of M-DUAL-BEFORE-START, which speaks of the ruler). {chosen} the condition's name. One line in the status line, the whole note on hover and once in the log; “Don't show this again” beside it switches this kind off for good (Restore Factory Defaults brings it back). Shown in the beta while awaiting approval.* *Revised 2026-12-28: the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-28 (4.3.135): the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.*
+*New 2026-11-20 (4.3.54, when the dual scan runs; the owner): the status line before START for a chart the i1iO 2 table reads, while the dual scan will run (the table's counterpart of M-DUAL-BEFORE-START, which speaks of the ruler). {chosen} the condition's name. One line in the status line, the whole note on hover and once in the log; “Don't show this again” beside it switches this kind off for good (Restore Factory Defaults brings it back). Shown in the beta while awaiting approval.* *Revised 2026-12-28: the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-28 (4.3.135): the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-29 (the dual scan leaves Beta): what M1 and M2 are for is a sentence of its own, {use}, true for the run type: the profile and its condition, M0 when the run also uses the measurement data from the pre-conditioning profile, or, in a verification, that it is judged in the condition its profile was built from.*
 
 > **Dual scan: the table reads everything twice**
 >
-> In rows, each row is read twice: first with the lamp, then once more with the UV light. Patch by patch, each patch is read with the lamp and then with the UV light. From the two readings ChromIQ works out M1 and M2 besides M0, and the profile is made from {chosen}. One table owner has read whole charts both ways, in rows and patch by patch. M1 and M2 are calculated.
+> In rows, each row is read twice: first with the lamp, then once more with the UV light. Patch by patch, each patch is read with the lamp and then with the UV light. From the two readings ChromIQ works out M1 and M2 besides M0. One table owner has read whole charts both ways, in rows and patch by patch. M1 and M2 are calculated. {use}
 
 
 *Revised 2026-11-25 (safety review 2, S3 / S4; awaiting confirmation): what has been tried on a real table since.*
@@ -13978,11 +13978,11 @@ With one attempt (no automatic retries) the first paragraph reads:
 
 ### M-I1IO-DRIVE-DUAL-ROWS · PROPOSED · the table panel's first page with the dual scan on and rows read as strips, Measure (the i1iO table window)
 
-*New 2026-11-18 (the X-Rite i1Pro 2 dual scan on the i1iO 2 table, a first try, never run on a real table; the owner's ruling of 18 Nov 2026: "you have the commands so you will do patch by patch and strip mode so it can be tried"). {chosen} the condition chosen in the filter row. Shown in the beta while awaiting approval.* *Revised 2026-12-28: the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-28 (4.3.135): the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.*
+*New 2026-11-18 (the X-Rite i1Pro 2 dual scan on the i1iO 2 table, a first try, never run on a real table; the owner's ruling of 18 Nov 2026: "you have the commands so you will do patch by patch and strip mode so it can be tried"). {chosen} the condition chosen in the filter row. Shown in the beta while awaiting approval.* *Revised 2026-12-28: the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-28 (4.3.135): the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-29 (the dual scan leaves Beta): what M1 and M2 are for is a sentence of its own, {use}, true for the run type: the profile and its condition, M0 when the run also uses the measurement data from the pre-conditioning profile, or, in a verification, that it is judged in the condition its profile was built from.*
 
 > **M1 and M2 by a dual scan**
 >
-> This chart is read with the dual scan, so the table reads every row twice, as i1Profiler does: first forward with the lamp, then straight back over the same row with the UV light. ChromIQ works out M1 and M2 from the two passes and keeps M0 as well. Build Profile starts at {chosen}, the condition chosen in the filter row. The calibration also reads the white tile with the UV light, so keep the white tile clean and uncovered.
+> This chart is read with the dual scan, so the table reads every row twice, as i1Profiler does: first forward with the lamp, then straight back over the same row with the UV light. ChromIQ works out M1 and M2 from the two passes and keeps M0 as well. {use} The calibration also reads the white tile with the UV light, so keep the white tile clean and uncovered.
 >
 > One table owner has read a whole chart of 528 patches this way. ChromIQ keeps every reading of both passes in this measurement's folder, so that it can be checked. A row whose second pass does not match its first is offered to you again, as a row or patch by patch.
 
@@ -13991,11 +13991,11 @@ With one attempt (no automatic retries) the first paragraph reads:
 
 ### M-I1IO-DRIVE-DUAL-SPOT · PROPOSED · the table panel's first page with the dual scan on and rows read patch by patch, Measure (the i1iO table window)
 
-*New 2026-11-18 (the X-Rite i1Pro 2 dual scan on the i1iO 2 table, a first try, never run on a real table; the owner's ruling of 18 Nov 2026: "you have the commands so you will do patch by patch and strip mode so it can be tried"). {chosen} the condition chosen in the filter row. Shown in the beta while awaiting approval.* *Revised 2026-12-28: the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-28 (4.3.135): the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.*
+*New 2026-11-18 (the X-Rite i1Pro 2 dual scan on the i1iO 2 table, a first try, never run on a real table; the owner's ruling of 18 Nov 2026: "you have the commands so you will do patch by patch and strip mode so it can be tried"). {chosen} the condition chosen in the filter row. Shown in the beta while awaiting approval.* *Revised 2026-12-28: the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-28 (4.3.135): the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-29 (the dual scan leaves Beta): what M1 and M2 are for is a sentence of its own, {use}, true for the run type: the profile and its condition, M0 when the run also uses the measurement data from the pre-conditioning profile, or, in a verification, that it is judged in the condition its profile was built from.*
 
 > **M1 and M2, patch by patch**
 >
-> This chart is read with the dual scan, so the i1Pro 2 reads every patch twice on the same spot, as i1Profiler does: once with its lamp and once with its UV light. The table moves exactly as in any measurement patch by patch. ChromIQ works out M1 and M2 and keeps M0 as well. Build Profile starts at {chosen}, the condition chosen in the filter row. The calibration also reads the white tile with the UV light.
+> This chart is read with the dual scan, so the i1Pro 2 reads every patch twice on the same spot, as i1Profiler does: once with its lamp and once with its UV light. The table moves exactly as in any measurement patch by patch. ChromIQ works out M1 and M2 and keeps M0 as well. {use} The calibration also reads the white tile with the UV light.
 >
 > One table owner has read a whole chart of 638 patches this way, in about 34 minutes. A patch whose reading with the UV light does not succeed is read again, both readings together.
 

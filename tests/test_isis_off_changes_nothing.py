@@ -286,6 +286,9 @@ HOOKED_FILES = {
     # Windows, as the i1iO table; listed only when the window passes
     # include_isis, which it does only with the drive sub-option on
     "core/usb_driver_installer.py",
+    # 2026-12-29: no reading-time bars for an instrument that moves by itself; it asks the
+    # name only and changes no chart, file or argument
+    "workflow/hand_strips.py",
 }
 
 

@@ -1,0 +1,335 @@
+"""Basti, 2026-12-29: the reading-time bars are for strips read by hand, whatever
+the instrument and mode; and in a dual scan a strip's one bar is its second pass,
+or its first one where that is what counts."""
+from __future__ import annotations
+
+import time
+
+import pytest
+
+from core.measure_pace import PaceConfig, PaceTracker
+from tests.test_4435_nothing_is_cut_in_the_smallest_window import (  # noqa: F401
+    _settle, buttons_as_in_the_app, language, window)
+from tests.test_4435_strip_time_bars import _bar, _defaults, m  # noqa: F401
+from tests.test_dual_scan_pace import _ev
+from workflow.dual_scan import pace as P
+from workflow.hand_strips import reads_strips_by_hand
+
+HAND = ["GretagMacbeth i1 Pro", "X-Rite i1 Pro 2", "X-Rite i1 Pro 3",
+        "X-Rite i1 Pro 3 Plus", "X-Rite ColorMunki", None, "Some New Instrument"]
+OTHER = ["X-Rite i1iO", "X-Rite i1iO 2", "GretagMacbeth SpectroScan",
+         "GretagMacbeth SpectroScanT", "X-Rite i1iSis", "X-Rite i1iSis 2 XL",
+         "Barbieri Spectro 100xy", "CR30", "KONICA MINOLTA FD-9"]
+
+
+@pytest.fixture(autouse=True)
+def table_option_on():
+    from workflow.i1io import support
+    before = support._latched
+    support.set_enabled_for_this_process(True)
+    yield support
+    support._latched = before
+
+
+def test_with_the_table_option_off_its_chart_is_read_by_hand(table_option_on):
+    """Off, the name is not even judged (tests/test_i1io_review_nits_4333.py) and the bars are
+    those of every strip read by hand."""
+    table_option_on.set_enabled_for_this_process(False)
+    assert reads_strips_by_hand("X-Rite i1iO") and reads_strips_by_hand("X-Rite i1iO 2")
+    assert not reads_strips_by_hand("X-Rite i1iO", patch_by_patch=True)
+
+
+def test_the_names_here_are_the_ones_the_charts_carry():
+    from workflow.barbieri.support import TARGET_INSTRUMENT as BARBIERI
+    from workflow.fd9.support import TARGET_INSTRUMENT_NAMES as FD9
+    from workflow.i1io.support import is_i1io_instrument_name
+    from workflow.isis.support import is_isis_instrument_name
+    assert not any(reads_strips_by_hand(n) for n in (BARBIERI, *FD9))
+    assert [n for n in OTHER if is_i1io_instrument_name(n)] == OTHER[:2]
+    assert [n for n in OTHER if is_isis_instrument_name(n)] == OTHER[4:6]
+
+
+@pytest.mark.parametrize("name", HAND + OTHER)
+@pytest.mark.parametrize("mode", ["strips", "patches", "whole chart"])
+def test_one_rule_for_every_instrument_and_mode(name, mode):
+    assert reads_strips_by_hand(
+        name, patch_by_patch=mode == "patches",
+        whole_chart=mode == "whole chart") == (name in HAND and mode == "strips")
+
+
+def _session(m, name, *, spot=False, whole=False):
+    c = PaceConfig(min_samples=20, sample_hz=100.0, min_patch_seconds=0.0)
+    m._pace_tracker = lambda: PaceTracker(c)
+    m._reported_instrument, m._session_live = name, True
+    m._spot_session, m._session_whole_chart = spot, whole
+    m._strip_name = lambda s: s
+    m._dual_reset()
+    m._preview.set_notice(None)
+    m.heard = []
+    m._strip_verdict = lambda ev, too_fast=False: m.heard.append(too_fast) or True
+    m.refresh_details_fold()
+
+
+def _read(m, strip, seconds=6.0):
+    """An accepted strip, as the manager's signals report it."""
+    m._on_scan_started()
+    m._on_scan_ready()
+    m._scan_started_at = time.monotonic() - seconds
+    m._report_strip_pace({"strip": strip, "patches": [1] * 22})
+
+
+def _fail(m, strip, seconds=1.0, why="Not enough samples per patch - Slow Down!"):
+    m._current_strip_letter, m._last_strip_patches = strip, 22
+    m._scan_started_at = time.monotonic() - seconds
+    m._report_failed_strip_pace(why)
+
+
+CASES = [(n, False, False) for n in HAND + OTHER] + [
+    ("X-Rite i1 Pro 2", True, False), ("X-Rite i1 Pro 2", False, True)]
+
+
+@pytest.mark.parametrize("name, spot, whole", CASES)
+def test_the_tab_asks_the_rule_for_strips_read_and_refused(m, name, spot, whole):  # noqa: F811
+    _session(m, name, spot=spot, whole=whole)
+    want = name in HAND and not spot and not whole
+    fold = m._details_fold
+    fold.set_collapsed(True)
+    assert fold.button.isVisible() == want, "a button without anything to hide"
+    _read(m, "S1")
+    assert m.heard == [False], "the strip still sounds as read"
+    assert set(m._pace_times) == ({"S1"} if want else set())
+    _fail(m, "S2")
+    assert set(m._pace_times) == ({"S1", "S2"} if want else set())
+    assert m._scan_started_at is None
+    assert bool(m._pace_verdict) == want == fold.badge.isVisible()
+    # the auto-save note alone still has its button, which then says so
+    m._set_autosave_banner(44)
+    assert fold.button.isVisible()
+    assert ("strip reading times" in fold.button.accessibleName()) == want
+    fold.set_collapsed(False)
+    m._refresh_pace_panel(m._pace_verdict, getattr(m, "_pace_verdict_kind", ""))
+    assert (not m._pace_group.isHidden()) == want
+    assert not fold.badge.isVisible()
+
+
+def test_the_button_follows_the_patch_by_patch_box_before_start(m, monkeypatch):  # noqa: F811
+    m._session_live = False
+    m._preview.set_notice(None)
+    for spot in (True, False):
+        for cb in (m._pbp_cb, m._m_pbp_cb):
+            cb.setChecked(spot)
+        _settle(2)
+        assert m._details_fold.button.isVisible() == (not spot)
+    # and the chart's own instrument
+    m._chart_named_instrument = "GretagMacbeth SpectroScan"
+    m._on_details_pages_shown(1)
+    assert not m._details_fold.button.isVisible()
+
+
+@pytest.mark.parametrize("spot, resume", [(True, True), (True, False), (False, True)])
+def test_the_bars_stay_when_the_measurement_goes_on_patch_by_patch(
+        m, monkeypatch, tmp_path, spot, resume):  # noqa: F811
+    _session(m, "X-Rite i1 Pro 2")
+    _read(m, "S1")
+    _read(m, "S2")
+    m._session_live = False
+    chart = tmp_path / "c.ti1"
+    chart.write_text("x", encoding="utf-8")
+    m._ti1_path = chart
+    for n in dir(type(m)):
+        if n.startswith(("_blocked_by", "_started_the", "_refused_as")):
+            monkeypatch.setattr(m, n, lambda *a, **k: False)
+    monkeypatch.setattr(m, "_dual_question_cancelled", lambda: False)
+    monkeypatch.setattr(m, "_recover_engine_autosave", lambda: None)
+    monkeypatch.setattr(m, "_is_pbp_checked", lambda: spot)
+    monkeypatch.setattr(m, "_read_builds_on_existing", lambda: resume)
+    monkeypatch.setattr(m, "_verification_guard", lambda: "stop here")
+    shown = []
+    monkeypatch.setattr(m, "_show_verification_guard", shown.append)
+    m._on_start()
+    assert shown == ["stop here"]
+    stay = spot and resume
+    assert set(m._pace_times) == ({"S1", "S2"} if stay else set())
+    assert (not m._pace_group.isHidden()) == stay
+    assert not m._pace_verdict and m._pace_verdict_lbl.isHidden()
+    if stay:
+        assert [b.index for b, _r, _h in m._pace_panel.drawing().bars] == [1, 2]
+        _session(m, "X-Rite i1 Pro 2", spot=True)
+        _read(m, "S1", 1.0)
+        assert m._pace_times["S1"][0] == pytest.approx(6.0, abs=.2)
+        m._details_fold.set_collapsed(True)
+        m.refresh_details_fold()
+        assert m._details_fold.button.isVisible() and not m._details_fold.badge.isVisible()
+    # the closing window sums up only what this session read
+    m._measure_started_at = time.monotonic()
+    assert m._measurement_summary() == ""
+
+
+# ---- the dual scan ------------------------------------------------------------------------
+
+def _dual(m):
+    _session(m, "X-Rite i1 Pro 2")
+    m._dual_started = m._dual_live = True
+
+
+def _passes(m, strip, lamp_ok=True, **ev):
+    """The events of both passes, through the tab's own slots."""
+    m._scan_started_at = time.monotonic() - 2.5
+    m._on_dual_pass({"strip": strip, "lamp_ok": lamp_ok})
+    m._scan_started_at = time.monotonic() - 4.0
+    if lamp_ok:
+        m._on_dual_pass_result(_ev(strip=strip, **ev))
+    else:
+        m._on_dual_pass_result({"what": "strip", "strip": strip, "ok": False, "why": "lamp"})
+
+
+def _tip(m):
+    return m._pace_group.toolTip().rsplit("\n\n", 1)[1].split("\n")
+
+
+UNLINED = dict(ok=False, why="uv_pass_not_lined_up", lamp_s=5.3, uv_s=4.6)
+
+
+def test_a_dual_strips_bar_is_its_second_pass_and_the_hint_has_both(m):  # noqa: F811
+    _dual(m)
+    _passes(m, "S0", lamp_s=3.4, uv_s=4.3)
+    m._report_strip_pace({"strip": "S0", "patches": [1] * 22})
+    b, _r = _bar(m, "S0")
+    assert (b.seconds, b.first, b.failed) == (4.3, False, False)
+    assert m._pace_panel.drawing().ones == []
+    assert m._pace_title == ("Strip reading times, pass 2 (UV light) "
+                               "(22 patches per strip)")
+    assert "Pass 1 (lamp): 3.4 seconds, pass 2 (UV light): 4.3" in m._pace_verdict
+    assert "a bar shows the time of the second pass" in m._pace_group.toolTip()
+    assert _tip(m) == ["Strip S0, pass 1: 3.4 s, pass 2: 4.3 s"]
+
+
+def test_a_refused_first_pass_has_the_bar_and_a_one(m):  # noqa: F811
+    _dual(m)
+    _passes(m, "S1", lamp_ok=False)
+    _fail(m, "S1", 9.0)
+    b, r = _bar(m, "S1")
+    assert b.first and b.failed and b.seconds == pytest.approx(2.5, abs=.2)
+    (i, one), = m._pace_panel.drawing().ones
+    assert i == 1 and one.left() > r.center().x() + 2.5, "beside the ✕"
+    assert _tip(m) == ["Strip S1, pass 1: 2.5 s ✕, pass 2: not read"]
+    assert m._pace_verdict.startswith(_tip(m)[0] + " · Too fast"), m._pace_verdict
+    assert "pass 2 (UV light)" in m._pace_group.title()
+
+
+@pytest.mark.parametrize("why, text", [("uv_pass_too_fast", True),
+                                       ("uv_pass_not_lined_up", False)])
+def test_a_refused_second_pass_keeps_its_own_seconds(m, why, text):  # noqa: F811
+    """Also where the refusal has no text of its own: then the bar had the
+    time since the button until now."""
+    _dual(m)
+    _passes(m, "S2", ok=False, why=why, fewest=2, lamp_s=3.2, uv_s=1.6)
+    assert (m._dual_failed_ev is not None) == text
+    _fail(m, "S2", 9.0, "Misread")
+    b, _r = _bar(m, "S2")
+    assert (b.seconds, b.failed, b.first) == (1.6, True, False)
+    assert b.limit == pytest.approx(1.6 * 3 / 2)
+    assert _tip(m) == ["Strip S2, pass 1: 3.2 s, pass 2: 1.6 s ✕"]
+    assert m._pace_verdict.startswith(_tip(m)[0] + " · ")
+
+
+@pytest.mark.parametrize("read_before", [False, True])
+@pytest.mark.parametrize("lamp_s, kind", [(5.3, "ok"), (2.0, "fast")])
+def test_keep_m0_only_gives_the_bar_the_first_pass(m, read_before, lamp_s, kind):  # noqa: F811
+    """Review 5: through `_on_dual_pass_result`. "Could not be lined up" has no
+    text of its own, so the event was not kept and nothing was judged; nor was
+    it on the very first strip of a chart."""
+    _dual(m)
+    m._manager.steps_per_pass = 22
+    m._last_strip_patches = 0
+    if read_before:
+        _passes(m, "S0")
+        m._report_strip_pace({"strip": "S0", "patches": [1] * 22})
+    ev = {**UNLINED, "lamp_s": lamp_s}
+    for _ in range(2):
+        _passes(m, "S3", **ev)
+        m._scan_started_at = time.monotonic() - 9.0
+        m._current_strip_letter = "S3"
+        m._report_failed_strip_pace("Misread")
+    assert _bar(m, "S3")[0].failed
+    m._on_dual_strip_m0({"strip": "S3"})
+    b, _r = _bar(m, "S3")
+    assert (b.seconds, b.kind, b.failed, b.first) == (lamp_s, kind, False, True)
+    assert b.limit == pytest.approx(4.4)
+    assert m._pace_verdict_kind == kind and "ms per patch" in m._pace_verdict
+    assert _tip(m)[-1].startswith(f"Strip S3, pass 1: {lamp_s} s")
+    assert _tip(m)[-1].endswith("pass 2: does not count, only M0 was kept")
+    assert m._pace_verdict.startswith(_tip(m)[-1] + " · ")
+    # its reading arrives: nothing is timed or judged a second time
+    m._report_strip_pace({"strip": "S3", "patches": [1] * 22})
+    assert _bar(m, "S3")[0] == b
+
+
+def test_without_the_first_passs_time_nothing_is_made_up(m):  # noqa: F811
+    _dual(m)
+    m._pace_times = {"S3": (4.1, False)}
+    _passes(m, "S2", **UNLINED)                     # another strip's
+    m._on_dual_strip_m0({"strip": "S3"})
+    assert m._pace_times["S3"] == (4.1, True) and m._pace_facts["S3"] == (None, "ok")
+
+
+def test_a_strip_the_reader_kept_as_m0_by_itself_is_timed_by_its_lamp(m):  # noqa: F811
+    _dual(m)
+    _passes(m, "S0")
+    m._report_strip_pace({"strip": "S0", "patches": [1] * 22})
+    _passes(m, "S1", ok=False, why="factory_tables", lamp_s=5.0, uv_s=3.0)
+    m._report_strip_pace({"strip": "S1", "patches": [1] * 22})
+    b, _r = _bar(m, "S1")
+    assert (b.seconds, b.first, b.kind) == (5.0, True, "ok")
+    # M1 and M2 have ended: the strips after it have one pass
+    m._dual_live = False
+    _read(m, "S2")
+    assert _bar(m, "S2")[0].first
+    assert m._pace_verdict.startswith("Good reading speed")
+    assert _tip(m)[-1] == "Strip S2, pass 1: 6.0 s, pass 2: not read"
+
+
+def test_strips_with_one_pass_only_need_no_word_of_two(m):  # noqa: F811
+    for started in (False, True):
+        m._clear_pace_readout()
+        _session(m, "X-Rite i1 Pro 2")
+        m._dual_started = started           # it ended before its first strip
+        _read(m, "S1")
+        assert m._pace_group.title() == "Strip reading times (22 patches per strip)"
+        assert "pass" not in _tip(m)[0] and "Dual scan:" not in m._pace_group.toolTip()
+        assert m._pace_panel.drawing().ones == []
+
+
+def test_a_strip_read_again_takes_its_pass_along(m):  # noqa: F811
+    _dual(m)
+    _passes(m, "S1", lamp_ok=False)
+    _fail(m, "S1")
+    assert _bar(m, "S1")[0].first
+    _passes(m, "S1")
+    m._report_strip_pace({"strip": "S1", "patches": [1] * 22})
+    assert not _bar(m, "S1")[0].first
+    m._clear_pace_readout()
+    assert m._pace_passes == {}
+
+
+@pytest.mark.parametrize("pitch", [6, 8, 12, 14, 22, 60])
+def test_the_one_never_touches_the_next_strips_sign(qapp, pitch):
+    from tests.test_strip_times_panel import _panel
+    from ui.strip_times_panel import Bar, StripTimesPanel
+    xs = [40 + pitch * i for i in range(10)]
+    p = _panel(xs, [Bar(i, 3.0, "fast", 4.0, i % 2 == 0, i != 3) for i in range(10)])
+    d = p.drawing()
+    half = d.cross[0] + d.cross[1]
+    signs = [(r.left(), r.right()) for _i, r in d.ones] + [
+        (r.center().x() - half, r.center().x() + half) for b, r, _h in d.bars if b.failed]
+    signs.sort()
+    assert all(b[0] >= a[1] - 1.2 for a, b in zip(signs, signs[1:])), signs
+    assert all(0 <= r.top() and r.bottom() <= StripTimesPanel.HEIGHT for _i, r in d.ones)
+    assert 3 not in [i for i, _r in d.ones]
+    if pitch >= 14:
+        assert len(d.ones) == 9
+
+
+def test_the_two_passes_words_are_the_same_as_the_lines():
+    assert P.lamp_seconds(_ev(lamp_s=3.4)) == 3.4
+    assert P.lamp_seconds({"lamp_s": 3.4}) is None and P.lamp_seconds(None) is None

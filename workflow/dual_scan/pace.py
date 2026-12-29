@@ -31,6 +31,7 @@ from __future__ import annotations
 import logging
 import math
 import statistics
+from typing import NamedTuple
 
 from core.i18n import decimal_text
 
@@ -134,6 +135,24 @@ def reading_seconds(ev: dict) -> "float | None":
     """The second pass's seconds of reading (the number the texts state),
     for the time under the strip: one number for one pass (review m3)."""
     return _num((ev or {}).get("uv_s")) if has_pace(ev) else None
+
+
+def lamp_seconds(ev: "dict | None") -> "float | None":
+    """The first pass's seconds of reading."""
+    s = _num((ev or {}).get("lamp_s")) if has_pace(ev or {}) else None
+    return s if s and s > 0 else None
+
+
+NOT_READ, NOT_COUNTED = "not read", "not counted"
+
+
+class Passes(NamedTuple):
+    """The two passes of a strip, for its one bar (Basti, 2026-12-29: one bar a
+    strip, the second pass, and the first one where that is what counts)."""
+    first: bool                         #: the bar shows the first pass
+    #: the other pass: its seconds, `NOT_READ`, `NOT_COUNTED` (only M0 was
+    #: kept), or None when nobody timed it
+    other: "float | str | None" = None
 
 
 def limit_seconds(ev: dict) -> "float | None":

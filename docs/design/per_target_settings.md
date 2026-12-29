@@ -169,9 +169,16 @@ strip it belongs to:
 * the newest strip's time stands above its bar, always; the others' too where
   all of them have room. The hint lists the time of every strip;
 * the panel always has the same height, so nothing in it can change the size
-  of the chart.
+  of the chart;
+* only strips read by hand have bars (`workflow/hand_strips.py`, the one place
+  that decides). Never the i1iO table, the SpectroScan, the i1iSis, the
+  Barbieri, the CR30 or the FD-9, nor patch by patch. When a measurement goes
+  on patch by patch, the bars of its strips stay. Where there is neither a bar
+  nor an auto-save note to hide, there is no round button;
+* the dual scan: `i1pro2_dual_scan.md` 31.10.
 
-Tests: `tests/test_strip_times_panel.py`, `tests/test_4435_strip_time_bars.py`.
+Tests: `tests/test_strip_times_panel.py`, `tests/test_4435_strip_time_bars.py`,
+`tests/test_4435_bars_by_hand_only.py`.
 
 #### ⏳ Awaiting confirmation: the ruler check is global (2026-11-14)
 

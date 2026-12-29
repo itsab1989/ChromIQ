@@ -209,7 +209,7 @@ def test_the_check_runs_before_anything_is_armed():
     from ui.tabs.tab_measure import TabMeasure
     src = inspect.getsource(TabMeasure._on_start)
     guard = src.index("_blocked_by_unusable_target_instrument")
-    for later in ("_sound.arm(", "_clear_pace_readout()"):
+    for later in ("_sound.arm(", "_clear_pace_readout("):
         assert guard < src.index(later), f"{later} runs before the check"
 
 

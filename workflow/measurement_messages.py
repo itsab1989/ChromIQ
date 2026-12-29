@@ -16684,14 +16684,16 @@ M_DUAL_FIXED_ORDER = _m(
     "move on to the next one.",
     approved=False)
 
-#: The Measure tab before START, while the dual scan applies.
+#: The Measure tab before START, while the dual scan applies. {use}, here and in the six
+#: other texts that have it: what M1 and M2 are for in this run type, a sentence of its
+#: own (`workflow.dual_scan.session.what_it_is_for`).
 M_DUAL_BEFORE_START = _m(
     "M-DUAL-BEFORE-START",
     "Dual scan: each strip is read twice, on the ruler",
     "Each strip is read twice: first as usual with the lamp, then once more with the UV "
     "light, without lifting the instrument. From the two passes ChromIQ calculates M1 "
-    "and M2, besides M0, and the profile is made from {chosen}. This needs the ruler "
-    "(the guide the i1Pro 2 slides along): without it only M0 is measured.",
+    "and M2, besides M0. This needs the ruler (the guide the i1Pro 2 slides along): "
+    "without it only M0 is measured. {use}",
     approved=False)
 
 #: 2026-12-29: the same with "Patch-by-patch mode (-p)" ticked, by hand: no strips, no passes,
@@ -16701,8 +16703,8 @@ M_DUAL_BEFORE_START_PATCH = _m(
     "Dual scan: one press reads each patch with both lights",
     "Each patch is read with the lamp and then with the UV light. One press does both, so "
     "please keep the instrument still on the patch until both are done. From the two "
-    "readings ChromIQ works out M1 and M2 besides M0, and the profile is made from "
-    "{chosen}. You do not need the ruler for this.",
+    "readings ChromIQ works out M1 and M2 besides M0. You do not need the ruler for "
+    "this. {use}",
     approved=False)
 
 #: Shown in the calibration window and under the chart while the dual
@@ -17080,8 +17082,7 @@ M_DUAL_ON = _m(
     "Dual scan",
     "Every strip is read twice, with the lamp and with the UV light. This "
     "measurement is saved in M0 as usual, and M1 and M2, worked out from the two "
-    "passes with the {source} factor {factor}, are kept beside it. Build Profile is "
-    "set to {chosen} once every strip has both passes.",
+    "passes with the {source} factor {factor}, are kept beside it. {use}",
     approved=False)
 
 #: 2026-12-29: the same patch by patch.
@@ -17090,8 +17091,7 @@ M_DUAL_ON_PATCH = _m(
     "Dual scan",
     "Each patch is read with the lamp and then with the UV light. This measurement is "
     "saved in M0 as usual, and M1 and M2, worked out from the two readings with the "
-    "{source} factor {factor}, are kept beside it. Build Profile is set to {chosen} once "
-    "every patch has M1 and M2.",
+    "{source} factor {factor}, are kept beside it. {use}",
     approved=False)
 
 #: In the log for a second pass that was accepted with something unchecked.
@@ -17340,9 +17340,9 @@ M_DUAL_BEFORE_START_TABLE = _m(
     "Dual scan: the table reads everything twice",
     "In rows, each row is read twice: first with the lamp, then once more with the "
     "UV light. Patch by patch, each patch is read with the lamp and then with the UV "
-    "light. From the two readings ChromIQ works out M1 and M2 besides M0, and the "
-    "profile is made from {chosen}. One table owner has read whole charts both ways, "
-    "in rows and patch by patch. M1 and M2 are calculated.",
+    "light. From the two readings ChromIQ works out M1 and M2 besides M0. One table "
+    "owner has read whole charts both ways, in rows and patch by patch. M1 and M2 are "
+    "calculated. {use}",
     approved=False)
 
 M_DUAL_SINGLE_CONTINUES = _m(
@@ -18158,16 +18158,14 @@ M_I1IO_DRIVE_STRIP_FIRST_TRY = _m(
 
 #: THE X-Rite i1Pro 2 DUAL SCAN ON THE i1iO 2 TABLE (2026-11-18, a first try; the owner: "you
 #: have the commands so you will do patch by patch and strip mode so it can be tried"): the
-#: table panel's first page with the dual scan on, rows (strip) or patch by patch. {chosen}
-#: the condition chosen in the filter row (M0, M1 or M2).
+#: table panel's first page with the dual scan on, rows (strip) or patch by patch.
 M_I1IO_DRIVE_DUAL_ROWS = _m(
     "M-I1IO-DRIVE-DUAL-ROWS",
     "M1 and M2 by a dual scan",
     "This chart is read with the dual scan, so the table reads every row twice, as "
     "i1Profiler does: first forward with the lamp, then straight back over the same "
     "row with the UV light. ChromIQ works out M1 and M2 from the two passes and "
-    "keeps M0 as well. Build Profile starts at {chosen}, the condition chosen in the "
-    "filter row. The calibration also reads the white tile with the UV light, so "
+    "keeps M0 as well. {use} The calibration also reads the white tile with the UV light, so "
     "keep the white tile clean and uncovered.\n\n"
     "One table owner has read a whole chart of 528 patches this way. "
     "ChromIQ keeps every reading of both passes in this measurement's folder, so "
@@ -18181,8 +18179,7 @@ M_I1IO_DRIVE_DUAL_SPOT = _m(
     "This chart is read with the dual scan, so the i1Pro 2 reads every patch twice "
     "on the same spot, as i1Profiler does: once with its lamp and once with its UV "
     "light. The table moves exactly as in any measurement patch by patch. ChromIQ "
-    "works out M1 and M2 and keeps M0 as well. Build Profile starts at {chosen}, the "
-    "condition chosen in the filter row. The calibration also reads the white tile "
+    "works out M1 and M2 and keeps M0 as well. {use} The calibration also reads the white tile "
     "with the UV light.\n\n"
     "One table owner has read a whole chart of 638 patches this way, in about 34 "
     "minutes. A patch whose reading with the UV light does not succeed is read "

@@ -10,7 +10,7 @@ def test_the_measure_log_says_the_same_about_the_dual_scan_as_the_help():
     dual scan left Beta) neither talks about testers: the help says how close it comes."""
     from ui.dialogs.settings_dialog import i1pro2_dual_scan_help
     from workflow import measurement_messages as M
-    body = M.M_DUAL_BEFORE_START.render(chosen="M1")[1]
+    body = M.M_DUAL_BEFORE_START.render(use="")[1]
     assert "Not yet tried" not in body
     for text in (body, i1pro2_dual_scan_help()):
         assert "beta" not in text.lower() and "esters have read" not in text
