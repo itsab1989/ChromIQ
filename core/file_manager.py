@@ -3616,28 +3616,23 @@ class Run(I1ioTablePlace):
         # and leave that one file, rather than the folder.
         from workflow.per_target_settings import (
             NEW_RUN_FILENAME as _NEW_RUN_FILENAME)
-        # …EXCEPT THE TURNED i1PROFILER EXPORT, WHEN THE BUILD MAY NOT FINISH
-        # (beta, review 4.3.17 r2, SF-1). Its order file is not rebuilt with
-        # the option off, and it is what pairs a turned measurement of the
-        # chart; a build that fails or is stopped puts that chart back, so it
-        # must get its order back too. Set aside in the stash (as `exports/`,
-        # which `settle_chart_stash` restores like any stashed name) and
-        # dropped with it when a new chart really is written. Nothing else in
-        # exports/ changes, and a run without these files is untouched.
-        if stash and self.exports_dir.is_dir():
-            turned = [q for q in I1ProfilerTurnedFiles(
-                self.exports_dir, s).all() if q.is_file()]
-            if turned:
-                stash_dir = make_chart_stash(self.dir)
-            if turned and stash_dir is not None:
-                keep = stash_dir / EXPORTS_DIRNAME
+        # …AND exports/ IS SET ASIDE WHOLE WHEN THE BUILD MAY NOT FINISH. A
+        # build that fails or is stopped puts the old chart back, and its
+        # hand-off files must come back with it: the order file of the turned
+        # i1Profiler export (review 4.3.17 r2, SF-1) is not rebuilt with the
+        # option off, and since 4.3.136 none of the others is lost either
+        # (as `Calibration.reset` does for cal/exports/). Dropped with the
+        # stash when a new chart really is written.
+        if stash and self.exports_dir.is_dir() \
+                and any(self.exports_dir.iterdir()):
+            stash_dir = make_chart_stash(self.dir)
+            if stash_dir is not None:
                 try:
-                    keep.mkdir(exist_ok=True)
-                    for q in turned:
-                        shutil.move(str(q), str(keep / q.name))
+                    shutil.move(str(self.exports_dir),
+                                str(stash_dir / EXPORTS_DIRNAME))
                 except OSError as exc:
-                    log.warning("Could not set the turned i1Profiler export "
-                                "aside: %s", exc)
+                    log.warning("Could not set the hand-off files aside: %s",
+                                exc)
         for sub in (self.exports_dir, self.cache_dir):
             if not sub.exists():
                 continue

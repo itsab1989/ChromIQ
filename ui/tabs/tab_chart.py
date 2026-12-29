@@ -28241,6 +28241,10 @@ class TabChart(QWidget):
         profile (.icc/.icm)**: the build starts with ``reset_chart_artefacts()``,
         which archives those to ``old/`` — so without this the run appeared to
         have lost its finished profile the moment a verification chart was made.
+
+        And ``exports/``, which every build empties (4.3.136): the order file
+        of the turned i1Profiler export is in it, and nothing writes that
+        again while the option is off.
         """
         try:
             run = self._file_mgr.project().current_run()
@@ -28253,21 +28257,19 @@ class TabChart(QWidget):
         # `adopt_run_chart_as_verify` actually moves such a chart, an empty
         # snapshot would mean the run really did lose its profile.
         stem = run.stem
-        # `.i1io.json`: an i1iO chart's side file (Beta) is what makes it an
-        # i1iO chart on screen and at the printer's edge; without it here a
-        # verification build archived it and put the profiling chart back
-        # without it. A file that only exists when an i1iO chart was made, so
-        # every other run is untouched.
-        srcs = [run.artefact(ext) for ext in
-                (".ti1", ".ti2", ".cht", ".channels.json", ".strips.json",
-                 ".tif", ".ti3", ".icc", ".icm", ".i1io.json",
-                 # …and an i1iSis chart's (a Beta) the same way
-                 ".isis.json",
-                 # …and a Barbieri chart's (a Beta) too
-                 ".barbieri.json")]
+        # EVERY FILE A CHART HAS, from the list the reset clears by. A list
+        # of its own here missed `.fd9.json` (what makes it an FD-9 chart),
+        # `.print.json` (how its sheet was printed), `.cie`, `.ps` and `.pdf`,
+        # and a verification build deleted those of the chart that stays.
+        from core.file_manager import EXPORTS_DIRNAME, resolve_existing
+        srcs = [resolve_existing(run.dir / n)
+                for n in run.chart_artefact_names()]
+        srcs += [run.artefact(ext) for ext in (".tif", ".ti3", ".icc", ".icm")]
         srcs += run.stem_files(stem, "_*.tif")
         present = [p for p in srcs if p.is_file()]
-        if not present:
+        exports = run.exports_dir
+        handed = exports.is_dir() and any(exports.iterdir())
+        if not present and not handed:
             return None
         import tempfile
         tmp = Path(tempfile.mkdtemp(prefix="chromiq_prof_chart_"))
@@ -28276,6 +28278,12 @@ class TabChart(QWidget):
                 shutil.copy2(p, tmp / p.name)
             except OSError:
                 pass
+        if handed:
+            try:
+                shutil.copytree(exports, tmp / EXPORTS_DIRNAME, symlinks=True)
+            except OSError:
+                log.warning("could not copy every hand-off file aside",
+                            exc_info=True)
         return tmp
 
     def _restore_profiling_chart(self) -> None:
@@ -28289,6 +28297,10 @@ class TabChart(QWidget):
         try:
             run = self._file_mgr.project().current_run()
             for p in Path(bak).iterdir():
+                if p.is_dir():          # exports/: added to what is there
+                    shutil.copytree(p, run.dir / p.name, symlinks=True,
+                                    dirs_exist_ok=True)
+                    continue
                 shutil.move(str(p), str(run.dir / p.name))
             # AN i1iSis CHART MEASURES THROUGH ITS .txf (a Beta): exports/
             # is swept by every build, so the profiling chart that comes back
