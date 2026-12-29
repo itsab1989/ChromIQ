@@ -7771,6 +7771,166 @@ def rename_failure_reason(exc: BaseException) -> str:
     why = (getattr(exc, "strerror", None) or type(exc).__name__)
     return tr(_RENAME_WHY_OTHER).format(reason=why)
 
+#: Typing another project name and choosing "Rename the existing project",
+#: when that cannot be done (4.3.136). Before, the project was closed without
+#: a word and Generate Chart built into a new, empty one.
+M_PROJECT_RENAME_FAILED = _m(
+    "M-PROJECT-RENAME-FAILED",
+    "The project could not be renamed",
+    "ChromIQ could not rename the project \u201c{name}\u201d to "
+    "\u201c{new}\u201d.\n\n"
+    "What went wrong: {error}\n\n"
+    "Nothing was changed. The project is open as it was, under its old name, "
+    "and no chart has been made.\n\n"
+    "If one of its files is open in another program, close it there. Then "
+    "type the new name again.",
+    approved=False)
+
+#: …and when the steps already taken could not be taken back either.
+M_PROJECT_RENAME_HALF_DONE = _m(
+    "M-PROJECT-RENAME-HALF-DONE",
+    "The project was only renamed in part",
+    "ChromIQ could not finish renaming the project \u201c{name}\u201d to "
+    "\u201c{new}\u201d, and could not take back what it had already "
+    "changed.\n\n"
+    "What went wrong: {error}\n\n"
+    "Nothing was deleted. The project is now in this folder:\n{folder}{files}"
+    "\n\n"
+    "ChromIQ has closed the project so that nothing more is changed. Close "
+    "other programs that may be using its files, then open the project again "
+    "with \u201cLoad profile\u201d. If the folder named above already has the "
+    "new name, ChromIQ then offers to finish the rename.",
+    approved=False)
+
+#: The ``{files}`` of M-PROJECT-RENAME-HALF-DONE, only when there are any.
+_RENAME_HALF_FILES = ("\n\nThese files already have the new name. Please give "
+                      "them their old name back in your file manager:\n{list}")
+
+
+def rename_half_done_text(exc, *, name: str, new: str) -> "tuple[str, str]":
+    """Title and text of M-PROJECT-RENAME-HALF-DONE for a
+    `core.file_manager.ProjectRenameHalfDone`."""
+    files = ""
+    if exc.files:
+        files = tr(_RENAME_HALF_FILES).format(
+            list="\n".join(f"\u2022 {f}" for f in exc.files))
+    return M_PROJECT_RENAME_HALF_DONE.render(
+        name=name, new=new, error=rename_failure_reason(exc.why),
+        folder=exc.folder, files=files)
+
+#: The same window's "delete" choice, when the project cannot be deleted.
+M_PROJECT_DELETE_OLD_FAILED = _m(
+    "M-PROJECT-DELETE-OLD-FAILED",
+    "The old project could not be deleted",
+    "The project \u201c{name}\u201d is still there and open as it was, under "
+    "its old name. No chart has been made.\n\n{error}\n\n"
+    "To start the new project all the same, type its name again and choose "
+    "to keep \u201c{name}\u201d.",
+    approved=False)
+
+_DELETE_WHY_OUTSIDE = ("ChromIQ only deletes projects that are in your ChromIQ "
+                       "folder, and this one is somewhere else. You can delete "
+                       "it yourself in your file manager:\n{folder}")
+
+
+def delete_failure_reason(reason: str, folder) -> str:
+    """The ``{error}`` of M-PROJECT-DELETE-OLD-FAILED: what the Trash
+    answered, or why ChromIQ did not try."""
+    return reason or tr(_DELETE_WHY_OUTSIDE).format(folder=folder)
+
+#: Generate Chart, when a file the options name is not there (4.3.136). Asked
+#: before anything is moved: the build used to find out after the run's
+#: measurement had gone to old/.
+M_CHART_FILE_MISSING = _m(
+    "M-CHART-FILE-MISSING",
+    "A file for this chart is missing",
+    "ChromIQ cannot make this chart yet, because it cannot find:"
+    "\n\n{files}\n\n"
+    "Nothing was changed, and your measurements are where they were.\n\n"
+    "Choose the file again in that option, or switch the option off, and then "
+    "press Generate Chart again.",
+    approved=False)
+
+#: Generate Chart, when a file the options name is one the build itself moves
+#: away first (4.3.136): a calibration chart laid out through the project's own
+#: .cal, which goes to cal/old/ for it.
+M_CHART_REPLACES_ITS_FILE = _m(
+    "M-CHART-REPLACES-ITS-FILE",
+    "This chart replaces a file it needs",
+    "Generate Chart first clears away the files that the new chart replaces. "
+    "ChromIQ would then no longer find:\n\n{files}\n\n"
+    "Nothing was changed, and your measurements are where they were.\n\n"
+    "Choose another file in that option, or switch the option off, and then "
+    "press Generate Chart again.",
+    approved=False)
+
+#: A verification chart is made in the run's own folder; without a copy of the
+#: profiling chart nothing may be removed there (4.3.136).
+M_VERIFY_CHART_NO_COPY = _m(
+    "M-VERIFY-CHART-NO-COPY",
+    "The verification chart was not made",
+    "Before ChromIQ makes a verification chart, it copies the "
+    "files of your profiling chart, so that it can put them back "
+    "afterwards. That copy did not work.\n"
+    "\n"
+    "What went wrong: {error}\n"
+    "\n"
+    "Your profiling chart, its measurement and its profile are "
+    "where they were.\n"
+    "\n"
+    "Make sure that there is enough free space on the disk and "
+    "that none of these files is open in another program. Then try "
+    "again.",
+    approved=False)
+
+#: …and when the build is over and a file cannot go back to its place.
+M_CHART_FILES_NOT_PUT_BACK = _m(
+    "M-CHART-FILES-NOT-PUT-BACK",
+    "Some files of your chart could not be put back",
+    "Nothing is lost. ChromIQ sets the files of a chart aside "
+    "while it makes another chart. These could not go back to "
+    "their place:\n"
+    "\n"
+    "{files}\n"
+    "\n"
+    "They are kept in this folder:\n"
+    "{folder}\n"
+    "\n"
+    "What went wrong: {error}\n"
+    "\n"
+    "If one of them is open in another program, close it there. "
+    "Then, before you make another chart, copy each file listed "
+    "above from that folder back into this one. A name that begins "
+    "with “exports/” belongs in the “exports” folder: copy the "
+    "file itself, not the whole folder.\n"
+    "{place}",
+    approved=False)
+
+
+def chart_files_not_put_back_text(kept) -> "tuple[str, str]":
+    """That window for a `core.keep_files.KeptFiles`."""
+    shown = kept.files if len(kept.files) <= 8 else [*kept.files[:7], "\u2026"]
+    return M_CHART_FILES_NOT_PUT_BACK.render(
+        files="\n".join(f"\u2022 {n}" for n in shown), folder=kept.folder,
+        place=kept.place, error=rename_failure_reason(kept.why))
+
+
+#: "Create the new project and delete the old one", when the chart about to be
+#: made reads a file of the old project (4.3.136). Asked before the project
+#: goes to the Trash.
+M_CHART_FILE_IN_OLD_PROJECT = _m(
+    "M-CHART-FILE-IN-OLD-PROJECT",
+    "A file for this chart is in the old project",
+    "This chart uses a file that is in the project \u201c{name}\u201d and "
+    "would be deleted with it:\n\n{files}\n\n"
+    "Nothing was changed. The project is open as it was, under its old name."
+    "\n\n"
+    "Choose another file in that option, or switch the option off, type the "
+    "new name again and press Generate Chart. Or type the new name again and "
+    "choose to keep "
+    "\u201c{name}\u201d.",
+    approved=False)
+
 #: The one sentence M-PROJECT-EXISTS uses to say what is already in there. It
 #: is a FRAGMENT of that message rather than a message of its own, and every
 #: form it can take is written out in §M-PROPOSED so a reviewer sees all of
@@ -21203,6 +21363,10 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_REPLACE_FAILED,
     M_PROFILE_INSTALL_REPLACE,
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
+    M_PROJECT_RENAME_FAILED, M_PROJECT_RENAME_HALF_DONE,
+    M_PROJECT_DELETE_OLD_FAILED, M_CHART_FILE_MISSING,
+    M_CHART_FILE_IN_OLD_PROJECT, M_CHART_REPLACES_ITS_FILE,
+    M_VERIFY_CHART_NO_COPY, M_CHART_FILES_NOT_PUT_BACK,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
     M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,

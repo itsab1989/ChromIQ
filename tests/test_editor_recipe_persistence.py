@@ -461,6 +461,11 @@ def test_rename_refreshes_inmemory_chart_paths(qapp, tmp_path):
     run = fm.project().current_run()
     run.ensure_dir()
     (run.dir / f"{run.stem}_01.tif").write_bytes(b"II*\0")
+    run.chart_ti2.write_text("x", encoding="utf-8")
+    from ui.measurement_target_bar import MeasurementTargetController
+    ctl = MeasurementTargetController(fm)
+    tab.set_target_controller(ctl)
+    ctl.set_profile_run(run.id)
     fm.rename_existing_project("OldName", "NewName")
     got = []
     tab.chart_finished.connect(lambda t, ti2, ext: got.append((t, ti2)))

@@ -49,6 +49,15 @@ created by the first report and is not part of the calibration itself:
 `cal/reports/` where it is. What the report window does with it is recorded
 in `measurement_report_limits.md` §18.12.
 
+## Amendment, 2026-12-29 (4.3.136): a calibration chart that names the project's own `.cal`
+
+**⏳ Awaiting confirmation.** **Confirmed by:** *nobody yet.* This document does
+not say whether a calibration chart may itself be laid out through a `.cal`. The
+project's own one cannot be used for it: it goes to `cal/old/` for the new chart
+(§4.4), and the pages could then not be drawn. **Generate Chart** says so before
+anything is moved (M-CHART-REPLACES-ITS-FILE). A `.cal` from another place is
+used as before.
+
 ## Amendment, 2026-10-02 — the printer calibration a run's chart was printed with
 
 **⏳ Awaiting confirmation.** **Confirmed by:** *nobody yet.* Sebastian

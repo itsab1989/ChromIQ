@@ -130,13 +130,15 @@ def test_a_failed_strip_is_failed_until_it_is_read_again(m, why, kind):
     m._show_strip_pace("S0", tracker.strip_timed(6.0, 22), c)
     m._last_strip_patches, m._spot_session = 22, False
     m._dual_failed_ev = m._dual_lamp_refused = None
-    m._scan_started_at = time.monotonic() - 1.0
+    m._scan_started_at = time.monotonic() - .95
     m._current_strip_letter = "S1"
     m._report_failed_strip_pace(why)
     b, r = _bar(m, "S1")
     assert b.failed and b.kind == kind == m._pace_verdict_kind and b.limit == pytest.approx(4.4)
     assert r.height() < StripTimesPanel.FULL / 2
-    assert "S1: 1.0 s ✕" in m._pace_group.toolTip()
+    # too fast is rounded down, any other time up (4.3.136)
+    shown = "0.9" if kind == "fast" else "1.0"
+    assert f"S1: {shown} s ✕" in m._pace_group.toolTip()
     assert "reading this strip failed" in m._pace_group.toolTip()
     m._show_strip_pace("S1", tracker.strip_timed(6.0, 22), c)
     assert _bar(m, "S1")[0][2:] == ("ok", pytest.approx(4.4), False, False)

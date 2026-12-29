@@ -6432,13 +6432,45 @@ def reapply_ink(root, mode: str | None = None, *,
         wgt.setStyleSheet(f"color: {ink_for(_ink_value(src, mode), mode, level=level)};{extra}")
 
 
-def styled_for_mode(widget, make) -> None:
-    """Give *widget* the sheet ``make(None)`` and keep *make*, so that
+def styled_for_mode(widget, make, mode: "str | None" = None) -> None:
+    """Give *widget* the sheet ``make(mode)`` and keep *make*, so that
     :func:`restyle_for_mode` can write it again for another appearance while
     the window is open. *make* takes the mode, or None for the one on screen;
     it must not hold on to the window."""
     widget._cq_make_qss = make
-    widget.setStyleSheet(make(None))
+    widget.setStyleSheet(make(mode))
+
+
+def text_ink_qss(before: str = "", after: str = ""):
+    """A maker for :func:`styled_for_mode`: *before*, the colour of ordinary
+    text in the palette on screen, then *after*. A question window that wrote
+    that colour down once was left black on black when macOS switched to Dark
+    under it (4.3.136)."""
+    def make(_mode: "str | None" = None) -> str:
+        from PyQt6.QtGui import QPalette
+        from PyQt6.QtWidgets import QApplication
+        ink = QApplication.palette().color(QPalette.ColorRole.WindowText).name()
+        return f"{before}color: {ink};{after}"
+    return make
+
+
+def detail_inks(mode: str) -> "tuple[str, str]":
+    """(main, dim) ink of the details in "Inspect a measurement / a profile"."""
+    from ui import neutral_styles as _n
+    from ui.styles import TEXT_DIM, TEXT_MAIN
+    from ui.theme import by_mode
+    return by_mode(("#1c1b18", "#5a5a5a"), (TEXT_MAIN, TEXT_DIM),
+                   (_n.NM_TEXT_MAIN, _n.NM_TEXT_DIM), mode)
+
+
+def detail_qss(which: str, tail: str = ""):
+    """A maker for :func:`styled_for_mode`: a text of those details in the ink
+    *which*, "main" or "dim", then *tail*."""
+    def make(mode: "str | None" = None) -> str:
+        from ui.theme import active_mode
+        main, dim = detail_inks(mode or active_mode())
+        return f"color: {main if which == 'main' else dim};{tail}"
+    return make
 
 
 def restyle_for_mode(root, mode: str) -> None:

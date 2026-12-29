@@ -22,13 +22,13 @@ import logging
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton,
     QVBoxLayout, QWidget,
 )
 
 from core.i18n import count_phrase, tr
+from ui.widgets import styled_for_mode, text_ink_qss
 
 log = logging.getLogger(__name__)
 
@@ -202,15 +202,13 @@ def choose_project(parent: "QWidget | None", working_dir: "Path | str", *,
     dlg.setMinimumWidth(560)
     dlg.setWindowFlags(dlg.windowFlags()
                        & ~Qt.WindowType.WindowContextHelpButtonHint)
-    text_color = dlg.palette().color(QPalette.ColorRole.WindowText).name()
 
     lay = QVBoxLayout(dlg)
     lay.setContentsMargins(20, 20, 20, 16)
     lay.setSpacing(12)
 
     heading = QLabel(title or tr("Which project?"), dlg)
-    heading.setStyleSheet(
-        f"font-size: 15px; font-weight: bold; color: {text_color};")
+    styled_for_mode(heading, text_ink_qss("font-size: 15px; font-weight: bold; "))
     heading.setWordWrap(True)
     lay.addWidget(heading)
 
@@ -219,7 +217,7 @@ def choose_project(parent: "QWidget | None", working_dir: "Path | str", *,
         info = QLabel(body, dlg)
         info.setWordWrap(True)
         info.setTextFormat(Qt.TextFormat.PlainText)
-        info.setStyleSheet(f"color: {text_color};")
+        styled_for_mode(info, text_ink_qss())
         lay.addWidget(info)
 
     lst = QListWidget(dlg)

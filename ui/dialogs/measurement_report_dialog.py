@@ -15,6 +15,7 @@ import html
 import json
 import math
 import os
+import re
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -893,6 +894,26 @@ def _swatch(hexc: str) -> str:
             f"</tr></table>")
 
 
+def _in_palette(page: str, was: dict, now: dict) -> str:
+    """The report page *page*, drawn with the palette *was*, in the colours of
+    *now* (4.3.136: macOS switches to Dark while the window is open).
+
+    THE SAME PAGE, NOT A NEW ONE: the report text is never updated by itself
+    (Knut, #182 5816794672), so nothing is worked out again. Only colours inside
+    tags are exchanged, and never the colour of a swatch, which is a patch."""
+    # (the first of two names for one colour counts: "text" before "head")
+    new = {was[k].lower(): now[k] for k in reversed(list(was))}
+    patch = f"<td width='{SWATCH_COLOUR_PX}' height='{SWATCH_HEIGHT_PX}' "
+
+    def tag(m) -> str:
+        if m.group(0).startswith(patch):
+            return m.group(0)
+        return re.sub(r"#[0-9a-fA-F]{6}\b",
+                      lambda c: new.get(c.group(0).lower(), c.group(0)),
+                      m.group(0))
+    return re.sub(r"<[^>]+>", tag, page)
+
+
 def _colour_line_html(height: int = 5) -> str:
     """The ChromIQ five-part spectrum line as a full-width rich-text table row."""
     cells = "".join(
@@ -1689,6 +1710,32 @@ def _faint_label_css(mode: str) -> str:
     if mode == "neutral":
         return f"color: {neutral_styles.NM_TEXT_DIM}; padding-left: 4px"
     return "color: #5b5b5b; padding-left: 4px"
+
+
+def _mismatch_strip_css(mode: str) -> str:
+    """The amber strip over the graphs, per appearance."""
+    if mode == "dark":
+        strip = ("border: 1px solid #b08040; color: #f0b35a;"
+                 " background: rgba(240,180,80,0.14);")
+    elif mode == "neutral":
+        strip = (f"border: 1px solid {neutral_styles.NM_BORDER_HI};"
+                 f" color: {neutral_styles.NM_TEXT_MAIN};"
+                 f" background: {neutral_styles.NM_BG_SURFACE};")
+    else:
+        strip = ("border: 1px solid #c8922a; color: #8a5a00;"
+                 " background: rgba(240,180,80,0.12);")
+    return "QLabel { border-radius: 4px; padding: 6px 10px; " + strip + " }"
+
+
+def _report_window_qss(mode: str) -> str:
+    """The window's own sheet: its green controls and, in Dark, a report page on
+    the ground of an input field, not darker than the window."""
+    from ui.dialogs.tools_dialogs import neutral_controls_qss
+    qss = neutral_controls_qss(SPEC_GREEN, popup=SPEC_GREEN, mode=mode)
+    if mode == "dark":
+        qss += (f"QTextBrowser {{ background: {BG_INPUT}; color: {TEXT_MAIN};"
+                f" border: 1px solid {BORDER}; border-radius: 3px; }}")
+    return qss
 
 
 def _report_file_order(name) -> tuple:
@@ -4071,19 +4118,8 @@ class MeasurementReportDialog(QDialog):
         self._mismatch.setWordWrap(False)
         self._mismatch.setTextFormat(Qt.TextFormat.PlainText)
         self._mismatch_full = ""
-        _mode = resolve_mode(settings.get("appearance", "auto"))
-        if _mode == "dark":
-            _strip = ("border: 1px solid #b08040; color: #f0b35a;"
-                      " background: rgba(240,180,80,0.14);")
-        elif _mode == "neutral":
-            _strip = (f"border: 1px solid {neutral_styles.NM_BORDER_HI};"
-                      f" color: {neutral_styles.NM_TEXT_MAIN};"
-                      f" background: {neutral_styles.NM_BG_SURFACE};")
-        else:
-            _strip = ("border: 1px solid #c8922a; color: #8a5a00;"
-                      " background: rgba(240,180,80,0.12);")
-        self._mismatch.setStyleSheet(
-            "QLabel { border-radius: 4px; padding: 6px 10px; " + _strip + " }")
+        self._mismatch.setStyleSheet(_mismatch_strip_css(
+            resolve_mode(settings.get("appearance", "auto"))))
         self._mismatch.setVisible(False)
         top_v.addWidget(self._mismatch)
 
@@ -4178,13 +4214,8 @@ class MeasurementReportDialog(QDialog):
         # rings), like the Ti1→i1Profiler tool uses its masthead accent, instead
         # of the global tab cyan; in dark mode match the report view to the input
         # background so it isn't darker than the chrome.
-        mode = resolve_mode(self._settings.get("appearance", "auto"))
-        from ui.dialogs.tools_dialogs import neutral_controls_qss
-        qss = neutral_controls_qss(SPEC_GREEN, popup=SPEC_GREEN)
-        if mode == "dark":
-            qss += (f"QTextBrowser {{ background: {BG_INPUT}; color: {TEXT_MAIN};"
-                    f" border: 1px solid {BORDER}; border-radius: 3px; }}")
-        self.setStyleSheet(qss)
+        self.setStyleSheet(_report_window_qss(
+            resolve_mode(self._settings.get("appearance", "auto"))))
 
         # **RUN TYPE CALIBRATION MAKES REPORTS AFTER ALL (#182 beta 39).**
         # Knut, 5794078008: *"The run type set to calibration should be able
@@ -6281,7 +6312,7 @@ class MeasurementReportDialog(QDialog):
         # somebody the document they are looking at while they think about a
         # setting they have moved.
 
-    def _list_tick_box_qss(self) -> str:
+    def _list_tick_box_qss(self, mode: "str | None" = None) -> str:
         """**THE LIST'S TICK BOXES, DRAWN LIKE EVERY OTHER TICK BOX (challenge
         3 of beta 42, B8-1037).** The rows' boxes are item indicators, which
         no rule of the app's style sheet reaches (it styles ``QCheckBox``), so
@@ -6292,7 +6323,7 @@ class MeasurementReportDialog(QDialog):
         reads on a selected row, which is green too."""
         from core.resource_path import resource_path
         from ui.theme import APPEARANCE_NEUTRAL, has_dark_ground, resolve_mode
-        mode = resolve_mode(self._settings.get("appearance", "auto"))
+        mode = mode or resolve_mode(self._settings.get("appearance", "auto"))
         if mode == APPEARANCE_NEUTRAL:
             from ui.neutral_styles import NM_ACTION, NM_BG_INPUT, NM_BORDER_HI
             edge, ground, on, tick = (NM_BORDER_HI, NM_BG_INPUT, NM_ACTION,
@@ -6419,11 +6450,42 @@ class MeasurementReportDialog(QDialog):
             self._show_no_report(self._empty_html())
             self._remember_how_it_was_built()
             return
-        self._view.setHtml(
+        self._set_page(
             self._report_body_html(self._runs_for_report(), for_pdf=False))
         self._page_drawn = True
         self._sync_pdf_button()
         self._remember_how_it_was_built()
+
+    def _set_page(self, page_html: str) -> None:
+        """Show *page_html* and keep it with the palette it was drawn in, for
+        `set_appearance`."""
+        self._page_html = (page_html, dict(_C))
+        self._view.setHtml(page_html)
+
+    def set_appearance(self, mode: str) -> None:
+        """The appearance changed while the window is open: the page, the
+        graphs and the lines around them take the new one's colours. The page
+        was left dark on dark, unreadable (4.3.136). It is the page that was
+        drawn, not a new report (`_in_palette`)."""
+        global _C
+        from ui.theme import has_dark_ground
+        _C = dict(_REPORTS.get(mode, _LIGHT_REPORT))
+        self.setStyleSheet(_report_window_qss(mode))
+        self._profile_list.setStyleSheet(self._list_tick_box_qss(mode))
+        for label in (self._generate_why, self._saved_hint, self._saved_note,
+                      self._type_blurb):
+            label.setStyleSheet(_faint_label_css(mode))
+        self._mismatch.setStyleSheet(_mismatch_strip_css(mode))
+        self._view_fades.set_appearance(mode)
+        for chart in self.findChildren(_TrendChart):
+            chart._dark = has_dark_ground(mode)
+            chart.update()
+        page, was = getattr(self, "_page_html", ("", {}))
+        if page:
+            bar = self._view.verticalScrollBar()
+            at = bar.value()
+            self._view.setHtml(_in_palette(page, was, _C))
+            bar.setValue(at)
 
     def _show_no_report(self, page_html: str) -> None:
         """Put a page on the view that is NOT a report (the empty page, an
@@ -6433,7 +6495,7 @@ class MeasurementReportDialog(QDialog):
         report as PDF' should not be allowed to be pressed if the report area
         is empty (no report loaded)."* The page snapshot goes too, so nothing
         can print a report that is no longer on screen."""
-        self._view.setHtml(page_html)
+        self._set_page(page_html)
         self._page_drawn = False
         self._page_snapshot = None
         self._sync_pdf_button()

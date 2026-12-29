@@ -2434,16 +2434,30 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         return self._ask(box) is clear
 
     def _suggested_save_path(self) -> "Path":
-        """Where a set of spot readings belongs: the current run's exports."""
+        """Where a set of spot readings belongs: the exports of the run the
+        bar names (of the project, for a new run or a calibration).
+
+        The window had no project to ask, so it always offered the ChromIQ
+        folder; and the question was after the project's own current run, the
+        last one, not the bar's (4.3.136)."""
         from ui.widgets import chromiq_root_dir
 
         name = "spot-readings.csv"
         try:
             from core.file_manager import FileManager
 
-            fm = getattr(self, "_file_mgr", None)
+            main = getattr(self, "parent", lambda: None)()
+            fm = (getattr(self, "_file_mgr", None)
+                  or getattr(main, "_file_mgr", None))
             if fm is not None and getattr(fm, "has_project", lambda: False)():
-                run = fm.project().current_run()
+                ctl = getattr(main, "_target_ctl", None)
+                if ctl is None:
+                    run = fm.project().current_run()
+                elif ctl.target.is_new_run() or ctl.target.is_calibration():
+                    return Path(fm.project().exports_dir) / name
+                else:
+                    from core.measurement_target import resolve_run
+                    run = resolve_run(fm.project(), ctl.target)
                 # `exports_dir`, ASKED DIRECTLY (adversary round on 528b7cfc).
                 # This read `getattr(run, "exports", None)`; `Run` has no
                 # `exports`, so the default hid the mistake and every save was

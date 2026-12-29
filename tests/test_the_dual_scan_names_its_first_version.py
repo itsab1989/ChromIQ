@@ -11,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 #: the last released version whose dual scan is a Beta option
-LAST_WITH_BETA = (4, 3, 135)
+LAST_WITH_BETA = (4, 3, 136)
 
 
 def _numbers(version: str) -> tuple:
@@ -45,14 +45,14 @@ def test_the_first_version_is_not_forgotten():
 
 
 @pytest.mark.parametrize("since,app,log,ok", [
-    ("", "4.3.135", "", True),
-    ("", "4.3.136", "", False),                                       # the bump forgot it
+    ("", "4.3.136", "", True),
+    ("", "4.3.137", "", False),                                       # the bump forgot it
     ("", "4.4.0-beta.1", "", False),
-    ("4.3.136", "4.3.135", "", True),
-    ("4.3.136", "4.3.136", "## v4.3.136\n* The dual scan is no Beta.\n## v4.3.135\n", True),
-    ("4.3.136", "4.3.136", "## v4.3.136\n* x\n## v4.3.135\n* dual scan\n", False),   # shipped later
-    ("4.3.136", "4.3.137", "## v4.3.137\n* dual scan\n## v4.3.136\n* x\n", False),
-    ("4.3.135", "4.3.136", "## v4.3.135\n* dual scan\n", False),
+    ("4.3.137", "4.3.136", "", True),
+    ("4.3.137", "4.3.137", "## v4.3.137\n* The dual scan is no Beta.\n## v4.3.136\n", True),
+    ("4.3.137", "4.3.137", "## v4.3.137\n* x\n## v4.3.136\n* dual scan\n", False),   # shipped later
+    ("4.3.137", "4.3.138", "## v4.3.138\n* dual scan\n## v4.3.137\n* x\n", False),
+    ("4.3.136", "4.3.137", "## v4.3.136\n* dual scan\n", False),
 ])
 def test_the_check_itself(since, app, log, ok):
     assert (problem(since, app, log) == "") is ok

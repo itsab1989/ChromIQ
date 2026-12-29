@@ -104,7 +104,7 @@ def test_the_stamp_survives_a_missing_file(tmp_path):
 
 def test_no_chart_clears_both_halves_of_the_marker():
     """Otherwise a stale stamp could match the next chart by accident."""
-    src = inspect.getsource(TabChart._on_target_changed)
+    src = inspect.getsource(TabChart._show_that_the_target_has_no_chart)
     i = src.index("self._shown_chart_ti2 = None")
     assert "self._shown_chart_stamp = None" in src[i:i + 200]
 

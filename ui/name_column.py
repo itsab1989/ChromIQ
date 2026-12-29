@@ -71,7 +71,10 @@ class NameColumn:
         """Value column *col* as wide as its numbers: narrower than 72 px
         mostly, and a little wider for "28.02×13.97", which needs 73."""
         header, labels = self._values[col]
-        return 2 + max([widest_word(header)] + [
+        # The header's words by its SPACES: Japanese and Chinese have none, and
+        # Qt then breaks after every character, one below the other.
+        words = header.text().split() or [""]
+        return 2 + max([_line_width(header, w) + 1 for w in words] + [
             _line_width(v, self._text(v, two_lines))
             for v in labels if not v.isHidden()])
 

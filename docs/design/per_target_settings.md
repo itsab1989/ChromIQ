@@ -1207,6 +1207,22 @@ the same lesson as beta.165 and the three per-target-settings faults before it.
 
 ---
 
+### ⏳ Awaiting confirmation: the module on screen is the module built (2026-12-29, for 4.3.136)
+
+**Confirmed by:** *nobody yet.*
+
+N-3 also covers the module. When **Generate Chart** makes the new run and the
+bar moves to it, the chart is built from the module and the settings that were
+on screen at the press, and these are stored for the new run. With the
+calibration options on, GUIDED is not offered (2026-08-11), but "Use as
+pre-conditioning profile" opens it. The rule that leads out of GUIDED now waits
+until a person selects another target: before, it switched to MANUAL while the
+new run was made, and a chart from a loaded patch set was then built with
+MANUAL's settings and MANUAL's printer calibration.
+`tests/test_4436_generate_builds_what_is_on_screen.py`
+
+---
+
 ### ⏳ Awaiting confirmation: S4 to S7 for the black-generation and engine-only Build Profile rows (2026-11-10)
 
 **Confirmed by:** *nobody yet.*
@@ -1477,6 +1493,7 @@ app now does, not yet confirmed by a human.
 | **NP-5** | No route holds Create Chart's store (or its New-run seed folder) across a change of project: the moment the FileManager names another project (Generate with a newly typed name, a preset or patch set building a new project, a session restore, an import opening its project), a store outside it is let go of. Outside a build the screen is still the project left's and is written there first (§2.1); inside a build it is the new project's and nothing is written to the project left. A build that puts the old project back ("No", a failed archive) takes its store back | §2.1 (the write that precedes a target change belongs to the outgoing target; nothing after it) | `TabChart._on_open_project_changed` (a FileManager named-state listener) |
 | **NP-6** | Close Project (and Delete the whole project) puts every tab on the saved defaults, else factory, after the close has written the project: the next project started opens on them, as at launch | NP-1, and Close's own promise "back to the state a fresh start has" | `MainWindow._reset_after_project_gone` -> `TabChart._open_on_saved_defaults_as_a_fresh_start`, `_open_other_tabs_on_saved_defaults` |
 | **NP-7** | A control shown in Guided and in Manual as ONE linked value (Measure's `_LINKED_PAIRS` and the chartread rows linked by key; Build Profile's manufacturer, model and copyright with their switches) is ONE saved default: Save as Defaults writes both keys, so it comes back as saved in both modules. Until 4.3.105 a default saved in Guided came back as Manual's older or factory value | §4 "saved defaults, else factory" | `TabMeasure._save_the_twin_defaults`, `TabProfile._on_save_defaults` |
+| **NP-8** | A new name typed and **Generate Chart** clicked with the mouse: the press leaves the name box, so the chooser opens first. After "Rename" the click goes on and makes the chart with the settings on screen. After "Keep" or "Delete" the new project is on the saved defaults (NP-1) and no chart is made until Generate Chart is clicked again: nobody has seen those settings yet. No button stays pressed (4.3.136) | NP-1, NP-3 | `TabChart._finish_the_click` |
 
 ## 5. Scope
 

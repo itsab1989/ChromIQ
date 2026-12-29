@@ -53,6 +53,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
+from core.keep_files import (PUTTING_BACK, KeptFiles, copy_aside, put_back,
+                             putting_back_began, set_aside)
 from core.logger import get_logger
 from core.platform_paths import default_output_root
 from core.stem_paths import without_ext
@@ -1689,8 +1691,82 @@ def make_chart_stash(folder: Path) -> "Path | None":
     return None
 
 
+def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
+    """Set *items* aside in a new stash in *folder*, all or none (4.3.136).
+
+    A file that could not be set aside used to be DELETED instead, and a build
+    that then failed had nothing to put back. Now what went is put back and
+    the OSError goes to the caller, before anything is lost."""
+    items = [p for p in items if p.exists()]
+    if not items:
+        return None
+    stash = make_chart_stash(folder)
+    if stash is None:
+        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES),
+                              str(folder))
+    try:
+        for p in items:
+            set_aside(p, stash)
+    except OSError:
+        put_back(stash, folder)
+        raise
+    return stash
+
+
+#: ``runs/runN/.profiling-chart-<pid>-<n>/``: the profiling chart, copied
+#: aside while a verification chart is made in the run's folder. In the run and
+#: not in the system's temp folder: the same drive, so putting a file back
+#: needs no room, and nobody else clears it.
+PROFILING_ASIDE_PREFIX = ".profiling-chart-"
+#: its name until every file is in it: one of this name is never put back
+PROFILING_COPY_PREFIX = ".profiling-copy-"
+
+
+def copy_profiling_aside(folder: Path, paths: "Iterable[Path]") -> Path:
+    """That copy of *paths*, complete. Raises OSError, and leaves none then."""
+    n = 0
+    while True:
+        copying = folder / f"{PROFILING_COPY_PREFIX}{os.getpid()}-{n}"
+        done = folder / f"{PROFILING_ASIDE_PREFIX}{os.getpid()}-{n}"
+        n += 1
+        if done.exists():
+            continue
+        try:
+            copying.mkdir()
+            break
+        except FileExistsError:
+            continue
+    try:
+        copy_aside(paths, copying)
+        os.rename(copying, done)
+    except OSError:
+        shutil.rmtree(copying, ignore_errors=True)
+        raise
+    return done
+
+
+def recover_profiling_asides(folder: Path, *, marked: bool) -> None:
+    """Put back what a ChromIQ that ended in the middle of a verification
+    build left aside: the copies whose files had begun to go back (*marked*,
+    `core.keep_files.PUTTING_BACK`) or the others. One of this very process
+    belongs to a build that runs."""
+    if not folder.is_dir():
+        return
+    for d in folder.glob(PROFILING_COPY_PREFIX + "*"):
+        # not complete, so its build never started: the files are in the run
+        if not d.name.startswith(f"{PROFILING_COPY_PREFIX}{os.getpid()}-"):
+            shutil.rmtree(d, ignore_errors=True)
+    for d in sorted(folder.glob(PROFILING_ASIDE_PREFIX + "*")):
+        if d.is_dir() and putting_back_began(d) == marked \
+                and not d.name.startswith(
+                f"{PROFILING_ASIDE_PREFIX}{os.getpid()}-"):
+            log.info("Putting back the profiling chart set aside in %s", d)
+            put_back(d, folder)
+
+
 def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
-                       leftovers: "Callable[[], Iterable[Path]]") -> None:
+                       leftovers: "Callable[[], Iterable[Path]]"
+                       ) -> "KeptFiles | None":
     """Finish what a stashing reset started, for a run or for ``cal/`` alike.
 
     *built* True means a new chart was written, so the one that was set aside is
@@ -1716,12 +1792,17 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
     the very fix written to prevent it. So on a build that did not finish, the
     leftovers go and every stashed file is restored, with no exceptions.
 
-    Never raises: a stash that cannot be settled is left on disk, where
-    :meth:`Project.load` deals with it on the next launch, and that is far
-    better than a half-restored run.
+    Never raises. A file that cannot go back does not stop the others, and is
+    not deleted with the stash (4.3.136): it is kept in ``old/<date>/`` and
+    named in the answer, so the person can be told.
+
+    ONE EXCEPTION TO THE SWEEP: a stash whose files had begun to go back
+    (`core.keep_files.PUTTING_BACK`) and that is found again when the project
+    is opened. What lies in *folder* then is the old chart's own files or what
+    the person made since, so nothing is taken and nothing is replaced.
     """
     if stash is None or not Path(stash).is_dir():
-        return
+        return None
     stash = Path(stash)
     # AN EMPTY STASH REPRESENTS NOTHING, AND MUST THEREFORE TAKE NOTHING.
     #
@@ -1738,22 +1819,24 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
     # behind for the next open to find. Before the sweep existed that leftover
     # was harmless.
     try:
-        if not any(q for q in stash.iterdir() if q.name != STASH_SUPERSEDED):
+        if not any(q for q in stash.iterdir()
+                   if q.name not in (STASH_SUPERSEDED, PUTTING_BACK)):
             log.info("An empty chart stash was left in %s; removing it and "
                      "leaving the folder alone", folder)
             shutil.rmtree(stash, ignore_errors=True)
-            return
+            return None
     except OSError as exc:
         log.warning("Could not read the chart stash %s: %s", stash, exc)
-        return
+        return None
     if not built:
         # SWEEP WHAT THE FAILED BUILD LEFT, not just the names we are about to
         # restore. Putting a chart back used to walk only the stash, so anything
         # the dead build wrote under a name the OLD chart never had simply
         # stayed — raise the page count, press Generate, press Stop, and the run
         # kept two extra page images for a one-page chart.
+        began = putting_back_began(stash)
         try:
-            dead = list(leftovers())
+            dead = [] if began else list(leftovers())
         except Exception as exc:      # noqa: BLE001 — a restore must not fail
             log.warning("Could not list what the unfinished build left in "
                         "%s: %s", folder, exc)
@@ -1767,37 +1850,31 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
                         p.unlink()
                 except OSError as exc:
                     log.warning("Could not clear %s: %s", p.name, exc)
-        for p in sorted(stash.iterdir()):
-            if p.name == STASH_SUPERSEDED:
-                continue          # bookkeeping, not one of the person's files
-            dest = folder / p.name
-            try:
-                if dest.exists():
-                    # A leftover of a build that produced nothing. It has no
-                    # claim on this name; the file it replaced does.
-                    log.debug("preset undo: discarding %s left by the "
-                              "unfinished build", dest.name)
-                    if dest.is_dir():
-                        shutil.rmtree(dest, ignore_errors=True)
-                    else:
-                        dest.unlink()
-                shutil.move(str(p), str(dest))
-            except OSError as exc:
-                log.warning("Could not put %s back: %s", p.name, exc)
+        try:
+            (stash / STASH_SUPERSEDED).unlink(missing_ok=True)   # bookkeeping
+        except OSError:
+            log.debug("could not clear the stash's mark", exc_info=True)
+        for p in stash.iterdir():
+            # a folder comes back whole: what the dead build put there goes
+            if not began and p.is_dir() and (folder / p.name).is_dir():
+                shutil.rmtree(folder / p.name, ignore_errors=True)
+        kept = put_back(stash, folder)
         log.info("Chart build did not finish — the previous chart was put "
-                 "back in %s", folder)
+                 "back in %s%s", folder,
+                 "" if kept is None else f", but not {kept.files}")
+        return kept
     try:
         shutil.rmtree(stash)
     except OSError as exc:
         log.warning("Could not remove the chart stash %s: %s", stash, exc)
-        if built:
-            # The new chart is in place and this copy is stale. Say so inside
-            # it, or the next open would put it back over the chart that really
-            # was built.
-            try:
-                (stash / STASH_SUPERSEDED).write_text("", encoding="utf-8")
-            except OSError:
-                log.warning("…and could not mark it superseded either")
+        # The new chart is in place and this copy is stale. Say so inside
+        # it, or the next open would put it back over the chart that really
+        # was built.
+        try:
+            (stash / STASH_SUPERSEDED).write_text("", encoding="utf-8")
+        except OSError:
+            log.warning("…and could not mark it superseded either")
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -2314,6 +2391,13 @@ class Calibration(I1ioTablePlace):
                 if p.suffix.lower() in self.RESULT_SUFFIXES
                 or p.name.endswith(".ti3.engine-partial")]
 
+    def files_a_new_chart_moves(self) -> "list[Path]":
+        """The files :meth:`reset` takes out of ``cal/`` for a new chart:
+        everything when something was measured, else the chart alone."""
+        results = self.result_files()
+        return (results + self._not_a_result() if results
+                else self.chart_files())
+
     def archive_to_old(self, when: "datetime | None" = None,
                        *, only: "list[Path] | None" = None,
                        chart: "list[Path] | None" = None) -> "Path | None":
@@ -2427,7 +2511,8 @@ class Calibration(I1ioTablePlace):
         """
         return chart_stash_dirs(self.dir)
 
-    def settle_chart_stash(self, stash: "Path | None", *, built: bool) -> None:
+    def settle_chart_stash(self, stash: "Path | None", *, built: bool
+                           ) -> "KeptFiles | None":
         """Finish what :meth:`reset` started when it set a chart aside.
 
         *built* True: the replacement chart was really written, so the one that
@@ -2446,7 +2531,8 @@ class Calibration(I1ioTablePlace):
             if self.exports_dir.is_dir():
                 out.append(self.exports_dir)
             return out
-        settle_chart_stash(self.dir, stash, built=built, leftovers=_leftovers)
+        return settle_chart_stash(self.dir, stash, built=built,
+                                  leftovers=_leftovers)
 
     def _archive_without_raising(self, results: "list[Path]",
                                  chart: "list[Path]") -> "Path | None":
@@ -2656,16 +2742,14 @@ class Calibration(I1ioTablePlace):
                 log.warning("calibration file %s could not be archived and has "
                             "been left in cal/", p.name)
             return CalibrationReset(archive=dest, stash=None)
+        if stash:
+            # (first: it raises when a file cannot be set aside, and then
+            # nothing has moved)
+            stash_dir = stash_chart(self.dir, chart)
+            self._set_aside_table_sessions(sessions, None)
+            return CalibrationReset(archive=None, stash=stash_dir)
         self._set_aside_table_sessions(sessions, None)
-        stash_dir = make_chart_stash(self.dir) if stash else None
         for p in chart:
-            if stash_dir is not None:
-                try:
-                    shutil.move(str(p), str(stash_dir / p.name))
-                    continue
-                except OSError as exc:
-                    log.warning("Could not set the calibration chart's %s "
-                                "aside: %s", p.name, exc)
             try:
                 if p.is_dir():
                     shutil.rmtree(p)
@@ -2673,7 +2757,7 @@ class Calibration(I1ioTablePlace):
                     p.unlink()
             except OSError as exc:
                 log.warning("Could not remove %s: %s", p.name, exc)
-        return CalibrationReset(archive=None, stash=stash_dir)
+        return CalibrationReset(archive=None, stash=None)
 
 
 # ---------------------------------------------------------------------------
@@ -3476,7 +3560,8 @@ class Run(I1ioTablePlace):
                 f"{s}.print.json", f"{s}.fd9.json", f"{s}.i1io.json",
                 f"{s}.isis.json", f"{s}.barbieri.json"]
 
-    def settle_chart_stash(self, stash: "Path | None", *, built: bool) -> None:
+    def settle_chart_stash(self, stash: "Path | None", *, built: bool
+                           ) -> "KeptFiles | None":
         """Finish what :meth:`reset_chart_artefacts` started.
 
         The whole of it lives in :func:`settle_chart_stash`, which the
@@ -3495,11 +3580,28 @@ class Run(I1ioTablePlace):
             return ([resolve_existing(self.dir / n)
                      for n in self.chart_artefact_names()]
                     + list(self.chart_tiffs()))
-        settle_chart_stash(self.dir, stash, built=built, leftovers=_leftovers)
+        return settle_chart_stash(self.dir, stash, built=built,
+                                  leftovers=_leftovers)
 
     def _table_sessions_for_a_new_chart(self) -> "list[Path]":
         """See `I1ioTablePlace.i1io_table_sessions_for_a_new_chart`."""
         return self.i1io_table_sessions_for_a_new_chart()
+
+    def _finished_results(self) -> "list[Path]":
+        """The measurement and every profile, there or not."""
+        return [self.artefact(".ti3"), self.partial_ti3,
+                self.artefact(".icc"),
+                self.artefact(".icm"), self.dir / "merged.ti3",
+                self.dir / "merged.icc", self.dir / "merged.icm",
+                self.dir / "calibrated.icc",
+                self.colprof_comparison_icc]
+
+    def files_a_new_chart_moves(self, *, keep_results: bool = False
+                                ) -> "list[Path]":
+        """What :meth:`reset_chart_artefacts` takes away that an option can
+        name: the pages, and the measurement and profiles unless kept."""
+        return self.chart_tiffs() + (
+            [] if keep_results else self._finished_results())
 
     def reset_chart_artefacts(self, *, keep_results: bool = False,
                               stash: bool = False) -> "Path | None":
@@ -3534,7 +3636,17 @@ class Run(I1ioTablePlace):
         belong in ``old/``, or it stops being readable — and a run with nothing
         to lose must not spawn an ``old/`` folder at all. A stash costs neither.
         """
-        stash_dir: "Path | None" = None
+        # exports/ goes with the chart it describes, and comes back with it:
+        # the order file of the turned i1Profiler export (review 4.3.17 r2,
+        # SF-1) is not rebuilt with the option off. Before anything else
+        # moves: when a file cannot be set aside this raises, and the run is
+        # as it was.
+        stash_dir = stash_chart(self.dir, [
+            *(resolve_existing(self.dir / n)
+              for n in self.chart_artefact_names()),
+            *self.chart_tiffs(),
+            *([self.exports_dir] if self.exports_dir.is_dir()
+              and any(self.exports_dir.iterdir()) else [])]) if stash else None
         s = self.stem
         # #130 (Knut, critical): a chart re-generation must NEVER delete the
         # run's finished MEASUREMENT / PROFILE — they can't be regenerated. If
@@ -3547,14 +3659,7 @@ class Run(I1ioTablePlace):
         # and left the measurement it belongs to unarchived — and then the drop
         # loop below could not see it either, so the next build wrote a second
         # `.ti3` beside it. Same shape as review round 2's two defects.
-        results = [self.artefact(".ti3"), self.partial_ti3,
-                   self.artefact(".icc"),
-                   self.artefact(".icm"), self.dir / "merged.ti3",
-                   self.dir / "merged.icc", self.dir / "merged.icm",
-                   self.dir / "calibrated.icc",
-                   self.colprof_comparison_icc]
-        if keep_results:
-            results = []
+        results = [] if keep_results else self._finished_results()
         # reads/ IS ARCHIVED, NOT DELETED. `clear_reads()` used to `rmtree` it
         # at the end of this method — while §4 W4 of the model says, in as many
         # words, *"Everything is kept in old/ and nothing is deleted"*, and this
@@ -3586,7 +3691,12 @@ class Run(I1ioTablePlace):
         if not keep_results:
             archive += self._table_sessions_for_a_new_chart()
         if archive:
-            self.archive_to_old(archive)
+            try:
+                self.archive_to_old(archive)
+            except OSError:
+                if stash_dir is not None:
+                    put_back(stash_dir, self.dir)
+                raise
         # exports/ AND cache/ ARE DERIVED, and go with the chart they describe.
         # Archiving exports/ as well looked like the same kindness and was not:
         # the sidecars are rebuilt from the chart on every build, so it broke
@@ -3600,28 +3710,6 @@ class Run(I1ioTablePlace):
         # and leave that one file, rather than the folder.
         from workflow.per_target_settings import (
             NEW_RUN_FILENAME as _NEW_RUN_FILENAME)
-        # …EXCEPT THE TURNED i1PROFILER EXPORT, WHEN THE BUILD MAY NOT FINISH
-        # (beta, review 4.3.17 r2, SF-1). Its order file is not rebuilt with
-        # the option off, and it is what pairs a turned measurement of the
-        # chart; a build that fails or is stopped puts that chart back, so it
-        # must get its order back too. Set aside in the stash (as `exports/`,
-        # which `settle_chart_stash` restores like any stashed name) and
-        # dropped with it when a new chart really is written. Nothing else in
-        # exports/ changes, and a run without these files is untouched.
-        if stash and self.exports_dir.is_dir():
-            turned = [q for q in I1ProfilerTurnedFiles(
-                self.exports_dir, s).all() if q.is_file()]
-            if turned:
-                stash_dir = make_chart_stash(self.dir)
-            if turned and stash_dir is not None:
-                keep = stash_dir / EXPORTS_DIRNAME
-                try:
-                    keep.mkdir(exist_ok=True)
-                    for q in turned:
-                        shutil.move(str(q), str(keep / q.name))
-                except OSError as exc:
-                    log.warning("Could not set the turned i1Profiler export "
-                                "aside: %s", exc)
         for sub in (self.exports_dir, self.cache_dir):
             if not sub.exists():
                 continue
@@ -3653,14 +3741,15 @@ class Run(I1ioTablePlace):
         def _drop(p: Path) -> None:
             """Delete, or set aside in the stash when the caller asked for one."""
             nonlocal stash_dir
-            if stash and stash_dir is None:
-                stash_dir = make_chart_stash(self.dir)
-            if stash and stash_dir is not None:
+            if stash:
                 try:
-                    shutil.move(str(p), str(stash_dir / p.name))
-                    return
+                    if stash_dir is None:
+                        stash_dir = stash_chart(self.dir, [p])
+                    else:
+                        set_aside(p, stash_dir)
                 except OSError as exc:
-                    log.warning("Could not set %s aside: %s", p, exc)
+                    log.warning("Could not set %s aside, left: %s", p, exc)
+                return
             try:
                 p.unlink()
             except OSError as exc:
@@ -4041,6 +4130,37 @@ class ProjectRenameRefused(OSError):
         return self.reason
 
 
+class ProjectRenameHalfDone(OSError):
+    """A rename that failed and could not be taken back in full.
+
+    ``folder`` is where the project is now, ``files`` the files in it that
+    kept the new name, ``why`` the failure that started it."""
+
+    def __init__(self, folder: Path, files: "list[Path]",
+                 why: BaseException) -> None:
+        super().__init__(str(why))
+        self.folder, self.files, self.why = Path(folder), list(files), why
+
+
+#: What ChromIQ writes after the project's name in a file name, see
+#: :meth:`Project.rename`.
+_PROJECT_FILE_TAIL = re.compile(
+    r"(-cal|-verify)?(-i1profiler(-turned(-i1Pro[23]|-how-to)?)?"
+    r"|-colours|-sheets)?(_\d+)?(\.control-strip)?\.[\w.]+$"
+    # an i1iO chart's printed sheets, the one name that has a second number
+    r"|(-cal|-verify)?-sheet_\d+(-\d+)?\.[\w.]+$")
+
+
+def project_file_tail(name: str, stem: str) -> "str | None":
+    """What follows the project name *stem* in the file name *name*, when
+    ChromIQ gave it that name; None for any other file."""
+    name, stem = nfc(name), nfc(stem)
+    if not stem or not name.startswith(stem):
+        return None
+    tail = name[len(stem):]
+    return tail if _PROJECT_FILE_TAIL.fullmatch(tail) else None
+
+
 def _rename_via_temporary(src: Path, dst: Path) -> "list[tuple[Path, Path]]":
     """Rename *src* to *dst* in two steps, through a temporary name beside it;
     the steps done, as ``[(from, to)]``, so a caller can undo them.
@@ -4294,9 +4414,16 @@ class Project:
         # stash is settled here instead, on the next open.
         #
         # Which way it ended is decided from what is on disk — see below.
+        #
+        # A copy whose files had begun to go back comes after the others: the
+        # chart of the build that died is the newer one, and the run is empty
+        # while that build runs, so an older copy would take its place.
         try:
-            for _run in proj.all_runs():
+            for _run, _marked in [(r, m) for r in proj.all_runs()
+                                  for m in (False, True)]:
                 for _stash in _run.chart_stash_dirs():
+                    if putting_back_began(_stash) != _marked:
+                        continue
                     # A STASH THAT IS STILL HERE MEANS THE BUILD NEVER FINISHED.
                     # That is exact, not a guess: every ending a build can have
                     # goes through `_finish`, which settles the stash and removes
@@ -4316,6 +4443,7 @@ class Project:
                              "it was superseded, so the copy is dropped"
                              if _built else "putting it back")
                     _run.settle_chart_stash(_stash, built=_built)
+                recover_profiling_asides(_run.dir, marked=_marked)
             # …AND THE CALIBRATION'S, which is set aside the same way and by the
             # same code since the owner ruled that an unmeasured calibration
             # chart is an experiment (2026-09-02). A stash left in `cal/` by a
@@ -4323,7 +4451,8 @@ class Project:
             # be left with neither chart: the old one hidden in a dot-folder and
             # no new one built.
             _cal = proj.calibration
-            for _stash in _cal.chart_stash_dirs():
+            for _stash in sorted(_cal.chart_stash_dirs(),
+                                 key=putting_back_began):
                 _built = (_stash / STASH_SUPERSEDED).exists()
                 log.info("Found a calibration chart set aside in %s by a build "
                          "that never finished — %s", _cal.dir,
@@ -4653,27 +4782,18 @@ class Project:
         # declaration, so the control-strip rows could not be answered.
         # The beta "turned" i1Profiler export extends the -i1profiler family
         # (`I1ProfilerTurnedFiles`), so it is renamed with the rest.
-        tail_re = re.compile(
-            r"(-cal|-verify)?(-i1profiler(-turned(-i1Pro[23]|-how-to)?)?"
-            r"|-colours|-sheets)?(_\d+)?(\.control-strip)?\.[\w.]+$"
-            # an i1iO chart's printed sheets, the one name that has a second number
-            r"|(-cal|-verify)?-sheet_\d+(-\d+)?\.[\w.]+$")
-
+        # The rule itself: `project_file_tail`.
         # NFC ON BOTH SIDES. `old_stem` comes from a name ChromIQ composed;
         # the names on disk may be decomposed, because a project restored from
         # a Mac OS Extended volume is spelled that way. Compared raw, a rename
         # skipped every accented artefact and left the whole chart behind under
         # the old name while the project moved on.
-        old_stem_nfc = nfc(old_stem)
         plan: "list[tuple[Path, Path, str]]" = []   # (file, new name, how)
         for f in sorted(self._root.rglob("*")):
             if not f.is_file() or f.name in protected:
                 continue
-            name_nfc = nfc(f.name)
-            if not name_nfc.startswith(old_stem_nfc):
-                continue
-            tail = name_nfc[len(old_stem_nfc):]
-            if not tail_re.fullmatch(tail):
+            tail = project_file_tail(f.name, old_stem)
+            if tail is None:
                 continue
             dst = f.with_name(new_stem + tail)
             if same_entry(f, dst):
@@ -4752,16 +4872,27 @@ class Project:
                 self._manifest.target_name = _was_name
                 self._manifest.former_names = _was_former
                 raise
-        except OSError:
+        except Exception as why:
+            stuck = []
             for a, b in reversed(done):
                 try:
                     b.rename(a)
-                except OSError as exc:              # pragma: no cover
+                except OSError as exc:
                     log.error("could not undo %s -> %s after a failed rename: "
                               "%s", a, b, exc)
+                    stuck.append(b)
+            if stuck:
+                raise ProjectRenameHalfDone(self._root, stuck, why) from why
             raise
 
-        self.write_readme()
+        # The rename is done. A guide that cannot be written is no failure of
+        # it: raising here made the caller move the folder back, with its
+        # files and project.json already under the new name (4.3.136).
+        try:
+            self.write_readme()
+        except OSError:
+            log.warning("could not write %s after the rename",
+                        self.readme_path, exc_info=True)
         log.info("Renamed project stem %s -> %s at %s", old_stem, new_stem, self._root)
         self._rename_report_references([old_stem, *_was_former], new_stem)
 
@@ -5950,20 +6081,36 @@ class FileManager:
         if case_only:
             moved = _rename_via_temporary(old_root, new_root)
         else:
-            shutil.move(str(old_root), str(new_root))
+            # NOT `shutil.move`: where the system refuses the rename (on
+            # Windows any file open in another program), it copies the folder
+            # and deletes the original as far as it can, which leaves two
+            # halves. Beside itself a folder is renamed, or it is not.
+            old_root.rename(new_root)
             moved = [(old_root, new_root)]
-        proj = Project.load(new_root)
         try:
+            proj = Project.load(new_root)
             proj.rename(new_root.name)
-        except OSError:
+        except Exception as why:
             # The files are as they were (`Project.rename` undoes its own
             # steps); the folder goes back too, so nothing has moved.
+            half = why if isinstance(why, ProjectRenameHalfDone) else None
+            at = new_root
             for a, b in reversed(moved):
                 try:
                     Path(b).rename(a)
-                except OSError as exc:              # pragma: no cover
+                    at = Path(a)
+                except OSError as exc:
                     log.error("could not move %s back to %s: %s", b, a, exc)
+                    raise ProjectRenameHalfDone(
+                        at, half.files if half else [],
+                        half.why if half else why) from why
+            if half is not None:
+                half.folder = at
+                half.files = [at / f.relative_to(new_root) for f in half.files]
             raise
+        from core.stored_paths import follow_rename, follow_rename_in_settings
+        follow_rename(old_root, new_root)
+        follow_rename_in_settings(self._settings, old_root, new_root)
         self._target_name = new_root.name
         # Keep the override pointing at where the project now is, or a nested
         # one silently detaches the moment it is renamed.
@@ -6042,6 +6189,7 @@ class FileManager:
         must carry a manifest.
         """
         root = self.root_dir()
+        self.delete_refused = ""
         # A PATH MAY BE PASSED, and the UI does — so that the folder the window
         # named is the folder that goes. See `rename_existing_project`.
         target = (Path(name) if isinstance(name, Path)
@@ -6063,6 +6211,8 @@ class FileManager:
         from core.trash import move_to_trash
         res = move_to_trash(target)
         if not res.ok:
+            #: why, for the window that asked
+            self.delete_refused = str(getattr(res, "reason", "") or "")
             log.warning("Could not move project folder %s to the Trash", target)
             return False
         log.info("Moved project folder %s to the Trash", target)

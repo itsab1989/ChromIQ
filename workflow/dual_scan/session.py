@@ -65,11 +65,10 @@ OLD_MODE_SETTING = "i1pro2_dual_scan_mode"
 MODE_ALWAYS = CHOICE_ALWAYS
 MODE_M1_M2 = CHOICE_M1_M2
 
-#: FILL IN AT THE VERSION BUMP: the first released version in which the i1Pro 2 dual scan is no
-#: Beta option any more, e.g. "4.3.140". The one place that names it (the guide, the
-#: specification and the comments say no number); empty until that version is certain.
-#: tests/test_the_dual_scan_names_its_first_version.py is red when a bump forgets it.
-OUT_OF_BETA_SINCE = ""
+#: The first released version in which the i1Pro 2 dual scan is no Beta option any more. The
+#: one place in the code that names it (the specification and the comments say no number);
+#: tests/test_the_dual_scan_names_its_first_version.py checks it against CHANGELOG.md.
+OUT_OF_BETA_SINCE = "4.3.137"
 
 #: the filter row's ``-F`` value -> the condition chosen with the dual scan
 FILTER_CHOICE = {None: "M0", "": "M0", "n": "M0", "5": "M1", "u": "M2"}

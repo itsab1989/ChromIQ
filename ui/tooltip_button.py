@@ -10,6 +10,7 @@ from PyQt6.QtGui import (
     QColor, QFont, QGuiApplication, QIcon, QPainter, QPalette, QPen, QPixmap,
 )
 from PyQt6.QtWidgets import (
+    QApplication,
     QDialog,
     QDialogButtonBox,
     QFrame,
@@ -368,7 +369,6 @@ class _InfoDialog(QDialog):
 
         # Heading stays pinned above the scroll region so it never scrolls away.
         heading = QLabel(title, self)
-        heading.setStyleSheet(f"font-size: 15px; font-weight: bold; color: {text_color};")
         heading.setWordWrap(True)
         layout.addWidget(heading)
 
@@ -380,7 +380,6 @@ class _InfoDialog(QDialog):
         # (and the border invisible on the light one). So the colour is written
         # into the HTML, from the same value the rest of the dialog uses — which
         # keeps it correct in both themes.
-        _rich = "<table" in body
         # BOLD LEAD-INS (Knut, #182 5856723428): a body that marks its topic
         # lead-ins with **...** is shown as rich text with those runs in bold.
         # The plain text is escaped and keeps its own line breaks and spaces,
@@ -390,31 +389,27 @@ class _InfoDialog(QDialog):
         _marked = has_markup(body)
         _plain_body = strip_markup(body) if _marked else body
         _bold_parts = body if _marked else ""
-        if _rich:
-            body = body.replace("<table ",
-                                f'<table bordercolor="{text_color}" ')
-            if _marked:
-                body = to_html(body, already_html=True)
-        elif _marked:
-            body = to_html(body)
-            _rich = True
-        if _rich:
-            # a web link in the ⓘ's own accent, not Qt's default link blue
-            from ui.theme import colour_links
-            body = colour_links(body, accent or TooltipButton.ACCENT)
+        _raw = body
+
+        def shown(colour: str) -> "tuple[str, bool]":
+            """(the body as it is shown with this text colour, rich text?)"""
+            body, rich = _raw, "<table" in _raw
+            if rich:
+                body = body.replace("<table ", f'<table bordercolor="{colour}" ')
+                if _marked:
+                    body = to_html(body, already_html=True)
+            elif _marked:
+                body, rich = to_html(body), True
+            if rich:
+                # a web link in the ⓘ's own accent, not Qt's default link blue
+                from ui.theme import colour_links
+                body = colour_links(body, accent or TooltipButton.ACCENT)
+            return body, rich
+        body, _rich = shown(text_color)
         text = QLabel(body, self)
         text.setWordWrap(True)
-        text.setStyleSheet(f"color: {text_color};")
-        if _rich:
-            # A style sheet colours a PLAIN label; rich text takes its default
-            # colour from the palette instead, so a table came out in black on
-            # the dark theme — unreadable. Setting the palette is what actually
-            # reaches the cells.
-            from PyQt6.QtGui import QColor
-            _pal = text.palette()
-            for _role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text):
-                _pal.setColor(_role, QColor(text_color))
-            text.setPalette(_pal)
+        self._heading, self._text, self._shown = heading, text, shown
+        self._write_inks(text_color)
         # Plain text by default — help bodies are written as prose and a stray
         # "<" must never be swallowed as markup. A body that carries a real
         # table is the exception: Knut asked for the windows-and-sounds summary
@@ -523,6 +518,44 @@ class _InfoDialog(QDialog):
                if screen is not None else desired)
         self.setMaximumHeight(cap)
         self.resize(self.width(), min(desired, cap))
+
+    def _write_inks(self, colour: str) -> None:
+        self._heading.setStyleSheet(
+            f"font-size: 15px; font-weight: bold; color: {colour};")
+        self._text.setStyleSheet(f"color: {colour};")
+        if self._shown(colour)[1]:
+            # A style sheet colours a PLAIN label; rich text takes its default
+            # colour from the palette instead, so a table came out in black on
+            # the dark theme — unreadable. Setting the palette is what actually
+            # reaches the cells.
+            from PyQt6.QtGui import QColor
+            pal = self._text.palette()
+            for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text):
+                pal.setColor(role, QColor(colour))
+            self._text.setPalette(pal)
+
+    def exec(self) -> int:
+        """Shown and answered, the window is freed. It stayed a hidden child
+        of the window it was opened from for as long as that lived, and every
+        change of the appearance restyled all of them: 60 help windows were
+        660 widgets and made it take 7 s instead of 4 (4.3.136).
+
+        ``deleteLater``, so it goes in the event loop it was opened from, on
+        the GUI thread; what the caller reads right after this is still
+        there."""
+        answer = super().exec()
+        try:
+            self.deleteLater()
+        except RuntimeError:         # went with its window in the meantime
+            pass
+        return answer
+
+    def set_appearance(self, _mode: str) -> None:
+        """The appearance changed while the window is open: its words were left
+        in the old one's ink, black on black (4.3.136)."""
+        colour = QApplication.palette().color(QPalette.ColorRole.WindowText).name()
+        self._write_inks(colour)
+        self._text.setText(self._shown(colour)[0])
 
     #: A hand-wrapped help body runs to about 60-70 characters a line. Past this
     #: the body is free-flowing prose that was never wrapped by hand, and its

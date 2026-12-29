@@ -36,7 +36,8 @@ from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen
 from PyQt6.QtWidgets import QWidget
 
-from core.i18n import decimal_text, tr
+from core.i18n import tr
+from core.measure_pace import _tenths, strip_seconds_text
 from ui.preview_details_fold import BADGE_AMBER, BADGE_GREEN, BADGE_MAGENTA
 
 #: ChromIQ's own accents (Basti, 2026-12-29) for the kinds of the verdict: its
@@ -230,7 +231,7 @@ class StripTimesPanel(QWidget):
             left = max(0.0, across[0] - pitch / 2 - 4)
             right = min(float(self.width()), across[-1] + pitch / 2 + 4)
             band = QRectF(left, self.BASE - half, right - left, half)
-            text = (tr("min {secs} s").format(secs=tenths(common, up=True))
+            text = (tr("min {secs} s").format(secs=_tenths(common, up=True))
                     if common else tr("minimum"))
             fm = QFontMetricsF(self._font())
             w = fm.horizontalAdvance(text) + 1
@@ -258,8 +259,7 @@ class StripTimesPanel(QWidget):
         out = []
         for b, r, _hollow in bars:
             newest = b.index == self.newest
-            text = tenths(b.seconds, up=(
-                False if b.kind == "fast" and not b.failed else None))
+            text = strip_seconds_text(b.seconds, b.kind == "fast")
             if newest:
                 text = tr("{secs} s").format(secs=text)
             fm = QFontMetricsF(self._font(bold=newest))
@@ -325,10 +325,3 @@ class StripTimesPanel(QWidget):
             p.setPen(dim)
             p.drawText(d.label[0], flags, d.label[1])
         p.end()
-
-
-def tenths(seconds: float, *, up: "bool | None" = None) -> str:
-    """Seconds with one decimal. A limit is rounded up and a too-fast time
-    down, as in the verdict's own sentence (`core.measure_pace`)."""
-    from core.measure_pace import _tenths
-    return decimal_text(seconds, 1) if up is None else _tenths(seconds, up=up)

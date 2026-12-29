@@ -14,7 +14,7 @@ treated as WAIT, the safe non-destructive default.
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QGuiApplication, QPalette
+from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import (
     QDialog,
     QFrame,
@@ -29,6 +29,7 @@ from PyQt6.QtWidgets import (
 
 from core.i18n import tr
 from core.logger import get_logger
+from ui.widgets import styled_for_mode, text_ink_qss
 
 log = get_logger(__name__)
 
@@ -57,16 +58,13 @@ class SlowChartDialog(QDialog):
             self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint
         )
 
-        text_color = self.palette().color(QPalette.ColorRole.WindowText).name()
 
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
         layout.setContentsMargins(20, 20, 20, 16)
 
         heading = QLabel(title, self)
-        heading.setStyleSheet(
-            f"font-size: 15px; font-weight: bold; color: {text_color};"
-        )
+        styled_for_mode(heading, text_ink_qss("font-size: 15px; font-weight: bold; "))
         heading.setWordWrap(True)
         layout.addWidget(heading)
 
@@ -77,7 +75,7 @@ class SlowChartDialog(QDialog):
             body_text = self._text_for_a_profile_build()
         body = QLabel(body_text, self)
         body.setWordWrap(True)
-        body.setStyleSheet(f"color: {text_color};")
+        styled_for_mode(body, text_ink_qss())
         body.setTextFormat(Qt.TextFormat.PlainText)
         body.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
