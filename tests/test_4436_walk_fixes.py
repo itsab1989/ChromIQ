@@ -6,7 +6,8 @@ from types import SimpleNamespace
 import pytest
 from PyQt6.QtCore import QRectF, QSettings
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QApplication, QLabel, QWidget
+from PyQt6.QtWidgets import (QAbstractSpinBox, QApplication, QComboBox, QLabel,
+                             QWidget)
 
 from core.i18n import set_language
 from core.measure_pace import PaceConfig
@@ -32,6 +33,212 @@ def _contrast(a: str, b: str) -> float:
         return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
     hi, lo = sorted((lum(a), lum(b)), reverse=True)
     return (hi + .05) / (lo + .05)
+
+
+# ---- 1: an open window takes the new appearance -----------------------------
+
+TABLE = "See **this**:<table border='1'><tr><td>x</td></tr></table>"
+
+
+def _build(what, s, tmp_path):
+    from ui.dialogs.settings_dialog import SettingsDialog
+    from ui.dialogs.thresholds_dialog import ThresholdsDialog
+    from ui.dialogs.ti3_info_dialog import Ti3InfoDialog
+    from ui.tooltip_button import _InfoDialog
+    if what == "preferences":
+        return SettingsDialog(s)
+    if what == "limits":
+        return ThresholdsDialog(s)
+    if what == "help":
+        return _InfoDialog("Title", "Plain words", None)
+    if what == "help with a table":
+        return _InfoDialog("Title", TABLE, None)
+    w = Ti3InfoDialog(None, s)
+    if what == "measurement info, notice":
+        bad = tmp_path / "other.ti3"
+        bad.write_text("no measurement", encoding="utf-8")
+        w._clear_grid()
+        w._row_kv("Patches", "24")
+        w._section("Chart")
+        w.add_readings([bad, bad])
+        assert w._banner.styleSheet()
+    return w
+
+
+@pytest.mark.parametrize("what", ["preferences", "limits", "help",
+                                  "help with a table", "measurement info",
+                                  "measurement info, notice"])
+def test_an_open_window_takes_the_appearance_macos_switches_to(
+        qapp, tmp_path, what):
+    """The same sheets, inks and words as the window opened afterwards."""
+    from PyQt6.QtGui import QPalette
+    from core.settings import AppSettings
+    from ui.theme import _APPEARANCE_STYLE
+    s = AppSettings()
+    s.set("custom_output_path", str(tmp_path / "out"))
+    was, before = qapp.palette(), s.get("appearance", "auto")
+
+    def paint(mode):
+        s.set("appearance", mode)
+        qapp.setPalette(_APPEARANCE_STYLE[mode][1]())
+
+    def looks(w):
+        for x in w.findChildren(QLabel):
+            x.ensurePolished()
+        return sorted((type(x).__name__, x.styleSheet(),
+                       x.text() if isinstance(x, QLabel) else "",
+                       x.palette().color(QPalette.ColorRole.WindowText).name()
+                       if isinstance(x, QLabel) else "")
+                      for x in [w, *w.findChildren(QWidget)]
+                      if not isinstance(x, (QComboBox, QAbstractSpinBox))
+                      # (the word "Light" / "Dark" chosen in Preferences)
+                      and not isinstance(x.parent(), QComboBox))
+    try:
+        for old, new in (("light", "dark"), ("dark", "light")):
+            paint(old)
+            w = _build(what, s, tmp_path)
+            was_ = looks(w)
+            paint(new)
+            for x in w.findChildren(QWidget):       # apply_theme's broadcast
+                if callable(getattr(x, "set_appearance", None)):
+                    x.set_appearance(new)
+            assert callable(getattr(w, "set_appearance", None)), what
+            w.set_appearance(new)
+            fresh = _build(what, s, tmp_path)
+            a, b = looks(w), looks(fresh)
+            wrong = [(x, y) for x, y in zip(a, b) if x != y]
+            assert len(a) == len(b) and not wrong, (old, new, wrong[:2])
+            assert a != was_
+            w.deleteLater()
+            fresh.deleteLater()
+    finally:
+        s.set("appearance", before)
+        qapp.setPalette(was)
+
+
+def test_the_page_of_a_report_changes_its_colours_and_nothing_else():
+    """The report on the page is never built again by itself (Knut, #182
+    5816794672), and a patch keeps its own colour."""
+    import re
+    from ui.dialogs import measurement_report_dialog as R
+    swatch = R._swatch("#333333")           # the ink of the text, as a patch
+    page = ("<div style='color:#333333;border:1px solid #BBBBBB'>a patch of "
+            f"#333333, <b style='color:#197a35'>Pass</b></div>{swatch}")
+    dark = R._in_palette(page, R._LIGHT_REPORT, R._DARK_REPORT)
+    words = lambda p: re.sub(r"<[^>]+>", "", p)              # noqa: E731
+    assert words(dark) == words(page) and "a patch of #333333" in dark
+    assert "color:#e6e6e6;border:1px solid #5a5a5a" in dark
+    assert "color:#4fd77a" in dark
+    assert "bgcolor='#333333' style='background-color:#333333'" in dark
+    for mode, palette in R._REPORTS.items():
+        assert R._in_palette(page, R._LIGHT_REPORT, palette).count("<") == \
+            page.count("<"), mode
+    # every ink of one palette has one answer in the other two
+    for was in (R._LIGHT_REPORT, R._DARK_REPORT):
+        for now in (R._LIGHT_REPORT, R._DARK_REPORT):
+            for key in ("text", "faint", "pass", "fail", "panel", "zebra"):
+                got = R._in_palette(f"<i style='color:{was[key]}'>", was, now)
+                assert got == f"<i style='color:{now[key]}'>", key
+
+
+def test_the_report_window_takes_the_new_appearance(qapp, tmp_path):
+    from PyQt6.QtGui import QPalette
+    from core.settings import AppSettings
+    from ui.dialogs.measurement_report_dialog import (MeasurementReportDialog,
+                                                      _TrendChart)
+    from ui.theme import _APPEARANCE_STYLE
+    s = AppSettings()
+    s.set("custom_output_path", str(tmp_path / "out"))
+    was, before = qapp.palette(), s.get("appearance", "auto")
+    try:
+        s.set("appearance", "light")
+        qapp.setPalette(_APPEARANCE_STYLE["light"][1]())
+        w = MeasurementReportDialog(s)
+        words = w._view.toPlainText()
+        for mode in ("dark", "light"):
+            s.set("appearance", mode)
+            qapp.setPalette(_APPEARANCE_STYLE[mode][1]())
+            w.set_appearance(mode)
+            fresh = MeasurementReportDialog(s)
+            assert w.styleSheet() == fresh.styleSheet()
+            assert w._view.toHtml() == fresh._view.toHtml()
+            assert w._view.toPlainText() == words
+            for name in ("_generate_why", "_saved_hint", "_saved_note",
+                         "_type_blurb", "_mismatch", "_profile_list"):
+                assert (getattr(w, name).styleSheet()
+                        == getattr(fresh, name).styleSheet()), name
+            assert {c._dark for c in w.findChildren(_TrendChart)} == {mode == "dark"}
+            fresh.deleteLater()
+        w.deleteLater()
+    finally:
+        s.set("appearance", before)
+        qapp.setPalette(was)
+
+
+@pytest.mark.parametrize("which", ["name", "project", "slow chart", "rename",
+                                   "folder renamed"])
+def test_a_question_window_does_not_go_black_on_black(qapp, monkeypatch, tmp_path,
+                                                      which):
+    from PyQt6.QtGui import QPalette
+    from PyQt6.QtWidgets import QDialog
+    from ui.dialogs import name_prompt, project_picker
+    from ui.dialogs.slow_chart_dialog import SlowChartDialog
+    from ui.dialogs.target_change_dialog import TargetChangeDialog
+    from ui.theme import _APPEARANCE_STYLE
+    from ui.widgets import restyle_for_mode
+    was, held = qapp.palette(), []
+    monkeypatch.setattr(QDialog, "exec", lambda d: held.append(d) or 0)
+    keep = QWidget()
+    try:
+        qapp.setPalette(_APPEARANCE_STYLE["light"][1]())
+        if which == "name":
+            name_prompt.ask_for_project_name(keep, prefill="A")
+        elif which == "project":
+            project_picker.choose_project(keep, tmp_path, body="Which one?",
+                                          offer_in_place=True)
+        elif which == "slow chart":
+            held.append(SlowChartDialog(keep, uses_profile=False))
+        else:
+            held.append(TargetChangeDialog(
+                "Old", "New", tmp_path / "Old", tmp_path / "New", parent=keep,
+                **({"folder_renamed": True} if which != "rename" else {})))
+        dlg = held[0]
+        dark = _APPEARANCE_STYLE["dark"][1]()
+        qapp.setPalette(dark)
+        restyle_for_mode(keep, "dark")      # what `MainWindow.apply_theme` does
+        light_ink = _APPEARANCE_STYLE["light"][1]().color(
+            QPalette.ColorRole.WindowText).name()
+        ink = dark.color(QPalette.ColorRole.WindowText).name()
+        sheets = [x.styleSheet() for x in dlg.findChildren(QLabel)]
+        assert sum(f"color: {ink}" in x for x in sheets) >= 2, sheets
+        assert not [x for x in sheets if light_ink in x]
+    finally:
+        qapp.setPalette(was)
+        keep.deleteLater()
+
+
+def test_the_windows_after_a_calibration_take_it_too(qapp):
+    from PyQt6.QtWidgets import QDialog
+    from ui.tabs.tab_measure import TabMeasure, _calibration_qss
+    from ui.widgets import restyle_for_mode
+
+    def frame(mode):
+        dlg = QDialog()
+        box = TabMeasure._calibration_steps_frame(
+            dlg, ["one", "two"], _calibration_qss("frame", mode),
+            _calibration_qss("key", mode), "background: transparent;")
+        return dlg, lambda: [box.styleSheet()] + [
+            x.styleSheet() for x in box.findChildren(QLabel)]
+    a, sheets = frame("light")
+    b, fresh = frame("dark")
+    assert sheets() != fresh()
+    restyle_for_mode(a, "dark")         # what `MainWindow.apply_theme` does
+    assert sheets() == fresh()
+    import inspect
+    from ui.main_window import MainWindow
+    assert "restyle_for_mode(self," in inspect.getsource(MainWindow.apply_theme)
+    a.deleteLater()
+    b.deleteLater()
 
 
 # ---- 2: a rename keeps the chart whose margins are shown -------------------
