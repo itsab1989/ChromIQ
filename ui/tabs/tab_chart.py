@@ -22625,6 +22625,9 @@ class TabChart(QWidget):
             tiffs = run.chart_tiffs()
             if tiffs:
                 self._preview.load_tiff(tiffs)
+                # …and the measured margins and the "on screen" column, which
+                # went empty at the next refresh (closing Preferences, 4.3.136)
+                self._set_margin_chart(tiffs, run.chart_ti2)
                 self.chart_finished.emit(tiffs, run.chart_ti2, False)
             self._last_target_name = new_name
         except Exception:  # noqa: BLE001 — refresh must never block the rename
