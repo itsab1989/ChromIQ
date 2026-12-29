@@ -8609,17 +8609,6 @@ M_SPOT_CONDITION_FALLBACK = _m(
     "lost.",
     approved=False)
 
-#: A one-line hint in Read single patches for an i1Pro 2 while the i1Pro 3 Beta
-#: "keep M0, M1 and M2" is on and the dual scan is set to "Off": the line is the
-#: headline, the body is its tooltip.
-M_SPOT_DUAL_HINT = _m(
-    "M-SPOT-DUAL-HINT",
-    "M1 and M2 need the dual scan",
-    "An i1Pro 2 measures M1 and M2 only with the dual scan, and that is switched "
-    "off. Set “{option}” in {where} to “{value}”, and you can choose M1 or M2 here. "
-    "Until then this window reads M0, with the instrument's own lamp.",
-    approved=False)
-
 #: A calibration asked for in ChromIQ's own spot session failed. Nothing is
 #: read until one succeeds. {reason}: what the instrument reported.
 M_SPOT_CAL_FAILED = _m(
@@ -21439,7 +21428,7 @@ CATALOGUE = {m.id: m for m in (
     M_SPOT_CAL_CONDITION_M1, M_SPOT_SAVE_CONDITION_FILES,
     M_SPOT_ALL_CONDITIONS, M_SPOT_DUAL_CALIBRATE, M_SPOT_CONDITIONS_ENDED,
     M_SPOT_DUAL_SKIP_CAL, M_SPOT_DUAL_CAL_TILE, M_SPOT_CONDITION_FALLBACK,
-    M_SPOT_CAL_FAILED, M_SPOT_DUAL_HINT,
+    M_SPOT_CAL_FAILED,
     M_SPOT_AMBIENT_READY, M_SPOT_AMBIENT_UNSUPPORTED, M_SPOT_AMBIENT_DIAL,
     M_SPOT_AMBIENT_ADAPTER, M_SPOT_AMBIENT_FILTER, M_SPOT_AMBIENT_SETUP,
     M_SPOT_AMBIENT_HEAD, M_SPOT_AMBIENT_CAL_DONE_DIAL,

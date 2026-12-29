@@ -8030,18 +8030,6 @@ instrument reported.*
 >
 > What the instrument reported: {reason}
 
-### M-SPOT-DUAL-HINT · PROPOSED · M1 and M2 need the dual scan — Tools ▸ Read single patches
-
-*New 2026-11-24, item 43 steps 2-3 (study 2.1). One line under the window's
-controls, only while idle, Reflective, ArgyllCMS, for the i1Pro family (USB
-0971:2000 or an i1Pro 2's own report) with "X-Rite i1Pro 3 and i1Pro 2: keep
-M0, M1 and M2 from every scan" on and the dual scan off. The headline is the
-line; the body is its tooltip.*
-
-> **M1 and M2 need the dual scan**
->
-> An i1Pro 2 measures M1 and M2 only with the dual scan, and that is switched off. Set “{option}” in {where} to “{value}”, and you can choose M1 or M2 here. Until then this window reads M0, with the instrument's own lamp.
-
 #### ⏳ Awaiting confirmation: ambient light readings in Read single patches (issue #224, 2026-12-15)
 
 **Confirmed by:** *nobody yet.* *Revised 2026-12-28: the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.* *Revised 2026-12-28 (4.3.135): the dual scan is no longer a Beta option and has one setting in Preferences > Measurement.*

@@ -1323,8 +1323,8 @@ Tests: `tests/test_spot_session_wire.py`, `tests/test_item43_steps23.py`. Texts 
   the reason's sentence and `M-SPOT-DUAL-CALIBRATE` on the status line, Calibrate offered.
   A failed UV half: the reason's sentence, the patch is read again. A session-level end:
   `M-SPOT-CONDITIONS-ENDED`, M0 goes on, the list keeps what it has.
-* **The hint** "M1 and M2 need the dual scan (Beta)" (`M-SPOT-DUAL-HINT`) for the i1Pro family
-  with the conditions Beta on and the dual scan off (study 2.1).
+* **No hint any more (4.3.138):** the line "M1 and M2 need the dual scan" depended on the
+  i1Pro 3's setting, which is on for everybody now, so it is gone.
 * **i1Pro 3 stays gated** on "keep M0, M1 and M2" (the coordinator's decision after the safety
   review, 2026-11-24); without it stock spotread `-F` as in step 1. Still to be checked on a
   real i1Pro 3 (and 3 Plus): a USB capture or ArgyllCMS debug log of `spotread -s` against the
