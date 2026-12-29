@@ -144,9 +144,10 @@ def test_a_failed_strip_is_failed_until_it_is_read_again(m, why, kind):
 
 
 @pytest.mark.parametrize("before", [0, 4, 30])
-def test_a_failed_strip_is_judged_by_its_own_patches(m, before):
-    """The reader says at the start how many patches it reads in a strip. The
-    strip read before (4.3.134), perhaps on another chart, says nothing."""
+def test_a_failed_strip_is_not_judged_by_the_chart_measured_before(m, before):
+    """The reader says at the start how many patches it reads in every strip.
+    Until 4.3.134 the count was left over from the chart measured before (4 or
+    30), or there was none yet when the very first strip failed (0)."""
     import json
     import time
     c = PaceConfig(min_samples=20, sample_hz=100.0, min_patch_seconds=0.0)
