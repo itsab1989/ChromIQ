@@ -36,9 +36,9 @@ from core.i18n import decimal_text
 
 log = logging.getLogger(__name__)
 
-GOOD = "#5cb85c"     # the reading-speed panel's own colours (tab_measure)
-CLOSE = "#e0a63a"
-TOO_FAST = "#ff6b6b"
+GOOD = "ok"          # the kinds of the reading-speed verdict (tab_measure
+CLOSE = "close"      # makes their colours when it paints them)
+TOO_FAST = "fast"
 
 
 def _num(v) -> "float | None":
@@ -136,8 +136,18 @@ def reading_seconds(ev: dict) -> "float | None":
     return _num((ev or {}).get("uv_s")) if has_pace(ev) else None
 
 
+def limit_seconds(ev: dict) -> "float | None":
+    """The seconds of reading at which this strip's emptiest patch would have
+    had exactly the readings asked for: the verdict's own rule as a time, for
+    the strip's bar (4.3.135). It belongs to this strip alone."""
+    f, uv_s = fewest(ev), reading_seconds(ev)
+    if not f or not uv_s:
+        return None
+    return uv_s * _num(ev.get("need")) / f
+
+
 def accepted_text(ev: dict, strip_name: str) -> "tuple[str, str, str] | None":
-    """(title, body, colour) for an accepted strip with the pace, else None."""
+    """(title, body, kind) for an accepted strip with the pace, else None."""
     from workflow import measurement_messages as M
     if not has_pace(ev):
         return None

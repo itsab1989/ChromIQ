@@ -251,16 +251,58 @@ _COLPROF_PHASE_OPENERS = (
 _COLPROF_PCT_RE = re.compile(r"^\s*(\d{1,3})\s*%$")
 
 
-def colprof_phase(line: str) -> "str | None":
-    """The phase *line* announces, or None when it announces none.
+#: Every phase `colprof -v` 3.5.0 announces, by the opening of its line, and
+#: what the bar calls it (4.3.135; the tool's own English stood there in every
+#: language). From the source: `profile/profout.c`, `xicc/xfit.c`, `xlut.c`,
+#: `xmatrix.c`, `gamut/gammap.c`, `nearsmth.c`, `rspl/scat.c`. First hit wins.
+#: Its error messages ("Creating smoothed near points failed") are no phases.
+_COLPROF_STEPS = (
+    ("About to optimise", "curves"), ("About to adjust", "curves"),
+    ("About to create grid position", "curves"),
+    ("Creating optimised per channel curves", "curves"),
+    ("Doing automatic local smoothing", "smooth"),
+    ("Create final clut", "table"),
+    ("Estimating white point", "white"), ("Doing White point", "white"),
+    ("Find black point", "black"), ("Find white & black", "white_black"),
+    ("Creating matrix", "matrix"),
+    ("Creating Gamut", "gamut"), ("Creating fake source gamut", "gamut"),
+    ("Creating rspl..", "gamut"),
+    ("Fine tuning white and black point mapping", "gamut"),
+    ("Optimizing source to destination", "gamut"),
+    ("Setting up B to A", "print"), ("Creating B to A", "print"),
+    ("Creating inverse gamut mapped", "print"),
+    ("Creating gamut boundary table", "boundary"),
+)
 
-    The trailing colon of "Doing White point fine tune:" is dropped so the
-    phrase reads the same as every other one.
-    """
+
+def colprof_step_name(step: str) -> str:
+    """The bar's name for a step of ``_COLPROF_STEPS``, in the user's language."""
+    from core.i18n import tr
+    return {
+        "curves": tr("Fitting the curves"),
+        "smooth": tr("Smoothing the readings"),
+        "table": tr("Building the colour table"),
+        "white": tr("Finding the white point"),
+        "black": tr("Finding the black point"),
+        "white_black": tr("Finding white and black"),
+        "matrix": tr("Building the colour matrix"),
+        "gamut": tr("Fitting colours to the printer"),
+        "print": tr("Building the printing tables"),
+        "boundary": tr("Marking the printable colours"),
+    }.get(step, "")
+
+
+def colprof_phase(line: str) -> "str | None":
+    """What the bar calls the phase *line* announces: "" for a phase of a
+    colprof this list does not know, None when the line announces none."""
     text = line.strip()
-    if not text.startswith(_COLPROF_PHASE_OPENERS):
-        return None
-    return text.rstrip(":").strip() or None
+    for opening, step in _COLPROF_STEPS:
+        if text.startswith(opening):
+            return None if text.endswith("failed") else colprof_step_name(step)
+    if text.startswith(_COLPROF_PHASE_OPENERS) and not re.search(
+            r"fail|not supported|error|illegal", text, re.I):
+        return ""
+    return None
 
 
 def colprof_percent(line: str) -> "float | None":

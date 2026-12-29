@@ -63,7 +63,7 @@ from ui.tab_header import dialog_masthead
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (
     confirm, lowest_height, make_browse_button, NoScrollComboBox, NoScrollSpinBox, TailFollowLog,
-    open_dir_dialog, open_file_dialog, open_files_dialog, WorkAreaClamped,
+    open_dir_dialog, open_file_dialog, open_files_dialog, restyle_for_mode, WorkAreaClamped,
 )
 from ui.window_place import open_centred
 
@@ -419,7 +419,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         head, self._header, stripe = dialog_masthead(
             self, self.EYEBROW, self.TITLE,
             tooltip_title=self.TITLE, tooltip_body=self.HELP or self.DESCRIPTION,
-            accent=self._accent, wrap_title=self.WRAP_TITLE)
+            accent=self.ACCENT, wrap_title=self.WRAP_TITLE)
         outer.addLayout(head)
         outer.addWidget(stripe)
 
@@ -501,10 +501,17 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         # above them. The first two used to get Preferences' neutral indicator
         # here, so a tool that did not ask again ticked in grey (Basti,
         # 2026-12-27).
-        qss = neutral_controls_qss(
-            self._accent, popup=self.ACCENT,
-            mode=resolve_mode(settings.get("appearance", "auto")))
-        if resolve_mode(settings.get("appearance", "auto")) == "dark":
+        self.setStyleSheet(self._own_qss(
+            resolve_mode(settings.get("appearance", "auto"))))
+
+        # Defer building the input rows + first refresh until the subclass __init__
+        # has finished setting up its own attributes.
+        # Subclasses must call self._build_inputs() once their fields are wired.
+
+    def _own_qss(self, mode: str) -> str:
+        """This window's own sheet for the appearance *mode*."""
+        qss = neutral_controls_qss(self._accent, popup=self.ACCENT, mode=mode)
+        if mode == "dark":
             # Generic QPlainTextEdit (the status field, paste boxes) has no
             # explicit background rule, so it falls back to the dark panel
             # background and reads darker than the QLineEdit inputs beside it.
@@ -515,11 +522,15 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
                 f" border: 1px solid {BORDER}; border-radius: 3px;"
                 f" padding: 4px 6px; }}"
             )
-        self.setStyleSheet(qss)
+        return qss
 
-        # Defer building the input rows + first refresh until the subclass __init__
-        # has finished setting up its own attributes.
-        # Subclasses must call self._build_inputs() once their fields are wired.
+    def set_appearance(self, mode: str) -> None:
+        """The appearance changed while the window is open (also through
+        "System (Auto)"): its text fields and ticks kept the old one's colours
+        (4.3.135). Reached by ``MainWindow.apply_theme``'s broadcast."""
+        self._accent = accent_for(self.ACCENT, mode)
+        self.setStyleSheet(self._own_qss(mode))
+        restyle_for_mode(self, mode)
 
     # ------------------------------------------------------------------
     def showEvent(self, event) -> None:  # noqa: N802
@@ -1475,10 +1486,13 @@ class Ti1ToI1ProfilerDialog(_ToolDialogBase):
         self._ti1: Path | None = None
         self._ti1_kind: str | None = None   # "RGB" | "CMYK" | "CMYKPLUSN"
         # This dialog uses its masthead magenta as the live accent for checkboxes
-        # and focused inputs. Appended after the base QSS so its rules win.
-        self.setStyleSheet(self.styleSheet() + neutral_controls_qss(self._accent))
+        # and focused inputs: `_own_qss` below.
         self._build_inputs()
         self._refresh()
+
+    def _own_qss(self, mode: str) -> str:
+        # appended after the base QSS so its rules win
+        return super()._own_qss(mode) + neutral_controls_qss(self._accent, mode=mode)
 
     def _build_inputs(self) -> None:
         self._content.addWidget(QLabel(tr("Argyll chart definition (.ti1):"), self))
@@ -1532,7 +1546,7 @@ class Ti1ToI1ProfilerDialog(_ToolDialogBase):
                    "**What you get:** the normal files are always written. With "
                    "the tick you get the shuffled ones as well, so you can pick "
                    "whichever you prefer."),
-                self, min_width=460, color=self._accent),
+                self, min_width=460, color=self.ACCENT),
             0, Qt.AlignmentFlag.AlignVCenter)
         self._content.addLayout(shuf_row)
 
@@ -1562,7 +1576,7 @@ class Ti1ToI1ProfilerDialog(_ToolDialogBase):
                    "just want the plain patch set (.pxf / .txt) and prefer to "
                    "choose the instrument and layout inside i1Profiler "
                    "yourself."),
-                self, min_width=460, color=self._accent),
+                self, min_width=460, color=self.ACCENT),
             0, Qt.AlignmentFlag.AlignVCenter)
         self._content.addLayout(wf_row)
 
@@ -2416,7 +2430,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                                   "skipped. What's left is a fair measure of "
                                   "how well the colours your paper CAN make "
                                   "were reproduced.")),
-                self, min_width=520, color=self._accent,
+                self, min_width=520, color=self.ACCENT,
             ),
             0, Qt.AlignmentFlag.AlignVCenter,
         )
@@ -2442,7 +2456,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                    "modern standard and best matches what your eye sees: leave "
                    "it on this unless you need to match an older report. CIE94 "
                    "and CIE76 are older formulas kept for comparison."),
-                self, min_width=460, color=self._accent,
+                self, min_width=460, color=self.ACCENT,
             ),
             0, Qt.AlignmentFlag.AlignVCenter,
         )
@@ -2466,7 +2480,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                 "tell you the print has moved consistently in that direction; a few long "
                 "lines among short ones point to specific problem patches. Drag to "
                 "rotate, scroll to zoom."),
-                self, min_width=500, color=self._accent,
+                self, min_width=500, color=self.ACCENT,
             ),
             0, Qt.AlignmentFlag.AlignVCenter,
         )
@@ -2917,7 +2931,7 @@ class VerifyProfileDialog(_ToolDialogBase):
         row.addWidget(QLabel(text, self))
         tip = TooltipButton(
             tip_title, tip_body, self,
-            min_width=520, color=self._accent,
+            min_width=520, color=self.ACCENT,
         )
         row.addWidget(tip, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addStretch(1)
@@ -2963,7 +2977,7 @@ class VerifyProfileDialog(_ToolDialogBase):
                "standard and best matches what your eye sees: leave it on this "
                "unless you need to match an older report. CIE94 and CIE76 are "
                "older formulas kept for comparison."),
-            self, min_width=460, color=self._accent,
+            self, min_width=460, color=self.ACCENT,
         )
         opts.addWidget(formula_tip, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -2979,7 +2993,7 @@ class VerifyProfileDialog(_ToolDialogBase):
             "Absolute compares exact colours including the paper white, and is the "
             "usual choice for judging accuracy. Relative ignores the paper-white "
             "difference, which can look kinder on papers whose white isn't neutral."),
-            self, min_width=460, color=self._accent,
+            self, min_width=460, color=self.ACCENT,
         )
         opts.addWidget(intent_tip, 0, Qt.AlignmentFlag.AlignVCenter)
 

@@ -49,16 +49,16 @@ from ui.fade_scroll import (OPTIONS_VIEW, OptionsScroll, RoomWatch,
                             count_only_the_page_on_show)
 from ui.gamut_panel import GamutPanel
 from ui.tab_header import TabHeader
-from ui.theme import note_ink
+from ui.theme import ink_for, note_ink
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import own_tooltip, TailFollowLog, add_log_row, fit_log_height, log_can_give, GatedOption, NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
+from ui.widgets import own_tooltip, TailFollowLog, add_log_row, fit_log_height, log_can_give, log_gives_way, GatedOption, ElidingComboBox, NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
 from ui.ti2_loader import (has_spectral_data,
                           instrument_label, is_colormunki,
                           read_target_instrument, spectral_options_unavailable)
 
 _TAB_COLOR = "#9f82ff"  # Check & Refine tab accent
 
-from ui.styles import SPEC_VIOLET, TAB_COLORS
+from ui.styles import SPEC_AMBER, SPEC_VIOLET, TAB_COLORS
 from workflow.scanin_target import has_scanner_geometry
 from workflow.fwa_gate import fwa_help_check
 from workflow.profcheck_runner import (
@@ -205,6 +205,27 @@ class _FitsItsText(QObject):
             return None
         return max(200, room.height() - SCREEN_MARGIN)
 
+    def _body_width(self) -> int:
+        """The window's width at which the scroll area's contents fit.
+
+        A scroll area does not pass its contents' minimum width on, and this
+        one has no horizontal scroll bar: with only "Confirm" below it, the
+        four columns of strips were wider than the 640 px window, and the text
+        lost letters on both sides (4.3.135). Room for a vertical scroll bar
+        is always kept, so its coming does not change the width; never wider
+        than the screen.
+        """
+        body = self._scroll.widget() if self._scroll is not None else None
+        if body is None or body.layout() is None:
+            return 0
+        m = self._window.layout().contentsMargins()
+        need = (body.layout().totalMinimumSize().width() + m.left() + m.right()
+                + self._scroll.verticalScrollBar().sizeHint().width())
+        room = _screen_room(self._window)
+        if room is not None and room.width() > 0:
+            need = min(need, room.width())
+        return need
+
     def _body_height(self, width: int) -> int:
         """The height the scroll area's contents need at the window's width."""
         body = self._scroll.widget()
@@ -225,7 +246,8 @@ class _FitsItsText(QObject):
         lay = win.layout()
         if lay is None:
             return
-        need_w = max(self._min_width, lay.minimumSize().width())
+        need_w = max(self._min_width, lay.minimumSize().width(),
+                     self._body_width())
         if need_w != win.minimumWidth():
             win.setMinimumWidth(need_w)
         if win.width() < need_w:
@@ -846,6 +868,12 @@ class TabCheckRefine(QWidget):
         root.addWidget(splitter)
 
     def _share_the_column(self) -> None:
+        self._share_out()
+        # the log gives way before the file rows do, also when no resize
+        # follows (another module, a chart loaded; 4.3.135)
+        log_gives_way(self._log)
+
+    def _share_out(self) -> None:
         """In a window too low for everything the banner goes first. It used
         to stand, and the two file rows were cut in half (2026-12-22)."""
         if self._current_mode() == "manual":
@@ -1018,7 +1046,7 @@ class TabCheckRefine(QWidget):
         fwa_row = QHBoxLayout()
         self._fwa_cb = QCheckBox(tr("FWA compensation (-f):"), inner)
         fwa_row.addWidget(self._fwa_cb)
-        self._fwa_combo = NoScrollComboBox(inner)
+        self._fwa_combo = ElidingComboBox(inner)
         for label, val in _ILLUMINANTS:
             self._fwa_combo.addItem(label, val)
         self._fwa_combo.setEnabled(False)
@@ -1271,7 +1299,7 @@ class TabCheckRefine(QWidget):
         m_fwa_row = QHBoxLayout()
         self._m_fwa_cb = QCheckBox(tr("FWA compensation (-f):"), inner)
         m_fwa_row.addWidget(self._m_fwa_cb)
-        self._m_fwa_combo = NoScrollComboBox(inner)
+        self._m_fwa_combo = ElidingComboBox(inner)
         for label, val in _ILLUMINANTS:
             self._m_fwa_combo.addItem(label, val)
         self._m_fwa_combo.setEnabled(False)
@@ -2517,7 +2545,8 @@ class TabCheckRefine(QWidget):
             so.setObjectName("start_over_note")
             so.setWordWrap(True)
             so.setStyleSheet("QLabel#start_over_note { border: 1px solid "
-                             "#c98a2b; border-radius: 6px; padding: 8px; }")
+                             f"{ink_for(SPEC_AMBER)}; border-radius: 6px;"
+                             " padding: 8px; }")
             body_lay.addWidget(so)
 
         if t.first_rows:

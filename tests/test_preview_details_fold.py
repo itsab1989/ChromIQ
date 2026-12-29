@@ -117,7 +117,10 @@ def _geom(w, wd):
 #: since the page buttons became one group (same change) it has a fixed
 #: width for the page count, centred where it was.
 _V4334 = {
-    (1500, 1000): {"preview": [584, 177, 916, 603], "nav": [584, 765, 916, 15],
+    # 4.3.135: with no project the bar is as high as with one, at every width.
+    # Before, its sentence stood beside the boxes at 1500 (preview at 177, 603
+    # high) and in up to two lines below them at 900 (at 209, 338 high).
+    (1500, 1000): {"preview": [584, 192, 916, 588], "nav": [584, 765, 916, 15],
                    "page_centre_x": 1015 + 55 // 2,
                    "info_scroll": [584, 780, 916, 208]},
     # 4.3.122: in a pane this narrow the two frames stand one above the other
@@ -126,7 +129,7 @@ _V4334 = {
     # high, nav at 520, info_scroll at 535.
     # 4.3.130: the row names that were cut here wrap now, 12 px more for the
     # frames. Before: preview 350 high, nav at 544, info_scroll at 559, 380 high.
-    (900, 951): {"preview": [584, 209, 316, 338], "nav": [584, 532, 316, 15],
+    (900, 951): {"preview": [584, 192, 316, 355], "nav": [584, 532, 316, 15],
                  "page_centre_x": 715 + 55 // 2,
                  "info_scroll": [584, 547, 316, 392]},
 }
@@ -195,9 +198,9 @@ def test_the_settings_here_never_inherit_another_files_choices(qapp, settings):
         assert settings.get("calibration_mode", False) is False
         w = _window(qapp, settings, (900, 951))
         try:
-            assert w._target_bar._hint.text() == tr(
-                "Load a profile project, or specify a profile project name and "
-                "create your first chart, then you may choose a profile run.")
+            assert w._target_bar._location.text() == tr(
+                "No project open. Open one, or enter a name in Create Chart "
+                "and create your first chart.")
         finally:
             w.close()
     finally:
@@ -381,17 +384,11 @@ def test_the_boxes_inside_keep_their_state_while_hidden(qapp, settings):
 
 
 def test_the_badge_reads_on_its_own_ground():
-    """White on the badge's red, green and grey: at least 4.5:1 (WCAG AA)."""
-    from ui.preview_details_fold import BADGE_GREEN, BADGE_NOTE, BADGE_RED
-
-    def lum(hexc):
-        def ch(c):
-            c = int(c, 16) / 255
-            return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-        r, g, b = (ch(hexc[i:i + 2]) for i in (1, 3, 5))
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    for c in (BADGE_RED, BADGE_GREEN, BADGE_NOTE):
-        assert 1.05 / (lum(c) + 0.05) >= 4.5, c
+    """The glyph on every ground the badge has: at least 4.5:1 (WCAG AA)."""
+    from ui.preview_details_fold import _GLYPHS
+    from ui.tiff_preview import chip_contrast
+    for kind, (_glyph, ground, ink) in _GLYPHS.items():
+        assert chip_contrast(ink, ground) >= 4.5, kind
 
 
 @pytest.mark.parametrize("lang", ["en", "de", "ru"])
@@ -432,9 +429,9 @@ def test_a_narrow_row_keeps_the_page_text_whole(qapp, settings, one_page_tif,
 
 @pytest.mark.parametrize("case", ["ok", "notice", "warning", "both"])
 def test_the_badge_counts_what_the_open_frame_shows(qapp, settings, case):
-    """Red only for what is red when opened (review of 2026-11-14)."""
+    """Magenta only for what is a warning when opened (review of 2026-11-14)."""
     from core.i18n import tr
-    from ui.preview_details_fold import BADGE_GREEN, BADGE_NOTE, BADGE_RED
+    from ui.preview_details_fold import BADGE_GREEN, BADGE_NOTE, BADGE_MAGENTA
     w = _window(qapp, settings)
     try:
         tab = w._tab_chart
@@ -454,9 +451,9 @@ def test_the_badge_counts_what_the_open_frame_shows(qapp, settings, case):
         elif case == "notice":
             assert red_lines == 0
             assert fold.badge.text() == "ⓘ 1" and BADGE_NOTE in sheet
-            assert BADGE_RED not in sheet
+            assert BADGE_MAGENTA not in sheet
         else:
-            assert fold.badge.text() == f"⚠ {red_lines}" and BADGE_RED in sheet
+            assert fold.badge.text() == f"⚠ {red_lines}" and BADGE_MAGENTA in sheet
             assert red_lines == 1
     finally:
         w.close()

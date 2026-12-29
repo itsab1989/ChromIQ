@@ -267,7 +267,9 @@ def reveal_in_file_manager(path: Path) -> None:
         return
     p = str(path)
     if sys.platform == "darwin":
-        os.system(f"open {shlex.quote(p)}")
+        # A folder named like a program ("Canon.app") is shown, not started.
+        from core.reveal_file import open_command
+        os.system(shlex.join(open_command(path, "darwin")))
     elif sys.platform == "win32":
         try:
             os.startfile(p)  # type: ignore[attr-defined]

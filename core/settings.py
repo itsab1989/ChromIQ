@@ -814,6 +814,10 @@ DEFAULTS: dict[str, Any] = {
     # choice of the window:
     # not per target, not in a preset. Open by default.
     "preview_details_collapsed": False,
+    # The same button under the Measure tab's preview (Basti, 2026-12-29): the
+    # strip reading times, the reading-speed verdict and the auto-save note.
+    # A view choice of the window too, the same for every module and run type.
+    "measure_details_collapsed": False,
     "margin_guides_show":        False,   # dotted threshold guide lines on preview
     "margin_measured_guides_show": False,  # long dotted lines at the measured margins
     "margin_coords_show":         False,   # cross-hair + paper-mm/inch readout on pointer (#29)

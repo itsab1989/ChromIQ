@@ -45,7 +45,7 @@ from ui.theme import accent_for, resolve_mode
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (disabled_primary_qss, make_browse_button,
                         open_file_dialog, open_files_dialog, primary_hover,
-                        primary_label)
+                        primary_label, styled_for_mode)
 from workflow.scanin_target import (
     ScaninTargetError,
     build_scanin_target_from_paths,
@@ -129,6 +129,17 @@ WHEN_YOU_NEED_THESE_FILES = tr(
     "keep a copy of them made from this measurement.")
 
 
+def _hint_qss(mode: "str | None") -> str:
+    """Readable secondary text (palette(mid) is too faint on the dialog's
+    ground in both themes). The third appearance once took the dark branch and
+    every hint line landed at 1.53:1 on Neutral; see ``ScaninDialog``."""
+    from ui import neutral_styles as _n
+    from ui.theme import active_mode, by_mode
+    ink = by_mode("#4a4a4a", "#b8b8b8", _n.NM_TEXT_FAINT,
+                  mode or active_mode())
+    return f"color: {ink}; font-size: 12px;"
+
+
 class ScaninTargetDialog(_ToolDialogBase):
     TOOL_KEY    = "scanner_target"
     TITLE       = tr("Create scanner or camera target")
@@ -192,25 +203,23 @@ class ScaninTargetDialog(_ToolDialogBase):
         self._pset_path: Path | None = None
         self._tiff_paths: list[Path] = []
         self._meas_path: Path | None = None
-        # Readable secondary-text colour (palette(mid) is too faint on the dialog
-        # background in both themes).
-        # Same fold, same result, as ``ScaninDialog``: the third appearance took
-        # the dark branch and every hint line landed at 1.53:1 on the Neutral
-        # dialog. See the note there.
-        from ui.theme import by_mode
-        from ui import neutral_styles as _n
-        self._hint_color = by_mode(
-            "#4a4a4a", "#b8b8b8", _n.NM_TEXT_FAINT,
-            resolve_mode(settings.get("appearance", "auto")))
         self._build_inputs()
         self._run_btn.setObjectName("primary")
-        self.setStyleSheet(self.styleSheet() + neutral_controls_qss(SPEC_GREEN))
         self._style_primary_button()
         self._refresh()
 
     # ------------------------------------------------------------------ style
-    def _style_primary_button(self) -> None:
-        mode = resolve_mode(self._settings.get("appearance", "auto"))
+    def _own_qss(self, mode: str) -> str:
+        # this window's own accent for boxes, focus rings and combos, after the
+        # base's rules so that it wins
+        return super()._own_qss(mode) + neutral_controls_qss(SPEC_GREEN, mode=mode)
+
+    def set_appearance(self, mode: str) -> None:
+        super().set_appearance(mode)
+        self._style_primary_button(mode)
+
+    def _style_primary_button(self, mode: "str | None" = None) -> None:
+        mode = mode or resolve_mode(self._settings.get("appearance", "auto"))
         c = accent_for(SPEC_GREEN, mode)
         hover = primary_hover(c, mode, 0.86)
         self._run_btn.setStyleSheet(
@@ -237,7 +246,7 @@ class ScaninTargetDialog(_ToolDialogBase):
     def _hint(self, text: str) -> QLabel:
         lbl = QLabel(text, self)
         lbl.setWordWrap(True)
-        lbl.setStyleSheet(f"color: {self._hint_color}; font-size: 12px;")
+        styled_for_mode(lbl, _hint_qss)
         return lbl
 
     def _build_inputs(self) -> None:

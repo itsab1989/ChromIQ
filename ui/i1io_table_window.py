@@ -2314,6 +2314,9 @@ class TableMeasureWindow(QFrame):
     #: 4.3.52: a line for the Measure tab's notice area ("" clears it): the guidance is off,
     #: or the countdown before the arm moves
     notice = pyqtSignal(str)
+    #: what that line says in one short line where the room is short (4.3.135);
+    #: written by `_tell` before `notice` is sent, "" = the text's first sentence
+    notice_short = ""
 
     def __init__(self, parent, settings, sheet: dict, run, chart_args, *, only_locs=None,
                  mode: str = "manual", replace_agreed: bool = False, archive=None,
@@ -4611,6 +4614,19 @@ class TableMeasureWindow(QFrame):
         option."""
         return self._row_speed_said()
 
+    def _tell(self, text: str, short: str = "") -> None:
+        """Send the notice area its line, with its short form."""
+        self.notice_short = short
+        self.notice.emit(text)
+
+    @staticmethod
+    def _row_speed_short() -> str:
+        return tr("“Row speed” not used for this chart")
+
+    @staticmethod
+    def _turned_guided_short() -> str:
+        return tr("ChromIQ asks every question again")
+
     def _row_speed_notice(self) -> None:
         """At an unguided START: the "Row speed" note in the Measure tab's notice area, when there
         is one (nothing is sent otherwise; the countdown's end clears the area itself). Never
@@ -4620,7 +4636,7 @@ class TableMeasureWindow(QFrame):
             if j is not None and not j.guided:
                 text = self.row_speed_notice_text()
                 if text:
-                    self.notice.emit(text)
+                    self._tell(text, self._row_speed_short())
                     self._say(text)
         except Exception:      # noqa: BLE001
             pass
@@ -6206,7 +6222,7 @@ class TableMeasureWindow(QFrame):
         j = self.job
         if self._switch_off_needed():
             if getattr(j, "turned_guided", None):
-                self.notice.emit(self._switch_off_first())
+                self._tell(self._switch_off_first(), tr("Switch the table off now"))
         elif j is None or j.way_back() in ("none", "link_lost_replug", "cold_not_started"):
             self.notice.emit("")
 
@@ -7222,7 +7238,10 @@ class TableMeasureWindow(QFrame):
                      strip_why=ev.get("strip_why"), patches=ev.get("patches"),
                      result="started")
                 text = self.auto_patch_text(ev)
-                self.notice.emit(text)
+                from workflow import measurement_messages as M
+                self._tell(text, M.M_I1IO_DRIVE_STRIP_AUTO_PATCH.render(
+                    row=self._row_name(ev.get("page") or self.job.page + 1,
+                                       ev.get("row", "?")), why="")[0])
                 self._say(text)
             elif kind == "auto_patch_result":
                 from core.app_log import line
@@ -7236,9 +7255,9 @@ class TableMeasureWindow(QFrame):
                 # stop page or the ending speaks). Only this notice, no other.
                 if ev.get("result") == "read":
                     from workflow import measurement_messages as M
-                    done = M.M_I1IO_DRIVE_AUTO_PATCH_DONE.render(row=self._row_name(
-                        ev.get("page") or self.job.page + 1, ev.get("row", "?")))[1]
-                    self.notice.emit(done)
+                    said, done = M.M_I1IO_DRIVE_AUTO_PATCH_DONE.render(row=self._row_name(
+                        ev.get("page") or self.job.page + 1, ev.get("row", "?")))
+                    self._tell(done, said)
                     self._say(done)
                 else:
                     self.notice.emit("")
@@ -7264,7 +7283,7 @@ class TableMeasureWindow(QFrame):
                  rest_of_sitting="every question asked, no countdown, nothing answered by "
                                  "the setting")
             text = self.turned_guided_text()
-            self.notice.emit(text)
+            self._tell(text, self._turned_guided_short())
             self._say(text)
         except Exception:      # noqa: BLE001 - a record, never in the way
             log.debug("i1iO table: the guided rest of the sitting was not shown", exc_info=True)
@@ -7305,7 +7324,9 @@ class TableMeasureWindow(QFrame):
                 self._counting = True
                 self.countdowns_seen.append(n)
                 if self._popups:
-                    self.notice.emit(body.split("\n\n")[0])
+                    self._tell(body.split("\n\n")[0], (
+                        tr("The arm moves in 1 second: hands away!") if n == 1 else
+                        tr("The arm moves in {n} seconds: hands away!").format(n=n)))
                     if first:
                         self._say(body)
                         self._show("countdown", title, body)
@@ -7322,9 +7343,9 @@ class TableMeasureWindow(QFrame):
                 if getattr(self, "_page_id", "") == "countdown":
                     self._show_working()          # closes the pop-up (condition 2)
                 if self._guidance_off_now():
-                    self.notice.emit(self.row_speed_notice_text())
+                    self._tell(self.row_speed_notice_text(), self._row_speed_short())
                 elif self.job is not None and getattr(self.job, "turned_guided", None):
-                    self.notice.emit(self.turned_guided_text())
+                    self._tell(self.turned_guided_text(), self._turned_guided_short())
                 else:
                     self.notice.emit("")
             elif self._busy:

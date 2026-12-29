@@ -40,10 +40,11 @@ from ui import neutral_styles
 from ui.dialog_sizing import pin_min_height
 from ui.dialogs.tools_dialogs import neutral_controls_qss
 from ui.fade_scroll import FadeScrollArea
-from ui.styles import SPEC_AMBER, SPEC_VIOLET, TEXT_DIM, TEXT_MAIN
+from ui.status_colours import error_notice_qss, notice_qss
+from ui.styles import SPEC_VIOLET, TEXT_DIM, TEXT_MAIN
 from ui.tab_header import dialog_masthead
-from ui.widgets import (banner_qss, make_browse_button, open_file_dialog,
-                        save_file_dialog)
+from ui.widgets import (make_browse_button, open_file_dialog,
+                        restyle_for_mode, save_file_dialog, styled_for_mode)
 from ui.window_place import open_centred
 from workflow.icc_info import IccInfo, IccParseError, read_icc
 
@@ -283,9 +284,15 @@ class ProfileInfoDialog(QDialog):
         import html
         self._banner.setText(html.escape(
             tr("Could not save the report: {msg}").format(msg=msg)))
-        self._banner.setStyleSheet(
-            banner_qss("#ff4573", "rgba(255,69,115,0.12)", kind="error"))
+        styled_for_mode(self._banner, error_notice_qss)
         self._banner.setVisible(True)
+
+    def set_appearance(self, mode: str) -> None:
+        """The appearance changed while the window is open: the notice takes
+        the new one's colours."""
+        from ui.theme import accept_mode
+        self._mode = accept_mode(mode)
+        restyle_for_mode(self, self._mode)
 
     # ------------------------------------------------------------------
     # Banner
@@ -298,16 +305,14 @@ class ProfileInfoDialog(QDialog):
                    "profiles, so this profile can't be visualised in those tools. It still "
                    "works normally in ColorSync and other colour-managed applications."
                    ).format(ver=info.version))
-            self._banner.setStyleSheet(
-                banner_qss(SPEC_AMBER, "rgba(255,180,45,0.12)", kind="warn"))
+            styled_for_mode(self._banner, notice_qss)
             self._banner.setVisible(True)
         else:
             self._banner.setVisible(False)
 
     def _show_error_banner(self, msg: str) -> None:
         self._banner.setText(tr("Could not read this profile: {msg}").format(msg=msg))
-        self._banner.setStyleSheet(
-            banner_qss("#ff4573", "rgba(255,69,115,0.12)", kind="error"))
+        styled_for_mode(self._banner, error_notice_qss)
         self._banner.setVisible(True)
 
     # ------------------------------------------------------------------

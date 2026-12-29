@@ -1,7 +1,7 @@
 """#130 (Basti, 2026-08-03): the profile bar was a pale block on the rail.
 
     *"In dark mode only: in the bar the text for 'location being edited',
-    'Profile run', 'Run type' and 'Load a profile project…' is put on a lighter
+    'Profile run', 'Run type' and 'No project open…' is put on a lighter
     background than the rest of the bar. Give it the same dark background as
     the rest. In Light mode this looks correct — everything has the same
     color."*

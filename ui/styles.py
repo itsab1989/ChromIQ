@@ -43,6 +43,9 @@ ACCENT       = SPEC_CYAN
 ACCENT_HOVER = "#3ec9d8"
 ACCENT_WARN  = SPEC_AMBER
 ACCENT_ERROR = "#e34d4d"
+#: The ground of a longer notice; its text is TEXT_MAIN, its frame ACCENT_WARN
+#: (`ui.status_colours.notice_colours`).
+WARN_BG = "#2a2000"
 ACCENT_OK    = SPEC_GREEN
 NEUTRAL_BTN       = "#3a3a3a"
 NEUTRAL_BTN_HOVER = "#484848"
@@ -508,7 +511,7 @@ QSplitter::handle {{ background: {BORDER}; }}
 
 /* ---- Status labels ------------------------------------------------ */
 QLabel#warning {{
-    background: #3a2a00; color: {ACCENT_WARN};
+    background: {WARN_BG}; color: {TEXT_MAIN};
     border: 1px solid {ACCENT_WARN}; border-radius: 4px; padding: 6px 10px;
 }}
 QLabel#info {{

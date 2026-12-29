@@ -100,6 +100,14 @@ class SpectrumSegmentsBar(QWidget):
         self.update()
 
     # ------------------------------------------------------------------
+    def sub_text(self) -> str:
+        """What stands at the right: how far, and with what. A run without a
+        name still says how far; an idle bar says nothing."""
+        if self._value is None or not (self._sub or self._timer.isActive()):
+            return self._sub
+        pct = f"{int(self._value * 100)}%"
+        return f"{pct} · {self._sub}" if self._sub else pct
+
     def _tick(self) -> None:
         self._phase = (self._phase + 1) % len(SPECTRUM)
         self.update()
@@ -123,12 +131,9 @@ class SpectrumSegmentsBar(QWidget):
                    int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
                    self._label)
 
-        if self._sub:
+        sub_text = self.sub_text()
+        if sub_text:
             p.setPen(QColor(sub_col))
-            sub_text = self._sub
-            if self._value is not None:
-                pct = int(self._value * 100)
-                sub_text = f"{pct}% · {self._sub}" if self._sub else f"{pct}%"
             p.drawText(QRectF(0, 0, self.width(), 14),
                        int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
                        sub_text)

@@ -145,7 +145,7 @@ The patch count, typed in by hand (step 4):
 
 ![Total Patch Count 1960 with Auto unticked](images/i1io_isis/13-showcase-patch-count.png)
 
-**What the red lines mean.** Under **Measured from Preview** ChromIQ lists 5 warnings:
+**What the warnings mean.** Under **Measured from Preview** ChromIQ lists 5 warnings:
 the four margins are smaller than the ones an i1iO chart normally uses, and the
 sheet's name line would print over the bottom patches, so it is left off. These are
 warnings, not errors: the chart is built, and you decide. Margins this small leave

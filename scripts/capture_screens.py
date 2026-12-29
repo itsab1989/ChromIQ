@@ -588,7 +588,7 @@ def open_the_project(win, settings) -> bool:
     pushes files straight into each tab's widgets, which paints a chart preview
     and a profile — but the run bar never learns of a project, so it sits at
     "Profile run: New run" with Run type greyed out, and the masthead prints its
-    "Load a profile project…" instruction across the top of all 34 shots. For
+    "No project open…" sentence across the top of all 34 shots. For
     4.0.0, whose headline is that every run keeps its own chart, measurement and
     settings, that is the one feature the pictures had switched off.
 

@@ -957,7 +957,8 @@ class FD9MeasureMixin:
                 self._fd9_show_scan(event, chart)
             self._preview.set_no_swipe(True)
             self._preview.set_notice(
-                tr("FD-9 layout preview: the colours are approximate, and this is not the file that is printed.")
+                tr("FD-9 layout preview: the colours are approximate, and this is not the file that is printed."),
+                short=tr("FD-9 layout: approximate colours")
             )
             return True
         except Exception as e:
@@ -1434,7 +1435,9 @@ class FD9MeasureMixin:
         self._fd9_scan_previews[page] = event
         self._preview.show_page(page)
         self._preview.set_patch_click_enabled(False)
-        self._preview.set_notice(tr("FD-9 scan of the sheet: rows outlined in green are measured, the amber row is next, and blue rows are still to come."))
+        self._preview.set_notice(
+            tr("FD-9 scan of the sheet: rows outlined in green are measured, the amber row is next, and blue rows are still to come."),
+            short=tr("Green: measured, amber: next, blue: to come"))
         self._refresh_progress()
         self._fd9_restore_scan_colours(chart)
         if self._fd9_live_colours:

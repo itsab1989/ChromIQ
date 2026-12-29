@@ -340,6 +340,9 @@ UNTRANSLATED_ON_PURPOSE = {
     # ChromIQ ships, and a suffix is appended to a number by the spin box.
     " dpi",
     " patches",
+    # The program that builds the profile, by its own name (before its first
+    # step is known, on the build's progress bar).
+    "ArgyllCMS",
     # The name of a file format, as its own vendor spells it.
     "Excel (XLSX)",
     # A tool's own command line, echoed so the user can copy it. The second is

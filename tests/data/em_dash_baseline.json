@@ -138,7 +138,6 @@
   "It keeps its own copy of what it needed, so it goes on working and its profile is unaffected. What it loses is the record of where that seed came from — it will simply no longer say which run it was refined from.",
   "Keep working in <b>{project}</b>. When you click <b>Create Chart</b>, the patches are laid out and saved into this project — following the Profile-run bar (Run type = <b>{rtype}</b>, {where}). Nothing is overwritten until you actually create the chart.",
   "Keeps colours as vivid as possible at the expense of accuracy — for graphs and signage, not photos.",
-  "Keeps the line of text under the Profile-run bar that spells out which folder ChromIQ is working in right now — for example “ChromIQ/My-Printer/runs/run2/”.\n\nIt follows the “Profile run” and “Run type” boxes above it, so before you create, print or measure anything you can see exactly where those files will be read from and written to.\n\nWHY YOU MIGHT WANT IT ON\nAs soon as a project has more than one run — and most do, once you make a second profile for the same printer — this line is the quickest way to check you are working where you think you are. It is also the first thing worth looking at if a file ever turns up somewhere unexpected.\n\nWHY YOU MIGHT WANT IT OFF\nIf you keep one project with one run, it answers a question you never ask, and the interface is a little simpler without it. Nothing changes except that the line is hidden: ChromIQ still works in exactly the same folders.",
   "Leaves this patch unmeasured and moves on to the next one. You can come back to it later — the chart is not finished until every patch has a reading.",
   "Let the measurement finish, or stop it, and this window will open normally. Everything else in Preferences stays available in the meantime — it is only the driver helper that is held back.",
   "Load a scan for this page first — then Check alignment can read it.",
@@ -499,10 +498,6 @@
   [
    "de",
    "33230ae2337f2b9d"
-  ],
-  [
-   "de",
-   "35e255e3ea515ec1"
   ],
   [
    "de",

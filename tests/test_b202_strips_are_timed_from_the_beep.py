@@ -240,7 +240,7 @@ def test_the_clock_starts_at_the_beep_not_the_press(tab, monkeypatch):
     clock[0] += 21 * 0.110                # the swipe
     tab._report_strip_pace(_strip(21))
     assert tab._pace_times["A"][0] == pytest.approx(21 * 0.110)
-    assert "Too fast" in tab._pace_panel._verdict, tab._pace_panel._verdict
+    assert "Too fast" in tab._pace_verdict, tab._pace_verdict
 
 
 def test_a_device_that_never_beeps_is_still_timed_from_the_press(tab, monkeypatch):

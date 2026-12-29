@@ -88,7 +88,7 @@ def test_the_real_target_bar_fits_on_the_rail(qapp, tmp_path):
 
     assert bar.sizeHint().height() > 28, "the bar is the two-line one"
     _assert_center_fits(mast)
-    assert bar._location.text().endswith("runs/run1/")
+    assert bar._location.text().endswith("runs › run1")
 
 
 # ---- left-anchored, not centred (Knut, #130 2026-07-26) -------------------
@@ -145,7 +145,11 @@ def test_the_bar_does_not_move_when_it_grows(qapp, tmp_path):
 def test_the_bar_never_reaches_the_version_text(qapp, tmp_path):
     """Left-anchoring must not let a long selection run under "v9.9.9"."""
     mast, bar, _ctl = _mast_with_bar(tmp_path, name="A-Very-Long-Printer-Name")
-    bar._location.setText("ChromIQ/" + "a-long-folder-name/" * 8)
+    from pathlib import Path
+    from ui.location_line import Section
+    bar._location.set_location(
+        [Section(n, Path("/") / n)
+         for n in ["ChromIQ"] + ["a-long-folder-name"] * 8], 8)
     QApplication.processEvents()
     mast.reposition_center()
 

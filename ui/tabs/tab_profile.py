@@ -42,10 +42,12 @@ from core.preset_store import (
 )
 from core.resource_path import resource_path
 from ui import option_help
-from ui.fade_scroll import FadeScrollArea
+from ui.fade_scroll import (OPTIONS_LEAST, OPTIONS_VIEW, FadeScrollArea,
+                            OptionsScroll, RoomWatch, YieldingGroup,
+                            banner_shown, count_only_the_page_on_show)
 from ui.tab_header import TabHeader
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import own_tooltip, ARGYLL_COMMANDS_PROPERTY, TailFollowLog, add_log_row, fit_button_width, fit_log_height, fit_message_box_buttons, spread_message_box_buttons, message_box, GatedOption, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
+from ui.widgets import own_tooltip, ARGYLL_COMMANDS_PROPERTY, TailFollowLog, log_can_give, log_gives_way, add_log_row, fit_button_width, fit_log_height, fit_message_box_buttons, spread_message_box_buttons, message_box, GatedOption, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
 from ui.ti2_loader import (has_spectral_data,
                           instrument_label, is_colormunki,
                           read_target_instrument, spectral_options_unavailable)
@@ -76,6 +78,7 @@ _TAB_COLOR = "#37bcd6"  # Build Profile tab accent
 # What the load icon's chooser offers (both run types), and so what a drop on
 # the Measurement Data box may bring (4.3.33).
 _MEASUREMENT_SUFFIXES = (".ti3", ".txt", ".mxf", ".cxf")
+from ui.status_colours import set_status_ink
 from ui.styles import SPEC_CYAN, TAB_COLORS
 from core.i18n import tr
 from core.platform_paths import default_output_root
@@ -953,6 +956,7 @@ class TabProfile(QWidget):
         _align_form_labels(self._manual_panel)
         self._stack.addWidget(self._guided_panel)
         self._stack.addWidget(self._manual_panel)
+        count_only_the_page_on_show(self._stack)
         cc.addWidget(self._stack, stretch=1)
 
         build_box = QGroupBox(colprof_container)
@@ -1050,6 +1054,15 @@ class TabProfile(QWidget):
         self._outer_stack.addWidget(self._make_applycal_section())  # page 2
 
         root.addWidget(self._outer_stack, stretch=1)
+        # A low window: only the module on show counts, and the controls get
+        # their height before the banner and the log do (4.3.135).
+        self._colprof_column = cc
+        count_only_the_page_on_show(self._outer_stack)
+        self._outer_stack.currentChanged.connect(self._count_the_page_on_show)
+        self._stack.currentChanged.connect(self._count_the_page_on_show)
+        self._room_watches = [
+            RoomWatch(self._outer_stack.widget(i), self._share_the_column)
+            for i in range(self._outer_stack.count())]
 
         # Every control of every module feeds the command boxes.
         for _module in (self._guided_panel, self._manual_panel,
@@ -1058,6 +1071,48 @@ class TabProfile(QWidget):
             self._watch_for_command_changes(_module)
         self._argyll_cmds_ready = True
         self.refresh_argyll_commands()
+
+    def _count_the_page_on_show(self, _index: int = 0) -> None:
+        count_only_the_page_on_show(self._stack)
+        count_only_the_page_on_show(self._outer_stack)
+
+    def _share_the_column(self) -> None:
+        """In a window too low for everything the banner goes first, then
+        Manual's "Presets" scrolls with the options, as on the Measure tab. At
+        900 x 650 the preset row was pressed to half its height and one row of
+        the options was in view. Asked of the pane's height alone, so it
+        cannot flip."""
+        page = self._outer_stack.currentIndex()
+        if page > 0:
+            log_gives_way(self._pc_log if page == 1 else self._ac_log)
+            return
+        pane, banner, grp = (self._outer_stack.widget(0),
+                             self._build_state_box, self._file_grp)
+        manual = self._stack.currentIndex() == 1
+        rest = (self._colprof_column.minimumSize().height()
+                - self._stack.minimumSizeHint().height()
+                - log_can_give(self._log)
+                + max(0, grp.heightForWidth(pane.width())
+                      - grp.minimumSizeHint().height()))
+        if not banner.isHidden() and banner.maximumHeight() > 0:
+            rest -= banner.minimumSizeHint().height()
+        have = pane.height() - rest
+        view = self._m_presets_view
+        presets = view.sizeHint().height() + 8 if manual else 0
+        if not banner.isHidden():
+            on = have - banner.sizeHint().height() - presets >= OPTIONS_VIEW
+            banner_shown(banner, on)
+            if on:
+                have -= banner.sizeHint().height()
+        if manual:
+            fixed = have - presets >= OPTIONS_LEAST
+            home = self._m_column if fixed else self._m_options.layout()
+            if home.indexOf(view) < 0:
+                home.insertWidget(0, view)
+            self._m_scroll.set_least(have - (presets if fixed else 8))
+        else:
+            self._g_scroll.set_least(have)
+        log_gives_way(self._log)
 
     # ------------------------------------------------------------------
     # The ArgyllCMS command boxes (a dpreview request, 2026-11-02)
@@ -2416,7 +2471,7 @@ class TabProfile(QWidget):
         verify = self._pc_mode_combo.currentData() == "verify"
         self._pc_progress.set_label(
             tr("Checking calibration…") if verify
-            else tr("Creating calibration…"), "printcal")
+            else tr("Creating calibration…"), "")
         self._pc_progress.set_value(None)
         self._pc_progress.start()
 
@@ -2773,7 +2828,7 @@ class TabProfile(QWidget):
         _out_before, _started_ns = _stamp(out_icc), _time.time_ns()
         self._ac_log.clear()
         self._ac_run_btn.setEnabled(False)
-        self._ac_progress.set_label(self._ac_mode_words()[1], "applycal")
+        self._ac_progress.set_label(self._ac_mode_words()[1], "")
         self._ac_progress.set_value(None)
         self._ac_progress.start()
 
@@ -3088,7 +3143,7 @@ class TabProfile(QWidget):
     # ------------------------------------------------------------------
 
     def _make_guided_panel(self) -> QWidget:
-        scroll = FadeScrollArea()
+        self._g_scroll = scroll = OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -3177,15 +3232,17 @@ class TabProfile(QWidget):
         self._m_preset_combo.currentIndexChanged.connect(self._on_m_preset_selected)
         self._m_preset_add_btn.clicked.connect(self._on_m_preset_save)
         self._m_preset_del_btn.clicked.connect(self._on_m_preset_delete)
-        cl.addWidget(presets_grp)
+        self._m_presets_view = YieldingGroup(presets_grp)
+        self._m_column = cl
+        cl.addWidget(self._m_presets_view)
         cl.addSpacing(8)
 
-        scroll = FadeScrollArea()
+        self._m_scroll = scroll = OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
-        inner = QWidget()
+        self._m_options = inner = QWidget()
         layout = QVBoxLayout(inner)
         layout.setContentsMargins(0, 0, 4, 0)
         layout.setSpacing(10)
@@ -7447,7 +7504,7 @@ class TabProfile(QWidget):
         # the first log line are where a Guided user sees which one runs.
         self._progress_bar.set_label(
             tr("Building"),
-            "colprof" if engine == "colprof"
+            "ArgyllCMS" if engine == "colprof"
             else tr("ChromIQ profile engine (beta)"))
         self._progress_bar.set_value(None)
         self._progress_bar.start()
@@ -7495,7 +7552,8 @@ class TabProfile(QWidget):
 
         The percentage colprof reports is **per phase and restarts at zero for
         each**, so that is exactly what the bar shows — this phase, this far,
-        with the tool's own name for the phase beside it. There is no
+        with a plain name for the phase beside it (the tool's own English
+        line stands in the log). There is no
         whole-build percentage in the output and none is invented here. Before
         the first percentage of a phase arrives the bar goes back to its
         indeterminate animation, which is the honest reading of colprof's one
@@ -7516,8 +7574,7 @@ class TabProfile(QWidget):
         pct = colprof_percent(line)
         if pct is None:
             return False
-        bar.set_label(tr("Building"),
-                      getattr(self, "_colprof_phase", "") or "colprof")
+        bar.set_label(tr("Building"), getattr(self, "_colprof_phase", ""))
         bar.set_value(pct)
         return True
 
@@ -7723,7 +7780,7 @@ class TabProfile(QWidget):
         self._fallback_notice = (title, body)
         self._fallback_reason = reason
         self._building_with = "colprof"
-        self._progress_bar.set_label(tr("Building"), "colprof")
+        self._progress_bar.set_label(tr("Building"), "ArgyllCMS")
         self._progress_bar.set_value(None)
         try:
             self._builder.build(
@@ -7782,7 +7839,7 @@ class TabProfile(QWidget):
             self._comparison = (params, cparams, work)
             self._comparison_builder = ProfileBuilder(self._runner)
             self._building_with = "colprof"
-            self._progress_bar.set_label(tr("Building"), "colprof")
+            self._progress_bar.set_label(tr("Building"), "ArgyllCMS")
             self._progress_bar.set_value(None)
             self._log.appendPlainText(tr(
                 "The new profile is ready. Now ArgyllCMS colprof builds its "
@@ -8213,7 +8270,7 @@ class TabProfile(QWidget):
             # complain about: a state inside a state, which is why no census had
             # rendered this amber. The line is already headed "Warnings
             # detected:" in bold and lists each one, so the hue was decoration.
-            set_ink(warn_lbl, "#d4a017")
+            set_status_ink(warn_lbl, "hint")
             layout.addWidget(warn_lbl)
 
         next_lbl = QLabel(tr("What would you like to do next?"), dlg)

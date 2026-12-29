@@ -137,7 +137,7 @@ class TabHeader(QWidget):
         step_row.setContentsMargins(0, 0, 0, 0)
         step_row.setSpacing(8)
 
-        self._accent = accent_color
+        self._own_accent = accent_color
         self._bar = bar = QFrame(self)
         bar.setFixedSize(22, 2)
         step_row.addWidget(bar, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -202,6 +202,12 @@ class TabHeader(QWidget):
         title_row.addWidget(_strut)
         root.addLayout(title_row)
 
+    @property
+    def _accent(self) -> str:
+        """The accent this header shows in the appearance now on screen."""
+        from ui.theme import accent_for
+        return accent_for(self._own_accent)
+
     def _paint_accent(self) -> None:
         """The 22x2 stroke and the eyebrow, for the appearance now on screen.
 
@@ -218,7 +224,7 @@ class TabHeader(QWidget):
             stroke = neutral_styles.NM_ACTION
             eyebrow = neutral_styles.NM_TEXT_FAINT
         else:
-            stroke = self._accent
+            stroke = self._own_accent
             eyebrow = "#808080"
         self._bar.setStyleSheet(f"background-color: {stroke}; border: none;")
         self._step_lbl.setStyleSheet(
@@ -390,14 +396,17 @@ def dialog_masthead(
     # header stroke, the ⓘ ring and the GradientOverlay wash installed below
     # all take their colour from here. Light and Dark are handed back exactly
     # what the caller asked for.
+    # Each of the three asks for the appearance itself, so they are handed the
+    # window's own colour: a window opened in Neutral takes it back when the
+    # appearance changes (4.3.135).
     from ui.theme import accent_for
-    accent = accent_for(accent)
+    own, accent = accent, accent_for(accent)
     head = QHBoxLayout()
     head.setContentsMargins(side, top, side, bottom)
     header = TabHeader(
-        eyebrow, title, accent, parent,
+        eyebrow, title, own, parent,
         tooltip_title=tooltip_title, tooltip_body=tooltip_body,
-        tooltip_color=accent, wrap_title=wrap_title,
+        tooltip_color=own, wrap_title=wrap_title,
     )
     head.addWidget(header, 1, Qt.AlignmentFlag.AlignVCenter)
     # WHERE IN THE RUN THIS WINDOW BELONGS, taken from the accent it already
@@ -416,5 +425,5 @@ def dialog_masthead(
         # Same peak saturation as the main-window tab wash (alpha 15), but taller
         # so the subtle gradient still reaches the headline, which sits lower in a
         # dialog than in a tab pane.
-        GradientOverlay(accent, parent=parent, alpha=15, height=95, on_top=False)
+        GradientOverlay(own, parent=parent, alpha=15, height=95, on_top=False)
     return head, header, stripe

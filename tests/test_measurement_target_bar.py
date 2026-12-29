@@ -114,9 +114,10 @@ def test_hole7_bar_disabled_and_hint_without_project(qapp, tmp_path):
         def project(self): raise AssertionError("no project")
     bar = MeasurementTargetBar(MeasurementTargetController(_NoProj()))
     assert not bar._run_combo.isEnabled() and not bar._type_combo.isEnabled()
-    assert not bar._hint.isHidden()                       # hint shown
+    # said in the line under the boxes since 4.3.135
+    assert bar._location.is_sentence() and not bar._location.isHidden()
 
     proj = Project.create(tmp_path / "P", "P"); proj.current_run().ensure_dir()
     bar2 = MeasurementTargetBar(MeasurementTargetController(_FM(proj.root)))
     assert bar2._run_combo.isEnabled() and bar2._type_combo.isEnabled()
-    assert bar2._hint.isHidden()                          # hint gone
+    assert not bar2._location.is_sentence() and bar2._hint.isHidden()

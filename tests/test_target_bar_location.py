@@ -109,11 +109,12 @@ def test_bar_label_tracks_both_dropdowns(qapp, tmp_path):
     bar = MeasurementTargetBar(ctl)
     ctl.set_profile_run("run1"); ctl.set_run_type(RUN_TYPE_PROFILING)
     assert bar._location.isVisible() or True          # offscreen: text is the check
-    assert bar._location.text().startswith("Location being edited:")
-    assert bar._location.text().endswith("ChromIQ/My-Printer/runs/run1/")
+    # As wide as in the app: unlaid, the line shortens the project's name.
+    bar.resize(700, bar.sizeHint().height()); bar.layout().activate()
+    assert bar._location.text() == "ChromIQ › My-Printer › runs › run1"
 
     ctl.set_run_type(RUN_TYPE_VERIFICATION)
-    assert bar._location.text().endswith("runs/run1/verifications/")
+    assert bar._location.text().endswith("runs › run1 › verifications")
 
     ctl.set_profile_run("")                            # New run
-    assert bar._location.text().endswith("runs/run2/verifications/")
+    assert bar._location.text().endswith("runs › run2 › verifications")

@@ -46,6 +46,7 @@ from ui.dialog_sizing import pin_min_height
 from ui.dialogs.tools_dialogs import neutral_controls_qss
 from ui.fade_scroll import FadeScrollArea
 from ui.file_drop import FileDropZone
+from ui.status_colours import error_notice_qss
 from ui.styles import SPEC_AMBER, SPEC_CYAN, TEXT_DIM, TEXT_MAIN
 from ui.tab_header import dialog_masthead
 from ui.tooltip_button import TooltipButton
@@ -1958,15 +1959,13 @@ class Ti3InfoDialog(QDialog):
         different failures with two different messages."""
         self._banner.setText(
             tr("Could not save the report: {msg}").format(msg=msg))
-        self._banner.setStyleSheet(
-            banner_qss("#ff4573", "rgba(255,69,115,0.12)", kind="error"))
+        self._banner.setStyleSheet(error_notice_qss())
         self._banner.setVisible(True)
 
     def _show_error(self, msg: str) -> None:
         self._clear_grid()
         self._banner.setText(tr("Could not read this measurement: {msg}").format(msg=msg))
-        self._banner.setStyleSheet(
-            banner_qss("#ff4573", "rgba(255,69,115,0.12)", kind="error"))
+        self._banner.setStyleSheet(error_notice_qss())
         self._banner.setVisible(True)
         if self.isVisible():
             self._refit_for_banner()
