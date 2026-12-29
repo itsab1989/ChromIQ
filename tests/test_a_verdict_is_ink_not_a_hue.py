@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import QLabel, QWidget
 from ui import neutral_styles as nm
 from ui.light_styles import make_light_palette
 from ui.neutral_styles import make_neutral_palette
-from ui.styles import make_dark_palette
+from ui.styles import SPEC_GREEN, SPEC_MAGENTA, make_dark_palette
 
 HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
 
@@ -41,8 +41,8 @@ HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
 SHIPPED = {
     "slab_bg":  "#3a2a00",
     "slab_ink": "#ffb42d",
-    "ok":       "#4fc27a",
-    "violation": "#e0564b",
+    "ok":       SPEC_GREEN,          # ChromIQ's accents (the owner,
+    "violation": SPEC_MAGENTA,       # 2026-12-29); #4fc27a / #e0564b before
     "quiet":    "#909090",
 }
 
