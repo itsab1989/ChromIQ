@@ -64,7 +64,7 @@ def test_bar_line_and_verdict_agree_at_every_speed(m, hz, least, patches):
 
 
 def test_the_colours_follow_the_appearance_while_the_window_is_open(m):
-    """Light darkens the green and the amber of the TEXT only; the badge has
+    """Light darkens the green, amber and magenta of the TEXT only; the badge has
     the plain accents; Neutral has no hue, and bold for what needs doing."""
     from tests.test_neutral_states_and_configs import _in_appearance
     from ui import neutral_styles as N
@@ -74,7 +74,7 @@ def test_the_colours_follow_the_appearance_while_the_window_is_open(m):
     m._show_strip_pace("S1", PaceTracker(off).strip_timed(6.0, 22), off)
     try:
         for kind, light in (("ok", "#449e7b"), ("close", "#af7e26"),
-                            ("fast", VERDICT_INK["fast"])):
+                            ("fast", "#dd3f66")):
             m._refresh_pace_panel("Words · x", kind)
             fold.set_collapsed(True)
             for mode in ("light", "neutral", "dark", "light", "dark", "neutral"):
