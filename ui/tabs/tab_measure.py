@@ -445,6 +445,9 @@ def _dual_ended_short() -> str:
     """One line for the M-DUAL-ENDED messages under a small chart."""
     return tr("Dual scan: M1 and M2 stop, M0 goes on")
 
+#: the verdict's colours, as the fold's badge says them
+_FOLD_KINDS = {"#5cb85c": "ok", "#e0a63a": "close", "#ff6b6b": "fast"}
+
 #: ~2-3 mm of air above and below the frame, so the page buttons and the warning
 #: line are not crammed against it (Knut, #131 2026-07-27).
 _PACE_GAP = 10
@@ -2698,6 +2701,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if hasattr(self, "_import_btn"):
             self._import_btn.setChecked(mode == "import")
         self._calm_outer.setVisible(mode == "guided")
+        self.refresh_details_fold()
         _fd9_ask(self, "_refresh_fd9_panel")   # FD-9 (Beta); nothing when off
         # The two modules keep INDEPENDENT "Live preview" settings; apply the
         # now-active module's view state to the shared preview so switching
@@ -4380,6 +4384,25 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._right_column = right
         self._preview.notice_host = self._fit_right_column
         self._right_watch = RoomWatch(right, self._fit_right_column)
+        # ONE ROUND BUTTON HIDES WHAT IS NOT ESSENTIAL HERE, as on Create
+        # Chart (Basti, 2026-12-29). Open it costs nothing; the warnings and
+        # every instruction stay in view either way (`set_notice(quiet=...)`).
+        from ui.preview_details_fold import (PreviewDetailsFold,
+                                             measure_fold_tooltip)
+        self._details_fold = PreviewDetailsFold(
+            self, collapsed=bool(self._settings.get(
+                "measure_details_collapsed", False)),
+            tooltip=measure_fold_tooltip(),
+            name=tr("Hide or show the strip reading times and the reading "
+                    "speed"),
+            takes_keyboard=False)
+        self._preview.add_corner_extras(self._details_fold.button,
+                                        self._details_fold.badge,
+                                        legend_gives_way=True)
+        self._preview.hide_quiet_notices(self._details_fold.is_collapsed())
+        self._details_fold.toggled.connect(self._on_details_toggled)
+        self._preview.pages_shown.connect(self._on_details_pages_shown)
+        self.refresh_details_fold()
         # Times measured so far, per strip letter, plus whether each passed.
         self._pace_times: dict = {}
         # #153: patch locations measured so far, plus what the run's own
@@ -25461,7 +25484,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "read now have a time here.")
                 # every time, also those a narrow page leaves out
                 + ("\n\n" + ", ".join(said) if said else ""))
-            group.setVisible(bool(columns))
+            group.setVisible(bool(columns) and not TabMeasure._details_hidden(self))
         panel.set_content("", sorted(columns), verdict, colour)
 
         lbl = getattr(self, "_pace_verdict_lbl", None)
@@ -25489,11 +25512,52 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                       else "")
             set_ink(lbl, colour, _extra,
                     level="main" if _needs_action else "dim")
-            lbl.setVisible(bool(verdict))
+            lbl.setVisible(bool(verdict) and not TabMeasure._details_hidden(self))
             self._sync_pace_area_visible()
             self._fit_right_column()
+            TabMeasure.refresh_details_fold(self)
             if verdict:
                 self._refit_pace_verdict_height()
+
+    # ---- the fold (Basti, 2026-12-29) -----------------------------------
+    def _details_hidden(self) -> bool:
+        fold = getattr(self, "_details_fold", None)
+        return fold is not None and fold.is_collapsed()
+
+    def _on_details_toggled(self, hidden: bool) -> None:
+        """The person hid or showed the strip times, the verdict and the
+        auto-save note. A view choice of the window: remembered in the app's
+        settings, never in a target or a preset. Nothing is sent to the
+        reader, and the keyboard stays where it is."""
+        self._settings.set("measure_details_collapsed", bool(hidden))
+        # one repaint for all of it: the times, the verdict and the note
+        # leave in the same step as the chart grows
+        right = self._right_column
+        right.setUpdatesEnabled(False)
+        try:
+            self._preview.hide_quiet_notices(hidden)
+            self._refresh_pace_panel(
+                getattr(self, "_pace_verdict", ""),
+                getattr(self, "_pace_verdict_colour", "#909090"))
+            right.layout().activate()
+        finally:
+            right.setUpdatesEnabled(True)
+
+    def _on_details_pages_shown(self, n: int) -> None:
+        self._details_fold.set_has_chart(n > 0)
+
+    def refresh_details_fold(self) -> None:
+        """The button while there is something it can hide, and its badge:
+        how the last strip was read. Also after Preferences closes."""
+        fold = getattr(self, "_details_fold", None)
+        if fold is None:
+            return
+        pace = bool(self._settings.get("pace_hint_enabled", True))
+        fold.set_available((pace or self._engine_selected())
+                           and self._stack.currentIndex() != 2)
+        kind = _FOLD_KINDS.get(getattr(self, "_pace_verdict_colour", ""), "")
+        words = getattr(self, "_pace_verdict", "") if pace and kind else ""
+        fold.set_verdict(kind if words else "none", 0, words)
 
     def _fit_times_title(self) -> None:
         """The frame's title without the patches per strip where the whole
@@ -25634,6 +25698,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # is wanted: another chart may need a different pace, and that is worth
         # seeing once (Knut, #131 2026-07-26).
         self._suppress_fast_prompt = False
+        self._pace_verdict = ""
         panel = getattr(self, "_pace_panel", None)
         if panel is not None:
             panel.clear()
@@ -25645,6 +25710,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             lbl.clear()
             lbl.setVisible(False)
         self._sync_pace_area_visible()
+        TabMeasure.refresh_details_fold(self)
 
     def _sync_pace_area_visible(self) -> None:
         """The pace area only takes vertical room when it has something to
@@ -30054,6 +30120,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "Auto-save on — {count} patches already safe on disk. Every "
                 "strip is written the moment it is accepted, so you can always "
                 "continue where you left off.").format(count=saved),
+                quiet=True,
                 short=(tr("Auto-save on: 1 patch saved") if saved == 1 else
                        tr("Auto-save on: {count} patches saved").format(
                            count=saved)))
@@ -30062,7 +30129,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "Auto-save on — every strip is written to disk the moment it "
                 "is accepted, so if anything goes wrong you can always "
                 "continue where you left off."),
-                short=tr("Auto-save on: each strip is saved at once"))
+                quiet=True, short=tr("Auto-save on: each strip is saved at once"))
 
     def _on_readings_saved(self, path: str, n: int) -> None:
         # A save that worked: the normal line again, after a failed one too.

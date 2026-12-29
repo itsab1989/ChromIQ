@@ -2996,6 +2996,9 @@ class MainWindow(QMainWindow):
         # 2026-10-23): on or off at once.
         if hasattr(self._tab_measure, "refresh_preview_legend"):
             self._tab_measure.refresh_preview_legend()
+        # What the Measure tab's round button can hide may have changed.
+        if hasattr(self._tab_measure, "refresh_details_fold"):
+            self._tab_measure.refresh_details_fold()
         # A chart preview that may be shown turned (display only) asks its
         # rule again, so a changed angle shows at once.
         for _tab in (self._tab_chart, self._tab_measure):

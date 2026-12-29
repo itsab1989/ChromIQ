@@ -11699,5 +11699,7 @@
  "No pages to show or print": "没有可显示或打印的页面",
  "Other instrument: no dual scan this time": "仪器不同：本次不做双重扫描",
  "Other instrument: ChromIQ starts again": "仪器不同：ChromIQ 将重新开始",
- "“Row speed” not used for this chart": "此色卡不使用「行速度」"
+ "“Row speed” not used for this chart": "此色卡不使用「行速度」",
+ "Hide or show what stands under the chart preview: the strip reading times, the line about your reading speed, and the note that auto-save is on.\n\nHidden, the chart gets their room. Warnings and everything you need to act on still appear. A small badge beside this button then tells you how the last strip went: a green tick when your speed was good, an amber exclamation mark when you should take a look, and a red warning sign when you were too fast. Point at the badge to read the details, and click this button or the badge to see everything again.\n\nYou can do this at any time, also while you are measuring. ChromIQ remembers your choice, also after a restart.": "隐藏或显示色卡预览下方的内容：色条读取用时、关于读取速度的一行，以及自动保存已开启的提示。\n\n隐藏后，色卡会占用这些空间。警告以及所有需要你处理的内容仍会显示。此按钮旁边的小徽标会告诉你上一条色条的情况：速度良好时显示绿色对勾，需要留意时显示琥珀色感叹号，速度过快时显示红色警告标志。将指针悬停在徽标上即可阅读详情；点击此按钮或徽标即可再次显示全部内容。\n\n你可以随时这样做，测量过程中也可以。ChromIQ 会记住你的选择，重启后也一样。",
+ "Hide or show the strip reading times and the reading speed": "隐藏或显示色条读取用时和读取速度"
 }

@@ -3226,8 +3226,22 @@ class TiffPreview(QWidget):
         self.set_notice_brief(
             self._notice_lbl.height_for(self.width(), brief=False) > room)
 
+    def hide_quiet_notices(self, on: bool) -> None:
+        """Measure's fold: a notice that only reassures (`set_notice` with
+        *quiet*) is not shown. Every other notice is."""
+        self._hide_quiet = bool(on)
+        self._show_notice()
+
+    def _show_notice(self) -> None:
+        want = bool(self._notice_lbl.text()) and not (
+            getattr(self, "_hide_quiet", False)
+            and getattr(self, "_notice_quiet", False))
+        self._notice_lbl.setVisible(want)
+        if want:
+            self._fit_notice()
+
     def set_notice(self, text: str | None, *, warn: bool = False,
-                   short: str | None = None) -> None:
+                   short: str | None = None, quiet: bool = False) -> None:
         """Show an advisory notice at the bottom of the preview (same style as
         the render badge), or hide it (text=None/empty).
 
@@ -3237,16 +3251,18 @@ class TiffPreview(QWidget):
         cannot be read past as the usual reassurance.
 
         *short*: what one line says where the whole text would lie on the
-        chart (4.3.135); without it, the text's first sentence."""
+        chart (4.3.135); without it, the text's first sentence.
+
+        *quiet*: nothing to act on and nothing that changes the result, so
+        the person may hide it (`hide_quiet_notices`). A warning never is."""
         self._notice_warn = bool(text) and warn
+        self._notice_quiet = bool(quiet) and not warn
         self._style_notice()
         if text:
             self._notice_lbl.set_texts(text, short)
-            self._notice_lbl.setVisible(True)
-            self._fit_notice()
         else:
             self._notice_lbl.clear()
-            self._notice_lbl.setVisible(False)
+        self._show_notice()
 
     def notice_is_warning(self) -> bool:
         return bool(getattr(self, "_notice_warn", False))
@@ -3464,11 +3480,16 @@ class TiffPreview(QWidget):
         k = 25.4 / dpi
         return ix * k, iy * k
 
-    def add_corner_extras(self, button, badge) -> None:
+    def add_corner_extras(self, button, badge, *,
+                          legend_gives_way: bool = False) -> None:
         """A round button in the image area's bottom-right corner and a
         badge to its left, in the style of the top-right chip (Create
         Chart's fold, 2026-11-14). They float over the image area, so
-        nothing in the preview's layout moves for them."""
+        nothing in the preview's layout moves for them.
+
+        *legend_gives_way* (the Measure tab): the legend stands beside them
+        where it would lie under them."""
+        self._legend_gives_way = legend_gives_way
         button.setParent(self)
         badge.setParent(self)
         self._corner_extras = (button, badge)
@@ -3500,6 +3521,28 @@ class TiffPreview(QWidget):
         badge.move(max(0, x - badge.width() - 4),
                    y + (button.height() - badge.height()) // 2)
         badge.raise_()
+
+    def _extras_on_canvas(self, painter, turned) -> "QRectF | None":
+        """What the corner button and its badge cover, in the coordinates the
+        legend is placed in; None where the legend does not care."""
+        ex = getattr(self, "_corner_extras", None)
+        if not ex or not getattr(self, "_legend_gives_way", False) \
+                or sip.isdeleted(ex[0]) or ex[0].isHidden():
+            return None
+        button, badge = ex
+        w, h = self._img_label.width(), self._img_label.height()
+        right, bottom = w - 7, h - 7
+        left = right - button.width()
+        if not badge.isHidden():
+            left -= badge.sizeHint().width() + 4
+        if turned is not None:
+            dx, dy = turned[3], turned[4]
+        else:
+            dev = painter.device()
+            r = dev.devicePixelRatio()
+            dx, dy = (w - dev.width() / r) / 2, (h - dev.height() / r) / 2
+        return QRectF(left - dx, bottom - button.height() - dy,
+                      right - left, button.height())
 
     def set_navigation_visible(self, visible: bool) -> None:
         """Hide the page count + Prev/Next bar for single-image use (e.g. the
@@ -7847,6 +7890,11 @@ class TiffPreview(QWidget):
             # letters) gets the chip in a free band of the paper, smaller if it
             # must be, or not at all. Every other chart is placed as before.
             _ko = self._legend_keepout_now()
+            _corner = self._extras_on_canvas(painter, _turned)
+            if not _ko and _corner is not None and _corner.intersects(
+                    QRectF(cx, cy, tw, th)):
+                # beside the round button, as far as the page has room
+                cx = max(int(img_l), min(cx, int(_corner.left() - tw - 2)))
             if _ko:
                 _full = (tr("Showing expected colours (screen colours approximate)")
                          if self._overlay_mode == "expected" else
@@ -7861,11 +7909,14 @@ class TiffPreview(QWidget):
                     if _turned is not None:
                         x0, y0, x1, y1 = _tbox(x0, y0, x1, y1)
                     _obs.append(QRectF(x0, y0, x1 - x0, y1 - y0))
+                _low = max((o.bottom() for o in _obs), default=img_t)
+                if _corner is not None:
+                    _obs.append(_corner)
                 placed = self._legend_clear_place(
                     painter, [_full, self._legend_short()], _obs,
                     img_l, img_t, img_r, img_b,
                     25 if self._bidirectional else 0,
-                    max((o.bottom() for o in _obs), default=img_t))
+                    _low)
                 if placed is None:
                     self._legend_rect = None
                     self._legend_geom = None

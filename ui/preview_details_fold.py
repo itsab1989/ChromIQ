@@ -20,6 +20,13 @@ The open / closed state is a view choice of the window, like the warning fold
 inside "Measured from Preview" (`margin_warnings_expanded`): stored in the
 app's settings (`preview_details_collapsed`), the same in Guided and Manual,
 never part of a target or a preset (per_target_settings §1.1).
+
+The Measure tab has the same button for what stands under its preview (Basti,
+2026-12-29, 4.3.135): the strip reading times, the reading-speed verdict and
+the auto-save note. Its texts are its own (`measure_fold_tooltip`), its badge
+says how the last strip was read ("ok", "close" or "fast", with the verdict's
+words), and a click never takes the keyboard, which belongs to the instrument
+while a chart is read.
 """
 from __future__ import annotations
 
@@ -46,6 +53,14 @@ BADGE_GREEN = "#2e7d4f"
 #: white (review of 2026-11-14: red here sent people looking for a red line
 #: that is not there).
 BADGE_NOTE = "#5a5650"
+#: The Measure tab's middle verdict, "Close to the limit": the amber of that
+#: line, darkened until white on it is 5.3:1.
+BADGE_AMBER = "#94600a"
+
+#: kind: (glyph, ground); "{n}" is the count
+_GLYPHS = {"warnings": ("⚠ {n}", BADGE_RED), "notes": ("ⓘ {n}", BADGE_NOTE),
+           "ok": ("✓", BADGE_GREEN), "fast": ("⚠", BADGE_RED),
+           "close": ("!", BADGE_AMBER)}
 
 
 def fold_tooltip() -> str:
@@ -59,6 +74,22 @@ def fold_tooltip() -> str:
         "at the badge to read it, and click this button or the badge (or "
         "press Space while the button is selected) to see the boxes again.\n\n"
         "ChromIQ remembers your choice, also after a restart.")
+
+
+def measure_fold_tooltip() -> str:
+    return tr(
+        "Hide or show what stands under the chart preview: the strip reading "
+        "times, the line about your reading speed, and the note that "
+        "auto-save is on.\n\n"
+        "Hidden, the chart gets their room. Warnings and everything you need "
+        "to act on still appear. A small badge beside this button then tells "
+        "you how the last strip went: a green tick when your speed was good, "
+        "an amber exclamation mark when you should take a look, and a red "
+        "warning sign when you were too fast. Point at the badge to read the "
+        "details, and click this button or the badge to see everything "
+        "again.\n\n"
+        "You can do this at any time, also while you are measuring. ChromIQ "
+        "remembers your choice, also after a restart.")
 
 
 def verdict_words(kind: str, n: int) -> str:
@@ -152,19 +183,15 @@ class VerdictBadge(QLabel):
     def words(self) -> str:
         return self._words
 
-    def show_verdict(self, kind: str, n: int) -> None:
+    def show_verdict(self, kind: str, n: int, words: str = "") -> None:
         from ui.theme import active_mode
-        words = verdict_words(kind, n)
+        words = words or verdict_words(kind, n)
         self._words = words
         if not words:
             self.setVisible(False)
             return
-        if kind == "warnings":
-            glyph, ground = f"⚠ {n}", BADGE_RED
-        elif kind == "notes":
-            glyph, ground = f"ⓘ {n}", BADGE_NOTE
-        else:
-            glyph, ground = "✓", BADGE_GREEN
+        glyph, ground = _GLYPHS.get(kind, _GLYPHS["ok"])
+        glyph = glyph.format(n=n)
         if active_mode() == "neutral":
             from ui.neutral_styles import NM_TEXT_MAIN
             ground = NM_TEXT_MAIN
@@ -194,17 +221,24 @@ class PreviewDetailsFold(QObject):
     #: True when the person has just folded the frames away.
     toggled = pyqtSignal(bool)
 
-    def __init__(self, parent=None, *, collapsed: bool = False) -> None:
+    def __init__(self, parent=None, *, collapsed: bool = False,
+                 tooltip: "str | None" = None, name: "str | None" = None,
+                 takes_keyboard: bool = True) -> None:
+        """*tooltip* and *name*: what the button hides, for another tab than
+        Create Chart. *takes_keyboard* False: a click leaves the keyboard
+        where it is (the button is still reached with the Tab key)."""
         super().__init__(parent)
         self._collapsed = bool(collapsed)
-        self._verdict: "tuple[str, int]" = ("none", 0)
+        self._verdict: "tuple[str, int, str]" = ("none", 0, "")
         self._available = True
         self._has_chart = False
         self.button = CornerFoldButton(self)
         self.badge = VerdictBadge(self)
-        self.button.setToolTip(fold_tooltip())
-        self.button.setAccessibleName(tr(
+        self.button.setToolTip(tooltip or fold_tooltip())
+        self.button.setAccessibleName(name or tr(
             "Hide or show the measurements and the chart layout information"))
+        if not takes_keyboard:
+            self.button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.button.clicked.connect(self.toggle)
         self._render()
 
@@ -225,9 +259,10 @@ class PreviewDetailsFold(QObject):
     def toggle(self) -> None:
         self.set_collapsed(not self._collapsed, emit=True)
 
-    def set_verdict(self, kind: str, count: int = 0) -> None:
-        """What the frames say, as `MarginInspectorPanel.verdict` gives it."""
-        self._verdict = (kind, int(count))
+    def set_verdict(self, kind: str, count: int = 0, words: str = "") -> None:
+        """What the frames say, as `MarginInspectorPanel.verdict` gives it;
+        *words* for a verdict that comes with its own."""
+        self._verdict = (kind, int(count), words)
         self._render()
 
     def set_available(self, available: bool) -> None:
@@ -253,9 +288,8 @@ class PreviewDetailsFold(QObject):
         shown = self._available and (self._has_chart or self._collapsed)
         self.button.setVisible(shown)
         self.button.update()
-        kind, n = self._verdict
         if self._collapsed and shown:
-            self.badge.show_verdict(kind, n)
+            self.badge.show_verdict(*self._verdict)
         else:
             self.badge._words = ""
             self.badge.setVisible(False)

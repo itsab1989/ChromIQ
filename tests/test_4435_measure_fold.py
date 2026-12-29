@@ -1,0 +1,364 @@
+"""4.3.135 (Basti, 2026-12-29): the Measure tab's round button hides the strip
+reading times, the reading-speed verdict and the auto-save note, as Create
+Chart's hides its two boxes. It has one place, the preview's lower right
+corner, and a click never reaches the instrument."""
+from __future__ import annotations
+
+import json
+
+import pytest
+from PyQt6.QtCore import QEvent, QPoint, QRect, Qt
+from PyQt6.QtGui import QKeyEvent
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QApplication
+
+from tests.test_4435_a_note_never_lies_on_the_chart import (
+    _measuring, _notes, _verdicts, _wrong)
+from tests.test_4435_nothing_is_cut_in_the_smallest_window import (  # noqa: F401
+    EVERY, _pages, _settle, buttons_as_in_the_app, language, window)
+
+#: the only notes that may be hidden: nothing to act on, nothing that changes
+#: the result
+HARMLESS = {"saved", "saved one", "saving"}
+
+
+@pytest.fixture(autouse=True)
+def _open_again():
+    from core.settings import AppSettings
+    keys = {"measure_details_collapsed": False, "pace_hint_enabled": True,
+            "chartread_engine": "chromiq"}
+    for k, v in keys.items():
+        AppSettings().set(k, v)
+    yield
+    for k, v in keys.items():
+        AppSettings().set(k, v)
+
+
+def _tab(window, monkeypatch, tmp_path, lang="en"):  # noqa: F811
+    win = window(lang)
+    win.resize(900, 672)
+    m = _measuring(win, monkeypatch, tmp_path)
+    return win, m, m._details_fold
+
+
+def _click(w):
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton)
+    _settle(1)
+
+
+def _in_the_corner(m, where=""):
+    """7 px from both edges of the chart's area, the badge right beside it,
+    as on Create Chart and as the round button at the top right."""
+    b, image = m._details_fold.button, m._preview._img_label.geometry()
+    assert b.isVisible(), where
+    g = b.geometry()
+    assert (image.right() - g.right(), image.bottom() - g.bottom()) == (7, 7), (
+        where, g, image)
+    badge = m._details_fold.badge
+    if badge.isVisible():
+        r = badge.geometry()
+        assert g.left() - r.right() == 5 and image.contains(r), (where, r, g)
+        assert abs(r.center().y() - g.center().y()) <= 1, where
+
+
+@pytest.mark.parametrize("high", [672, 650])
+@pytest.mark.parametrize("lang", EVERY)
+def test_only_the_harmless_goes_and_nothing_lies_on_the_chart(
+        window, monkeypatch, tmp_path, lang, high):  # noqa: F811
+    win, m, fold = _tab(window, monkeypatch, tmp_path, lang)
+    win.setMinimumHeight(high)
+    win.resize(900, high)
+    _settle(1)
+    before = m._preview._img_label.height()
+    _click(fold.button)
+    assert fold.is_collapsed() and m._preview._img_label.height() > before + 60
+    note, found = m._preview._notice_lbl, []
+    for vname, put_verdict in _verdicts(m):
+        put_verdict()
+        for name, put in _notes(m):
+            put()
+            _settle(1)
+            assert m._pace_group.isHidden() and m._pace_verdict_lbl.isHidden()
+            if name != "nothing":
+                assert note.isHidden() == (name in HARMLESS), name
+            _in_the_corner(m, name)
+            assert m._preview._next_btn.isVisible()
+            found += [f"{name} / {vname}: {x}" for x in _wrong(m)]
+    assert not found, "\n".join(found)
+
+
+def test_open_costs_no_pixel_and_unfolding_brings_everything_back(
+        window, monkeypatch, tmp_path):  # noqa: F811
+    win, m, fold = _tab(window, monkeypatch, tmp_path)
+    dict(_verdicts(m))["good"]()
+    m._set_autosave_banner(240)
+    _settle(1)
+    parts = (m._preview._img_label, m._preview._nav, m._preview._notice_lbl,
+             m._pace_group, m._pace_verdict_lbl)
+
+    def places():
+        return [(w.isVisible(), w.mapTo(win, QPoint(0, 0)), w.size()) for w in parts]
+    with_button = places()
+    fold.set_available(False)
+    _settle(1)
+    assert places() == with_button
+    fold.set_available(True)
+    _click(fold.button)
+    assert places() != with_button
+    # a new strip and a new save while folded, then open: the newest shows
+    _click(fold.button)
+    assert places() == with_button
+
+
+def test_the_badge_says_how_the_last_strip_went(
+        window, monkeypatch, tmp_path):  # noqa: F811
+    from ui.preview_details_fold import BADGE_AMBER, BADGE_GREEN, BADGE_RED
+    win, m, fold = _tab(window, monkeypatch, tmp_path)
+    v = dict(_verdicts(m))
+    _click(fold.button)
+    assert not fold.badge.isVisible(), "nothing before the first strip"
+    looks = {"good": ("✓", BADGE_GREEN), "close": ("!", BADGE_AMBER),
+             "too fast": ("⚠", BADGE_RED), "both passes": ("✓", BADGE_GREEN),
+             "second pass too fast": ("⚠", BADGE_RED)}
+    for name, (glyph, ground) in looks.items():
+        v[name]()
+        _settle(1)
+        assert fold.badge.isVisible(), name
+        assert (fold.badge.text(), ground in fold.badge.styleSheet()) == (glyph, True), name
+        assert fold.badge.toolTip() == m._pace_verdict != ""
+    assert "ms per patch" in (v["good"]() or fold.badge.toolTip())
+    # the pace hint switched off in Preferences, at once; on again
+    m._settings.set("pace_hint_enabled", False)
+    m.refresh_details_fold()
+    assert not fold.badge.isVisible() and fold.button.isVisible()
+    m._settings.set("pace_hint_enabled", True)
+    m.refresh_details_fold()
+    assert fold.badge.isVisible()
+    _click(fold.badge)
+    assert not fold.is_collapsed() and not fold.badge.isVisible()
+    assert m._pace_verdict_lbl.isVisible()
+    # a new measurement starts from nothing, also after turning the page
+    _click(fold.button)
+    m._clear_pace_readout()
+    assert not fold.badge.isVisible()
+    m._preview._next_btn.click()
+    _settle(1)
+    assert not fold.badge.isVisible()
+
+
+def test_white_on_the_badges_is_readable():
+    from ui.preview_details_fold import BADGE_AMBER, BADGE_GREEN, BADGE_RED
+
+    def lum(c):
+        v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        v = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in v]
+        return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+    for c in (BADGE_AMBER, BADGE_GREEN, BADGE_RED):
+        assert 1.05 / (lum(c) + .05) >= 4.5, c
+
+
+def test_one_place_in_every_state(window, monkeypatch, tmp_path):  # noqa: F811
+    """Basti, 2026-12-29: always in the corner, never a second place."""
+    win = window("en")
+    win.resize(900, 672)
+    m = win._tab_measure
+    win._tabs.setCurrentWidget(m)
+    for n in (1, 12):
+        folder = tmp_path / f"p{n}"
+        folder.mkdir()
+        m._preview.load_tiff(_pages(folder, n))
+        _settle(1)
+        _in_the_corner(m, f"{n} pages, before")
+    m = _measuring(win, monkeypatch, tmp_path)
+    dict(_verdicts(m))["good"]()
+    for turn in range(2):
+        for w, h in ((900, 672), (1300, 850), (1500, 1000), (900, 720), (1100, 672)):
+            win.resize(w, h)
+            _settle(1)
+            _in_the_corner(m, (turn, w, h))
+            m._preview._next_btn.click()
+            _settle(1)
+            _in_the_corner(m, (turn, w, h, "page"))
+            win._tabs.setCurrentIndex(0)
+            _settle(1)
+            win._tabs.setCurrentWidget(m)
+            _settle(1)
+            _in_the_corner(m, (turn, w, h, "tab"))
+            _click(m._details_fold.button)
+            _in_the_corner(m, (turn, w, h, "clicked"))
+            m._preview._prev_btn.click()
+            _settle(1)
+        _click(m._details_fold.button)
+    # the same distance as Create Chart's own button
+    c = win._tab_chart
+    win._tabs.setCurrentWidget(c)
+    c._preview.load_tiff(_pages(tmp_path, 1))
+    _settle(1)
+    g, image = c._preview_fold.button.geometry(), c._preview._img_label.geometry()
+    assert (image.right() - g.right(), image.bottom() - g.bottom()) == (7, 7)
+    assert g.size() == m._details_fold.button.size()
+
+
+def test_no_flicker_while_the_window_changes_folded(
+        window, monkeypatch, tmp_path):  # noqa: F811
+    win, m, fold = _tab(window, monkeypatch, tmp_path)
+    dict(_verdicts(m))["too fast"]()
+    _click(fold.button)
+    m._on_autosave_failed("/x", "/y", "21")
+    forms = {}
+    for high in [*range(win.minimumHeight(), 900, 8),
+                 *range(900, win.minimumHeight(), -8)]:
+        win.resize(900, high)
+        _settle(1)
+        assert not _wrong(m), (high, _wrong(m))
+        _in_the_corner(m, high)
+        form = m._preview._notice_lbl.is_brief()
+        _settle(1)
+        assert m._preview._notice_lbl.is_brief() == form
+        assert forms.setdefault(high, form) == form, high
+
+
+def test_a_click_stays_away_from_the_measurement(
+        window, monkeypatch, tmp_path):  # noqa: F811
+    """Nothing is sent, nothing starts or ends, and Space and Return keep
+    going to the reader afterwards."""
+    from ui.tabs.tab_measure import TabMeasure
+    win, m, fold = _tab(window, monkeypatch, tmp_path)
+    sent = []
+    monkeypatch.setattr(m._manager, "send_key", lambda *a, **k: sent.append(a),
+                        raising=False)
+    for name in ("_on_start", "_on_stop"):
+        if hasattr(m, name):
+            monkeypatch.setattr(m, name, lambda *a, n=name: sent.append(n))
+    win.activateWindow()
+    m._log.setFocus()
+    had = QApplication.focusWidget()
+    dict(_verdicts(m))["good"]()
+    for w in (fold.button, fold.badge, fold.button, fold.button):
+        _click(w)
+    assert sent == [] and QApplication.focusWidget() is had
+    assert fold.button.focusPolicy() == Qt.FocusPolicy.TabFocus
+    # a reader is listening: its keys are taken before the button sees them
+    folded = fold.is_collapsed()
+    m._session_live = True
+    monkeypatch.setattr(TabMeasure, "_a_reader_takes_keys", lambda self: True)
+    app = QApplication.instance()
+    app.installEventFilter(m)
+    try:
+        for key, text in ((Qt.Key.Key_Space, " "), (Qt.Key.Key_Return, "\r")):
+            n = len(sent)
+            app.sendEvent(fold.button, QKeyEvent(
+                QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier, text))
+            assert len(sent) == n + 1, key
+            assert fold.is_collapsed() == folded, key
+    finally:
+        app.removeEventFilter(m)
+        m._session_live = False
+    # and with nobody listening they fold and unfold
+    for key in (Qt.Key.Key_Space, Qt.Key.Key_Return):
+        now = fold.is_collapsed()
+        QTest.keyClick(fold.button, key)
+        assert fold.is_collapsed() != now, key
+
+
+def test_remembered_for_the_window_and_only_there(
+        window, monkeypatch, tmp_path):  # noqa: F811
+    from core.settings import AppSettings
+    win, m, fold = _tab(window, monkeypatch, tmp_path)
+    assert not fold.is_collapsed(), "open by default"
+    _click(fold.button)
+    assert AppSettings().get("measure_details_collapsed") is True
+    assert not win._tab_chart._preview_fold.is_collapsed()
+    again = window("en")._tab_measure
+    assert again._details_fold.is_collapsed()
+    # every module and run type: one answer
+    for b in (m._guided_btn, m._manual_btn):
+        b.click()
+        assert fold.is_collapsed()
+    for p in tmp_path.rglob("*.json"):
+        assert "measure_details" not in p.read_text(errors="replace")
+    import inspect
+    from ui.tabs.tab_measure import TabMeasure
+    for name in ("_save_defaults", "_on_save_defaults", "_collect_preset"):
+        if hasattr(TabMeasure, name):
+            assert "measure_details" not in inspect.getsource(getattr(TabMeasure, name))
+
+
+@pytest.mark.parametrize("kind", ["PROFILING", "CALIBRATION", "VERIFICATION"])
+def test_the_same_in_every_run_type(window, monkeypatch, tmp_path, kind):  # noqa: F811
+    from core import measurement_target as MT
+    win, m, fold = _tab(window, monkeypatch, tmp_path)
+    ctl = m._target_ctl
+    monkeypatch.setattr(type(ctl), "run_type",
+                        property(lambda self: getattr(MT, "RUN_TYPE_" + kind)),
+                        raising=False)
+    dict(_verdicts(m))["good"]()
+    _click(fold.button)
+    assert m._pace_group.isHidden() and fold.badge.isVisible()
+    _in_the_corner(m, kind)
+    _click(fold.badge)
+    assert m._pace_verdict_lbl.isVisible()
+
+
+def test_no_button_where_there_is_nothing_to_hide(
+        window, monkeypatch, tmp_path):  # noqa: F811
+    win, m, fold = _tab(window, monkeypatch, tmp_path)
+    s = m._settings
+    s.set("pace_hint_enabled", False)
+    m.refresh_details_fold()
+    assert fold.button.isVisible(), "the auto-save note is still there"
+    s.set("chartread_engine", "argyll")
+    m.refresh_details_fold()
+    assert not fold.button.isVisible()
+    s.set("pace_hint_enabled", True)
+    m.refresh_details_fold()
+    assert fold.button.isVisible()
+    # Import has none of it
+    monkeypatch.setattr(m, "_import_available", lambda: True)
+    m._switch_mode("import")
+    assert not fold.button.isVisible()
+    m._switch_mode("manual")
+    assert fold.button.isVisible()
+
+
+@pytest.mark.parametrize("folded", [False, True])
+def test_the_legend_stands_beside_the_button(
+        window, monkeypatch, tmp_path, folded):  # noqa: F811
+    """Where the page reaches into the corner the legend makes way."""
+    from PIL import Image
+    win, m, fold = _tab(window, monkeypatch, tmp_path)
+    p = m._preview
+    wide = tmp_path / "wide.tif"
+    Image.new("RGB", (1600, 1150), "white").save(wide, dpi=(144, 144))
+    p.load_tiff([wide])
+    boxes = [QRect(60 + 100 * c, 60 + 100 * r, 90, 90)
+             for c in range(15) for r in range(10)]
+    p.set_page_patch_boxes({0: boxes})
+    p.set_stripe_rects([QRect(60 + 100 * c, 60, 90, 990) for c in range(15)], "base")
+    p.set_page_overlay(0, [(b, (200, 30, 30), (190, 40, 30)) for b in boxes]) \
+        if hasattr(p, "set_page_overlay") else None
+    dict(_verdicts(m))["too fast"]()
+    if folded:
+        _click(fold.button)
+    for size in ((900, 672), (1000, 760), (1300, 850)):
+        win.resize(*size)
+        _settle(1)
+        if p._legend_rect is None:
+            pytest.skip("no legend without readings on this stand-in")
+        image = p._img_label.geometry()
+        pm = p._img_label.pixmap().deviceIndependentSize()
+        r = p._legend_rect.translated(
+            int(image.x() + (image.width() - pm.width()) / 2),
+            int(image.y() + (image.height() - pm.height()) / 2))
+        for w in (fold.button, fold.badge):
+            if w.isVisible():
+                assert not r.intersects(w.geometry().adjusted(3, 3, -3, -3)), size
+
+
+def test_the_button_says_what_it_does_in_every_language():
+    from pathlib import Path
+    from ui.preview_details_fold import fold_tooltip, measure_fold_tooltip
+    text = measure_fold_tooltip()
+    assert "—" not in text and text != fold_tooltip()
+    for f in (Path(__file__).parents[1] / "data" / "i18n").glob("*.json"):
+        assert json.loads(f.read_text(encoding="utf-8")).get(text), f.name

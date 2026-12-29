@@ -111,6 +111,32 @@ when the Beta is off.
   another condition is chosen.
 * Tests: `tests/test_i1pro3_conditions_owner_rulings.py`.
 
+#### ⏳ Awaiting confirmation: what the round button under a chart preview hides is global (2026-12-29, 4.3.135)
+
+**Confirmed by:** *nobody yet.*
+
+The round button in the lower right corner of the preview hides what stands
+under it: on Create Chart "Measured from Preview" and "Chart layout
+information" (`preview_details_collapsed`, since 4.3.36), on Measure the strip
+reading times, the reading-speed verdict and the auto-save note
+(`measure_details_collapsed`). Both are a view choice of the window: open by
+default, remembered in the app's settings, the same for every module and run
+type, never part of a target, a preset or Save as Defaults.
+
+On Measure:
+
+* the page buttons, every warning and every instruction stay in view, folded
+  or not; only the auto-save note is hidden with the rest;
+* folded, a badge beside the button says how the last strip was read: a green
+  tick, an amber "!" (close to the limit, or a strip that failed for another
+  reason than speed) or a red warning sign (too fast), with the verdict as its
+  tooltip; none before the first strip, or with the pace hint off;
+* a click sends nothing to the instrument and leaves the keyboard where it is;
+* no button in Import, or when neither the pace hint nor the ChromIQ reading
+  engine is on.
+
+Tests: `tests/test_4435_measure_fold.py`.
+
 #### ⏳ Awaiting confirmation: the ruler check is global (2026-11-14)
 
 **Confirmed by:** *nobody yet.*
