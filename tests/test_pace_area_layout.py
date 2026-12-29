@@ -84,7 +84,7 @@ def test_the_title_is_singular_for_a_one_patch_strip(tab):
     """Never "(1 patches per strip)"."""
     tab._pace_patches = 1
     tab._pace_times = {"A": (1.0, True)}
-    tab._refresh_pace_panel("", "#909090")
+    tab._refresh_pace_panel("", "")
     assert tab._pace_group.title() == "Strip reading times (1 patch per strip)"
 
 
