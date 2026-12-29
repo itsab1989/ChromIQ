@@ -968,6 +968,9 @@ class ChartCreator:
         #: ``Calibration``. Both answer ``settle_chart_stash``, so `_finish`
         #: needs no branch: one mechanism, two slots.
         self._chart_stash_owner = None
+        #: `core.keep_files.KeptFiles` of the last build that did not finish,
+        #: when a file of the old chart could not go back; the tab says so.
+        self.not_put_back = None
         self._pending_params: ChartParams | None = None
         # State for the slow-chart watchdog escape hatch (see generate /
         # restart_with_fast_sampler / cancel). The on_line callback, work dir
@@ -1186,9 +1189,11 @@ class ChartCreator:
             tiffs = []
         owner, stash = self._chart_stash_owner, self._chart_stash
         self._chart_stash_owner = self._chart_stash = None
+        self.not_put_back = None
         if owner is not None and stash is not None:
             try:
-                owner.settle_chart_stash(stash, built=bool(tiffs))
+                self.not_put_back = \
+                    owner.settle_chart_stash(stash, built=bool(tiffs))
             except Exception:      # noqa: BLE001 — never lose the callback
                 log.warning("Could not settle the chart stash", exc_info=True)
         if self._pending_on_finish:

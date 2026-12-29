@@ -7864,6 +7864,54 @@ M_CHART_REPLACES_ITS_FILE = _m(
     "press Generate Chart again.",
     approved=False)
 
+#: A verification chart is made in the run's own folder; without a copy of the
+#: profiling chart nothing may be removed there (4.3.136).
+M_VERIFY_CHART_NO_COPY = _m(
+    "M-VERIFY-CHART-NO-COPY",
+    "The verification chart was not made",
+    "Before ChromIQ makes a verification chart, it copies the "
+    "files of your profiling chart, so that it can put them back "
+    "afterwards. That copy did not work.\n"
+    "\n"
+    "What went wrong: {error}\n"
+    "\n"
+    "Your profiling chart, its measurement and its profile are "
+    "where they were.\n"
+    "\n"
+    "Make sure that there is enough free space on the disk and "
+    "that none of these files is open in another program. Then try "
+    "again.",
+    approved=False)
+
+#: …and when the build is over and a file cannot go back to its place.
+M_CHART_FILES_NOT_PUT_BACK = _m(
+    "M-CHART-FILES-NOT-PUT-BACK",
+    "Some files of your chart could not be put back",
+    "Nothing is lost. ChromIQ sets the files of a chart aside "
+    "while it makes another chart. These could not go back to "
+    "their place:\n"
+    "\n"
+    "{files}\n"
+    "\n"
+    "They are kept in this folder:\n"
+    "{folder}\n"
+    "\n"
+    "What went wrong: {error}\n"
+    "\n"
+    "If one of them is open in another program, close it there. "
+    "Then copy the files from that folder back into this one:\n"
+    "{place}",
+    approved=False)
+
+
+def chart_files_not_put_back_text(kept) -> "tuple[str, str]":
+    """That window for a `core.keep_files.KeptFiles`."""
+    shown = kept.files if len(kept.files) <= 8 else [*kept.files[:7], "\u2026"]
+    return M_CHART_FILES_NOT_PUT_BACK.render(
+        files="\n".join(f"\u2022 {n}" for n in shown), folder=kept.folder,
+        place=kept.place, error=rename_failure_reason(kept.why))
+
+
 #: "Create the new project and delete the old one", when the chart about to be
 #: made reads a file of the old project (4.3.136). Asked before the project
 #: goes to the Trash.
@@ -21240,6 +21288,7 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_RENAME_FAILED, M_PROJECT_RENAME_HALF_DONE,
     M_PROJECT_DELETE_OLD_FAILED, M_CHART_FILE_MISSING,
     M_CHART_FILE_IN_OLD_PROJECT, M_CHART_REPLACES_ITS_FILE,
+    M_VERIFY_CHART_NO_COPY, M_CHART_FILES_NOT_PUT_BACK,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
     M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,

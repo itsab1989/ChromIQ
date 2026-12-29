@@ -20597,7 +20597,8 @@ class TabChart(QWidget):
         # the run's measurement and profile stay exactly where they are, so
         # nothing is archived into runs/runN/old/, and its profiling chart is
         # snapshotted like on every other route.
-        self._arm_verification_snapshot()
+        if not self._arm_verification_snapshot():
+            return
         run.reset_chart_artefacts(keep_results=self._is_verification_target())
         work_dir = run.ensure_dir()
 
@@ -20922,7 +20923,8 @@ class TabChart(QWidget):
             self._align_current_run_to_target()
         # Run type = Verification copies through the run root too — keep the
         # run's profiling chart (#130, Knut K3).
-        self._arm_verification_snapshot()
+        if not self._arm_verification_snapshot():
+            return True     # past the point of no return — see the docstring
         run = self._file_mgr.project().current_run()
         # Start from a clean slate so stale pages from a prior copy can't linger.
         # UNDER VERIFICATION the run's measurement and profile are not this
@@ -21376,7 +21378,8 @@ class TabChart(QWidget):
                 self._seed_new_project_text(False)
             # Run type = Verification builds through the run root too — keep the
             # run's profiling chart (#130, Knut K3).
-            self._arm_verification_snapshot()
+            if not self._arm_verification_snapshot(quiet=preview):
+                return True
             # The guard above means a name is always set by now, so this getter
             # can no longer invent one. The old `or TC918_TARGET_NAME` fallback
             # only ever hid the fault.
@@ -23594,8 +23597,8 @@ class TabChart(QWidget):
             # _on_generate_finished after the move.
             if cal_target_active:
                 self._discard_profiling_backup()
-            else:
-                self._arm_verification_snapshot()
+            elif not self._arm_verification_snapshot():
+                return
 
             self._log.clear()
             self._preview.clear()
@@ -24134,7 +24137,10 @@ class TabChart(QWidget):
                 self._apply_loaded_chart_settings(sidecar)
         # Run type = Verification lays the chart down at the run root before it
         # is filed under verifications/ — keep the run's profiling chart.
-        self._arm_verification_snapshot()
+        if not self._arm_verification_snapshot():
+            self._preset_ti1_path = None
+            self._abandon_ti1_load()
+            return
         # THE SHIELD AGAIN, HERE, WHERE THE BUILD STARTS (B8-1461). It was
         # raised above, before the destination was asked, and the answer
         # consumes it: a new project, or the bar moved to "New run", is a
@@ -24165,12 +24171,17 @@ class TabChart(QWidget):
             self._say_device_values_clamped(_clamped, src.name)
         self._preview.clear()
         self._generate_btn.setEnabled(False)
-        self._creator.load_ti1_and_generate_preview(
-            ti1, params,
-            on_line=self._on_log_line,
-            on_finish=self._on_generate_finished,
-            keep_results=chart_only or self._is_verification_target(),
-        )
+        try:
+            self._creator.load_ti1_and_generate_preview(
+                ti1, params,
+                on_line=self._on_log_line,
+                on_finish=self._on_generate_finished,
+                keep_results=chart_only or self._is_verification_target(),
+            )
+        except OSError as exc:      # as the other two doors (round 9)
+            self._the_chart_build_could_not_start(exc)
+            self._preset_ti1_path = None
+            self._abandon_ti1_load()
 
     def _say_device_values_clamped(self, changes: list, file_name: str) -> None:
         """M-CHART-DEVICE-VALUES-CLAMPED (§M-PROPOSED, 4.3.26): which values of
@@ -28261,7 +28272,7 @@ class TabChart(QWidget):
         # of its own here missed `.fd9.json` (what makes it an FD-9 chart),
         # `.print.json` (how its sheet was printed), `.cie`, `.ps` and `.pdf`,
         # and a verification build deleted those of the chart that stays.
-        from core.file_manager import EXPORTS_DIRNAME, resolve_existing
+        from core.file_manager import resolve_existing
         srcs = [resolve_existing(run.dir / n)
                 for n in run.chart_artefact_names()]
         srcs += [run.artefact(ext) for ext in (".tif", ".ti3", ".icc", ".icm")]
@@ -28271,20 +28282,17 @@ class TabChart(QWidget):
         handed = exports.is_dir() and any(exports.iterdir())
         if not present and not handed:
             return None
-        import tempfile
-        tmp = Path(tempfile.mkdtemp(prefix="chromiq_prof_chart_"))
-        for p in present:
-            try:
-                shutil.copy2(p, tmp / p.name)
-            except OSError:
-                pass
-        if handed:
-            try:
-                shutil.copytree(exports, tmp / EXPORTS_DIRNAME, symlinks=True)
-            except OSError:
-                log.warning("could not copy every hand-off file aside",
-                            exc_info=True)
-        return tmp
+        # ALL OF THEM OR NONE (4.3.136): a file that could not be copied was
+        # passed over in silence, and the build then removed the original.
+        from core.file_manager import make_profiling_aside
+        from core.keep_files import copy_aside
+        aside = make_profiling_aside(run.dir)
+        try:
+            copy_aside(present + ([exports] if handed else []), aside)
+        except OSError:
+            shutil.rmtree(aside, ignore_errors=True)
+            raise
+        return aside
 
     def _restore_profiling_chart(self) -> None:
         """Move the snapshotted profiling chart back to the run root after a
@@ -28294,25 +28302,32 @@ class TabChart(QWidget):
         self._verify_profiling_backup_run = None
         if not bak:
             return
+        aside = Path(bak)
+        kept = None
         try:
-            run = self._file_mgr.project().current_run()
-            for p in Path(bak).iterdir():
-                if p.is_dir():          # exports/: added to what is there
-                    shutil.copytree(p, run.dir / p.name, symlinks=True,
-                                    dirs_exist_ok=True)
-                    continue
-                shutil.move(str(p), str(run.dir / p.name))
-            # AN i1iSis CHART MEASURES THROUGH ITS .txf (a Beta): exports/
-            # is swept by every build, so the profiling chart that comes back
-            # gets its i1Profiler test chart and order file again
+            # into the run it was copied in, whichever is current by now
+            from core.keep_files import put_back
+            if aside.is_dir():
+                kept = put_back(aside, aside.parent)
+            # AN i1iSis CHART MEASURES THROUGH ITS .txf (a Beta): written
+            # again if the chart that comes back has none
             # (`workflow.isis.export`). Only for an i1iSis chart, while on.
+            from core.file_manager import Run
             from workflow.isis.export import ensure_export
-            ensure_export(run.chart_ti2)
+            ensure_export(Run.for_dir(aside.parent).chart_ti2)
         except Exception:      # noqa: BLE001 — never break a finished generation
             log.warning("Could not restore the profiling chart after verify "
                         "generation", exc_info=True)
-        finally:
-            shutil.rmtree(bak, ignore_errors=True)
+        if kept is not None:
+            self._say_files_not_put_back(kept)
+
+    def _say_files_not_put_back(self, kept) -> None:
+        """M-CHART-FILES-NOT-PUT-BACK, once the build that ends has ended."""
+        from workflow import measurement_messages as M
+        title, body = M.chart_files_not_put_back_text(kept)
+        self._log.appendPlainText(f"[WARNING] {title}: {kept.folder}")
+        QTimer.singleShot(0, lambda: InfoDialog(
+            title, body, self, min_width=600).exec())
 
     def _abandon_ti1_load(self) -> None:
         """Cancel a patch-set load and leave the tab exactly as it was.
@@ -28807,7 +28822,8 @@ class TabChart(QWidget):
             # live under runs/ at all.
             if run_id is not None and proj.current_run().id != run_id:
                 proj.set_current_run(run_id)
-            self._arm_verification_snapshot()
+            if not self._arm_verification_snapshot():
+                return False
             params = self._collect_params()
             params.target_name = self._file_mgr.get_target_name()
             # the restored chart's own word on its patch set (B8-1363); an
@@ -28850,12 +28866,15 @@ class TabChart(QWidget):
                 clamp_device_values=False,
             )
             return True
+        except OSError as exc:
+            self._the_chart_build_could_not_start(exc)
+            return False
         except Exception:      # noqa: BLE001 — never break a restore
             log.warning("Could not rebuild the restored chart pages",
                         exc_info=True)
             return False
 
-    def _arm_verification_snapshot(self) -> None:
+    def _arm_verification_snapshot(self, *, quiet: bool = False) -> bool:
         """Protect the run's PROFILING chart before a verification chart is built
         into the same run root (#130, Knut K3).
 
@@ -28867,6 +28886,10 @@ class TabChart(QWidget):
         simply gone once the user switched Run type back to Profiling. Taking the
         snapshot here — the one place every build path passes through before
         starting — is what ``_restore_profiling_chart`` puts back afterwards.
+
+        False when the copy could not be made (4.3.136): the tab is put back
+        and the person told, and the caller stops, because the build would
+        remove files nobody holds. *quiet*: the live preview, log only (§4).
         """
         # **ONE SNAPSHOT PER BUILD, AND NONE LEFT BEHIND (re-challenge R1,
         # beta 39, #5).** Replacing the attribute dropped the folder it named
@@ -28880,12 +28903,26 @@ class TabChart(QWidget):
             if pending and Path(pending).is_dir() and run_dir is not None \
                     and getattr(self, "_verify_profiling_backup_run",
                                 None) == run_dir:
-                return
+                return True
             self._discard_profiling_backup()
-            self._verify_profiling_backup = self._snapshot_profiling_chart()
+            try:
+                self._verify_profiling_backup = \
+                    self._snapshot_profiling_chart()
+            except OSError as exc:
+                log.warning("verification chart not made: the profiling chart "
+                            "could not be copied aside", exc_info=True)
+                self._the_chart_build_could_not_start_quietly()
+                from workflow import measurement_messages as M
+                title, body = M.M_VERIFY_CHART_NO_COPY.render(
+                    error=M.rename_failure_reason(exc))
+                self._log.appendPlainText("[ERROR] " + title)
+                if not quiet:
+                    InfoDialog(title, body, self, min_width=580).exec()
+                return False
             self._verify_profiling_backup_run = run_dir
-            return
+            return True
         self._discard_profiling_backup()
+        return True
 
     def _current_run_dir_or_none(self) -> "Path | None":
         try:
@@ -29496,6 +29533,14 @@ class TabChart(QWidget):
             from ui.dialogs.slow_chart_dialog import SlowChartDialog
             self._slow_dialog.done(SlowChartDialog.WAIT)
         self._generate_btn.setEnabled(True)
+        # A build that did not finish put the old chart back; say it when a
+        # file could not go back (a verification build says it further down,
+        # after its own copy has been put back over it).
+        from core.keep_files import KeptFiles
+        kept = getattr(self._creator, "not_put_back", None)
+        if isinstance(kept, KeptFiles) and not getattr(
+                self, "_verify_profiling_backup", None):
+            self._say_files_not_put_back(kept)
         # One-shot flag: consumed by this run, don't carry over to the next.
         self._preconditioning_from_dialog = False
         self._precond_parent_run_id = None
@@ -29521,7 +29566,7 @@ class TabChart(QWidget):
             # THE SNAPSHOT IS PUT BACK AND ITS TEMPORARY FOLDER GOES, as on
             # every other ending (R1 #5): this return skipped both, and a Stop
             # during FROM PROFILE GAMUT left a full copy of the run's files in
-            # $TMPDIR/chromiq_prof_chart_*.
+            # a folder of its own.
             self._restore_profiling_chart()
             self._show_restored_chart_after_a_stop()
             return

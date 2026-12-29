@@ -53,6 +53,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
+from core.keep_files import KeptFiles, put_back, set_aside
 from core.logger import get_logger
 from core.platform_paths import default_output_root
 from core.stem_paths import without_ext
@@ -1689,8 +1690,62 @@ def make_chart_stash(folder: Path) -> "Path | None":
     return None
 
 
+def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
+    """Set *items* aside in a new stash in *folder*, all or none (4.3.136).
+
+    A file that could not be set aside used to be DELETED instead, and a build
+    that then failed had nothing to put back. Now what went is put back and
+    the OSError goes to the caller, before anything is lost."""
+    items = [p for p in items if p.exists()]
+    if not items:
+        return None
+    stash = make_chart_stash(folder)
+    if stash is None:
+        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES),
+                              str(folder))
+    try:
+        for p in items:
+            set_aside(p, stash)
+    except OSError:
+        put_back(stash, folder)
+        raise
+    return stash
+
+
+#: ``runs/runN/.profiling-chart-<pid>-<n>/``: the profiling chart, copied
+#: aside while a verification chart is made in the run's folder. In the run and
+#: not in the system's temp folder: the same drive, so putting a file back
+#: needs no room, and nobody else clears it.
+PROFILING_ASIDE_PREFIX = ".profiling-chart-"
+
+
+def make_profiling_aside(folder: Path) -> Path:
+    """A new, empty folder for that copy. Raises OSError."""
+    n = 0
+    while True:
+        d = folder / f"{PROFILING_ASIDE_PREFIX}{os.getpid()}-{n}"
+        try:
+            d.mkdir()
+            return d
+        except FileExistsError:
+            n += 1
+
+
+def recover_profiling_asides(folder: Path) -> None:
+    """Put back what a ChromIQ that ended in the middle of a verification
+    build left aside. One of this very process belongs to a build that runs."""
+    if not folder.is_dir():
+        return
+    for d in sorted(folder.glob(PROFILING_ASIDE_PREFIX + "*")):
+        if d.is_dir() and not d.name.startswith(
+                f"{PROFILING_ASIDE_PREFIX}{os.getpid()}-"):
+            log.info("Putting back the profiling chart set aside in %s", d)
+            put_back(d, folder)
+
+
 def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
-                       leftovers: "Callable[[], Iterable[Path]]") -> None:
+                       leftovers: "Callable[[], Iterable[Path]]"
+                       ) -> "KeptFiles | None":
     """Finish what a stashing reset started, for a run or for ``cal/`` alike.
 
     *built* True means a new chart was written, so the one that was set aside is
@@ -1716,12 +1771,12 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
     the very fix written to prevent it. So on a build that did not finish, the
     leftovers go and every stashed file is restored, with no exceptions.
 
-    Never raises: a stash that cannot be settled is left on disk, where
-    :meth:`Project.load` deals with it on the next launch, and that is far
-    better than a half-restored run.
+    Never raises. A file that cannot go back does not stop the others, and is
+    not deleted with the stash (4.3.136): it is kept in ``old/<date>/`` and
+    named in the answer, so the person can be told.
     """
     if stash is None or not Path(stash).is_dir():
-        return
+        return None
     stash = Path(stash)
     # AN EMPTY STASH REPRESENTS NOTHING, AND MUST THEREFORE TAKE NOTHING.
     #
@@ -1742,10 +1797,10 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
             log.info("An empty chart stash was left in %s; removing it and "
                      "leaving the folder alone", folder)
             shutil.rmtree(stash, ignore_errors=True)
-            return
+            return None
     except OSError as exc:
         log.warning("Could not read the chart stash %s: %s", stash, exc)
-        return
+        return None
     if not built:
         # SWEEP WHAT THE FAILED BUILD LEFT, not just the names we are about to
         # restore. Putting a chart back used to walk only the stash, so anything
@@ -1767,37 +1822,31 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
                         p.unlink()
                 except OSError as exc:
                     log.warning("Could not clear %s: %s", p.name, exc)
-        for p in sorted(stash.iterdir()):
-            if p.name == STASH_SUPERSEDED:
-                continue          # bookkeeping, not one of the person's files
-            dest = folder / p.name
-            try:
-                if dest.exists():
-                    # A leftover of a build that produced nothing. It has no
-                    # claim on this name; the file it replaced does.
-                    log.debug("preset undo: discarding %s left by the "
-                              "unfinished build", dest.name)
-                    if dest.is_dir():
-                        shutil.rmtree(dest, ignore_errors=True)
-                    else:
-                        dest.unlink()
-                shutil.move(str(p), str(dest))
-            except OSError as exc:
-                log.warning("Could not put %s back: %s", p.name, exc)
+        try:
+            (stash / STASH_SUPERSEDED).unlink(missing_ok=True)   # bookkeeping
+        except OSError:
+            log.debug("could not clear the stash's mark", exc_info=True)
+        for p in stash.iterdir():
+            # a folder comes back whole: what the dead build put there goes
+            if p.is_dir() and (folder / p.name).is_dir():
+                shutil.rmtree(folder / p.name, ignore_errors=True)
+        kept = put_back(stash, folder)
         log.info("Chart build did not finish — the previous chart was put "
-                 "back in %s", folder)
+                 "back in %s%s", folder,
+                 "" if kept is None else f", but not {kept.files}")
+        return kept
     try:
         shutil.rmtree(stash)
     except OSError as exc:
         log.warning("Could not remove the chart stash %s: %s", stash, exc)
-        if built:
-            # The new chart is in place and this copy is stale. Say so inside
-            # it, or the next open would put it back over the chart that really
-            # was built.
-            try:
-                (stash / STASH_SUPERSEDED).write_text("", encoding="utf-8")
-            except OSError:
-                log.warning("…and could not mark it superseded either")
+        # The new chart is in place and this copy is stale. Say so inside
+        # it, or the next open would put it back over the chart that really
+        # was built.
+        try:
+            (stash / STASH_SUPERSEDED).write_text("", encoding="utf-8")
+        except OSError:
+            log.warning("…and could not mark it superseded either")
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -2434,7 +2483,8 @@ class Calibration(I1ioTablePlace):
         """
         return chart_stash_dirs(self.dir)
 
-    def settle_chart_stash(self, stash: "Path | None", *, built: bool) -> None:
+    def settle_chart_stash(self, stash: "Path | None", *, built: bool
+                           ) -> "KeptFiles | None":
         """Finish what :meth:`reset` started when it set a chart aside.
 
         *built* True: the replacement chart was really written, so the one that
@@ -2453,7 +2503,8 @@ class Calibration(I1ioTablePlace):
             if self.exports_dir.is_dir():
                 out.append(self.exports_dir)
             return out
-        settle_chart_stash(self.dir, stash, built=built, leftovers=_leftovers)
+        return settle_chart_stash(self.dir, stash, built=built,
+                                  leftovers=_leftovers)
 
     def _archive_without_raising(self, results: "list[Path]",
                                  chart: "list[Path]") -> "Path | None":
@@ -2663,16 +2714,14 @@ class Calibration(I1ioTablePlace):
                 log.warning("calibration file %s could not be archived and has "
                             "been left in cal/", p.name)
             return CalibrationReset(archive=dest, stash=None)
+        if stash:
+            # (first: it raises when a file cannot be set aside, and then
+            # nothing has moved)
+            stash_dir = stash_chart(self.dir, chart)
+            self._set_aside_table_sessions(sessions, None)
+            return CalibrationReset(archive=None, stash=stash_dir)
         self._set_aside_table_sessions(sessions, None)
-        stash_dir = make_chart_stash(self.dir) if stash else None
         for p in chart:
-            if stash_dir is not None:
-                try:
-                    shutil.move(str(p), str(stash_dir / p.name))
-                    continue
-                except OSError as exc:
-                    log.warning("Could not set the calibration chart's %s "
-                                "aside: %s", p.name, exc)
             try:
                 if p.is_dir():
                     shutil.rmtree(p)
@@ -2680,7 +2729,7 @@ class Calibration(I1ioTablePlace):
                     p.unlink()
             except OSError as exc:
                 log.warning("Could not remove %s: %s", p.name, exc)
-        return CalibrationReset(archive=None, stash=stash_dir)
+        return CalibrationReset(archive=None, stash=None)
 
 
 # ---------------------------------------------------------------------------
@@ -3483,7 +3532,8 @@ class Run(I1ioTablePlace):
                 f"{s}.print.json", f"{s}.fd9.json", f"{s}.i1io.json",
                 f"{s}.isis.json", f"{s}.barbieri.json"]
 
-    def settle_chart_stash(self, stash: "Path | None", *, built: bool) -> None:
+    def settle_chart_stash(self, stash: "Path | None", *, built: bool
+                           ) -> "KeptFiles | None":
         """Finish what :meth:`reset_chart_artefacts` started.
 
         The whole of it lives in :func:`settle_chart_stash`, which the
@@ -3502,7 +3552,8 @@ class Run(I1ioTablePlace):
             return ([resolve_existing(self.dir / n)
                      for n in self.chart_artefact_names()]
                     + list(self.chart_tiffs()))
-        settle_chart_stash(self.dir, stash, built=built, leftovers=_leftovers)
+        return settle_chart_stash(self.dir, stash, built=built,
+                                  leftovers=_leftovers)
 
     def _table_sessions_for_a_new_chart(self) -> "list[Path]":
         """See `I1ioTablePlace.i1io_table_sessions_for_a_new_chart`."""
@@ -3557,7 +3608,17 @@ class Run(I1ioTablePlace):
         belong in ``old/``, or it stops being readable — and a run with nothing
         to lose must not spawn an ``old/`` folder at all. A stash costs neither.
         """
-        stash_dir: "Path | None" = None
+        # exports/ goes with the chart it describes, and comes back with it:
+        # the order file of the turned i1Profiler export (review 4.3.17 r2,
+        # SF-1) is not rebuilt with the option off. Before anything else
+        # moves: when a file cannot be set aside this raises, and the run is
+        # as it was.
+        stash_dir = stash_chart(self.dir, [
+            *(resolve_existing(self.dir / n)
+              for n in self.chart_artefact_names()),
+            *self.chart_tiffs(),
+            *([self.exports_dir] if self.exports_dir.is_dir()
+              and any(self.exports_dir.iterdir()) else [])]) if stash else None
         s = self.stem
         # #130 (Knut, critical): a chart re-generation must NEVER delete the
         # run's finished MEASUREMENT / PROFILE — they can't be regenerated. If
@@ -3602,7 +3663,12 @@ class Run(I1ioTablePlace):
         if not keep_results:
             archive += self._table_sessions_for_a_new_chart()
         if archive:
-            self.archive_to_old(archive)
+            try:
+                self.archive_to_old(archive)
+            except OSError:
+                if stash_dir is not None:
+                    put_back(stash_dir, self.dir)
+                raise
         # exports/ AND cache/ ARE DERIVED, and go with the chart they describe.
         # Archiving exports/ as well looked like the same kindness and was not:
         # the sidecars are rebuilt from the chart on every build, so it broke
@@ -3616,23 +3682,6 @@ class Run(I1ioTablePlace):
         # and leave that one file, rather than the folder.
         from workflow.per_target_settings import (
             NEW_RUN_FILENAME as _NEW_RUN_FILENAME)
-        # …AND exports/ IS SET ASIDE WHOLE WHEN THE BUILD MAY NOT FINISH. A
-        # build that fails or is stopped puts the old chart back, and its
-        # hand-off files must come back with it: the order file of the turned
-        # i1Profiler export (review 4.3.17 r2, SF-1) is not rebuilt with the
-        # option off, and since 4.3.136 none of the others is lost either
-        # (as `Calibration.reset` does for cal/exports/). Dropped with the
-        # stash when a new chart really is written.
-        if stash and self.exports_dir.is_dir() \
-                and any(self.exports_dir.iterdir()):
-            stash_dir = make_chart_stash(self.dir)
-            if stash_dir is not None:
-                try:
-                    shutil.move(str(self.exports_dir),
-                                str(stash_dir / EXPORTS_DIRNAME))
-                except OSError as exc:
-                    log.warning("Could not set the hand-off files aside: %s",
-                                exc)
         for sub in (self.exports_dir, self.cache_dir):
             if not sub.exists():
                 continue
@@ -3664,14 +3713,15 @@ class Run(I1ioTablePlace):
         def _drop(p: Path) -> None:
             """Delete, or set aside in the stash when the caller asked for one."""
             nonlocal stash_dir
-            if stash and stash_dir is None:
-                stash_dir = make_chart_stash(self.dir)
-            if stash and stash_dir is not None:
+            if stash:
                 try:
-                    shutil.move(str(p), str(stash_dir / p.name))
-                    return
+                    if stash_dir is None:
+                        stash_dir = stash_chart(self.dir, [p])
+                    else:
+                        set_aside(p, stash_dir)
                 except OSError as exc:
-                    log.warning("Could not set %s aside: %s", p, exc)
+                    log.warning("Could not set %s aside, left: %s", p, exc)
+                return
             try:
                 p.unlink()
             except OSError as exc:
@@ -4364,6 +4414,8 @@ class Project:
             # process that died is the one case where the user would otherwise
             # be left with neither chart: the old one hidden in a dot-folder and
             # no new one built.
+            for _run in proj.all_runs():
+                recover_profiling_asides(_run.dir)
             _cal = proj.calibration
             for _stash in _cal.chart_stash_dirs():
                 _built = (_stash / STASH_SUPERSEDED).exists()

@@ -816,6 +816,10 @@ AWAITING_APPROVAL: "set[str]" = {
                                  "M-CHART-FILE-MISSING",
                                  "M-CHART-FILE-IN-OLD-PROJECT",
                                  "M-CHART-REPLACES-ITS-FILE",
+                                 # …and a chart's files that cannot be set
+                                 # aside or put back (4.3.136).
+                                 "M-VERIFY-CHART-NO-COPY",
+                                 "M-CHART-FILES-NOT-PUT-BACK",
                                  "M-CR30-TRIGGER-NOT-ARMED",
                                  # Create Chart's two patch-set endings, both
                                  # of which used to happen in silence. Basti
