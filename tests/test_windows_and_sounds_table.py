@@ -63,9 +63,12 @@ def test_rich_text_takes_its_colour_from_the_palette(qapp):
     """A style sheet colours a plain label; rich text does not read it, so the
     table came out black on the dark theme until the palette was set."""
     from ui.tooltip_button import _InfoDialog
-    src = inspect.getsource(_InfoDialog)
-    assert "setPalette(_pal)" in src
-    assert "ColorRole.Text" in src
+    from PyQt6.QtGui import QPalette
+    w = _InfoDialog("t", "<table><tr><td>x</td></tr></table>", None)
+    w._write_inks("#123456")
+    for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text):
+        assert w._text.palette().color(role).name() == "#123456"
+    w.deleteLater()
 
 
 # ---- the table must match the code ----------------------------------------

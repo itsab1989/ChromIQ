@@ -100,7 +100,7 @@ for name, make in MAKE.items():
         # (processEvents alone never deletes them, and every later switch
         # would restyle them again)
         app.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
-Path(sys.argv[1]).write_text(json.dumps(found))
+Path(sys.argv[1]).write_text(json.dumps(found), encoding="utf-8")
 import os
 os._exit(0)
 '''
@@ -112,9 +112,10 @@ def test_only_the_family_of_a_button_changes_and_only_as_in_a_fresh_window(tmp_p
                CHROMIQ_SETTINGS_FILE=str(tmp_path / "s.ini"),
                PYTHONPATH=str(ROOT))
     p = subprocess.run([sys.executable, "-c", CHILD, str(out)], cwd=ROOT,
-                       env=env, capture_output=True, text=True, timeout=600)
+                       env=env, capture_output=True, text=True,
+                       encoding="utf-8", timeout=600)
     assert out.exists(), p.stderr[-3000:]
-    found = json.loads(out.read_text())
+    found = json.loads(out.read_text(encoding="utf-8"))
     assert len(found) == 16
     for name, (before, after, fresh) in found.items():
         assert before, name

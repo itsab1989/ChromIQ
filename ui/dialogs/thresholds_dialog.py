@@ -623,7 +623,8 @@ class ThresholdsDialog(WorkAreaClamped, QDialog):
             # is chosen per appearance, so one that is not stands out as a
             # mistake rather than as a warning.
             warn.setObjectName("isoFileTrouble")
-            styled_for_mode(warn, _trouble_qss)
+            styled_for_mode(warn, _trouble_qss, resolve_mode(
+                self._settings.get("appearance", "auto")))
             inner.addWidget(warn)
 
         # -- which columns are shown (D29, K-b)

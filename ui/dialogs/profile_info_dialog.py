@@ -164,7 +164,7 @@ class ProfileInfoDialog(QDialog):
         self._inner.addWidget(self._scroll, 1)
 
         self._placeholder = QLabel(tr("No profile loaded yet."), self._details)
-        styled_for_mode(self._placeholder, detail_qss("dim"))
+        styled_for_mode(self._placeholder, detail_qss("dim"), self._look())
         self._grid.addWidget(self._placeholder, 0, 0, 1, 2,
                              Qt.AlignmentFlag.AlignHCenter)
 
@@ -285,6 +285,11 @@ class ProfileInfoDialog(QDialog):
         styled_for_mode(self._banner, error_notice_qss)
         self._banner.setVisible(True)
 
+    def _look(self) -> str:
+        """The appearance the settings ask for."""
+        from ui.theme import resolve_mode
+        return resolve_mode(self._settings.get("appearance", "auto"))
+
     def set_appearance(self, mode: str) -> None:
         """The appearance changed while the window is open: the notice, the
         details and the ticks take the new one's colours."""
@@ -332,13 +337,13 @@ class ProfileInfoDialog(QDialog):
     def _add_row(self, row: int, key: str, value: str, tooltip: str = "") -> None:
         k = QLabel(key, self._details)
         styled_for_mode(k, detail_qss(
-            "dim", " font-family: Menlo, Consolas, monospace; font-size: 11px;"))
+            "dim", " font-family: Menlo, Consolas, monospace; font-size: 11px;"), self._look())
         k.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         v = QLabel(value or "—", self._details)
         v.setWordWrap(True)
         v.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         styled_for_mode(v, detail_qss(
-            "main", " font-family: Menlo, Consolas, monospace; font-size: 12px;"))
+            "main", " font-family: Menlo, Consolas, monospace; font-size: 12px;"), self._look())
         if tooltip:
             k.setToolTip(tooltip)
             v.setToolTip(tooltip)
@@ -429,7 +434,7 @@ class ProfileInfoDialog(QDialog):
         lbl = QLabel(tr("This file could not be read as an ICC profile.\n\n{msg}")
                      .format(msg=msg), self._details)
         lbl.setWordWrap(True)
-        styled_for_mode(lbl, detail_qss("dim"))
+        styled_for_mode(lbl, detail_qss("dim"), self._look())
         self._grid.addWidget(lbl, 0, 0, 1, 2)
 
     # ------------------------------------------------------------------

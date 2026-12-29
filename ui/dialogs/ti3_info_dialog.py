@@ -514,7 +514,7 @@ class Ti3InfoDialog(QDialog):
         self._inner.addWidget(self._scroll, 1)
 
         self._placeholder = QLabel(tr("No measurement loaded yet."), self._details)
-        styled_for_mode(self._placeholder, detail_qss("dim", ""))
+        styled_for_mode(self._placeholder, detail_qss("dim", ""), self._look())
         self._grid.addWidget(self._placeholder, 0, 0, 1, 2,
                              Qt.AlignmentFlag.AlignHCenter)
 
@@ -549,6 +549,11 @@ class Ti3InfoDialog(QDialog):
         """
         from ui.theme import resolve_mode
         return detail_inks(resolve_mode(self._settings.get("appearance", "auto")))
+
+    def _look(self) -> str:
+        """The appearance the settings ask for."""
+        from ui.theme import resolve_mode
+        return resolve_mode(self._settings.get("appearance", "auto"))
 
     def set_appearance(self, mode: str) -> None:
         """The appearance changed while the window is open: the notice, the
@@ -661,7 +666,7 @@ class Ti3InfoDialog(QDialog):
             self._analysis = None
             self._clear_grid()
             self._banner.setText(_note[0] + "\n\n" + _note[1])
-            styled_for_mode(self._banner, self._notice_qss)
+            styled_for_mode(self._banner, self._notice_qss, self._look())
             self._notice_on = False
             self._banner.setVisible(True)
             if self.isVisible():
@@ -837,7 +842,7 @@ class Ti3InfoDialog(QDialog):
             tr("Optional: one or more other readings of the same chart, to "
                "compare with this measurement"), self)
         self._others_empty.setWordWrap(True)
-        styled_for_mode(self._others_empty, detail_qss("dim", ""))
+        styled_for_mode(self._others_empty, detail_qss("dim", ""), self._look())
         self._others_empty.setToolTip(tip)
         buttons.addStretch(1)
         col.addLayout(buttons)
@@ -960,7 +965,7 @@ class Ti3InfoDialog(QDialog):
         refused = [p.name for p in added if p in self._refused]
         if not_added or refused:
             self._banner.setText(self._not_added_text(not_added, refused))
-            styled_for_mode(self._banner, self._notice_qss)
+            styled_for_mode(self._banner, self._notice_qss, self._look())
             self._banner.setVisible(True)
             self._notice_on = True
         elif self._notice_on:
@@ -2010,13 +2015,13 @@ class Ti3InfoDialog(QDialog):
     def _row_kv(self, key: str, value: str, tooltip: str = "") -> None:
         k = QLabel(key, self._details)
         styled_for_mode(k, detail_qss(
-            "dim", " font-family: Menlo, Consolas, monospace; font-size: 11px;"))
+            "dim", " font-family: Menlo, Consolas, monospace; font-size: 11px;"), self._look())
         k.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         v = QLabel(value or "—", self._details)
         v.setWordWrap(True)
         v.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         styled_for_mode(v, detail_qss(
-            "main", " font-family: Menlo, Consolas, monospace; font-size: 12px;"))
+            "main", " font-family: Menlo, Consolas, monospace; font-size: 12px;"), self._look())
         if tooltip:
             k.setToolTip(tooltip)
             v.setToolTip(tooltip)

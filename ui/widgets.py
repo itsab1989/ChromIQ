@@ -6432,13 +6432,13 @@ def reapply_ink(root, mode: str | None = None, *,
         wgt.setStyleSheet(f"color: {ink_for(_ink_value(src, mode), mode, level=level)};{extra}")
 
 
-def styled_for_mode(widget, make) -> None:
-    """Give *widget* the sheet ``make(None)`` and keep *make*, so that
+def styled_for_mode(widget, make, mode: "str | None" = None) -> None:
+    """Give *widget* the sheet ``make(mode)`` and keep *make*, so that
     :func:`restyle_for_mode` can write it again for another appearance while
     the window is open. *make* takes the mode, or None for the one on screen;
     it must not hold on to the window."""
     widget._cq_make_qss = make
-    widget.setStyleSheet(make(None))
+    widget.setStyleSheet(make(mode))
 
 
 def text_ink_qss(before: str = "", after: str = ""):

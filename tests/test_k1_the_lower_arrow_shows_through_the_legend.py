@@ -8,6 +8,9 @@ asked: the arrow goes UNDER the chip again, the chip's panel is see-through
 enough for the arrow to show clearly, and the chip's TEXT stays on top, each
 glyph outlined so it reads on paper, on a dark patch and over the arrow.
 
+Since 4.3.136 the chip stands under the arrow wherever the margin has room for
+both; the see-through panel is for the margins that have not.
+
 Real `TiffPreview`, real paint, a real page loaded through `load_tiff`.
 """
 from __future__ import annotations
@@ -67,7 +70,9 @@ def _near(c, rgb, tol):
             and abs(c.blue() - rgb[2]) <= tol)
 
 
-def test_the_lower_arrow_shows_through_the_legend_chip(qtbot, tmp_path):
+def test_the_lower_arrow_is_seen_beside_the_legend_chip(qtbot, tmp_path):
+    """Until 4.3.136 it was seen THROUGH the chip. Now the chip stands under
+    the arrow, so all of the arrow is seen and the chip's words stand alone."""
     p, strips = _preview(qtbot, tmp_path)
     img = _frame(p)
     chip = p._legend_rect
@@ -76,26 +81,17 @@ def test_the_lower_arrow_shows_through_the_legend_chip(qtbot, tmp_path):
     dpr = img.devicePixelRatio() or 1.0
     cx = strips[3].center().x() * s + ox
     assert chip.left() < cx < chip.right(), (
-        f"test setup: the highlighted strip should be under the chip ({chip}, x {cx:.0f})")
+        f"test setup: the highlighted strip should be over the chip ({chip}, x {cx:.0f})")
     acc = p._overlay_accent(p._OVERLAY_ARROW)
-    a = p._LEGEND_PANEL_ALPHA / 255.0
-    # The arrow seen THROUGH the panel: the accent, darkened by the panel.
-    through = tuple(round(v * (1 - a) + 20 * a)
-                    for v in (acc.red(), acc.green(), acc.blue()))
-    hits = 0
-    for yy in range(chip.center().y(), chip.bottom() - 1):
-        for xx in range(int(cx) - 3, int(cx) + 4):
-            if _near(img.pixelColor(int(xx * dpr), int(yy * dpr)), through, 14):
-                hits += 1
-    assert hits >= 10, (
-        f"only {hits} pixels of the arrow seen through the chip ({through}): "
-        "the panel hides it, or the arrow is painted over the chip again")
-    # …and none of the arrow's own, undimmed accent: it is UNDER the chip.
-    raw = sum(1 for yy in range(chip.top() + 2, chip.bottom() - 1)
-              for xx in range(int(cx) - 3, int(cx) + 4)
-              if _near(img.pixelColor(int(xx * dpr), int(yy * dpr)),
-                       (acc.red(), acc.green(), acc.blue()), 6))
-    assert raw == 0, f"{raw} undimmed arrow pixels inside the chip: it is on top"
+    last = int(strips[3].bottom() * s + oy) + 1
+
+    def arrow(y0, y1):
+        return sum(1 for yy in range(y0, y1)
+                   for xx in range(int(cx) - 3, int(cx) + 4)
+                   if _near(img.pixelColor(int(xx * dpr), int(yy * dpr)),
+                            (acc.red(), acc.green(), acc.blue()), 6))
+    assert arrow(last, chip.top()) >= 20, "the arrow is not seen above the chip"
+    assert arrow(chip.top() + 2, chip.bottom() - 1) == 0, "it is on top of the chip"
 
 
 @pytest.mark.parametrize("page,patch", [((250, 250, 250), None),

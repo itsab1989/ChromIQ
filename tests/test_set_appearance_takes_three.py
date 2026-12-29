@@ -382,6 +382,19 @@ def _new_patch_set():
     return _with_settings(lambda _r, s: _NewChartDialog(ROOT, s))
 
 
+def _settings_only(module, name):
+    def build():
+        import importlib
+        cls = getattr(importlib.import_module("ui.dialogs." + module), name)
+        return _with_settings(lambda _r, s: cls(s))
+    return build
+
+
+def _help_window():
+    from ui.tooltip_button import _InfoDialog
+    return _InfoDialog("t", "b", None), "set_appearance"
+
+
 #: (name, builder, attribute the mode lands in or None for a no-op component)
 COMPONENTS = [
     ("ToolsPopup",           _tools_popup,           "_mode"),
@@ -433,11 +446,22 @@ COMPONENTS = [
     ("ProfileInfoDialog",    _tool("profile_info_dialog", "ProfileInfoDialog"), "_mode"),
     ("Ti2RelayoutDialog",    _patch_set_editor,      None),
     ("_NewChartDialog",      _new_patch_set,         None),
+    # 4.3.136: every window that can stand open while macOS switches.
+    ("ScannerProfileDialog", _tool("scanin_dialog", "ScannerProfileDialog"), None),
+    ("Ti3InfoDialog",        _tool("ti3_info_dialog", "Ti3InfoDialog"), None),
+    ("SettingsDialog",
+     _settings_only("settings_dialog", "SettingsDialog"), None),
+    ("ThresholdsDialog",
+     _settings_only("thresholds_dialog", "ThresholdsDialog"), None),
+    ("MeasurementReportDialog",
+     _settings_only("measurement_report_dialog", "MeasurementReportDialog"), None),
+    ("_InfoDialog",          _help_window,           None),
 ]
 
 _IDS = [c[0] for c in COMPONENTS]
 #: a `_mode` that is no appearance: which of its two ways this window works in
-OTHER_MODES = {"ScaninTargetDialog": ("chromiq", "i1profiler")}
+OTHER_MODES = {"ScaninTargetDialog": ("chromiq", "i1profiler"),
+               "Ti3InfoDialog": ("inspect", "verify")}
 
 
 @pytest.mark.parametrize("name,build,attr", COMPONENTS, ids=_IDS)

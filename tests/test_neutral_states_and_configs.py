@@ -26,6 +26,7 @@ Dark value is checking exactly that.
 from __future__ import annotations
 
 import inspect
+from types import SimpleNamespace
 
 from PyQt6.QtGui import QColor
 
@@ -226,9 +227,9 @@ def test_tools_dialog_detail_text_is_readable_in_neutral():
     from ui.dialogs.ti3_info_dialog import Ti3InfoDialog
     assert contrast("#e6e6e6", N.NM_BG_PANEL) < 1.1
     for cls in (ProfileInfoDialog, Ti3InfoDialog):
-        src = inspect.getsource(cls._resolve_text_colors)
-        assert "by_mode" in src, f"{cls.__name__} still folds two answers"
-        assert "NM_TEXT_MAIN" in src
+        fake = SimpleNamespace(_settings={"appearance": APPEARANCE_NEUTRAL})
+        assert cls._resolve_text_colors(fake) == (N.NM_TEXT_MAIN, N.NM_TEXT_DIM), \
+            f"{cls.__name__} still folds two answers"
 
 
 def test_scanner_hint_lines_are_readable_in_neutral():
@@ -393,10 +394,12 @@ def test_the_sites_fixed_here_no_longer_fold_two_answers():
     assert 'has_dark_ground(' in src
     assert '!= "light"' not in src
     # the calibration-finished card and the #134 overlay prompt
-    for fn in (TabMeasure._on_calibration_done,):
-        s = inspect.getsource(fn)
-        assert "APPEARANCE_NEUTRAL" in s
-        assert "accent_for" in s
+    assert "_calibration_qss(" in inspect.getsource(TabMeasure._on_calibration_done)
+    from ui.tabs.tab_measure import _calibration_qss
+    for part in ("frame", "key", "dim"):
+        looks = {_calibration_qss(part, m)() for m in (
+            APPEARANCE_LIGHT, APPEARANCE_DARK, APPEARANCE_NEUTRAL)}
+        assert len(looks) == 3, (part, looks)
 
 
 def test_scanner_target_card_answers_the_third_appearance():
