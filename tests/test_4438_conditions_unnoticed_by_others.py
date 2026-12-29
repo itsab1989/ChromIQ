@@ -139,3 +139,18 @@ def test_the_window_speaks_of_kept_readings_only_where_there_can_be_any(
         _vm_state={"pm": pm, "kind": V.KIND_I1PRO},
         _engine_selected=lambda: True, _vm_known_model=lambda: None)
     assert VerifyModeMixin._vm_keeps(tab, "M0") is wanted
+
+
+@pytest.mark.parametrize("instrument,offered", [
+    ("X-Rite ColorMunki", False), ("GretagMacbeth i1 Pro", False), ("X-Rite i1 Pro 2", False),
+    ("", False), ("X-Rite i1 Pro 3", True)])
+def test_a_saved_default_of_m1_stops_no_other_instruments_build(tmp_path, instrument, offered):
+    from ui.tabs.tab_profile import BUILD_FROM_DEFAULT_KEY, TabProfile
+    ti3 = _ti3(tmp_path / "runs/run1/P.ti3")
+    ti3.write_text(ti3.read_text().replace(
+        "NUMBER_OF_FIELDS", f'TARGET_INSTRUMENT "{instrument}"\nNUMBER_OF_FIELDS', 1))
+    tab = SimpleNamespace(_settings=_S({**ON, BUILD_FROM_DEFAULT_KEY: "M1"}),
+                          _build_from_due=True, _build_from="", _ti3_path=ti3)
+    tab._i1pro3_should_have_them = lambda t: TabProfile._i1pro3_should_have_them(tab, t)
+    TabProfile._resolve_build_from_default(tab)
+    assert tab._build_from == ("M1" if offered else "")

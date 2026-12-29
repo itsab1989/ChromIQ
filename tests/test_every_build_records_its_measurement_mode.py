@@ -220,12 +220,14 @@ def test_a_main_file_without_a_keyword_is_known_by_its_pair(tmp_path):
     assert MM.mode_record(main)["mode"] == MM.NOT_RECORDED
 
 
-def test_with_the_beta_on_both_records_are_written(tmp_path, qtbot):
+def test_the_second_record_only_where_there_was_a_choice(tmp_path, qtbot):
+    """4.3.138: the setting is on for everybody; a measurement in one condition records its
+    mode, and no "built from" of a choice nobody had."""
     run, _ti3_, rec = _built(tmp_path, qtbot, beta=True,
                              MEASUREMENT_CONDITION="M0")
-    assert rec[C.BUILT_FROM_KEY] == "M0"          # the Beta's, as before
+    assert C.BUILT_FROM_KEY not in rec
     assert rec[MM.MODE_KEY]["mode"] == "M0"
-    assert C.profile_condition(run) == "M0"
+    assert C.profile_condition(run) == ""
 
 
 # ---------------------------------------------------------------------------

@@ -1989,7 +1989,8 @@ button shortcuts": one row per instrument, each with its list, a sentence saying
   setting's ⓘ and the window's say so.
 * **Nobody else notices.** The helper is given `--condition-dir` by every measurement now, and only an i1Pro 3
   answers it. With any other instrument: no line in the Measure log, no `conditions` folder left behind (also when the
-  reader ends before it named its instrument), no "Build from" in a preset, the saved defaults or a build record, no
+  reader ends before it named its instrument), no build refused because of a saved default of M1 or M2 (that
+  stays so for a measurement of an i1Pro 3), no "Build from" in a preset, the saved defaults or a build record, no
   sentence about kept readings in the window before a verification unless the profile was built from a measurement
   that has them, no hint in Read single patches.
 * The help cards and the folder guide name the files while either row can give them; they are no longer among the

@@ -1338,7 +1338,6 @@ AWAITING_APPROVAL: "set[str]" = {
                                  "M-SPOT-DUAL-CAL-TILE",
                                  "M-SPOT-CONDITION-FALLBACK",
                                  "M-SPOT-CAL-FAILED",
-                                 "M-SPOT-DUAL-HINT",
                                  # #224: ambient light readings
                                  "M-SPOT-AMBIENT-READY",
                                  "M-SPOT-AMBIENT-UNSUPPORTED",

@@ -3530,9 +3530,21 @@ class TabProfile(QWidget):
         if not getattr(self, "_build_from_due", False):
             return
         from workflow.i1pro3_conditions import keeps_conditions
-        offered = keeps_conditions(getattr(self, "_ti3_path", None))
+        ti3 = getattr(self, "_ti3_path", None)
+        offered = keeps_conditions(ti3) or self._i1pro3_should_have_them(ti3)
         self._build_from = (_build_from_default(self._settings)
                             if offered else "")
+
+    def _i1pro3_should_have_them(self, ti3) -> bool:
+        """A measurement of an i1Pro 3 while its setting says that all three are
+        saved: the saved default is not replaced silently when they are missing."""
+        from core.measure_pace import model_key
+        from workflow.i1pro3_conditions import stored_value
+        from workflow.measurement_condition import read_header_keyword
+        if ti3 is None or not stored_value(self._settings):
+            return False
+        return model_key(read_header_keyword(ti3, "TARGET_INSTRUMENT") or "") in (
+            "i1pro3", "i1pro3plus")
 
     def _build_from_choices(self):
         from workflow.i1pro3_conditions import choices_for

@@ -30,6 +30,12 @@ def _loose(tmp_path, *conds) -> Path:
     return main
 
 
+def _made_with(ti3: Path, instrument: str) -> None:
+    head, sep, rest = ti3.read_text().partition("BEGIN_DATA_FORMAT")
+    head = "\n".join(x for x in head.split("\n") if "TARGET_INSTRUMENT" not in x)
+    ti3.write_text(head.rstrip("\n") + f'\nTARGET_INSTRUMENT "{instrument}"\n' + sep + rest)
+
+
 def _pick(tab, cond):
     combo = tab._cond_combo
     tab._on_build_from_chosen(combo.findData(cond))
@@ -184,12 +190,14 @@ def test_off_save_as_defaults_writes_nothing_and_a_default_is_ignored(
 
 def test_a_default_with_no_file_for_this_run_refuses_the_build_and_says_why(
         tmp_path, qtbot):
-    """No silent fallback: a saved default of M1 on a measurement with no M1
-    readings is shown greyed with its reason, and Build waits for a choice."""
+    """No silent fallback: a saved default of M1 on an i1Pro 3's measurement with no
+    M1 readings is shown greyed with its reason, and Build waits for a choice. (With
+    another instrument's: `test_4438_conditions_unnoticed_by_others.py`.)"""
     from ui.tabs.tab_profile import BUILD_FROM_DEFAULT_KEY
     tab = _tab(tmp_path, **{C.SETTING: True, BUILD_FROM_DEFAULT_KEY: "M1"})
     qtbot.addWidget(tab)
     main = _loose(tmp_path)                  # no condition files at all
+    _made_with(main, "X-Rite i1 Pro 3")
     tab.set_ti3_path(main, propagate=False)
     tab._load_build_from(None)
     assert tab._build_from == "M1"

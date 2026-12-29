@@ -5122,9 +5122,9 @@ class MeasureManager(QObject):
                 "itself is not affected.").format(reason=reasons_kept(why)))
             return
         from core.measure_pace import model_key
-        if why == "instrument" or model_key(
-                getattr(self, "_engine_model", "")) not in (
-                    None, "i1pro3", "i1pro3plus"):
+        model = getattr(self, "_engine_model", "")
+        if why == "instrument" or (model and model_key(model) not in (
+                "i1pro3", "i1pro3plus")):
             # Review F7: another instrument than an i1Pro 3 (or none) is not
             # a fault of the option, so the Measure log says nothing. By the
             # instrument's own report too: the helper looks at how the chart
