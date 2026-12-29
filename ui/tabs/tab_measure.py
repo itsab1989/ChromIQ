@@ -4389,14 +4389,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # ONE ROUND BUTTON HIDES WHAT IS NOT ESSENTIAL HERE, as on Create
         # Chart (Basti, 2026-12-29). Open it costs nothing; the warnings and
         # every instruction stay in view either way (`set_notice(quiet=...)`).
-        from ui.preview_details_fold import (PreviewDetailsFold,
-                                             measure_fold_tooltip)
+        from ui.preview_details_fold import PreviewDetailsFold
         self._details_fold = PreviewDetailsFold(
             self, collapsed=bool(self._settings.get(
                 "measure_details_collapsed", False)),
-            tooltip=measure_fold_tooltip(),
-            name=tr("Hide or show the strip reading times and the reading "
-                    "speed"),
             takes_keyboard=False)
         self._preview.add_corner_extras(self._details_fold.button,
                                         self._details_fold.badge,
@@ -25568,10 +25564,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if fold is None:
             return
         pace = bool(self._settings.get("pace_hint_enabled", True))
-        there = self._preview.has_quiet_notice() or (pace and bool(
+        speed = pace and (self._stack.currentIndex() != 2 or bool(
             self._pace_times or getattr(self, "_pace_verdict", "")))
-        fold.set_available(
-            there or (pace and self._stack.currentIndex() != 2))
+        fold.set_available(speed or self._preview.has_quiet_notice())
+        # what it hides is what it says it hides
+        from ui.preview_details_fold import (measure_fold_tooltip,
+                                             note_fold_tooltip)
+        if speed:
+            fold.set_words(measure_fold_tooltip(), tr(
+                "Hide or show the strip reading times and the reading speed"))
+        else:
+            fold.set_words(note_fold_tooltip(),
+                           tr("Hide or show the auto-save note"))
         kind = _FOLD_KINDS.get(getattr(self, "_pace_verdict_colour", ""), "")
         words = getattr(self, "_pace_verdict", "") if pace and kind else ""
         fold.set_verdict(kind if words else "none", 0, words)

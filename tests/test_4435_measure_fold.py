@@ -323,6 +323,14 @@ def test_a_button_only_with_something_to_hide(
         where = (pace, engine, folded, note, read)
         assert fold.button.isVisible() == (pace or note == "auto-save"), where
         assert fold.badge.isVisible() == (folded and pace and read), where
+        # the hint and the name say what is really there to hide
+        from ui.preview_details_fold import (measure_fold_tooltip,
+                                             note_fold_tooltip)
+        assert fold.button.toolTip() == (
+            measure_fold_tooltip() if pace else note_fold_tooltip()), where
+        assert fold.button.accessibleName() == (
+            "Hide or show the strip reading times and the reading speed"
+            if pace else "Hide or show the auto-save note"), where
         shown = pace and read and not folded
         assert (not m._pace_group.isHidden()) == shown, where
         assert (not m._pace_verdict_lbl.isHidden()) == shown, where

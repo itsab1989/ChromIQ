@@ -76,16 +76,28 @@ def fold_tooltip() -> str:
         "ChromIQ remembers your choice, also after a restart.")
 
 
+def note_fold_tooltip() -> str:
+    """Measure's hint while the auto-save note is all the button hides."""
+    return tr(
+        "Hide or show the note under the chart preview that auto-save is "
+        "on.\n\n"
+        "Hidden, the chart gets its room. Warnings and everything you need "
+        "to act on still appear.\n\n"
+        "You can do this at any time, also while you are measuring. ChromIQ "
+        "remembers your choice, also after a restart.")
+
+
 def measure_fold_tooltip() -> str:
     return tr(
         "Hide or show what stands under the chart preview: the strip reading "
         "times, the line about your reading speed, and the note that "
         "auto-save is on.\n\n"
         "Hidden, the chart gets their room. Warnings and everything you need "
-        "to act on still appear. A small badge beside this button then tells "
-        "you how the last strip went: a green tick when your speed was good, "
-        "an amber exclamation mark when you should take a look, and a red "
-        "warning sign when you were too fast. Point at the badge to read the "
+        "to act on still appear. Once you have read a strip, a small badge "
+        "beside this button tells you how the last one went: a green tick "
+        "when your speed was good, an amber exclamation mark when you should "
+        "have a look, and a red warning sign when you were too fast or, in a "
+        "dual scan, the two passes did not match. Point at the badge to read the "
         "details, and click this button or the badge to see everything "
         "again.\n\n"
         "You can do this at any time, also while you are measuring. ChromIQ "
@@ -258,6 +270,11 @@ class PreviewDetailsFold(QObject):
 
     def toggle(self) -> None:
         self.set_collapsed(not self._collapsed, emit=True)
+
+    def set_words(self, tooltip: str, name: str) -> None:
+        """The button's hint and its name for a screen reader."""
+        self.button.setToolTip(tooltip)
+        self.button.setAccessibleName(name)
 
     def set_verdict(self, kind: str, count: int = 0, words: str = "") -> None:
         """What the frames say, as `MarginInspectorPanel.verdict` gives it;
