@@ -414,21 +414,6 @@ def ink_for(colour: str, mode: "str | None" = None, *,
     return colour
 
 
-def ok_verdict_ink(mode: "str | None" = None) -> str:
-    """The accent green for the WORDS of a good verdict ("Margins: OK").
-
-    On Light the plain accent is too pale for text (1.5:1 on the panel), so
-    there it is the darker green the small icons over the preview have
-    (:func:`ui.tiff_preview.chip_icon_ink`); on Dark the accent itself (the
-    owner, 2026-12-29). Give it to :func:`ui.widgets.set_ink`, which turns it
-    into ink in Neutral, and ask again when the appearance changes.
-    """
-    if (mode or active_mode()) == APPEARANCE_LIGHT:
-        from ui.tiff_preview import chip_icon_ink
-        return chip_icon_ink(styles.SPEC_GREEN, APPEARANCE_LIGHT)
-    return styles.SPEC_GREEN
-
-
 def _is_warning_box(widget) -> bool:
     """Whether ``widget`` is the window's warning box (``QLabel#warning``)."""
     try:
