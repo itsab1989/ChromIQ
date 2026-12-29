@@ -299,14 +299,14 @@ def test_with_no_project_the_location_line_follows_typing(qapp, tmp_path,
         assert ctl.project_or_none() is None
         field = w._tab_chart._manual_target_name_edit
         field.clear()
-        assert bar._location_full == ""
+        assert bar._location.text().startswith("No project open.")
         _type(field, "My Printer")
-        assert bar._location_full.endswith("My-Printer/runs/run1/"), (
-            bar._location_full)
+        assert bar._location.text().endswith("My-Printer › runs › run1"), (
+            bar._location.text())
         _type(field, "2")
-        assert bar._location_full.endswith("My-Printer2/runs/run1/")
+        assert bar._location.text().endswith("My-Printer2 › runs › run1")
         field.clear()
-        assert bar._location_full == ""
+        assert bar._location.text().startswith("No project open.")
         assert not (work / "My-Printer2").exists(), "nothing is made early"
     finally:
         w.close()
@@ -374,7 +374,7 @@ def test_with_no_project_a_typed_name_shows_what_it_always_showed(
         assert notice.text() == tab._no_chart_guidance()
         # one per keystroke whose name is new ("Fresh " strips to "Fresh")
         assert changed.n == len("Fresh Printer") - 1
-        assert w._target_bar._location_full.endswith("Fresh-Printer/runs/run1/")
+        assert w._target_bar._location.text().endswith("Fresh-Printer › runs › run1")
         assert tab._manual_get("printtarg", "-a", None) == pytest.approx(1.37)
         assert not (work / "Fresh-Printer").exists(), "nothing is made early"
     finally:

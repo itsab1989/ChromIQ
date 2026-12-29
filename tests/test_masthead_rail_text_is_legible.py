@@ -47,7 +47,7 @@ def contrast(a: str, b: str) -> float:
                                       ("light", _PALETTE_LIGHT)])
 def test_the_first_run_sentence_is_readable(name, pal):
     """It is instruction, not decoration — it has to reach AA."""
-    r = contrast(pal["rail_hint_fg"], pal["ver_bg"])
+    r = contrast(pal["rail_path_fg"], pal["ver_bg"])
     assert r >= AA, (
         f"{name}: the first-run hint is {r:.2f}:1 against the rail, "
         f"below WCAG AA's {AA}:1")
@@ -143,9 +143,9 @@ def _a_bar_with_every_label_showing(qapp, tmp_path):
     bar.refresh()
     # The two that only appear in one state each, filled in by hand so the
     # walk above sees them whatever the controller happens to be showing.
-    bar._location.setText("Location being edited: projects/P/runs/run1/")
+    assert bar._location.text(), "the location line is empty"
     bar._location.setVisible(True)
-    bar._hint.setText("Load a profile project.")
+    bar._hint.setText("No project open.")
     bar._hint.setVisible(True)
     qapp.processEvents()
     return bar

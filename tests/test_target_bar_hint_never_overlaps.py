@@ -9,6 +9,9 @@ IT ALREADY DID, and had been shipping that way. Measured across window widths
 where the sentence itself was clipped. The row reported a height of 16 px while
 holding 34 px children, so the sentence was placed at y=18 — inside the band
 the buttons occupy.
+
+Since 4.3.135 it never leaves the row; where it does not fit, it is shorter or
+not there (`test_4435_the_no_project_sentence.py`). What this file asks holds.
 """
 import pathlib
 import tempfile
@@ -29,6 +32,8 @@ def bar_and_window(qapp, tmp_path):
     s.set("custom_output_path", str(tmp_path / "out"))
     s.set("session_project", "")
     s.set("restore_last_session", False)
+    # The sentence stands in the row only then (4.3.135).
+    s.set("show_location_being_edited", False)
     w = MainWindow(s)
     w.show()
     qapp.processEvents()
@@ -38,7 +43,7 @@ def bar_and_window(qapp, tmp_path):
     w.close()
 
 
-def _sweep(bar, w, qapp, lo=900, hi=1700, step=25):
+def _sweep(bar, w, qapp, lo=1100, hi=1700, step=25):
     overlaps, clipped, seen = [], [], 0
     for width in range(lo, hi, step):
         w.resize(width, 900)

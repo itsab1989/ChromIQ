@@ -483,6 +483,63 @@ value to type, and what must then be visible.
 `…/<project>/cal/`. A calibration is not in a run, so naming one pointed at a
 folder nothing was being written to (Knut, beta.147).
 
+### ⏳ Awaiting confirmation: the look and the clicks of the folder line (2026-12-29, for 4.3.135)
+
+**Confirmed by:** *nobody yet.*
+
+WHAT the line names is unchanged (T1.4, T1.7, and NP-4 of `per_target_settings.md`).
+New is how it looks and what it does (`ui/location_line.py`):
+
+* A folder symbol, then the path in small letters with " › " between the folders:
+  `ChromIQ › My-Printer › runs › run1`. The words "Location being edited:" are no
+  longer in the bar; a screen reader still speaks them.
+* A click on a name opens that folder in the system's file manager, the real one
+  also for a project in a sub-folder or outside the ChromIQ folder. The symbol
+  always opens the ChromIQ folder (the output folder set in Preferences).
+* A folder that is not there is plain text. No click ever makes a folder.
+* On a Mac a folder named like a program or a document ("Canon.app", "Scan.rtfd")
+  is shown selected in Finder instead of being opened, because opening would start
+  it. The other buttons that show a folder follow the same rule.
+* Folder names are shown letter by letter: "&" makes no keyboard shortcut and
+  "<b>" no bold letters. A main folder that is the top of a drive is named by its
+  path ("D:\").
+* Whether a folder is there is found out when the bar is refreshed and at a click,
+  never while the pointer moves or the window is resized. A refresh asks the disk
+  no more often than 4.3.134 did.
+* Opening a folder is possible during a measurement and a build too.
+* Right-click: "Copy path", also for a folder still to be made.
+* The line keeps one height whatever it names. A path too long for the bar loses
+  letters in the middle of the project's name first, then in the folders around
+  it; the last folder always stays whole. The hint shows the full path.
+* With "Show the location being edited" off there is no line.
+
+**While no project is open** (replaces the older rule of #131, 2026-07-27, that
+the sentence always stands beside the boxes and moves below them where it does
+not fit; tests/test_4435_the_no_project_sentence.py):
+
+* The bar never changes its height when a project is opened, closed or named, at
+  any window width and in any language.
+* It says "No project open. Open one, or enter a name in Create Chart and create
+  your first chart."; with "Calibration" offered in Preferences also "A
+  calibration needs no run." (not on Check & Refine, where the selection is
+  greyed); with Run type Calibration "... and create your calibration chart.".
+* With "Show the location being edited" on, the sentence stands in the path's
+  line, behind the folder symbol. A typed name puts its path there instead.
+* With it off, the sentence only takes the room left beside the marks: whole in at
+  most two small lines, else "No project open. Open or create one.", else "No
+  project open", else nothing is written.
+* Nothing moves sideways either. The labels "Profile run:" and "Run type:", the
+  boxes and the marks stand where they stand with a project at the same window
+  width. The width of the Profile run box follows from the window's width, the
+  language and the calibration option alone. It holds the runs 1 to 9 in number
+  order. Where the window has room for it and for "No project open", it also holds
+  the longer entries of a custom order ("#2 (run 3, overwrite)"); in a narrower
+  window such an entry ends in "…" there and is whole in the open list and in the
+  hint. From run 10 on the box grows by the longer number.
+* Switching "Calibration" in Preferences on or off gives the boxes the width they
+  have after a restart with that choice.
+* The hints of the greyed boxes always begin with the whole sentence.
+
 **T5.9 (I/S)** 🆕 Text typed while "New run" is selected is written into the run
 **Generate Chart creates**, and stays on screen afterwards. There is nowhere to
 save it until that moment, so it is held in the fields and flushed by

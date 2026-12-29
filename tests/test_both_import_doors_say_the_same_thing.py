@@ -13,7 +13,7 @@ are. Driven first, on screen, 2026-09-02:
   had gone into **run 5** (T1-H);
 * a truncated `project.json` — `save_manifest` writes non-atomically, so a short
   write is an ordinary accident — reported a successful open, and the bar said
-  "Load a profile project…" and "Location being edited: …/runs/run1/" at the
+  "No project open…" and "Location being edited: …/runs/run1/" at the
   same time, with no window anywhere (T1-A);
 * a project folder that went away between being made and being opened left an
   orphan holding the measurement and no `project.json`, announced by a
@@ -362,7 +362,7 @@ def test_a_truncated_manifest_is_not_reported_as_a_successful_open(
 
 
 def test_a_truncated_manifest_leaves_the_app_where_it_was(house, monkeypatch):
-    """The bar said "Load a profile project…" and "Location being edited:
+    """The bar said "No project open…" and "Location being edited:
     out/Broken-One/runs/run1/" AT THE SAME TIME. Either it is open or it is
     not; a window explaining a half-open state is worth less than not entering
     one."""

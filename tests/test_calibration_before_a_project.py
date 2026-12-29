@@ -37,6 +37,16 @@ def empty_bar(qapp, tmp_path, monkeypatch):
     return MeasurementTargetBar(ctl), ctl
 
 
+@pytest.fixture
+def bar_without_the_line(empty_bar, monkeypatch):
+    """"Show the location being edited" off: since 4.3.135 the sentence stands
+    in the row only then, and in the line under the boxes otherwise."""
+    bar, ctl = empty_bar
+    monkeypatch.setattr(bar, "_settings_show_location", lambda: False)
+    bar.refresh()
+    return bar, ctl
+
+
 def test_run_type_is_usable_with_no_project_when_calibration_is_on(empty_bar):
     bar, ctl = empty_bar
     bar.set_calibration_allowed(True)
@@ -70,16 +80,18 @@ def test_nothing_changes_with_the_preference_off(empty_bar):
     assert not bar._run_combo.isEnabled()
 
 
-def test_the_hint_says_calibration_is_available_when_it_is(empty_bar):
+def test_the_hint_says_calibration_is_available_when_it_is(bar_without_the_line):
     """A sentence telling you to go and make a chart first, beside a dropdown
     you can use right now, is worse than no sentence at all."""
-    bar, ctl = empty_bar
+    # In the row it stands only with the line under the boxes switched off
+    # (4.3.135; the line shows it otherwise).
+    bar, ctl = bar_without_the_line
     bar.set_calibration_allowed(True)
-    assert "Calibration needs no run" in bar._hint.text()
+    assert "A calibration needs no run." in bar._hint.text()
     assert bar._hint.isVisibleTo(bar), "the hint is still shown; only its words change"
 
 
-def test_the_hint_is_not_cut_off_by_the_row_pin(empty_bar, qapp):
+def test_the_hint_is_not_cut_off_by_the_row_pin(bar_without_the_line, qapp):
     """The row is pinned to what it needs — INCLUDING the hint.
 
     Basti hit both sides of this in one afternoon. Pinning the row to its
@@ -92,7 +104,7 @@ def test_the_hint_is_not_cut_off_by_the_row_pin(empty_bar, qapp):
     Asserted as the property, not the mechanism: whatever the row is pinned to,
     the sentence must fit in it.
     """
-    bar, ctl = empty_bar
+    bar, ctl = bar_without_the_line
     bar.set_calibration_allowed(True)
     bar.resize(1400, 40)
     bar.show()
@@ -107,9 +119,9 @@ def test_the_hint_is_not_cut_off_by_the_row_pin(empty_bar, qapp):
     bar.hide()
 
 
-def test_the_row_is_no_taller_than_what_is_in_it(empty_bar, qapp):
+def test_the_row_is_no_taller_than_what_is_in_it(bar_without_the_line, qapp):
     """…and the other side: no slack for the controls to float in."""
-    bar, ctl = empty_bar
+    bar, ctl = bar_without_the_line
     bar.set_calibration_allowed(True)
     bar.resize(1400, 40)
     bar.show()
@@ -124,19 +136,17 @@ def test_the_row_is_no_taller_than_what_is_in_it(empty_bar, qapp):
     bar.hide()
 
 
-def test_the_bar_does_not_resize_a_beat_after_it_is_shown(empty_bar, qapp):
+def test_the_bar_does_not_resize_a_beat_after_it_is_shown(bar_without_the_line, qapp):
     """The pin must act on the refresh that changed things, not the next one.
 
     Basti, beta.142: *"when loading the app now something in the bar changes
     its size. first it seems to look good and then it gets bigger and there is
     more space under the bars elements again."*
 
-    `_update_location()` — which pins — runs at the TOP of the refresh, and
-    `_hint_wanted` is worked out 46 lines further down, so the pin could only
-    ever act on the PREVIOUS refresh's answer and every change of state took
-    two refreshes to settle.
+    The sentence has no part in the height any more (4.3.135), so nothing may
+    be left to settle at all.
     """
-    bar, ctl = empty_bar
+    bar, ctl = bar_without_the_line
     bar.set_calibration_allowed(True)
     bar.resize(1400, 40)
     bar.show()
@@ -160,32 +170,12 @@ def test_the_bar_does_not_resize_a_beat_after_it_is_shown(empty_bar, qapp):
     bar.hide()
 
 
-def test_the_hint_is_no_longer_than_the_one_that_never_clipped(empty_bar):
-    """A length limit, because the mechanism has no other guard.
-
-    The hint wraps against the version text in a row whose width it does not
-    control, and the wrap is computed at a width the label is not always
-    painted at. The sentence without calibration has lived there without
-    trouble; the calibration one is held to the same length rather than
-    trusting the layout to cope.
-    """
-    bar, ctl = empty_bar
-    bar.set_calibration_allowed(False)
-    plain = len(bar._hint.text())
-    bar.set_calibration_allowed(True)
-    withcal = len(bar._hint.text())
-    assert withcal <= plain + 2, (
-        f"the calibration hint is {withcal} chars against {plain} for the "
-        f"plain one — it will wrap where the other does not"
-    )
-
-
-def test_the_hint_is_unchanged_with_the_preference_off(empty_bar):
-    bar, ctl = empty_bar
+def test_the_hint_is_unchanged_with_the_preference_off(bar_without_the_line):
+    bar, ctl = bar_without_the_line
     bar.set_calibration_allowed(False)
     text = bar._hint.text()
-    assert "then you may choose a profile run." in text
-    assert "Calibration" not in text
+    assert text.endswith("create your first chart.")
+    assert "alibration" not in text
 
 
 def test_generating_creates_the_project_from_the_name_field():

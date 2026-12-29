@@ -64,8 +64,10 @@ def _areas() -> "list[tuple[str, str, str]]":
             "“Restore Used Chart”, “Duplicate” and “Delete” buttons.")
          + " " + _run_list_sentence()),
         (tr("Location being edited"), tr("just under the Profile-run bar"),
-         tr("The exact folder the next action will write to. When you are not "
-            "sure where something will land, read this line.")),
+         tr("A small folder symbol and the exact folder the next action will "
+            "write to. When you are not sure where something will land, read "
+            "this line. A click on a folder name opens that folder, and the "
+            "symbol opens your ChromIQ folder.")),
         (tr("The five tabs"), tr("under the masthead"),
          tr("1. Create Chart · 2. Print Chart · 3. Measure · 4. Build Profile · "
             "5. Check & Refine, numbered in the order you use them. (Tab 4 is "
@@ -180,8 +182,9 @@ def _alternatives() -> "list[tuple[str, str]]":
         (tr("Read a few patches without a chart"),
          tr("Tools ▸ “Read single patches”.")),
         (tr("Find your files"),
-         tr("The “Location being edited” line, the reveal-folder button, the "
-            "log (which names every file written), or the “Where are my files?” "
+         tr("The line with the folder symbol under the Profile-run bar (a "
+            "click opens the folder), the reveal-folder button, the log "
+            "(which names every file written), or the “Where are my files?” "
             "help card in this window.")),
     ]
 
@@ -284,7 +287,7 @@ def _files_overview() -> str:
         "project), with one folder per run inside it, each run holding its own "
         "chart, measurement, profile and reports, and dated verification checks "
         "in their own folders. Whatever you replace moves into a dated “old” "
-        "folder rather than being deleted. The “Location being edited” line "
+        "folder rather than being deleted. The line with the folder symbol "
         "under the Profile-run bar always shows the exact folder the next "
         "action writes to, and the help card “Where are my files?” in this "
         "window walks the whole folder tree in plain language.")

@@ -3471,15 +3471,17 @@ class SettingsDialog(QDialog):
             tr("Show the location being edited"), self)
         show_location_tip = TooltipButton(
             tr("Show the Location Being Edited"),
-            tr("Keeps the line of text under the Profile-run bar that spells "
-               "out which folder ChromIQ is working in right now — for "
-               "example “ChromIQ/My-Printer/runs/run2/”.\n\n"
+            tr("Keeps the small line under the Profile-run bar that shows "
+               "which folder ChromIQ is working in right now, for example "
+               "“ChromIQ › My-Printer › runs › run2” after a folder symbol. "
+               "A click on a folder name opens that folder, and the symbol "
+               "opens your ChromIQ folder.\n\n"
                "It follows the “Profile run” and “Run type” boxes above it, so "
                "before you create, print or measure anything you can see "
                "exactly where those files will be read from and written to.\n\n"
                "WHY YOU MIGHT WANT IT ON\n"
-               "As soon as a project has more than one run — and most do, once "
-               "you make a second profile for the same printer — this line is "
+               "As soon as a project has more than one run (and most do, once "
+               "you make a second profile for the same printer), this line is "
                "the quickest way to check you are working where you think you "
                "are. It is also the first thing worth looking at if a file "
                "ever turns up somewhere unexpected.\n\n"
