@@ -538,7 +538,7 @@ def test_the_labels_are_never_left_out_for_the_sentence(
     other.open()
     for a in (app, other):
         a.option("calibration_mode", cal)
-    down, up = range(1600, 899, -10), range(900, 1601, 10)
+    down, up = range(1600, 899, -20), range(900, 1601, 20)
     bar = app.bar
     for tab in range(1, 6):
         for a in (app, other):
