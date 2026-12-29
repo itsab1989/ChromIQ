@@ -145,13 +145,20 @@ The patch count, typed in by hand (step 4):
 
 ![Total Patch Count 1960 with Auto unticked](images/i1io_isis/13-showcase-patch-count.png)
 
-**What the warnings mean.** Under **Measured from Preview** ChromIQ lists 5 warnings:
-the four margins are smaller than the ones an i1iO chart normally uses, and the
-sheet's name line would print over the bottom patches, so it is left off. These are
-warnings, not errors: the chart is built, and you decide. Margins this small leave
-little room for a printer that cannot print close to the paper's edge, so check
-with your printer first. Larger margins and fewer patches are the safer choice for
-a first try.
+**What ChromIQ says about this chart.** Under **Measured from Preview** you see
+**Margins: OK**: with **Use instrument margins** unticked, the chart is compared only
+with the margins you typed. The log below **GENERATE CHART** tells you more. It notes
+that these margins are smaller than ChromIQ's own for this chart, and it warns that
+one of the corner brackets the table is aimed at comes 3.4 mm from the bottom edge of
+the paper. That is closer than the 5 mm set as your printer's unprinted edge, so the
+bracket may not be printed, and then you cannot aim at it. The chart is built all the
+same, and you decide:
+
+- If your printer prints closer to the edge than 5 mm, set **Printer's unprinted edge
+  for i1iO charts** in Preferences, **Printing**, to its real value.
+- If it does not, make **Bottom** larger by about 1.6 mm, as the log suggests.
+
+Larger margins and fewer patches are the safer choice for a first try.
 
 ### Example 4: i1iSis charts
 
