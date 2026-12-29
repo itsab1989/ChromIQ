@@ -486,9 +486,32 @@ class TabCheckRefine(QWidget):
     # ------------------------------------------------------------------
 
     def _update_run_btn(self) -> None:
+        bw = self._say_when_bw()
         self._run_btn.setEnabled(
             self._ti3_path is not None and self._icc_path is not None
+            and not bw
         )
+
+    def _say_when_bw(self) -> bool:
+        """A measurement of a chart for the printer's black and white mode (a
+        Beta): say that there is nothing to check here. True when it is one."""
+        from workflow.bw_mode.support import is_bw_chart
+        on = (self._ti3_path is not None
+              and is_bw_chart(Path(self._ti3_path).with_suffix(".ti2")))
+        if on and self._bw_note is None:
+            from workflow import measurement_messages as M
+            title, body = M.M_BW_NOT_CHECKED.render()
+            self._bw_note = QLabel(self._left_panel)
+            self._bw_note.setObjectName("warning")
+            self._bw_note.setWordWrap(True)
+            self._bw_note.setText(f"<b>{title}</b><br><br>"
+                                  + body.replace("\n", "<br>"))
+            column = self._left_panel.layout()
+            column.insertWidget(column.indexOf(self._mode_row_widget) + 1,
+                                self._bw_note)
+        if self._bw_note is not None:
+            self._bw_note.setVisible(on)
+        return on
 
     def set_paths(self, ti3: Path, icc: "Path | None",
                   propagate: bool = True) -> None:
@@ -637,6 +660,7 @@ class TabCheckRefine(QWidget):
     # ------------------------------------------------------------------
 
     def _build_ui(self) -> None:
+        self._bw_note: "QLabel | None" = None
         root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
@@ -1893,7 +1917,7 @@ class TabCheckRefine(QWidget):
         self._icc_edit.clear()
         self._update_run_btn()
         self._gamut_panel.set_icc_path(None)
-        if quiet:
+        if quiet or self._say_when_bw():
             return
         from PyQt6.QtWidgets import QMessageBox
         warn(

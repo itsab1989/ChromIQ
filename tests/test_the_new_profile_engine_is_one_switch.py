@@ -897,7 +897,7 @@ def test_a_run_holding_only_the_comparison_has_no_profile(tmp_path):
     run.colprof_comparison_icc.write_bytes(b"x" * 2000)
     src = Path(fm.__file__).read_text(encoding="utf-8")
     assert re.search(r'profile=_any\("\*\.icc", "\*\.icm", skip=\('
-                     r'"preconditioning\.icc",\s*COLPROF_COMPARISON_NAME\)\)',
+                     r'"preconditioning\.icc",\s*COLPROF_COMPARISON_NAME[,)]',
                      src)
     peek = fm.peek_project(proj.root)
     assert peek.runs and all(r.profile is False for r in peek.runs), peek
@@ -909,7 +909,9 @@ def test_the_comparison_travels_with_the_profile_it_belongs_to(tmp_path):
     groups = dict(Project.DUPLICATE_GROUPS)
     assert COLPROF_COMPARISON_NAME in groups["profile"]
     src = (ROOT / "core/file_manager.py").read_text(encoding="utf-8")
-    assert src.count("self.colprof_comparison_icc]") >= 1      # archived
+    assert re.search(r"self\.colprof_comparison_icc[\],]", src)   # archived
+    run = Project.create(tmp_path / "P", "P").current_run()
+    assert run.colprof_comparison_icc in run._finished_results()
     assert "COLPROF_COMPARISON_NAME,     # colprof's profile beside" in src
     from ui.tabs.tab_profile import _ROLE_NAMED_PROFILES
     # installing it would not give it the project's name by accident

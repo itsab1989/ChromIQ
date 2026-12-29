@@ -1318,7 +1318,8 @@ class ChartCreator:
         results = [run.dir / f"{s}.ti3", run.dir / f"{s}.icc",
                    run.dir / f"{s}.icm", run.dir / "merged.ti3",
                    run.dir / "merged.icc", run.dir / "merged.icm",
-                   run.dir / "calibrated.icc", run.colprof_comparison_icc]
+                   run.dir / "calibrated.icc", run.colprof_comparison_icc,
+                   *run.greyscale_files]
         if not any(p.exists() for p in results):
             return
         on_line(tr(

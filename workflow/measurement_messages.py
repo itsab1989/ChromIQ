@@ -7938,9 +7938,9 @@ M_CHART_FILE_IN_OLD_PROJECT = _m(
 M_BW_CHART_INFO = _m(
     "M-BW-CHART-INFO",
     "This chart is for your printer's black and white mode",
-    'It holds 51 greys from black to white. ChromIQ measures how your printer prints them, and then prepares copies of your pictures whose tones suit your printer, your ink and your paper.\n\n'
+    'It holds 51 greys from black to white. ChromIQ measures how your printer prints them and makes a black and white profile from that. With it, ChromIQ prepares copies of your pictures whose tones suit your printer, your ink and your paper.\n\n'
     'You print this chart from the program you also use for your pictures, in the black and white mode of your printer (Epson: “Black and White Photo” or “Advanced B&W Photo”, Canon: “Black and White Photo Print”). Print Chart shows the steps when you get there.\n\n'
-    'A colour profile cannot be built from this chart.',
+    'A black and white profile is not a colour profile: for pictures in colour, print one of the other charts.',
     approved=False)
 
 M_BW_CHART_NOT_VERIFICATION = _m(
@@ -7965,6 +7965,74 @@ M_BW_PRINT = _m(
     "3. In the printer's own settings choose the paper first, then the black and white mode, the tone and the quality.\n\n"
     '4. Write paper, tone and quality on the printed sheet. You need the same ones for every picture.\n\n'
     'Let the ink dry before you measure: at least 1 hour, better 24 hours. Switch the black and white mode off again before you print in colour.',
+    approved=False)
+
+#: What stands out on a black and white chart: one line a patch.
+_BW_PATCH_LIGHT = "•  Patch {patch}: about {n} steps too light"
+_BW_PATCH_DARK = "•  Patch {patch}: about {n} steps too dark"
+_BW_PATCHES_MORE = "•  and {n} more"
+_BW_LEAVE_OUT = "Leave Them Out"
+_BW_LEAVE_OUT_ONE = "Leave It Out"
+_BW_USE_ALL = "Use As Measured"
+
+M_BW_STANDS_OUT = _m(
+    "M-BW-STANDS-OUT",
+    "Some patches do not fit the others",
+    "{count} patches came out clearly lighter or darker than they should, compared with the other greys (on a scale of 100 steps from black to white):\n\n"
+    "{patches}\n\n"
+    "Dust, a scratch or a fingerprint on the sheet can do that, or a slip while measuring. Have a look at these patches on your sheet.\n\n"
+    "What each button does:\n"
+    "•  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read these patches again. Everything else you have measured is kept.\n"
+    "•  Leave Them Out: the profile is built without them. The other greys are enough.\n"
+    "•  Use As Measured: the profile is built with them. Choose this only when the patches really look like that on the sheet.",
+    body_one=
+    "One patch came out clearly lighter or darker than it should, compared with the other greys (on a scale of 100 steps from black to white):\n\n"
+    "{patches}\n\n"
+    "Dust, a scratch or a fingerprint on the sheet can do that, or a slip while measuring. Have a look at this patch on your sheet.\n\n"
+    "What each button does:\n"
+    "•  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read this patch again. Everything else you have measured is kept.\n"
+    "•  Leave It Out: the profile is built without it. The other greys are enough.\n"
+    "•  Use As Measured: the profile is built with it. Choose this only when the patch really looks like that on the sheet.",
+    count_key="count", title_one="One patch does not fit the others",
+    approved=False)
+
+#: The ``{reason}`` of M-BW-NOT-BUILT, by `workflow.bw_mode.correction.Refused`.
+_BW_WHY_UNREADABLE = "The measurement file could not be read. Measure the chart again."
+_BW_WHY_OTHER_CHART = "The measurement does not belong to this chart. Load the measurement that was made from it, or measure the chart again."
+_BW_WHY_IMPOSSIBLE = "The reading of patch {patch} cannot be right. Measure this patch again."
+_BW_WHY_MISSING = "Too many greys have no reading. The profile needs black, white and nearly all of the greys between them. Go back to Measure, tick “Refine / resume existing measurement (-r)” and read the patches that are missing."
+_BW_WHY_WHITE = "The white patch is not the lightest one, or it is too dark for paper. The usual cause is a wrong white calibration of the instrument, or a sheet that was measured the wrong way round. Calibrate the instrument and measure the chart again."
+_BW_WHY_NOT_DARK = "Even the darkest patch is still very light. The usual cause is a sheet that was printed with other settings or with hardly any ink. Print the chart again and look at the sheet before you measure it."
+_BW_WHY_BACKWARDS = "The darkest patches are not where the chart has them. The usual cause is that a different sheet was measured, or that this one was measured the wrong way round. Measure the chart again."
+_BW_WHY_UNEVEN = "The greys do not get lighter one after the other. The usual cause is strips that were read in the wrong order, or a print with faults. Look at the sheet, then measure it again."
+
+M_BW_NOT_BUILT = _m(
+    "M-BW-NOT-BUILT",
+    "The black and white profile was not built",
+    "{reason}\n\n"
+    "Nothing was changed in your project.",
+    approved=False)
+
+M_BW_NOT_SAVED = _m(
+    "M-BW-NOT-SAVED",
+    "The black and white profile could not be saved",
+    "ChromIQ could not write into this folder:\n\n{folder}\n\n"
+    "{error}\n\n"
+    "Your measurement is untouched. Check that the disk is connected and has free space, then click Build Profile again.",
+    approved=False)
+
+M_BW_NOT_CHECKED = _m(
+    "M-BW-NOT-CHECKED",
+    "This run is for your printer's black and white mode",
+    "There is nothing to do on this tab: checking, refining and verifying are for colour profiles, and a black and white profile is not one.\n\n"
+    "How far the greys were off, and what is left of it, is in the window that opens when you build the black and white profile on the Build Profile tab.",
+    approved=False)
+
+M_BW_NO_VERIFICATION = _m(
+    "M-BW-NO-VERIFICATION",
+    "This run is for your printer's black and white mode",
+    "A verification checks a colour profile, and this run has none: its chart holds greys only, and a black and white profile is made from it.\n\n"
+    "To go on with this run, set “Run type” back to “Profiling”. To verify a colour profile, choose a run that has one under “Profile run”.",
     approved=False)
 
 #: The one sentence M-PROJECT-EXISTS uses to say what is already in there. It
@@ -21404,7 +21472,8 @@ CATALOGUE = {m.id: m for m in (
     M_CHART_FILE_IN_OLD_PROJECT, M_CHART_REPLACES_ITS_FILE,
     M_VERIFY_CHART_NO_COPY, M_CHART_FILES_NOT_PUT_BACK,
     M_BW_CHART_INFO, M_BW_CHART_NOT_VERIFICATION,
-    M_BW_CHART_NO_CALIBRATION, M_BW_PRINT,
+    M_BW_CHART_NO_CALIBRATION, M_BW_PRINT, M_BW_STANDS_OUT,
+    M_BW_NOT_BUILT, M_BW_NOT_SAVED, M_BW_NOT_CHECKED, M_BW_NO_VERIFICATION,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
     M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,

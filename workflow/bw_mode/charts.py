@@ -28,7 +28,8 @@ ASSETS = "assets/charts/bw_mode"
 #: What to do after printing, down the free right side (the preset's own
 #: Chart Notes). English, like every other word ChromIQ prints on a sheet.
 STEPS = ("Next: 1. Let the ink dry.  2. Measure this sheet.  "
-         "3. Build the profile.  4. Prepare your pictures.")
+         "3. Build the black and white profile.  "
+         "4. Prepare your pictures.")
 #: The same where the line shares its row with the project's name (i1iO).
 STEPS_SHORT = "Next: 1. Let the ink dry.  2. Measure this sheet."
 

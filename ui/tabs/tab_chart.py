@@ -27627,6 +27627,8 @@ class TabChart(QWidget):
     def _gamut_no_profile_message(self) -> "tuple[str, str]":
         """The module's empty state, rendered from the §M catalogue."""
         from workflow import measurement_messages as M
+        if self._selected_run_is_bw():
+            return M.M_BW_NO_VERIFICATION.render()
         ctl = getattr(self, "_target_ctl", None)
         run_id = (ctl.target.profile_run if ctl is not None else "") or ""
         run_name = tr("Run {n}").format(n=run_id.removeprefix("run")) \
@@ -27636,7 +27638,19 @@ class TabChart(QWidget):
     def _verify_noprofile_message(self) -> "tuple[str, str]":
         """The Guided/Manual info box, rendered from the §M catalogue."""
         from workflow import measurement_messages as M
+        if self._selected_run_is_bw():
+            return M.M_BW_NO_VERIFICATION.render()
         return M.M_VERIFY_CREATE_NO_PROFILE.render()
+
+    def _selected_run_is_bw(self) -> bool:
+        """The run of the bar holds a chart for the printer's black and white
+        mode (a Beta): it can never have a colour profile."""
+        ctl = getattr(self, "_target_ctl", None)
+        try:
+            from ui.bw_profile import run_is_bw
+            return ctl is not None and run_is_bw(ctl.selected_run())
+        except Exception:      # noqa: BLE001 - only which text is shown
+            return False
 
     def _refresh_gamut_visibility(self, *, building: bool = False,
                                   same_target: bool = False) -> None:
@@ -29233,6 +29247,9 @@ class TabChart(QWidget):
             return "\n\n".join(M.M_CHART_WITHOUT_PAGES.render(
                 generate=tr("Generate Chart")))
         if ctl is not None and ctl.target.is_verification():
+            if self._selected_run_is_bw():
+                from workflow import measurement_messages as M
+                return "\n\n".join(M.M_BW_NO_VERIFICATION.render())
             return tr(
                 "No verification chart for this run yet.\n\n"
                 "To make one, keep “Run type” set to “Verification”, choose your "

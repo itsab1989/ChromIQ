@@ -137,6 +137,8 @@ class DeletePlan:
     #: KIND_RUN only — what the run holds, so the window can be honest.
     has_measurement: bool = False
     has_profile: bool = False
+    #: a black and white profile (`Run.greyscale_files`), its file's name
+    bw_profile: str = ""
     #: KIND_RUN only — runs that named this one as their pre-conditioning source.
     seeded_runs: list = field(default_factory=list)
     #: KIND_RUN only — (old_id, new_id) pairs the renumbering would apply.
@@ -300,6 +302,8 @@ def plan_for(project, target, *, measuring: bool = False, busy: str = ""
         kind=KIND_RUN, path=run.dir, run_id=run_id, project_name=name,
         has_measurement=run.measurement_ti3.exists(),
         has_profile=run.profile_icc.exists() or run.artefact(".icm").exists(),
+        bw_profile=(run.greyscale_files[0].name
+                    if run.greyscale_files[0].is_file() else ""),
         archived_measurements=_arch_m, archived_profiles=_arch_p,
         has_chart_snapshot=_has_snapshot(run),
         has_preconditioning=_has_precond(run),
@@ -463,7 +467,7 @@ def _run_message(plan: DeletePlan) -> str:
     stem = plan.project_name
     parts = [tr("Profile run {n} will be deleted from your disk, with "
                 "everything in it.").format(n=n)]
-    if plan.has_measurement or plan.has_profile:
+    if plan.has_measurement or plan.has_profile or plan.bw_profile:
         lines = [tr("•  the chart and its printable pages")]
         if plan.has_measurement:
             lines.append(tr(
@@ -472,6 +476,9 @@ def _run_message(plan: DeletePlan) -> str:
                 "again").format(stem=stem))
         if plan.has_profile:
             lines.append(tr("•  the printer profile {stem}.icc").format(stem=stem))
+        if plan.bw_profile:
+            lines.append(tr("•  the black and white profile {name}").format(
+                name=plan.bw_profile))
         lines.append(tr("•  the quality checks and measurement reports"))
         lines.append(tr("•  the exports, the individual readings, and the "
                         "archived earlier versions"))

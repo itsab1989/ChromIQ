@@ -24,6 +24,7 @@ def beta_help() -> str:
            "darker or lighter than in the picture."),
         tr("With this switched on, ChromIQ can measure that mode for your "
            "printer and paper: you print a chart of 51 greys, measure it, and "
+           "build a black and white profile from it. With that profile, "
            "ChromIQ prepares copies of your pictures that make up for the "
            "difference."),
         tr("**Where you find it:** in Create Chart, in the list of presets, "
@@ -36,7 +37,7 @@ def beta_help() -> str:
            "are only as good as the printer's own mode: ChromIQ corrects how "
            "light or dark they are, not their tint."),
         tr("**How far it was tried:** on paper with one Epson printer so far, "
-           "with good results. Canon printers have not been tried yet."),
+           "not yet with a Canon."),
         tr("With this off (the default), nothing of it is shown and ChromIQ "
            "works exactly as before."),
         tr("The change takes effect the next time you start ChromIQ."),

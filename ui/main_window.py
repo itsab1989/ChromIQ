@@ -1248,6 +1248,9 @@ class MainWindow(QMainWindow):
         Verification, and pointing at the Create Chart tab."""
         ctl = getattr(self, "_target_ctl", None)
         if ctl is not None and ctl.target.is_verification():
+            if self._tab_chart._selected_run_is_bw():
+                from workflow import measurement_messages as M
+                return "\n\n".join(M.M_BW_NO_VERIFICATION.render())
             return tr(
                 "No verification chart for this run yet.\n\n"
                 "Create it in the Create Chart tab with “Run type” = "

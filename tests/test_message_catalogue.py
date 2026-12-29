@@ -832,6 +832,11 @@ AWAITING_APPROVAL: "set[str]" = {
                                  "M-BW-CHART-NOT-VERIFICATION",
                                  "M-BW-CHART-NO-CALIBRATION",
                                  "M-BW-PRINT",
+                                 "M-BW-STANDS-OUT",
+                                 "M-BW-NOT-BUILT",
+                                 "M-BW-NOT-SAVED",
+                                 "M-BW-NOT-CHECKED",
+                                 "M-BW-NO-VERIFICATION",
                                  "M-CR30-TRIGGER-NOT-ARMED",
                                  # Create Chart's two patch-set endings, both
                                  # of which used to happen in silence. Basti

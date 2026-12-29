@@ -119,6 +119,10 @@ def test_a_layout_without_the_mark_says_nothing_new(tmp_path):
 #: new hook: make it ask the switch or the mark, then add it, in one commit.
 OWN = ("workflow/bw_mode/", "ui/dialogs/bw_mode_help.py")
 FILES_THAT_NAME_IT = {
+    "ui/bw_profile.py",               # Build Profile's page for its charts
+    "ui/tabs/tab_check_refine.py",    # says there is nothing to check
+    "workflow/chart_integrity.py",    # a new chart costs its profile too
+    "core/file_manager.py",           # its two files (names only)
     "main.py",                        # latches the switch
     "core/beta_registry.py",          # the app log's header names the switch
     "core/session_header.py",         # ...and whether this session runs it
