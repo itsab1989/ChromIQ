@@ -1,4 +1,4 @@
-"""4.3.135 (docs/design/i1pro2_dual_scan.md section 31): a strip whose UV pass belongs to it but
+"""2026-12-28 (docs/design/i1pro2_dual_scan.md section 31): a strip whose UV pass belongs to it but
 cannot be lined up with its lamp pass is refused, and both passes are read again; from the
 second time on the same strip the person may keep its good first pass as M0.
 

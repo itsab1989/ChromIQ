@@ -98,7 +98,7 @@ REASONS: "dict[str, str]" = {
         "The second pass (UV light) does not line up with the first pass: "
         "the instrument was probably lifted or moved off the ruler between "
         "the two passes. " + _BOTH_AGAIN),
-    # 4.3.135 (Basti, 2026-12-28): it used to be accepted without a word
+    # (Basti, 2026-12-28): it used to be accepted without a word
     "uv_pass_not_lined_up": (
         "ChromIQ could not line up the second pass (UV light) with the first "
         "one, so it cannot be sure which UV reading belongs to which patch. "

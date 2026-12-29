@@ -452,7 +452,7 @@ def _set_state(d, *, lights, signals, cond, dual):
     (False, True, True, True, False, False),
     (True, False, True, True, True, False),     # ready light only: no blue light is sent
     (True, True, True, False, True, False),     # no dual scan
-    (True, True, False, True, True, True),      # the i1Pro 3 option has no say (4.3.135)
+    (True, True, False, True, True, True),      # the i1Pro 3 option has no say (2026-12-28)
     (True, True, True, True, True, True),
 ])
 def test_greying_follows_meaning_only(dialog, lights, signals, cond, dual, quiet, blue):

@@ -4201,7 +4201,7 @@ class SettingsDialog(QDialog):
         _beta.addLayout(_condrow)
         self._i1pro3_conditions_tip = cond_tip
         # THE i1Pro 2 DUAL SCAN (2026-11-18, workflow/dual_scan/session.py): one
-        # setting of its own since 4.3.135 (the owner, 2026-12-27: it leaves
+        # setting of its own (the owner, 2026-12-27: it leaves
         # Beta), shown on the Measurement page (`_build_measurement_tab`).
         # Built here because the lights' waits below follow it. Read at every
         # Start; it no longer depends on the i1Pro 3 option above.
@@ -5668,7 +5668,7 @@ class SettingsDialog(QDialog):
         pl_row.addWidget(preview_legend_tip)
         opts.addLayout(pl_row)
 
-        # The i1Pro 2 dual scan (4.3.135, the owner 2026-12-27: it leaves
+        # The i1Pro 2 dual scan (the owner 2026-12-27: it leaves
         # Beta and has one setting of its own), with the instrument it is for.
         dc_row = QHBoxLayout()
         dc_row.setContentsMargins(0, 0, 0, 0)
@@ -11741,7 +11741,7 @@ def i1pro3_conditions_help() -> str:
 
 def i1pro2_dual_scan_help() -> str:
     """The ⓘ of Preferences ▸ Measurement ▸ the i1Pro 2 dual scan (2026-11-18;
-    4.3.135). Checked against docs/design/i1pro2_dual_scan.md (the confirmed
+    2026-12-28). Checked against docs/design/i1pro2_dual_scan.md (the confirmed
     factor and its cost, sections 0, 2a, 6 and 7; section 31) and
     workflow/dual_scan/."""
     names = dict(m1m2=tr("Only when M1 or M2 is chosen"), always=tr("Always"),

@@ -435,7 +435,7 @@ DEFAULTS: dict[str, Any] = {
     #: new is sent to the instrument. Off = the helper is started without
     #: --condition-dir. Read at every Start.
     "i1pro3_conditions_beta":    False,
-    #: Preferences > Measurement (4.3.135, the owner's decision of 2026-12-27:
+    #: Preferences > Measurement (the owner's decision of 2026-12-27:
     #: it leaves Beta): the X-Rite i1Pro 2 dual scan, ONE setting with three
     #: values (`workflow.dual_scan.session.CHOICES`): "m1_m2" (the default: two
     #: passes only when M1 or M2 is chosen in the Measure tab), "always" (every
@@ -1996,7 +1996,7 @@ class AppSettings:
         return True
 
     def _migrate_dual_scan_one_setting(self) -> str:
-        """schema 41 (4.3.135, the owner's decision of 2026-12-27): the i1Pro 2
+        """schema 41 (the owner's decision of 2026-12-27): the i1Pro 2
         dual scan leaves Beta and gets one setting of its own. "always" is
         taken over only where both Beta switches were on and "always" was
         chosen; everybody else gets the default, "only when M1 or M2 is

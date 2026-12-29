@@ -474,7 +474,7 @@ def _dialog(monkeypatch, family, *, stored="M0", conditions_beta=False,
     s.set("i1pro3_conditions_beta", bool(conditions_beta or dual_beta))
     s.set("i1pro2_dual_scan", dual_mode if dual_beta else "off")
     if family == IM.FAMILY_I1PRO:
-        # an i1Pro and an i1Pro 2 have one USB id: the row is for a KNOWN i1Pro 2 (4.3.135)
+        # an i1Pro and an i1Pro 2 have one USB id: the row is for a KNOWN i1Pro 2 (2026-12-28)
         IM.remember_reported(s, "i1Pro2")
     runner = ArgyllRunner(s)
     runs: list = []

@@ -359,7 +359,7 @@ def test_only_the_switch_reaches_the_new_code():
     # wrong_strip_switch and expected_d65 (4.3.129; nothing for the table); 2026-12-25b:
     # i1pro2_red_at_once (4.3.130, opt-in, a hand dual scan; nothing for the table), which
     # 2026-12-26 renamed i1pro2_red_short (4.3.131, the short red); 2026-12-28d:
-    # i1pro2_dual_keep_m0 (4.3.135, a hand dual strip; nothing for the table)
+    # i1pro2_dual_keep_m0 (a hand dual strip; nothing for the table)
     assert caps and base and caps == [base[0].replace(
         '\\"margin_tolerance\\"]',
         '\\"margin_tolerance\\",\\"i1pro2_dual_conditions\\",\\"i1pro2_dual_scan\\",'
@@ -441,7 +441,7 @@ def test_the_build_string():
     # cannot mend is kept as M0 at once, and the dual_calibration event names the rule that
     # refused and the factory tables (4.3.115, issue 226; nothing sent changes), last
     # 2026-12-28d = 28c + a hand strip whose UV pass cannot be lined up is refused, and
-    # {"cmd":"keep_m0"} (4.3.135; nothing for the table)
+    # {"cmd":"keep_m0"} (2026-12-28; nothing for the table)
     assert "chromiq-chartread 2026-12-28d " in h
     assert ("+i1io-table-scan+i1io-press-wait+i1pro2-dual-conditions+i1pro2-dual-resume-rule"
             "+i1pro2-dual-device+i1pro2-dual-safety+i1io-table-dual+i1io-table-dual-fix2"

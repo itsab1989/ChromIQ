@@ -93,7 +93,7 @@ def test_a_condition_one_read_lacks_is_not_offered_and_says_which(tmp_path):
 
 
 def test_the_measure_tab_averages_them_where_the_reads_have_them(tmp_path):
-    """4.3.135: the files decide. Reads that have M1 are averaged in it with every switch
+    """2026-12-28: the files decide. Reads that have M1 are averaged in it with every switch
     off; reads with M0 only say and write nothing."""
     from types import SimpleNamespace
     from ui.tabs.tab_measure import TabMeasure

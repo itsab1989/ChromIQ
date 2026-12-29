@@ -1647,9 +1647,9 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
             "The calibration on the white tile worked, but its second part, the reading of the "
             "tile with the UV light that M1 and M2 need, did not. Nothing has been read with "
             "this calibration. Please calibrate again; if this happens again, set the dual scan "
-            "to “Off” in Preferences > Measurement to measure M0 only. Then start a new "
-            "measurement: one that was started as a dual scan stays a dual scan when you continue "
-            "it."),
+            "to “Off” in Preferences > Measurement and start a new measurement, which then "
+            "measures M0 only. (A measurement that was started as a dual scan stays a dual scan "
+            "when you continue it.)"),
         "dual_not_available": tr(
             "this i1Pro 2 cannot do the dual scan, so nothing was moved"),
         "dual_no_uv_tables": tr(
@@ -1694,9 +1694,10 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
             return tr(
                 "The calibration on the white tile worked, but M1 and M2 cannot be worked out "
                 "from it: {reason} Nothing has been read with this calibration. Calibrating "
-                "again does not help here: to measure this chart, set the dual scan to “Off” in "
-                "Preferences > Measurement and measure M0 only. Then start a new measurement: one "
-                "that was started as a dual scan stays a dual scan when you continue it.").format(
+                "again does not help here. To measure this chart, set the dual scan to “Off” in "
+                "Preferences > Measurement and start a new measurement, which then measures M0 "
+                "only. (A measurement that was started as a dual scan stays a dual scan when you "
+                "continue it.)").format(
                     reason=D.reason_sentence(d.get("why")))
     if rid in ("free_arm_outside_area", "homing_only_from_inside_the_area"):
         push = push_text(d.get("push") or {})

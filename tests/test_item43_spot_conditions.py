@@ -436,7 +436,7 @@ def test_a_wrong_guess_starts_again_and_says_so(qapp, monkeypatch):
     from workflow.dual_scan import instrument_model as IM
     from workflow.dual_scan import session as DS
     d = _dialog(monkeypatch, IM.FAMILY_I1PRO3)
-    # 4.3.135: with the dual scan not "Off" the row is offered to a known i1Pro 2
+    # 2026-12-28: with the dual scan not "Off" the row is offered to a known i1Pro 2
     # as well (test_4435_dual_scan_one_setting.py); this is the window without it
     d._settings.set(DS.SETTING, DS.CHOICE_OFF)
     d._condition.setCurrentIndex(2)                      # M2

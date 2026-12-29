@@ -61,7 +61,7 @@ BETA_SUB_OPTIONS: "tuple[str, ...]" = (
 #: ordinary options a reading depends on, named in the header beside the Betas
 #: ("Warn me if a strip looks misaligned" is ``misalign_safenet``)
 MEASURE_OPTIONS: "tuple[str, ...]" = (
-    # the i1Pro 2 dual scan, out of Beta since 4.3.135, and its instrument
+    # the i1Pro 2 dual scan, out of Beta since 2026-12-28, and its instrument
     "i1pro2_dual_scan",
     "dual_scan_instrument",
     "dual_scan_instrument_source",

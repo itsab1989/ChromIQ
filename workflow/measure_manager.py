@@ -814,7 +814,7 @@ class MeasureManager(QObject):
     # wait is kept until the press that closes the instrument's ruler stream
     dual_press_to_end          = pyqtSignal(dict)   # the press is wanted first
     dual_end_without_press     = pyqtSignal(dict)   # none came: unplug and plug in again
-    dual_strip_m0              = pyqtSignal(dict)   # 4.3.135: "keep M0 only" was taken for a strip
+    dual_strip_m0              = pyqtSignal(dict)   # 2026-12-28: "keep M0 only" was taken for a strip
     dual_red_replug            = pyqtSignal(dict)   # 4.3.130: the opt-in red's safety net ended it
 
     # B-status. Non-blocking informational messages
@@ -4533,7 +4533,7 @@ class MeasureManager(QObject):
         self.send_key("\r")
 
     def keep_strip_m0(self) -> None:
-        """4.3.135: the answer "keep M0 only" at the failure prompt of a dual
+        """2026-12-28: the answer "keep M0 only" at the failure prompt of a dual
         strip whose two passes could not be lined up (helper caps
         "i1pro2_dual_keep_m0"). The helper takes it as Retry after any other
         failure."""
@@ -5964,7 +5964,7 @@ class MeasureManager(QObject):
             self.dual_end_without_press.emit(dict(ev))
 
         elif kind == "dual_strip_m0":
-            # 4.3.135: the answer {"cmd":"keep_m0"} to a UV pass that could not
+            # 2026-12-28: the answer {"cmd":"keep_m0"} to a UV pass that could not
             # be lined up: the strip is filed from its good lamp pass, M0 only
             log.info("engine: dual scan, strip %s kept with M0 only", ev.get("strip"))
             self.dual_strip_m0.emit(dict(ev))

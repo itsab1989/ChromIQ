@@ -1779,7 +1779,7 @@ The rules are `workflow/verify_mode.py`, the Measure tab's part
   about. No sound.
 - **Not asked** when the read keeps the profile's mode anyway (an i1Pro 3 with
   "X-Rite i1Pro 3: keep M0, M1 and M2 from every scan" on, or an i1Pro 2 dual
-  scan, which needs no other option since 4.3.135) and the profile's build recorded that mode for the
+  scan, which needs no other option since 2026-12-28) and the profile's build recorded that mode for the
   reports: §62.1 of `measurement_report_limits.md` then judges in the
   profile's mode. When the instrument is not known before START, the window
   asks and adds a paragraph that is true either way (M-VERIFY-MODE-MAYBE-KEPT).

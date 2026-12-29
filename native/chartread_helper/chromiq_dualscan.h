@@ -187,7 +187,7 @@ typedef struct {
 const char *cq_dual_pairing(const cq_dual_cal *c, int n, const double *L, const double *U,
                             cq_dual_pairing_ev *ev);
 
-/* 4.3.135 (Basti, 2026-12-28): a pass that belongs to its strip (the pairing was
+/* (Basti, 2026-12-28): a pass that belongs to its strip (the pairing was
  * CHECKED) but could not be lined up with the first pass (*align_state*
  * "not_lined_up" or "not_measured") is refused: "uv_pass_not_lined_up", both
  * passes again. NULL: accepted. A strip too dark for the pairing to be checked

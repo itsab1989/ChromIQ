@@ -215,7 +215,7 @@ def cut_uv_pass(cells, lamp_pos, uv_pos, uv_readings, *, trim: float = TRIM,
 
 
 def refuse_not_lined_up(lined_up: str, pairing_checked: bool) -> "str | None":
-    """4.3.135 (Basti, 2026-12-28): a pass that belongs to its strip (the
+    """(Basti, 2026-12-28): a pass that belongs to its strip (the
     pairing was checked) but could not be lined up with the first pass is
     refused; one too dark to be checked stays accepted with its note. The C
     twin is chromiq_dualscan.c ``cq_dual_not_lined_up``."""

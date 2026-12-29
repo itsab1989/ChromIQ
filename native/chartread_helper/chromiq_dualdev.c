@@ -57,7 +57,7 @@ static struct {
 	 * calibration it is kept as M0 and M1 / M2 end (the way out) */
 	const char *uncal;
 	int cal_asked;
-	/* 4.3.135: the strip was refused ONLY because its UV pass could not be lined
+	/* 2026-12-28: the strip was refused ONLY because its UV pass could not be lined
 	 * up, so its lamp pass is good and the person may keep it as M0 (can_keep);
 	 * they did (keep_m0: cq_cond_file files the strip without M1 / M2) */
 	int can_keep, keep_m0;
@@ -1073,7 +1073,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 			why = cq_dual_pairing(&cq_dd.cal, npatch, l.L, cutv, &pe);
 			if (why == NULL) {
 				pairing = pe.checked ? "checked" : "pairing_not_checked";
-				why = cq_dual_not_lined_up(align_state, pe.checked);	/* 4.3.135 */
+				why = cq_dual_not_lined_up(align_state, pe.checked);	/* 2026-12-28 */
 			}
 		}
 		if (why == NULL)

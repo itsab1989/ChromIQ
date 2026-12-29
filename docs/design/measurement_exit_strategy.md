@@ -106,7 +106,7 @@ whether the handler works.**
 | | *the instrument's button* (i1Pro, i1Pro 2, i1Pro 3 / 3 Plus, ColorMunki; **note 10**, approved by Basti 2026-10-21) | the window's own Retry is clicked → `\r` → `{"cmd":"ok"}` | exactly Retry; the next press is the normal scan press | ✅ not an exit |
 | | *a double or triple press of the button* (Instrument button shortcuts on; **note 13**, ⏳ awaiting confirmation) | the window closes as Skip Strip does: `{"cmd":"ok"}`, then `back` / `forward` / `next_unread` | the reader moves; nothing is read or written | ✅ not an exit |
 | | Skip Strip | `skip_current_strip()` | | ✅ not an exit |
-| | Keep M0 Only (i1Pro 2 dual scan, from the second time the two passes of the same strip could not be lined up; 4.3.135, **note 17**, ⏳ awaiting confirmation) | `{"cmd":"keep_m0"}` | the strip is filed from its good first pass, without M1 and M2, and the next strip is offered | ✅ not an exit |
+| | Keep M0 Only (i1Pro 2 dual scan, from the second time the two passes of the same strip could not be lined up; **note 17**, ⏳ awaiting confirmation) | `{"cmd":"keep_m0"}` | the strip is filed from its good first pass, without M1 and M2, and the next strip is offered | ✅ not an exit |
 | | Save Partial & Quit | `send_save_partial_and_quit()` | the two-`q` chain | ⚠️ as note 1 |
 | **Patch Read Failed** | Retry | `retry` | | ✅ not an exit |
 | | Skip Patch | `skip` | | ✅ not an exit |
@@ -1109,7 +1109,7 @@ without i1Profiler".
 
 No ending asks for i1Profiler. f0 is never sent with the arm out (not recorded).
 
-## Note 17: Keep M0 Only (4.3.135)
+## Note 17: Keep M0 Only (2026-12-28)
 
 ⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.*
 

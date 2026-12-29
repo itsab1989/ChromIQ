@@ -131,7 +131,7 @@ int cq_replay_cond_take(int cond, void *out, int n);	/* ipatch *out */
  * last reading (chromiq_replay.c, LAMP / UV lines and a DUALCAL block) */
 #include "chromiq_dualscan.h"
 int cq_replay_dual_ready(void);
-int cq_replay_not_lined_up(void);	/* 4.3.135: {"cmd":"swipe","fault":"not_lined_up"}, once */
+int cq_replay_not_lined_up(void);	/* 2026-12-28: {"cmd":"swipe","fault":"not_lined_up"}, once */
 int cq_replay_dual_take(int n, const cq_dual_cal **cal, const double **lamp,
                         const double **uv);
 void cq_replay_spec_to_patch(const double *refl01, int nb, void *v);	/* ipatch *v */
@@ -363,7 +363,7 @@ extern volatile int cq_swipe_pending;
 extern char cq_swipe_as[8];
 extern int  cq_swipe_reversed;
 extern char cq_swipe_fault[16];
-/* 4.3.135: {"cmd":"keep_m0"}, read (and cleared) at the misread prompt only */
+/* 2026-12-28: {"cmd":"keep_m0"}, read (and cleared) at the misread prompt only */
 extern volatile int cq_keep_m0_asked;
 extern char cq_swipe_reason[96];   /* B1: a misread's driver sentence */
 extern char cq_swipe_ruler[16];    /* the ruler check: the fake ruler's mode */

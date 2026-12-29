@@ -1020,7 +1020,7 @@ static inst_code cq_read_strip(inst *p, char *name, int npatch, char *pname,
 			cq_rm_n = 0;		/* the margin tolerance: this swipe's segments only */
 			cq_rm_nudge = 0;
 
-			/* 4.3.135: the strip is read, its UV pass "could not be lined up":
+			/* 2026-12-28: the strip is read, its UV pass "could not be lined up":
 			 * the strip loop refuses it (cq_replay_not_lined_up) */
 			cq_not_lined_up = strcmp(fault, "not_lined_up") == 0;
 			if (cq_not_lined_up)

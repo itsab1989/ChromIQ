@@ -5,7 +5,7 @@ sentences it shows for the engine's dual-scan events. Pure rules: no widget
 here, so every decision is tested on its own (``tests/test_i1pro2_dual_scan_
 ui.py``).
 
-* **Where it is chosen** (4.3.135, the owner's decision of 2026-12-27: the dual
+* **Where it is chosen** (the owner's decision of 2026-12-27: the dual
   scan leaves Beta): Preferences > Measurement, "X-Rite i1Pro 2: M1 and M2 by a
   dual scan", one setting with three values (:data:`CHOICES`): only when M1 or
   M2 is chosen (the default), always, or off. It no longer depends on the
@@ -64,6 +64,12 @@ OLD_MODE_SETTING = "i1pro2_dual_scan_mode"
 #: whatever is chosen now.
 MODE_ALWAYS = CHOICE_ALWAYS
 MODE_M1_M2 = CHOICE_M1_M2
+
+#: FILL IN AT THE VERSION BUMP: the first released version in which the i1Pro 2 dual scan is no
+#: Beta option any more, e.g. "4.3.140". The one place that names it (the guide, the
+#: specification and the comments say no number); empty until that version is certain.
+#: tests/test_the_dual_scan_names_its_first_version.py is red when a bump forgets it.
+OUT_OF_BETA_SINCE = ""
 
 #: the filter row's ``-F`` value -> the condition chosen with the dual scan
 FILTER_CHOICE = {None: "M0", "": "M0", "n": "M0", "5": "M1", "u": "M2"}
@@ -307,11 +313,11 @@ class Plan:
     #: 4.3.54: the dual scan is on but this read is an ordinary single scan
     #: of an i1Pro 2 (*why_not* "m0_chosen", "guided", "single_record" or
     #: "cal_chart"): the filter row is the condition choice, so it is not
-    #: sent as -F (an i1Pro 2 refuses every -F). 4.3.135: set only when the
+    #: sent as -F (an i1Pro 2 refuses every -F). 2026-12-28: set only when the
     #: instrument is KNOWN to be an i1Pro 2, or M1 / M2 was chosen; for
     #: everybody else the command line is the one without the dual scan.
     single_i1pro2: bool = False
-    #: 4.3.135: the setting is "off", and the measurement being continued was
+    #: 2026-12-28: the setting is "off", and the measurement being continued was
     #: started as a dual scan, so it goes on as one (the note says so)
     continues_off: bool = False
 
@@ -341,7 +347,7 @@ def plan_for(settings: Any, caps: Iterable[str], reported_model: "str | None",
     chosen = _chosen(code)
     known_i1pro2 = _known_i1pro2(reported_model)
     if kind != "dual" and not asked_for(settings, code, condition_offered):
-        # 4.3.135: nobody asked for a dual scan. The read is the one made with
+        # 2026-12-28: nobody asked for a dual scan. The read is the one made with
         # the dual scan off: no refusal (the polariser, D65), no question, and
         # -F as the row says. One exception, on an instrument known to be an
         # i1Pro 2: M0 set in the row is the condition choice, so "-F n" is not

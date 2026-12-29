@@ -213,7 +213,7 @@ def _opt(tab, key, manual=True):
 
 
 def test_d_the_filter_row_is_open_only_where_it_chooses_the_dual_scan(tab, beta, tmp_path):
-    """4.3.135: the i1Pro 2 dual scan is on by default ("only when M1 or M2 is chosen"), so the
+    """2026-12-28: the i1Pro 2 dual scan is on by default ("only when M1 or M2 is chosen"), so the
     row stays open: it is the condition choice there and never -F. Set to "Off", it has no meaning
     on the table and is greyed, as before."""
     from workflow.dual_scan import session as D

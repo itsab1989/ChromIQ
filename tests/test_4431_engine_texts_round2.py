@@ -6,7 +6,7 @@ import pytest
 
 def test_the_measure_log_says_the_same_about_the_dual_scan_as_the_help():
     """The line before START said "Not yet tried on a real instrument" while the help
-    said that testers had read whole charts with several real i1Pro 2. Since 4.3.135 (the
+    said that testers had read whole charts with several real i1Pro 2. Since 2026-12-28 (the
     dual scan left Beta) neither talks about testers: the help says how close it comes."""
     from ui.dialogs.settings_dialog import i1pro2_dual_scan_help
     from workflow import measurement_messages as M
@@ -24,7 +24,7 @@ def test_the_dual_scan_help_uses_the_confirmed_cost_sentence():
     h = i1pro2_dual_scan_help()
     assert ("On strongly brightened papers, M2 can differ from i1Profiler's by about "
             "0.1 to 0.25 on average and up to about 0.5") in h
-    assert "It works only with" not in h          # one setting of its own, 4.3.135
+    assert "It works only with" not in h          # one setting of its own, 2026-12-28
 
 
 def test_the_row_speed_help_names_the_recorded_speed():

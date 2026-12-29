@@ -1,4 +1,4 @@
-"""The i1iO 2 table and "Spectral filter type (-F)" (docs/design/i1pro2_dual_scan.md 31.8).
+"""The i1iO 2 table and "Spectral filter type (-F)" (docs/design/i1pro2_dual_scan.md 31.7).
 
 The row is open on a table chart because M0, M1 and M2 are chosen there; it is never sent as -F.
 Once the dual scan had one setting with "Only when M1 or M2 is chosen" as its default, the

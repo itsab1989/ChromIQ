@@ -105,7 +105,7 @@ _READERS: "dict[str, Callable[[], bool]]" = {
 
 def beta_on(name: str) -> bool:
     """Whether the Beta *name* (one of :data:`BETAS`) is switched on; "dual"
-    (no Beta since 4.3.135): the i1Pro 2 dual scan is not "Off"."""
+    (no Beta since 2026-12-28): the i1Pro 2 dual scan is not "Off"."""
     try:
         return bool(_READERS[name]())
     except Exception:  # noqa: BLE001 - the help must never fail on a setting

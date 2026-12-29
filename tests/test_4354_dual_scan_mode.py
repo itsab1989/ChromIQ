@@ -15,7 +15,7 @@ Pinned here (docs/design/i1pro2_dual_scan.md section 16):
   is chosen now;
 * the default: "m1_m2" for a new store; the old keys' own step (schema 35) still writes
   "always" ONCE for a store whose dual scan was already on when 4.3.54 first ran. Since
-  4.3.135 one setting holds all of it (`tests/test_4435_dual_scan_one_setting.py`).
+  2026-12-28 one setting holds all of it (`tests/test_4435_dual_scan_one_setting.py`).
 """
 from __future__ import annotations
 
@@ -90,7 +90,7 @@ def test_m1_m2_with_m0_chosen_is_the_ordinary_single_scan(code):
     plan = D.plan_for(_on(D.MODE_M1_M2), CAPS, None, code)
     assert plan.dual is False and plan.refusal == ""
     assert plan.why_not == "m0_chosen" and plan.args() == []
-    # 4.3.135: "-F n" is dropped only for an instrument KNOWN to be an i1Pro 2
+    # 2026-12-28: "-F n" is dropped only for an instrument KNOWN to be an i1Pro 2
     assert not plan.single_i1pro2
     assert D.plan_for(_on(D.MODE_M1_M2), CAPS, "i1Pro 2", code).single_i1pro2
 
@@ -131,7 +131,7 @@ def test_off_other_instrument_and_refusals_come_first_in_both_modes(mode):
     assert D.plan_for(_on(mode), CAPS, "i1Pro3", "5").why_not == "other_instrument"
     assert not D.plan_for(_on(mode), CAPS, "i1Pro3", "n").single_i1pro2
     for code in ("p", "6"):
-        # 4.3.135: only a person who asked for the dual scan is refused here
+        # 2026-12-28: only a person who asked for the dual scan is refused here
         plan = D.plan_for(_on(mode), CAPS, None, code)
         assert plan.refusal == ("filter_not_dual" if mode == D.MODE_ALWAYS else "")
         assert not plan.dual

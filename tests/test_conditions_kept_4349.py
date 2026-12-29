@@ -618,7 +618,7 @@ def test_the_measure_tab_offers_and_guides_to_the_strips_with_m0_only(
         strips=tr_("strip {names}").format(names="B"), pbp=tr_("Patch-by-patch mode (-p)"))
     assert TabMeasure._fill_guided_strips(res, []) == ["B", "C", "D"]
     assert TabMeasure._fill_guided_strips(res, ["D", "A"]) == ["A", "B", "C", "D"]
-    # 4.3.135: "Off" means no NEW dual scan; this measurement is completed as it was started
+    # 2026-12-28: "Off" means no NEW dual scan; this measurement is completed as it was started
     no_dual = _fill_fake(base, True, _S({D.SETTING: D.CHOICE_OFF}))
     assert TabMeasure._fill_note_text(no_dual) == TabMeasure._fill_note_text(res)
     assert TabMeasure._fill_guided_strips(no_dual, ["D"]) == ["B", "C", "D"]

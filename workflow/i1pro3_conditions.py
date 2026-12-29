@@ -200,7 +200,7 @@ def partial_sibling_path(main_ti3: "str | Path", cond: str) -> "Path | None":
 
 
 def keeps_conditions(main_ti3: "str | Path | None") -> bool:
-    """4.3.135: whether there is anything of M0, M1 and M2 BESIDE *main_ti3*'s
+    """2026-12-28: whether there is anything of M0, M1 and M2 BESIDE *main_ti3*'s
     own condition: a pair (complete or partial) named by its readings, the
     dual scan's record in its header, or, for the average of several reads, a
     read that has a pair. This, not a switch, decides whether Build Profile
@@ -300,7 +300,7 @@ def m0_only_locs(main_ti3: "str | Path | None") -> "list[str]":
 
 
 def locs_with_every_condition(main_ti3: "str | Path | None") -> "set[str]":
-    """4.3.135: the patches of *main_ti3* that have the other two conditions
+    """2026-12-28: the patches of *main_ti3* that have the other two conditions
     as well, in the complete or the partial pair (in step). The engine writes
     the files after every strip, so during a session this is what a strip read
     again would lose. Empty when nothing can be read."""
@@ -563,7 +563,8 @@ def no_file_reason(main: Path) -> str:
                 "to {strips} for a "
                 "new reading with both passes. If the two passes of such a "
                 "strip could not be lined up, tick “Patch-by-patch mode (-p)” "
-                "as well, then click its first patch in the chart preview and "
+                "as well before you press Continue Measurement, then click its "
+                "first patch in the chart preview and "
                 "read its patches one by one. Until then this measurement "
                 "can be built from M0 only.").format(strips=named)
         if dual.read_dual_record(main).dual:
@@ -575,7 +576,8 @@ def no_file_reason(main: Path) -> str:
                 "press Continue Measurement: ChromIQ takes you back to "
                 "{strips} for a new reading with "
                 "both passes. If the two passes of such a strip could not be "
-                "lined up, tick “Patch-by-patch mode (-p)” as well, then click "
+                "lined up, tick “Patch-by-patch mode (-p)” as well before you "
+                "press Continue Measurement, then click "
                 "its first patch in the chart preview and read its patches one "
                 "by one. Until then this measurement can be built from M0 "
                 "only.").format(strips=named)
@@ -673,7 +675,7 @@ def no_file_reason(main: Path) -> str:
 
 def option_label() -> str:
     """The Beta option by its name in Preferences > Beta (without "(beta)").
-    4.3.135: it names the i1Pro 3 only; the i1Pro 2 has its own setting
+    2026-12-28: it names the i1Pro 3 only; the i1Pro 2 has its own setting
     (``workflow.dual_scan.session``)."""
     from core.i18n import tr
     return tr("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan")

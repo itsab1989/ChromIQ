@@ -42,7 +42,7 @@ def test_every_heading_of_the_4348_entry_renders_as_its_own_section():
 
 def test_the_entry_names_the_options_as_the_app_shows_them():
     text = "\n".join(_entry("v4.3.48"))
-    # the names of that version (both changed in 4.3.135: the dual scan left Beta)
+    # the names of that version (both changed on 2026-12-28: the dual scan left Beta)
     assert "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan (beta)" in text
     assert "(beta, first try)" in text
     assert "Which instrument do you measure with?" in text

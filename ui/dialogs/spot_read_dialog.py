@@ -1180,7 +1180,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         return IM.attached_family() == IM.FAMILY_I1PRO
 
     def _i1pro2_dual_known(self) -> bool:
-        """4.3.135: the instrument a Start would open is one the dual scan is
+        """2026-12-28: the instrument a Start would open is one the dual scan is
         for. An i1Pro and an i1Pro 2 have the same USB id, so the default
         setting ("only when M1 or M2 is chosen") goes by what is KNOWN: the
         instrument's own report in this window, or what ChromIQ remembers from

@@ -131,7 +131,7 @@ def test_a_preset_carries_build_from_with_the_beta_on(tmp_path, qtbot):
 
 
 def test_without_other_conditions_a_preset_neither_saves_nor_applies_it(tmp_path, qtbot):
-    """4.3.135: the files decide, not a switch."""
+    """2026-12-28: the files decide, not a switch."""
     tab = _tab(tmp_path)
     qtbot.addWidget(tab)
     main = _loose(tmp_path)

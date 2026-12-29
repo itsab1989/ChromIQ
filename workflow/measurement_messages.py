@@ -16662,7 +16662,7 @@ M_DUAL_FILTER_NOT_DUAL = _m(
     "Nothing has been measured or changed.",
     approved=False)
 
-#: 4.3.135: the Measure tab before START, when the setting is "Off" and the measurement to
+#: 2026-12-28: the Measure tab before START, when the setting is "Off" and the measurement to
 #: continue was started as a dual scan: it goes on as one ("Off" means no NEW dual scan).
 M_DUAL_CONTINUES_OFF = _m(
     "M-DUAL-CONTINUES-OFF",
@@ -16672,7 +16672,7 @@ M_DUAL_CONTINUES_OFF = _m(
     "measurements. This way every strip of this chart gets M0, M1 and M2.",
     approved=False)
 
-#: 4.3.135 (the owner, 2026-12-28): one short, friendly note before START of a dual scan on a chart
+#: (the owner, 2026-12-28): one short, friendly note before START of a dual scan on a chart
 #: in fixed order (its file has no RANDOM_START): strips there can look alike, and ChromIQ then
 #: cannot always notice that the second pass went over a neighbouring strip.
 M_DUAL_FIXED_ORDER = _m(
@@ -16877,7 +16877,7 @@ M_DUAL_SPOT_FAILED = _m(
     "{reason}",
     approved=False)
 
-#: 4.3.135 (Basti, 2026-12-28): in the Strip Read Failed window when the UV pass
+#: (Basti, 2026-12-28): in the Strip Read Failed window when the UV pass
 #: of a strip belongs to it but cannot be lined up with its lamp pass
 #: (``uv_pass_not_lined_up``): the first time on this strip...
 M_DUAL_PASS_NOT_LINED_UP = _m(
@@ -17512,7 +17512,7 @@ M_DUAL_CONTINUE_FILL = _m(
     "there are no two passes to line up.",
     approved=False)
 
-#: 4.3.135 (second review, H1): the same note with "Patch-by-patch mode (-p)"
+#: (second review, H1): the same note with "Patch-by-patch mode (-p)"
 #: ticked. There no guide takes the reader to the strips (it is strip mode's),
 #: and nothing has to be lined up: the way out for a strip that never can be.
 M_DUAL_CONTINUE_FILL_PATCH = _m(

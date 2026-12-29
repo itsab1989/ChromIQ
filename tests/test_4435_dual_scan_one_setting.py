@@ -1,4 +1,4 @@
-"""4.3.135: the i1Pro 2 dual scan leaves Beta and has ONE setting of its own, Preferences >
+"""2026-12-28: the i1Pro 2 dual scan leaves Beta and has ONE setting of its own, Preferences >
 Measurement: "Only when M1 or M2 is chosen" (default) / "Always" / "Off"
 (docs/design/i1pro2_dual_scan.md section 31; the owner, 2026-12-27 and 2026-12-28).
 

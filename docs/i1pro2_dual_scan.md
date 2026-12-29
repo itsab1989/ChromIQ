@@ -55,7 +55,7 @@ measurement: with it on, ChromIQ does not start the measurement and says why (si
 ## 1. The setting
 
 You do not have to switch anything on: choose M1 or M2 on the Measure tab (step 2), and the dual
-scan runs. Since ChromIQ 4.3.135 it is no longer a beta option.
+scan runs. It is no longer a beta option.
 
 If you want it to work differently, open **Preferences > Measurement**. **"X-Rite i1Pro 2: M1 and
 M2 by a dual scan"** has three choices:

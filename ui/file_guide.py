@@ -795,7 +795,7 @@ def _instrument_beta_rows():
     """The files of the measurement conditions and of the instrument Betas,
     each listed only while its switch is on (Knut, 2026-12-01: the help cards
     must say where the files of each measure mode and instrument go). The
-    i1Pro 2 dual scan is no Beta since 4.3.135: its files are listed unless it
+    i1Pro 2 dual scan is no Beta since 2026-12-28: its files are listed unless it
     is set to "Off"."""
     rows = []
     if _setting_on("i1pro3_conditions_beta") or _dual_scan_on():

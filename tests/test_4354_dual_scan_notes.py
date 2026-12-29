@@ -70,7 +70,7 @@ def test_will_run(qapp, tmp_path):
 
 
 def test_m0_chosen_under_only_for_m1_or_m2_says_nothing(qapp, tmp_path):
-    """4.3.135 (the owner, 2026-12-27): silence for everybody who asked for no dual scan."""
+    """(the owner, 2026-12-27): silence for everybody who asked for no dual scan."""
     tab = _tab(tmp_path)
     for code in (None, "n", "p", "6"):
         _choose(tab, code)
@@ -302,7 +302,7 @@ def test_the_app_log_says_the_decision_also_when_the_note_is_off(qapp, tmp_path,
     assert len(lines) == 1, lines
     assert "kind=will_run" in lines[0] and "mode=m1_m2" in lines[0]
     assert "hidden=on" in lines[0] and "read twice" in lines[0]
-    # nobody asked for a dual scan: no line at all (4.3.135)
+    # nobody asked for a dual scan: no line at all (2026-12-28)
     caplog.clear()
     _choose(tab, None)
     with caplog.at_level(logging.INFO):
@@ -370,7 +370,7 @@ def test_under_always_with_m0_the_same_holds(qapp, tmp_path):
 
 def test_the_same_reason_without_the_ask_says_nothing(qapp, tmp_path):
     """M0 chosen under "Only when M1 or M2 is chosen": nothing asked was taken away, so there
-    is nothing to say (4.3.135; until then a note that could be switched off)."""
+    is nothing to say (2026-12-28; until then a note that could be switched off)."""
     tab = _tab(tmp_path)
     _choose(tab, None)
     tab._dual_model_for_plan = lambda: D.NOT_I1PRO2

@@ -1004,7 +1004,7 @@ static void cq_cond_after_read(int rv, int n) {
 		return;
 	cq_vx_valid = 0;
 	cq_vx_n = 0;
-	cq_dd.keep_m0 = 0;	/* 4.3.135: for one strip only */
+	cq_dd.keep_m0 = 0;	/* 2026-12-28: for one strip only */
 	if (cq_cond_m0only)
 		return;			/* 4.3.49: after an end, nothing is taken from a reading */
 	if ((rv != inst_ok && (rv & inst_mask) != inst_user_trig) || n <= 0)
@@ -5158,7 +5158,7 @@ a1log *log			/* verb, debug & error log */
 					cq_ruler_arm(1);		/* CHROMIQ_EXT: ruler check (Beta) */
 				cq_cond_arm(1);			/* CHROMIQ_EXT: M0/M1/M2 (Beta) */
 				cq_usbwatch_begin();	/* CHROMIQ_EXT 4.3.36: a reading begins */
-				cq_dd.can_keep = 0;		/* CHROMIQ_EXT 4.3.135 */
+				cq_dd.can_keep = 0;		/* CHROMIQ_EXT 2026-12-28 */
 				rv = it->read_strip(it, "STRIP", stipa+nextrap, nn, guide, plen, glen, tlen, vals);
 				if (cq_dd_this_strip)	/* CHROMIQ_EXT: i1Pro 2 dual scan, pass 2 of 2 */
 					cq_dd_strip(it, nn, &rv, stipa+nextrap, guide, plen, glen, tlen);
@@ -5180,7 +5180,7 @@ a1log *log			/* verb, debug & error log */
 				cq_scan_ms = cq_press_trigger_age_ms();
 				if ((rv & inst_mask) != inst_misread)
 					cq_press_listen(0);
-			cq_dd_kept:		/* CHROMIQ_EXT 4.3.135: "keep M0 only for this strip" comes back here */
+			cq_dd_kept:		/* CHROMIQ_EXT 2026-12-28: "keep M0 only for this strip" comes back here */
 				if (rv != inst_ok
 				 && (rv & inst_mask) != inst_user_trig) {
 
@@ -5537,7 +5537,7 @@ a1log *log			/* verb, debug & error log */
 						if (cq_json) {
 							char esc_[512];
 							cq_json_escape(esc_, sizeof(esc_), it->interp_error(it, rv));
-							cq_keep_m0_asked = 0;	/* 4.3.135: only an answer to THIS prompt */
+							cq_keep_m0_asked = 0;	/* 2026-12-28: only an answer to THIS prompt */
 							cq_emit_raw("{\"event\":\"error\",\"kind\":\"misread\","
 							            "\"detail\":\"%s\",\"button_retry\":%s}", esc_,
 							            cq_button_retry_ok(it, uswitch) ? "true" : "false");
@@ -5546,7 +5546,7 @@ a1log *log			/* verb, debug & error log */
 						ch = cq_json ? cq_wait_char() : next_con_char();
 						if (cq_json)
 							cq_switch_gate_set(0);
-						/* CHROMIQ_EXT 4.3.135: {"cmd":"keep_m0"} after a UV pass
+						/* CHROMIQ_EXT 2026-12-28: {"cmd":"keep_m0"} after a UV pass
 						 * that could not be lined up: the lamp pass was good, so
 						 * the strip goes on as read, with M0 only. Any other
 						 * refusal takes the command as Retry. */

@@ -116,7 +116,7 @@ def test_the_inspector_has_the_row(tmp_path, qapp):
 def test_the_explanation_uses_the_names_the_app_shows():
     import json
     from pathlib import Path
-    # 4.3.135: "Build from" goes by the files that exist, so no option is named any more
+    # 2026-12-28: "Build from" goes by the files that exist, so no option is named any more
     names = ("Build Profile", "Build from")
     files = sorted((Path(__file__).resolve().parents[1] / "data" / "i18n").glob("*.json"))
     assert len(files) >= 13

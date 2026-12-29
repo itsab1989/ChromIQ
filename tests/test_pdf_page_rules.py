@@ -727,7 +727,7 @@ def test_the_price_of_whole_rows_is_pinned(qapp, tmp_path, page, expect):
     root, three folder rows, five feature rows and a new four-row group. The
     number it must NEVER be adjusted to is one that differs between the two
     page sizes: A4 and US Letter agreeing is the guarantee, and they still do.
-    **16 → 17, 2026-12-28, content again:** the i1Pro 2 dual scan left Beta (4.3.135),
+    **16 → 17, 2026-12-28, content again:** the i1Pro 2 dual scan left Beta (2026-12-28),
     so its two rows (`conditions/`, `dual_scan/`) are in the guide unless it is "Off".
     Re-measure with `scripts/proof_help_cards_through_the_real_printer.py`
     before touching it.

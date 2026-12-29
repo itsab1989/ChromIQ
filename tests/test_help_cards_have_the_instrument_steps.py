@@ -174,7 +174,7 @@ def test_the_dual_scan_note_matches_the_calibration_complete_window(
 
 
 def test_the_dual_scan_note_names_its_one_setting(all_betas_on):
-    """4.3.135: one setting of its own, in Preferences > Measurement; neither the note nor
+    """2026-12-28: one setting of its own, in Preferences > Measurement; neither the note nor
     its (i) sends the person to the i1Pro 3 option or to the Beta page."""
     from ui.dialogs.settings_dialog import i1pro2_dual_scan_help
     from workflow.dual_scan import session as D

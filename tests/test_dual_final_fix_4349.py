@@ -200,7 +200,7 @@ def test_only_a_dual_measurement_is_offered_without_the_i1pro3_option(
         tmp_path, qapp, dual_main):
     """The reviewer removed the switch from `_fill_main` and 289 tests stayed
     green: the only test had no measurement on disk. Here a real partial
-    pair is in step, so only the switch keeps the note away. 4.3.135: the
+    pair is in step, so only the switch keeps the note away. 2026-12-28: the
     switch is the i1Pro 3's; a dual measurement is offered its missing strips
     whatever the dual scan's own setting says, also "Off"."""
     from ui.tabs.tab_measure import TabMeasure

@@ -325,7 +325,7 @@ def test_pairs_no_measurement_holds_are_pruned_and_nothing_else(tmp_path):
 
 
 def test_the_measure_tab_prunes_whatever_the_settings_say(tmp_path):
-    """4.3.135: asked of the folder, not of a switch: a dual scan's files, or files
+    """2026-12-28: asked of the folder, not of a switch: a dual scan's files, or files
     kept while the i1Pro 3 option was on, do not pile up once it is off."""
     from types import SimpleNamespace
     from ui.tabs.tab_measure import TabMeasure

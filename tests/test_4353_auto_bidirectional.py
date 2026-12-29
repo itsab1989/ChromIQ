@@ -69,7 +69,7 @@ def _flags(tab, mode):
 
 
 def _tab(monkeypatch, dual: bool, dual_name="X-Rite i1 Pro 2"):
-    # 4.3.135: "always" asks for a dual scan; the default ("only when M1 or M2 is chosen")
+    # 2026-12-28: "always" asks for a dual scan; the default ("only when M1 or M2 is chosen")
     # with M0 does not, and an i1Pro 2 remembered from an earlier read then changes nothing
     s = _S(dual_scan_instrument_name=dual_name,
            i1pro2_dual_scan="always" if dual else "m1_m2")

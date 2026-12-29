@@ -3509,7 +3509,7 @@ class TabProfile(QWidget):
     # "Build from" (M0/M1/M2 from one measurement, 2026-11-15)
     # ------------------------------------------------------------------
     def _conditions_on(self) -> bool:
-        """4.3.135: whether "Build from" is there for the measurement shown.
+        """2026-12-28: whether "Build from" is there for the measurement shown.
         The FILES decide, not a switch: a measurement that has readings in
         another condition, or a choice of M1 or M2 kept for this target (then
         greyed with its reason when the readings are gone, so that a profile

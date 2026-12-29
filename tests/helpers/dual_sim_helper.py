@@ -44,7 +44,7 @@ Each pass is one ``{"cmd":"swipe"}`` (a person reading it). Extra fields on
 the SECOND swipe of a strip: ``"uv_fault": "<reason id>"`` (the pass is
 refused: the strip comes back as a misread, both passes again), with
 "uv_pass_shifted" also ``"uv_harm": dE00`` (how far above the limit),
-``"pairing": "pairing_not_checked"``; "uv_pass_not_lined_up" (4.3.135) makes the
+``"pairing": "pairing_not_checked"``; "uv_pass_not_lined_up" (2026-12-28) makes the
 REAL helper read the strip and refuse it itself (its replay's fault "not_lined_up"),
 so that ``{"cmd":"keep_m0"}`` is answered by the real helper. On the FIRST swipe: ``"lamp_fault":
 "misread"`` (ArgyllCMS did not recognise the first pass: lamp_ok false, the

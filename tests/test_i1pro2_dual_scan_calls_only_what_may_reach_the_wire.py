@@ -82,7 +82,7 @@ HELPER_MAY_CALL = _LIBC | {
     # arithmetic and output, no instrument
     "cq_dual_check", "cq_dual_cut", "cq_dual_patch", "cq_dual_positions", "cq_cx_from_ipatch",
     "cq_dual_pairing",                 # the pairing check (M1 fix), arithmetic only
-    "cq_dual_not_lined_up",            # 4.3.135: two words compared, nothing else
+    "cq_dual_not_lined_up",            # 2026-12-28: two words compared, nothing else
     # 4.3.115 (issue 226): the same check with WHICH rule refused, in words, for the
     # dual_calibration event (chromiq_dualscan.c: arithmetic and snprintf, no instrument)
     "cq_dual_check_rule", "cq_dual_cal_detail",

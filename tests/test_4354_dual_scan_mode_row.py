@@ -1,4 +1,4 @@
-"""The i1Pro 2 dual scan's setting on Preferences > Measurement (4.3.135), and the i1iO
+"""The i1Pro 2 dual scan's setting on Preferences > Measurement (2026-12-28), and the i1iO
 "Row speed" field on Preferences > Beta (4.3.54).
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ def _dialog(qapp, s):
 
 @pytest.mark.parametrize("lang", ["en"] + list(shipped_languages()))
 def test_the_setting_fits_on_the_measurement_page(qapp, lang):
-    """4.3.135: one setting with three values, on Preferences > Measurement."""
+    """2026-12-28: one setting with three values, on Preferences > Measurement."""
     from core import i18n
     i18n.set_language(lang)
     dlg = _dialog(qapp, _S({}))

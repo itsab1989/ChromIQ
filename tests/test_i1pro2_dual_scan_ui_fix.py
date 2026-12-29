@@ -238,7 +238,7 @@ def test_the_filter_refused_window_names_the_one_setting(qapp):
     t, b = TabMeasure._dual_filter_refused_variant(fake, "M1")
     from workflow import i1pro3_conditions as ic
     assert D.switch_label() in b and D.where_label() in b
-    # 4.3.135: the i1Pro 3 option has nothing to do with it any more
+    # 2026-12-28: the i1Pro 3 option has nothing to do with it any more
     assert ic.option_label() not in b
     fake._settings = _S({"i1pro3_conditions_beta": True, D.SETTING: D.CHOICE_OFF})
     assert TabMeasure._dual_filter_refused_variant(fake, "M1") == (t, b)
