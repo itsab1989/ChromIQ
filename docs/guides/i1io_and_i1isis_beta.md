@@ -154,9 +154,10 @@ the paper. That is closer than the 5 mm set as your printer's unprinted edge, so
 bracket may not be printed, and then you cannot aim at it. The chart is built all the
 same, and you decide:
 
-- If your printer prints closer to the edge than 5 mm, set **Printer's unprinted edge
+- If your printer's unprinted edge is 3.4 mm or less, set **Printer's unprinted edge
   for i1iO charts** in Preferences, **Printing**, to its real value.
-- If it does not, make **Bottom** larger by about 1.6 mm, as the log suggests.
+- If it is wider, or you are not sure, make **Bottom** larger by about 1.6 mm, as the
+  log suggests.
 
 Larger margins and fewer patches are the safer choice for a first try.
 
