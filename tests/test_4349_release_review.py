@@ -67,7 +67,7 @@ def test_the_entry_names_things_as_the_app_shows_them():
     for msg in (M.M_I1IO_DRIVE_FRONT_END, M.M_DUAL_CAL_AGAIN):
         assert msg.title in text, msg.id
     assert M.M_DUAL_PASS_HELD.render(strip="C", reason="")[0] in text
-    assert M.M_DUAL_CONTINUE_FILL.render(strips="strips C, D", resume="", start="")[0] in text
+    assert M.M_DUAL_CONTINUE_FILL.render(strips="strips C, D", pbp="")[0] in text
     assert M.M_DUAL_FILL_OFFER.render(strips="strips C, D", resume="", start="")[0] in text
     for s in ("Bring the arm home", "End measurement", "Refine / resume existing measurement (-r)",
               "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan (beta)"):

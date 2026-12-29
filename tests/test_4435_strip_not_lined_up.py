@@ -14,6 +14,7 @@ No instrument. What a real i1Pro 2 does with the retry is what it does after any
 from __future__ import annotations
 
 import os
+import sys
 import re
 from pathlib import Path
 
@@ -230,8 +231,8 @@ def test_the_first_time_there_is_only_retry(monkeypatch):
 def test_the_second_time_the_person_chooses(monkeypatch):
     tab, sent, kept = _case(monkeypatch, 2)
     seen = _window(tab, monkeypatch, "Keep M0 Only")
-    title, _ = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(strip="AG", retry="Retry",
-                                                       keep="Keep M0 Only")
+    title, _ = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(strip="AG", keep="Keep M0 Only",
+                                                       pbp="Patch-by-patch mode (-p)")
     assert title in seen["text"]
     assert seen["buttons"][0] == "Retry" and "Keep M0 Only" in seen["buttons"]
     assert "Save Partial && Quit" in seen["buttons"]
@@ -270,7 +271,9 @@ def test_the_kept_strip_is_recorded_as_m0_and_the_log_says_how_to_complete_it(mo
     tab._on_dual_strip_m0({"event": "dual_strip_m0", "strip": "AG"})
     tab._dual_strip_measured({"strip": "AG"})
     assert tab._dual_buffer[n:] == [("lamp_only", "AG", WHY)]
-    title, body = M.M_DUAL_STRIP_KEPT_M0.render(strip="AG")
+    title, body = M.M_DUAL_STRIP_KEPT_M0.render(
+        strip="AG", resume="Refine / resume existing measurement (-r)",
+        pbp="Patch-by-patch mode (-p)")
     assert f"[{title}]\n{body}" in tab._log.toPlainText()
     # the next strip is an ordinary dual strip again
     tab._dual_buffer.clear()
@@ -303,6 +306,97 @@ def test_a_calibration_never_starts_between_the_two_passes():
     main = (CR / "chromiq_chartread.c").read_text(encoding="utf-8")
     at = main.index("rv = it->read_strip(it, \"STRIP\"")
     assert main.index("cq_dd_strip(it, nn, &rv", at) - at < 400, "nothing stands between them"
+
+
+def test_a_new_measurement_starts_the_count_again(monkeypatch):
+    """Second review, L6: one refusal in the last measurement and one in this are not two."""
+    tab, sent, kept = _case(monkeypatch, 1)
+    tab._dual_reset()
+    tab._on_dual_pass_result(dict(FAILED, why=WHY, uv_triggers=1, uv_readings=400,
+                                  align="not_lined_up", pairing="checked"))
+    assert "Keep M0 Only" not in _window(tab, monkeypatch, "Retry")["buttons"]
+
+
+def test_the_texts_name_the_way_that_works_and_no_cause_nobody_saw():
+    """Second review, H1 and M1: a new sweep of a strip that looks alike is refused again;
+    patch by patch it is not. No recording shows a stop or a jump."""
+    from workflow.dual_scan import reasons
+    pbp = "Patch-by-patch mode (-p)"
+    again = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(strip="AG", keep="K", pbp=pbp)[1]
+    log = M.M_DUAL_STRIP_KEPT_M0.render(strip="AG", resume="R", pbp=pbp)[1]
+    for text in (again, log):
+        assert pbp in text and "Continue Measurement" in text
+        assert "One press" in text
+    first = M.M_DUAL_PASS_NOT_LINED_UP.render(strip="AG", retry="Retry")[1]
+    for text in (first, again, reasons.reason_sentence(WHY)):
+        assert "Usually" not in text and "jumped" not in text
+
+
+# ---- the helper's own guard, on the real strip code with the fake USB layer --------------
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the fake-USB test is built on macOS and Linux")
+@pytest.mark.parametrize("env,why,kept", [
+    ({"CQ_WIRE_ALIKE": "25"}, WHY, True),
+    ({"CQ_WIRE_RULER": ""}, "no_ruler", False),    # any other refusal: a Retry
+])
+def test_the_helper_keeps_m0_only_after_this_one_refusal(tmp_path, tmp_path_factory, env, why, kept):
+    import json
+    import shutil
+    import subprocess
+    import threading
+    from tests.test_dual_strip_stop_in_the_wait import DUAL, build, make_chart
+    exe, base = build(tmp_path_factory), make_chart(tmp_path)
+    cache, run = tmp_path / "cache", tmp_path / "run"
+    cache.mkdir()
+    (run / "cond").mkdir(parents=True)
+    for suf in (".ti1", ".ti2"):
+        shutil.copy(base.with_suffix(suf), run / ("chart" + suf))
+    e = {**os.environ, "CQ_WIRE_LAMP_PATCHES": "21", "CQ_WIRE_LAMP_OK": "9",
+         "CQ_WIRE_RULER": "moves", "CQ_WIRE_SMALLK": "1", **env}
+    if not e["CQ_WIRE_RULER"]:
+        del e["CQ_WIRE_RULER"]
+    p = subprocess.Popen([str(exe), str(cache), "--", "--json", "--ruler", "--condition-dir",
+                          str(run / "cond"), *DUAL, "-S", "-v", str(run / "chart")],
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                         text=True, encoding="utf-8", cwd=run, env=e)
+
+    def send(cmd):
+        try:
+            p.stdin.write(json.dumps({"cmd": cmd}) + "\n")
+            p.stdin.flush()
+        except (OSError, ValueError):
+            pass
+
+    def press(after):
+        threading.Timer(after, lambda: (cache / "press").write_text("1")).start()
+
+    killer = threading.Timer(120, p.kill)
+    killer.start()
+    events, ready = [], 0
+    for line in p.stdout:
+        if not line.startswith("{"):
+            continue
+        ev = json.loads(line)
+        events.append(ev)
+        kind = ev.get("event")
+        if kind == "cal_required":
+            send("ok")
+        elif kind == "strip_ready":
+            ready += 1
+            press(.4) if ready == 1 else send("quit")
+        elif kind == "dual_pass":
+            press(5.5)
+        elif kind == "error":
+            send("keep_m0" if ready == 1 and ev.get("kind") == "misread" else "quit")
+        elif kind in ("strip_interrupted", "unread_confirm"):
+            send("quit")
+    p.wait(timeout=60)
+    killer.cancel()
+    result = [ev for ev in events if ev.get("event") == "dual_pass_result"]
+    assert result and result[0]["ok"] is False, events
+    assert result[0]["why"] == why, result
+    assert any(ev.get("event") == "dual_strip_m0" for ev in events) is kept
+    assert any(ev.get("event") == "strip_read" for ev in events) is kept
 
 
 def test_a_kept_strip_is_no_failed_strip_any_more(monkeypatch):

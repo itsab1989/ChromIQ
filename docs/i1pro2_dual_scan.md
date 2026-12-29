@@ -200,8 +200,9 @@ If the two passes of the same strip **cannot be lined up a second time**, the wi
 **Keep M0 Only**. This happens now and then with strips whose patches look almost alike under the
 UV light: there is then nothing to match the two passes by, and another try may not help. With
 **Keep M0 Only**, ChromIQ keeps the good first pass of that strip as M0 and goes on; the next
-strips are read with both passes again. You can add M1 and M2 to that strip later (see
-[below](#completing-the-strips-that-have-m0-only)). Until then, a profile can only be made from M0.
+strips are read with both passes again. Until that strip has its M1 and M2, a profile can only be
+made from M0. You can add them after the measurement, and for such a strip the way to do it is
+**patch by patch** (see [below](#a-strip-whose-passes-cannot-be-lined-up-patch-by-patch)).
 
 ![Strip Read Failed: the second pass of strip B failed](i1pro2_dual_scan/08-second-pass-refused.png)
 
@@ -241,6 +242,20 @@ calibration first, as at every start, reads the strips not read yet with both pa
 you to each strip that has M0 only, as the refinement guide does, to read it again with both
 passes. When every strip has both passes, Build Profile offers M1 and M2 again. Until then,
 Build Profile offers M0 only and says which strips are missing their M1 and M2.
+
+#### A strip whose passes cannot be lined up: patch by patch
+
+If you chose **Keep M0 Only** for a strip, reading it again in one sweep may meet the same refusal.
+Patch by patch there are no two passes to line up: one press reads a patch with the lamp and with
+the UV light.
+
+1. Tick **"Refine / resume existing measurement (-r)"** and **"Patch-by-patch mode (-p)"**, and press
+   **Continue Measurement**.
+2. After the calibration, click the first patch of the strip in the chart preview.
+3. Read the patches of the strip one by one.
+
+When every patch of the chart has its M1 and M2, Build Profile offers them again. This way has been
+checked with ChromIQ's reading program and a simulated instrument, not yet with a real i1Pro 2.
 
 ## 7. The end of the measurement and Build Profile
 

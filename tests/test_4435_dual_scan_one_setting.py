@@ -124,6 +124,14 @@ def _chart(tmp_path: Path, kind: str) -> Path:
     return ti1
 
 
+def _made_for(ti1: Path, instrument: str) -> None:
+    ti2 = ti1.with_suffix(".ti2")
+    text = ti2.read_text(encoding="utf-8")
+    assert "TARGET_INSTRUMENT" not in text
+    ti2.write_text(text.replace("NUMBER_OF_FIELDS", f'TARGET_INSTRUMENT "{instrument}"\n'
+                                "NUMBER_OF_FIELDS", 1), encoding="utf-8")
+
+
 class _Asked(AssertionError):
     pass
 
@@ -385,6 +393,64 @@ def test_guided_never_takes_an_m1_from_a_saved_row(tmp_path, monkeypatch):
     assert not tab._dual_asked_for() and not tab._dual_concerns_now()
     assert tab._dual_note_now() == ("", "", "")
     assert not tab._dual_plan_now().dual
+
+
+@pytest.mark.parametrize("row", ["5", "u"])
+@pytest.mark.parametrize("name,forced", [("i1Pro2", True), ("i1Pro", False), ("i1Pro3", False)])
+def test_only_a_real_dual_scan_adds_the_both_directions_flag(tmp_path, monkeypatch, name,
+                                                             forced, row):
+    """Second review, L2: a ColorMunki chart, M1 or M2 chosen. Only the i1Pro 2 whose dual
+    scan runs gets -b from the remembered name; an i1Pro or i1Pro 3 gets what master sends."""
+    ti1 = _chart(tmp_path, "profiling")
+    _made_for(ti1, "X-Rite ColorMunki")
+    tab = _tab(monkeypatch, D.CHOICE_M1_M2, ("x", None, name), row=row, ti1=ti1)
+    tab._bidir_widgets("manual")[0].setChecked(True)
+    assert (tab._bidir_auto_decision()[0] == "force") is forced
+    p = tab._collect_manual()
+    assert p.force_bidir is forced
+    if forced:
+        # another instrument reports itself: the start is repeated as on master, without -b
+        tab._apply_dual_scan(p)
+        assert p.engine_dual_args and tab._dual_params_for(IM.OTHER).force_bidir is False
+
+
+@pytest.mark.parametrize("setting", [D.CHOICE_M1_M2, D.CHOICE_ALWAYS])
+@pytest.mark.parametrize("model", ["", "i1Pro2"])
+def test_a_spectroscan_owner_is_not_asked_about_an_i1pro2(tmp_path, monkeypatch, setting, model):
+    """Second review, L3: a SpectroScan is on a serial port, so USB shows nothing."""
+    ti1 = _chart(tmp_path, "profiling")
+    _made_for(ti1, "GretagMacbeth SpectroScan")
+    tab = _tab(monkeypatch, setting, ("x", None, model), row="u", ti1=ti1)
+    monkeypatch.setattr(tab, "_dual_ask_model",
+                        lambda *_a: (_ for _ in ()).throw(_Asked("asked")))
+    assert tab._dual_question_cancelled() is False
+    assert not tab._dual_plan_now().dual
+    kind, title, _body = tab._dual_note_now()
+    assert (kind == "cannot:other_chart") if setting == D.CHOICE_ALWAYS else title == ""
+    # an i1Pro on USB is an i1Pro, whatever the chart says
+    monkeypatch.setattr(IM, "attached_family", lambda: IM.FAMILY_I1PRO)
+    tab._dual_usb_cache = None
+    assert tab._dual_model_decision().source != "chart"
+
+
+def test_the_note_follows_the_patch_by_patch_box(tmp_path, monkeypatch):
+    """Second review, H1: with M0-only strips, the note names the way that works."""
+    tab = _tab(monkeypatch, D.CHOICE_M1_M2, INSTRUMENTS[2], row="5",
+               ti1=_chart(tmp_path, "profiling"))
+    monkeypatch.setattr(tab, "_fill_main", lambda: tmp_path / "x.ti3")
+    monkeypatch.setattr(tab, "_fill_strips", lambda *_a: ["B"])
+    monkeypatch.setattr(tab, "_measurement_to_continue", lambda: tmp_path / "x.ti3")
+    monkeypatch.setattr("workflow.dual_scan.storage.read_dual_record",
+                        lambda *_a: type("R", (), {"dual": True})())
+    monkeypatch.setattr(C, "no_pair_kept", lambda *_a: False)
+    monkeypatch.setattr(C, "file_condition", lambda *_a: "M0")
+    strip = tab._fill_note_text()
+    assert "Patch-by-patch mode (-p)" in strip[1] and "takes you back" in strip[1]
+    tab._refresh_dual_note()
+    tab._m_pbp_cb.setChecked(True)
+    patch = tab._fill_note_text()
+    assert patch == M.M_DUAL_CONTINUE_FILL_PATCH.render(strips="strip B")
+    assert "takes you back" not in patch[1]
 
 
 # ---- the Read single patches window ------------------------------------------------------

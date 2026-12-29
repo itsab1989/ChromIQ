@@ -132,7 +132,7 @@ def forget(settings: Any) -> None:
 @dataclass(frozen=True)
 class Decision:
     """What START assumes: *kind* "i1pro2", "other" or "ask"; *source*
-    "usb", "remembered" or ""; *family* what the USB list said."""
+    "usb", "remembered", "chart" (made for a SpectroScan, nothing on USB) or ""; *family* what the USB list said."""
     kind: str
     source: str = ""
     family: "str | None" = None

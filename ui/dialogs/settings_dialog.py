@@ -11794,8 +11794,9 @@ def i1pro2_dual_scan_help() -> str:
            "button once and read the first pass again. When the second pass "
            "fails, both passes of that strip are read again. If the two "
            "passes of the same strip cannot be lined up a second time, you "
-           "can also keep only M0 for that strip. ChromIQ tells "
-           "you each time what to do."),
+           "can also keep only M0 for that strip, and add its M1 and M2 "
+           "afterwards patch by patch. ChromIQ tells you each time what "
+           "to do."),
         tr("**How close it comes to i1Profiler:** very close. The same sheets "
            "were measured in both programs with two real i1Pro 2, and the "
            "typical colour difference (ΔE) was 0.1 to 0.3. A difference of 1 "

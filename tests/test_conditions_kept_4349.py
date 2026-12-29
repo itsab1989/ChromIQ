@@ -615,7 +615,7 @@ def test_the_measure_tab_offers_and_guides_to_the_strips_with_m0_only(
         start=tr_("Continue Measurement"))
     res = _fill_fake(base, True, on)
     assert TabMeasure._fill_note_text(res) == M.M_DUAL_CONTINUE_FILL.render(
-        strips=tr_("strip {names}").format(names="B"))
+        strips=tr_("strip {names}").format(names="B"), pbp=tr_("Patch-by-patch mode (-p)"))
     assert TabMeasure._fill_guided_strips(res, []) == ["B", "C", "D"]
     assert TabMeasure._fill_guided_strips(res, ["D", "A"]) == ["A", "B", "C", "D"]
     # 4.3.135: "Off" means no NEW dual scan; this measurement is completed as it was started

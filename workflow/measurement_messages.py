@@ -16889,12 +16889,11 @@ M_DUAL_PASS_NOT_LINED_UP = _m(
     "M-DUAL-PASS-NOT-LINED-UP",
     "The two passes of strip {strip} could not be lined up",
     "For M1 and M2, ChromIQ matches the first pass (lamp) and the second pass (UV light) "
-    "patch by patch. This time that did not work, so it cannot be sure which UV reading "
-    "belongs to which patch. Usually the instrument stopped or jumped for a moment on the "
-    "way back.\n\n"
+    "patch by patch. This time the two passes did not match clearly enough, so ChromIQ cannot "
+    "be sure which UV reading belongs to which patch.\n\n"
     "Every strip you have read before is kept. Please read strip {strip} once more, with both "
     "passes: press {retry}, slide along the strip as usual, and then back over it "
-    "without lifting the instrument. A slow, steady movement helps most.",
+    "without lifting the instrument. A slow, steady movement can help.",
     approved=False)
 
 #: ...and from the second time: the person may keep the good lamp pass.
@@ -16905,8 +16904,11 @@ M_DUAL_PASS_NOT_LINED_UP_AGAIN = _m(
     "the UV light, there is nothing ChromIQ could match the two passes by, and another try may "
     "not help either.\n\n"
     "The first pass of this strip was good, so you can also keep its M0 and go on, with {keep}. "
-    "The strip then has no M1 and M2 for now. You can add them later with Continue Measurement. "
-    "Until then, a profile can only be made from M0.",
+    "The strip then has no M1 and M2 for now, and until it has them, a profile can only be made "
+    "from M0.\n\n"
+    "To add them after this measurement, tick “{pbp}”, choose Continue Measurement and read this "
+    "strip patch by patch. One press then reads a patch with both lights, so there are no two "
+    "passes to line up.",
     approved=False)
 
 #: The log, once the strip was kept that way.
@@ -16914,7 +16916,9 @@ M_DUAL_STRIP_KEPT_M0 = _m(
     "M-DUAL-STRIP-KEPT-M0",
     "Strip {strip}: M0 is kept, without M1 and M2",
     "The strips after it are read with both passes again. To add M1 and M2 to strip {strip} "
-    "later, use Continue Measurement: ChromIQ takes you back to it.",
+    "after this measurement, tick “{resume}” and “{pbp}” and press Continue Measurement. Then "
+    "click the first patch of strip {strip} in the chart preview and read its patches one by "
+    "one. One press reads a patch with both lights, so there are no two passes to line up.",
     approved=False)
 
 #: 4.3.118 (issue 226, Basti 2026-12-20: the guided restart). In the Strip
@@ -17486,7 +17490,24 @@ M_DUAL_CONTINUE_FILL = _m(
     "only. The other strips keep their M1 and M2. Continue Measurement "
     "starts with a calibration, reads the strips not read yet with both "
     "passes, and takes you back to {strips} for a new reading with both "
-    "passes. Then the whole measurement has M1 and M2.",
+    "passes. Then the whole measurement has M1 and M2.\n\n"
+    "If the two passes of a strip could not be lined up before, tick "
+    "“{pbp}” as well: one press then reads a patch with both lights, and "
+    "there are no two passes to line up.",
+    approved=False)
+
+#: 4.3.135 (second review, H1): the same note with "Patch-by-patch mode (-p)"
+#: ticked. There no guide takes the reader to the strips (it is strip mode's),
+#: and nothing has to be lined up: the way out for a strip that never can be.
+M_DUAL_CONTINUE_FILL_PATCH = _m(
+    "M-DUAL-CONTINUE-FILL-PATCH",
+    "Dual scan: read {strips} again, patch by patch",
+    "M1 and M2 are missing from {strips} of this measurement, read with M0 "
+    "only. Continue Measurement starts with a calibration. Then click the "
+    "first patch of such a strip in the chart preview and read its patches "
+    "one by one: one press reads a patch with both lights. As soon as every "
+    "patch of the chart has been read this way or with both passes, the "
+    "whole measurement has M1 and M2.",
     approved=False)
 
 #: 4.3.50: the same note for a chart the i1iO table reads (the table reads
@@ -20980,7 +21001,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_CONTINUE_M0, M_DUAL_NOCAL_REFUSED, M_DUAL_PASS_ONE_NO_CAL,
     M_DUAL_CAL_AGAIN, M_DUAL_PASS_HELD, M_DUAL_HIGHRES_REFUSED,
     M_DUAL_PASS_ONE_NO_CAL_KEPT,
-    M_DUAL_CONTINUE_FILL, M_DUAL_FILL_OFFER, M_I1IO_DRIVE_DUAL_CONTINUE_FILL,
+    M_DUAL_CONTINUE_FILL, M_DUAL_CONTINUE_FILL_PATCH, M_DUAL_FILL_OFFER, M_I1IO_DRIVE_DUAL_CONTINUE_FILL,
     M_I1IO_DRIVE_DUAL_FILL_OFFER, M_COND_CONTINUE_FILL,
     M_DUAL_CONTINUE_FILL_ALL, M_DUAL_FILL_OFFER_ALL,
     M_DUAL_FILL_NOT_NOW, M_COND_FILL_NOT_NOW,

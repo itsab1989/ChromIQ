@@ -1878,13 +1878,19 @@ every refused pass: both passes again (section 0a). **Strips too dark for the pa
   Only" beside Retry, which stays the highlighted one. An accepted strip starts its count again.
 * **Keep M0 Only:** `{"cmd":"keep_m0"}`. The helper files the strip from its good lamp pass, without M1 and M2
   (event `dual_strip_m0`); the record goes on, the other strips keep all three, the files become the partial
-  pair of section 12, and Continue Measurement completes the strip. After any other failure the command is a
+  pair of section 12. **The way to complete such a strip is Continue Measurement PATCH BY PATCH:** one press reads a
+  patch with both lights and nothing has to be lined up, while a new sweep of a strip that looks alike meets the
+  same refusal. The window, the log after Keep M0 Only and the note before START (M-DUAL-CONTINUE-FILL, and
+  M-DUAL-CONTINUE-FILL-PATCH with "Patch-by-patch mode (-p)" ticked) say so. Until then M1 and M2 cannot be chosen
+  for the whole chart. After any other failure the command is a
   Retry, so a strip whose lamp pass was not good can never be filed this way. A helper without the word
   `i1pro2_dual_keep_m0` in its `--caps` gets no such button.
 * **Why the person is asked:** a strip whose patches look alike at 380 to 400 nm, or one with fewer than 20 UV
   readings, gives the comparison nothing to go by, however well it is read. A third try would fail as well.
 * **How often:** in the testers' app logs on file, 4 of 482 accepted passes had `not_lined_up` with a checked
-  pairing (0.8 %) and would now be refused. None had `not_measured`.
+  pairing (0.8 %) and would now be refused. None had `not_measured`. All four are different strips of ONE tester's
+  chart on one day, 4 of that tester's 53 accepted passes (7.5 %). In all four the UV pass travelled as far as the
+  lamp pass, so the window names no stop or jump as the cause.
 * **The instrument** sees nothing new: a refused strip is read again exactly as after any refused pass.
 
 #### 31.6 A chart in fixed order

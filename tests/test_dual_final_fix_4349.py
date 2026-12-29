@@ -357,7 +357,7 @@ def test_the_dual_note_promises_nothing_when_another_instrument_is_expected(
         f = _fake(main, True, _on())
         f._dual_model_for_plan = lambda model=model: model
         assert TabMeasure._fill_note_text(f) == M.M_DUAL_CONTINUE_FILL.render(
-            strips=names)
+            strips=names, pbp=tr_("Patch-by-patch mode (-p)"))
 
 
 @pytest.mark.parametrize("family,remembered,expect", [

@@ -6790,11 +6790,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if name:
             return str(name), "seen_in_this_app_run"
         try:
-            # 4.3.135: only for a read the person wants as a dual scan; for everybody
-            # else Auto decides as it did without the dual scan
-            if self._dual_asked_for():
+            # 4.3.135: only for a read that really is a dual scan, with the i1Pro 2 it is
+            # remembered for; for everybody else Auto decides as it did without the dual
+            # scan, so no other instrument is sent another -b (second review, L2)
+            from workflow.dual_scan import instrument_model as IM
+            if self._dual_concerns_now():
                 name = self._settings.get("dual_scan_instrument_name", "") or ""
-                if name:
+                if IM.kind_of(name) == IM.I1PRO2 and self._dual_plan_now().dual:
                     return str(name), "the_dual_scan_setting"
         except Exception:      # noqa: BLE001 - nothing known then
             pass
@@ -14975,7 +14977,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if fresh or cached is None or now - cached[0] > 30.0:
             cached = (now, IM.attached_family())
             self._dual_usb_cache = cached
-        return IM.resolve(self._settings, cached[1])
+        found = IM.resolve(self._settings, cached[1])
+        if found.source != "usb" and cached[1] is None:
+            # 4.3.135 (second review, L3): a SpectroScan is on a serial port, so the USB
+            # list never shows it. With a chart made for it and no i1Pro on USB, its owner
+            # is not asked about an i1Pro 2 and reads no note about a ruler.
+            from ui.ti2_loader import is_spectroscan
+            from workflow.dual_scan import session as D
+            if is_spectroscan(getattr(self, "_chart_named_instrument", None)) and (
+                    D.started_as(self._measurement_to_continue()) != "dual"):
+                return IM.Decision(IM.OTHER, "chart", None)
+        return found
 
     def _dual_model_for_plan(self) -> "str | None":
         """The model the plan is made for: "i1Pro 2" or None (plan the dual
@@ -15125,6 +15137,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         new.extra_args, new.engine_condition_dir = master
         new.engine_dual_args = None
         if reported == IM.OTHER:
+            if getattr(self, "_dual_forced_bidir", False):
+                new.force_bidir = False     # -b came only from the i1Pro 2 assumed
             return new                  # exactly as without the dual scan
         # an i1Pro 2 where START assumed another instrument: the dual plan,
         # only when it would have applied and nothing refuses it
@@ -15248,6 +15262,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # what this START assumes about the instrument, and the read as it
         # would be without the dual scan, for `_dual_check_reported`
         self._dual_master = (p.extra_args, p.engine_condition_dir)
+        try:
+            self._dual_forced_bidir = bool(
+                p.force_bidir and self._bidir_widgets(self._current_mode())[0].isChecked()
+                and self._bidir_auto_decision()[2] == "the_dual_scan_setting")
+        except Exception:      # noqa: BLE001 - never stop a Start
+            self._dual_forced_bidir = False
         self._dual_ended_before = False
         self._dual_params = p
         self._dual_assumed = ""
@@ -15434,6 +15454,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     "the dual scan."))
             if plan.why_not == "other_instrument" and not always:
                 return ("",) + tuple(fill)     # an i1Pro 3 takes M1 / M2 by itself
+            if (plan.why_not == "other_instrument"
+                    and self._dual_model_decision().source == "chart"):
+                return ("cannot:other_chart",) + M.M_DUAL_NOT_THIS_CHART.render(why=tr(
+                    "This chart is read with another instrument than an i1Pro 2."))
             if plan.why_not == "other_instrument":
                 return ("cannot:other_instrument",) + M.M_DUAL_NOT_I1PRO2.render(
                     known=self._dual_known_as(), model_row=tr("Instrument for the dual scan:").rstrip(": "),
@@ -15699,12 +15723,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         table = bool(dual and not none_kept and callable(loaded) and loaded())
         rows = _c.rows_phrase(strips) if table else ""
         if resuming:
+            if dual and not table:
+                try:
+                    one_by_one = self._resolve_patch_by_patch(self._current_mode())
+                except Exception:      # noqa: BLE001 - a note never breaks the tab
+                    one_by_one = False
+                if one_by_one:
+                    # no guide goes to the strips there, and nothing is lined up
+                    return M.M_DUAL_CONTINUE_FILL_PATCH.render(strips=names)
             if none_kept:
                 return M.M_DUAL_CONTINUE_FILL_ALL.render(strips=names)
             if table:
                 return M.M_I1IO_DRIVE_DUAL_CONTINUE_FILL.render(rows=rows)
             if dual:
-                return M.M_DUAL_CONTINUE_FILL.render(strips=names)
+                return M.M_DUAL_CONTINUE_FILL.render(
+                    strips=names, pbp=tr("Patch-by-patch mode (-p)"))
             return M.M_COND_CONTINUE_FILL.render(
                 strips=names, own=own, first=first, second=second)
         if none_kept:
@@ -15838,6 +15871,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         # 4.3.54: the note also says why the dual scan will not run (-H, -N, the module)
         for _w, _sig in ((getattr(self, "_m_nocal_cb", None), "toggled"),
+                         # 4.3.135: patch by patch the note says another way
+                         (getattr(self, "_pbp_cb", None), "toggled"),
+                         (getattr(self, "_m_pbp_cb", None), "toggled"),
                          (getattr(self, "_stack", None), "currentChanged")):
             if _w is not None and hasattr(_w, _sig):
                 getattr(_w, _sig).connect(self._refresh_dual_note)
@@ -16373,7 +16409,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             name = self._strip_name(strip) or strip
             if self._dual_may_keep_m0(failed):
                 title, body = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(
-                    strip=name, keep=tr("Keep M0 Only"))
+                    strip=name, keep=tr("Keep M0 Only"),
+                    pbp=tr("Patch-by-patch mode (-p)"))
             else:
                 title, body = M.M_DUAL_PASS_NOT_LINED_UP.render(
                     strip=name, retry=tr("Retry"))
@@ -16421,7 +16458,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         strip = str((ev or {}).get("strip") or "")
         self._dual_kept_m0 = strip
         getattr(self, "_dual_unlined", {}).pop(strip, None)
-        title, body = M.M_DUAL_STRIP_KEPT_M0.render(strip=self._strip_name(strip) or strip)
+        title, body = M.M_DUAL_STRIP_KEPT_M0.render(
+            strip=self._strip_name(strip) or strip,
+            resume=tr("Refine / resume existing measurement (-r)"),
+            pbp=tr("Patch-by-patch mode (-p)"))
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
         # the strip is accepted: its time is no failure any more, and the

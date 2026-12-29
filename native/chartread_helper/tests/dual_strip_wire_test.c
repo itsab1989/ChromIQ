@@ -101,6 +101,7 @@ static int lamp_patches = 0;			/* CQ_WIRE_LAMP_PATCHES: a lamp pass with this ma
 static int lamp_ok_left = 0;			/* CQ_WIRE_LAMP_OK: how many lamp passes are cut into patches */
 static int short_at = 0;				/* CQ_WIRE_SHORT_AT: this press's dark read comes back short */
 static int uv_readings = 0;			/* CQ_WIRE_UV_READINGS */
+static int alike_below = 0;			/* CQ_WIRE_ALIKE=n: raw bins below n read the same on every patch */
 static int uv_timeout = 0;				/* CQ_WIRE_UV=timeout */
 static const char *red_fault = "";		/* CQ_WIRE_RED */
 static int open_us = 5700;				/* CQ_WIRE_OPEN_US: a 64-byte packet over the open stream */
@@ -261,16 +262,17 @@ static void put16(unsigned char *b, int v) {
 /* one reading of NSEN values (6 shielded cells, then the 128 raw bins);
  * idx = the reading's place in a lamp pass with patches (-1: none) */
 static void fill_reading(unsigned char *b, int idx) {
-	int j, k, v, lv = 30000;
+	int j, k, v, lv0 = 30000;
 	if (ruler_moves && idx >= 0 && (last_flags & 0xff00) == 0x0200)
 		idx = pass_readings() - 1 - idx;	/* the way back sees the same patches */
 	if (idx >= 60 && lamp_patches > 0 && idx < 60 + 40 * lamp_patches) {
 		int pt = (idx - 60) / 40;	/* paper, then 40 readings a patch, then paper */
-		lv = (pt % 2) == 0 ? 6000 + 300 * (pt % 5) : 18000 + 500 * (pt % 3);
+		lv0 = (pt % 2) == 0 ? 6000 + 300 * (pt % 5) : 18000 + 500 * (pt % 3);
 	}
 	for (k = 0; k < 6; k++)
 		put16(b + 2 * k, DARK_LEVEL);
 	for (j = 0; j < NRAW; j++) {
+		int lv = j < alike_below ? 20000 : lv0;
 		v = DARK_LEVEL;
 		if ((last_flags & 0xff00) == 0x0100) {
 			static unsigned int seed = 12345u;	/* a little noise, always the same */
@@ -661,6 +663,8 @@ int main(int argc, char *argv[]) {
 		short_at = atoi(getenv("CQ_WIRE_SHORT_AT"));
 	if (getenv("CQ_WIRE_UV_READINGS") != NULL)
 		uv_readings = atoi(getenv("CQ_WIRE_UV_READINGS"));
+	if (getenv("CQ_WIRE_ALIKE") != NULL)
+		alike_below = atoi(getenv("CQ_WIRE_ALIKE"));
 	if (getenv("CQ_WIRE_UV") != NULL && strcmp(getenv("CQ_WIRE_UV"), "timeout") == 0)
 		uv_timeout = 1;
 	if (getenv("CQ_WIRE_RED") != NULL)

@@ -269,7 +269,7 @@ def test_m1_and_m2_that_ended_are_completed_by_continue(qapp, tmp_path):
     assert "measure the chart again" not in why
     # the note before START
     from ui.tabs.tab_measure import TabMeasure
-    fill = M.M_DUAL_CONTINUE_FILL.render(strips="strip A")
+    fill = M.M_DUAL_CONTINUE_FILL.render(strips="strip A", pbp="Patch by patch")
     fake = SimpleNamespace(_dual_plan_now=lambda: plan,
                            _fill_note_text=lambda: fill,
                            # 4.3.54: the note goes through _dual_note_now
