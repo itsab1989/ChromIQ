@@ -233,11 +233,11 @@ def test_what_cannot_be_set_aside_is_not_deleted(monkeypatch, tmp_path, which):
     slot.ensure_dir()
     stem = slot.stem
     for ext in (".ti1", ".ti2", ".channels.json", ".tif"):
-        (slot.dir / f"{stem}{ext}").write_text("chart " + ext)
+        (slot.dir / f"{stem}{ext}").write_text("chart " + ext, encoding="utf-8")
     (slot.dir / "exports").mkdir()
-    (slot.dir / "exports" / f"{stem}-colours.txt").write_text("c")
+    (slot.dir / "exports" / f"{stem}-colours.txt").write_text("c", encoding="utf-8")
     if which == "run":
-        (slot.dir / f"{stem}.ti3").write_text("reading")
+        (slot.dir / f"{stem}.ti3").write_text("reading", encoding="utf-8")
     before = tree(slot.dir)
     full = OSError(errno.ENOSPC, "full")
     rename, copy = os.rename, shutil.copy2
@@ -261,15 +261,15 @@ def test_a_chromiq_that_ended_in_the_middle_puts_them_back(tmp_path):
     proj = Project.create(tmp_path / "P", "P")
     run = proj.current_run()
     run.ensure_dir()
-    run.chart_ti2.write_text("half a verification chart")
+    run.chart_ti2.write_text("half a verification chart", encoding="utf-8")
     dead = run.dir / f"{PROFILING_ASIDE_PREFIX}1-0"
     mine = run.dir / f"{PROFILING_ASIDE_PREFIX}{os.getpid()}-0"
     for d in (dead, mine):
         (d / "exports").mkdir(parents=True)
-    (dead / "P.ti2").write_text("the profiling chart")
-    (dead / "exports" / "P-colours.txt").write_text("c")
-    (mine / "P.ti2").write_text("a build that runs")
+    (dead / "P.ti2").write_text("the profiling chart", encoding="utf-8")
+    (dead / "exports" / "P-colours.txt").write_text("c", encoding="utf-8")
+    (mine / "P.ti2").write_text("a build that runs", encoding="utf-8")
     Project.load(tmp_path / "P")
-    assert run.chart_ti2.read_text() == "the profiling chart"
-    assert (run.exports_dir / "P-colours.txt").read_text() == "c"
+    assert run.chart_ti2.read_text(encoding="utf-8") == "the profiling chart"
+    assert (run.exports_dir / "P-colours.txt").read_text(encoding="utf-8") == "c"
     assert not dead.exists() and mine.is_dir()

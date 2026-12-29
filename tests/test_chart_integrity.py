@@ -585,10 +585,11 @@ def test_every_cancel_in_the_loader_goes_through_the_one_helper(qapp):
     from ui.tabs.tab_chart import TabChart
 
     src = inspect.getsource(TabChart._on_load_ti1)
-    # Four ways to back out: the destination question, the new-project name
+    # Six ways to back out: the destination question, the new-project name
     # prompt, the §4 replacement warning, and a file that the patch set's own
-    # settings name and that is missing (4.3.136).
-    assert src.count("_abandon_ti1_load()") == 4, \
+    # settings name and that is missing, and two places where the disk refuses
+    # before anything is built (4.3.136).
+    assert src.count("_abandon_ti1_load()") == 6, \
         "a cancel exit that does not restore the chart has crept back in"
     # The only legitimate clear is the one just before the new chart is built.
     for m in re.finditer(r"self\._preview\.clear\(\)", src):
