@@ -7,7 +7,7 @@
 ### Changed
 
 - **A file is missing:** when a chart needs a file that is no longer there, for example a printer calibration, Generate Chart now names it before it starts. Until now your measurement could already be in the "old" folder when the chart failed.
-- **Creating a new project and deleting the old one:** when you are asked about this while a chart is being generated, ChromIQ now checks first whether that chart needs a file from the old project. If it does, nothing is deleted and you can choose what to do.
+- **Creating a new project and deleting the old one:** when Generate Chart asks you about this, ChromIQ now checks first whether the chart needs a file from the old project. If it does, nothing is deleted and you can choose what to do.
 - **When a rename or a delete does not work:** a window now tells you why.
 - **Device link window:** it now suggests the profile of the run you have chosen under "Profile run", and a file name that says which two profiles are joined.
 
