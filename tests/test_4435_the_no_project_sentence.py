@@ -78,7 +78,7 @@ class App:
         self.bar.refresh()
         QApplication.processEvents()
 
-    def open(self, name="My-Printer") -> None:
+    def open_project(self, name="My-Printer") -> None:
         if not (self.root / name).exists():
             Project.create(self.root / name, name).current_run().ensure_dir()
         self.fm.set_target_name(name)
@@ -133,7 +133,7 @@ def test_the_bar_keeps_its_height(qapp, tmp_path, language, lang, line):
     (tmp_path / "with").mkdir()
     (tmp_path / "without").mkdir()
     other = App(tmp_path / "with", line)
-    other.open()
+    other.open_project()
     app = App(tmp_path / "without", line)
     app.width(1200)
     other.width(1200)
@@ -149,7 +149,7 @@ def test_the_bar_keeps_its_height(qapp, tmp_path, language, lang, line):
                 app.ctl.set_pending_project_name(
                     "New Printer" if state == "name" else "")
                 if state == "project":
-                    app.open()
+                    app.open_project()
                 app.ctl.set_run_type(kind)
                 other.ctl.set_run_type(kind)
                 for w in range(900, 1601, 20):
@@ -230,7 +230,7 @@ def test_every_state_says_what_fits_it(qapp, tmp_path, line):
     assert app.says() == WITH_CAL
     app.option("calibration_mode", False)
     assert app.says() == PLAIN
-    app.open()
+    app.open_project()
     for cal in (True, False):
         app.option("calibration_mode", cal)
         assert app.says() == "" and app.bar._hint.isHidden()
@@ -276,7 +276,7 @@ def test_the_greyed_boxes_always_carry_the_whole_sentence(qapp, tmp_path, line):
     app.ctl.set_run_type(RUN_TYPE_CALIBRATION)
     assert run.toolTip() == CAL + "\n\n" + app.bar._run_combo_cal_tip
     app.ctl.set_run_type(RUN_TYPE_PROFILING)
-    app.open()
+    app.open_project()
     assert run.toolTip() == own and "No project open" not in kind.toolTip()
 
 
@@ -324,7 +324,7 @@ def test_a_shorter_form_keeps_the_whole_sentence_in_its_hint(qapp, tmp_path):
 
 def test_a_project_deleted_on_disk_brings_the_sentence_back(qapp, tmp_path):
     app = App(tmp_path, True)
-    app.open("Gone")
+    app.open_project("Gone")
     before = app.heights()
     assert app.bar._location.text().endswith("Gone › runs › run1")
     shutil.rmtree(app.root / "Gone")
@@ -363,7 +363,7 @@ def test_the_line_stands_a_point_nearer_to_the_boxes(qapp, tmp_path):
     """The owner's eye, 2026-12-29. The point under the letters is taken from
     the gap above the line, so the bar is as high as before."""
     app = App(tmp_path, True)
-    app.open()
+    app.open_project()
     bar, line = app.bar, app.bar._location
     fm = line.fontMetrics()
     assert line.height() == fm.height() + 2
@@ -404,7 +404,7 @@ def test_a_squeezed_box_is_as_narrow_with_a_project_as_without(
     app = App(tmp_path, line=False)
     box = app.bar._run_combo
     without = box.currentText(), app.bar._current_width(box)
-    app.open()
+    app.open_project()
     assert box.currentText() != without[0]
     assert app.bar._current_width(box) == without[1]
 
@@ -424,7 +424,7 @@ def test_a_custom_run_order_moves_nothing_either(qapp, tmp_path, language, lang)
         return got
     app.width(1600)
     before = sweep()
-    app.open()
+    app.open_project()
     project = app.fm.project()
     while len(project.all_runs()) < 9:
         project.new_run().ensure_dir()
@@ -487,7 +487,7 @@ def test_the_run_box_widens_once_and_only_where_the_sentence_has_room(
     if widens:
         assert len(widths[True]) == 1 and max(widths[False]) < min(widths[True])
     # with an ordered project it turns at the very same width
-    app.open()
+    app.open_project()
     project = app.fm.project()
     while len(project.all_runs()) < 9:
         project.new_run().ensure_dir()
@@ -499,7 +499,7 @@ def test_the_run_box_widens_once_and_only_where_the_sentence_has_room(
 
 def test_a_custom_entry_too_long_for_the_box_is_whole_on_hover(qapp, tmp_path):
     app = App(tmp_path, line=False, width=1600)
-    app.open()
+    app.open_project()
     project = app.fm.project()
     while len(project.all_runs()) < 3:
         project.new_run().ensure_dir()
@@ -535,7 +535,7 @@ def test_the_labels_are_never_left_out_for_the_sentence(
     (tmp_path / "without").mkdir()
     app = App(tmp_path / "without", line, cal=cal, width=1600)
     other = App(tmp_path / "with", line, cal=cal, width=1600)
-    other.open()
+    other.open_project()
     for a in (app, other):
         a.option("calibration_mode", cal)
     down, up = range(1600, 899, -20), range(900, 1601, 20)
