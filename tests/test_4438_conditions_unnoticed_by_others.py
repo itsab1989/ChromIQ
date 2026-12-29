@@ -76,3 +76,28 @@ def test_an_i1pro3_is_told_why(manager):
     manager._engine_model = "X-Rite i1 Pro 3"
     manager._on_conditions_event({"active": False, "why": "mode"}, said.append)
     assert len(said) == 1
+
+
+# ---- the folder -------------------------------------------------------------
+
+@pytest.mark.parametrize("written", [False, True])
+def test_a_reader_that_ends_early_leaves_no_empty_folder(
+        qapp, tmp_path, monkeypatch, written):
+    """...also when it never named its instrument; a folder with readings in it
+    stays."""
+    from tests import test_i1pro3_conditions_beta_option as B
+    folder = tmp_path / "conditions"
+    finish = []
+    run = B._Runner.run
+
+    def keep(self, *a, **k):
+        finish.extend([x for x in (*a, *k.values())
+                       if getattr(x, "__name__", "") == "_on_finish"])
+        return run(self, *a, **k)
+    monkeypatch.setattr(B._Runner, "run", keep)
+    B._args(tmp_path, monkeypatch, folder)
+    assert folder.is_dir() and finish
+    if written:
+        (folder / "x-M1.ti3").write_text("x")
+    finish[0](0)
+    assert folder.exists() is written

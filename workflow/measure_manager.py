@@ -1359,6 +1359,8 @@ class MeasureManager(QObject):
 
         def _on_finish(code: int) -> None:
             self._disarm_open_wait()
+            # a reader that ended before it named its instrument
+            self._drop_empty_condition_folder()
             self._lights_session_ended(code)
             self._ruler_session_ended(on_line)
             # S2 (4.3.50): the end-of-measurement summary reads the files, so
