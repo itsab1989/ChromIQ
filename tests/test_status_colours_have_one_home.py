@@ -175,7 +175,7 @@ def _contrast(a: str, b: str) -> float:
 
 
 def test_a_long_notice_reads_at_least_as_well_as_before():
-    """The ratios of 4.3.135: 15.1:1 in Light and 11.5:1 in Dark for the
+    """The ratios of 4.3.134: 15.1:1 in Light and 11.5:1 in Dark for the
     notices, 10.46:1 for the bar over the preview."""
     from ui.status_colours import BAR_GROUND, BAR_INK, notice_colours
     light, dark = notice_colours("light"), notice_colours("dark")

@@ -390,7 +390,7 @@ def test_light_and_dark_preview_values_are_the_ones_they_shipped():
     painted before the frame was made theme-aware, transcribed from the code
     they replaced — including two that the OLD code never re-themed at all and
     so painted in both: the amber advisory banner (ChromIQ's own amber since
-    4.3.136, `ui.status_colours`) and the #808080 ink readout.
+    4.3.135, `ui.status_colours`) and the #808080 ink readout.
     """
     assert TP._PREVIEW_LIGHT == {
         "caption": "#7a7570", "filename": "#7a7570", "page": "#7a7570",
