@@ -6237,8 +6237,10 @@ def _tint_primary(btn: QPushButton, mode: "str | None" = None, *,
         + after
     )
     # …and re-assert the width afterwards, so the order of the two never
-    # matters again.
-    fit_button_width(btn)
+    # matters again. Not in place: the width rule is still there, and writing
+    # it again cuts off what was added after it.
+    if not in_place:
+        fit_button_width(btn)
 
 
 def primary_label(mode: "str | None" = None) -> str:
