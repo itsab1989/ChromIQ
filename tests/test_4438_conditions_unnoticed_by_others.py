@@ -119,3 +119,23 @@ def test_build_from_is_stored_only_where_it_is_shown(tmp_path):
     kept: dict = {}
     TabProfile._carry_build_from(tab, SimpleNamespace(load_meta=lambda: None), kept)
     assert kept == {}
+
+
+# ---- the window before a verification ---------------------------------------
+
+@pytest.mark.parametrize("instrument,dual,beta,wanted", [
+    ("X-Rite i1Pro", None, "", False),          # one condition: nothing kept
+    ("X-Rite i1Pro 2", True, "M1", False),      # an i1Pro 2, its dual scan off
+    ("X-Rite i1Pro 3", None, "M1", None),       # it may be the i1Pro 3 again
+])
+def test_the_window_speaks_of_kept_readings_only_where_there_can_be_any(
+        instrument, dual, beta, wanted):
+    from ui.verify_mode_ui import VerifyModeMixin
+    from workflow import verify_mode as V
+    from workflow.dual_scan import session as D
+    pm = V.ProfileMode("M1", "run1", instrument, dual, False, beta)
+    tab = SimpleNamespace(
+        _settings=_S({**ON, D.SETTING: D.CHOICE_OFF}),
+        _vm_state={"pm": pm, "kind": V.KIND_I1PRO},
+        _engine_selected=lambda: True, _vm_known_model=lambda: None)
+    assert VerifyModeMixin._vm_keeps(tab, "M0") is wanted

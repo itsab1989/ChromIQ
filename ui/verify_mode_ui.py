@@ -626,7 +626,9 @@ class VerifyModeMixin:
             if model == "i1pro2":
                 return dual
             if model is None:
-                return None if (i1pro3 or dual) else False
+                # (a profile read by an i1Pro 2 speaks for an i1Pro 2, whose
+                # M1 and M2 only the dual scan gives: 4.3.138)
+                return None if (i1pro3 and not pm.from_i1pro2) or dual else False
             return False
         except Exception:  # noqa: BLE001 - never block a read on this
             log.debug("verify mode: could not tell whether the mode is kept", exc_info=True)
