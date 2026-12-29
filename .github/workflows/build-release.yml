@@ -71,8 +71,9 @@ jobs:
 
       - name: Install dependencies
         run: |
-          python3 -m pip install --upgrade pip
-          pip3 install -r requirements.txt -r requirements-build.txt
+          # constraints-release.txt: the versions the release gate ran with
+          python3 -m pip install --upgrade -c constraints-release.txt pip
+          pip3 install -c constraints-release.txt -r requirements.txt -r requirements-build.txt
           # numpy ≥2.4 dropped the in-wheel OpenBLAS and now expects the
           # externally-vendored scipy-openblas64 package to be present at
           # runtime, but it is *not* declared as a hard dep on PyPI — pip
@@ -91,7 +92,7 @@ jobs:
       - name: Force universal2 fat binaries (universal2 only)
         if: matrix.arch == 'universal2'
         run: |
-          ARCHFLAGS="-arch x86_64 -arch arm64" pip3 install --force-reinstall --no-binary pycups pycups
+          ARCHFLAGS="-arch x86_64 -arch arm64" pip3 install --force-reinstall --no-binary pycups -c constraints-release.txt pycups
 
       # imagecodecs dropped x86_64 wheels in 2026; pin to last version that still has one.
       - name: Pin imagecodecs to last x86_64-compatible version (universal2 only)
@@ -110,10 +111,11 @@ jobs:
       # x86_64 half of a 2.4+ build dies at `import numpy` on a pre-2010 Intel Mac
       # (Core 2, discussion #201). The lipo step below fetches the x86_64 wheel
       # of whatever version is installed here, so pin it before that step. The
-      # arm64 DMG and the Windows and Linux builds keep the newest numpy.
+      # arm64 DMG and the Windows and Linux builds keep the numpy of
+      # constraints-release.txt, whose Intel Mac line names this version too.
       - name: Pin numpy below 2.4 for old Intel Macs (universal2 only)
         if: matrix.arch == 'universal2'
-        run: pip3 install --quiet 'numpy>=1.24.0,<2.4.0'
+        run: pip3 install --quiet 'numpy==2.3.5'
 
       # The app declares LSMinimumSystemVersion 13.0 (ChromIQ.spec), but pip on
       # a macOS 14+ runner picks numpy's macosx_14_0 arm64 wheel (the

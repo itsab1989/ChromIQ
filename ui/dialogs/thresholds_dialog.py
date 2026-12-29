@@ -56,7 +56,8 @@ from ui.styles import ACCENT_WARN, SPEC_GREEN
 from ui.tab_header import dialog_masthead
 from ui.tooltip_button import TooltipButton
 from ui.theme import resolve_mode
-from ui.widgets import NoScrollDoubleSpinBox, WorkAreaClamped
+from ui.widgets import (NoScrollDoubleSpinBox, WorkAreaClamped, restyle_for_mode,
+                        styled_for_mode)
 from ui.window_place import open_centred
 from workflow.compliance_sets import (GROUP_LABELS, GROUP_ORDER, ROWS, SET_BY_ID,
                                       SETS, Limit, effective_limits,
@@ -337,6 +338,24 @@ class _ScrolledBody(QWidget):
         self._owner._match_head_to_body()
 
 
+def _trouble_qss(mode: "str | None" = None) -> str:
+    from ui.theme import active_mode
+    mode = mode or active_mode()
+    if mode == "dark":
+        skin = ("border: 1px solid #b08040; color: #f0b35a;"
+                " background: rgba(240,180,80,0.14);")
+    elif mode == "neutral":
+        from ui import neutral_styles
+        skin = (f"border: 1px solid {neutral_styles.NM_BORDER_HI};"
+                f" color: {neutral_styles.NM_TEXT_MAIN};"
+                f" background: {neutral_styles.NM_BG_SURFACE};")
+    else:
+        skin = ("border: 1px solid #c8922a; color: #8a5a00;"
+                " background: rgba(240,180,80,0.12);")
+    return ("QLabel#isoFileTrouble { border-radius: 4px; padding: 6px 10px; "
+            + skin + " }")
+
+
 class ThresholdsDialog(WorkAreaClamped, QDialog):
     def __init__(self, settings, parent: "QWidget | None" = None, *,
                  run=None, run_editable: bool = False,
@@ -603,22 +622,9 @@ class ThresholdsDialog(WorkAreaClamped, QDialog):
             # own strip uses, and for the same reason: every other colour here
             # is chosen per appearance, so one that is not stands out as a
             # mistake rather than as a warning.
-            _mode = resolve_mode(self._settings.get("appearance", "auto"))
-            if _mode == "dark":
-                _skin = ("border: 1px solid #b08040; color: #f0b35a;"
-                         " background: rgba(240,180,80,0.14);")
-            elif _mode == "neutral":
-                from ui import neutral_styles
-                _skin = (f"border: 1px solid {neutral_styles.NM_BORDER_HI};"
-                         f" color: {neutral_styles.NM_TEXT_MAIN};"
-                         f" background: {neutral_styles.NM_BG_SURFACE};")
-            else:
-                _skin = ("border: 1px solid #c8922a; color: #8a5a00;"
-                         " background: rgba(240,180,80,0.12);")
             warn.setObjectName("isoFileTrouble")
-            warn.setStyleSheet(
-                "QLabel#isoFileTrouble { border-radius: 4px;"
-                " padding: 6px 10px; " + _skin + " }")
+            styled_for_mode(warn, _trouble_qss, resolve_mode(
+                self._settings.get("appearance", "auto")))
             inner.addWidget(warn)
 
         # -- which columns are shown (D29, K-b)
@@ -704,6 +710,15 @@ class ThresholdsDialog(WorkAreaClamped, QDialog):
         for sid in SET_BY_ID:
             if sid not in visible:
                 self._set_column_visible(sid, False)
+
+    def set_appearance(self, mode: str) -> None:
+        """The appearance changed while the window is open: the fade at the
+        list's end, the ticks and the strip take the new one (4.3.136)."""
+        from ui.dialogs.tools_dialogs import neutral_controls_qss
+        self.setStyleSheet(neutral_controls_qss(SPEC_GREEN, popup=SPEC_GREEN,
+                                                mode=mode))
+        self._fades.set_appearance(mode)
+        restyle_for_mode(self, mode)
 
     # ------------------------------------------------------------------ build
     # ---------------------------------------------------------- the ISO file

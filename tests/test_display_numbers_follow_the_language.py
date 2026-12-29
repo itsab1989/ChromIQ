@@ -108,11 +108,11 @@ def test_the_reading_pace_summary_reads_like_ukrainian(lang):
     """The text the review found: "A 4.8 с" is now "A 4,8 с"."""
     from core.measure_pace import session_summary
     lang("uk")
-    text = session_summary({"A": (4.83, True), "B": (3.21, True)}, 70)
+    text = session_summary({"A": (4.79, True), "B": (3.19, True)}, 70)
     assert "A 4,8 с" in text and "B 3,2 с" in text, text
     assert "4.8" not in text and "3.2" not in text, text
     lang("en")
-    text = session_summary({"A": (4.83, True), "B": (3.21, True)}, 70)
+    text = session_summary({"A": (4.79, True), "B": (3.19, True)}, 70)
     assert "A 4.8 s" in text, text
 
 

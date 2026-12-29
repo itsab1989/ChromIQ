@@ -33,6 +33,7 @@ import math
 import statistics
 
 from core.i18n import decimal_text
+from core.measure_pace import strip_seconds_text
 
 log = logging.getLogger(__name__)
 
@@ -199,7 +200,7 @@ def too_fast_text(ev: dict) -> "tuple[str, str] | None":
         return M.M_DUAL_PASS_TOO_FAST_EVEN.render(
             fewest=f, need=need, cap_s=decimal_text(math.floor(cap), 0))
     return M.M_DUAL_PASS_TOO_FAST.render(
-        fewest=f, need=need, uv_s=decimal_text(uv_s, 1),
+        fewest=f, need=need, uv_s=strip_seconds_text(uv_s, True),
         target_s=decimal_text(target_seconds(uv_s, f, need), 1))
 
 
@@ -211,7 +212,7 @@ def too_fast_line(ev: dict) -> "tuple[str, str] | None":
         return None
     title, body = M.M_DUAL_PASS_TOO_FAST_LINE.render(
         fewest=fewest(ev), need=int(_num(ev.get("need"))),
-        uv_s=decimal_text(_num(ev.get("uv_s")), 1))
+        uv_s=strip_seconds_text(_num(ev.get("uv_s")), True))
     if case == "uneven":
         # the window's own headline: not "too fast" when the pass as a whole was not
         title = M.M_DUAL_PASS_TOO_FAST_UNEVEN.render(

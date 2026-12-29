@@ -21,7 +21,6 @@ ways.
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
 )
@@ -30,7 +29,7 @@ from core import path_budget
 from core.i18n import tr
 from ui.status_colours import set_status_ink
 from ui.tooltip_button import TooltipButton
-from ui.widgets import set_ink
+from ui.widgets import set_ink, styled_for_mode, text_ink_qss
 
 #: Characters a folder name cannot hold on the platforms ChromIQ ships for.
 #: Kept as data so the message and the check can never disagree.
@@ -223,15 +222,13 @@ def ask_for_project_name(parent: QWidget | None, *, prefill: str = "",
     dlg.setMinimumWidth(560)
     dlg.setWindowFlags(dlg.windowFlags()
                        & ~Qt.WindowType.WindowContextHelpButtonHint)
-    text_color = dlg.palette().color(QPalette.ColorRole.WindowText).name()
 
     lay = QVBoxLayout(dlg)
     lay.setContentsMargins(20, 20, 20, 16)
     lay.setSpacing(12)
 
     heading = QLabel(title, dlg)
-    heading.setStyleSheet(
-        f"font-size: 15px; font-weight: bold; color: {text_color};")
+    styled_for_mode(heading, text_ink_qss("font-size: 15px; font-weight: bold; "))
     heading.setWordWrap(True)
     lay.addWidget(heading)
 
@@ -246,7 +243,7 @@ def ask_for_project_name(parent: QWidget | None, *, prefill: str = "",
         "rename the folder for you."), dlg)
     info.setWordWrap(True)
     info.setTextFormat(Qt.TextFormat.PlainText)
-    info.setStyleSheet(f"color: {text_color};")
+    styled_for_mode(info, text_ink_qss())
     lay.addWidget(info)
 
     row = QHBoxLayout()
@@ -290,7 +287,7 @@ def ask_for_project_name(parent: QWidget | None, *, prefill: str = "",
     folder_lbl = QLabel("", dlg)
     folder_lbl.setWordWrap(True)
     folder_lbl.setTextFormat(Qt.TextFormat.PlainText)
-    folder_lbl.setStyleSheet(f"color: {text_color};")
+    styled_for_mode(folder_lbl, text_ink_qss())
     lay.addWidget(folder_lbl)
 
     err = QLabel("", dlg)

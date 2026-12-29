@@ -2015,6 +2015,9 @@ class MainWindow(QMainWindow):
         # per_target_settings.md §2; it put stale settings over a table run's ticks)
         if getattr(getattr(self, "_target_ctl", None), "only_measuring_changed", False):
             return
+        # a rename moves the target's files, not its settings (4.3.136)
+        if getattr(getattr(self, "_target_ctl", None), "renamed", None):
+            return
         tab = self._tabs.currentWidget()
         if not hasattr(tab, "load_target_settings"):
             return
@@ -2786,9 +2789,16 @@ class MainWindow(QMainWindow):
             ti2, _tiffs, ti1 = resolved
             chart = ti2 if ti2.exists() else ti1
         else:
-            run = self._file_mgr.project().current_run()
-            chart = run.chart_ti2 if run.chart_ti2.exists() else run.chart_ti1
-        if not chart.exists():
+            # Patches without pages yet: of the run the bar names, and of a
+            # Profiling run only. It was the project's own current run, so a
+            # run without a chart showed another run's patches (4.3.136).
+            target = self._target_ctl.target
+            chart = None
+            if not (target.is_new_run() or target.is_calibration()
+                    or target.is_verification()):
+                run = self._tab_chart._target_run()
+                chart = run.chart_ti2 if run.chart_ti2.exists() else run.chart_ti1
+        if chart is None or not chart.exists():
             inform(self, tr("Show patch distribution (3D)"), no_chart)
             return
 
@@ -3299,11 +3309,14 @@ class MainWindow(QMainWindow):
         # Asked once for the whole method: two separate decisions below turn on
         # WHICH KIND of ground this appearance paints, not on its name.
         from ui.theme import APPEARANCE_NEUTRAL, accept_mode, has_dark_ground
-        from ui.widgets import apply_themed_icons, reapply_groupbox_surface, reapply_ink, reapply_input_stylesheet
+        from ui.widgets import apply_themed_icons, reapply_groupbox_surface, reapply_ink, reapply_input_stylesheet, restyle_for_mode
         _mode_now = accept_mode(mode)
         # the status lines in every tab: their green and amber differ between
         # Light and Dark (`ui.status_colours`)
         reapply_ink(self, _mode_now, status_only=True)
+        # …and every sheet that can be written again, also in a question window
+        # that is open just now (`ui.widgets.styled_for_mode`)
+        restyle_for_mode(self, _mode_now)
         apply_themed_icons(self)
         reapply_groupbox_surface(self)
         reapply_input_stylesheet(self)

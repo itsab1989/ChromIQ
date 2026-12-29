@@ -463,17 +463,25 @@ class PlanText:
     order: str = ""
 
 
-def rest_item(a: StripAdvice, de: str = "") -> str:
+def rest_item(a: StripAdvice, de: str = "", on_screen: bool = False) -> str:
     """"H  ΔE00 4.98 (20)": the strip, its worst patch's error under the
     formula's name (one formula, named on every number), how many above."""
+    from core.i18n import decimal_text
     name = f"{de} " if de else ""
-    return f"{a.strip:<2} {name}{a.de:4.2f} ({a.n_over})"
+    value = f"{a.de:4.2f}"
+    if on_screen:
+        value = decimal_text(value)
+    return f"{a.strip:<2} {name}{value} ({a.n_over})"
 
 
 def plan_text(plan: RefinePlan, avg: "float | None",
-              peak: "float | None") -> PlanText:
-    """The window's lines for *plan* (M-CR-STRIPS, M-CR-START-OVER)."""
-    from core.i18n import tr
+              peak: "float | None", *, on_screen: bool = False) -> PlanText:
+    """The window's lines for *plan* (M-CR-STRIPS, M-CR-START-OVER).
+
+    *on_screen*: every number with the language's decimal comma. The saved
+    report keeps the point in the share and in the list, as it always had."""
+    from core.i18n import decimal_text, tr
+    pct = decimal_text(plan.pct_over) if on_screen else plan.pct_over
     from workflow import measurement_messages as mm
     de, limit = plan.de_name, plan.threshold
     t = PlanText()
@@ -487,11 +495,11 @@ def plan_text(plan: RefinePlan, avg: "float | None",
                                             limit=limit)
     else:
         t.over = tr(mm._CR_OVER_MANY).format(
-            n=plan.n_over, total=plan.n_total, pct=plan.pct_over, de=de,
+            n=plan.n_over, total=plan.n_total, pct=pct, de=de,
             limit=limit)
     if plan.start_over:
         t.start_over = tr(mm._CR_START_OVER).format(
-            n=plan.n_over, total=plan.n_total, pct=plan.pct_over)
+            n=plan.n_over, total=plan.n_total, pct=pct)
     if plan.first:
         t.first_head = tr(mm._CR_FIRST_HEAD)
         for a in plan.first:
@@ -512,7 +520,7 @@ def plan_text(plan: RefinePlan, avg: "float | None",
         else:
             head = mm._CR_REST_HEAD_ONE if n == 1 else mm._CR_REST_HEAD_MANY
         t.rest_head = tr(head).format(n=n, de=de, limit=limit)
-        t.rest_items = [rest_item(a, de) for a in plan.rest]
+        t.rest_items = [rest_item(a, de, on_screen) for a in plan.rest]
     if plan.has_choice:
         n1 = len(plan.first)
         t.choice_first = (tr(mm._CR_CHOICE_FIRST_ONE) if n1 == 1 else

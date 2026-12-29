@@ -1,0 +1,77 @@
+# The release builds install exactly these versions (2026-12-29).
+#
+# They are the versions in the developer's venv (.venv, Python 3.14), where
+# the release gate runs. Before this file every build took whatever was newest
+# that day: v4.3.135 was tested with numpy 2.5.5, PyYAML 6.0.4 and tifffile
+# 2026.11.26 and shipped with 2.6.0 (one day old), 6.0.5 and 2026.12.12.
+#
+# Every `pip install` of the build workflows passes `-c` this file or names an
+# exact version. PyInstaller, its helpers and Qt stay in requirements-build.txt.
+#
+# TO MOVE A VERSION: install it in the venv, change it here, check that PyPI has
+# a wheel for Python 3.13 on all six platforms, run the gate.
+# tests/test_release_versions_are_the_tested_ones.py is red when this file, the
+# requirements and the venv do not say the same.
+#
+# Checked on PyPI, 2026-12-29, for Python 3.13 (the builds): a wheel exists for
+# macOS arm64 and x86_64, Windows x64 and ARM64, Linux x86_64 and aarch64,
+# except where a line below says otherwise.
+
+pip==26.2.2
+
+certifi==2026.11.20
+et_xmlfile==2.0.0
+# imagecodecs: the universal2 job, from which the Intel Mac app is made, keeps
+# its own older pin (2025.11.11, build-release.yml).
+imagecodecs==2026.11.11
+importlib_resources==7.1.0
+libusb-package==1.0.30.1
+openpyxl==3.1.5
+packaging==26.4
+pillow==13.0.0
+pyserial==3.5
+pyusb==1.2.1
+PyYAML==6.0.4
+setuptools==84.2.1
+tifffile==2026.11.26
+bleak==3.1.0
+
+# freetype-py: no version has a wheel for Windows ARM64. That build makes one
+# from the source, without a native library, and takes ours (vendor/freetype).
+freetype-py==2.5.1
+# pycups: source only, in every version. macOS and Linux build it; Windows does
+# not install it.
+pycups==2.0.4
+
+# numpy: 2.4 and later need a processor newer than some Intel Macs that run
+# ChromIQ (discussion #201), so Intel stays at the last 2.3. The universal2 job
+# runs on Apple Silicon, gets the first line and then installs the second
+# version by name (build-release.yml). 2.3.5 is what v4.3.135 shipped there.
+numpy==2.5.5 ; sys_platform != "darwin" or platform_machine != "x86_64"
+numpy==2.3.5 ; sys_platform == "darwin" and platform_machine == "x86_64"
+# rawpy: 0.28.0 has no wheel for Intel Macs; 0.25.1 is the newest with one.
+rawpy==0.28.0 ; sys_platform != "darwin" or platform_machine != "x86_64"
+rawpy==0.25.1 ; sys_platform == "darwin" and platform_machine == "x86_64"
+
+# macOS only
+pyobjc-core==13.1
+pyobjc-framework-Cocoa==13.1
+pyobjc-framework-CoreBluetooth==13.1
+pyobjc-framework-libdispatch==13.1
+
+# Windows and Linux only: what bleak and PyInstaller bring along there. The venv
+# is a Mac's and has none of them (typing_extensions it has), so these are the
+# versions v4.3.135 was built with, read from its CI logs (runs 52478355118 and
+# 52478355090).
+dbus-fast==5.2.0
+pywin32-ctypes==0.2.3
+typing_extensions==4.16.0
+winrt-runtime==4.2.1
+winrt-Windows.Devices.Bluetooth==4!10.0.28000.3231
+winrt-Windows.Devices.Bluetooth.Advertisement==4!10.0.28000.3231
+winrt-Windows.Devices.Bluetooth.GenericAttributeProfile==4!10.0.28000.3231
+winrt-Windows.Devices.Enumeration==4!10.0.28000.3231
+winrt-Windows.Devices.Radios==4!10.0.28000.3231
+winrt-Windows.Foundation==4!10.0.28000.3231
+winrt-Windows.Foundation.Collections==4!10.0.28000.3231
+winrt-Windows.Storage.Streams==4!10.0.28000.3231

@@ -11655,6 +11655,30 @@ class TabChart(QWidget):
         # or (once a profile is built) refuse and offer copy-to-new instead.
         self._maybe_rename_on_edit(edit, hint)
 
+    @staticmethod
+    def _button_the_mouse_is_on():
+        """The button whose press took the focus from the name field."""
+        from PyQt6.QtWidgets import QAbstractButton, QApplication
+        w = QApplication.focusWidget()
+        down = QApplication.mouseButtons() & Qt.MouseButton.LeftButton
+        return w if down and isinstance(w, QAbstractButton) else None
+
+    def _finish_the_click(self, button, *, go_on: bool) -> None:
+        """The rename window opened between the press of a button and its
+        release and swallowed the release (4.3.136): the button stayed down
+        and Generate Chart did nothing.
+
+        *go_on*: the open project was renamed and its settings are the ones on
+        screen, so Generate Chart does what it was clicked for. A NEW project
+        has just opened on the saved defaults (per_target_settings §4e NP-1):
+        a chart of settings nobody has seen is not made, the person looks and
+        clicks again."""
+        if not button.isDown():
+            return                                  # the release did arrive
+        button.setDown(False)
+        if go_on and button is self._generate_btn and button.isEnabled():
+            button.click()
+
     def _maybe_rename_on_edit(self, edit: Any, hint: QLabel) -> None:
         """Reconcile a profile-name change as soon as the field loses focus.
 
@@ -11710,7 +11734,7 @@ class TabChart(QWidget):
         # baked at build time. Refuse, explain, and restore the built name.
         if self._file_mgr.project_has_built_profile(old_name):
             self._warn_rename_after_profile(old_name)
-            edit.setText(old_name)
+            self._put_the_open_projects_name_back(edit, old_name)
             hint.setVisible(False)
             return
         # A name that differs only in case is THIS folder on a case-insensitive
@@ -11724,8 +11748,15 @@ class TabChart(QWidget):
             self.save_target_settings()
         except Exception:      # noqa: BLE001 — never block the rename
             log.warning("Could not write the project being left", exc_info=True)
-        if not self._handle_target_rename(new_name):
-            edit.setText(old_name)                   # cancelled → keep the old name shown
+        clicked = self._button_the_mouse_is_on()
+        done = self._handle_target_rename(new_name)
+        if clicked is not None:
+            # (after the press, which Qt hands to the button when this returns)
+            QTimer.singleShot(0, lambda: self._finish_the_click(
+                clicked, go_on=bool(done) and self._file_mgr.has_project()))
+        if not done:
+            # cancelled, or it failed: keep the old name shown
+            self._put_the_open_projects_name_back(edit, old_name)
             return
         # Rename / keep / delete all "move on" to the new name; point the
         # FileManager at it so a later Generate lands in the right place and
@@ -11736,6 +11767,19 @@ class TabChart(QWidget):
         # moved the open one, which keeps its settings.
         if self._file_mgr.is_named() and not self._file_mgr.has_project():
             self._open_new_project_on_saved_defaults()
+
+    def _put_the_open_projects_name_back(self, edit, name: str) -> None:
+        """The name field shows the open project's name again after a rename
+        that did not happen. The project never changed, so the bar is told
+        first, the quiet way a typed name is: as a name the app writes it
+        would load the target's settings again, and what was not yet applied
+        with Generate Chart was gone (per_target_settings §2.2, 4.3.136)."""
+        if edit is None or not self._file_mgr.is_named():
+            return                       # closed: the field is empty already
+        ctl = getattr(self, "_target_ctl", None)
+        if ctl is not None and hasattr(ctl, "note_typed_project_name"):
+            ctl.note_typed_project_name(name)
+        edit.setText(name)
 
     def _offer_rename_for_a_renamed_folder(self, root) -> bool:
         """Offer to rename a project whose folder is not called what its
@@ -18603,14 +18647,19 @@ class TabChart(QWidget):
         return dict(pending)
 
     def _current_chart_recipe(self) -> dict | None:
-        """The current run's stored New-chart creation recipe (Set B), or None.
+        """The bar's run's stored New-chart creation recipe (Set B), or None.
+        (It was the project's own current run: with the bar on run 1 a preset
+        was saved with the last run's recipe, 4.3.136.)
 
         Read from the run's ``meta.json`` (``editor_recipe``) — present for charts
         applied from the layout editor; absent for plain targen charts."""
         try:
             if not self._file_mgr.has_project():
                 return None
-            meta = self._file_mgr.project().current_run().load_meta()
+            ctl = getattr(self, "_target_ctl", None)
+            if ctl is not None and ctl.target.is_new_run():
+                return None          # no run, so no recipe of another one
+            meta = self._target_run().load_meta()
         except Exception:  # noqa: BLE001 — recipe capture is best-effort
             return None
         return meta.editor_recipe if isinstance(meta.editor_recipe, dict) else None
@@ -20548,7 +20597,8 @@ class TabChart(QWidget):
         # the run's measurement and profile stay exactly where they are, so
         # nothing is archived into runs/runN/old/, and its profiling chart is
         # snapshotted like on every other route.
-        self._arm_verification_snapshot()
+        if not self._arm_verification_snapshot():
+            return
         run.reset_chart_artefacts(keep_results=self._is_verification_target())
         work_dir = run.ensure_dir()
 
@@ -20873,7 +20923,8 @@ class TabChart(QWidget):
             self._align_current_run_to_target()
         # Run type = Verification copies through the run root too — keep the
         # run's profiling chart (#130, Knut K3).
-        self._arm_verification_snapshot()
+        if not self._arm_verification_snapshot():
+            return True     # past the point of no return — see the docstring
         run = self._file_mgr.project().current_run()
         # Start from a clean slate so stale pages from a prior copy can't linger.
         # UNDER VERIFICATION the run's measurement and profile are not this
@@ -21161,6 +21212,8 @@ class TabChart(QWidget):
             # which a bound set's locked panel does not allow.
             if self._refuse_cal_inks_for_patch_set(ti1_path, preview=preview):
                 return False
+            if self._refuse_missing_build_files(preview=preview):   # 4.3.136
+                return False
             # THE LABEL SAYS WHO ASKED. It was keyed on `ask`, which the preset
             # routes pass as False too, so Generate on a bound patch set was
             # logged as "live preview" (Knut's log, 02:27:01) and read as one.
@@ -21325,7 +21378,8 @@ class TabChart(QWidget):
                 self._seed_new_project_text(False)
             # Run type = Verification builds through the run root too — keep the
             # run's profiling chart (#130, Knut K3).
-            self._arm_verification_snapshot()
+            if not self._arm_verification_snapshot(quiet=preview):
+                return True
             # The guard above means a name is always set by now, so this getter
             # can no longer invent one. The old `or TC918_TARGET_NAME` fallback
             # only ever hid the fault.
@@ -22558,13 +22612,20 @@ class TabChart(QWidget):
     # Actions
     # ------------------------------------------------------------------
 
-    def _handle_target_rename(self, new_name: str) -> bool:
+    def _handle_target_rename(self, new_name: str, *,
+                              building: bool = False) -> bool:
         """Reconcile a name change away from an already-created target.
 
         Returns True to proceed with generation, False only when the user
         cancels. When the user has previously generated a target this session
         and now asks for a different (not-yet-existing) folder, pops the
         rename/keep/delete chooser and performs the chosen file operation.
+
+        *building*: Generate Chart asks, and the chart is made from what is on
+        screen next. (Asked by the name field alone, the new project opens on
+        the saved defaults, §4e NP-1, not on the options of the old one. If the
+        saved defaults themselves name a file of the old project, the next
+        Generate Chart says that it is missing.)
         """
         old_name = getattr(self, "_last_target_name", "")
         if not old_name or not new_name:
@@ -22600,35 +22661,329 @@ class TabChart(QWidget):
         if action == TargetChangeAction.CANCEL:
             return False
         if action == TargetChangeAction.RENAME:
+            if building and self._refuse_files_the_build_moves(
+                    root=old_root, targen=True):
+                return False
             try:
-                self._file_mgr.rename_existing_project(old_root, new_name)
-            except (OSError, FileExistsError, FileNotFoundError) as exc:
-                # Fall back to a fresh target rather than blocking the user.
-                log.warning("Project rename failed (%s); creating fresh instead", exc)
-            else:
-                self._refresh_after_rename(new_name)
+                now = self._file_mgr.rename_existing_project(old_root, new_name)
+            except Exception as exc:  # noqa: BLE001 - said, whatever it is
+                # It fell back to a new, empty project here, without a word:
+                # the open one was closed and every tab emptied (4.3.136).
+                log.warning("renaming the project at %s to %r failed",
+                            old_root, new_name, exc_info=True)
+                self._say_rename_failed(exc, old_name, new_root.name)
+                return False
+            self._refresh_after_rename(new_name, old_root, now)
         elif action == TargetChangeAction.DELETE:
-            self._file_mgr.delete_project_folder(old_root)
+            # BEFORE THE DELETE (4.3.136): afterwards "Nothing was changed"
+            # is not true any more, and the file may have gone with it
+            if building and (
+                    self._refuse_files_that_would_go_too(old_root, old_name)
+                    or self._refuse_missing_build_files(targen=True)):
+                return False
+            if not self._file_mgr.delete_project_folder(old_root):
+                from workflow import measurement_messages as M
+                title, body = M.M_PROJECT_DELETE_OLD_FAILED.render(
+                    name=old_name, error=M.delete_failure_reason(
+                        getattr(self._file_mgr, "delete_refused", ""),
+                        old_root))
+                InfoDialog(title, body, self, min_width=540).exec()
+                return False
         # KEEP: leave the old folder; set_target_name creates the fresh one.
         return True
 
-    def _refresh_after_rename(self, new_name: str) -> None:
-        """Re-push the renamed run's files to every tab holding absolute paths.
+    def _say_rename_failed(self, exc: BaseException, old_name: str,
+                           new_name: str) -> None:
+        """Say that the rename did not happen and why. The project is open as
+        it was, unless its files could not be put back: then it is closed,
+        because nothing would find them under either name."""
+        from core.file_manager import ProjectRenameHalfDone
+        from workflow import measurement_messages as M
+        if isinstance(exc, ProjectRenameHalfDone):
+            title, body = M.rename_half_done_text(exc, name=old_name,
+                                                  new=new_name)
+            self._close_after_folder_rename_cancelled()
+        else:
+            title, body = M.M_PROJECT_RENAME_FAILED.render(
+                name=old_name, new=new_name,
+                error=M.rename_failure_reason(exc))
+        InfoDialog(title, body, self, min_width=540).exec()
+
+    def _refresh_after_rename(self, new_name: str, old_root=None,
+                              new_root=None) -> None:
+        """Hand the renamed files of the BAR'S target to every tab.
 
         The rename moves the whole project folder and fixes the file stems, but
         the chart preview here and the Print tab still hold the OLD paths in
         memory — printing right after a rename failed with "no such file"
-        (Basti, #108 batch). Best-effort: never blocks the rename itself."""
+        (Basti, #108 batch). Best-effort: never blocks the rename itself.
+
+        This took the chart of the project's own current run, the last one,
+        whatever run or Run type the bar named (4.3.136): Print Chart and
+        Measure then held a chart the bar did not name."""
         try:
             self._file_mgr.set_target_name(new_name)
-            run = self._file_mgr.project().current_run()
-            tiffs = run.chart_tiffs()
-            if tiffs:
-                self._preview.load_tiff(tiffs)
-                self.chart_finished.emit(tiffs, run.chart_ti2, False)
             self._last_target_name = new_name
+            if old_root is not None:
+                self._options_follow_the_rename(old_root, new_root)
+            self._show_the_targets_chart_under_its_new_name(old_root, new_root)
+            ctl = getattr(self, "_target_ctl", None)
+            if ctl is not None and old_root is not None:
+                ctl.project_renamed(old_root, new_root)
         except Exception:  # noqa: BLE001 — refresh must never block the rename
             log.warning("post-rename path refresh failed", exc_info=True)
+
+    def _options_follow_the_rename(self, old_root, new_root) -> None:
+        """Every path in a field of any tab that names a file of the renamed
+        project names it under the new folder: the calibration of the layout
+        panel and of -K / -I, a pre-conditioning profile, a picture.
+
+        The same files as before, so this is no change of the settings: no
+        field says "changed" (a live preview would lay the chart out again),
+        and what counted as applied, or as the preset's own, still does."""
+        from PyQt6.QtWidgets import QLineEdit
+        from core.stored_paths import after_rename, map_values
+
+        def follow(value):
+            return after_rename(value, old_root, new_root)
+
+        now = {"_applied_sig": self._chart_settings_fingerprint,
+               "_last_auto_sig": self._layout_signature}
+        for a in ("tc918", "knut", "preset_ti1", "prebuilt", "applied"):
+            now[f"_{a}_targen_sig"] = self._targen_signature
+        for a in ("prebuilt", "applied"):
+            now[f"_{a}_printtarg_sig"] = self._printtarg_signature
+        held = {a: getattr(self, a, None) for a in now}
+        same = [a for a, sig in held.items()
+                if sig is not None and sig == now[a]()]
+        top = self.window()
+        for edit in {*top.findChildren(QLineEdit),
+                     *self.findChildren(QLineEdit)}:
+            there = follow(edit.text())
+            if there is None or there == edit.text():
+                continue
+            blocked = edit.blockSignals(True)
+            try:
+                edit.setText(there)
+            finally:
+                edit.blockSignals(blocked)
+        for a, sig in held.items():
+            if a in same:
+                setattr(self, a, now[a]())
+            elif isinstance(sig, list):
+                setattr(self, a, map_values(sig, follow))
+            elif a == "_applied_sig" and isinstance(sig, str):
+                setattr(self, a, json.dumps(
+                    map_values(json.loads(sig), follow), sort_keys=True))
+        self._refresh_manual_command_preview()
+
+    def _missing_build_files(self, targen: bool) -> "list[tuple[str, str]]":
+        """Those of `_build_files` that are not there."""
+        return [(n, p) for n, p in self._build_files(targen)
+                if not Path(p).is_file()]
+
+    def _build_files(self, targen: bool) -> "list[tuple[str, str]]":
+        """``[(option, path)]`` of every file the next build would read; with
+        *targen* also those of targen's own options."""
+        want: "list[tuple[str, str]]" = []
+
+        def rows(tool):
+            for pw in self._manual_widgets.get(tool, []):
+                if (pw._param.get("type") == "file_path"
+                        and pw.is_enabled_by_user):
+                    want.append((f"{pw._param.get('name', '')} ({pw.flag})",
+                                 str(pw.get_raw_value() or "").strip()))
+
+        if self._current_mode() == "guided":
+            if (targen and self._guided_precond_check.isChecked()
+                    and not self._calibration_selected()):
+                want.append((tr("Pre-conditioning profile (refinement)"),
+                             self._guided_precond_path.text().strip()))
+        else:
+            if targen:
+                rows("targen")
+            if self._manual_panel_lays_out():
+                panel = self._manual_layout_panel
+                want.append((tr("Printer calibration"),
+                             panel.cal_settings()[0] or ""))
+                picture = panel.clip_image_path.text().strip()
+                if (panel.get_recipe().clip_content_mode == "image"
+                        and not panel._clip_content_grp.isHidden()
+                        # a built-in preset's logo, stored with the place an
+                        # earlier installation had it in: no choice of theirs
+                        and Path(picture).name != "clip_logo.png"):
+                    want.append((tr("Clip-border content"), picture))
+            else:
+                rows("printtarg")
+        return [(n, p) for n, p in want if p]
+
+    def _refuse_files_that_would_go_too(self, old_root: Path,
+                                        old_name: str) -> bool:
+        """True (and the person told) when the chart reads a file of the
+        project at *old_root*, which is about to be deleted for it."""
+        from core.file_manager import same_entry
+        old_root = Path(old_root)
+
+        def inside(path) -> bool:
+            # asked of the disk, so a link and another spelling count too
+            return any(same_entry(d, old_root) for d in
+                       (*Path(path).parents, *Path(path).resolve().parents))
+        going = [(n, p) for n, p in self._build_files(True) if inside(p)]
+        if not going:
+            return False
+        log.warning("Create Chart: %s not deleted, the chart reads: %s",
+                    old_root, going)
+        from workflow import measurement_messages as M
+        title, body = M.M_CHART_FILE_IN_OLD_PROJECT.render(
+            name=old_name, files="\n".join(
+                f"\u2022 **{n}:** {p}" for n, p in going))
+        InfoDialog(title, body, self, min_width=560).exec()
+        return True
+
+    def _files_the_build_moves(self, root: "Path | None", targen: bool
+                               ) -> "list[Path]":
+        """What a build started now takes away before it reads its files: the
+        calibration of the project it goes into, or the pages, measurement and
+        profile of the run it overwrites. *root*: that project; by default the one named on screen."""
+        from core.file_manager import Calibration, Run, same_dir
+        here = self._target_ctl.project_or_none()
+        if root is None:
+            field = self._active_name_field()
+            typed = field.text().strip() if field is not None else ""
+            root = (self._file_mgr.resolved_root_for_name(typed) if typed
+                    else None) or (here.root if here is not None else None)
+        if root is None or not Path(root).is_dir():
+            return []
+        if self._calibration_selected():
+            return Calibration(Path(root)).files_a_new_chart_moves()
+        run = self._target_ctl.target.profile_run
+        if not run or here is None or not same_dir(here.root, root):
+            return []
+        if targen and self._refinement_armed():
+            return []                       # it goes into a run of its own
+        return Run.for_dir(Path(root) / "runs" / run).files_a_new_chart_moves(
+            keep_results=self._is_verification_target())
+
+    def _refuse_files_the_build_moves(self, *, root: "Path | None" = None,
+                                      targen: bool = False,
+                                      preview: bool = False) -> bool:
+        """True (and the person told) when the chart reads a file that the
+        build itself would move away first (4.3.136): the project's own .cal
+        for a calibration chart, or the profile of the run it overwrites for
+        targen's -c. Asked before anything is moved."""
+        from core.file_manager import same_entry
+        try:
+            going = self._files_the_build_moves(root, targen)
+            # a pending "Replace it" empties the whole project first
+            emptied = (getattr(self, "_pending_replace", None) or (None,))[0]
+            kept = Path(emptied) / "old" if emptied is not None else None
+
+            def goes(p) -> bool:
+                up = list(Path(p).resolve().parents)
+                return any(same_entry(p, g) for g in going) or (
+                    emptied is not None
+                    and any(same_entry(d, emptied) for d in up)
+                    and not any(same_entry(d, kept) for d in up))
+            used = [(n, p) for n, p in self._build_files(targen)
+                    if goes(p)]
+        except Exception:      # noqa: BLE001 - the build itself will say
+            log.warning("could not check what the build moves", exc_info=True)
+            return False
+        if not used:
+            return False
+        log.warning("Create Chart: not built, it would move away: %s", used)
+        if not preview:
+            from workflow import measurement_messages as M
+            title, body = M.M_CHART_REPLACES_ITS_FILE.render(files="\n".join(
+                f"\u2022 **{n}:** {p}" for n, p in used))
+            if root is not None:            # asked while renaming
+                body += "\n\n" + tr("If you were renaming the project, type "
+                                    "the new name again first.")
+            InfoDialog(title, body, self, min_width=560).exec()
+        return True
+
+    def _refuse_missing_build_files(self, *, targen: bool = False,
+                                    preview: bool = False) -> bool:
+        """True when the build must not start because a file it reads is not
+        there. Asked before any measurement is moved to old/: the build found
+        out afterwards (calibration_run_type E11, 4.3.136)."""
+        try:
+            missing = self._missing_build_files(targen)
+        except Exception:      # noqa: BLE001 - the build itself will say
+            log.warning("could not check the files of the build", exc_info=True)
+            return False
+        if not missing:
+            return self._refuse_files_the_build_moves(targen=targen,
+                                                      preview=preview)
+        log.warning("Create Chart: not built, missing: %s", missing)
+        if not preview:
+            from workflow import measurement_messages as M
+            title, body = M.M_CHART_FILE_MISSING.render(files="\n".join(
+                f"\u2022 **{n}:** {p}" for n, p in missing))
+            InfoDialog(title, body, self, min_width=560).exec()
+        return True
+
+    def _show_the_targets_chart_under_its_new_name(self, old_root, new_root) -> None:
+        """What `_on_target_changed` shows for the bar's target, without its
+        load of settings: the option panels keep what is on screen."""
+        if old_root is not None:
+            from ui.measurement_target_bar import path_after_rename
+            # the patch set Generate lays out again is the run's own file
+            self._preset_ti1_path = (
+                path_after_rename(self._preset_ti1_path, old_root, new_root)
+                or self._preset_ti1_path)
+            # The rename let go of the store and of the New-run folder, which
+            # were in the old folder (`_on_open_project_changed`).
+            held = getattr(self, "_store_put_aside", None)
+            self._store_put_aside = None
+            self._settings_store = self._target_settings_store()
+            self._settings_key = self._target_settings_key()
+            if held is not None and self._new_run_seed_dir is None:
+                self._new_run_seed_dir = path_after_rename(
+                    held[1], old_root, new_root)
+        if self._reflected_active:
+            self._leave_reflected()
+        resolved = self._resolve_target_chart()
+        if resolved is None:
+            self._show_that_the_target_has_no_chart()
+            return
+        ti2, tiffs, ti1 = resolved
+        self._preview.set_notice(None)
+        self._preview.load_tiff(tiffs)
+        # …and the measured margins and the "on screen" column, which went
+        # empty at the next refresh (closing Preferences, 4.3.136)
+        self._set_margin_chart(tiffs, ti2)
+        self._current_ti1_path = ti1 if ti1.is_file() else None
+        self._shown_chart_ti2 = ti2
+        self._shown_chart_stamp = self._chart_stamp(ti2)
+        self.chart_finished.emit(tiffs, ti2, False)
+
+    def _show_that_the_target_has_no_chart(self) -> None:
+        """Empty the preview, and Print Chart and Measure, for a target
+        without a chart, and say how to make one."""
+        bare = self._chart_file_without_pages()
+        if bare is not None:
+            self._hand_over_a_chart_without_pages(bare)
+        elif self._shown_chart_ti2 is not None:
+            self._shown_chart_ti2 = None
+            self._shown_chart_stamp = None
+            self._preview.clear()
+            self._current_ti1_path = None
+            # Empty payload → main window drops the chart from Print / Measure.
+            self.chart_finished.emit([], None, False)
+        # …AND "MEASURED FROM PREVIEW" FORGETS IT TOO (4.3.57, item
+        # 37). The preview emptied, but the frame kept the previous
+        # project's TIFFs and went on showing its margins, patch size
+        # and warning under "NO PREVIEW" (seen on screen: Report-A's
+        # report after opening Report-B, which has no chart), and so
+        # did the "on screen" column of the layout information. Not
+        # behind the `_shown_chart_ti2` test above: a chart can be in
+        # the frame without having been shown through this handler.
+        if getattr(self, "_margin_tiffs", None):
+            self._set_margin_chart([], None)
+        # #130 (Knut beta-6): the empty preview must tell the user WHY it's
+        # empty and how to fill it — this run/type simply has no chart yet.
+        self._preview.set_notice(self._no_chart_guidance())
 
     def _guided_bound_set_pages_answer(self) -> str:
         """"keep", "new" or "cancel": whether Generate in Guided lays out the
@@ -22825,6 +23180,8 @@ class TabChart(QWidget):
                 return
             if (self._refuse_a_lost_calibration_choice()     # 4.3.131
                     or self._refuse_backwards_calibration()):
+                return
+            if self._refuse_missing_build_files():           # 4.3.136
                 return
             self._log_chart_build("Generate Chart", "targen")
             # an explicit Generate is what "Use the current layout" waits for
@@ -23125,7 +23482,12 @@ class TabChart(QWidget):
             # If a target was already created this session and the user has now typed
             # a different name, switching folders would orphan the old one. Ask first
             # (rename / keep both / delete old); Cancel aborts before anything clears.
-            if not self._handle_target_rename(name):
+            if self._refuse_missing_build_files(targen=True):
+                return
+            if not self._handle_target_rename(name, building=True):
+                # cancelled, or it failed: the name shown is the project's
+                self._put_the_open_projects_name_back(
+                    self._active_name_field(), self._last_target_name)
                 return
 
             # From here on this IS a build (nothing below returns without going
@@ -23235,8 +23597,8 @@ class TabChart(QWidget):
             # _on_generate_finished after the move.
             if cal_target_active:
                 self._discard_profiling_backup()
-            else:
-                self._arm_verification_snapshot()
+            elif not self._arm_verification_snapshot():
+                return
 
             self._log.clear()
             self._preview.clear()
@@ -23644,6 +24006,8 @@ class TabChart(QWidget):
         # which of its values are colour values, so it can be neither clamped
         # nor laid out as it is meant.
         from workflow.device_range import UnreadablePatchLine, changes_in
+        if self._refuse_missing_build_files():       # 4.3.136
+            return
         try:
             changes_in(ti1)
         except UnreadablePatchLine as exc:
@@ -23773,7 +24137,10 @@ class TabChart(QWidget):
                 self._apply_loaded_chart_settings(sidecar)
         # Run type = Verification lays the chart down at the run root before it
         # is filed under verifications/ — keep the run's profiling chart.
-        self._arm_verification_snapshot()
+        if not self._arm_verification_snapshot():
+            self._preset_ti1_path = None
+            self._abandon_ti1_load()
+            return
         # THE SHIELD AGAIN, HERE, WHERE THE BUILD STARTS (B8-1461). It was
         # raised above, before the destination was asked, and the answer
         # consumes it: a new project, or the bar moved to "New run", is a
@@ -23788,6 +24155,12 @@ class TabChart(QWidget):
         # does (§3 W3 beside W2, §4b P-1), and `_on_generate` and
         # `_generate_from_ti1` raise the flag at this same point.
         self._layout_owned_by_build = True
+        # (the patch set's own settings may name a file that is gone)
+        if chart_only and self._refuse_missing_build_files():
+            self._the_chart_build_could_not_start_quietly()
+            self._preset_ti1_path = None
+            self._abandon_ti1_load()
+            return
         params = self._collect_params()
         params.patch_set_given = True       # a loaded patch set (B8-1363)
         # VALUES OUTSIDE 0..100 (4.3.26, jctay): the build below holds them
@@ -23798,12 +24171,17 @@ class TabChart(QWidget):
             self._say_device_values_clamped(_clamped, src.name)
         self._preview.clear()
         self._generate_btn.setEnabled(False)
-        self._creator.load_ti1_and_generate_preview(
-            ti1, params,
-            on_line=self._on_log_line,
-            on_finish=self._on_generate_finished,
-            keep_results=chart_only or self._is_verification_target(),
-        )
+        try:
+            self._creator.load_ti1_and_generate_preview(
+                ti1, params,
+                on_line=self._on_log_line,
+                on_finish=self._on_generate_finished,
+                keep_results=chart_only or self._is_verification_target(),
+            )
+        except OSError as exc:      # as the other two doors (round 9)
+            self._the_chart_build_could_not_start(exc)
+            self._preset_ti1_path = None
+            self._abandon_ti1_load()
 
     def _say_device_values_clamped(self, changes: list, file_name: str) -> None:
         """M-CHART-DEVICE-VALUES-CLAMPED (§M-PROPOSED, 4.3.26): which values of
@@ -27115,7 +27493,8 @@ class TabChart(QWidget):
         from workflow import measurement_messages as M
         return M.M_VERIFY_CREATE_NO_PROFILE.render()
 
-    def _refresh_gamut_visibility(self) -> None:
+    def _refresh_gamut_visibility(self, *, building: bool = False,
+                                  same_target: bool = False) -> None:
         """Show the module button only for a verification target, and keep the
         panel's profile-dependent state honest (#133 §10).
 
@@ -27124,6 +27503,12 @@ class TabChart(QWidget):
         GAMUT only (gamut as the default); Profiling and Calibration runs
         lock to MANUAL with the row hidden — never Guided, which used to be
         the landing place when a verification was left.
+
+        *building*: the bar moved because a build lands on its new run. The
+        module on screen is the one being built, so it stays (4.3.136): a
+        refinement is set up in Guided with the calibration options on too,
+        and was built with Manual's settings. *same_target*: nothing was
+        selected, the bar only told its target again; Guided stays as well.
         """
         is_verif = self._is_verification_target()
         cal_on = getattr(self, "_cal_options_on", False)
@@ -27131,7 +27516,8 @@ class TabChart(QWidget):
         if cal_on:
             self._mode_row_widget.setVisible(is_verif)
             self._guided_btn.setVisible(False)
-            if not is_verif and self._mode_name() == "guided":
+            if (not is_verif and self._mode_name() == "guided"
+                    and not (building or same_target)):
                 self._switch_mode("manual")
         else:
             self._guided_btn.setVisible(True)
@@ -27150,7 +27536,7 @@ class TabChart(QWidget):
             # "the only correct thing"). Only ever as a default: the moment
             # the user picks a module by hand this session, their choice
             # wins and stays. GUIDED and MANUAL remain one click away.
-            if (profile is not None
+            if (profile is not None and not building
                     and not getattr(self, "_gamut_active", False)
                     and not getattr(self, "_user_chose_module", False)):
                 self._switch_mode("gamut")
@@ -27158,7 +27544,8 @@ class TabChart(QWidget):
             # verification that lands here on Guided (e.g. restored from an
             # earlier session) moves to the gamut module, or Manual when no
             # profile exists yet to feed it.
-            if cal_on and self._mode_name() == "guided":
+            if (cal_on and self._mode_name() == "guided"
+                    and not (building or same_target)):
                 self._switch_mode("gamut" if profile is not None else "manual")
         # LAST, after every module switch above has settled: whether the
         # Guided/Manual no-profile box shows depends on which module is
@@ -27865,6 +28252,10 @@ class TabChart(QWidget):
         profile (.icc/.icm)**: the build starts with ``reset_chart_artefacts()``,
         which archives those to ``old/`` — so without this the run appeared to
         have lost its finished profile the moment a verification chart was made.
+
+        And ``exports/``, which every build empties (4.3.136): the order file
+        of the turned i1Profiler export is in it, and nothing writes that
+        again while the option is off.
         """
         try:
             run = self._file_mgr.project().current_run()
@@ -27877,30 +28268,25 @@ class TabChart(QWidget):
         # `adopt_run_chart_as_verify` actually moves such a chart, an empty
         # snapshot would mean the run really did lose its profile.
         stem = run.stem
-        # `.i1io.json`: an i1iO chart's side file (Beta) is what makes it an
-        # i1iO chart on screen and at the printer's edge; without it here a
-        # verification build archived it and put the profiling chart back
-        # without it. A file that only exists when an i1iO chart was made, so
-        # every other run is untouched.
-        srcs = [run.artefact(ext) for ext in
-                (".ti1", ".ti2", ".cht", ".channels.json", ".strips.json",
-                 ".tif", ".ti3", ".icc", ".icm", ".i1io.json",
-                 # …and an i1iSis chart's (a Beta) the same way
-                 ".isis.json",
-                 # …and a Barbieri chart's (a Beta) too
-                 ".barbieri.json")]
+        # EVERY FILE A CHART HAS, from the list the reset clears by. A list
+        # of its own here missed `.fd9.json` (what makes it an FD-9 chart),
+        # `.print.json` (how its sheet was printed), `.cie`, `.ps` and `.pdf`,
+        # and a verification build deleted those of the chart that stays.
+        from core.file_manager import resolve_existing
+        srcs = [resolve_existing(run.dir / n)
+                for n in run.chart_artefact_names()]
+        srcs += [run.artefact(ext) for ext in (".tif", ".ti3", ".icc", ".icm")]
         srcs += run.stem_files(stem, "_*.tif")
         present = [p for p in srcs if p.is_file()]
-        if not present:
+        exports = run.exports_dir
+        handed = exports.is_dir() and any(exports.iterdir())
+        if not present and not handed:
             return None
-        import tempfile
-        tmp = Path(tempfile.mkdtemp(prefix="chromiq_prof_chart_"))
-        for p in present:
-            try:
-                shutil.copy2(p, tmp / p.name)
-            except OSError:
-                pass
-        return tmp
+        # ALL OF THEM OR NONE (4.3.136): a file that could not be copied was
+        # passed over in silence, and the build then removed the original.
+        from core.file_manager import copy_profiling_aside
+        return copy_profiling_aside(
+            run.dir, present + ([exports] if handed else []))
 
     def _restore_profiling_chart(self) -> None:
         """Move the snapshotted profiling chart back to the run root after a
@@ -27910,21 +28296,32 @@ class TabChart(QWidget):
         self._verify_profiling_backup_run = None
         if not bak:
             return
+        aside = Path(bak)
+        kept = None
         try:
-            run = self._file_mgr.project().current_run()
-            for p in Path(bak).iterdir():
-                shutil.move(str(p), str(run.dir / p.name))
-            # AN i1iSis CHART MEASURES THROUGH ITS .txf (a Beta): exports/
-            # is swept by every build, so the profiling chart that comes back
-            # gets its i1Profiler test chart and order file again
+            # into the run it was copied in, whichever is current by now
+            from core.keep_files import put_back
+            if aside.is_dir():
+                kept = put_back(aside, aside.parent)
+            # AN i1iSis CHART MEASURES THROUGH ITS .txf (a Beta): written
+            # again if the chart that comes back has none
             # (`workflow.isis.export`). Only for an i1iSis chart, while on.
+            from core.file_manager import Run
             from workflow.isis.export import ensure_export
-            ensure_export(run.chart_ti2)
+            ensure_export(Run.for_dir(aside.parent).chart_ti2)
         except Exception:      # noqa: BLE001 — never break a finished generation
             log.warning("Could not restore the profiling chart after verify "
                         "generation", exc_info=True)
-        finally:
-            shutil.rmtree(bak, ignore_errors=True)
+        if kept is not None:
+            self._say_files_not_put_back(kept)
+
+    def _say_files_not_put_back(self, kept) -> None:
+        """M-CHART-FILES-NOT-PUT-BACK, once the build that ends has ended."""
+        from workflow import measurement_messages as M
+        title, body = M.chart_files_not_put_back_text(kept)
+        self._log.appendPlainText(f"[WARNING] {title}: {kept.folder}")
+        QTimer.singleShot(0, lambda: InfoDialog(
+            title, body, self, min_width=600).exec())
 
     def _abandon_ti1_load(self) -> None:
         """Cancel a patch-set load and leave the tab exactly as it was.
@@ -28419,7 +28816,8 @@ class TabChart(QWidget):
             # live under runs/ at all.
             if run_id is not None and proj.current_run().id != run_id:
                 proj.set_current_run(run_id)
-            self._arm_verification_snapshot()
+            if not self._arm_verification_snapshot():
+                return False
             params = self._collect_params()
             params.target_name = self._file_mgr.get_target_name()
             # the restored chart's own word on its patch set (B8-1363); an
@@ -28462,12 +28860,15 @@ class TabChart(QWidget):
                 clamp_device_values=False,
             )
             return True
+        except OSError as exc:
+            self._the_chart_build_could_not_start(exc)
+            return False
         except Exception:      # noqa: BLE001 — never break a restore
             log.warning("Could not rebuild the restored chart pages",
                         exc_info=True)
             return False
 
-    def _arm_verification_snapshot(self) -> None:
+    def _arm_verification_snapshot(self, *, quiet: bool = False) -> bool:
         """Protect the run's PROFILING chart before a verification chart is built
         into the same run root (#130, Knut K3).
 
@@ -28479,6 +28880,10 @@ class TabChart(QWidget):
         simply gone once the user switched Run type back to Profiling. Taking the
         snapshot here — the one place every build path passes through before
         starting — is what ``_restore_profiling_chart`` puts back afterwards.
+
+        False when the copy could not be made (4.3.136): the tab is put back
+        and the person told, and the caller stops, because the build would
+        remove files nobody holds. *quiet*: the live preview, log only (§4).
         """
         # **ONE SNAPSHOT PER BUILD, AND NONE LEFT BEHIND (re-challenge R1,
         # beta 39, #5).** Replacing the attribute dropped the folder it named
@@ -28492,12 +28897,26 @@ class TabChart(QWidget):
             if pending and Path(pending).is_dir() and run_dir is not None \
                     and getattr(self, "_verify_profiling_backup_run",
                                 None) == run_dir:
-                return
+                return True
             self._discard_profiling_backup()
-            self._verify_profiling_backup = self._snapshot_profiling_chart()
+            try:
+                self._verify_profiling_backup = \
+                    self._snapshot_profiling_chart()
+            except OSError as exc:
+                log.warning("verification chart not made: the profiling chart "
+                            "could not be copied aside", exc_info=True)
+                self._the_chart_build_could_not_start_quietly()
+                from workflow import measurement_messages as M
+                title, body = M.M_VERIFY_CHART_NO_COPY.render(
+                    error=M.rename_failure_reason(exc))
+                self._log.appendPlainText("[ERROR] " + title)
+                if not quiet:
+                    InfoDialog(title, body, self, min_width=580).exec()
+                return False
             self._verify_profiling_backup_run = run_dir
-            return
+            return True
         self._discard_profiling_backup()
+        return True
 
     def _current_run_dir_or_none(self) -> "Path | None":
         try:
@@ -28736,6 +29155,10 @@ class TabChart(QWidget):
         # (`_only_the_defaults_are_on_screen`).
         if getattr(self, "_inside_target_change", False):
             return
+        # A RENAME CHANGES NO TARGET (4.3.136): `_refresh_after_rename` has
+        # shown the chart, and the settings on screen stay.
+        if getattr(getattr(self, "_target_ctl", None), "renamed", None):
+            return
         self._inside_target_change = True
         # a store put aside by a change of project (§4e NP-5) is not taken
         # back after a target change
@@ -28811,7 +29234,12 @@ class TabChart(QWidget):
             # …AND ITS PATCH SET, IF THE TARGET REALLY CHANGED (#182, Knut
             # 5964478612). Asked before the line below lowers the build's
             # shield: a build landing on its own New run keeps its binding.
+            _building = bool(self._layout_owned_by_build
+                             or self._chart_build_in_flight())
+            _scope_before = getattr(self, "_binding_scope_last", None)
             _dropped_bindings = self._scope_bindings_to_target()
+            _same_target = (_scope_before is not None
+                            and _scope_before == self._binding_scope_last)
             # RUN TYPE = CALIBRATION SETS THE CHART UP (#137) — BEFORE the load,
             # so the incoming target's own values always have the last word (F3,
             # Knut/Sebastian 2026-08-11: a setting's owner is the SELECTED
@@ -28887,32 +29315,11 @@ class TabChart(QWidget):
                 self._update_name_fields()
             # #133: the FROM PROFILE GAMUT module exists only for a verification
             # target, and its panel state follows the run's profile.
-            self._refresh_gamut_visibility()
+            self._refresh_gamut_visibility(building=_building,
+                                           same_target=_same_target)
             resolved = self._resolve_target_chart()
             if resolved is None:
-                bare = self._chart_file_without_pages()
-                if bare is not None:
-                    self._hand_over_a_chart_without_pages(bare)
-                elif self._shown_chart_ti2 is not None:
-                    self._shown_chart_ti2 = None
-                    self._shown_chart_stamp = None
-                    self._preview.clear()
-                    self._current_ti1_path = None
-                    # Empty payload → main window drops the chart from Print / Measure.
-                    self.chart_finished.emit([], None, False)
-                # …AND "MEASURED FROM PREVIEW" FORGETS IT TOO (4.3.57, item
-                # 37). The preview emptied, but the frame kept the previous
-                # project's TIFFs and went on showing its margins, patch size
-                # and warning under "NO PREVIEW" (seen on screen: Report-A's
-                # report after opening Report-B, which has no chart), and so
-                # did the "on screen" column of the layout information. Not
-                # behind the `_shown_chart_ti2` test above: a chart can be in
-                # the frame without having been shown through this handler.
-                if getattr(self, "_margin_tiffs", None):
-                    self._set_margin_chart([], None)
-                # #130 (Knut beta-6): the empty preview must tell the user WHY it's
-                # empty and how to fill it — this run/type simply has no chart yet.
-                self._preview.set_notice(self._no_chart_guidance())
+                self._show_that_the_target_has_no_chart()
                 return
             ti2, tiffs, ti1 = resolved
             stamp = self._chart_stamp(ti2)
@@ -29091,20 +29498,20 @@ class TabChart(QWidget):
         self.chart_finished.emit(list(tiffs), ti2, False)
 
     def _show_restored_chart_after_a_stop(self) -> None:
-        """Put the run's own chart back on screen after a build was stopped.
+        """Put the bar's target's chart back on screen after a build was
+        stopped. (It was the run's profiling chart also after a stopped
+        Calibration or Verification build, 4.3.136.)
 
         Best-effort and silent: the files are what matter, and a preview that
         cannot be redrawn is a cosmetic problem, not a reason to raise out of a
         finish handler.
         """
         try:
-            run = self._file_mgr.project().current_run()
-            tiffs = sorted(run.chart_tiffs())
-            if tiffs:
+            resolved = self._resolve_target_chart()
+            if resolved:
+                ti2, tiffs, _ti1 = resolved
                 self._preview.load_tiff(list(tiffs))
-                self._set_margin_chart(list(tiffs),
-                                       run.chart_ti2 if run.chart_ti2.exists()
-                                       else None)
+                self._set_margin_chart(list(tiffs), ti2)
             else:
                 self._preview.clear()
                 self._set_margin_chart([], None)
@@ -29120,6 +29527,14 @@ class TabChart(QWidget):
             from ui.dialogs.slow_chart_dialog import SlowChartDialog
             self._slow_dialog.done(SlowChartDialog.WAIT)
         self._generate_btn.setEnabled(True)
+        # A build that did not finish put the old chart back; say it when a
+        # file could not go back (a verification build says it further down,
+        # after its own copy has been put back over it).
+        from core.keep_files import KeptFiles
+        kept = getattr(self._creator, "not_put_back", None)
+        if isinstance(kept, KeptFiles) and not getattr(
+                self, "_verify_profiling_backup", None):
+            self._say_files_not_put_back(kept)
         # One-shot flag: consumed by this run, don't carry over to the next.
         self._preconditioning_from_dialog = False
         self._precond_parent_run_id = None
@@ -29145,7 +29560,7 @@ class TabChart(QWidget):
             # THE SNAPSHOT IS PUT BACK AND ITS TEMPORARY FOLDER GOES, as on
             # every other ending (R1 #5): this return skipped both, and a Stop
             # during FROM PROFILE GAMUT left a full copy of the run's files in
-            # $TMPDIR/chromiq_prof_chart_*.
+            # a folder of its own.
             self._restore_profiling_chart()
             self._show_restored_chart_after_a_stop()
             return

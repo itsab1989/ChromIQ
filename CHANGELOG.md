@@ -1,5 +1,30 @@
 # Changelog
 
+## v4.3.136
+
+**Renaming a project now keeps everything together, and Generate Chart tells you about a missing file before it moves anything.**
+
+### Changed
+
+- **A file is missing:** when a chart needs a file that is no longer there, for example a printer calibration, Generate Chart now names it before it starts. Until now your measurement could already be in the "old" folder when the chart failed.
+- **Creating a new project and deleting the old one:** when Generate Chart asks you about this, ChromIQ now checks first whether the chart needs a file from the old project. If it does, nothing is deleted and you can choose what to do.
+- **When a rename or a delete does not work:** a window now tells you why.
+- **Device link window:** it now suggests the profile of the run you have chosen under "Profile run", and a file name that says which two profiles are joined.
+
+### Fixed
+
+- **Renaming a project:** Print Chart and Measure could show the chart of the last run instead of the one chosen under "Profile run". All tabs now keep the run you are working on, and the measured margins stay visible.
+- **Calibration after a rename:** settings that use a file of the project, such as its printer calibration, now follow the new name. Before, the next chart could not find the file.
+- **A new name, then straight to Generate Chart:** after you chose to rename the project, the button stayed pressed and no chart was made. Now ChromIQ goes on and makes it. If you start a new project instead, it opens on your saved defaults, so you can look at them before you generate.
+- **Use as pre-conditioning profile:** with the calibration options on and a loaded patch set, the chart could be made with the settings of Manual, including its printer calibration, although Guided was on screen.
+- **Making a verification chart:** the files for other programs that belong to your profiling chart (in the run's "exports" folder) were deleted, among them the file ChromIQ needs to import a turned i1Profiler measurement. They now stay, also when you stop a chart or it cannot be made. If a file cannot be put back, for example because another program is using it, ChromIQ keeps it and a window tells you where it is.
+- **Calibration charts:** a new calibration chart cannot use the project's own calibration, because it replaces it. ChromIQ now says so before it moves any file.
+- **Strip reading times:** a strip that was a little too fast could show the same time as the limit. The bars, the tooltip, the log and the summary now always agree.
+- **Switching the appearance:** Preferences, help texts, questions, the Measurement Report and other open windows now take the new colours too.
+- **Measure:** the legend no longer lies over the lower arrow beside the chart.
+- **Bar at the top:** with a run order of your own, the name of the run is no longer cut off while there is still room for it.
+- **Device link window:** opening it no longer leaves an empty project in your ChromIQ folder.
+
 ## v4.3.135
 
 **An update for the eyes: small bars show how fast you read each strip, one click gives the chart in Measure more room, and the folder you are working in stands in one small line you can click.**

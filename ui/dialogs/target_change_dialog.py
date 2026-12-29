@@ -16,7 +16,6 @@ from enum import Enum
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import (
     QDialog,
     QFrame,
@@ -28,6 +27,7 @@ from PyQt6.QtWidgets import (
 )
 from core.i18n import tr
 from core.trash import trash_name
+from ui.widgets import styled_for_mode, text_ink_qss
 
 
 class TargetChangeAction(Enum):
@@ -92,13 +92,12 @@ class TargetChangeDialog(QDialog):
     def _build_ui(
         self, old_name: str, new_name: str, old_root: Path, new_root: Path
     ) -> None:
-        text_color = self.palette().color(QPalette.ColorRole.WindowText).name()
         muted = "#9a9a9a"
 
         outer = QVBoxLayout(self)
         if self._folder_renamed:
             self._build_folder_renamed_ui(outer, old_name, new_name, old_root,
-                                          new_root, text_color, muted)
+                                          new_root, muted)
             return
         outer.setContentsMargins(22, 20, 22, 18)
         outer.setSpacing(14)
@@ -108,9 +107,7 @@ class TargetChangeDialog(QDialog):
             self,
         )
         heading.setWordWrap(True)
-        heading.setStyleSheet(
-            f"font-size: 15px; font-weight: bold; color: {text_color};"
-        )
+        styled_for_mode(heading, text_ink_qss("font-size: 15px; font-weight: bold; "))
         outer.addWidget(heading)
 
         intro = QLabel(
@@ -120,7 +117,7 @@ class TargetChangeDialog(QDialog):
             self,
         )
         intro.setWordWrap(True)
-        intro.setStyleSheet(f"color: {text_color};")
+        styled_for_mode(intro, text_ink_qss())
         outer.addWidget(intro)
 
         # Show the two folders so the user can see exactly what is affected.
@@ -144,11 +141,11 @@ class TargetChangeDialog(QDialog):
                 tr('Rename the existing project to "{new}"').format(new=new_name),
                 tr('Recommended when you deliberately intended to change the project '
                    'name. ChromIQ moves the existing folder to "{new}", keeping '
-                   'everything inside it (calibration, any earlier runs), and then '
-                   'regenerates the chart so the printed sheet and files carry the '
-                   'new name. You end up with one project, correctly named. Saved '
-                   'measurement reports that name the project follow the new '
-                   'name.\n\n'
+                   'everything inside it (calibration, any earlier runs), and gives '
+                   'its files the new name. The next chart you generate carries it '
+                   'on the printed sheet too. You end up with one project, correctly '
+                   'named. Saved measurement reports that name the project follow '
+                   'the new name.\n\n'
                    'In the rare case that a file you added yourself already has the '
                    'name one of the renamed files needs, that file is kept and moved '
                    'aside with "_conflicted_at_renaming_procedure" added to its name, '
@@ -195,7 +192,7 @@ class TargetChangeDialog(QDialog):
 
     def _build_folder_renamed_ui(self, outer, old_name: str, new_name: str,
                                  old_root: Path, new_root: Path,
-                                 text_color: str, muted: str) -> None:
+                                 muted: str) -> None:
         """The same window for a project OPENED from a folder whose name is
         not the name its files carry (#182 K26, Knut 5792484060, Q5): *"the
         user should be given the option, with a popup window, to rename the
@@ -221,14 +218,13 @@ class TargetChangeDialog(QDialog):
         outer.setSpacing(14)
         heading = QLabel(t["title"], self)
         heading.setWordWrap(True)
-        heading.setStyleSheet(
-            f"font-size: 15px; font-weight: bold; color: {text_color};")
+        styled_for_mode(heading, text_ink_qss("font-size: 15px; font-weight: bold; "))
         outer.addWidget(heading)
         # THE THREE CHOICES ARE EXPLAINED IN THE TEXT, one bullet each, as a
         # popup does (Knut, 5794078008); the buttons carry only their names.
         intro = QLabel(t["body"], self)
         intro.setWordWrap(True)
-        intro.setStyleSheet(f"color: {text_color};")
+        styled_for_mode(intro, text_ink_qss())
         intro.setMinimumWidth(520)
         outer.addWidget(intro)
         paths = QLabel(
@@ -281,7 +277,6 @@ class TargetChangeDialog(QDialog):
         danger: bool = False,
     ) -> QWidget:
         """A full-width titled action button with an explanatory line beneath it."""
-        text_color = self.palette().color(QPalette.ColorRole.WindowText).name()
 
         frame = QFrame(self)
         col = QVBoxLayout(frame)
@@ -313,7 +308,7 @@ class TargetChangeDialog(QDialog):
         # bold button title above it.
         desc = QLabel(description, frame)
         desc.setWordWrap(True)
-        desc.setStyleSheet(f"color: {text_color}; font-size: 12px;")
+        styled_for_mode(desc, text_ink_qss(after=" font-size: 12px;"))
         desc.setMinimumWidth(520)
         col.addWidget(desc)
         return frame

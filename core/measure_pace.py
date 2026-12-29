@@ -291,6 +291,18 @@ def _tenths(seconds: float, *, up: bool) -> str:
     return decimal_text(n / 10, 1)   # display only: a sentence prints it
 
 
+def strip_seconds_text(seconds: float, too_fast: bool) -> str:
+    """The time a strip took, with one decimal: THE ONE RULE for the bar, its
+    tooltip, the "Strip Read Quickly" window, the log and the summary at the
+    end. A too fast strip is rounded down and any other up, as in
+    :func:`measured_phrase` and as the limit itself ("min 1.3 s" for 1.21 s):
+    a too fast strip never reads as the limit it missed, and a strip at or over
+    the limit never reads below it. A strip up to 2 % under the limit
+    (:attr:`PaceConfig.too_fast_tolerance_percent`) is accepted as "close to
+    the limit", and may read below it, as it was."""
+    return _tenths(seconds, up=not too_fast)
+
+
 def strip_limit_phrase(config: PaceConfig, patches: int) -> str:
     """"400 ms or more per patch — 6.0 sec. or more per strip", or just the
     per-patch half when the strip length is unknown.
@@ -331,8 +343,9 @@ def measured_phrase(pace: StripPace) -> str:
     """"415 ms per patch, roughly 20 readings each" — the sample count only
     when the instrument's rate is known, never a guess dressed as a fact."""
     from core.i18n import tr
-    # A strip that was too fast is shown rounded DOWN, any other rounded UP, so
-    # the number always sits on the same side of the limit as the verdict.
+    # A strip that was too fast is shown rounded DOWN, any other rounded UP, as
+    # in `strip_seconds_text`: too fast never reads as the limit, at or over
+    # the limit never below it. One accepted up to 2 % under it may.
     ms = _ms(pace.mean_seconds, up=not pace.too_fast)
     if pace.est_samples is None:
         return tr("{ms} ms per patch").format(ms=ms)
@@ -924,7 +937,8 @@ def _hhmmss(seconds: float) -> str:
     return f"{s // 3600:02d}:{(s % 3600) // 60:02d}:{s % 60:02d}"
 
 
-def session_summary(times, total_seconds: float, worst: int = 10) -> str:
+def session_summary(times, total_seconds: float, worst: int = 10,
+                    too_fast=()) -> str:
     """How the whole chart went, for the window that closes a measurement.
 
     *times* maps a strip's name to ``(seconds, succeeded)``. The summary is
@@ -934,29 +948,34 @@ def session_summary(times, total_seconds: float, worst: int = 10) -> str:
 
     "Worst" means **fastest** — the shortest times are the ones that risk a thin
     reading, which is the whole point of watching the pace.
+
+    *too_fast* names the strips judged too fast: every time is rounded by
+    :func:`strip_seconds_text`, the average down as soon as one of them is in it.
     """
-    from core.i18n import decimal_text, tr
+    from core.i18n import tr
     read = {k: v[0] for k, v in (times or {}).items() if v[1] and v[0] > 0}
     lines = [tr("Total measuring time: {hms}").format(hms=_hhmmss(total_seconds))]
     if not read:
         return lines[0]
 
-    values = sorted(read.values())
-    mean = sum(values) / len(values)
+    ranked = sorted(read.items(), key=lambda kv: kv[1])
+    values = [secs for _name, secs in ranked]
+    shown = [strip_seconds_text(secs, name in too_fast) for name, secs in ranked]
+    mean = strip_seconds_text(sum(values) / len(values),
+                              any(name in too_fast for name in read))
     lines.append(tr(
         "Strip reading times — average {avg} s, fastest {fast} s, slowest "
         "{slow} s, over {n} strips."
-    ).format(avg=decimal_text(mean, 1), fast=decimal_text(values[0], 1),
-             slow=decimal_text(values[-1], 1), n=len(values))
+    ).format(avg=mean, fast=shown[0], slow=shown[-1], n=len(values))
         if len(values) > 1 else
         tr("Strip reading time: {avg} s, over one strip.").format(
-            avg=decimal_text(mean, 1)))
+            avg=mean))
 
     if len(values) > 1:
-        ranked = sorted(read.items(), key=lambda kv: kv[1])[:worst]
         # the unit is a word of the reader's language (с, 秒), not a symbol
         listed = ", ".join(tr("{name} {secs} s").format(
-            name=name, secs=decimal_text(secs, 1)) for name, secs in ranked)
+            name=name, secs=secs)
+            for (name, _s), secs in list(zip(ranked, shown))[:worst])
         lines.append(tr("Strips with worst reading time: {list}").format(
             list=listed))
     return "\n".join(lines)

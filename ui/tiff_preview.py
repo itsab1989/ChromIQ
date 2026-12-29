@@ -4792,6 +4792,11 @@ class TiffPreview(QWidget):
         tip = top + lowest * scale_y + self._BOTTOM_ARROW_GAP
         room = (paper_bottom - 1) - tip
         if room >= self._BOTTOM_ARROW_MIN:
+            # The legend stands under this arrow (4.3.136). Where the margin
+            # is too low for both at full height the arrow is the shorter one.
+            chip = getattr(self, "_chip_under_arrow", 0)
+            if chip:
+                room = max(float(self._BOTTOM_ARROW_MIN), room - chip - 3)
             return tip, tip + min(float(arrow_h), room)
         return paper_bottom - 5 - arrow_h, paper_bottom - 5
 
@@ -7787,6 +7792,7 @@ class TiffPreview(QWidget):
                 painter.drawRect(x0, y0, x1 - x0, y1 - y0)
 
         chip = bool(getattr(self, "_legend_enabled", True))
+        self._chip_under_arrow = 0
         if not (items and self._pixmap is not None and chip):
             self._legend_rect = None
             self._legend_geom = None
@@ -7871,6 +7877,22 @@ class TiffPreview(QWidget):
             # the chip on a densely filled chart — the two would sit on top of
             # each other (Sebastian). Reserve that band while it is in use.
             floor = img_b - th - 4 - (25 if self._bidirectional else 0)
+            # …BUT UNDER IT, NOT ON IT, where that arrow stands just below the
+            # patches (4.3.136: the chip covered it). For any strip the same,
+            # so the chip does not move while the chart is read.
+            _band = None
+            if (_turned is None and self._bidirectional
+                    and self.scan_arrows_shown()):
+                if not self._legend_keepout_now():
+                    self._chip_under_arrow = th
+                _tip, _base = self._bottom_arrow_span(sy, oy, img_b, 20)
+                if _tip >= patch_bottom:
+                    _band = QRectF(img_l, _tip, img_r - img_l, _base - _tip)
+                    if self._chip_under_arrow:
+                        patch_bottom = _base - 1
+                        floor = img_b - th - 4
+                else:
+                    self._chip_under_arrow = 0
             cy = int(min(floor, patch_bottom + 6))
             cy = max(cy, int(patch_bottom + 2))
             # …AND KEEP THE WHOLE CHIP ON THE PAPER, like the width above.
@@ -7940,11 +7962,14 @@ class TiffPreview(QWidget):
                 _low = max((o.bottom() for o in _obs), default=img_t)
                 if _corner is not None:
                     _obs.append(_corner)
-                placed = self._legend_clear_place(
-                    painter, [_full, self._legend_short()], _obs,
-                    img_l, img_t, img_r, img_b,
-                    25 if self._bidirectional else 0,
-                    _low)
+                for _more in (([_band],) if _band is not None else ()) + ([],):
+                    placed = self._legend_clear_place(
+                        painter, [_full, self._legend_short()], _obs + _more,
+                        img_l, img_t, img_r, img_b,
+                        25 if self._bidirectional else 0,
+                        _low)
+                    if placed is not None:
+                        break
                 if placed is None:
                     self._legend_rect = None
                     self._legend_geom = None
