@@ -16916,7 +16916,7 @@ New in 4.3.136. After a verification chart, and after any chart that failed or w
 >
 > What went wrong: {error}
 >
-> If one of them is open in another program, close it there. Then copy the files from that folder back into this one:
+> If one of them is open in another program, close it there. Then, before you make another chart, copy each file listed above from that folder back into this one. A name that begins with “exports/” belongs in the “exports” folder: copy the file itself, not the whole folder.
 > {place}
 
 ### M-x. Which table uses which message

@@ -148,7 +148,8 @@ def put_back(aside: Path, place: Path) -> "KeptFiles | None":
 
 
 def _keep(aside: Path, place: Path) -> Path:
-    """Move *aside* to a dated folder of its own in *place*/old."""
+    """Move *aside* to a dated folder of its own in *place*/old, or, when
+    old/ takes nothing, to a name in *place* that the Finder shows."""
     stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
     dest, n = place / "old" / stamp, 2
     while dest.exists():
@@ -157,7 +158,14 @@ def _keep(aside: Path, place: Path) -> Path:
         dest.parent.mkdir(parents=True, exist_ok=True)
         os.rename(aside, dest)
     except OSError as exc:
-        log.warning("%s stays where it is: %s", aside, exc)
-        return aside
+        log.warning("%s cannot go into old/: %s", aside.name, exc)
+        dest, n = place / f"chart-files-kept-{stamp}", 2
+        while dest.exists():
+            dest, n = place / f"chart-files-kept-{stamp}_{n}", n + 1
+        try:
+            os.rename(aside, dest)
+        except OSError as exc2:
+            log.warning("%s stays where it is: %s", aside, exc2)
+            return aside
     log.warning("kept what could not be put back in %s", dest)
     return dest

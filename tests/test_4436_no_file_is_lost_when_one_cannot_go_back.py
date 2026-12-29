@@ -273,3 +273,26 @@ def test_a_chromiq_that_ended_in_the_middle_puts_them_back(tmp_path):
     assert run.chart_ti2.read_text(encoding="utf-8") == "the profiling chart"
     assert (run.exports_dir / "P-colours.txt").read_text(encoding="utf-8") == "c"
     assert not dead.exists() and mine.is_dir()
+
+
+@pytest.mark.parametrize("any_name_works", [True, False])
+def test_a_kept_folder_can_be_seen_when_old_takes_nothing(
+        monkeypatch, tmp_path, any_name_works):
+    from core.file_manager import PROFILING_ASIDE_PREFIX
+    from core.keep_files import put_back
+    place = tmp_path / "run1"
+    aside = place / f"{PROFILING_ASIDE_PREFIX}1-0"
+    aside.mkdir(parents=True)
+    (aside / "a.ti2").write_bytes(b"the chart")
+    (place / "a.ti2").mkdir()                       # nothing can replace that
+    (place / "old").write_bytes(b"a file, not a folder")
+    if not any_name_works:
+        def no(a, b):
+            raise PermissionError(errno.EACCES, "no")
+        monkeypatch.setattr(os, "rename", no)
+    left = put_back(aside, place)
+    assert left.files == ["a.ti2"]
+    assert (left.folder / "a.ti2").read_bytes() == b"the chart"
+    assert left.folder.parent == place
+    assert left.folder.name.startswith(
+        "chart-files-kept-" if any_name_works else PROFILING_ASIDE_PREFIX)

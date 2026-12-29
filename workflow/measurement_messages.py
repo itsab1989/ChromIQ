@@ -7899,7 +7899,10 @@ M_CHART_FILES_NOT_PUT_BACK = _m(
     "What went wrong: {error}\n"
     "\n"
     "If one of them is open in another program, close it there. "
-    "Then copy the files from that folder back into this one:\n"
+    "Then, before you make another chart, copy each file listed "
+    "above from that folder back into this one. A name that begins "
+    "with “exports/” belongs in the “exports” folder: copy the "
+    "file itself, not the whole folder.\n"
     "{place}",
     approved=False)
 
