@@ -175,12 +175,10 @@ def test_the_window_writes_the_table_row_speed_line_into_the_app_log(qapp, caplo
 
 
 def test_the_table_start_takes_minus_f_out_when_the_rule_reads_a_single_scan():
-    """Review S6: the predicate is tested in test_4354_dual_mode_on_the_table; this pins that the
-    table's START uses it on the reader's arguments."""
+    """Review S6: the table's START takes -F out of the reader's arguments. Since 2026-12-29 always,
+    whatever the setting says (driven in test_the_table_never_drops_a_filter_in_silence)."""
     import inspect
     from ui.tabs.tab_measure import TabMeasure
-    src = inspect.getsource(TabMeasure)
-    assert ("if table_dual is not None or self._table_row_is_choice_only():\n"
-            "            # the dual scan records the filter row's choice") in src
-    i = src.index("if table_dual is not None or self._table_row_is_choice_only():")
-    assert "args = self._args_without_filter(args)" in src[i:i + 400]
+    src = inspect.getsource(TabMeasure._started_the_table_drive)
+    i = src.index("args = self._manager._build_args(params)")
+    assert "\n        args = self._args_without_filter(args)\n" in src[i:]
