@@ -20993,7 +20993,7 @@ M_VERIFY_MODE_INFO = _m(
     "M1 or M2 is read with two passes as well. If “{option}” in {where} is set to “{off}”, an "
     "i1Pro 2 cannot measure a verification in M1 or M2, and the line says so.\n\n"
     "A dual scan always keeps M0, M1 and M2, and an X-Rite i1Pro 3 keeps all three from one pass "
-    "while “{keep}” is switched on. The report then compares in the profile's mode whatever you "
+    "while “{keep}” is set to “{always}”. The report then compares in the profile's mode whatever you "
     "choose here, so ChromIQ does not ask in that case.\n\n"
     "When the profile does not record its mode (it was built before ChromIQ kept this, it was "
     "replaced or copied in afterwards, or it was built from imported readings that do not say), "
@@ -21084,7 +21084,7 @@ M_VERIFY_MODE_START_TABLE = _m(
 M_VERIFY_MODE_MAYBE_KEPT = _m(
     "M-VERIFY-MODE-MAYBE-KEPT",
     "This verification would be measured in a different mode from the profile's readings",
-    "Good to know: an X-Rite i1Pro 3 with “{keep}” switched on, or an i1Pro 2 "
+    "Good to know: an X-Rite i1Pro 3 with “{keep}” set to “{always}”, or an i1Pro 2 "
     "measuring with the dual scan, also keeps the readings in “{profile_mode}” from "
     "the same measurement, and the report then compares those. ChromIQ cannot tell "
     "yet which instrument you will use. With any other instrument, only "

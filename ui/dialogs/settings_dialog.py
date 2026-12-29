@@ -355,8 +355,8 @@ def windows_on_arm_notice_text(expected: str) -> str:
 
 def usb_installed_on_arm_text() -> str:
     """Where every driver of a section is installed and Windows on ARM would refuse it now."""
-    return tr("The driver is installed, and nothing needs to be done. "
-              "Installing it again would normally be refused: Windows on ARM "
+    return tr("The driver is installed. If ChromIQ can open your instrument, "
+              "there is nothing to do. Installing it again would normally be refused: Windows on ARM "
               "does not accept this driver while its test mode is off.")
 
 
@@ -387,7 +387,8 @@ def usb_refused_by_windows_text(driver_was_missing: bool = True) -> str:
            "Windows on ARM normally does not accept that signature."),
         tr("<b>You have two ways to go on:</b><br>"
            "&nbsp;&nbsp;• <b>Install it with Windows' test mode on.</b> This "
-           "takes a few restarts, and Windows is less protected until you "
+           "takes a few restarts and a change in your computer's firmware "
+           "settings, and Windows is less protected until you "
            "switch everything back. Windows may ask for your BitLocker "
            "recovery key after a restart, so have it ready before you begin. "
            "<b>{button}</b> opens the step-by-step guide on the web (in "
@@ -5552,15 +5553,15 @@ class SettingsDialog(QDialog):
         """The sentence beside each of the two lists."""
         from workflow.dual_scan.session import CHOICE_ALWAYS, CHOICE_M1_M2
         self._i1pro3_conditions_says.setText(
-            tr("Each strip is read once, as usual.")
+            tr("Each strip is read once, as usual. All three are saved.")
             if self._i1pro3_conditions_combo.currentData() else
-            tr("Each strip is read once. Only the condition you choose is "
-               "saved."))
+            tr("Each strip is read once. Only the condition chosen on the "
+               "Measure tab is saved."))
         dual = self._dual_choice_combo.currentData()
         self._dual_choice_says.setText(
-            tr("Each strip is read twice, but only in those measurements.")
+            tr("Each strip is read twice, but only when you choose M1 or M2.")
             if dual == CHOICE_M1_M2 else
-            tr("Each strip is read twice, in every measurement.")
+            tr("Each strip is read twice, except on calibration charts.")
             if dual == CHOICE_ALWAYS else
             tr("Each strip is read once. Only M0 is saved."))
 
@@ -11854,9 +11855,11 @@ def spot_conditions_words() -> str:
     ⓘ says the same."""
     return tr("With “{always}”, every reading of a patch with an i1Pro 3 "
               "keeps M0, M1 and M2. We have not tried this part with a real "
-              "i1Pro 3 yet. If something looks wrong there, choose “{off}”, "
-              "please: ChromIQ then reads single patches as it did "
-              "before.").format(always=tr("Always"), off=tr("Off"))
+              "i1Pro 3 yet. If something looks wrong there, please choose "
+              "“{off}” and tell us: ChromIQ then reads single patches as it did "
+              "before. “{off}” also applies to your charts: only one condition "
+              "is saved then. So set it back to “{always}” before you measure "
+              "your next chart.").format(always=tr("Always"), off=tr("Off"))
 
 
 def i1pro3_conditions_help() -> str:
@@ -11873,7 +11876,7 @@ def i1pro3_conditions_help() -> str:
            "measure, called M0, M1 and M2. An X-Rite i1Pro 3 can work out all "
            "three from one pass over a strip. With “{always}”, ChromIQ saves "
            "all three. With “{off}”, it saves only the one you choose.\n\n"
-           "**If unsure:** leave it at “{always}”. It costs no extra time, "
+           "**If unsure:** choose “{always}”. It costs no extra time, "
            "because each strip is read once, as usual. After you have "
            "measured, you choose in Build Profile which one the profile is "
            "made from. If you change nothing there, it is made from the "
@@ -11915,7 +11918,10 @@ def i1pro3_conditions_help() -> str:
         tr("**Not covered yet:** calibration measurements and refinement "
            "builds use only the condition chosen in the Measure tab. A "
            "measurement that was started with this off and is continued with "
-           "it on also keeps only that one.\n\n"
+           "it on also keeps only that one. Saving all three needs the "
+           "ChromIQ chart-reading engine, which is the normal choice. With "
+           "ArgyllCMS chartread instead, or with the polariser or the D65 "
+           "filter chosen, only one condition is saved.\n\n"
            "**This option is only for the i1Pro 3.** An i1Pro 2 measures M1 "
            "and M2 with a dual scan, which has its own setting in Preferences "
            "> Measurement: “Save M0, M1 and M2: X-Rite i1Pro 2”. With "
@@ -11936,7 +11942,10 @@ def i1pro3_conditions_help() -> str:
         tr("Nothing extra is sent to the instrument: it measures exactly as "
            "it does today. The option is read each time you start a "
            "measurement."),
-        tr("**Default:** “{always}”.").format(**names)))
+        tr("**Default:** “{always}”. If you used an earlier version of "
+           "ChromIQ, “{off}” may be chosen here, because ChromIQ keeps a "
+           "setting it finds. You can simply set it to "
+           "“{always}”.").format(**names)))
 
 
 def i1pro2_dual_scan_help() -> str:

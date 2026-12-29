@@ -57,7 +57,8 @@ Which instruments cannot do it:
   such an instrument then measures as always, without the dual scan (so without M1 and M2). The
   Measure log says why.
 * The **i1Pro 3** and **i1Pro 3 Plus** need no dual scan: they can measure M1 and M2 directly.
-  ChromIQ keeps all three from one pass, unless you switch that off in **Preferences > Measurement**.
+  ChromIQ keeps all three from one pass when "X-Rite i1Pro 3:" in the group "Save M0, M1 and M2" of
+  **Preferences > Measurement** is set to "Always". If you used an earlier version, it may still say "Off".
 
 Not available with the dual scan: **"High resolution spectral mode (-H)"** (the instrument's
 factory data for M1 and M2 is given only at 10 nm steps). Switch it off before a dual-scan

@@ -278,10 +278,11 @@ def conditions_note() -> "Optional[tuple[str, str]]":
         first.append(tr(
             "An i1Pro 3 measures in the condition chosen under "
             "“{filter}”, or in M0 while that row is off. With “{keep}” "
-            "switched on in {where}, it keeps all three, M0, M1 and M2, "
+            "set to “{always}” in {where}, it keeps all three, M0, M1 and M2, "
             "from every scan.").format(
                 filter=_ui("Spectral filter type (-F)"),
                 keep=_ui("Save M0, M1 and M2: X-Rite i1Pro 3"),
+                always=_ui("Always"),
                 where=_ui("Preferences > Measurement")))
     if dual:
         first.append(tr("An i1Pro 2 measures M0, M1 and M2 together when it "
@@ -616,9 +617,10 @@ def modes_glossary_tail() -> str:
               "ColorMunki, refuse a choice in that row.")).format(
         filter=_ui("Spectral filter type (-F)"))
     if beta_on("conditions"):
-        out += " " + tr("With “{keep}” switched on in {where}, an i1Pro 3 "
+        out += " " + tr("With “{keep}” set to “{always}” in {where}, an i1Pro 3 "
                         "keeps all three from one measurement.").format(
             keep=_ui("Save M0, M1 and M2: X-Rite i1Pro 3"),
+            always=_ui("Always"),
             where=_ui("Preferences > Measurement"))
     if dual or beta_on("conditions"):
         out += " " + tr("The help card “{card}” says which file holds "

@@ -664,9 +664,9 @@ def no_file_reason(main: Path) -> str:
     return tr(
         "There are no readings in this condition for the measurement as it "
         "is now. They are kept only for a measurement made with “{keep}” "
-        "switched on, or with the dual scan of an i1Pro 2, and only until its "
-        "readings are changed in another way (for example averaged, imported "
-        "or replaced).").format(keep=option_label())
+        "set to “{always}”, or with the dual scan of an i1Pro 2, and only until "
+        "its readings are changed in another way (for example averaged, "
+        "imported or replaced).").format(keep=option_label(), always=tr("Always"))
 
 
 # ---------------------------------------------------------------------------

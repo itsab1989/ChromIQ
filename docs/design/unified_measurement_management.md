@@ -4009,7 +4009,7 @@ for "it", 4.3.5 beta 5, #182 6167582807, confirmed by Knut 2026-10-15,
 >
 > An X-Rite i1Pro 2 gives M1 and M2 only through the dual scan, which reads every strip twice: first with the lamp, then with the UV light. So a verification of a profile made from M1 or M2 is read with two passes as well. If “{option}” in {where} is set to “{off}”, an i1Pro 2 cannot measure a verification in M1 or M2, and the line says so.
 >
-> A dual scan always keeps M0, M1 and M2, and an X-Rite i1Pro 3 keeps all three from one pass while “{keep}” is switched on. The report then compares in the profile's mode whatever you choose here, so ChromIQ does not ask in that case.
+> A dual scan always keeps M0, M1 and M2, and an X-Rite i1Pro 3 keeps all three from one pass while “{keep}” is set to “{always}”. The report then compares in the profile's mode whatever you choose here, so ChromIQ does not ask in that case.
 >
 > When the profile does not record its mode (it was built before ChromIQ kept this, it was replaced or copied in afterwards, or it was built from imported readings that do not say), nothing is set for you and nothing is checked.
 
@@ -4093,7 +4093,7 @@ for "it", 4.3.5 beta 5, #182 6167582807, confirmed by Knut 2026-10-15,
 
 > **This verification would be measured in a different mode from the profile's readings**
 >
-> Good to know: an X-Rite i1Pro 3 with “{keep}” switched on, or an i1Pro 2 measuring with the dual scan, also keeps the readings in “{profile_mode}” from the same measurement, and the report then compares those. ChromIQ cannot tell yet which instrument you will use. With any other instrument, only “{chosen_mode}” is measured.
+> Good to know: an X-Rite i1Pro 3 with “{keep}” set to “{always}”, or an i1Pro 2 measuring with the dual scan, also keeps the readings in “{profile_mode}” from the same measurement, and the report then compares those. ChromIQ cannot tell yet which instrument you will use. With any other instrument, only “{chosen_mode}” is measured.
 
 ### M-PRINT-JOB-NOT-AS-SENT · PROPOSED · a window when the job read back from the printing system does not carry what ChromIQ sent, beta 15
 

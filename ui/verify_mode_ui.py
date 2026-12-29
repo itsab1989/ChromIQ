@@ -98,7 +98,8 @@ class VerifyModeMixin:
         return M.M_VERIFY_MODE_INFO.render(
             m0=V.mode_label("M0"), m1=V.mode_label("M1"), m2=V.mode_label("M2"),
             where_set=where_set, filter_setting=filter_setting, option=D.switch_label(),
-            where=D.where_label(), off=D.choice_label(D.CHOICE_OFF), keep=_keep_label())
+            where=D.where_label(), off=D.choice_label(D.CHOICE_OFF), keep=_keep_label(),
+            always=tr("Always"))
 
     # ------------------------------------------------------------------
     # the controls
@@ -552,7 +553,7 @@ class VerifyModeMixin:
         from workflow import measurement_messages as M
         V = _vm()
         return M.M_VERIFY_MODE_MAYBE_KEPT.render(
-            keep=_keep_label(), profile_mode=V.mode_label(pm.mode),
+            keep=_keep_label(), always=tr("Always"), profile_mode=V.mode_label(pm.mode),
             chosen_mode=V.mode_label(chosen))[1]
 
     # ------------------------------------------------------------------
