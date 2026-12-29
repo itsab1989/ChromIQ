@@ -1600,6 +1600,8 @@ class TabCheckRefine(QWidget):
         if ctl is None:
             return
         try:
+            if getattr(ctl, "renamed", None):
+                self._hold_the_renamed_files(ctl)
             from core.measurement_target import resolve_run
             proj = ctl.project_or_none()
             if proj is not None and ctl.target.is_verification():
@@ -1632,6 +1634,20 @@ class TabCheckRefine(QWidget):
         except Exception:      # noqa: BLE001 - never break a selection change
             log.warning("Could not follow the bar in Check & Refine",
                         exc_info=True)
+
+    def _hold_the_renamed_files(self, ctl) -> None:
+        """The same files under their new names after the project was renamed
+        (4.3.136), also for a target this tab does not follow."""
+        ti3 = ctl.renamed_path(self._ti3_path)
+        if ti3 is not None and ti3 != self._ti3_path:
+            self._ti3_path = ti3
+            self._ti3_edit.setText(str(ti3))
+        icc = ctl.renamed_path(self._icc_path)
+        if icc is not None and icc != self._icc_path:
+            self._icc_path = icc
+            self._icc_edit.setText(str(icc))
+            self._gamut_panel.set_icc_path(icc)
+        self._update_run_btn()
 
     def _follow_the_verification(self, ctl) -> None:
         """Run type Verification (Knut's report, Basti's ruling 2026-10-22):

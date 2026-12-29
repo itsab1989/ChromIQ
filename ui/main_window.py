@@ -2015,6 +2015,9 @@ class MainWindow(QMainWindow):
         # per_target_settings.md §2; it put stale settings over a table run's ticks)
         if getattr(getattr(self, "_target_ctl", None), "only_measuring_changed", False):
             return
+        # a rename moves the target's files, not its settings (4.3.136)
+        if getattr(getattr(self, "_target_ctl", None), "renamed", None):
+            return
         tab = self._tabs.currentWidget()
         if not hasattr(tab, "load_target_settings"):
             return

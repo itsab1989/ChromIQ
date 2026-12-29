@@ -22601,37 +22601,100 @@ class TabChart(QWidget):
             return False
         if action == TargetChangeAction.RENAME:
             try:
-                self._file_mgr.rename_existing_project(old_root, new_name)
+                now = self._file_mgr.rename_existing_project(old_root, new_name)
             except (OSError, FileExistsError, FileNotFoundError) as exc:
                 # Fall back to a fresh target rather than blocking the user.
                 log.warning("Project rename failed (%s); creating fresh instead", exc)
             else:
-                self._refresh_after_rename(new_name)
+                self._refresh_after_rename(new_name, old_root, now)
         elif action == TargetChangeAction.DELETE:
             self._file_mgr.delete_project_folder(old_root)
         # KEEP: leave the old folder; set_target_name creates the fresh one.
         return True
 
-    def _refresh_after_rename(self, new_name: str) -> None:
-        """Re-push the renamed run's files to every tab holding absolute paths.
+    def _refresh_after_rename(self, new_name: str, old_root=None,
+                              new_root=None) -> None:
+        """Hand the renamed files of the BAR'S target to every tab.
 
         The rename moves the whole project folder and fixes the file stems, but
         the chart preview here and the Print tab still hold the OLD paths in
         memory — printing right after a rename failed with "no such file"
-        (Basti, #108 batch). Best-effort: never blocks the rename itself."""
+        (Basti, #108 batch). Best-effort: never blocks the rename itself.
+
+        This took the chart of the project's own current run, the last one,
+        whatever run or Run type the bar named (4.3.136): Print Chart and
+        Measure then held a chart the bar did not name."""
         try:
             self._file_mgr.set_target_name(new_name)
-            run = self._file_mgr.project().current_run()
-            tiffs = run.chart_tiffs()
-            if tiffs:
-                self._preview.load_tiff(tiffs)
-                # …and the measured margins and the "on screen" column, which
-                # went empty at the next refresh (closing Preferences, 4.3.136)
-                self._set_margin_chart(tiffs, run.chart_ti2)
-                self.chart_finished.emit(tiffs, run.chart_ti2, False)
             self._last_target_name = new_name
+            self._show_the_targets_chart_under_its_new_name(old_root, new_root)
+            ctl = getattr(self, "_target_ctl", None)
+            if ctl is not None and old_root is not None:
+                ctl.project_renamed(old_root, new_root)
         except Exception:  # noqa: BLE001 — refresh must never block the rename
             log.warning("post-rename path refresh failed", exc_info=True)
+
+    def _show_the_targets_chart_under_its_new_name(self, old_root, new_root) -> None:
+        """What `_on_target_changed` shows for the bar's target, without its
+        load of settings: the option panels keep what is on screen."""
+        if old_root is not None:
+            from ui.measurement_target_bar import path_after_rename
+            # the patch set Generate lays out again is the run's own file
+            self._preset_ti1_path = (
+                path_after_rename(self._preset_ti1_path, old_root, new_root)
+                or self._preset_ti1_path)
+            # The rename let go of the store and of the New-run folder, which
+            # were in the old folder (`_on_open_project_changed`).
+            held = getattr(self, "_store_put_aside", None)
+            self._store_put_aside = None
+            self._settings_store = self._target_settings_store()
+            self._settings_key = self._target_settings_key()
+            if held is not None and self._new_run_seed_dir is None:
+                self._new_run_seed_dir = path_after_rename(
+                    held[1], old_root, new_root)
+        if self._reflected_active:
+            self._leave_reflected()
+        resolved = self._resolve_target_chart()
+        if resolved is None:
+            self._show_that_the_target_has_no_chart()
+            return
+        ti2, tiffs, ti1 = resolved
+        self._preview.set_notice(None)
+        self._preview.load_tiff(tiffs)
+        # …and the measured margins and the "on screen" column, which went
+        # empty at the next refresh (closing Preferences, 4.3.136)
+        self._set_margin_chart(tiffs, ti2)
+        self._current_ti1_path = ti1 if ti1.is_file() else None
+        self._shown_chart_ti2 = ti2
+        self._shown_chart_stamp = self._chart_stamp(ti2)
+        self.chart_finished.emit(tiffs, ti2, False)
+
+    def _show_that_the_target_has_no_chart(self) -> None:
+        """Empty the preview, and Print Chart and Measure, for a target
+        without a chart, and say how to make one."""
+        bare = self._chart_file_without_pages()
+        if bare is not None:
+            self._hand_over_a_chart_without_pages(bare)
+        elif self._shown_chart_ti2 is not None:
+            self._shown_chart_ti2 = None
+            self._shown_chart_stamp = None
+            self._preview.clear()
+            self._current_ti1_path = None
+            # Empty payload → main window drops the chart from Print / Measure.
+            self.chart_finished.emit([], None, False)
+        # …AND "MEASURED FROM PREVIEW" FORGETS IT TOO (4.3.57, item
+        # 37). The preview emptied, but the frame kept the previous
+        # project's TIFFs and went on showing its margins, patch size
+        # and warning under "NO PREVIEW" (seen on screen: Report-A's
+        # report after opening Report-B, which has no chart), and so
+        # did the "on screen" column of the layout information. Not
+        # behind the `_shown_chart_ti2` test above: a chart can be in
+        # the frame without having been shown through this handler.
+        if getattr(self, "_margin_tiffs", None):
+            self._set_margin_chart([], None)
+        # #130 (Knut beta-6): the empty preview must tell the user WHY it's
+        # empty and how to fill it — this run/type simply has no chart yet.
+        self._preview.set_notice(self._no_chart_guidance())
 
     def _guided_bound_set_pages_answer(self) -> str:
         """"keep", "new" or "cancel": whether Generate in Guided lays out the
@@ -28739,6 +28802,10 @@ class TabChart(QWidget):
         # (`_only_the_defaults_are_on_screen`).
         if getattr(self, "_inside_target_change", False):
             return
+        # A RENAME CHANGES NO TARGET (4.3.136): `_refresh_after_rename` has
+        # shown the chart, and the settings on screen stay.
+        if getattr(getattr(self, "_target_ctl", None), "renamed", None):
+            return
         self._inside_target_change = True
         # a store put aside by a change of project (§4e NP-5) is not taken
         # back after a target change
@@ -28893,29 +28960,7 @@ class TabChart(QWidget):
             self._refresh_gamut_visibility()
             resolved = self._resolve_target_chart()
             if resolved is None:
-                bare = self._chart_file_without_pages()
-                if bare is not None:
-                    self._hand_over_a_chart_without_pages(bare)
-                elif self._shown_chart_ti2 is not None:
-                    self._shown_chart_ti2 = None
-                    self._shown_chart_stamp = None
-                    self._preview.clear()
-                    self._current_ti1_path = None
-                    # Empty payload → main window drops the chart from Print / Measure.
-                    self.chart_finished.emit([], None, False)
-                # …AND "MEASURED FROM PREVIEW" FORGETS IT TOO (4.3.57, item
-                # 37). The preview emptied, but the frame kept the previous
-                # project's TIFFs and went on showing its margins, patch size
-                # and warning under "NO PREVIEW" (seen on screen: Report-A's
-                # report after opening Report-B, which has no chart), and so
-                # did the "on screen" column of the layout information. Not
-                # behind the `_shown_chart_ti2` test above: a chart can be in
-                # the frame without having been shown through this handler.
-                if getattr(self, "_margin_tiffs", None):
-                    self._set_margin_chart([], None)
-                # #130 (Knut beta-6): the empty preview must tell the user WHY it's
-                # empty and how to fill it — this run/type simply has no chart yet.
-                self._preview.set_notice(self._no_chart_guidance())
+                self._show_that_the_target_has_no_chart()
                 return
             ti2, tiffs, ti1 = resolved
             stamp = self._chart_stamp(ti2)

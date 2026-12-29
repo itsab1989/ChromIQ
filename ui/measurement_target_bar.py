@@ -9,6 +9,7 @@ holds the state itself — the controller is the single source of truth.
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
 from PyQt6.QtCore import QObject, QRect, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QPalette
@@ -48,6 +49,24 @@ def _restore_archive_sentence() -> str:
     return tr("The chart that is there now is moved to an “old” folder, so "
               "you can go back to it. Its page images are not kept: they are "
               "made again from the chart's other files when needed.")
+
+def path_after_rename(path, old_root, new_root) -> "Path | None":
+    """Where *path* is after the project folder *old_root* became *new_root*
+    and its files took the new name: itself when it was not in that project,
+    None when it is nowhere."""
+    if path is None:
+        return None
+    path, old, new = Path(path), Path(old_root), Path(new_root)
+    try:
+        there = new / path.relative_to(old)
+    except ValueError:
+        return path
+    if path.name.startswith(old.name):
+        named = there.with_name(new.name + path.name[len(old.name):])
+        if named.exists():
+            return named
+    return there if there.exists() else None
+
 
 class MeasurementTargetController(QObject):
     """Holds the shared :class:`MeasurementTarget` and answers the questions the
@@ -195,6 +214,32 @@ class MeasurementTargetController(QObject):
             self.changed.emit()
         except RuntimeError:          # the bar has gone; nothing to tell
             pass
+
+    #: ``(old folder, new folder)`` only while :meth:`project_renamed`
+    #: delivers its ``changed``, else None.
+    renamed = None
+
+    def project_renamed(self, old_root, new_root) -> None:
+        """The open project's folder got another name: same target, same
+        settings, but every path a tab holds is the old one.
+
+        ``changed``, so every tab follows the way it follows a change of the
+        bar. While it is delivered :attr:`renamed` is set: a listener that
+        loads a target's settings leaves the screen alone, because a change
+        not yet applied with Generate Chart is lost on a change of run or
+        Close Project only (per_target_settings §2.2)."""
+        self.renamed = (Path(old_root), Path(new_root))
+        try:
+            self.changed.emit()
+        finally:
+            self.renamed = None
+
+    def renamed_path(self, path) -> "Path | None":
+        """Where *path*, held since before the rename, is now: itself when it
+        was not in the renamed project, None when it is nowhere."""
+        if path is None or self.renamed is None:
+            return None if path is None else Path(path)
+        return path_after_rename(path, *self.renamed)
 
     @property
     def target(self) -> MeasurementTarget:

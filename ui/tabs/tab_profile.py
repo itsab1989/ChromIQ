@@ -6898,6 +6898,8 @@ class TabProfile(QWidget):
         if ctl is None:
             return
         try:
+            if getattr(ctl, "renamed", None):
+                self._hold_the_renamed_files(ctl)
             from core.measurement_target import resolve_run
             proj = ctl.project_or_none()
             if proj is None or ctl.target.is_verification():
@@ -6915,6 +6917,22 @@ class TabProfile(QWidget):
             self._profile_follows_the_bar(run)
         except Exception:      # noqa: BLE001 — never break a selection change
             log.warning("Could not follow the bar in Build Profile", exc_info=True)
+
+    def _hold_the_renamed_files(self, ctl) -> None:
+        """The same files under their new names after the project was renamed
+        (4.3.136), also for a target this tab does not follow."""
+        ti3 = ctl.renamed_path(self._ti3_path)
+        if ti3 is not None and ti3 != self._ti3_path:
+            source = ctl.renamed_path(self._preconditioning_source)
+            self.set_ti3_path(ti3, propagate=False)
+            self._preconditioning_source = source
+        icc = ctl.renamed_path(self._icc_path)
+        if self._icc_path is not None and icc != self._icc_path:
+            self.set_icc_path(icc)
+        cal = ctl.renamed_path(self._cal_ti3_path)
+        if cal is not None and cal != self._cal_ti3_path:
+            self._cal_ti3_path = cal
+            self._pc_show_ti3_path(cal)
 
     def _measurement_is_outside_the_selected_run(self) -> "tuple[str, str] | None":
         """``(run_id, folder)`` when the loaded measurement is NOT in the run the
