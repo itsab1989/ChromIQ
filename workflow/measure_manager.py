@@ -5119,17 +5119,15 @@ class MeasureManager(QObject):
                 "the others again later, with all three. Your measurement "
                 "itself is not affected.").format(reason=reasons_kept(why)))
             return
-        if why == "instrument":
+        from core.measure_pace import model_key
+        if why == "instrument" or model_key(
+                getattr(self, "_engine_model", "")) not in (
+                    None, "i1pro3", "i1pro3plus"):
             # Review F7: another instrument than an i1Pro 3 (or none) is not
-            # a fault of the option, so the Measure log says nothing, and the
-            # folder made for this session goes again when it is empty.
-            made = getattr(self, "_conditions_made_dir", None)
-            self._conditions_made_dir = None
-            if made is not None:
-                try:
-                    made.rmdir()
-                except OSError:
-                    pass
+            # a fault of the option, so the Measure log says nothing. By the
+            # instrument's own report too: the helper looks at how the chart
+            # is read first, and says "mode" for a SpectroScan (4.3.138).
+            self._drop_empty_condition_folder()
             return
         reasons = _condition_end_reasons()
         on_line(tr(
@@ -5138,6 +5136,16 @@ class MeasureManager(QObject):
             "saved, because {reason}. Your measurement itself is not "
             "affected.").format(reason=reasons.get(
                 why, tr("something unexpected happened"))))
+
+    def _drop_empty_condition_folder(self) -> None:
+        """The folder made for this session goes again while it is empty."""
+        made = getattr(self, "_conditions_made_dir", None)
+        self._conditions_made_dir = None
+        if made is not None:
+            try:
+                made.rmdir()
+            except OSError:
+                pass
 
     def _on_lights_event(self, ev: dict,
                          on_line: Callable[[str], None]) -> None:

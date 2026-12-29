@@ -46,3 +46,33 @@ def test_averaging_reads_without_m1_and_m2_says_nothing(tmp_path, monkeypatch):
     out = _ti3(tmp_path / "runs/run1/P.ti3")
     TabMeasure._average_the_conditions(tab, out, reads, "mean")
     assert said == []
+
+
+# ---- the Measure log --------------------------------------------------------
+
+@pytest.fixture
+def manager(qapp):
+    from tests.test_i1pro3_conditions_beta_option import _Runner
+    from workflow.measure_manager import MeasureManager
+    return MeasureManager(_Runner())
+
+
+@pytest.mark.parametrize("model", [
+    "GretagMacbeth SpectroScanT", "X-Rite ColorMunki", "GretagMacbeth i1 Pro",
+    "X-Rite i1 Pro 2", "X-Rite DTP41"])
+@pytest.mark.parametrize("why", ["mode", "files", "filter", "instrument"])
+def test_the_log_says_nothing_with_another_instrument(manager, model, why, tmp_path):
+    said = []
+    manager._engine_model = model
+    manager._conditions_made_dir = tmp_path / "conditions"
+    manager._conditions_made_dir.mkdir()
+    manager._on_conditions_event({"active": False, "why": why}, said.append)
+    assert said == []
+    assert not (tmp_path / "conditions").exists()
+
+
+def test_an_i1pro3_is_told_why(manager):
+    said = []
+    manager._engine_model = "X-Rite i1 Pro 3"
+    manager._on_conditions_event({"active": False, "why": "mode"}, said.append)
+    assert len(said) == 1
