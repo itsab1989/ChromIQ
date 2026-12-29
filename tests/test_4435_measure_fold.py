@@ -271,7 +271,8 @@ def test_remembered_for_the_window_and_only_there(
         b.click()
         assert fold.is_collapsed()
     for p in tmp_path.rglob("*.json"):
-        assert "measure_details" not in p.read_text(errors="replace")
+        assert "measure_details" not in p.read_text(
+            encoding="utf-8", errors="replace")
     import inspect
     from ui.tabs.tab_measure import TabMeasure
     for name in ("_save_defaults", "_on_save_defaults", "_collect_preset"):
