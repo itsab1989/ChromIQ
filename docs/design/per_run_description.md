@@ -536,6 +536,10 @@ not fit; tests/test_4435_the_no_project_sentence.py):
   the longer entries of a custom order ("#2 (run 3, overwrite)"); in a narrower
   window such an entry ends in "…" there and is whole in the open list and in the
   hint. From run 10 on the box grows by the longer number.
+* With the line off, the labels only stand where they AND "No project open" have
+  room, with a project as without. So once a window is wide enough for the
+  sentence, no wider one loses it. With the line on, the labels go by the row
+  alone, as before.
 * Switching "Calibration" in Preferences on or off gives the boxes the width they
   have after a restart with that choice.
 * The hints of the greyed boxes always begin with the whole sentence.
