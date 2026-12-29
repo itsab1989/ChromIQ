@@ -1935,3 +1935,14 @@ arm refuses every filter.
 #### 31.8 What stays Beta
 
 The i1Pro 3 option, the i1Pro 2's lights, the ruler check, the margin tolerance and the i1iO 2 table.
+
+#### 31.9 A strip completed patch by patch
+
+* A strip kept with M0 only gets M1 and M2 when its patches are read one by one with Continue Measurement and
+  "Patch-by-patch mode (-p)", in one go or with a stop in between. The calculation is the same as for a strip.
+* The pass record knows strips only and has no entry for such patches. The files decide: when M1 and M2 are kept
+  for every patch that was read, no strip in them is due any more, and Build Profile starts at the condition
+  chosen in the Measure tab. A strip that was never read stays due.
+* A calibration chart has M0 only, as a strip and patch by patch (31.3).
+* Tests: `tests/test_4435_a_strip_completed_patch_by_patch.py`, with a test build of the reading program
+  (`chartread_replay_dual_spots`, never shipped).
