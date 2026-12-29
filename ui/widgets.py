@@ -6209,7 +6209,10 @@ def tint_dialog_primary(dlg: "QWidget", color: str) -> None:
             _tint_primary(btn)
 
 
-def _tint_primary(btn: QPushButton, mode: "str | None" = None) -> None:
+def _tint_primary(btn: QPushButton, mode: "str | None" = None, *,
+                  in_place: bool = False) -> None:
+    """*in_place*: rules added to the button's sheet after the tint (a button
+    that is not ready yet) stay after it."""
     from ui.theme import accent_for, active_mode
     mode = mode or active_mode()
     color = accent_for(btn._cq_tint, mode)
@@ -6220,15 +6223,18 @@ def _tint_primary(btn: QPushButton, mode: "str | None" = None) -> None:
     # sheet's own min-width respects — and replacing the sheet here threw
     # it away, so the button collapsed to 72 px and clipped its label
     # again (Knut, #131 2026-07-28, the third report of this).
-    existing = btn.styleSheet() or ""
+    existing, after = btn.styleSheet() or "", ""
     a, b = existing.find(_TINT_START), existing.find(_TINT_END)
     if 0 <= a < b:
-        existing = existing[:a].rstrip("\n") + existing[b + len(_TINT_END):]
+        existing, after = existing[:a].rstrip("\n"), existing[b + len(_TINT_END):]
+    if not in_place:
+        existing, after = existing + after, ""
     btn.setStyleSheet(
         existing
         + f"\n{_TINT_START}QPushButton {{ background: {color}; border: 1px solid {color};"
         f" color: {label}; font-weight: 700; }}"
         f"QPushButton:hover {{ background: {hover}; border-color: {hover}; }}{_TINT_END}"
+        + after
     )
     # …and re-assert the width afterwards, so the order of the two never
     # matters again.
@@ -6514,7 +6520,7 @@ def restyle_for_mode(root, mode: str) -> None:
             wgt.setStyleSheet(make(mode))
         # not a button that has been given another sheet since (greyed out)
         if getattr(wgt, "_cq_tint", None) and _TINT_START in wgt.styleSheet():
-            _tint_primary(wgt, mode)
+            _tint_primary(wgt, mode, in_place=True)
 
 
 def make_browse_button(

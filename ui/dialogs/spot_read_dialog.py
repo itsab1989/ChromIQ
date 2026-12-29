@@ -51,7 +51,7 @@ from ui.styles import SPEC_GREEN
 from ui.tab_header import dialog_masthead
 from ui.warning_sign import inform, set_warning_icon, warn
 from ui.widgets import (NoScrollComboBox, TailFollowLog, reserve_button_labels,
-                        set_ink, styled_for_mode, tint_dialog_primary)
+                        styled_for_mode, tint_dialog_primary)
 from workflow.spot_read_io import (MixedConditions, SpotReading, average_readings,
                                    write_csv, write_ti3_files)
 from workflow.spot_read_manager import SpotReadManager, SpotReadParams, is_i1pro3
@@ -124,6 +124,12 @@ def _ink_on(hex_colour: str) -> str:
     on_white = 1.05 / (lum + 0.05)
     return "#0a0a0a" if on_dark >= on_white else "#ffffff"
 
+
+
+def _note_ink(level: str):
+    """A quiet line's colour, for :func:`ui.widgets.styled_for_mode`."""
+    from ui.theme import ink_for
+    return lambda mode=None: f"color: {ink_for('#909090', mode, level=level)};"
 
 
 def _own_qss(mode: "str | None" = None) -> str:
@@ -566,7 +572,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         # click and no hunting.
         self._auto_choice = QLabel("", self)
         self._auto_choice.setObjectName("spotAutoChoice")
-        set_ink(self._auto_choice, "#909090", level="dim")
+        styled_for_mode(self._auto_choice, _note_ink("dim"))
         controls.addWidget(self._auto_choice)
 
         controls.addWidget(QLabel(tr("Mode"), self))
@@ -668,7 +674,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
 
         self._status = QLabel(tr("Idle: click Start session to begin."), self)
         self._status.setWordWrap(True)
-        set_ink(self._status, "#909090", level="faint")
+        styled_for_mode(self._status, _note_ink("faint"))
         outer.addWidget(self._status)
 
         # --- Show the readings in (item 43 steps 2-3) ----------------------
