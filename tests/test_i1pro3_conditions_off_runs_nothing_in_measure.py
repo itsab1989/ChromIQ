@@ -56,6 +56,8 @@ def test_the_measure_tab_reaches_the_feature_at_four_named_points():
         "tab_measure._fill_guided_strips",
         # 4.3.50 (A10): the condition files' provenance, after asking the switch
         "tab_measure._stamp_provenance_at_end",
+        # 4.3.135: only in the window of a dual strip refused twice
+        "tab_measure._dual_strip_has_m1_m2",
     }, users
     # the manager uses it only where the folder was given (`engine_condition_dir`)
     for m in re.finditer(r"i1pro3_conditions", mm):

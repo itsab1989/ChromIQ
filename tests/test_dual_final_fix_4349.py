@@ -80,7 +80,10 @@ def test_a_dual_measurement_without_any_pair_is_not_told_others_keep_theirs(
         "Measure tab, tick “Refine / resume existing measurement "
         "(-r)” and press Continue Measurement: ChromIQ takes you back "
         "to {strips} for a "
-        "new reading with both passes. Until then this measurement "
+        "new reading with both passes. If the two passes of such a "
+        "strip could not be lined up, tick “Patch-by-patch mode (-p)” "
+        "as well, then click its first patch in the chart preview and "
+        "read its patches one by one. Until then this measurement "
         "can be built from M0 only.").format(
             strips=tr_("strips {names}").format(names="A, B"))
     # and the Build Profile row says the same

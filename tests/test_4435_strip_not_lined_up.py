@@ -198,7 +198,7 @@ def test_the_helper_says_it_can():
     import subprocess
     if not rt.HELPER.exists():
         pytest.skip("chromiq-chartread helper not built")
-    out = subprocess.run([str(rt.HELPER), "--caps"], capture_output=True, text=True,
+    out = subprocess.run([str(rt.HELPER), "--caps"], capture_output=True, text=True, encoding="utf-8",
                          timeout=60).stdout
     assert "i1pro2_dual_keep_m0" in json.loads(out)["caps"]
 
@@ -321,7 +321,6 @@ def test_a_new_measurement_starts_the_count_again(monkeypatch):
 def test_the_texts_name_the_way_that_works_and_no_cause_nobody_saw():
     """Second review, H1 and M1: a new sweep of a strip that looks alike is refused again;
     patch by patch it is not. No recording shows a stop or a jump."""
-    from workflow.dual_scan import reasons
     pbp = "Patch-by-patch mode (-p)"
     again = M.M_DUAL_PASS_NOT_LINED_UP_AGAIN.render(strip="AG", keep="K", resume="Resume it",
                                                     pbp=pbp)[1]
@@ -333,7 +332,7 @@ def test_the_texts_name_the_way_that_works_and_no_cause_nobody_saw():
         assert "Resume it" in text and "first patch" in text, "every step of the way"
         assert "One press" in text
     first = M.M_DUAL_PASS_NOT_LINED_UP.render(strip="AG", retry="Retry")[1]
-    for text in (first, again, reasons.reason_sentence(WHY)):
+    for text in (first, again, D.reason_sentence(WHY)):
         assert "Usually" not in text and "jumped" not in text
 
 
@@ -373,7 +372,7 @@ def test_the_helper_keeps_m0_only_after_this_one_refusal(tmp_path, tmp_path_fact
             pass
 
     def press(after):
-        threading.Timer(after, lambda: (cache / "press").write_text("1")).start()
+        threading.Timer(after, lambda: (cache / "press").write_text("1", encoding="utf-8")).start()
 
     killer = threading.Timer(120, p.kill)
     killer.start()

@@ -330,10 +330,10 @@ def test_off_continues_a_dual_measurement_as_one_and_says_so(tmp_path, monkeypat
     from workflow.dual_scan import storage
     from workflow.dual_scan.scale import ScaleChoice
     std = ScaleChoice.standard()
-    main.write_text(main.read_text().replace("BEGIN_DATA_FORMAT", "\n".join((
+    main.write_text(main.read_text(encoding="utf-8").replace("BEGIN_DATA_FORMAT", "\n".join((
         f'{storage.SCALE_KEYWORD} "{std.value:.4f}"',
         f'{storage.SOURCE_KEYWORD} "{std.source}"',
-        f'{storage.WHITE_KEYWORD} "instrument"', "BEGIN_DATA_FORMAT")), 1))
+        f'{storage.WHITE_KEYWORD} "instrument"', "BEGIN_DATA_FORMAT")), 1), encoding="utf-8")
     assert storage.start_guard(main, True, std, "instrument") is None
     _partial_pair(main, ["A1", "B1", "C1"])
     tab = _tab(monkeypatch, D.CHOICE_OFF, INSTRUMENTS[2], ti1=ti1)

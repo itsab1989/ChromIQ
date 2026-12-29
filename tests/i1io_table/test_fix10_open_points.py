@@ -212,6 +212,21 @@ def _opt(tab, key, manual=True):
     return next(o for o in opts if o.key == key)
 
 
+def test_d_the_filter_row_is_open_only_where_it_chooses_the_dual_scan(tab, beta, tmp_path):
+    """4.3.135: the i1Pro 2 dual scan is on by default ("only when M1 or M2 is chosen"), so the
+    row stays open: it is the condition choice there and never -F. Set to "Off", it has no meaning
+    on the table and is greyed, as before."""
+    from workflow.dual_scan import session as D
+    row = _opt(tab, "filter").checkbox
+    run, _sheet = table_run(tmp_path)
+    tab.set_ti1_path(run.artefact(".ti1"))
+    assert row.isEnabled() is bool(D.helper_can(tab._dual_caps()))
+    tab._settings.set(D.SETTING, D.CHOICE_OFF)
+    other, _sheet = table_run(tmp_path / "other")
+    tab.set_ti1_path(other.artefact(".ti1"))
+    assert not row.isEnabled() and row.toolTip()
+
+
 def test_d_only_the_options_without_meaning_are_greyed_each_with_its_reason(
         tab, beta, tmp_path, monkeypatch, qtbot):
     run, sheet = table_run(tmp_path)
@@ -220,7 +235,7 @@ def test_d_only_the_options_without_meaning_are_greyed_each_with_its_reason(
     hr = _opt(tab, "highres")
     tab.set_ti1_path(run.artefact(".ti1"))
     dead = [tab._m_instr_spin, tab._instr_spin, tab._m_bidir_combo, tab._m_bidir_auto_cb,
-            tol.checkbox, _opt(tab, "filter").checkbox]
+            tol.checkbox]
     for w in dead:
         assert not w.isEnabled() and w.toolTip(), w
     assert "i1iO table" in tab._m_instr_spin.toolTip()
