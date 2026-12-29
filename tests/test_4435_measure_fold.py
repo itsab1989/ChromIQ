@@ -76,6 +76,8 @@ def test_only_the_harmless_goes_and_nothing_lies_on_the_chart(
     for vname, put_verdict in _verdicts(m):
         put_verdict()
         for name, put in _notes(m):
+            # (a warning that stands keeps the auto-save note away)
+            m._dual_ended_text = m._dual_model_notice = ""
             put()
             _settle(1)
             assert m._pace_group.isHidden() and m._pace_verdict_lbl.isHidden()
@@ -118,7 +120,7 @@ def test_the_badge_says_how_the_last_strip_went(
     _click(fold.button)
     assert not fold.badge.isVisible(), "nothing before the first strip"
     looks = {"good": ("✓", BADGE_GREEN), "close": ("!", BADGE_AMBER),
-             "too fast": ("⚠", BADGE_RED), "both passes": ("✓", BADGE_GREEN),
+             "too fast": ("⚠", BADGE_RED), "both passes": ("!", BADGE_AMBER),
              "second pass too fast": ("⚠", BADGE_RED)}
     for name, (glyph, ground) in looks.items():
         v[name]()
@@ -127,13 +129,6 @@ def test_the_badge_says_how_the_last_strip_went(
         assert (fold.badge.text(), ground in fold.badge.styleSheet()) == (glyph, True), name
         assert fold.badge.toolTip() == m._pace_verdict != ""
     assert "ms per patch" in (v["good"]() or fold.badge.toolTip())
-    # the pace hint switched off in Preferences, at once; on again
-    m._settings.set("pace_hint_enabled", False)
-    m.refresh_details_fold()
-    assert not fold.badge.isVisible() and fold.button.isVisible()
-    m._settings.set("pace_hint_enabled", True)
-    m.refresh_details_fold()
-    assert fold.badge.isVisible()
     _click(fold.badge)
     assert not fold.is_collapsed() and not fold.badge.isVisible()
     assert m._pace_verdict_lbl.isVisible()
@@ -300,25 +295,93 @@ def test_the_same_in_every_run_type(window, monkeypatch, tmp_path, kind):  # noq
     assert m._pace_verdict_lbl.isVisible()
 
 
-def test_no_button_where_there_is_nothing_to_hide(
+@pytest.mark.parametrize("folded", [False, True])
+@pytest.mark.parametrize("note", ["none", "auto-save", "warning"])
+@pytest.mark.parametrize("read", [False, True])
+def test_a_button_only_with_something_to_hide(
+        window, monkeypatch, tmp_path, folded, note, read):  # noqa: F811
+    """Basti, 2026-12-29: never a button without effect, and nothing hidden
+    without a button, whatever Preferences says and whenever it is changed."""
+    win, m, fold = _tab(window, monkeypatch, tmp_path)
+    p, s = m._preview, m._settings
+    if not read:
+        m._clear_pace_readout()
+    else:
+        dict(_verdicts(m))["good"]()
+    {"none": lambda: p.set_notice(None),
+     "auto-save": lambda: m._set_autosave_banner(240),
+     "warning": lambda: m._on_autosave_failed("/x", "/y", "21")}[note]()
+    if folded:
+        _click(fold.button)
+    note_lbl = p._notice_lbl
+
+    def check(pace, engine):
+        s.set("pace_hint_enabled", pace)
+        s.set("chartread_engine", "chromiq" if engine else "argyll")
+        win._tab_measure.refresh_details_preference()      # Preferences closed
+        _settle(1)
+        where = (pace, engine, folded, note, read)
+        assert fold.button.isVisible() == (pace or note == "auto-save"), where
+        assert fold.badge.isVisible() == (folded and pace and read), where
+        shown = pace and read and not folded
+        assert (not m._pace_group.isHidden()) == shown, where
+        assert (not m._pace_verdict_lbl.isHidden()) == shown, where
+        assert note_lbl.isHidden() == (
+            note == "none" or (note == "auto-save" and folded)), where
+        assert fold.is_collapsed() == folded, where
+        assert bool(s.get("measure_details_collapsed")) == folded, where
+        if fold.button.isVisible():
+            _in_the_corner(m, where)
+    for pace, engine in ((False, True), (True, True), (False, False), (True, False)):
+        check(pace, engine)
+    # the note comes and goes while the reading speed is switched off
+    check(False, True)
+    p.set_notice(None)
+    assert not fold.button.isVisible()
+    m._set_autosave_banner(241)
+    assert fold.button.isVisible() and note_lbl.isHidden() == folded
+    m._on_autosave_failed("/x", "/y", "21")
+    assert not fold.button.isVisible() and note_lbl.isVisible()
+
+
+def test_import_has_no_button_unless_something_is_there(
         window, monkeypatch, tmp_path):  # noqa: F811
     win, m, fold = _tab(window, monkeypatch, tmp_path)
-    s = m._settings
-    s.set("pace_hint_enabled", False)
-    m.refresh_details_fold()
-    assert fold.button.isVisible(), "the auto-save note is still there"
-    s.set("chartread_engine", "argyll")
-    m.refresh_details_fold()
-    assert not fold.button.isVisible()
-    s.set("pace_hint_enabled", True)
-    m.refresh_details_fold()
-    assert fold.button.isVisible()
-    # Import has none of it
     monkeypatch.setattr(m, "_import_available", lambda: True)
+    m._clear_pace_readout()
+    m._preview.set_notice(None)
     m._switch_mode("import")
     assert not fold.button.isVisible()
     m._switch_mode("manual")
     assert fold.button.isVisible()
+
+
+@pytest.mark.parametrize("folded", [False, True])
+def test_create_chart_does_the_same(window, tmp_path, folded):  # noqa: F811
+    """Only confirmed, not changed: its two boxes on, one off, both off."""
+    win = window("en")
+    win.resize(1300, 900)
+    c = win._tab_chart
+    win._tabs.setCurrentWidget(c)
+    c._preview.load_tiff(_pages(tmp_path, 1))
+    _settle(1)
+    s, fold = c._settings, c._preview_fold
+    fold.set_collapsed(folded, emit=True)
+    keys = ("margin_inspector_show", "layout_info_show")
+    try:
+        for state in ((True, True), (False, True), (True, False), (False, False),
+                      (True, True)):
+            for k, v in zip(keys, state):
+                s.set(k, v)
+            c._refresh_preview_details_verdict()
+            assert fold.button.isVisible() == any(state), state
+            assert fold.is_collapsed() == folded, state
+            if not any(state):
+                assert not fold.badge.isVisible()
+    finally:
+        for k in keys:
+            s.set(k, True)
+        s.set("preview_details_collapsed", False)
 
 
 @pytest.mark.parametrize("folded", [False, True])

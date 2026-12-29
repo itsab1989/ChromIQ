@@ -2182,6 +2182,8 @@ class TiffPreview(QWidget):
     #: The number of pages the page line now describes (0: no chart), after
     #: every load, clear and page turn.
     pages_shown = pyqtSignal(int)
+    #: a notice that may be hidden (`set_notice(quiet=True)`) came or went
+    quiet_notice_changed = pyqtSignal()
     # #126: user clicked a strip in the preview (page index, local stripe
     # index on that page). Only emitted while set_stripe_click_enabled(True).
     stripe_clicked = pyqtSignal(int, int)
@@ -3235,11 +3237,19 @@ class TiffPreview(QWidget):
         self._hide_quiet = bool(on)
         self._show_notice()
 
+    def has_quiet_notice(self) -> bool:
+        """There is one, shown or hidden by `hide_quiet_notices`."""
+        return bool(self._notice_lbl.text()) and bool(
+            getattr(self, "_notice_quiet", False))
+
     def _show_notice(self) -> None:
+        quiet = self.has_quiet_notice()
         want = bool(self._notice_lbl.text()) and not (
-            getattr(self, "_hide_quiet", False)
-            and getattr(self, "_notice_quiet", False))
+            quiet and getattr(self, "_hide_quiet", False))
         self._notice_lbl.setVisible(want)
+        if quiet != getattr(self, "_had_quiet", False):
+            self._had_quiet = quiet
+            self.quiet_notice_changed.emit()
         if want:
             self._fit_notice()
 

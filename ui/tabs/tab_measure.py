@@ -4384,6 +4384,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._right_column = right
         self._preview.notice_host = self._fit_right_column
         self._right_watch = RoomWatch(right, self._fit_right_column)
+        # Times measured so far, per strip letter, plus whether each passed.
+        self._pace_times: dict = {}
         # ONE ROUND BUTTON HIDES WHAT IS NOT ESSENTIAL HERE, as on Create
         # Chart (Basti, 2026-12-29). Open it costs nothing; the warnings and
         # every instruction stay in view either way (`set_notice(quiet=...)`).
@@ -4402,9 +4404,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._preview.hide_quiet_notices(self._details_fold.is_collapsed())
         self._details_fold.toggled.connect(self._on_details_toggled)
         self._preview.pages_shown.connect(self._on_details_pages_shown)
+        self._preview.quiet_notice_changed.connect(self.refresh_details_fold)
         self.refresh_details_fold()
-        # Times measured so far, per strip letter, plus whether each passed.
-        self._pace_times: dict = {}
         # #153: patch locations measured so far, plus what the run's own
         # measurement file already held when this chart was opened.
         self._progress_locs: set = set()
@@ -25522,8 +25523,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     # ---- the fold (Basti, 2026-12-29) -----------------------------------
     def _details_hidden(self) -> bool:
+        """The strip times and the verdict are not shown: folded away, or
+        switched off in Preferences (also in the middle of a measurement, so
+        that nothing is left behind the button that then may go)."""
         fold = getattr(self, "_details_fold", None)
-        return fold is not None and fold.is_collapsed()
+        return fold is not None and (
+            fold.is_collapsed()
+            or not self._settings.get("pace_hint_enabled", True))
+
+    def refresh_details_preference(self) -> None:
+        """Preferences closed: "pace_hint_enabled" may have changed."""
+        self._refresh_pace_panel(
+            getattr(self, "_pace_verdict", ""),
+            getattr(self, "_pace_verdict_colour", "#909090"))
 
     def _on_details_toggled(self, hidden: bool) -> None:
         """The person hid or showed the strip times, the verdict and the
@@ -25548,14 +25560,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._details_fold.set_has_chart(n > 0)
 
     def refresh_details_fold(self) -> None:
-        """The button while there is something it can hide, and its badge:
-        how the last strip was read. Also after Preferences closes."""
+        """The button while it has something to hide, and its badge: how the
+        last strip was read. With the reading speed switched off in
+        Preferences, and in Import, that is only what is really there: a
+        button without effect is never shown (Basti, 2026-12-29)."""
         fold = getattr(self, "_details_fold", None)
         if fold is None:
             return
         pace = bool(self._settings.get("pace_hint_enabled", True))
-        fold.set_available((pace or self._engine_selected())
-                           and self._stack.currentIndex() != 2)
+        there = self._preview.has_quiet_notice() or (pace and bool(
+            self._pace_times or getattr(self, "_pace_verdict", "")))
+        fold.set_available(
+            there or (pace and self._stack.currentIndex() != 2))
         kind = _FOLD_KINDS.get(getattr(self, "_pace_verdict_colour", ""), "")
         words = getattr(self, "_pace_verdict", "") if pace and kind else ""
         fold.set_verdict(kind if words else "none", 0, words)

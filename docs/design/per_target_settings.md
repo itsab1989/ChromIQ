@@ -132,8 +132,11 @@ On Measure:
   reason than speed) or a red warning sign (too fast), with the verdict as its
   tooltip; none before the first strip, or with the pace hint off;
 * a click sends nothing to the instrument and leaves the keyboard where it is;
-* no button in Import, or when neither the pace hint nor the ChromIQ reading
-  engine is on.
+* the button is there while it has something to hide: with the reading speed
+  switched on in Preferences always, except in Import; switched off, only while
+  the auto-save note is there. The strip times and the verdict go as soon as
+  the preference is switched off, also during a measurement, and come back with
+  it. The stored choice survives both.
 
 Tests: `tests/test_4435_measure_fold.py`.
 
