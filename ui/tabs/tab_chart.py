@@ -75,7 +75,7 @@ from data.patch_db import (
     query_patches,
 )
 from ui.dialogs.target_change_dialog import TargetChangeAction, TargetChangeDialog
-from ui.fade_scroll import (OPTIONS_LEAST, OPTIONS_VIEW, FadeScrollArea,
+from ui.fade_scroll import (OPTIONS_LEAST, FadeScrollArea,
                             OptionsScroll, RoomWatch)
 from ui.option_pair_row import OptionPairRow
 from ui.parameter_widget import ParameterWidget
@@ -85,7 +85,7 @@ from ui.tab_header import TabHeader
 from ui.builtin_preset_popup import BuiltinPresetButton, BuiltinPresetPopup
 from ui.tiff_preview import TiffPreview
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import TailFollowLog, add_log_row, fit_log_height, CollapsibleGroupBox, ElidingComboBox, FullTextComboBox, NoScrollComboBox, NoScrollSpinBox, PatchGridButton, PrefixLockedLineEdit, HeadFirstLineEdit, RowWrappingCheckBox, WideListComboBox, WrappingCheckBox, icc_profile_paths, load_magenta_folder_icon, make_browse_button, open_file_dialog, reapply_ink, set_folder_icon, set_folder_twin_icon, set_ink, set_preset_icon
+from ui.widgets import TailFollowLog, add_log_row, fit_log_to_its_column, log_height_for_lines, LOG_MIN_LINES, fit_log_height, CollapsibleGroupBox, ElidingComboBox, FullTextComboBox, NoScrollComboBox, NoScrollSpinBox, PatchGridButton, PrefixLockedLineEdit, HeadFirstLineEdit, RowWrappingCheckBox, WideListComboBox, WrappingCheckBox, icc_profile_paths, load_magenta_folder_icon, make_browse_button, open_file_dialog, reapply_ink, set_folder_icon, set_folder_twin_icon, set_ink, set_preset_icon
 from ui.warning_sign import inform, set_information_icon, set_question_icon
 from core.i18n import count_phrase, decimal_text, tr
 from ui.run_description_example import (RUN_DESCRIPTION_EXAMPLE,
@@ -6727,6 +6727,19 @@ def _is_named(file_mgr, *, unknown: bool = False) -> bool:
         return unknown
 
 
+class _ModuleStack(QStackedWidget):
+    """Create Chart's modules. The one on screen decides how low the stack may
+    be: Qt asks for the largest of them, so Guided scrolled in a window with
+    room enough because Manual, out of sight, is higher (4.3.135)."""
+
+    def minimumSizeHint(self):        # noqa: N802 (Qt override)
+        hint = super().minimumSizeHint()
+        page = self.currentWidget()
+        if page is not None:
+            hint.setHeight(page.minimumSizeHint().height())
+        return hint
+
+
 class _ModuleScroll(FadeScrollArea):
     """The scroll area around Create Chart's module stack. It asks for the
     module's own height (a plain QScrollArea asks for a small default), so
@@ -6748,12 +6761,22 @@ class _ModuleScroll(FadeScrollArea):
     #: 156 px of a 490 px column and left the module 87, one field high.
     MIN_VISIBLE = 200
 
+    #: ...and what the column can give it once the log is at its smallest
+    #: (`TabChart._share_the_module`), so that the log gives way first.
+    _least = MIN_VISIBLE
+
+    def set_least(self, px: int) -> None:
+        px = max(self.MIN_VISIBLE, int(px))
+        if px != self._least:
+            self._least = px
+            self.updateGeometry()
+
     def minimumSizeHint(self):        # noqa: N802 (Qt override)
         hint = super().minimumSizeHint()
         inner = self.widget()
         if inner is not None:
             hint.setHeight(min(inner.minimumSizeHint().height(),
-                               self.MIN_VISIBLE))
+                               self._least))
         return hint
 
 
@@ -7205,7 +7228,7 @@ class TabChart(QWidget):
         left_layout.addWidget(self._mode_row_widget)
 
         # Stacked panel
-        self._stack = QStackedWidget(self)
+        self._stack = _ModuleStack(self)
         self._guided_panel = self._make_guided_panel()
         self._manual_panel = self._make_manual_panel()
         self._link_instrument_controls()
@@ -7238,8 +7261,13 @@ class TabChart(QWidget):
         self._stack.setSizePolicy(_sp)
         self._stack_scroll.setWidget(self._stack)
         left_layout.addWidget(self._stack_scroll, stretch=1)
-        self._room_watch = RoomWatch(self._stack_scroll,
-                                     self._share_the_manual_module)
+        # the column, the module, and the options of either: each can change
+        # what there is to share
+        self._room_watches = [
+            RoomWatch(w, self._share_the_module)
+            for w in (left, self._stack_scroll, self._guided_scroll.widget(),
+                      self._manual_scroll.widget())]
+        self._stack.currentChanged.connect(self._on_module_height)
         # The paper filter (Knut, #182 5832303551): the pulldown follows the
         # paper selected in Create Chart, live, in whichever mode is shown.
         # Bound methods, never lambdas (CLAUDE.md, the fade-scroll crash).
@@ -7694,7 +7722,7 @@ class TabChart(QWidget):
         outer_layout = QVBoxLayout(outer)
         outer_layout.setContentsMargins(0, 0, 0, 0)
 
-        scroll = FadeScrollArea(outer)
+        self._guided_scroll = scroll = OptionsScroll(outer)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -11590,6 +11618,9 @@ class TabChart(QWidget):
                         node = node.parentWidget()
                     if node is not None:
                         node.ensureWidgetVisible(pw, 60, y_margin)
+                    if getattr(node, "_whole", False):  # the module scrolls
+                        self._stack_scroll.ensureWidgetVisible(
+                            pw, 60, y_margin)
                     return
         # Last row first, then the first — so the whole block lands in view.
         _reveal("-s", 140)
@@ -26825,18 +26856,62 @@ class TabChart(QWidget):
     # colours the run's own profile claims it can print.
     # ------------------------------------------------------------------
 
-    def _share_the_manual_module(self) -> None:
-        """Manual's parameters take what the module leaves them, as long as
-        that is two rows. Where it is less the whole module scrolls anyway, and
-        they keep about three rows: 44 px, one row, was left of them in the
-        900 x 650 window (4.3.135)."""
-        scroll = getattr(self, "_manual_scroll", None)
-        if scroll is None or self._stack.currentIndex() != 1:
+    def _on_module_height(self, *_args) -> None:
+        self._stack.updateGeometry()
+        self._share_the_module()
+
+    def _share_the_module(self) -> None:
+        """The column's height, shared out (4.3.135). In this order: the log
+        gives way down to its smallest height; then the options go down to two
+        rows and scroll, with "Output" above them in view; and where not even
+        that fits, the options stand at their full height and the whole module
+        scrolls. So there is never more than ONE scroll bar: there were two,
+        side by side, with a half empty log under them.
+
+        Asked of the column's height and what the parts need, never of what
+        they have now, so the two forms cannot alternate."""
+        log = getattr(self, "_log", None)
+        if log is None or not self._stack_scroll.isVisible():
             return
-        left = (self._stack_scroll.viewport().height()
-                - self._stack.widget(1).minimumSizeHint().height()
-                + scroll.minimumSizeHint().height())
-        scroll.set_least(left if left >= OPTIONS_LEAST else OPTIONS_VIEW)
+        # the log's own box, and the least of it
+        box = log.parentWidget()
+        shown = box.isVisible() and log.isVisible()
+        around = (box.minimumSizeHint().height() - log.minimumHeight()
+                  if shown else 0)
+        free = self._left_panel.height() - self._column_beside(box) - around
+        room = free - (log_height_for_lines(log, LOG_MIN_LINES) if shown else 0)
+        options = (self._manual_scroll if self._stack.currentIndex() == 1
+                   else self._guided_scroll)
+        page = self._stack.currentWidget()
+        beside = (page.minimumSizeHint().height()
+                  - options.minimumSizeHint().height())
+        least = min(OPTIONS_LEAST, options.widget().sizeHint().height())
+        options.set_least(room - beside)
+        options.set_whole(room - beside < least)
+        self._stack_scroll.set_least(room)
+        if shown:
+            log._cq_ceiling = free - max(
+                _ModuleScroll.MIN_VISIBLE,
+                min(page.minimumSizeHint().height(), room))
+            fit_log_to_its_column(log)
+
+    def _column_beside(self, box: QWidget) -> int:
+        """What the left column takes beside the module and the log's *box*.
+        Added up here: `layout.minimumSize()` answers from a cache that is one
+        step behind while the log or the options change, and the log then
+        stood at another height than the window's height asks for."""
+        lay = self._left_panel.layout()
+        m = lay.contentsMargins()
+        high, rows = m.top() + m.bottom(), 0
+        for i in range(lay.count()):
+            item = lay.itemAt(i)
+            if item.isEmpty() and item.spacerItem() is None:
+                continue
+            if item.spacerItem() is None:
+                rows += 1
+            if item.widget() not in (self._stack_scroll, box):
+                high += item.minimumSize().height()
+        return high + max(0, rows - 1) * lay.spacing()
 
     def _embed_gamut_module(self) -> None:
         """Build the module's own controls and slot them into the MANUAL panel

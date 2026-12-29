@@ -612,6 +612,8 @@ def _max_lines_for(log) -> int:
         # deeply the panel is nested — only that it is somewhere in this column.
         others = lay.minimumSize().height() - log.minimumHeight()
         room = pane.height() - others
+        # a column that shares its height itself says so (Create Chart)
+        room = getattr(log, "_cq_ceiling", room)
         fm = log.fontMetrics()
         extra = int(log.document().documentMargin()) * 2 + log.frameWidth() * 2
         fits = (room - extra) // max(1, fm.lineSpacing())
@@ -631,6 +633,19 @@ def _fit_capped(log, n: int) -> None:
         fit_log_height(log, max(LOG_MIN_LINES, min(int(n), _max_lines_for(log))))
     except RuntimeError:                   # its C++ side is already gone
         pass
+
+
+def fit_log_to_its_column(log) -> None:
+    """Give *log* the size everyone's log has, or what its column's
+    `_cq_ceiling` allows (`TabChart._share_the_module`)."""
+    global _APPLYING
+    if _APPLYING or not log.isVisible():
+        return
+    _APPLYING = True
+    try:
+        _fit_capped(log, log_visible_lines())
+    finally:
+        _APPLYING = False
 
 
 def log_gives_way(log) -> None:

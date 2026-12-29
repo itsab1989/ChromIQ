@@ -13,6 +13,9 @@ Typical use:
 """
 from __future__ import annotations
 
+import inspect
+import weakref
+
 from PyQt6.QtCore import QEvent, QObject, QSize, Qt
 from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPaintEvent
 from PyQt6.QtWidgets import (QAbstractScrollArea, QAbstractSpinBox,
@@ -311,6 +314,26 @@ class OptionsScroll(FadeScrollArea):
     (:meth:`set_least`)."""
 
     _least = OPTIONS_VIEW
+    _whole = False
+
+    def set_whole(self, on: bool) -> None:
+        """Stand at the contents' full height and scroll nothing: for options
+        inside something that scrolls itself (Create Chart's module). Two
+        scroll bars stood side by side there (4.3.135)."""
+        if on != self._whole:
+            self._whole = on
+            self.setVerticalScrollBarPolicy(
+                Qt.ScrollBarPolicy.ScrollBarAlwaysOff if on
+                else Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+            self.updateGeometry()
+
+    def _whole_height(self) -> int:
+        inner = self.widget()
+        high = inner.minimumSizeHint().height()
+        if inner.layout() is not None and inner.layout().hasHeightForWidth():
+            high = max(high, inner.layout().totalHeightForWidth(
+                max(self.width(), inner.minimumSizeHint().width())))
+        return high
 
     def set_least(self, px: int) -> None:
         """Ask for *px*, never for less than one row or more than usual."""
@@ -321,6 +344,8 @@ class OptionsScroll(FadeScrollArea):
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
         inner = self.widget()
+        if self._whole and inner is not None:
+            return QSize(super().minimumSizeHint().width(), self._whole_height())
         high = (self._least if inner is None
                 else min(self._least, inner.sizeHint().height()))
         return QSize(super().minimumSizeHint().width(), high)
@@ -355,20 +380,28 @@ def count_only_the_page_on_show(stack) -> None:
 
 class RoomWatch(QObject):
     """Calls *then* whenever *watched* gets another height or its contents ask
-    for one. For a column that gives its room to the controls first."""
+    for one. For a column that gives its room to the controls first.
+
+    A bound method is held weakly: a preview that watches itself would hold
+    itself through this child, wait for the garbage collector, and get its last
+    events when its Python side is already empty (4.3.135)."""
 
     def __init__(self, watched: QWidget, then) -> None:
         super().__init__(watched)
-        self._then = then
+        self._then = (weakref.WeakMethod(then) if inspect.ismethod(then)
+                      else lambda: then)
         self._busy = False
         watched.installEventFilter(self)
 
     def eventFilter(self, obj, ev) -> bool:  # noqa: N802 (Qt override)
         if (ev.type() in (QEvent.Type.Resize, QEvent.Type.Show,
                           QEvent.Type.LayoutRequest) and not self._busy):
+            then = self._then()
+            if then is None:
+                return False
             self._busy = True
             try:
-                self._then()
+                then()
             finally:
                 self._busy = False
         return False
