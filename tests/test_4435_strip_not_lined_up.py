@@ -403,23 +403,59 @@ def test_the_helper_keeps_m0_only_after_this_one_refusal(tmp_path, tmp_path_fact
     assert any(ev.get("event") == "strip_read" for ev in events) is kept
 
 
-def test_a_kept_strip_is_no_failed_strip_any_more(monkeypatch):
-    """Seen on screen: "Strip failed" stayed under the times after Keep M0 Only."""
-    class T:
-        _log = type("L", (), {"appendPlainText": lambda s, t: None,
-                              "ensureCursorVisible": lambda s: None})()
-        _pace_times = {"B": (4.1, False)}
-        said = []
+class _PaceTab:
+    """What `_on_dual_strip_m0` needs of the tab, with the real pace code."""
+    _log = type("L", (), {"appendPlainText": lambda s, t: None,
+                          "ensureCursorVisible": lambda s: None})()
+    _last_strip_patches = 20
 
-        def _strip_name(self, s):
-            return s
+    def __init__(self, ev, per_patch=0.0):
+        from core.measure_pace import PaceConfig, PaceTracker
+        self.tracker = PaceTracker(PaceConfig())
+        self.limit = self.tracker.config.strip_target_seconds(20)
+        self._dual_failed_ev = ev
+        self._pace_times = {"B": (4.1, False)}
+        self._pace_facts = {"B": (3.0, "close")}       # the refusal's own colour
+        self.said = []
 
-        def _refresh_pace_panel(self, verdict="", colour=""):
-            self.said.append(verdict)
+    def _strip_name(self, s):
+        return s
+
+    def _pace_tracker(self):
+        return self.tracker
+
+    def _refresh_pace_panel(self, verdict="", kind=""):
+        self.said.append((verdict, kind))
+
+
+def _pace_event(lamp_s, strip="B"):
+    return {"strip": strip, "ok": False, "why": WHY, "pace": True, "lamp_s": lamp_s,
+            "uv_s": 4.1, "need": 3, "fewest_per_patch": 5, "reading_ms": 5.0}
+
+
+@pytest.mark.parametrize("share,kind", [(3.0, "ok"), (0.5, "fast")])
+def test_the_bar_and_the_line_of_a_kept_strip_say_what_counts(share, kind):
+    """Its M0 comes from the first pass: the bar has that pass's seconds, the limit of a pass
+    with the lamp and the colour of its own speed, not the refusal's (third review, F4)."""
     from ui.tabs.tab_measure import TabMeasure
-    t = T()
+    t = _PaceTab(None)
+    t._dual_failed_ev = _pace_event(t.limit * share)
     TabMeasure._on_dual_strip_m0(t, {"strip": "B"})
-    assert t._pace_times == {"B": (4.1, True)} and t.said == [""]
+    assert t._pace_times == {"B": (pytest.approx(t.limit * share), True)}
+    assert t._pace_facts == {"B": (pytest.approx(t.limit), kind)}
+    verdict, colour = t.said[-1]
+    assert colour == kind and "failed" not in verdict and verdict
+
+
+@pytest.mark.parametrize("ev", [None, _pace_event(9.0, strip="A")])
+def test_a_kept_strip_without_the_pass_times_is_no_failed_strip_any_more(ev):
+    """Seen on screen: "Strip failed" stayed under the times after Keep M0 Only. Without the
+    first pass's time nothing is judged: no limit and no verdict is made up."""
+    from ui.tabs.tab_measure import TabMeasure
+    t = _PaceTab(ev)
+    TabMeasure._on_dual_strip_m0(t, {"strip": "B"})
+    assert t._pace_times == {"B": (4.1, True)} and t.said == [("", "")]
+    assert t._pace_facts == {"B": (None, "ok")}
 
 
 # ---- a strip that already has M1 and M2 (read again, and refused twice) -------------------

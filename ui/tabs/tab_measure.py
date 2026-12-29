@@ -3393,7 +3393,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if on:
             if snap is None:
                 snap = self._table_options_snapshot = {}
-            for w, why, opt in self._table_dead_widgets():
+            dead = self._table_dead_widgets()
+            # the dual scan's setting was changed while this chart is loaded: a row that has
+            # a meaning again is put back as it was
+            for key in set(snap) - {id(w) for w, _why, _opt in dead}:
+                w, enabled, tip = snap.pop(key)
+                w.setEnabled(enabled)
+                w.setToolTip(tip)
+                for opt in ((getattr(self, "_chartread_opts", None) or [])
+                            + (getattr(self, "_m_chartread_opts", None) or [])):
+                    if w is opt.checkbox or w is opt.widget:
+                        opt.suppressed = False
+                        _sync_option_widget(opt)
+            for w, why, opt in dead:
                 if id(w) not in snap:
                     snap[id(w)] = (w, w.isEnabled(), own_tooltip(w))
                 w.setEnabled(False)
@@ -8377,11 +8389,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             run = run.run.verification_chart(
                 _vid, getattr(self, "_staged_from", None) if _staged is not None else None)
         args = self._manager._build_args(params)
-        if table_dual is not None or self._table_row_is_choice_only():
-            # the dual scan records the filter row's choice instead of sending -F (as by hand);
-            # 4.3.54: also when "only for M1 or M2" reads this chart once (M0 chosen, or a
-            # single-scan measurement continued): the row is a choice of condition then
-            args = self._args_without_filter(args)
+        # the table never gets the row as -F: the i1Pro 2 in its arm refuses every filter. It
+        # is the choice of M0 / M1 / M2 there (recorded, as by hand), and with the dual scan
+        # "Off" it has no meaning, whether or not the greyed row was refreshed
+        args = self._args_without_filter(args)
         # W8 ON THE TABLE PATH TOO (4.3.57, item 35): per_target_settings.md
         # §3, "Start Measurement / Continue Measurement pressed" writes the
         # Measure tab's settings for the target. The hand path does it in
@@ -14909,6 +14920,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 main = self._measurement_to_continue()
             except Exception:      # noqa: BLE001
                 main = None
+            # the polariser or the D65 filter in the row, which chooses the condition here
+            # and is never sent as -F: refused, never M0 without a word, for every
+            # setting that leaves the row open and every kind of chart (31.8)
+            if TabMeasure._table_filter_not_dual(self):
+                self._show_dual_refusal("filter_not_dual")
+                return False
             if not D.applies(self._settings, main):
                 return None
             # 4.3.118 (calibration audit, 2026-12-21): the calibration chart is read with the
@@ -14959,6 +14976,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         and D.helper_can(self._dual_caps()))
         except Exception:      # noqa: BLE001 - as before
             return False
+
+    def _table_filter_not_dual(self) -> bool:
+        """The table's filter row asks for a filter the i1Pro 2 in the arm does not have
+        (the polariser, D65), while the row is the choice of M0 / M1 / M2."""
+        from workflow.dual_scan import session as D
+        return (TabMeasure._table_row_is_choice_only(self)
+                and str(self._measure_filter_code() or "").strip().lower()
+                in D.NOT_DUAL_FILTERS)
 
     @staticmethod
     def _args_without_filter(args) -> list:
@@ -15519,6 +15544,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from workflow.dual_scan import session as D
         from workflow.measurement_condition import condition_name
         fill = self._fill_note_text()
+        if TabMeasure._table_filter_not_dual(self) and TabMeasure._table_chart_loaded(self):
+            # START refuses it on the table, whoever chose it (31.8)
+            return ("cannot:filter",) + M.M_DUAL_FILTER_NOTE.render(
+                setting=self._filter_label(self._measure_filter_code()),
+                row=tr("Spectral filter type (-F)"), start=self._start_button_name())
         if not self._dual_concerns_now():
             return ("",) + tuple(fill)
         always = D.mode(self._settings) == D.MODE_ALWAYS
@@ -16595,11 +16625,23 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             pbp=tr("Patch-by-patch mode (-p)"))
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
-        # the strip is accepted: its time is no failure any more, and the
-        # line under the times no longer says that it failed
-        if strip in getattr(self, "_pace_times", {}):
-            self._pace_times[strip] = (self._pace_times[strip][0], True)
-            self._refresh_pace_panel()
+        # the strip is accepted: its bar and the line under the bars are no failure any more.
+        # What counts is the first pass, which its M0 comes from, judged as every pass with
+        # the lamp; without its time (another strip's event) nothing is judged
+        if strip not in getattr(self, "_pace_times", {}):
+            return
+        from workflow.dual_scan import pace as _P
+        fev = getattr(self, "_dual_failed_ev", None) or {}
+        lamp_s = _P._num(fev.get("lamp_s")) if str(fev.get("strip") or "") == strip else None
+        patches = int(getattr(self, "_last_strip_patches", 0) or 0)
+        if lamp_s and lamp_s > 0 and patches:
+            tracker = self._pace_tracker()
+            TabMeasure._show_strip_pace(
+                self, strip, tracker.strip_timed(lamp_s, patches), tracker.config)
+            return
+        self._pace_times[strip] = (self._pace_times[strip][0], True)
+        TabMeasure._note_pace_fact(self, strip, None, "ok")
+        self._refresh_pace_panel()
 
     def _dual_restart_strip(self) -> str:
         """The strip for which the open window is the guided restart, or ""
@@ -25173,6 +25215,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         on = self._engine_selected()
         self._sync_calibrate_btn_visible()
         if not initial:
+            # the i1iO table's filter row follows the dual scan's setting; every other
+            # chart has nothing to refresh here
+            if getattr(self, "_table_options_snapshot", None) is not None:
+                self._apply_i1io_table_options()
             self._refresh_dual_note()
         for grp in (getattr(self, "_g_view_grp", None),
                     getattr(self, "_m_view_grp", None)):
