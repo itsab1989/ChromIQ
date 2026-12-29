@@ -388,7 +388,7 @@ def test_opening_closing_and_naming_moves_nothing(qapp, tmp_path, language, lang
         before = app.places(), app.heights()
         for step in (app.open_project, app.close,
                      lambda: app.ctl.set_pending_project_name("New Printer"),
-                     lambda: app.ctl.set_pending_project_name(""), app.open):
+                     lambda: app.ctl.set_pending_project_name(""), app.open_project):
             step()
             QApplication.processEvents()
             assert (app.places(), app.heights()) == before, (w, step)
