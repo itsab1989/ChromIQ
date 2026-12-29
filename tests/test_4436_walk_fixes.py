@@ -47,6 +47,10 @@ def _build(what, s, tmp_path):
     from ui.tooltip_button import _InfoDialog
     if what == "preferences":
         return SettingsDialog(s)
+    if what == "scanner":
+        from core.argyll_runner import ArgyllRunner
+        from ui.dialogs.scanin_dialog import ScannerProfileDialog
+        return ScannerProfileDialog(ArgyllRunner(s), s)
     if what == "limits":
         return ThresholdsDialog(s)
     if what == "help":
@@ -65,7 +69,7 @@ def _build(what, s, tmp_path):
     return w
 
 
-@pytest.mark.parametrize("what", ["preferences", "limits", "help",
+@pytest.mark.parametrize("what", ["preferences", "limits", "help", "scanner",
                                   "help with a table", "measurement info",
                                   "measurement info, notice"])
 def test_an_open_window_takes_the_appearance_macos_switches_to(

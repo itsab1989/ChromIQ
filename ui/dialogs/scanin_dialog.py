@@ -44,13 +44,13 @@ from ui.dialogs import scanner_colprof
 from workflow import dcp_profile, dcp_texts
 from core.help_markup import strip_markup
 from html import escape as _html_escape
-from ui.theme import APPEARANCE_NEUTRAL, accent_for, resolve_mode
+from ui.theme import accent_for, resolve_mode
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (CollapsibleGroupBox, ElidingComboBox, NoScrollSpinBox,
                         ValueWidthComboBox, disabled_primary_qss,
                         fit_message_box_buttons, make_browse_button,
                         primary_hover, primary_label, open_file_dialog,
-                        reserve_button_labels)
+                        reserve_button_labels, styled_for_mode)
 from workflow.profile_builder import ProfileBuilder, ProfileParams
 from workflow.scanin_runner import ScaninParams, ScaninRunner
 from workflow.ti3_average import Ti3AverageError, average_scanner_ti3
@@ -72,6 +72,27 @@ CORNER_HINT_FAR = "far"
 #: what `_alignment_verdicts`' *hint_for* answers when Check alignment works
 #: the corner advice out off the GUI thread afterwards (`_PendingFlank`)
 _HINT_PENDING = object()
+
+
+def _hint_ink(mode: str) -> str:
+    """The hint lines under every field."""
+    from ui import neutral_styles as _n
+    from ui.theme import by_mode
+    return by_mode("#4a4a4a", "#b8b8b8", _n.NM_TEXT_FAINT, mode)
+
+
+def _command_qss(mode: "str | None" = None) -> str:
+    """The command preview's box, for `ui.widgets.styled_for_mode`."""
+    from ui import neutral_styles as _n
+    from ui.theme import active_mode, by_mode
+    mode = mode or active_mode()
+    # In Neutral a command preview is a READING surface, not a status: the
+    # raised card with body ink on it, and the edge carries the box.
+    ground, ink = by_mode(("#eafaf3", "#0a7a58"), ("#06251a", SPEC_GREEN),
+                          (_n.NM_BG_SURFACE, _n.NM_TEXT_MAIN), mode)
+    return (f"QLabel#info {{ background: {ground}; color: {ink};"
+            f" border: 1px solid {accent_for(SPEC_GREEN, mode)}; border-radius: 4px;"
+            f" padding: 6px 10px; font-family: Menlo, monospace; font-size: 11px; }}")
 
 
 class _PendingFlank(str):
@@ -1463,10 +1484,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # 1.53:1 on the Neutral dialog, which is not a faint hint, it is text
         # you cannot see. A perfect grey, so the hue census scores it zero, and
         # this is a Tools dialog nothing had opened in the first place.
-        from ui.theme import by_mode
-        from ui import neutral_styles as _n
-        self._hint = by_mode("#4a4a4a", "#b8b8b8", _n.NM_TEXT_FAINT,
-                             resolve_mode(settings.get("appearance", "auto")))
+        self._hint = _hint_ink(resolve_mode(settings.get("appearance", "auto")))
         # `_build_inputs` fills one column; `_build_two_panel_layout` then deals
         # it into the window's two panes. It is one pass, not a rebuild: the
         # same layout items are re-parented, so every widget, style and signal
@@ -1528,7 +1546,6 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                if self._install_dcp_btn is not None else ()))
         reserve_button_labels(self._reveal_btn, (
             tr("Reveal profile"), tr("Reveal folder")))
-        self.setStyleSheet(self.styleSheet() + neutral_controls_qss(SPEC_GREEN))
         self._style_primary_button()
         self._refresh()
 
@@ -1637,8 +1654,22 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             str(dest), dcp_profile.profile_name_of(Path(dcp)) or Path(dcp).stem))
         self._log.ensureCursorVisible()
 
-    def _style_primary_button(self) -> None:
-        mode = resolve_mode(self._settings.get("appearance", "auto"))
+    def _own_qss(self, mode: str) -> str:
+        return super()._own_qss(mode) + neutral_controls_qss(SPEC_GREEN, mode=mode)
+
+    def set_appearance(self, mode: str) -> None:
+        """The appearance changed while the window is open: its hint lines, the
+        build button and the command take the new one too (4.3.136)."""
+        super().set_appearance(mode)
+        was, self._hint = f"color:{self._hint};", _hint_ink(mode)
+        for lbl in self.findChildren(QLabel):
+            if was in lbl.styleSheet():
+                lbl.setStyleSheet(lbl.styleSheet().replace(
+                    was, f"color:{self._hint};"))
+        self._style_primary_button(mode)
+
+    def _style_primary_button(self, mode: "str | None" = None) -> None:
+        mode = mode or resolve_mode(self._settings.get("appearance", "auto"))
         c = accent_for(SPEC_GREEN, mode)
         hover = primary_hover(c, mode, 0.86)
         label = primary_label(mode)
@@ -3905,25 +3936,13 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
 
         # Command preview: the exact colprof command the current settings run,
         # in a green-accented info box (like the Create Chart info box, #121 Knut).
-        _mode = resolve_mode(self._settings.get("appearance", "auto"))
-        _light = _mode == "light"
-        _cmd_bg = "#eafaf3" if _light else "#06251a"
-        _cmd_fg = "#0a7a58" if _light else SPEC_GREEN
-        if _mode == APPEARANCE_NEUTRAL:
-            # A command preview is a READING surface, not a status: the raised
-            # card with body ink on it, and the edge carries the box.
-            from ui import neutral_styles as _n
-            _cmd_bg, _cmd_fg = _n.NM_BG_SURFACE, _n.NM_TEXT_MAIN
         cmd_row = QHBoxLayout()
         self._cmd_preview = QLabel("", self)
         self._cmd_preview.setObjectName("info")
         self._cmd_preview.setWordWrap(True)
         self._cmd_preview.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse)
-        self._cmd_preview.setStyleSheet(
-            f"QLabel#info {{ background: {_cmd_bg}; color: {_cmd_fg};"
-            f" border: 1px solid {accent_for(SPEC_GREEN, _mode)}; border-radius: 4px;"
-            f" padding: 6px 10px; font-family: Menlo, monospace; font-size: 11px; }}")
+        styled_for_mode(self._cmd_preview, _command_qss)
         cmd_row.addWidget(self._cmd_preview, 1)
         cmd_row.addWidget(self._tip(
             tr("Command preview"),
