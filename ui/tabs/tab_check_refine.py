@@ -205,6 +205,27 @@ class _FitsItsText(QObject):
             return None
         return max(200, room.height() - SCREEN_MARGIN)
 
+    def _body_width(self) -> int:
+        """The window's width at which the scroll area's contents fit.
+
+        A scroll area does not pass its contents' minimum width on, and this
+        one has no horizontal scroll bar: with only "Confirm" below it, the
+        four columns of strips were wider than the 640 px window, and the text
+        lost letters on both sides (4.3.135). Room for a vertical scroll bar
+        is always kept, so its coming does not change the width; never wider
+        than the screen.
+        """
+        body = self._scroll.widget() if self._scroll is not None else None
+        if body is None or body.layout() is None:
+            return 0
+        m = self._window.layout().contentsMargins()
+        need = (body.layout().totalMinimumSize().width() + m.left() + m.right()
+                + self._scroll.verticalScrollBar().sizeHint().width())
+        room = _screen_room(self._window)
+        if room is not None and room.width() > 0:
+            need = min(need, room.width())
+        return need
+
     def _body_height(self, width: int) -> int:
         """The height the scroll area's contents need at the window's width."""
         body = self._scroll.widget()
@@ -225,7 +246,8 @@ class _FitsItsText(QObject):
         lay = win.layout()
         if lay is None:
             return
-        need_w = max(self._min_width, lay.minimumSize().width())
+        need_w = max(self._min_width, lay.minimumSize().width(),
+                     self._body_width())
         if need_w != win.minimumWidth():
             win.setMinimumWidth(need_w)
         if win.width() < need_w:
