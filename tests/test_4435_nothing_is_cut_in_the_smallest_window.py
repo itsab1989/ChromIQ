@@ -319,6 +319,42 @@ def test_live_preview_can_be_used_while_measuring_in_a_small_window(
     assert grp.isVisible() and not scroll.isAncestorOf(grp)
 
 
+@pytest.mark.parametrize("mode", ["guided", "manual"])
+def test_live_preview_stands_at_the_same_place_from_either_side(
+        window, monkeypatch, mode):
+    """Its rows may wrap beside the options' scroll bar and ask for more height
+    there. Its place is decided with the height it has when it stands
+    (`_live_high`): the same window gives the same place, made smaller or
+    larger, and the place does not change while nothing else does."""
+    win = window("en")
+    win._tabs.setCurrentIndex(2)
+    tab = win._tabs.widget(2)
+    tab._switch_mode(mode)
+    view = tab._m_live_view if mode == "manual" else tab._g_view_wrap
+    column = tab._m_column if mode == "manual" else tab._g_column
+    real = type(view).sizeHint
+
+    def hint(self=view):
+        size = real(self)
+        if column.indexOf(view) < 0:
+            size.setHeight(size.height() + 40)      # wrapped
+        return size
+    monkeypatch.setattr(view, "sizeHint", hint)
+    places = {}
+    heights = list(range(win.minimumHeight(), 1000, 8))
+    for high in heights + heights[::-1]:
+        win.resize(1000, high)
+        _settle(1)
+        stands = column.indexOf(view) >= 0
+        for _ in range(3):
+            tab._share_the_column()
+            _settle(1)
+            assert (column.indexOf(view) >= 0) == stands, high
+        places.setdefault(high, set()).add(stands)
+    assert {len(x) for x in places.values()} == {1}, places
+    assert places[heights[0]] == {False} and places[heights[-1]] == {True}
+
+
 @pytest.mark.parametrize("lang", EVERY)
 def test_the_refinement_rows_keep_their_info_icon(window, lang):
     from ui.tooltip_button import TooltipButton
@@ -376,7 +412,14 @@ def test_the_soft_proof_lists_are_whole(qtbot, language, lang):
     assert box.height() >= box.heightForWidth(box.width())
 
 
-@pytest.mark.parametrize("tool", ["verify", "editor", "new"])
+OTHERS = {"link": ("devicelink_dialog", "DeviceLinkDialog"),
+          "apply link": ("devicelink_apply_dialog", "DeviceLinkApplyDialog"),
+          "target": ("scanin_target_dialog", "ScaninTargetDialog"),
+          "soft proof": ("softproof_dialog", "SoftproofDialog")}
+
+
+@pytest.mark.parametrize("tool", ["verify", "editor", "new set", "link",
+                                  "apply link", "target", "soft proof"])
 def test_an_open_window_takes_the_new_appearance(qapp, tmp_path, tool):
     """The same sheets as a window opened in the new appearance."""
     from core.argyll_runner import ArgyllRunner
@@ -397,6 +440,11 @@ def test_an_open_window_takes_the_new_appearance(qapp, tmp_path, tool):
     def build():
         if tool == "verify":
             return VerifyAgainstReferenceDialog(ArgyllRunner(s), s)
+        if tool in OTHERS:
+            import importlib
+            module, name = OTHERS[tool]
+            cls = getattr(importlib.import_module("ui.dialogs." + module), name)
+            return cls(s) if tool == "target" else cls(ArgyllRunner(s), s)
         if tool == "editor":
             return Ti2RelayoutDialog(ArgyllRunner(s), s)
         return _NewChartDialog(tmp_path, s)

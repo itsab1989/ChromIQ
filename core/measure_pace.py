@@ -336,6 +336,8 @@ def measured_phrase(pace: StripPace) -> str:
     ms = _ms(pace.mean_seconds, up=not pace.too_fast)
     if pace.est_samples is None:
         return tr("{ms} ms per patch").format(ms=ms)
+    if pace.est_samples == 1:
+        return tr("{ms} ms per patch, roughly 1 reading each").format(ms=ms)
     return tr("{ms} ms per patch, roughly {n} readings each").format(
         ms=ms, n=pace.est_samples)
 

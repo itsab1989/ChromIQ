@@ -2614,7 +2614,56 @@ class TiffPreview(QWidget):
         cache[key] = box
         return box
 
-    def _legend_clear_place(self, painter, txt: str, obstacles: list,
+    def _legend_short(self) -> str:
+        """The chip's words where the page is narrow."""
+        if self._overlay_mode == "expected":
+            return tr("expected colours")
+        if self._overlay_mode == "measured":
+            return tr("measured colours")
+        return tr("expected ◤ · measured ◢")
+
+    #: The chip's type sizes, against the usual one, and its height's padding.
+    _LEGEND_SIZES = ((1.0, 8), (0.85, 5), (0.72, 5))
+
+    def _small_legend_place(self, painter, texts: "list[str]", paper, sheet,
+                            patch_bottom: float):
+        """``(x, y, w, h, text, font)`` for the chip on a small page: the first
+        of *texts*, largest first, that stands whole under *patch_bottom*, on
+        the *paper* or at least on the *sheet* with its frame. Where none can,
+        the short text rests at the very bottom, as large as fits the width."""
+        base = QFont(painter.font())
+        centre = (paper[0] + paper[2]) / 2
+        fallback = None
+        for txt in texts:
+            for k, pad in self._LEGEND_SIZES:
+                f = QFont(base)
+                if base.pointSizeF() > 0:
+                    f.setPointSizeF(base.pointSizeF() * k)
+                else:
+                    f.setPixelSize(max(6, int(base.pixelSize() * k)))
+                fm = QFontMetrics(f)
+                tw, th = fm.horizontalAdvance(txt) + 16, fm.height() + pad
+                font = None if k == 1.0 else f
+                for x0, _y0, x1, y1 in (paper, sheet):
+                    if tw > x1 - x0:
+                        continue
+                    x = int(max(x0, min(centre - tw / 2, x1 - tw)))
+                    y = int(min(patch_bottom + 6, y1 - th - 1))
+                    if y >= patch_bottom + 1:
+                        return x, y, tw, th, txt, font
+                    if txt is texts[-1] and (fallback is None
+                                             or y > fallback[1]):
+                        fallback = (x, y, tw, th, txt, font)
+        if fallback is not None:
+            return fallback
+        # narrower than the short text in the smallest type: a stamp of a page
+        txt = fm.elidedText(texts[-1], Qt.TextElideMode.ElideRight,
+                            max(20, int(sheet[2] - sheet[0]) - 16))
+        tw = fm.horizontalAdvance(txt) + 16
+        return (int(max(sheet[0], centre - tw / 2)), int(sheet[3] - th - 1),
+                tw, th, txt, font)
+
+    def _legend_clear_place(self, painter, texts: "list[str]", obstacles: list,
                             img_l: float, img_t: float, img_r: float,
                             img_b: float, floor_room: float, below_y: float):
         """Where the chip goes on a page with keep-out places (S-1), in the
@@ -2625,10 +2674,13 @@ class TiffPreview(QWidget):
         chip over the chart's own print says nothing either)."""
         from PyQt6.QtCore import QRectF
         from PyQt6.QtGui import QFont, QFontMetrics
+        if isinstance(texts, str):
+            texts = [texts]
         base = QFont(painter.font())
         left, right = img_l + 2, img_r - 2
         top, bottom = img_t + 2, img_b - 2 - floor_room
-        for k in (1.0, 0.85, 0.72):
+        # (the short text before a cut one, 4.3.135)
+        for txt, k in [(t, k) for t in texts for k in (1.0, 0.85, 0.72)]:
             f = QFont(base)
             if base.pointSizeF() > 0:
                 f.setPointSizeF(base.pointSizeF() * k)
@@ -2639,6 +2691,8 @@ class TiffPreview(QWidget):
             tw = fm.horizontalAdvance(txt) + 16
             t = txt
             if tw > right - left > 0:
+                if txt is not texts[-1] or k != 0.72:
+                    continue
                 t = fm.elidedText(t, Qt.TextElideMode.ElideRight, int(right - left) - 16)
                 tw = fm.horizontalAdvance(t) + 16
             ys = {top, bottom - th}
@@ -3127,19 +3181,69 @@ class TiffPreview(QWidget):
     _NOTICE_QSS = ("QLabel { background: transparent; border-radius: 4px;"
                    " padding: 4px 10px; margin: 4px 8px; font-size: 11px; }")
 
-    def set_notice(self, text: str | None, *, warn: bool = False) -> None:
+    #: The chart never gets less height than this for a line under it.
+    IMAGE_FLOOR = 200
+
+    #: Set by a tab with more lines below the preview (Measure): it decides
+    #: about all of them together and calls `set_notice_brief`.
+    notice_host = None
+
+    #: Between the header, the image and the page buttons; less in a short
+    #: window that has more to show below (`set_tight`).
+    GAP, TIGHT_GAP = 12, 4
+
+    def set_tight(self, on: bool) -> None:
+        high = self.TIGHT_GAP if on else self.GAP
+        for gap in (self._header_image_gap, self._image_nav_gap):
+            if gap.minimumHeight() != high:
+                gap.setFixedHeight(high)
+
+    def height_beside_image(self, *, tight: bool = False) -> int:
+        """What the preview's other rows take, the notice not counted."""
+        gaps = (self._header_image_gap, self._image_nav_gap)
+
+        def high(w) -> int:
+            if w in gaps:
+                return self.TIGHT_GAP if tight else self.GAP
+            if w is self._header and w.layout().hasHeightForWidth():
+                return w.layout().heightForWidth(self.width())
+            return max(w.minimumHeight(), w.sizeHint().height())
+        return sum(high(w) for w in (
+            self._header, self._header_image_gap, self._ink_row,
+            self._image_nav_gap, self._nav) if not w.isHidden())
+
+    def set_notice_brief(self, on: bool) -> None:
+        self._notice_lbl.set_brief(on)
+
+    def _fit_notice(self) -> None:
+        """The whole notice where there is room, else its one short line."""
+        if self._notice_lbl.isHidden():
+            return
+        if self.notice_host is not None:
+            self.notice_host()
+            return
+        room = self.height() - self.height_beside_image() - self.IMAGE_FLOOR
+        self.set_notice_brief(
+            self._notice_lbl.height_for(self.width(), brief=False) > room)
+
+    def set_notice(self, text: str | None, *, warn: bool = False,
+                   short: str | None = None) -> None:
         """Show an advisory notice at the bottom of the preview (same style as
         the render badge), or hide it (text=None/empty).
 
         *warn*: the notice is a warning (M3, a failed auto-save), drawn on the
         app's warning colours (`ui.warning_sign.warning_colours`: amber with a
         near-black text in Light and Dark, Neutral's accent pairing), so it
-        cannot be read past as the usual reassurance."""
+        cannot be read past as the usual reassurance.
+
+        *short*: what one line says where the whole text would lie on the
+        chart (4.3.135); without it, the text's first sentence."""
         self._notice_warn = bool(text) and warn
         self._style_notice()
         if text:
-            self._notice_lbl.setText(text)
+            self._notice_lbl.set_texts(text, short)
             self._notice_lbl.setVisible(True)
+            self._fit_notice()
         else:
             self._notice_lbl.clear()
             self._notice_lbl.setVisible(False)
@@ -4628,6 +4732,77 @@ class TiffPreview(QWidget):
             return tip, tip + min(float(arrow_h), room)
         return paper_bottom - 5 - arrow_h, paper_bottom - 5
 
+    def _first_patch_top(self, strip: QRect) -> "float | None":
+        """Where the print of *strip*'s first patch begins, in image px, its
+        edge spacer band included; None when nothing on the page says so."""
+        col = self._strip_patches(strip)
+        if col:
+            top = (min(y for _x, y in self._hex_column_points(
+                       col, self._hex_flat_top))
+                   if self._hex_zigzag else float(col[0].y()))
+            return top - self._edge_spacer_px
+        if self._stripe_arrow_mode == "tip":
+            return float(strip.y() - self._edge_spacer_px)
+        ink = self._patch_ink_top_px.get(self._current)
+        return float(ink) if ink is not None else self._first_ink_row(strip)
+
+    def _first_ink_row(self, strip: QRect) -> "float | None":
+        """The first row under *strip*'s top that is printed across the strip,
+        for a chart whose strips were found in the picture (their top is the
+        lower edge of the letters, and nothing records the patches). A row of a
+        letter is never printed all the way across. Looked up once per strip."""
+        key = (self._current, strip.x(), strip.y(), strip.width(), strip.height())
+        cache = self.__dict__.setdefault("_first_ink_rows", {})
+        image = self._page_qimage
+        if cache.get("page") is not image or image is None:
+            cache.clear()
+        if key not in cache:
+            def printed(y: int) -> bool:
+                for k in range(1, 8):
+                    c = self._page_colour_at(
+                        strip.x() + strip.width() * k // 8, y)
+                    if c is None or min(c.red(), c.green(), c.blue()) > 247:
+                        return False
+                return True
+            last = strip.y() + strip.height() // 4
+            row = next((y for y in range(strip.y(), last) if printed(y)), None)
+            cache[key] = None if row is None else float(row)
+            cache["page"] = self._page_qimage
+        return cache[key]
+
+    #: The upper scan arrow's gap above the first patch, in logical pixels.
+    _TOP_ARROW_GAP = 3
+
+    def _top_arrow_span(self, strip: QRect, scale_y: float, top: float,
+                        arrow_h: float) -> "tuple[float, float]":
+        """Where the upper (downward) scan arrow goes: ``(base_y, tip_y)`` in
+        the painter's logical coordinates.
+
+        ABOVE THE PATCHES, NEVER ON THEM (Basti, 2026-12-28), like
+        `_bottom_arrow_span`. It hangs under the strip's letter, or floats over
+        a strip without one, 20 px tall. On a small page the letter band is
+        lower than that and the tip stood on the first patch: it now ends just
+        above it (and above an edge spacer band, which is printed too), and
+        the arrow is shortened to the room. Only with less than
+        ``_BOTTOM_ARROW_MIN`` px does it move up, over the letter. Where there
+        is room nothing changes.
+        """
+        y = strip.y() * scale_y + top
+        base, tip = ((y - 3 - arrow_h, y - 3)
+                     if self._stripe_arrow_mode == "tip"
+                     else (y + 3, y + 3 + arrow_h))
+        first = self._first_patch_top(strip)
+        if first is None:
+            return base, tip
+        limit = top + first * scale_y - self._TOP_ARROW_GAP
+        if tip > limit:
+            tip = limit
+            if self._stripe_arrow_mode == "tip":
+                base = tip - arrow_h
+        # (a sheet with no room above its patches: shorter, not off the canvas)
+        base = max(base, 1.0)
+        return min(base, tip - self._BOTTOM_ARROW_MIN), tip
+
     def set_stripe_rects(self, rects: list[QRect],
                          arrow_mode: str = "base") -> None:
         """Provide precomputed pixel rects for each stripe on current page.
@@ -4797,7 +4972,7 @@ class TiffPreview(QWidget):
 
         # Gap between header and image — only shown when a filename is present
         self._header_image_gap = QWidget(self)
-        self._header_image_gap.setFixedHeight(12)
+        self._header_image_gap.setFixedHeight(self.GAP)
         self._header_image_gap.setVisible(False)
         layout.addWidget(self._header_image_gap)
 
@@ -4930,8 +5105,8 @@ class TiffPreview(QWidget):
         # Advisory notice at the BOTTOM of the preview, same look as the
         # "Approximate colours" render badge (#126 autosave note). Hidden by
         # default so it takes no vertical space.
-        self._notice_lbl = QLabel("", self)
-        self._notice_lbl.setWordWrap(True)
+        from ui.brief_label import BriefLabel
+        self._notice_lbl = BriefLabel("", self)
         self._notice_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         # No colours of its own. This notice sits BELOW the preview, in the
         # panel — it is not a badge floating over the image — so a fixed dark
@@ -4950,7 +5125,7 @@ class TiffPreview(QWidget):
 
         # Gap between image and nav (replaces the old setSpacing(12))
         self._image_nav_gap = QWidget(self)
-        self._image_nav_gap.setFixedHeight(12)
+        self._image_nav_gap.setFixedHeight(self.GAP)
         layout.addWidget(self._image_nav_gap)
 
         # Navigation bar
@@ -4990,6 +5165,8 @@ class TiffPreview(QWidget):
         # Replace the inline dark styles set above with mode-aware versions.
         # No-op for dark (values match); swaps to light palette when active.
         self._apply_mode_styles()
+        from ui.fade_scroll import RoomWatch
+        self._notice_watch = RoomWatch(self, self._fit_notice)
 
     # ------------------------------------------------------------------
     # Navigation
@@ -5211,9 +5388,15 @@ class TiffPreview(QWidget):
                 name = word.replace("‹", "").replace("›", "").strip()
                 btn.setToolTip(name)
                 btn.setAccessibleName(name)
-                btn.setStyleSheet("QPushButton { min-width: 0px;"
+                # THE WIDTH IS IN THE SHEET, not in `setFixedWidth` (4.3.135).
+                # Qt writes a sheet's min-width into the widget each time it is
+                # polished, so the "min-width: 0px" that stood here took the
+                # 40 px away again at the next appearance switch, and the
+                # arrows were 7 to 10 px wide. (2 px: the button's own frame.)
+                w = self._NAV_COMPACT_W - 2
+                btn.setStyleSheet(f"QPushButton {{ min-width: {w}px;"
+                                  f" max-width: {w}px;"
                                   " padding-left: 0px; padding-right: 0px; }")
-                btn.setFixedWidth(self._NAV_COMPACT_W)
             else:
                 btn.setText(word)
                 btn.setToolTip("")
@@ -5947,18 +6130,10 @@ class TiffPreview(QWidget):
                 cx  = r.x() * sx / dpr + B + r.width() * sx / dpr / 2
                 arrow_h = 20  # logical pixels — constant visual size on all displays
                 path = QPainterPath()
-                if self._stripe_arrow_mode == "tip":
-                    # No label band to hang from: float the arrow so its tip
-                    # ends a tiny gap above the patch area (= the rect top).
-                    y = r.y() * sy / dpr + B - 3
-                    path.moveTo(cx - rw / 2, y - arrow_h)
-                    path.lineTo(cx + rw / 2, y - arrow_h)
-                    path.lineTo(cx, y)
-                else:
-                    y = r.y() * sy / dpr + B + 3
-                    path.moveTo(cx - rw / 2, y)
-                    path.lineTo(cx + rw / 2, y)
-                    path.lineTo(cx, y + arrow_h)
+                y_base, y_tip = self._top_arrow_span(r, sy / dpr, B, arrow_h)
+                path.moveTo(cx - rw / 2, y_base)
+                path.lineTo(cx + rw / 2, y_base)
+                path.lineTo(cx, y_tip)
                 path.closeSubpath()
                 self._fill_scan_arrow(painter, path)
 
@@ -7648,7 +7823,21 @@ class TiffPreview(QWidget):
             # pane and was cut off mid-word. A chip that cannot fit is elided
             # with an ellipsis, which at least reads as deliberate.
             avail = int(img_r - img_l)
-            if tw > avail > 0:
+            _font = None
+            if not self._legend_keepout_now() and (
+                    tw > avail > 0 or cy < patch_bottom + 1):
+                # A SMALL PAGE (4.3.135): only what the two colours mean, small
+                # if it must be, under the last patch as long as there is any
+                # room, for which it may use the frame around the paper too.
+                sheet = ((0.0, 0.0, float(ox + ox + self._pixmap.width() * s),
+                          float(oy + oy + self._pixmap.height() * sy))
+                         if _turned is None else
+                         (0.0, 0.0) + ((_ch, _cw) if _rot in (90, 270)
+                                       else (_cw, _ch)))
+                cx, cy, tw, th, txt, _font = self._small_legend_place(
+                    painter, [txt, self._legend_short()],
+                    (img_l, img_t, img_r, img_b), sheet, patch_bottom)
+            elif tw > avail > 0:
                 txt = fm.elidedText(txt, Qt.TextElideMode.ElideRight, avail - 16)
                 tw = fm.horizontalAdvance(txt) + 16
                 cx = max(int(img_l), min(cx, int(img_r - tw)))
@@ -7657,7 +7846,6 @@ class TiffPreview(QWidget):
             # keep-out places (an i1iO chart: its wordmark line, marks and row
             # letters) gets the chip in a free band of the paper, smaller if it
             # must be, or not at all. Every other chart is placed as before.
-            _font = None
             _ko = self._legend_keepout_now()
             if _ko:
                 _full = (tr("Showing expected colours (screen colours approximate)")
@@ -7674,7 +7862,8 @@ class TiffPreview(QWidget):
                         x0, y0, x1, y1 = _tbox(x0, y0, x1, y1)
                     _obs.append(QRectF(x0, y0, x1 - x0, y1 - y0))
                 placed = self._legend_clear_place(
-                    painter, _full, _obs, img_l, img_t, img_r, img_b,
+                    painter, [_full, self._legend_short()], _obs,
+                    img_l, img_t, img_r, img_b,
                     25 if self._bidirectional else 0,
                     max((o.bottom() for o in _obs), default=img_t))
                 if placed is None:

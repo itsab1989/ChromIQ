@@ -682,6 +682,8 @@ def test_an_i1pro3_found_at_the_start_is_started_again_as_on_master(
     # the sentence keeps its place under the chart until a strip is read
     assert TabMeasure._dual_notice_shown(fake) is True
     assert notices[-1] == fake._dual_model_notice
+    # its short form says that ChromIQ starts again by itself (4.3.135)
+    assert fake._dual_model_line == "Other instrument: ChromIQ starts again"
     fake._dual_started = False
     TabMeasure._dual_strip_measured(fake, {"strip": "A"})
     assert TabMeasure._dual_notice_shown(fake) is False
@@ -707,6 +709,7 @@ def test_after_a_reading_it_goes_on_as_started_and_says_so(qapp, tmp_path):
     TabMeasure._dual_check_reported(fake, "i1Pro3")
     title = M.M_DUAL_MODEL_NOTED.render(reported="i1Pro3", assumed="x")[0]
     assert any(title in ln for ln in logged)
+    assert fake._dual_model_line == "Other instrument: no dual scan this time"
 
 
 def test_with_the_beta_off_a_report_writes_nothing(qapp, tmp_path):
