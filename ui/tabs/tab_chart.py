@@ -22894,7 +22894,8 @@ class TabChart(QWidget):
             title, body = M.M_CHART_REPLACES_ITS_FILE.render(files="\n".join(
                 f"\u2022 **{n}:** {p}" for n, p in used))
             if root is not None:            # asked while renaming
-                body += "\n\n" + tr(M.CHART_REPLACES_TYPE_THE_NAME_AGAIN)
+                body += "\n\n" + tr("If you were renaming the project, type "
+                                    "the new name again first.")
             InfoDialog(title, body, self, min_width=560).exec()
         return True
 

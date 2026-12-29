@@ -7864,11 +7864,6 @@ M_CHART_REPLACES_ITS_FILE = _m(
     "press Generate Chart again.",
     approved=False)
 
-#: M-CHART-REPLACES-ITS-FILE, one more line when the project was being
-#: renamed: the name field shows the old name again.
-CHART_REPLACES_TYPE_THE_NAME_AGAIN = (
-    "If you were renaming the project, type the new name again first.")
-
 #: "Create the new project and delete the old one", when the chart about to be
 #: made reads a file of the old project (4.3.136). Asked before the project
 #: goes to the Trash.
