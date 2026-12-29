@@ -222,7 +222,7 @@ def put_back(aside: Path, place: Path) -> "KeptFiles | None":
 
 def _keep(aside: Path, place: Path) -> Path:
     """Move *aside* to a dated folder of its own in *place*/old, or, when
-    old/ takes nothing, to a name in *place* that the Finder shows."""
+    old/ takes nothing, to a name in *place* that is not hidden."""
     stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
     dest, n = place / "old" / stamp, 2
     while dest.exists():
