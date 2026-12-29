@@ -6,20 +6,21 @@ A run's ``meta.json``, ``cache/new_run.json`` and a chart's
 them name a file in the project itself (``<project>/cal/<project>-cal.cal``),
 so a rename of the project made them name a folder that is gone (4.3.136).
 
-* :func:`follow_rename`: right after a rename, every stored path below the
-  old folder becomes the one below the new folder.
-* :func:`mend_former_paths`: for a project renamed by an EARLIER version (or
-  with a part brought back from ``old/``), when it is opened.
+:func:`follow_rename` therefore puts the new folder in the place of the old one
+in every stored path, at the moment of the rename and at no other: opening a
+project changes no stored path. A path that names a former folder cannot be
+corrected later, because another project may have had that name in between and
+the path may mean ITS file. The chart is then refused before anything is
+moved, and the person chooses the file again (M-CHART-FILE-MISSING).
 
-Both change only the text of the path; the rest of a file stays byte for byte
-as it was. Reports have their own rewriting (`core.report_refs`), and what lies
+Only the text of the path changes; the rest of a file stays byte for byte as it
+was. Reports have their own rewriting (`core.report_refs`), and what lies
 in ``old/`` is history and is left alone.
 """
 from __future__ import annotations
 
 import json
 import logging
-import os
 import unicodedata
 from pathlib import Path
 
@@ -202,52 +203,3 @@ def follow_rename_in_settings(settings, old_root: Path,
         log.warning("could not rewrite the paths in the presets",
                     exc_info=True)
     return changed
-
-
-def _here_now(value: str, root: Path, former: "list[str]") -> "str | None":
-    """Where the file *value* names is in this project now, when that is
-    CERTAIN; else None.
-
-    Certain means: the file is gone, it was in a folder BESIDE this project
-    with a name this project had, no folder of that name is there any more
-    (else it may be another project's), and exactly one file of this project
-    is that file."""
-    try:
-        path = Path(value)
-        if not value.strip() or not path.is_absolute() or path.exists():
-            return None
-        parts = _below(path, root.parent)
-        if parts is None or len(parts) < 2 or parts[0] not in former:
-            return None
-        if os.path.lexists(root.parent / parts[0]):
-            return None
-        same = root.joinpath(*parts[1:])
-        fits = {same} if same.is_file() else set()
-        named = _named_after_the_project(parts[-1], parts[0], root.name)
-        if named is not None and same.with_name(named).is_file():
-            fits.add(same.with_name(named))
-        return str(fits.pop()) if len(fits) == 1 else None
-    except (OSError, ValueError):
-        return None
-
-
-def mend_former_paths(root: Path, former_names: "list[str]") -> int:
-    """For a project renamed by an earlier version: a stored path that names
-    a file under one of its former names becomes the path of that file here.
-    Anything that is not certain is left as it is."""
-    root = Path(root)
-    former = [_nfc(n) for n in former_names or [] if _nfc(n) != _nfc(root.name)]
-    if not former:
-        return 0
-    try:
-        n = _rewrite(_settings_files(root), lambda v: _here_now(v, root, former),
-                     former)
-    except Exception:                              # noqa: BLE001
-        log.warning("could not mend the stored paths of %s", root,
-                    exc_info=True)
-        return 0
-    if n:
-        log.info("%s: the settings named files under a former name of this "
-                 "project; they name the project's own files again (%d "
-                 "file(s))", root.name, n)
-    return n

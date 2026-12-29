@@ -109,66 +109,61 @@ def test_only_paths_of_the_project_change(tmp_path):
         assert after_rename(other, old, new) is None, other
 
 
-# -- a project an earlier version renamed ---------------------------------
+# -- opening a project changes no stored path -----------------------------
 
 @pytest.fixture
-def renamed_earlier(tmp_path):
+def renamed_once(tmp_path):
+    """The project Second, which was called First, and its stored path."""
     from core.file_manager import FileManager
     from core.settings import AppSettings
     out = tmp_path / "out"
     s = AppSettings()
     s.set("custom_output_path", str(out))
-    root = out / "Neu"
+    root = out / "Second"
     (root / "cal").mkdir(parents=True)
     (root / "runs/run1").mkdir(parents=True)
     (root / "project.json").write_text(json.dumps({
-        "schema_version": 2, "target_name": "Neu", "current_run": "run1",
-        "runs": ["run1"], "former_names": ["Demo"]}), encoding="utf-8")
-    cal = root / "cal/Neu-cal.cal"
-    cal.write_text("CAL", encoding="utf-8")
+        "schema_version": 2, "target_name": "Second", "current_run": "run1",
+        "runs": ["run1"], "former_names": ["First"]}), encoding="utf-8")
+    (root / "cal/Second-cal.cal").write_text("SECOND", encoding="utf-8")
     meta = root / "runs/run1/meta.json"
+    path = out / "First/cal/First-cal.cal"
+    meta.write_text(json.dumps(
+        {"create_chart_ui": {"engine_cal": {"path": str(path),
+                                            "mode": "apply"}}}),
+        encoding="utf-8")
 
-    def store(value):
-        meta.write_text(json.dumps(
-            {"create_chart_ui": {"engine_cal": {"path": value,
-                                                "mode": "apply"}}}),
-            encoding="utf-8")
-
-    def opened():
+    def opened(name="Second"):
         fm = FileManager(s)
-        fm.set_target_name("Neu")
+        fm.set_target_name(name)
         fm.project()
-        return json.loads(meta.read_text(encoding="utf-8"))[
-            "create_chart_ui"]["engine_cal"]["path"]
-    return out, cal, store, opened
+        return fm
+    return out, meta, path, opened
 
 
-def test_its_settings_find_the_calibration_again(renamed_earlier):
-    out, cal, store, opened = renamed_earlier
-    store(str(out / "Demo/cal/Demo-cal.cal"))
-    assert opened() == str(cal)
+def test_opening_a_renamed_project_changes_no_stored_path(renamed_once):
+    _out, meta, _path, opened = renamed_once
+    before = meta.read_bytes()
+    opened()
+    assert meta.read_bytes() == before
 
 
-@pytest.mark.parametrize("case", ["other name", "other place", "folder there",
-                                  "two files", "no file", "it exists"])
-def test_nothing_is_guessed(renamed_earlier, case, tmp_path):
-    out, cal, store, opened = renamed_earlier
-    path = out / "Demo/cal/Demo-cal.cal"
-    if case == "other name":
-        path = out / "Others/cal/Others-cal.cal"
-    elif case == "other place":
-        path = tmp_path / "disk/Demo/cal/Demo-cal.cal"
-    elif case == "folder there":                # a new project of that name
-        (out / "Demo").mkdir()
-    elif case == "two files":
-        shutil.copy(cal, cal.with_name("Demo-cal.cal"))
-    elif case == "no file":
-        cal.unlink()
-    elif case == "it exists":
-        path.parent.mkdir(parents=True)
-        path.write_text("CAL", encoding="utf-8")
-    store(str(path))
-    assert opened() == str(path)
+@pytest.mark.parametrize("then", ["renamed", "deleted"])
+def test_another_projects_calibration_is_never_swapped_for_ours(
+        renamed_once, then):
+    """First became Second. A NEW First was made, and Second uses that one's
+    calibration. The new First goes: Second's own .cal is another printer's."""
+    out, meta, path, opened = renamed_once
+    path.parent.mkdir(parents=True)
+    path.write_text("THE NEW FIRST", encoding="utf-8")
+    before = meta.read_bytes()
+    fm = opened("First")
+    if then == "renamed":
+        fm.rename_existing_project(out / "First", "Third")
+    else:
+        shutil.rmtree(out / "First")
+    opened()
+    assert meta.read_bytes() == before
 
 
 # -- Generate Chart asks before it moves anything -------------------------

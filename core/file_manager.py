@@ -5892,17 +5892,7 @@ class FileManager:
         if self._project is None:
             root = self.working_dir()
             self._project = Project.create_or_load(root, self.get_target_name())
-            self._mend_stored_paths(self._project)
         return self._project
-
-    @staticmethod
-    def _mend_stored_paths(proj: Project) -> None:
-        """A project that had another name once: settings that still name its
-        files under that name (renamed before 4.3.136)."""
-        former = getattr(proj._manifest, "former_names", None)
-        if former and not proj.schema_too_new:
-            from core.stored_paths import mend_former_paths
-            mend_former_paths(proj.root, former)
 
     def target_snapshot(self) -> tuple:
         """What is open right now, so a caller can put it back.
@@ -5979,7 +5969,6 @@ class FileManager:
                 self._project_root_override = (
                     new_root if new_root.parent != self.root_dir() else None)
                 self._project = proj
-                self._mend_stored_paths(proj)
                 self._notify_named_state(_was)
             return old_root
         # **A NAME THAT DIFFERS ONLY IN CASE IS THIS FOLDER, NOT ANOTHER ONE
@@ -6024,7 +6013,6 @@ class FileManager:
         from core.stored_paths import follow_rename, follow_rename_in_settings
         follow_rename(old_root, new_root)
         follow_rename_in_settings(self._settings, old_root, new_root)
-        self._mend_stored_paths(proj)
         self._target_name = new_root.name
         # Keep the override pointing at where the project now is, or a nested
         # one silently detaches the moment it is renamed.
