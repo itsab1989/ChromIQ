@@ -11655,6 +11655,30 @@ class TabChart(QWidget):
         # or (once a profile is built) refuse and offer copy-to-new instead.
         self._maybe_rename_on_edit(edit, hint)
 
+    @staticmethod
+    def _button_the_mouse_is_on():
+        """The button whose press took the focus from the name field."""
+        from PyQt6.QtWidgets import QAbstractButton, QApplication
+        w = QApplication.focusWidget()
+        down = QApplication.mouseButtons() & Qt.MouseButton.LeftButton
+        return w if down and isinstance(w, QAbstractButton) else None
+
+    def _finish_the_click(self, button, *, go_on: bool) -> None:
+        """The rename window opened between the press of a button and its
+        release and swallowed the release (4.3.136): the button stayed down
+        and Generate Chart did nothing.
+
+        *go_on*: the open project was renamed and its settings are the ones on
+        screen, so Generate Chart does what it was clicked for. A NEW project
+        has just opened on the saved defaults (per_target_settings §4e NP-1):
+        a chart of settings nobody has seen is not made, the person looks and
+        clicks again."""
+        if not button.isDown():
+            return                                  # the release did arrive
+        button.setDown(False)
+        if go_on and button is self._generate_btn and button.isEnabled():
+            button.click()
+
     def _maybe_rename_on_edit(self, edit: Any, hint: QLabel) -> None:
         """Reconcile a profile-name change as soon as the field loses focus.
 
@@ -11724,7 +11748,13 @@ class TabChart(QWidget):
             self.save_target_settings()
         except Exception:      # noqa: BLE001 — never block the rename
             log.warning("Could not write the project being left", exc_info=True)
-        if not self._handle_target_rename(new_name):
+        clicked = self._button_the_mouse_is_on()
+        done = self._handle_target_rename(new_name)
+        if clicked is not None:
+            # (after the press, which Qt hands to the button when this returns)
+            QTimer.singleShot(0, lambda: self._finish_the_click(
+                clicked, go_on=bool(done) and self._file_mgr.has_project()))
+        if not done:
             # cancelled, or it failed: keep the old name shown
             self._put_the_open_projects_name_back(edit, old_name)
             return
@@ -22861,6 +22891,8 @@ class TabChart(QWidget):
             from workflow import measurement_messages as M
             title, body = M.M_CHART_REPLACES_ITS_FILE.render(files="\n".join(
                 f"\u2022 **{n}:** {p}" for n, p in used))
+            if root is not None:            # asked while renaming
+                body += "\n\n" + tr(M.CHART_REPLACES_TYPE_THE_NAME_AGAIN)
             InfoDialog(title, body, self, min_width=560).exec()
         return True
 

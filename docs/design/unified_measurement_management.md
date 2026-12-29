@@ -16871,11 +16871,11 @@ New in 4.3.136. Asked before the old project goes to the Trash: nothing is delet
 >
 > Nothing was changed. The project is open as it was, under its old name.
 >
-> Choose another file in that option, or switch the option off, and type the new name again. Or type the new name again and choose to keep “{name}”.
+> Choose another file in that option, or switch the option off, type the new name again and press Generate Chart. Or type the new name again and choose to keep “{name}”.
 
 ### M-CHART-REPLACES-ITS-FILE · PROPOSED · Generate Chart, when an option names a file that this build moves away first — Create Chart, 2026-12-29
 
-New in 4.3.136. The case it is for: Run type Calibration with the project's own .cal chosen as the printer calibration. That .cal goes to cal/old/ for the new chart, and the pages could then not be drawn. Asked before anything is moved. {files} is one line for each file: the option and the path.
+New in 4.3.136. The case it is for: Run type Calibration with the project's own .cal chosen as the printer calibration. That .cal goes to cal/old/ for the new chart, and the pages could then not be drawn. Asked before anything is moved. {files} is one line for each file: the option and the path. Shown while the project was being renamed, it ends with one more line: “If you were renaming the project, type the new name again first.”
 
 > **This chart replaces a file it needs**
 >

@@ -247,3 +247,13 @@ def test_the_device_link_window_takes_no_profile_for_a_new_run(way):
     dlg = DeviceLinkDialog(w._runner, w._settings, w)
     assert dlg._dst_path is None
     dlg.deleteLater()
+
+
+def test_the_last_line_only_when_the_project_was_being_renamed(way, monkeypatch):
+    from workflow.measurement_messages import (
+        CHART_REPLACES_TYPE_THE_NAME_AGAIN as AGAIN)
+    tc, root = way["go"]("calibration")
+    tc._manual_layout_panel.set_cal(str(cal_of(root, PRJ)), "apply")
+    tc._refuse_files_the_build_moves()
+    tc._refuse_files_the_build_moves(root=root)
+    assert [b.endswith(AGAIN) for _t, b in way["said"]] == [False, True]
