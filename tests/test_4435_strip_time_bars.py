@@ -143,6 +143,40 @@ def test_a_failed_strip_is_failed_until_it_is_read_again(m, why, kind):
     assert "✕," not in m._pace_group.toolTip()
 
 
+@pytest.mark.parametrize("before", [0, 4, 30])
+def test_a_failed_strip_is_not_judged_by_the_chart_measured_before(m, before):
+    """The reader says at the start how many patches it reads in every strip.
+    Until 4.3.134 the count was left over from the chart measured before (4 or
+    30), or there was none yet when the very first strip failed (0)."""
+    import json
+    import time
+    c = PaceConfig(min_samples=20, sample_hz=100.0, min_patch_seconds=0.0)
+    m._pace_tracker = lambda: PaceTracker(c)
+    m._spot_session = False
+    m._dual_failed_ev = m._dual_lamp_refused = None
+    m._last_strip_patches = before
+
+    def fail():
+        m._scan_started_at = time.monotonic() - 3.0
+        m._current_strip_letter = "S3"
+        m._report_failed_strip_pace("Not enough patches")
+        return _bar(m, "S3")
+    assert m._manager.steps_per_pass == 0
+    if not before:
+        assert fail()[0].limit is None, "nothing known: no limit is claimed"
+    elif before == 4:
+        assert fail()[0].limit == pytest.approx(.8), "as it was"
+    m._manager._engine_active = True
+    m._manager._handle_engine_line(json.dumps(
+        {"event": "session_start", "chart": "", "patches": 64,
+         "steps_per_pass": 16, "strips": []}), lambda _line: None)
+    assert m._manager.steps_per_pass == 16
+    b, r = fail()
+    assert b.limit == pytest.approx(3.2) and b.failed
+    assert b.kind == "fast" == m._pace_verdict_kind
+    assert r.height() < StripTimesPanel.FULL / 2
+
+
 def test_a_dual_strip_is_judged_by_its_readings_per_patch():
     """Its limit is the time that would have given its emptiest patch exactly
     the readings asked for: the dual check's own numbers."""
@@ -154,18 +188,19 @@ def test_a_dual_strip_is_judged_by_its_readings_per_patch():
     assert P.limit_seconds(_old(_ev(fewest=6))) is None
 
 
-def test_the_tab_gives_a_dual_strip_that_limit(m):
+@pytest.mark.parametrize("kind", ["ok", "close", "fast"])
+def test_the_tab_gives_a_dual_strip_that_limit(m, kind):
     import time
     c = PaceConfig(min_samples=20, sample_hz=200.0, min_patch_seconds=0.0)
     m._pace_tracker = lambda: PaceTracker(c)
-    m._dual_pace_line = ("S2", "Strip S2: both passes read · x", "ok", 2.4)
+    m._dual_pace_line = ("S2", "Strip S2: both passes read · x", kind, 2.4)
     m._dual_pace_limit = 1.2
     m._scan_started_at = time.monotonic() - 0.1        # too fast by the other rule
     m._strip_verdict = lambda *a, **k: True
     m._report_strip_pace({"strip": "S2", "patches": [1] * 12})
     b, r = _bar(m, "S2")
-    assert b == Bar(2, 2.4, "ok", 1.2) and r.height() == StripTimesPanel.FULL
-    assert m._pace_verdict_kind == "ok"
+    assert b == Bar(2, 2.4, kind, 1.2) and m._pace_verdict_kind == kind
+    assert (r.height() == StripTimesPanel.FULL) == (kind != "fast")
 
 
 def test_the_hint_lists_every_strip_in_the_charts_order(m):

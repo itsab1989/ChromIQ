@@ -1016,6 +1016,9 @@ class MeasureManager(QObject):
         self._loc_strip: dict = {}
         self._padding_locs: set = set()
         self._unread_locs: set = set()
+        #: How many patches the reader reads in EVERY strip of this chart, the
+        #: padded last one included (session_start); 0 while it is not known.
+        self.steps_per_pass: int = 0
         #: Called with a location before every patch goto ChromIQ sends by
         #: itself, so the CR30 bridge knows a jump is outstanding (#159 B.4).
         self._before_goto_patch: "Callable[[str], None] | None" = None
@@ -1256,6 +1259,7 @@ class MeasureManager(QObject):
         #: A3 (4.3.50): the app log's one line per strip (attempts, seconds)
         from workflow.measure_log import StripLog
         self._strip_log = StripLog()
+        self.steps_per_pass = 0
         self._read_order = []
         self._loc_strip = {}
         self._padding_locs = set()
@@ -5696,6 +5700,8 @@ class MeasureManager(QObject):
             self._stop_requested = False
             self._stop_requested = False
             strips = ev.get("strips", [])
+            steps = ev.get("steps_per_pass")
+            self.steps_per_pass = steps if isinstance(steps, int) else 0
             # Was there anything left to read when we opened it? That is what
             # decides whether "all strips read" can ever be news in this
             # session — see _all_done_is_news.

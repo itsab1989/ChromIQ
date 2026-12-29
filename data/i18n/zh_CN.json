@@ -2676,7 +2676,7 @@
  "minimum": "最短",
  "{secs} s (too fast)": "{secs} 秒（太快）",
  "One bar for each strip you have read in this session, under the strip it belongs to.": "本次会话中读取的每条色条都有一根柱子，位于对应色条的下方。",
- "The thin line marks the shortest good time for each strip. The longer you took compared with that time, the taller the bar. A bar that reaches the line was read slowly enough.": "细线表示读取每条色条所需的最短合适时间。与这个时间相比，读取用时越长，柱子越高。柱子达到这条线，就说明读得足够慢。",
+ "The thin line marks the shortest good time for each strip. The longer you took compared with that time, the taller the bar. A bar that reaches the line took long enough.": "细线表示读取每条色条所需的最短合适时间。与这个时间相比，读取用时越长，柱子越高。柱子达到这条线，就说明读取用时足够长。",
  "Green: good reading speed. The strip you read last is a stronger green.\nAmber: close to the limit, or reading the strip failed for a reason other than being too fast.\nMagenta: too fast or, in a dual scan, the two passes did not match. If it was too fast, reading the strip again more slowly usually gives a more accurate reading.": "绿色：读取速度良好。最近读取的色条颜色更深。\n琥珀色：接近极限，或者色条因读得太快以外的原因读取失败。\n品红色：读得太快，或者双重扫描的两次扫描不一致。如果是读得太快，放慢速度重读这条色条，通常会得到更准确的读数。",
  "Darker bars: the strip you read last, and every strip that was too fast or failed. If it was too fast, reading the strip again more slowly usually gives a more accurate reading.": "颜色更深的柱子：最近读取的色条，以及每条读得太快或读取失败的色条。如果是读得太快，放慢速度重读这条色条，通常会得到更准确的读数。",
  "A hollow bar: the strip was read too fast, but kept.": "空心柱子：这条色条读得太快，但读数已保留。",
