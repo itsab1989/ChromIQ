@@ -188,7 +188,9 @@ def test_the_margin_verdict_wears_the_accents(wearing, qapp, mode, violations):
     wearing(mode)
     p = _panel(qapp)
     p.set_appearance(mode)
-    expected = SHIPPED["violation"] if violations else _ok(mode)
+    # the magenta is darker as text in Light, as the green is
+    expected = (("#dd3f66" if mode == "light" else SHIPPED["violation"])
+                if violations else _ok(mode))
     vs = [_violation()] if violations == "one" else []
     p._update_status(vs, thresholds_defined=True, notify=True)
     assert expected in p._status.styleSheet(), p._status.styleSheet()
