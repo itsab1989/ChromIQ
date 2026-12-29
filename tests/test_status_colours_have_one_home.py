@@ -285,11 +285,11 @@ def test_the_soft_proof_notice_looks_like_print_charts():
             look.body, look.ground, look.frame)
 
 
-def test_a_failed_update_check_does_not_turn_amber(qapp):
+def test_a_failed_update_check_stays_grey(qapp):
     from types import SimpleNamespace
     from PyQt6.QtWidgets import QLabel, QPushButton, QWidget
     from ui.dialogs.settings_dialog import SettingsDialog
-    from ui.status_colours import set_status_ink, status_text_colour
+    from ui.status_colours import set_status_ink
     from ui.widgets import reapply_ink
     root = QWidget()
     label = QLabel(root)
@@ -299,7 +299,7 @@ def test_a_failed_update_check_does_not_turn_amber(qapp):
         "no network")
     for mode in ("light", "dark"):
         reapply_ink(root, mode)
-        assert status_text_colour("problem", mode) in label.styleSheet()
+        assert "#888888" in label.styleSheet()
 
 
 def test_the_notice_bars_first_style_is_valid():

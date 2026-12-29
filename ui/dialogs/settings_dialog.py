@@ -11072,7 +11072,8 @@ class SettingsDialog(QDialog):
     def _on_update_failed(self, reason: str) -> None:
         self._update_btn.setEnabled(True)
         self._update_btn.setText(tr("Check for Updates"))
-        _status_ink(self._update_status, "problem", " font-size: 11px;")
+        # grey, no status colour: mostly there is just no internet
+        _ink(self._update_status, "#888888", " font-size: 11px;")
         self._update_status.setText(tr("Check failed: {reason}").format(reason=reason))
 
 
