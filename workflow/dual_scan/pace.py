@@ -178,8 +178,8 @@ def accepted_text(ev: dict, strip_name: str) -> "tuple[str, str, str] | None":
     msg, colour = ((M.M_DUAL_PASS_PACE_CLOSE, CLOSE) if little_room(ev)
                    else (M.M_DUAL_PASS_PACE, GOOD))
     title, body = msg.render(strip=strip_name, fewest=f, need=need,
-                             lamp_s=decimal_text(_num(ev["lamp_s"]), 1),
-                             uv_s=decimal_text(_num(ev["uv_s"]), 1))
+                             lamp_s=strip_seconds_text(_num(ev["lamp_s"]), False),
+                             uv_s=strip_seconds_text(_num(ev["uv_s"]), False))
     return title, body, colour
 
 

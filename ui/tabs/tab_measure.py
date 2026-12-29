@@ -25975,12 +25975,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     @staticmethod
     def _both_passes(strip: str, shown: str, passes) -> str:
         """Both times of a strip read in a dual scan, for hint and line."""
-        from core.i18n import decimal_text
+        from core.measure_pace import strip_seconds_text
         from workflow.dual_scan import pace as _P
         other = {_P.NOT_READ: lambda: tr("not read"),
                  _P.NOT_COUNTED: lambda: tr("does not count, only M0 was kept"),
                  None: lambda: "–"}.get(passes.other, lambda: tr(
-                     "{secs} s").format(secs=decimal_text(passes.other, 1)))()
+                     "{secs} s").format(secs=strip_seconds_text(passes.other, False)))()
         one, two = (shown, other) if passes.first else (other, shown)
         return tr("Strip {strip}, pass 1: {one}, pass 2: {two}").format(
             strip=strip, one=one, two=two)

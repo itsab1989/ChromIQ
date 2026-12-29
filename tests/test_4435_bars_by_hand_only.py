@@ -336,3 +336,53 @@ def test_the_one_never_touches_the_next_strips_sign(qapp, pitch):
 def test_the_two_passes_words_are_the_same_as_the_lines():
     assert P.lamp_seconds(_ev(lamp_s=3.4)) == 3.4
     assert P.lamp_seconds({"lamp_s": 3.4}) is None and P.lamp_seconds(None) is None
+
+
+# ---- one time, one number (the merge of 4.3.136's rounding rule) ---------------------------
+
+def _shown(m, strip):
+    """What the bar, the hint, the line and the closing summary say of *strip*."""
+    m._pace_last = strip
+    m._refresh_pace_panel(m._pace_verdict, getattr(m, "_pace_verdict_kind", ""))
+    i = int(strip[1:])
+    number, = [t for k, _r, t in m._pace_panel.drawing().numbers if k == i]
+    tip, = [x for x in _tip(m) if x.startswith(f"Strip {strip}")]
+    m._measure_started_at = time.monotonic()
+    return number, tip, m._pace_verdict, m._measurement_summary()
+
+
+@pytest.mark.parametrize("lamp, uv, one, two", [
+    (4.14, 4.14, "4.2", "4.2"), (6.0001, 6.0001, "6.1", "6.1"),
+    (3.41, 5.29, "3.5", "5.3"), (3.4, 4.3, "3.4", "4.3")])
+@pytest.mark.parametrize("fewest", [5, 3])          # with room, and close to the limit
+def test_an_accepted_pair_has_one_number_everywhere(m, lamp, uv, one, two, fewest):  # noqa: F811
+    _dual(m)
+    _passes(m, "S0", lamp_s=lamp, uv_s=uv, fewest=fewest)
+    m._report_strip_pace({"strip": "S0", "patches": [1] * 22})
+    number, tip, line, summary = _shown(m, "S0")
+    assert number == f"{two} s"
+    assert tip == f"Strip S0, pass 1: {one} s, pass 2: {two} s"
+    assert f"Pass 1 (lamp): {one} seconds, pass 2 (UV light): {two} seconds" in line
+    assert f"Strip reading time: {two} s" in summary
+
+
+def test_a_refused_too_fast_pass_has_one_number_everywhere(m):  # noqa: F811
+    from workflow.dual_scan import pace
+    _dual(m)
+    _passes(m, "S2", ok=False, why="uv_pass_too_fast", fewest=2, lamp_s=3.21, uv_s=1.66)
+    window = pace.too_fast_text(m._dual_failed_ev)[1]
+    _fail(m, "S2", 9.0, "Misread")
+    number, tip, line, _summary = _shown(m, "S2")
+    assert number == "1.6 s"
+    assert tip == "Strip S2, pass 1: 3.3 s, pass 2: 1.6 s ✕" and line.startswith(tip)
+    assert "1.6 seconds" in window and "1.7" not in window + line
+
+
+def test_a_kept_lamp_pass_just_under_the_limit_never_reads_as_the_limit(m):  # noqa: F811
+    _dual(m)                                         # the limit of this strip: 4.4 s
+    _passes(m, "S1", ok=False, why="factory_tables", lamp_s=4.29, uv_s=3.0)
+    m._report_strip_pace({"strip": "S1", "patches": [1] * 22})
+    number, tip, line, summary = _shown(m, "S1")
+    assert _bar(m, "S1")[0].kind == "fast" and number == "4.2 s"
+    assert "pass 1: 4.2 s (too fast), pass 2: does not count" in tip
+    assert "4.2 s" in summary and "4.3" not in number + tip + line + summary
