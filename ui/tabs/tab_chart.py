@@ -27384,7 +27384,8 @@ class TabChart(QWidget):
         from workflow import measurement_messages as M
         return M.M_VERIFY_CREATE_NO_PROFILE.render()
 
-    def _refresh_gamut_visibility(self) -> None:
+    def _refresh_gamut_visibility(self, *, building: bool = False,
+                                  same_target: bool = False) -> None:
         """Show the module button only for a verification target, and keep the
         panel's profile-dependent state honest (#133 §10).
 
@@ -27393,6 +27394,12 @@ class TabChart(QWidget):
         GAMUT only (gamut as the default); Profiling and Calibration runs
         lock to MANUAL with the row hidden — never Guided, which used to be
         the landing place when a verification was left.
+
+        *building*: the bar moved because a build lands on its new run. The
+        module on screen is the one being built, so it stays (4.3.136): a
+        refinement is set up in Guided with the calibration options on too,
+        and was built with Manual's settings. *same_target*: nothing was
+        selected, the bar only told its target again; Guided stays as well.
         """
         is_verif = self._is_verification_target()
         cal_on = getattr(self, "_cal_options_on", False)
@@ -27400,7 +27407,8 @@ class TabChart(QWidget):
         if cal_on:
             self._mode_row_widget.setVisible(is_verif)
             self._guided_btn.setVisible(False)
-            if not is_verif and self._mode_name() == "guided":
+            if (not is_verif and self._mode_name() == "guided"
+                    and not (building or same_target)):
                 self._switch_mode("manual")
         else:
             self._guided_btn.setVisible(True)
@@ -27419,7 +27427,7 @@ class TabChart(QWidget):
             # "the only correct thing"). Only ever as a default: the moment
             # the user picks a module by hand this session, their choice
             # wins and stays. GUIDED and MANUAL remain one click away.
-            if (profile is not None
+            if (profile is not None and not building
                     and not getattr(self, "_gamut_active", False)
                     and not getattr(self, "_user_chose_module", False)):
                 self._switch_mode("gamut")
@@ -27427,7 +27435,8 @@ class TabChart(QWidget):
             # verification that lands here on Guided (e.g. restored from an
             # earlier session) moves to the gamut module, or Manual when no
             # profile exists yet to feed it.
-            if cal_on and self._mode_name() == "guided":
+            if (cal_on and self._mode_name() == "guided"
+                    and not (building or same_target)):
                 self._switch_mode("gamut" if profile is not None else "manual")
         # LAST, after every module switch above has settled: whether the
         # Guided/Manual no-profile box shows depends on which module is
@@ -29084,7 +29093,12 @@ class TabChart(QWidget):
             # …AND ITS PATCH SET, IF THE TARGET REALLY CHANGED (#182, Knut
             # 5964478612). Asked before the line below lowers the build's
             # shield: a build landing on its own New run keeps its binding.
+            _building = bool(self._layout_owned_by_build
+                             or self._chart_build_in_flight())
+            _scope_before = getattr(self, "_binding_scope_last", None)
             _dropped_bindings = self._scope_bindings_to_target()
+            _same_target = (_scope_before is not None
+                            and _scope_before == self._binding_scope_last)
             # RUN TYPE = CALIBRATION SETS THE CHART UP (#137) — BEFORE the load,
             # so the incoming target's own values always have the last word (F3,
             # Knut/Sebastian 2026-08-11: a setting's owner is the SELECTED
@@ -29160,7 +29174,8 @@ class TabChart(QWidget):
                 self._update_name_fields()
             # #133: the FROM PROFILE GAMUT module exists only for a verification
             # target, and its panel state follows the run's profile.
-            self._refresh_gamut_visibility()
+            self._refresh_gamut_visibility(building=_building,
+                                           same_target=_same_target)
             resolved = self._resolve_target_chart()
             if resolved is None:
                 self._show_that_the_target_has_no_chart()

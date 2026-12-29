@@ -1200,6 +1200,22 @@ the same lesson as beta.165 and the three per-target-settings faults before it.
 
 ---
 
+### ⏳ Awaiting confirmation: the module on screen is the module built (2026-12-29, for 4.3.136)
+
+**Confirmed by:** *nobody yet.*
+
+N-3 also covers the module. When **Generate Chart** makes the new run and the
+bar moves to it, the chart is built from the module and the settings that were
+on screen at the press, and these are stored for the new run. With the
+calibration options on, GUIDED is not offered (2026-08-11), but "Use as
+pre-conditioning profile" opens it. The rule that leads out of GUIDED now waits
+until a person selects another target: before, it switched to MANUAL while the
+new run was made, and a chart from a loaded patch set was then built with
+MANUAL's settings and MANUAL's printer calibration.
+`tests/test_4436_generate_builds_what_is_on_screen.py`
+
+---
+
 ### ⏳ Awaiting confirmation: S4 to S7 for the black-generation and engine-only Build Profile rows (2026-11-10)
 
 **Confirmed by:** *nobody yet.*
