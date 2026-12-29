@@ -189,6 +189,7 @@ class SoftproofDialog(QDialog):
         self._result: SoftproofResult | None = None
         self._web_view = None
         self._combined_html: str | None = None
+        self._web_text = ""                 # what the empty 3D well says
         self._gamut_busy = False
 
         # The proof runs automatically (no button) — option changes are
@@ -223,7 +224,7 @@ class SoftproofDialog(QDialog):
         head, _header, stripe = dialog_masthead(
             self, tr("PROFILE · SOFT-PROOF"), tr("Soft-proof / check image"),
             tooltip_title=tr("Soft-proof / check image"), tooltip_body=_HELP,
-            accent=self._pal()["accent"])
+            accent=_ACCENT)
         root.addLayout(head)
         root.addWidget(stripe)
 
@@ -272,6 +273,18 @@ class SoftproofDialog(QDialog):
         # the Soft-proof button is gone). Native macOS push buttons clip under a
         # forced fixed height, so give them an explicit flat look; the active one
         # wears the accent.
+        self._apply_own_colours()
+        self._preselect_display_profile()
+        # Pre-fill the last image used, as a convenience across sessions.
+        last_image = str(settings.get("softproof_last_image", "") or "")
+        if last_image and Path(last_image).is_file():
+            self._set_image(Path(last_image))
+        # Establish the initial enabled/greyed state and status (no image yet
+        # ⇒ every proof option starts greyed out).
+        self._auto_update()
+
+    def _apply_own_colours(self) -> None:
+        """This window's own colours for the appearance ``_mode``."""
         pal = self._pal()
         accent = pal["accent"]
         t_bg, t_fg, t_bd = pal["toggle_bg"], pal["toggle_fg"], pal["toggle_bd"]
@@ -293,14 +306,27 @@ class SoftproofDialog(QDialog):
                f"QSlider::handle:horizontal {{ background: {accent};"
                " width: 12px; margin: -5px 0; border-radius: 6px; }"))
         tint_dialog_primary(self, accent)
-        self._preselect_display_profile()
-        # Pre-fill the last image used, as a convenience across sessions.
-        last_image = str(settings.get("softproof_last_image", "") or "")
-        if last_image and Path(last_image).is_file():
-            self._set_image(Path(last_image))
-        # Establish the initial enabled/greyed state and status (no image yet
-        # ⇒ every proof option starts greyed out).
-        self._auto_update()
+        self._oog_label.setStyleSheet(
+            f"color: {accent}; font-family: Menlo, Consolas, monospace;"
+            " font-size: 13px; font-weight: bold;")
+        self._gamut_frame.setStyleSheet(
+            "QWidget#gamutViewerFrame {"
+            f" background: {pal['bg']}; border: 1px solid {pal['border']}; }}"
+            f"QLabel {{ color: {pal['placeholder']}; }}")
+        self._banner.setStyleSheet(
+            f"QLabel {{ background: {pal['warn_bg']}; color: {pal['warn_fg']};"
+            f" border: 1px solid {pal['warn_bd']}; border-radius: 4px;"
+            " padding: 8px 10px; }")
+
+    def set_appearance(self, mode: str) -> None:
+        """The appearance changed while the window is open (4.3.135)."""
+        from ui.theme import accept_mode
+        self._mode = accept_mode(mode)
+        self._apply_own_colours()
+        if self._web_view is not None:
+            self._web_view.page().setBackgroundColor(QColor(self._bg()))
+            if not self._combined_html:
+                self._set_web_placeholder(self._web_text)
 
     def _preselect_display_profile(self) -> None:
         """Pre-fill the monitor profile with the OS's currently active display
@@ -445,7 +471,7 @@ class SoftproofDialog(QDialog):
                "it can print. The out-of-gamut figure relies on this. "
                "Perceptual squeezes all colours of the picture a little, so "
                "that they fit."),
-            self, min_width=520, color=self._pal()["accent"]), 0, 2)
+            self, min_width=520, color=_ACCENT), 0, 2)
 
         int_lbl = self._intent_lbl = QLabel(tr("Intent:"), self)
         self._opt_labels.append(int_lbl)
@@ -488,7 +514,7 @@ class SoftproofDialog(QDialog):
             tr("A pixel counts as out of gamut when the printer would shift its colour by "
                "more than this ΔE. Lower = stricter (flags more pixels); 2 is a good "
                "default. The mark colour is what those pixels are painted in the preview."),
-            self, min_width=460, color=self._pal()["accent"]), 3, 2)
+            self, min_width=460, color=_ACCENT), 3, 2)
 
         mark_lbl = QLabel(tr("Mark colour:"), self)
         self._opt_labels.append(mark_lbl)
@@ -588,9 +614,6 @@ class SoftproofDialog(QDialog):
         # Out-of-gamut metric, sitting just above the Preview / Gamut-fit toggle.
         self._oog_label = QLabel(tr("Out of gamut: —"), self)
         self._oog_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._oog_label.setStyleSheet(
-            f"color: {self._pal()['accent']}; font-family: Menlo, Consolas, monospace;"
-            " font-size: 13px; font-weight: bold;")
         self._left.addWidget(self._oog_label)
 
         # Preview / Gamut-fit view toggle — the bottom-most control, where the
@@ -789,12 +812,8 @@ class SoftproofDialog(QDialog):
 
     def _make_web_view(self) -> QWidget:
         bg = self._pal()["bg"]
-        border = self._pal()["border"]
         container = QWidget(self)
         container.setObjectName("gamutViewerFrame")
-        container.setStyleSheet(
-            "QWidget#gamutViewerFrame {"
-            f" background: {bg}; border: 1px solid {border}; }}")
         lay = QVBoxLayout(container)
         lay.setContentsMargins(1, 1, 1, 1)
         try:
@@ -818,7 +837,6 @@ class SoftproofDialog(QDialog):
             self._web_view = None
             lbl = QLabel(tr("Install PyQt6-WebEngine to view the 3D gamut."), container)
             lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            lbl.setStyleSheet(f"color: {self._pal()['placeholder']};")
             lay.addWidget(lbl)
         return container
 
@@ -829,6 +847,7 @@ class SoftproofDialog(QDialog):
             QTimer.singleShot(300, self._push_gamut_settings)
 
     def _set_web_placeholder(self, text: str) -> None:
+        self._web_text = text
         if self._web_view is None:
             return
         bg = self._pal()["bg"]
@@ -968,11 +987,6 @@ class SoftproofDialog(QDialog):
                 "v2 profiles, so it can't be soft-proofed here. Open it with "
                 "Tools ▸ <b>Inspect a profile</b> for details, or use a v2 "
                 "profile."))
-            _wp = self._pal()
-            self._banner.setStyleSheet(
-                f"QLabel {{ background: {_wp['warn_bg']}; color: {_wp['warn_fg']};"
-                f" border: 1px solid {_wp['warn_bd']}; border-radius: 4px;"
-                " padding: 8px 10px; }")
             self._banner.setVisible(True)
         else:
             self._banner.setVisible(False)

@@ -63,7 +63,7 @@ from ui.tab_header import dialog_masthead
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (
     confirm, lowest_height, make_browse_button, NoScrollComboBox, NoScrollSpinBox, TailFollowLog,
-    open_dir_dialog, open_file_dialog, open_files_dialog, WorkAreaClamped,
+    open_dir_dialog, open_file_dialog, open_files_dialog, restyle_for_mode, WorkAreaClamped,
 )
 from ui.window_place import open_centred
 
@@ -530,6 +530,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         (4.3.135). Reached by ``MainWindow.apply_theme``'s broadcast."""
         self._accent = accent_for(self.ACCENT, mode)
         self.setStyleSheet(self._own_qss(mode))
+        restyle_for_mode(self, mode)
 
     # ------------------------------------------------------------------
     def showEvent(self, event) -> None:  # noqa: N802
