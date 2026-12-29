@@ -25,7 +25,6 @@ from core.i18n import decimal_text, tr
 from ui import neutral_styles
 from ui.name_column import NameColumn
 from ui.preview_details_fold import verdict_text_ink
-from ui.styles import SPEC_MAGENTA
 from ui.theme import by_mode
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (NoScrollDoubleSpinBox, WrappingCheckBox, set_ink)
@@ -41,10 +40,9 @@ _SPIN_CHROME_PX = 34
 
 _MM_PER_INCH = 25.4
 
-#: A warning wears ChromIQ's accent magenta in Light and Dark, and "Margins:
-#: OK" the accent green (`verdict_text_ink`; the owner, 2026-12-29). In
-#: Neutral `set_ink` makes both of them ink.
-_WARNING = SPEC_MAGENTA
+#: A warning wears ChromIQ's accent magenta and "Margins: OK" the accent green,
+#: both darker in Light (`verdict_text_ink`; the owner, 2026-12-29). In Neutral
+#: `set_ink` makes both of them ink.
 
 #: A margin violation's edge -> its threshold key.
 _EDGE_KEY = {"Left": "L", "Right": "R", "Top": "T", "Bottom": "B"}
@@ -618,7 +616,7 @@ class MarginInspectorPanel(QGroupBox):
             plain = by_mode("#1c1b18", "#d8d8d8", neutral_styles.NM_TEXT_MAIN,
                             self._mode)
             for lbl in (mm_lbl, in_lbl):
-                set_ink(lbl, _WARNING if bad else plain,
+                set_ink(lbl, verdict_text_ink("warnings", self._mode) if bad else plain,
                         f" font-family: Menlo; font-size: 11px;"
                         f" font-weight: {weight};",
                         level="main")
@@ -804,10 +802,10 @@ class MarginInspectorPanel(QGroupBox):
             # smaller, it is still the loudest thing in the frame.
             self._overlap_paragraph(bool(overlap_warnings))
             if overlap_warnings:
-                set_ink(self._status, _WARNING,
+                set_ink(self._status, verdict_text_ink("warnings", self._mode),
                         " font-size: 12px; font-weight: 600;", level="main")
             else:
-                set_ink(self._status, _WARNING,
+                set_ink(self._status, verdict_text_ink("warnings", self._mode),
                         " font-size: 14px; font-weight: 700;", level="main")
             # LAST, so it hides a paragraph that has already been filled in and
             # styled. Called after `setVisible(True)` above, which is why the
@@ -955,6 +953,6 @@ class MarginInspectorPanel(QGroupBox):
         if not has:
             return
         self._warn_toggle.setText(self._warning_header_text())
-        set_ink(self._warn_toggle, _WARNING,
+        set_ink(self._warn_toggle, verdict_text_ink("warnings", self._mode),
                 " font-size: 12px; font-weight: 700;", level="main")
         self._status.setVisible(self._warnings_expanded)
