@@ -7798,8 +7798,8 @@ M_PROJECT_RENAME_HALF_DONE = _m(
     "\n\n"
     "ChromIQ has closed the project so that nothing more is changed. Close "
     "other programs that may be using its files, then open the project again "
-    "with \u201cLoad profile\u201d. If its files and its folder have different "
-    "names, ChromIQ offers to finish the rename.",
+    "with \u201cLoad profile\u201d. If the folder named above already has the "
+    "new name, ChromIQ then offers to finish the rename.",
     approved=False)
 
 #: The ``{files}`` of M-PROJECT-RENAME-HALF-DONE, only when there are any.
@@ -7823,7 +7823,9 @@ M_PROJECT_DELETE_OLD_FAILED = _m(
     "M-PROJECT-DELETE-OLD-FAILED",
     "The old project could not be deleted",
     "The project \u201c{name}\u201d is still there and open as it was, under "
-    "its old name. No chart has been made.\n\n{error}",
+    "its old name. No chart has been made.\n\n{error}\n\n"
+    "To start the new project all the same, type its name again and choose "
+    "to keep \u201c{name}\u201d.",
     approved=False)
 
 _DELETE_WHY_OUTSIDE = ("ChromIQ only deletes projects that are in your ChromIQ "
@@ -7842,11 +7844,26 @@ def delete_failure_reason(reason: str, folder) -> str:
 M_CHART_FILE_MISSING = _m(
     "M-CHART-FILE-MISSING",
     "A file for this chart is missing",
-    "ChromIQ cannot make this chart yet, because it does not find this:"
+    "ChromIQ cannot make this chart yet, because it cannot find:"
     "\n\n{files}\n\n"
     "Nothing was changed, and your measurements are where they were.\n\n"
     "Choose the file again in that option, or switch the option off, and then "
     "press Generate Chart again.",
+    approved=False)
+
+#: "Create the new project and delete the old one", when the chart about to be
+#: made reads a file of the old project (4.3.136). Asked before the project
+#: goes to the Trash.
+M_CHART_FILE_IN_OLD_PROJECT = _m(
+    "M-CHART-FILE-IN-OLD-PROJECT",
+    "A file for this chart is in the old project",
+    "This chart uses a file that is in the project \u201c{name}\u201d and "
+    "would be deleted with it:\n\n{files}\n\n"
+    "Nothing was changed. The project is open as it was, under its old name."
+    "\n\n"
+    "Choose another file in that option, or switch the option off, and type "
+    "the new name again. Or type the new name again and choose to keep "
+    "\u201c{name}\u201d.",
     approved=False)
 
 #: The one sentence M-PROJECT-EXISTS uses to say what is already in there. It
@@ -21208,6 +21225,7 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
     M_PROJECT_RENAME_FAILED, M_PROJECT_RENAME_HALF_DONE,
     M_PROJECT_DELETE_OLD_FAILED, M_CHART_FILE_MISSING,
+    M_CHART_FILE_IN_OLD_PROJECT,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
     M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,

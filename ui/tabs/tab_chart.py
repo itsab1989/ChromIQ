@@ -22579,13 +22579,18 @@ class TabChart(QWidget):
     # Actions
     # ------------------------------------------------------------------
 
-    def _handle_target_rename(self, new_name: str) -> bool:
+    def _handle_target_rename(self, new_name: str, *,
+                              building: bool = False) -> bool:
         """Reconcile a name change away from an already-created target.
 
         Returns True to proceed with generation, False only when the user
         cancels. When the user has previously generated a target this session
         and now asks for a different (not-yet-existing) folder, pops the
         rename/keep/delete chooser and performs the chosen file operation.
+
+        *building*: Generate Chart asks, and the chart is made from what is on
+        screen next. (Asked by the name field alone, the new project opens on
+        the saved defaults, §4e NP-1, and needs no file of the old one.)
         """
         old_name = getattr(self, "_last_target_name", "")
         if not old_name or not new_name:
@@ -22632,6 +22637,12 @@ class TabChart(QWidget):
                 return False
             self._refresh_after_rename(new_name, old_root, now)
         elif action == TargetChangeAction.DELETE:
+            # BEFORE THE DELETE (4.3.136): afterwards "Nothing was changed"
+            # is not true any more, and the file may have gone with it
+            if building and (
+                    self._refuse_files_that_would_go_too(old_root, old_name)
+                    or self._refuse_missing_build_files(targen=True)):
+                return False
             if not self._file_mgr.delete_project_folder(old_root):
                 from workflow import measurement_messages as M
                 title, body = M.M_PROJECT_DELETE_OLD_FAILED.render(
@@ -22729,8 +22740,13 @@ class TabChart(QWidget):
         self._refresh_manual_command_preview()
 
     def _missing_build_files(self, targen: bool) -> "list[tuple[str, str]]":
-        """``[(option, path)]`` of every file the next build would read that
-        is not there; with *targen* also those of targen's own options."""
+        """Those of `_build_files` that are not there."""
+        return [(n, p) for n, p in self._build_files(targen)
+                if not Path(p).is_file()]
+
+    def _build_files(self, targen: bool) -> "list[tuple[str, str]]":
+        """``[(option, path)]`` of every file the next build would read; with
+        *targen* also those of targen's own options."""
         want: "list[tuple[str, str]]" = []
 
         def rows(tool):
@@ -22740,7 +22756,12 @@ class TabChart(QWidget):
                     want.append((f"{pw._param.get('name', '')} ({pw.flag})",
                                  str(pw.get_raw_value() or "").strip()))
 
-        if self._current_mode() != "guided":
+        if self._current_mode() == "guided":
+            if (targen and self._guided_precond_check.isChecked()
+                    and not self._calibration_selected()):
+                want.append((tr("Pre-conditioning profile (refinement)"),
+                             self._guided_precond_path.text().strip()))
+        else:
             if targen:
                 rows("targen")
             if self._manual_panel_lays_out():
@@ -22756,7 +22777,30 @@ class TabChart(QWidget):
                     want.append((tr("Clip-border content"), picture))
             else:
                 rows("printtarg")
-        return [(n, p) for n, p in want if p and not Path(p).is_file()]
+        return [(n, p) for n, p in want if p]
+
+    def _refuse_files_that_would_go_too(self, old_root: Path,
+                                        old_name: str) -> bool:
+        """True (and the person told) when the chart reads a file of the
+        project at *old_root*, which is about to be deleted for it."""
+        from core.file_manager import same_entry
+        old_root = Path(old_root)
+
+        def inside(path) -> bool:
+            # asked of the disk, so a link and another spelling count too
+            return any(same_entry(d, old_root) for d in
+                       (*Path(path).parents, *Path(path).resolve().parents))
+        going = [(n, p) for n, p in self._build_files(True) if inside(p)]
+        if not going:
+            return False
+        log.warning("Create Chart: %s not deleted, the chart reads: %s",
+                    old_root, going)
+        from workflow import measurement_messages as M
+        title, body = M.M_CHART_FILE_IN_OLD_PROJECT.render(
+            name=old_name, files="\n".join(
+                f"\u2022 **{n}:** {p}" for n, p in going))
+        InfoDialog(title, body, self, min_width=560).exec()
+        return True
 
     def _refuse_missing_build_files(self, *, targen: bool = False,
                                     preview: bool = False) -> bool:
@@ -23339,13 +23383,10 @@ class TabChart(QWidget):
             # (rename / keep both / delete old); Cancel aborts before anything clears.
             if self._refuse_missing_build_files(targen=True):
                 return
-            if not self._handle_target_rename(name):
+            if not self._handle_target_rename(name, building=True):
                 # cancelled, or it failed: the name shown is the project's
                 self._put_the_open_projects_name_back(
                     self._active_name_field(), self._last_target_name)
-                return
-            # …and once more, for a file that went with the deleted project
-            if self._refuse_missing_build_files(targen=True):
                 return
 
             # From here on this IS a build (nothing below returns without going
