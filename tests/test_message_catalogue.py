@@ -808,6 +808,12 @@ AWAITING_APPROVAL: "set[str]" = {
                                  # magnet gate, so it is refused until that
                                  # instrument's tile is known.
                                  "M-CR30-LEARN-TILE",
+                                 # Create Chart, a rename or a delete that fails and a file
+                                 # an option names that is gone (4.3.136).
+                                 "M-PROJECT-RENAME-FAILED",
+                                 "M-PROJECT-RENAME-HALF-DONE",
+                                 "M-PROJECT-DELETE-OLD-FAILED",
+                                 "M-CHART-FILE-MISSING",
                                  "M-CR30-TRIGGER-NOT-ARMED",
                                  # Create Chart's two patch-set endings, both
                                  # of which used to happen in silence. Basti

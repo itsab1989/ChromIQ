@@ -338,3 +338,20 @@ def test_a_project_that_cannot_be_deleted_stays_open(
     assert tc._handle_target_rename(NEW) is False
     assert len(told) == 1 and "Because." in told[0][1]
     assert tree(root) == before and w._file_mgr.project().root == root
+
+
+def test_a_stored_path_is_followed_even_when_its_file_is_missing(tmp_path):
+    from core.stored_paths import follow_rename
+    new = tmp_path / "Neu"
+    (new / "runs/run1/old/x").mkdir(parents=True)
+    gone = json.dumps({"a": [str(tmp_path / "Demo/cal/Demo-cal.cal")],
+                       "Grün": 1.50, "b": "/elsewhere/Demo/x.icc"},
+                      ensure_ascii=False)
+    for p in (new / "runs/run1/meta.json", new / "runs/run1/old/x/meta.json"):
+        p.write_text(gone, encoding="utf-8")
+    assert follow_rename(tmp_path / "Demo", new) == 1
+    assert (new / "runs/run1/meta.json").read_text(encoding="utf-8") == \
+        gone.replace(str(tmp_path / "Demo/cal/Demo-cal.cal"),
+                     str(new / "cal/Neu-cal.cal"))
+    assert (new / "runs/run1/old/x/meta.json").read_text(
+        encoding="utf-8") == gone, "what lies in old/ is history"

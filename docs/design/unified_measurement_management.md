@@ -16802,6 +16802,61 @@ inviting a build.*
 >
 > What the grid reads now agrees with this chart's own reference to {rho}, on a scale where 1.00 is a perfect match and anything below 0.80 is refused. Press “Check alignment” under the picture to look at the read before you build anything. Nothing else has changed, and you can still drag any corner by hand.
 
+### M-PROJECT-RENAME-FAILED · PROPOSED · the rename asked for in the name field could not be done — Create Chart, 2026-12-29
+
+New in 4.3.136. The project stays open, the old name comes back and what was not yet applied is kept. Before, the project was closed without a word and Generate Chart built into a new, empty one. {error} is the same as in M-PROJECT-FOLDER-RENAME-FAILED.
+
+> **The project could not be renamed**
+>
+> ChromIQ could not rename the project “{name}” to “{new}”.
+>
+> What went wrong: {error}
+>
+> Nothing was changed. The project is open as it was, under its old name, and no chart has been made.
+>
+> If one of its files is open in another program, close it there. Then type the new name again.
+
+### M-PROJECT-RENAME-HALF-DONE · PROPOSED · that rename failed and could not be taken back — Create Chart, 2026-12-29
+
+New in 4.3.136. ChromIQ closes the project.
+
+> **The project was only renamed in part**
+>
+> ChromIQ could not finish renaming the project “{name}” to “{new}”, and could not take back what it had already changed.
+>
+> What went wrong: {error}
+>
+> Nothing was deleted. The project is now in this folder:
+> {folder}{files}
+>
+> ChromIQ has closed the project so that nothing more is changed. Close other programs that may be using its files, then open the project again with “Load profile”. If its files and its folder have different names, ChromIQ offers to finish the rename.
+
+{files} is empty, or: These files already have the new name. Please give them their old name back in your file manager: {list}
+
+### M-PROJECT-DELETE-OLD-FAILED · PROPOSED · the same window's choice to delete the old project, when that is not possible — Create Chart, 2026-12-29
+
+New in 4.3.136. {error} is what the Trash answered, or, for a project outside the ChromIQ folder: ChromIQ only deletes projects that are in your ChromIQ folder, and this one is somewhere else. You can delete it yourself in your file manager: {folder}
+
+> **The old project could not be deleted**
+>
+> The project “{name}” is still there and open as it was, under its old name. No chart has been made.
+>
+> {error}
+
+### M-CHART-FILE-MISSING · PROPOSED · Generate Chart, when a file an option names is not there — Create Chart, 2026-12-29
+
+New in 4.3.136 (calibration_run_type E11). Asked before anything is moved to old/. {files} is one line for each file: the option and the path.
+
+> **A file for this chart is missing**
+>
+> ChromIQ cannot make this chart yet, because it does not find this:
+>
+> {files}
+>
+> Nothing was changed, and your measurements are where they were.
+>
+> Choose the file again in that option, or switch the option off, and then press Generate Chart again.
+
 ### M-x. Which table uses which message
 
 

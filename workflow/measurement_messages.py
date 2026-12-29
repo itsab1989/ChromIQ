@@ -7783,7 +7783,8 @@ M_PROJECT_RENAME_FAILED = _m(
     "Nothing was changed. The project is open as it was, under its old name, "
     "and no chart has been made.\n\n"
     "If one of its files is open in another program, close it there. Then "
-    "type the new name again.")
+    "type the new name again.",
+    approved=False)
 
 #: …and when the steps already taken could not be taken back either.
 M_PROJECT_RENAME_HALF_DONE = _m(
@@ -7798,7 +7799,8 @@ M_PROJECT_RENAME_HALF_DONE = _m(
     "ChromIQ has closed the project so that nothing more is changed. Close "
     "other programs that may be using its files, then open the project again "
     "with \u201cLoad profile\u201d. If its files and its folder have different "
-    "names, ChromIQ offers to finish the rename.")
+    "names, ChromIQ offers to finish the rename.",
+    approved=False)
 
 #: The ``{files}`` of M-PROJECT-RENAME-HALF-DONE, only when there are any.
 _RENAME_HALF_FILES = ("\n\nThese files already have the new name. Please give "
@@ -7821,7 +7823,8 @@ M_PROJECT_DELETE_OLD_FAILED = _m(
     "M-PROJECT-DELETE-OLD-FAILED",
     "The old project could not be deleted",
     "The project \u201c{name}\u201d is still there and open as it was, under "
-    "its old name. No chart has been made.\n\n{error}")
+    "its old name. No chart has been made.\n\n{error}",
+    approved=False)
 
 _DELETE_WHY_OUTSIDE = ("ChromIQ only deletes projects that are in your ChromIQ "
                        "folder, and this one is somewhere else. You can delete "
@@ -7843,7 +7846,8 @@ M_CHART_FILE_MISSING = _m(
     "\n\n{files}\n\n"
     "Nothing was changed, and your measurements are where they were.\n\n"
     "Choose the file again in that option, or switch the option off, and then "
-    "press Generate Chart again.")
+    "press Generate Chart again.",
+    approved=False)
 
 #: The one sentence M-PROJECT-EXISTS uses to say what is already in there. It
 #: is a FRAGMENT of that message rather than a message of its own, and every
@@ -21202,6 +21206,8 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_REPLACE_FAILED,
     M_PROFILE_INSTALL_REPLACE,
     M_PROJECT_FOLDER_RENAMED, M_PROJECT_FOLDER_RENAME_FAILED,
+    M_PROJECT_RENAME_FAILED, M_PROJECT_RENAME_HALF_DONE,
+    M_PROJECT_DELETE_OLD_FAILED, M_CHART_FILE_MISSING,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
     M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,
