@@ -1216,11 +1216,14 @@ class RunDescriptionDelegate(QStyledItemDelegate):
         painter.restore()
 
 
-class _RunComboBox(_AnnouncingComboBox):
+class _RunComboBox(_AnnouncingComboBox, SameSizeComboBox):
     """The Profile run box: as before, plus each run's description in its open
     list (:class:`RunDescriptionDelegate`, which wraps the box's own
     delegate). The descriptions are read only when the list opens, AFTER the
-    box has announced itself, so text typed a moment ago is what it shows."""
+    box has announced itself, so text typed a moment ago is what it shows.
+
+    An entry the closed box cannot hold ends in "…", with all of it in the
+    open list and in the hint."""
 
     #: A class default: Qt sends style changes while __init__ still runs.
     _desc_delegate = None
@@ -1954,7 +1957,7 @@ class MeasurementTargetBar(QWidget):
         # +4 px of air so a text that measures exactly the field width is not
         # elided by a rounding difference between measuring and painting.
         want = widest + (self._combo_chrome(box) or self._COMBO_CHROME) + 4
-        want = max(want, box.minimumWidth(), getattr(box, "_cq_floor", 0))
+        want = max(want, box._cq_first, getattr(box, "_cq_floor", 0))
         box._cq_floor = want
         box.setFixedWidth(want)
 
@@ -2075,7 +2078,10 @@ class MeasurementTargetBar(QWidget):
                     continue
             elif not w.isVisibleTo(self):
                 continue
-            total += max(w.sizeHint().width(), w.minimumWidth())
+            # The Profile run box counts as wide as it was made: its own hint
+            # follows its entries, and they are the project's.
+            total += (w.minimumWidth() if w is self._run_combo
+                      else max(w.sizeHint().width(), w.minimumWidth()))
             count += 1
         return total + row.spacing() * max(0, count - 1)
 
@@ -2246,7 +2252,7 @@ class MeasurementTargetBar(QWidget):
         fm = box.fontMetrics()
         texts = [box.currentText()]
         if box is self._run_combo:
-            texts += self._usual_runs()
+            texts = self._run_texts([box.currentIndex()])
         return (max(map(fm.horizontalAdvance, texts))
                 + (self._combo_chrome(box) or self._COMBO_CHROME) + 4)
 
@@ -2255,17 +2261,56 @@ class MeasurementTargetBar(QWidget):
         fm = box.fontMetrics()
         texts = [box.itemText(i) for i in range(box.count())]
         if box is self._run_combo:
-            texts += self._usual_runs()
+            texts = self._run_texts(range(box.count()))
         widest = max(map(fm.horizontalAdvance, texts), default=0)
         return widest + (self._combo_chrome(box) or self._COMBO_CHROME) + 4
 
-    def _usual_runs(self) -> "list[str]":
-        """The entries of runs 1 to 9, there or not, in both forms: as always,
-        and with a custom order ("#2 (run 3, overwrite)"). The Profile run box
-        is always measured with them. Else opening a project, or giving it an
-        order, moves everything beside the box."""
-        return [self._run_entry_label(f"run{n}", places)
-                for n in range(1, 10) for places in ({}, {f"run{n}": n})]
+    def _run_texts(self, rows) -> "list[str]":
+        """What the Profile run box is measured with: the entries *rows* and
+        the runs 1 to 9, there or not, all as they read in number order. So
+        neither a project nor its own order decides how wide the box is."""
+        box = self._run_combo
+        ids = [box.itemData(i) for i in rows if i >= 0]
+        return ([self._run_entry_label(rid, {}) for rid in
+                 [f"run{n}" for n in range(1, 10)]
+                 + [rid for rid in ids if rid not in (_NEW, _CAL, None)]]
+                + [box.itemText(i) for i in rows
+                   if i >= 0 and box.itemData(i) in (_NEW, _CAL, None)])
+
+    def _width_for_an_order(self) -> int:
+        """How wide the Profile run box has to be for the entries of a custom
+        order ("#2 (run 3, overwrite)"), or 0 where the window has no room
+        for that AND the short no-project sentence beside the marks.
+
+        Asked of the window's width, the language and the calibration option
+        alone, for the row of a profiling run with all its marks: with a
+        project, without one and whatever its order the answer is the same.
+        """
+        box, row = self._run_combo, self.layout().itemAt(0).layout()
+        fm = box.fontMetrics()
+        wide = (max(fm.horizontalAdvance(
+                    self._run_entry_label(f"run{n}", {f"run{n}": n}))
+                    for n in range(1, 10))
+                + (self._combo_chrome(box) or self._COMBO_CHROME) + 4)
+        need = 0
+        for i in range(row.count()):
+            item, w = row.itemAt(i), row.itemAt(i).widget()
+            if w is None:
+                need += item.minimumSize().width()
+            elif w is box:
+                need += wide + row.spacing()
+            elif w is self._type_combo:
+                need += w._cq_floor + row.spacing()
+            elif w not in (self._verify_label, self._verify_combo, self._hint):
+                need += min(max(w.sizeHint().width(), w.minimumWidth()),
+                            w.maximumWidth()) + row.spacing()
+        self._hint.ensurePolished()
+        need += self._hint.fontMetrics().horizontalAdvance(
+            tr("No project open")) + 1
+        # A sentence that had given way comes back only with this much to
+        # spare (`_place_sentence`): the box must not take it first.
+        need += self._RUNG_HYSTERESIS
+        return wide if getattr(self, "_avail", 0) >= need else 0
 
     def _fit_widths(self, verify_labels=()) -> None:
         """Give every box a width that stays put, and squeeze the boxes when
@@ -2278,18 +2323,18 @@ class MeasurementTargetBar(QWidget):
         """Give every box the width its longest entry needs."""
         self._last_labels = tuple(verify_labels)
         self._fit_box(self._run_combo,
-                      [self._run_combo.itemText(i)
-                       for i in range(self._run_combo.count())]
+                      self._run_texts(range(self._run_combo.count()))
                       # "Project calibration" is longer than "Run 8
                       # (overwrite)", which is what this box's floor was sized
                       # for. Included whatever is selected, so the box does not
                       # resize as the user moves between run types.
                       + ([tr("Project calibration")]
-                         if self._ctl.calibration_allowed else [])
-                      + self._usual_runs())
+                         if self._ctl.calibration_allowed else []))
         self._fit_box(self._type_combo,
                       [self._type_combo.itemText(i)
                        for i in range(self._type_combo.count())])
+        self._run_combo.setFixedWidth(max(self._run_combo._cq_floor,
+                                          self._width_for_an_order()))
         # The verification box is measured against BOTH labels every date can
         # carry — "<date>" and "<date> — no measurement yet" — so a
         # date gaining a measurement never resizes it.
@@ -3272,7 +3317,6 @@ class MeasurementTargetBar(QWidget):
             # ChromIQ was started again.
             for box in (self._run_combo, self._type_combo):
                 box._cq_floor = 0
-                box.setMinimumWidth(box._cq_first)
         self._ctl.set_calibration_allowed(allowed)
         self.refresh()
 

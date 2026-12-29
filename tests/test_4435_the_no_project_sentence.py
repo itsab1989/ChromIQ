@@ -414,7 +414,7 @@ def test_a_custom_run_order_moves_nothing_either(qapp, tmp_path, language, lang)
     """"#2 (run 3, overwrite)" is longer than "Run 3 (overwrite)"."""
     language(lang)
     app = App(tmp_path, line=False)
-    widths = range(900, 1601, 20)
+    widths = range(1600, 899, -5)
 
     def sweep():
         got = {}
@@ -453,3 +453,69 @@ def test_the_calibration_option_gives_its_room_back(qapp, tmp_path, language, la
     assert app.places() == start
     app.option("calibration_mode", True)
     assert app.places() == offered
+
+
+@pytest.mark.parametrize("cal", [False, True], ids=["cal-off", "cal-on"])
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_the_run_box_widens_once_and_only_where_the_sentence_has_room(
+        qapp, tmp_path, language, lang, cal):
+    """The room for a custom run order must not cost the narrow window its "No
+    project open" (the owner, 2026-12-29), and nothing flickers there."""
+    language(lang)
+    app = App(tmp_path, line=False, cal=cal)
+    bar, box = app.bar, app.bar._run_combo
+    if cal:
+        app.option("calibration_mode", True)
+
+    def wide(w):
+        app.width(w)
+        return bool(bar._width_for_an_order())
+    low, high = 700, 2200
+    assert not wide(low) and wide(high)
+    while high - low > 1:
+        mid = (low + high) // 2
+        low, high = (low, mid) if wide(mid) else (mid, high)
+    app.width(2200)
+    # Japanese "Project calibration" is longer than any entry of an order
+    widens = bar._width_for_an_order() > box._cq_floor
+    assert widens or (cal and lang == "ja")
+    widths = {}
+    for w in (high, low, high + 3, low - 2, high, low):    # a trembling hand
+        app.width(w)
+        widths.setdefault(w >= high, set()).add(box.width())
+        assert w < high or app.says() or not widens, w
+    if widens:
+        assert len(widths[True]) == 1 and max(widths[False]) < min(widths[True])
+    # with an ordered project it turns at the very same width
+    app.open()
+    project = app.fm.project()
+    while len(project.all_runs()) < 9:
+        project.new_run().ensure_dir()
+    project.set_run_order([f"run{n}" for n in (9, 3, 1, 2, 4, 5, 6, 7, 8)])
+    app.ctl.notify_run_order_changed()
+    app.ctl.set_profile_run("run3")
+    assert not wide(low) and wide(high)
+
+
+def test_a_custom_entry_too_long_for_the_box_is_whole_on_hover(qapp, tmp_path):
+    app = App(tmp_path, line=False, width=1600)
+    app.open()
+    project = app.fm.project()
+    while len(project.all_runs()) < 3:
+        project.new_run().ensure_dir()
+    project.set_run_order(["run2", "run3", "run1"])
+    app.ctl.notify_run_order_changed()
+    app.ctl.set_profile_run("run3")
+    box, text = app.bar._run_combo, "#2 (run 3, overwrite)"
+    assert box.currentText() == text
+    assert not box._is_cut() and not box.toolTip().startswith(text)
+    app.width(900)
+    assert box._is_cut()
+    assert box.toolTip().startswith(text + "\n\n"), "the usual hint goes on below"
+    # …and it is not kept for the next entry
+    app.ctl.set_profile_run("")
+    app.bar.refresh()
+    app.width(1600)
+    assert not box.toolTip().startswith(text)
+    # the open list holds it whole
+    assert box.view().sizeHintForColumn(0) >= box.fontMetrics().horizontalAdvance(text)

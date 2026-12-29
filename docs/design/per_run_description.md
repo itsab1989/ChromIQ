@@ -530,9 +530,12 @@ not fit; tests/test_4435_the_no_project_sentence.py):
   project open", else nothing is written.
 * Nothing moves sideways either. The labels "Profile run:" and "Run type:", the
   boxes and the marks stand where they stand with a project at the same window
-  width. The Profile run box is as wide without a project as with one, for runs 1
-  to 9, also with a custom run order ("#2 (run 3, overwrite)"). From run 10 on it
-  grows by the longer number.
+  width. The width of the Profile run box follows from the window's width, the
+  language and the calibration option alone. It holds the runs 1 to 9 in number
+  order. Where the window has room for it and for "No project open", it also holds
+  the longer entries of a custom order ("#2 (run 3, overwrite)"); in a narrower
+  window such an entry ends in "…" there and is whole in the open list and in the
+  hint. From run 10 on the box grows by the longer number.
 * Switching "Calibration" in Preferences on or off gives the boxes the width they
   have after a restart with that choice.
 * The hints of the greyed boxes always begin with the whole sentence.
