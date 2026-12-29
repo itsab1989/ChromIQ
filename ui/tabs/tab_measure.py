@@ -24778,13 +24778,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """M0, M1 and M2 of every read (Basti, 2026-11-15): the same reads
         averaged in the two other conditions as well, kept in step with the
         averaged measurement; a condition one of the reads has no readings in is
-        not averaged, and the log says which read. Asked of the files since
-        2026-12-28: reads that have M1 / M2 are averaged in them whatever the
-        settings say; nothing for reads that have none, unless the i1Pro 3 Beta
-        is on (which then says why, as before)."""
+        not averaged, and the log says which read. The FILES are asked, never a
+        setting: nothing, not even a log line, for reads that have no M1 / M2
+        at all, whatever instrument they come from (4.3.138)."""
         from workflow import i1pro3_conditions as _c
-        if not _c.stored_value(self._settings) and not any(
-                _c.keeps_conditions(r) for r in reads):
+        if not any(_c.keeps_conditions(r) for r in reads):
             return
         try:
             done = _c.average_conditions(
