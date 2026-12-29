@@ -340,6 +340,10 @@ def test_live_preview_stands_at_the_same_place_from_either_side(
             size.setHeight(size.height() + 40)      # wrapped
         return size
     monkeypatch.setattr(view, "sizeHint", hint)
+    # as in a window that opened this low: it has never stood below them
+    win.resize(1000, win.minimumHeight())
+    _settle()
+    tab._live_high = {}
     places = {}
     heights = list(range(win.minimumHeight(), 1000, 8))
     for high in heights + heights[::-1]:
@@ -353,6 +357,24 @@ def test_live_preview_stands_at_the_same_place_from_either_side(
         places.setdefault(high, set()).add(stands)
     assert {len(x) for x in places.values()} == {1}, places
     assert places[heights[0]] == {False} and places[heights[-1]] == {True}
+
+
+@pytest.mark.parametrize("mode", ["guided", "manual"])
+def test_live_preview_is_measured_on_screen_only(window, mode):
+    """Its height was taken once before the window was ever shown, much too
+    large, and stayed: a window that opened low had it among the options where
+    the same window, made smaller, had it below them."""
+    win = window("en")
+    win._tabs.setCurrentIndex(2)
+    tab = win._tabs.widget(2)
+    tab._switch_mode(mode)
+    view = tab._m_live_view if mode == "manual" else tab._g_view_wrap
+    column = tab._m_column if mode == "manual" else tab._g_column
+    win.resize(1000, win.minimumHeight())
+    _settle()
+    assert column.indexOf(view) < 0, "the smallest window has no room for it"
+    assert view.isVisible()
+    assert tab._live_high[tab._stack.currentIndex()] == view.sizeHint().height()
 
 
 @pytest.mark.parametrize("lang", EVERY)

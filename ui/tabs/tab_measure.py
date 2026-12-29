@@ -21040,13 +21040,22 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             rows in view, and scrolls with them (outside the part a read
             locks) where they would not. Its height is the one it has when it
             stands: narrower beside a scroll bar its rows may wrap, and asking
-            for that height would move it back and forth."""
+            for that height would move it back and forth. It is measured only
+            once it is on screen: before that its rows have no style and no
+            width yet, and it asked for 145 px instead of 92. Kept, that number
+            held it among the options in a window that opened low, up to a
+            height at which it stood below them ever after."""
             high = getattr(self, "_live_high", None)
             if high is None:
                 high = self._live_high = {}
-            if column.indexOf(view) >= 0 or page not in high:
-                high[page] = tall(view)
-            stands = 0 if view.isHidden() else high[page]
+            hidden = view.isHidden()        # (moving it hides it for a moment)
+            if view.isVisible():
+                if column.indexOf(view) < 0 and page not in high:
+                    column.addWidget(view)          # it has never stood there
+                    column.activate()
+                if column.indexOf(view) >= 0:
+                    high[page] = view.sizeHint().height()
+            stands = 0 if hidden else high.get(page, tall(view))
             fixed = have - stands >= OPTIONS_LEAST
             home = column if fixed else scrolled
             if home.indexOf(view) < 0:
