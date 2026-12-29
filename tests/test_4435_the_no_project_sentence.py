@@ -407,3 +407,49 @@ def test_a_squeezed_box_is_as_narrow_with_a_project_as_without(
     app.open()
     assert box.currentText() != without[0]
     assert app.bar._current_width(box) == without[1]
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_a_custom_run_order_moves_nothing_either(qapp, tmp_path, language, lang):
+    """"#2 (run 3, overwrite)" is longer than "Run 3 (overwrite)"."""
+    language(lang)
+    app = App(tmp_path, line=False)
+    widths = range(900, 1601, 20)
+
+    def sweep():
+        got = {}
+        for w in widths:
+            app.width(w)
+            got[w] = app.places(), app.heights()
+        return got
+    app.width(1600)
+    before = sweep()
+    app.open()
+    project = app.fm.project()
+    while len(project.all_runs()) < 9:
+        project.new_run().ensure_dir()
+    project.set_run_order([f"run{n}" for n in (9, 3, 1, 2, 4, 5, 6, 7, 8)])
+    app.ctl.notify_run_order_changed()
+    app.ctl.set_profile_run("run3")
+    assert app.bar._run_combo.currentText() == I.tr(
+        "#{pos} (run {n}, overwrite)").format(pos=2, n=3)
+    app.width(1600)
+    after = sweep()
+    assert [w for w in widths if after[w] != before[w]] == []
+
+
+@pytest.mark.parametrize("lang", ["en", "ja", "de"])
+def test_the_calibration_option_gives_its_room_back(qapp, tmp_path, language, lang):
+    """Switched on and off again, the boxes are as wide as after a restart."""
+    language(lang)
+    app = App(tmp_path, line=False, width=1500)
+    start = app.places()
+    app.option("calibration_mode", True)
+    offered = app.places()
+    if lang == "ja":
+        assert offered != start, "the entry needs no room: nothing is tested"
+    app.ctl.set_run_type(RUN_TYPE_CALIBRATION)
+    app.option("calibration_mode", False)
+    assert app.places() == start
+    app.option("calibration_mode", True)
+    assert app.places() == offered

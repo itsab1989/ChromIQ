@@ -13,9 +13,10 @@ when the path is longer than the bar.
 """
 from __future__ import annotations
 
+import html
 import math
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from PyQt6.QtCore import QEvent, QPointF, QSize, Qt
@@ -40,12 +41,24 @@ class Section:
     #: project). When it is missing, its drive is more likely away than the
     #: folder still to be made, and the hint says so.
     expected: bool = False
+    #: Was it there when the bar was refreshed? Found out THERE, together with
+    #: the path. The line asks the disk only when somebody clicks: a network
+    #: drive that hangs would hold the window at every move of the pointer.
+    there: bool = True
 
 
-def _is_folder(path) -> bool:
+def is_folder(path) -> bool:
     """`os.path.isdir`, not `Path.is_dir`: the latter raises where a folder
     may not be looked at."""
     return os.path.isdir(str(path))
+
+
+def _plain(text: str) -> str:
+    """*text* for a hint, shown letter by letter. A folder may be called
+    "<b>IQ", and Qt would take the whole hint for HTML then."""
+    if not Qt.mightBeRichText(text):
+        return text
+    return "<qt>" + html.escape(text).replace("\n", "<br>") + "</qt>"
 
 
 def fit_names(names: "list[str]", project: int, room: float,
@@ -119,20 +132,20 @@ class _FolderButton(QAbstractButton):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.clicked.connect(self._open)
 
-    def check(self) -> bool:
-        """Look at the disk again: can this folder be opened right now?"""
-        there = self.section is not None and _is_folder(self.section.path)
+    def tell(self) -> None:
+        """Look and speak as the folder's `Section` says. Asks no disk."""
+        there = self.section is not None and self.section.there
         self.setEnabled(there)
         self.setCursor(Qt.CursorShape.PointingHandCursor if there
                        else Qt.CursorShape.ArrowCursor)
-        self.setToolTip(self._line._tip_for(self, there))
+        tip = self._line._tip_for(self, there)
+        self.setToolTip(_plain(tip))
         spoken = self._spoken(there)
         self.setAccessibleName(spoken)
         # Without one of its own a screen reader takes the hint, and macOS
         # reads that INSTEAD of the name: a long path before the word "open".
-        self.setAccessibleDescription(spoken if there else self.toolTip())
+        self.setAccessibleDescription(spoken if there else tip)
         self.update()
-        return there
 
     def _spoken(self, there: bool) -> str:
         name = self.section.name if self.section else ""
@@ -140,14 +153,17 @@ class _FolderButton(QAbstractButton):
                 if there else name)
 
     def _open(self) -> None:
+        if self.section is None or not self.section.there:
+            return
         # The folder can have gone since the line was drawn.
-        if not self.check():
+        if not is_folder(self.section.path):
+            self._line.gone(self.section)
             QToolTip.showText(QCursor.pos(), self.toolTip(), self)
         elif not open_folder(self.section.path):
             QToolTip.showText(
                 QCursor.pos(),
-                tr("The folder could not be opened.") + "\n\n"
-                + str(self.section.path), self)
+                _plain(tr("The folder could not be opened.") + "\n\n"
+                       + str(self.section.path)), self)
 
     def _hot(self) -> bool:
         return self.isEnabled() and self.underMouse()
@@ -162,7 +178,7 @@ class _FolderButton(QAbstractButton):
         return super().event(event)
 
     def enterEvent(self, event) -> None:       # noqa: N802
-        self.check()
+        self.update()
         super().enterEvent(event)
 
     def leaveEvent(self, event) -> None:       # noqa: N802
@@ -203,6 +219,11 @@ class _Name(_FolderButton):
     #: How far the area that takes a click reaches past the letters.
     PAD = 3
 
+    #: The name as it is drawn, perhaps shortened. NOT the button's own text:
+    #: Qt makes a keyboard shortcut of an "&" in that, and Alt+D would open
+    #: the folder "R&D".
+    label = ""
+
     def place(self, x: float, width: float) -> None:
         left = math.floor(x) - self.PAD
         self._dx = x - left
@@ -216,7 +237,7 @@ class _Name(_FolderButton):
         font.setUnderline(self._hot())
         p.setFont(font)
         p.setPen(self._line.ink())
-        p.drawText(QPointF(self._dx, self._line.letters()), self.text())
+        p.drawText(QPointF(self._dx, self._line.letters()), self.label)
         p.end()
 
 
@@ -240,6 +261,7 @@ class LocationLine(QLabel):
 
     def __init__(self, parent: "QWidget | None" = None) -> None:
         super().__init__(parent)
+        self.setTextFormat(Qt.TextFormat.PlainText)     # "<b>" is a name here
         self.setObjectName("target_bar_location")
         self.setStyleSheet("QLabel#target_bar_location { font-size: 11px; }")
         # The path must never decide how wide the bar is: a line that refuses
@@ -283,16 +305,28 @@ class LocationLine(QLabel):
             name.setVisible(name.section is not None)
         self._symbol.section = self._main
         self._symbol.setVisible(self._main is not None)
-        self.setToolTip(self._line_tip())
+        self.setToolTip(_plain(self._line_tip()))
         spoken = (tr("Location being edited: {path}").format(
             path=self._sections[-1].path) if self._sections
                   else self._sentence[0] if self._sentence else "")
         self.setAccessibleName(spoken)
         self.setAccessibleDescription(spoken)
         self._arrange()
+        self._tell()
+
+    def _tell(self) -> None:
         for button in (self._symbol, *self._names):
             if button.section is not None:
-                button.check()
+                button.tell()
+
+    def gone(self, section: Section) -> None:
+        """A click found that *section*'s folder is not there any more."""
+        for button in (self._symbol, *self._names):
+            if button.section is not None and button.section.path == section.path:
+                button.section = replace(button.section, there=False)
+        self._sections = [replace(s, there=False) if s.path == section.path
+                          else s for s in self._sections]
+        self._tell()
 
     def is_sentence(self) -> bool:
         """Does the line show a sentence rather than a path?"""
@@ -309,7 +343,7 @@ class LocationLine(QLabel):
                 self._gaps.append(x)
                 x += gap
             width = fm.horizontalAdvance(text)
-            self._names[i].setText(text)
+            self._names[i].label = text
             self._names[i].place(x, width)
             x += width
         text = SEPARATOR.join(shown)
@@ -356,7 +390,7 @@ class LocationLine(QLabel):
             above = self._sections[:self._sections.index(section) + 1]
         if self._outside is not None and len(above) > 1:
             above = above[1:]          # that project does not live in the first
-        return any(s.expected and not _is_folder(s.path) for s in above)
+        return any(s.expected and not s.there for s in above)
 
     def _line_tip(self) -> str:
         if not self._sections:

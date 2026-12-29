@@ -9,7 +9,9 @@ here takes the keyboard.
 from __future__ import annotations
 
 import os
+import shlex
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -22,6 +24,7 @@ from PyQt6.QtTest import QTest                            # noqa: E402
 from PyQt6.QtWidgets import QApplication, QMenu           # noqa: E402
 
 import ui.location_line as LL                             # noqa: E402
+import ui.measurement_target_bar as TB                    # noqa: E402
 from core import reveal_file as RF                        # noqa: E402
 from core.file_manager import FileManager, Project        # noqa: E402
 from core.measurement_target import (RUN_TYPE_CALIBRATION,  # noqa: E402
@@ -147,14 +150,13 @@ def test_a_folder_still_to_be_made_is_plain_text(qapp, tmp_path, opened, run_typ
     assert sorted(tmp_path.rglob("*")) == before, "a click made something"
 
 
-def test_a_folder_made_meanwhile_opens_without_a_refresh(qapp, tmp_path, opened):
+def test_a_folder_made_meanwhile_opens_after_the_next_refresh(qapp, tmp_path, opened):
     _h, bar, ctl, _s = _app(tmp_path)
     ctl.set_run_type(RUN_TYPE_CALIBRATION)
     cal = _names(bar._location)[-1]
     assert not cal.isEnabled()
     cal.section.path.mkdir()
-    at = QPointF(3, 3)
-    QApplication.sendEvent(cal, QEnterEvent(at, at, at))
+    bar.refresh()
     assert cal.isEnabled()
     assert cal.cursor().shape() == Qt.CursorShape.PointingHandCursor
     QTest.mouseClick(cal, Qt.MouseButton.LeftButton)
@@ -169,6 +171,16 @@ def test_a_folder_gone_since_the_line_was_drawn_is_not_made_again(qapp, tmp_path
     run._open()
     assert opened == [] and not run.isEnabled()
     assert not run.section.path.exists()
+    assert "cannot find this folder" in run.toolTip()
+
+
+def test_the_typed_name_of_a_project_he_has_opens_it(qapp, tmp_path, opened):
+    _h, bar, ctl, _s = _app(tmp_path, create=False)
+    at = tmp_path / "ChromIQ" / "Old"
+    Project.create(at, "Old").current_run().ensure_dir()
+    ctl.set_pending_project_name("Old")
+    _click_all(bar._location)
+    assert opened[2:] == [at, at / "runs", at / "runs" / "run1"]
 
 
 def test_only_a_typed_name_leads_to_the_main_folder_alone(qapp, tmp_path, opened):
@@ -218,6 +230,40 @@ def test_opening_never_makes_a_folder(tmp_path):
     assert RF.open_folder(tmp_path, "linux", broken) is False
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="packages exist on macOS")
+def test_a_folder_named_like_a_program_is_shown_and_never_started(tmp_path):
+    """macOS starts "Canon.app" and opens "Scan.rtfd" in TextEdit."""
+    for name in ("Canon.app", "Scan.rtfd", "Paper.bundle"):
+        at = tmp_path / name
+        (at / "runs").mkdir(parents=True)
+        assert RF.open_command(at, "darwin") == ["open", "-R", str(at)]
+        assert RF.reveal_command(at / "gone.txt", "darwin") == ["open", "-R", str(at)]
+        # a folder inside it is an ordinary one
+        assert RF.open_command(at / "runs", "darwin") == ["open", str(at / "runs")]
+    link = tmp_path / "Link"
+    link.symlink_to(tmp_path / "Canon.app")
+    assert RF.open_command(link, "darwin") == ["open", "-R", str(link)]
+
+
+def test_an_ordinary_folder_is_opened_as_ever(tmp_path):
+    for name in ("My-Printer", "Epson.2026", "Pro.v1.2", "Café & <b>", "a b"):
+        at = tmp_path / name
+        at.mkdir()
+        assert RF.open_command(at, "darwin") == ["open", str(at)]
+        assert RF.reveal_command(at / "gone.txt", "darwin") == ["open", str(at)]
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="packages exist on macOS")
+def test_the_other_buttons_that_show_a_folder_follow_the_same_rule(tmp_path, monkeypatch):
+    from core import preset_store
+    ran = []
+    monkeypatch.setattr(preset_store.os, "system", ran.append)
+    for name in ("Canon.app", "It's mine"):
+        preset_store.reveal_in_file_manager(tmp_path / name)
+    assert [shlex.split(c) for c in ran] == [
+        ["open", "-R", str(tmp_path / "Canon.app")], ["open", str(tmp_path / "It's mine")]]
+
+
 # ---- shortening -----------------------------------------------------------
 def _fits(names, project, room):
     fm = QFontMetricsF(QApplication.font())
@@ -247,12 +293,206 @@ def test_a_shortened_name_still_opens_and_tells_the_whole_path(qapp, tmp_path, o
     name = "Canon-PRO-300-Hahnemuehle-Photo-Rag-Baryta-315-Best-Quality-" + "x" * 90
     _h, bar, _c, _s = _app(tmp_path, name=name, width=900)
     b = _names(bar._location)[1]
-    assert "…" in b.text() and b.text() != name
+    assert "…" in b.label and b.label != name
     assert name in b.toolTip() and name in b.accessibleName()
     last = _names(bar._location)[-1]
     assert last.geometry().right() - LL._Name.PAD <= bar._location.width()
     QTest.mouseClick(b, Qt.MouseButton.LeftButton)
     assert opened == [tmp_path / "ChromIQ" / name]
+
+
+# ---- odd names ------------------------------------------------------------
+@pytest.fixture
+def shortcuts_from_ampersands():
+    """Qt makes Alt+D of a button called "R&D" on Windows and Linux. On a Mac
+    its switch for that is off, so it is turned on for the test."""
+    if sys.platform != "darwin":
+        yield
+        return
+    import ctypes
+    import PyQt6
+    lib = (Path(PyQt6.__file__).parent / "Qt6" / "lib" / "QtGui.framework"
+           / "Versions" / "A" / "QtGui")
+    if not lib.exists():
+        pytest.skip("no Qt library of PyQt6's own here")
+    switch = ctypes.CDLL(str(lib))._Z29qt_set_sequence_auto_mnemonicb
+    switch(ctypes.c_bool(True))
+    yield
+    switch(ctypes.c_bool(False))
+
+
+def test_an_ampersand_is_a_letter_and_no_shortcut(qapp, tmp_path, opened,
+                                                  shortcuts_from_ampersands):
+    from PyQt6.QtWidgets import QPushButton
+    assert not QPushButton("R&D").shortcut().isEmpty(), "the switch is off"
+    _h, bar, _c, _s = _app(tmp_path)
+    line = bar._location
+    for name in ("R&D 100%", "Fuji & Co"):
+        (tmp_path / name).mkdir()
+    line.set_location([Section(n, tmp_path / n) for n in
+                       ("R&D 100%", "Fuji & Co", "run1")], 1)
+    assert line.text() == "R&D 100% › Fuji & Co › run1"
+    for b in _names(line):
+        assert b.shortcut().isEmpty()
+        assert b.label == b.section.name
+
+
+def test_a_name_that_looks_like_html_is_shown_letter_by_letter(qapp, tmp_path, monkeypatch):
+    _h, bar, _c, _s = _app(tmp_path)
+    line = bar._location
+    odd = tmp_path / "Chrom <b>IQ & Co"
+    odd.mkdir()
+    line.set_location([Section(odd.name, odd), Section("no", odd / "no", there=False)],
+                      0, outside=odd)
+    assert line.textFormat() == Qt.TextFormat.PlainText
+    shown = []
+    monkeypatch.setattr(LL.QToolTip, "showText", lambda _p, text, *_a: shown.append(text))
+    monkeypatch.setattr(LL, "open_folder", lambda _p: False)
+    _names(line)[0]._open()
+    from PyQt6.QtGui import QTextDocument
+    for tip in (line.toolTip(), line._symbol.toolTip(), *shown,
+                *(b.toolTip() for b in _names(line))):
+        doc = QTextDocument()
+        # as QToolTip decides it
+        (doc.setHtml if Qt.mightBeRichText(tip) else doc.setPlainText)(tip)
+        read = doc.toPlainText()
+        assert str(odd) in read, read
+        assert "\n\n" in read, "the lines of the hint ran together"
+    assert len(shown) == 1
+    # what a screen reader gets is no HTML
+    assert "&lt;" not in _names(line)[1].accessibleDescription()
+
+
+def test_an_ordinary_hint_stays_as_it_was(qapp, tmp_path):
+    _h, bar, _c, _s = _app(tmp_path)
+    assert bar._location.toolTip().startswith(str(tmp_path / "ChromIQ"))
+
+
+def test_the_top_of_a_drive_has_a_name(qapp, tmp_path, monkeypatch):
+    _h, bar, ctl, _s = _app(tmp_path, create=False)
+    top = Path(tmp_path.anchor)
+    monkeypatch.setattr(type(ctl._fm), "root_dir", lambda self: top)
+    ctl.set_pending_project_name("New")
+    first = _names(bar._location)[0]
+    assert first.section.name == first.label == str(top)
+    assert bar._location.text().startswith(str(top) + " › New")
+
+
+def test_the_hint_of_a_linked_project_names_the_place_behind_the_link(qapp, tmp_path, opened):
+    real = tmp_path / "Elsewhere" / "Real"
+    Project.create(real, "My-Printer").current_run().ensure_dir()
+    root = tmp_path / "ChromIQ"
+    root.mkdir()
+    (root / "My-Printer").symlink_to(real)
+    fm_app = _app(tmp_path, at=None, create=False)
+    _h, bar, ctl, _s = fm_app
+    ctl._fm.set_target_name("My-Printer")
+    ctl.set_profile_run("run1")
+    line = bar._location
+    assert line.text() == "ChromIQ › My-Printer › runs › run1"
+    assert str(real.resolve()) in line._symbol.toolTip()
+    assert str(root / "My-Printer") not in line._symbol.toolTip()
+
+
+# ---- the disk ------------------------------------------------------------
+#: Questions to the disk at ONE refresh in 4.3.134, where the plain text of the
+#: path stood: counted there with the same counter. A network drive that hangs
+#: holds the window at each of them, so there may be fewer but never more.
+BEFORE = {"nothing": 0, "typed": 3, "run1": 26, "new run": 15,
+          "verification": 17, "calibration": 8}
+
+
+class _Asked:
+    """Counts what goes to the disk below *root*."""
+
+    def __init__(self, monkeypatch, root):
+        self.n = 0
+        for name in ("stat", "lstat", "scandir", "listdir", "readlink"):
+            self._watch(monkeypatch, os, name, str(root))
+        for name in ("isdir", "isfile", "exists"):
+            if getattr(os.path, name).__module__ != "genericpath":
+                self._watch(monkeypatch, os.path, name, str(root))
+
+    def _watch(self, monkeypatch, where, name, root):
+        real = getattr(where, name)
+
+        def asked(path=".", *a, **k):
+            if str(path).startswith(root):
+                self.n += 1
+            return real(path, *a, **k)
+        monkeypatch.setattr(where, name, asked)
+
+
+@pytest.mark.parametrize("line_on", [True, False])
+def test_a_refresh_asks_the_disk_no_more_than_before(qapp, tmp_path, monkeypatch, line_on):
+    head, bar, ctl, s = _app(tmp_path, create=False)
+    s.set("show_location_being_edited", line_on)
+    Project.create(tmp_path / "ChromIQ" / "My-Printer", "My-Printer").current_run().ensure_dir()
+    asked = _Asked(monkeypatch, tmp_path / "ChromIQ")
+    got = {}
+
+    def count(state):
+        bar.refresh()
+        QApplication.processEvents()
+        asked.n = 0
+        bar.refresh()
+        QApplication.processEvents()
+        got[state] = asked.n
+    count("nothing")
+    ctl.set_pending_project_name("New")
+    count("typed")
+    ctl.set_pending_project_name("")
+    ctl._fm.set_target_name("My-Printer")
+    ctl.set_profile_run("run1")
+    count("run1")
+    ctl.set_profile_run("")
+    count("new run")
+    ctl.set_profile_run("run1")
+    ctl.set_run_type(RUN_TYPE_VERIFICATION)
+    count("verification")
+    ctl.set_run_type(RUN_TYPE_CALIBRATION)
+    count("calibration")
+    assert got["run1"] > 0, "the counter counts nothing"
+    assert all(got[k] <= BEFORE[k] for k in BEFORE), got
+
+
+@pytest.mark.parametrize("state", ["project", "typed", "nothing"])
+@pytest.mark.parametrize("line_on", [True, False])
+def test_the_pointer_and_the_window_edge_ask_no_disk(qapp, tmp_path, monkeypatch,
+                                                     state, line_on):
+    head, bar, ctl, s = _app(tmp_path, create=state == "project")
+    s.set("show_location_being_edited", line_on)
+    if state == "typed":
+        ctl.set_pending_project_name("New")
+    bar.refresh()
+    QApplication.processEvents()
+    line = bar._location
+    asked = _Asked(monkeypatch, tmp_path)
+    for name in ("is_folder",):
+        for module in (LL, TB):
+            monkeypatch.setattr(module, name, lambda p: pytest.fail("asked the disk"))
+    for w in (900, 1000, 1148, 1500, 1200):
+        head.resize(w, head.height())
+        QApplication.processEvents()
+        head.grab()
+    at = QPointF(3, 3)
+    for b in (line._symbol, *_names(line)):
+        QApplication.sendEvent(b, QEnterEvent(at, at, at))
+        QTest.mouseMove(b, QPoint(4, 4))
+        QApplication.sendEvent(b, QEvent(QEvent.Type.Leave))
+        b.toolTip()
+    assert asked.n == 0
+
+
+def test_a_drive_that_does_not_answer_is_asked_no_further(qapp, tmp_path, monkeypatch):
+    _h, bar, ctl, _s = _app(tmp_path, create=False)
+    ctl.set_pending_project_name("New")
+    monkeypatch.setattr(TB, "is_folder", lambda p: pytest.fail("asked again"))
+    monkeypatch.setattr(Path, "resolve", lambda self, strict=False: (_ for _ in ()).throw(
+        OSError("Host is down")))
+    bar.refresh()
+    assert bar._location.text() == "ChromIQ › New › runs › run1"
+    assert not any(b.isEnabled() for b in _names(bar._location))
 
 
 # ---- one height, whatever it shows ----------------------------------------
@@ -286,7 +526,7 @@ def test_the_line_asks_for_no_width(qapp, tmp_path):
 def test_turned_off_it_is_gone_and_the_disk_is_left_alone(qapp, tmp_path, monkeypatch):
     _h, bar, _c, s = _app(tmp_path)
     s.set("show_location_being_edited", False)
-    monkeypatch.setattr(LL, "_is_folder",
+    monkeypatch.setattr(TB, "is_folder",
                         lambda p: pytest.fail("asked the disk for a hidden line"))
     bar.refresh()
     assert bar._location.isHidden() and bar._location.text() == ""

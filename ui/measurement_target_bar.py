@@ -8,6 +8,8 @@ holds the state itself — the controller is the single source of truth.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 from PyQt6.QtCore import QObject, QRect, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QPalette
 from PyQt6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QSizePolicy,
@@ -21,7 +23,7 @@ from core.logger import get_logger
 from core.measurement_target import (
     RUN_TYPE_CALIBRATION, RUN_TYPE_PROFILING, RUN_TYPE_VERIFICATION,
     MeasurementTarget, coerce_run_type)
-from ui.location_line import LocationLine, Section
+from ui.location_line import LocationLine, Section, is_folder
 from ui.tooltip_button import TooltipButton
 from ui.widgets import NoScrollComboBox, SameSizeComboBox, own_tooltip
 from ui.warning_sign import inform, warn
@@ -398,23 +400,29 @@ class MeasurementTargetController(QObject):
         names = [s.name for s in self.location_sections()[0]]
         return "/".join(names) + "/" if names else ""
 
-    def location_sections(self):
+    def location_sections(self, proj):
         """The same folder, one :class:`Section` per folder name, each
-        with the REAL folder behind it.
+        with the REAL folder behind it. *proj* is `project_or_none()`, which
+        the caller has already asked for.
 
         Returns ``(sections, project_index, main, outside)``: which of them is
         the project, the ChromIQ folder, and the open project's own folder
         when it is kept outside the ChromIQ folder (None otherwise). Such a
         project is written as if it stood in the ChromIQ folder; its sections
         still lead to where it really is.
+
+        This runs at every refresh, so it asks the disk no more often than the
+        plain text before 4.3.135 did: following the links of a path already
+        says whether the folder is there, and only a drive that has just
+        answered is asked about one more folder.
         """
         from pathlib import Path
         nothing = ([], -1, None, None)
         try:
             root = Path(self._fm.root_dir())
-            main = Section(root.name, root, expected=True)
+            # The top of a drive ("D:\\", a network share) has no name.
+            main = Section(root.name or str(root), root, expected=True)
             nothing = ([], -1, main, None)
-            proj = self.project_or_none()
             if proj is None:
                 # No project folder yet. Use the name shown in "Printer profile
                 # project name" — deliberately NOT the FileManager's target name,
@@ -433,17 +441,21 @@ class MeasurementTargetController(QObject):
                 proj_root = root / clean
             else:
                 proj_root = Path(proj.root)
-            sections, outside = [main], None
             opened = proj is not None
+            real_root, main_there = self._follow(root)
+            real, there = self._follow(proj_root)
+            main = replace(main, there=main_there)
+            sections, outside = [main], None
             try:
+                inside = (real.relative_to(real_root) if there
+                          else proj_root.relative_to(root))
                 at = root
-                for part in proj_root.resolve().relative_to(root.resolve()).parts:
+                for part in inside.parts:
                     at = at / part
-                    sections.append(Section(part, at, expected=opened))
-            except (ValueError, OSError):           # project outside the folder
-                sections.append(Section(proj_root.name, proj_root,
-                                        expected=opened))
-                outside = proj_root
+                    sections.append(Section(part, at, opened, there))
+            except ValueError:                      # project outside the folder
+                sections.append(Section(proj_root.name, proj_root, opened, there))
+                outside = real
             project, at = len(sections) - 1, sections[-1].path
             if self._target.is_calibration():
                 # A CALIBRATION IS NOT IN A RUN. It is the project's one
@@ -452,7 +464,9 @@ class MeasurementTargetController(QObject):
                 # *"With Run type = Calibration, the 'Location being edited'
                 # must show the path to the calibration folder
                 # project_name/cal/ in relation to the ChromIQ default folder."*
-                sections.append(Section("cal", at / "cal"))
+                at = at / "cal"
+                sections.append(Section("cal", at, False,
+                                        there and is_folder(at)))
                 return sections, project, main, outside
             run_id = self._target.profile_run
             if not run_id:
@@ -463,15 +477,31 @@ class MeasurementTargetController(QObject):
                         else "run1"
                 except Exception:      # noqa: BLE001
                     run_id = "run…"
-            parts = ["runs", run_id]
-            if self._target.is_verification():
-                parts.append("verifications")
-            for part in parts:
+            for part in ("runs", run_id):
                 at = at / part
-                sections.append(Section(part, at))
+                if opened:                  # an open project knows its runs
+                    known = (bool(proj.all_runs()) if part == "runs"
+                             else proj.has_run(run_id))
+                    there = there and known
+                else:                       # the name of a project he has?
+                    known = False
+                    there = there and is_folder(at)
+                sections.append(Section(part, at, known, there))
+            if self._target.is_verification():
+                at = at / "verifications"
+                sections.append(Section("verifications", at, False,
+                                        there and is_folder(at)))
             return sections, project, main, outside
         except Exception:      # noqa: BLE001 — a label must never break the bar
             return nothing
+
+    @staticmethod
+    def _follow(folder):
+        """*folder* with every link followed, and whether it is there."""
+        try:
+            return folder.resolve(strict=True), True
+        except OSError:
+            return folder, False
 
     # ---- Restore Used Chart (#130, Knut 2026-07-25) -----------------------
     def selected_verification(self):
@@ -1655,6 +1685,8 @@ class MeasurementTargetBar(QWidget):
         self._hint.setAlignment(Qt.AlignmentFlag.AlignLeft
                                 | Qt.AlignmentFlag.AlignVCenter)
         self._hint.setVisible(False)
+        #: Is a project open? As of the last refresh (`_update_location`).
+        self._has_project = False
         #: Which of the forms `_step_of` is shown (`_place_sentence`).
         self._step = 0
         self._step_of: "tuple[str, ...]" = ()
@@ -1915,6 +1947,8 @@ class MeasurementTargetBar(QWidget):
         # loading it seems that the run type combobox is adjusting its width a
         # bit. looks like a jump"* — it was its neighbour pushing it).
         box.ensurePolished()
+        if not hasattr(box, "_cq_first"):
+            box._cq_first = box.minimumWidth()      # as built
         fm = box.fontMetrics()
         widest = max((fm.horizontalAdvance(t) for t in texts if t), default=0)
         # +4 px of air so a text that measures exactly the field width is not
@@ -2019,8 +2053,7 @@ class MeasurementTargetBar(QWidget):
         return [lbl for lbl, box in self._label_pairs()
                 if lbl is not None and box is not None and box.isVisibleTo(self)]
 
-    def _fixed_row_width(self, with_labels: bool,
-                         as_drawn: bool = False) -> int:
+    def _fixed_row_width(self, with_labels: bool) -> int:
         """The width the row needs, WITHOUT the hint sentence.
 
         Summed from size hints rather than read off the live layout, because
@@ -2029,9 +2062,6 @@ class MeasurementTargetBar(QWidget):
         leaves the row, so a predicate reading it is bistable — which is what
         made the placement oscillate. A hidden widget's size hint does not
         move, so this number is stable whatever the decision turns out to be.
-
-        The marks ask for about ten pixels more than they are drawn at. The
-        labels' rule has always counted those; *as_drawn* leaves them out.
         """
         row = self.layout().itemAt(0).layout()
         wanted = self._wanted_labels()
@@ -2045,8 +2075,7 @@ class MeasurementTargetBar(QWidget):
                     continue
             elif not w.isVisibleTo(self):
                 continue
-            wide = max(w.sizeHint().width(), w.minimumWidth())
-            total += min(wide, w.maximumWidth()) if as_drawn else wide
+            total += max(w.sizeHint().width(), w.minimumWidth())
             count += 1
         return total + row.spacing() * max(0, count - 1)
 
@@ -2085,7 +2114,7 @@ class MeasurementTargetBar(QWidget):
         no run, because "Run type" can be used right away then; not on Check &
         Refine, where the whole selection is greyed.
         """
-        if self._ctl.project_or_none() is not None:
+        if self._has_project:
             return []
         shorter = [tr("No project open. Open or create one."),
                    tr("No project open")]
@@ -2102,8 +2131,7 @@ class MeasurementTargetBar(QWidget):
 
     def _sentence_in_the_row(self) -> bool:
         """The line under the boxes says it when there is one; else the row."""
-        return (self._ctl.project_or_none() is None
-                and not self._settings_show_location())
+        return not self._has_project and not self._settings_show_location()
 
     def _place_sentence(self) -> None:
         """Show as much of the sentence as fits in the room the row leaves
@@ -2121,9 +2149,8 @@ class MeasurementTargetBar(QWidget):
         else:
             margin = self._RUNG_HYSTERESIS
         avail = getattr(self, "_avail", 0)
-        free = (avail - self.layout().itemAt(0).layout().spacing()
-                - self._fixed_row_width(getattr(self, "_labels_on", True),
-                                        as_drawn=True))
+        free = (avail - self._drawn_row_width()
+                - self.layout().itemAt(0).layout().spacing())
         self._step = next(
             (i for i, text in enumerate(said)
              if not avail or self._sentence_fits(
@@ -2147,16 +2174,20 @@ class MeasurementTargetBar(QWidget):
             text)
         return need.width() <= free and need.height() <= self._ROW_BAND
 
+    def _drawn_row_width(self) -> int:
+        """What the row takes as it stands, without the no-project sentence,
+        which only gets what is left over."""
+        row = self.layout().itemAt(0).layout()
+        row.activate()
+        return (row.minimumSize().width()
+                - (0 if self._hint.isHidden() else row.spacing()))
+
     def _squeeze_to_fit(self) -> None:
         """Take width off the widest box until the row fits the space given."""
         avail = getattr(self, "_avail", 0)
         if not avail:
             return
-        row = self.layout().itemAt(0).layout()
-        natural = row.minimumSize().width()
-        if not self._hint.isHidden():
-            natural -= row.spacing()        # it only takes what is left over
-        excess = natural - avail
+        excess = self._drawn_row_width() - avail
         if excess <= 0:
             return
         # The verification box is both the widest and the one whose entries
@@ -2209,14 +2240,12 @@ class MeasurementTargetBar(QWidget):
                     excess -= give
 
     def _current_width(self, box) -> int:
-        """The narrowest *box* may be while the entry it shows still fits.
-
-        For a run, and with no project, any of the runs 1 to 9: which of them
-        it is must not move what stands beside the box."""
+        """The narrowest *box* may be while the entry it shows still fits, and
+        in the Profile run box any of the usual runs: which of them it is must
+        not move what stands beside the box."""
         fm = box.fontMetrics()
         texts = [box.currentText()]
-        if box is self._run_combo and (self._ctl.target.profile_run
-                                       or self._ctl.project_or_none() is None):
+        if box is self._run_combo:
             texts += self._usual_runs()
         return (max(map(fm.horizontalAdvance, texts))
                 + (self._combo_chrome(box) or self._COMBO_CHROME) + 4)
@@ -2231,11 +2260,12 @@ class MeasurementTargetBar(QWidget):
         return widest + (self._combo_chrome(box) or self._COMBO_CHROME) + 4
 
     def _usual_runs(self) -> "list[str]":
-        """The entries of runs 1 to 9, there or not. The Profile run box is
-        measured with them before a project is open too: opening one pushed
-        everything beside it up to 45 px to the right in ten languages
-        (German: 23)."""
-        return [self._run_entry_label(f"run{n}", {}) for n in range(1, 10)]
+        """The entries of runs 1 to 9, there or not, in both forms: as always,
+        and with a custom order ("#2 (run 3, overwrite)"). The Profile run box
+        is always measured with them. Else opening a project, or giving it an
+        order, moves everything beside the box."""
+        return [self._run_entry_label(f"run{n}", places)
+                for n in range(1, 10) for places in ({}, {f"run{n}": n})]
 
     def _fit_widths(self, verify_labels=()) -> None:
         """Give every box a width that stays put, and squeeze the boxes when
@@ -2986,7 +3016,10 @@ class MeasurementTargetBar(QWidget):
         selection (#130, Knut) or, with no project and no name typed, the
         sentence that says so (4.3.135). It is there or not there by the
         preference ALONE, so no project can change the bar's height."""
-        sections, project, main, outside = self._ctl.location_sections()
+        # Asked once for everything the bar decides with it, also at a later
+        # resize: every question goes to the disk.
+        proj = self._ctl.project_or_none()
+        self._has_project = proj is not None
         # Turned off in Preferences → General, the line goes entirely — Knut
         # settled the polarity (#130, 2026-07-31): *"I prefer 'Show the location
         # being edited', enabled shows."* Read here rather than cached, so the
@@ -2996,8 +3029,10 @@ class MeasurementTargetBar(QWidget):
         self._pin_row_when_alone()
         # Emptied while it is hidden, so it can never surface a stale path if
         # something shows it again later, and the disk is not asked in vain.
+        sections, project, main, outside = (
+            self._ctl.location_sections(proj) if show else ([], -1, None, None))
         say = self._no_project_sentences() if show and not sections else []
-        self._location.set_location(sections if show else [], project, main,
+        self._location.set_location(sections, project, main,
                                     outside, sentence=say)
         self.updateGeometry()
 
@@ -3014,7 +3049,7 @@ class MeasurementTargetBar(QWidget):
             t = self._ctl.target
             # Hole 7 (State B): with no profile project loaded, grey the
             # selectors and say what to do; a project enables them.
-            has_project = self._ctl.project_or_none() is not None
+            has_project = self._has_project
             # Two different reasons to go quiet, and they read differently:
             # the tab-lock says "this selection isn't used here", measuring
             # says "not right now". Either disables; measuring explains.
@@ -3231,6 +3266,13 @@ class MeasurementTargetBar(QWidget):
         Called by MainWindow's existing fan-out, so the bar changes at exactly
         the same moment the tabs do.
         """
+        if bool(allowed) != self._ctl.calibration_allowed:
+            # The option adds an entry to two boxes. A box never shrinks by
+            # itself (`_fit_box`), so without the entry it kept its room until
+            # ChromIQ was started again.
+            for box in (self._run_combo, self._type_combo):
+                box._cq_floor = 0
+                box.setMinimumWidth(box._cq_first)
         self._ctl.set_calibration_allowed(allowed)
         self.refresh()
 

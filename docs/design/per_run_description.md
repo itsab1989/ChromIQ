@@ -497,6 +497,15 @@ New is how it looks and what it does (`ui/location_line.py`):
   also for a project in a sub-folder or outside the ChromIQ folder. The symbol
   always opens the ChromIQ folder (the output folder set in Preferences).
 * A folder that is not there is plain text. No click ever makes a folder.
+* On a Mac a folder named like a program or a document ("Canon.app", "Scan.rtfd")
+  is shown selected in Finder instead of being opened, because opening would start
+  it. The other buttons that show a folder follow the same rule.
+* Folder names are shown letter by letter: "&" makes no keyboard shortcut and
+  "<b>" no bold letters. A main folder that is the top of a drive is named by its
+  path ("D:\").
+* Whether a folder is there is found out when the bar is refreshed and at a click,
+  never while the pointer moves or the window is resized. A refresh asks the disk
+  no more often than 4.3.134 did.
 * Opening a folder is possible during a measurement and a build too.
 * Right-click: "Copy path", also for a folder still to be made.
 * The line keeps one height whatever it names. A path too long for the bar loses
@@ -522,7 +531,10 @@ not fit; tests/test_4435_the_no_project_sentence.py):
 * Nothing moves sideways either. The labels "Profile run:" and "Run type:", the
   boxes and the marks stand where they stand with a project at the same window
   width. The Profile run box is as wide without a project as with one, for runs 1
-  to 9.
+  to 9, also with a custom run order ("#2 (run 3, overwrite)"). From run 10 on it
+  grows by the longer number.
+* Switching "Calibration" in Preferences on or off gives the boxes the width they
+  have after a restart with that choice.
 * The hints of the greyed boxes always begin with the whole sentence.
 
 **T5.9 (I/S)** 🆕 Text typed while "New run" is selected is written into the run
