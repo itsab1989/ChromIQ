@@ -95,6 +95,18 @@ def _with_b_kept_as_m0(folder, monkeypatch):
     return base, rp, truth, steps, cdir, main
 
 
+def _the_apps_record(main, strips):
+    """The pass record as the app writes it for this measurement: strip A with both passes,
+    strip B kept with M0 only. A patch read by hand is not in it (it has no passes)."""
+    from core.file_manager import Run
+    from workflow.dual_scan.record import PassRecord
+    rec = PassRecord(strips)
+    rec.choose("M1")
+    rec.helper_strip("A", True)
+    rec.helper_lamp_only("B", "uv_pass_not_lined_up")
+    rec.save(Run.dual_pass_record(main))
+
+
 def _three(main):
     """{condition: {place: spectrum}} of the measurement, complete or partial."""
     out = {"M0": _spectra(main)}
@@ -111,6 +123,8 @@ def test_the_strip_ends_with_all_three_as_when_it_is_read_as_a_strip(
         tmp_path, monkeypatch, spots):
     base, rp, truth, steps, cdir, main = _with_b_kept_as_m0(tmp_path / "hand", monkeypatch)
     letters = C.strips_of(sorted(truth))
+    _the_apps_record(main, ["A", "B"])
+    assert storage.build_from_preset(main)[0] == "M0"
     by_patch = ["-r", "-p"] + _dual_args(cdir)
     half = steps // 2
     with monkeypatch.context() as m:
@@ -125,6 +139,9 @@ def test_the_strip_ends_with_all_three_as_when_it_is_read_as_a_strip(
         assert set(got["M1"]) == set(got["M2"]) == {f"A{k}" for k in range(1, steps + 1)} | {
             f"B{k}" for k in range(1, half + 1)}
         assert [c.usable for c in C.choices_for(main)] == [True, False, False]
+        # Build Profile still starts at M0 and names the strip
+        cond, why = storage.build_from_preset(main)
+        assert cond == "M0" and "strip B" in why, why
         # ... and continued
         with rt.ReplaySession(base, rp, extra_args=by_patch) as s:
             _press(s, steps - half, first=f"B{half + 1}")
@@ -132,6 +149,12 @@ def test_the_strip_ends_with_all_three_as_when_it_is_read_as_a_strip(
     assert [(c.cond, c.usable) for c in C.choices_for(main)] == ALL
     assert not C.m0_only_locs(main)
     assert storage.read_dual_record(main).dual
+    # ... and Build Profile now starts at the condition chosen in the Measure tab (found on
+    # screen, 2026-12-29: it stayed at M0 and named strip B as missing)
+    assert storage.build_from_preset(main) == ("M1", "")
+    _the_apps_record(main, ["A", "B", "C"])
+    assert storage.strips_without_second_pass(main) == ["C"]      # a strip never read stays due
+    assert storage.build_from_preset(main)[0] == "M0"
     got = _three(main)
     # the same strips read as strips, in a second folder
     folder = tmp_path / "strip"

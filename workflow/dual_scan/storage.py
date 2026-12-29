@@ -250,11 +250,21 @@ def pass_record_of(main_ti3: "str | Path"):
 
 def strips_without_second_pass(main_ti3: "str | Path") -> "list[str]":
     """The strips of a dual measurement whose UV pass is still due (from its
-    pass record; empty when there is none or every strip has both)."""
+    pass record; empty when there is none or every strip has both). A strip
+    read patch by patch has no passes and no entry there, so the files
+    decide about it: with M1 and M2 kept for every patch that was read,
+    nothing is due for a strip in them (2026-12-29)."""
     rec = pass_record_of(main_ti3)
     if rec is None:
         return []
-    return [s for (s, which) in rec.missing() if which == "uv"]
+    due = [s for (s, which) in rec.missing() if which == "uv"]
+    if due:
+        from workflow import i1pro3_conditions as ic
+        pair = [ic.condition_file(main_ti3, c) for c in ("M1", "M2")]
+        if all(f is not None for f in pair):
+            have = set(ic.strips_of(ic._locs_of(pair[0])))
+            due = [s for s in due if s not in have]
+    return due
 
 
 def chosen_condition(main_ti3: "str | Path") -> str:
