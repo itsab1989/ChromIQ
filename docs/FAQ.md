@@ -206,8 +206,8 @@ lines that start with `USB driver (`.
 
 **What happens.** On a computer with Windows on ARM (for example a laptop with
 a Snapdragon processor), ChromIQ starts to install the USB driver, and Windows
-refuses it. The Instrument drivers window says so before you start and again
-afterwards.
+refuses it. The Instrument drivers window says so before you start, as long as
+a driver is missing, and again afterwards.
 
 **Why.** The driver is put together and signed on your own computer, for your
 instrument. Windows on ARM normally does not accept that signature. You did
@@ -284,7 +284,9 @@ Then, step by step:
    desktop. Press **Windows + R**, type `msinfo32` and press Enter: "Secure
    Boot State" says "On".
 8. Open the Instrument drivers window once more. Your instrument should be
-   listed with "driver installed".
+   listed with "driver installed". If it is, you are done. There is no need to
+   click **Reinstall Driver**: with test mode off, Windows would normally refuse
+   it.
 
 **What we know, and what we do not.** We tested the installation on Windows 11
 on ARM in a virtual machine, without an instrument: with test mode on, the

@@ -24,6 +24,8 @@ from ui.dialogs import settings_dialog as sd
 
 ROOT = Path(__file__).resolve().parent.parent
 PRO = inst.UsbDevice("0971", "2000", "X-Rite i1Pro", False)
+PRO_OK = inst.UsbDevice("0971", "2000", "X-Rite i1Pro", True)
+MUNKI = inst.UsbDevice("0971", "2007", "X-Rite ColorMunki", False)
 FALSE_CLAIM = "works on x64 and ARM64"
 
 
@@ -135,6 +137,7 @@ def test_the_log_has_computer_test_mode_and_exit_code_in_one_line(monkeypatch, c
 
 def _open(monkeypatch, dialog, *steps, attempt=A.INSTALLED, devices=(PRO,), wdi=True):
     _fixed_hardware(monkeypatch, list(devices), wdi=wdi)
+    monkeypatch.setattr(inst, "enumerate_connected", lambda **kw: list(devices))
     monkeypatch.setattr(inst, "install_winusb", lambda d, **kw: attempt)
     with ModalDriver(*steps) as drv:
         dialog._show_usb_installer()
@@ -229,8 +232,8 @@ def test_enter_and_ok_only_close_the_refusal_window(monkeypatch, dialog, on_wind
     assert opened == []
 
 
-@pytest.mark.parametrize("attempt", [A.CANCELLED_AT_PROMPT, A.ELEVATION_REFUSED, A.FAILED])
-def test_a_declined_prompt_on_arm_stays_a_cancelled_install(monkeypatch, dialog, on_windows,
+@pytest.mark.parametrize("attempt", [A.ELEVATION_REFUSED, A.FAILED])
+def test_another_failure_on_arm_keeps_its_window(monkeypatch, dialog, on_windows,
                                                             attempt):
     _computer(monkeypatch, arm=True, mode=False)
     drv = _open(monkeypatch, dialog, lambda w: _button(w, "Install Driver").click(),
@@ -238,6 +241,91 @@ def test_a_declined_prompt_on_arm_stays_a_cancelled_install(monkeypatch, dialog,
     said = drv.text_of(1)
     assert "Automatic installation failed or was cancelled." in said
     assert "Windows refused" not in said
+
+
+@pytest.mark.parametrize("mode", [False, None])
+def test_after_a_no_the_window_only_says_cancelled(monkeypatch, dialog, on_windows, mode):
+    from PyQt6.QtWidgets import QPushButton
+    buttons = []
+    _computer(monkeypatch, arm=True, mode=mode)
+
+    def second(w):
+        buttons.extend(b.text() for b in w.findChildren(QPushButton))
+        _ok_button(w).click()
+    drv = _open(monkeypatch, dialog, lambda w: _button(w, "Install Driver").click(), second,
+                attempt=A.CANCELLED_AT_PROMPT)
+    assert "The installation was cancelled, and nothing was changed." in drv.text_of(1)
+    assert "Zadig" not in drv.text_of(1) and buttons == ["OK"]
+
+
+@pytest.mark.parametrize("arm, mode", [(True, True), (False, False)])
+def test_after_a_no_elsewhere_the_window_is_as_before(monkeypatch, dialog, on_windows, arm, mode):
+    _computer(monkeypatch, arm=arm, mode=mode)
+    drv = _open(monkeypatch, dialog, lambda w: _button(w, "Install Driver").click(),
+                lambda w: _ok_button(w).click(), attempt=A.CANCELLED_AT_PROMPT)
+    assert "Automatic installation failed or was cancelled." in drv.text_of(1)
+
+
+# ---- a driver that is already there -----------------------------------------------------
+
+NOTHING_TO_DO = "The driver is installed, and nothing needs to be done."
+
+
+@pytest.mark.parametrize("mode", [False, None])
+def test_with_every_driver_installed_there_is_no_warning(monkeypatch, dialog, on_windows, mode):
+    _computer(monkeypatch, arm=True, mode=mode)
+    seen = {}
+    drv = _open(monkeypatch, dialog, _record(seen), devices=(PRO_OK,))
+    said = drv.text_of(0)
+    assert "Windows on ARM" not in seen["groups"] and not seen["helps"]
+    assert NOTHING_TO_DO in said and "refuse the USB driver" not in said
+    assert "run the installer again" not in said
+    assert "If you still want to use Reinstall Driver, this is what happens:" in said
+
+
+@pytest.mark.parametrize("arm, mode", [(True, True), (False, False)])
+def test_installed_elsewhere_the_window_is_as_before(monkeypatch, dialog, on_windows, arm, mode):
+    _computer(monkeypatch, arm=arm, mode=mode)
+    drv = _open(monkeypatch, dialog, _record({}), devices=(PRO_OK,))
+    assert NOTHING_TO_DO not in drv.text_of(0)
+    assert "run the installer again" in drv.text_of(0)
+
+
+def test_one_of_two_missing_keeps_the_notice(monkeypatch, dialog, on_windows):
+    _computer(monkeypatch, arm=True, mode=False)
+    seen = {}
+    drv = _open(monkeypatch, dialog, _record(seen), devices=(PRO_OK, MUNKI))
+    assert seen["groups"][0] == "Windows on ARM" and seen["install"]
+    assert NOTHING_TO_DO not in drv.text_of(0)
+
+
+def test_a_refused_reinstall_claims_nothing_about_the_old_driver(monkeypatch, dialog, on_windows):
+    _computer(monkeypatch, arm=True, mode=False)
+    drv = _open(monkeypatch, dialog, lambda w: _button(w, "Reinstall Driver").click(),
+                lambda w: _ok_button(w).click(), attempt=A.REFUSED_BY_WINDOWS,
+                devices=(PRO_OK,))
+    said = drv.text_of(1)
+    assert "so it was not installed again." in said
+    assert "ChromIQ cannot tell from here whether the driver" in said
+
+
+@pytest.mark.parametrize("which", ["table", "isis"])
+@pytest.mark.parametrize("bound", [True, False])
+def test_the_table_and_the_isis_follow_the_same_rule(monkeypatch, dialog, on_windows, which,
+                                                     bound):
+    import workflow.i1io.support as i1io
+    import workflow.isis.drive.support as isis
+    monkeypatch.setattr(i1io, "i1io_enabled", lambda *a: which == "table")
+    monkeypatch.setattr(isis, "drive_enabled", lambda *a: which == "isis")
+    monkeypatch.setattr(inst, "table_driver_can_help", lambda: True)
+    vid, pid = sorted({"table": inst.TABLE_DEVICE, "isis": inst.ISIS_DEVICE}[which])[0]
+    _computer(monkeypatch, arm=True, mode=False)
+    seen = {}
+    drv = _open(monkeypatch, dialog, _record(seen),
+                devices=(inst.UsbDevice(vid, pid, which, bound),))
+    assert any("(beta)" in g for g in seen["groups"]), seen
+    assert ("Windows on ARM" in seen["groups"]) is not bound
+    assert (NOTHING_TO_DO in drv.text_of(0)) is bound
 
 
 # ---- the texts --------------------------------------------------------------------------
@@ -265,7 +353,8 @@ def _new_keys():
     out = set()
     for fn in ast.walk(ast.parse(src)):
         if isinstance(fn, ast.FunctionDef) and fn.name in (
-                "windows_on_arm_notice_text", "usb_refused_by_windows_text", "_label_what_helps"):
+                "windows_on_arm_notice_text", "usb_refused_by_windows_text", "_label_what_helps",
+                "usb_installed_on_arm_text", "usb_cancelled_on_arm_text"):
             out |= {n.args[0].value for n in ast.walk(fn) if isinstance(n, ast.Call)
                     and getattr(n.func, "id", "") == "tr"}
     return out
@@ -276,10 +365,11 @@ def _new_keys():
 def test_every_language_has_the_texts_with_their_button(path):
     cat = json.loads(path.read_text(encoding="utf-8"))
     keys = _new_keys()
-    assert len(keys) == 8
-    for k in keys:
+    assert len(keys) == 14
+    for k in keys - {"Instrument drivers…", "driver installed"}:      # older keys, checked elsewhere
         assert cat.get(k) and cat[k] != k, k[:60]
-        assert cat[k].count("{button}") == k.count("{button}")
+        for slot in ("{button}", "{opener}", "{state}"):
+            assert cat[k].count(slot) == k.count(slot)
         for tag in ("<b>", "</b>", "<br>", "&nbsp;"):
             assert cat[k].count(tag) == k.count(tag), (k[:40], tag)
 

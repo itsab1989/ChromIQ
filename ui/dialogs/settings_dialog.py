@@ -353,11 +353,34 @@ def windows_on_arm_notice_text(expected: str) -> str:
     ).format(button=_in_prose(_label_what_helps()))
 
 
-def usb_refused_by_windows_text() -> str:
+def usb_installed_on_arm_text() -> str:
+    """Where every driver of a section is installed and Windows on ARM would refuse it now."""
+    return tr("The driver is installed, and nothing needs to be done. "
+              "Installing it again would normally be refused: Windows on ARM "
+              "does not accept this driver while its test mode is off.")
+
+
+def usb_cancelled_on_arm_text() -> str:
+    """The person said No at the Windows prompt. No Zadig: Windows would refuse it as well."""
+    return tr("<b>The installation was cancelled, and nothing was changed.</b>")
+
+
+def usb_refused_by_windows_text(driver_was_missing: bool = True) -> str:
     """The second window after Windows on ARM refused the driver. No Zadig here: it installs
-    drivers through the same library, so it is expected to be refused in the same way."""
-    return "<br><br>".join([
-        tr("<b>Windows refused the driver, so it was not installed.</b>"),
+    drivers through the same library, so it is expected to be refused in the same way.
+
+    After a refused REINSTALL (*driver_was_missing* False) nothing is claimed about the driver
+    that was there before: what the refusal does to it was never measured."""
+    head = [tr("<b>Windows refused the driver, so it was not installed.</b>")] \
+        if driver_was_missing else [
+        tr("<b>Windows refused the driver, so it was not installed again.</b>"),
+        tr("ChromIQ cannot tell from here whether the driver that was "
+           "installed before still works. Open <b>{opener}</b> in Preferences "
+           "again. If your instrument is listed there with <b>{state}</b>, "
+           "try to measure with it first.").format(
+               opener=_in_prose(tr("Instrument drivers…")),
+               state=tr("driver installed"))]
+    return "<br><br>".join(head + [
         tr("You did nothing wrong, and your instrument and its cable are not "
            "the cause. This computer runs Windows on ARM. The driver is put "
            "together and signed on your own computer, for your instrument, and "
@@ -624,7 +647,8 @@ def usb_shows_certificate_details(devices, wdi_available: bool) -> bool:
 # means anything — and it is what made the `tr()` pass below safe, because the
 # English rendering is asserted character for character and did not move.
 
-def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]":
+def usb_installer_text(devices, wdi_available: bool,
+                       refusal_expected: str = "") -> "tuple[str, str | None]":
     """The first window's message and its primary button.
 
     *devices* is any sequence of objects carrying ``.name`` and ``.has_winusb``
@@ -689,6 +713,10 @@ def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]"
         # requires explicit singular and plural variants, and a translator
         # cannot reorder around a splice.
         action_text = (
+            usb_installed_on_arm_text() + "<br><br>"
+            + tr("If you still want to use <b>{button}</b>, this is what "
+                 "happens:")
+            if refusal_expected else
             tr("The driver is already installed for the device above. "
                "If ChromIQ or Argyll still can't open your instrument, click "
                "<b>{button}</b> to run the installer again.")
@@ -1074,6 +1102,7 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
                         target_names: "list[str] | None" = None,
                         not_attempted_names: "list[str] | None" = None,
                         refused_by_windows: bool = False,
+                        cancelled_on_arm: bool = False,
                         ) -> "tuple[str, bool]":
     """What the second window says, and whether it offers a Zadig button.
 
@@ -1130,6 +1159,7 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
 
     `refused_by_windows` is `InstallAttempt.REFUSED_BY_WINDOWS`: Windows on ARM did not
     accept the driver's signature. It defaults to the ending every other computer has.
+    `cancelled_on_arm`: such a computer, and the person said No before anything ran.
 
     `not_attempted_names` are the instruments ChromIQ never got as far as, and
     they are the SECOND fault in the same expression as the timeout one. The
@@ -1243,7 +1273,10 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
             ])), False)
         if refused_by_windows:
             # Windows on ARM with its test mode off. No Zadig: see the text's docstring.
-            return _with_the_unreached(usb_refused_by_windows_text()), False
+            return _with_the_unreached(
+                usb_refused_by_windows_text(driver_was_missing)), False
+        if cancelled_on_arm:
+            return usb_cancelled_on_arm_text(), False
         if not ran_ok:
             # THIS BRANCH OPENS ZADIG AND USED TO SAY NOTHING ABOUT IT.
             # `offer_zadig` is True here, so pressing the button in the window
@@ -10711,9 +10744,12 @@ class SettingsDialog(QDialog):
 
             # --- Windows on ARM: said before any install button (4.3.138) ----
             # "" on every other computer and with test mode on, and nothing is built then.
-            arm_notice = windows_on_arm_notice_text(driver_refusal_expected()) \
-                if (devices or table_devices or tables_not_offered
-                    or isis_devices or isis_not_offered) else ""
+            # Only while a driver is MISSING: somebody whose driver works must not read
+            # that Windows will refuse it (each section says it is installed instead).
+            refusal = driver_refusal_expected()
+            arm_notice = windows_on_arm_notice_text(refusal) \
+                if any(not d.has_winusb
+                       for d in (*devices, *table_devices, *isis_devices)) else ""
             if arm_notice:
                 arm_grp = QGroupBox(tr("Windows on ARM"), dlg)
                 arm_lay = QVBoxLayout(arm_grp)
@@ -10735,7 +10771,7 @@ class SettingsDialog(QDialog):
                 tr("Instruments that ArgyllCMS reads over USB"), dlg)
             usb_lay = QVBoxLayout(usb_grp)
             usb_lay.setSpacing(12)
-            msg_text, btn_label = usb_installer_text(devices, _wdi_available)
+            msg_text, btn_label = usb_installer_text(devices, _wdi_available, refusal)
             msg = QLabel(msg_text, usb_grp)
             msg.setWordWrap(True)
             msg.setTextFormat(Qt.TextFormat.RichText)
@@ -10769,6 +10805,8 @@ class SettingsDialog(QDialog):
                 table_msg = QLabel(usb_table_text(
                     table_devices, tables_not_offered, button=table_btn_label,
                     with_certificate_line=not devices), table_grp)
+                if refusal and table_devices and all(d.has_winusb for d in table_devices):
+                    table_msg.setText(table_msg.text() + "<br><br>" + usb_installed_on_arm_text())
                 table_msg.setWordWrap(True)
                 table_msg.setTextFormat(Qt.TextFormat.RichText)
                 table_lay.addWidget(table_msg)
@@ -10801,6 +10839,8 @@ class SettingsDialog(QDialog):
                 isis_msg = QLabel(usb_isis_text(
                     isis_devices, isis_not_offered, button=isis_btn_label,
                     with_certificate_line=_first_install_section), isis_grp)
+                if refusal and isis_devices and all(d.has_winusb for d in isis_devices):
+                    isis_msg.setText(isis_msg.text() + "<br><br>" + usb_installed_on_arm_text())
                 isis_msg.setWordWrap(True)
                 isis_msg.setTextFormat(Qt.TextFormat.RichText)
                 isis_lay.addWidget(isis_msg)
@@ -10950,6 +10990,9 @@ class SettingsDialog(QDialog):
                                        for a in attempts)
                 refused = any(a is InstallAttempt.REFUSED_BY_WINDOWS
                               for a in attempts)
+                # the first prompt was declined, so nothing ran at all
+                cancelled = bool(refusal and attempts and
+                                 attempts[0] is InstallAttempt.CANCELLED_AT_PROMPT)
                 # `len(attempts) == len(targets)` is not redundant with the
                 # `all(...)`: an empty list makes `all` True and would claim a
                 # success nobody attempted.
@@ -10992,6 +11035,7 @@ class SettingsDialog(QDialog):
                     still_unbound_names=[d.name for d in still_unbound],
                     not_attempted_names=[d.name for d in not_attempted],
                     refused_by_windows=refused,
+                    cancelled_on_arm=cancelled,
                     zadig_status=None,
                     # `needs_install` is the list read BEFORE the button was
                     # pressed, so it is the only thing that can tell a repair
