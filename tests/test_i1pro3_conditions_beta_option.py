@@ -131,6 +131,10 @@ def test_the_preferences_row_and_its_help(qapp):
         combo.setCurrentIndex(combo.findData(False))
         assert dlg._i1pro3_conditions_says.text() != said
         text = sd.i1pro3_conditions_help()
+        # 4.3.138, the readers: why it may show Off, what Off costs, what saving needs
+        for part in ("“Off” may be chosen here", "“Off” also applies to your charts",
+                     "needs the ChromIQ chart-reading engine"):
+            assert part in text, part
         for must in ("**M0**", "**M1**", "**M2**", "one instrument and one paper",
                      "FWA", "Nothing extra is sent", "**Default:** “Always”",
                      "not tried this part with a real i1Pro 3"):

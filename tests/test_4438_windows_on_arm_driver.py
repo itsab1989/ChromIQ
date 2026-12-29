@@ -268,7 +268,8 @@ def test_after_a_no_elsewhere_the_window_is_as_before(monkeypatch, dialog, on_wi
 
 # ---- a driver that is already there -----------------------------------------------------
 
-NOTHING_TO_DO = "The driver is installed, and nothing needs to be done."
+NOTHING_TO_DO = ("The driver is installed. If ChromIQ can open your instrument, there is nothing "
+                 "to do.")
 
 
 @pytest.mark.parametrize("mode", [False, None])
@@ -397,3 +398,15 @@ def test_a_project_folder_can_be_carried_to_another_computer(tmp_path, demo_proj
     assert list(Path(run.dir).glob("*.ti2"))
     for f in away.rglob("*.json"):
         assert str(src) not in f.read_text(encoding="utf-8", errors="replace"), f.name
+
+
+def test_the_guide_brings_the_computer_back_whatever_happens():
+    """The beginner reader, 29 Dec 2026: nobody may be left with Secure Boot off."""
+    faq = " ".join((Path(__file__).parents[1] / "docs/FAQ.md").read_text(encoding="utf-8").split())
+    faq = faq[faq.index("### Windows on ARM: the USB driver is not installed"):]
+    order = ["Open this page on your phone", "If you cannot find your key, do not go on",
+             "1. **Switch Secure Boot off.**", "protected by Secure Boot policy",
+             "Whether it worked or not, and also if you stop half way, do steps 5 to 7.",
+             "bcdedit /set testsigning off", "Switch Secure Boot on again"]
+    at = [faq.index(x) for x in order]
+    assert at == sorted(at)
