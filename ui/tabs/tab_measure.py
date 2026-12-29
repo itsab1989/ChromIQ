@@ -15558,6 +15558,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         (section 31); for a person who did, every reason it does not run has its
         sentence, except where the read simply is what it is without it: another
         instrument than an i1Pro 2, and a calibration chart."""
+        if getattr(self, "_stack", None) is not None and self._stack.currentIndex() == 2:
+            return "", "", ""          # IMPORT: nothing is read there
         from workflow import measurement_messages as M
         from workflow.dual_scan import session as D
         fill = self._fill_note_text()

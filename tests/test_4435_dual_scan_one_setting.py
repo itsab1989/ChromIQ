@@ -461,6 +461,22 @@ def test_choosing_m0_in_the_row_takes_the_note_away_again(tmp_path, monkeypatch)
     assert line.isHidden()
 
 
+def test_import_has_no_note_about_reading(tmp_path, monkeypatch):
+    """IMPORT reads nothing, so nothing is said about how strips or patches are read."""
+    from ui.tabs.tab_measure import TabMeasure
+    tab = _tab(monkeypatch, D.CHOICE_M1_M2, INSTRUMENTS[2],
+               ti1=_chart(tmp_path, "fixed order"))
+    monkeypatch.setattr(tab, "_measure_filter_code",
+                        lambda *a, **k: TabMeasure._measure_filter_code(tab))
+    monkeypatch.setattr(tab, "_import_available", lambda: True)
+    row = next(o for o in tab._m_chartread_opts if o.key == "filter")
+    row.checkbox.setChecked(True)
+    row.widget.setCurrentIndex(row.widget.findData("5"))
+    for mode, hidden in (("manual", False), ("import", True), ("manual", False)):
+        tab._switch_mode(mode)
+        assert tab._status_bar_lbl.isHidden() is hidden, mode
+
+
 def test_guided_never_takes_an_m1_from_a_saved_row(tmp_path, monkeypatch):
     """GUIDED shows no such choice, so a value that reaches it asks for nothing."""
     tab = _tab(monkeypatch, D.CHOICE_M1_M2, INSTRUMENTS[2], mode="guided",
