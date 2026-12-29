@@ -455,3 +455,22 @@ def test_the_button_says_what_it_does_in_every_language():
     assert "—" not in text and text != fold_tooltip()
     for f in (Path(__file__).parents[1] / "data" / "i18n").glob("*.json"):
         assert json.loads(f.read_text(encoding="utf-8")).get(text), f.name
+
+
+def test_every_verdict_is_darker_as_text_in_light_only(qapp):
+    """The owner, 2026-12-29: all three, the magenta too; badges stay bright."""
+    from ui.preview_details_fold import verdict_text_ink
+    want = {"ok": ("#449e7b", "#56d6a5"), "close": ("#af7e26", "#ffb42d"),
+            "fast": ("#dd3f66", "#ff4573"), "warnings": ("#dd3f66", "#ff4573")}
+    for kind, (light, dark) in want.items():
+        assert verdict_text_ink(kind, "light") == light, kind
+        assert verdict_text_ink(kind, "dark") == dark, kind
+
+
+def test_a_margin_warning_is_written_in_the_darker_magenta_in_light():
+    """Every warning text of the margins box asks `verdict_text_ink`."""
+    import inspect
+    import ui.margin_inspector_panel as mip
+    src = inspect.getsource(mip)
+    assert src.count('verdict_text_ink("warnings", self._mode)') == 4
+    assert "SPEC_MAGENTA" not in src

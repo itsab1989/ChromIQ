@@ -67,14 +67,14 @@ _GLYPHS = {"warnings": ("⚠ {n}", BADGE_MAGENTA, BADGE_INK),
 
 def verdict_text_ink(kind: str, mode: "str | None" = None) -> str:
     """The colour of a verdict written as TEXT: "ok", "close", "fast" or
-    "warnings". Light darkens the green and the amber as it does for the small
-    icons (`chip_icon_ink`), the magenta stays (Basti, 2026-12-29); a tick, a
-    bar or a badge keeps the plain accent. Hand the answer to `set_ink`, which
-    has Neutral's rule."""
+    "warnings". Light darkens all three as it does for the small icons
+    (`chip_icon_ink`; the owner, 2026-12-29); a tick, a bar or a badge keeps
+    the plain accent. Hand the answer to `set_ink`, which has Neutral's
+    rule."""
     from ui.theme import active_mode
     from ui.tiff_preview import chip_icon_ink
     ground = _GLYPHS[kind][1]
-    if (mode or active_mode()) == "light" and ground != BADGE_MAGENTA:
+    if (mode or active_mode()) == "light":
         return chip_icon_ink(ground, "light")
     return ground
 
