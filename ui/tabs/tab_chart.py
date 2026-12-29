@@ -2214,6 +2214,8 @@ def _cr30_preset(slug: str, name: str, paper: str, cols: int, rows: int,
 #: stamp ("i1iO-A4-1850p-..."), as "CR30" is the CR30's; the heading is the
 #: Instrument field's own words (`INSTRUMENT_GROUP_LABELS`).
 _I1IO_GROUP = "i1iO"
+#: The charts for the printer's black and white mode (`workflow.bw_mode`).
+_BW_GROUP = "Black and white mode"
 _I1IO_DIR = "assets/charts/knut/rgb/i1io"
 
 # The 1850-patch chart's recipe, as he exported it but for the three changes
@@ -3390,9 +3392,63 @@ I1IO_PRESET_KEYS = frozenset(p.key for p in I1IO_PRESETS)
 KNUT_PRESETS_BY_KEY.update({p.key: p for p in I1IO_PRESETS})
 
 
+def _bw_preset(c) -> "_Ti1Preset":
+    """One chart for the printer's black and white mode (a Beta,
+    `workflow.bw_mode.charts`)."""
+    from workflow.bw_mode import charts as _bw
+    return _Ti1Preset(
+        c.slug, c.name, c.instrument, c.paper,
+        1.0, 6,      # printtarg's -a and -m: unused, the engine lays it out
+        1,
+        ti1_asset=c.ti1_asset, patches=c.patches, white=c.repeats,
+        black=c.repeats, no_randomise=True, tiff_16bit=True, suffix="",
+        group=_bw.GROUP, chart_notes=c.notes,
+        layout_recipe=_bw.recipe(c, _BW_BASES))
+
+
+#: What each black and white chart's layout starts from: the family of the
+#: same instrument. The two instruments that are a Beta themselves start from
+#: their own default chart (`default_recipe`), written out here because that
+#: one asks their Beta.
+_BW_BASES: dict = {
+    "i1": _P3_BASE, "p3": _P3_BASE, "CM": _CM_BASE, "CMR": _CM_BASE,
+    "CR30": _CR30_BASE,
+    "IO2": {
+        "margin_top": 32.0, "margin_right": 15.0, "margin_bottom": 21.0,
+        "margin_left": 16.0, "patch_w_mm": 10.0, "patch_h_mm": 10.0,
+        "layout_mode": "patch_first", "spacer_mode": "bw", "i1io_limits": 2,
+        "i1io_clip_border": True, "clip_border": True,
+        "clip_border_width_mm": 26.0, "clip_side": "top",
+        "clip_content_mode": "notes", "clip_text": "",
+        "clip_border_free_space": True},
+    "FD9": {
+        "margin_top": 38.0, "margin_right": 15.0, "margin_bottom": 33.0,
+        "margin_left": 15.0, "patch_w_mm": 8.0, "patch_h_mm": 8.0,
+        "layout_mode": "patch_first", "spacer_mode": "none",
+        "inter_patch_mm": 1.0, "strip_gap_mm": 1.0,
+        "show_strip_indicators": False, "show_row_indicators": False,
+        "clip_content_mode": "notes", "clip_border_free_space": True},
+}
+
+#: THE CHARTS FOR THE PRINTER'S BLACK AND WHITE MODE (a Beta, 4.3.138), a
+#: registry of their own like the i1iO family: listed only while that Beta is
+#: on (`_BuiltinGroups`), so with it off every count, list, export and
+#: certificate is 4.3.137's.
+def _bw_presets() -> "list[_Ti1Preset]":
+    from workflow.bw_mode import charts as _bw
+    return [_bw_preset(c) for c in (*_bw.CHARTS, *_bw.BETA_CHARTS)]
+
+
+BW_PRESETS: "list[_Ti1Preset]" = _bw_presets()
+BW_PRESET_KEYS = frozenset(p.key for p in BW_PRESETS)
+KNUT_PRESETS_BY_KEY.update({p.key: p for p in BW_PRESETS})
+
+
 def _is_knut_key(key) -> bool:
-    """A key of one of Knut's built-ins, the i1iO family included."""
-    return key in KNUT_PRESET_KEYS or key in I1IO_PRESET_KEYS
+    """A key of one of Knut's built-ins, the i1iO family and the charts for
+    the black and white mode included."""
+    return (key in KNUT_PRESET_KEYS or key in I1IO_PRESET_KEYS
+            or key in BW_PRESET_KEYS)
 
 
 #: Every note a BUILT-IN preset writes into the Chart Notes box.
@@ -3408,7 +3464,7 @@ def _is_knut_key(key) -> bool:
 #: keeps a user's own note safe: the box is only emptied when it holds, exactly,
 #: something this app put there.
 BUILTIN_CHART_NOTES: frozenset[str] = frozenset(
-    p.chart_notes for p in KNUT_PRESETS if p.chart_notes)
+    p.chart_notes for p in (*KNUT_PRESETS, *BW_PRESETS) if p.chart_notes)
 
 
 # --- built-in preset recipes (Set B: a preset's New-chart / Add design) -------
@@ -4162,10 +4218,11 @@ BUILTIN_PRESET_KEYS = frozenset(PREBUILT_PRESETS) | KNUT_PRESET_KEYS
 
 
 def _all_builtin_keys() -> frozenset:
-    """`BUILTIN_PRESET_KEYS` and the i1iO family (`I1IO_PRESETS`): what "is
-    this a built-in" asks, never what is counted or listed. Read at call time,
-    so a registry patched for a test (`tests/_prebuilt_fixture.py`) counts."""
-    return BUILTIN_PRESET_KEYS | I1IO_PRESET_KEYS
+    """`BUILTIN_PRESET_KEYS`, the i1iO family (`I1IO_PRESETS`) and the black
+    and white charts (`BW_PRESETS`): what "is this a built-in" asks, never
+    what is counted or listed. Read at call time, so a registry patched for a
+    test (`tests/_prebuilt_fixture.py`) counts."""
+    return BUILTIN_PRESET_KEYS | I1IO_PRESET_KEYS | BW_PRESET_KEYS
 
 
 BUILTIN_PRESET_LABELS = frozenset({p.combo_label for p in KNUT_PRESETS})
@@ -4220,6 +4277,9 @@ _KNUT_GROUP_ENTRIES = {
     for grp in ("ColorMunki", "i1Pro", _P3_GROUP, _CR30_GROUP, _I1IO_GROUP,
                 "Scanner", "Red River Paper")
 }
+# in the order they are written: by instrument, A4 before Letter
+_KNUT_GROUP_ENTRIES[_BW_GROUP] = [(p.combo_label, p.overlay_label, p.key)
+                                  for p in BW_PRESETS]
 
 
 def _group_heading(group: str) -> str:
@@ -4240,6 +4300,15 @@ class _BuiltinGroups(list):
                 from workflow.i1io.support import i1io_enabled
                 if not i1io_enabled():
                     continue
+            if heading == _BW_GROUP:
+                # the black and white mode Beta; an instrument that is a Beta
+                # itself needs its own Beta on as well
+                from workflow.bw_mode import charts as _bw
+                from workflow.bw_mode.support import enabled as _bw_on
+                if not _bw_on():
+                    continue
+                entries = [e for e in entries if _bw.is_offered(
+                    KNUT_PRESETS_BY_KEY[e[-1]].instrument)]
             yield heading, entries
 
 
@@ -4285,6 +4354,11 @@ BUILTIN_PRESET_GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = _BuiltinGr
     # profiling — its own group, since no spectrophotometer is involved.
     (_group_heading("Scanner"), [
         *_KNUT_GROUP_ENTRIES["Scanner"],
+    ]),
+    # charts for the printer's black and white mode: only while that Beta is
+    # on (`_BuiltinGroups`)
+    (_BW_GROUP, [
+        *_KNUT_GROUP_ENTRIES[_BW_GROUP],
     ]),
     # Vendor family: Red River Paper's shared verification patch set, four ready
     # starting points (its own group so it reads as a partner section).
@@ -4917,6 +4991,8 @@ def verification_preset_rows(settings) -> list:
 
     rows: list = []
     for instr, entries in BUILTIN_PRESET_GROUPS:
+        if instr == _BW_GROUP:
+            continue      # greys only: never a verification chart
         for _combo, overlay_label, key in entries:
             asset = TabChart._builtin_ti1_asset(key)
             chart = resource_path(asset) if asset else None
@@ -16929,6 +17005,9 @@ class TabChart(QWidget):
                 if self._refuse_in_calibration(f"built-in preset {data!r}"):
                     self._revert_preset_combo()
                     return
+                if data in BW_PRESET_KEYS and not self._bw_preset_agreed():
+                    self._revert_preset_combo()
+                    return
                 name = None
                 # EVERYTHING BELOW IS UNDOABLE FROM HERE (#175). Taken before the
                 # first tear-down, because those run whether or not the build is
@@ -26840,6 +26919,70 @@ class TabChart(QWidget):
         ).exec()
         return True
 
+    def _bw_preset_agreed(self) -> bool:
+        """A preset for the printer's black and white mode (a Beta) was
+        picked: refused for a verification chart, else told once what the
+        chart is for (M-BW-CHART-INFO). False: nothing may change."""
+        from workflow import measurement_messages as MM
+        if self._is_verification_target():
+            log.info("Create Chart: black and white preset refused, Run type "
+                     "is Verification")
+            InfoDialog(*MM.M_BW_CHART_NOT_VERIFICATION.render(), self,
+                       min_width=520).exec()
+            return False
+        from workflow.bw_mode.support import HIDE_INFO_SETTING
+        if bool(self._settings.get(HIDE_INFO_SETTING, False)):
+            return True
+        from PyQt6.QtWidgets import QCheckBox, QMessageBox
+        title, body = MM.M_BW_CHART_INFO.render()
+        box = QMessageBox(self)
+        box.setObjectName("bw_mode_chart_info")
+        box.setWindowTitle(title)
+        set_information_icon(box)
+        box.setText(title)
+        box.setInformativeText(body)
+        go = box.addButton(tr("Continue"), QMessageBox.ButtonRole.AcceptRole)
+        cancel = box.addButton(QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(go)
+        box.setEscapeButton(cancel)
+        hide = QCheckBox(tr("Don't show this again"), box)
+        box.setCheckBox(hide)
+        from ui.widgets import keep_message_box_inside_the_work_area
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        box.exec()
+        if box.clickedButton() is not go:
+            return False
+        if hide.isChecked():
+            self._settings.set(HIDE_INFO_SETTING, True)
+        return True
+
+    def _refuse_bw_chart(self, ti1: Path, cal_path: "Path | None", *,
+                         preview: bool = False) -> bool:
+        """True when the chart about to be built is one for the printer's
+        black and white mode and cannot be: as a verification chart, or with
+        a printer calibration, which would change its greys."""
+        panel = getattr(self, "_manual_layout_panel", None)
+        if not getattr(panel, "_bw_mode", False):
+            return False
+        try:
+            from workflow.bw_mode.support import ti1_is_grey
+            if not (self._manual_panel_lays_out() and ti1_is_grey(ti1)):
+                return False
+        except Exception:      # noqa: BLE001 — the build itself will say
+            log.debug("black and white pre-check skipped", exc_info=True)
+            return False
+        from workflow import measurement_messages as MM
+        if self._is_verification_target():
+            msg = MM.M_BW_CHART_NOT_VERIFICATION
+        elif cal_path is not None:
+            msg = MM.M_BW_CHART_NO_CALIBRATION
+        else:
+            return False
+        log.info("Create Chart: black and white chart not built (%s)", msg.id)
+        if not preview:
+            InfoDialog(*msg.render(), self, min_width=520).exec()
+        return True
+
     def _printer_cal_for_build(self) -> "Path | None":
         """The printer calibration the next build would apply or embed, or
         None. The engine takes it from the layout panel's own "Printer
@@ -26926,6 +27069,8 @@ class TabChart(QWidget):
         says nothing and only stops.
         """
         cal_path = self._printer_cal_for_build()
+        if self._refuse_bw_chart(ti1, cal_path, preview=preview):
+            return True
         if cal_path is None or not Path(cal_path).is_file():
             return False
         if self._refuse_backwards_calibration(preview=preview):

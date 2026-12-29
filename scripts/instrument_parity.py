@@ -187,6 +187,9 @@ NOT_A_CANDIDATE = {
                      "for on an i1Pro 3 Plus chart begun from 4.3.131 on, "
                      "never an option a person sets; tests/test_the_"
                      "i1pro3plus_strips_use_the_long_ruler.py",
+    "bw_mode": "bookkeeping: the mark of a chart for the printer's black and white "
+               "mode (a Beta, 4.3.138), set by its preset only, never an "
+               "option a person sets; tests/test_bw_mode_charts.py",
     "letters_clear_patches": "bookkeeping: a Guided CR30 / SpectroScan chart "
                              "begun from 4.3.96 on keeps its letters off the "
                              "patches, never an option a person sets; "

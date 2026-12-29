@@ -2038,7 +2038,10 @@ class ChartCreator:
                 **({"edge_frame": recipe_kw["edge_frame"]}
                    if "edge_frame" in recipe_kw else {}),
                 **({"centre_cross": True}
-                   if recipe_kw.get("centre_cross") is True else {}))
+                   if recipe_kw.get("centre_cross") is True else {}),
+                # the mark of the black and white mode (a Beta)
+                **({"bw_mode": True}
+                   if recipe_kw.get("bw_mode") is True else {}))
         _in_order = bool(getattr(params, "cal_target", False))
         if params.layout_recipe is not None and hasattr(params.layout_recipe, "build_kwargs"):
             kw = params.layout_recipe.build_kwargs()

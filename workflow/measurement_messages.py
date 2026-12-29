@@ -7931,6 +7931,42 @@ M_CHART_FILE_IN_OLD_PROJECT = _m(
     "\u201c{name}\u201d.",
     approved=False)
 
+# ------------------------------------------------------------------ 4.3.138
+# Charts for the printer's own black and white mode (a Beta,
+# `workflow.bw_mode`). Only such a chart, with that Beta on, shows them.
+
+M_BW_CHART_INFO = _m(
+    "M-BW-CHART-INFO",
+    "This chart is for your printer's black and white mode",
+    'It holds 51 greys from black to white. ChromIQ measures how your printer prints them, and then prepares copies of your pictures whose tones suit your printer, your ink and your paper.\n\n'
+    'You print this chart from the program you also use for your pictures, in the black and white mode of your printer (Epson: “Black and White Photo” or “Advanced B&W Photo”, Canon: “Black and White Photo Print”). Print Chart shows the steps when you get there.\n\n'
+    'A colour profile cannot be built from this chart.',
+    approved=False)
+
+M_BW_CHART_NOT_VERIFICATION = _m(
+    "M-BW-CHART-NOT-VERIFICATION",
+    'Not available for a verification chart',
+    "“Run type” is set to “Verification”. A verification chart checks a colour profile, and a chart for the printer's black and white mode holds greys only, so it cannot be used for that. Nothing was changed.\n\n"
+    'To make the black and white chart, set “Run type” to “Profiling” first.',
+    approved=False)
+
+M_BW_CHART_NO_CALIBRATION = _m(
+    "M-BW-CHART-NO-CALIBRATION",
+    'This chart is printed without a printer calibration',
+    'A printer calibration is chosen in “Printer calibration”. It would change the greys before they reach the printer, and the black and white mode of your printer is measured as it is. The chart was not built.\n\n'
+    'Set the printer calibration to “None” and press Generate Chart.',
+    approved=False)
+
+M_BW_PRINT = _m(
+    "M-BW-PRINT",
+    "Print this chart in your printer's black and white mode, from the program you also use for your pictures",
+    '1. Click “Print Current Page”. ChromIQ opens the folder with the chart.\n\n'
+    '2. Open the chart in your picture program and print it at 100 % size. Let the printer manage the colours.\n\n'
+    "3. In the printer's own settings choose the paper first, then the black and white mode, the tone and the quality.\n\n"
+    '4. Write paper, tone and quality on the printed sheet. You need the same ones for every picture.\n\n'
+    'Let the ink dry before you measure: at least 1 hour, better 24 hours. Switch the black and white mode off again before you print in colour.',
+    approved=False)
+
 #: The one sentence M-PROJECT-EXISTS uses to say what is already in there. It
 #: is a FRAGMENT of that message rather than a message of its own, and every
 #: form it can take is written out in §M-PROPOSED so a reviewer sees all of
@@ -21367,6 +21403,8 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_DELETE_OLD_FAILED, M_CHART_FILE_MISSING,
     M_CHART_FILE_IN_OLD_PROJECT, M_CHART_REPLACES_ITS_FILE,
     M_VERIFY_CHART_NO_COPY, M_CHART_FILES_NOT_PUT_BACK,
+    M_BW_CHART_INFO, M_BW_CHART_NOT_VERIFICATION,
+    M_BW_CHART_NO_CALIBRATION, M_BW_PRINT,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
     M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,

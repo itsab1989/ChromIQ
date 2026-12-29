@@ -347,6 +347,9 @@ def main() -> int:
     # profile measured with a camera; `workflow.camera_beta`).
     from workflow.camera_beta import latch_from as _latch_camera
     _latch_camera(settings)
+    # …and pictures in the printer's black and white mode (Preferences > Beta).
+    from workflow.bw_mode.support import latch_from as _latch_bw
+    _latch_bw(settings)
 
     # A1 (4.3.50): the session header, after the latches so it says what this
     # session runs. ArgyllCMS's version and the helper's build follow from a

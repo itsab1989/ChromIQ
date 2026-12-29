@@ -3835,6 +3835,25 @@ class SettingsDialog(QDialog):
         self._camera_beta_check.toggled.connect(self._show_camera_beta_parts)
         _beta.addWidget(self._lens_db_box)
 
+        # PICTURES IN THE PRINTER'S BLACK AND WHITE MODE (4.3.138,
+        # `workflow.bw_mode`): restart to apply, like the camera Beta.
+        # Nothing it does can harm a device or a file, so it does not ask.
+        from ui.dialogs import bw_mode_help as _bwh
+        self._bw_mode_check = QCheckBox(_bwh.switch_label(), self)
+        self._bw_mode_check.setObjectName("bw_mode_check")
+        self._bw_mode_restart_hint = QLabel(
+            tr("Takes effect after you restart ChromIQ."), self)
+        _status_ink(self._bw_mode_restart_hint, "hint", " font-size: 11px;")
+        self._bw_mode_restart_hint.setVisible(False)
+        self._bw_mode_check.toggled.connect(self._bw_mode_toggled)
+        _bwrow = QHBoxLayout()
+        _bwrow.addWidget(self._bw_mode_check)
+        _bwrow.addStretch()
+        _bwrow.addWidget(TooltipButton(
+            _bwh.switch_label(), _bwh.beta_help(), self, min_width=620))
+        _beta.addLayout(_bwrow)
+        _beta.addWidget(self._bw_mode_restart_hint)
+
         # The "turned" i1Profiler export (workflow.i1profiler_turned): one
         # ChromIQ print that i1Profiler can read too, after a quarter turn.
         from workflow.i1profiler_turned import (I1PRO2_VERSION_NOTE,
@@ -7732,6 +7751,9 @@ class SettingsDialog(QDialog):
         from workflow.camera_beta import stored_value as _camera_beta_stored
         self._camera_beta_check.setChecked(_camera_beta_stored(s))
         self._camera_beta_toggled()
+        from workflow.bw_mode.support import stored_value as _bw_stored
+        self._bw_mode_check.setChecked(_bw_stored(s))
+        self._bw_mode_toggled()
         self._raw_libraw_edit.setText(str(s.get("raw_libraw_path", "") or ""))
         self._dng_converter_edit.setText(
             str(s.get("dng_converter_path", "") or ""))
@@ -8353,6 +8375,13 @@ class SettingsDialog(QDialog):
         from workflow.camera_beta import enabled
         self._camera_beta_restart_hint.setVisible(
             self._camera_beta_check.isChecked() != enabled())
+
+    def _bw_mode_toggled(self, *_a) -> None:
+        """Restart to apply (`workflow.bw_mode.support`), said while the box
+        differs from what this session runs."""
+        from workflow.bw_mode.support import enabled
+        self._bw_mode_restart_hint.setVisible(
+            self._bw_mode_check.isChecked() != enabled())
 
     def _on_camera_beta_clicked(self, checked: bool) -> None:
         """The camera profiles Beta is switched on at the user's own risk,
@@ -9734,6 +9763,11 @@ class SettingsDialog(QDialog):
         from workflow.camera_beta import stored_value as _camera_beta_stored
         if self._camera_beta_check.isChecked() != _camera_beta_stored(s):
             s.set("camera_profiles_beta", self._camera_beta_check.isChecked())
+        # …and the black and white mode Beta, the same way
+        from workflow.bw_mode.support import SETTING as _bw_key
+        from workflow.bw_mode.support import stored_value as _bw_stored
+        if self._bw_mode_check.isChecked() != _bw_stored(s):
+            s.set(_bw_key, self._bw_mode_check.isChecked())
         # Its Raw photos paths (Preferences > Paths): while they are shown,
         # which after unticking is until the restart (4.3.108 review)
         if self._camera_beta_parts_shown():

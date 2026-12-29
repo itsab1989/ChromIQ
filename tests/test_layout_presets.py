@@ -173,6 +173,9 @@ def test_the_full_recipe_really_is_full():
         # its letters off the patches (written only for "CR30" / "SS"):
         # tests/test_guided_strip_letters_never_touch_a_patch.py
         "letters_clear_patches",
+        # ...and the mark of a chart for the printer's black and white mode (a
+        # Beta, 4.3.138), set by its preset: tests/test_bw_mode_charts.py
+        "bw_mode",
         # ...and how long "auto" lets the strips of an i1Pro 3 Plus chart
         # begun from 4.3.131 on become (written only for a "p3" recipe):
         # tests/test_the_i1pro3plus_strips_use_the_long_ruler.py

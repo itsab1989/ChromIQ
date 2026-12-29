@@ -78,6 +78,9 @@ class ChartResult:
     edge_frame_own: int = 0
     #: …and the patches of the centre cross (0 without one)
     centre_cross_patches: int = 0
+    #: True for a chart for the printer's black and white mode (a Beta): asked
+    #: for by the recipe AND every patch a grey (`build_chart`).
+    bw_mode: bool = False
 
 
 def _finds_patches_by_edges_of(instrument: str) -> bool:
@@ -542,6 +545,10 @@ def build_chart(
     #: THE CENTRE CROSS (the same Beta, independent of the frame): white and
     #: black patches in fixed places through the middle of every page.
     centre_cross: bool = False,
+    #: A CHART FOR THE PRINTER'S BLACK AND WHITE MODE (a Beta,
+    #: `workflow.bw_mode`): other words in the Notes box, sRGB in the pages.
+    #: Dropped when a patch is not grey.
+    bw_mode: bool = False,
     #: FD-9 only (4.3.25): the run, for the Notes box of the FD-9 clip
     #: border, and that border's On/Off (None:
     #: `workflow.fd9.furniture.FD9_CLIP_BORDER_DEFAULT`).
@@ -1086,7 +1093,11 @@ def build_chart(
                                     False, False, 1, "patch_first", True)
     if instrument == "FD9" and fd9_enabled():
         from workflow.fd9.chart import build_chart as build_fd9
-        return build_fd9(ti1_path, out_base, paper=paper, dpi=dpi,
+        _bw = False
+        if bw_mode is True:
+            from workflow.bw_mode.support import ti1_is_grey
+            _bw = ti1_is_grey(ti1_path)
+        _made = build_fd9(ti1_path, out_base, paper=paper, dpi=dpi,
                          randomize=randomize, seed=seed, bit16=bit16,
                          cal_path=cal_path, apply_cal=apply_cal, export_pdf=export_pdf,
                          ramps_per_strip=ramps_per_strip, patch_mm=patch_w or 8.0,
@@ -1099,6 +1110,7 @@ def build_chart(
                          **({"edge_frame": _frame} if _frame != _ef.OFF
                             else {}),
                          **({"centre_cross": True} if _cross else {}),
+                         **({"bw_mode": True} if _bw else {}),
                          clip_content=(clip_content_mode
                                        if clip_content_mode not in (None, "", "off", "example")
                                        else "notes"),
@@ -1111,6 +1123,10 @@ def build_chart(
                              image_scale=clip_image_scale,
                              image_offset_x_mm=clip_image_offset_x,
                              image_offset_y_mm=clip_image_offset_y))
+        if _bw:
+            from dataclasses import replace as _replace
+            _made = _replace(_made, bw_mode=True)
+        return _made
     target = ti1_reader.read_ti1(ti1_path)
     # What goes on paper. Differs from `target` only under -K.
     printed = target
@@ -1743,6 +1759,12 @@ def build_chart(
         # a rule-1 i1iO chart is a landscape chart: its notes say so
         landscape=bool(_i1io and int(i1io_rules or 0) >= 1),
         target_info=target_info)
+    _bw = False
+    if bw_mode is True:
+        from workflow.bw_mode.support import all_grey
+        _bw = all_grey(target.color_rep, (dev for dev, _x in target.patches))
+        if _bw:
+            _ctx[raster.BW_CTX] = "1"
     if _i1io:
         _ctx.update(_i1io_chart.piece_contexts(_i1io_plan, layout))
         if int(i1io_limits or 0) >= _i1io_chart.LIMITS_NOW:
@@ -1903,6 +1925,10 @@ def build_chart(
     # The file's resolution in pixels per inch, only when asked for (the
     # page-output Beta): every other chart is written exactly as before.
     _res_kw = ({"res_unit": "in"} if (tiff_res_unit or "cm") == "in" else {})
+    _bw_icc: dict = {}
+    if _bw:
+        from workflow.bw_mode.support import srgb_profile
+        _bw_icc = {"icc_profile": srgb_profile()}
     # a landscape i1iO chart: the finished pages turned once, losslessly
     from . import page_frame as _page_frame
     _turn_a = _page_frame.turn_array if _landscape_pages else (lambda a: a)
@@ -1925,7 +1951,7 @@ def build_chart(
             [_page_frame.turn_picture(im) for im in render.images]
             if _landscape_pages else render.images, artefact(stem, ".tif"),
                                        dpi=dpi, bit16=bit16, compression=compression,
-                                       **_res_kw)
+                                       **_res_kw, **_bw_icc)
     pdf_path: Path | None = None
     if export_pdf:
         from . import vector_pdf
@@ -2134,6 +2160,7 @@ def build_chart(
                             else 0),
         centre_cross_patches=(len(_cross_cells) if _frame_cells is not None
                               else 0),
+        bw_mode=_bw,
         edge_frame_notes=tuple(_frame_notes),
         edge_frame_own=(_frame_colours_n if _frame_cells is not None else 0),
     )

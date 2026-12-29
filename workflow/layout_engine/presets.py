@@ -113,6 +113,9 @@ def stored_recipe(recipe, result) -> dict:
         d["i1io_i1profiler_grid_refused"] = _refused
     else:
         d.pop("i1io_i1profiler_grid_refused", None)
+    # the black and white mark, only where the build kept it (every patch grey)
+    if getattr(result, "bw_mode", False) is not True:
+        d.pop("bw_mode", None)
     return d
 
 
@@ -786,6 +789,12 @@ class LayoutRecipe:
     # black patches in fixed places through the middle of every page.
     # Written ONLY when on, as `edge_frame`.
     centre_cross: bool = False
+    # A CHART FOR THE PRINTER'S BLACK AND WHITE MODE (a Beta, 4.3.138,
+    # `workflow.bw_mode.support`): the mark its presets carry. It changes the
+    # words of the Notes box and puts an sRGB profile into the pages, nothing
+    # else. The build drops it when a patch is not grey. Written ONLY when on,
+    # so every other saved recipe is byte for byte what it was.
+    bw_mode: bool = False
     nolimit: bool = False
     strip_pattern: str = permutation.DEFAULT_STRIP_PATTERN
     patch_pattern: str = permutation.DEFAULT_PATCH_PATTERN
@@ -895,6 +904,8 @@ class LayoutRecipe:
             d.pop("edge_frame", None)
         if d.get("centre_cross") is not True:
             d.pop("centre_cross", None)
+        if d.get("bw_mode") is not True:
+            d.pop("bw_mode", None)
         return d
 
     @classmethod
@@ -963,6 +974,8 @@ class LayoutRecipe:
             kw["edge_frame"] = _edge_frame_of(kw["edge_frame"])
         if "centre_cross" in kw:
             kw["centre_cross"] = kw["centre_cross"] is True
+        if "bw_mode" in kw:
+            kw["bw_mode"] = kw["bw_mode"] is True
         return cls(**kw)
 
     @classmethod
@@ -1133,6 +1146,7 @@ class LayoutRecipe:
             # build kwargs carry it only when chosen (`build_kwargs`)
             edge_frame=_edge_frame_of(d.get("edge_frame")),
             centre_cross=d.get("centre_cross") is True,
+            bw_mode=d.get("bw_mode") is True,
         )
         # The page-output Beta's fields: in build kwargs only when used.
         if "page_size" in d or "tiff_res_unit" in d:
@@ -1485,6 +1499,8 @@ class LayoutRecipe:
             kw["edge_frame"] = _edge_frame_of(self.edge_frame)
         if self.centre_cross is True:
             kw["centre_cross"] = True
+        if self.bw_mode is True:
+            kw["bw_mode"] = True
         return kw
 
 

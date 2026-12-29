@@ -198,6 +198,7 @@ def _build_single_chart(
     check_detection=True,
     edge_frame="off",
     centre_cross=False,
+    bw_mode=False,
     _slots=None,
     _frame_cells=None,
     **unused,
@@ -411,6 +412,9 @@ def _build_single_chart(
             dpi=dpi, patches=count, pages=page_count, seed=seed,
             rundescription=sheet_description)
         ctx["instrument"] = "FD-9"
+        if bw_mode:                        # the black and white mode Beta
+            from workflow.layout_engine.raster import BW_CTX
+            ctx[BW_CTX] = "1"
         # What the Notes box fills in on every other chart (`render_pages`).
         ctx["page"] = f"page {page_no}/{page_count}"
         ctx["count"] = str(count)
@@ -504,6 +508,10 @@ def _build_single_chart(
     if additive:
         import tifffile
 
+        icc = {}
+        if bw_mode:                        # the black and white mode Beta
+            from workflow.bw_mode.support import srgb_profile
+            icc = {"iccprofile": srgb_profile()}
         tifffile.imwrite(
             str(artefact(base, ".tif")),
             arr,
@@ -511,6 +519,7 @@ def _build_single_chart(
             resolution=(dpi, dpi),
             resolutionunit="inch",
             compression=tiff_compression,
+            **icc,
         )
         tiffs = [artefact(base, ".tif")]
     else:
