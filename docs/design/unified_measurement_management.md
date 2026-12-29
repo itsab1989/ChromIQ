@@ -12828,7 +12828,7 @@ alone.
 
 > **Dual scan: each strip is read twice, on the ruler**
 >
-> Each strip is read twice: first as usual with the lamp, then once more with the UV light, without lifting the instrument. From the two passes ChromIQ calculates M1 and M2, besides M0. {use} This needs the ruler (the guide the i1Pro 2 slides along): without it only M0 is measured.
+> Each strip is read twice: first as usual with the lamp, then once more with the UV light, without lifting the instrument. From the two passes ChromIQ calculates M1 and M2, besides M0. {use} The dual scan needs the ruler (the guide the i1Pro 2 slides along): without it only M0 is measured.
 
 ### M-DUAL-CAL-TILE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-18
 

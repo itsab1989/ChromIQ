@@ -16692,8 +16692,8 @@ M_DUAL_BEFORE_START = _m(
     "Dual scan: each strip is read twice, on the ruler",
     "Each strip is read twice: first as usual with the lamp, then once more with the UV "
     "light, without lifting the instrument. From the two passes ChromIQ calculates M1 "
-    "and M2, besides M0. {use} This needs the ruler (the guide the i1Pro 2 slides "
-    "along): without it only M0 is measured.",
+    "and M2, besides M0. {use} The dual scan needs the ruler (the guide the "
+    "i1Pro 2 slides along): without it only M0 is measured.",
     approved=False)
 
 #: 2026-12-29: the same with "Patch-by-patch mode (-p)" ticked, by hand: no strips, no passes,
