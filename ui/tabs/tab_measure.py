@@ -10285,9 +10285,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         hurried scan and a hesitant one fail with different messages, and the
         advice has to match.
 
-        A failed scan returns no patches, so the count comes from a strip that
-        did succeed — every strip of a chart holds the same number. Without one,
-        the time is still shown but no per-patch figure is claimed.
+        A failed scan returns no patches. Their number is the reader's own
+        (`MeasureManager.steps_per_pass`, said when the measurement starts:
+        it reads every strip of a chart with that many). Without it the count
+        comes from the last strip that did succeed, and without one the time
+        is still shown but no per-patch figure is claimed.
         """
         # The swipe clock is consumed HERE whatever the preference says. Leaving
         # it set meant the next strip was timed from the failed swipe — so the
@@ -10315,7 +10317,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         try:
             import time
             from core.measure_pace import failure_advice, paced_failure_kind
-            patches = getattr(self, "_last_strip_patches", 0)
+            patches = getattr(getattr(self, "_manager", None),
+                              "steps_per_pass", 0)
+            if not isinstance(patches, int) or patches <= 0:
+                patches = getattr(self, "_last_strip_patches", 0)
             if not started:
                 return
             elapsed = time.monotonic() - started
@@ -25445,10 +25450,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             "under the strip it belongs to.")]
         if any(b.limit for b in bars):
             parts.append(tr(
-                "The thin line marks the shortest good time for each "
-                "strip. The longer you took compared with that time, the "
-                "taller the bar. A bar that reaches the line was read "
-                "slowly enough."))
+                "The thin line marks the shortest good time for each strip. "
+                "The longer you took compared with that time, the taller the "
+                "bar. A bar that reaches the line took long enough."))
             # Neutral has no hues: the shapes say it there
             parts.append((tr(
                 "Darker bars: the strip you read last, and every strip "

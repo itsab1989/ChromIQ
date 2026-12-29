@@ -2676,7 +2676,7 @@
  "minimum": "最短",
  "{secs} s (too fast)": "{secs} 秒（速すぎ）",
  "One bar for each strip you have read in this session, under the strip it belongs to.": "このセッションで読み取ったストリップごとに 1 本の棒が、そのストリップの下に表示されます。",
- "The thin line marks the shortest good time for each strip. The longer you took compared with that time, the taller the bar. A bar that reaches the line was read slowly enough.": "細い線は、それぞれのストリップを読み取るのに望ましい最短の時間を示します。その時間に比べて長くかけるほど、棒は高くなります。棒が線に届いていれば、十分にゆっくり読み取れています。",
+ "The thin line marks the shortest good time for each strip. The longer you took compared with that time, the taller the bar. A bar that reaches the line took long enough.": "細い線は、それぞれのストリップを読み取るのに望ましい最短の時間を示します。その時間に比べて長くかけるほど、棒は高くなります。棒が線に届いていれば、十分な時間をかけて読み取れています。",
  "Green: good reading speed. The strip you read last is a stronger green.\nAmber: close to the limit, or reading the strip failed for a reason other than being too fast.\nMagenta: too fast or, in a dual scan, the two passes did not match. If it was too fast, reading the strip again more slowly usually gives a more accurate reading.": "緑: 良好な読み取り速度です。最後に読み取ったストリップは濃い緑です。\n琥珀色: 限界に近い速度だったか、速すぎたこと以外の理由でストリップの読み取りに失敗しました。\nマゼンタ: 速すぎたか、デュアルスキャンで2回のパスが一致しませんでした。速すぎた場合は、もう一度ゆっくり読み取ると、たいていより正確な測定値になります。",
  "Darker bars: the strip you read last, and every strip that was too fast or failed. If it was too fast, reading the strip again more slowly usually gives a more accurate reading.": "濃い棒: 最後に読み取ったストリップと、速すぎたか読み取りに失敗したストリップです。速すぎた場合は、もう一度ゆっくり読み取ると、たいていより正確な測定値になります。",
  "A hollow bar: the strip was read too fast, but kept.": "中が空の棒: 速すぎましたが、測定値は採用されました。",
