@@ -220,3 +220,88 @@ def test_the_project_exists_line_is_a_status_line(name):
     src = (UI / "tabs" / "tab_chart.py").read_text(encoding="utf-8")
     assert re.search(r"set_status_ink\(self\." + name + r',\s*"problem"', src)
     assert f"self.{name}.setStyleSheet" not in src
+
+
+# ---- the review's places: an accent named directly is a status colour too --
+
+_BY_NAME = re.compile(
+    r"set_ink\([^)]*SPEC_(?:GREEN|AMBER|MAGENTA)"
+    r"|banner_qss\(\s*(?:SPEC_|[\"']#)|_fg\": SPEC_")
+
+
+def test_no_window_uses_an_accent_as_a_status_text_directly():
+    found = [f"ui/{p.relative_to(UI).as_posix()}: {m.group(0)}"
+             for p in sorted(UI.rglob("*.py")) if p.name != "status_colours.py"
+             for m in _BY_NAME.finditer(p.read_text(encoding="utf-8"))]
+    assert not found, (
+        "Use set_status_ink, notice_qss or error_notice_qss of "
+        "ui.status_colours:\n" + "\n".join(found))
+
+
+@pytest.mark.parametrize("line", (
+    'set_ink(exists_lbl, SPEC_MAGENTA, " font-size: 11px;")',
+    'banner_qss(SPEC_AMBER, "rgba(255,180,45,0.12)", kind="warn")',
+    'banner_qss("#ff4573", "rgba(255,69,115,0.12)", kind="error")',
+    '"warn_fg": SPEC_AMBER,'))
+def test_the_second_finder_sees_the_old_lines(line):
+    assert _BY_NAME.search(line)
+
+
+def _v4_profile(folder):
+    from PIL import ImageCms
+    data = bytearray(ImageCms.ImageCmsProfile(
+        ImageCms.createProfile("sRGB")).tobytes())
+    data[8] = 4
+    path = folder / "Paper-v4.icc"
+    path.write_bytes(bytes(data))
+    return path
+
+
+def test_profile_info_notices_follow_the_appearance(qapp, tmp_path):
+    from core.settings import AppSettings
+    from ui.dialogs.profile_info_dialog import ProfileInfoDialog
+    from ui.status_colours import error_notice_qss, notice_qss
+    dlg = ProfileInfoDialog(None, AppSettings())
+    try:
+        dlg.load_profile(_v4_profile(tmp_path))
+        assert "ICC v4" in dlg._banner.text()
+        for mode in ("light", "dark", "neutral", "light"):
+            dlg.set_appearance(mode)
+            assert dlg._banner.styleSheet() == notice_qss(mode)
+        dlg.load_profile(tmp_path / "missing.icc")
+        for mode in ("dark", "light"):
+            dlg.set_appearance(mode)
+            assert dlg._banner.styleSheet() == error_notice_qss(mode)
+    finally:
+        dlg.deleteLater()
+
+
+def test_the_soft_proof_notice_looks_like_print_charts():
+    from ui.dialogs import softproof_dialog as sp
+    from ui.status_colours import notice_colours
+    for mode, pal in (("light", sp._PALETTE_LIGHT), ("dark", sp._PALETTE_DARK)):
+        look = notice_colours(mode)
+        assert (pal["warn_fg"], pal["warn_bg"], pal["warn_bd"]) == (
+            look.body, look.ground, look.frame)
+
+
+def test_a_failed_update_check_does_not_turn_amber(qapp):
+    from types import SimpleNamespace
+    from PyQt6.QtWidgets import QLabel, QPushButton, QWidget
+    from ui.dialogs.settings_dialog import SettingsDialog
+    from ui.status_colours import set_status_ink, status_text_colour
+    from ui.widgets import reapply_ink
+    root = QWidget()
+    label = QLabel(root)
+    set_status_ink(label, "hint")
+    SettingsDialog._on_update_failed(
+        SimpleNamespace(_update_btn=QPushButton(root), _update_status=label),
+        "no network")
+    for mode in ("light", "dark"):
+        reapply_ink(root, mode)
+        assert status_text_colour("problem", mode) in label.styleSheet()
+
+
+def test_the_notice_bars_first_style_is_valid():
+    text = (UI / "tiff_preview.py").read_text(encoding="utf-8")
+    assert not re.search(r'^\s*"[^"{]*\}\}"', text, re.M)

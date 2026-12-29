@@ -11072,7 +11072,7 @@ class SettingsDialog(QDialog):
     def _on_update_failed(self, reason: str) -> None:
         self._update_btn.setEnabled(True)
         self._update_btn.setText(tr("Check for Updates"))
-        self._update_status.setStyleSheet("font-size: 11px; color: #888;")
+        _status_ink(self._update_status, "problem", " font-size: 11px;")
         self._update_status.setText(tr("Check failed: {reason}").format(reason=reason))
 
 

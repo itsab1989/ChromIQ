@@ -430,6 +430,7 @@ COMPONENTS = [
      _tool("devicelink_apply_dialog", "DeviceLinkApplyDialog"), None),
     ("ScaninTargetDialog",   _scanner_target,        None),
     ("SoftproofDialog",      _tool("softproof_dialog", "SoftproofDialog"), "_mode"),
+    ("ProfileInfoDialog",    _tool("profile_info_dialog", "ProfileInfoDialog"), "_mode"),
     ("Ti2RelayoutDialog",    _patch_set_editor,      None),
     ("_NewChartDialog",      _new_patch_set,         None),
 ]

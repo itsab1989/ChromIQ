@@ -5026,7 +5026,7 @@ class TiffPreview(QWidget):
             f"QLabel {{ color: {BAR_INK}; background: {BAR_GROUND};"
             f" border: 1px solid {BAR_GROUND}; border-radius: 4px;"
             " padding: 6px 10px; margin: 6px 4px 0 4px;"
-            " font-size: 11px; }}"
+            " font-size: 11px; }"
         )
         self._banner_lbl.setVisible(False)
         hl.addWidget(self._banner_lbl)

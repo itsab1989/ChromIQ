@@ -33,7 +33,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from ui.styles import SPEC_AMBER, TEXT_MAIN, WARN_BG
+from ui.styles import SPEC_AMBER, SPEC_MAGENTA, TEXT_MAIN, WARN_BG
 
 #: What a status label remembers instead of a colour, so that
 #: `ui.widgets.reapply_ink` can answer again for another appearance.
@@ -93,3 +93,12 @@ def notice_qss(mode: "str | None" = None) -> str:
     from ui.widgets import banner_qss
     look = notice_colours(mode)
     return banner_qss(look.body, look.ground, mode, "warn", edge=look.frame)
+
+
+def error_notice_qss(mode: "str | None" = None) -> str:
+    """A notice that a file could not be read or saved: magenta on a pale
+    magenta ground, the words darker in Light as every magenta text."""
+    from ui.widgets import banner_qss
+    return banner_qss(status_text_colour("problem", mode),
+                      "rgba(255,69,115,0.12)", mode, "error",
+                      edge=SPEC_MAGENTA)
