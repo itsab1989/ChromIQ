@@ -2467,7 +2467,7 @@ class TabCheckRefine(QWidget):
         `plan_text`, which the saved report uses too.
         """
         grade = quality_grade(result.avg_de, result.peak_de)
-        t = plan_text(plan, result.avg_de, result.peak_de)
+        t = plan_text(plan, result.avg_de, result.peak_de, on_screen=True)
         # A DATED VERIFICATION (Knut's report, Basti 2026-10-22): the window
         # judges the profile against an independent print and offers only
         # what fits one. Asked of the file, never of the bar alone.
