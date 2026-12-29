@@ -6441,6 +6441,25 @@ def styled_for_mode(widget, make) -> None:
     widget.setStyleSheet(make(None))
 
 
+def detail_inks(mode: str) -> "tuple[str, str]":
+    """(main, dim) ink of the details in "Inspect a measurement / a profile"."""
+    from ui import neutral_styles as _n
+    from ui.styles import TEXT_DIM, TEXT_MAIN
+    from ui.theme import by_mode
+    return by_mode(("#1c1b18", "#5a5a5a"), (TEXT_MAIN, TEXT_DIM),
+                   (_n.NM_TEXT_MAIN, _n.NM_TEXT_DIM), mode)
+
+
+def detail_qss(which: str, tail: str = ""):
+    """A maker for :func:`styled_for_mode`: a text of those details in the ink
+    *which*, "main" or "dim", then *tail*."""
+    def make(mode: "str | None" = None) -> str:
+        from ui.theme import active_mode
+        main, dim = detail_inks(mode or active_mode())
+        return f"color: {main if which == 'main' else dim};{tail}"
+    return make
+
+
 def restyle_for_mode(root, mode: str) -> None:
     """Write every :func:`styled_for_mode` sheet of *root* and below again."""
     for wgt in (root, *root.findChildren(QWidget)):

@@ -36,14 +36,14 @@ from PyQt6.QtWidgets import (
 from core.i18n import decimal_text, tr
 from core.logger import get_logger
 from core.platform_paths import icc_system_dirs
-from ui import neutral_styles
 from ui.dialog_sizing import pin_min_height
 from ui.dialogs.tools_dialogs import neutral_controls_qss
 from ui.fade_scroll import FadeScrollArea
 from ui.status_colours import error_notice_qss, notice_qss
-from ui.styles import SPEC_VIOLET, TEXT_DIM, TEXT_MAIN
+from ui.styles import SPEC_VIOLET
 from ui.tab_header import dialog_masthead
 from ui.widgets import (make_browse_button, open_file_dialog,
+                        detail_inks, detail_qss, reapply_ink,
                         restyle_for_mode, save_file_dialog, styled_for_mode)
 from ui.window_place import open_centred
 from workflow.icc_info import IccInfo, IccParseError, read_icc
@@ -164,7 +164,7 @@ class ProfileInfoDialog(QDialog):
         self._inner.addWidget(self._scroll, 1)
 
         self._placeholder = QLabel(tr("No profile loaded yet."), self._details)
-        self._placeholder.setStyleSheet(f"color: {self._text_dim};")
+        styled_for_mode(self._placeholder, detail_qss("dim"))
         self._grid.addWidget(self._placeholder, 0, 0, 1, 2,
                              Qt.AlignmentFlag.AlignHCenter)
 
@@ -196,10 +196,8 @@ class ProfileInfoDialog(QDialog):
         wrong lightness. And this dialog is a Tools window with nothing in it
         until a profile is loaded, so nothing had rendered it either way.
         """
-        from ui.theme import by_mode, resolve_mode
-        return by_mode(("#1c1b18", "#5a5a5a"), (TEXT_MAIN, TEXT_DIM),
-                       (neutral_styles.NM_TEXT_MAIN, neutral_styles.NM_TEXT_DIM),
-                       resolve_mode(self._settings.get("appearance", "auto")))
+        from ui.theme import resolve_mode
+        return detail_inks(resolve_mode(self._settings.get("appearance", "auto")))
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
@@ -288,11 +286,15 @@ class ProfileInfoDialog(QDialog):
         self._banner.setVisible(True)
 
     def set_appearance(self, mode: str) -> None:
-        """The appearance changed while the window is open: the notice takes
-        the new one's colours."""
+        """The appearance changed while the window is open: the notice, the
+        details and the ticks take the new one's colours."""
         from ui.theme import accept_mode
         self._mode = accept_mode(mode)
+        self._text_main, self._text_dim = detail_inks(self._mode)
+        self.setStyleSheet(neutral_controls_qss(_ACCENT, popup=_ACCENT,
+                                                mode=self._mode))
         restyle_for_mode(self, self._mode)
+        reapply_ink(self, self._mode)
 
     # ------------------------------------------------------------------
     # Banner
@@ -329,14 +331,14 @@ class ProfileInfoDialog(QDialog):
 
     def _add_row(self, row: int, key: str, value: str, tooltip: str = "") -> None:
         k = QLabel(key, self._details)
-        k.setStyleSheet(
-            f"color: {self._text_dim}; font-family: Menlo, Consolas, monospace; font-size: 11px;")
+        styled_for_mode(k, detail_qss(
+            "dim", " font-family: Menlo, Consolas, monospace; font-size: 11px;"))
         k.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         v = QLabel(value or "—", self._details)
         v.setWordWrap(True)
         v.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        v.setStyleSheet(
-            f"color: {self._text_main}; font-family: Menlo, Consolas, monospace; font-size: 12px;")
+        styled_for_mode(v, detail_qss(
+            "main", " font-family: Menlo, Consolas, monospace; font-size: 12px;"))
         if tooltip:
             k.setToolTip(tooltip)
             v.setToolTip(tooltip)
@@ -427,7 +429,7 @@ class ProfileInfoDialog(QDialog):
         lbl = QLabel(tr("This file could not be read as an ICC profile.\n\n{msg}")
                      .format(msg=msg), self._details)
         lbl.setWordWrap(True)
-        lbl.setStyleSheet(f"color: {self._text_dim};")
+        styled_for_mode(lbl, detail_qss("dim"))
         self._grid.addWidget(lbl, 0, 0, 1, 2)
 
     # ------------------------------------------------------------------

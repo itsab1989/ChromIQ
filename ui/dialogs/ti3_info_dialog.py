@@ -41,16 +41,20 @@ from PyQt6.QtWidgets import (
 from core.i18n import decimal_text, tr
 from core.logger import get_logger
 from core.platform_paths import default_output_root
-from ui import neutral_styles
 from ui.dialog_sizing import pin_min_height
 from ui.dialogs.tools_dialogs import neutral_controls_qss
 from ui.fade_scroll import FadeScrollArea
 from ui.file_drop import FileDropZone
 from ui.status_colours import error_notice_qss
-from ui.styles import SPEC_AMBER, SPEC_CYAN, TEXT_DIM, TEXT_MAIN
+from ui.styles import SPEC_AMBER, SPEC_CYAN
 from ui.tab_header import dialog_masthead
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (
+    detail_inks,
+    detail_qss,
+    reapply_ink,
+    restyle_for_mode,
+    styled_for_mode,
     banner_qss,
     NoScrollComboBox,
     make_browse_button,
@@ -510,7 +514,7 @@ class Ti3InfoDialog(QDialog):
         self._inner.addWidget(self._scroll, 1)
 
         self._placeholder = QLabel(tr("No measurement loaded yet."), self._details)
-        self._placeholder.setStyleSheet(f"color: {self._text_dim};")
+        styled_for_mode(self._placeholder, detail_qss("dim", ""))
         self._grid.addWidget(self._placeholder, 0, 0, 1, 2,
                              Qt.AlignmentFlag.AlignHCenter)
 
@@ -543,10 +547,17 @@ class Ti3InfoDialog(QDialog):
         values are greys, so the hue census scored it zero, and this window is
         empty until a ``.ti3`` is loaded, so nothing had drawn it.
         """
-        from ui.theme import by_mode, resolve_mode
-        return by_mode(("#1c1b18", "#5a5a5a"), (TEXT_MAIN, TEXT_DIM),
-                       (neutral_styles.NM_TEXT_MAIN, neutral_styles.NM_TEXT_DIM),
-                       resolve_mode(self._settings.get("appearance", "auto")))
+        from ui.theme import resolve_mode
+        return detail_inks(resolve_mode(self._settings.get("appearance", "auto")))
+
+    def set_appearance(self, mode: str) -> None:
+        """The appearance changed while the window is open: the notice, the
+        details and the ticks take the new one's colours (4.3.136)."""
+        self._text_main, self._text_dim = detail_inks(mode)
+        self.setStyleSheet(neutral_controls_qss(_ACCENT, popup=_ACCENT,
+                                                mode=mode))
+        restyle_for_mode(self, mode)
+        reapply_ink(self, mode)
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
@@ -650,7 +661,7 @@ class Ti3InfoDialog(QDialog):
             self._analysis = None
             self._clear_grid()
             self._banner.setText(_note[0] + "\n\n" + _note[1])
-            self._banner.setStyleSheet(self._notice_qss())
+            styled_for_mode(self._banner, self._notice_qss)
             self._notice_on = False
             self._banner.setVisible(True)
             if self.isVisible():
@@ -826,7 +837,7 @@ class Ti3InfoDialog(QDialog):
             tr("Optional: one or more other readings of the same chart, to "
                "compare with this measurement"), self)
         self._others_empty.setWordWrap(True)
-        self._others_empty.setStyleSheet(f"color: {self._text_dim};")
+        styled_for_mode(self._others_empty, detail_qss("dim", ""))
         self._others_empty.setToolTip(tip)
         buttons.addStretch(1)
         col.addLayout(buttons)
@@ -949,7 +960,7 @@ class Ti3InfoDialog(QDialog):
         refused = [p.name for p in added if p in self._refused]
         if not_added or refused:
             self._banner.setText(self._not_added_text(not_added, refused))
-            self._banner.setStyleSheet(self._notice_qss())
+            styled_for_mode(self._banner, self._notice_qss)
             self._banner.setVisible(True)
             self._notice_on = True
         elif self._notice_on:
@@ -1003,15 +1014,16 @@ class Ti3InfoDialog(QDialog):
             parts.append("\n".join(lines))
         return "\n\n".join(parts)
 
-    def _notice_qss(self) -> str:
+    @staticmethod
+    def _notice_qss(mode: "str | None" = None) -> str:
         """A notice in the app's own warning colours, as the Print Chart
         tab's notes and the Profile info window's warnings: amber in Dark,
         the cream warning box's ink in Light, Neutral's own shape. Not the
         blue #3b82f6 this window used until 4.3.31, which is in no
         appearance's palette (the owner, 2026-11-12)."""
         from ui.light_styles import LM_WARN_BG, LM_WARN_TEXT
-        from ui.theme import APPEARANCE_NEUTRAL, by_mode, resolve_mode
-        mode = resolve_mode(self._settings.get("appearance", "auto"))
+        from ui.theme import APPEARANCE_NEUTRAL, active_mode, by_mode
+        mode = mode or active_mode()
         accent, wash = by_mode((LM_WARN_TEXT, LM_WARN_BG),
                                (SPEC_AMBER, "rgba(255,180,45,0.12)"),
                                (LM_WARN_TEXT, LM_WARN_BG), mode)
@@ -1959,13 +1971,13 @@ class Ti3InfoDialog(QDialog):
         different failures with two different messages."""
         self._banner.setText(
             tr("Could not save the report: {msg}").format(msg=msg))
-        self._banner.setStyleSheet(error_notice_qss())
+        styled_for_mode(self._banner, error_notice_qss)
         self._banner.setVisible(True)
 
     def _show_error(self, msg: str) -> None:
         self._clear_grid()
         self._banner.setText(tr("Could not read this measurement: {msg}").format(msg=msg))
-        self._banner.setStyleSheet(error_notice_qss())
+        styled_for_mode(self._banner, error_notice_qss)
         self._banner.setVisible(True)
         if self.isVisible():
             self._refit_for_banner()
@@ -1997,14 +2009,14 @@ class Ti3InfoDialog(QDialog):
 
     def _row_kv(self, key: str, value: str, tooltip: str = "") -> None:
         k = QLabel(key, self._details)
-        k.setStyleSheet(
-            f"color: {self._text_dim}; font-family: Menlo, Consolas, monospace; font-size: 11px;")
+        styled_for_mode(k, detail_qss(
+            "dim", " font-family: Menlo, Consolas, monospace; font-size: 11px;"))
         k.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         v = QLabel(value or "—", self._details)
         v.setWordWrap(True)
         v.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        v.setStyleSheet(
-            f"color: {self._text_main}; font-family: Menlo, Consolas, monospace; font-size: 12px;")
+        styled_for_mode(v, detail_qss(
+            "main", " font-family: Menlo, Consolas, monospace; font-size: 12px;"))
         if tooltip:
             k.setToolTip(tooltip)
             v.setToolTip(tooltip)

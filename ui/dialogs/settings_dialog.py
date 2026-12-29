@@ -8071,6 +8071,13 @@ class SettingsDialog(QDialog):
         # …and the result line whose colours are written into its text
         self._update_layout_calc()
 
+    def set_appearance(self, mode: str) -> None:
+        """The appearance changed while the window is open, also through macOS
+        with "System (Auto)". Its ticks, (i) icons and OK kept the old one's
+        colours, near-black on black (4.3.136). Reached by
+        ``MainWindow.apply_theme``'s broadcast."""
+        self._apply_indicator_theme(mode)
+
     def _on_appearance_preview(self, _index: int) -> None:
         """Apply the picked theme immediately without persisting it."""
         from ui.theme import apply_appearance
