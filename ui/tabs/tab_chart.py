@@ -29100,6 +29100,13 @@ class TabChart(QWidget):
                 "chart options above and click “Generate Chart”. Then print that "
                 "chart on the Print Chart tab with “Colour” set to “Through the "
                 "profile”, and measure it on the Measure tab.")
+        if ctl is not None and ctl.target.is_calibration():
+            return tr(          # the project's, not a profile run's (4.3.138)
+                "No calibration chart for this project yet.\n\n"
+                "To make one, keep “Run type” set to “Calibration”, choose your "
+                "chart options above and click “Generate Chart”. Then print it on "
+                "the Print Chart tab with your printer's colour management "
+                "switched off, and measure it on the Measure tab.")
         return tr(
             "No chart for this profile run yet.\n\n"
             "Choose your chart options above and click “Generate Chart” to make "

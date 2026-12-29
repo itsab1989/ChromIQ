@@ -1253,6 +1253,12 @@ class MainWindow(QMainWindow):
                 "Create it in the Create Chart tab with “Run type” = "
                 "“Verification”, print it through this run's finished profile, "
                 "then come back here to measure it.")
+        if ctl is not None and ctl.target.is_calibration():
+            return tr(
+                "No calibration chart for this project yet.\n\n"
+                "Create it in the Create Chart tab with “Run type” = "
+                "“Calibration”, print it with your printer's colour management "
+                "switched off, then come back here to measure it.")
         return tr(
             "No chart for this profile run yet.\n\n"
             "Create it in the Create Chart tab, then print it and measure it "

@@ -10496,10 +10496,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
             detail = tr(
                 "<b>Strip {name} was accepted, but it was read quickly.</b><br><br>"
-                "It took {secs} s for {n} patches — about <b>{ms} ms</b> on each "
+                "It took {secs} s for {n} patches, about <b>{ms} ms</b> on each "
                 "patch, where this instrument is set to want at least "
-                "<b>{target} ms</b>. Reading the whole strip in about "
-                "<b>{good} s</b> would sit comfortably above that."
+                "<b>{target} ms</b>. For the whole strip, that means "
+                "<b>{good} s or more</b>."
             ).format(name=strip, secs=strip_seconds_text(pace.elapsed, True), n=pace.patches, ms=ms,
                      target=target_ms, good=_tenths(good_secs, up=True))
             if pace.est_samples is not None:

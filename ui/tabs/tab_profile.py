@@ -2230,15 +2230,15 @@ class TabProfile(QWidget):
         g.addLayout(desc_row)
 
         for attr, flag, label, placeholder, tip in [
-            ("_pc_mfr",   "A", tr("Manufacturer"), "e.g. Epson",
+            ("_pc_mfr",   "A", tr("Manufacturer"), tr("e.g. Epson"),
              tr("The maker of your printer, for example Epson or Canon. It is stored "
                 "in the calibration file.\n\n"
                 "You can leave it empty. It does not change the calibration.")),
-            ("_pc_model", "M", tr("Model"),        "e.g. SC-P900",
+            ("_pc_model", "M", tr("Model"),        tr("e.g. SC-P900"),
              tr("The model of your printer, for example SC-P900. It is stored in "
                 "the calibration file as information.\n\n"
                 "You can leave it empty. It does not change the calibration.")),
-            ("_pc_copy",  "C", tr("Copyright"),    "e.g. © 2026 …",
+            ("_pc_copy",  "C", tr("Copyright"),    tr("e.g. © 2026 …"),
              tr("A note about who owns the calibration, for example “Copyright "
                 "2026 Anna Example”.\n\n"
                 "It is stored in the calibration file, and only useful if you pass "
@@ -5210,9 +5210,9 @@ class TabProfile(QWidget):
         g.setSpacing(8)
 
         for attr, flag, placeholder, tip in [
-            ("_m_mfr",   "A", "e.g. Epson",   option_help.profile_maker()),
-            ("_m_model", "M", "e.g. SC-P900",  option_help.profile_model()),
-            ("_m_copy",  "C", "e.g. © 2026 …", option_help.profile_copyright()),
+            ("_m_mfr",   "A", tr("e.g. Epson"),   option_help.profile_maker()),
+            ("_m_model", "M", tr("e.g. SC-P900"),  option_help.profile_model()),
+            ("_m_copy",  "C", tr("e.g. © 2026 …"), option_help.profile_copyright()),
         ]:
             label_text = tr("Manufacturer") if flag == "A" else tr("Model") if flag == "M" else tr("Copyright")
             check = QCheckBox(tr("{label_text} (-{flag}):").format(label_text=label_text, flag=flag), grp)
@@ -5643,9 +5643,9 @@ class TabProfile(QWidget):
         g = QVBoxLayout(grp)
 
         for attr, flag, placeholder, tip in [
-            ("_mfr",   "A", "e.g. Epson",         option_help.profile_maker()),
-            ("_model", "M", "e.g. SC-P900",        option_help.profile_model()),
-            ("_copy",  "C", "e.g. © 2026 …",       option_help.profile_copyright()),
+            ("_mfr",   "A", tr("e.g. Epson"),         option_help.profile_maker()),
+            ("_model", "M", tr("e.g. SC-P900"),        option_help.profile_model()),
+            ("_copy",  "C", tr("e.g. © 2026 …"),       option_help.profile_copyright()),
         ]:
             label_text = tr("Manufacturer") if flag == "A" else tr("Model") if flag == "M" else tr("Copyright")
             check = QCheckBox(tr("{label_text} (-{flag}):").format(label_text=label_text, flag=flag), grp)
