@@ -386,7 +386,7 @@ def test_opening_closing_and_naming_moves_nothing(qapp, tmp_path, language, lang
         at.mkdir()
         app = App(at, line=False, width=w)
         before = app.places(), app.heights()
-        for step in (app.open, app.close,
+        for step in (app.open_project, app.close,
                      lambda: app.ctl.set_pending_project_name("New Printer"),
                      lambda: app.ctl.set_pending_project_name(""), app.open):
             step()
