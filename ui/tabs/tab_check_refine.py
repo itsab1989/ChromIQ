@@ -49,7 +49,7 @@ from ui.fade_scroll import (OPTIONS_VIEW, OptionsScroll, RoomWatch,
                             count_only_the_page_on_show)
 from ui.gamut_panel import GamutPanel
 from ui.tab_header import TabHeader
-from ui.theme import note_ink
+from ui.theme import ink_for, note_ink
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.widgets import own_tooltip, TailFollowLog, add_log_row, fit_log_height, log_can_give, log_gives_way, GatedOption, ElidingComboBox, NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
 from ui.ti2_loader import (has_spectral_data,
@@ -58,7 +58,7 @@ from ui.ti2_loader import (has_spectral_data,
 
 _TAB_COLOR = "#9f82ff"  # Check & Refine tab accent
 
-from ui.styles import SPEC_VIOLET, TAB_COLORS
+from ui.styles import SPEC_AMBER, SPEC_VIOLET, TAB_COLORS
 from workflow.scanin_target import has_scanner_geometry
 from workflow.fwa_gate import fwa_help_check
 from workflow.profcheck_runner import (
@@ -2545,7 +2545,8 @@ class TabCheckRefine(QWidget):
             so.setObjectName("start_over_note")
             so.setWordWrap(True)
             so.setStyleSheet("QLabel#start_over_note { border: 1px solid "
-                             "#c98a2b; border-radius: 6px; padding: 8px; }")
+                             f"{ink_for(SPEC_AMBER)}; border-radius: 6px;"
+                             " padding: 8px; }")
             body_lay.addWidget(so)
 
         if t.first_rows:

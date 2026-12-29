@@ -79,6 +79,7 @@ from ui.fade_scroll import (OPTIONS_LEAST, FadeScrollArea,
                             OptionsScroll, RoomWatch)
 from ui.option_pair_row import OptionPairRow
 from ui.parameter_widget import ParameterWidget
+from ui.status_colours import set_status_ink
 from ui.styles import SPEC_AMBER, SPEC_CYAN, SPEC_GREEN, SPEC_MAGENTA, SPEC_VIOLET
 from ui.theme import accent_for
 from ui.tab_header import TabHeader
@@ -7792,22 +7793,18 @@ class TabChart(QWidget):
             self._target_text_label_candidates, _guided_lbl_w)
         self._target_name_hint = QLabel("", inner)
         self._target_name_hint.setWordWrap(True)
-        set_ink(self._target_name_hint, "#d08a3a", " font-size: 11px;")
+        set_status_ink(self._target_name_hint, "hint", " font-size: 11px;")
         self._target_name_hint.setVisible(False)
         folder_layout.addWidget(self._target_name_hint)
         # §S4.7's quiet half: which project this name points at, shown ONLY
         # when it points at one that is already there.
         self._project_exists_lbl = QLabel("", inner)
         self._project_exists_lbl.setWordWrap(True)
-        # The Create Chart tab's own accent, not a colour of its own (Basti) -
-        # and in Neutral there is one accent, so it goes through `accent_for`
-        # like every other accent surface. This label is `setVisible(False)`
-        # until a typed name matches a project that already exists, so no
-        # pixel census has ever rendered it: state-dependent text is exactly
-        # where a theme sweep goes blind.
-        from ui.theme import accent_for
-        self._project_exists_lbl.setStyleSheet(
-            f"color: {accent_for(SPEC_MAGENTA)}; font-size: 11px;")
+        # The magenta of every status line (`ui.status_colours`): darker as
+        # text in Light, ink in Neutral, and it follows the appearance. This
+        # label is hidden until a typed name matches a project that already
+        # exists, so no pixel census has ever rendered it.
+        set_status_ink(self._project_exists_lbl, "problem", " font-size: 11px;")
         self._project_exists_lbl.setVisible(False)
         folder_layout.addWidget(self._project_exists_lbl)
         self._target_name_edit.textChanged.connect(
@@ -8423,7 +8420,7 @@ class TabChart(QWidget):
         cal_status_layout.setContentsMargins(0, 0, 0, 0)
         self._cal_status_lbl = QLabel("", w)
         self._cal_status_lbl.setWordWrap(True)
-        set_ink(self._cal_status_lbl, "#56d6a5", " font-size: 11px;")
+        set_status_ink(self._cal_status_lbl, "ok", " font-size: 11px;")
         self._cal_status_lbl.setVisible(False)
         cal_status_layout.addWidget(self._cal_status_lbl)
 
@@ -8478,16 +8475,14 @@ class TabChart(QWidget):
         output_layout.addLayout(name_row)
         self._manual_target_name_hint = QLabel("", w)
         self._manual_target_name_hint.setWordWrap(True)
-        set_ink(self._manual_target_name_hint, "#d08a3a", " font-size: 11px;")
+        set_status_ink(self._manual_target_name_hint, "hint", " font-size: 11px;")
         self._manual_target_name_hint.setVisible(False)
         output_layout.addWidget(self._manual_target_name_hint)
         self._manual_project_exists_lbl = QLabel("", w)
         self._manual_project_exists_lbl.setWordWrap(True)
-        # Same label, Manual mode - and the same blindness: hidden until a
-        # name collides, so no census renders it. See the Guided one above.
-        from ui.theme import accent_for as _accent_for
-        self._manual_project_exists_lbl.setStyleSheet(
-            f"color: {_accent_for(SPEC_MAGENTA)}; font-size: 11px;")
+        # Same label, Manual mode: see the Guided one above.
+        set_status_ink(self._manual_project_exists_lbl, "problem",
+                       " font-size: 11px;")
         self._manual_project_exists_lbl.setVisible(False)
         output_layout.addWidget(self._manual_project_exists_lbl)
         self._manual_target_name_edit.textChanged.connect(

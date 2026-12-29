@@ -17,13 +17,15 @@ from PyQt6.QtWidgets import (QGridLayout, QGroupBox, QHBoxLayout, QLabel,
 
 from core.i18n import decimal_text, tr
 from ui.name_column import NameColumn
+from ui.status_colours import STATUS_PREFIX
 from ui.widgets import set_ink
 from ui.tooltip_button import TooltipButton
 from workflow.hex_support import (HEX_HEIGHT_FACTOR,
                                   hex_two_heights_note)
 
 _DASH = "—"
-_AMBER = "#c47f17"      # estimate differs from the chart on screen
+#: the estimate differs from the chart on screen (`ui.status_colours`)
+_AMBER = STATUS_PREFIX + "hint"
 _MUTED = "#909090"
 
 def _flag_by_weight() -> bool:

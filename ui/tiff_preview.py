@@ -26,6 +26,7 @@ from workflow.layout_engine import hexagon
 from core.i18n import tr
 from core.logger import get_logger
 from ui import neutral_styles, styles
+from ui.status_colours import BAR_GROUND, BAR_INK
 from ui.styles import SPEC_GREEN, SPEC_MAGENTA
 from core.i18n import decimal_text
 from core.text_io import read_text
@@ -94,7 +95,7 @@ _PREVIEW_LIGHT = {
     # ink readout was styled once in __init__ and never re-themed, so this is
     # the value Light has always painted and the one it must keep painting.
     "readout":  "#808080",
-    "banner_bg": "#f0c674", "banner_border": "#b88a2a", "banner_text": "#2a1a00",
+    "banner_bg": BAR_GROUND, "banner_border": BAR_GROUND, "banner_text": BAR_INK,
     "badge_bg": "rgba(30, 30, 30, 185)", "badge_text": "#f4f2ef",
     "tip_bg": "#ffffff", "tip_text": "#22211f", "tip_border": "#d0ccc6",
     "tip_swatch_border": "#b8b3ad",
@@ -103,7 +104,7 @@ _PREVIEW_DARK = {
     "caption":  "#808080", "filename": "#b8b8b8", "page": "#909090",
     "img_bg":   "#111111", "img_border": "#333", "img_text": "#606060",
     "readout":  "#808080",
-    "banner_bg": "#f0c674", "banner_border": "#b88a2a", "banner_text": "#2a1a00",
+    "banner_bg": BAR_GROUND, "banner_border": BAR_GROUND, "banner_text": BAR_INK,
     "badge_bg": "rgba(30, 30, 30, 185)", "badge_text": "#f4f2ef",
     "tip_bg": "#262626", "tip_text": "#e6e6e6", "tip_border": "#404040",
     "tip_swatch_border": "#5a5a5a",
@@ -5022,8 +5023,8 @@ class TiffPreview(QWidget):
         self._banner_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._banner_lbl.setWordWrap(True)
         self._banner_lbl.setStyleSheet(
-            "QLabel { color: #2a1a00; background: #f0c674;"
-            " border: 1px solid #b88a2a; border-radius: 4px;"
+            f"QLabel {{ color: {BAR_INK}; background: {BAR_GROUND};"
+            f" border: 1px solid {BAR_GROUND}; border-radius: 4px;"
             " padding: 6px 10px; margin: 6px 4px 0 4px;"
             " font-size: 11px; }"
         )

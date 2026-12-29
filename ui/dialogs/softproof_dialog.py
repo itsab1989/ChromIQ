@@ -51,7 +51,8 @@ from core.webengine_shutdown import drain_web_view
 from ui import neutral_styles
 from ui.dialog_sizing import pin_min_height
 from ui.dialogs.tools_dialogs import neutral_controls_qss
-from ui.styles import SPEC_AMBER, SPEC_VIOLET, TEXT_DIM, TEXT_MAIN
+from ui.status_colours import notice_colours
+from ui.styles import SPEC_VIOLET, TEXT_DIM, TEXT_MAIN
 from ui.tab_header import dialog_masthead
 from ui.theme import resolve_mode
 from ui.tiff_preview import TiffPreview
@@ -77,6 +78,9 @@ log = get_logger(__name__)
 #: is the value Light and Dark must keep painting — read :data:`_PALETTES`.
 _ACCENT = SPEC_VIOLET
 
+#: The notice that a profile cannot be shown, as Print Chart's.
+_NOTICE_LIGHT, _NOTICE_DARK = notice_colours("light"), notice_colours("dark")
+
 #: THIS WINDOW'S OWN COLOURS, PER APPEARANCE.
 #:
 #: THE PROOF IS THE USER'S IMAGE and the 3D gamut is the user's data; neither
@@ -94,15 +98,15 @@ _PALETTE_LIGHT = {
     "bg": "#efebe6", "border": "#d0ccc6", "placeholder": "#7a7570",
     "toggle_bg": "#ffffff", "toggle_fg": "#1c1b18", "toggle_bd": "#cfcac3",
     "on_accent": "white", "groove": "#555", "dim": TEXT_DIM,
-    "warn_bg": "rgba(255,180,45,0.12)", "warn_fg": SPEC_AMBER,
-    "warn_bd": SPEC_AMBER, "accent": SPEC_VIOLET,
+    "warn_bg": _NOTICE_LIGHT.ground, "warn_fg": _NOTICE_LIGHT.body,
+    "warn_bd": _NOTICE_LIGHT.frame, "accent": SPEC_VIOLET,
 }
 _PALETTE_DARK = {
     "bg": "#111111", "border": "#333", "placeholder": TEXT_DIM,
     "toggle_bg": "#2a2a28", "toggle_fg": "#d0d0d0", "toggle_bd": "#454340",
     "on_accent": "white", "groove": "#555", "dim": TEXT_DIM,
-    "warn_bg": "rgba(255,180,45,0.12)", "warn_fg": SPEC_AMBER,
-    "warn_bd": SPEC_AMBER, "accent": SPEC_VIOLET,
+    "warn_bg": _NOTICE_DARK.ground, "warn_fg": _NOTICE_DARK.body,
+    "warn_bd": _NOTICE_DARK.frame, "accent": SPEC_VIOLET,
 }
 _PALETTE_NEUTRAL = {
     "bg":     neutral_styles.NM_BG_PANEL,

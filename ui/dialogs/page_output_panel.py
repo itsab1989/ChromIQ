@@ -899,9 +899,12 @@ def refresh_readout(panel: Any) -> None:
     elif over:
         text += " " + tr(mm._PAGE_PIXELS_OVER).format(
             limit=po.number(po.max_megapixels(pages, **kind)))
+    from ui.status_colours import set_status_ink
     from ui.widgets import set_ink
-    set_ink(lbl, "#e05050" if over else "#909090", " font-size: 11px;",
-            level="main" if over else "faint")
+    if over:
+        set_status_ink(lbl, "problem", " font-size: 11px;")
+    else:
+        set_ink(lbl, "#909090", " font-size: 11px;", level="faint")
     lbl.setText(text)
 
 
@@ -1073,8 +1076,8 @@ def _show_hold_note(panel: Any, r: Any) -> None:
         grid = getattr(panel, "_sel_grid", None)
         lbl = QLabel("", panel)
         lbl.setWordWrap(True)
-        from ui.widgets import set_ink
-        set_ink(lbl, "#e6a23c", " font-size: 11px;", level="main")
+        from ui.status_colours import set_status_ink
+        set_status_ink(lbl, "hint", " font-size: 11px;")
         if grid is not None:
             grid.addWidget(lbl, 4, 0, 1, 4)
         panel._page_hold_lbl = lbl

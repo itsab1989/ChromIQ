@@ -68,6 +68,7 @@ from ui.tooltip_button import TooltipButton
 from ui.widgets import TailFollowLog, log_can_give, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, SameSizeComboBox, own_tooltip, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
 
 _TAB_COLOR = "#56d6a5"  # Measure tab accent
+from ui.status_colours import set_status_ink
 from ui.styles import SPEC_GREEN, TAB_COLORS
 
 
@@ -3488,7 +3489,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         "Please keep the table's power switch in reach."), parent)
         lab.setObjectName("pbp_table_note")
         lab.setWordWrap(True)
-        lab.setStyleSheet("font-size: 11px; color: #e6a23c; padding-left: 24px;")
+        set_status_ink(lab, "hint", " font-size: 11px; padding-left: 24px;")
         lab.setVisible(False)
         return lab
 
@@ -6447,7 +6448,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # The amber was decoration: the line already opens with a warning glyph
         # and spells out, in words, that an untick REPLACES the measurement. It
         # is already bold, so the emphasis survives without it.
-        set_ink(warn, "#c8781e", " font-weight:600;", level="main")
+        set_status_ink(warn, "hint", " font-weight:600;")
         lay.addWidget(warn)
 
         # What each button does, spelled out — Knut, #131 2026-07-28: "Make

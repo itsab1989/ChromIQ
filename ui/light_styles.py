@@ -53,15 +53,14 @@ LM_INFO_BG     = "#fff0f4"
 LM_INFO_TEXT   = "#c2185b"
 LM_INFO_BORDER = "#ff4573"
 
-# Semantic accents — darkened for legibility on white backgrounds
-LM_ACCENT_WARN  = "#e65100"
+# An error that blocks; every other status takes its colour from
+# `ui.status_colours`.
 LM_ACCENT_ERROR = "#c62828"
-LM_ACCENT_OK    = "#2e7d32"
 
 # Warning / info-box tokens (shared so the print-tab airprintInfoBox can
 # match the global QLabel#warning chrome).
 LM_WARN_BG       = "#fff8e1"   # pale cream
-LM_WARN_BORDER   = "#f9c940"   # amber
+LM_WARN_BORDER   = "#ffb42d"   # ChromIQ's amber (ui.styles.SPEC_AMBER)
 LM_WARN_TEXT     = "#2a2000"   # very dark olive — primary body text
 LM_WARN_TITLE    = "#8a6500"   # darker amber — bold titles inside warning boxes
 

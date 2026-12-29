@@ -28,7 +28,7 @@ from PyQt6.QtWidgets import (
 
 from core import path_budget
 from core.i18n import tr
-from ui.styles import SPEC_MAGENTA
+from ui.status_colours import set_status_ink
 from ui.tooltip_button import TooltipButton
 from ui.widgets import set_ink
 
@@ -281,10 +281,10 @@ def ask_for_project_name(parent: QWidget | None, *, prefill: str = "",
     exists_lbl = QLabel("", dlg)
     exists_lbl.setWordWrap(True)
     exists_lbl.setTextFormat(Qt.TextFormat.PlainText)
-    # THE SAME ACCENT AS THE LINE UNDER THE NAME BOX (Basti, 2026-08-31). It is
+    # THE SAME COLOUR AS THE LINE UNDER THE NAME BOX (Basti, 2026-08-31). It is
     # the same sentence about the same fact, so it must not arrive in a
     # different colour depending on which window the person is looking at.
-    set_ink(exists_lbl, SPEC_MAGENTA, " font-size: 11px;")
+    set_status_ink(exists_lbl, "problem", " font-size: 11px;")
     lay.addWidget(exists_lbl)
 
     folder_lbl = QLabel("", dlg)
