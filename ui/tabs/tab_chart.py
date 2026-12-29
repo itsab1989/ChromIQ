@@ -24163,6 +24163,12 @@ class TabChart(QWidget):
             return
         params = self._collect_params()
         params.patch_set_given = True       # a loaded patch set (B8-1363)
+        # WHAT EVERY OTHER BUILD SETS AND THIS ONE FORGOT (4.3.138). The first sheet of a
+        # loaded patch set said "profile name: chart" (the field's default) and named a
+        # targen command that never ran; Generate Chart then printed both right.
+        params.target_name = self._last_target_name = self._file_mgr.get_target_name()
+        params.chart_layout_name = params.target_name
+        self._last_params = params          # for _stamp_chart_meta, as in _on_generate
         # VALUES OUTSIDE 0..100 (4.3.26, jctay): the build below holds them
         # inside 0..100 in the run's copy; say which, beside the preview.
         from workflow.device_range import changes_in
