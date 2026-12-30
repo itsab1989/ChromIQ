@@ -10,7 +10,7 @@ true of every instrument, and an old strip's name is not. Guide: `docs/adding_an
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from core.i18n import tr
 
@@ -70,6 +70,14 @@ class Last:
     detail: str = ""
     expected: tuple = ()
     measured: tuple = ()
+    #: the strip that *detail* asks to read again
+    again: str = ""
+
+    def beside(self, want: "Want | None") -> "Last":
+        """Another strip is asked for now (this one was skipped): only that it was not read, not to read it again."""
+        if self.again and want is not None and want.kind == "strip" and want.name != self.again:
+            return replace(self, detail="")
+        return self
 
     def spoken(self) -> str:
         return ". ".join(x for x in (self.headline, self.detail) if x)
@@ -221,7 +229,7 @@ def strip_read(strip: str, verdict: str, detail: str = "") -> Last:
            "failed_fast": tr("Probably too fast. Please read it again, more slowly."),
            "failed_slow": tr("The movement was probably uneven. Please read it again at a steady speed."),
            "failed_unclear": tr("Please read the strip again.")}.get(verdict, "")
-    return Last(kind, text.format(strip=strip), " · ".join(x for x in (why, detail) if x))
+    return Last(kind, text.format(strip=strip), " · ".join(x for x in (why, detail) if x), again=strip if why else "")
 
 
 def patch_read(patch: str, suspicious: bool, expected: tuple = (), measured: tuple = ()) -> Last:

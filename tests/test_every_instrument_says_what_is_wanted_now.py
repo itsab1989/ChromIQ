@@ -156,7 +156,8 @@ def test_the_pauses_go_before_the_strip(tab, qtbot):
     assert _card(tab, qtbot).now.label == "F"
 
 
-def test_larger_takes_the_column_and_is_remembered(tab, qtbot):
+def test_larger_takes_the_column_and_is_remembered(tab, qtbot, monkeypatch):
+    monkeypatch.setattr(type(tab), "_reader_reports_readings", lambda _self: True)      # (else the log stays)
     box = tab._reading_box
     tab.measurement_active.emit(True)
     small = _card(tab, qtbot).height()

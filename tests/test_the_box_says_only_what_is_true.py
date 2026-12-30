@@ -49,6 +49,15 @@ def test_a_strip_under_the_minimum_with_another_reason_blames_nothing(tab, monke
     assert "speed" not in tab._pace_verdict and "Too fast" not in tab._pace_verdict
 
 
+def test_a_skipped_strip_is_not_asked_for_again(tab, qtbot):                               # noqa: F811
+    tab.measurement_active.emit(True)
+    tab._say_now(R.Want("strip", "C", again=True))
+    tab._say_last(R.strip_read("C", "failed"))
+    assert "again" in _card(tab, qtbot).last.detail
+    tab._say_now(R.Want("strip", "D"))                      # Skip Strip
+    assert _card(tab, qtbot).last.headline == "Strip C was not read" and _card(tab, qtbot).last.detail == ""
+
+
 def test_the_press_waits_for_the_two_red_flashes():
     assert "two red flashes" in R.pass_one_refused("F", red=True).how
     assert "red" not in R.pass_one_refused("F").how

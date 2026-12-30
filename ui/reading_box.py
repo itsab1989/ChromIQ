@@ -189,7 +189,7 @@ class ReadingBox(QWidget):
 
     def last_reading(self) -> R.Last:
         if self.last is not None:
-            return self.last
+            return self.last.beside(self.want)
         t = self._tab
         kind = "row" if self._by_rows() else self.want.kind
         if kind in ("strip", "patch") and self._only_the_log_tells():
