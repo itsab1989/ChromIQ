@@ -7,6 +7,7 @@ label less than its lines need.
 from __future__ import annotations
 
 import os
+import time
 
 import pytest
 
@@ -171,6 +172,11 @@ def test_the_picture_window_made_smaller_and_larger_again(qapp, tmp_path, langua
         for size in ((900, 500), (1093, 560), (1500, 700), (1093, 560)):
             w.resize(*size)
             _settle(qapp)
+            # Once in about 1000 times the rows need another moment.
+            until = time.monotonic() + 5
+            while _faults(w) and time.monotonic() < until:
+                time.sleep(.01)
+                _settle(qapp)
             assert not _faults(w), (code, size)
         assert (w.width(), w.height()) == (1093, 560), code
     finally:

@@ -334,7 +334,7 @@ def test_after_a_new_measurement_or_a_failure_it_says_why(
     assert log == ["[ERROR] Install failed: not allowed"]
     assert "not allowed" in click.said[-1][1]
     ti3 = next(folder.glob("*.ti3"))
-    ti3.write_text(ti3.read_text() + "\n", encoding="utf-8")
+    ti3.write_text(ti3.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     assert bw_icc.install(None, folder) is None
     assert "measurement has changed" in click.said[-1][1]
     assert not click.folder.exists() or not list(click.folder.iterdir())
@@ -362,7 +362,7 @@ def test_build_profile_shows_it_only_with_a_profile_that_is_valid(tab, run, tmp_
     tab.set_ti3_path(ti3)
     assert not page.install_row.isHidden()
     assert not tab._install_btn.isEnabled()
-    ti3.write_text(ti3.read_text() + "\n", encoding="utf-8")
+    ti3.write_text(ti3.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     tab.set_ti3_path(plain)
     tab.set_ti3_path(ti3)
     assert page.install_row.isHidden()
