@@ -1,5 +1,46 @@
 # Changelog
 
+## v4.3.138
+
+**New, as a beta: better black and white prints. ChromIQ can now measure your printer's own black and white mode and prepare copies of your pictures that make up for its errors.**
+
+### New
+
+- **Pictures in the printer's own black and white mode (beta):** many photo printers have such a mode ("Black and White Photo", "Advanced B&W Photo"). It prints greys with hardly any colour tint, but on many papers some tones come out too dark or too light, and the usual colour profiles do not fit it. This is how ChromIQ helps:
+  1. Switch it on in **Preferences > Beta** and restart ChromIQ.
+  2. In **Create Chart**, click **Manual** and choose a chart from the group "Black and white mode" in the Presets list. There is one for each of the usual instruments, for A4 and Letter.
+  3. Print the chart from your picture program, in the printer's black and white mode. Let it dry, then measure it as usual.
+  4. **Build Profile** makes a black and white profile from it and tells you how far the greys were off.
+  5. **Tools > Prepare black and white pictures** saves corrected copies of your pictures. Print those, on the same paper and with the same settings as the chart. You can come back to this weeks later, without a new chart.
+- Your original pictures are never changed. You can also add colour pictures: ChromIQ turns them into black and white first.
+- **How far it was tried:** on paper with one printer (Epson ET-8550) and one paper so far. Canon printers and other Epson printers have not been tried. If you try it, please tell us how it went, good or bad.
+
+### Changed
+
+- **X-Rite i1Pro 3, M0, M1 and M2 from one scan:** no longer a beta option. You find it in **Preferences > Measurement**, in the new group "Save M0, M1 and M2", together with the setting for the i1Pro 2. It is on ("Always") if you never changed anything.
+  - If it was stored as off, it stays off. That can also happen when you only closed Preferences with OK in an earlier version. If you want M1 and M2 as well, choose "Always".
+- **Windows on ARM:** Windows normally refuses the USB driver that ChromIQ installs for measuring instruments. ChromIQ now tells you so before you try, says clearly when Windows refused, and links to a guide with two ways to go on.
+- **Strip reading times:** point at a strip in the preview and its bar lights up, and the other way round.
+- **A verification without a finished profile:** Create Chart, Print Chart and Measure now all say the same. You can print the sheet, but measuring it waits until the run has a finished profile.
+- **Light, Neutral and Dark:** if you switch while a tool window is open, the whole window follows. Buttons in Dark now use the same lettering as in the other two.
+
+### Fixed
+
+- **Averaged measurements** made with an i1Pro, i1Pro 2 or i1Pro 3 can be continued with "Refine / resume existing measurement" again. If you averaged with an earlier version and ChromIQ still refuses, switch the row "Spectral filter type (-F)" on and choose M0.
+- **Use as Pre-conditioning** (the button in the window after a profile build) now makes new patches even if your earlier chart came from a loaded patch set or a built-in preset. Until now you got the old patches again.
+- **Measure, in small windows:** the lower of the two green arrows no longer lies on the last patches of a chart with little paper below them.
+- If copying a finished chart into a run fails, for example because the disk is full, the chart that was there before comes back complete.
+- The first sheet of a loaded patch set shows the name of your project again.
+- Number fields use the decimal mark of the language you chose in ChromIQ.
+- "Preferences > Beta" and some headings in the help were shown in English in every language. They are translated now.
+
+### Good to know
+
+- The black and white mode is off until you switch it on. While it is off, nothing of it is shown.
+- Please do not go on with a black and white project in ChromIQ 4.3.137 or older. Nothing in it gets lost, but an older version takes the chart for an ordinary one and would build a colour profile from it.
+- The window for black and white pictures needs a screen about 1200 points wide or more.
+- The new i1Pro 3 setting was checked with a simulated instrument, not yet with a real one. On Windows on ARM, ChromIQ's check for your kind of Windows was tried on a real one; the new windows themselves were only tried with simulated answers.
+
 ## v4.3.137
 
 **M1 and M2 with an X-Rite i1Pro 2 are now a normal part of ChromIQ: choose M1 or M2 on the Measure tab (in MANUAL), and ChromIQ guides you through a second pass with the UV light.**
