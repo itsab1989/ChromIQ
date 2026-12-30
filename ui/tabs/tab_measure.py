@@ -3972,7 +3972,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         ev = self._with_expected([{"loc": loc, "exyz": list(exyz)}])[0]
         return tuple(_xyz_d50_to_srgb8(ev.get("exyz") or exyz))
 
-    def _say_patch_wanted(self, loc: str, page: int = -1) -> None:
+    def _say_patch_wanted(self, loc: str, page: int = -1, again: "bool | None" = None) -> None:
         if page < 0:
             page = self._locate_patch(loc)[0]
         try:
@@ -3983,8 +3983,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._say_now(reading_now.Want(
             "patch", loc, page + 1, len(self._tiff_pages),
             # (a continued measurement: the file's readings count as well)
-            again=any(loc in (getattr(self, x, None) or ())
-                      for x in ("_progress_locs", "_progress_file_locs")),
+            again=bool(again) or any(loc in (getattr(self, x, None) or ())
+                                     for x in ("_progress_locs", "_progress_file_locs")),
             colour=colour))
 
     def _say_row(self, ev: dict, who: str) -> None:
@@ -12432,6 +12432,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         # The box is there before the reader is: its first window belongs to it.
         self._box_last_strip = ""
+        self._began_all_read = None     # patch by patch: every patch had a reading before the first press
         self._box_expected = None
         self._started_with = params
         self._reading_box.begin()
@@ -28329,10 +28330,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._say_now(reading_now.Want("ready"))
             return
         page, box = self._locate_patch(loc)
-        if ev.get("all_done"):
+        done = bool(ev.get("all_done"))
+        if getattr(self, "_began_all_read", None) is None:
+            self._began_all_read = done
+        if done and not self._began_all_read:
             self._say_now(reading_now.Want("all_read"))
         else:
-            self._say_patch_wanted(loc, max(0, page))
+            # A measurement that was complete when it was continued is read
+            # again patch by patch (M1 and M2 of a strip, a doubtful patch):
+            # "everything is read, press Stop" would end that too early.
+            self._say_patch_wanted(loc, max(0, page), again=done or None)
         if page < 0:
             self._preview.highlight_patch(-1, None)
             return

@@ -209,11 +209,14 @@ on:
 
 **ColorMunki family:**
 
-<img src="images/printer-profile/ready-colormunki.png" alt="The window Calibration Complete, How to Measure, for a ColorMunki: turn the dial to the measuring position, hold the side button, slide along the strip" width="560">
+<img src="images/printer-profile/ready-colormunki.png" alt="The window Calibration Complete, How to Measure, for a ColorMunki: turn the dial to the measurement position, hold the side button, slide along the strip" width="560">
 
 ### Read a strip
 
-1. **See which strip comes next.** A small triangle in the preview points to it.
+1. **See which strip comes next.** The box at the top left of the tab names it, and a
+   small triangle in the preview points to it. The box also tells you how the last strip
+   went. Click the icon at its top right to make it large, so that you can read it from a
+   distance.
 2. **Put the instrument on the white paper just before the first patch**, not on the
    first patch and not on the letter.
 3. **Press the button and keep it pressed.** Wait for the beep: the instrument needs
@@ -230,8 +233,8 @@ matters more than the exact speed. If a strip was fine but read very quickly,
 ChromIQ can tell you so and offers to read it again.
 
 <p align="center">
-  <img src="images/printer-profile/measuring.png" alt="The Measure tab during a measurement: the strips on the left of the chart are done, a triangle marks the next one, and the bar above the chart shows the progress in per cent" width="860">
-  <br><sub>In the middle of a measurement. The triangle marks the next strip, and the progress is shown above the chart.</sub>
+  <img src="images/printer-profile/measuring.png" alt="The Measure tab during a measurement: a box at the top left names the strip to read next and says how the last one went. In the chart, the strips on the left are done, a triangle marks the next one, and the line above the chart shows the progress in per cent" width="860">
+  <br><sub>In the middle of a measurement. The box and the triangle show the next strip, the bars below the chart how long each strip took.</sub>
 </p>
 
 ### When a strip fails

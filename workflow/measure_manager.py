@@ -7233,7 +7233,10 @@ class MeasureManager(QObject):
             )
         m = _SPOT_READY_RE.search(line)
         if m:
-            self.spot_ready.emit(m.group(1))
+            # its place on the sheet ("A2") where the prompt has it: the number
+            # beside it is the chart file's own, and is printed nowhere
+            at = _SPOT_AT_RE.search(line)
+            self.spot_ready.emit((at or m).group(1))
         if _ABORT_CONFIRM_RE.search(line) and not ending:
             self.abort_confirm.emit()
 

@@ -122,6 +122,17 @@ def test_a_patch_of_the_continued_file_is_read_again(tab, qtbot):               
         assert tab._reading_box.want.again is again
 
 
+@pytest.mark.parametrize("complete_before", [True, False])
+def test_reading_patches_again_is_not_ended_early(tab, qtbot, complete_before):             # noqa: F811
+    """A complete measurement continued patch by patch (M1 and M2 of one strip): the box names the patch, not Stop."""
+    tab.measurement_active.emit(True)
+    tab._began_all_read = None
+    tab._on_patch_ready({"loc": "C5", "all_done": complete_before})
+    tab._on_patch_ready({"loc": "C6", "all_done": True})
+    want = tab._reading_box.want
+    assert (want.kind, want.again) == (("patch", True) if complete_before else ("all_read", False))
+
+
 @pytest.mark.parametrize("family, patch, keys", [
     ("i1pro", True, "the space bar or Return"), ("cr30", True, "the space bar or Return"), ("spectroscan", True, "Press Return")])
 def test_the_status_line_names_the_keys_that_work(family, patch, keys):

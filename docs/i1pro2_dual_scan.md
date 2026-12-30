@@ -283,7 +283,7 @@ you read it (**"Strip A: calibrate now, or M1 and M2 end"**).
 ### Each strip twice: pass 1 with the lamp, pass 2 with the UV light
 
 Put the instrument on the ruler at the strip the preview marks (the green arrows above and below
-the strip). The line under the log tells you which pass is due.
+the strip). The box at the top left names the strip and tells you which pass is due.
 
 **Pass 1 of 2 (lamp).** Start on the white paper before the first patch. Hold the instrument's
 button, wait for the beep, slide along the strip at an even speed, and let go of the button on the
@@ -312,8 +312,8 @@ Take a little more time than for a normal strip: about 5 seconds for each pass i
 
 What to look for:
 
-* The line under the log names the strip and the pass. Read pass 2 only when it says
-  "pass 2 of 2 (UV light)".
+* The box at the top left names the strip and the pass. Read pass 2 only when it says
+  "pass 2 of 2" and "UV light". Two small dots beside it show the two passes.
 * The green arrows in the preview mark the strip that is due. Both passes are of that strip.
 * You will hardly see the UV light of pass 2: it is almost invisible to the eye, and its faint violet
   glow stays under the instrument. ChromIQ measures the light instead, on the white tile and on every
@@ -334,12 +334,12 @@ cannot line up with the first, or one that brought back almost no light, is **re
 While you read, ChromIQ draws one bar for each strip, right below it:
 
 * The bar shows how long the **second pass (UV light)** took. The title over the bars says so.
-* The thin line marks the shortest good time. **A bar that reaches the line took long enough.** The
+* The thin line marks the shortest good time, and "min" beside it says how long that is. **A bar that reaches the line took long enough.** The
   longer you took, the taller the bar.
 * A small **×** under a bar: this strip was refused and has no reading yet.
 * A small **1** under a bar: the bar shows the first pass (lamp) instead, because the first pass
   failed, only M0 was kept for this strip, or the dual scan had already ended.
-* The line below the bars names the time of both passes of the strip you read last.
+* The box at the top left names the times of both passes of the strip you read last.
 
 ![The strip reading times during a dual scan: strip C has a small 1 (only M0 was kept), strip M a cross (refused and skipped)](i1pro2_dual_scan/16-reading-times.png)
 
