@@ -2182,6 +2182,8 @@ class TiffPreview(QWidget):
     pages_shown = pyqtSignal(int)
     #: a notice that may be hidden (`set_notice(quiet=True)`) came or went
     quiet_notice_changed = pyqtSignal()
+    #: the round button of `add_corner_extras` has its place or its colours anew
+    corner_placed = pyqtSignal()
     #: the page stands on screen again: another size, place, page or turn
     page_painted = pyqtSignal()
     # #126: user clicked a strip in the preview (page index, local stripe
@@ -3380,6 +3382,7 @@ class TiffPreview(QWidget):
                else extra["text"])
         ex[0].set_colours(extra["ground"], ink, extra["focus_ring"],
                           extra["badge_edge"])
+        self.corner_placed.emit()
 
     def _place_corner_extras(self) -> None:
         ex = getattr(self, "_corner_extras", None)
@@ -3395,6 +3398,7 @@ class TiffPreview(QWidget):
         badge.move(max(0, x - badge.width() - 4),
                    y + (button.height() - badge.height()) // 2)
         badge.raise_()
+        self.corner_placed.emit()
 
     def set_navigation_visible(self, visible: bool) -> None:
         """Hide the page count + Prev/Next bar for single-image use (e.g. the

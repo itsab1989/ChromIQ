@@ -170,4 +170,5 @@ class BarsBeside(QObject):
         titles = getattr(self._tab, "_pace_titles", None) or [""]
         side.title = titles[-1].replace(" · ", "\n") if bars._bars else ""     # (the shortest form)
         side.raise_()
+        p._place_corner_extras()        # the round buttons stay above it
         side.update()
