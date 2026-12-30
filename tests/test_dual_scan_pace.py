@@ -68,7 +68,7 @@ def test_both_passes_in_good_time_are_green():
     said = P.accepted(_ev(), "B", _tracker())              # 12 patches: 1.2 s is the limit
     assert (said.title, said.body) == M.M_DUAL_PASS_PACE.render(
         strip="B", lamp_n=61, uv_n=68, lamp_s="3.7", uv_s="4.1", need=20)
-    assert said.kind == P.GOOD and not said.which and not said.first
+    assert said.kind == P.GOOD and not said.quick and not said.first
     assert said.pace.elapsed == 4.1, "the bar is the second pass"
 
 
