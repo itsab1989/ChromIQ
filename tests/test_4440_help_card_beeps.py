@@ -27,6 +27,45 @@ def test_the_help_card_no_longer_says_the_beeps_are_silenced():
             assert wrong not in text, (f, wrong)
 
 
+def test_the_card_says_what_is_heard_with_stock_chartread(monkeypatch, tmp_path):
+    """ChromIQ holds back the patch and strip sounds there, not its windows' and not the endings'."""
+    import core.sound as snd
+    from core.measure_windows import windows_and_sounds_html
+    card = windows_and_sounds_html()
+    assert "plays none of these" not in card
+    assert "ChromIQ plays no sounds for single patches and strips" in card
+    assert "You still hear the sounds of ChromIQ's own windows" in card
+    out = []
+
+    class Effect:
+        def setSource(self, url):
+            self._src = url
+
+        def source(self):
+            return self._src
+
+        def setVolume(self, _v):
+            pass
+
+        def play(self):
+            out.append(Path(self._src.toLocalFile()).stem)
+
+    class S(dict):
+        def get(self, k, d=None):
+            return dict.get(self, k, d)
+    monkeypatch.setattr(snd, "_QSOUND_EFFECT", Effect)
+    m = snd.SoundManager(S(sound_enabled=True))
+    m.arm(reading_engine=False)
+    for e in (snd.PATCH_OK, snd.PATCH_OUT_OF_TOL, snd.STRIP_OK, snd.STRIP_FAIL, snd.SLOW_DOWN):
+        m.play(e)
+    assert out == []
+    m.play_window(snd.STRIP_FAIL)
+    m.play(snd.MEASUREMENT_FINISHED)
+    m.play(snd.PROFILE_BUILT)
+    m.disarm()
+    assert out == ["failure", "chime-long", "applause"]
+
+
 @pytest.mark.parametrize("code", LANGS)
 def test_the_card_is_translated_and_names_the_apps_own_switch(code):
     from scripts.i18n_extract import extract_keys

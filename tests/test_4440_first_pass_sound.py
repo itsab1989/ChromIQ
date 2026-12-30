@@ -278,4 +278,5 @@ def test_every_new_text_is_translated_and_names_the_apps_own_labels(code):
     pref = next(k for k in extract_keys() if k.startswith("Plays in a dual scan with an i1Pro 2"))
     for k in (row[0], row[2], pref):
         assert cat.get(k) and cat[k] != k and "—" not in k and "—" not in cat[k], (code, k[:40])
-    assert cat["Strip read OK"] in cat[pref]
+    # a strip read too quickly gets "Slow down" instead of the bell
+    assert cat["Strip read OK"] in cat[pref] and cat["Slow down"] in cat[pref]

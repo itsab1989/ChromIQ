@@ -6367,7 +6367,7 @@ class SettingsDialog(QDialog):
                 "finished yet: leave the instrument on the ruler, press the "
                 "button again, wait for the beep, and read the same strip once "
                 "more. When the whole strip is done, you hear “Strip read "
-                "OK”.")),
+                "OK”, or “Slow down” if it was read too quickly.")),
             (snd.STRIP_FAIL, tr("Strip read failed"),
              tr("Plays when a strip couldn't be read for a reason other than "
                 "speed — the swipe wandered off the strip, started or ended in "

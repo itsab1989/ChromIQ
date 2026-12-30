@@ -290,8 +290,9 @@ button, wait for the beep, slide along the strip at an even speed, and let go of
 white paper after the last patch. **Then leave the instrument on the ruler.**
 
 If **"Play sounds during measurement"** is on (Measure tab), you hear two short, soft notes when pass 1
-has been read. They mean: one more pass, please. The bell comes when the whole strip is done. Always
-wait for the instrument's beep before you slide.
+has been read. They mean: one more pass, please. When the whole strip is done, the strip has a sound
+of its own: usually the bell, or "Slow down" if it was read too quickly. Always wait for the
+instrument's beep before you slide.
 
 If pass 1 did not read, ChromIQ does not ask for pass 2. The instrument then waits for **one short press**
 of its button: leave it where it is, press once (ChromIQ uses nothing from that press), then read
