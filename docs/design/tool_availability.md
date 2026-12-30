@@ -128,6 +128,7 @@ Grouped as the Tools pull-down groups them (`ui/tools_popup.py:49`).
 | **Create device-link profile** `device_link` | ○ | ○ | ○ | ○ | ✕ | Needs a finished printer profile; a calibration never produces one |
 | **Apply a device-link to an image** `devicelink_apply` | ○ | ○ | ○ | ○ | ○ | Acts on the user's images, not on the project |
 | **Soft-proof / check an image** `softproof` | ○ | ○ | ○ | ○ | ✕ | Needs a printer profile to proof through |
+| **Prepare black and white pictures** `bw_pictures` | ○ | ○ | ○ | ○ | ○ | ⏳ *Awaiting confirmation, confirmed by nobody yet (4.3.138).* In the list only while the black and white mode Beta is on. Works without a project and lists the black and white profiles of all projects; with none, the window says how to make one. Writes only into the profile's project, folder "To be printed", or a folder the person chose |
 
 ### Language
 

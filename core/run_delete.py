@@ -137,6 +137,10 @@ class DeletePlan:
     #: KIND_RUN only — what the run holds, so the window can be honest.
     has_measurement: bool = False
     has_profile: bool = False
+    #: a black and white profile (`Run.greyscale_files`), its file's name
+    bw_profile: str = ""
+    #: corrected copies of pictures in the project's "To be printed" folder
+    picture_copies: int = 0
     #: KIND_RUN only — runs that named this one as their pre-conditioning source.
     seeded_runs: list = field(default_factory=list)
     #: KIND_RUN only — (old_id, new_id) pairs the renumbering would apply.
@@ -271,7 +275,8 @@ def plan_for(project, target, *, measuring: bool = False, busy: str = ""
     all_ids = [r.id for r in project.all_runs()]
     if len(all_ids) <= 1:
         return DeletePlan(kind=KIND_LAST_RUN, path=run.dir, run_id=run_id,
-                          project_name=name)
+                          project_name=name,
+                          picture_copies=_picture_copies(project))
 
     _arch_m, _arch_p = _archives(run)
     survivors = [r for r in all_ids if r != run_id]
@@ -300,7 +305,10 @@ def plan_for(project, target, *, measuring: bool = False, busy: str = ""
         kind=KIND_RUN, path=run.dir, run_id=run_id, project_name=name,
         has_measurement=run.measurement_ti3.exists(),
         has_profile=run.profile_icc.exists() or run.artefact(".icm").exists(),
+        bw_profile=(run.greyscale_files[0].name
+                    if run.greyscale_files[0].is_file() else ""),
         archived_measurements=_arch_m, archived_profiles=_arch_p,
+        picture_copies=_picture_copies(project),
         has_chart_snapshot=_has_snapshot(run),
         has_preconditioning=_has_precond(run),
         seeded_runs=seeded, renumbering=renumbering,
@@ -400,6 +408,40 @@ def _has_precond(run) -> bool:
         return False
 
 
+def _picture_copies(project) -> int:
+    """Corrected copies of pictures (the black and white mode Beta) that lie
+    in the project's own folder for them."""
+    try:
+        folder = project.to_be_printed_dir
+        if not folder.is_dir():
+            return 0
+        from workflow.bw_mode.pictures import saved_copies
+        return saved_copies(folder)
+    except Exception:      # noqa: BLE001 - it only adds a sentence
+        return 0
+
+
+def _copies_paragraph(plan: DeletePlan, *, with_project: bool) -> list:
+    """What happens to those copies, when there are any."""
+    n = plan.picture_copies
+    if not n:
+        return []
+    from core.file_manager import TO_BE_PRINTED_DIRNAME
+    if with_project:
+        text = tr("The project folder also holds one corrected copy of a "
+                  "picture, in “{folder}”. Emptying the run leaves it there. "
+                  "Deleting the whole project takes it along.") if n == 1 \
+            else tr("The project folder also holds {n} corrected copies of "
+                    "pictures, in “{folder}”. Emptying the run leaves them "
+                    "there. Deleting the whole project takes them along.")
+    else:
+        text = tr("The corrected copy of a picture in the project's folder "
+                  "“{folder}” stays where it is.") if n == 1 else tr(
+            "The {n} corrected copies of pictures in the project's folder "
+            "“{folder}” stay where they are.")
+    return [text.format(n=n, folder=TO_BE_PRINTED_DIRNAME)]
+
+
 def pretty_date(vid: str) -> str:
     """``2026-07-28_131500`` → ``2026-07-28 13:15:00``."""
     try:
@@ -463,7 +505,7 @@ def _run_message(plan: DeletePlan) -> str:
     stem = plan.project_name
     parts = [tr("Profile run {n} will be deleted from your disk, with "
                 "everything in it.").format(n=n)]
-    if plan.has_measurement or plan.has_profile:
+    if plan.has_measurement or plan.has_profile or plan.bw_profile:
         lines = [tr("•  the chart and its printable pages")]
         if plan.has_measurement:
             lines.append(tr(
@@ -472,6 +514,9 @@ def _run_message(plan: DeletePlan) -> str:
                 "again").format(stem=stem))
         if plan.has_profile:
             lines.append(tr("•  the printer profile {stem}.icc").format(stem=stem))
+        if plan.bw_profile:
+            lines.append(tr("•  the black and white profile {name}").format(
+                name=plan.bw_profile))
         lines.append(tr("•  the quality checks and measurement reports"))
         lines.append(tr("•  the exports, the individual readings, and the "
                         "archived earlier versions"))
@@ -510,6 +555,7 @@ def _run_message(plan: DeletePlan) -> str:
         "comes back once you empty the {trash}. This is the folder that goes:")
         .format(trash=trash_name())
         + f"\n\n{plan.path}")
+    parts.extend(_copies_paragraph(plan, with_project=False))
     parts.append(_renumber_sentence(plan))
     if plan.custom_order:
         parts.append(tr(
@@ -561,6 +607,7 @@ def _last_run_message(plan: DeletePlan) -> str:
            "kept beside it, the project-wide exports, and every run with "
            "everything in its folders. ChromIQ then returns to the state it "
            "has when you start it fresh, with no project open."),
+        *_copies_paragraph(plan, with_project=True),
         tr("Both of these move the files to your {trash} rather than "
            "destroying them, so you can open the {trash} and put them back if "
            "you change your mind. Neither one leaves a copy behind in an “old” "

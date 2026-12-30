@@ -314,7 +314,22 @@ class OptionsScroll(FadeScrollArea):
     (:meth:`set_least`)."""
 
     _least = OPTIONS_VIEW
+    _most = OPTIONS_VIEW
     _whole = False
+
+    @classmethod
+    def instead_of_the_options(cls, what: QWidget, parent) -> "OptionsScroll":
+        """*what*, which stands where a tab's options usually stand (the black
+        and white mode). It asks for its whole height, so the log gives way
+        before anything of it has to be scrolled to."""
+        view = cls(parent)
+        view._least = view._most = 10_000      # never more than it is high
+        view.setWidgetResizable(True)
+        view.setFrameShape(view.Shape.NoFrame)
+        view.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scrolled_column(view, what)
+        return view
 
     def set_whole(self, on: bool) -> None:
         """Stand at the contents' full height and scroll nothing: for options
@@ -337,7 +352,7 @@ class OptionsScroll(FadeScrollArea):
 
     def set_least(self, px: int) -> None:
         """Ask for *px*, never for less than one row or more than usual."""
-        px = max(40, min(OPTIONS_VIEW, int(px)))
+        px = max(40, min(self._most, int(px)))
         if px != self._least:
             self._least = px
             self.updateGeometry()

@@ -3785,6 +3785,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if not run.has_verify_chart():
                 return M.M_VERIFY_NO_CHART
             return None
+        from ui.bw_profile import run_is_bw
+        if run_is_bw(run):
+            return M.M_BW_NO_VERIFICATION
         return M.M_VERIFY_NO_PROFILE
 
     def _verification_waits_for_a_profile(self) -> bool:

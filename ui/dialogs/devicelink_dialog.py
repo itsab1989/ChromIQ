@@ -56,7 +56,7 @@ from ui.widgets import (
     NoScrollSpinBox,
     confirm,
     icc_profile_paths,
-    set_folder_icon,
+    set_folder_icon, set_folder_icon_beside_text,
     make_browse_button,
     open_file_dialog,
     open_files_dialog,
@@ -489,8 +489,7 @@ class DeviceLinkDialog(_ToolDialogBase):
         img_btns.setContentsMargins(0, 2, 0, 6)   # gap to the detail row below
         self._img_add = QPushButton(tr("Add images…"), self)
         self._img_add.setStyleSheet(_COMPACT_BTN)
-        set_folder_icon(self._img_add, "folder_build")
-        self._img_add.setIconSize(QSize(14, 14))
+        set_folder_icon_beside_text(self._img_add, "folder_build")
         self._img_add.setEnabled(False)
         self._img_add.clicked.connect(self._pick_images)
         self._img_remove = QPushButton(tr("Remove"), self)

@@ -1322,7 +1322,8 @@ class ChartCreator:
         results = [run.dir / f"{s}.ti3", run.dir / f"{s}.icc",
                    run.dir / f"{s}.icm", run.dir / "merged.ti3",
                    run.dir / "merged.icc", run.dir / "merged.icm",
-                   run.dir / "calibrated.icc", run.colprof_comparison_icc]
+                   run.dir / "calibrated.icc", run.colprof_comparison_icc,
+                   *run.greyscale_files]
         if not any(p.exists() for p in results):
             return
         on_line(tr(
@@ -2042,7 +2043,10 @@ class ChartCreator:
                 **({"edge_frame": recipe_kw["edge_frame"]}
                    if "edge_frame" in recipe_kw else {}),
                 **({"centre_cross": True}
-                   if recipe_kw.get("centre_cross") is True else {}))
+                   if recipe_kw.get("centre_cross") is True else {}),
+                # the mark of the black and white mode (a Beta)
+                **({"bw_mode": True}
+                   if recipe_kw.get("bw_mode") is True else {}))
         _in_order = bool(getattr(params, "cal_target", False))
         if params.layout_recipe is not None and hasattr(params.layout_recipe, "build_kwargs"):
             kw = params.layout_recipe.build_kwargs()

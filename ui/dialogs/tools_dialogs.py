@@ -3298,7 +3298,8 @@ TOOL_DIALOG_KEYS = (
     "spot_read", "ti2_relayout", "average", "merge", "ti1_to_i1p",
     "i1p_to_ti3", "i1p_to_ti1", "verify", "verify_profile", "profile_info",
     "ti3_info", "measurement_report", "softproof", "device_link",
-    "devicelink_apply", "scanner_target", "scanner_profile", "translate",
+    "devicelink_apply", "bw_pictures", "scanner_target", "scanner_profile",
+    "translate",
 )
 
 
@@ -3354,6 +3355,9 @@ def build_tool_dialog(
     elif key == "device_link":
         from ui.dialogs.devicelink_dialog import DeviceLinkDialog
         dlg = DeviceLinkDialog(runner, settings, parent)
+    elif key == "bw_pictures":
+        from ui.dialogs.bw_pictures_dialog import BwPicturesDialog
+        dlg = BwPicturesDialog(settings, parent)
     elif key == "devicelink_apply":
         from ui.dialogs.devicelink_apply_dialog import DeviceLinkApplyDialog
         dlg = DeviceLinkApplyDialog(runner, settings, parent)

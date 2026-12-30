@@ -100,6 +100,7 @@ _GROUPS: tuple[tuple[str, tuple[ToolEntry, ...]], ...] = (
         ToolEntry("device_link",    tr("Create device-link profile")),
         ToolEntry("devicelink_apply", tr("Apply a device-link to an image")),
         ToolEntry("softproof",      tr("Soft-proof / check an image")),
+        ToolEntry("bw_pictures",    tr("Prepare black and white pictures")),
     )),
     (tr("Instruments"), (
         ToolEntry("cr30_bt_report",
@@ -118,6 +119,14 @@ _ROWS: tuple[tuple[str, object], ...] = tuple(
 )
 _ENTRIES: tuple[ToolEntry, ...] = tuple(
     e for _, entries in _GROUPS for e in entries)
+
+
+def _offered_rows() -> tuple:
+    """The rows, without the tool of a Beta that is off."""
+    from workflow.bw_mode import support as bw_mode
+    if bw_mode.enabled():
+        return _ROWS
+    return tuple(r for r in _ROWS if getattr(r[1], "key", "") != "bw_pictures")
 
 
 class ToolsPopup(QWidget):
@@ -150,6 +159,7 @@ class ToolsPopup(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setMouseTracking(True)
 
+        self._shown_rows = _offered_rows()
         self._mode    = "dark"
         self._palette = _PALETTE_DARK
         self._hover_index: int = -1
@@ -179,7 +189,8 @@ class ToolsPopup(QWidget):
     # ------------------------------------------------------------------
     def _compute_size(self) -> None:
         fm = QFontMetricsF(self.font())
-        text_w = max(fm.horizontalAdvance(e.label) for e in _ENTRIES)
+        text_w = max(fm.horizontalAdvance(e.label)
+                     for kind, e in self._shown_rows if kind == "tool")
         # Each row insets its label by ROW(6)+TEXT(12) px on each side (see
         # _row_rect / paintEvent), which alone consumed all of 2*H_PAD and left the
         # widest label flush against the edge — the last glyph clipped. Reserve the
@@ -190,7 +201,7 @@ class ToolsPopup(QWidget):
         panel_w = max(panel_w, 240)
         content = 0
         first = True
-        for kind, _payload in _ROWS:
+        for kind, _payload in self._shown_rows:
             if kind == "header":
                 if not first:
                     content += self.GROUP_GAP
@@ -237,7 +248,7 @@ class ToolsPopup(QWidget):
         out: list[tuple[str, object, QRect]] = []
         y = panel.top() + self.V_PAD - self._scroll
         first = True
-        for kind, payload in _ROWS:
+        for kind, payload in self._shown_rows:
             if kind == "header":
                 if not first:
                     y += self.GROUP_GAP

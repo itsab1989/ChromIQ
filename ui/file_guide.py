@@ -484,6 +484,7 @@ def _folders():
                         "started recording that simply say it is unknown.")),
         ("cal/reports/", tr("The measurement reports of this project's calibration (Run type Calibration). “Delete Selected Report” moves one to cal/reports/old/<date>/.")),
         ("exports/", tr("Files made for other programs from the Tools menu (project-wide, not tied to one run).")),
+        *_bw_folders(),
         ("runs/runN/verifications/<date>/reports/old/", tr("Earlier versions of that dated check's reports, each in a folder named with the moment it happened. An Update keeps the version it replaces here, and \u201cDelete Selected Report\u201d moves a report here rather than deleting it. A report of one date that an Update widened to more dates leaves its old file here too. The current report keeps its own name.")),
         ("compliance/  (in ChromIQ's settings folder, not in a project)", tr(
             "Your own ISO 12647-7 and 12647-8 limit values, if you typed them "
@@ -493,6 +494,24 @@ def _folders():
             "Your own copies of printing-condition reference data. ChromIQ "
             "prefers them, set by set, over the eleven Fogra files it ships. "
             "More about them in the same section below.")),
+    ]
+
+
+def _bw_folders() -> list:
+    """The two places of the black and white mode, while that Beta is on."""
+    from core.file_manager import TO_BE_PRINTED_DIRNAME
+    from ui.dialogs.bw_mode_help import where_the_profile_is
+    from workflow.bw_mode import support as bw_mode
+    if not bw_mode.enabled():
+        return []
+    return [
+        (TO_BE_PRINTED_DIRNAME + "/", tr(
+            "The corrected copies of your pictures, ready to print in your "
+            "printer's black and white mode (Tools > Prepare black and white "
+            "pictures). They are your files: ChromIQ never changes, overwrites "
+            "or deletes them by itself. If you delete the whole project, they "
+            "go with it.")),
+        ("runs/runN/greyscale.icc, greyscale.json", where_the_profile_is()),
     ]
 
 

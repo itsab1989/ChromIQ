@@ -5431,6 +5431,74 @@ def load_folder_icon(name: str) -> QIcon:
     return QApplication.style().standardIcon(QStyle.StandardPixmap.SP_DirOpenIcon)
 
 
+class WrappedText(QLabel):
+    """A wrapped text that keeps the height it needs at the width it has.
+
+    A column asks a wrapped label only for a guess (`minimumSizeHint`), and
+    when room is short it gives it less than its lines need: on Check & Refine
+    the last line of the yellow notice was cut in half. This one claims its
+    height whenever its width, its text or its font changes. *notice*: the
+    yellow box. The same way as `_WrapHint` of the scanner windows."""
+
+    def __init__(self, text: str, parent=None, *, notice: bool = False):
+        super().__init__(text, parent)
+        self._laid_out = False       # a width nobody gave it means nothing
+        if notice:
+            self.setObjectName("warning")
+        self.setWordWrap(True)
+
+    def _claim(self) -> None:
+        if not (self.isVisible() and self._laid_out):
+            return
+        had = self.minimumHeight()
+        # with a minimum in place Qt never answers less than that
+        self.setMinimumHeight(0)
+        want = self.heightForWidth(self.width())
+        self.setMinimumHeight(want if want > 0 else had)
+
+    def resizeEvent(self, event) -> None:      # noqa: N802 (Qt override)
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width() \
+                or not self._laid_out:
+            self._laid_out = self.isVisible()
+            self._claim()
+
+    def showEvent(self, event) -> None:      # noqa: N802 (Qt override)
+        super().showEvent(event)
+        self._claim()
+
+    def changeEvent(self, event) -> None:      # noqa: N802 (Qt override)
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            self._claim()
+
+    def setText(self, text: str) -> None:      # noqa: N802 (Qt override)
+        super().setText(text)
+        self._claim()
+
+
+def set_folder_icon_beside_text(btn: QPushButton, name: str) -> None:
+    """The folder icon *name* on a button that also has a label. The folder is
+    drawn below the middle of its own picture, and Qt leaves 4 px before the
+    text: here its middle is that of the capitals, with 8 px before them."""
+    side, gap, up = 14, 4, 1.25
+    icon, both = load_folder_icon(name), QIcon()
+    dpr = QApplication.primaryScreen().devicePixelRatio()
+    for mode in (QIcon.Mode.Normal, QIcon.Mode.Disabled):
+        px = QPixmap(round((side + gap) * dpr), round(side * dpr))
+        px.setDevicePixelRatio(dpr)
+        px.fill(Qt.GlobalColor.transparent)
+        p = QPainter(px)
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        glyph = icon.pixmap(QSize(side, side), dpr, mode)
+        p.drawPixmap(QRectF(0, -up, side, side), glyph, QRectF(glyph.rect()))
+        p.end()
+        both.addPixmap(px, mode)
+    btn.setIcon(both)
+    btn.setIconSize(QSize(side + gap, side))
+    btn.setProperty("themed_folder_beside_text", name)
+
+
 def _has_light_ground() -> bool:
     """True when the appearance on screen paints a PALE ground.
 
@@ -6085,6 +6153,10 @@ def apply_themed_icons(root: QWidget) -> None:
         folder_name = btn.property("themed_folder_icon")
         if folder_name:
             btn.setIcon(load_folder_icon(str(folder_name)))
+            continue
+        beside = btn.property("themed_folder_beside_text")
+        if beside:
+            set_folder_icon_beside_text(btn, str(beside))
             continue
         preset_name = btn.property("themed_preset_icon")
         if preset_name:

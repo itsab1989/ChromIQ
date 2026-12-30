@@ -40,6 +40,7 @@ just the patch set and the design it came from:
 | `knut/rgb/colormunki/<slug>/` | ★ ColorMunki · the 45-chart ColorMunki line-up | ti1 → layout engine | `chart.ti1` `recipe.json` |
 | `knut/rgb/fulllayout/fls_i1pro_*/` | ★ i1Pro · … · Full layout setup | ti1 → printtarg / engine | `chart.ti1` `recipe.json` |
 | `knut/rgb/scanner/<paper>/` | ★ Scanner · flatbed printer-profiling charts | ti1 → layout engine | `chart.ti1` `recipe.json` |
+| `bw_mode/greys51x<n>_rows<rows>/` | Black and white mode · … (a Beta, `workflow/bw_mode/charts.py`) | ti1 → layout engine | `chart.ti1`, made by `scripts/make_bw_mode_charts.py` |
 | `redriver/rgb/standard_patch_set_v25/` | ★ Red River Paper · Standard Patch Set v25 | ti1 → layout engine | `chart.ti1` `recipe.json` `clip_logo.png` |
 
 ## How each kind is used

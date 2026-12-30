@@ -121,6 +121,15 @@ def _profile_exists(run) -> bool:
     return False
 
 
+def _bw_profile_exists(run) -> bool:
+    """A black and white profile (`Run.greyscale_files`): not the run's
+    profile, but as much lost with the chart as one."""
+    try:
+        return run.greyscale_files[0].is_file()
+    except Exception:      # noqa: BLE001 - a partial stand-in for a Run
+        return False
+
+
 def _measurement_created(ti3) -> "datetime | None":
     """The ``CREATED`` moment of the measurement *ti3*, local and naive, or
     None when it is absent or has no time of day.
@@ -204,7 +213,12 @@ def profile_built_from_measurement(ti3) -> bool:
         if parent.name == "cal":
             return False
         if parent.parent.name == "runs":
-            icc = _profile_path(Run.for_dir(parent))
+            run = Run.for_dir(parent)
+            if _bw_profile_exists(run):
+                from workflow.bw_mode.profile import load
+                bw = load(run.dir)
+                return bw is not None and not bw.stale
+            icc = _profile_path(run)
         else:
             icc = profile_file(ti3.with_suffix(".icc"), ti3.with_suffix(".icm"))
             icc = icc if icc.exists() else None
@@ -296,7 +310,7 @@ def assess_profiling_chart(run) -> ChartCost:
         except Exception:      # noqa: BLE001
             log.warning("could not read the measurement of %s", run,
                         exc_info=True)
-    has_profile = _profile_exists(run)
+    has_profile = _profile_exists(run) or _bw_profile_exists(run)
 
     readings = 0
     complete = False

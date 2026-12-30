@@ -3674,6 +3674,13 @@ def notes_context(ctx: dict | None) -> dict:
     return c
 
 
+#: The Notes box's key for a chart for the printer's black and white mode (a
+#: Beta, `workflow.bw_mode`); never set for any other chart.
+BW_CTX = "_bw_mode"
+#: Its last label: what has to be the same again for every picture.
+_BW_MEDIA_LABEL = "media / quality / tone:"
+
+
 def notes_rows(c: dict) -> tuple:
     """The notes design's three rows for the values *c* (`notes_context`):
     ``(left1, right1, row2, row3)``, row 2 and 3 as ``("text"|"rule", s)``
@@ -3682,15 +3689,18 @@ def notes_rows(c: dict) -> tuple:
     ``per_strip`` is printed only when supplied (the i1iSis band, whose
     Create Chart panel names "Patches per strip" beside "Strips"); the
     clip border's notes are unchanged without it."""
+    bw = bool(c.get(BW_CTX))
     left1 = (f"{c['count']} patches  ·  {c['instrument']}  ·  {c['paper']}  ·  "
-             f"colour management: OFF")
+             + ("printer's black and white mode" if bw else
+                "colour management: OFF"))
     right1 = f"{c['page']}  ·  strips on page: {c['strips']}"
     if c.get("per_strip"):
         right1 += f"  ·  patches per strip: {c['per_strip']}"
     row2 = [("text", f"date: {c['date']}"), _notes_field(c, "printer", "printer:"),
             _notes_field(c, "ink", "ink set:"),
             _notes_field(c, "paper_type", "paper brand / type:")]
-    row3 = [_notes_field(c, "media", "media / resolution setting:"),
+    row3 = [_notes_field(c, "media", _BW_MEDIA_LABEL if bw else
+                         "media / resolution setting:"),
             ("text", f"profile name: {c['project']}")]
     return left1, right1, row2, row3
 
@@ -3780,7 +3790,8 @@ def _seg_length(draw, s: str, font) -> float:
 #: The four target-information places on the band and their labels.
 _NOTES_FIELDS = (("printer", "printer:"), ("ink", "ink set:"),
                  ("paper_type", "paper brand / type:"),
-                 ("media", "media / resolution setting:"))
+                 ("media", "media / resolution setting:"),
+                 ("media", _BW_MEDIA_LABEL))
 
 
 def _fit_notes_row(d, font, row: list, avail_w: float, gap: float,
@@ -4882,6 +4893,8 @@ def render_pages(
                 _notes_ctx = dict(_pctx)
                 _notes_ctx["count"] = str(layout.total_patches)
                 _notes_ctx["strips"] = str(n_passes)
+                if (text_ctx or {}).get(BW_CTX):
+                    _notes_ctx[BW_CTX] = "1"
                 _clip = render_clip_strip(
                     clip_content_mode, width_px=_aw, height_px=_ah, dpi=dpi,
                     text=_clip_text, font_family=clip_text_font,
@@ -5560,8 +5573,11 @@ def save_separated_tiffs(arrays: list[np.ndarray], base_path: str | Path,
 @writes_chart_pages
 def save_tiffs(images: list[Image.Image], base_path: str | Path, dpi: int = 300,
                *, bit16: bool = False, compression: str = "lzw",
-               res_unit: str = "cm") -> list[Path]:
+               res_unit: str = "cm",
+               icc_profile: "bytes | None" = None) -> list[Path]:
     """Write *images* as TIFF(s) in px/cm (ResolutionUnit=3); return paths.
+    *icc_profile* goes into the file when given (a black and white mode
+    chart only; every other chart carries none).
 
     Single page → ``base.tif``; multiple → ``base_01.tif`` ….  *bit16* writes
     16-bit channels (8-bit values scaled up); *compression* is the tifffile
@@ -5583,6 +5599,7 @@ def save_tiffs(images: list[Image.Image], base_path: str | Path, dpi: int = 300,
         tifffile.imwrite(
             str(path), arr, photometric="rgb",
             resolution=(res, res), resolutionunit=res_code, compression=comp,
+            **({"iccprofile": icc_profile} if icc_profile else {}),
         )
         out.append(path)
     return out

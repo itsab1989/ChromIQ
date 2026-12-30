@@ -10486,6 +10486,13 @@ class LayoutOptionsPanel(QWidget):
         # makes the sheet Guided made. Every other recipe loads without it.
         self._letters_clear_patches = bool(
             getattr(r, "letters_clear_patches", False))
+        # …and the mark of a chart for the printer's black and white mode, the
+        # same way, while that Beta is on (`workflow.bw_mode.support`; the
+        # build drops it again unless every patch is a grey)
+        self._bw_mode = False
+        if getattr(r, "bw_mode", False) is True:
+            from workflow.bw_mode.support import enabled as _bw_on
+            self._bw_mode = _bw_on()
         with self._clip_preview_batched():
             try:
                 if r.instrument == "FD9" and self._fd9_support:
@@ -11241,6 +11248,9 @@ class LayoutOptionsPanel(QWidget):
                 and r.instrument in ("CR30", "SS")):
             from dataclasses import replace as _rp_letters
             r = _rp_letters(r, letters_clear_patches=True)
+        if getattr(self, "_bw_mode", False):
+            from dataclasses import replace as _rp_bw
+            r = _rp_bw(r, bw_mode=True)
         return r
 
 

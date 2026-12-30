@@ -234,10 +234,10 @@ def action_rows() -> "list[tuple[str, list[str]]]":
     """:data:`ACTION_ROWS` as shown now: the routes of the instrument Betas
     that read a chart by themselves are added while their switch is on
     (2026-12-02; with every Beta off the table is 4.3.87's)."""
-    from ui.help_beta_notes import main_action_routes
+    from ui.help_beta_notes import bw_mode_action_rows, main_action_routes
     extra = main_action_routes()
     return [(a, list(r) + extra if a == _MEASURE_A_CHART else list(r))
-            for a, r in ACTION_ROWS]
+            for a, r in ACTION_ROWS] + bw_mode_action_rows()
 
 
 def main_actions_html() -> str:

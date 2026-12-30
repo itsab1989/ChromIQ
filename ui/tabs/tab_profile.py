@@ -575,6 +575,8 @@ class TabProfile(QWidget):
     #: M-BUILD-INCOMPLETE's "Go back and measure" (Basti, 2026-10-21): the
     #: main window shows the Measure tab.
     measure_requested   = pyqtSignal()
+    #: the window after a black and white profile was built: on to the pictures
+    bw_pictures_requested = pyqtSignal(Path)
 
     def __init__(
         self,
@@ -583,6 +585,8 @@ class TabProfile(QWidget):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
+        from ui.bw_profile import BwPage
+        self._bw_page       = BwPage(self)   # the black and white mode (Beta)
         self._runner        = runner
         self._settings      = settings
         # #131: play the "profile build finished" sound when a build completes.
@@ -921,6 +925,9 @@ class TabProfile(QWidget):
         self._cond_combo = NoScrollComboBox(file_grp)
         self._cond_combo.setObjectName("build_from_condition")
         self._cond_combo.setMinimumContentsLength(24)
+        # filled after it was first shown, it cut "as measured" off
+        self._cond_combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToContents)
         self._cond_combo.activated.connect(self._on_build_from_chosen)
         self._cond_tip = TooltipButton(tr("Build from"), build_from_help(),
                                        file_grp, min_width=680)
@@ -1086,6 +1093,24 @@ class TabProfile(QWidget):
             return
         pane, banner, grp = (self._outer_stack.widget(0),
                              self._build_state_box, self._file_grp)
+        if self._bw_page.active:        # its page stands for the options
+            view = self._bw_page.view
+            rest = (self._colprof_column.minimumSize().height()
+                    - view.minimumSizeHint().height()
+                    - log_can_give(self._log)
+                    + max(0, grp.heightForWidth(pane.width())
+                          - grp.minimumSizeHint().height()))
+            if banner.maximumHeight() > 0 and not banner.isHidden():
+                rest -= banner.minimumSizeHint().height()
+            have = pane.height() - rest
+            if not banner.isHidden():
+                high = banner.sizeHint().height()
+                on = have - high >= view.widget().sizeHint().height()
+                banner_shown(banner, on)
+                have -= high if on else 0
+            view.set_least(have)
+            log_gives_way(self._log)
+            return
         manual = self._stack.currentIndex() == 1
         rest = (self._colprof_column.minimumSize().height()
                 - self._stack.minimumSizeHint().height()
@@ -1503,6 +1528,7 @@ class TabProfile(QWidget):
             for btn in (self._cal_create_btn, self._cal_profile_btn,
                         self._cal_apply_btn):
                 btn.setVisible(True)
+        self._bw_page.follow()
 
     def _switch_cal_mode(self, page: int) -> None:
         """Switch the outer stack page and update the 3 calibration mode buttons.
@@ -3599,6 +3625,7 @@ class TabProfile(QWidget):
         finally:
             combo.blockSignals(False)
         self._apply_build_from_state(choices)
+        self._bw_page.follow()
 
     def _dual_preset_once(self, on: bool) -> None:
         """The X-Rite i1Pro 2 dual scan (2026-11-18): "Build from" is
@@ -5884,6 +5911,7 @@ class TabProfile(QWidget):
         self._settings.set("session_ti3_path", "")
         self._settings.set("session_icc_path", "")
         self._settings.set("session_cal_ti3_path", "")
+        self._bw_page.follow()
 
     # ------------------------------------------------------------------
     # Instrument detection / option gating
@@ -7410,6 +7438,9 @@ class TabProfile(QWidget):
         # "erased milliseconds after being written… None of it had ever been
         # seen by anybody."
         self._log.clear()
+        if self._bw_page.active:
+            self._bw_page.build()
+            return
 
         params = self._collect_params()
         if self._fwa_dropped_by_collect is not None:

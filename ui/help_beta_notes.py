@@ -96,7 +96,14 @@ def _fd9_on() -> bool:
     return fd9_enabled()
 
 
+def _bw_mode_on() -> bool:
+    from workflow.bw_mode.support import enabled
+    return enabled()
+
+
+# "bw_mode" is not in BETAS: it has no steps of its own at the instrument.
 _READERS: "dict[str, Callable[[], bool]]" = {
+    "bw_mode": _bw_mode_on,
     "conditions": _conditions_on, "dual": _dual_on, "i1io": _table_on,
     "isis": _isis_on, "barbieri": _barbieri_on, "fd9": _fd9_on,
 }
@@ -119,6 +126,13 @@ def any_on(names: "Sequence[str]" = INSTRUMENT_BETAS) -> bool:
 def _ui(label: str) -> str:
     """A UI label as the user sees it in this language, on one line."""
     return " ".join(tr(label).split())
+
+
+def _beta_page() -> str:
+    """Where a Beta is switched on. Through tr() by its name, so that the
+    catalogues keep it: 4.3.137 took it for unused and every note said
+    "Preferences > Beta" in English."""
+    return tr("Preferences > Beta")
 
 
 def _label(label: str) -> str:
@@ -226,7 +240,7 @@ def instrument_steps_note() -> "tuple[str, str]":
     if any_on(BETAS):
         body += "\n" + tr("The Betas you switched on in {where} have notes "
                           "of their own below.").format(
-            where=_ui("Preferences > Beta"))
+            where=_beta_page())
     return (tr("How your instrument reads the chart"), body)
 
 
@@ -365,7 +379,7 @@ def table_note() -> "Optional[tuple[str, str]]":
                "IMPORT module instead, on a profiling or verification "
                "run.").format(
                 i1io=_ui("X-Rite i1iO support (beta)"),
-                where=_ui("Preferences > Beta"),
+                where=_beta_page(),
                 label="i1iO 2 + i1Pro 2",
                 start=_ui("Start Measurement"),
                 pbp=_ui("Patch-by-patch mode (-p)")) + "\n\n" + first)
@@ -387,7 +401,7 @@ def isis_note() -> "Optional[tuple[str, str]]":
                "Measure tab. A calibration run has no IMPORT module, so a "
                "calibration chart cannot be brought back this way.").format(
                 isis=_ui("X-Rite i1iSis charts (beta)"),
-                where=_ui("Preferences > Beta"),
+                where=_beta_page(),
                 start=_ui("Start Measurement")))
 
 
@@ -407,7 +421,7 @@ def barbieri_note() -> "Optional[tuple[str, str]]":
                "read. A calibration run has no IMPORT module, so a "
                "calibration chart cannot be brought back this way.").format(
                 barbieri=_ui("Barbieri Spectro 100xy (beta)"),
-                where=_ui("Preferences > Beta"),
+                where=_beta_page(),
                 start=_ui("Start Measurement")))
 
 
@@ -424,7 +438,7 @@ def fd9_note() -> "Optional[tuple[str, str]]":
                "printed side up. The FD-9 reads the chart row by row, and for "
                "the next page ChromIQ asks again.").format(
                 fd9=_ui("Konica Minolta FD-9 support (beta)"),
-                where=_ui("Preferences > Beta"),
+                where=_beta_page(),
                 fd9_setup=_ui("FD-9 setup…"),
                 start=_ui("Start Measurement")))
 
@@ -444,7 +458,7 @@ def beta_chart_note() -> "Optional[tuple[str, str]]":
         return None
     lines = [tr("With an instrument Beta switched on in {where}, its device "
                 "appears in the instrument list here, and ChromIQ lays the "
-                "chart out for it.").format(where=_ui("Preferences > Beta"))]
+                "chart out for it.").format(where=_beta_page())]
     if table:
         lines.append(tr(
             "• “{io}” (the X-Rite i1iO table): a landscape chart, as it lies "
@@ -647,8 +661,54 @@ def getting_started_measure_tail() -> str:
         return ""
     return " " + tr("The Betas you switched on in {where} have steps of "
                     "their own: see the card “{card}”.").format(
-        where=_ui("Preferences > Beta"),
+        where=_beta_page(),
         card=_ui("Measure a chart I already printed"))
+
+
+def _picture_tool() -> str:
+    return f"{_ui('Tools')} > {_ui('Prepare black and white pictures')}"
+
+
+def bw_mode_note() -> "Optional[tuple[str, str]]":
+    """Create Chart: the whole way of the black and white mode Beta."""
+    if not beta_on("bw_mode"):
+        return None
+    return (tr("Black and white pictures (Beta): a chart and a profile of "
+               "their own"),
+            tr("With “{switch}” switched on in {where}, ChromIQ corrects the "
+               "greys your printer makes in its own black and white mode. The "
+               "whole way:\n"
+               "1. Create Chart: click “Manual”, choose a chart from the group "
+               "“Black and white mode” in the Presets list and click "
+               "“Generate Chart”.\n"
+               "2. Print it from your picture program, in your printer's "
+               "black and white mode. Print Chart shows the steps. Write the "
+               "settings on the sheet.\n"
+               "3. Let the ink dry, then measure the chart as usual.\n"
+               "4. Build Profile: copy the settings you wrote on the sheet "
+               "into the fields and click “Build Profile”. The window that "
+               "opens says how far the greys were off.\n"
+               "5. {tool}: save corrected copies of your pictures and print "
+               "those, on the same paper and with the same settings as the "
+               "chart. You can come back to this step at any time, without a "
+               "new chart.").format(
+                switch=_ui("Pictures in the printer's own black and white "
+                           "mode (beta)"),
+                where=_beta_page(), tool=_picture_tool()))
+
+
+def bw_mode_action_rows() -> "list[tuple[str, list[str]]]":
+    """"Overview of Main Actions": its row, only while the Beta is on."""
+    if not beta_on("bw_mode"):
+        return []
+    return [(tr("Print pictures in the printer's own black and white mode "
+                "(Beta)"), [
+        tr("{tool} saves corrected copies of your pictures. You print those "
+           "in your picture program.").format(tool=_picture_tool()),
+        tr("No black and white profile yet: in Create Chart click “Manual”, "
+           "choose a chart from the group “Black and white mode” in the "
+           "Presets list, print and measure it, then click “Build Profile”."),
+    ])]
 
 
 def main_action_routes() -> "list[str]":

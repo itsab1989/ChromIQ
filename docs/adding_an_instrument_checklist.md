@@ -189,7 +189,9 @@ Lists:
       the new instrument is classified.
 - [ ] **2.4** Preset groups and built-ins, if any:
       `ui/tabs/tab_chart.py::INSTRUMENT_GROUP_LABELS`,
-      `ui/tabs/tab_chart.py::BUILTIN_PRESET_GROUPS`, `docs/dev_builtin_presets.md`.
+      `ui/tabs/tab_chart.py::BUILTIN_PRESET_GROUPS`, `docs/dev_builtin_presets.md`;
+      a chart for the printer's black and white mode:
+      `workflow/bw_mode/charts.py`.
 - [ ] **2.5** Margin labels and instrument limits:
       `ui/tabs/tab_chart.py::_MARGIN_INSTR_LABEL`,
       `workflow/layout_engine/instruments.py::_MARGIN_LABEL_TO_KEY`,

@@ -1216,6 +1216,22 @@ every row — "do not convert these colours."** Feature A does not complicate th
 external route; it removes the only reason someone would have wanted their
 external application to colour-manage.
 
+### ⏳ Awaiting confirmation: Route is held for a chart of the black and white mode (Beta, 4.3.138)
+
+**Confirmed by:** *nobody yet.*
+
+While a chart for the printer's own black and white mode is shown (its stored
+layout carries the mark `bw_mode`, it holds greys only, and that Beta is on),
+**Route** stands on "In another application" and "Print here" is greyed. An (i)
+beside it says why: the chart has to go through the printer's own mode, as the
+pictures will. The person's own choice is not changed: nothing is saved, and
+with any other chart the row is back as it was left. This is the one exception
+to "Route survives and stays global" above. The instruction to the outside
+world is also different for these charts, "let the printer manage the
+colours" instead of "do not convert these colours", so M-BW-PRINT stands in
+place of the usual notice. The files handed over carry sRGB inside. Nothing in
+the print code itself was changed. The whole mode: `black_and_white_mode.md`.
+
 ### 3.9 Printing on Windows: the two routes (#205, 4.3.8)
 
 #### ⏳ Awaiting confirmation: what was built and measured

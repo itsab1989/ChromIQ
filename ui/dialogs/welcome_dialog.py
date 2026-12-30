@@ -509,7 +509,7 @@ WORKFLOWS: list[dict] = [
                   "the sheet, which is what lets you tell two printed charts "
                   "apart on the desk.").format(
                       example=RUN_DESCRIPTION_EXAMPLE)),
-              _hb.beta_chart_note)),
+              _hb.beta_chart_note, _hb.bw_mode_note)),
             (2, tr("Move to the Print Chart tab, choose your printer and paper "
                    "type (media), and click “Print All Pages”. On a Mac, leave "
                    "the colour settings as they are: ChromIQ sets them itself. "
@@ -3874,12 +3874,14 @@ class WelcomeDialog(QDialog):
         self,
         settings: "AppSettings",
         parent: QWidget | None = None,
-        initial_mode: str = "dark",
+        initial_mode: "str | None" = None,
     ) -> None:
         super().__init__(parent)
         self._settings = settings
-        from ui.theme import accept_mode
-        self._mode = accept_mode(initial_mode)
+        # Not named: the look that is on screen. A fixed "dark" here gave a
+        # dark frame round light content in a light ChromIQ.
+        from ui.theme import accept_mode, active_mode
+        self._mode = accept_mode(initial_mode or active_mode())
         self.setWindowTitle(tr("Welcome to ChromIQ"))
         self.setWindowFlags(
             self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint

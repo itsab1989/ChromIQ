@@ -45,7 +45,8 @@ from workflow.layout_engine.presets import (                       # noqa: E402
     LayoutRecipe, PresetStore, default_recipe)
 
 ROOT = Path(__file__).resolve().parent.parent
-TI1 = next(iter(sorted((ROOT / "assets" / "charts").rglob("*.ti1"))))
+TI1 = next(p for p in sorted((ROOT / "assets" / "charts").rglob("*.ti1"))
+           if "bw_mode" not in p.parts)      # 51 greys: too few strips here
 KEY = "strip_label_offset_x_mm"
 DPI = 150
 

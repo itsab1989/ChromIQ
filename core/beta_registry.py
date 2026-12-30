@@ -27,6 +27,7 @@ BETA_SWITCHES: "tuple[str, ...]" = (
     "isis_drive_beta",
     "barbieri_chart_beta",
     "page_output_beta",
+    "bw_mode_beta",
     "splash_classic",
 )
 
