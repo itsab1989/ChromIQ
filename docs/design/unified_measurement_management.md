@@ -17138,13 +17138,15 @@ New in 4.3.138, with the black and white mode Beta on only. An earlier profile t
 
 ### M-BW-NOT-CHECKED · PROPOSED · Check & Refine while the run shown holds a chart of the black and white mode, 2026-12-29
 
-New in 4.3.138, with the black and white mode Beta on only. A note on the tab, no window.
+New in 4.3.138, with the black and white mode Beta on only. A note on the tab, no window. Reworded in 4.3.140: it names the installed profile, too.
 
 > **This run is for your printer's black and white mode**
 >
 > There is nothing to do on this tab: checking, refining and verifying are for colour profiles, and a black and white profile is not one.
 >
-> To print pictures, choose Tools > Prepare black and white pictures. How far the greys were off is shown in the window after the build. To see it again, click Build Profile on the Build Profile tab once more.
+> To print pictures, choose Tools > Prepare black and white pictures. Or click Install Profile on the Build Profile tab: your picture program then makes the correction itself while it prints. This works only if your printer's black and white mode can still be chosen then.
+>
+> How far the greys were off is shown in the window after the build. To see it again, click Build Profile on the Build Profile tab once more.
 
 ### M-BW-NO-VERIFICATION · PROPOSED · Run type “Verification” while the run holds a chart of the black and white mode — Create Chart (note) and Measure, 2026-12-29
 

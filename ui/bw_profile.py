@@ -375,9 +375,11 @@ class BwPage:
                        t, min_width=560).exec()
             return
         f = made.facts
-        t._log.appendPlainText(tr(
-            "[OK] Black and white profile saved: {name}").format(
-                name=made.path.name))
+        t._log.appendPlainText(tr("[OK] Black and white profile saved."))
+        # Not greyscale.icc, which stays inside ChromIQ.
+        if run.greyscale_print_icc.is_file():     # else made when installed
+            t._log.appendPlainText(tr("The file for picture programs: {name}")
+                                   .format(name=run.greyscale_print_icc.name))
         if condition:
             t._log.appendPlainText(tr("Built from the {condition} readings.")
                                    .format(condition=condition))
