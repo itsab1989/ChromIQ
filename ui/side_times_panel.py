@@ -119,7 +119,7 @@ class SideTimesPanel(StripTimesPanel):
                 y = max(0.0, first - 4 - need.height())
                 if y > 34:
                     break
-                wide = self.width() - 30                # beside the round button at the top right
+                wide = self.width() - 38                # beside the round button at the top right
             if need.height() <= first - 2:              # (else the min line alone says what the bars are)
                 p.drawText(QRectF(4, y, wide, need.height() + 2), int(Qt.TextFlag.TextWordWrap), self.title)
         p.end()
