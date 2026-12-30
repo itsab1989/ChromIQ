@@ -120,6 +120,10 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    # 2026-12-30, 4.3.139: reading speed on short patches
+    "M-CHART-PATCHES-NO-ROOM", "M-CHART-PATCHES-NO-ROOM-PANEL",
+    "M-CHART-PATCHES-READINGS", "M-CHART-PATCHES-READINGS-PANEL",
+    "M-DUAL-PASS-PACE-FAST", "M-DUAL-PASS-PACE-PLAIN",
     "M-DUAL-ON-PATCH",  # 2026-12-28, 4.3.135
     "M-DUAL-BEFORE-START-PATCH",  # 2026-12-28, 4.3.135
     "M-DUAL-PASS-NOT-LINED-UP-HAS",  # 2026-12-28
