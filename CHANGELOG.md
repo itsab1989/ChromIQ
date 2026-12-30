@@ -1,5 +1,35 @@
 # Changelog
 
+## v4.3.139
+
+**Your picture program can now print in black and white with the profile itself (beta), better advice for charts with short patches, and a measurement you continue later is one measurement in the reports.**
+
+### New
+
+- **Black and white mode (beta), a second way to print:** you can now install the black and white profile and choose it in your picture program, instead of preparing corrected copies of your pictures. The button is in the window after the build and on **Build Profile** (**Install Profile**), where the (i) next to it names the settings to use in the picture program. Please use one way or the other, never both. If you built your black and white profile with 4.3.138, you do not need to build it again.
+  - **It does not work with every printer:** your printer's black and white mode must still be available while the picture program manages the colours. On a Mac with an Epson ET-8550 it was not. The corrected copies do not depend on that.
+  - **How far it was tried:** calculated and compared with the corrected copies, but not printed yet. If you try it, please tell us how it went.
+- **Charts with short patches:** the shorter a patch is, the more readings it needs. For strip charts that ChromIQ lays out itself, a note now tells you when "Minimum readings per patch" is too low for your patches and names a better value, or says that the patches are too short for dependable readings with your instrument. With the usual setting you will not see it for ChromIQ's own presets and Guided charts.
+
+### Changed
+
+- **i1Pro 2, two passes for M0, M1 and M2:** your minimum readings per patch now counts for both passes, each by its own time. A strip that was good but read quickly gets a quiet amber line with the time to aim for. No window opens, and you do not need to read it again.
+- **Stopped and continued measurements:** a measurement you stop and continue later is now one measurement in the Measurement Report. Reports saved in between stay as they are. Once you have continued, they are marked "unfinished", with the number of patches read by then.
+- **Pre-conditioning and your own patch set:** if you tick a pre-conditioning profile while a loaded patch set is in use, ChromIQ now asks which of the two you want.
+
+### Fixed
+
+- If an old chart file is locked in the Finder, ChromIQ now names it before it changes anything. Until now the old page stayed among the new ones.
+- Two ChromIQ windows working on the same project no longer disturb each other while a chart is made.
+- **Prepare black and white pictures:** you can quit ChromIQ on a Mac while this window is open, also while copies are being saved. In small windows its content can be scrolled.
+- A black and white project with the name "Greyscale" no longer loses its profile when you rename it.
+- Some instrument names were shown in English in every language, and the Japanese title of the Measurement Report broke into a second line.
+
+### Good to know
+
+- The black and white mode is still off until you switch it on in **Preferences > Beta** ("Pictures in the printer's own black and white mode").
+- The new advice for quick passes was checked with a simulated instrument and with measurements our testers had sent us, not yet on a real i1Pro 2.
+
 ## v4.3.138
 
 **New, as a beta: better black and white prints. ChromIQ can now measure your printer's own black and white mode and prepare copies of your pictures that make up for its errors.**
