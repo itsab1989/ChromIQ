@@ -75,9 +75,9 @@ def the_other_way() -> str:
               "“Relative colorimetric” and “Black point compensation” (if your "
               "program has none, with “Perceptual” instead). This works only if "
               "your printer's black and white mode can still be chosen then. "
-              "Use either the installed profile or the copies, never both: the "
-              "picture would be corrected twice. The copies do not depend on "
-              "that and need no profile.")
+              "The copies do not depend on that and need no profile. Use "
+              "either the installed profile or the copies, never both: the "
+              "picture would be corrected twice.")
 
 
 def choose_no_profile() -> str:
