@@ -47,7 +47,7 @@ def test_the_family_of_a_chart(userdrive, name, family):
 
 def _start(userdrive, qapp, tmp_path, monkeypatch, chart, plays, *, allow=False, replay=True):
     """A drive whose script starts a measurement the way the app does."""
-    (tmp_path / "x.ti2").write_text(f'CTI2\nTARGET_INSTRUMENT "{chart}"\n')
+    (tmp_path / "x.ti2").write_text(f'CTI2\nTARGET_INSTRUMENT "{chart}"\n', encoding="utf-8")
     monkeypatch.setenv("CHROMIQ_REPLAY_INSTRUMENT", plays)
     monkeypatch.delenv("CHROMIQ_REPLAY_MODE", raising=False)
     _quiet_loop(qapp)
@@ -102,7 +102,7 @@ def test_the_ready_i1pro_project_is_what_it_says(userdrive, tmp_path, monkeypatc
                       "runs/run1/verifications/i1Pro-Demo-verify.ti2",
                       "runs/run2/i1Pro-Demo.ti2"]
     for f in charts:
-        name = re.search(r'TARGET_INSTRUMENT "(.*)"', (p.root / f).read_text())[1]
+        name = re.search(r'TARGET_INSTRUMENT "(.*)"', (p.root / f).read_text(encoding="utf-8"))[1]
         assert userdrive.chart_family(name) == "i1pro", f
     assert (p.root / "runs/run1/i1Pro-Demo.icc").is_file()
     assert not (p.root / "runs/run2/i1Pro-Demo.ti3").exists()

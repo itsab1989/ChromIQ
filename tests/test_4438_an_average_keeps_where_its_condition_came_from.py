@@ -47,7 +47,7 @@ def _ti3(path, cond=None, source=None, off=0.0):
         'TARGET_INSTRUMENT "GretagMacbeth i1 Pro"\n\nNUMBER_OF_FIELDS 8\n'
         'BEGIN_DATA_FORMAT\nSAMPLE_ID SAMPLE_LOC RGB_R RGB_G RGB_B '
         'XYZ_X XYZ_Y XYZ_Z\nEND_DATA_FORMAT\n\nNUMBER_OF_SETS 6\n'
-        f'BEGIN_DATA\n{rows}\nEND_DATA\n')
+        f'BEGIN_DATA\n{rows}\nEND_DATA\n', encoding="utf-8")
     if cond:
         record_condition(path, cond, source)
     return path

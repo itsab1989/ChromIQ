@@ -98,7 +98,7 @@ def test_a_reader_that_ends_early_leaves_no_empty_folder(
     B._args(tmp_path, monkeypatch, folder)
     assert folder.is_dir() and finish
     if written:
-        (folder / "x-M1.ti3").write_text("x")
+        (folder / "x-M1.ti3").write_text("x", encoding="utf-8")
     finish[0](0)
     assert folder.exists() is written
 
@@ -147,8 +147,8 @@ def test_the_window_speaks_of_kept_readings_only_where_there_can_be_any(
 def test_a_saved_default_of_m1_stops_no_other_instruments_build(tmp_path, instrument, offered):
     from ui.tabs.tab_profile import BUILD_FROM_DEFAULT_KEY, TabProfile
     ti3 = _ti3(tmp_path / "runs/run1/P.ti3")
-    ti3.write_text(ti3.read_text().replace(
-        "NUMBER_OF_FIELDS", f'TARGET_INSTRUMENT "{instrument}"\nNUMBER_OF_FIELDS', 1))
+    ti3.write_text(ti3.read_text(encoding="utf-8").replace(
+        "NUMBER_OF_FIELDS", f'TARGET_INSTRUMENT "{instrument}"\nNUMBER_OF_FIELDS', 1), encoding="utf-8")
     tab = SimpleNamespace(_settings=_S({**ON, BUILD_FROM_DEFAULT_KEY: "M1"}),
                           _build_from_due=True, _build_from="", _ti3_path=ti3)
     tab._i1pro3_should_have_them = lambda t: TabProfile._i1pro3_should_have_them(tab, t)

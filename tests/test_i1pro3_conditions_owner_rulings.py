@@ -31,9 +31,9 @@ def _loose(tmp_path, *conds) -> Path:
 
 
 def _made_with(ti3: Path, instrument: str) -> None:
-    head, sep, rest = ti3.read_text().partition("BEGIN_DATA_FORMAT")
+    head, sep, rest = ti3.read_text(encoding="utf-8").partition("BEGIN_DATA_FORMAT")
     head = "\n".join(x for x in head.split("\n") if "TARGET_INSTRUMENT" not in x)
-    ti3.write_text(head.rstrip("\n") + f'\nTARGET_INSTRUMENT "{instrument}"\n' + sep + rest)
+    ti3.write_text(head.rstrip("\n") + f'\nTARGET_INSTRUMENT "{instrument}"\n' + sep + rest, encoding="utf-8")
 
 
 def _pick(tab, cond):

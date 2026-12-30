@@ -529,10 +529,10 @@ def test_every_profile_of_every_project_is_found_and_nothing_is_written(
     make(tmp_path, "Two", "run2")
     make(tmp_path / "Folder", "Three")                  # one folder deeper
     old = make(tmp_path, "Measured-again")
-    (old / "P.ti3").write_text("another measurement")
-    (make(tmp_path, "Broken") / "greyscale.json").write_text("{ not json")
+    (old / "P.ti3").write_text("another measurement", encoding="utf-8")
+    (make(tmp_path, "Broken") / "greyscale.json").write_text("{ not json", encoding="utf-8")
     (tmp_path / "Plain" / "runs" / "run1").mkdir(parents=True)
-    (tmp_path / "a file").write_text("x")
+    (tmp_path / "a file").write_text("x", encoding="utf-8")
     before = _tree(tmp_path)
     found = profile.find_all(tmp_path)
     assert {(b.path.parents[2].name, b.path.parent.name, b.stale)
