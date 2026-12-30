@@ -3389,7 +3389,7 @@ class TiffPreview(QWidget):
         """Hide the page count + Prev/Next bar for single-image use (e.g. the
         soft-proof tool, which only ever shows one image at a time)."""
         self._nav.setVisible(visible)
-        self._image_nav_gap.setVisible(visible)
+        self._image_nav_gap.setVisible(visible and not self._row_has_note)
 
     # ------------------------------------------------------------------
     # Zoom / pan (opt-in) — wheel zoom, middle-drag pan, keyboard (#65)
