@@ -3787,6 +3787,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return None
         return M.M_VERIFY_NO_PROFILE
 
+    def _verification_waits_for_a_profile(self) -> bool:
+        """START would refuse, because this run has no finished profile yet:
+        what START asks before anything else, and what holds back the window
+        "Before you measure this verification chart" (4.3.138)."""
+        from workflow import measurement_messages as M
+        return self._verification_guard() is M.M_VERIFY_NO_PROFILE
 
     #: How many lines of chartread output the log shows at once.
     _log_visible_lines = 9
@@ -11759,6 +11765,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # instrument (`_start_fd9_measurement`). Nothing when it is off.
         if getattr(self, "_fd9_live", False) or _fd9_ask(
                 self, "_fd9_worker_running"):
+            return
+        # NO PROFILE, NO QUESTIONS (4.3.138): a verification of a run without
+        # a finished profile is refused below as always, but the questions
+        # about modes and conditions came first, for a start that could not
+        # happen. The button stays enabled: its window says the way out.
+        if not self._runner.is_running \
+                and self._verification_waits_for_a_profile():
+            self._show_verification_guard(self._verification_guard())
             return
         # F1a (Knut, 2026-11-30; CHALLENGE B1): a verification about to be measured in another
         # mode than its profile's. ONE check, BEFORE the FD-9 and the i1iO table hand-offs; it
@@ -28726,6 +28740,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # depends on.
         if self._run_has_a_measured_verification():
             return False
+        # NOT WHILE START WOULD REFUSE (4.3.138): getting ready to measure is
+        # for a run with a finished profile. Owed again once there is one.
+        if self._verification_waits_for_a_profile():
+            return False
         # LAST, because it reads and parses the chart. Everything cheap that
         # can say "no" has said it by now.
         from workflow.preset_eligibility import patch_count
@@ -28948,6 +28966,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if gamut_only_shortfalls(row):
             parts.append((False, tr(M.M_VERIFY_PREFLIGHT_GAMUT)))
         return title, parts
+
+    def a_profile_was_built(self, *_paths) -> None:
+        """A run that waited for its profile may be measured now: the window
+        held back until then is owed (nothing when this tab is not shown;
+        showing it asks again anyway)."""
+        if self.isVisible():
+            self._queue_verification_preflight()
 
     def _queue_verification_preflight(self) -> None:
         """Ask for the pre-flight on the next turn of the event loop, once.

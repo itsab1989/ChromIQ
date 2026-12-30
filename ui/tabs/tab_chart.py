@@ -14211,6 +14211,44 @@ class TabChart(QWidget):
         except Exception as exc:  # noqa: BLE001 — never block the UI on this
             log.warning("Could not capture parent run for preconditioning: %s", exc)
             self._precond_parent_run_id = None
+        self._let_go_of_the_set_for_a_refinement(profile_path)
+
+    def _let_go_of_the_set_for_a_refinement(self, profile_path) -> None:
+        """The button's new run gets NEW patches, made with the profile.
+
+        A patch set that is still bound (a loaded one, or a built-in preset)
+        decided the build before the refinement was looked at: the new run got
+        the old patches again, without a word, and nothing linked it to the
+        run it refines (4.3.138). Whoever presses "Use as pre-conditioning
+        profile" has already said what they want, so nothing is asked. The
+        set is only let go of here: the run that holds it is not touched, and
+        selecting that run brings it back. A set loaded AFTER the button is
+        the later word and is laid out. A box ticked by hand is not this."""
+        self._refinement_let_go_of_a_set = False
+        ctl = getattr(self, "_target_ctl", None)
+        if ctl is not None and ctl.target.is_verification():
+            return
+        try:
+            if self._calibration_selected() or not Path(profile_path).is_file():
+                return
+            if (self._refinement_armed() and self._refinement_seed_problem(
+                    self._file_mgr.project()) is not None):
+                return
+        except Exception as exc:      # noqa: BLE001 - no project: nothing to refuse
+            log.debug("refinement not checked: %s", exc)
+        self._cancel_patch_set_question()
+        if not (self._ti1_preset_active() or self._prebuilt_active
+                or self._applied_active):
+            return
+        self._drop_preset_bindings("a refinement from the result window")
+        self._refinement_let_go_of_a_set = True
+        self._update_patch_count()
+        self._say_new_patches_for_the_refinement()
+
+    def _say_new_patches_for_the_refinement(self) -> None:
+        self._log.appendPlainText(tr(
+            "New patches are made for the refinement. The earlier patch set "
+            "is not laid out again; the run it belongs to keeps it."))
 
     def _refinement_armed(self) -> bool:
         return bool(self._preconditioning_from_dialog
@@ -20583,6 +20621,15 @@ class TabChart(QWidget):
                 self._restore_profiling_chart()
                 self._show_restored_chart_after_a_stop()
 
+    def _say_chart_not_copied(self, folder: Path, exc: OSError) -> None:
+        InfoDialog(
+            tr("The chart could not be copied"),
+            tr("Copying the chart into\n\n{folder}\n\nfailed:\n{error}\n\n"
+               "If there was a chart here before, it is back in its place."
+               ).format(folder=folder, error=exc.strerror or exc),
+            self, min_width=520,
+        ).exec()
+
     @writes_chart_pages
     def _import_applied_chart(self, add_new_run: bool = False, *,
                               gate_already_asked: bool = False) -> None:
@@ -20659,11 +20706,7 @@ class TabChart(QWidget):
             tiffs = self._copy_chart_into_run(run, src_ti1, src_ti2, src_tiffs)
         except OSError as exc:
             log.error("Applied-chart copy failed: %s", exc)
-            InfoDialog(
-                "Could not create target",
-                f"Copying the chart into\n\n{work_dir}\n\nfailed:\n{exc}",
-                self, min_width=520,
-            ).exec()
+            self._say_chart_not_copied(work_dir, exc)
             return
 
         self._last_target_name = name
@@ -20973,11 +21016,7 @@ class TabChart(QWidget):
             tiffs = self._copy_chart_into_run(run, src_ti1, src_ti2, src_tiffs)
         except OSError as exc:
             log.error("Prebuilt copy failed: %s", exc)
-            InfoDialog(
-                "Could not create target",
-                f"Copying the bundled chart into\n\n{work_dir}\n\nfailed:\n{exc}",
-                self, min_width=520,
-            ).exec()
+            self._say_chart_not_copied(work_dir, exc)
             return True     # past the point of no return — see the docstring
 
         self._last_target_name = name
@@ -23620,6 +23659,10 @@ class TabChart(QWidget):
                 return
 
             self._log.clear()
+            if self._refinement_armed() and getattr(
+                    self, "_refinement_let_go_of_a_set", False):
+                self._say_new_patches_for_the_refinement()
+            self._refinement_let_go_of_a_set = False
             self._preview.clear()
             self._generate_btn.setEnabled(False)
 

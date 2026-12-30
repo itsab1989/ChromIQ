@@ -1172,6 +1172,14 @@ behaviour is right. N-1 as ruled on 2026-12-04 is built for 4.3.91; its behaviou
 described, awaiting confirmation, in "⏳ Awaiting confirmation: point 10 of Knut's check
 of 4.3.90" below.
 
+#### ⏳ Awaiting confirmation: one exception, the refinement's patch set (4.3.138)
+
+**Confirmed by:** *nobody yet.*
+
+A New run copies the binding to a patch set from the run it is made from. The
+New run that "Use as pre-conditioning profile" selects does not: its patches
+are new (`chart_load_and_generate_paths.md`, the block of the same date).
+
 ### ⏳ Awaiting confirmation — observed on screen 2026-08-08, not yet confirmed by a human
 
 **Confirmed by:** *nobody yet.* This section is a **candidate** for the

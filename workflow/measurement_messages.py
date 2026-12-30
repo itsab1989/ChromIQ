@@ -4177,14 +4177,16 @@ M_DUPLICATE_BLOCKED = (
 M_VERIFY_CREATE_NO_PROFILE = _m(
     "M-VERIFY-CREATE-NO-PROFILE",
     "There's no finished profile in this run yet",
-    "You can go ahead and create the chart — the files will be ready and "
-    "waiting for you. Printing and measuring it will have to wait for the "
-    "profile, though: a verification chart is printed through your finished "
-    "profile, and that's the whole point of it. Measuring one without a "
-    "profile is turned off for the same reason.\n\n"
+    # 4.3.138: it said that printing has to wait too, which was not true, and
+    # Print Chart said that the raw sheet can be measured, which START refuses.
+    # Short, because it stands above Generate Chart and was cut there.
+    "You can create the chart and print it raw now. Measuring it waits until "
+    "this run has a finished profile, because a verification checks exactly "
+    "that profile. To judge that profile, print the sheet again through it."
+    "\n\n"
     "To get there: set Run type to Profiling, then create, print and measure "
     "the profiling chart as usual and build the profile on the Build Profile "
-    "tab. Come back here afterwards and everything will be ready for you.",
+    "tab.",
     approved=False)
 
 M_GAMUT_NO_PROFILE = _m(

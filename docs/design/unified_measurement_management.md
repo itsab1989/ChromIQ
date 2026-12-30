@@ -7351,13 +7351,15 @@ Singular form: "The verification measurement made with the earlier profile has m
 (2026-08-02), before this review queue existed; it is defined here so the
 formal record is complete. Shown as the non-blocking info box at the foot of
 Guided / Manual while Run type = Verification and the run has no built
-profile — those modules stay fully usable.*
+profile — those modules stay fully usable. The text was changed and shortened for
+4.3.138 and nobody has confirmed it yet: it said that printing has to wait too, which was never
+so (`verification_printing_and_target.md`, "no finished profile yet").*
 
 > **There's no finished profile in this run yet**
 >
-> You can go ahead and create the chart — the files will be ready and waiting for you. Printing and measuring it will have to wait for the profile, though: a verification chart is printed through your finished profile, and that's the whole point of it. Measuring one without a profile is turned off for the same reason.
+> You can create the chart and print it raw now. Measuring it waits until this run has a finished profile, because a verification checks exactly that profile. To judge that profile, print the sheet again through it.
 >
-> To get there: set Run type to Profiling, then create, print and measure the profiling chart as usual and build the profile on the Build Profile tab. Come back here afterwards and everything will be ready for you.
+> To get there: set Run type to Profiling, then create, print and measure the profiling chart as usual and build the profile on the Build Profile tab.
 
 ### M-IMPORT-MISMATCH · PROPOSED · an imported file fails validation — Measure ▸ IMPORT
 

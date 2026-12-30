@@ -431,6 +431,8 @@ class MainWindow(QMainWindow):
         self._tab_measure.measurement_active.connect(self._on_measurement_active)
         self._tab_profile.profile_active.connect(self._on_profile_active)
         self._tab_profile.profile_built.connect(self._tab_check.set_paths)
+        self._tab_profile.profile_built.connect(
+            self._tab_measure.a_profile_was_built)
         self._tab_profile.check_requested.connect(lambda: self._tabs.setCurrentWidget(self._tab_check))
         self._tab_profile.preconditioning_requested.connect(self._on_preconditioning_requested)
         self._tab_check.preconditioning_requested.connect(self._on_preconditioning_requested)

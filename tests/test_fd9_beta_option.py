@@ -477,7 +477,9 @@ def test_the_start_runs_the_preflight_every_instrument_gets(
     monkeypatch.setattr(tab, "_confirm_replacing_measurement",
                         lambda: asked.append("§5") or False)
     tab._on_start()
-    assert asked == ["M3", "W6", "verification", "§5"]
+    # first of all since 4.3.138 (a run without a profile is refused before any
+    # question), and again where it always was
+    assert asked == ["verification", "M3", "W6", "verification", "§5"]
     assert not tab._fd9_live, "declining §5 starts nothing"
 
 
