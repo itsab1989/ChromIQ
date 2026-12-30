@@ -1344,7 +1344,7 @@ class MeasureManager(QObject):
         #: the engine was given the i1Pro 2 dual scan's arguments
         self._dual_requested = False
         self._applog_conditions = False
-        self._user_quit = False
+        self._user_quit = self._quit_is_final = False
         self._reset_requested_calibration()
         # The user can raise this for an ageing instrument (Settings → Beta);
         # clamp so a bad value can't disable retries or loop for ever.
@@ -2608,6 +2608,27 @@ class MeasureManager(QObject):
         """
         self._ending_already_answered = True
 
+    #: The run is over whatever is pressed now: `abort`, "Discard and stop", the
+    #: reader's own "aborted", or ChromIQ closing (`measuring_goes_on`).
+    _quit_is_final: bool = False
+
+    def measuring_goes_on(self) -> None:
+        """The person chose to go on after Esc, q or Stop (Resume, Keep measuring,
+        or a window closed on it). 4.3.140: `send_key` notes Esc and q as "the
+        person ends this" before anybody has answered, and that note used to
+        stay until the measurement was over. From then on a calibration that
+        failed got neither a retry nor a window (the reader waited for ever),
+        and a reader that died was not replaced. Nothing is sent, and an ending
+        already chosen stays one."""
+        if (not self._user_quit or self._quit_is_final
+                or self._abort_asked or self._an_ending_is_under_way()
+                or getattr(self, "_stock_goal", None) is not None
+                or getattr(self, "_relaunch", None) is not None
+                or getattr(self._runner, "is_running", True) is False):
+            return
+        self._user_quit = False
+        log.info("the measurement goes on: the Esc or q before it ended nothing")
+
     def send_key(self, key: str) -> None:
         """Send a keystroke to the running chartread process.
 
@@ -2900,6 +2921,7 @@ class MeasureManager(QObject):
             self.abort()
             return
         self._user_quit = True
+        self._quit_is_final = True
         self._disarm_open_wait()
         if self._stock_take_waiting_key():      # no calibration first
             self._stock_prompt = self._stock_asking or self._stock_prompt
@@ -4617,6 +4639,7 @@ class MeasureManager(QObject):
         that by dropping the callbacks outright.
         """
         self._user_quit = True
+        self._quit_is_final = True
 
     def send_save_partial_and_quit(self) -> None:
         """Save what's been scanned so far and exit chartread cleanly.
@@ -4842,6 +4865,7 @@ class MeasureManager(QObject):
         error)". Nothing had failed; they had quit.
         """
         self._user_quit = self._abort_asked = True
+        self._quit_is_final = True
         self._disarm_open_wait()
         self._runner.abort()
 
@@ -6794,6 +6818,7 @@ class MeasureManager(QObject):
             # The user stopped the run themselves — never treat that as an
             # engine failure worth retrying on stock chartread.
             self._user_quit = True
+            self._quit_is_final = True
 
         elif kind == "wavelength":
             # 4.3.59: the i1Pro 2's wavelength offset and where it came from (the helper

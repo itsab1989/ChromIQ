@@ -13363,7 +13363,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if key == self.END_SAVE:
             self._manager.send_save_partial_and_quit()
         else:
+            if key in ("\r", " "):
+                TabMeasure._measuring_goes_on(self)
             self._manager.send_key(key)
+
+    def _measuring_goes_on(self) -> None:
+        """Resume, Retry, Keep measuring, or a window closed on one of them:
+        an Esc or q before it ended nothing (`MeasureManager.measuring_goes_on`)."""
+        goes_on = getattr(self._manager, "measuring_goes_on", None)
+        if callable(goes_on):
+            goes_on()
 
     #: What ended the session, for the one window that asks about it (§S2).
     END_STOP = "stop"
@@ -13500,6 +13509,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         cancel = getattr(self._manager, "cancel_save", None)
         if callable(cancel):
             cancel()
+        TabMeasure._measuring_goes_on(self)
         return None
 
     def _readings_before_session(self) -> int:
@@ -16384,8 +16394,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if not getattr(self, "_dual_live", False) or bool(
                 getattr(self, "_spot_session", False)):
             return
-        self._dual_quit_at_prompt = bool(
-            getattr(self._manager, "_user_quit", False))    # `_dual_stop_under_way`
         from workflow import measurement_messages as M
         name = self._strip_name(strip_id) or str(strip_id)
         # The engine asks for a new calibration ONCE per calibration
@@ -16447,13 +16455,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_pass_one_shown = None
 
     def _dual_stop_under_way(self) -> bool:
-        """A Stop was chosen, or Esc / q went out while this strip was read.
-        `_user_quit` alone is not enough: it stays set when the person presses
-        Esc and then "Resume", and the measurement goes on. So only a quit newer
-        than the strip's own prompt counts (noted by `_dual_pass_one`)."""
+        """A Stop was chosen, or Esc / q went out while this strip was read
+        (Resume takes that back: `MeasureManager.measuring_goes_on`)."""
         return bool(getattr(self, "_ending_chosen", False)
-                    or (getattr(self._manager, "_user_quit", False)
-                        and not getattr(self, "_dual_quit_at_prompt", False)))
+                    or getattr(self._manager, "_user_quit", False))
 
     def _on_dual_pass(self, ev: dict) -> None:
         """Pass 2 of 2 is due (the engine waits for the UV pass)."""
@@ -18082,6 +18087,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if choice is None:
                 QApplication.instance().installEventFilter(self)
             return
+        TabMeasure._measuring_goes_on(self)          # "No", or closed
         self._send_failure_choice(chosen[0])
         self._arm_key_watchdog()
         if chosen[0] == "n":
@@ -18592,6 +18598,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._on_all_stripes_done()
         elif chosen[0] in ("retry", "skip", "keep_m0") or chosen[0].startswith("gesture:"):
             self._all_done_deferred = False   # back to measuring
+            TabMeasure._measuring_goes_on(self)
 
         if chosen[0].startswith("gesture:"):
             # A button shortcut answered the window (Basti, 2026-10-25):

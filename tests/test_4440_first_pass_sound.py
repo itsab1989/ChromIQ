@@ -174,7 +174,8 @@ def test_a_stop_under_way_is_not_answered_with_one_more_pass(tab, heard):
     tab._manager._user_quit = True                # Esc while pass 1 is read
     tab._on_dual_pass(dict(UV))
     assert heard == []
-    # ...then Resume: the strip is offered again and the measurement goes on
+    # ...then Resume takes that back (test_4440_going_on_after_esc.py)
+    tab._manager._user_quit = False
     tab._dual_pass_one("A")
     tab._on_dual_pass(dict(UV))
     assert heard == ["one-more"]

@@ -466,6 +466,7 @@ the only sign that the strip is finished.
 | The i1iO 2 table | nothing new: the table makes both passes itself |
 | i1Pro 3 and every other instrument | nothing new: they have no second pass |
 | A Stop chosen, or Esc pressed, while the first pass is read | nothing new: no second pass is wanted |
+| ... and then Resume or Keep measuring | the new sound again with the next first pass that is read |
 
 **ArgyllCMS's own beeps are heard beside ChromIQ's sounds** on ChromIQ's engine, whatever the switch
 says (Knut's option C, #148, 2026-08-15): one when the instrument is ready to slide (§4a), one after
