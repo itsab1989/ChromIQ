@@ -44,6 +44,13 @@ if answer == "finish":
 '''
 
 
+@pytest.fixture(autouse=True)
+def _nothing_locked_by_another_test(monkeypatch):
+    """A test that only looks into a stash and never finishes the build leaves
+    its lock in this process."""
+    monkeypatch.setattr(KF, "_HELD", {})
+
+
 @pytest.fixture(params=["run", "calibration", "verification"])
 def other(tmp_path, request):
     proj = Project.create(tmp_path / "Proj", "Proj")
