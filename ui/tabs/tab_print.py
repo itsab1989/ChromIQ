@@ -2345,6 +2345,13 @@ class TabPrint(QWidget):
 
     def _no_profile_notice(self, run) -> str:
         """A4's notice, which depends on whether the profile exists elsewhere."""
+        from ui.bw_profile import run_is_bw
+        if run_is_bw(run):
+            # "build the profile, then come back" would never come true here
+            from workflow import measurement_messages as MM
+            title, body = MM.M_BW_NO_VERIFICATION.render()
+            return (f"<b>{_html_escape(title)}</b><br><br>"
+                    + _html_escape(body).replace("\n", "<br>"))
         from ui.measurement_target_bar import MeasurementTargetBar
         others = self._profiles_in_other_runs(run)
         if not others:

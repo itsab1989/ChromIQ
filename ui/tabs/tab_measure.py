@@ -3793,9 +3793,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _verification_waits_for_a_profile(self) -> bool:
         """START would refuse, because this run has no finished profile yet:
         what START asks before anything else, and what holds back the window
-        "Before you measure this verification chart" (4.3.138)."""
+        "Before you measure this verification chart" (4.3.138). A run for the
+        printer's black and white mode never has one."""
         from workflow import measurement_messages as M
-        return self._verification_guard() is M.M_VERIFY_NO_PROFILE
+        guard = self._verification_guard()
+        return guard is M.M_VERIFY_NO_PROFILE or guard is M.M_BW_NO_VERIFICATION
 
     #: How many lines of chartread output the log shows at once.
     _log_visible_lines = 9
