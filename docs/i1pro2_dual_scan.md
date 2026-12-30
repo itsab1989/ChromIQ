@@ -310,7 +310,9 @@ What to look for:
 * The line under the log names the strip and the pass. Read pass 2 only when it says
   "pass 2 of 2 (UV light)".
 * The green arrows in the preview mark the strip that is due. Both passes are of that strip.
-* During pass 2 the instrument's UV light should come on. Please tell us whether you saw it.
+* You will hardly see the UV light of pass 2: it is almost invisible to the eye, and its faint violet
+  glow stays under the instrument. ChromIQ measures the light instead, on the white tile and on every
+  strip, and tells you if it did not come on.
 * While pass 2 is due, ChromIQ does not move to another strip or patch: a click on the preview,
   an arrow key or "I read strip B" is held, and the line under the log says **"Strip A: read its
   second pass first"**. The same for a click while pass 1 is being read: it is held, and the line
@@ -665,7 +667,7 @@ All of it stays in the run's folder (`~/ChromIQ/<your project>/runs/runN/`):
 
 We would like to hear from you, also when everything works. Please tell us:
 
-* whether the **UV light came on during pass 2** (a faint violet glow under the instrument);
+* whether ChromIQ said that the **UV light did not come on** (you do not have to see it yourself);
 * whether a pass was **refused**, with which message, and whether the next try worked;
 * whether M1 and M2 **stopped** for the measurement, and what the Measure tab said;
 * which **paper** you measured, and whether it has optical brighteners;
