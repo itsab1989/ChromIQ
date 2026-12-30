@@ -132,7 +132,7 @@ def test_the_profile_question_fits_too(qapp, tab, language, monkeypatch, code,
             where=tr(M.M_GUIDED_SET_PRECOND_SET_HERE).format(
                 run=tr("Run {n}").format(n=12)))
         return tab._ask_about_the_bound_set(title, body, [
-            ("new", tr("Make new patches with this profile")),
+            ("new", tr("Make new patches in this run")),
             ("new run", tr("Make new patches in a new run")),
             ("keep", tr("Keep my patch set"))])
     _fits(_ask(qapp, tab, monkeypatch, screen, _escape, question), 4, code,

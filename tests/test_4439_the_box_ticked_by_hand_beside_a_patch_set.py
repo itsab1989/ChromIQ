@@ -60,6 +60,8 @@ def test_new_patches_with_the_profile(pressed, monkeypatch):
     assert how == "generate" and str(icc) in params.extra_targen_args
     assert len(asked) == 1
     assert [a for a, _t in asked[0][2]] == ["new", "new run", "keep"]
+    # beside "in a new run" the first button says where, too
+    assert asked[0][2][0][1] == "Make new patches in this run"
     assert "Run 2" in asked[0][1] and icc.name in asked[0][1]
     assert tc._preset_ti1_path is None
     assert tc._guided_precond_check.isChecked()
@@ -83,15 +85,13 @@ def test_keep_lays_the_set_out_and_unticks(pressed, monkeypatch):
     asked = answer(monkeypatch, tc, "keep")
     _b, _params, how = pressed(False, None)
     assert how == "load_ti1_and_generate_preview" and len(asked) == 1
-    assert not tc._guided_precond_check.isChecked()
-    assert tc._log.toPlainText().count(GONE) == 1
     # "nothing was changed" must be true while the build can still fail
     assert tc._guided_precond_check.isChecked()
     tc._on_generate_finished(sorted((pressed.root / "runs/run2").glob("*.tif")))
+    assert not tc._guided_precond_check.isChecked()
+    assert tc._log.toPlainText().count(GONE) == 1
 
 
-def test_do_not_generate_changes_nothing(pressed, monkeypatch):
-    tc, root = pressed.tc, pressed.root
 @pytest.mark.parametrize("end", ["refused", "no chart"])
 def test_a_build_that_made_nothing_leaves_the_tick(pressed, monkeypatch, end):
     tc = pressed.tc
@@ -149,6 +149,8 @@ def test_a_built_in_preset_of_manual_does_not_untick_a_refinement(pressed,
     assert tc._guided_precond_check.isChecked()
 
 
+def test_do_not_generate_changes_nothing(pressed, monkeypatch):
+    tc, root = pressed.tc, pressed.root
     icc = ready(pressed)
     bound, before = tc._preset_ti1_path, files(root)
     answer(monkeypatch, tc, "cancel")

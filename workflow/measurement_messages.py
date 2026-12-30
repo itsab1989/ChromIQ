@@ -2285,17 +2285,18 @@ M_GUIDED_SET_PRECOND = _m(
     "set already says which patches are printed.\n\nMake new patches: ChromIQ "
     "chooses new patches with the help of “{profile}”, as many as fit on the "
     "pages you asked for. {where}\n\nKeep my patch set: the same patches are "
-    "laid out again. The profile is not used, and ChromIQ takes the tick "
-    "away. The patches may be shuffled into a new order, so print the new "
+    "laid out again, on as many pages as they need, which may differ from "
+    "the number you asked for. The profile is not used, and ChromIQ takes "
+    "the tick away. The patches may be shuffled into a new order, so print the new "
     "chart before you measure.\n\nDo not generate: nothing is changed.",
     approved=False)
 M_GUIDED_SET_PRECOND_SET_HERE = (
-    "Your patch set belongs to {run}. New patches made there take its place. "
-    "In a new run they leave {run} as it is.")
+    "Your patch set belongs to {run}. New patches made in {run} replace it. "
+    "If you make them in a new run instead, {run} stays as it is.")
 M_GUIDED_SET_PRECOND_PROFILE_HERE = (
     "They go into a new run, and {run} stays as it is. They cannot be made in "
-    "{run}, because the profile belongs to it and a new chart there would "
-    "move the profile away.")
+    "{run}: a new chart there first sets that run's profile aside, and "
+    "ChromIQ needs the profile to choose the patches.")
 M_GUIDED_SET_PRECOND_SET_SAFE = "Your patch set itself is not changed."
 
 #: The Create Chart log line for an i1iSis chart that is not RGB.

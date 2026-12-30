@@ -23279,7 +23279,8 @@ class TabChart(QWidget):
             answers = [("new run", in_new)]
         elif held:
             where = tr(M.M_GUIDED_SET_PRECOND_SET_HERE).format(run=run)
-            answers = [("new", new), ("new run", in_new)]
+            answers = [("new", tr("Make new patches in this run")),
+                       ("new run", in_new)]
         else:
             where = tr(M.M_GUIDED_SET_PRECOND_SET_SAFE)
             answers = [("new", new)]
@@ -24482,10 +24483,10 @@ class TabChart(QWidget):
             self._say_device_values_clamped(_clamped, src.name)
         self._preview.clear()
         self._generate_btn.setEnabled(False)
-        try:
         # a set loaded after a pre-conditioning profile was chosen is the
         # later word
         self._given_set_is_built = True
+        try:
             self._creator.load_ti1_and_generate_preview(
                 ti1, params,
                 on_line=self._on_log_line,
@@ -28699,8 +28700,8 @@ class TabChart(QWidget):
                 kept = put_back(aside, aside.parent)
             else:       # the project was moved during the build
                 let_go(aside)
-            # again if the chart that comes back has none
             # AN i1iSis CHART MEASURES THROUGH ITS .txf (a Beta): written
+            # again if the chart that comes back has none
             # (`workflow.isis.export`). Only for an i1iSis chart, while on.
             from core.file_manager import Run
             from workflow.isis.export import ensure_export
@@ -29093,12 +29094,12 @@ class TabChart(QWidget):
         except LockedChartFile as exc:
             self._the_chart_build_could_not_start(exc)
             return False
-            log.warning("Could not archive the run before a Replace build",
         except Exception:      # noqa: BLE001 — never block a build on this
+            log.warning("Could not archive the run before a Replace build",
                         exc_info=True)
         return True
-    def rebuild_verification_pages(self) -> bool:
 
+    def rebuild_verification_pages(self) -> bool:
         """Redraw the printable pages of the chart that was just restored, for
         **any of the three targets** — a profile run, a verification, or the
         calibration (#130, Knut).
@@ -29312,8 +29313,8 @@ class TabChart(QWidget):
             except LockedChartFile as exc:
                 self._the_chart_build_could_not_start(exc, quiet=quiet)
                 return False
-            try:
             self._discard_profiling_backup()
+            try:
                 self._verify_profiling_backup = \
                     self._snapshot_profiling_chart()
             except OSError as exc:
@@ -29946,9 +29947,9 @@ class TabChart(QWidget):
                       exc_info=True)
 
     def _on_generate_finished(self, tiffs: list[Path]) -> None:
-        # Disarm the slow-chart watchdog and dismiss its dialog if it's still
         given_set, self._given_set_is_built = (
             getattr(self, "_given_set_is_built", False), False)
+        # Disarm the slow-chart watchdog and dismiss its dialog if it's still
         # open (targen finished/was swapped while the user was deciding).
         self._slow_watchdog.stop()
         if self._slow_dialog is not None:

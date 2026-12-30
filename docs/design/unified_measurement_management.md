@@ -4722,7 +4722,7 @@ jobs, which is allowed and should be.*
 
 ### M-GUIDED-SET-PRECOND · PROPOSED · Generate in Guided, a pre-conditioning profile was ticked by hand while a patch set is bound — Create Chart
 
-*New 2026-12-30 (4.3.139). "Pre-conditioning profile (refinement)" ticked by hand beside a bound patch set: Generate laid the set out and ignored the tick, without a word. Only one of the two can be used, so Generate asks, before every other question and before anything is moved; M-GUIDED-SET-PAGES is then not asked as well. The buttons are "Make new patches with this profile", "Make new patches in a new run" (only when the selected run holds the set or the profile; the first button is left out when the run holds the profile, because a new chart there would move it), "Keep my patch set" and "Do not generate" (the default, Return and Escape). `{where}` is one of the three sentences below. The button "Use as pre-conditioning profile" has already answered it and asks nothing. Only Guided and only a profiling chart. Specified in `chart_load_and_generate_paths.md`. The wording is ours.*
+*New 2026-12-30 (4.3.139). "Pre-conditioning profile (refinement)" ticked by hand beside a bound patch set: Generate laid the set out and ignored the tick, without a word. Only one of the two can be used, so Generate asks, before every other question and before anything is moved; M-GUIDED-SET-PAGES is then not asked as well. The buttons are "Make new patches with this profile" ("Make new patches in this run" when the next one stands beside it), "Make new patches in a new run" (only when the selected run holds the set or the profile; the first button is left out when the run holds the profile, because a new chart there would move it), "Keep my patch set" and "Do not generate" (the default, Return and Escape). `{where}` is one of the three sentences below. The button "Use as pre-conditioning profile" has already answered it and asks nothing. Only Guided and only a profiling chart. Specified in `chart_load_and_generate_paths.md`. The wording is ours.*
 
 > **Make new patches, or keep your patch set?**
 >
@@ -4730,17 +4730,17 @@ jobs, which is allowed and should be.*
 >
 > Make new patches: ChromIQ chooses new patches with the help of “{profile}”, as many as fit on the pages you asked for. {where}
 >
-> Keep my patch set: the same patches are laid out again. The profile is not used, and ChromIQ takes the tick away. The patches may be shuffled into a new order, so print the new chart before you measure.
+> Keep my patch set: the same patches are laid out again, on as many pages as they need, which may differ from the number you asked for. The profile is not used, and ChromIQ takes the tick away. The patches may be shuffled into a new order, so print the new chart before you measure.
 >
 > Do not generate: nothing is changed.
 
 `{where}`, the selected run holds the patch set:
 
-> Your patch set belongs to {run}. New patches made there take its place. In a new run they leave {run} as it is.
+> Your patch set belongs to {run}. New patches made in {run} replace it. If you make them in a new run instead, {run} stays as it is.
 
 `{where}`, the selected run holds the profile:
 
-> They go into a new run, and {run} stays as it is. They cannot be made in {run}, because the profile belongs to it and a new chart there would move the profile away.
+> They go into a new run, and {run} stays as it is. They cannot be made in {run}: a new chart there first sets that run's profile aside, and ChromIQ needs the profile to choose the patches.
 
 `{where}`, neither:
 

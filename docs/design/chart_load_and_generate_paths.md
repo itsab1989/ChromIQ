@@ -201,7 +201,7 @@ already locks targen's options.
 | When | What happens |
 |---|---|
 | Generate, box ticked by hand, a set bound | asked once (M-GUIDED-SET-PRECOND), before every other question and before anything is moved. The page question of the block above (M-GUIDED-SET-PAGES) is then not asked as well |
-| "Make new patches with this profile" | targen makes new patches with the profile in the selected run, as Generate does without a set. The window says when the set is replaced there. A measured run still asks its own question afterwards (§4) |
+| "Make new patches with this profile" ("in this run" beside the next one) | targen makes new patches with the profile in the selected run, as Generate does without a set. The window says when the set is replaced there. A measured run still asks its own question afterwards (§4) |
 | "Make new patches in a new run" | offered when the selected run holds the set or the profile. The way of the button in the block above, with this profile; the selected run stays as it is. When the run holds the profile it is the only way to new patches: a new chart there would move the profile |
 | "Keep my patch set" | the set is laid out, on as many pages as it needs; once the chart is there, the box is unticked and one log line says so |
 | "Do not generate" (the default, Return, Escape) | nothing changes: tick, set and files stay |
