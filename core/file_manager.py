@@ -54,8 +54,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 from core.keep_files import (COMPLETE, NOTES, KeptFiles, copy_aside,
-                             locked_file, put_back,
-                             putting_back_began, set_aside)
+                             held_elsewhere, hold, let_go, locked_file,
+                             put_back, putting_back_began, set_aside)
 from core.logger import get_logger
 from core.platform_paths import default_output_root
 from core.stem_paths import without_ext
@@ -1738,6 +1738,7 @@ def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
     if stash is None:
         raise PermissionError(errno.EACCES, os.strerror(errno.EACCES),
                               str(folder))
+    hold(stash)
     try:
         for p in items:
             set_aside(p, stash)
@@ -1779,12 +1780,16 @@ def copy_profiling_aside(folder: Path, paths: "Iterable[Path]") -> Path:
             break
         except FileExistsError:
             continue
+    hold(copying)
     try:
         copy_aside(paths, copying)
+        let_go(copying)         # (Windows renames no folder with an open file)
         os.rename(copying, done)
     except OSError:
+        let_go(copying)
         shutil.rmtree(copying, ignore_errors=True)
         raise
+    hold(done)
     return done
 
 
@@ -1797,10 +1802,12 @@ def recover_profiling_asides(folder: Path, *, marked: bool) -> None:
         return
     for d in folder.glob(PROFILING_COPY_PREFIX + "*"):
         # not complete, so its build never started: the files are in the run
-        if not d.name.startswith(f"{PROFILING_COPY_PREFIX}{os.getpid()}-"):
+        if not d.name.startswith(f"{PROFILING_COPY_PREFIX}{os.getpid()}-") \
+                and not held_elsewhere(d):
             shutil.rmtree(d, ignore_errors=True)
     for d in sorted(folder.glob(PROFILING_ASIDE_PREFIX + "*")):
-        if d.is_dir() and putting_back_began(d) == marked \
+        if d.is_dir() and not held_elsewhere(d) \
+                and putting_back_began(d) == marked \
                 and not d.name.startswith(
                 f"{PROFILING_ASIDE_PREFIX}{os.getpid()}-"):
             log.info("Putting back the profiling chart set aside in %s", d)
@@ -1866,6 +1873,7 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
                    if q.name not in (STASH_SUPERSEDED, *NOTES)):
             log.info("An empty chart stash was left in %s; removing it and "
                      "leaving the folder alone", folder)
+            let_go(stash)
             shutil.rmtree(stash, ignore_errors=True)
             return None
     except OSError as exc:
@@ -1911,6 +1919,7 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
                  "back in %s%s", folder,
                  "" if kept is None else f", but not {kept.files}")
         return kept
+    let_go(stash)
     try:
         shutil.rmtree(stash)
     except OSError as exc:
@@ -4484,6 +4493,10 @@ class Project:
                 for _stash in _run.chart_stash_dirs():
                     if putting_back_began(_stash) != _marked:
                         continue
+                    if held_elsewhere(_stash):
+                        log.info("A chart build of another ChromIQ is running "
+                                 "in %s; its copy is left alone", _run.dir)
+                        continue
                     # A STASH THAT IS STILL HERE MEANS THE BUILD NEVER FINISHED.
                     # That is exact, not a guess: every ending a build can have
                     # goes through `_finish`, which settles the stash and removes
@@ -4513,6 +4526,10 @@ class Project:
             _cal = proj.calibration
             for _stash in sorted(_cal.chart_stash_dirs(),
                                  key=putting_back_began):
+                if held_elsewhere(_stash):
+                    log.info("A chart build of another ChromIQ is running in "
+                             "%s; its copy is left alone", _cal.dir)
+                    continue
                 _built = (_stash / STASH_SUPERSEDED).exists()
                 log.info("Found a calibration chart set aside in %s by a build "
                          "that never finished — %s", _cal.dir,

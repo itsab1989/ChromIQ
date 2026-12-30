@@ -52,8 +52,72 @@ PUTTING_BACK = ".putting-back"
 #: nothing is swept there.
 COMPLETE = ".complete"
 
+#: Locked by the ChromIQ whose build needs the copy (4.3.139). A second
+#: ChromIQ that opened the same project took the copy of a RUNNING build for
+#: one of a crash, put the old chart back and removed the copy. The system
+#: takes the lock away when a process ends, however it ends, so a copy a crash
+#: left is never locked and is put back at the next start as before.
+IN_USE = ".in-use"
+
 #: the notes ChromIQ leaves in a copy; none of them is a file of the chart
-NOTES = (PUTTING_BACK, COMPLETE)
+NOTES = (PUTTING_BACK, COMPLETE, IN_USE)
+
+#: the copies this process has locked, and the open file of each
+_HELD: "dict[str, int]" = {}
+
+
+def _lock(fd: int) -> "bool | None":
+    """True: locked now. False: another process has it. None: this disk (a
+    share, perhaps) cannot say."""
+    try:
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError as exc:
+        return False if exc.errno in (errno.EACCES, errno.EAGAIN,
+                                      errno.EWOULDBLOCK) else None
+
+
+def hold(aside: Path) -> None:
+    """Say that *aside* belongs to a build of this process. Never raises: a
+    copy that cannot be locked is treated as before 4.3.139."""
+    let_go(aside)
+    try:
+        fd = os.open(aside / IN_USE, os.O_RDWR | os.O_CREAT, 0o600)
+    except OSError as exc:
+        log.info("%s could not be locked: %s", aside, exc)
+        return
+    if _lock(fd):
+        _HELD[str(aside)] = fd
+    else:
+        os.close(fd)
+
+
+def let_go(aside: Path) -> None:
+    fd = _HELD.pop(str(aside), None)
+    if fd is not None:
+        try:
+            os.close(fd)
+        except OSError:
+            log.debug("could not close the lock of %s", aside, exc_info=True)
+
+
+def held_elsewhere(aside: Path) -> bool:
+    """True when another ChromIQ that is running needs *aside*."""
+    if str(aside) in _HELD:
+        return False
+    try:
+        fd = os.open(aside / IN_USE, os.O_RDWR)
+    except OSError:
+        return False
+    try:
+        return _lock(fd) is False
+    finally:
+        os.close(fd)
 
 
 def putting_back_began(aside: Path) -> bool:
@@ -218,6 +282,7 @@ def put_back(aside: Path, place: Path) -> "KeptFiles | None":
     except OSError as exc:
         return KeptFiles(aside, place, [], exc)
     if not any(_holds_a_file(p) for p in items):
+        let_go(aside)
         shutil.rmtree(aside, ignore_errors=True)
         return None
     _mark(aside)
@@ -239,6 +304,7 @@ def put_back(aside: Path, place: Path) -> "KeptFiles | None":
                 left.append(rel.as_posix())
                 first = first or exc
     if not left:
+        let_go(aside)
         shutil.rmtree(aside, ignore_errors=True)
         return None
     return KeptFiles(_keep(aside, place), place, left, first)
@@ -247,6 +313,7 @@ def put_back(aside: Path, place: Path) -> "KeptFiles | None":
 def _keep(aside: Path, place: Path) -> Path:
     """Move *aside* to a dated folder of its own in *place*/old, or, when
     old/ takes nothing, to a name in *place* that is not hidden."""
+    let_go(aside)
     stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
     dest, n = place / "old" / stamp, 2
     while dest.exists():

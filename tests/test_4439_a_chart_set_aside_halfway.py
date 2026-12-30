@@ -61,7 +61,8 @@ def test_nothing_is_lost_wherever_it_ended(place, monkeypatch, moved):
     else:
         reset()
     monkeypatch.setattr(FM, "_COMPLETE_HERE", set())     # the next ChromIQ
-    assert len(files(at)) == len(before) + (moved == 5)  # (+ the mark)
+    assert len([p for p in files(at) if not p.endswith(
+        (".complete", ".in-use"))]) == len(before)
     Project.load(proj.root)
     assert files(at) == before
     assert not at.chart_stash_dirs()

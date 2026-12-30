@@ -29322,6 +29322,8 @@ class TabChart(QWidget):
         self._verify_profiling_backup = None
         self._verify_profiling_backup_run = None
         if bak:
+            from core.keep_files import let_go
+            let_go(Path(bak))
             shutil.rmtree(bak, ignore_errors=True)
 
     def _align_current_run_to_target(self) -> None:

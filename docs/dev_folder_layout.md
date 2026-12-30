@@ -224,6 +224,15 @@ was stopped, or was killed with the app (`Project.load` settles one a dead
 process left). No `cal/old/` folder is made. The owner ruled this on 2026-09-02;
 it is what a profile run has done since `93ba45ee`, and what K6 asked for.
 
+Two notes lie in such a folder (`core/keep_files.py`, 4.3.139). `.complete` is
+written after the last file has been moved in: without it ChromIQ ended in the
+middle, so `Project.load` puts back what is there and removes nothing from the
+folder. `.in-use` is kept locked by the ChromIQ that builds, so a second one
+that opens the project leaves the folder alone; the system drops the lock when
+a process ends, so what a crash left is settled at the next start as before. On
+a disk that cannot lock files the second ChromIQ cannot know. The copy of the
+profiling chart (`.profiling-chart-*`) is locked the same way.
+
 `chart_files()` is defined by subtraction (live, minus results) so a sidecar
 nobody has added yet is covered by construction — and it is what the calibration
 hands to `settle_chart_stash` as "what a failed build may have left behind",
