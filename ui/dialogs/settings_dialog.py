@@ -5821,7 +5821,7 @@ class SettingsDialog(QDialog):
         # overlay ... on by default"). The LABEL only: how each patch is drawn
         # stays with the Measure tab's own "Each patch shows".
         self._preview_legend_cb = QCheckBox(
-            tr("Show the “expected · measured” label above the chart preview"), self)
+            tr("Show the “◤ expected ◢ measured” label above the chart preview"), self)
         self._preview_legend_cb.setChecked(
             bool(self._settings.get("measure_preview_legend", True)))
         preview_legend_tip = TooltipButton(
@@ -11578,7 +11578,7 @@ def i1pro2_lights_quiet_help() -> str:
 
 def red_at_once_label() -> str:
     """The box of the opt-in red (4.3.130), named in the lights' help too."""
-    return tr("Dual scan, red light at once when the first pass did not read "
+    return tr("Dual scan, red light at once when the first pass was not read "
               "(new version, not tried yet)")
 
 
@@ -11589,7 +11589,7 @@ def i1pro2_red_at_once_help() -> str:
     ``cq_red_over`` and cq_i1pro2_red.h."""
     return "\n\n".join((
         tr("In an i1Pro 2 dual scan, the light stays as it is when the first "
-           "pass of a strip did not read: red comes only after you have pressed "
+           "pass of a strip was not read: red comes only after you have pressed "
            "the button once. With this on, the instrument flashes red twice "
            "right away, about half a second after the pass. Its light then stays "
            "dark until the next one."),

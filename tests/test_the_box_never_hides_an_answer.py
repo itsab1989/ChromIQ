@@ -188,9 +188,10 @@ def test_a_replaced_measurement_may_have_fewer_readings(case):
 
 
 # ---- the keyboard ------------------------------------------------------------------------------
-def test_stop_does_not_keep_the_keyboard_when_the_large_box_hides_the_log(case):
+def test_stop_does_not_keep_the_keyboard_when_the_large_box_hides_the_log(case, monkeypatch):
     c = case("profiling")
     tab = c.tab
+    monkeypatch.setattr(type(tab), "_reader_reports_readings", lambda _self: True)      # (else the log stays)
     c.begin()
     tab._reading_box.set_large(True)
     try:
@@ -243,3 +244,27 @@ def test_no_tick_is_asked_whether_it_can_be_seen():
                     and isinstance(node.func.value, ast.Name) and node.func.value.id.lstrip("_").endswith("cb")):
                 bad.append(f"{name}:{node.lineno}")
     assert not bad, f"ask ui/option_offered.py::is_offered: {bad}"
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_lost_instrument_ends_like_any_interruption(case, kind, monkeypatch):
+    """Readings on the disk: it is said, and the next Start goes on with them (before: "start a new measurement")."""
+    c = case(kind)
+    told = []
+    monkeypatch.setattr(c.tab, "_show_instrument_disconnected_window", lambda saved=False: told.append(saved))
+    c.begin()
+    c.write(66)
+    c.tab._instrument_disconnected = True
+    c.stop()
+    c.after()
+    assert told == [True] and c.tab._will_resume() and c.tab._start_btn.text() == "Continue Measurement"
+
+
+def test_a_lost_instrument_with_nothing_read_promises_nothing(case, monkeypatch):
+    c = case("profiling")
+    told = []
+    monkeypatch.setattr(c.tab, "_show_instrument_disconnected_window", lambda saved=False: told.append(saved))
+    c.begin()
+    c.tab._instrument_disconnected = True
+    c.stop()
+    assert told == [False]

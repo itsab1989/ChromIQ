@@ -179,26 +179,29 @@ class ReadingCard(QWidget):
     def _one_line(self, p) -> None:
         n, room = self.now, self.width() - LEFT - RIGHT
         p.setPen(self.ink)
-        head = f"{n.kicker} {n.label}".strip() if n.label else n.title
+        head = n.in_one_line() if n.label else n.title
         x = self._text(p, LEFT, self.height() / 2, head, _f(17, True), room) + 12
         if n.lines and self.width() - RIGHT - x > 40:
             p.setPen(self.dim)
             self._text(p, x, self.height() / 2, n.lines[0], _f(13), self.width() - RIGHT - x)
 
     def _title(self, p, s) -> None:
-        """No letter: a pause, an open window. The title stands on up to three lines."""
+        """No letter: a pause, an open window. The title stands on up to three lines, what to do on up to two."""
         n, room = self.now, self.width() - LEFT - 48
         f, rows = title_rows(n.title, s.title, room, 2 if self.low and not self.large else 3)
+        wide = self.width() - LEFT - RIGHT
+        kick, told = told_rows(n.lines, s.kick, wide, 1 if len(rows) > 1 and not self.large else 2)
         step = f.pixelSize() * 1.22
-        below = s.kick * 1.9 if n.lines else 0
+        gap, more = s.kick * 1.9, kick * 1.35
+        below = gap + more * (len(told) - 1) if told else 0
         y = s.top / 2 - (step * (len(rows) - 1) + below) / 2
         p.setPen(self.ink)
         for row in rows:
             self._text(p, LEFT, y, row, f, room)
             y += step
-        if n.lines:
-            p.setPen(self.dim)
-            self._text(p, LEFT, y - step + below, n.lines[0], _f(s.kick), self.width() - LEFT - RIGHT)
+        p.setPen(self.dim)
+        for i, row in enumerate(told):
+            self._text(p, LEFT, y - step + gap + i * more, row, _f(kick), wide)
 
     def _now(self, p, s) -> None:
         n = self.now
@@ -385,6 +388,19 @@ def title_rows(text: str, px: int, room: float, most: int) -> tuple:
                                   or QFontMetrics(f).horizontalAdvance(longest) > room):
         f.setPixelSize(f.pixelSize() - 1)
     return f, rows_of(text, f, room, most)
+
+
+def told_rows(lines, px: int, room: float, most: int) -> tuple:
+    """What to do, below a title: every sentence on its own row while there are rows, or broken, or smaller."""
+    if not lines:
+        return px, []
+    for size in range(px, 10, -1):
+        rows = [r for x in lines for r in rows_of(x, _f(size), room, 99)]
+        if len(rows) <= most:
+            return size, rows
+    if most == 1:                       # no room for more: the first sentence whole
+        return px, [lines[0]]
+    return 11, rows_of(" ".join(lines), _f(11), room, most)
 
 
 def detail_rows(text: str, s: Sizes, room: float, most: int) -> tuple:

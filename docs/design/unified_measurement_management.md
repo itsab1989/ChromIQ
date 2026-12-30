@@ -3850,7 +3850,7 @@ for "it", 4.3.5 beta 5, #182 6167582807, confirmed by Knut 2026-10-15,
 
 > **Instrument in Wrong Position**
 >
-> <b>The measurement device is in the wrong position.</b><br><br>It looks like the instrument is still in its <b>calibration position</b> (sensor facing up or to the side). To scan a strip, it needs to be switched to <b>measuring position</b> (sensor facing down, resting on the paper).<br><br>How to fix it:<br>&nbsp;&nbsp;1. Flip or slide the sensor head so it faces <b>downward</b>.<br>&nbsp;&nbsp;2. Place the instrument at the beginning of the strip.<br>&nbsp;&nbsp;3. Press <b>OK</b>: ChromIQ is still waiting, and you can scan straight away.
+> <b>The measurement device is in the wrong position.</b><br><br>It looks like the instrument is still in its <b>calibration position</b> (sensor facing up or to the side). To scan a strip, it needs to be switched to <b>measurement position</b> (sensor facing down, resting on the paper).<br><br>How to fix it:<br>&nbsp;&nbsp;1. Flip or slide the sensor head so it faces <b>downward</b>.<br>&nbsp;&nbsp;2. Place the instrument at the beginning of the strip.<br>&nbsp;&nbsp;3. Press <b>OK</b>: ChromIQ is still waiting, and you can scan straight away.
 
 ### M-CHART-NOT-FULLY-MEASURED · PROPOSED · ending a measurement with patches still unread, the Measure tab
 
@@ -4776,13 +4776,13 @@ jobs, which is allowed and should be.*
 >
 > The i1iSis is ready. Lay page {page} of {pages} of this chart into the i1iSis as printed: the bar end first, against the left guide. Then take your hands off the sheet and press Continue: the i1iSis takes the sheet in at once, reads it row by row, and feeds it back out at the end. {takes}
 >
-> This is a first try of ChromIQ driving the i1iSis. To stop it at once, switch the i1iSis off at its power switch. Stop in the Measure tab stops it as soon as the step under way is finished, and feeds the sheet out.
+> This is an early test version of ChromIQ driving the i1iSis. To stop it at once, switch the i1iSis off at its power switch. Stop in the Measure tab stops it as soon as the step under way is finished, and feeds the sheet out.
 
 With one page:
 
 > The i1iSis is ready. Lay the printed chart into the i1iSis: the bar end first, against the left guide. Then take your hands off the sheet and press Continue: the i1iSis takes the sheet in at once, reads it row by row, and feeds it back out at the end. {takes}
 >
-> This is a first try of ChromIQ driving the i1iSis. To stop it at once, switch the i1iSis off at its power switch. Stop in the Measure tab stops it as soon as the step under way is finished, and feeds the sheet out.
+> This is an early test version of ChromIQ driving the i1iSis. To stop it at once, switch the i1iSis off at its power switch. Stop in the Measure tab stops it as soon as the step under way is finished, and feeds the sheet out.
 
 {takes} is "This takes about a minute." or "This takes about {minutes} minutes." (fix round 1: the singular).
 
@@ -4792,7 +4792,7 @@ With one page:
 
 > **How wide a sheet does this i1iSis take?**
 >
-> ChromIQ found an i1iSis it has not driven before (USB id {usb_id}, firmware {firmware}). It will measure with what it learned on the i1iSis XL, as a first try.
+> ChromIQ found an i1iSis it has not driven before (USB id {usb_id}, firmware {firmware}). It will measure with what it learned on the i1iSis XL. This is still experimental.
 >
 > So that the reading head never goes further than this model can, please say how wide a sheet it takes. If you are not sure, choose the narrower one: a chart that fits it is read the same way.
 >
@@ -4949,7 +4949,7 @@ With one page kept:
 >
 > The i1iSis has read every patch of your chart ({n} patches), and the measurement is saved.
 >
-> The readings were turned into spectra by ChromIQ itself, a first try. If anything in the measurement looks wrong, please send the app log.
+> The readings were turned into spectra by ChromIQ itself, which is still experimental. If anything in the measurement looks wrong, please send the app log.
 >
 > Click Go to {tab} Tab to go straight to that tab, the next step.
 
@@ -11424,11 +11424,11 @@ alone.
 
 ### M-PAGE-PAUSE-END · PROPOSED · the pause after the last strip of the chart — Measure tab, strip mode
 
-*New 2026-10-23, see M-PAGE-PAUSE. Continue lets the engine go on exactly as without the pause: once every patch has a reading, "All Strips Read" opens and the choice how to finish is made there, so the pause asks no second question.*
+*New 2026-10-23, see M-PAGE-PAUSE. The button, "Finish measuring" since 4.3.141 ("Continue" before), lets the engine go on exactly as without the pause: once every patch has a reading, "All Strips Read" opens and the choice how to finish is made there, so the pause asks no second question.*
 
 > **That was the last strip of the chart**
 >
-> Look over the chart, then click “{continue}” to finish.
+> Look over the chart, then click “{continue}”.
 
 ### M-PAGE-PAUSE-OTHER-PAGES · PROPOSED · added to M-PAGE-PAUSE-END on a chart of more than one page — Measure tab
 
@@ -11452,7 +11452,7 @@ alone.
 
 > **You can also use the button on your instrument**
 >
-> Look over the chart. Then click “{continue}” or press the instrument's button once to finish.
+> Look over the chart. Then click “{continue}” or press the instrument's button once.
 
 ### M-PAGE-PAUSE-HELP · PROPOSED · the ⓘ in the box while it pauses: the whole explanation — Measure tab
 
@@ -11466,7 +11466,7 @@ alone.
 >
 > To read a strip again, click it in the preview, or click the Re-read button, which offers the first strip worth a look. Read it as always. Once it has been read, ChromIQ stops here again, so you can check it.
 >
-> When the page looks right, put the next page under the instrument and click Continue. With an i1Pro, i1Pro 2, i1Pro 3 or ColorMunki you can instead press the button on the instrument once. That press only continues: it never starts reading a strip, so the next strip is read with the next press, as always. Return and the space bar continue too.
+> When the page looks right, put the next page under the instrument and click Continue. With an i1Pro, i1Pro 2, i1Pro 3 or ColorMunki you can instead press the button on the instrument once. That press only continues: it never starts reading a strip, so the next strip is read with the next press, as always. Return and the space bar continue too. After the last page, the button is called “Finish measuring”.
 >
 > Stop works as it always does: it asks whether to keep what you have measured. To measure without these pauses, change the option in Preferences ▸ Measurement.
 
@@ -11504,7 +11504,7 @@ alone.
 > **The pause between pages: buttons and log**
 >
 > Continue with page {page}
-> Continue
+> Finish measuring
 > Re-read strip {strip}
 > Gets strip {strip} ready to be read again. To read a different strip, click it in the preview instead.
 > Paused after strip {strip}: page {page} is done, next comes page {next_page}.
@@ -12969,29 +12969,29 @@ alone.
 
 *New 2026-11-18 (the dual scan's UI step, a first try, never run on a real instrument): the same when ArgyllCMS did not recognise the first pass (dual_pass, lamp_ok false): the second pass closes the ruler stream and then both are read again (provisional for the first Beta, docs/design/i1pro2_dual_scan.md section 0 (a)). Shown in the beta while awaiting approval. Revised 2026-11-20 for 4.3.52 (pharmacist, thread 17593, asked to be told at once that the first pass was bad): its own headline instead of M-DUAL-PASS-TWO's, so the status line says it without hovering; the tab plays "Strip read failed" at the same moment (measurement_window_sounds.md section 4l).*
 
-> **Strip {strip}: pass 1 did not read. Read pass 2 anyway**
+> **Strip {strip}: pass 1 was not read. Read pass 2 anyway**
 >
-> The first pass of this strip did not read. Read the second pass anyway (it closes the strip), then both passes of strip {strip} again.
+> The first pass of this strip was not read. Read the second pass anyway (it closes the strip), then both passes of strip {strip} again.
 
 ### M-DUAL-PASS-ONE-REFUSED · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-23
 
 *New 2026-11-23 for 4.3.58 (item 17; the behaviour approved as a direction by Basti on 23 Nov 2026, the wording ours): replaces M-DUAL-PASS-TWO-UNREAD when ArgyllCMS did not recognise a strip's first pass (dual_pass, lamp_ok false). No second pass is asked for: the instrument still needs one press to close its ruler stream (the UV trigger "ruler end" is the only recorded form that does; docs/design/i1pro2_dual_scan.md section 18), so the person presses once in place, and then reads pass 1 of the same strip again. Same place as M-DUAL-PASS-TWO (the status line headline, the whole sentence on hover and in the log), with the "Strip read failed" sound at that moment as since 4.3.52. No "Strip Read Failed" window follows. Shown in the beta while awaiting approval.*
 
-*Reworded 2026-11-29 (a tester's 4.3.72 log): the text now says plainly that the instrument is waiting, not stuck, and that one press lets it go on. Before: "Strip {strip}: pass 1 did not read. Press the button once, then read pass 1 again" / "... Leave the instrument where it is and press its button once, briefly: the instrument needs that press to finish the strip, and ChromIQ uses nothing from it. ..."*
+*Reworded 2026-11-29 (a tester's 4.3.72 log): the text now says plainly that the instrument is waiting, not stuck, and that one press lets it go on. Before: "Strip {strip}: pass 1 was not read. Press the button once, then read pass 1 again" / "... Leave the instrument where it is and press its button once, briefly: the instrument needs that press to finish the strip, and ChromIQ uses nothing from it. ..."*
 
 *Revised 2026-12-25 (4.3.129): the sentence about where to start is new. In a tester's logs refused first passes had begun on the paper's edge or on the first patch. The revision awaits approval.*
 
-> **Strip {strip}: pass 1 did not read. The instrument is waiting: press its button once, then read pass 1 again**
+> **Strip {strip}: pass 1 was not read. The instrument is waiting: press its button once, then read pass 1 again**
 >
-> The first pass of strip {strip} did not read, so ChromIQ does not ask for its second pass. Do not read the second pass. The instrument is not stuck: it is waiting for one press of its button, and that press lets it go on. Leave it where it is and press the button once, briefly. ChromIQ uses nothing from that press. Then read pass 1 of strip {strip} again, as usual. Start on the white paper just before the first patch, not at the edge of the paper. Its second pass follows as always.
+> The first pass of strip {strip} was not read, so ChromIQ does not ask for its second pass. Do not read the second pass. The instrument is not stuck: it is waiting for one press of its button, and that press lets it go on. Leave it where it is and press the button once, briefly. ChromIQ uses nothing from that press. Then read pass 1 of strip {strip} again, as usual. Start on the white paper just before the first patch, not at the edge of the paper. Its second pass follows as always.
 
 ### M-DUAL-PASS-ONE-AGAIN · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-23
 
-*New 2026-11-23 for 4.3.58 (item 17): in place of M-DUAL-PASS-ONE at the strip prompt that follows a refused first pass, on the same strip; {reason} is the instrument's own word for why pass 1 did not read (what "Strip Read Failed" named before). Shown in the beta while awaiting approval. Revised 2026-12-25 (4.3.129): the sentence about where to start is new and awaits approval.*
+*New 2026-11-23 for 4.3.58 (item 17): in place of M-DUAL-PASS-ONE at the strip prompt that follows a refused first pass, on the same strip; {reason} is the instrument's own word for why pass 1 was not read (what "Strip Read Failed" named before). Shown in the beta while awaiting approval. Revised 2026-12-25 (4.3.129): the sentence about where to start is new and awaits approval.*
 
 > **Strip {strip}, pass 1 of 2 again (lamp)**
 >
-> The first pass did not read ({reason}). Read strip {strip} again as usual. Start on the white paper just before the first patch, not at the edge of the paper. ChromIQ then asks for its second pass, with the UV light.
+> The first pass was not read ({reason}). Read strip {strip} again as usual. Start on the white paper just before the first patch, not at the edge of the paper. ChromIQ then asks for its second pass, with the UV light.
 
 ### M-DUAL-PRESS-TO-END · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-29
 
@@ -13013,9 +13013,9 @@ alone.
 
 *New 2026-12-25 for 4.3.130 (the owner's wish: one tester can try the red light at once, opt-in, off by default): in place of M-DUAL-PASS-ONE-REFUSED while that option is on and applies (dual_pass with red_at_once). 2026-12-26 for 4.3.131: the light goes dark after the two flashes.*
 
-> **Strip {strip}: pass 1 did not read. Wait until the red light has flashed twice, then press the button once**
+> **Strip {strip}: pass 1 was not read. Wait until the red light has flashed twice, then press the button once**
 >
-> The first pass of strip {strip} did not read, so ChromIQ does not ask for its second pass. Do not read the second pass. The instrument now flashes red twice, then its light goes dark. Leave it where it is and wait until it has done so. Then press its button once, briefly. If no red light comes within about three seconds, press once anyway. That press lets the instrument go on; ChromIQ uses nothing from it. Then read pass 1 of strip {strip} again, as usual. Start on the white paper just before the first patch, not at the edge of the paper. Its second pass follows as always.
+> The first pass of strip {strip} was not read, so ChromIQ does not ask for its second pass. Do not read the second pass. The instrument now flashes red twice, then its light goes dark. Leave it where it is and wait until it has done so. Then press its button once, briefly. If no red light comes within about three seconds, press once anyway. That press lets the instrument go on; ChromIQ uses nothing from it. Then read pass 1 of strip {strip} again, as usual. Start on the white paper just before the first patch, not at the edge of the paper. Its second pass follows as always.
 
 ### M-DUAL-RED-REPLUG · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-25
 
@@ -13122,7 +13122,7 @@ alone.
 
 > **Dual scan: not used, because the instrument is not an i1Pro 2**
 >
-> ChromIQ knows the instrument as {known}. It measures as without the dual scan. If your instrument is an i1Pro 2, change this under “{model_row}” in {where}.
+> ChromIQ knows the instrument as {known}. It measures as it would without the dual scan. If your instrument is an i1Pro 2, change this under “{model_row}” in {where}.
 
 ### M-DUAL-NOT-THIS-CHART · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-20
 
@@ -13130,7 +13130,7 @@ alone.
 
 > **Dual scan: not used for this chart**
 >
-> {why} It is measured as without the dual scan.
+> {why} It is measured as it would be without the dual scan.
 
 ### M-DUAL-NO-ENGINE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-20
 
@@ -16880,7 +16880,7 @@ For one (n = 1):
 
 > **How to read a strip with the dual scan, after the calibration**
 >
-> Take the i1Pro 2 off its base and put it on the <b>ruler</b> (the guide it slides along), at the <b>start of the strip</b>, on the white paper just before the first patch. Each strip is read in <b>two passes</b>, and the instrument stays on the ruler from the first press to the end of the second pass. Without the ruler only M0 is measured.<br><br><b>Pass 1, with the lamp:</b> press and <b>hold the button</b>. Start sliding when you hear the beep, slide smoothly along the whole strip at an even speed, and let go of the button on the white paper after the last patch.<br><br><b>Pass 2, with the UV light:</b> ChromIQ then asks for pass 2 of 2. <b>Do not lift the instrument.</b> Press and hold the button again and read the same strip once more, from the white paper at one end to the white paper at the other, at an even speed, in either direction. Then let go of the button.<br><br>If pass 1 did not read, ChromIQ does not ask for pass 2. The instrument then waits for one short press of its button: leave it where it is, press once (ChromIQ uses nothing from that press), then read pass 1 again.
+> Take the i1Pro 2 off its base and put it on the <b>ruler</b> (the guide it slides along), at the <b>start of the strip</b>, on the white paper just before the first patch. Each strip is read in <b>two passes</b>, and the instrument stays on the ruler from the first press to the end of the second pass. Without the ruler only M0 is measured.<br><br><b>Pass 1, with the lamp:</b> press and <b>hold the button</b>. Start sliding when you hear the beep, slide smoothly along the whole strip at an even speed, and let go of the button on the white paper after the last patch.<br><br><b>Pass 2, with the UV light:</b> ChromIQ then asks for pass 2 of 2. <b>Do not lift the instrument.</b> Press and hold the button again and read the same strip once more, from the white paper at one end to the white paper at the other, at an even speed, in either direction. Then let go of the button.<br><br>If pass 1 was not read, ChromIQ does not ask for pass 2. The instrument then waits for one short press of its button: leave it where it is, press once (ChromIQ uses nothing from that press), then read pass 1 again.
 >
 > <b>Between the two passes of a strip</b> only the button press goes on. f, b, n and a click in the preview do not move the reader then; a calibration (K) starts after pass 2; d, Esc and q wait for that press and then do what you asked.
 >
@@ -20891,10 +20891,14 @@ written here.
   above what is wanted now (the strip, patch or row, its page, the pass of a dual scan), below how the last reading
   went. It is the same for every instrument and every run type. A coloured edge, and the words, say that it is the
   person's turn. An instrument ChromIQ knows nothing about says "Measuring" and how many patches are read, never the
-  name of an old strip. A window that is open, a pause made with the instrument's button and the pause after a page
+  name of an old strip. A strip that was not read says what ChromIQ knows about the cause and nothing more: under the
+  minimum time while the reader gave another reason, only that it should be read again (neither "too fast" nor "not
+  because of the speed"). The FD-9 says "Measuring" only while a sheet is in it: while it waits for one the box says so,
+  and after a lost connection it says "Paused" with the two ways on. A window that is open, a pause made with the instrument's button and the pause after a page
   (M-PAGE-PAUSE) go before the strip, in this order. The i1iO table's panel stays as it is; there is no box in it.
 * **Its size.** The icon at its top right makes it as large as the column allows, to read it from a distance, and small
-  again. ChromIQ keeps the choice.
+  again. ChromIQ keeps the choice. The log gives way to the large box, except where only the log says how a strip went
+  (ArgyllCMS's own chartread, the FD-9).
 * **The settings.** Guided, Manual, Import and the files are not shown while the box is there. One line below it names
   what the measurement was started with and opens the settings, locked as before. Everything comes back when the box goes.
 * **It takes no keyboard focus**, so Return, the space bar and Esc keep their meaning.
@@ -20902,5 +20906,8 @@ written here.
   automatic save. In a dual scan the bars' title always names the pass they show, also when each strip has one bar.
   Whether a strip was too fast is said in the box.
 * **The line above the preview** is the same on every tab: the name of the chart, the page or the progress, and the
-  legend (expected and measured) on the right. The legend no longer lies on the chart.
+  legend (expected and measured) on the right. The legend no longer lies on the chart. The line reaches down to the
+  picture, the progress fills all of it, and its two rows stand in its middle.
+* **A tick the box covers still counts** (`ui/option_offered.py`): "resume the measurement" and its neighbours are asked
+  whether they are offered, never whether they can be seen.
 * **Warnings** keep their windows, their lines under the chart and in the log.

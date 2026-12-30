@@ -370,7 +370,7 @@ never on a real instrument. Code: `workflow/dual_scan/session.py` (the rules),
   flashed line shows for its time and then gives it back): "Strip A, pass 1 of 2
   (lamp)" at every strip prompt, "Strip A, pass 2 of 2 (UV light)" when the engine's `dual_pass`
   asks for the second (M-DUAL-PASS-ONE / -TWO; after a first pass ArgyllCMS did not recognise,
-  M-DUAL-PASS-TWO-UNREAD, with its own headline "Strip A: pass 1 did not read. Read pass 2 anyway"
+  M-DUAL-PASS-TWO-UNREAD, with its own headline "Strip A: pass 1 was not read. Read pass 2 anyway"
   and the "Strip read failed" sound at that moment, 4.3.52). (Section 18, awaiting confirmation, replaces
   M-DUAL-PASS-TWO-UNREAD with M-DUAL-PASS-ONE-REFUSED: no second pass after a refused first one.) The strip stays highlighted as for any
   strip.
@@ -1106,7 +1106,7 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   "wrong strip" / "unexpected value" question (Use Anyway) and ChromIQ's slip check (Keep it) all
   come after both passes, so a first pass that was accepted, doubtful or not, still gets its
   second pass, and those choices are unchanged.
-* **What the person sees.** At once: the status line says "Strip A: pass 1 did not read. Press
+* **What the person sees.** At once: the status line says "Strip A: pass 1 was not read. Press
   the button once, then read pass 1 again" (M-DUAL-PASS-ONE-REFUSED, the whole sentence on hover
   and in the log), with the "Strip read failed" sound as since 4.3.52. No second pass is asked
   for. After the press, no "Strip Read Failed" window: the tab answers the misread with Retry
@@ -1144,7 +1144,7 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   press. On 2026-12-25 a red at that moment was looked at and not built as normal behaviour,
   because no recording covers it. The same day Basti asked for a way in which one tester can try
   it "without any regression for others". So: Preferences > Beta, "Dual scan, red light at once
-  when the first pass did not read (new version, not tried yet)" (`i1pro2_red_short_at_once`),
+  when the first pass was not read (new version, not tried yet)" (`i1pro2_red_short_at_once`),
   under the lights option
   with the other dual scan rows, greyed unless the lights with result signals and the dual scan
   are on. Off, the command line and every request sent are those of 4.3.129.
@@ -1707,7 +1707,7 @@ adds only the opt-in red at once of section 18).
     `pace.near_limit`): M-DUAL-PASS-FEW-STEADY, a few patches got too few steady readings, a slightly
     slower pass helps. A pass refused by its offset, by the flatness, or by more harm keeps
     M-DUAL-PASS-SHIFTED.
-  * *A first pass that did not read* (M-DUAL-PASS-ONE-REFUSED, M-DUAL-PASS-ONE-AGAIN): both now say
+  * *A first pass that was not read* (M-DUAL-PASS-ONE-REFUSED, M-DUAL-PASS-ONE-AGAIN): both now say
     where to start, on the white paper just before the first patch, not at the edge of the paper.
   * *"Not enough patches"* is no longer called simply too fast in the table of windows and sounds.
     The sound itself has followed the measured speed since 4.3.118.

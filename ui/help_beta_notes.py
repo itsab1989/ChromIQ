@@ -267,7 +267,7 @@ def dual_scan_note() -> "Optional[tuple[str, str]]":
                "and read the same strip once more, from the white paper at "
                "one end to the white paper at the other, in either "
                "direction.\n"
-               "5. If pass 1 did not read, ChromIQ does not ask for pass 2. "
+               "5. If pass 1 was not read, ChromIQ does not ask for pass 2. "
                "Leave the instrument where it is, press its button once "
                "(ChromIQ uses nothing from that press), then read pass 1 "
                "again.\n\n"

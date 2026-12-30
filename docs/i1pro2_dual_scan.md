@@ -294,7 +294,7 @@ has been read. They mean: one more pass, please. When the whole strip is done, t
 of its own: usually the bell, or "Slow down" if it was read too quickly. Always wait for the
 instrument's beep before you slide.
 
-If pass 1 did not read, ChromIQ does not ask for pass 2. The instrument then waits for **one short press**
+If pass 1 was not read, ChromIQ does not ask for pass 2. The instrument then waits for **one short press**
 of its button: leave it where it is, press once (ChromIQ uses nothing from that press), then read
 pass 1 again.
 

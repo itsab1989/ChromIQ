@@ -5704,9 +5704,8 @@ class MeasureManager(QObject):
                     self._at_retry_prompt = True
                     self.generic_instrument_error.emit(
                         tr("Wrong Sensor Position"),
-                        tr("The instrument's dial is not in the reading "
-                           "position. Turn it to the surface-reading position "
-                           "and try again."))
+                        tr("The instrument's dial is not in the measurement "
+                           "position. Turn it there and try again."))
                 # --- c: the give-up prompt as PROSE, in engine mode ---------
                 # The helper answers the first quit with an event in strip mode
                 # and with this sentence in patch-by-patch. Only the event was
@@ -7133,9 +7132,8 @@ class MeasureManager(QObject):
                 self._at_retry_prompt = True
                 self.generic_instrument_error.emit(
                     tr("Wrong Sensor Position"),
-                    tr("The instrument's dial is not in the reading position. "
-                       "Turn it to the surface-reading position and try "
-                       "again."))
+                    tr("The instrument's dial is not in the measurement "
+                       "position. Turn it there and try again."))
 
         if not self._engine_active and not ending:
             m = _STRIP_ERROR_RE.search(line)

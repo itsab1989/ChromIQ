@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The line above the preview (`ui/preview_line.py`), the same on every tab: one font, two sizes, 32 points high with a
+"""The line above the preview (`ui/preview_line.py`), the same on every tab: one font, two sizes, one height with a
 chart and without one, progress left, name in the middle, legend right. (It replaces the line whose name had 4 px of air
 of its own, Sebastian 2026-12-28; the name still keeps clear of the lower edge.)"""
 from __future__ import annotations
@@ -37,7 +37,7 @@ def _boxes(line: PreviewLine) -> list:
 
 def _clear(line, left=0) -> None:
     """Nothing touches anything else on its own line, or the edge."""
-    for row in (PL.FIRST, PL.SECOND):
+    for row in line.baselines():
         end = left
         for a, b, _y in sorted(x for x in _boxes(line) if x[2] == row):
             assert a >= end + (8 if end else 0), (line.width(), row, _boxes(line))
@@ -48,13 +48,34 @@ def _clear(line, left=0) -> None:
 def test_the_picture_starts_at_one_height_with_a_chart_and_without(qapp, preview, tmp_path):
     qapp.processEvents()
     top = preview._img_label.y()
-    assert preview._header.height() == PL.HIGH and top == PL.HIGH + preview.GAP
+    assert preview._header.height() == PL.HIGH and top == PL.HIGH, "the line reaches down to the picture"
     preview._update_filename_label([tmp_path / "Harbour-pjpg_01.tif"])
     qapp.processEvents()
     assert preview._img_label.y() == top
     preview.set_measurement_progress(12.0)
     qapp.processEvents()
     assert preview._img_label.y() == top
+
+
+def test_the_progress_fills_the_line_and_both_rows_stand_in_its_middle(qapp, preview, tmp_path):
+    from ui.styles import SPEC_GREEN
+    preview._update_filename_label([tmp_path / "HE_01.tif"])
+    preview.set_measurement_progress(100.0)
+    line = preview._header
+    for tight in (False, True):
+        preview.set_tight(tight)
+        qapp.processEvents()
+        high = line.height()
+        assert high == PreviewLine.height_when(tight) and preview._img_label.y() == high
+        before, beside = preview.height_beside_image(tight=not tight), preview.height_beside_image(tight=tight)
+        assert before - beside == (PL.HIGH - PL.HIGH_TIGHT + preview.GAP - preview.TIGHT_GAP) * (1 if tight else -1)
+        first, second = line.baselines()
+        assert abs((first - PL.CAPITAL) - (high - second)) <= 1, "as much room above as below"
+        shot = line.grab().toImage()
+        k = shot.height() / high
+        for y in (0, high - 1):             # the fill touches both edges
+            c = shot.pixelColor(int(4 * k), int(y * k))
+            assert c.green() > c.red() + 10, (tight, y, c.getRgb(), SPEC_GREEN)
 
 
 def test_the_name_is_first_and_what_is_shown_second(preview, tmp_path):

@@ -206,7 +206,7 @@ def test_it_says_what_to_actually_do(qapp):
     """"Wrong position" alone does not tell you which way to turn anything."""
     from ui.dialogs.spot_read_dialog import SpotReadDialog
     body = _window_text(SpotReadDialog._on_sensor_wrong_position)
-    assert "measuring position" in body
+    assert "measurement position" in body
     assert "calibration" in body
     assert "(s)" not in body
 

@@ -236,7 +236,9 @@ def test_russian_keeps_one_dash_and_it_is_the_em_dash():
     # 1700 until 4.3.132, which did the same once more: 369 texts holding 543
     # dashes went, the 378 new ones hold 406: 1763 - 543 + 406 = 1626. No text
     # that stayed lost or gained one.
-    assert em > 1600, (
+    # 1600 until 4.3.141: the auto-save lines and a few more texts of a running
+    # measurement lost the dash their English lost too, 1626 to 1599.
+    assert em > 1590, (
         f"the Russian catalogue is down to {em} em dashes. The Russian dash "
         f"IS the em dash; if these went somewhere, something swept them.")
     assert not offenders, (

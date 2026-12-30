@@ -1,0 +1,143 @@
+"""What the box of the Measure tab says fits what ChromIQ knows (review of 30 Dec 2026, S1 to S3 and L1 to L5; the
+texts shown while measuring, 4, 5 and 12)."""
+from __future__ import annotations
+
+import os
+from types import SimpleNamespace
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PyQt6.QtWidgets import QDialog  # noqa: E402
+
+from core.measure_pace import PaceConfig, failed_strip_case, failure_advice  # noqa: E402
+from tests.test_every_instrument_says_what_is_wanted_now import _card, tab  # noqa: E402,F401
+from workflow import measurement_messages as M  # noqa: E402
+from workflow import reading_now as R  # noqa: E402
+
+CFG = PaceConfig(min_samples=20, sample_hz=200.0)      # 100 ms on each patch
+UNEVEN = "Strip reading is inconsistent"
+SPEED = ("fast", "slowly", "speed")
+
+
+@pytest.mark.parametrize("why, mean, case", [
+    ("Not enough patches", 0.05, "too_fast"), ("Not enough patches", 0.30, "other"),
+    ("Too many patches", 0.30, "too_slow"), (UNEVEN, 0.30, "other"), (UNEVEN, 0.05, "unclear"), (UNEVEN, None, "unclear"),
+    ("Swipe didn't start and end on the media", None, "other")])
+def test_the_speed_is_ruled_out_only_when_it_is(why, mean, case):
+    assert failed_strip_case(why, CFG, mean) == case
+    said = R.strip_read("F", {"too_fast": "failed_fast", "too_slow": "failed_slow", "other": "failed",
+                              "unclear": "failed_unclear"}[case]).detail
+    advice = failure_advice(why, CFG, mean)
+    if case == "unclear":
+        assert not any(w in said + advice for w in SPEED), "neither blamed nor ruled out"
+    if case == "other":
+        assert "probably not the problem" in said and "probably not the problem" in advice
+
+
+def test_a_strip_under_the_minimum_with_another_reason_blames_nothing(tab, monkeypatch):    # noqa: F811
+    clock = [100.0]
+    monkeypatch.setattr("time.monotonic", lambda: clock[0])
+    tab._last_strip_patches, tab._current_strip_letter = 15, "F"
+    said = []
+    monkeypatch.setattr(type(tab), "_say_last", lambda _s, last: said.append(last))
+    tab._on_scan_started()
+    clock[0] += 0.3
+    tab._report_failed_strip_pace(UNEVEN)
+    assert said[-1].detail.startswith("Please read the strip again.")
+    assert "speed" not in tab._pace_verdict and "Too fast" not in tab._pace_verdict
+
+
+def test_the_press_waits_for_the_two_red_flashes():
+    assert "two red flashes" in R.pass_one_refused("F", red=True).how
+    assert "red" not in R.pass_one_refused("F").how
+
+
+def test_the_fd9_measures_only_while_a_sheet_is_in_it(tab, qtbot):                          # noqa: F811
+    tab.measurement_active.emit(True)
+    tab._fd9_insert_box = None                                   # (as its start sets it)
+    tab._fd9_progress("FD9 insertion screen ready")
+    now = _card(tab, qtbot).now
+    assert now.actor == R.PERSON and now.title == M.M_FD9_INSERT_SHEET.render()[0]
+    tab._fd9_progress("Sheet detected")
+    assert _card(tab, qtbot).now.title == "Measuring"
+    tab._fd9_page_requested(2, 3)
+    now = _card(tab, qtbot).now
+    assert now.actor == R.PERSON and "2" in now.title
+    tab._fd9_progress("FD9 insertion screen ready")
+    tab._fd9_progress("Sheet detected")
+    assert _card(tab, qtbot).now.title == "Measuring"
+    tab._fd9_say_it_waits_to_be_saved()                     # (after a lost connection)
+    now = _card(tab, qtbot).now
+    assert now.title == "Paused" and tab._stop_btn.text() in now.lines[0] and tab._start_button_name() in now.lines[0]
+
+
+@pytest.mark.parametrize("own_reader", [True, False])
+def test_the_log_stays_beside_the_large_box_where_only_it_tells(tab, qtbot, monkeypatch, own_reader):   # noqa: F811
+    monkeypatch.setattr(type(tab), "_reader_reports_readings", lambda _self: own_reader)
+    tab.measurement_active.emit(True)
+    tab._say_now(R.Want("strip", "F"))
+    tab._reading_box.card.icon.click()
+    card = _card(tab, qtbot)
+    assert card.large and tab._log.isVisible() == (not own_reader)
+    assert ("The log below" in card.last.headline) == (not own_reader)
+
+
+def test_the_name_stands_after_the_request_in_one_line():
+    assert R.say_want(R.Want("strip", "F")).in_one_line() == "Read strip: F"
+    assert R.say_want(R.Want("strip", "F", again=True)).in_one_line() == "Read again: strip F"
+
+
+def test_everything_read_says_how_to_finish(tab):                                           # noqa: F811
+    assert f"“{tab._stop_btn.text()}”" in R.say_want(R.Want("all_read", how="strips")).lines[-1]
+
+
+def test_a_window_that_only_explains_is_no_pause(tab, qtbot):                               # noqa: F811
+    tab.measurement_active.emit(True)
+    tab._say_now(R.Want("patch", "A5"))
+    dlg = QDialog(tab)
+    dlg.setWindowTitle("How to measure")
+    tab._live_measure_windows.append(dlg)
+    dlg.show()
+    qtbot.wait(30)
+    assert _card(tab, qtbot).now.label == "A5"
+    tab._live_measure_windows.remove(dlg)
+
+
+def test_a_patch_of_the_continued_file_is_read_again(tab, qtbot):                           # noqa: F811
+    tab.measurement_active.emit(True)
+    tab._progress_file_locs = {"A5"}
+    for loc, again in (("A5", True), ("A6", False)):
+        tab._say_patch_wanted(loc, 0)
+        assert tab._reading_box.want.again is again
+
+
+@pytest.mark.parametrize("family, patch, keys", [
+    ("i1pro", True, "the space bar or Return"), ("cr30", True, "the space bar or Return"), ("spectroscan", True, "Press Return")])
+def test_the_status_line_names_the_keys_that_work(family, patch, keys):
+    assert keys in R.ready_for_patch("A5", R.starts_it(family, patch))
+    assert "bar" not in R.ready_for_patch("A5", R.starts_it("cr30", True, space=False))
+    assert R.ready_for_patch("A5", "") == "Ready to read patch A5."
+
+
+def test_auto_save_speaks_of_readings_in_both_modes(tab, monkeypatch):                      # noqa: F811
+    monkeypatch.setattr(type(tab._manager), "engine_active", property(lambda _s: True))
+    monkeypatch.setattr(tab, "_dual_notice_shown", lambda: False)
+    said = []
+    monkeypatch.setattr(tab._preview, "set_notice", lambda text, **k: said.append(text + k.get("short", "")))
+    tab._set_autosave_banner()
+    tab._set_autosave_banner(7)
+    assert len(said) == 2 and all("strip" not in x and "reading is" in x for x in said)
+
+
+@pytest.mark.parametrize("saved, done, says", [
+    (False, False, "start the measurement again"), (True, False, "readings so far are saved"), (True, True, "measurement is saved")])
+def test_a_lost_instrument_names_what_is_kept(tab, monkeypatch, saved, done, says):         # noqa: F811
+    from PyQt6.QtWidgets import QLabel
+    seen = []
+    monkeypatch.setattr(tab, "_exec_measurement_window", lambda d: seen.append(d.findChild(QLabel).text()))
+    tab._all_done_shown = done
+    tab._show_instrument_disconnected_window(saved)
+    assert says in seen[0] and "new measurement" not in seen[0]
+    assert ("Continue Measurement" in seen[0]) == (saved and not done)

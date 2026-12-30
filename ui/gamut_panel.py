@@ -410,9 +410,6 @@ class GamutPanel(QWidget):
         self._line.set_caption(tr("Gamut volume"))
         self._hdr_lbl, self._profile_lbl = self._line.caption, self._line.name
         root.addWidget(self._line)
-        gap = QWidget(self)
-        gap.setFixedHeight(12)
-        root.addWidget(gap)
 
         # 3D viewer
         self._viewer_widget = self._make_viewer_widget()

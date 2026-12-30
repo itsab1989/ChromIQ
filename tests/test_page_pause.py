@@ -365,7 +365,7 @@ def test_the_end_of_the_chart_continues_with_resume(tab):
     _hold(tab, "F")
     assert _shown(tab)
     assert tab._reading_box.pause.said.title == M.M_PAGE_PAUSE_END.title
-    assert tab._reading_box.pause.right.text() == "Continue"
+    assert tab._reading_box.pause.right.text() == "Finish measuring"
     # two pages: how to turn them is said
     assert M.M_PAGE_PAUSE_OTHER_PAGES.body in tab._reading_box.pause.said.click
     tab._reading_box.pause.right.click()

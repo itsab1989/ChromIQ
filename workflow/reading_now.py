@@ -47,9 +47,18 @@ class Now:
     colour: tuple = ()
     title: str = ""             # in place of the letter: a pause, an open window
 
+    def in_one_line(self) -> str:
+        """What is wanted and its name, as "Read strip: F": side by side without the colon the words of some
+        languages stand in the wrong order ("Streifen messen E")."""
+        if not (self.kicker and self.label):
+            return self.kicker or self.label
+        if ":" in self.kicker or "\uff1a" in self.kicker:      # "Read again: strip"
+            return f"{self.kicker} {self.label}"
+        return tr("{what}: {name}").format(what=self.kicker, name=self.label)
+
     def spoken(self) -> str:
         """The whole of it for a screen reader."""
-        head = f"{self.kicker} {self.label}".strip() or self.title
+        head = self.in_one_line() or self.title
         return ". ".join(x for x in [head, *self.lines] if x)
 
 
@@ -83,6 +92,15 @@ def starts_it(family: "str | None", patch: bool, space: bool = True) -> str:
         "Press the button on the instrument")
 
 
+def ready_for_patch(patch: str, start: str) -> str:
+    """The status line patch by patch, with every key that takes the reading (`starts_it` names the usual two). Where
+    the space bar does, Return does too: ArgyllCMS's reader and the CR30 take either."""
+    if start == tr("Press the button on the instrument, or the space bar"):
+        start = tr("Press the button on the instrument, the space bar or Return")
+    ready = tr("Ready to read patch {patch}.").format(patch=patch)
+    return f"{ready} {start}." if start else ready
+
+
 # ---- what is wanted now -----------------------------------------------------------------------
 def say_want(w: Want, start: str = "", progress: "tuple[int, int] | None" = None) -> Now:
     """*w* in words. *start*: `starts_it`. *progress*: (patches read, patches of the chart)."""
@@ -107,7 +125,8 @@ def say_want(w: Want, start: str = "", progress: "tuple[int, int] | None" = None
         return Now(PERSON, title=w.name, lines=[w.how] if w.how else [])
     if w.kind == "all_read":
         return Now(NOBODY, title=tr("Everything is read"),
-                   lines=[tr("To read a strip again, click it in the chart.")] if w.how == "strips" else [])
+                   lines=[*([tr("To read a strip again, click it in the chart.")] if w.how == "strips" else []),
+                          tr("To finish, press “{stop}”.").format(stop=tr("Stop"))])
     if w.kind == "measuring":
         return Now(MACHINE, title=tr("Measuring"), lines=[read_so_far(*progress)] if progress and progress[1] else [])
     return Now(NOBODY, title=tr("Getting ready"), lines=[])
@@ -136,7 +155,7 @@ def paused_by_button(where: str, label: str) -> Now:
     """The pause a double or triple press on the instrument made: nothing is read while it lasts."""
     text = tr("Paused at patch {patch}").format(patch=label) if where == "patch" else tr(
         "Paused at strip {strip}").format(strip=label)
-    return Now(PERSON, title=text, lines=[tr("To go on, press the button on the instrument once, or Return")])
+    return Now(PERSON, title=text, lines=[tr("To go on, press the button on the instrument once, or press Return")])
 
 
 @dataclass(frozen=True)
@@ -155,17 +174,28 @@ class PagePause:
     short: str = ""             # `click` where there is no room for all of it
 
 
-def page_pause(pause: "PagePause | None") -> Now:
-    """The same for a screen reader, and for the box in one line. None: a pause that has its own note."""
-    if pause is None:
-        return Now(PERSON, title=tr("Paused"))
+def page_pause(pause: PagePause) -> Now:
+    """The same for a screen reader, and for the box in one line."""
     return Now(PERSON, title=pause.title, lines=[pause.text, " ".join([pause.head, *pause.full])])
 
 
-def pass_one_refused(strip: str) -> Want:
-    """The first pass did not read, and the instrument waits for one press (M-DUAL-PASS-ONE-REFUSED has it all)."""
-    return Want("told", tr("Strip {strip}: pass 1 did not read").format(strip=strip),
-                how=tr("Press the button on the instrument once, then read pass 1 again"))
+def pass_one_refused(strip: str, red: bool = False) -> Want:
+    """The first pass did not read, and the instrument waits for one press (M-DUAL-PASS-ONE-REFUSED has it all).
+    *red*: it flashes red twice first, and the press comes after that (M-DUAL-PASS-ONE-REFUSED-RED)."""
+    return Want("told", tr("Strip {strip}: pass 1 was not read").format(strip=strip),
+                how=tr("Wait for the two red flashes, then press the button once") if red else
+                tr("Press the button on the instrument once, then read pass 1 again"))
+
+
+def sheet_wanted(title: str) -> Want:
+    """The instrument waits for a sheet (FD-9). *title*: what its note beside it is called."""
+    return Want("told", title, how=tr("Follow the note on the screen."))
+
+
+def paused_unsaved(button: str, stop: str) -> Want:
+    """The measurement stopped by itself and its readings are not saved yet (FD-9): nothing runs, two ways on."""
+    return Want("told", tr("Paused"), how=tr("To go on, press “{button}”. To save or end, press “{stop}”.").format(
+        button=button, stop=stop))
 
 
 def press_to_end(strip: str) -> Want:
@@ -176,7 +206,7 @@ def press_to_end(strip: str) -> Want:
 # ---- how the last reading went ----------------------------------------------------------------
 def strip_read(strip: str, verdict: str, detail: str = "") -> Last:
     """*verdict*: "read" (its speed is not judged), "ok", "close", "fast", or why it failed: "failed", "failed_fast",
-    "failed_slow"."""
+    "failed_slow", "failed_unclear" (`core.measure_pace.failed_strip_case`)."""
     kind, text = {
         "read": ("ok", tr("Strip {strip}: read")),
         "ok": ("ok", tr("Strip {strip}: good reading speed")),
@@ -185,14 +215,17 @@ def strip_read(strip: str, verdict: str, detail: str = "") -> Last:
         "failed": ("close", tr("Strip {strip} was not read")),
         "failed_fast": ("fast", tr("Strip {strip} was not read")),
         "failed_slow": ("close", tr("Strip {strip} was not read")),
+        "failed_unclear": ("close", tr("Strip {strip} was not read")),
     }[verdict]
-    why = {"failed": tr("This does not look like speed"), "failed_fast": tr("Probably too fast"),
-           "failed_slow": tr("Too many patches were found")}.get(verdict, "")
+    why = {"failed": tr("The speed was probably not the problem. Please read the strip again."),
+           "failed_fast": tr("Probably too fast. Please read it again, more slowly."),
+           "failed_slow": tr("The movement was probably uneven. Please read it again at a steady speed."),
+           "failed_unclear": tr("Please read the strip again.")}.get(verdict, "")
     return Last(kind, text.format(strip=strip), " · ".join(x for x in (why, detail) if x))
 
 
 def patch_read(patch: str, suspicious: bool, expected: tuple = (), measured: tuple = ()) -> Last:
-    text = tr("Patch {patch}: looks wrong") if suspicious else tr("Patch {patch}: read")
+    text = tr("Patch {patch}: far from expected") if suspicious else tr("Patch {patch}: read")
     return Last("close" if suspicious else "ok", text.format(patch=patch),
                 " · ".join(x for x in (tr("Worth reading again") if suspicious else "",
                                        tr("expected / measured") if expected else "") if x), tuple(expected), tuple(measured))

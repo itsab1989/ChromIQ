@@ -22,7 +22,7 @@ def preview(qtbot, tmp_path):
     from PIL import Image, ImageDraw
     from ui.tiff_preview import TiffPreview
 
-    def make(margin, spacer=0, stagger=0):
+    def make(margin, spacer=0, stagger=0, white_rows=0):
         im = Image.new("RGB", (W, H), "white")
         d = ImageDraw.Draw(im)
         end = H - margin - spacer - stagger
@@ -33,7 +33,7 @@ def preview(qtbot, tmp_path):
             for r in range(31):
                 y = round(TOP + r * ph) + (stagger if c % 2 else 0)
                 h = round(TOP + (r + 1) * ph) - round(TOP + r * ph)
-                d.rectangle((x, y, x + 25, y + h - 1), fill=(90, 60 + r * 3, 160))
+                d.rectangle((x, y, x + 25, y + h - 1), fill="white" if r >= 31 - white_rows else (90, 60 + r * 3, 160))
                 boxes.append(QRect(x, y, 26, h))
             strips.append(QRect(x, 80, 26, end - 80))
         if spacer:
@@ -134,9 +134,12 @@ def test_the_sheet_keeps_its_size_while_it_is_measured(preview):
 
 def test_a_preview_that_shows_no_lower_arrow_keeps_its_page(preview):
     """Create Chart and Print Chart, and a chart read one way."""
-    p = preview(3)
-    p.set_bidirectional(False)
+    # its last rows are paper white: it seems to have a wide margin, gets no frame, and the arrow has no room of its own
+    p = preview(3, white_rows=4)
     p.resize(560, 420)
+    _canvas(p)
+    assert p._arrow_band > 0
+    p.set_bidirectional(False)
     _canvas(p)
     assert p._arrow_band == 0
     p.set_bidirectional(True)

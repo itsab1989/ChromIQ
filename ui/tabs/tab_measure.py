@@ -3982,7 +3982,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             colour = ()
         self._say_now(reading_now.Want(
             "patch", loc, page + 1, len(self._tiff_pages),
-            again=loc in (getattr(self, "_progress_locs", None) or ()),
+            # (a continued measurement: the file's readings count as well)
+            again=any(loc in (getattr(self, x, None) or ())
+                      for x in ("_progress_locs", "_progress_file_locs")),
             colour=colour))
 
     def _say_row(self, ev: dict, who: str) -> None:
@@ -10512,7 +10514,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         try:
             import time
-            from core.measure_pace import (failure_advice, paced_failure_kind,
+            from core.measure_pace import (failed_strip_case, failure_advice,
                                            strip_seconds_text)
             patches = TabMeasure._patches_per_strip(self)
             if not started:
@@ -10537,7 +10539,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # 4.3.118 (issue 226): judged with the pace really measured, so a
             # well-paced "Not enough patches" is not called too quick
             _mean = (elapsed / patches) if patches else None
-            kind = paced_failure_kind(reason, tracker.config, _mean)
+            kind = failed_strip_case(reason, tracker.config, _mean)
 
             pace = tracker.strip_timed(elapsed, patches) if patches else None
             # after 4.3.54: a refused second pass with a text of its own
@@ -10572,8 +10574,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             elif kind == "too_slow":
                 headline = tr("Uneven swipe: too many patches were found")
                 speed = "close"
+            elif kind == "unclear":
+                headline = tr("Strip failed. Please read it again.")
+                speed = "close"
             else:
-                headline = tr("Strip failed: this does not look like speed")
+                headline = tr("Strip failed, probably not because of the speed")
                 speed = "close"
             # The failed strip is listed with its time like any other (Knut:
             # "even if OK or failed"), marked so it reads as a failure.
@@ -10586,8 +10591,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._refresh_pace_panel(
                 TabMeasure._with_both_passes(self, letter, headline), speed)
             TabMeasure._say_last(self, reading_now.strip_read(
-                letter, {"too_fast": "failed_fast", "too_slow": "failed_slow"
-                         }.get(kind, "failed")))
+                letter, {"too_fast": "failed_fast", "too_slow": "failed_slow",
+                         "unclear": "failed_unclear"}.get(kind, "failed")))
 
             note = failure_advice(reason, tracker.config, _mean)
             if pace is not None and pace.mean_seconds > 0:
@@ -10643,7 +10648,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             detail = tr(
                 "<b>Strip {name} was accepted, but it was read quickly.</b><br><br>"
                 "It took {secs} s for {n} patches, about <b>{ms} ms</b> on each "
-                "patch, where this instrument is set to want at least "
+                "patch, but the minimum set for this instrument is "
                 "<b>{target} ms</b>. For the whole strip, that means "
                 "<b>{good} s or more</b>."
             ).format(name=strip, secs=strip_seconds_text(pace.elapsed, True), n=pace.patches, ms=ms,
@@ -14762,8 +14767,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         msg = QLabel(
             tr("<b>The strip read was stopped before it finished.</b><br><br>"
-            "This usually happens if the instrument switch is pressed mid-scan "
-            "or if another program interrupts the "
+            "This usually happens if the button on the instrument is pressed "
+            "while you are still sliding, or if another program interrupts the "
             "scan.<br><br>&nbsp;&nbsp;<b>{resume}</b>: ChromIQ is still "
             "waiting. Put the instrument back at the start of the current "
             "strip and scan it again.<br><br>"
@@ -16705,7 +16710,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         title, body = msg.render(strip=name)
         self._dual_prompt(title, body)
         if not lamp_ok:                     # the box has it in fewer words
-            TabMeasure._say_now(self, reading_now.pass_one_refused(name))
+            TabMeasure._say_now(self, reading_now.pass_one_refused(
+                name, red=bool(ev.get("red_at_once"))))
         if lamp_ok:
             TabMeasure._say_dual_strip(self, str(ev.get("strip") or ""), 2)
         self._log.appendPlainText(f"[{title}]\n{body}")
@@ -18237,9 +18243,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # enough — the keyboard event filter still passes f/b/n/d/Enter/Esc
         # through to chartread so the user can drive it manually.
         self._flash_status(
-            tr("Spot mode: ready to read patch '{patch}'. "
-               "Press Enter to read, f/b to navigate, d when done.").format(
-                patch=patch_id),
+            reading_now.ready_for_patch(str(patch_id), self._what_starts_a_reading(True)),
             duration_ms=10000,
         )
 
@@ -18381,12 +18385,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._instrument_fault_sounded = True
         self._cue_window("INSTRUMENT_ERROR")
 
-    def _show_instrument_disconnected_window(self) -> None:
+    def _show_instrument_disconnected_window(self, saved: bool = False) -> None:
         """The "Instrument Disconnected" window, with its sound.
 
         Shared by the two paths that can raise it: the 2-second rule while the
         fault is still happening, and the end of the run for a fault that only
-        became clear once the reader stopped.
+        became clear once the reader stopped. *saved*: this measurement has
+        readings on the disk; only then does it say so.
         """
         self._cue_window("INSTRUMENT_ERROR")   # as the window opens
         from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout
@@ -18399,8 +18404,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         msg = QLabel(
             tr("<b>The measurement instrument was disconnected.</b><br><br>"
             "The measurement has been stopped automatically. Please check "
-            "the USB connection, reconnect your instrument, and start a "
-            "new measurement."),
+            "the USB connection and reconnect your instrument.") + "<br><br>" + (
+                tr("Then start the measurement again.") if not saved else
+                tr("Your measurement is saved.") if self._all_done_shown else
+                tr("Your readings so far are saved. Press “{button}” to go on "
+                   "from there.").format(button=tr("Continue Measurement"))),
             dlg,
         )
         msg.setWordWrap(True)
@@ -18561,8 +18569,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 retry=tr("Retry"))) + (
                 html.escape(_old_driver) + "<br><br>" if _old_driver else "") + tr(
                 "<b>Good news:</b> everything you have read so far is already "
-                "saved on disk. The engine writes your readings after every "
-                "strip. Whatever you choose here, nothing is lost, and "
+                "saved on disk. ChromIQ saves your readings as you "
+                "go. Whatever you choose here, nothing is lost, and "
                 "<i>Continue Measurement</i> can pick up exactly where you "
                 "stopped.") + "<br><br>"
         elif is_coms and self._manager.engine_active:
@@ -18574,8 +18582,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "different USB port or cable), make sure no other application is "
                 "using the device, then reconnect it before retrying.") + "<br><br>" + tr(
                 "<b>Good news:</b> everything you have read so far is already "
-                "saved on disk. The engine writes your readings after every "
-                "strip. Whatever you choose here, nothing is lost, and "
+                "saved on disk. ChromIQ saves your readings as you "
+                "go. Whatever you choose here, nothing is lost, and "
                 "<i>Continue Measurement</i> can pick up exactly where you "
                 "stopped.") + "<br><br>"
         elif is_coms:
@@ -18599,7 +18607,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "<b>The patch could not be read:</b> {reason}<br><br>"
                 "Place the instrument flat on the patch, covering it fully, and "
                 "read again. If the error keeps happening, check that the "
-                "instrument is on the patch the arrow points to and that the "
+                "instrument is on the highlighted patch and that the "
                 "sheet is lying flat."
             ).format(reason=shown_reason(reason)) + "<br><br>"
         else:
@@ -21393,11 +21401,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """Did the verification read that has just ended write its readings
         beside the chart, so that `_finalize_verification` is about to file
         them on their date? The same test `_on_measure_done` makes below."""
+        if not self._verify_run or (self._ti1_path is not None and Path(self._ti1_path).parent.name == "cal"):
+            return False
+        return self._this_read_wrote_its_file()
+
+    def _this_read_wrote_its_file(self) -> bool:
+        """The measurement that has just ended has readings on the disk."""
         try:
-            if not self._verify_run or self._measure_failed:
+            if self._measure_failed:
                 return False
             ti3 = self._ti1_path.with_suffix(".ti3") if self._ti1_path else None
-            if ti3 is None or not ti3.exists() or ti3.parent.name == "cal":
+            if ti3 is None or not ti3.exists():
                 return False
             before = self._ti3_mtime_before
             return before is None or ti3.stat().st_mtime > before
@@ -24377,8 +24391,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._instrument_disconnected = False
             # The window sounds again as it opens — his ruling: the sound comes
             # immediately AND with the window (#130, 2026-07-29).
-            self._show_instrument_disconnected_window()
-            return
+            # What was read is on the disk (saved as it was read, or by the
+            # answer just given): it is ended like any other interrupted
+            # measurement, so that Continue Measurement goes on with it.
+            _saved = self._this_read_wrote_its_file()
+            self._show_instrument_disconnected_window(_saved)
+            if not _saved:
+                return
 
         if self._calibration_failed_msg:
             # 4.3.117 (issue 226): the instrument opened, its calibration
@@ -24478,7 +24497,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             layout.setSpacing(16)
             layout.setContentsMargins(24, 20, 24, 20)
             msg = QLabel(
-                tr("<b>The instrument refused the requested measurement mode.</b><br><br>Argyll reported: <i>{err}</i><br><br>Check the instrument-specific flags in your settings (high-res, UV mode, scan tolerance, etc.) and try again.").format(err=err),
+                tr("<b>The instrument refused the requested measurement mode.</b><br><br>Argyll reported: <i>{err}</i><br><br>Check the options for your instrument on this tab, such as high resolution, the filter or the patch consistency tolerance, and try again.").format(err=err),
                 dlg,
             )
             msg.setWordWrap(True)
@@ -30975,11 +30994,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         most = "8" * max(3, len(str(now[1] if now else 0)))
         self._preview.widest_row_notes = (
             tr("Auto-save on: {count} patches saved").format(count=most),
-            tr("Auto-save on: each strip is saved at once"))
+            tr("Auto-save on: every reading is saved at once"))
         if saved and saved > 0:
             self._preview.set_notice(tr(
-                "Auto-save on — {count} patches already safe on disk. Every "
-                "strip is written the moment it is accepted, so you can always "
+                "Auto-save on, patches already safe on disk: {count}. Every "
+                "reading is written the moment it is accepted, so you can always "
                 "continue where you left off.").format(count=saved),
                 quiet=True,
                 short=(tr("Auto-save on: 1 patch saved") if saved == 1 else
@@ -30987,10 +31006,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                            count=saved)))
         else:
             self._preview.set_notice(tr(
-                "Auto-save on — every strip is written to disk the moment it "
+                "Auto-save on: every reading is written to disk the moment it "
                 "is accepted, so if anything goes wrong you can always "
                 "continue where you left off."),
-                quiet=True, short=tr("Auto-save on: each strip is saved at once"))
+                quiet=True, short=tr("Auto-save on: every reading is saved at once"))
 
     def _on_readings_saved(self, path: str, n: int) -> None:
         # A save that worked: the normal line again, after a failed one too.

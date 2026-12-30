@@ -3452,9 +3452,9 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         lay = self._dial_column(dlg, lay, "measure")
         msg = QLabel(
             tr("<b>That reading could not be taken: the instrument is not in "
-               "its measuring position.</b><br><br>On most instruments this "
+               "its measurement position.</b><br><br>On most instruments this "
                "means the dial or head is still set to calibration. Turn it "
-               "back to the measuring position, place the instrument on the "
+               "back to the measurement position, place the instrument on the "
                "colour you want to read, and try again."),
             dlg,
         )
