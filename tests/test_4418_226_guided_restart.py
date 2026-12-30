@@ -81,7 +81,7 @@ def test_a_second_pass_that_could_not_be_read_offers_the_restart(monkeypatch):
     # no Retry and no Skip: both read on with the ruler given up
     assert seen["buttons"][0] == "Restart Instrument"
     assert "Retry" not in seen["buttons"] and "Skip Strip" not in seen["buttons"]
-    assert "Save Partial && Quit" in seen["buttons"]
+    assert "Save and stop" in seen["buttons"]
     # the choice saves (as Save Partial & Quit) and remembers the strip
     assert saves == [True] and "\r" not in sent
     assert tab._dual_restart_pending == "AG"
@@ -94,7 +94,7 @@ def test_a_second_pass_that_could_not_be_read_offers_the_restart(monkeypatch):
 def test_an_older_helper_without_the_event_is_known_by_its_triggers(monkeypatch):
     tab = _make_tab()
     _restart_case(tab, monkeypatch, read_failed=False, triggers=0)
-    seen = _window(tab, monkeypatch, "Save Partial && Quit")
+    seen = _window(tab, monkeypatch, "Save and stop")
     assert seen["buttons"][0] == "Restart Instrument"
 
 

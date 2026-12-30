@@ -248,7 +248,7 @@ def test_the_second_time_the_person_chooses(monkeypatch):
         pbp="Patch-by-patch mode (-p)")
     assert title in seen["text"]
     assert seen["buttons"][0] == "Retry" and "Keep M0 Only" in seen["buttons"]
-    assert "Save Partial && Quit" in seen["buttons"]
+    assert "Save and stop" in seen["buttons"]
     assert kept == [True] and sent == []
     # and trying again stays possible
     tab, sent, kept = _case(monkeypatch, 2)
@@ -551,7 +551,7 @@ def test_the_window_says_what_keep_m0_would_replace(monkeypatch, last):
     assert "M1 and M2 can be added later" not in text
     assert ("Skip Strip" in seen["buttons"]) is not last
     assert ("Skip Strip" in text) is not last, "only a button that is there is named"
-    assert ("with “Save Partial &amp; Quit” they stay" in text) is last
+    assert ("with “Save and stop” they stay" in text) is last
     assert "&amp;amp;" not in text
     assert seen["buttons"][0] == "Retry" and "Keep M0 Only" in seen["buttons"]
 

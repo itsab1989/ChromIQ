@@ -669,6 +669,28 @@ def paced_failure_kind(detail: str, config: "PaceConfig",
     return kind
 
 
+def failed_strip_case(detail: str, config: "PaceConfig",
+                      mean_patch_seconds: "float | None" = None) -> str:
+    """What may be SAID about a failed strip: :func:`paced_failure_kind`, and
+    where that answers "other" whether the speed is really out of question.
+
+    "other": the time measured was long enough, or the reader's own words name
+    a cause that has nothing to do with it. "unclear": the strip was under the
+    time set in Preferences although the reader gave another reason (or the
+    time is not known). Then neither "too fast" is said
+    (measurement_window_sounds.md, "Reading is inconsistent": blaming speed
+    could send the person the wrong way) nor "not because of the speed": the
+    bar beside it shows a strip that was too fast."""
+    kind = paced_failure_kind(detail, config, mean_patch_seconds)
+    if kind != "other":
+        return kind
+    if mean_patch_seconds is None or config.target_seconds <= 0:
+        low = (detail or "").lower()
+        return "other" if any(x in low for x in _NOT_PACE) else "unclear"
+    fast = mean_patch_seconds < config.too_fast_seconds * (1 - 1e-9)
+    return "unclear" if fast else "other"
+
+
 def failure_advice(detail: str, config: "PaceConfig",
                    mean_patch_seconds: "float | None" = None) -> str:
     """A sentence about *why* a strip failed, in terms of the thresholds
@@ -677,7 +699,7 @@ def failure_advice(detail: str, config: "PaceConfig",
     measured mean time per patch when known, keeps a well-paced "Not enough
     patches" from being called too quick (:func:`paced_failure_kind`)."""
     from core.i18n import tr
-    kind = paced_failure_kind(detail, config, mean_patch_seconds)
+    kind = failed_strip_case(detail, config, mean_patch_seconds)
     if kind == "coms":
         return ""          # not about the swipe at all (4.3.116, issue 226)
     target_ms = int(config.target_seconds * 1000)
@@ -698,8 +720,13 @@ def failure_advice(detail: str, config: "PaceConfig",
             "More patches were found than the strip holds, which usually means "
             "the swipe hesitated or wavered rather than being too quick. Try "
             "one smooth, even movement from the start of the strip to the end.")
+    if kind == "unclear":
+        return tr(
+            "Check that the swipe starts before the first patch and ends "
+            "after the last, stays on the strip, and that the instrument is "
+            "flat on the paper.")
     return tr(
-        "This one does not look like a speed problem. Check that the swipe "
+        "The speed was probably not the problem. Check that the swipe "
         "starts before the first patch and ends after the last, stays on the "
         "strip, and that the instrument is flat on the paper.")
 

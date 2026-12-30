@@ -34,7 +34,7 @@ from workflow import measurement_messages as M  # noqa: E402
 #: the i1Pro's strip steps as 4.3.83 shows them, word for word
 I1PRO_STRIP_HOW = (
     "Take the i1Pro off its base. Place it flat at the <b>start of the "
-    "strip</b> (on the lead-in, just before the first patch), press and "
+    "strip</b> (on the white paper just before the first patch), press and "
     "<b>hold the button</b>, and slide it smoothly along the whole strip "
     "at an even speed.<br><br><b>Start sliding when you hear the beep.</b> "
     "After the press the instrument needs a moment before it starts reading "

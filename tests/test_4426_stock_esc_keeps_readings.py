@@ -215,7 +215,7 @@ def test_done_with_patches_unread_leads_to_the_one_ending(sit, patch, answer):
 def test_abort_are_you_sure_leads_to_the_one_ending(sit, answer, held):
     """ArgyllCMS asks "Abort ? - Are you sure" only for values typed in (-x).
     This is the INSTALLED chartread, which opens no instrument under -xx."""
-    s = sit(patch_mode=True, extra="-xx", answers={"Confirm Abort": "Yes", KEEP: answer})
+    s = sit(patch_mode=True, extra="-xx", answers={"Stop measuring?": "Yes", KEEP: answer})
     s.m.send_key("50 50 40\r")
     s.wait_for(s.MENU, 2)
     s.m._read_something, s.m._readings_count = True, 1
@@ -230,7 +230,7 @@ def test_abort_are_you_sure_leads_to_the_one_ending(sit, answer, held):
     else:
         s.pause(0.6)
         assert s.sent == ["q\r", "n"] and not s.codes
-    assert rows(s.ti3) == held and s.windows == ["Confirm Abort", KEEP]
+    assert rows(s.ti3) == held and s.windows == ["Stop measuring?", KEEP]
 
 
 def test_the_reader_is_argylls_own_file():

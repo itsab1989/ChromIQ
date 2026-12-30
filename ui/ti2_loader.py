@@ -337,7 +337,7 @@ def measurement_instructions_html(family: "str | None") -> str:
     if family == "i1pro":
         return tr(
             "Take the i1Pro off its base. Place it flat at the <b>start of the "
-            "strip</b> (on the lead-in, just before the first patch), press and "
+            "strip</b> (on the white paper just before the first patch), press and "
             "<b>hold the button</b>, and slide it smoothly along the whole strip "
             "at an even speed.") + "<br><br>" + _WAIT_FOR_THE_BEEP()
     return tr(
@@ -421,9 +421,9 @@ def patch_measurement_instructions_html(family: "str | None") -> str:
             "sliding in this mode.")
     if family == "cr30":
         return tr(
-            "Take the <b>magnetic cap off</b> the measuring end first. With "
-            "the cap on, the CR30 reads its own white tile instead of your "
-            "print.<br><br>Rest the instrument flat on the highlighted patch "
+            "<b>Take the magnetic cap off first.</b> With the cap (or any "
+            "magnet) near the instrument, the CR30 does not measure at all."
+            "<br><br>Rest the instrument flat on the highlighted patch "
             "with the aperture fully inside it, hold it still, and <b>press "
             "the button on the instrument</b>. ChromIQ collects the reading by "
             "itself and moves on to the next patch. There is nothing to press "

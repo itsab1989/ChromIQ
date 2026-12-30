@@ -2023,11 +2023,11 @@ class _ProgressHeader(PreviewLine):
                 p.fillRect(0, 0, w, self.line_height(), fill)
         if self._show_label():
             number, word = self.label_lines()
+            first, second = self.baselines()
             p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
             for text, px, baseline, alpha in (
-                    (number, preview_line.MAIN, preview_line.FIRST, 255),
-                    (word, preview_line.SUB, preview_line.SECOND,
-                     preview_line.SOFT)):
+                    (number, preview_line.MAIN, first, 255),
+                    (word, preview_line.SUB, second, preview_line.SOFT)):
                 p.setFont(preview_line.line_font(px, number=True))
                 p.setPen(QColor(*preview_line.INK.get(
                     self._mode, preview_line.INK["dark"]), alpha))
@@ -2422,7 +2422,7 @@ class TiffPreview(QWidget):
         self._banner_lbl.setStyleSheet(
             f"QLabel {{ color: {pal['banner_text']}; background: {pal['banner_bg']};"
             f" border: 1px solid {pal['banner_border']}; border-radius: 4px;"
-            " padding: 6px 10px; margin: 6px 4px 0 4px;"
+            " padding: 6px 10px; margin: 4px;"
             " font-size: 11px; }")
         badge_qss = (
             f"QLabel {{ background: {pal['badge_bg']}; color: {pal['badge_text']};"
@@ -2511,14 +2511,15 @@ class TiffPreview(QWidget):
 
     def set_caption(self, text: str) -> None:
         """What kind of preview this is, on the second line (e.g. 'Print
-        preview'). With a caption the line above the picture and the gap under
-        it are always there, so the picture starts at one height, whether a
+        preview'). With a caption the line above the picture is always there
+        and reaches down to it, so the picture starts at one height, whether a
         chart is open or not."""
         self._header.set_caption(text)
         self._show_header_gap()
 
     def _show_header_gap(self) -> None:
-        self._header_image_gap.setVisible(self._header.line_height() > 0)
+        self._header_image_gap.setVisible(
+            self._header.line_height() > 0 and not self._header.caption.text())
 
     def set_scan_grid(self, rows, completed=(), active=None) -> None:
         """Acquisition cells in image pixels; separate from colorimetric flags."""
@@ -3008,6 +3009,7 @@ class TiffPreview(QWidget):
     GAP, TIGHT_GAP = 12, 4
 
     def set_tight(self, on: bool) -> None:
+        self._header.set_tight(on)
         high = self.TIGHT_GAP if on else self.GAP
         for gap in (self._header_image_gap, self._image_nav_gap):
             if gap.minimumHeight() != high:
@@ -3026,9 +3028,12 @@ class TiffPreview(QWidget):
         def high(w) -> int:
             if w in gaps:
                 return self.TIGHT_GAP if tight else self.GAP
-            if w is self._header and w.layout().hasHeightForWidth():
-                return w.layout().heightForWidth(self.width())
-            more = 0                        # (the page row's margin as it would be, not as it is)
+            more = 0                        # (as it would be, not as it is)
+            if w is self._header:
+                if w.caption.text():
+                    more = w.height_when(tight) - w.line_height()
+                if w.layout().hasHeightForWidth():
+                    return w.layout().heightForWidth(self.width()) + more
             if w is self._nav and self._row_has_note:
                 more = self._row_top(tight) - w.layout().contentsMargins().top()
             return max(w.minimumHeight(), w.sizeHint().height() + more)
@@ -4903,7 +4908,7 @@ class TiffPreview(QWidget):
         self._banner_lbl.setStyleSheet(
             f"QLabel {{ color: {BAR_INK}; background: {BAR_GROUND};"
             f" border: 1px solid {BAR_GROUND}; border-radius: 4px;"
-            " padding: 6px 10px; margin: 6px 4px 0 4px;"
+            " padding: 6px 10px; margin: 4px;"
             " font-size: 11px; }"
         )
         self._banner_lbl.setVisible(False)

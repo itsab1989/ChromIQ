@@ -27,7 +27,7 @@ from tests.test_dual_refused_pass_one_asks_no_second import (      # noqa: E402
 pytestmark = pytest.mark.skipif(sys.platform == "win32",
                                 reason="the simulated reader is built on macOS and Linux")
 
-INTERRUPTED, ABORT = "Strip Read Interrupted", "Confirm Abort"
+INTERRUPTED, ABORT = "Strip Read Interrupted", "Stop measuring?"
 KINDS = [(ordinary, False), (averaging, False), (verification, False), (calibration, False),
          (patches, True)]
 IDS = [k[0].__name__ for k in KINDS]

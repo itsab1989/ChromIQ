@@ -2342,7 +2342,7 @@ _ISIS_DRIVE_INSERT = (
     "Then take your hands off the sheet and press Continue: the i1iSis "
     "takes the sheet in at once, reads it row by "
     "row, and feeds it back out at the end. {takes}\n\n"
-    "This is a first try of ChromIQ driving the i1iSis. To stop it at "
+    "This is an early test version of ChromIQ driving the i1iSis. To stop it at "
     "once, switch the i1iSis off at its power switch. Stop in the Measure "
     "tab stops it as soon as the step under way is finished, and feeds the "
     "sheet out.")
@@ -2364,7 +2364,7 @@ M_ISIS_DRIVE_MODEL_WIDTH = _m(
     "How wide a sheet does this i1iSis take?",
     "ChromIQ found an i1iSis it has not driven before (USB id {usb_id}, "
     "firmware {firmware}). It will measure with what it learned on the "
-    "i1iSis XL, as a first try.\n\n"
+    "i1iSis XL. This is still experimental.\n\n"
     "So that the reading head never goes further than this model can, "
     "please say how wide a sheet it takes. If you are not sure, choose the "
     "narrower one: a chart that fits it is read the same way.\n\n"
@@ -2602,7 +2602,7 @@ M_ISIS_DRIVE_DONE = _m(
     "All patches read",
     "The i1iSis has read every patch of your chart ({n} patches), and the "
     "measurement is saved.\n\n"
-    "The readings were turned into spectra by ChromIQ itself, a first try. "
+    "The readings were turned into spectra by ChromIQ itself, which is still experimental. "
     "If anything in the measurement looks wrong, please send the app log.\n\n"
     "Click Go to {tab} Tab to go straight to that tab, the next step.",
     approved=False)
@@ -6521,7 +6521,7 @@ _CAL_DONE_DUAL_HOW = (
     "read the same strip once more, from the white paper at one end to the "
     "white paper at the other, at an even speed, in either direction. Then "
     "let go of the button.<br><br>"
-    "If pass 1 did not read, ChromIQ does not ask for pass 2. The instrument "
+    "If pass 1 was not read, ChromIQ does not ask for pass 2. The instrument "
     "then waits for one short press of its button: leave it where it is, "
     "press once (ChromIQ uses nothing from that press), then read pass 1 "
     "again.")
@@ -6672,7 +6672,7 @@ M_SENSOR_WRONG_POSITION = _m(
     "<b>The measurement device is in the wrong position.</b><br><br>"
     "It looks like the instrument is still in its <b>calibration position</b> "
     "(sensor facing up or to the side). "
-    "To scan a strip, it needs to be switched to <b>measuring position</b> "
+    "To scan a strip, it needs to be switched to <b>measurement position</b> "
     "(sensor facing down, resting on the paper).<br><br>"
     "How to fix it:<br>"
     "&nbsp;&nbsp;1. Flip or slide the sensor head so it faces <b>downward</b>.<br>"
@@ -16761,7 +16761,7 @@ M_PAGE_PAUSE = _m(
 M_PAGE_PAUSE_END = _m(
     "M-PAGE-PAUSE-END",
     "That was the last strip of the chart",
-    "Look over the chart, then click “{continue}” to finish.",
+    "Look over the chart, then click “{continue}”.",
     approved=False)
 
 #: Added to M-PAGE-PAUSE-END on a chart of more than one page.
@@ -16787,7 +16787,7 @@ M_PAGE_PAUSE_END_BUTTON = _m(
     "M-PAGE-PAUSE-END-BUTTON",
     "You can also use the button on your instrument",
     "Look over the chart. Then click “{continue}” or press the instrument's "
-    "button once to finish.",
+    "button once.",
     approved=False)
 
 #: The ⓘ in the box while it pauses: the whole of it, in plain words.
@@ -16812,7 +16812,7 @@ M_PAGE_PAUSE_HELP = _m(
     "instead press the button on the instrument once. That press only "
     "continues: it never starts reading a strip, so the next strip is read "
     "with the next press, as always. Return and the space bar continue "
-    "too.\n\n"
+    "too. After the last page, the button is called “Finish measuring”.\n\n"
     "Stop works as it always does: it asks whether to keep what you have "
     "measured. To measure without these pauses, change the option in "
     "Preferences ▸ Measurement.",
@@ -16857,7 +16857,7 @@ M_PAGE_PAUSE_FOUND_SHORT = _m(
 
 #: The pause's buttons, its log lines and the Re-read button's tooltip.
 _PAUSE_CONTINUE_PAGE = "Continue with page {page}"
-_PAUSE_CONTINUE = "Continue"
+_PAUSE_CONTINUE = "Finish measuring"    # (after the last strip)
 _PAUSE_REREAD = "Re-read strip {strip}"
 _PAUSE_REREAD_TIP = ("Gets strip {strip} ready to be read again. To read a "
                      "different strip, click it in the preview instead.")
@@ -17171,8 +17171,8 @@ M_DUAL_PASS_TWO = _m(
 #: once that pass 1 failed (the tab also plays "Strip read failed" then).
 M_DUAL_PASS_TWO_UNREAD = _m(
     "M-DUAL-PASS-TWO-UNREAD",
-    "Strip {strip}: pass 1 did not read. Read pass 2 anyway",
-    "The first pass of this strip did not read. Read the second pass anyway "
+    "Strip {strip}: pass 1 was not read. Read pass 2 anyway",
+    "The first pass of this strip was not read. Read the second pass anyway "
     "(it closes the strip), then both passes of strip {strip} again.",
     approved=False)
 
@@ -17185,8 +17185,8 @@ M_DUAL_PASS_TWO_UNREAD = _m(
 #: instrument is WAITING, not stuck, and that one press lets it go on.
 M_DUAL_PASS_ONE_REFUSED = _m(
     "M-DUAL-PASS-ONE-REFUSED",
-    "Strip {strip}: pass 1 did not read. The instrument is waiting: press its button once, then read pass 1 again",
-    "The first pass of strip {strip} did not read, so ChromIQ does not ask for "
+    "Strip {strip}: pass 1 was not read. The instrument is waiting: press its button once, then read pass 1 again",
+    "The first pass of strip {strip} was not read, so ChromIQ does not ask for "
     "its second pass. Do not read the second pass. The instrument is not "
     "stuck: it is waiting for one press of its button, and that press lets it "
     "go on. Leave it where it is and press the button once, briefly. ChromIQ "
@@ -17200,8 +17200,8 @@ M_DUAL_PASS_ONE_REFUSED = _m(
 #: trigger after a light change waits 2.1 s (an earlier press is kept, not lost).
 M_DUAL_PASS_ONE_REFUSED_RED = _m(
     "M-DUAL-PASS-ONE-REFUSED-RED",
-    "Strip {strip}: pass 1 did not read. Wait until the red light has flashed twice, then press the button once",
-    "The first pass of strip {strip} did not read, so ChromIQ does not ask for "
+    "Strip {strip}: pass 1 was not read. Wait until the red light has flashed twice, then press the button once",
+    "The first pass of strip {strip} was not read, so ChromIQ does not ask for "
     "its second pass. Do not read the second pass. The instrument now flashes "
     "red twice, then its light goes dark. Leave it where it is and wait until "
     "it has done so. Then press "
@@ -17261,11 +17261,11 @@ M_DUAL_REPLUG = _m(
     approved=False)
 
 #: 4.3.58 (item 17): the strip prompt after a refused first pass, on the same
-#: strip; {reason} is the instrument's own word for why pass 1 did not read.
+#: strip; {reason} is the instrument's own word for why pass 1 was not read.
 M_DUAL_PASS_ONE_AGAIN = _m(
     "M-DUAL-PASS-ONE-AGAIN",
     "Strip {strip}, pass 1 of 2 again (lamp)",
-    "The first pass did not read ({reason}). Read strip {strip} again as "
+    "The first pass was not read ({reason}). Read strip {strip} again as "
     "usual. Start on the white paper just before the first patch, not at the "
     "edge of the paper. ChromIQ then asks for its second pass, with the UV "
     "light.",
@@ -17318,7 +17318,7 @@ M_DUAL_PASS_NOT_LINED_UP_AGAIN = _m(
     approved=False)
 
 #: ...and in its place when the strip already has readings with M1 and M2 (a strip read again):
-#: they are still in the file and {skip} (Skip Strip, or Save Partial & Quit where there is none)
+#: they are still in the file and {skip} (Skip Strip, or Save and stop where there is none)
 #: leaves them alone, while {keep} would replace them with M0 only.
 M_DUAL_PASS_NOT_LINED_UP_HAS = _m(
     "M-DUAL-PASS-NOT-LINED-UP-HAS",
@@ -17744,15 +17744,15 @@ M_DUAL_SINGLE_CONTINUES = _m(
 M_DUAL_NOT_I1PRO2 = _m(
     'M-DUAL-NOT-I1PRO2',
     'Dual scan: not used, because the instrument is not an i1Pro 2',
-    'ChromIQ knows the instrument as {known}. It measures as without the '
-    'dual scan. If your instrument is an i1Pro 2, change this under '
+    'ChromIQ knows the instrument as {known}. It measures as it would '
+    'without the dual scan. If your instrument is an i1Pro 2, change this under '
     '“{model_row}” in {where}.',
     approved=False)
 
 M_DUAL_NOT_THIS_CHART = _m(
     'M-DUAL-NOT-THIS-CHART',
     'Dual scan: not used for this chart',
-    '{why} It is measured as without the dual scan.',
+    '{why} It is measured as it would be without the dual scan.',
     approved=False)
 
 M_DUAL_NO_ENGINE = _m(

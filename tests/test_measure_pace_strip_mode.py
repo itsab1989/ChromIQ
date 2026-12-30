@@ -196,7 +196,7 @@ def test_a_failure_that_is_not_about_speed_is_not_blamed_on_speed(tab,
     clock[0] += 12.0
     tab._report_failed_strip_pace("Swipe didn't start and end on the media")
 
-    assert "does not look like speed" in tab._pace_verdict
+    assert "probably not because of the speed" in tab._pace_verdict
     assert "Too fast" not in tab._pace_verdict
 
 

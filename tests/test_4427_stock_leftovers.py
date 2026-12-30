@@ -158,7 +158,7 @@ def test_a_split_menu_is_still_the_menu(sit):
 
 def test_a_split_give_up_prompt_is_answered(sit):
     s = sit(plan="ok,misread", split="any other key to retry",
-            answers={KEEP: "Save and stop", FAILED: "Save Partial"})
+            answers={KEEP: "Save and stop", FAILED: "Save and stop"})
     s.read()
     s.push_button()
     s.ended()

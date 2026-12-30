@@ -16,16 +16,19 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QFontMetrics
 from PyQt6.QtWidgets import QLabel, QWidget
 
-#: The line's height, wherever there is a caption.
-HIGH = 32
+#: The line's height, wherever there is a caption: it reaches down to the picture, and so does the progress behind it.
+HIGH = 44
+#: The same in a low window (`TiffPreview.set_tight`).
+HIGH_TIGHT = 36
 #: A name without a caption (a preview outside the tabs) keeps the height it always had.
 NAME_ALONE = 13
 #: The first line's size and the second line's, in pixels.
 MAIN, SUB = 12, 11
 #: To the edge of the line, and the least room between two texts.
 EDGE, GAP = 8, 20
-#: The two baselines, evenly in the line.
-FIRST, SECOND = 12, 26
+#: From the first baseline to the second, and how high a capital of the first line stands: both rows together are
+#: in the middle of the line, whatever its height.
+STEP, CAPITAL = 15, 9
 #: The second line is the same ink, a little lighter: still more than 4.5 : 1, on the progress bar too.
 SOFT = 217
 INK = {"light": (34, 33, 31), "dark": (230, 230, 230), "neutral": (16, 16, 16)}
@@ -60,6 +63,7 @@ class PreviewLine(QWidget):
         super().__init__(parent)
         self._mode, self._tooltip_qss = "dark", ""
         self._name = ""
+        self._tight = False
         self._shorter: "Callable[[int], tuple[str, str]] | None" = None
         self.name, self.caption, self.key, self.key_note = (QLabel("", self) for _ in range(4))
         for lbl in self.labels():
@@ -107,7 +111,24 @@ class PreviewLine(QWidget):
 
     # ------------------------------------------------------------------ where it stands
     def line_height(self) -> int:
-        return HIGH if self.caption.text() else NAME_ALONE if self._name else 0
+        if self.caption.text():
+            return self.height_when(self._tight)
+        return NAME_ALONE if self._name else 0
+
+    @staticmethod
+    def height_when(tight: bool) -> int:
+        return HIGH_TIGHT if tight else HIGH
+
+    def set_tight(self, on: bool) -> None:
+        if on != self._tight:
+            self._tight = on
+            self.place()
+            self.update()
+
+    def baselines(self) -> tuple:
+        """Where the two rows stand: as much room above them as below."""
+        first = (self.line_height() - CAPITAL - STEP) // 2 + CAPITAL
+        return first, first + STEP
 
     def left_room(self) -> int:
         """What the left place needs at its longest (0: nothing stands there)."""
@@ -129,14 +150,15 @@ class PreviewLine(QWidget):
         if mid - half < left or mid + half > right:
             mid = (left + right) / 2
         alone = not cap
-        self._put(self.name, bool(self._name), mid - name_wide / 2, 10 if alone else FIRST, name_wide, MAIN)
-        self._put(self.caption, bool(cap), mid - cap_wide / 2, SECOND, cap_wide, SUB)
+        first, second = self.baselines()
+        self._put(self.name, bool(self._name), mid - name_wide / 2, 10 if alone else first, name_wide, MAIN)
+        self._put(self.caption, bool(cap), mid - cap_wide / 2, second, cap_wide, SUB)
         note, free = self._key_note_wanted if key else "", w - EDGE - GAP - (mid + cap_wide / 2)
         note_wide = text_width(note, SUB)
         shown = bool(note) and note_wide <= max(key_wide, free)
         self.key_note.setText(note if shown else "")
-        self._put(self.key, bool(key), w - EDGE - key_wide, FIRST, key_wide, MAIN)
-        self._put(self.key_note, shown, w - EDGE - note_wide, SECOND, note_wide, SUB)
+        self._put(self.key, bool(key), w - EDGE - key_wide, first, key_wide, MAIN)
+        self._put(self.key_note, shown, w - EDGE - note_wide, second, note_wide, SUB)
 
     def _fit_name(self, room: int) -> int:
         """Shortens the name to *room* and answers how wide it is. Before it is shown the line has no width that

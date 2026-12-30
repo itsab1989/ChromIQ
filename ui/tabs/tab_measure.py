@@ -60,6 +60,7 @@ from core.resource_path import resource_path
 from core.strip_utils import letter_to_idx, parse_passes_per_page
 from ui.cr30_calibration import Cr30CalibrationMixin
 from ui import option_help
+from ui.option_offered import is_offered
 from ui.reading_box import ReadingBox
 from ui.fade_scroll import (OPTIONS_LEAST, OPTIONS_VIEW, OptionsScroll,
                             RoomWatch, YieldingGroup, banner_shown,
@@ -538,16 +539,13 @@ def _past_limit(de: float, limit: float, fence: float = 0.0) -> bool:
 
 
 def _save_partial_name() -> str:
-    """The Save Partial & Quit button's label, as HTML.
+    """The label of the button that saves and ends, for a message that names it.
 
-    Qt reads `&&` in a button label as one literal ampersand; HTML wants
-    `&amp;`. Naming the button in a message therefore needs this one
-    substitution — and doing it here, from the button's OWN key, is what stops
-    the message and the button becoming two separately translated strings. They
-    already had: German called the button „Teilweise speichern && beenden" and
-    every message that named it „Teil speichern &amp; beenden".
+    From the button's OWN key, so the message and the button cannot become two
+    separately translated strings, which they once were in German. Until 4.3.141
+    the button was "Save Partial & Quit".
     """
-    return tr("Save Partial && Quit").replace("&&", "&amp;")
+    return tr("Save and stop")
 
 
 def _catalogue_html(title: str, body: str) -> str:
@@ -3966,7 +3964,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         ev = self._with_expected([{"loc": loc, "exyz": list(exyz)}])[0]
         return tuple(_xyz_d50_to_srgb8(ev.get("exyz") or exyz))
 
-    def _say_patch_wanted(self, loc: str, page: int = -1) -> None:
+    def _say_patch_wanted(self, loc: str, page: int = -1, again: "bool | None" = None) -> None:
         if page < 0:
             page = self._locate_patch(loc)[0]
         try:
@@ -3976,7 +3974,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             colour = ()
         self._say_now(reading_now.Want(
             "patch", loc, page + 1, len(self._tiff_pages),
-            again=loc in (getattr(self, "_progress_locs", None) or ()),
+            # (a continued measurement: the file's readings count as well)
+            again=bool(again) or any(loc in (getattr(self, x, None) or ())
+                                     for x in ("_progress_locs", "_progress_file_locs")),
             colour=colour))
 
     def _say_row(self, ev: dict, who: str) -> None:
@@ -6221,7 +6221,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return
             cb = (self._overlay_cb if self._current_mode() == "guided"
                   else self._m_overlay_cb)
-            if cb is not None and not cb.isHidden():
+            if is_offered(cb):
                 return          # a measurement is there; the box shows it
             if not self._selection_names_a_measurement():
                 return
@@ -6290,7 +6290,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._update_resume_availability()
             cb = (self._overlay_cb if self._current_mode() == "guided"
                   else self._m_overlay_cb)
-            if cb is None or cb.isHidden() or cb.isChecked():
+            if not is_offered(cb) or cb.isChecked():
                 return
             self._sync_overlay_checkboxes(True)
             self._on_overlay_toggled(True)
@@ -6689,7 +6689,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._on_overlay_toggled(want_overlay)
         # Refine/resume: tick the resume box in both modes, now that it is there.
         for cb in (self._resume_cb, self._m_resume_cb):
-            if cb is not None and cb.isVisibleTo(self):
+            if is_offered(cb):
                 cb.setChecked(want_resume)
         # AND THIS ANSWER OUTRANKS AN EARLIER REFINEMENT INSTRUCTION.
         #
@@ -7456,9 +7456,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if self._precond_ti3 is None:
             return None
         cb = self._use_precond_cb if self._current_mode() == "guided" else self._m_use_precond_cb
-        # isHidden() reflects the explicit show/hide state set in
-        # _update_precond_availability, independent of which tab is front-most.
-        if not cb.isHidden() and cb.isChecked():
+        if is_offered(cb) and cb.isChecked():
             return self._precond_ti3
         return None
 
@@ -7486,7 +7484,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._start_btn.setText(self._start_button_name())
             return
         cb = self._resume_cb if self._current_mode() == "guided" else self._m_resume_cb
-        if cb.isVisible() and cb.isChecked():
+        if is_offered(cb) and cb.isChecked():
             self._start_btn.setText(tr("Continue Measurement"))
         else:
             self._start_btn.setText(tr("Start Measurement"))
@@ -9411,7 +9409,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._update_resume_availability()
             cb = (self._resume_cb if self._current_mode() == "guided"
                   else self._m_resume_cb)
-            if cb.isVisible():
+            if is_offered(cb):              # (the box covers it still)
                 cb.setChecked(True)
             self._adopt_overlay_after_first_measurement()
             if choice is not None and not detail.get("chosen_unread"):
@@ -10482,7 +10480,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         try:
             import time
-            from core.measure_pace import (failure_advice, paced_failure_kind,
+            from core.measure_pace import (failed_strip_case, failure_advice,
                                            strip_seconds_text)
             patches = TabMeasure._patches_per_strip(self)
             if not started:
@@ -10507,7 +10505,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # 4.3.118 (issue 226): judged with the pace really measured, so a
             # well-paced "Not enough patches" is not called too quick
             _mean = (elapsed / patches) if patches else None
-            kind = paced_failure_kind(reason, tracker.config, _mean)
+            kind = failed_strip_case(reason, tracker.config, _mean)
 
             pace = tracker.strip_timed(elapsed, patches) if patches else None
             # after 4.3.54: a refused second pass with a text of its own
@@ -10542,8 +10540,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             elif kind == "too_slow":
                 headline = tr("Uneven swipe: too many patches were found")
                 speed = "close"
+            elif kind == "unclear":
+                headline = tr("Strip failed. Please read it again.")
+                speed = "close"
             else:
-                headline = tr("Strip failed: this does not look like speed")
+                headline = tr("Strip failed, probably not because of the speed")
                 speed = "close"
             # The failed strip is listed with its time like any other (Knut:
             # "even if OK or failed"), marked so it reads as a failure.
@@ -10556,8 +10557,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._refresh_pace_panel(
                 TabMeasure._with_both_passes(self, letter, headline), speed)
             TabMeasure._say_last(self, reading_now.strip_read(
-                letter, {"too_fast": "failed_fast", "too_slow": "failed_slow"
-                         }.get(kind, "failed")))
+                letter, {"too_fast": "failed_fast", "too_slow": "failed_slow",
+                         "unclear": "failed_unclear"}.get(kind, "failed")))
 
             note = failure_advice(reason, tracker.config, _mean)
             if pace is not None and pace.mean_seconds > 0:
@@ -10613,7 +10614,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             detail = tr(
                 "<b>Strip {name} was accepted, but it was read quickly.</b><br><br>"
                 "It took {secs} s for {n} patches, about <b>{ms} ms</b> on each "
-                "patch, where this instrument is set to want at least "
+                "patch, but the minimum set for this instrument is "
                 "<b>{target} ms</b>. For the whole strip, that means "
                 "<b>{good} s or more</b>."
             ).format(name=strip, secs=strip_seconds_text(pace.elapsed, True), n=pace.patches, ms=ms,
@@ -11055,7 +11056,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # decision and asks this method in turn)
             _m = self._current_mode()
             _cb = self._resume_cb if _m == "guided" else self._m_resume_cb
-            if (_cb is None or _cb.isHidden() or not _cb.isChecked()) \
+            if not (is_offered(_cb) and _cb.isChecked()) \
                     and not _only_strips(self, "ticked"):
                 # (Only these strips, i1iO table Beta: staged as for -r, DESIGN.md v2 §1.4)
                 return None
@@ -12401,6 +12402,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         # The box is there before the reader is: its first window belongs to it.
         self._box_last_strip = ""
+        self._began_all_read = None     # patch by patch: every patch had a reading before the first press
         self._box_expected = None
         self._started_with = params
         self._reading_box.begin()
@@ -12656,11 +12658,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 .format(added=out.added, total=out.after))
 
     def _resume_is_active(self) -> bool:
-        for name in ("_resume_cb", "_m_resume_cb"):
-            cb = getattr(self, name, None)
-            if cb is not None and cb.isVisible() and cb.isChecked():
-                return True
-        return False
+        """The session that ends now continued a measurement. Asked while the
+        box still covers the options, so never of what can be seen."""
+        return self._resume_ticked()
 
     def _say_on_screen(self, title: str, body: str) -> None:
         """One informational window, with the title repeated in the body so it
@@ -14739,8 +14739,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         msg = QLabel(
             tr("<b>The strip read was stopped before it finished.</b><br><br>"
-            "This usually happens if the instrument switch is pressed mid-scan "
-            "or if another program interrupts the "
+            "This usually happens if the button on the instrument is pressed "
+            "while you are still sliding, or if another program interrupts the "
             "scan.<br><br>&nbsp;&nbsp;<b>{resume}</b>: ChromIQ is still "
             "waiting. Put the instrument back at the start of the current "
             "strip and scan it again.<br><br>"
@@ -16684,7 +16684,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         title, body = msg.render(strip=name)
         self._dual_prompt(title, body)
         if not lamp_ok:                     # the box has it in fewer words
-            TabMeasure._say_now(self, reading_now.pass_one_refused(name))
+            TabMeasure._say_now(self, reading_now.pass_one_refused(
+                name, red=bool(ev.get("red_at_once"))))
         if lamp_ok:
             TabMeasure._say_dual_strip(self, str(ev.get("strip") or ""), 2)
         self._log.appendPlainText(f"[{title}]\n{body}")
@@ -17049,7 +17050,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         return offer
 
     def _dual_begin_restart(self, strip: str) -> None:
-        """Restart Instrument: save as Save Partial & Quit does; the start
+        """Restart Instrument: save as Save and stop does; the start
         again follows the reader's end (`_dual_restart_continue`)."""
         log.info("dual scan: guided restart for strip %s (the second pass "
                  "could not be read): saving, then opening the instrument "
@@ -17200,9 +17201,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._update_resume_availability()
         except Exception:      # noqa: BLE001 - the start then goes as it is
             log.debug("resume availability not refreshed", exc_info=True)
-        if not cb.isHidden() and not cb.isChecked():
+        if is_offered(cb):
             cb.setChecked(True)
-        resumes = (not cb.isHidden()) and cb.isChecked()
+        resumes = is_offered(cb) and cb.isChecked()
         log.info("dual scan: guided restart for strip %s: %s", strip,
                  "Continue Measurement" if resumes else "a new start (nothing "
                  "was saved to continue from)")
@@ -18216,9 +18217,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # enough — the keyboard event filter still passes f/b/n/d/Enter/Esc
         # through to chartread so the user can drive it manually.
         self._flash_status(
-            tr("Spot mode: ready to read patch '{patch}'. "
-               "Press Enter to read, f/b to navigate, d when done.").format(
-                patch=patch_id),
+            reading_now.ready_for_patch(str(patch_id), self._what_starts_a_reading(True)),
             duration_ms=10000,
         )
 
@@ -18227,21 +18226,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         QApplication.instance().removeEventFilter(self)
 
         dlg = QDialog(self)
-        dlg.setWindowTitle(tr("Confirm Abort"))
+        dlg.setWindowTitle(tr("Stop measuring?"))
         dlg.setMinimumWidth(420)
 
         layout = QVBoxLayout(dlg)
         layout.setSpacing(16)
         layout.setContentsMargins(24, 20, 24, 20)
         # KNUT'S WORDING, ACCEPTED VERBATIM (#130, 2026-08-06: "Accepted
-        # suggestion for text").
+        # suggestion for text"). Its first line "Stop measuring?" is the window's
+        # title since 4.3.141 (Basti, 2026-12-30; "Confirm Abort" before).
         #
         # The old title was "Stop measuring without saving?". Yes opens "Keep
         # what you have measured so far?" and OFFERS to save: on the engine
         # since beta.156, on the original chartread since 4.3.126.
         msg = QLabel(
-            tr("<b>Stop measuring?</b><br><br>"
-               "You will be asked next whether to keep the strips you have "
+            tr("You will be asked next whether to keep the strips you have "
                "already measured, so nothing is thrown away by mistake."),
             dlg,
         )
@@ -18360,12 +18359,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._instrument_fault_sounded = True
         self._cue_window("INSTRUMENT_ERROR")
 
-    def _show_instrument_disconnected_window(self) -> None:
+    def _show_instrument_disconnected_window(self, saved: bool = False) -> None:
         """The "Instrument Disconnected" window, with its sound.
 
         Shared by the two paths that can raise it: the 2-second rule while the
         fault is still happening, and the end of the run for a fault that only
-        became clear once the reader stopped.
+        became clear once the reader stopped. *saved*: this measurement has
+        readings on the disk; only then does it say so.
         """
         self._cue_window("INSTRUMENT_ERROR")   # as the window opens
         from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout
@@ -18378,8 +18378,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         msg = QLabel(
             tr("<b>The measurement instrument was disconnected.</b><br><br>"
             "The measurement has been stopped automatically. Please check "
-            "the USB connection, reconnect your instrument, and start a "
-            "new measurement."),
+            "the USB connection and reconnect your instrument.") + "<br><br>" + (
+                tr("Then start the measurement again.") if not saved else
+                tr("Your measurement is saved.") if self._all_done_shown else
+                tr("Your readings so far are saved. Press “{button}” to go on "
+                   "from there.").format(button=tr("Continue Measurement"))),
             dlg,
         )
         msg.setWordWrap(True)
@@ -18540,8 +18543,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 retry=tr("Retry"))) + (
                 html.escape(_old_driver) + "<br><br>" if _old_driver else "") + tr(
                 "<b>Good news:</b> everything you have read so far is already "
-                "saved on disk. The engine writes your readings after every "
-                "strip. Whatever you choose here, nothing is lost, and "
+                "saved on disk. ChromIQ saves your readings as you "
+                "go. Whatever you choose here, nothing is lost, and "
                 "<i>Continue Measurement</i> can pick up exactly where you "
                 "stopped.") + "<br><br>"
         elif is_coms and self._manager.engine_active:
@@ -18553,8 +18556,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "different USB port or cable), make sure no other application is "
                 "using the device, then reconnect it before retrying.") + "<br><br>" + tr(
                 "<b>Good news:</b> everything you have read so far is already "
-                "saved on disk. The engine writes your readings after every "
-                "strip. Whatever you choose here, nothing is lost, and "
+                "saved on disk. ChromIQ saves your readings as you "
+                "go. Whatever you choose here, nothing is lost, and "
                 "<i>Continue Measurement</i> can pick up exactly where you "
                 "stopped.") + "<br><br>"
         elif is_coms:
@@ -18578,7 +18581,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "<b>The patch could not be read:</b> {reason}<br><br>"
                 "Place the instrument flat on the patch, covering it fully, and "
                 "read again. If the error keeps happening, check that the "
-                "instrument is on the patch the arrow points to and that the "
+                "instrument is on the highlighted patch and that the "
                 "sheet is lying flat."
             ).format(reason=shown_reason(reason)) + "<br><br>"
         else:
@@ -18615,7 +18618,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _spot = bool(getattr(self, "_spot_session", False))
         if last_one and _spot:
             # No "finish without this one" button here: it did exactly what
-            # Save Partial & Quit does, and two buttons for one action is a
+            # Save and stop does, and two buttons for one action is a
             # question the user has to answer for no reason (Knut, #131
             # 2026-07-28). What it explained is now said by the remaining one.
             choices = tr(
@@ -18698,7 +18701,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # to itself Qt opens a dialog at no more than 2/3 of the screen height
         # and squeezes the label, so the longest texts (M-STRIP-FAILED-
         # INCONSISTENT with the button paragraph) lost their last lines, the
-        # Save Partial & Quit explanation, on a 1117 pt screen; on 800 pt far
+        # Save and stop explanation, on a 1117 pt screen; on 800 pt far
         # more. `_fit_text_window` sizes it to the text, up to 90 % of the
         # screen, and past that this area scrolls.
         from PyQt6.QtWidgets import QFrame, QScrollArea
@@ -18735,9 +18738,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # become 'skip patch' feature").
         _spot = bool(getattr(self, "_spot_session", False))
         # On the LAST unread one there is nothing to skip to, and the button
-        # that used to stand here did exactly what Save Partial & Quit does —
+        # that used to stand here did exactly what Save and stop does —
         # so it is gone, and its explanation moved there (Knut, #131
-        # 2026-07-28). Retry and Save Partial & Quit remain, which is the whole
+        # 2026-07-28). Retry and Save and stop remain, which is the whole
         # of the choice.
         skip_btn = None
         if not last_one and not restart_strip:
@@ -18748,7 +18751,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "Leaves this patch unmeasured and moves on to the next one. "
                 "You can come back to it later — the chart is not finished "
                 "until every patch has a reading."))
-        save_btn  = QPushButton(tr("Save Partial && Quit"), dlg)
+        save_btn  = QPushButton(tr("Save and stop"), dlg)
         keep_btn = QPushButton(tr("Keep M0 Only"), dlg) if keep_m0 else None
         if keep_btn is not None:
             keep_btn.setFixedHeight(32)
@@ -20094,7 +20097,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         is locked; Try again or Save and stop.
 
         Save and stop runs the save chain directly, like Patch Read Failed's
-        Save Partial & Quit (measurement_exit_strategy.md note 1): the helper
+        Save and stop (measurement_exit_strategy.md note 1): the helper
         answers the first quit with the give-up prompt and writes the .ti3 on
         the second. Closing the window keeps the lock; K, Calibrate and Stop
         all still work.
@@ -21372,11 +21375,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """Did the verification read that has just ended write its readings
         beside the chart, so that `_finalize_verification` is about to file
         them on their date? The same test `_on_measure_done` makes below."""
+        if not self._verify_run or (self._ti1_path is not None and Path(self._ti1_path).parent.name == "cal"):
+            return False
+        return self._this_read_wrote_its_file()
+
+    def _this_read_wrote_its_file(self) -> bool:
+        """The measurement that has just ended has readings on the disk."""
         try:
-            if not self._verify_run or self._measure_failed:
+            if self._measure_failed:
                 return False
             ti3 = self._ti1_path.with_suffix(".ti3") if self._ti1_path else None
-            if ti3 is None or not ti3.exists() or ti3.parent.name == "cal":
+            if ti3 is None or not ti3.exists():
                 return False
             before = self._ti3_mtime_before
             return before is None or ti3.stat().st_mtime > before
@@ -21493,7 +21502,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if partial:
                 rcb = (self._resume_cb if self._current_mode() == "guided"
                        else self._m_resume_cb)
-                if rcb is not None and rcb.isVisible():
+                if is_offered(rcb):
                     rcb.setChecked(True)
             # THE PROGRESS FIGURE FOLLOWS THE FILE TO ITS DATE (Knut, #182
             # 5973177088: "after measurement was completed the progress still
@@ -24356,8 +24365,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._instrument_disconnected = False
             # The window sounds again as it opens — his ruling: the sound comes
             # immediately AND with the window (#130, 2026-07-29).
-            self._show_instrument_disconnected_window()
-            return
+            # What was read is on the disk (saved as it was read, or by the
+            # answer just given): it is ended like any other interrupted
+            # measurement, so that Continue Measurement goes on with it.
+            _saved = self._this_read_wrote_its_file()
+            self._show_instrument_disconnected_window(_saved)
+            if not _saved:
+                return
 
         if self._calibration_failed_msg:
             # 4.3.117 (issue 226): the instrument opened, its calibration
@@ -24457,7 +24471,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             layout.setSpacing(16)
             layout.setContentsMargins(24, 20, 24, 20)
             msg = QLabel(
-                tr("<b>The instrument refused the requested measurement mode.</b><br><br>Argyll reported: <i>{err}</i><br><br>Check the instrument-specific flags in your settings (high-res, UV mode, scan tolerance, etc.) and try again.").format(err=err),
+                tr("<b>The instrument refused the requested measurement mode.</b><br><br>Argyll reported: <i>{err}</i><br><br>Check the options for your instrument on this tab, such as high resolution, the filter or the patch consistency tolerance, and try again.").format(err=err),
                 dlg,
             )
             msg.setWordWrap(True)
@@ -24522,14 +24536,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._log.appendPlainText("\n[ERROR] Measurement failed — see output above.")
         elif ti3_exists and not self._all_done_shown:
             # chartread wrote a .ti3 but never emitted "ALL ROWS READ" —
-            # the user pressed 'd' (Save Partial & Quit, or manually in the
+            # the user pressed 'd' (Save and stop, or manually in the
             # log) with some patches still unread. Refresh the resume
             # checkbox visibility and auto-tick it so the next click on the
             # Start button (now relabelled "Continue Measurement") resumes
             # chartread with -r against this partial file.
             self._update_resume_availability()
             cb = self._resume_cb if self._current_mode() == "guided" else self._m_resume_cb
-            if cb.isVisible():
+            if is_offered(cb):              # (the box covers it still)
                 cb.setChecked(True)
             # The overlay box has just appeared for the first time — tick it, so
             # the control agrees with the readings already on the preview
@@ -28272,10 +28286,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._say_now(reading_now.Want("ready"))
             return
         page, box = self._locate_patch(loc)
-        if ev.get("all_done"):
+        done = bool(ev.get("all_done"))
+        if getattr(self, "_began_all_read", None) is None:
+            self._began_all_read = done
+        if done and not self._began_all_read:
             self._say_now(reading_now.Want("all_read"))
         else:
-            self._say_patch_wanted(loc, max(0, page))
+            # A measurement that was complete when it was continued is read
+            # again patch by patch (M1 and M2 of a strip, a doubtful patch):
+            # "everything is read, press Stop" would end that too early.
+            self._say_patch_wanted(loc, max(0, page), again=done or None)
         if page < 0:
             self._preview.highlight_patch(-1, None)
             return
@@ -28537,7 +28557,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """The module's "Refine / resume existing measurement (-r)" box offered and ticked."""
         mode = mode or self._current_mode()
         cb = self._resume_cb if mode == "guided" else self._m_resume_cb
-        return cb is not None and not cb.isHidden() and cb.isChecked()
+        return is_offered(cb) and cb.isChecked()
 
     def _will_resume(self, mode: "str | None" = None) -> bool:
         """THE decision whether this read continues the run's measurement (-r): the module's
@@ -30140,7 +30160,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return
             cb = (self._overlay_cb if self._current_mode() == "guided"
                   else self._m_overlay_cb)
-            if cb is None or not cb.isVisible() or cb.isChecked():
+            if not is_offered(cb) or cb.isChecked():
                 return
             self._sync_overlay_checkboxes(True)
             self._show_overlay_from_existing_ti3()
@@ -30937,11 +30957,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         most = "8" * max(3, len(str(now[1] if now else 0)))
         self._preview.widest_row_notes = (
             tr("Auto-save on: {count} patches saved").format(count=most),
-            tr("Auto-save on: each strip is saved at once"))
+            tr("Auto-save on: every reading is saved at once"))
         if saved and saved > 0:
             self._preview.set_notice(tr(
-                "Auto-save on — {count} patches already safe on disk. Every "
-                "strip is written the moment it is accepted, so you can always "
+                "Auto-save on, patches already safe on disk: {count}. Every "
+                "reading is written the moment it is accepted, so you can always "
                 "continue where you left off.").format(count=saved),
                 quiet=True,
                 short=(tr("Auto-save on: 1 patch saved") if saved == 1 else
@@ -30949,10 +30969,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                            count=saved)))
         else:
             self._preview.set_notice(tr(
-                "Auto-save on — every strip is written to disk the moment it "
+                "Auto-save on: every reading is written to disk the moment it "
                 "is accepted, so if anything goes wrong you can always "
                 "continue where you left off."),
-                quiet=True, short=tr("Auto-save on: each strip is saved at once"))
+                quiet=True, short=tr("Auto-save on: every reading is saved at once"))
 
     def _on_readings_saved(self, path: str, n: int) -> None:
         # A save that worked: the normal line again, after a failed one too.

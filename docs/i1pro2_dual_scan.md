@@ -283,7 +283,7 @@ you read it (**"Strip A: calibrate now, or M1 and M2 end"**).
 ### Each strip twice: pass 1 with the lamp, pass 2 with the UV light
 
 Put the instrument on the ruler at the strip the preview marks (the green arrows at both ends of
-the strip). The line under the log tells you which pass is due.
+the strip). The box at the top left names the strip and tells you which pass is due.
 
 **Pass 1 of 2 (lamp).** Start on the white paper before the first patch. Hold the instrument's
 button, wait for the beep, slide along the strip at an even speed, and let go of the button on the
@@ -294,7 +294,7 @@ has been read. They mean: one more pass, please. When the whole strip is done, t
 of its own: usually the bell, or "Slow down" if it was read too quickly. Always wait for the
 instrument's beep before you slide.
 
-If pass 1 did not read, ChromIQ does not ask for pass 2. The instrument then waits for **one short press**
+If pass 1 was not read, ChromIQ does not ask for pass 2. The instrument then waits for **one short press**
 of its button: leave it where it is, press once (ChromIQ uses nothing from that press), then read
 pass 1 again.
 
@@ -312,8 +312,8 @@ Take a little more time than for a normal strip: about 5 seconds for each pass i
 
 What to look for:
 
-* The line under the log names the strip and the pass. Read pass 2 only when it says
-  "pass 2 of 2 (UV light)".
+* The box at the top left names the strip and the pass. Read pass 2 only when it says
+  "pass 2 of 2" and "UV light". Two small dots beside it show the two passes.
 * The green arrows in the preview mark the strip that is due. Both passes are of that strip.
 * You will hardly see the UV light of pass 2: it is almost invisible to the eye, and its faint violet
   glow stays under the instrument. ChromIQ measures the light instead, on the white tile and on every
@@ -335,12 +335,12 @@ While you read, ChromIQ draws one bar for each strip, right below it. If you sho
 (the small round button with the two sheets, in the corner of the preview), the bars stand beside it:
 
 * The bar shows how long the **second pass (UV light)** took. The title over the bars says so.
-* The thin line marks the shortest good time. **A bar that reaches the line took long enough.** The
-  longer you took, the longer the bar.
+* The thin line marks the shortest good time, and "min" at the bars says how long that is. **A bar that
+  reaches the line took long enough.** The longer you took, the longer the bar.
 * A small **×** beside a bar: this strip was refused and has no reading yet.
 * A small **1** beside a bar: the bar shows the first pass (lamp) instead, because the first pass
   failed, only M0 was kept for this strip, or the dual scan had already ended.
-* The line below the bars names the time of both passes of the strip you read last.
+* The box at the top left names the times of both passes of the strip you read last.
 
 ![The strip reading times during a dual scan: strip C has a small 1 (only M0 was kept), strip M a cross (refused and skipped)](i1pro2_dual_scan/16-reading-times.png)
 
@@ -360,7 +360,7 @@ While you read, ChromIQ draws one bar for each strip, right below it. If you sho
 When a pass is refused, the window **Strip Read Failed** says why and what to do. For now
 ChromIQ always reads the two passes of a strip together, so **both passes are read again**:
 press **Retry** and read the strip with the lamp, then with the UV light. **Skip Strip** leaves
-the strip for later in this session, **Save Partial & Quit** keeps what was read so far.
+the strip for later in this session, **Save and stop** keeps what was read so far.
 
 If the two passes of the same strip **cannot be lined up a second time**, the window also offers
 **Keep M0 Only**. This happens now and then with strips whose patches look almost alike under the
@@ -404,7 +404,7 @@ good; the Measure tab then still says **"Dual scan: M1 and M2 stop for this meas
 
 ### Completing the strips that have M0 only
 
-To give those strips their M1 and M2, stop as usual (**Save Partial & Quit** if strips are
+To give those strips their M1 and M2, stop as usual (**Save and stop** if strips are
 still missing), then tick **"Refine / resume existing measurement (-r)"** and press **Continue
 Measurement**. Before you press it, the line under the log
 names the strips (**"Dual scan: Continue Measurement also reads strips B, C again"**; without

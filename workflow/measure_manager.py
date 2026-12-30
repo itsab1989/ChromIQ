@@ -160,7 +160,7 @@ _ARE_YOU_SURE_RE       = re.compile(r"Are\s+you\s+sure\s+\[y/n\]",              
 _INST_TYPE_RE      = re.compile(r"Instrument Type:\s*(.+?)\s*$", re.IGNORECASE)
 # …and "Spot read stopped at user request!" in patch-by-patch mode, which is
 # the same prompt for the same reason. Matching only "Strip" meant the second
-# 'q' of Save Partial & Quit was never sent there, so the session sat at
+# 'q' of Save and stop was never sent there, so the session sat at
 # "Hit Esc or 'q' to give up" until the user pressed q by hand (Knut,
 # beta.133, engine + patch-by-patch).
 _STRIP_INTERRUPTED_RE  = re.compile(r"(?:Strip|Spot) read stopped at user request", re.IGNORECASE)
@@ -1055,7 +1055,7 @@ class MeasureManager(QObject):
         # know, because the sequence it would otherwise send waits for a prompt
         # that has already been printed and will never be printed again.
         self._at_unread_prompt: bool = False
-        # Two-step state for "Save Partial & Quit" from the misread dialog:
+        # Two-step state for "Save and stop" from the misread dialog:
         #   None             — idle
         self._save_partial_state: str | None = None
         # ChromIQ chart-reading engine (#126): True while a --json helper
@@ -5704,13 +5704,12 @@ class MeasureManager(QObject):
                     self._at_retry_prompt = True
                     self.generic_instrument_error.emit(
                         tr("Wrong Sensor Position"),
-                        tr("The instrument's dial is not in the reading "
-                           "position. Turn it to the surface-reading position "
-                           "and try again."))
+                        tr("The instrument's dial is not in the measurement "
+                           "position. Turn it there and try again."))
                 # --- c: the give-up prompt as PROSE, in engine mode ---------
                 # The helper answers the first quit with an event in strip mode
                 # and with this sentence in patch-by-patch. Only the event was
-                # handled, so Save Partial & Quit reading patch by patch sent
+                # handled, so Save and stop reading patch by patch sent
                 # one quit — which is Esc — and the session ended without
                 # writing. Knut, beta.136: *"[INFO] Measurement stopped — no
                 # measurement (.ti3) file was created"*, with readings on disk.
@@ -7111,7 +7110,7 @@ class MeasureManager(QObject):
         # as a JSON event, so parsing both raised the failure twice — two
         # windows, the second carrying its own default answer, which quietly
         # replaced whatever the user had chosen in the first (Knut, #130
-        # 2026-07-27: his Save Partial & Quit ended up retrying instead). In
+        # 2026-07-27: his Save and stop ended up retrying instead). In
         # engine mode the JSON event is the authoritative one.
         # THE DIAL IS IN THE WRONG POSITION — in either engine, either mode.
         #
@@ -7133,9 +7132,8 @@ class MeasureManager(QObject):
                 self._at_retry_prompt = True
                 self.generic_instrument_error.emit(
                     tr("Wrong Sensor Position"),
-                    tr("The instrument's dial is not in the reading position. "
-                       "Turn it to the surface-reading position and try "
-                       "again."))
+                    tr("The instrument's dial is not in the measurement "
+                       "position. Turn it there and try again."))
 
         if not self._engine_active and not ending:
             m = _STRIP_ERROR_RE.search(line)
@@ -7145,7 +7143,7 @@ class MeasureManager(QObject):
                 # chartread.c:1652-1654 prints "Strip read failed due to misread
                 # (…)" and then "Hit Esc to give up, any other key to retry:",
                 # where it waits. The engine's equivalent sets this flag; the
-                # stock path never did, so Save Partial & Quit took the branch
+                # stock path never did, so Save and stop took the branch
                 # that sends 'd' — which the prompt swallowed as "any other key
                 # = retry". Knut, beta.128, with the engine switched off: *"Then
                 # I pressed 'Save Partial and Quit' button, which then SHOULD
@@ -7197,7 +7195,7 @@ class MeasureManager(QObject):
             # Back at the menu — strip mode's "Ready to read strip pass A" or
             # patch-by-patch's "Ready to read patch '66' at 'A2'". Only the
             # first was recognised, so on stock chartread reading patch by
-            # patch, Save Partial & Quit walked back to the menu and then
+            # patch, Save and stop walked back to the menu and then
             # waited for a line that never came (Knut, beta.133). The
             # remaining prompt is closed either way.
             # engine clears this on its `strip_ready` event; the stock path had
@@ -7235,7 +7233,10 @@ class MeasureManager(QObject):
             )
         m = _SPOT_READY_RE.search(line)
         if m:
-            self.spot_ready.emit(m.group(1))
+            # its place on the sheet ("A2") where the prompt has it: the number
+            # beside it is the chart file's own, and is printed nowhere
+            at = _SPOT_AT_RE.search(line)
+            self.spot_ready.emit((at or m).group(1))
         if _ABORT_CONFIRM_RE.search(line) and not ending:
             self.abort_confirm.emit()
 

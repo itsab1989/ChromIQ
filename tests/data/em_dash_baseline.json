@@ -45,8 +45,6 @@
   "Approximate colours — the ink values in the file are exact",
   "ArgyllCMS reads TIFF images only, and {file} is not one. ChromIQ made a TIFF copy of it and will read that; your own file is not changed. The copy holds the same pixels — nothing has been sharpened, resized or colour-managed.",
   "Auto — fill the pages",
-  "Auto-save on — every strip is written to disk the moment it is accepted, so if anything goes wrong you can always continue where you left off.",
-  "Auto-save on — {count} patches already safe on disk. Every strip is written the moment it is accepted, so you can always continue where you left off.",
   "B covered by A: —",
   "Backward — input gamut",
   "Before filing anything, ChromIQ checks that the measurement really belongs to this run's verification chart — and this one does not:\n\n{reason}\n\nNothing has been imported and nothing has been changed.\n\nThe two usual causes: the file belongs to a different chart, or the patches came back in a different order than they were sent — that can happen when the shuffled i1Profiler export was used for measuring. Use the chart's normal export (the file without “shuffled” in its name), measure again, and import that.",
@@ -1228,10 +1226,6 @@
   [
    "ru",
    "3944fc04375eb327"
-  ],
-  [
-   "ru",
-   "39fcc01851e84d58"
   ],
   [
    "ru",

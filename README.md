@@ -387,8 +387,8 @@ Let the print dry for at least 1 hour before you measure it. With pigment inks, 
 ### 3. Measure
 
 Connect your instrument, press **Start Measurement** and follow the
-instructions. ChromIQ shows which strip comes next, and colours in what you have
-read. [More about this step](docs/guides/printer-profile.md#3-measure-it)
+instructions. A box names the strip to read next and tells you how the last one went, and
+the preview colours in what you have read. [More about this step](docs/guides/printer-profile.md#3-measure-it)
 
 You do not have to get it right in one go:
 

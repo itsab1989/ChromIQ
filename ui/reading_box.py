@@ -132,6 +132,9 @@ class ReadingBox(QWidget):
     def _show_it(self) -> None:
         if not self.shown:
             return
+        if self.live and self.takes_the_column() and self._only_the_log_tells() and not self._log_switched_off() \
+                and self._tab._log.parentWidget().isHidden():
+            self._place(True)               # (the reader changed to ArgyllCMS's own after the start)
         now = self.now()
         if now is not None:
             self.card.say(now, self.last_reading())
@@ -178,8 +181,8 @@ class ReadingBox(QWidget):
         if stop:
             return R.paused_by_button(stop.get("where") or "", stop.get("label") or "?")
         pause = getattr(t, "_page_pause", None)
-        if pause is not None:
-            return R.page_pause(pause.get("said"))
+        if pause is not None and pause.get("said") is not None:
+            return R.page_pause(pause["said"])     # (the FD-9's has a note of its own, and says what it waits for)
         want = self.want
         return R.say_want(want, t._what_starts_a_reading(want.kind == "patch")
                           if want.kind in ("strip", "patch") else "",
@@ -187,13 +190,25 @@ class ReadingBox(QWidget):
 
     def last_reading(self) -> R.Last:
         if self.last is not None:
-            return self.last
+            return self.last.beside(self.want)
         t = self._tab
-        by_rows = getattr(t, "_isis_drive", None) is not None or getattr(t, "_table_window", None) is not None
-        kind = "row" if by_rows else self.want.kind
-        if kind in ("strip", "patch") and not self._tab._reader_reports_readings():
-            return R.Last("", tr("The log below shows what the reading program says."))
+        kind = "row" if self._by_rows() else self.want.kind
+        if kind in ("strip", "patch") and self._only_the_log_tells():
+            return R.Last("", tr("Only the log says how it went, and it is hidden (Preferences).") if self._log_switched_off()
+                          else tr("The log below shows what the reading program says."))
         return R.nothing_yet(kind, self._continued, self._reading)
+
+    def _by_rows(self) -> bool:
+        t = self._tab
+        return getattr(t, "_isis_drive", None) is not None or getattr(t, "_table_window", None) is not None
+
+    def _log_switched_off(self) -> bool:
+        """Preferences hides the log on every tab (MainWindow._apply_log_visibility): the box never brings its frame back."""
+        return self._tab._log.isHidden()
+
+    def _only_the_log_tells(self) -> bool:
+        """How a reading went stands in the log and nowhere else (ArgyllCMS's own chartread, the FD-9)."""
+        return not self._by_rows() and not self._tab._reader_reports_readings()
 
     def open_window(self) -> "QWidget | None":
         """The window in front of the measurement, if there is one."""
@@ -201,7 +216,8 @@ class ReadingBox(QWidget):
         if found is None:
             table = getattr(self._tab, "_table_window", None)
             pop = table.popup() if table is not None else None
-            found = next((w for w in (pop, *reversed(self._tab._live_measure_windows))
+            # (a window that only explains and blocks nothing is no pause: the CR30 is ready behind it)
+            found = next((w for w in (pop, *(x for x in reversed(self._tab._live_measure_windows) if x.isModal()))
                           if w is not None and w.isVisible()), None)
         if found is not None:
             self._watch(found)              # its title, its closing, and a window it opens itself
@@ -224,7 +240,8 @@ class ReadingBox(QWidget):
 
     # ---- its place -----------------------------------------------------------------------------
     def set_large(self, on: bool) -> None:
-        """The icon: the box takes the room of the settings and the log, or gives it back."""
+        """The icon: the box takes the room of the settings and the log, or gives it back. The log stays where it is
+        the only one to say how a reading went."""
         self.large = bool(on)
         self._tab._settings.set(LARGE_KEY, self.large)
         self._place(self.shown)
@@ -257,8 +274,9 @@ class ReadingBox(QWidget):
         log_box = t._log.parentWidget()
         had = t.window().focusWidget()
         # whatever is hidden here must not hand its keyboard on: the space bar would press the next button
+        no_log = large and not self._only_the_log_tells()
         if had is not None and any(w is had or w.isAncestorOf(had) for w in (
-                (log_box,) if large else ()) + (() if options else (t._stack,)) + (
+                (log_box,) if no_log else ()) + (() if options else (t._stack,)) + (
                 (t._mode_row_widget, t._file_grp) if on else ())):
             t._left_panel.setFocus()
         self.setVisible(on)
@@ -271,7 +289,7 @@ class ReadingBox(QWidget):
         else:
             self.hold.hide()
             t._started_with = None
-        log_box.setVisible(not large)
+        log_box.setVisible(not no_log and not self._log_switched_off())
         self._show_the_pause()
         self.fit(t._left_panel.height())
         t._left_panel.layout().setStretchFactor(self, 1 if large else 0)

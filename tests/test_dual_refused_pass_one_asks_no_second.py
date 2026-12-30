@@ -82,7 +82,7 @@ def test_a_refused_first_pass_is_refused_at_once_and_asks_no_second_pass(
     tab._dual_pass_one("A")
     tab._on_dual_pass({"strip": "A", "pass": "uv", "of": 2, "lamp_ok": False})
     head = tab._status_bar_lbl.text()
-    assert head == ("Strip A: pass 1 did not read. "
+    assert head == ("Strip A: pass 1 was not read. "
                     "The instrument is waiting: press its button once, then read pass 1 again")
     assert "pass 2" not in head and "Read pass 2" not in tab._log.toPlainText()
     assert "does not ask for its second pass" in tab._log.toPlainText()
@@ -105,7 +105,7 @@ def test_the_misread_after_it_opens_no_window_and_pass_one_is_read_again(
     # the strip prompt that follows: pass 1 of the same strip again, with why
     tab._dual_pass_one("A")
     assert tab._status_bar_lbl.text() == "Strip A, pass 1 of 2 again (lamp)"
-    assert "The first pass did not read (Too many patches)" in (
+    assert "The first pass was not read (Too many patches)" in (
         tab._status_bar_lbl.toolTip() + tab._log.toPlainText())
     # ...and then the strip goes on as always: pass 1, then pass 2
     tab._on_dual_pass({"strip": "A", "pass": "uv", "of": 2, "lamp_ok": True})

@@ -4,7 +4,7 @@
 Everything else in this repo measures with Argyll's ``fakeread``. This is the
 one path synthetic data cannot reach: a real instrument, a real printed chart,
 and the windows that only appear while chartread is actually running — the
-abort confirmation, Save Partial & Quit, the wrong-strip and slow-down notices.
+abort confirmation, Save and stop, the wrong-strip and slow-down notices.
 Those matter because beta.160 shipped a fix to one of them that had **never
 once run**: the event existed only in the stock reader's parser, so on the
 ChromIQ engine no window ever appeared, and six more of the same shape turned

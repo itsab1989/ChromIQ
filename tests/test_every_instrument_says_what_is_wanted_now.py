@@ -156,7 +156,8 @@ def test_the_pauses_go_before_the_strip(tab, qtbot):
     assert _card(tab, qtbot).now.label == "F"
 
 
-def test_larger_takes_the_column_and_is_remembered(tab, qtbot):
+def test_larger_takes_the_column_and_is_remembered(tab, qtbot, monkeypatch):
+    monkeypatch.setattr(type(tab), "_reader_reports_readings", lambda _self: True)      # (else the log stays)
     box = tab._reading_box
     tab.measurement_active.emit(True)
     small = _card(tab, qtbot).height()
@@ -188,7 +189,7 @@ def test_a_screen_reader_gets_all_of_it_in_one_text(tab, qtbot):
     tab._say_now(R.Want("strip", "F", passes=2))
     tab._say_last(R.strip_read("E", "fast", "3.1 s"))
     said = _card(tab, qtbot).accessibleName()
-    for words in ("Read strip F", "pass 2 of 2", "UV light", "Strip E: too fast", "3.1 s"):
+    for words in ("Read strip: F", "pass 2 of 2", "UV light", "Strip E: too fast", "3.1 s"):
         assert words in said
 
 
@@ -291,15 +292,18 @@ def test_no_text_is_cut_in_any_language(qapp, lang):
         width = 580 - 32                    # the left side is 580 wide, less its margins
         for sizes, high in ((C.NORMAL, 1), (C.SMALL, 1), (C.large_sizes(420), 2)):
             for now in (R.paused_by_button("strip", "AB"), R.window_open("A"), R.say_want(R.press_to_end("AB")),
-                        R.say_want(R.pass_one_refused("AB")), R.say_want(R.Want("all_read", how="strips")),
+                        R.say_want(R.pass_one_refused("AB")), R.say_want(R.pass_one_refused("AB", red=True)),
+                        R.say_want(R.paused_unsaved("Continue Measurement", "Stop")), R.say_want(R.Want("all_read", how="strips")),
                         R.say_want(R.Want("measuring"), "", (1234, 2345))):
                 f, rows = C.title_rows(now.title, sizes.title, width - 70, 2 if sizes is C.SMALL else 3)
                 assert "…" not in "".join(rows), (now.title, sizes)
-                for line in now.lines[:1]:
-                    font = C.fitted(line, C._f(sizes.kick), width - 40)
+                size, told = C.told_rows(now.lines, sizes.kick, width - 40, 1 if len(rows) > 1 and high == 1 else 2)
+                assert told and "…" not in "".join(told), now.lines
+                for line in told:
+                    font = C.fitted(line, C._f(size), width - 40)
                     assert C.QFontMetrics(font).horizontalAdvance(line) <= width - 40, line
             for last in [R.strip_read("AB", v) for v in ("read", "ok", "close", "fast", "failed", "failed_fast",
-                                                         "failed_slow")] + [
+                                                         "failed_slow", "failed_unclear")] + [
                     R.patch_read("AB12", True, (1, 2, 3), (1, 2, 3)), R.row_read("AB", False)]:
                 room = width - 40 - sizes.head - 13 - (max(40, sizes.swatch) + 14 if last.expected else 0)
                 font = C.fitted(last.headline, C._f(sizes.head, True), room)
@@ -328,7 +332,11 @@ def test_the_drawn_box_cuts_nothing(qapp, lang, form, monkeypatch):
         slide, press = R.starts_it("i1pro", False), R.starts_it("cr30", True)
         wanted = [R.say_want(R.Want("strip", "AB", page=2, pages=13, passes=n), slide) for n in (0, 1, 2)]
         wanted.append(R.say_want(R.Want("patch", "AB12", page=2, pages=13, colour=(9, 9, 9)), press))
-        read = (R.strip_read("AB", "failed"), R.patch_read("AB12", True, (1, 2, 3), (1, 2, 3)))
+        wanted += [R.say_want(w) for w in (
+            R.Want("all_read", how="strips"), R.pass_one_refused("AB", red=True), R.press_to_end("AB"),
+            R.paused_unsaved("Continue Measurement", "Stop"), R.sheet_wanted("Put the sheet into the FD-9"))]
+        read = (*(R.strip_read("AB", v, "2.1 s (needs 3.4 s)") for v in (
+            "failed", "failed_fast", "failed_slow", "failed_unclear")), R.patch_read("AB12", True, (1, 2, 3), (1, 2, 3)))
         for width in (548, 541):
             card.fit(form == "low", form == "large", False, 0)
             card.resize(width, 400 if form == "large" else card.height())

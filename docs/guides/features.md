@@ -125,8 +125,16 @@ Queue** helps when a job is stuck.
 ## Measuring
 
 The chart of the current run is loaded by itself. Press **Start Measurement**; the
-preview shows which strip or patch comes next. How to hold and move the instrument
-is explained in [the step by step guide](printer-profile.md#3-measure-it).
+box at the top left names the strip or patch to read next, and the preview marks it. How
+to hold and move the instrument is explained in
+[the step by step guide](printer-profile.md#3-measure-it).
+
+**The box** also tells you how the last reading went. A coloured edge on its left means
+that it is your turn. The icon at its top right makes it large, so that you can read it from
+a distance. The line below it opens the settings of this measurement; they are locked
+until it has ended. If you tick **Pause after each page so I can check it** in
+**Preferences → Measurement**, the box says after each page which strips are worth a second
+look, before you go on.
 
 **What a patch shows** once it is read is set under **Live preview → Each patch
 shows**. Usually it is split: one half the expected colour, the other the measured
@@ -156,7 +164,7 @@ between the two. A difference alone does not mean that a reading is wrong.
 - **After a misread**, press the button on an i1Pro, i1Pro 2, i1Pro 3, i1Pro 3
   Plus, ColorMunki, i1Studio or ColorChecker Studio once to get the strip ready
   again, then read it as usual. In the window you can also choose **Retry** or
-  **Save Partial & Quit**.
+  **Save and stop**.
 - **Sounds** can tell you that a strip was accepted or misread, so that you can
   keep your eyes on the chart. Choose them in **Preferences → Sounds**.
 
