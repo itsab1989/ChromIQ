@@ -254,6 +254,18 @@
     "XRISIS": "sheet"
    }
   },
+  "workflow/bw_mode/charts.py": {
+   "_first_strip_mm: _PAPER_MM": {
+    "calls": 1,
+    "is": "never divided",
+    "XRISIS": "not an i1iSis reader"
+   },
+   "recipe: _PAPER_MM": {
+    "calls": 1,
+    "is": "never divided",
+    "XRISIS": "not an i1iSis reader"
+   }
+  },
   "workflow/chart_creator.py": {
    "_engine_total_patches: piece_mm_of": {
     "calls": 1,

@@ -545,8 +545,9 @@ def calibration_ok(ev: dict) -> bool:
 
 
 def switch_label() -> str:
-    """The setting in Preferences > Measurement, as it is named everywhere."""
-    return tr("X-Rite i1Pro 2: M1 and M2 by a dual scan")
+    """The setting in Preferences > Measurement, as it is named everywhere: the
+    group's title and the row's name (4.3.138)."""
+    return tr("Save M0, M1 and M2: X-Rite i1Pro 2")
 
 
 def where_label() -> str:

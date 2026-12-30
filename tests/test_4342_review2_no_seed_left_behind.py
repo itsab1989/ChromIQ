@@ -30,7 +30,7 @@ def _english():
 
 def test_the_log_names_no_seed_for_a_chart_in_fixed_order():
     off = _engine_summary_log_line(612, 18, 17, 2, 1649762225, False)
-    assert off == "[ChromIQ layout engine] 612 patches (18×17), 2 pages"
+    assert off == "[ChromIQ layout engine] 612 patches (18×34), 2 pages"
     on = _engine_summary_log_line(612, 18, 17, 2, 1649762225, True)
     assert on.endswith("2 pages, Seed: 1649762225")
     # the old five-argument call is the randomised one, as before

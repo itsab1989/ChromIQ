@@ -554,10 +554,14 @@ def test_a_builtin_preset_gives_its_text_a_home_in_the_project_it_creates():
 def test_only_the_photo_cards_carry_a_note():
     """Stated so that adding one to another family is a decision, not a
     side effect."""
-    from ui.tabs.tab_chart import BUILTIN_CHART_NOTES, KNUT_PRESETS
+    from ui.tabs.tab_chart import (BUILTIN_CHART_NOTES, BW_PRESETS,
+                                   KNUT_PRESETS)
     with_notes = {q.slug for q in KNUT_PRESETS if q.chart_notes}
     assert with_notes == {q.slug for q in PHOTO}
-    assert BUILTIN_CHART_NOTES == set(NOTE.values())
+    # …and the charts for the black and white mode (a Beta, 4.3.138) say what
+    # comes after printing
+    assert BUILTIN_CHART_NOTES == set(NOTE.values()) | {
+        q.chart_notes for q in BW_PRESETS}
 
 
 def test_the_maximised_cut_moves_exactly_two_fields():

@@ -436,12 +436,14 @@ def test_the_soft_proof_lists_are_whole(qtbot, language, lang):
 
 OTHERS = {"link": ("devicelink_dialog", "DeviceLinkDialog"),
           "apply link": ("devicelink_apply_dialog", "DeviceLinkApplyDialog"),
+          "pictures": ("bw_pictures_dialog", "BwPicturesDialog"),
           "target": ("scanin_target_dialog", "ScaninTargetDialog"),
           "soft proof": ("softproof_dialog", "SoftproofDialog")}
 
 
 @pytest.mark.parametrize("tool", ["verify", "editor", "new set", "link",
-                                  "apply link", "target", "soft proof"])
+                                  "apply link", "target", "soft proof",
+                                  "pictures"])
 def test_an_open_window_takes_the_new_appearance(qapp, tmp_path, tool):
     """The same sheets as a window opened in the new appearance."""
     from core.argyll_runner import ArgyllRunner
@@ -466,7 +468,7 @@ def test_an_open_window_takes_the_new_appearance(qapp, tmp_path, tool):
             import importlib
             module, name = OTHERS[tool]
             cls = getattr(importlib.import_module("ui.dialogs." + module), name)
-            return cls(s) if tool == "target" else cls(ArgyllRunner(s), s)
+            return cls(s) if tool in ("target", "pictures") else cls(ArgyllRunner(s), s)
         if tool == "editor":
             return Ti2RelayoutDialog(ArgyllRunner(s), s)
         return _NewChartDialog(tmp_path, s)

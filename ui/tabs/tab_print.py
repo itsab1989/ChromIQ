@@ -498,6 +498,30 @@ _CM_ROUTE_HELP_BODY = (
     "**Default:** print here."
 )
 
+#: The same (i) for a chart for the printer's own black and white mode (a
+#: Beta, `workflow.bw_mode`): its rule is the opposite one.
+_BW_ROUTE_HELP_TITLE = "Why this chart is not printed here"
+_BW_ROUTE_HELP_BODY = (
+    "This chart measures the black and white mode of your printer. That mode "
+    "belongs to the printer's own driver, and your pictures will go through it "
+    "from the program you print them with. The chart has to take the same way, "
+    "otherwise ChromIQ would measure something your pictures never see. That "
+    "is why “Print here” cannot be chosen for this chart.\n\n"
+    "**In your picture program:** print the chart at 100 % size, without "
+    "fitting it to the page, and let the printer manage the colours. In many "
+    "printer drivers this is the only way to reach the black and white mode. "
+    "On a Mac, use the printer maker's own driver, not AirPrint. With an Epson "
+    "printer on a Mac, also choose “EPSON Color Controls” under “Color "
+    "Matching” in the print window: without it the black and white mode stays "
+    "greyed out.\n\n"
+    "**In the printer's own settings:** choose the paper first, because many "
+    "drivers offer the black and white mode only for some papers. Then choose "
+    "the black and white mode, its tone, its colour tone and the quality. "
+    "ChromIQ corrects your pictures for exactly these settings, so write them "
+    "all on the sheet.\n\n"
+    "For every other chart, “Route” is your own choice again, as you left it."
+)
+
 #: S6 — the on-panel notice while "Through the profile" is selected.
 _CM_NOTICE_THROUGH = (
     "ChromIQ will work out the colour values your profile gives for every patch "
@@ -531,9 +555,11 @@ _CM_NOTICE_THROUGH_CONVERTED_ON_THE_WAY = (
 #: S7 — the on-panel notice when the run has no built profile (§3.1 A4).
 _CM_NOTICE_NO_PROFILE = (
     "<b>There is no finished profile in this run yet</b>, so there is nothing "
-    "for ChromIQ to print through. You can still print this sheet raw and "
-    "measure it, but the result would describe your printer, not a profile, so "
-    "it cannot tell you how accurate a profile is.<br><br>To get there: set "
+    "for ChromIQ to print through. "
+    "You can print this sheet raw now. Measuring it waits until this run has "
+    "a finished profile, because a verification checks exactly that profile. "
+    "To judge that profile, print the sheet again through it."
+    "<br><br>To get there: set "
     "<b>Run type</b> to <b>Profiling</b>, then create, print and measure the "
     "profiling chart as usual, and build the profile on the <b>Build "
     "Profile</b> tab. Come back here afterwards and this option will be waiting "
@@ -553,8 +579,10 @@ _CM_NOTICE_PROFILE_IN_ONE_OTHER_RUN = (
     "Set <b>Profile run</b> at the top of the window to {run} and this option "
     "comes back. A verification is kept inside the run whose profile it "
     "judges, so the sheet has to be printed through that run's profile.<br><br>"
-    "You can still print this sheet raw and measure it, but the result would "
-    "describe your printer rather than a profile."
+    "If you stay in the run chosen now, you can still print this sheet raw. "
+    "Measuring it waits until this run has a finished profile, because a "
+    "verification checks exactly that profile. To judge that profile, print "
+    "the sheet again through it."
 )
 
 #: S7c — the same, with more than one other run holding a profile.
@@ -566,8 +594,10 @@ _CM_NOTICE_PROFILE_IN_OTHER_RUNS = (
     "you are verifying and this option comes back. A verification is kept "
     "inside the run whose profile it judges, so the sheet has to be printed "
     "through that run's profile.<br><br>"
-    "You can still print this sheet raw and measure it, but the result would "
-    "describe your printer rather than a profile."
+    "If you stay in the run chosen now, you can still print this sheet raw. "
+    "Measuring it waits until this run has a finished profile, because a "
+    "verification checks exactly that profile. To judge that profile, print "
+    "the sheet again through it."
 )
 
 #: §3.1a — the notice for a chart that was converted when it was made.
@@ -1601,6 +1631,11 @@ class TabPrint(QWidget):
                                  tr(_CM_ROUTE_HELP_TITLE),
                                  tr(_CM_ROUTE_HELP_BODY))
         gl.addWidget(self._cm_route_row)
+        self._cm_route_tip = self._cm_route_row.findChild(TooltipButton)
+        #: The user's own Route (True: another application) while a chart for
+        #: the black and white mode holds the row; None while none does.
+        self._route_before_bw: "bool | None" = None
+        self._bw_lbl: "QLabel | None" = None
 
         # -- PostScript printer: its own RGB, or as macOS sends it ----------
         # 4.3.5 beta 2 (Basti, 2026-10-12): on the macOS dialog route a
@@ -2168,6 +2203,7 @@ class TabPrint(QWidget):
         self._update_ps_form_row()
         # A6: with no chart the tab shows its existing empty state — no rows.
         self._cm_grp.setVisible(has_pages)
+        self._show_bw_chart()
         self._cm_colour_row.setVisible(is_verif)
         self._cm_intent_row.setVisible(is_verif)
         # The notice is a sibling of the group (not a child), so it needs the
@@ -2232,6 +2268,55 @@ class TabPrint(QWidget):
         # k81: the dialog-route paragraph follows the Colour now chosen
         self._update_verify_route_note()
 
+    def _is_bw_chart(self) -> bool:
+        """The chart shown is one for the printer's own black and white mode
+        (a Beta, `workflow.bw_mode`; False without a look while it is off)."""
+        from workflow.bw_mode.support import is_bw_chart
+        return bool(self._tiff_pages) and is_bw_chart(self._current_ti2)
+
+    def _show_bw_chart(self) -> None:
+        """A chart for the printer's black and white mode: its own notice in
+        place of the usual one, which asks to switch the driver's colour
+        settings off, and "Route" held on "In another application". Every
+        other chart gets both back as they were."""
+        bw = self._is_bw_chart()
+        if not bw and self._bw_lbl is None:
+            return                     # there was none since ChromIQ started
+        if self._bw_lbl is None:
+            from workflow import measurement_messages as MM
+            title, body = MM.M_BW_PRINT.render()
+            from ui.widgets import WrappedText
+            lbl = WrappedText(f"<b>{_html_escape(title)}</b><br><br>"
+                              + _html_escape(body).replace("\n", "<br>"),
+                              self._warn_lbl.parentWidget(), notice=True)
+            column = self._warn_lbl.parentWidget().layout()
+            column.insertWidget(column.indexOf(self._verify_route_lbl), lbl)
+            self._bw_lbl = lbl
+            self._bw_route_tip = TooltipButton(
+                tr(_BW_ROUTE_HELP_TITLE), tr(_BW_ROUTE_HELP_BODY),
+                self._cm_route_tip.parentWidget())
+            field = self._cm_route_tip.parentWidget().layout()
+            field.addWidget(self._bw_route_tip)
+        self._bw_lbl.setVisible(bw)
+        self._warn_lbl.setVisible(not bw)
+        self._warn_tip.setVisible(
+            not bw and is_macos()
+            and bool(self._settings.get("use_native_print_dialog", False)))
+        self._cm_route_tip.setVisible(not bw)
+        self._bw_route_tip.setVisible(bw)
+        self._cm_route_here_rb.setEnabled(not bw)
+        if bw:
+            if self._route_before_bw is None:
+                self._route_before_bw = self._cm_route_ext_rb.isChecked()
+            self._cm_route_ext_rb.setChecked(True)
+        elif self._route_before_bw is not None:
+            (self._cm_route_ext_rb if self._route_before_bw
+             else self._cm_route_here_rb).setChecked(True)
+            self._route_before_bw = None
+        header = getattr(self, "_header", None)
+        if header is not None:
+            header.set_tooltip(*self._compute_print_tooltip())
+
     def _profiles_in_other_runs(self, run) -> list[str]:
         """Ids of the project's OTHER runs that hold a built profile.
 
@@ -2260,6 +2345,13 @@ class TabPrint(QWidget):
 
     def _no_profile_notice(self, run) -> str:
         """A4's notice, which depends on whether the profile exists elsewhere."""
+        from ui.bw_profile import run_is_bw
+        if run_is_bw(run):
+            # "build the profile, then come back" would never come true here
+            from workflow import measurement_messages as MM
+            title, body = MM.M_BW_NO_VERIFICATION.render()
+            return (f"<b>{_html_escape(title)}</b><br><br>"
+                    + _html_escape(body).replace("\n", "<br>"))
         from ui.measurement_target_bar import MeasurementTargetBar
         others = self._profiles_in_other_runs(run)
         if not others:
@@ -2295,6 +2387,8 @@ class TabPrint(QWidget):
     def _cm_selected_route(self) -> str:
         from workflow import verification_print as vp
         if self._tiff_pages and self._cm_route_ext_rb.isChecked():
+            return vp.ROUTE_EXTERNAL
+        if self._is_bw_chart():        # never printed here, whatever is shown
             return vp.ROUTE_EXTERNAL
         return vp.ROUTE_CHROMIQ
 
@@ -2439,6 +2533,13 @@ class TabPrint(QWidget):
                     "the colour work is already done. In your application: "
                     "print them with no colour conversion of any kind, and at "
                     "100% size."))
+            elif self._is_bw_chart():
+                # taken away again when another chart is shown (`load_tiffs`)
+                self._said_drawn = tr(
+                    "The chart is in the folder that just opened. Print it "
+                    "from your picture program at 100 % size, in the black "
+                    "and white mode of your printer.")
+                self._set_status(self._said_drawn)
             else:
                 self._set_status(tr(
                     "The chart pages are in the folder that just opened. In "
@@ -2533,7 +2634,9 @@ class TabPrint(QWidget):
                 "colour": self._cm_user_colour or "",
                 "intent": self._cm_selected_intent(),
                 "route": (vp.ROUTE_EXTERNAL
-                          if self._cm_route_ext_rb.isChecked()
+                          if (self._cm_route_ext_rb.isChecked()
+                              if self._route_before_bw is None
+                              else self._route_before_bw)
                           else vp.ROUTE_CHROMIQ),
             }
             printer, opts = self._printer_snapshot()
@@ -2598,6 +2701,7 @@ class TabPrint(QWidget):
             self._cm_user_colour = None
             idx = self._cm_intent_combo.findData(vp.DEFAULT_INTENT)
             self._cm_intent_combo.setCurrentIndex(idx if idx >= 0 else 0)
+            self._route_before_bw = None       # read again below
             self._cm_route_here_rb.setChecked(True)
         finally:
             self._updating_cm = False
@@ -2647,6 +2751,7 @@ class TabPrint(QWidget):
             idx = self._cm_intent_combo.findData(
                 stored.get("intent") or vp.DEFAULT_INTENT)
             self._cm_intent_combo.setCurrentIndex(idx if idx >= 0 else 0)
+            self._route_before_bw = None       # read again below
             (self._cm_route_ext_rb
              if stored.get("route") == vp.ROUTE_EXTERNAL
              else self._cm_route_here_rb).setChecked(True)
@@ -5000,6 +5105,12 @@ class TabPrint(QWidget):
             header.set_tooltip(*self._compute_print_tooltip())
 
     def _compute_print_tooltip(self) -> tuple[str, str]:
+        if getattr(self, "_route_before_bw", None) is not None:
+            # a chart for the printer's black and white mode is shown: the
+            # usual steps ask to switch the driver's colour settings off
+            from workflow import measurement_messages as MM
+            title, body = MM.M_BW_PRINT.render()
+            return title, body + "\n\n" + tr(_BW_ROUTE_HELP_BODY)
         if is_windows():
             if bool(self._settings.get("use_native_print_dialog", True)):
                 return tr(_TT_TITLE_PRINT), (tr(_TT_BODY_PRINT_WINDOWS) + "\n\n"
@@ -5070,7 +5181,8 @@ class TabPrint(QWidget):
             native = bool(self._settings.get("use_native_print_dialog", False))
         if native and is_macos():
             self._warn_lbl.setText(self._macos_dialog_notice())
-            self._warn_tip.setVisible(True)
+            self._warn_tip.setVisible(self._warn_lbl.isVisibleTo(
+                self._warn_lbl.parentWidget()))
 
     def _macos_dialog_notice(self) -> str:
         """The notice of the macOS print dialog route, the same for every
@@ -5152,7 +5264,9 @@ class TabPrint(QWidget):
         # panel went to pure emptiness while the warning was pushed out of
         # the viewport, invisible behind macOS's overlay scrollbar.
         self._native_warn_spacer.setVisible(False)
-        self._warn_tip.setVisible(bool(enabled) and is_macos())
+        self._warn_tip.setVisible(
+            bool(enabled) and is_macos()
+            and self._warn_lbl.isVisibleTo(self._warn_lbl.parentWidget()))
         if enabled:
             if _sys.platform == "win32":
                 self._warn_lbl.setText(

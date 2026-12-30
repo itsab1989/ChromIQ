@@ -442,7 +442,8 @@ def test_each_field_is_preset_to_its_default(dialog):
 def _set_state(d, *, lights, signals, cond, dual):
     d._i1pro2_lights_check.setChecked(lights)
     d._lights_signals_combo.setCurrentIndex(1 if signals else 0)
-    d._i1pro3_conditions_check.setChecked(cond)
+    d._i1pro3_conditions_combo.setCurrentIndex(
+        d._i1pro3_conditions_combo.findData(cond))
     d._dual_choice_combo.setCurrentIndex(d._dual_choice_combo.findData(
         "m1_m2" if dual else "off"))
     d._lights_choices_follow()

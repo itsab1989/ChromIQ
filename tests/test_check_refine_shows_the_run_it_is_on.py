@@ -239,6 +239,9 @@ def _lock_note(tmp_path):
     from ui.measurement_target_bar import (MeasurementTargetBar,
                                            MeasurementTargetController)
     s, _work = _settings(tmp_path)
+    # The class keeps the text of the first bar that was asked. A window test
+    # in Russian, earlier on the same worker, left it Russian (2026-12-29).
+    MeasurementTargetBar._LOCK_NOTE = None
     bar = MeasurementTargetBar(MeasurementTargetController(FileManager(s)))
     return bar._lock_note()
 

@@ -66,4 +66,4 @@ def test_every_tool_is_in_the_on_screen_sample():
         "spot_read", "ti2_relayout", "average", "merge", "ti1_to_i1p",
         "i1p_to_ti3", "i1p_to_ti1", "verify", "verify_profile", "profile_info",
         "ti3_info", "measurement_report", "softproof", "device_link",
-        "devicelink_apply", "scanner_target", "scanner_profile", "translate"}
+        "devicelink_apply", "bw_pictures", "scanner_target", "scanner_profile", "translate"}

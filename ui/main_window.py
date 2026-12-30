@@ -425,12 +425,16 @@ class MainWindow(QMainWindow):
         self._tab_profile.cal_file_created.connect(self._on_cal_file_created)
         self._tab_profile.cal_chart_requested.connect(self._on_cal_chart_requested)
         self._tab_profile.measure_requested.connect(self._on_measure_requested)
+        self._tab_profile.bw_pictures_requested.connect(self._open_bw_pictures)
+        self._tab_profile.bw_profile_built.connect(self._on_bw_profile_built)
         self._tab_profile.skips_first_calibration = (
             self._tab_measure.skips_first_calibration)
         self._tab_measure.proceed_to_profile.connect(self._on_proceed_to_profile)
         self._tab_measure.measurement_active.connect(self._on_measurement_active)
         self._tab_profile.profile_active.connect(self._on_profile_active)
         self._tab_profile.profile_built.connect(self._tab_check.set_paths)
+        self._tab_profile.profile_built.connect(
+            self._tab_measure.a_profile_was_built)
         self._tab_profile.check_requested.connect(lambda: self._tabs.setCurrentWidget(self._tab_check))
         self._tab_profile.preconditioning_requested.connect(self._on_preconditioning_requested)
         self._tab_check.preconditioning_requested.connect(self._on_preconditioning_requested)
@@ -1248,11 +1252,20 @@ class MainWindow(QMainWindow):
         Verification, and pointing at the Create Chart tab."""
         ctl = getattr(self, "_target_ctl", None)
         if ctl is not None and ctl.target.is_verification():
+            if self._tab_chart._selected_run_is_bw():
+                from workflow import measurement_messages as M
+                return "\n\n".join(M.M_BW_NO_VERIFICATION.render())
             return tr(
                 "No verification chart for this run yet.\n\n"
                 "Create it in the Create Chart tab with “Run type” = "
                 "“Verification”, print it through this run's finished profile, "
-                "then come back here to measure it.")
+                "then measure it on the Measure tab.")
+        if ctl is not None and ctl.target.is_calibration():
+            return tr(
+                "No calibration chart for this project yet.\n\n"
+                "Create it in the Create Chart tab with “Run type” = "
+                "“Calibration”, print it with your printer's colour management "
+                "switched off, then measure it on the Measure tab.")
         return tr(
             "No chart for this profile run yet.\n\n"
             "Create it in the Create Chart tab, then print it and measure it "
@@ -2130,6 +2143,11 @@ class MainWindow(QMainWindow):
         """M-BUILD-INCOMPLETE's "Go back and measure": the Measure tab."""
         self._tabs.setCurrentWidget(self._tab_measure)
 
+    def _on_bw_profile_built(self, ti3: Path) -> None:
+        """Check & Refine gets the measurement and no profile, as when the
+        project is opened: it then says why there is nothing to check."""
+        self._tab_check.set_paths(ti3, None, propagate=False)
+
     def _on_proceed_to_profile(self) -> None:
         self._tabs.setCurrentWidget(self._tab_profile)
 
@@ -2572,6 +2590,9 @@ class MainWindow(QMainWindow):
         if key == "cr30_bt_report":
             self._run_cr30_bluetooth_report()
             return
+        if key == "bw_pictures":
+            self._open_bw_pictures()
+            return
         from ui.dialogs.tools_dialogs import open_tool_dialog
         # The TI2 layout editor's "Save & apply" hands its chart folder back to
         # the Create Chart tab through this callback.
@@ -2615,6 +2636,24 @@ class MainWindow(QMainWindow):
         open_tool_dialog(key, self._runner, self._settings, self,
                          on_apply=on_apply, initial_chart=initial_chart,
                          project=project, preset_recipe=preset_recipe)
+
+    def _open_bw_pictures(self, icc: "Path | None" = None) -> None:
+        """The window for corrected copies of pictures (the black and white
+        mode Beta), with the profile *icc*, else that of the selected run when
+        it has one. It needs no open project."""
+        from ui.dialogs.bw_pictures_dialog import BwPicturesDialog
+        if icc is None and self._file_mgr.has_project():
+            try:
+                run = self._target_ctl.selected_run()
+                from ui.bw_profile import run_is_bw
+                if run is not None and (run.greyscale_files[0].is_file()
+                                        or run_is_bw(run)):
+                    icc = run.greyscale_files[0]      # may not be made yet
+            except Exception:      # noqa: BLE001 - it only selects one
+                log.debug("no run to take a profile from", exc_info=True)
+        window = BwPicturesDialog(self._settings, self, start_with=icc)
+        window.exec()
+        window.deleteLater()       # else it stays until ChromIQ quits
 
     def _current_chart_ti2(self) -> "Path | None":
         """The SELECTED target's generated chart .ti2, or None when there isn't

@@ -414,7 +414,7 @@ def test_a_too_fast_strip_has_one_time_everywhere(qapp, elapsed):
 
 # ---- 7: the key names -------------------------------------------------------
 
-@pytest.mark.parametrize("mode, ground", [("light", "#f7f4ef"), ("dark", "#181818"),
+@pytest.mark.parametrize("mode, ground", [("light", "#eeece8"), ("dark", "#181818"),
                                           ("neutral", None)])
 def test_the_key_names_can_be_read(mode, ground):
     from ui.tabs import tab_measure as T

@@ -84,9 +84,21 @@ def _ready_tab(tmp_path, qapp):
     ctl.set_profile_run("run1")
     ctl.set_run_type(RUN_TYPE_VERIFICATION)
     chart = _chart_into(tmp_path / "P" / "runs" / "run1" / "verifications")
+    # the profile this verification checks: without one START refuses, so the
+    # window is not owed yet (4.3.138)
+    ctl.project_or_none().run("run1").profile_icc.write_bytes(b"icc")
     tab.set_ti1_path(chart)
     PE.clear_cache()
     return tab, ctl, chart
+
+
+def test_not_owed_before_the_run_has_a_profile(qapp, tmp_path):
+    tab, ctl, _chart = _ready_tab(tmp_path, qapp)
+    icc = ctl.project_or_none().run("run1").profile_icc
+    icc.unlink()
+    assert tab._verification_preflight_due() is False
+    icc.write_bytes(b"icc")                       # built: owed from now on
+    assert tab._verification_preflight_due() is True
 
 
 # ---------------------------------------------------------------------------

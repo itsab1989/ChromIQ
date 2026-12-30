@@ -399,8 +399,7 @@ def dialog_masthead(
     # Each of the three asks for the appearance itself, so they are handed the
     # window's own colour: a window opened in Neutral takes it back when the
     # appearance changes (4.3.135).
-    from ui.theme import accent_for
-    own, accent = accent, accent_for(accent)
+    own = accent
     head = QHBoxLayout()
     head.setContentsMargins(side, top, side, bottom)
     header = TabHeader(
@@ -414,9 +413,11 @@ def dialog_masthead(
     # Dark the accent paints the hue and the step is unused; in Neutral the hue
     # is gone and the step is the only thing left saying which part of the
     # workflow you are in. An accent that is not one of the five (a tool with
-    # its own colour) means "no position" and fills the rule.
+    # its own colour) means "no position" and fills the rule. THE WINDOW'S OWN
+    # COLOUR, not the one the look turns it into: a window opened in Neutral
+    # had lost its step, one switched to Neutral while open kept it (4.3.138).
     try:
-        step = TAB_COLORS.index(accent) + 1
+        step = TAB_COLORS.index(own) + 1
     except ValueError:
         step = index_rule.ALL
     stripe = SpectrumStripe(parent, step=step)

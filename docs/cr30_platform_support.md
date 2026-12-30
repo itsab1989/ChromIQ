@@ -30,8 +30,8 @@ only x86 and x64, so it installs and does nothing. Version 4.0.2026.02 (11 Feb
 2026) declares ARM64 and works. No test-signing, no Secure Boot change and no
 reboot are needed.
 
-> ⚠ **Do not use ChromIQ's "Install USB Driver…" button for the CR30.** That
-> button installs **WinUSB**, which is right for the colorimeters it lists and
+> ⚠ **Do not use "Install Driver" in ChromIQ's "Instrument drivers…" window for
+> the CR30.** It installs **libusb-win32**, which is right for the instruments it lists and
 > wrong here: it would replace the serial driver and destroy the COM port the
 > CR30 is found through. The button does not offer the CR30 and should not be
 > pointed at it by hand.

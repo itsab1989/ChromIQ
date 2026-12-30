@@ -342,6 +342,23 @@ DEFAULTS: dict[str, Any] = {
     #: reads them once from the store (on when any of them was on) and
     #: leaves them there; nothing else reads them. Restart to apply.
     "camera_profiles_beta":      False,
+    #: Beta (4.3.138, `workflow.bw_mode`): pictures in the printer's own black
+    #: and white mode. Its presets in Create Chart, and what the other tabs
+    #: say about such a chart. Restart to apply; off = 4.3.137.
+    "bw_mode_beta":              False,
+    #: "Don't show this again" in the window such a preset opens with.
+    "bw_mode_hide_chart_info":   False,
+    #: The window for corrected copies: the folder the person chose for them
+    #: ("" = "To be printed" in the profile's project), and the profile
+    #: (its greyscale.icc) they were last saved with.
+    "bw_pictures_folder":        "",
+    "bw_pictures_last_profile":  "",
+    #: … how the copies are saved ("tiff8", "tiff16", "jpeg", and the quality
+    #: of a JPEG, 60 to 100), and which view it was left in ("side", "one").
+    #: Remembered at once, there is no button for it.
+    "bw_pictures_file_type":     "tiff8",
+    "bw_pictures_jpeg_quality":  95,
+    "bw_pictures_view":          "side",
     #: Same Beta (Preferences > Paths > "Raw photos", shown only while it is
     #: on): a LibRaw the user chose instead of the one that comes with ChromIQ
     #: ("" = that one), where Adobe DNG Converter is ("" = found by itself),
@@ -428,13 +445,14 @@ DEFAULTS: dict[str, Any] = {
     #: every ordinary check. A reading accepted today never changes. Off = the
     #: helper is started without --margin-tolerance. Read at every Start.
     "margin_tolerance_beta":     False,
-    #: Beta (Settings -> Beta, 2026-11-15): "X-Rite i1Pro 3 and i1Pro 2: keep
-    #: M0, M1 and M2 from every scan" (`workflow.i1pro3_conditions`). The chart-reading
+    #: Preferences > Measurement, "Save M0, M1 and M2: X-Rite i1Pro 3" (a Beta from
+    #: 2026-11-15 until 4.3.138; the key keeps its name so that a stored choice counts:
+    #: a stored "off" stays off). `workflow.i1pro3_conditions`. The chart-reading
     #: engine keeps the two conditions -F did not choose from the same pass
     #: in the run's conditions/ folder, and Build Profile offers them. Nothing
     #: new is sent to the instrument. Off = the helper is started without
     #: --condition-dir. Read at every Start.
-    "i1pro3_conditions_beta":    False,
+    "i1pro3_conditions_beta":    True,
     #: Preferences > Measurement (the owner's decision of 2026-12-27:
     #: it leaves Beta): the X-Rite i1Pro 2 dual scan, ONE setting with three
     #: values (`workflow.dual_scan.session.CHOICES`): "m1_m2" (the default: two

@@ -16,7 +16,6 @@
   "<b>ArgyllCMS could not be found on your system.</b><br><br>ChromIQ requires ArgyllCMS to create and measure ICC profiles. It was not detected in any of the usual locations.<br><br><b>To install ArgyllCMS:</b><br>&nbsp;&nbsp;1. Download ArgyllCMS from <a href='{url}'>argyllcms.com</a><br>&nbsp;&nbsp;2. {where}<br>&nbsp;&nbsp;3. Restart ChromIQ — it will detect the installation automatically.<br><br>ChromIQ also finds it anywhere else you may have put it, as long as you point it there: click <b>Open Preferences</b> to set the path manually.",
   "<b>Measurement complete — your readings have been saved.</b><br><br>Reading the same chart a second time and averaging the two results reduces instrument noise and can improve profile accuracy.<br><br>&nbsp;&nbsp;•&nbsp; <b>Go to {tab} Tab</b> — use this single measurement as it is, and open the {tab} tab. The profile is built there, when you press <i>Build Profile</i>.<br>&nbsp;&nbsp;•&nbsp; <b>{measure_again}</b> — read the same chart once more; the results will be averaged together.<br>&nbsp;&nbsp;•&nbsp; <b>Close</b> — keep this measurement and go nowhere; you can build the profile whenever you like.",
   "<b>Note:</b> saving needs one last response from the instrument. Unplug the USB cable and plug it back in — directly into the computer if possible, not through a hub — and only then click <i>{save_partial}</i>. If the instrument stays silent, the readings from this session cannot be saved.",
-  "<b>Strip {name} was accepted, but it was read quickly.</b><br><br>It took {secs} s for {n} patches — about <b>{ms} ms</b> on each patch, where this instrument is set to want at least <b>{target} ms</b>. Reading the whole strip in about <b>{good} s</b> would sit comfortably above that.",
   "<b>The installation was stopped at the Windows permission prompt.</b> Nothing was installed and nothing on your computer was changed — which is exactly what choosing No there is supposed to do.",
   "<b>This is an ICC v{ver} profile.</b> ArgyllCMS — which ChromIQ uses for the 3D gamut viewer and the soft-proof tool — only reads ICC v2 profiles, so this profile can't be visualised in those tools. It still works normally in ColorSync and other colour-managed applications.",
   "<b>Two things ChromIQ cannot promise, and would rather say so.</b> These files are yours, not ChromIQ's — it did not fetch them and cannot tell you where they came from, so every check above is a check on what is in that folder and never a statement about where it was obtained. And nothing here removes or replaces a driver — the package is added alongside whatever Windows already has, so there is nothing to undo afterwards.",
@@ -360,7 +359,6 @@
   "Workflow files are RGB-only — this chart is {kind}, so only the patch set will be written.",
   "Yes — Stop",
   "You can also fetch it yourself and hand it over. Open <b>{url}</b>, download the CH341SER <b>ZIP</b> package — the ZIP, not the .EXE installer, which contains an older version that cannot work on ARM-based computers — unpack it anywhere you like, and then use <b>{button}</b>. ChromIQ runs exactly the same checks on your copy as it would on its own.",
-  "You can go ahead and create the chart — the files will be ready and waiting for you. Printing and measuring it will have to wait for the profile, though: a verification chart is printed through your finished profile, and that's the whole point of it. Measuring one without a profile is turned off for the same reason.\n\nTo get there: set Run type to Profiling, then create, print and measure the profiling chart as usual and build the profile on the Build Profile tab. Come back here afterwards and everything will be ready for you.",
   "You can place them right at the beginning of the chart or tack them on at the end — whichever makes the combined set easier to work with.",
   "You can still do it yourself, and it is not difficult. Open <b>{url}</b> and download the CH341SER <b>ZIP</b> package — the ZIP, not the .EXE installer. Unpack it somewhere you will find again. Then right-click the Start button and choose <b>Device Manager</b>, find the adapter — it may be under <i>Ports (COM &amp; LPT)</i>, or under <i>Other devices</i> with a warning mark beside it — right-click it, choose <b>Update driver</b>, then <b>Browse my computer for drivers</b>, and point the browse box at the folder you unpacked. Windows will choose the right part of the package for itself.",
   "You would need to print the new chart and measure it before this project has a calibration once more.\n\nThese move to the project's “cal/old” folder, in a folder named with today's date — nothing is deleted, and you can go back to them at any time:\n  •  the calibration chart\n  •  its measurement\n  •  the calibration file (.cal) made from it{runs_line}",
@@ -1177,10 +1175,6 @@
   ],
   [
    "ru",
-   "12777721c95bd8cd"
-  ],
-  [
-   "ru",
    "14f8436f8a122672"
   ],
   [
@@ -1318,10 +1312,6 @@
   [
    "ru",
    "6fb751f7d333823b"
-  ],
-  [
-   "ru",
-   "703cac0121ff20c1"
   ],
   [
    "ru",

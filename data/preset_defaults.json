@@ -70,6 +70,20 @@
   "__chromiq_knut_pharm_i1_5x7in_702p_3pages_w8_0mm_real_world__": "i1Pro · 5x7in-702p-3pages-w8.0mm-(standard quality)-Real World Target-by Pharmacist · Full layout setup",
   "__chromiq_knut_i1io_a4_1850p_1page_landscape_w5_5mm_hexagonal_uniform_11x11x11_corner_emphasis_with_clip_border__": "i1iO · A4-1850p-1page-Landscape-w5.5mm-Hexagonal-Uniform 11x11x11-Corner Emphasis-With Clip-border · Full layout setup",
   "__chromiq_knut_i1io_a4_1872p_1page_landscape_w5_5mm_hexagonal_uniform_11x11x11_corner_emphasis_maximised_no_clip_border__": "i1iO · A4-1872p-1page-Landscape-w5.5mm-Hexagonal-Uniform 11x11x11-Corner Emphasis-Maximised-No Clip-border · Full layout setup",
-  "__chromiq_knut_i1io_a4_3700p_2pages_landscape_w5_5mm_hexagonal_uniform_14x14x14_edge_and_corner_emphasis_with_clip_border__": "i1iO · A4-3700p-2pages-Landscape-w5.5mm-Hexagonal-Uniform 14x14x14-Edge and Corner Emphasis-With Clip-border · Full layout setup"
+  "__chromiq_knut_i1io_a4_3700p_2pages_landscape_w5_5mm_hexagonal_uniform_14x14x14_edge_and_corner_emphasis_with_clip_border__": "i1iO · A4-3700p-2pages-Landscape-w5.5mm-Hexagonal-Uniform 14x14x14-Edge and Corner Emphasis-With Clip-border · Full layout setup",
+  "__chromiq_knut_bw_i1_a4__": "Black and white mode · i1Pro · A4-153p-1page-Portrait-51 greys three times",
+  "__chromiq_knut_bw_i1_letter__": "Black and white mode · i1Pro · Letter-153p-1page-Portrait-51 greys three times",
+  "__chromiq_knut_bw_p3_a4__": "Black and white mode · i1Pro 3 Plus · A4-153p-1page-Portrait-51 greys three times",
+  "__chromiq_knut_bw_p3_letter__": "Black and white mode · i1Pro 3 Plus · Letter-153p-1page-Portrait-51 greys three times",
+  "__chromiq_knut_bw_cmhand_a4__": "Black and white mode · ColorMunki, i1Studio by hand · A4-51p-1page-Portrait-51 greys once",
+  "__chromiq_knut_bw_cmhand_letter__": "Black and white mode · ColorMunki, i1Studio by hand · Letter-51p-1page-Portrait-51 greys once",
+  "__chromiq_knut_bw_cmrig_a4__": "Black and white mode · ColorMunki, i1Studio with rig · A4-153p-1page-Portrait-51 greys three times",
+  "__chromiq_knut_bw_cmrig_letter__": "Black and white mode · ColorMunki, i1Studio with rig · Letter-153p-1page-Portrait-51 greys three times",
+  "__chromiq_knut_bw_cr30_a4__": "Black and white mode · CR30 · A4-51p-1page-Portrait-51 greys once",
+  "__chromiq_knut_bw_cr30_letter__": "Black and white mode · CR30 · Letter-51p-1page-Portrait-51 greys once",
+  "__chromiq_knut_bw_i1io_a4__": "Black and white mode · i1iO · A4-153p-1page-Portrait-51 greys three times",
+  "__chromiq_knut_bw_i1io_letter__": "Black and white mode · i1iO · Letter-153p-1page-Portrait-51 greys three times",
+  "__chromiq_knut_bw_fd9_a4__": "Black and white mode · FD-9 · A4-153p-1page-Portrait-51 greys three times",
+  "__chromiq_knut_bw_fd9_letter__": "Black and white mode · FD-9 · Letter-153p-1page-Portrait-51 greys three times"
  }
 }

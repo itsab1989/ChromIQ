@@ -14,6 +14,7 @@ from PyQt6.QtCore import (QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt,
 from PyQt6.QtGui import (QColor, QFont, QFontMetrics, QFontMetricsF, QImage, QPainter,
                          QPainterPath, QPixmap, QRegion, qGray)
 from PyQt6.QtWidgets import (
+    QApplication,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -2191,6 +2192,9 @@ class TiffPreview(QWidget):
     # #126 spot mode: user clicked a patch (page index, patch location id e.g.
     # "A12"). Only emitted while set_patch_click_enabled(True).
     patch_clicked = pyqtSignal(int, str)
+    #: The pointer is over another strip of the page on screen (its place on
+    #: the page, -1 for none). Only while `set_strip_link(True)`.
+    strip_pointed = pyqtSignal(int)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -2229,6 +2233,10 @@ class TiffPreview(QWidget):
         self._stripe_click_enabled: bool = False
         self._stripe_read_map: dict[int, bool] = {}
         self._hover_stripe: int = -1
+        #: strip and time bar highlight each other (Measure, 4.3.138)
+        self._strip_link: bool = False
+        self._pointed_strip: int = -1       # the strip under the pointer
+        self._outlined_strip: int = -1      # the strip with the fine outline
         self._pan_dist: int = 0
         self._patch_overlay: dict[int, list] = {}
         self._scan_grid = None
@@ -2313,6 +2321,7 @@ class TiffPreview(QWidget):
         #: The border the last paint actually used — the zoom anchor maths must
         #: agree with it, or the point under the cursor drifts while scaling.
         self._paint_border: int = _BORDER
+        self._arrow_band: int = 0       # white added under the sheet, `_arrow_band_px`
         #: True when a caller has set the frame to a simulated PAPER white
         #: (the soft-proof tool). Then the frame is content, not padding, and
         #: keeps its full width — a colour test could not tell, because that
@@ -4102,6 +4111,27 @@ class TiffPreview(QWidget):
             self.unsetCursor()
         self._schedule_refresh()
 
+    def set_strip_link(self, on: bool) -> None:
+        """Say which strip the pointer is over (`strip_pointed`), whether or
+        not a strip can be clicked. A view only: no cursor, no tooltip, no
+        click."""
+        self._strip_link = bool(on)
+        if not on:
+            self._point_at_strip(-1)
+            self.outline_strip(-1)
+
+    def _point_at_strip(self, idx: int) -> None:
+        if idx != self._pointed_strip:
+            self._pointed_strip = idx
+            self.strip_pointed.emit(idx)
+
+    def outline_strip(self, idx: int) -> None:
+        """A fine neutral outline round this strip of the page on screen, -1
+        for none. Painted at once: it changes only from strip to strip."""
+        if idx != self._outlined_strip:
+            self._outlined_strip = idx
+            self._repaint_label()
+
     def set_stripe_read_map(self, read_map: "dict[int, bool]") -> None:
         """Which strips of the page on screen have been read.
 
@@ -4554,6 +4584,23 @@ class TiffPreview(QWidget):
         path.closeSubpath()
         return path
 
+    def _strip_outline(self, strip_rect: QRect, s: float, ox: float,
+                       oy: float, sy: float) -> "QPainterPath":
+        """Round a strip's patches: along the zigzag of a hexagon column, else
+        a rectangle."""
+        zig = (self._strip_zigzag_path(strip_rect, s, ox, oy, sy)
+               if self._hex_zigzag else None)
+        if zig is not None:
+            return zig
+        r = self._hover_patch_bounds(strip_rect) or strip_rect
+        x0 = round(r.x() * s + ox)
+        y0 = round(r.y() * sy + oy)
+        x1 = round((r.x() + r.width()) * s + ox)
+        y1 = round((r.y() + r.height()) * sy + oy)
+        path = QPainterPath()
+        path.addRect(x0, y0, x1 - x0, y1 - y0)
+        return path
+
     @staticmethod
     def _hex_column_points(col, flat: bool) -> "list[tuple[float, float]]":
         """The outer outline of a column of touching hexagons, in image px: the
@@ -4723,8 +4770,12 @@ class TiffPreview(QWidget):
         return bool(self._patch_overlay)
 
     def _stripe_at(self, widget_pos) -> int:
+        """The strip that can be clicked under a widget position, or -1."""
+        return self._strip_under(widget_pos) if self._stripe_click_enabled else -1
+
+    def _strip_under(self, widget_pos) -> int:
         """Local stripe index under a widget position, or -1."""
-        if not (self._stripe_click_enabled and self._stripe_rects):
+        if not self._stripe_rects:
             return -1
         pos = self._img_label.mapFrom(self, widget_pos)
         px = self._image_px_at(pos)
@@ -4762,8 +4813,45 @@ class TiffPreview(QWidget):
     #: The lower scan arrow's gap under the last patch, in logical pixels.
     _BOTTOM_ARROW_GAP = 3
     #: The shortest lower arrow worth drawing below the patches; with less
-    #: paper than this under them it falls back to the sheet's bottom edge.
+    #: paper than this under them it uses the frame below the sheet as well.
     _BOTTOM_ARROW_MIN = 8
+
+    def _lowest_print_px(self) -> float:
+        """Where the print of the lowest strip ends, in image px, its edge
+        spacer band included. (A staggered strip's last patch can hang below
+        its strip.)"""
+        return self._edge_spacer_px + max(
+            r.y() + r.height() for r in (
+                *self._stripe_rects,
+                *self._page_patch_boxes.get(self._current, ())))
+
+    def _smallest_legend_height(self) -> int:
+        """How high the "expected / measured" legend is in its smallest type."""
+        k, pad = self._LEGEND_SIZES[-1]
+        f = QFont(QApplication.font())
+        if f.pointSizeF() > 0:
+            f.setPointSizeF(f.pointSizeF() * k)
+        else:
+            f.setPixelSize(max(6, int(f.pixelSize() * k)))
+        return QFontMetrics(f).height() + pad
+
+    def _arrow_band_px(self, border: float, scale: float) -> int:
+        """White to add under the sheet, so that the lower scan arrow AND the
+        legend under it stand below the patches (4.3.138): 0 where the margin
+        and the frame hold both. In a small window they hold only one, and the
+        legend covered the arrow. Asked for as long as strips are read both
+        ways, not only while an arrow or a legend is up, so that the sheet
+        keeps its size while it is measured."""
+        if (not self._bidirectional or not self._stripe_rects
+                or self._hex_zigzag or self._no_swipe
+                or self._scan_grid is not None or self._legend_keepout_now()):
+            return 0
+        need = self._BOTTOM_ARROW_GAP + self._BOTTOM_ARROW_MIN + 1
+        if getattr(self, "_legend_enabled", True):
+            need += self._smallest_legend_height() + 4
+        below = border + (self._pixmap.height() - self._lowest_print_px()) * scale
+        import math
+        return max(0, math.ceil(need - below))
 
     def _bottom_arrow_span(self, scale_y: float, top: float,
                            paper_bottom: float, arrow_h: float
@@ -4779,17 +4867,22 @@ class TiffPreview(QWidget):
         bottom margin, where it may cover the chart's help markers: "these
         are more important on the real chart lying in front of the user",
         and the chart on screen is a guide. It keeps its 20 px when the
-        margin has room, is shortened to what there is, and only on a sheet
-        with less than ``_BOTTOM_ARROW_MIN`` px of paper under the patches
-        goes back to the old place, the lesser evil to no arrow at all.
+        margin has room and is shortened to what there is.
+
+        NEVER ON THE PATCHES, WHATEVER THE ROOM (4.3.138). With less than
+        ``_BOTTOM_ARROW_MIN`` px of paper under them it used to go back to the
+        old place, on the last two rows, which every ordinary sheet reached in
+        a small window. Now it runs on into the frame below the sheet: the
+        less white a sheet has of its own, the wider that frame
+        (`_border_px`), so there is room for a short arrow at any size, and
+        `_arrow_band_px` adds what the legend under it needs.
         *scale_y* is logical pixels per image pixel, *top* the sheet's top
         in the painter (the frame).
         """
         if not self._stripe_rects:
             return paper_bottom - 5 - arrow_h, paper_bottom - 5
-        lowest = max(r.y() + r.height() for r in self._stripe_rects)
-        lowest += self._edge_spacer_px
-        tip = top + lowest * scale_y + self._BOTTOM_ARROW_GAP
+        printed = top + self._lowest_print_px() * scale_y
+        tip = printed + self._BOTTOM_ARROW_GAP
         room = (paper_bottom - 1) - tip
         if room >= self._BOTTOM_ARROW_MIN:
             # The legend stands under this arrow (4.3.136). Where the margin
@@ -4798,7 +4891,13 @@ class TiffPreview(QWidget):
             if chip:
                 room = max(float(self._BOTTOM_ARROW_MIN), room - chip - 3)
             return tip, tip + min(float(arrow_h), room)
-        return paper_bottom - 5 - arrow_h, paper_bottom - 5
+        end = paper_bottom + self._paint_border + self._arrow_band - 1
+        if getattr(self, "_chip_under_arrow", 0):
+            arrow_h = min(arrow_h, max(float(self._BOTTOM_ARROW_MIN),
+                                       end - tip - self._smallest_legend_height() - 3))
+        if end - tip < self._BOTTOM_ARROW_MIN:
+            tip = max(printed + 1, end - self._BOTTOM_ARROW_MIN)
+        return tip, max(tip + 1, min(tip + arrow_h, end))
 
     def _first_patch_top(self, strip: QRect) -> "float | None":
         """Where the print of *strip*'s first patch begins, in image px, its
@@ -4922,6 +5021,8 @@ class TiffPreview(QWidget):
         if 0 <= index < len(self._pages) and index != self._current:
             self._current = index
             self._hide_patch_tile()   # its patch is on the page we just left
+            self._point_at_strip(-1)  # and so is the strip under the pointer
+            self._outlined_strip = -1
             self._update_nav()
             self._schedule_refresh()
             self.page_changed.emit(self._current)
@@ -4946,6 +5047,8 @@ class TiffPreview(QWidget):
         self._active_stripe = -1
         self._scan_arrows_held = False
         self._bidirectional = False
+        self._point_at_strip(-1)
+        self._outlined_strip = -1
         self._stripe_rects = []
         self._stripe_arrow_mode = "base"
         self._page_patch_boxes = {}
@@ -6089,6 +6192,7 @@ class TiffPreview(QWidget):
                    max(1, label_size.height() - 2 * _BORDER) / max(1, self._pixmap.height()))
         B = self._border_px(_fit * min(self._pixmap.width(), self._pixmap.height()))
         self._paint_border = B
+        self._arrow_band = 0
 
         # RESERVE THE CAPTION BAND BEFORE SCALING, don't hope for one.
         #
@@ -6104,10 +6208,12 @@ class TiffPreview(QWidget):
             # sideways or upside down. The only charts a host turns are ones
             # that never show helper markers (4.3.25, F11).
             cap_h = 0
+        band = 0 if rot or cap_h else self._arrow_band_px(B, _fit)
+        self._arrow_band = band
         # Scale to device pixels so the preview is sharp on HiDPI/Retina displays
         avail = QSize(
             max(1, int((label_size.width()  - 2 * B) * dpr)),
-            max(1, int((label_size.height() - 2 * B - cap_h) * dpr)),
+            max(1, int((label_size.height() - 2 * B - cap_h - band) * dpr)),
         )
         scaled = self._scaled_page(avail.width(), avail.height(), dpr)
 
@@ -6119,7 +6225,7 @@ class TiffPreview(QWidget):
         # the frame `B` is 0, which it is for a sheet that carries its own white
         # margin (#164).
         canvas = QPixmap(scaled.width() + int(2 * B * dpr),
-                         scaled.height() + int((2 * B + cap_h) * dpr))
+                         scaled.height() + int((2 * B + cap_h + band) * dpr))
         canvas.setDevicePixelRatio(dpr)
         canvas.fill(self._frame_color)
 
@@ -6131,7 +6237,7 @@ class TiffPreview(QWidget):
         # Cursor→image mapping (#72): the centred canvas' top-left plus the
         # border offset, at the fitted scale.
         _cw = scaled.width() / dpr + 2 * B
-        _ch = scaled.height() / dpr + 2 * B
+        _ch = scaled.height() / dpr + 2 * B + band
         _s = (scaled.width() / dpr) / max(1, self._pixmap.width())
         self._paint_scale_y = (scaled.height() / dpr) / max(
             1, self._pixmap.height())
@@ -6289,6 +6395,9 @@ class TiffPreview(QWidget):
         halo = QPen(QColor(255, 255, 255, 230))
         halo.setWidthF(2.0)
         halo.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+        # On a narrow strip the halo ran 4 px past the arrow's sharp tip, over
+        # the 3 px gap and onto the patch.
+        halo.setMiterLimit(1.0)
         painter.strokePath(path, halo)
         painter.fillPath(path, self._overlay_accent(self._OVERLAY_ARROW))
         painter.restore()
@@ -7779,17 +7888,21 @@ class TiffPreview(QWidget):
             pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
             painter.setPen(pen)
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            zig = (self._strip_zigzag_path(strip_rect, s, ox, oy, sy)
-                   if self._hex_zigzag else None)
-            if zig is not None:
-                painter.drawPath(zig)             # follow the hex column's zigzag
-            else:
-                r = self._hover_patch_bounds(strip_rect) or strip_rect
-                x0 = round(r.x() * s + ox)
-                y0 = round(r.y() * sy + oy)
-                x1 = round((r.x() + r.width()) * s + ox)
-                y1 = round((r.y() + r.height()) * sy + oy)
-                painter.drawRect(x0, y0, x1 - x0, y1 - y0)
+            painter.drawPath(self._strip_outline(strip_rect, s, ox, oy, sy))
+        elif 0 <= self._outlined_strip < len(self._stripe_rects):
+            # The strip whose time bar is highlighted. NEUTRAL, dark with a
+            # light edge: green, amber and magenta mean a verdict here, and a
+            # tint would change the patches' colours.
+            path = self._strip_outline(
+                self._stripe_rects[self._outlined_strip], s, ox, oy, sy)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            for colour, width in ((QColor(255, 255, 255), 4.0),
+                                  (QColor(24, 24, 24), 1.8)):
+                pen = QPen(colour)
+                pen.setWidthF(width)
+                pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+                painter.setPen(pen)
+                painter.drawPath(path)
 
         chip = bool(getattr(self, "_legend_enabled", True))
         self._chip_under_arrow = 0
@@ -7917,7 +8030,8 @@ class TiffPreview(QWidget):
                 # if it must be, under the last patch as long as there is any
                 # room, for which it may use the frame around the paper too.
                 sheet = ((0.0, 0.0, float(ox + ox + self._pixmap.width() * s),
-                          float(oy + oy + self._pixmap.height() * sy))
+                          float(oy + oy + self._pixmap.height() * sy
+                                + self._arrow_band))
                          if _turned is None else
                          (0.0, 0.0) + ((_ch, _cw) if _rot in (90, 270)
                                        else (_cw, _ch)))
@@ -8268,6 +8382,7 @@ class TiffPreview(QWidget):
         _fit0 = min(max(1, W - 2 * _BORDER) / pw, max(1, H - 2 * _BORDER) / ph)
         B = self._border_px(_fit0 * self._zoom * min(pw, ph))
         self._paint_border = B
+        self._arrow_band = 0
         # Fit inside a B-wide inset at zoom 1 so the tinted frame + a dark
         # surround show on all sides (the canvas is the whole viewport so the
         # image can pan).
@@ -8502,6 +8617,7 @@ class TiffPreview(QWidget):
         # The patch card floats on the window: hidden with the preview (a
         # tab switch while the pointer is on a patch sends no leaveEvent).
         self._hide_patch_tile()
+        self._point_at_strip(-1)
         # A widget hidden while the pointer sat on the chip gets no leaveEvent,
         # so without this the chip would still be hidden when it came back.
         # The fade is stopped rather than left running into a hidden widget.
@@ -8528,6 +8644,8 @@ class TiffPreview(QWidget):
             self._repaint_label()
             event.accept()
             return
+        if self._strip_link:
+            self._point_at_strip(self._strip_under(event.position().toPoint()))
         # #126: hovering a clickable strip
         if self._stripe_click_enabled:
             idx = self._stripe_at(event.position().toPoint())
@@ -8585,8 +8703,12 @@ class TiffPreview(QWidget):
                 self._cursor_overlay.show_cursor(None, None)
         self._hide_patch_tile()
         self._forget_legend_pointer()
-        if self._hover_patch_loc:
+        self._point_at_strip(-1)
+        if self._hover_patch_loc or self._hover_stripe >= 0:
             self._hover_patch_loc = ""
+            self._hover_stripe = -1
+            self.setToolTip("")
+            self.unsetCursor()
             self._repaint_label()
         super().leaveEvent(event)
 

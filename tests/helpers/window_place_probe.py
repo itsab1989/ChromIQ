@@ -91,8 +91,24 @@ BY_NAME = {"settings": settings, "runner": runner, "bin_dir": WORK, "values": {}
 ANSWERS = {"IsisPopup": [("Go on", 1, True), ("Stop", 0, False)]}
 
 
+def greys_built():
+    """A black and white profile made from an invented measurement."""
+    from tests.test_bw_mode_correction import chart
+    from workflow.bw_mode import profile
+    from workflow.bw_mode.correction import Reading
+    folder = WORK / "greys"
+    folder.mkdir(exist_ok=True)
+    ti2, ti3 = chart(folder, repeats=3)
+    return profile.make(Reading.of_files(ti3, ti2), folder, measurement=ti3,
+                        settings={}, project="Greys")
+
+
 def build(cls):
     kw = {}
+    if cls.__name__ == "BuiltDialog":
+        from ui.tabs.tab_profile import TabProfile
+        BY_NAME.update(tab=TabProfile(runner, settings, main), made=greys_built())
+        KEPT.append(BY_NAME["tab"])
     if cls.__name__ == "CxfConditionDialog":
         BY_NAME["conditions"] = SimpleNamespace(
             available=["M0", "M1"], preselect="M0", selected=None, selected_raw="")

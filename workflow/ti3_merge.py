@@ -402,6 +402,7 @@ def merge_preconditioning(
             [(pre_data, pre.condition), (fresh_ti3, fresh.condition)]))
 
     settle_combined_xyz_method(out_ti3, [pre_data, fresh_ti3])
+    settle_combined_source(out_ti3, [pre_data, fresh_ti3])
     total = fresh.n_sets + pre.n_sets
     log.info(
         "Merged measurements via 'average -m': %d fresh + %d pre-conditioning "
@@ -487,6 +488,7 @@ def merge_measurements(
         # "Merge them": the KNOWN condition, whichever file is the primary.
         _record_confirmed(out_ti3, check)
     settle_combined_xyz_method(out_ti3, inputs)
+    settle_combined_source(out_ti3, inputs)
 
     log.info(
         "Merged %d measurement files via 'average -m' = %d sets -> %s",
@@ -564,3 +566,34 @@ def settle_combined_condition(result: Path, check: ConditionCheck, *,
                      "every input recorded the same one", Path(result).name)
     except Exception:      # noqa: BLE001 — never fail an average over this
         log.debug("condition of %s not settled", result, exc_info=True)
+    settle_combined_source(result, [p for p, _c in check.conditions])
+
+
+def settle_combined_source(result: "str | Path", inputs) -> None:
+    """After ``average`` has combined *inputs*: *result* says that its
+    condition came from the instrument's normal mode
+    (``MEASUREMENT_CONDITION_SOURCE``, R4) only when EVERY input records the
+    same condition from the same source, and *result* records that condition.
+    Otherwise the line is taken out, never invented.
+
+    :func:`record_condition` takes the line out of a condition it is given
+    without a source, so an average of readings all taken with ``-F`` off lost
+    it, and "Refine / resume" with ``-F`` still off refused that average
+    (4.3.138). A merge copied it from the FIRST file, whatever the others
+    said. Only the header changes."""
+    from workflow.measurement_condition import (CONDITION_SOURCE_KEYWORD,
+                                                clear_header_keyword,
+                                                read_condition,
+                                                read_header_keyword,
+                                                record_condition)
+    try:
+        said = {(read_condition(p) or "",
+                 (read_header_keyword(p, CONDITION_SOURCE_KEYWORD) or "").upper())
+                for p in inputs}
+        cond, source = next(iter(said)) if len(said) == 1 else ("", "")
+        if cond and source and read_condition(result) == cond:
+            record_condition(result, cond, source)
+        else:
+            clear_header_keyword(result, CONDITION_SOURCE_KEYWORD)
+    except Exception:      # noqa: BLE001 — never fail an average over this
+        log.debug("condition source of %s not settled", result, exc_info=True)

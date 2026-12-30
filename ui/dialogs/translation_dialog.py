@@ -41,7 +41,7 @@ from ui.styles import SPEC_MAGENTA
 from ui.tab_header import dialog_masthead
 from ui.theme import resolve_mode
 from ui.widgets import (confirm, lowest_height, NoScrollComboBox,
-                        open_file_dialog, save_file_dialog)
+                        open_file_dialog, save_file_dialog, styled_for_mode)
 from workflow import i18n_roundtrip as rt
 from ui.warning_sign import inform, warn
 
@@ -179,8 +179,8 @@ class TranslationDialog(QDialog):
 
         # Radio buttons, focus ring and dropdown wear this window's own accent:
         # dialog_masthead's default magenta, which is the stroke drawn above.
-        self.setStyleSheet(
-            neutral_controls_qss(SPEC_MAGENTA, popup=SPEC_MAGENTA))
+        styled_for_mode(self, lambda mode=None: neutral_controls_qss(
+            SPEC_MAGENTA, popup=SPEC_MAGENTA, mode=mode))
 
     # ------------------------------------------------------------------
     def showEvent(self, event) -> None:  # noqa: N802

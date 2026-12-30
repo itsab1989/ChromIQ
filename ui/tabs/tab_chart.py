@@ -2214,6 +2214,8 @@ def _cr30_preset(slug: str, name: str, paper: str, cols: int, rows: int,
 #: stamp ("i1iO-A4-1850p-..."), as "CR30" is the CR30's; the heading is the
 #: Instrument field's own words (`INSTRUMENT_GROUP_LABELS`).
 _I1IO_GROUP = "i1iO"
+#: The charts for the printer's black and white mode (`workflow.bw_mode`).
+_BW_GROUP = "Black and white mode"
 _I1IO_DIR = "assets/charts/knut/rgb/i1io"
 
 # The 1850-patch chart's recipe, as he exported it but for the three changes
@@ -3390,9 +3392,63 @@ I1IO_PRESET_KEYS = frozenset(p.key for p in I1IO_PRESETS)
 KNUT_PRESETS_BY_KEY.update({p.key: p for p in I1IO_PRESETS})
 
 
+def _bw_preset(c) -> "_Ti1Preset":
+    """One chart for the printer's black and white mode (a Beta,
+    `workflow.bw_mode.charts`)."""
+    from workflow.bw_mode import charts as _bw
+    return _Ti1Preset(
+        c.slug, c.name, c.instrument, c.paper,
+        1.0, 6,      # printtarg's -a and -m: unused, the engine lays it out
+        1,
+        ti1_asset=c.ti1_asset, patches=c.patches, white=c.repeats,
+        black=c.repeats, no_randomise=True, tiff_16bit=True, suffix="",
+        group=_bw.GROUP, chart_notes=c.notes,
+        layout_recipe=_bw.recipe(c, _BW_BASES))
+
+
+#: What each black and white chart's layout starts from: the family of the
+#: same instrument. The two instruments that are a Beta themselves start from
+#: their own default chart (`default_recipe`), written out here because that
+#: one asks their Beta.
+_BW_BASES: dict = {
+    "i1": _P3_BASE, "p3": _P3_BASE, "CM": _CM_BASE, "CMR": _CM_BASE,
+    "CR30": _CR30_BASE,
+    "IO2": {
+        "margin_top": 32.0, "margin_right": 15.0, "margin_bottom": 21.0,
+        "margin_left": 16.0, "patch_w_mm": 10.0, "patch_h_mm": 10.0,
+        "layout_mode": "patch_first", "spacer_mode": "bw", "i1io_limits": 2,
+        "i1io_clip_border": True, "clip_border": True,
+        "clip_border_width_mm": 26.0, "clip_side": "top",
+        "clip_content_mode": "notes", "clip_text": "",
+        "clip_border_free_space": True},
+    "FD9": {
+        "margin_top": 38.0, "margin_right": 15.0, "margin_bottom": 33.0,
+        "margin_left": 15.0, "patch_w_mm": 8.0, "patch_h_mm": 8.0,
+        "layout_mode": "patch_first", "spacer_mode": "none",
+        "inter_patch_mm": 1.0, "strip_gap_mm": 1.0,
+        "show_strip_indicators": False, "show_row_indicators": False,
+        "clip_content_mode": "notes", "clip_border_free_space": True},
+}
+
+#: THE CHARTS FOR THE PRINTER'S BLACK AND WHITE MODE (a Beta, 4.3.138), a
+#: registry of their own like the i1iO family: listed only while that Beta is
+#: on (`_BuiltinGroups`), so with it off every count, list, export and
+#: certificate is 4.3.137's.
+def _bw_presets() -> "list[_Ti1Preset]":
+    from workflow.bw_mode import charts as _bw
+    return [_bw_preset(c) for c in (*_bw.CHARTS, *_bw.BETA_CHARTS)]
+
+
+BW_PRESETS: "list[_Ti1Preset]" = _bw_presets()
+BW_PRESET_KEYS = frozenset(p.key for p in BW_PRESETS)
+KNUT_PRESETS_BY_KEY.update({p.key: p for p in BW_PRESETS})
+
+
 def _is_knut_key(key) -> bool:
-    """A key of one of Knut's built-ins, the i1iO family included."""
-    return key in KNUT_PRESET_KEYS or key in I1IO_PRESET_KEYS
+    """A key of one of Knut's built-ins, the i1iO family and the charts for
+    the black and white mode included."""
+    return (key in KNUT_PRESET_KEYS or key in I1IO_PRESET_KEYS
+            or key in BW_PRESET_KEYS)
 
 
 #: Every note a BUILT-IN preset writes into the Chart Notes box.
@@ -3408,7 +3464,7 @@ def _is_knut_key(key) -> bool:
 #: keeps a user's own note safe: the box is only emptied when it holds, exactly,
 #: something this app put there.
 BUILTIN_CHART_NOTES: frozenset[str] = frozenset(
-    p.chart_notes for p in KNUT_PRESETS if p.chart_notes)
+    p.chart_notes for p in (*KNUT_PRESETS, *BW_PRESETS) if p.chart_notes)
 
 
 # --- built-in preset recipes (Set B: a preset's New-chart / Add design) -------
@@ -4162,10 +4218,11 @@ BUILTIN_PRESET_KEYS = frozenset(PREBUILT_PRESETS) | KNUT_PRESET_KEYS
 
 
 def _all_builtin_keys() -> frozenset:
-    """`BUILTIN_PRESET_KEYS` and the i1iO family (`I1IO_PRESETS`): what "is
-    this a built-in" asks, never what is counted or listed. Read at call time,
-    so a registry patched for a test (`tests/_prebuilt_fixture.py`) counts."""
-    return BUILTIN_PRESET_KEYS | I1IO_PRESET_KEYS
+    """`BUILTIN_PRESET_KEYS`, the i1iO family (`I1IO_PRESETS`) and the black
+    and white charts (`BW_PRESETS`): what "is this a built-in" asks, never
+    what is counted or listed. Read at call time, so a registry patched for a
+    test (`tests/_prebuilt_fixture.py`) counts."""
+    return BUILTIN_PRESET_KEYS | I1IO_PRESET_KEYS | BW_PRESET_KEYS
 
 
 BUILTIN_PRESET_LABELS = frozenset({p.combo_label for p in KNUT_PRESETS})
@@ -4220,6 +4277,9 @@ _KNUT_GROUP_ENTRIES = {
     for grp in ("ColorMunki", "i1Pro", _P3_GROUP, _CR30_GROUP, _I1IO_GROUP,
                 "Scanner", "Red River Paper")
 }
+# in the order they are written: by instrument, A4 before Letter
+_KNUT_GROUP_ENTRIES[_BW_GROUP] = [(p.combo_label, p.overlay_label, p.key)
+                                  for p in BW_PRESETS]
 
 
 def _group_heading(group: str) -> str:
@@ -4240,6 +4300,15 @@ class _BuiltinGroups(list):
                 from workflow.i1io.support import i1io_enabled
                 if not i1io_enabled():
                     continue
+            if heading == _BW_GROUP:
+                # the black and white mode Beta; an instrument that is a Beta
+                # itself needs its own Beta on as well
+                from workflow.bw_mode import charts as _bw
+                from workflow.bw_mode.support import enabled as _bw_on
+                if not _bw_on():
+                    continue
+                entries = [e for e in entries if _bw.is_offered(
+                    KNUT_PRESETS_BY_KEY[e[-1]].instrument)]
             yield heading, entries
 
 
@@ -4285,6 +4354,11 @@ BUILTIN_PRESET_GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = _BuiltinGr
     # profiling — its own group, since no spectrophotometer is involved.
     (_group_heading("Scanner"), [
         *_KNUT_GROUP_ENTRIES["Scanner"],
+    ]),
+    # charts for the printer's black and white mode: only while that Beta is
+    # on (`_BuiltinGroups`)
+    (_BW_GROUP, [
+        *_KNUT_GROUP_ENTRIES[_BW_GROUP],
     ]),
     # Vendor family: Red River Paper's shared verification patch set, four ready
     # starting points (its own group so it reads as a partner section).
@@ -4917,6 +4991,8 @@ def verification_preset_rows(settings) -> list:
 
     rows: list = []
     for instr, entries in BUILTIN_PRESET_GROUPS:
+        if instr == _BW_GROUP:
+            continue      # greys only: never a verification chart
         for _combo, overlay_label, key in entries:
             asset = TabChart._builtin_ti1_asset(key)
             chart = resource_path(asset) if asset else None
@@ -14211,6 +14287,44 @@ class TabChart(QWidget):
         except Exception as exc:  # noqa: BLE001 — never block the UI on this
             log.warning("Could not capture parent run for preconditioning: %s", exc)
             self._precond_parent_run_id = None
+        self._let_go_of_the_set_for_a_refinement(profile_path)
+
+    def _let_go_of_the_set_for_a_refinement(self, profile_path) -> None:
+        """The button's new run gets NEW patches, made with the profile.
+
+        A patch set that is still bound (a loaded one, or a built-in preset)
+        decided the build before the refinement was looked at: the new run got
+        the old patches again, without a word, and nothing linked it to the
+        run it refines (4.3.138). Whoever presses "Use as pre-conditioning
+        profile" has already said what they want, so nothing is asked. The
+        set is only let go of here: the run that holds it is not touched, and
+        selecting that run brings it back. A set loaded AFTER the button is
+        the later word and is laid out. A box ticked by hand is not this."""
+        self._refinement_let_go_of_a_set = False
+        ctl = getattr(self, "_target_ctl", None)
+        if ctl is not None and ctl.target.is_verification():
+            return
+        try:
+            if self._calibration_selected() or not Path(profile_path).is_file():
+                return
+            if (self._refinement_armed() and self._refinement_seed_problem(
+                    self._file_mgr.project()) is not None):
+                return
+        except Exception as exc:      # noqa: BLE001 - no project: nothing to refuse
+            log.debug("refinement not checked: %s", exc)
+        self._cancel_patch_set_question()
+        if not (self._ti1_preset_active() or self._prebuilt_active
+                or self._applied_active):
+            return
+        self._drop_preset_bindings("a refinement from the result window")
+        self._refinement_let_go_of_a_set = True
+        self._update_patch_count()
+        self._say_new_patches_for_the_refinement()
+
+    def _say_new_patches_for_the_refinement(self) -> None:
+        self._log.appendPlainText(tr(
+            "New patches are made for the refinement. The patch set chosen "
+            "before is not used for it."))
 
     def _refinement_armed(self) -> bool:
         return bool(self._preconditioning_from_dialog
@@ -16927,6 +17041,9 @@ class TabChart(QWidget):
                 # down, so the dropdown goes back to what it showed and nothing
                 # else has changed.
                 if self._refuse_in_calibration(f"built-in preset {data!r}"):
+                    self._revert_preset_combo()
+                    return
+                if data in BW_PRESET_KEYS and not self._bw_preset_agreed():
                     self._revert_preset_combo()
                     return
                 name = None
@@ -20528,6 +20645,83 @@ class TabChart(QWidget):
         except Exception as exc:  # noqa: BLE001 — carry-back is best-effort
             log.warning("Could not carry engine recipe back from editor: %s", exc)
 
+    def _copy_chart_into_run(self, run, src_ti1: Path, src_ti2: Path,
+                             src_tiffs: "list[Path]") -> "list[Path]":
+        """Copy a finished chart's files over *run*'s own, all or nothing, and
+        return its pages: a built-in chart, or one from the layout editor.
+
+        THE OLD CHART IS SET ASIDE, NOT DELETED, as every other build does it
+        (`ChartCreator`). It used to be deleted first here, so a copy that then
+        failed (a full disk, a file that cannot be read) left the run without a
+        chart, and with half of the new one (4.3.138). Whatever goes wrong, the
+        old chart is back in its place and on screen, and nothing of the new
+        one stays, before the error goes on to the caller. The run's profiling
+        chart, kept aside for a verification build, is put back too."""
+        import shutil
+        wanted = [(src_ti1, run.chart_ti1)]
+        if src_ti2.is_file():
+            wanted.append((src_ti2, run.chart_ti2))
+        # Engine charts carry a channels.json (engine marker + recipe + strip
+        # geometry); copy it so the run reads as an engine chart (#93).
+        src_ch = src_ti1.with_suffix(".channels.json")
+        if src_ch.is_file():
+            wanted.append((src_ch, run.chart_channels_json))
+        pages = [(src, run.dir / f"{run.stem}_{i:02d}.tif")
+                 for i, src in enumerate(src_tiffs, start=1)]
+        stash, cleared, built = None, False, False
+        before = set(run.old_dir.rglob("*"))
+        self._copy_moved_results_to = None
+        try:
+            # raises before anything has moved when a file cannot be set aside
+            stash = run.reset_chart_artefacts(
+                keep_results=self._is_verification_target(), stash=True)
+            cleared = True
+            run.ensure_dir()
+            self._log.clear()
+            self._preview.clear()
+            for src, dest in wanted + pages:
+                shutil.copy(src, dest)
+            built = True
+            return [dest for _src, dest in pages]
+        finally:
+            kept = None
+            if stash is not None:
+                kept = run.settle_chart_stash(stash, built=built)
+            elif cleared and not built:
+                # no chart was here before: the half copied one goes
+                for _src, dest in wanted + pages:
+                    try:
+                        dest.unlink(missing_ok=True)
+                    except OSError as exc:
+                        log.warning("Could not clear %s: %s", dest.name, exc)
+            if not built:
+                # the results of the old chart stay where they were archived:
+                # `_say_chart_not_copied` names the folder
+                new = [p for p in run.old_dir.rglob("*") if p not in before]
+                if new:
+                    self._copy_moved_results_to = run.old_dir / new[
+                        0].relative_to(run.old_dir).parts[0]
+                self._layout_owned_by_build = False
+                if kept is not None and not getattr(
+                        self, "_verify_profiling_backup", None):
+                    self._say_files_not_put_back(kept)
+                self._restore_profiling_chart()
+                self._show_restored_chart_after_a_stop()
+
+    def _say_chart_not_copied(self, folder: Path, exc: OSError) -> None:
+        text = tr("Copying the chart into\n\n{folder}\n\nfailed:\n{error}\n\n"
+                  "If there was a chart here before, it is back in its place."
+                  ).format(folder=folder, error=exc.strerror or exc)
+        moved = getattr(self, "_copy_moved_results_to", None)
+        if moved is not None:
+            text += "\n\n" + tr(
+                "What was measured and built with that chart is safe. It was "
+                "moved here before the copying began:\n\n{folder}\n\nTo use it "
+                "again, move these files back into the run's folder."
+            ).format(folder=moved)
+        InfoDialog(tr("The chart could not be copied"), text, self,
+                   min_width=520).exec()
+
     @writes_chart_pages
     def _import_applied_chart(self, add_new_run: bool = False, *,
                               gate_already_asked: bool = False) -> None:
@@ -20599,33 +20793,12 @@ class TabChart(QWidget):
         # snapshotted like on every other route.
         if not self._arm_verification_snapshot():
             return
-        run.reset_chart_artefacts(keep_results=self._is_verification_target())
-        work_dir = run.ensure_dir()
-
-        self._log.clear()
-        self._preview.clear()
+        work_dir = run.dir
         try:
-            shutil.copy(src_ti1, run.chart_ti1)
-            if src_ti2.is_file():
-                shutil.copy(src_ti2, run.chart_ti2)
-            # Engine charts carry a channels.json (engine marker + recipe + strip
-            # geometry); copy it so the run reads as an engine chart (#93).
-            _src_ch = src_ti1.with_suffix(".channels.json")
-            if _src_ch.is_file():
-                shutil.copy(_src_ch, run.chart_channels_json)
-            tiffs: list[Path] = []
-            for i, src_tif in enumerate(src_tiffs, start=1):
-                dest = work_dir / f"{run.stem}_{i:02d}.tif"
-                shutil.copy(src_tif, dest)
-                tiffs.append(dest)
+            tiffs = self._copy_chart_into_run(run, src_ti1, src_ti2, src_tiffs)
         except OSError as exc:
             log.error("Applied-chart copy failed: %s", exc)
-            self._restore_profiling_chart()
-            InfoDialog(
-                "Could not create target",
-                f"Copying the chart into\n\n{work_dir}\n\nfailed:\n{exc}",
-                self, min_width=520,
-            ).exec()
+            self._say_chart_not_copied(work_dir, exc)
             return
 
         self._last_target_name = name
@@ -20930,35 +21103,12 @@ class TabChart(QWidget):
         # UNDER VERIFICATION the run's measurement and profile are not this
         # build's to archive (re-challenge R1, beta 39, #3): measured, every
         # prebuilt build copied the run's .icc/.ti3 into runs/runN/old/<stamp>/.
-        run.reset_chart_artefacts(keep_results=self._is_verification_target())
-        work_dir = run.ensure_dir()
-
-        self._log.clear()
-        self._preview.clear()
+        work_dir = run.dir
         try:
-            shutil.copy(src_ti1, run.chart_ti1)
-            if src_ti2.is_file():
-                shutil.copy(src_ti2, run.chart_ti2)
-            # Engine charts carry a channels.json (engine marker + recipe + strip
-            # geometry); copy it so the run reads as an engine chart (#93).
-            _src_ch = src_ti1.with_suffix(".channels.json")
-            if _src_ch.is_file():
-                shutil.copy(_src_ch, run.chart_channels_json)
-            tiffs: list[Path] = []
-            for i, src_tif in enumerate(src_tiffs, start=1):
-                dest = work_dir / f"{run.stem}_{i:02d}.tif"
-                shutil.copy(src_tif, dest)
-                tiffs.append(dest)
+            tiffs = self._copy_chart_into_run(run, src_ti1, src_ti2, src_tiffs)
         except OSError as exc:
             log.error("Prebuilt copy failed: %s", exc)
-            # The run root was already cleared for the copy — give the run its
-            # profiling chart back before bailing out (#130, Knut K3).
-            self._restore_profiling_chart()
-            InfoDialog(
-                "Could not create target",
-                f"Copying the bundled chart into\n\n{work_dir}\n\nfailed:\n{exc}",
-                self, min_width=520,
-            ).exec()
+            self._say_chart_not_copied(work_dir, exc)
             return True     # past the point of no return — see the docstring
 
         self._last_target_name = name
@@ -23601,6 +23751,10 @@ class TabChart(QWidget):
                 return
 
             self._log.clear()
+            if self._refinement_armed() and getattr(
+                    self, "_refinement_let_go_of_a_set", False):
+                self._say_new_patches_for_the_refinement()
+            self._refinement_let_go_of_a_set = False
             self._preview.clear()
             self._generate_btn.setEnabled(False)
 
@@ -24163,6 +24317,12 @@ class TabChart(QWidget):
             return
         params = self._collect_params()
         params.patch_set_given = True       # a loaded patch set (B8-1363)
+        # WHAT EVERY OTHER BUILD SETS AND THIS ONE FORGOT (4.3.138). The first sheet of a
+        # loaded patch set said "profile name: chart" (the field's default) and named a
+        # targen command that never ran; Generate Chart then printed both right.
+        params.target_name = self._last_target_name = self._file_mgr.get_target_name()
+        params.chart_layout_name = params.target_name
+        self._last_params = params          # for _stamp_chart_meta, as in _on_generate
         # VALUES OUTSIDE 0..100 (4.3.26, jctay): the build below holds them
         # inside 0..100 in the run's copy; say which, beside the preview.
         from workflow.device_range import changes_in
@@ -26840,6 +27000,70 @@ class TabChart(QWidget):
         ).exec()
         return True
 
+    def _bw_preset_agreed(self) -> bool:
+        """A preset for the printer's black and white mode (a Beta) was
+        picked: refused for a verification chart, else told once what the
+        chart is for (M-BW-CHART-INFO). False: nothing may change."""
+        from workflow import measurement_messages as MM
+        if self._is_verification_target():
+            log.info("Create Chart: black and white preset refused, Run type "
+                     "is Verification")
+            InfoDialog(*MM.M_BW_CHART_NOT_VERIFICATION.render(), self,
+                       min_width=520).exec()
+            return False
+        from workflow.bw_mode.support import HIDE_INFO_SETTING
+        if bool(self._settings.get(HIDE_INFO_SETTING, False)):
+            return True
+        from PyQt6.QtWidgets import QCheckBox, QMessageBox
+        title, body = MM.M_BW_CHART_INFO.render()
+        box = QMessageBox(self)
+        box.setObjectName("bw_mode_chart_info")
+        box.setWindowTitle(title)
+        set_information_icon(box)
+        box.setText(title)
+        box.setInformativeText(body)
+        go = box.addButton(tr("Continue"), QMessageBox.ButtonRole.AcceptRole)
+        cancel = box.addButton(QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(go)
+        box.setEscapeButton(cancel)
+        hide = QCheckBox(tr("Don't show this again"), box)
+        box.setCheckBox(hide)
+        from ui.widgets import keep_message_box_inside_the_work_area
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        box.exec()
+        if box.clickedButton() is not go:
+            return False
+        if hide.isChecked():
+            self._settings.set(HIDE_INFO_SETTING, True)
+        return True
+
+    def _refuse_bw_chart(self, ti1: Path, cal_path: "Path | None", *,
+                         preview: bool = False) -> bool:
+        """True when the chart about to be built is one for the printer's
+        black and white mode and cannot be: as a verification chart, or with
+        a printer calibration, which would change its greys."""
+        panel = getattr(self, "_manual_layout_panel", None)
+        if not getattr(panel, "_bw_mode", False):
+            return False
+        try:
+            from workflow.bw_mode.support import ti1_is_grey
+            if not (self._manual_panel_lays_out() and ti1_is_grey(ti1)):
+                return False
+        except Exception:      # noqa: BLE001 — the build itself will say
+            log.debug("black and white pre-check skipped", exc_info=True)
+            return False
+        from workflow import measurement_messages as MM
+        if self._is_verification_target():
+            msg = MM.M_BW_CHART_NOT_VERIFICATION
+        elif cal_path is not None:
+            msg = MM.M_BW_CHART_NO_CALIBRATION
+        else:
+            return False
+        log.info("Create Chart: black and white chart not built (%s)", msg.id)
+        if not preview:
+            InfoDialog(*msg.render(), self, min_width=520).exec()
+        return True
+
     def _printer_cal_for_build(self) -> "Path | None":
         """The printer calibration the next build would apply or embed, or
         None. The engine takes it from the layout panel's own "Printer
@@ -26926,6 +27150,8 @@ class TabChart(QWidget):
         says nothing and only stops.
         """
         cal_path = self._printer_cal_for_build()
+        if self._refuse_bw_chart(ti1, cal_path, preview=preview):
+            return True
         if cal_path is None or not Path(cal_path).is_file():
             return False
         if self._refuse_backwards_calibration(preview=preview):
@@ -27482,6 +27708,8 @@ class TabChart(QWidget):
     def _gamut_no_profile_message(self) -> "tuple[str, str]":
         """The module's empty state, rendered from the §M catalogue."""
         from workflow import measurement_messages as M
+        if self._selected_run_is_bw():
+            return M.M_BW_NO_VERIFICATION.render()
         ctl = getattr(self, "_target_ctl", None)
         run_id = (ctl.target.profile_run if ctl is not None else "") or ""
         run_name = tr("Run {n}").format(n=run_id.removeprefix("run")) \
@@ -27491,7 +27719,19 @@ class TabChart(QWidget):
     def _verify_noprofile_message(self) -> "tuple[str, str]":
         """The Guided/Manual info box, rendered from the §M catalogue."""
         from workflow import measurement_messages as M
+        if self._selected_run_is_bw():
+            return M.M_BW_NO_VERIFICATION.render()
         return M.M_VERIFY_CREATE_NO_PROFILE.render()
+
+    def _selected_run_is_bw(self) -> bool:
+        """The run of the bar holds a chart for the printer's black and white
+        mode (a Beta): it can never have a colour profile."""
+        ctl = getattr(self, "_target_ctl", None)
+        try:
+            from ui.bw_profile import run_is_bw
+            return ctl is not None and run_is_bw(ctl.selected_run())
+        except Exception:      # noqa: BLE001 - only which text is shown
+            return False
 
     def _refresh_gamut_visibility(self, *, building: bool = False,
                                   same_target: bool = False) -> None:
@@ -29088,12 +29328,22 @@ class TabChart(QWidget):
             return "\n\n".join(M.M_CHART_WITHOUT_PAGES.render(
                 generate=tr("Generate Chart")))
         if ctl is not None and ctl.target.is_verification():
+            if self._selected_run_is_bw():
+                from workflow import measurement_messages as M
+                return "\n\n".join(M.M_BW_NO_VERIFICATION.render())
             return tr(
                 "No verification chart for this run yet.\n\n"
                 "To make one, keep “Run type” set to “Verification”, choose your "
                 "chart options above and click “Generate Chart”. Then print that "
                 "chart on the Print Chart tab with “Colour” set to “Through the "
                 "profile”, and measure it on the Measure tab.")
+        if ctl is not None and ctl.target.is_calibration():
+            return tr(          # the project's, not a profile run's (4.3.138)
+                "No calibration chart for this project yet.\n\n"
+                "To make one, keep “Run type” set to “Calibration”, choose your "
+                "chart options above and click “Generate Chart”. Then print it on "
+                "the Print Chart tab with your printer's colour management "
+                "switched off, and measure it on the Measure tab.")
         return tr(
             "No chart for this profile run yet.\n\n"
             "Choose your chart options above and click “Generate Chart” to make "

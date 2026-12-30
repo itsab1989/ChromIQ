@@ -587,3 +587,35 @@ def test_calibration_and_verification_boxes_are_left_alone(bar):
                           RunDescriptionDelegate)
     assert not isinstance(b._type_combo.itemDelegate(),
                           RunDescriptionDelegate)
+
+
+def test_the_run_list_outlives_its_popup_window(qapp):
+    """The open list is a window of its own. Something that deletes it takes
+    Qt's own row drawing with it; the box kept the dead one and raised at every
+    later change of the appearance (the 4.3.138 gate, a crashed worker)."""
+    from PyQt6 import sip
+    from PyQt6.QtCore import QCoreApplication, QEvent
+    from PyQt6.QtWidgets import QVBoxLayout, QWidget
+
+    from ui.measurement_target_bar import (RunDescriptionDelegate,
+                                           _RunComboBox)
+    w = QWidget()
+    try:
+        box = _RunComboBox()
+        box.addItems(["run1", "run2"])
+        QVBoxLayout(w).addWidget(box)
+        w.show()
+        qapp.processEvents()
+        first = box._desc_delegate.base
+        box.view().window().deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+        assert sip.isdeleted(first) and not sip.isdeleted(box)
+        for k in range(6):
+            w.setStyleSheet("QComboBox { padding: %dpx; }" % (k % 3))
+            qapp.processEvents()
+            ours = box.view().itemDelegate()
+            assert isinstance(ours, RunDescriptionDelegate)
+            assert ours is box._desc_delegate and not sip.isdeleted(ours.base)
+    finally:
+        w.close()
+        w.deleteLater()

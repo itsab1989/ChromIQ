@@ -28,6 +28,7 @@ BINDING = [
     "i1io_table_support.md",
     "isis_chart_support.md",
     "barbieri_chart_support.md",
+    "black_and_white_mode.md",
 ]
 
 

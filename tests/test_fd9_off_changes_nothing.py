@@ -262,6 +262,9 @@ HOOKED_FILES = {
     "ui/tabs/tab_chart.py",
     "ui/tabs/tab_measure.py",
     "ui/licences.py",                # the licence notice section
+    # 4.3.138: the black and white charts for it, listed only while its own
+    # Beta is on too (tests/test_bw_mode_charts.py)
+    "workflow/bw_mode/charts.py",
     "workflow/chart_creator.py",     # instrument "FD9" only
     "workflow/chart_import.py",      # .fd9.json companion
     # 4.3.128: names it only to NOT draw its sheet from the counts alone

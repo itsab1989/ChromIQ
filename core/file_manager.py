@@ -121,6 +121,11 @@ _NEW_READ_RE = re.compile(r"^read(\d+)$")
 REPORTS_DIRNAME = "reports"
 EXPORTS_DIRNAME = "exports"
 CACHE_DIRNAME   = "cache"
+#: In a project: the corrected copies of pictures for the printer's black and
+#: white mode (Beta, `workflow.bw_mode.pictures`). They are the user's own
+#: files, so the folder has the name the window calls it by, in every language
+#: (like exports/ and reports/): what is read on screen is found on disk.
+TO_BE_PRINTED_DIRNAME = "To be printed"
 #: Inside a run's cache/: the scanner window's working .cht/.cie (#221).
 SCANNER_WINDOW_DIRNAME = "scanner-window"
 #: Inside a run's cache/: the linear TIFF the scanner window reads from a raw
@@ -236,6 +241,12 @@ def reports_subdir(folder: Path | str) -> Path:
     (e.g. a browsed external ``.ti3``) where threading a ``Run`` through is
     not worth it. Keeps the folder name defined in exactly one place."""
     return Path(folder) / REPORTS_DIRNAME
+
+
+def to_be_printed_subdir(project_root: Path | str) -> Path:
+    """Where a project's corrected copies of pictures go; made only when the
+    first one is saved."""
+    return Path(project_root) / TO_BE_PRINTED_DIRNAME
 
 
 def exports_subdir(folder: Path | str) -> Path:
@@ -623,6 +634,11 @@ def resolve_existing(path: Path) -> Path:
 #: colprof's own profile kept beside a profile the new engine built; see
 #: :attr:`Run.colprof_comparison_icc`.
 COLPROF_COMPARISON_NAME = "colprof-comparison.icc"
+
+#: The black and white profile of a run whose chart is one for the printer's
+#: black and white mode (Beta), and its record: `workflow.bw_mode.profile`.
+GREYSCALE_ICC = "greyscale.icc"
+GREYSCALE_RECORD = "greyscale.json"
 
 
 def profile_file(icc: Path, icm: Path) -> Path:
@@ -3194,6 +3210,14 @@ class Run(I1ioTablePlace):
         belongs to."""
         return self.dir / COLPROF_COMPARISON_NAME
 
+    # ---- the printer's black and white mode (Beta)
+    @property
+    def greyscale_files(self) -> "list[Path]":
+        """The black and white profile and its record, there or not. Never an
+        answer to "the run's profile": it corrects copies of pictures and is
+        no colour profile (`workflow.bw_mode.profile`)."""
+        return [self.dir / GREYSCALE_ICC, self.dir / GREYSCALE_RECORD]
+
     def record_profile_build(self, info: dict) -> None:
         """Store how this run's profile was last built in ``meta.json``
         (``RunMeta.profile_build``): which builder, and for the new profile
@@ -3594,7 +3618,7 @@ class Run(I1ioTablePlace):
                 self.artefact(".icm"), self.dir / "merged.ti3",
                 self.dir / "merged.icc", self.dir / "merged.icm",
                 self.dir / "calibrated.icc",
-                self.colprof_comparison_icc]
+                self.colprof_comparison_icc, *self.greyscale_files]
 
     def files_a_new_chart_moves(self, *, keep_results: bool = False
                                 ) -> "list[Path]":
@@ -3776,6 +3800,7 @@ class Run(I1ioTablePlace):
             "merged.icm",                # …as colprof spells it on Windows
             "calibrated.icc",            # applycal output
             COLPROF_COMPARISON_NAME,     # colprof's profile beside the engine's
+            GREYSCALE_ICC, GREYSCALE_RECORD,    # the black and white profile
         )
         for p in ([self.artefact(ext) for ext in stem_exts]
                   + [self.dir / n for n in role_named]):
@@ -4324,6 +4349,9 @@ class Project:
     def runs_root(self) -> Path:              return self._root / "runs"
     @property
     def exports_dir(self) -> Path:            return self._root / "exports"
+    @property
+    def to_be_printed_dir(self) -> Path:
+        return to_be_printed_subdir(self._root)
     @property
     def calibration(self) -> Calibration:    return Calibration(self._root)
     @property
@@ -5236,7 +5264,8 @@ class Project:
         # (`DUPLICATE_NOT_THE_PROFILE`); old/ is history and stays out.
         ("profile", ("{stem}.icc", "{stem}.icm", "merged.ti3", "merged.icc",
                      "merged.icm", "calibrated.icc", "calibrated.icm",
-                     COLPROF_COMPARISON_NAME, *ANY_PROFILE,
+                     COLPROF_COMPARISON_NAME, GREYSCALE_ICC, GREYSCALE_RECORD,
+                     *ANY_PROFILE,
                      "*.x3d.html", "x3dom.css", "x3dom.js")),
         ("refinement", ("preconditioning.ti3", "preconditioning.icc",
                         PRECONDITIONING_PROFILE)),
@@ -6743,7 +6772,8 @@ def peek_project(root: "Path | None") -> ProjectPeek:
             chart=_any("*.ti1", "*.ti2"),
             measurement=_any("*.ti3", skip=("preconditioning.ti3",)),
             profile=_any("*.icc", "*.icm", skip=("preconditioning.icc",
-                                                 COLPROF_COMPARISON_NAME)),
+                                                 COLPROF_COMPARISON_NAME,
+                                                 GREYSCALE_ICC)),
             verifications=n_ver,
         )
 

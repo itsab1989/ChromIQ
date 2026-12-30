@@ -1359,6 +1359,8 @@ class MeasureManager(QObject):
 
         def _on_finish(code: int) -> None:
             self._disarm_open_wait()
+            # a reader that ended before it named its instrument
+            self._drop_empty_condition_folder()
             self._lights_session_ended(code)
             self._ruler_session_ended(on_line)
             # S2 (4.3.50): the end-of-measurement summary reads the files, so
@@ -5074,7 +5076,7 @@ class MeasureManager(QObject):
             extra = [str(c) for c in (ev.get("extra") or [])][:2]
             if len(extra) == 2 and getattr(self, "_conditions_verify", False):
                 on_line(tr(
-                    "[Engine] M0, M1 and M2 from one scan (beta): this "
+                    "[Engine] M0, M1 and M2 from one scan: this "
                     "verification is saved in {main} as usual, and the same "
                     "readings are also kept in {first} and {second}, so it "
                     "can be judged in the condition the run's profile was "
@@ -5085,7 +5087,7 @@ class MeasureManager(QObject):
                         second=condition_name(extra[1])))
             elif len(extra) == 2:
                 on_line(tr(
-                    "[Engine] M0, M1 and M2 from one scan (beta): this "
+                    "[Engine] M0, M1 and M2 from one scan: this "
                     "measurement is saved in {main} as usual, and the same "
                     "readings are also kept in {first} and {second}, so Build "
                     "Profile can make the profile from either of them. "
@@ -5097,7 +5099,7 @@ class MeasureManager(QObject):
                 # 4.3.49: a measurement continued with strips that have the
                 # main condition only (the Measure tab guides to them)
                 on_line(tr(
-                    "[Engine] M0, M1 and M2 from one scan (beta): some strips "
+                    "[Engine] M0, M1 and M2 from one scan: some strips "
                     "of this measurement have {main} only. Read them again "
                     "and they get {first} and {second} as well; the other "
                     "strips keep theirs.").format(
@@ -5112,32 +5114,40 @@ class MeasureManager(QObject):
         if ev.get("kept"):
             # 4.3.49 (Basti, 2026-11-19): the engine keeps what was read
             on_line(tr(
-                "[Engine] M0, M1 and M2 from one scan (beta): from here on "
+                "[Engine] M0, M1 and M2 from one scan: from here on "
                 "the strips read in this sitting are saved in the condition "
                 "chosen in the Measure tab only, because {reason}. The strips "
                 "already read keep all three. Continue Measurement can read "
                 "the others again later, with all three. Your measurement "
                 "itself is not affected.").format(reason=reasons_kept(why)))
             return
-        if why == "instrument":
+        from core.measure_pace import model_key
+        model = getattr(self, "_engine_model", "")
+        if why == "instrument" or (model and model_key(model) not in (
+                "i1pro3", "i1pro3plus")):
             # Review F7: another instrument than an i1Pro 3 (or none) is not
-            # a fault of the option, so the Measure log says nothing, and the
-            # folder made for this session goes again when it is empty.
-            made = getattr(self, "_conditions_made_dir", None)
-            self._conditions_made_dir = None
-            if made is not None:
-                try:
-                    made.rmdir()
-                except OSError:
-                    pass
+            # a fault of the option, so the Measure log says nothing. By the
+            # instrument's own report too: the helper looks at how the chart
+            # is read first, and says "mode" for a SpectroScan (4.3.138).
+            self._drop_empty_condition_folder()
             return
         reasons = _condition_end_reasons()
         on_line(tr(
-            "[Engine] M0, M1 and M2 from one scan (beta): for this "
+            "[Engine] M0, M1 and M2 from one scan: for this "
             "measurement only the condition chosen in the Measure tab is "
             "saved, because {reason}. Your measurement itself is not "
             "affected.").format(reason=reasons.get(
                 why, tr("something unexpected happened"))))
+
+    def _drop_empty_condition_folder(self) -> None:
+        """The folder made for this session goes again while it is empty."""
+        made = getattr(self, "_conditions_made_dir", None)
+        self._conditions_made_dir = None
+        if made is not None:
+            try:
+                made.rmdir()
+            except OSError:
+                pass
 
     def _on_lights_event(self, ev: dict,
                          on_line: Callable[[str], None]) -> None:

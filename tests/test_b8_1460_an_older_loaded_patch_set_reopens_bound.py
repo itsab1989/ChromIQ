@@ -268,9 +268,14 @@ def test_the_load_builds_with_the_shield_up(qapp, tmp_path, monkeypatch):
     def build(path, params, **k):
         seen["shield"] = tab._layout_owned_by_build
         seen["given"] = params.patch_set_given
+        seen["name"] = params.target_name
+        seen["layout"] = params.chart_layout_name
+        seen["kept"] = tab._last_params is params
     monkeypatch.setattr(tab._creator, "load_ti1_and_generate_preview", build)
     tab._on_load_ti1()
-    assert seen == {"shield": True, "given": True}
+    # 4.3.138: the first sheet said "profile name: chart" and a targen command
+    assert seen == {"shield": True, "given": True, "name": "Loaded-Set",
+                    "layout": "Loaded-Set", "kept": True}
     tab._layout_owned_by_build = False
     tab.deleteLater()
 

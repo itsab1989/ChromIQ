@@ -1,0 +1,124 @@
+{
+ "once": {
+  "standing_out": [
+   [
+    "B3",
+    3.616122
+   ]
+  ],
+  "lut": [
+   0,
+   1,
+   161,
+   1206,
+   2909,
+   6185,
+   12237,
+   22459,
+   31376,
+   38543,
+   45594,
+   53856,
+   60614,
+   64324,
+   65116,
+   65534,
+   65535
+  ],
+  "facts": {
+   "worst_before": -5.09,
+   "at_grey": 112,
+   "typical_before": 2.51,
+   "darkest_L": 14.0,
+   "paper_Lab": [
+    93.45,
+    0.63,
+    0.95
+   ],
+   "largest_tint": 0.0,
+   "first_grey_used": 0,
+   "spread_of_equal_greys": null
+  }
+ },
+ "three_times": {
+  "standing_out": [
+   [
+    "D9",
+    9.657361
+   ],
+   [
+    "A7",
+    -6.397415
+   ]
+  ],
+  "lut": [
+   0,
+   1,
+   161,
+   1210,
+   2885,
+   6135,
+   12233,
+   22388,
+   31363,
+   38535,
+   45562,
+   53876,
+   60565,
+   64304,
+   65110,
+   65534,
+   65535
+  ],
+  "facts": {
+   "worst_before": -5.11,
+   "at_grey": 112,
+   "typical_before": 2.48,
+   "darkest_L": 13.96,
+   "paper_Lab": [
+    93.43,
+    0.63,
+    0.95
+   ],
+   "largest_tint": 0.0,
+   "first_grey_used": 0,
+   "spread_of_equal_greys": 0.03
+  }
+ },
+ "black_turns_back": {
+  "standing_out": [],
+  "lut": [
+   5140,
+   5140,
+   5235,
+   5856,
+   7151,
+   10088,
+   15922,
+   24675,
+   32200,
+   38976,
+   45864,
+   54084,
+   60648,
+   64322,
+   65116,
+   65534,
+   65535
+  ],
+  "facts": {
+   "worst_before": 11.21,
+   "at_grey": 0,
+   "typical_before": 3.7,
+   "darkest_L": 19.38,
+   "paper_Lab": [
+    93.43,
+    0.63,
+    0.95
+   ],
+   "largest_tint": 0.0,
+   "first_grey_used": 20,
+   "spread_of_equal_greys": 0.03
+  }
+ }
+}

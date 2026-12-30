@@ -62,6 +62,6 @@ def test_the_guide_and_section_31_name_no_version():
     guide = (ROOT / "docs" / "i1pro2_dual_scan.md").read_text(encoding="utf-8")
     assert "It is no longer a beta option." in guide
     spec = (ROOT / "docs" / "design" / "i1pro2_dual_scan.md").read_text(encoding="utf-8")
-    part = spec[spec.index("### 31. "):]
+    part = spec[spec.index("### 31. "):spec.index("### 32. ")]
     named = {v for v in re.findall(r"4\.3\.\d+", part) if _numbers(v) >= LAST_WITH_BETA}
     assert not named, named

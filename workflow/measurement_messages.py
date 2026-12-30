@@ -4177,14 +4177,16 @@ M_DUPLICATE_BLOCKED = (
 M_VERIFY_CREATE_NO_PROFILE = _m(
     "M-VERIFY-CREATE-NO-PROFILE",
     "There's no finished profile in this run yet",
-    "You can go ahead and create the chart — the files will be ready and "
-    "waiting for you. Printing and measuring it will have to wait for the "
-    "profile, though: a verification chart is printed through your finished "
-    "profile, and that's the whole point of it. Measuring one without a "
-    "profile is turned off for the same reason.\n\n"
+    # 4.3.138: it said that printing has to wait too, which was not true, and
+    # Print Chart said that the raw sheet can be measured, which START refuses.
+    # Short, because it stands above Generate Chart and was cut there.
+    "You can create the chart and print it raw now. Measuring it waits until "
+    "this run has a finished profile, because a verification checks exactly "
+    "that profile. To judge that profile, print the sheet again through it."
+    "\n\n"
     "To get there: set Run type to Profiling, then create, print and measure "
     "the profiling chart as usual and build the profile on the Build Profile "
-    "tab. Come back here afterwards and everything will be ready for you.",
+    "tab.",
     approved=False)
 
 M_GAMUT_NO_PROFILE = _m(
@@ -7931,6 +7933,144 @@ M_CHART_FILE_IN_OLD_PROJECT = _m(
     "\u201c{name}\u201d.",
     approved=False)
 
+# ------------------------------------------------------------------ 4.3.138
+# Charts for the printer's own black and white mode (a Beta,
+# `workflow.bw_mode`). Only such a chart, with that Beta on, shows them.
+
+M_BW_CHART_INFO = _m(
+    "M-BW-CHART-INFO",
+    "This chart is for your printer's black and white mode",
+    'It holds 51 greys from black to white. ChromIQ measures how your printer prints them and makes a black and white profile from that. With it, ChromIQ prepares copies of your pictures whose tones suit your printer, your ink and your paper.\n\n'
+    'You print this chart from the program you also use for your pictures, in the black and white mode of your printer (Epson: “Black and White Photo” or “Advanced B&W Photo”, Canon: “Black and White Photo Print”). Print Chart shows the steps when you get there.\n\n'
+    'A black and white profile is not a colour profile: for pictures in colour, print one of the other charts.',
+    approved=False)
+
+M_BW_CHART_NOT_VERIFICATION = _m(
+    "M-BW-CHART-NOT-VERIFICATION",
+    'Not available for a verification chart',
+    "“Run type” is set to “Verification”. A verification chart checks a colour profile, and a chart for the printer's black and white mode holds greys only, so it cannot be used for that. Nothing was changed.\n\n"
+    'To make the black and white chart, set “Run type” to “Profiling” first.',
+    approved=False)
+
+M_BW_CHART_NO_CALIBRATION = _m(
+    "M-BW-CHART-NO-CALIBRATION",
+    'This chart is printed without a printer calibration',
+    'A printer calibration is chosen in “Printer calibration”. It would change the greys before they reach the printer, and the black and white mode of your printer is measured as it is. The chart was not built.\n\n'
+    'Set the printer calibration to “None” and press Generate Chart.',
+    approved=False)
+
+M_BW_PRINT = _m(
+    "M-BW-PRINT",
+    "Print this chart in your printer's black and white mode, from the program you also use for your pictures",
+    '1. Click “Print Current Page”. ChromIQ opens the folder with the chart.\n\n'
+    '2. Open the chart in your picture program and print it at 100 % size. Let the printer manage the colours. On a Mac, use the printer maker\'s own driver, not AirPrint. With an Epson printer on a Mac, also choose “EPSON Color Controls” under “Color Matching” in the print window: without it the black and white mode stays greyed out.\n\n'
+    "3. In the printer's own settings choose the paper first, then the black and white mode, the tone, the colour tone and the quality.\n\n"
+    '4. Write them on the printed sheet: the paper on the line “paper brand / type”, and the quality, the tone and the colour tone on the line “media / quality / tone”. You need the same settings for every picture.\n\n'
+    'Let the ink dry before you measure: at least 1 hour, better 24 hours. Switch the black and white mode off again before you print in colour.',
+    approved=False)
+
+#: What stands out on a black and white chart: one line a patch.
+_BW_PATCH_LIGHT = "•  Patch {patch}: about {n} steps too light"
+_BW_PATCH_DARK = "•  Patch {patch}: about {n} steps too dark"
+_BW_PATCHES_MORE = "•  and {n} more"
+_BW_PATCH_END = "Patch {patch} could also be the cause: its neighbours are compared with it, and this chart cannot check it. Look at it too. If it is the dirty one, go back and read it again, because leaving out the others does not help."
+_BW_LEAVE_OUT = "Leave Them Out"
+_BW_LEAVE_OUT_ONE = "Leave It Out"
+_BW_USE_ALL = "Use As Measured"
+
+M_BW_STANDS_OUT = _m(
+    "M-BW-STANDS-OUT",
+    "Some patches do not fit the others",
+    "{count} patches came out clearly lighter or darker than they should, compared with the other greys (on a scale of 100 steps from black to white):\n\n"
+    "{patches}\n\n"
+    "Dust, a scratch or a fingerprint on the sheet can do that, or a slip while measuring. Have a look at these patches on your sheet.\n\n"
+    "What each button does:\n"
+    "•  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read these patches again (if you measure strip by strip, the strips they are in: the letter of a patch names its strip). Everything else you have measured is kept.\n"
+    "•  Leave Them Out: the profile is built without them. The button is greyed out when too few greys would be left.\n"
+    "•  Use As Measured: the profile is built with them. Choose this only when the patches really look like that on the sheet.",
+    body_one=
+    "One patch came out clearly lighter or darker than it should, compared with the other greys (on a scale of 100 steps from black to white):\n\n"
+    "{patches}\n\n"
+    "Dust, a scratch or a fingerprint on the sheet can do that, or a slip while measuring. Have a look at this patch on your sheet.\n\n"
+    "What each button does:\n"
+    "•  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read this patch again (if you measure strip by strip, the strip it is in: the letter of the patch names its strip). Everything else you have measured is kept.\n"
+    "•  Leave It Out: the profile is built without it. The button is greyed out when too few greys would be left.\n"
+    "•  Use As Measured: the profile is built with it. Choose this only when the patch really looks like that on the sheet.",
+    count_key="count", title_one="One patch does not fit the others",
+    approved=False)
+
+#: The ``{reason}`` of M-BW-NOT-BUILT, by `workflow.bw_mode.correction.Refused`.
+_BW_WHY_UNREADABLE = "The measurement file could not be read. Measure the chart again."
+_BW_WHY_OTHER_CHART = "The measurement does not belong to this chart. Load the measurement that was made from it, or measure the chart again."
+_BW_WHY_IMPOSSIBLE = "The reading of patch {patch} cannot be right. Measure this patch again."
+_BW_WHY_MISSING = "Too many greys have no reading. The profile needs black, white and nearly all of the greys between them. Go back to Measure, tick “Refine / resume existing measurement (-r)” and read the patches that are missing."
+_BW_WHY_WHITE = "The white patch is not the lightest one, or it is too dark for paper. The usual cause is a wrong white calibration of the instrument, or a sheet that was measured the wrong way round. Calibrate the instrument and measure the chart again."
+_BW_WHY_NOT_DARK = "Even the darkest patch is still very light. The usual cause is a sheet that was printed with other settings or with hardly any ink. Print the chart again and look at the sheet before you measure it."
+_BW_WHY_BACKWARDS = "The darkest patches are not where the chart has them. The usual cause is that a different sheet was measured, or that this one was measured the wrong way round. Measure the chart again."
+_BW_WHY_UNEVEN = "The greys do not get lighter one after the other. The usual cause is strips that were read in the wrong order, or a print with faults. Look at the sheet, then measure it again."
+
+M_BW_NOT_BUILT = _m(
+    "M-BW-NOT-BUILT",
+    "The black and white profile was not built",
+    "{reason}\n\n"
+    "Nothing was changed in your project.",
+    approved=False)
+
+M_BW_NOT_SAVED = _m(
+    "M-BW-NOT-SAVED",
+    "The black and white profile could not be saved",
+    "ChromIQ could not write into this folder:\n\n{folder}\n\n"
+    "{error}\n\n"
+    "Your measurement is untouched. Check that the disk is connected and has free space, then click Build Profile again.",
+    approved=False)
+
+M_BW_NOT_CHECKED = _m(
+    "M-BW-NOT-CHECKED",
+    "This run is for your printer's black and white mode",
+    "There is nothing to do on this tab: checking, refining and verifying are for colour profiles, and a black and white profile is not one.\n\n"
+    "To print pictures, choose Tools > Prepare black and white pictures. How far the greys were off is shown in the window after the build. To see it again, click Build Profile on the Build Profile tab once more.",
+    approved=False)
+
+M_BW_NO_VERIFICATION = _m(
+    "M-BW-NO-VERIFICATION",
+    "This run is for your printer's black and white mode",
+    "A verification checks a colour profile, and this run has none: its chart holds greys only, and a black and white profile is made from it.\n\n"
+    "To go on with this run, set “Run type” back to “Profiling”. To verify a colour profile, choose a run that has one under “Profile run”.",
+    approved=False)
+
+#: Why a picture cannot be used, by `workflow.bw_mode.pictures.PictureRefused`.
+_BW_PIC_TOO_LARGE = "This picture has {megapixels} megapixels, and ChromIQ can work with up to {most}. Make it smaller in your picture program first."
+_BW_PIC_PAGES = "This file holds more than one picture. Save the one you want in a file of its own."
+_BW_PIC_COLOUR_MODEL = "This picture is saved in CMYK, Lab or another form that ChromIQ cannot use here. Save it as RGB or greyscale in your picture program, then add it again."
+_BW_PIC_BITS = "ChromIQ can use pictures with 8 or 16 bits per colour, and this one has neither. Save it with 16 bits in your picture program, then add it again."
+_BW_PIC_GONE = "This picture is no longer where it was. Remove it from the list and add it again."
+_BW_PIC_LOCKED = "ChromIQ is not allowed to read this picture. Check the permissions of the file, or copy it to another folder."
+_BW_PIC_MEMORY = "This picture needs more memory than is free now. Close other programs and try again, or make the picture smaller."
+_BW_PIC_ALREADY = "This is a corrected copy already. Add the original picture instead."
+_BW_PIC_JPEG_TOO_LONG = "One side of this picture has {pixels} pixels, and a JPEG can have {most} at most. Choose TIFF as the file type, then save again."
+_BW_PIC_DAMAGED = "This file cannot be read as a picture. It may be damaged. Open it in your picture program and save it again."
+
+M_BW_NO_PROFILE = _m(
+    "M-BW-NO-PROFILE",
+    'There is no black and white profile yet',
+    "To make one, open Create Chart, click “Manual” and choose a chart from the group “Black and white mode” in the Presets list. Click “Generate Chart”, print the chart in your printer's black and white mode, measure it, and click Build Profile. After that you find the profile here.",
+    approved=False)
+
+M_BW_ALREADY_CORRECTED = _m(
+    "M-BW-ALREADY-CORRECTED",
+    'These pictures are corrected already',
+    '{names}\n\nChromIQ made these copies, and the correction is already in them. A second one would make the tones wrong, so they were not added to the list.\n\nTo print them, open them in your picture program. To make new copies, add your original pictures.',
+    title_one='This picture is corrected already',
+    body_one='{names}\n\nChromIQ made this copy, and the correction is already in it. A second one would make the tones wrong, so it was not added to the list.\n\nTo print it, open it in your picture program. To make a new copy, add your original picture.',
+    count_key="count",
+    approved=False)
+
+M_BW_COPY_NOT_SAVED = _m(
+    "M-BW-COPY-NOT-SAVED",
+    'The corrected copy could not be saved',
+    'ChromIQ could not write into this folder:\n\n{folder}\n\n{error}\n\nYour own pictures are untouched. Check that the disk is connected and has free space, or choose another folder, then click Save Corrected Copies again.',
+    approved=False)
+
 #: The one sentence M-PROJECT-EXISTS uses to say what is already in there. It
 #: is a FRAGMENT of that message rather than a message of its own, and every
 #: form it can take is written out in §M-PROPOSED so a reviewer sees all of
@@ -8607,17 +8747,6 @@ M_SPOT_CONDITION_FALLBACK = _m(
     "no M1 or M2 here. So ChromIQ started the session again in the "
     "instrument's normal light. Nothing had been read yet, so nothing was "
     "lost.",
-    approved=False)
-
-#: A one-line hint in Read single patches for an i1Pro 2 while the i1Pro 3 Beta
-#: "keep M0, M1 and M2" is on and the dual scan is set to "Off": the line is the
-#: headline, the body is its tooltip.
-M_SPOT_DUAL_HINT = _m(
-    "M-SPOT-DUAL-HINT",
-    "M1 and M2 need the dual scan",
-    "An i1Pro 2 measures M1 and M2 only with the dual scan, and that is switched "
-    "off. Set “{option}” in {where} to “{value}”, and you can choose M1 or M2 here. "
-    "Until then this window reads M0, with the instrument's own lamp.",
     approved=False)
 
 #: A calibration asked for in ChromIQ's own spot session failed. Nothing is
@@ -20936,7 +21065,7 @@ AIM_AT_MESSAGES = (
 # {profile_mode}, {chosen_mode}: a mode by the name the "Spectral filter type (-F)" list gives
 # it ("M1: D50 daylight (with UV)"); {profile_short}, {chosen_short}: "M1"; {setting}: the
 # control's own name; {option}, {where}: the dual scan's setting, {value} / {off} two of its
-# entries; {keep}: the i1Pro 3 Beta switch, as Preferences names them.
+# entries; {keep}: the i1Pro 3's setting, as Preferences names them.
 
 #: the Measure tab's line, verification targets only (Guided, Manual and Import alike)
 M_VERIFY_MODE_LINE = _m(
@@ -21004,7 +21133,7 @@ M_VERIFY_MODE_INFO = _m(
     "M1 or M2 is read with two passes as well. If “{option}” in {where} is set to “{off}”, an "
     "i1Pro 2 cannot measure a verification in M1 or M2, and the line says so.\n\n"
     "A dual scan always keeps M0, M1 and M2, and an X-Rite i1Pro 3 keeps all three from one pass "
-    "while “{keep}” is switched on. The report then compares in the profile's mode whatever you "
+    "while “{keep}” is set to “{always}”. The report then compares in the profile's mode whatever you "
     "choose here, so ChromIQ does not ask in that case.\n\n"
     "When the profile does not record its mode (it was built before ChromIQ kept this, it was "
     "replaced or copied in afterwards, or it was built from imported readings that do not say), "
@@ -21095,7 +21224,7 @@ M_VERIFY_MODE_START_TABLE = _m(
 M_VERIFY_MODE_MAYBE_KEPT = _m(
     "M-VERIFY-MODE-MAYBE-KEPT",
     "This verification would be measured in a different mode from the profile's readings",
-    "Good to know: an X-Rite i1Pro 3 with “{keep}” switched on, or an i1Pro 2 "
+    "Good to know: an X-Rite i1Pro 3 with “{keep}” set to “{always}”, or an i1Pro 2 "
     "measuring with the dual scan, also keeps the readings in “{profile_mode}” from "
     "the same measurement, and the report then compares those. ChromIQ cannot tell "
     "yet which instrument you will use. With any other instrument, only "
@@ -21367,6 +21496,10 @@ CATALOGUE = {m.id: m for m in (
     M_PROJECT_DELETE_OLD_FAILED, M_CHART_FILE_MISSING,
     M_CHART_FILE_IN_OLD_PROJECT, M_CHART_REPLACES_ITS_FILE,
     M_VERIFY_CHART_NO_COPY, M_CHART_FILES_NOT_PUT_BACK,
+    M_BW_CHART_INFO, M_BW_CHART_NOT_VERIFICATION,
+    M_BW_CHART_NO_CALIBRATION, M_BW_PRINT, M_BW_STANDS_OUT,
+    M_BW_NOT_BUILT, M_BW_NOT_SAVED, M_BW_NOT_CHECKED, M_BW_NO_VERIFICATION,
+    M_BW_NO_PROFILE, M_BW_ALREADY_CORRECTED, M_BW_COPY_NOT_SAVED,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
     M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,
@@ -21439,7 +21572,7 @@ CATALOGUE = {m.id: m for m in (
     M_SPOT_CAL_CONDITION_M1, M_SPOT_SAVE_CONDITION_FILES,
     M_SPOT_ALL_CONDITIONS, M_SPOT_DUAL_CALIBRATE, M_SPOT_CONDITIONS_ENDED,
     M_SPOT_DUAL_SKIP_CAL, M_SPOT_DUAL_CAL_TILE, M_SPOT_CONDITION_FALLBACK,
-    M_SPOT_CAL_FAILED, M_SPOT_DUAL_HINT,
+    M_SPOT_CAL_FAILED,
     M_SPOT_AMBIENT_READY, M_SPOT_AMBIENT_UNSUPPORTED, M_SPOT_AMBIENT_DIAL,
     M_SPOT_AMBIENT_ADAPTER, M_SPOT_AMBIENT_FILTER, M_SPOT_AMBIENT_SETUP,
     M_SPOT_AMBIENT_HEAD, M_SPOT_AMBIENT_CAL_DONE_DIAL,

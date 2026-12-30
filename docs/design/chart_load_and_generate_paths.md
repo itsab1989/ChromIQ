@@ -167,6 +167,27 @@ that fits the pages, Manual and calibration charts are unchanged. On a
 measured run the §4 window comes before this question, and nothing is moved
 until a chart is actually generated.
 
+### ⏳ Awaiting confirmation: "Use as pre-conditioning profile" makes new patches (4.3.138, 2026-12-30)
+
+**Confirmed by:** *nobody yet.*
+
+An exception to the block above. The button in the result window of Check &
+Refine and of Build Profile always leads to a new run. While a patch set was
+bound (a loaded one, or a built-in preset), Generate laid that set out again
+before it looked at the refinement: the new run had the old patches, no
+pre-conditioning files and no link to the run it refines, and nothing said so.
+
+| When | What happens |
+|---|---|
+| The button is pressed, a set is bound, Run type Profiling | the set is let go of on the Create Chart tab at once, the patch count follows, and one log line says that new patches are made and that the run the set belongs to keeps it (said again when Generate has cleared the log). Nothing on disk changes |
+| Generate after that, Guided or Manual | targen makes new patches with the profile, in a new run seeded from its parent |
+| A set is loaded after the button | the later word: that set is laid out, as before |
+| The profile file is missing, or the parent run cannot seed a new run | the set stays bound, and Generate says why the refinement does not start, as before |
+| Run type Verification or Calibration | unchanged: the button lets go of nothing |
+| The parent run is selected again | its own chart binds its set again (#147) |
+
+Not part of this: a box ticked by hand while a set is bound.
+
 ### ⏳ Awaiting confirmation: an import with no project open carries the same side files (4.3.47, 2026-11-18)
 
 **Confirmed by:** *nobody yet.*

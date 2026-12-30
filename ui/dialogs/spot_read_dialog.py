@@ -51,7 +51,7 @@ from ui.styles import SPEC_GREEN
 from ui.tab_header import dialog_masthead
 from ui.warning_sign import inform, set_warning_icon, warn
 from ui.widgets import (NoScrollComboBox, TailFollowLog, reserve_button_labels,
-                        set_ink, tint_dialog_primary)
+                        styled_for_mode, tint_dialog_primary)
 from workflow.spot_read_io import (MixedConditions, SpotReading, average_readings,
                                    write_csv, write_ti3_files)
 from workflow.spot_read_manager import SpotReadManager, SpotReadParams, is_i1pro3
@@ -126,6 +126,19 @@ def _ink_on(hex_colour: str) -> str:
 
 
 
+def _note_ink(level: str):
+    """A quiet line's colour, for :func:`ui.widgets.styled_for_mode`."""
+    from ui.theme import ink_for
+    return lambda mode=None: f"color: {ink_for('#909090', mode, level=level)};"
+
+
+def _own_qss(mode: "str | None" = None) -> str:
+    """The window's own sheet: its controls and the list's right-click menu."""
+    bg, fg = _popup_pair(_ACCENT, mode)
+    return neutral_controls_qss(_ACCENT, popup=_ACCENT, mode=mode) + (
+        f"QMenu {{ selection-background-color: {bg}; selection-color: {fg}; }}")
+
+
 class _SwatchCellDelegate(QStyledItemDelegate):
     """The Colour cell keeps its own colour when its row is selected.
 
@@ -139,9 +152,9 @@ class _SwatchCellDelegate(QStyledItemDelegate):
 
     _FRAME = 3
 
-    def __init__(self, frame_colour: str, parent=None) -> None:
+    def __init__(self, accent: str, parent=None) -> None:
         super().__init__(parent)
-        self._frame_colour = QColor(frame_colour)
+        self._accent = accent
 
     def initStyleOption(self, option, index) -> None:  # noqa: N802
         super().initStyleOption(option, index)
@@ -153,7 +166,8 @@ class _SwatchCellDelegate(QStyledItemDelegate):
         if not selected:
             return
         painter.save()
-        pen = QPen(self._frame_colour)
+        # asked when it is drawn, so it follows a look switched meanwhile
+        pen = QPen(QColor(_popup_pair(self._accent)[0]))
         pen.setWidth(self._FRAME)
         pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
         painter.setPen(pen)
@@ -376,6 +390,17 @@ _HELP = tr(
     "but no lux.")
 
 
+def _condition_help() -> str:
+    """The ⓘ of the condition row: the light, and what an i1Pro 3 saves."""
+    from ui.dialogs.settings_dialog import spot_conditions_words
+    from workflow.dual_scan.session import where_label
+    from workflow.i1pro3_conditions import option_label
+    return (_CONDITION_HELP + "\n\n" + tr(
+        "With an i1Pro 3, this follows “{option}” in {where}.").format(
+            option=option_label(), where=where_label())
+        + " " + spot_conditions_words())
+
+
 def _calibration_tip_html() -> str:
     """M-SPOT-CAL-TIP, for the rich-text Calibration Complete window."""
     import html as _html
@@ -547,7 +572,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         # click and no hunting.
         self._auto_choice = QLabel("", self)
         self._auto_choice.setObjectName("spotAutoChoice")
-        set_ink(self._auto_choice, "#909090", level="dim")
+        styled_for_mode(self._auto_choice, _note_ink("dim"))
         controls.addWidget(self._auto_choice)
 
         controls.addWidget(QLabel(tr("Mode"), self))
@@ -629,30 +654,16 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._condition.setCurrentIndex(
             _CONDITION_KEYS.index(_stored_cond)
             if _stored_cond in _CONDITION_KEYS else 0)
-        self._condition.setToolTip(_CONDITION_HELP)
+        _cond_help = _condition_help()
+        self._condition.setToolTip(_cond_help)
         self._condition.currentIndexChanged.connect(self._on_condition_changed)
         cond_lay.addWidget(self._condition)
         cond_lay.addWidget(TooltipButton(
-            tr("About the measurement condition"), _CONDITION_HELP,
+            tr("About the measurement condition"), _cond_help,
             self._cond_row, color=_ACCENT))
         cond_lay.addStretch(1)
         self._cond_row.setVisible(False)
         outer.addWidget(self._cond_row)
-        # Item 43 steps 2-3: an i1Pro 2 with the i1Pro 3 Beta on and the dual
-        # scan "Off" gets one line saying where M1 and M2 are switched on
-        # (study 2.1); everything else never sees it.
-        from workflow import measurement_messages as _MM
-        from workflow.dual_scan import session as _DS
-        _hint_title, _hint_body = _MM.M_SPOT_DUAL_HINT.render(
-            option=_DS.switch_label(), where=_DS.where_label(),
-            value=_DS.choice_label(_DS.CHOICE_M1_M2))
-        self._dual_hint = QLabel(_hint_title, self)
-        self._dual_hint.setObjectName("spotDualHint")
-        self._dual_hint.setWordWrap(True)
-        self._dual_hint.setToolTip(_hint_body)
-        set_ink(self._dual_hint, "#909090", level="dim")
-        self._dual_hint.setVisible(False)
-        outer.addWidget(self._dual_hint)
         #: The condition the running session reads under ("M0", "M1", "M2"),
         #: or None: not an i1Pro 3, not reflective, or not known yet.
         self._session_condition: "str | None" = None
@@ -663,7 +674,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
 
         self._status = QLabel(tr("Idle: click Start session to begin."), self)
         self._status.setWordWrap(True)
-        set_ink(self._status, "#909090", level="faint")
+        styled_for_mode(self._status, _note_ink("faint"))
         outer.addWidget(self._status)
 
         # --- Show the readings in (item 43 steps 2-3) ----------------------
@@ -856,15 +867,11 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         # in Dark, which belongs to no window (Basti's beta-17 hand test). The
         # same pair the dropdown's hovered row uses, so all three agree. The
         # list gets it from `neutral_controls_qss`; the menu is said here.
-        _sel_bg, _sel_fg = _popup_pair(_ACCENT)
         # The Colour cell is the reading itself: selected, it keeps its own
         # colour and shows the selection as a frame (_SwatchCellDelegate).
         self._table.setItemDelegateForColumn(
-            7, _SwatchCellDelegate(_sel_bg, self._table))
-        self.setStyleSheet(
-            neutral_controls_qss(_ACCENT, popup=_ACCENT)
-            + f"QMenu {{ selection-background-color: {_sel_bg};"
-              f" selection-color: {_sel_fg}; }}")
+            7, _SwatchCellDelegate(_ACCENT, self._table))
+        styled_for_mode(self, _own_qss)
         # Tint the Start button with the Measure tab's green accent — this tool
         # is measurement work and reads as part of that family.
         tint_dialog_primary(self, _ACCENT)
@@ -1211,8 +1218,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             return False
 
     def _i1pro3_all_offered(self) -> bool:
-        """Preferences > Beta, "X-Rite i1Pro 3: keep M0, M1 and M2 from every
-        scan", and the helper's spot session."""
+        """Preferences > Measurement, "Save M0, M1 and M2: X-Rite i1Pro 3", and
+        the helper's spot session."""
         from workflow import i1pro3_conditions as C
         from workflow.helper_spot_manager import helper_can_spot
         try:
@@ -1225,14 +1232,14 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         """Which reader a Start uses (item 43 steps 2-3). ChromIQ's own spot
         session, keeping M0, M1 and M2 of every reading, only when:
 
-        * an i1Pro 3 is known and the conditions Beta is on; or
+        * an i1Pro 3 is known and its setting is "Always"; or
         * an i1Pro 2 is known (:meth:`_i1pro2_dual_known`), and the dual
           scan's setting says it runs: "Always", or "Only when M1 or M2 is
           chosen" with M1 or M2 chosen here (decision 3 of the study,
           2026-11-24).
 
         Everything else is stock spotread, exactly as before (step 1's -F for
-        an i1Pro 3 with the Beta off). Reflective, ArgyllCMS only."""
+        an i1Pro 3 set to "Off"). Reflective, ArgyllCMS only."""
         if self._MODE_KEYS[self._mode.currentIndex()] != "reflective":
             return None
         if _INSTRUMENT_KEYS[self._instrument.currentIndex()] == "cr30":
@@ -3237,23 +3244,6 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             log.info("spot read: the measurement condition row is %s",
                      "shown (an i1Pro 3)" if show else "hidden")
         row.setVisible(show)
-        hint = self.__dict__.get("_dual_hint")
-        if hint is not None:
-            want = (not show and reflective and reader != "cr30"
-                    and self._instrument.isEnabled() and self._dual_hint_wanted())
-            hint.setVisible(want)
-
-    def _dual_hint_wanted(self) -> bool:
-        """An i1Pro 2 is known, "keep M0, M1 and M2" is on, and the dual scan
-        is "Off" (item 43 steps 2-3: "M1 and M2 need the dual scan")."""
-        from workflow import i1pro3_conditions as C
-        from workflow.dual_scan import session as DS
-        try:
-            if not C.stored_value(self._settings) or DS.switched_on(self._settings):
-                return False
-        except Exception:      # noqa: BLE001 - a broken store means "off"
-            return False
-        return self._i1pro2_dual_known()
 
     def _condition_for_start(self) -> "str | None":
         """The condition a Start asks spotread for: "M1" or "M2" when the

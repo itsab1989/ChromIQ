@@ -19,7 +19,7 @@ _ARROW_UP_DARK   = str(resource_path("assets/arrow_up_dark.svg")).replace("\\", 
 # Backgrounds
 LM_BG_WINDOW   = "#eeece8"   # window background, tab-bar fill
 LM_BG_PANEL    = "#ffffff"   # main content panels (tab pane)
-LM_BG_SURFACE  = "#f7f4ef"   # GroupBox fill, footer strips, patches card
+LM_BG_SURFACE  = "#f7f4ef"   # disabled inputs, footer strips, patches card
 LM_BG_WIDGET   = "#edebe6"   # QPushButton default bg, ComboBox drop-down
 LM_BG_INPUT    = "#ffffff"   # QLineEdit / QSpinBox / QComboBox bg
 LM_BG_VIEWER   = "#efebe6"   # TIFF preview / 3D gamut viewer fill
@@ -477,11 +477,9 @@ QPlainTextEdit#log {{
 }}
 
 /* -- GroupBox ------------------------------------------------------ */
-/* Surface colour applied via QPalette + autoFillBackground in
- * ui/widgets.py (GroupBoxSurfaceFilter) — using QSS `background:` here
- * propagates the colour into descendants' palette.Base, making
- * QComboBox / QSpinBox bodies render the cream surface instead of
- * the input QSS rule's white. */
+/* No ground of its own: the same as the window around it, inside and behind
+ * the heading (4.3.138). Do not add a QSS `background:` here: it reaches
+ * the palette.Base of the inputs inside, and they lose their white. */
 QGroupBox {{
     border: 1px solid {LM_BORDER};
     border-radius: 4px;

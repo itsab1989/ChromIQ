@@ -2702,15 +2702,21 @@ class _TrendChart(QWidget):
             p.setPen(QPen(grid, 1.0))
             p.setBrush(Qt.BrushStyle.NoBrush)   # the legend left a coloured brush
             p.drawRect(QRectF(L, T, w, h))
+            # The grid lines leave the sentence free (4.3.138)
+            flags = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
+            room, reason = QRectF(L + 10, T, w - 20, h), self.empty_reason()
+            said = p.boundingRect(room, flags, reason).adjusted(-6, 0, 6, 0)
             for frac in (0.25, 0.5, 0.75):
                 yy = T + h * frac
-                p.drawLine(QPointF(L, yy), QPointF(L + w, yy))
+                if said.top() < yy < said.bottom():
+                    p.drawLine(QPointF(L, yy), QPointF(max(L, said.left()), yy))
+                    p.drawLine(QPointF(min(L + w, said.right()), yy),
+                               QPointF(L + w, yy))
+                else:
+                    p.drawLine(QPointF(L, yy), QPointF(L + w, yy))
             muted = QColor(150, 150, 150) if self._dark else QColor(120, 120, 120)
             p.setPen(QPen(muted, 1.0))
-            p.drawText(
-                QRectF(L + 10, T, w - 20, h),
-                Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
-                self.empty_reason())
+            p.drawText(room, flags, reason)
             p.end()
             return
         vmin, vmax = self._y_range()
@@ -3700,7 +3706,7 @@ class MeasurementReportDialog(QDialog):
         # why this could not be rearranged first: a control moved around the
         # wrong model is still the wrong model.
         from PyQt6.QtWidgets import QComboBox
-        from ui.widgets import NoScrollComboBox
+        from ui.widgets import NoScrollComboBox, SameSizeComboBox
         # **THE TWO BUTTONS HAVE LEFT THIS ROW (B8-460).** L.8 kept Generate
         # report and Delete Selected Report beside the pulldown; his beta-25
         # mockup puts them in the action row under the frame, and this row is
@@ -3716,7 +3722,8 @@ class MeasurementReportDialog(QDialog):
         # view on a short display. What the pulldown keeps is the part of L.1
         # that matters with one row visible: a NAME that carries the settings
         # and the date and time, so one line can be told from another.
-        self._saved_combo = NoScrollComboBox(self)
+        # A name longer than the box ends in "…", whole on hover (4.3.138)
+        self._saved_combo = SameSizeComboBox(self)
         self._saved_combo.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToContents)
         self._saved_combo.setMinimumWidth(320)

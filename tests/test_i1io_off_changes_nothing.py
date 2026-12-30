@@ -277,6 +277,9 @@ HOOKED_FILES = {
     "ui/dialogs/layout_options_panel.py",  # Manual's panel: its greying
     "ui/tabs/tab_chart.py",          # Guided entry, papers, carry, transfer
     "ui/tabs/tab_measure.py",        # the two Start windows
+    # 4.3.138: the black and white charts for it, listed only while its own
+    # Beta is on too (tests/test_bw_mode_charts.py)
+    "workflow/bw_mode/charts.py",
     "workflow/chart_creator.py",     # engine-only; no stamp; its error words
     "workflow/chart_import.py",      # .i1io.json companion
     # only refuses: a chart with such a companion is drawn from its own

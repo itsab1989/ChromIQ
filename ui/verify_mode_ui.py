@@ -43,7 +43,7 @@ def _vm():
 
 
 def _keep_label() -> str:
-    """The i1Pro 3 Beta's name, as Preferences > Beta shows it."""
+    """The i1Pro 3's setting, as Preferences > Measurement shows it."""
     from workflow.i1pro3_conditions import option_label
     return option_label()
 
@@ -98,7 +98,8 @@ class VerifyModeMixin:
         return M.M_VERIFY_MODE_INFO.render(
             m0=V.mode_label("M0"), m1=V.mode_label("M1"), m2=V.mode_label("M2"),
             where_set=where_set, filter_setting=filter_setting, option=D.switch_label(),
-            where=D.where_label(), off=D.choice_label(D.CHOICE_OFF), keep=_keep_label())
+            where=D.where_label(), off=D.choice_label(D.CHOICE_OFF), keep=_keep_label(),
+            always=tr("Always"))
 
     # ------------------------------------------------------------------
     # the controls
@@ -552,7 +553,7 @@ class VerifyModeMixin:
         from workflow import measurement_messages as M
         V = _vm()
         return M.M_VERIFY_MODE_MAYBE_KEPT.render(
-            keep=_keep_label(), profile_mode=V.mode_label(pm.mode),
+            keep=_keep_label(), always=tr("Always"), profile_mode=V.mode_label(pm.mode),
             chosen_mode=V.mode_label(chosen))[1]
 
     # ------------------------------------------------------------------
@@ -626,7 +627,9 @@ class VerifyModeMixin:
             if model == "i1pro2":
                 return dual
             if model is None:
-                return None if (i1pro3 or dual) else False
+                # (a profile read by an i1Pro 2 speaks for an i1Pro 2, whose
+                # M1 and M2 only the dual scan gives: 4.3.138)
+                return None if (i1pro3 and not pm.from_i1pro2) or dual else False
             return False
         except Exception:  # noqa: BLE001 - never block a read on this
             log.debug("verify mode: could not tell whether the mode is kept", exc_info=True)

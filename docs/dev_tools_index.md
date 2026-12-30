@@ -23,7 +23,7 @@ Proof is produced by driving the REAL app in a REAL window
 
 | tool | what it does | run | needs |
 |---|---|---|---|
-| `scripts/userdrive.py` | the shared harness: `Drive(out_dir)` builds the fully styled app, sandboxes settings and presets, runs your script as a generator inside the app's own event loop (so real `exec()` windows can be answered), photographs, and always ends | import it: `from userdrive import Drive` (see its docstring) | display, sandbox |
+| `scripts/userdrive.py` | the shared harness: `Drive(out_dir)` builds the fully styled app, sandboxes settings and presets, runs your script as a generator inside the app's own event loop (so real `exec()` windows can be answered), photographs, and always ends; refuses a simulated instrument on a chart made for another one, and brings a ready i1Pro project (`projects=["i1Pro-Demo"]`) | import it: `from userdrive import Drive` (see its docstring) | display, sandbox |
 | `scripts/capture_screens.py` | builds the application as `main.py` does (`build_app`, `set_theme`); also refreshes the documentation screenshots | `python scripts/capture_screens.py` | display, sandbox, ArgyllCMS |
 | `scripts/onscreen_capture.py` | photographs a window by its id even behind other windows (`capture_window`), wakes the display, keeps it awake for a run, gives the keyboard back (`FocusGiveBack`), and answers unscripted questions safely (`PopupWatchdog`) | import it | macOS, Screen Recording allowed |
 | `scripts/onscreen_capture_win.py` | the same idea on Windows | import it | Windows |
@@ -149,7 +149,7 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (583 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (584 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
 ### Driven instruments and recordings (16)
 
@@ -475,7 +475,7 @@ Every file in `scripts/` (583 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/survey_ppd_no_cm.py` | example | Survey vendor PPDs for "no colour management" options. | - |
 | `scripts/uia_print_dialog.ps1` | example | The Windows 11 print dialog (the WinUI "modern" one Windows shows for a Win32 app's PrintDlgEx since 24H2), read and answered by UI Automation (#205). It is a window of its own (ApplicationFrameWindow, hosted outside ... | - |
 
-### Charts and layout (60)
+### Charts and layout (61)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
@@ -529,6 +529,7 @@ Every file in `scripts/` (583 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/drive_target_ui_restore_clobber.py` | example | the owner's report, reproduced: Guided + SpectroScan + 4x6 + Generate lands in Manual with ColorMunki selected. | ArgyllCMS |
 | `scripts/drive_the_gamut_chart_faults.py` | example | Build a FROM PROFILE GAMUT chart with the app and read its report on screen. | display, settings sandbox, ArgyllCMS |
 | `scripts/hex_page_manifest.py` | example | Hash every rendered page of a hexagon matrix, so pooling can be proved inert. | - |
+| `scripts/make_bw_mode_charts.py` | example | Make the patch lists of the black and white mode presets (workflow/bw_mode/charts.py, assets/charts/bw_mode/*/chart.ti1). | - |
 | `scripts/make_demo_package.py` | example | Build the #130 demo package: one project per case in the model, plus a step-by-step document, zipped. | ArgyllCMS |
 | `scripts/make_demo_projects.py` | TOOL | Build demo / dummy ChromIQ projects for testing (#130, a maintainer 2026-07-28). | ArgyllCMS |
 | `scripts/make_margin_fixtures.py` | example | Make tests/data/margin_fixtures.json from a tester's ruler diagnostics files (the margin tolerance Beta, 2026-11-16). | - |
@@ -706,7 +707,7 @@ Every file in `scripts/` (583 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/probe_182_c3_mutate_capture_guard.py` | example | Prove the third round's two capture-guard fixes actually land. | - |
 | `scripts/render_49_reference.py` | example | Render one FIXED TiffPreview scene to a PNG, so the same scene can be rendered from two commits and diffed. Imports only ui.tiff_preview, so it runs unchanged inside a git worktree of an older commit. | - |
 | `scripts/splice_landing_shots.py` | example | Put freshly captured screenshots into the landing page (docs/index.html). | - |
-| `scripts/userdrive.py` | TOOL | Drive ChromIQ ON SCREEN the way a user does, and read the log afterwards. | display, settings sandbox |
+| `scripts/userdrive.py` | TOOL | Drive ChromIQ ON SCREEN the way a user does, and read the log afterwards. | display, settings sandbox, ArgyllCMS |
 
 ### Other one-off checks (91)
 

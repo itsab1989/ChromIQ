@@ -933,6 +933,7 @@ Two obligations, and the second is the one that is easy to get wrong:
 | `barbieri_chart_support.md` | the Barbieri Spectro 100xy chart Beta: the option, the entry, the grid with its marks and check patches, the Spectro32 and Gateway numbers, the ready-made sizes, Start's steps (**awaiting confirmation**) |
 | `chart_load_and_generate_paths.md` | every path that shows a stored chart and every path that builds a new one (#182), measured by driving the app; the chart-file import rule, and the two ways of laying a chart out again (**DRAFT, awaiting confirmation**) |
 | `i1pro2_dual_scan.md` | the X-Rite i1Pro 2 dual scan (M0, M1 and M2 from a lamp pass and a UV pass): the calculation and its factor, the stored form, the instrument's commands, the hand measurement and the i1iO 2 table's dual rows and patches, built from recordings and never run on a real instrument (**DRAFT, awaiting confirmation**) |
+| `black_and_white_mode.md` | the printer's own black and white mode Beta: the option, the charts and their mark, the held Route, the black and white profile and its calculation, the corrected copies of pictures and their window (**awaiting confirmation**) |
 
 New user-facing message text is governed by §M of
 `unified_measurement_management.md`: it goes to §M-PROPOSED, listed there until

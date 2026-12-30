@@ -830,33 +830,35 @@ def test_preferences_shows_changes_and_forgets_the_instrument(qapp):
         IM.forget(s)
 
 
-def test_the_beta_option_is_the_i1pro3s_own_again(qapp):
-    """The owner's decision of 2026-12-27 (it replaces decision 1 of 2026-11-18): the dual
-    scan left Beta with a setting of its own, so the Beta option names the i1Pro 3 only.
-    Its settings key is unchanged."""
+def test_both_settings_are_named_after_their_place(qapp):
+    """4.3.138: the group's title and the row's name, so that whoever reads the name in a text
+    finds it in Preferences. The settings key is unchanged."""
+    from PyQt6.QtWidgets import QLabel
     from core.settings import AppSettings
     from ui.dialogs.settings_dialog import SettingsDialog
     from workflow import i1pro3_conditions as ic
     d = SettingsDialog(AppSettings())
     try:
-        text = d._i1pro3_conditions_check.text()
-        assert text.startswith("X-Rite i1Pro 3:") and "i1Pro 2" not in text
-        assert ic.option_label() in text
+        rows = [w.text() for w in d._conditions_group.findChildren(QLabel)]
+        for name in (ic.option_label(), D.switch_label()):
+            title, row = name.split(": ")
+            assert d._conditions_group.title() == title
+            assert row + ":" in rows
     finally:
         d.reject()
     assert ic.SETTING == "i1pro3_conditions_beta"
-    # no user-facing text quotes the name it had until 4.3.134
-    old = "X-Rite i1Pro 3 and i1Pro 2: keep"
+    # no user-facing text quotes a name of before
+    old = re.compile("i1Pro [23]: keep M0|i1Pro 2: M1 and M2 by a dual scan”|one scan .beta.")
     for path in list((ROOT / "ui").rglob("*.py")) + list(
             (ROOT / "workflow").rglob("*.py")):
         for lit in re.findall(r'tr\(\s*((?:"(?:[^"\\]|\\.)*"\s*)+)',
                               path.read_text(encoding="utf-8")):
             joined = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', lit))
-            assert old not in joined, path
+            assert not old.search(joined), path
     import json
     for f in (ROOT / "data" / "i18n").glob("*.json"):
         keys = json.loads(f.read_text(encoding="utf-8"))
-        assert not [k for k in keys if old in k], f.name
+        assert not [k for k in keys if old.search(k)], f.name
 
 
 # ------------------------------------------- the simulation ends as the real

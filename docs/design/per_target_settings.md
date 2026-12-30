@@ -81,13 +81,16 @@ correction that it must be **all** of them, not a selection.
 
 **Confirmed by:** *nobody yet.*
 
-Preferences ▸ Beta ▸ "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan"
-(`i1pro3_conditions_beta`, off by default) describes your equipment, like the
+*Changed 2026-12-29 (4.3.138): no Beta option any more, see `i1pro2_dual_scan.md` section 32.*
+
+Preferences ▸ Measurement ▸ "Save M0, M1 and M2" ▸ "X-Rite i1Pro 3:"
+(`i1pro3_conditions_beta`, "Always" where nothing is stored) describes your equipment, like the
 ruler check, so it is global and read at every Start. Build Profile's "Build
 from" describes the measurement, so it is the run's own:
 `meta.profile_settings["build_from_condition"]` ("" = as measured), written
-only while the option is on and carried back unchanged while it is off, so no
-target's `meta.json` changes because the option exists.
+only while "Build from" is there to be seen (the measurement has readings in
+another condition, or M1 / M2 is chosen) and carried back unchanged otherwise, so no
+target's `meta.json` changes because the setting exists.
 
 #### ⏳ Awaiting confirmation: "Build from" in presets and Save as Defaults (M0/M1/M2 Beta, 2026-11-15)
 
@@ -95,6 +98,10 @@ target's `meta.json` changes because the option exists.
 
 Basti: "Build from" is part of presets and Save as Defaults, and is ignored
 when the Beta is off.
+
+*Changed 2026-12-29 (4.3.138): "Beta on" below reads "the row is shown" (the measurement has
+readings in another condition, or M1 / M2 is chosen), "Beta off" reads "it is not shown". No
+setting is asked, so nobody who measures with another instrument gets the key.*
 
 * **Beta on.** A Manual preset stores it (`build_from_condition`, "" = as
   measured) and applying the preset sets it; a preset without the key leaves
@@ -176,9 +183,21 @@ strip it belongs to:
   on patch by patch, the bars of its strips stay. Where there is neither a bar
   nor an auto-save note to hide, there is no round button;
 * the dual scan: `i1pro2_dual_scan.md` 31.10.
+* a strip and its bar highlight each other (4.3.138). Pointer over a strip in
+  the chart, or anywhere in a bar's column: that bar is in full colour with its
+  time in bold, also where there was no room for it (the newest's time gives
+  way if they would touch); the other bars step back; the strip has a fine
+  outline, dark with a light edge, in every appearance. Never a tint and no
+  accent: the patches' colours stay true, and green, amber and magenta mean a
+  verdict. While a strip can be clicked, the pointer over it shows the click's
+  own frame, as before, and no second one. A strip without a time is only
+  outlined. It ends as the pointer leaves, with the page, and with the bars.
+  Nothing moves, there is no click on a bar, and nothing is sent to the
+  instrument.
 
 Tests: `tests/test_strip_times_panel.py`, `tests/test_4435_strip_time_bars.py`,
-`tests/test_4435_bars_by_hand_only.py`.
+`tests/test_4435_bars_by_hand_only.py`,
+`tests/test_4438_strip_and_bar_together.py`.
 
 #### ⏳ Awaiting confirmation: the ruler check is global (2026-11-14)
 
@@ -1152,6 +1171,14 @@ Making a new run is nearly always *"like the last one, with one change"*.
 behaviour is right. N-1 as ruled on 2026-12-04 is built for 4.3.91; its behaviour is
 described, awaiting confirmation, in "⏳ Awaiting confirmation: point 10 of Knut's check
 of 4.3.90" below.
+
+#### ⏳ Awaiting confirmation: one exception, the refinement's patch set (4.3.138)
+
+**Confirmed by:** *nobody yet.*
+
+A New run copies the binding to a patch set from the run it is made from. The
+New run that "Use as pre-conditioning profile" selects does not: its patches
+are new (`chart_load_and_generate_paths.md`, the block of the same date).
 
 ### ⏳ Awaiting confirmation — observed on screen 2026-08-08, not yet confirmed by a human
 

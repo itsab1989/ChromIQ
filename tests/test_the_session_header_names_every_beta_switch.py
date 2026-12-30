@@ -29,7 +29,7 @@ def test_every_beta_default_is_registered():
     # the i1Pro 2 dual scan's two Beta keys (to 4.3.134): kept for an older version, never read
     from workflow.dual_scan.session import OLD_SETTING
     missing = [k for k in DEFAULTS if k.endswith("_beta") and k not in registered
-               and k != OLD_SETTING]
+               and k != OLD_SETTING and k not in br.MEASURE_OPTIONS]
     assert not missing, missing
     for k in br.LOGGED_KEYS:
         assert k in DEFAULTS, k

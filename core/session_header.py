@@ -73,6 +73,8 @@ def _latched() -> str:
                           ("page_output", "workflow.page_output.support",
                            "page_output_enabled"),
                           ("camera_profiles", "workflow.camera_beta",
+                           "enabled"),
+                          ("bw_mode", "workflow.bw_mode.support",
                            "enabled")):
         try:
             import importlib

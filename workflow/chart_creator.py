@@ -341,6 +341,10 @@ def _engine_summary_log_line(total: int, steps: int, passes: int,
     a fixed-order chart read as if it did.
     """
     from core.i18n import count_phrase, tr
+    # 4.3.138: the layout names the strips of its LAST page; the line speaks of
+    # the whole chart ("240 patches (15×2), 3 pages" had 16 strips)
+    if int(pages) > 1 and int(steps) > 0:
+        passes = -(-int(total) // int(steps))
     patches = count_phrase(int(total), tr("1 patch"), tr("{n} patches"))
     page_text = count_phrase(int(pages), tr("1 page"), tr("{n} pages"))
     if not randomized:
@@ -1318,7 +1322,8 @@ class ChartCreator:
         results = [run.dir / f"{s}.ti3", run.dir / f"{s}.icc",
                    run.dir / f"{s}.icm", run.dir / "merged.ti3",
                    run.dir / "merged.icc", run.dir / "merged.icm",
-                   run.dir / "calibrated.icc", run.colprof_comparison_icc]
+                   run.dir / "calibrated.icc", run.colprof_comparison_icc,
+                   *run.greyscale_files]
         if not any(p.exists() for p in results):
             return
         on_line(tr(
@@ -2038,7 +2043,10 @@ class ChartCreator:
                 **({"edge_frame": recipe_kw["edge_frame"]}
                    if "edge_frame" in recipe_kw else {}),
                 **({"centre_cross": True}
-                   if recipe_kw.get("centre_cross") is True else {}))
+                   if recipe_kw.get("centre_cross") is True else {}),
+                # the mark of the black and white mode (a Beta)
+                **({"bw_mode": True}
+                   if recipe_kw.get("bw_mode") is True else {}))
         _in_order = bool(getattr(params, "cal_target", False))
         if params.layout_recipe is not None and hasattr(params.layout_recipe, "build_kwargs"):
             kw = params.layout_recipe.build_kwargs()

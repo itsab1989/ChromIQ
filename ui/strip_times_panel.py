@@ -20,7 +20,11 @@ bars are Basti's choice (2026-12-29, 4.3.135):
 * the newest strip's time stands above its bar, always; the others' too where
   every one of them has room;
 * the panel is always equally high, so nothing painted here can decide how
-  high the chart is.
+  high the chart is;
+* the strip under the pointer, in the chart or here, has its bar in full
+  colour and its time in bold, and the other bars step back (Basti,
+  2026-12-29, 4.3.138). Here its whole column counts: a bar is a narrow aim.
+  `strip_pointed` tells the chart, which outlines the strip.
 
 The panel knows nothing about measuring and judges nothing: the tab gives it
 the verdict and the limit that belong to each strip, and a *position provider*
@@ -32,7 +36,7 @@ from __future__ import annotations
 
 from typing import Callable, NamedTuple
 
-from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen
 from PyQt6.QtWidgets import QWidget
 
@@ -73,6 +77,9 @@ def _mix(a: QColor, b: QColor, share: float) -> QColor:
 class StripTimesPanel(QWidget):
     """One bar per strip read, drawn under the preview."""
 
+    #: the pointer is in another strip's column (its place on the page, -1: none)
+    strip_pointed = pyqtSignal(int)
+
     #: the panel's height, always the same
     HEIGHT = 58
     BASE = 45               #: the line the bars stand on
@@ -83,6 +90,7 @@ class StripTimesPanel(QWidget):
     WIDEST = 12             #: a bar's greatest width
     HOLLOW = 7              #: from this width a too-fast bar is hollow
     AIR = 4                 #: the least room between two numbers
+    BACK = .38              #: what a bar keeps of its colour as it steps back
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -92,6 +100,9 @@ class StripTimesPanel(QWidget):
         self._bars: "list[Bar]" = []
         #: the strip read last
         self.newest: "int | None" = None
+        self._pointed = -1                      # the column under the pointer
+        self._lit: "int | None" = None          # the highlighted strip
+        self.setMouseTracking(True)
         self.setVisible(False)
 
     # ---- content ----------------------------------------------------------
@@ -128,6 +139,8 @@ class StripTimesPanel(QWidget):
     def set_bars(self, bars) -> None:
         """The strips read on this page."""
         self._bars = sorted(bars)
+        if not any(b.index == self._lit for b in self._bars):
+            self._lit = None
         self.setVisible(bool(self._bars))
         self.setMinimumHeight(self.sizeHint().height())
         self.updateGeometry()
@@ -135,6 +148,40 @@ class StripTimesPanel(QWidget):
 
     def clear(self) -> None:
         self.set_bars([])
+
+    # ---- strip and bar belong together --------------------------------------
+    def highlight(self, index: int) -> None:
+        """This strip's bar in full colour, the others paler; -1 for none. A
+        strip without a time has no bar to show, so none steps back."""
+        lit = index if any(b.index == index for b in self._bars) else None
+        if lit != self._lit:
+            self._lit = lit
+            self.update()
+
+    def strip_at(self, x: float) -> int:
+        """The strip whose column *x* (this panel's own) is in, or -1."""
+        xs, pitch = self._columns()
+        if not xs:
+            return -1
+        i = min(range(len(xs)), key=lambda n: abs(xs[n] - x))
+        return i if abs(xs[i] - x) <= pitch / 2 else -1
+
+    def _point_at(self, index: int) -> None:
+        if index != self._pointed:
+            self._pointed = index
+            self.strip_pointed.emit(index)
+
+    def mouseMoveEvent(self, ev) -> None:      # noqa: N802
+        self._point_at(self.strip_at(ev.position().x()))
+        super().mouseMoveEvent(ev)
+
+    def leaveEvent(self, ev) -> None:      # noqa: N802
+        self._point_at(-1)
+        super().leaveEvent(ev)
+
+    def hideEvent(self, ev) -> None:      # noqa: N802
+        self._point_at(-1)
+        super().hideEvent(ev)
 
     def shared_limit(self) -> "float | None":
         """The shortest good time, where every strip on the page has the same."""
@@ -160,18 +207,27 @@ class StripTimesPanel(QWidget):
 
     def _ink(self, b: Bar, ground: QColor, dim: QColor, *,
              judged: bool) -> QColor:
-        """A bar's colour. Neutral has no hues: dark for the newest strip and
-        for one that was too fast or failed, quiet for the others."""
+        """A bar's colour, paler while another strip is highlighted."""
+        lit = self._lit
+        colour = self._own_ink(b, ground, dim, judged=judged,
+                               full=b.index == (self.newest if lit is None
+                                                else lit))
+        return (colour if lit is None or b.index == lit
+                else _mix(ground, colour, self.BACK))
+
+    def _own_ink(self, b: Bar, ground: QColor, dim: QColor, *,
+                 judged: bool, full: bool) -> QColor:
+        """Neutral has no hues: dark for the newest strip and for one that was
+        too fast or failed, quiet for the others."""
         from ui.theme import APPEARANCE_NEUTRAL, active_mode, ink_for
-        newest = b.index == self.newest
         if active_mode() == APPEARANCE_NEUTRAL:
             strong = QColor(ink_for("#909090"))
-            loud = newest or b.failed or (judged and b.kind == "fast")
+            loud = full or b.failed or (judged and b.kind == "fast")
             return strong if loud else _mix(ground, strong, .42)
         if not b.failed and not judged:
             return dim                      # nothing to judge it by
         colour = QColor(VERDICT_INK.get(b.kind, VERDICT_INK["ok"]))
-        return (_mix(ground, colour, .62) if b.kind == "ok" and not newest
+        return (_mix(ground, colour, .62) if b.kind == "ok" and not full
                 else colour)
 
     def _muted_ink(self) -> str:
@@ -189,15 +245,13 @@ class StripTimesPanel(QWidget):
         except Exception:      # noqa: BLE001 - never break a paint
             return 0
 
-    def drawing(self) -> "Drawing | None":
-        """Everything the next paint draws. Decides nothing for the layout."""
+    def _columns(self) -> "tuple[list[float], float]":
+        """Every strip's middle, here and now, and the room from one to the
+        next."""
         try:
             xs = [x + self._offset() for x in self._provider()]
         except Exception:      # noqa: BLE001 - never break a paint
-            return None
-        bars = [b for b in self._bars if 0 <= b.index < len(xs)]
-        if not bars:
-            return None
+            return [], 0.0
         across = sorted(xs)
         gaps = [b - a for a, b in zip(across, across[1:])]
         pitch = min(gaps) if gaps else 2.0 * self.WIDEST
@@ -205,7 +259,15 @@ class StripTimesPanel(QWidget):
             pitch = min(30.0, self.width() / (len(xs) + 1))
             first = (self.width() - pitch * (len(xs) - 1)) / 2
             xs = [first + pitch * i for i in range(len(xs))]
-            across = xs
+        return xs, pitch
+
+    def drawing(self) -> "Drawing | None":
+        """Everything the next paint draws. Decides nothing for the layout."""
+        xs, pitch = self._columns()
+        bars = [b for b in self._bars if 0 <= b.index < len(xs)]
+        if not bars:
+            return None
+        across = sorted(xs)
         wide = max(2.0, min(pitch * .66, self.WIDEST))
         half = self.FULL / 2
         limits = any(b.limit for b in bars)
@@ -254,24 +316,35 @@ class StripTimesPanel(QWidget):
                 for b, r, _hollow in bars
                 if b.first and pitch >= (14 if b.failed else 7)]
 
+    def _number(self, b: Bar, r: QRectF, *,
+                bold: bool, unit: bool) -> "tuple[int, QRectF, str]":
+        text = strip_seconds_text(b.seconds, b.kind == "fast")
+        if unit:
+            text = tr("{secs} s").format(secs=text)
+        fm = QFontMetricsF(self._font(bold=bold))
+        w = fm.horizontalAdvance(text) + 1
+        x = max(0.0, min(self.width() - w, r.center().x() - w / 2))
+        return (b.index, QRectF(x, self.NUMBERS - fm.height() / 2, w,
+                                fm.height()), text)
+
     def _numbers(self, bars) -> "list[tuple[int, QRectF, str]]":
-        """All of them where no two come close, else only the newest's."""
-        out = []
-        for b, r, _hollow in bars:
-            newest = b.index == self.newest
-            text = strip_seconds_text(b.seconds, b.kind == "fast")
-            if newest:
-                text = tr("{secs} s").format(secs=text)
-            fm = QFontMetricsF(self._font(bold=newest))
-            w = fm.horizontalAdvance(text) + 1
-            x = max(0.0, min(self.width() - w, r.center().x() - w / 2))
-            out.append((b.index, QRectF(x, self.NUMBERS - fm.height() / 2, w,
-                                        fm.height()), text))
+        """All of them where no two come close, else only the newest's, and
+        the highlighted strip's, which the newest's gives way to."""
+        out = [self._number(b, r, bold=b.index == self.newest,
+                            unit=b.index == self.newest)
+               for b, r, _hollow in bars]
         row = sorted(out, key=lambda n: n[1].left())
-        if all(b[1].left() - a[1].right() >= self.AIR
-               for a, b in zip(row, row[1:])):
-            return row
-        return [n for n in out if n[0] == self.newest]
+        roomy = all(b[1].left() - a[1].right() >= self.AIR
+                    for a, b in zip(row, row[1:]))
+        lit = next((self._number(b, r, bold=True, unit=not roomy)
+                    for b, r, _hollow in bars
+                    if b.index == self._lit and b.index != self.newest), None)
+        if roomy:
+            return [lit if lit and n[0] == lit[0] else n for n in row]
+        return [n for n in out if n[0] == self.newest
+                and (lit is None or n[1].left() - lit[1].right() >= self.AIR
+                     or lit[1].left() - n[1].right() >= self.AIR)
+                ] + ([lit] if lit else [])
 
     # ---- painting ---------------------------------------------------------
     def paintEvent(self, _ev) -> None:      # noqa: N802
@@ -312,13 +385,14 @@ class StripTimesPanel(QWidget):
             small = self._font(bold=True)
             small.setPixelSize(10)
             p.setFont(small)
-            p.setPen(ink)
-            for _i, r in d.ones:
+            for i, r in d.ones:
+                p.setPen(ink if self._lit in (None, i)
+                         else _mix(ground, ink, self.BACK))
                 p.drawText(r, flags, "1")
+        shown = self.newest if self._lit is None else self._lit
         for i, r, text in d.numbers:
-            newest = i == self.newest
-            p.setFont(self._font(bold=newest))
-            p.setPen(ink if newest else dim)
+            p.setFont(self._font(bold=i in (self.newest, self._lit)))
+            p.setPen(ink if i == shown else dim)
             p.drawText(r, flags, text)
         if d.label is not None:
             p.setFont(self._font())

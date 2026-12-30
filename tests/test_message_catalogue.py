@@ -826,6 +826,20 @@ AWAITING_APPROVAL: "set[str]" = {
                                  # aside or put back (4.3.136).
                                  "M-VERIFY-CHART-NO-COPY",
                                  "M-CHART-FILES-NOT-PUT-BACK",
+                                 # charts for the printer's black and white
+                                 # mode, a Beta (4.3.138)
+                                 "M-BW-CHART-INFO",
+                                 "M-BW-CHART-NOT-VERIFICATION",
+                                 "M-BW-CHART-NO-CALIBRATION",
+                                 "M-BW-PRINT",
+                                 "M-BW-STANDS-OUT",
+                                 "M-BW-NOT-BUILT",
+                                 "M-BW-NOT-SAVED",
+                                 "M-BW-NOT-CHECKED",
+                                 "M-BW-NO-VERIFICATION",
+                                 "M-BW-NO-PROFILE",
+                                 "M-BW-ALREADY-CORRECTED",
+                                 "M-BW-COPY-NOT-SAVED",
                                  "M-CR30-TRIGGER-NOT-ARMED",
                                  # Create Chart's two patch-set endings, both
                                  # of which used to happen in silence. Basti
@@ -1338,7 +1352,6 @@ AWAITING_APPROVAL: "set[str]" = {
                                  "M-SPOT-DUAL-CAL-TILE",
                                  "M-SPOT-CONDITION-FALLBACK",
                                  "M-SPOT-CAL-FAILED",
-                                 "M-SPOT-DUAL-HINT",
                                  # #224: ambient light readings
                                  "M-SPOT-AMBIENT-READY",
                                  "M-SPOT-AMBIENT-UNSUPPORTED",

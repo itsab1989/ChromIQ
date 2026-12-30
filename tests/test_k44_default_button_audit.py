@@ -62,6 +62,7 @@ FILLED_NOW = {
     "tool/i1p_to_ti1": "Convert",
     "tool/verify": "Verify",
     "tool/verify_profile": "Verify profile",
+    "tool/bw_pictures": "Save Corrected Copies",
 }
 #: Rule 1: already coloured, unchanged (pinned against the tree before K44).
 #: The four result windows are Basti's example, 2026-09-25: both stay

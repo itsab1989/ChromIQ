@@ -296,13 +296,11 @@ def test_the_help_names_the_condition_not_recorded_case_and_the_comparison():
     paper, 0.15 to 0.19 dE00 apart on average (the owner's figures,
     2026-11-16), and that it was one instrument and one paper. The earlier
     M1-only figures (0.2 to 0.3) and "M0 and M2 not yet" are gone."""
-    from ui.dialogs.settings_dialog import (i1pro3_conditions_confirmation,
-                                            i1pro3_conditions_help)
+    from ui.dialogs.settings_dialog import i1pro3_conditions_help
     from ui.tabs.tab_profile import build_from_help
     b = " ".join(build_from_help().split())
     assert "As measured (condition not recorded)" in b
-    c = " ".join(i1pro3_conditions_confirmation().split())
-    for text in (b, " ".join(i1pro3_conditions_help().split()), c):
+    for text in (b, " ".join(i1pro3_conditions_help().split())):
         assert "M0, M1 and M2 values" in text
         assert "0.15 to 0.19 ΔE00 on average" in text
         # review 2: bracketed, so "one paper" is asserted for every text
