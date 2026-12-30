@@ -40,6 +40,7 @@ from PyQt6.QtWidgets import (
 
 from core.i18n import decimal_text, tr
 from core.logger import get_logger
+from core.macos_quit import ALWAYS
 from core.platform_paths import default_output_root
 from ui.dialog_sizing import pin_min_height
 from ui.dialogs.tools_dialogs import neutral_controls_qss
@@ -259,6 +260,8 @@ class _HintBesideOrUnder(QLayout):
 
 
 class Ti3InfoDialog(QDialog):
+    QUIT_CLOSES_IT = ALWAYS          # `core.macos_quit`
+
     def __init__(
         self,
         runner: "ArgyllRunner",

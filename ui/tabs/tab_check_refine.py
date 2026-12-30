@@ -36,6 +36,7 @@ from PyQt6.QtWidgets import (
 from core.file_manager import Run, is_greyscale_icc
 from core.platform_paths import file_manager_name
 from core.logger import get_logger
+from core.macos_quit import ALWAYS
 from core.preset_store import (
     load_presets as _load_tab_presets,
     reveal_in_file_manager,
@@ -2553,6 +2554,7 @@ class TabCheckRefine(QWidget):
         dlg.setWindowTitle(
             tr("Profile Check Against a Verification Print")
             if verification is not None else tr("Profile Quality Assessment"))
+        dlg.QUIT_CLOSES_IT = ALWAYS            # `core.macos_quit`
 
         layout = QVBoxLayout(dlg)
         layout.setSpacing(14)

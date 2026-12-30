@@ -1146,3 +1146,66 @@ nothing more than before:
 
 The note stays with Save and stop, Discard and stop, a measurement the reader has ended ("aborted")
 and when ChromIQ closes. Tests: `tests/test_4440_going_on_after_esc.py`.
+
+## Note 19: Space reads the waiting patch (4.3.140)
+
+### ⏳ Awaiting confirmation
+
+**Confirmed by:** *nobody yet.*
+
+Patch by patch the log offers "<return> or <space> to read". On ChromIQ's engine Space went out as
+`retry` (`KEY_TO_COMMAND`), which a waiting patch has no use for, so nothing was read. Stock
+chartread gets a real space and always read.
+
+| When | Space |
+|---|---|
+| ChromIQ's engine, a patch is waiting (`MeasureManager.patch_wait` = "waits") | `{"cmd":"read"}`, the same as Return |
+| the key is held down | reads one patch; the repeats are dropped |
+| pressed while a patch is being read, also when the instrument's button started it | dropped, so it cannot answer the next question. The reading ends at the next patch, a question, an error or the end |
+| a failure question, a calibration, a strip | unchanged: `retry` |
+| another window is in front, Help for example | reads nothing; the key goes to that window |
+| the focus is on a button, a box, a list or a number field | the control gets the key: a focused Stop is pressed, a focused box is ticked. Nothing is read |
+| after Stop and "Keep measuring" (every answer that goes on) | the focus goes from Stop back to the log, so Space reads again |
+| stock chartread | unchanged: a real space |
+| CR30; the i1iO table and the i1iSis | unchanged: ways of their own |
+
+Return had the same gap and follows three of these rows, patch by patch on ChromIQ's engine: held
+down it reads one patch, pressed during a reading it is dropped, and with another window in front it
+goes to that window. On strips, on stock chartread and for every other key nothing changes: F, B, N,
+a jump and Return on strips still go to the reader with Help in front, and F, B and N pressed during
+a reading move the reader after it, as before.
+
+`KEY_TO_COMMAND` stays as it is, and `retry` never starts a reading. The same for profiling,
+verification and calibration runs. Tests: `tests/test_4440_space_reads_the_waiting_patch.py`.
+
+---
+
+## Quit on a Mac over an open window (4.3.140)
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.*
+
+**Nothing about a running measurement changes.** macOS does nothing at all on
+Quit in the app menu, on ⌘Q and on Quit in the Dock while a modal window is open,
+unless that window allows it. Until 4.3.139 no window did ("Prepare black and
+white pictures" was the first one). While ChromIQ is at work
+(`MainWindow.quit_must_wait`: a measurement or a session of an instrument ChromIQ
+drives, readings being averaged, a tool of ArgyllCMS, a chart being laid out, a
+build with the profile engine) nothing gives way, not even an (i). With no window open Quit is what it
+was: the ending asks "Keep what you have measured so far?".
+
+At other times Quit closes these windows, one at a time, the front one first.
+The code that opened a window goes on before the next one closes, and the main
+window comes last, with its own questions (`core.macos_quit.Leaving`):
+
+| Window | Quit |
+|---|---|
+| an (i), a message with nothing but OK; not a message opened from Print or Measure, because some of those go on to print or to measure | closes it |
+| Profile Built, Black and White Profile Built, Calibration Applied, Calibration File Created, the result of a profile check, the notices about a duplicated run and about a loaded chart, "Update available", "ArgyllCMS Not Found", the 3D views, the inspectors of a profile and of a measurement | closes it |
+| Preferences, the other windows of the Tools menu, soft proof, Measurement Report, limits, reference values | closes it while nothing in it was pressed or typed since it opened (tabs, scroll bars and an (i) do not count) and it is not at work; else nothing happens, as before |
+| the patch set editor | its own question about unsaved changes comes first; "Keep editing" keeps ChromIQ open |
+| Prepare black and white pictures | as since 4.3.139 (`black_and_white_mode.md`) |
+| Read single patches; every question with more than one answer; a name or a file being asked for; windows that show progress; the windows of a measurement | nothing happens, as before |
+
+Quit is given up when a window says no, when another window comes up in between,
+or when work begins behind a closed window. ChromIQ then stays open. Windows and
+Linux are unchanged.

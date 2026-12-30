@@ -46,6 +46,7 @@ from datetime import datetime
 
 from core.i18n import tr
 from core.logger import get_logger
+from core.macos_quit import UNTOUCHED
 from core.platform_paths import default_output_root
 from ui.fade_scroll import FadeScrollArea
 from ui.file_drop import FileDropTarget, FileDropZone, with_drop_hint
@@ -367,6 +368,7 @@ def _report_saved_line(report: Path, measured: Path) -> str:
 
 class _ToolDialogBase(WorkAreaClamped, QDialog):
     """Shared chrome: title, descriptive body, content area, log, Run/Close."""
+    QUIT_CLOSES_IT = UNTOUCHED          # `core.macos_quit`
 
     TOOL_KEY: str   = ""
     TITLE: str      = ""

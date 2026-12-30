@@ -730,6 +730,7 @@ class TabPrint(QWidget):
     #: The hue of this tab's step header, its accent: file-drop frames
     #: (4.3.33) are drawn in it (`ui.file_drop.context_accent`).
     TAB_ACCENT = "#ffb42d"
+    QUIT_WAITS_FOR_BOXES = True                           # `core.macos_quit`
 
 
     ti2_loaded         = pyqtSignal(Path)  # emitted when the user loads a .ti2 file

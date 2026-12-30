@@ -1,5 +1,35 @@
 # Changelog
 
+## v4.3.140
+
+**The space bar reads a patch with the i1Pro and the ColorMunki too, a sound tells you that the first pass of a dual scan was read, and Quit on a Mac works while a harmless window is open.**
+
+### New
+
+- **i1Pro 2, two passes for M0, M1 and M2:** when you read strips by hand, a soft sound of its own now tells you that the first pass was good and the second one can start. It is on when "Play sounds during measurement" is on. You can choose another sound or switch it off in **Preferences > Sounds** ("First pass read (dual scan)").
+
+### Changed
+
+- **Quit on a Mac:** if a window that only shows something is open, for example the text behind an (i), "Profile Built" or Preferences in which you have not touched anything, Quit now closes it and then ChromIQ. Until now nothing happened.
+  - If you have already pressed or typed something in Preferences or in a tool window, ChromIQ stays open, as before. The patch set editor asks about changes you have not saved.
+  - While you measure or while ChromIQ works on something, nothing is different.
+- **CR30:** once ChromIQ knows the white tile of your instrument, its messages also name the space bar. It takes the reading without moving the instrument.
+- **Black and white mode (beta):** after the build, the log names the file to use in your picture program. The note on Check & Refine now also mentions **Install Profile**.
+- **Help on the sounds:** it now says correctly which beeps you hear with ChromIQ's own reader and with ArgyllCMS's chartread.
+- **Dual scan with the sounds off:** the note in the log now tells you which box to tick if you want to hear that the first pass was read.
+- **Questions and answers:** a new entry for Windows says that ChromIQ does not need X-Rite's own driver.
+
+### Fixed
+
+- **Patch by patch with an i1Pro or a ColorMunki:** the log offered the space bar, but it did nothing. Now it reads the patch, just like Return or the button on the instrument. If you hold the key down, only one patch is read.
+- **Return, patch by patch:** if you hold it down, or press it again while a patch is being read, it no longer reads the next patch as well. With another ChromIQ window in front, for example the help, Return and the space bar belong to that window and read nothing.
+- **Going on after Esc or Stop:** if you chose "Resume" or "Keep measuring" and a calibration failed later, ChromIQ waited without a word. Now you get the usual window and can try again.
+
+### Good to know
+
+- The space bar, the new sound and the texts for the CR30 were checked with simulated instruments, not yet with real ones.
+- If you use the space bar and have just clicked a box or a button, the space bar belongs to that box or button. Click the log once, and it reads patches again.
+
 ## v4.3.139
 
 **Your picture program can now print in black and white with the profile itself (beta), better advice for charts with short patches, and a measurement you continue later is one measurement in the reports.**

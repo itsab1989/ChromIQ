@@ -33,6 +33,7 @@ from PyQt6.QtWidgets import (
 from core.file_manager import Run
 from core.platform_paths import file_manager_name
 from core.logger import get_logger
+from core.macos_quit import ALWAYS
 from core.platform_paths import is_macos
 from core.preset_store import (
     load_presets as _load_tab_presets,
@@ -2957,6 +2958,7 @@ class TabProfile(QWidget):
     def _show_applycal_result_dialog(self, icc_path: Path) -> None:
         dlg = QDialog(self)
         dlg.setWindowTitle(tr("Calibration Applied"))
+        dlg.QUIT_CLOSES_IT = ALWAYS            # `core.macos_quit`
         dlg.setMinimumWidth(580)
 
         layout = QVBoxLayout(dlg)
@@ -3033,6 +3035,7 @@ class TabProfile(QWidget):
         dlg.setWindowTitle(tr("Printer Re-calibrated") if recalibrated
                            else tr("Calibration File Created"))
         dlg.setMinimumWidth(600)
+        dlg.QUIT_CLOSES_IT = ALWAYS            # `core.macos_quit`
 
         layout = QVBoxLayout(dlg)
         layout.setContentsMargins(24, 20, 24, 20)
@@ -8290,6 +8293,7 @@ class TabProfile(QWidget):
 
         dlg = QDialog(self)
         dlg.setWindowTitle(tr("Profile Built"))
+        dlg.QUIT_CLOSES_IT = ALWAYS            # `core.macos_quit`
         dlg.setMinimumWidth(880 if cal_mode else 740)
 
         layout = QVBoxLayout(dlg)

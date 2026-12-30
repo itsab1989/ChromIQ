@@ -38,6 +38,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.logger import get_logger
+from core.macos_quit import ALWAYS
 from core.strip_utils import parse_passes_per_page
 from ui.styles import SPEC_AMBER, SPEC_MAGENTA, TAB_COLORS, combo_popup_qss
 from ui.fade_scroll import FadeScrollArea
@@ -5367,6 +5368,8 @@ class _EditorSnapshot:
 
 
 class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
+    QUIT_CLOSES_IT = ALWAYS          # `core.macos_quit`: closeEvent asks
+
     def __init__(self, runner, settings, parent: QWidget | None = None,
                  on_apply: "Callable[[Path, str], bool | None] | None" = None,
                  initial_chart: "Path | None" = None,

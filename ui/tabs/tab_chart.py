@@ -47,6 +47,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.logger import get_logger
+from core.macos_quit import ALWAYS
 from ui.popup_list_note import PopupListNote
 from core.platform_paths import file_manager_name
 from core.preset_store import (
@@ -20428,6 +20429,7 @@ class TabChart(QWidget):
             return
         dlg = QDialog(self)
         dlg.setWindowTitle(tr("Your duplicated run is ready"))
+        dlg.QUIT_CLOSES_IT = ALWAYS            # `core.macos_quit`
         dlg.setMinimumWidth(560)
         lay = QVBoxLayout(dlg)
         lay.setContentsMargins(24, 20, 24, 16)
@@ -20523,6 +20525,7 @@ class TabChart(QWidget):
             return
         dlg = QDialog(self)
         dlg.setWindowTitle(tr("Loaded chart is now shown in Create Chart"))
+        dlg.QUIT_CLOSES_IT = ALWAYS            # `core.macos_quit`
         dlg.setMinimumWidth(560)
         lay = QVBoxLayout(dlg)
         lay.setContentsMargins(24, 20, 24, 16)

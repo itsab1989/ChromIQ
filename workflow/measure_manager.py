@@ -1345,6 +1345,7 @@ class MeasureManager(QObject):
         self._dual_requested = False
         self._applog_conditions = False
         self._user_quit = self._quit_is_final = False
+        self._patch_wait = ""
         self._reset_requested_calibration()
         # The user can raise this for an ageing instrument (Settings → Beta);
         # clamp so a bad value can't disable retries or loop for ever.
@@ -3023,11 +3024,54 @@ class MeasureManager(QObject):
             return True
         return False
 
+    #: Patch by patch on ChromIQ's reader (4.3.140): "waits" while it sits on
+    #: a patch and a key would read it; "reading" from Space, Return or the
+    #: instrument's own trigger until the next patch, a question, an error or
+    #: the end; "" at every other moment (a question, a calibration, strips).
+    _patch_wait: str = ""
+    #: What ends both: the reader asks something, has failed or has finished.
+    _PATCH_WAIT_ENDS = frozenset((
+        "session_start", "strip_ready", "strip_interrupted", "strip_warning",
+        "strip_misaligned", "unread_confirm", "abort_confirm", "error",
+        "cal_required", "cal_message", "cal_result", "cal_done", "held",
+        "gesture", "mode_fallback", "xy_place_sheet", "xy_locate", "aborted",
+        "saved", "done"))
+    #: Keys the reader has no use for while it waits for a patch.
+    _PATCH_IGNORES = frozenset(("retry", "yes", "skip"))
+
+    @property
+    def patch_wait(self) -> str:
+        """See `_patch_wait`. Never on stock chartread (it gets a real space),
+        and never on a chart whose readings ChromIQ supplies (CR30)."""
+        if not self._engine_active or getattr(self, "_external_values", False):
+            return ""
+        return self._patch_wait
+
+    def read_the_waiting_patch(self) -> bool:
+        """Space, patch by patch. The key itself stays "retry"
+        (`KEY_TO_COMMAND`), which is what the failure questions need and what a
+        waiting patch has no use for."""
+        if self.patch_wait != "waits":
+            return False
+        self.send_command({"cmd": "read"})
+        return True
+
     def send_command(self, cmd: dict) -> None:
         """Send a raw JSON command to the engine (engine mode only)."""
         import json as _json
         if self._dual_pass_holds(cmd):
             return
+        # r, y or s at a waiting patch means nothing to the reader, but it keeps
+        # ONE key: sent right after Space or Return it would replace that. A
+        # question has ended the wait before anybody can answer it.
+        if self.patch_wait and cmd.get("cmd") in self._PATCH_IGNORES:
+            log.debug("%s not sent: a patch is waiting", cmd.get("cmd"))
+            return
+        # a move asked for during a reading waits for its end
+        if self._patch_wait == "waits" \
+                and cmd.get("cmd") not in self._PATCH_IGNORES:
+            self._patch_wait = ("reading" if cmd.get("cmd") in ("read", "ok")
+                                else "")
         # ONE CHARACTER ENDS THE UNREAD PROMPT, WHATEVER IT IS.
         #
         # The reader is blocked in a single `cq_wait_char` / `next_con_char`
@@ -5701,6 +5745,12 @@ class MeasureManager(QObject):
         self._engine_saw_event = True
         kind = ev["event"]
         self.engine_event_seen.emit(str(kind))
+        if kind == "spot_ready":
+            self._patch_wait = "waits"
+        elif kind == "scan_started" and self._patch_wait:
+            self._patch_wait = "reading"      # the instrument has fired
+        elif kind in self._PATCH_WAIT_ENDS:
+            self._patch_wait = ""
         if kind in ("session_start", "strip_ready", "strip_read", "error",
                     "spot_ready", "strip_interrupted", "done"):
             # the wait for a dual strip's second pass is over (4.3.49), and
