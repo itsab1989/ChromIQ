@@ -17,7 +17,7 @@ the script leaves that file untouched.
 
 Layout written under assets/sounds/:
     measurement-events/   tick, click, ding, chime, thump, bump, bell,
-                          ding-hi, failure, buzz, error, alarm
+                          ding-hi, one-more, failure, buzz, error, alarm
     slow-down/            slowdown, slowdown-soft, slowdown-chime
     task-complete/        drumroll, trumpet, fanfare, chime-long
                           (applause is the CC0 recording — not generated)
@@ -204,6 +204,12 @@ def build() -> None:
     _write("measurement-events", "bell",
            _decay(880, 0.35, 0.12, partials=(1.0, 0.6, 0.25)))
     _write("measurement-events", "ding-hi", _decay(2093, 0.16, 0.05))
+    # first pass of a dual scan strip read: two soft notes going up, "one more".
+    # Low and quiet beside the bell (strip finished) and the instrument's ready
+    # beep (1000 Hz), and over well before the earliest press for pass 2
+    _write("measurement-events", "one-more",
+           _seq(_decay(D5, 0.11, 0.07), _decay(G5, 0.13, 0.06), gap=0.01),
+           gain=0.45)
     # strip failed: descending buzz
     _write("measurement-events", "failure",
            _glide(440, 180, 0.28) * 0.9 + _glide(443, 181, 0.28) * 0.5)

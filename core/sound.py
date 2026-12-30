@@ -87,12 +87,15 @@ PATCH_OUT_OF_TOL = "patch_out_of_tol"
 STRIP_OK = "strip_ok"
 STRIP_FAIL = "strip_fail"
 INSTRUMENT_ERROR = "instrument_error"
+#: 4.3.140: the first pass of an i1Pro 2 dual scan strip was read, the second is due
+#: (measurement_window_sounds.md 4n, awaiting confirmation)
+DUAL_PASS_ONE_OK = "dual_pass_one_ok"
 SLOW_DOWN = "slow_down"
 MEASUREMENT_FINISHED = "measurement_finished"
 PROFILE_BUILT = "profile_built"
 
 MEASUREMENT_EVENTS = [PATCH_OK, PATCH_OUT_OF_TOL, STRIP_OK, STRIP_FAIL,
-                      INSTRUMENT_ERROR]
+                      INSTRUMENT_ERROR, DUAL_PASS_ONE_OK]
 SLOW_DOWN_EVENTS = [SLOW_DOWN]
 TASK_COMPLETE_EVENTS = [MEASUREMENT_FINISHED, PROFILE_BUILT]
 ALL_EVENTS = MEASUREMENT_EVENTS + SLOW_DOWN_EVENTS + TASK_COMPLETE_EVENTS
@@ -122,6 +125,7 @@ DEFAULT_CHOICE = {
     STRIP_OK: "bell",
     STRIP_FAIL: "failure",
     INSTRUMENT_ERROR: "error",
+    DUAL_PASS_ONE_OK: "one-more",
     SLOW_DOWN: "slowdown",
     MEASUREMENT_FINISHED: "chime-long",
     PROFILE_BUILT: "applause",
@@ -464,12 +468,13 @@ class SoundManager:
         self._settings = settings
         self._effects: dict[str, object] = {}     # event -> QSoundEffect
         self._in_measurement = False
-        #: ChromIQ's own reading engine silences ArgyllCMS's built-in beeps, so
-        #: our sounds are the only ones heard. Stock ArgyllCMS chartread has no
-        #: flag to silence them, so on that path the user hears Argyll's beep
-        #: whatever we do — and adding ours on top means two sounds for one
-        #: event. Knut's ruling (#131, 2026-07-27): "the ChromIQ sounds should
-        #: not at all be wired or used for stock argyllcms chartread".
+        #: Whether ChromIQ's own reading engine drives. On stock ArgyllCMS
+        #: chartread our measurement sounds stay quiet. Knut's ruling (#131,
+        #: 2026-07-27): "the ChromIQ sounds should not at all be wired or used
+        #: for stock argyllcms chartread". On ChromIQ's engine both are heard:
+        #: ArgyllCMS's own beeps (ready to slide; one after a good reading, two
+        #: after a refused one) have played there again since 2026-08-15 (#148,
+        #: Knut's option C), also with ChromIQ's sounds switched off.
         self._reading_engine = True
         #: N2: the stream that keeps the sound hardware running during a
         #: measurement (core.audio_keepalive), made on first use.

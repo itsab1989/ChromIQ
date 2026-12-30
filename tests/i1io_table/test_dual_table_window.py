@@ -36,6 +36,8 @@ def test_a_whole_dual_measurement_in_the_window(qtbot, monkeypatch, tmp_path, se
     win, sim, run, p, saved, finished = _open(qtbot, monkeypatch, tmp_path, settings, args)
     assert p.page() == "prepare"
     msg = M.M_I1IO_DRIVE_DUAL_ROWS if mode == "rows" else M.M_I1IO_DRIVE_DUAL_SPOT
+    cues = []
+    win.cue.connect(cues.append)
     other = M.M_I1IO_DRIVE_DUAL_SPOT if mode == "rows" else M.M_I1IO_DRIVE_DUAL_ROWS
     use = "Build Profile starts at M1, the condition chosen in the filter row."
     assert msg.render(use=use)[1] in win._text.text()
@@ -55,6 +57,9 @@ def test_a_whole_dual_measurement_in_the_window(qtbot, monkeypatch, tmp_path, se
     else:
         assert m2 == []
     assert sim.sim.violations == []
+    # 4.3.140: "First pass read (dual scan)" is for strips by hand; the table makes both passes
+    # itself (measurement_window_sounds.md 4n)
+    assert "DUAL_PASS_ONE_OK" not in cues
 
 
 def test_every_dual_reason_has_a_sentence_of_its_own():
