@@ -333,3 +333,40 @@ def test_the_real_reader_takes_it(tmp_path):
             s.proc.wait(timeout=3)
         except Exception:      # noqa: BLE001
             s.proc.kill()
+
+
+@pytest.mark.parametrize("letter", ["r", "y", "s"])
+@pytest.mark.parametrize("start", [_space, _return])
+def test_a_letter_right_after_the_key_does_not_replace_it(tab, start, letter):
+    """The reader keeps one key: r, y or s sent before it took the "read"
+    replaced it, nothing was read and Space and Return stayed dead."""
+    _spot(tab._manager)
+    start(tab)
+    sent = list(tab.out)
+    tab._manager.send_key(letter)
+    assert len(sent) == 1 and tab.out == sent
+    _spot(tab._manager, "A2")
+    tab._manager.send_key(letter)
+    assert tab.out == sent, "a waiting patch has no use for it either"
+
+
+@pytest.mark.parametrize("question", [
+    dict(event="error", kind="misread", detail="x"),
+    dict(event="error", kind="coms", detail="x"),
+    dict(event="error", kind="needs_cal", detail=""),
+    dict(event="cal_required", type="white", detail=""),
+    dict(event="strip_interrupted"),
+    dict(event="abort_confirm"),
+    dict(event="unread_confirm", id="3", loc="A3"),
+    dict(event="held", patch="A1", button=True, here=True)])
+@pytest.mark.parametrize("reading", [True, False])
+def test_every_question_still_gets_its_answer(tab, question, reading):
+    for name in ("retry", "yes", "skip"):
+        _spot(tab._manager)
+        if reading:
+            _return(tab)
+            _ev(tab._manager, event="scan_started")
+        _ev(tab._manager, **question)
+        tab.out.clear()
+        tab._manager.send_command({"cmd": name})
+        assert tab.out == [{"cmd": name}]

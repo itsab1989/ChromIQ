@@ -3061,6 +3061,12 @@ class MeasureManager(QObject):
         import json as _json
         if self._dual_pass_holds(cmd):
             return
+        # r, y or s at a waiting patch means nothing to the reader, but it keeps
+        # ONE key: sent right after Space or Return it would replace that. A
+        # question has ended the wait before anybody can answer it.
+        if self.patch_wait and cmd.get("cmd") in self._PATCH_IGNORES:
+            log.debug("%s not sent: a patch is waiting", cmd.get("cmd"))
+            return
         # a move asked for during a reading waits for its end
         if self._patch_wait == "waits" \
                 and cmd.get("cmd") not in self._PATCH_IGNORES:
