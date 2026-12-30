@@ -11804,6 +11804,7 @@
  "<b>The installation was cancelled, and nothing was changed.</b>": "<b>導入は中止され、何も変更されていません。</b>",
  "<b>The installation was cancelled before it was finished.</b>": "<b>導入は完了する前に中止されました。</b>",
  "The driver is not installed for: {names}.": "ドライバーが導入されていない測定器：{names}。",
+ "To finish it, open <b>{opener}</b> in Preferences again and start the installation once more.": "導入を完了するには、設定で <b>{opener}</b> を開き直し、もう一度導入を始めてください。",
  "<b>Windows refused the driver, so it was not installed again.</b>": "<b>Windows がドライバーを拒否したため、再インストールされませんでした。</b>",
  "ChromIQ cannot tell from here whether the driver that was installed before still works. Open <b>{opener}</b> in Preferences again. If your instrument is listed there with <b>{state}</b>, try to measure with it first.": "以前に導入されたドライバーがまだ動作するかどうかは、ここからは ChromIQ には分かりません。環境設定でもう一度 <b>{opener}</b> を開いてください。お使いの測定器がそこに <b>{state}</b> と表示されていれば、まずその測定器で測定を試してください。",
  "If you still want to use <b>{button}</b>, this is what happens:": "それでも <b>{button}</b> を使う場合は、次のようになります。",

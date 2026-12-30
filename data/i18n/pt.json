@@ -11804,6 +11804,7 @@
  "<b>The installation was cancelled, and nothing was changed.</b>": "<b>A instalação foi cancelada e nada foi alterado.</b>",
  "<b>The installation was cancelled before it was finished.</b>": "<b>A instalação foi cancelada antes de terminar.</b>",
  "The driver is not installed for: {names}.": "O controlador não está instalado para: {names}.",
+ "To finish it, open <b>{opener}</b> in Preferences again and start the installation once more.": "Para a terminar, abra outra vez <b>{opener}</b> nas Preferências e inicie de novo a instalação.",
  "<b>Windows refused the driver, so it was not installed again.</b>": "<b>O Windows recusou o controlador, por isso não foi reinstalado.</b>",
  "ChromIQ cannot tell from here whether the driver that was installed before still works. Open <b>{opener}</b> in Preferences again. If your instrument is listed there with <b>{state}</b>, try to measure with it first.": "Daqui, o ChromIQ não consegue saber se o controlador que já estava instalado ainda funciona. Abra de novo <b>{opener}</b> nas Preferências. Se o seu instrumento aparecer lá com <b>{state}</b>, experimente primeiro medir com ele.",
  "If you still want to use <b>{button}</b>, this is what happens:": "Se ainda assim quiser usar <b>{button}</b>, acontece o seguinte:",

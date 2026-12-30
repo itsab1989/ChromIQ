@@ -12844,6 +12844,7 @@
  "<b>The installation was cancelled, and nothing was changed.</b>": "<b>Instalacja została anulowana i nic nie zostało zmienione.</b>",
  "<b>The installation was cancelled before it was finished.</b>": "<b>Instalacja została anulowana przed zakończeniem.</b>",
  "The driver is not installed for: {names}.": "Sterownik nie jest zainstalowany dla: {names}.",
+ "To finish it, open <b>{opener}</b> in Preferences again and start the installation once more.": "Aby ją dokończyć, otwórz jeszcze raz <b>{opener}</b> w Preferencjach i ponownie uruchom instalację.",
  "<b>Windows refused the driver, so it was not installed again.</b>": "<b>Windows odrzucił sterownik, więc nie został on zainstalowany ponownie.</b>",
  "ChromIQ cannot tell from here whether the driver that was installed before still works. Open <b>{opener}</b> in Preferences again. If your instrument is listed there with <b>{state}</b>, try to measure with it first.": "ChromIQ nie może stąd stwierdzić, czy zainstalowany wcześniej sterownik nadal działa. Otwórz ponownie <b>{opener}</b> w Preferencjach. Jeśli Twój przyrząd jest tam opisany jako <b>{state}</b>, spróbuj najpierw wykonać nim pomiar.",
  "If you still want to use <b>{button}</b>, this is what happens:": "Jeśli mimo to chcesz użyć <b>{button}</b>, wygląda to tak:",

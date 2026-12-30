@@ -11804,6 +11804,7 @@
  "<b>The installation was cancelled, and nothing was changed.</b>": "<b>安装已取消，没有做任何更改。</b>",
  "<b>The installation was cancelled before it was finished.</b>": "<b>安装在完成之前被取消。</b>",
  "The driver is not installed for: {names}.": "以下仪器尚未安装驱动程序：{names}。",
+ "To finish it, open <b>{opener}</b> in Preferences again and start the installation once more.": "要完成安装，请在首选项中重新打开 <b>{opener}</b>，再开始一次安装。",
  "<b>Windows refused the driver, so it was not installed again.</b>": "<b>Windows 拒绝了这个驱动，所以没有重新安装。</b>",
  "ChromIQ cannot tell from here whether the driver that was installed before still works. Open <b>{opener}</b> in Preferences again. If your instrument is listed there with <b>{state}</b>, try to measure with it first.": "ChromIQ 在这里无法判断之前安装的驱动是否仍然可用。请在偏好设置中再次打开 <b>{opener}</b>。如果你的仪器在那里显示为 <b>{state}</b>，请先试着用它测量。",
  "If you still want to use <b>{button}</b>, this is what happens:": "如果你仍想使用 <b>{button}</b>，会发生以下情况：",

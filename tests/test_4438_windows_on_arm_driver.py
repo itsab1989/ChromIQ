@@ -290,6 +290,7 @@ def test_after_a_later_no_there_is_no_zadig_and_no_false_word(
                 unbound=lambda t: [d for i, d in enumerate(t) if i not in bound])
     said = drv.text_of(1)
     assert "The installation was cancelled before it was finished." in said
+    assert ("start the installation once more" in said) is ("not installed for" in said)
     assert "nothing was changed" not in said and "Zadig" not in said and buttons == ["OK"]
     names = {"both": "First, Second", "second": "Second"}[missing]
     assert f"The driver is not installed for: {names}." in said
@@ -404,7 +405,7 @@ def _new_keys():
 def test_every_language_has_the_texts_with_their_button(path):
     cat = json.loads(path.read_text(encoding="utf-8"))
     keys = _new_keys()
-    assert len(keys) == 16
+    assert len(keys) == 17
     for k in keys - {"Instrument drivers…", "driver installed"}:      # older keys, checked elsewhere
         assert cat.get(k) and cat[k] != k, k[:60]
         for slot in ("{button}", "{opener}", "{state}"):

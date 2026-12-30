@@ -372,6 +372,9 @@ def usb_cancelled_midway_on_arm_text(names: "list[str]") -> str:
     said = [tr("<b>The installation was cancelled before it was finished.</b>")]
     if names:
         said.append(tr("The driver is not installed for: {names}.").format(names=", ".join(names)))
+        said.append(tr("To finish it, open <b>{opener}</b> in Preferences again and start "
+                       "the installation once more.").format(
+                           opener=_in_prose(tr("Instrument drivers…"))))
     return "<br><br>".join(said)
 
 

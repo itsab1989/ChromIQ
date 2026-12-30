@@ -11804,6 +11804,7 @@
  "<b>The installation was cancelled, and nothing was changed.</b>": "<b>Installasjonen ble avbrutt, og ingenting ble endret.</b>",
  "<b>The installation was cancelled before it was finished.</b>": "<b>Installasjonen ble avbrutt før den var ferdig.</b>",
  "The driver is not installed for: {names}.": "Driveren er ikke installert for: {names}.",
+ "To finish it, open <b>{opener}</b> in Preferences again and start the installation once more.": "Vil du fullføre den, åpner du <b>{opener}</b> i Innstillinger på nytt og starter installasjonen en gang til.",
  "<b>Windows refused the driver, so it was not installed again.</b>": "<b>Windows avviste driveren, så den ble ikke installert på nytt.</b>",
  "ChromIQ cannot tell from here whether the driver that was installed before still works. Open <b>{opener}</b> in Preferences again. If your instrument is listed there with <b>{state}</b>, try to measure with it first.": "ChromIQ kan ikke se herfra om driveren som var installert fra før, fortsatt virker. Åpne <b>{opener}</b> i Innstillinger igjen. Hvis instrumentet ditt står der med <b>{state}</b>, prøv først å måle med det.",
  "If you still want to use <b>{button}</b>, this is what happens:": "Hvis du likevel vil bruke <b>{button}</b>, skjer dette:",
@@ -11983,5 +11984,5 @@
  "The profile of this run was made from an earlier measurement. Click Build Profile again, or choose another profile above.": "Profilen for denne kjøringen ble laget fra en tidligere måling. Klikk på «Bygg profil» igjen, eller velg en annen profil ovenfor.",
  "The profile you used last is no longer there. Choose the profile for your paper above.": "Profilen du brukte sist, finnes ikke lenger. Velg profilen for papiret ditt ovenfor.",
  "The profile you used last was made from an earlier measurement. Open its project and click Build Profile again, or choose another profile above.": "Profilen du brukte sist, ble laget fra en tidligere måling. Åpne prosjektet og klikk på «Bygg profil» igjen, eller velg en annen profil ovenfor.",
- "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "Med korreksjonen skal utskriftene komme nærmere. ChromIQ kan ikke si hvor nær, fordi dette kartet har de fleste gråtonene bare én gang."
+ "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "Med korreksjonen bør utskriftene komme nærmere. ChromIQ kan ikke si hvor nær, fordi dette kartet har de fleste gråtonene bare én gang."
 }

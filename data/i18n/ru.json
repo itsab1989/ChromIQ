@@ -12838,6 +12838,7 @@
  "<b>The installation was cancelled, and nothing was changed.</b>": "<b>Установка отменена, ничего не изменено.</b>",
  "<b>The installation was cancelled before it was finished.</b>": "<b>Установка отменена до её завершения.</b>",
  "The driver is not installed for: {names}.": "Драйвер не установлен для: {names}.",
+ "To finish it, open <b>{opener}</b> in Preferences again and start the installation once more.": "Чтобы завершить установку, снова откройте <b>{opener}</b> в настройках и запустите её ещё раз.",
  "<b>Windows refused the driver, so it was not installed again.</b>": "<b>Windows отклонила драйвер, поэтому он не был установлен повторно.</b>",
  "ChromIQ cannot tell from here whether the driver that was installed before still works. Open <b>{opener}</b> in Preferences again. If your instrument is listed there with <b>{state}</b>, try to measure with it first.": "ChromIQ не может отсюда определить, работает ли ещё драйвер, установленный раньше. Снова откройте <b>{opener}</b> в настройках. Если ваш прибор указан там с пометкой <b>{state}</b>, сначала попробуйте измерить им.",
  "If you still want to use <b>{button}</b>, this is what happens:": "Если вы всё же хотите использовать <b>{button}</b>, произойдёт следующее:",

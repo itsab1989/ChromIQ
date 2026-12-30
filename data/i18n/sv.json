@@ -11804,6 +11804,7 @@
  "<b>The installation was cancelled, and nothing was changed.</b>": "<b>Installationen avbröts och ingenting ändrades.</b>",
  "<b>The installation was cancelled before it was finished.</b>": "<b>Installationen avbröts innan den var klar.</b>",
  "The driver is not installed for: {names}.": "Drivrutinen är inte installerad för: {names}.",
+ "To finish it, open <b>{opener}</b> in Preferences again and start the installation once more.": "Vill du slutföra den öppnar du <b>{opener}</b> i Inställningar igen och startar installationen en gång till.",
  "<b>Windows refused the driver, so it was not installed again.</b>": "<b>Windows nekade drivrutinen, så den installerades inte om.</b>",
  "ChromIQ cannot tell from here whether the driver that was installed before still works. Open <b>{opener}</b> in Preferences again. If your instrument is listed there with <b>{state}</b>, try to measure with it first.": "ChromIQ kan inte se härifrån om drivrutinen som redan var installerad fortfarande fungerar. Öppna <b>{opener}</b> i Inställningar igen. Om ditt instrument står där med <b>{state}</b>, prova först att mäta med det.",
  "If you still want to use <b>{button}</b>, this is what happens:": "Om du ändå vill använda <b>{button}</b> händer detta:",
