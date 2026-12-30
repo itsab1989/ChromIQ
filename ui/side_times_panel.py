@@ -13,7 +13,7 @@ from core.i18n import tr
 from ui.strip_times_panel import StripTimesPanel, _mix
 
 
-GAP = 10                    #: between a turned sheet and the preview's edges
+GAP = 10                    #: between the sheet and the preview's edges: left and right always, round a turned one
 
 
 def fold(words: str, fm: QFontMetricsF, wide: float) -> "list[str]":
@@ -211,6 +211,7 @@ class BarsBeside(QObject):
         self._preview.page_painted.connect(self.follow)
         self._preview.pages_shown.connect(self.follow)          # (also: no page any more)
         view.changed.connect(self._turned)
+        self._preview.set_room(GAP, 0, GAP, 0)
 
     def _turned(self) -> None:
         self._tab._sync_pace_area_visible()
@@ -226,7 +227,7 @@ class BarsBeside(QObject):
         self._tab._details_fold.set_sideways(self._view.is_turned())
         turned = self._view.is_turned()
         room = ((GAP, GAP, side.WIDE if want else GAP, GAP) if turned
-                else (0, 0, 0, self.under.room() if want else 0))
+                else (GAP, 0, GAP, self.under.room() if want else 0))
         if p.set_room(*room):
             return                                          # it painted again, and that came back here
         self._stand_under(want and not turned)

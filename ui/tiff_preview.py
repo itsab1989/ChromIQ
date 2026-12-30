@@ -3417,22 +3417,19 @@ class TiffPreview(QWidget):
         self._rotation_rule = rule
         self.refresh_view_rotation()
 
-    #: Room (left, top, right, bottom) that a turned page leaves free in the picture area.
+    #: Room (left, top, right, bottom) that the page leaves free in the picture area.
     _room = (0, 0, 0, 0)
+    FRAME_LINE = (0, 1, 1, 1)       #: the frame's own line (`_apply_mode_styles`), always left free
 
     def set_room(self, left: int = 0, top: int = 0, right: int = 0, bottom: int = 0) -> bool:
-        """Leave that much free around the page; for something that belongs to a turned page (the reading times at its
-        strips, the names of its edges). True when the page was painted again for it."""
+        """Leave that much free around the page: a small gap, or something that belongs to the page (the reading times
+        at its strips, the names of its edges). True when the page was painted again for it."""
         room = (left, top, right, bottom)
         if room == self._room:
             return False
-        if not any(self._room):         # the frame's own line, which comes back with the usual view
-            self._frame_line = self._img_label.contentsMargins()
         self._room = room
-        if any(room):
-            self._img_label.setContentsMargins(*room)
-        else:
-            self._img_label.setContentsMargins(self._frame_line)
+        self._img_label.ensurePolished()        # (the style adds its line to margins set before)
+        self._img_label.setContentsMargins(*map(max, room, self.FRAME_LINE))
         if self._pixmap is None:
             return False
         self._repaint_label()
@@ -5986,8 +5983,8 @@ class TiffPreview(QWidget):
         self._paint_scale_y = (scaled.height() / dpr) / max(
             1, self._pixmap.height())
         self._paint_geom = (_s,
-                            (label_size.width() - _cw) / 2 + B,
-                            (label_size.height() - _ch) / 2 + B)
+                            (label_size.width() - _cw) / 2 + B + (0 if rot else self._room[0]),
+                            (label_size.height() - _ch) / 2 + B + (0 if rot else self._room[1]))
         if rot:
             # The canvas (cw x ch, unturned) sits centred in the virtual label
             # and, once turned, centred in the real one.

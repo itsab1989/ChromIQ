@@ -93,7 +93,78 @@ def test_the_button_turns_it_and_the_bars_stand_at_their_strips(window, monkeypa
     assert side.toolTip() and side.toolTip() == m._pace_panel.toolTip()
     QTest.mouseClick(view.button, Qt.MouseButton.LeftButton)
     _settle(2)
-    assert p.view_rotation() == 0 and p._room[:3] == (0, 0, 0) and not side.isVisible() and view.bars.under.isVisible()
+    assert p.view_rotation() == 0 and p._room[:3] == (S.GAP, 0, S.GAP) and not side.isVisible() and view.bars.under.isVisible()
+
+
+def test_a_sheet_as_wide_as_the_preview_keeps_a_small_gap_left_and_right(window, monkeypatch, tmp_path):  # noqa: F811
+    """The owner, 2026-12-30: without bars a landscape sheet touched both sides. The rule is the same in every state."""
+    from PIL import Image
+    win = window("en")
+    m = _measuring(win, monkeypatch, tmp_path)
+    p, fold = m._preview, m._details_fold
+    f = tmp_path / "wide.tif"
+    Image.new("RGB", (1600, 400), "white").save(f)
+    p.load_tiff([f])
+    p._stripe_rects = []
+    for size in ((900, 672), (1280, 800)):
+        win.resize(*size)
+        for state in ("bars", "hidden", "none"):
+            if state == "none":
+                m._clear_pace_readout()
+            elif (state == "hidden") != fold.is_collapsed():
+                fold.toggle()
+            _settle(2)
+            area, sheet = p._img_label, p._img_label.pixmap().deviceIndependentSize()
+            assert p._room[0] == p._room[2] == S.GAP, (size, state)
+            assert S.GAP - 1 <= area.width() / 2 - sheet.width() / 2 <= S.GAP + 1, (size, state)
+            scale, x, _y = p._paint_geom        # the pointer finds the patches where they are drawn
+            assert abs(x + p._pixmap.width() * scale / 2 - area.width() / 2) <= 1, (size, state)
+    fold.set_collapsed(False)
+
+
+def test_the_turned_sheet_stands_in_the_middle_with_its_bars_or_without(window, monkeypatch, tmp_path):  # noqa: F811
+    """At every paint, not only at the end: hidden bars leave no place behind, and with bars both stand in the middle."""
+    from PyQt6.QtCore import QEvent, QObject
+    monkeypatch.setattr(V, "turn_of", lambda paths: 90 if paths else 0)
+    win = window("en")
+    m = _measuring(win, monkeypatch, tmp_path)
+    view, p, side = m._turned_view, m._preview, m._turned_view.bars.side
+    area, seen = p._img_label, []
+
+    class Watch(QObject):
+        def eventFilter(self, o, ev):
+            if ev.type() == QEvent.Type.Paint and p.view_rotation() == 90:
+                page = p.turned_page_rect()
+                seen.append((side.isVisible(), page.left() - area.x(), area.x() + area.width() - page.right()))
+            return False
+    watch = Watch()
+    area.installEventFilter(watch)
+    win.resize(1500, 800)
+    p.refresh_view_rotation()
+    p._place_corner_extras()
+    _settle(1)
+    QTest.mouseClick(view.button, Qt.MouseButton.LeftButton)
+    for wide in (1500, 1100, 1700):
+        win.resize(wide, 800)
+        for _ in range(2):
+            _settle(1)
+            m._details_fold.toggle()
+    m._clear_pace_readout()
+    _settle(1)
+    area.removeEventFilter(watch)
+    assert {s[0] for s in seen} == {True, False}
+    off = [s for s in seen if abs(s[2] - s[1] - (side.WIDE - S.GAP if s[0] else 0)) > 1.5]
+    assert not off, off
+
+
+def test_the_frames_line_is_what_the_preview_always_left_free(qapp):
+    from ui.tiff_preview import TiffPreview
+    p = TiffPreview()
+    p.show()
+    _settle(1)
+    q = p._img_label.contentsMargins()
+    assert (q.left(), q.top(), q.right(), q.bottom()) == p.FRAME_LINE
+    p.close()
 
 
 def test_a_chart_turned_the_other_way_has_its_first_strip_at_the_bottom():
