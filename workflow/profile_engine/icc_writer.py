@@ -20,6 +20,7 @@ machinery is compiled for ≤4 inputs), cctiff, ``targen -c``, macOS ColorSync
 from __future__ import annotations
 
 import struct
+import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -51,6 +52,21 @@ D50_XYZ = (0.9642, 1.0, 0.8249)
 # ---------------------------------------------------------------------------
 # Value encodings
 # ---------------------------------------------------------------------------
+
+def platform_sig(platform: str | None = None) -> bytes:
+    """The header's "primary platform": the system the profile is made on.
+
+    The same three signatures ArgyllCMS writes (``profile/profin.c``), so a
+    profile of this engine and one of colprof say the same on one computer.
+    It is information only; no colour depends on it (issue 229: it said
+    "Apple" on every system)."""
+    name = sys.platform if platform is None else platform
+    if name == "win32":
+        return b"MSFT"
+    if name == "darwin":
+        return b"APPL"
+    return b"*nix"
+
 
 def lab_to_u16(lab: np.ndarray) -> np.ndarray:
     """(N,3) Lab → (N,3) big-endian u16 in the v2 legacy PCS encoding."""
@@ -354,7 +370,7 @@ def assemble_profile(spec: ProfileSpec,
     header += spec.pcs
     header += struct.pack(">6H", ts.year, ts.month, ts.day,
                           ts.hour, ts.minute, ts.second)
-    header += b"acsp" + b"APPL" + b"\0" * 4                  # sig, platform, flags
+    header += b"acsp" + platform_sig() + b"\0" * 4          # sig, platform, flags
     header += b"\0" * 4 + b"\0" * 4                          # manufacturer, model
     header += struct.pack(">Q", spec.attributes)
     header += struct.pack(">I", spec.rendering_intent)
