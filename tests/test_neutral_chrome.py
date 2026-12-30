@@ -475,7 +475,6 @@ def test_group_boxes_get_a_raised_surface_in_neutral(app, appearance):
     """
     from PyQt6.QtGui import QPalette
     from PyQt6.QtWidgets import QGroupBox
-    from ui.light_styles import LM_BG_SURFACE
     from ui.widgets import _apply_groupbox_surface
 
     def window_of(mode: str) -> str:
@@ -485,12 +484,13 @@ def test_group_boxes_get_a_raised_surface_in_neutral(app, appearance):
         return gb.palette().color(QPalette.ColorRole.Window).name()
 
     assert window_of("neutral") == neutral_styles.NM_BG_SURFACE
-    assert window_of("light") == LM_BG_SURFACE
-    # Dark has no raised surface and must not acquire one.
-    appearance("dark")
-    gb = QGroupBox("g")
-    _apply_groupbox_surface(gb)
-    assert gb.autoFillBackground() is False
+    # Dark and Light have no raised surface and must not acquire one (Light's
+    # cream went in 4.3.138: it also filled the strip behind the heading).
+    for mode in ("dark", "light"):
+        appearance(mode)
+        gb = QGroupBox("g")
+        _apply_groupbox_surface(gb)
+        assert gb.autoFillBackground() is False, mode
 
 
 def test_the_window_tells_the_masthead_which_step_it_is_on(app, appearance):

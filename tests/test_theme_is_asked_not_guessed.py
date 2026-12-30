@@ -200,12 +200,16 @@ def test_3_marquee_backdrop_follows_the_answer(app, lying_theme):
 
 def test_4_groupbox_surface_follows_the_answer(app, lying_theme):
     stop_lying = lying_theme
-    from ui.light_styles import LM_BG_SURFACE
+    # Neutral is the one look whose boxes have a ground of their own (4.3.138)
+    from ui import theme
+    from ui.neutral_styles import NM_BG_SURFACE
     from ui.widgets import _apply_groupbox_surface
-    gb = QGroupBox("probe")
-    _apply_groupbox_surface(gb)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(theme, "active_mode", lambda: "neutral")
+        gb = QGroupBox("probe")
+        _apply_groupbox_surface(gb)
     assert gb.autoFillBackground() is True              # the lie
-    assert gb.palette().color(QPalette.ColorRole.Window) == QColor(LM_BG_SURFACE)
+    assert gb.palette().color(QPalette.ColorRole.Window) == QColor(NM_BG_SURFACE)
     stop_lying()      # the app is really on DARK
     gb2 = QGroupBox("probe")
     _apply_groupbox_surface(gb2)

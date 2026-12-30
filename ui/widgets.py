@@ -4583,10 +4583,11 @@ def _apply_groupbox_surface(gb: QGroupBox) -> None:
     # the handoff specifies — panel L* 93, raised surface L* 97 — is then
     # actually delivered instead of only declared.
     from ui.theme import active_mode
-    from ui.light_styles import LM_BG_SURFACE
     from ui.neutral_styles import NM_BG_SURFACE
-    _surface = {"light": LM_BG_SURFACE, "neutral": NM_BG_SURFACE}
-    surface = _surface.get(active_mode())
+    # LIGHT HAS NONE (the owner, 30 December 2026, 4.3.138). Its cream also
+    # filled the strip above the border, behind the heading, and it only showed
+    # after a look switch: at first polish the style sheet took it away again.
+    surface = {"neutral": NM_BG_SURFACE}.get(active_mode())
     if surface is not None:
         gb.setAutoFillBackground(True)
         pal = gb.palette()
@@ -4599,24 +4600,13 @@ def _apply_groupbox_surface(gb: QGroupBox) -> None:
 
 class GroupBoxSurfaceFilter(QObject):
     """Installs on QApplication. Whenever a QGroupBox is polished, applies
-    the cream surface colour via setPalette + autoFillBackground so the
+    the look's surface colour, if it has one, via setPalette + autoFillBackground so the
     QSS rule for QGroupBox can stay background-less and not contaminate
     descendant input widgets' palette.Base."""
 
     def eventFilter(self, obj: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.Polish and isinstance(obj, QGroupBox):
             _apply_groupbox_surface(obj)
-        elif event.type() == QEvent.Type.Show and isinstance(obj, QGroupBox):
-            # THE STYLE SHEET HAS THE LAST WORD AT POLISH: it puts back the
-            # palette the box had, so in a window opened in Light the boxes
-            # stood on the window's grey, and on cream only after the look had
-            # been switched while it was open (4.3.138). Shown comes after
-            # that. Only where it was wrong: the main window's tabs keep the
-            # ground they always had, and Neutral and Dark theirs.
-            from PyQt6.QtWidgets import QDialog
-            from ui.theme import active_mode
-            if active_mode() == "light" and isinstance(obj.window(), QDialog):
-                _apply_groupbox_surface(obj)
         return False
 
 
