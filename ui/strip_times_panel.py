@@ -105,6 +105,10 @@ class StripTimesPanel(QWidget):
         self._bars: "list[Bar]" = []
         #: the strip read last
         self.newest: "int | None" = None
+        #: strips are being read and this page has no bar yet: its empty band
+        #: stands there, with the shortest good time if that is known already
+        self.waiting = False
+        self.expected: "float | None" = None
         self._pointed = -1                      # the column under the pointer
         self._lit: "int | None" = None          # the highlighted strip
         self.setMouseTracking(True)
@@ -192,6 +196,8 @@ class StripTimesPanel(QWidget):
 
     def shared_limit(self) -> "float | None":
         """The shortest good time, where every strip on the page has the same."""
+        if not self._bars and self.waiting:
+            return self.expected
         known = [b.limit for b in self._bars if b.limit]
         return known[0] if known and max(known) - min(known) < 1e-6 else None
 
@@ -276,14 +282,14 @@ class StripTimesPanel(QWidget):
         """Everything the next paint draws. Decides nothing for the layout."""
         xs, pitch = self._columns()
         bars = [b for b in self._bars if 0 <= b.index < len(xs)]
-        if not bars:
+        if not bars and not (self.waiting and xs):
             return None
         across = sorted(xs)
         wide = max(2.0, min(pitch * .66, self.WIDEST))
         half = self.FULL / 2
-        limits = any(b.limit for b in bars)
         common = self.shared_limit()
-        longest = max(b.seconds for b in bars) or 1.0
+        limits = bool(common) or any(b.limit for b in bars)
+        longest = max((b.seconds for b in bars), default=0.0) or 1.0
         out = []
         for b in bars:
             limit = b.limit or common

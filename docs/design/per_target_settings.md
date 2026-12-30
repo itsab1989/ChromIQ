@@ -209,6 +209,11 @@ strip it belongs to:
   quiet ink with at least 4.5:1; only the newest time is bold. A long word
   group breaks before its bracket, never inside it
   (`tests/test_the_words_beside_the_strip_times.py`);
+* from START on, before a strip of the page is read, the place shows what it is
+  for: the empty grey band, its thin line and the shortest good time if the
+  number of patches in a strip is known, and the words; in a dual scan those of
+  the pass that is being read. No time is made up, and the hint says "No strip
+  read yet". With the bars hidden no place is kept (2026-12-30);
 * the newest strip's time stands above its bar, always; the others' too where
   all of them have room. The hint lists the time of every strip;
 * the panel always has the same height, so nothing in it can change the size

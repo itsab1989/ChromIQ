@@ -230,6 +230,10 @@ class BarsBeside(QObject):
                 else (GAP, 0, GAP, self.under.room() if want else 0))
         if p.set_room(*room):
             return                                          # it painted again, and that came back here
+        self.under.waiting = want and not self.under._bars
+        if self.under.waiting:                              # nothing read on this page yet: what the place is for
+            self.under.expected = self._tab._times_limit()
+            self.under.setToolTip(self._tab._times_waiting_hint(self.under.expected))
         self._stand_under(want and not turned)
         page = p.turned_page_rect() if want else None
         side.setVisible(page is not None)
@@ -240,7 +244,8 @@ class BarsBeside(QObject):
                          int(min(area.right() - page.right() - 2, 190)), area.height() - 2)
         bars = self.under
         side._bars, side.newest, side._lit = bars._bars, bars.newest, bars._lit
-        side.words = self._tab._times_words() if bars._bars else []
+        side.waiting, side.expected = bars.waiting, bars.expected
+        side.words = self._tab._times_words()
         side.setToolTip(self.under.toolTip())
         side.raise_()
         p._place_corner_extras()        # the round buttons stay above it
@@ -256,7 +261,7 @@ class BarsBeside(QObject):
         foot = area.y() + oy + p._pixmap.height() * (p._paint_scale_y or s) + 10       # (the sheet's white edge)
         high = under.room()
         under.setGeometry(area.x() + 1, int(min(foot + 1, area.bottom() - high)), area.width() - 2, high)
-        under.words = self._tab._times_words() if under._bars else []
+        under.words = self._tab._times_words()
         under.setVisible(True)
         under.raise_()
         p._place_corner_extras()

@@ -16337,6 +16337,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from workflow.dual_scan import session as D
         self._dual_live = True
         self._dual_started = True
+        self._sync_pace_area_visible()      # (the words of the empty band)
         chosen = str(ev.get("chosen") or "M0").upper()
         self._dual_buffer.append(("choose", chosen))
         try:
@@ -16660,6 +16661,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_lamp_refused = None if lamp_ok else str(ev.get("strip") or "")
         self._dual_lamp_refused_s = None
         self._dual_second_due = lamp_ok
+        self._sync_pace_area_visible()      # (the words of the empty band)
         import time as _t
         _st = getattr(self, "_scan_started_at", None)
         self._dual_lamp_s = None if _st is None else _t.monotonic() - _st
@@ -26098,8 +26100,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return ""
 
     @staticmethod
-    def _bars_hint(bars, dual: bool = False) -> str:
-        """What the bars under the preview mean, as they are drawn now."""
+    def _bars_hint(bars, dual: bool = False, limited: bool = False) -> str:
+        """What the bars under the preview mean, as they are drawn now;
+        *limited*: the line stands there before the first bar."""
         from ui.theme import APPEARANCE_NEUTRAL, active_mode
         parts = [tr(
             "One bar for each strip you have read in this session, "
@@ -26113,7 +26116,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "dual scan had already ended when it was read. If a pass was "
                 "quicker than your minimum, its bar does not reach the line; if "
                 "the strip was accepted, it is good all the same."))
-        if any(b.limit for b in bars):
+        if limited or any(b.limit for b in bars):
             parts.append(tr(
                 "The thin line marks the shortest good time for each strip. "
                 "The longer you took compared with that time, the longer the "
@@ -26239,11 +26242,35 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         while reading. WHICH PASS THEY SHOW IS ALWAYS SAID, as in
         `_times_title`; the patches of a strip are in the tooltip."""
         if not self._pace_dual_bars:
-            return [tr("Reading times")]
+            if self._pace_panel._bars or not getattr(self, "_dual_live", False):
+                return [tr("Reading times")]
+            # before the first bar: the pass that is being read now
+            return [tr("Pass 2 (UV light)") if getattr(self, "_dual_second_due", False)
+                    else tr("Pass 1 (lamp)")]
         if all(self._pace_dual_bars):
             return [tr("Pass 1 (lamp)")]
         return [tr("Pass 2 (UV light)")] + (
             [tr("1 = pass 1 (lamp)")] if any(self._pace_dual_bars) else [])
+
+    def _times_limit(self) -> "float | None":
+        """The shortest good time before the first strip is read, from the
+        patches the reader reads in every strip; None if it is not known."""
+        n = getattr(self._manager, "steps_per_pass", 0)
+        if not isinstance(n, int) or n <= 0:
+            return None
+        return self._pace_tracker().config.strip_target_seconds(n) or None
+
+    def _times_waiting_hint(self, limit: "float | None") -> str:
+        """The bars' hint while this page has none yet. No time is made up."""
+        n = getattr(self._manager, "steps_per_pass", 0)
+        dual = bool(getattr(self, "_dual_live", False))
+        title = TabMeasure._times_title(
+            n if isinstance(n, int) else 0,
+            [not getattr(self, "_dual_second_due", False)] if dual else [])
+        parts = [title, TabMeasure._bars_hint([], dual, bool(limit))]
+        if not self._pace_times:        # (else only this page has none)
+            parts.insert(1, tr("No strip read yet"))
+        return "\n\n".join(parts)
 
     def _highlight_strip_and_bar(self, index: int) -> None:
         """The pointer is over a strip or over a bar's column: show both, the

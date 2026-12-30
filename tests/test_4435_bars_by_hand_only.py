@@ -127,9 +127,30 @@ def test_from_start_on_the_bars_have_their_room_and_the_button_is_there(m, monke
     want = name != "CR30" and not spot
     assert fold.button.isVisible() == want == (m._preview._room[3] > 0)
     was = chart.size(), m._preview._room
+    if want:            # the empty place says what it is for
+        panel = m._pace_panel
+        assert panel.isVisible() and panel.waiting and not panel._bars and panel.words == ["Reading times"]
+        assert panel.shared_limit() is None and "No strip read yet" in panel.toolTip()
+        m._manager.steps_per_pass = 22
+        m._sync_pace_area_visible()
+        assert panel.shared_limit() == pytest.approx(m._pace_tracker().config.strip_target_seconds(22))
+        assert "The thin line marks" in panel.toolTip() and "22 patches per strip" in panel.toolTip()
+        m._dual_live = True
+        for due, words in ((False, "Pass 1 (lamp)"), (True, "Pass 2 (UV light)")):
+            m._dual_second_due = due
+            m._sync_pace_area_visible()
+            assert panel.words == [words] and words[1:] in panel.toolTip().split("\n")[0]
+        m._dual_live = m._dual_second_due = False
+        fold.toggle()
+        _settle(1)
+        assert not panel.isVisible() and m._preview._room[3] == 0, "hidden: no place is kept"
+        fold.toggle()
+        _settle(1)
+        assert (chart.size(), m._preview._room) == was
     _read(m, "S1")
     _settle(2)
     assert (chart.size(), m._preview._room) == was and fold.button.isVisible() == want
+    assert not m._pace_panel.waiting and "No strip read yet" not in m._pace_panel.toolTip()
     if want:
         fold.toggle()
         _settle(2)

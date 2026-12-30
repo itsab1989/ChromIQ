@@ -203,6 +203,16 @@ def test_a_strip_read_too_fast_but_kept_is_hollow_in_both_views(qapp, pitch):
         assert inside.saturation() < 120, (pitch, sideways, inside.name())
 
 
+def test_before_the_first_strip_there_is_a_band_and_no_time(qapp):
+    p = _panel([100, 130, 160], [])
+    assert p.drawing() is None
+    p.waiting = True
+    assert p.drawing().band is None and p.drawing().label is None, "nothing known, nothing claimed"
+    p.expected = 4.4
+    d = p.drawing()
+    assert d.band is not None and d.label[1] == "min 4.4 s" and not d.bars and not d.numbers
+
+
 def test_the_colours_are_the_apps_accents(qapp):
     from ui.styles import SPEC_AMBER, SPEC_GREEN, SPEC_MAGENTA
     assert VERDICT_INK == {"ok": SPEC_GREEN, "close": SPEC_AMBER,
