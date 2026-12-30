@@ -8,7 +8,7 @@ from PyQt6.QtCore import QRect
 from PyQt6.QtWidgets import QApplication, QPushButton
 
 from core.i18n import tr
-from core.measure_pace import PaceConfig, StripPace
+from core.measure_pace import PaceConfig, PaceTracker, StripPace
 from tests.test_4435_nothing_is_cut_in_the_smallest_window import (  # noqa: F401
     EVERY, _box, _pages, _settle, buttons_as_in_the_app, language, window)
 from workflow import measurement_messages as M
@@ -111,12 +111,12 @@ def _verdicts(m):
             est_samples=int(seconds * 50), **kw), cfg)
 
     def dual():
-        title, body, colour = D.accepted_text(EV, "AB")
-        m._refresh_pace_panel(f"{title} · {body}", colour)
+        said = D.accepted(EV, "AB", PaceTracker(cfg))
+        m._refresh_pace_panel(f"{said.title} · {said.body}", said.kind)
 
     def refused():
         title, body = D.too_fast_line(dict(EV, ok=False, why="uv_pass_too_fast")) \
-            or M.M_DUAL_PASS_TOO_FAST_LINE.render(fewest=1, need=3, uv_s="4.5")
+            or M.M_DUAL_PASS_TOO_FAST_LINE.render(uv_s="4.5")
         m._refresh_pace_panel(f"{title} · {body}", D.TOO_FAST)
 
     return [("none", lambda: m._refresh_pace_panel("", "")),

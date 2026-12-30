@@ -179,30 +179,23 @@ def test_a_failed_strip_is_not_judged_by_the_chart_measured_before(m, before):
     assert r.height() < StripTimesPanel.FULL / 2
 
 
-def test_a_dual_strip_is_judged_by_its_readings_per_patch():
-    """Its limit is the time that would have given its emptiest patch exactly
-    the readings asked for: the dual check's own numbers."""
-    from tests.test_dual_scan_pace import _ev, _old
-    from workflow.dual_scan import pace as P
-    assert P.limit_seconds(_ev(fewest=6, uv_s=2.4)) == pytest.approx(1.2)
-    assert P.limit_seconds(_ev(ok=False, fewest=2, uv_s=3.8,
-                               why="uv_pass_too_fast")) == pytest.approx(5.7)
-    assert P.limit_seconds(_old(_ev(fewest=6))) is None
-
-
-@pytest.mark.parametrize("kind", ["ok", "close", "fast"])
-def test_the_tab_gives_a_dual_strip_that_limit(m, kind):
+@pytest.mark.parametrize("kind,uv_s", [("ok", 2.4), ("close", 1.25), ("fast", .9)])
+def test_a_dual_strip_has_the_limit_of_every_other_strip(m, kind, uv_s):
+    """4.3.139: "Minimum readings per patch" for both passes, so one line for all."""
     import time
+    from tests.test_dual_scan_pace import _ev
+    from workflow.dual_scan import pace as P
     c = PaceConfig(min_samples=20, sample_hz=200.0, min_patch_seconds=0.0)
     m._pace_tracker = lambda: PaceTracker(c)
-    m._dual_pace_line = ("S2", "Strip S2: both passes read · x", kind, 2.4)
-    m._dual_pace_limit = 1.2
+    ev = _ev(strip="S2", uv_s=uv_s)
+    m._dual_result_ev = ev
+    m._dual_pace_line = ("S2", P.accepted(ev, "S2", PaceTracker(c)))
     m._scan_started_at = time.monotonic() - 0.1        # too fast by the other rule
     m._strip_verdict = lambda *a, **k: True
     m._report_strip_pace({"strip": "S2", "patches": [1] * 12})
     b, r = _bar(m, "S2")
-    assert b == Bar(2, 2.4, kind, 1.2) and m._pace_verdict_kind == kind
-    assert (r.height() == StripTimesPanel.FULL) == (kind != "fast")
+    assert b == Bar(2, uv_s, kind, pytest.approx(1.2)) and m._pace_verdict_kind == kind
+    assert (r.height() >= StripTimesPanel.FULL / 2) == (kind != "fast")
 
 
 def test_the_hint_lists_every_strip_in_the_charts_order(m):
