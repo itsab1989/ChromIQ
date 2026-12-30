@@ -29,11 +29,27 @@ near-black patch (jctay, forum 150236). ChromIQ WARNS, it never refuses or
 greys anything: the person may have reasons (Basti: defaults safe, options
 open). Table and spot instruments (the SpectroScan, the i1iO and i1iSis tables, the CR30) have
 rules of their own and are not judged here.
+
+THE CLEAN SPACE (4.3.139, agreed in the forum on 30 December 2026). A reading
+is clean only while the whole opening of the instrument lies on one patch, and
+that is so over the patch length MINUS the opening. Two checks of that space
+join this note (never a second one, never a window, never a refusal):
+
+* less than `MIN_CLEAN_SPACE_MM` is left;
+* "Minimum readings per patch" (Preferences > Measurement) is too low for this
+  patch length: of the readings spread evenly over a patch, `CLEAN_READINGS`
+  must fall into the clean space, so the least good value is
+  ``ceil(CLEAN_READINGS x length / (length - opening))``.
+
+Both only ever apply to patches that are already below ArgyllCMS's minimum: the
+lowest value Preferences offers is 10, which is enough from 7.5 mm (i1Pro
+family), 11.7 mm (ColorMunki) and 13.4 mm (i1Pro 3 Plus) on.
 """
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 #: printtarg's minimum patch length along the strip, mm, by the layout
@@ -64,6 +80,61 @@ CALM_ABOVE_MM = 8.0
 #: size; below 7.0 mm the red warning as before. The ColorMunki (14 mm) and
 #: the i1Pro 3 Plus (16 mm) keep their rules unchanged.
 I1_RED_BELOW_MM = 7.0
+
+#: The width an instrument sees at once, mm, FOR THIS CHECK ONLY. The
+#: ColorMunki's is 7 mm here, on the safe side of the 6 mm published for its
+#: optics (`instruments.STRIP_READ_APERTURE_MM`, which the Label offset help
+#: uses and which stays as it is): light from a slightly wider area gets in.
+OPENING_MM = {"i1": 4.5, "p3": 8.0, "CM": 7.0}
+
+#: Below this much clean space the note says that the patch is too short.
+#: 1.8 and not 2.0, because two built-in ColorMunki charts have 1.87 and 1.93.
+MIN_CLEAN_SPACE_MM = 1.8
+
+#: Readings spread over the clean space so that at least 3 of them lie wholly
+#: inside it: readings follow each other without a gap, so one is lost at the
+#: two ends together.
+CLEAN_READINGS = 4
+
+#: The rows of Preferences > Measurement that belong to a chart's instrument.
+#: An i1Pro chart does not say which generation will read it.
+PACE_ROWS = {"i1": ("i1pro", "i1pro2", "i1pro3"), "p3": ("i1pro3plus",),
+             "CM": ("colormunki",)}
+
+
+def least_readings(instrument: "str | None",
+                   patch_mm: float) -> "int | None":
+    """The least good "Minimum readings per patch" for patches of *patch_mm*,
+    None where the opening is not known or never fits on the patch."""
+    opening = OPENING_MM.get(str(instrument or ""))
+    if opening is None or patch_mm <= opening:
+        return None
+    return math.ceil(CLEAN_READINGS * patch_mm / (patch_mm - opening) - 1e-9)
+
+
+def _rows_too_low(instrument: str, need: "int | None", settings,
+                  model: "str | None") -> "tuple[str, ...]":
+    """The rows of *instrument* whose minimum is set below *need*; only the
+    row of *model* (`measure_pace.model_key`) when it is one of them. Off
+    counts as set on purpose: nothing is judged, so nothing is asked for."""
+    if settings is None or need is None:
+        return ()
+    from core.measure_pace import MIN_SAMPLES_RANGE, defaults_for
+    if need > MIN_SAMPLES_RANGE[1]:
+        return ()                       # nobody could set it
+    rows = PACE_ROWS.get(instrument, ())
+    if model in rows:
+        rows = (model,)
+    low = []
+    for key in rows:
+        try:
+            now = settings.get(f"pace_min_samples_{key}", None)
+            now = int((defaults_for(key)[1] if now is None else now) or 0)
+        except (TypeError, ValueError):
+            continue
+        if 0 < now < need:
+            low.append(key)
+    return tuple(low)
 
 
 def min_patch_length_mm(instrument: "str | None") -> "float | None":
@@ -97,15 +168,45 @@ class ShortPatches:
     #: an i1Pro-family chart at I1_RED_BELOW_MM or longer: the calm line is
     #: the reading-pace one (M-CHART-PATCHES-PACE); implies ``calm``
     pace: bool = False
+    #: less than MIN_CLEAN_SPACE_MM of clean space is left on the patch
+    no_room: bool = False
+    #: the least good "Minimum readings per patch", with the rows of
+    #: Preferences that are set below it; (None, ()) when nothing is to change
+    readings: "int | None" = None
+    rows: "tuple[str, ...]" = ()
+
+
+def _length_as_laid_out(lengths: "list[float]", px: float) -> float:
+    """The shortest patch as it was laid out. On the sheet's pixel grid the
+    patches of one size come out one pixel longer or shorter, so their mean is
+    the length the layout had."""
+    lo = min(lengths)
+    same = [x for x in lengths if x <= lo + px * 1.01]
+    return sum(same) / len(same)
+
+
+def _with_clean_space(finding: ShortPatches, length: float, settings,
+                      model: "str | None") -> ShortPatches:
+    opening = OPENING_MM.get(finding.instrument)
+    if opening is None:
+        return finding
+    need = least_readings(finding.instrument, length)
+    rows = _rows_too_low(finding.instrument, need, settings, model)
+    return replace(
+        finding, no_room=length - opening < MIN_CLEAN_SPACE_MM - 1e-6,
+        readings=need if rows else None, rows=rows)
 
 
 def judge(instrument: "str | None", patch_lengths_mm,
           dpi: float = 300.0, extra_high: bool = False,
-          auto_sized: bool = False) -> "ShortPatches | None":
+          auto_sized: bool = False, settings=None,
+          model: "str | None" = None) -> "ShortPatches | None":
     """A :class:`ShortPatches` when the shortest of *patch_lengths_mm* is
     below the minimum for *instrument* by more than one pixel at *dpi* (a
     patch is drawn on a pixel grid: at 300 dpi a 10 mm patch is 118 px,
-    9.99 mm), else None."""
+    9.99 mm), else None. With *settings* the finding also names the rows of
+    "Minimum readings per patch" that are too low for it; *model* is the
+    instrument in hand, where it is known (`measure_pace.model_key`)."""
     lo = min_patch_length_mm(instrument)
     lengths = [float(x) for x in (patch_lengths_mm or []) if x]
     if lo is None or not lengths:
@@ -116,14 +217,19 @@ def judge(instrument: "str | None", patch_lengths_mm,
     extra = bool(extra_high and instrument == "CM")
     patch = round(shortest, 1)
     if instrument == "i1" and patch >= I1_RED_BELOW_MM - 1e-9:
-        return ShortPatches(str(instrument), lo, patch, False,
-                            calm=True, pace=True)
-    return ShortPatches(str(instrument), lo, patch, extra,
-                        calm=bool(auto_sized and not extra
-                                  and patch > CALM_ABOVE_MM + 1e-9))
+        finding = ShortPatches(str(instrument), lo, patch, False,
+                               calm=True, pace=True)
+    else:
+        finding = ShortPatches(str(instrument), lo, patch, extra,
+                               calm=bool(auto_sized and not extra
+                                         and patch > CALM_ABOVE_MM + 1e-9))
+    px = _MM_PER_INCH / float(dpi or 300.0)
+    return _with_clean_space(finding, _length_as_laid_out(lengths, px),
+                             settings, model)
 
 
-def from_channels(channels_json: "str | Path | None") -> "ShortPatches | None":
+def from_channels(channels_json: "str | Path | None", settings=None,
+                  model: "str | None" = None) -> "ShortPatches | None":
     """Judge a chart from the layout engine's ``.channels.json``: its
     recorded instrument and the length of its patches along the strip (the
     patch rectangles' height, as the ruler diagnostics measure it). None for
@@ -146,7 +252,7 @@ def from_channels(channels_json: "str | Path | None") -> "ShortPatches | None":
     except (OSError, ValueError, KeyError, TypeError):
         return None
     return judge(instrument, lengths, dpi, extra_high=extra,
-                 auto_sized=auto)
+                 auto_sized=auto, settings=settings, model=model)
 
 
 def is_auto_sized(layout: dict) -> bool:
