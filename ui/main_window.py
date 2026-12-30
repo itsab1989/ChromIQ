@@ -2631,11 +2631,15 @@ class MainWindow(QMainWindow):
         if icc is None and self._file_mgr.has_project():
             try:
                 run = self._target_ctl.selected_run()
-                if run is not None and run.greyscale_files[0].is_file():
-                    icc = run.greyscale_files[0]
+                from ui.bw_profile import run_is_bw
+                if run is not None and (run.greyscale_files[0].is_file()
+                                        or run_is_bw(run)):
+                    icc = run.greyscale_files[0]      # may not be made yet
             except Exception:      # noqa: BLE001 - it only selects one
                 log.debug("no run to take a profile from", exc_info=True)
-        BwPicturesDialog(self._settings, self, start_with=icc).exec()
+        window = BwPicturesDialog(self._settings, self, start_with=icc)
+        window.exec()
+        window.deleteLater()       # else it stays until ChromIQ quits
 
     def _current_chart_ti2(self) -> "Path | None":
         """The SELECTED target's generated chart .ti2, or None when there isn't

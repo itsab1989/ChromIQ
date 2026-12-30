@@ -224,6 +224,18 @@ class BwPage:
             return None, chosen.cond
         return Path(chosen.path or main), chosen.cond
 
+    @staticmethod
+    def _ends_to_look_at(reading, found) -> "list[str]":
+        """The white and the black patch, when one of the *found* lies beside
+        it and the chart cannot tell which of the two is the bad one."""
+        named = [int(np.searchsorted(reading.greys, reading.v[
+            reading.loc.index(k)])) for k, _d in found]
+        last = len(reading.greys) - 1
+        return [reading.unsure_end(white)[0]
+                for white, near in ((True, lambda g: last - g <= 2),
+                                    (False, lambda g: g <= 2))
+                if any(map(near, named)) and reading.unsure_end(white)]
+
     def _ask_standing_out(self, reading) -> "tuple[object, list[str]] | None":
         """The reading to build from and the places left out, or None: back
         to Measure. Asked again when others stand out without the first."""
@@ -242,6 +254,8 @@ class BwPage:
             if len(found) > LISTED:
                 lines.append(tr(M._BW_PATCHES_MORE).format(
                     n=len(found) - LISTED))
+            for k in self._ends_to_look_at(reading, found):
+                lines += ["", tr(M._BW_PATCH_END).format(patch=k)]
             places = [k for k, _d in found]
             try:
                 less = reading.without(places)
@@ -416,8 +430,11 @@ class BuiltDialog(QDialog):
 
         c, r = made.correction, made.greys
         self._tab, self._made = tab, made
-        self.how_far = line(self.how_far_off(made.facts["worst_before"],
-                                             self.left_over(r, c)))
+        self.how_far = line(self.how_far_off(
+            made.facts["worst_before"], self.left_over(r, c), r.each_once))
+        white = self.about_white(r)
+        if white:
+            line(white)
         x = np.linspace(0, 1, 21)
         sent = c.lut[np.round(x * 65535).astype(int)] / 65535
         self.strips = []
@@ -438,7 +455,8 @@ class BuiltDialog(QDialog):
         self.how_to = line(
             tr("<b>How to use it:</b> click “Prepare Black and White Pictures” "
                "and add your pictures. ChromIQ saves a copy of each one, with "
-               "the correction already in it, into the folder “{folder}”. You "
+               "the correction already in it, into the folder “{folder}” (or "
+               "into another folder, if you chose one). You "
                "print that copy in the program you normally use, in the black "
                "and white mode and with the same settings as the chart. You "
                "can do that at any time later: Tools > Prepare black and white "
@@ -480,11 +498,37 @@ class BuiltDialog(QDialog):
         return float(np.abs(reading.L - correction.printed_l(x))[used].max())
 
     @staticmethod
-    def how_far_off(worst: float, left_over: float = 0) -> str:
-        """*worst*: print minus aim, L*; positive = too light."""
+    def about_white(reading) -> str:
+        """The paper white decides every other grey. What to look at when the
+        chart cannot tell whether it was read right."""
+        at = reading.unsure_end(True)
+        if not at:
+            return ""
+        if len(at) == 1:
+            return tr("<b>Please check one patch:</b> the paper white was "
+                      "read only once (patch {patch}). Every grey is compared "
+                      "with it, so dust or a badly placed instrument there "
+                      "shifts the tones of every print. Look at this patch on "
+                      "your sheet. If in doubt, read it again and build the "
+                      "profile once more.").format(patch=at[0])
+        return tr("<b>Please check two patches:</b> the two readings of the "
+                  "paper white do not agree (patches {first} and {second}). "
+                  "Every grey is compared with this white, so a wrong reading "
+                  "shifts the tones of every print. Look at both patches on "
+                  "your sheet, read them again and build the profile once "
+                  "more.").format(first=at[0], second=at[1])
+
+    @staticmethod
+    def how_far_off(worst: float, left_over: float = 0,
+                    each_once: bool = False) -> str:
+        """*worst*: print minus aim, L*; positive = too light. *each_once*: a
+        chart without a second reading cannot say what will be left."""
         n = round(abs(worst))
         rest = round(left_over)
-        left = (tr("With the correction, about 1 step or less should be left. "
+        left = (tr("With the correction, your prints should come closer. "
+                   "ChromIQ cannot say how close, because this chart holds "
+                   "most greys only once.") if each_once else
+                tr("With the correction, about 1 step or less should be left. "
                    "This is calculated, not measured.") if rest <= 1 else
                 tr("With the correction, about {n} steps or less should be "
                    "left. This is calculated, not measured.").format(n=rest))

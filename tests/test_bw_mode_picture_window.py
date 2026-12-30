@@ -15,7 +15,7 @@ import pytest
 import tifffile
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QWidget
 
 from core.file_manager import Project, TO_BE_PRINTED_DIRNAME
 from core.settings import AppSettings
@@ -114,7 +114,7 @@ def said(monkeypatch):
 
 
 # ------------------------------------------------------------ the list
-def test_the_newest_is_chosen_and_an_old_one_cannot_be(window, root):
+def test_the_newest_comes_first_and_an_old_one_cannot_be(window, root):
     make(root, "Older", 1, paper="Rag", tone="Dark")
     make(root, "Newer", 9, paper="Lustre")
     late = make(root, "Changed", 20, paper="Matte")
@@ -126,7 +126,85 @@ def test_the_newest_is_chosen_and_an_old_one_cannot_be(window, root):
     assert names[2].startswith("Changed, run 1: ")
     assert [w._profile.model().item(i).isEnabled()
             for i in range(3)] == [True, True, False]
+    # several, and none was used before: ChromIQ does not guess
+    assert w._bw() is None and "Choose the profile" in w._settings_box.text()
+    w._profile.setCurrentIndex(0)
     assert w._bw().path.parents[2].name == "Newer"
+
+
+@pytest.mark.parametrize("case, says", [
+    ("run measured again", "The profile of this run"),
+    ("run without one", "The profile of this run"),
+    ("last measured again", "The profile you used last"),
+    ("last deleted", "The profile you used last")])
+def test_another_projects_profile_is_never_taken_by_itself(
+        window, root, settings, qtbot, tmp_path, case, says):
+    mine, other = make(root, "Matte", 1), make(root, "Glossy", 9)
+    if case.endswith("again"):
+        (mine.parent / "P.ti3").write_text("measured again")
+    else:
+        mine.unlink()
+        mine.with_suffix(".json").unlink()
+    if case.startswith("last"):
+        settings.set(D.LAST_SETTING, str(mine))
+        w = window()
+    else:
+        settings.set(D.LAST_SETTING, str(other))     # good, and not asked for
+        w = window(start_with=mine)
+    assert w._profile.count() >= 1 and w._bw() is None
+    assert says in w._settings_box.text()
+    assert not w._folder.text()
+    w._add([str(picture(tmp_path / "a.tif"))])
+    _seen(w, qtbot)
+    assert not w._run_btn.isEnabled()
+    w._profile.setCurrentIndex(0)                    # now the person chose
+    assert w._bw().path == other and w._run_btn.isEnabled()
+
+
+def test_a_closed_window_is_freed_and_its_threads_end(
+        app, root, settings, qtbot, tmp_path):
+    """Five opened were five alive until ChromIQ quit, each with its
+    pictures."""
+    import gc
+    import threading
+    import weakref
+    from PyQt6 import sip
+    from ui.main_window import MainWindow
+    make(root, "One", 1)
+    gone = []
+
+    class Main(QWidget):
+        _settings = settings
+        _file_mgr = type("F", (), {"has_project": lambda self: False})()
+
+    def shown(w):
+        w.show()
+        qtbot.waitUntil(lambda: w._scan is None, timeout=30000)
+        w._add([str(picture(tmp_path / "a.tif"))])
+        _seen(w, qtbot)
+        assert w._seen and w.parent() is main
+        gone.append((weakref.ref(w), weakref.ref(w._place)))
+        w._on_profile()                       # threads at work while closing
+        w._look_for_profiles()
+        w.reject()
+        return 0
+    real, D.BwPicturesDialog.exec = D.BwPicturesDialog.exec, shown
+    main = Main()
+    try:
+        for _ in range(3):
+            MainWindow._open_bw_pictures(main)
+    finally:
+        D.BwPicturesDialog.exec = real
+
+    def over():
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        gc.collect()
+        return all(r() is None or sip.isdeleted(r())
+                   for pair in gone for r in pair) and not any(
+            t.name == "bw-pictures" for t in threading.enumerate())
+    qtbot.waitUntil(over, timeout=30000)
+    assert all(r() is None for pair in gone for r in pair)
 
 
 def test_the_last_one_used_comes_back_and_a_named_one_wins(
@@ -195,7 +273,9 @@ def test_one_that_cannot_be_used_does_not_stop_the_others(
 
 def test_a_corrected_copy_is_not_taken_again(window, root, tmp_path, said):
     make(root, "One", 1)
-    copy = picture(tmp_path / "a_ChromIQ-BW_Rag_2026-01-01.tif")
+    folder = tmp_path / TO_BE_PRINTED_DIRNAME
+    folder.mkdir()
+    copy = picture(folder / "a_ChromIQ-BW_Rag_2026-01-01.tif")
     w = window()
     w._add([str(copy), str(picture(tmp_path / "a.tif"))])
     assert [p.name for p in w._paths()] == ["a.tif"]
@@ -265,8 +345,32 @@ def test_another_folder_is_remembered_and_left_again(
     assert Path(w._folder.text()) == other and not w._own_folder.isHidden()
     w._own_folder.click()
     assert Path(w._folder.text()) == own and w._own_folder.isHidden()
-    settings.set(D.FOLDER_SETTING, str(tmp_path / "gone"))
-    assert Path(window()._folder.text()) == own
+    assert not w._said.text()
+
+
+def test_a_chosen_folder_that_is_gone_is_said(
+        window, root, qtbot, settings, tmp_path):
+    """A drive that is not connected: no silent change of the place."""
+    make(root, "One", 1)
+    own = root / "One" / TO_BE_PRINTED_DIRNAME
+    drive = tmp_path / "Drive"
+    settings.set(D.FOLDER_SETTING, str(drive))
+    w = window()
+    assert Path(w._folder.text()) == own
+    assert "Drive" in w._said.text() and "is not there" in w._said.text()
+    w._add([str(picture(tmp_path / "a.tif"))])
+    assert "is not there" in w._said.text()
+    drive.mkdir()                                  # connected again
+    w._on_profile()
+    assert Path(w._folder.text()) == drive and not w._said.text()
+    drive.rmdir()                                  # gone after it was shown
+    _save(w, qtbot)
+    assert not own.exists() and not drive.exists()
+    assert "is not there" in w._said.text()
+    assert Path(w._folder.text()) == own
+    _save(w, qtbot)                                # now the person knows it
+    assert len(list(own.iterdir())) == 1
+    assert w._said.text() == "1 copy saved."
 
 
 # ------------------------------------------------------------ what is shown

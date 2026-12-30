@@ -25,6 +25,9 @@ D50 = np.array([0.9642, 1.0, 0.8249])
 
 #: A single reading this far (L*) from its equals or its neighbours stands out.
 STANDS_OUT = 1.5
+#: Two readings of the white (or black) patch further apart than this do not
+#: agree, L*.
+ENDS_AGREE = 1.0
 #: At most this many greys may be missing altogether.
 MAY_BE_MISSING = 3
 
@@ -262,6 +265,24 @@ class Reading(Greys):
             if self.count[g] > 2 or all(abs(g - q[2]) > 2 for q in best):
                 best.append((k, d, g))
         return [(k, d) for k, d, _g in best]
+
+    def unsure_end(self, white: bool) -> "list[str]":
+        """The places of the white (or black) patch when this chart cannot
+        tell whether they were read right: it is there once, or twice with
+        two readings that do not agree. The likelier dirty one first. The
+        correction leans on them more than on any other patch, and
+        :meth:`standing_out` can only ever name the grey beside them."""
+        g = -1 if white else 0
+        at = np.flatnonzero(self.v == self.greys[g])
+        if len(at) > 2 or len(at) == 2 and np.ptp(self.all_L[at]) <= ENDS_AGREE:
+            return []
+        at = sorted(at, key=lambda i: self.all_L[i], reverse=not white)
+        return [self.loc[i] for i in at]
+
+    @property
+    def each_once(self) -> bool:
+        """Whether most greys of the chart were read a single time."""
+        return bool(np.median(self.count) == 1)
 
     def refuse_if_impossible(self) -> None:
         """Raise when this cannot be the chart it is said to be."""

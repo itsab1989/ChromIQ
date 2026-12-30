@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 from PyQt6.QtCore import QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QImage, QPainter
-from PyQt6.QtWidgets import (QButtonGroup, QHBoxLayout, QLabel, QLineEdit,
+from PyQt6.QtWidgets import (QBoxLayout, QButtonGroup, QHBoxLayout, QLabel, QLineEdit,
                              QListWidget, QListWidgetItem, QPushButton,
                              QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
 
@@ -207,7 +207,7 @@ class _Place(QWidget):
         self.cells: "list[tuple[int, QRectF]]" = []
         self._scaled: dict = {}
         self.wish = 840                     # its width when the window opens
-        self.setMinimumSize(520, 190)
+        self.setMinimumSize(520, 115)
         self.setMouseTracking(True)
         self.setSizePolicy(QSizePolicy.Policy.Expanding,
                            QSizePolicy.Policy.Expanding)
@@ -325,8 +325,8 @@ class BwPicturesDialog(_ToolDialogBase):
     EYEBROW = tr("PRINTING · BLACK AND WHITE MODE")
     ACCENT = SPEC_AMBER
     RUN_LABEL = tr("Save Corrected Copies")
-    #: The rows need up to so much; `_measure_the_rows` asks them.
-    MIN_WIDTH = 1120
+    #: What the rows need in this language is asked in `_measure_the_rows`.
+    MIN_WIDTH = 900
     BUSY_BAR_IDLE_LABEL = ""
     DESCRIPTION = tr(
         "Saves a corrected copy of each picture for your printer's black and "
@@ -357,7 +357,8 @@ class BwPicturesDialog(_ToolDialogBase):
 
     def __init__(self, settings, parent: "QWidget | None" = None, *,
                  start_with: "Path | None" = None) -> None:
-        """*start_with*: the ``greyscale.icc`` to select, if it can be used."""
+        """*start_with*: the ``greyscale.icc`` this window is opened for. When
+        it cannot be used, no other one is taken in its place."""
         super().__init__(settings, parent)
         self._answers: "queue.SimpleQueue" = queue.SimpleQueue()
         self._look: "_Job | None" = None          # reads one for the screen
@@ -367,6 +368,8 @@ class BwPicturesDialog(_ToolDialogBase):
         self._scan: "_Job | None" = None          # looks for the profiles
         self._screen = _Screen(detect_display_profile())
         self._found: list = []
+        self._one_row_from = 0          # `_put_the_ends`
+        self._why_none = ""             # why no profile is selected by itself
         self._wanted = Path(start_with) if start_with else None
         last = str(settings.get(LAST_SETTING, "") or "")
         self._last = Path(last) if last else None
@@ -514,7 +517,7 @@ class BwPicturesDialog(_ToolDialogBase):
         self._list = QListWidget(self)
         self._list.setSelectionMode(
             QListWidget.SelectionMode.ExtendedSelection)
-        self._list.setMinimumHeight(64)
+        self._list.setMinimumHeight(44)
         self._list.currentItemChanged.connect(self._on_picture)
         self._list.itemSelectionChanged.connect(self._enable)
         left.addWidget(self._list, 1)
@@ -572,11 +575,13 @@ class BwPicturesDialog(_ToolDialogBase):
             "“{folder}” in the project of the profile. It is made when the "
             "first copy is saved. You can choose another folder, and ChromIQ "
             "remembers it.\n\n"
-            "The name of each copy holds the paper, the tone, the colour tone "
-            "and the date, as far as you filled them in. ChromIQ never "
+            "The name of each copy holds the name of your picture, "
+            "“ChromIQ-BW”, the paper, the tone, the colour tone and the date. "
+            "Paper and tones are left out if you did not fill them in. ChromIQ never "
             "overwrites a file: a second copy with the same name gets a "
             "number.").format(folder=TO_BE_PRINTED_DIRNAME)))
-        f.addSpacing(10)
+        where, f = f, QHBoxLayout()
+        f.setSpacing(6)
         f.addWidget(QLabel(tr("File type:"), self))
         self._type = NoScrollComboBox(self)
         self._type.setAccessibleName(tr("File type"))
@@ -604,7 +609,13 @@ class BwPicturesDialog(_ToolDialogBase):
             "ChromIQ works it out from a part of the picture, so it is only "
             "about right.\n\n"
             "ChromIQ remembers your choice, also after you quit.")))
-        self._content.addLayout(f)
+        f.addStretch(0)
+        # beside each other, or in two rows where the window is too narrow
+        self._ends = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self._ends.setSpacing(16)
+        self._ends.addLayout(where, 1)
+        self._ends.addLayout(f)
+        self._content.addLayout(self._ends)
 
         kind = str(self._settings.get(TYPE_SETTING, "") or "")
         self._type.setCurrentIndex(
@@ -647,7 +658,13 @@ class BwPicturesDialog(_ToolDialogBase):
     def showEvent(self, event) -> None:      # noqa: N802 (Qt override)
         if not self._sized_once:
             self._measure_the_rows()
+        first = not self._sized_once
         super().showEvent(event)
+        if first:
+            # a narrower window needs more height, and gets it by itself
+            # (`_hold_the_rows`), so it need not stay as wide as it opens
+            self.setMinimumWidth(self.MIN_WIDTH)
+            self._hold_the_lines()
 
     def _measure_the_rows(self) -> None:
         """The smallest width at which no row runs over another in this
@@ -672,9 +689,15 @@ class BwPicturesDialog(_ToolDialogBase):
         # a wider left column (long words) must not make the window wider
         self._place.wish = max(520, 840 + 372 - self._side.width())
         self._place.updateGeometry()
+        self._one_row_from = 0
+        self._put_the_ends(10_000)
+        self.layout().activate()
+        self._one_row_from = self.layout().minimumSize().width()
+        self._put_the_ends(0)
         self.layout().activate()
         self.MIN_WIDTH = max(type(self).MIN_WIDTH,
                              self.layout().minimumSize().width())
+        self._put_the_ends(10_000)
         for w in gone:
             w.hide()
         self.setMinimumWidth(self.MIN_WIDTH)
@@ -682,6 +705,23 @@ class BwPicturesDialog(_ToolDialogBase):
     def resizeEvent(self, event) -> None:      # noqa: N802 (Qt override)
         super().resizeEvent(event)
         self._hold_the_lines()
+
+    def _put_the_ends(self, wide: int) -> None:
+        """"Save in" and "File type" in one row, or in two where a window
+        *wide* px across has no room for both."""
+        way = (QBoxLayout.Direction.LeftToRight if wide >= self._one_row_from
+               else QBoxLayout.Direction.TopToBottom)
+        if way != self._ends.direction():
+            self._ends.setDirection(way)
+            self._ends.setSpacing(16 if wide >= self._one_row_from else 6)
+            QTimer.singleShot(0, self._hold_the_rows)
+
+    def resizeEvent(self, event) -> None:      # noqa: N802 (Qt override)
+        super().resizeEvent(event)
+        if self._one_row_from:
+            self._put_the_ends(event.size().width())
+            if event.size().width() != event.oldSize().width():
+                self._hold_the_lines()
 
     def _hold_the_lines(self) -> None:
         """The lines under the pictures have room for the longest usual case,
@@ -718,13 +758,18 @@ class BwPicturesDialog(_ToolDialogBase):
             near = profile.load_all(first)
             if near:
                 say("profiles", near)
-            say("profiles", profile.find_all(base, first, stop))
+            say("profiles", profile.find_all(base, first, stop), True)
         self._scan = self._start(work)
 
-    def _fill_profiles(self, found: list) -> None:
-        """Newest first; those that cannot be used come last and say why."""
+    def _fill_profiles(self, found: list, whole: bool = False) -> None:
+        """Newest first; those that cannot be used come last and say why.
+
+        Selected is only what somebody asked for: the profile this window was
+        opened for, else the last one used. When that one is out of date or
+        gone, nothing is, and the window says why: the profile of another
+        project (another paper) must never be taken in silence. *whole*:
+        these are all there are."""
         now = self._bw()
-        keep = [now.path if now else None, self._wanted, self._last]
         self._found = sorted(found, key=lambda bw: (
             not bw.stale, str(bw.record.get("made") or "")), reverse=True)
         box = self._profile
@@ -745,11 +790,36 @@ class BwPicturesDialog(_ToolDialogBase):
             if bw.stale:
                 box.model().item(i).setEnabled(False)
         good = [bw.path for bw in self._found if not bw.stale]
-        at = next((p for p in keep if p in good), good[0] if good else None)
+        asked = self._wanted or self._last
+        at = now.path if now else asked
+        if at not in good:
+            at = None
+            if asked is None and whole and len(good) == 1:
+                at = good[0]                       # there is no other one
+            old = any(bw.path == asked for bw in self._found)
+            self._why_none = self._why_nothing(old) if good or old else ""
         box.setCurrentIndex(next((i for i, bw in enumerate(self._found)
                                   if bw.path == at), -1))
         box.blockSignals(False)
         self._on_profile()
+
+    def _why_nothing(self, old: bool) -> str:
+        """*old*: the profile asked for is there, but out of date."""
+        if self._wanted:
+            return tr(
+                "The profile of this run was made from an earlier "
+                "measurement. Click Build Profile again, or choose another "
+                "profile above.") if old else tr(
+                "The profile of this run has not been built yet. Click Build "
+                "Profile first, or choose another profile above.")
+        if self._last:
+            return tr(
+                "The profile you used last was made from an earlier "
+                "measurement. Open its project and click Build Profile again, "
+                "or choose another profile above.") if old else tr(
+                "The profile you used last is no longer there. Choose the "
+                "profile for your paper above.")
+        return tr("Choose the profile for your paper above.")
 
     def _bw(self):
         i = self._profile.currentIndex()
@@ -759,6 +829,9 @@ class BwPicturesDialog(_ToolDialogBase):
         bw = self._bw()
         if bw is None and self._scan is not None:
             text = escape(tr("Looking for your black and white profiles…"))
+        elif bw is None and self._why_none:
+            text = (f"<b>{escape(tr('No profile is selected.'))}</b><br>"
+                    + escape(self._why_none))
         elif bw is None:
             from workflow import measurement_messages as M
             title, body = M.M_BW_NO_PROFILE.render()
@@ -784,6 +857,8 @@ class BwPicturesDialog(_ToolDialogBase):
         self._settings_box.setText(text)
         self._show_folder()
         self._profile.setToolTip(self._profile.currentText())
+        if self._save is None:
+            self._said.setText(self._warning())
         self._show_seen()
         self._hold_the_rows()
         self._refresh()
@@ -835,6 +910,13 @@ class BwPicturesDialog(_ToolDialogBase):
         self._soon.start()
 
     def _warning(self) -> str:
+        """What stands beside the buttons before anything is saved."""
+        gone = self._chosen_but_gone()
+        if gone and self._bw() is not None:
+            return tr("The folder you chose is not there: {folder}. The "
+                      "copies go into the folder of the project.").format(
+                          folder=self._said.fontMetrics().elidedText(
+                              gone, Qt.TextElideMode.ElideMiddle, 300))
         if (self._type.currentData() != "jpeg"
                 or self._quality.value() >= JPEG_FINE):
             return ""
@@ -866,13 +948,16 @@ class BwPicturesDialog(_ToolDialogBase):
         self._weigh = self._start(work)
 
     # ------------------------------------------------------------ folder
+    def _chosen_but_gone(self) -> str:
+        """The folder that was chosen, when it is not there (a drive that is
+        not connected). The choice is kept for when it is back."""
+        chosen = str(self._settings.get(FOLDER_SETTING, "") or "")
+        return chosen if chosen and not Path(chosen).is_dir() else ""
+
     def _target(self) -> "Path | None":
         chosen = str(self._settings.get(FOLDER_SETTING, "") or "")
-        if chosen:
-            if Path(chosen).is_dir():
-                return Path(chosen)
-            log.info("the chosen folder for the copies is not there: %s",
-                     chosen)
+        if chosen and not self._chosen_but_gone():
+            return Path(chosen)
         bw = self._bw()
         return to_be_printed_subdir(bw.path.parents[2]) if bw else None
 
@@ -896,10 +981,12 @@ class BwPicturesDialog(_ToolDialogBase):
         if path:
             self._settings.set(FOLDER_SETTING, str(path))
             self._show_folder()
+            self._said.setText(self._warning())
 
     def _use_own_folder(self) -> None:
         self._settings.set(FOLDER_SETTING, "")
         self._show_folder()
+        self._said.setText(self._warning())
 
     def _open_folder(self) -> None:
         open_folder(self._target())
@@ -1035,7 +1122,7 @@ class BwPicturesDialog(_ToolDialogBase):
                     self._scan = None
                     self._on_profile()
                 elif what == "profiles":
-                    self._fill_profiles(rest[0])
+                    self._fill_profiles(*rest)
             elif job is self._save:
                 self._saving(what, *rest)
             elif job is self._look:
@@ -1088,7 +1175,13 @@ class BwPicturesDialog(_ToolDialogBase):
             self._finish(False)
             self._tell(tr(
                 "This black and white profile cannot be used any more: its "
-                "measurement has changed. Build it again."))
+                "measurement has changed. Open its project and click Build "
+                "Profile again."))
+            return
+        if str(folder) != self._folder.text():     # a drive came or went
+            self._finish(False)
+            self._show_folder()
+            self._tell(self._warning())
             return
         for job in (self._look, self._weigh):          # one at a time
             if job is not None:
@@ -1186,6 +1279,8 @@ class BwPicturesDialog(_ToolDialogBase):
         self._look = self._scan = self._weigh = None
         self._soon.stop()
         self._poll.stop()
+        self._seen.clear()                     # up to 20 MB a picture
+        self._place.show_pictures([None] * 3)
         super().reject()
 
     def closeEvent(self, event) -> None:      # noqa: N802 (Qt override)

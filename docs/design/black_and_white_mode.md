@@ -68,6 +68,10 @@ tones, with black fitted to the darkest black of the ink and paper.
 * A patch that stands out is named before the build (M-BW-STANDS-OUT): go back
   and measure, leave it out, or use it as measured. A measurement that cannot
   give a profile is refused with its reason (M-BW-NOT-BUILT).
+* The white and the black patch decide more than any other, and the check can
+  only name the grey beside them. When the named patch lies beside one that
+  this chart cannot check (read once, or twice with readings more than 1 L*
+  apart), the question names that one as well.
 * The result is `greyscale.icc` with its record `greyscale.json` in the run's
   folder: settings, facts, patches left out, and the readings it belongs to.
   When those readings change it is not used any more. It is never the run's
@@ -80,14 +84,24 @@ tones, with black fitted to the darkest black of the ink and paper.
   low window the banner goes first, then the log becomes smaller, and only
   then the notice (or the box on Build Profile) scrolls.
 * The window after the build says how far the greys were off, what should be
-  left (calculated, not measured), and how to go on.
+  left (calculated, not measured), and how to go on. On a chart that holds most
+  greys once (ColorMunki by hand, CR30) nothing is promised about what will be
+  left. When the paper white was read only once, or its two readings differ by
+  more than 1 L* (the ColorMunki chart ends with a second white patch), the
+  window names the patches to look at. The calculation is the same.
 
 ### Prepare black and white pictures (Tools, and from the window after the build)
 
 * Always in Tools while the Beta is on, with or without an open project. It
-  lists the black and white profiles of all projects, newest first, and comes
-  back with the one used last. A profile whose chart was measured again is
-  greyed out. None anywhere: M-BW-NO-PROFILE.
+  lists the black and white profiles of all projects, newest first. A profile
+  whose chart was measured again is greyed out. None anywhere: M-BW-NO-PROFILE.
+* It never takes the profile of another project by itself. Selected is the one
+  of the open run (after a build: exactly the new one), else the one used last.
+  When that one is out of date, not built yet or gone, nothing is selected, the
+  yellow box says why and what to do, and nothing can be saved until the person
+  has chosen. Never used before: the only one there is, and with several none.
+* It fits 1093 x 600 points in every language: where the window is too narrow,
+  "Save in" and "File type" stand in two rows.
 * Left: the profile, the settings to print with, and the list of pictures.
   Right: one picture place that keeps its size and place whatever it shows.
   "Side by side" shows your picture, the black and white version (only of a
@@ -119,9 +133,12 @@ tones, with black fitted to the darkest black of the ink and paper.
 * Every copy has sRGB inside, R = G = B and the picture's size and resolution,
   and says in its description that it is corrected already. It is saved into the
   folder `To be printed` of the profile's project or a
-  folder the person chose. The name says paper, settings and date. The
+  folder the person chose. When that folder is not there (a drive that is not
+  connected), one line beside the buttons says so before anything is saved, the
+  copies go into the project, and the choice is kept. The name says paper, settings and date. The
   originals are never changed, no file is ever overwritten, and a corrected
-  copy is not corrected again (M-BW-ALREADY-CORRECTED).
+  copy is not corrected again (M-BW-ALREADY-CORRECTED). It is recognised by
+  the note inside, or by its name together with the folder `To be printed`.
 * The profile is read only: no project is opened or changed.
 
 ### The words

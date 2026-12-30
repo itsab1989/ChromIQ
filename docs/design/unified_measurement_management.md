@@ -17016,7 +17016,7 @@ New in 4.3.138, with the black and white mode Beta on only. Stands in place of t
 
 ### M-BW-STANDS-OUT · PROPOSED · Build Profile for a chart of the black and white mode, when single patches fit neither their equals nor their neighbours (more than 1.5 L*) — Build Profile, 2026-12-29
 
-New in 4.3.138, with the black and white mode Beta on only. “Go back and measure” is the default and Escape. “Leave Them Out” is greyed, with its reason, where too few greys would be left. Each patch has a line of its own: “•  Patch {patch}: about {n} steps too light” or “too dark”; after eight lines “•  and {n} more”.
+New in 4.3.138, with the black and white mode Beta on only. “Go back and measure” is the default and Escape. “Leave Them Out” is greyed, with its reason, where too few greys would be left. Each patch has a line of its own: “•  Patch {patch}: about {n} steps too light” or “too dark”; after eight lines “•  and {n} more”. When a named patch lies beside the white or the black one and the chart cannot check that one (read once, or twice with two readings that do not agree), this follows under the lines: “Patch {patch} could also be the cause: its neighbours are compared with it, and this chart cannot check it. Look at it too. If it is the dirty one, go back and read it again, because leaving out the others does not help.”
 
 > **Some patches do not fit the others**
 >

@@ -147,6 +147,39 @@ def test_the_picture_window(qapp, tmp_path, language, code):
         w.deleteLater()
 
 
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_the_picture_window_fits_a_small_screen(qapp, tmp_path, language, code):
+    """1093 x 600, a 1366 x 768 laptop at 125 %. (The main window itself needs
+    650 in height.)"""
+    from core.settings import AppSettings
+    from ui.dialogs import bw_pictures_dialog as D
+    language(code)
+    s = AppSettings()
+    s.set(D.TYPE_SETTING, "jpeg")              # everything that can be there
+    s.set(D.VIEW_SETTING, "one")
+    s.set(D.FOLDER_SETTING, str(tmp_path))
+    w = D.BwPicturesDialog(s, start_with=make(
+        tmp_path, "Paper", 3, paper="A long paper name, Smooth 310 g",
+        tone="Darker than normal", colour_tone="Neutral", quality="Finest"))
+    try:
+        w.setStyleSheet(APP_STYLESHEET)
+        w.show()
+        for b in w._which.buttons():
+            b.show()
+        _settle(qapp)
+        for size in ((900, 500), (1093, 560), (1500, 700), (1093, 560)):
+            w.resize(*size)
+            _settle(qapp)
+            assert not _faults(w), (code, size)
+        assert w.width() <= 1093 and w.height() <= 600, (
+            code, w.width(), w.height())
+    finally:
+        for key in (D.TYPE_SETTING, D.VIEW_SETTING, D.FOLDER_SETTING):
+            s._qs.remove(key)
+        w.reject()
+        w.deleteLater()
+
+
 def test_after_the_divider_a_longer_text_and_another_font(qapp):
     """The claim follows the width, the text and the font, and goes back."""
     pane = QWidget()

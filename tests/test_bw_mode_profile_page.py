@@ -293,6 +293,97 @@ def test_what_is_left_is_the_scatter_of_the_readings(tab, run, shown):
     assert "about 3 steps or less" in bw_profile.BuiltDialog.how_far_off(-9, 2.7)
 
 
+def _with_each_grey_once(run, instrument):
+    """*run* with a chart that holds each grey once: (the run, the place of
+    the white patch, of black, and of the grey beside each)."""
+    from ui.tabs import tab_chart as T
+    preset = next(p for p in T.BW_PRESETS
+                  if p.instrument == instrument and p.white == 1)
+    for p in run.dir.glob(run.stem + "*"):
+        p.unlink()
+    _build(preset, run.dir / run.stem)
+    _measure(run.chart_ti2)
+    _f, rows, _k = read_table(run.chart_ti2)
+    order = [str(r["SAMPLE_LOC"]).strip('"') for r in sorted(
+        rows.values(), key=lambda r: float(r["RGB_R"]))]
+    return run, order[-1], order[0], (order[50 - 1], order[1])
+
+
+@pytest.fixture
+def once(run):
+    return _with_each_grey_once(run, "CR30")
+
+
+@pytest.mark.parametrize("dirt", [1, .953])       # clean, and 1.9 L* too dark
+def test_a_white_read_once_is_said_and_nothing_is_promised(
+        tab, once, shown, dirt):
+    run, white, _black, _near = once
+    _measure(run.chart_ti2, dirt={white: dirt})
+    _load(tab, run)
+    tab._on_build()
+    (kind, dlg), = shown.windows
+    texts = [w.text() for w in dlg.findChildren(bw_profile.QLabel)]
+    assert kind == "built"
+    assert not [t for t in texts if "should be left" in t]
+    said, = [t for t in texts if "white was read only once" in t]
+    assert f"patch {white}" in said and "read it again" in said
+
+
+@pytest.mark.parametrize("dirt", [1, .93])
+def test_two_whites_are_compared_with_each_other(tab, run, shown, dirt):
+    """The ColorMunki's chart ends with a second white patch."""
+    run, *_x = _with_each_grey_once(run, "CM")
+    _f, rows, _k = read_table(run.chart_ti2)
+    whites = [str(r["SAMPLE_LOC"]).strip('"') for r in rows.values()
+              if float(r["RGB_R"]) == 100]
+    assert len(whites) == 2
+    _measure(run.chart_ti2, dirt={whites[1]: dirt})
+    _load(tab, run)
+    shown.append(MM._BW_USE_ALL)
+    tab._on_build()
+    texts = [w.text() for w in
+             shown.windows[-1][1].findChildren(bw_profile.QLabel)]
+    assert not [t for t in texts if "should be left" in t]
+    assert [t for t in texts if "only once" in t]        # the other greys
+    differ = [t for t in texts if "do not agree" in t]
+    assert bool(differ) == (dirt != 1)
+    assert not differ or all(k in differ[0] for k in whites)
+
+
+def test_a_white_read_three_times_needs_no_such_line(tab, run, shown):
+    _load(tab, run)
+    tab._on_build()
+    dlg = shown.windows[-1][1]
+    assert not [w for w in dlg.findChildren(bw_profile.QLabel)
+                if "only once" in w.text()]
+
+
+@pytest.mark.parametrize("end, dirt", [("white", .91), ("black", 1.6)])
+def test_a_dirty_end_is_named_beside_the_good_neighbour(
+        tab, once, shown, end, dirt):
+    """The check can only name the neighbour of a dirty white or black."""
+    run, white, black, near = once
+    bad, good = (white, near[0]) if end == "white" else (black, near[1])
+    _measure(run.chart_ti2, dirt={bad: dirt})
+    _load(tab, run)
+    tab._on_build()                                # Escape
+    _kind, _title, body = shown.windows[-1]
+    assert f"Patch {good}: about" in body
+    assert f"Patch {bad} could also be the cause" in body
+
+
+def test_a_dirty_patch_in_the_middle_does_not_accuse_white(tab, once, shown):
+    run, white, black, _near = once
+    _f, rows, _k = read_table(run.chart_ti2)
+    mid = [str(r["SAMPLE_LOC"]).strip('"') for r in sorted(
+        rows.values(), key=lambda r: float(r["RGB_R"]))][len(rows) // 2]
+    _measure(run.chart_ti2, dirt={mid: 1.3})
+    _load(tab, run)
+    tab._on_build()
+    body = shown.windows[-1][2]
+    assert f"Patch {mid}: about" in body and "could also be" not in body
+
+
 # ----------------------------------------------- what it is for the others
 def test_it_is_never_the_runs_profile(tab, run, shown):
     from core.file_manager import peek_project

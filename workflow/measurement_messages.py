@@ -7971,6 +7971,7 @@ M_BW_PRINT = _m(
 _BW_PATCH_LIGHT = "•  Patch {patch}: about {n} steps too light"
 _BW_PATCH_DARK = "•  Patch {patch}: about {n} steps too dark"
 _BW_PATCHES_MORE = "•  and {n} more"
+_BW_PATCH_END = "Patch {patch} could also be the cause: its neighbours are compared with it, and this chart cannot check it. Look at it too. If it is the dirty one, go back and read it again, because leaving out the others does not help."
 _BW_LEAVE_OUT = "Leave Them Out"
 _BW_LEAVE_OUT_ONE = "Leave It Out"
 _BW_USE_ALL = "Use As Measured"
