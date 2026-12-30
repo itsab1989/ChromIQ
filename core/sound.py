@@ -464,12 +464,13 @@ class SoundManager:
         self._settings = settings
         self._effects: dict[str, object] = {}     # event -> QSoundEffect
         self._in_measurement = False
-        #: ChromIQ's own reading engine silences ArgyllCMS's built-in beeps, so
-        #: our sounds are the only ones heard. Stock ArgyllCMS chartread has no
-        #: flag to silence them, so on that path the user hears Argyll's beep
-        #: whatever we do — and adding ours on top means two sounds for one
-        #: event. Knut's ruling (#131, 2026-07-27): "the ChromIQ sounds should
-        #: not at all be wired or used for stock argyllcms chartread".
+        #: Whether ChromIQ's own reading engine drives. On stock ArgyllCMS
+        #: chartread our measurement sounds stay quiet. Knut's ruling (#131,
+        #: 2026-07-27): "the ChromIQ sounds should not at all be wired or used
+        #: for stock argyllcms chartread". On ChromIQ's engine both are heard:
+        #: ArgyllCMS's own beeps (ready to slide; one after a good reading, two
+        #: after a refused one) have played there again since 2026-08-15 (#148,
+        #: Knut's option C), also with ChromIQ's sounds switched off.
         self._reading_engine = True
         #: N2: the stream that keeps the sound hardware running during a
         #: measurement (core.audio_keepalive), made on first use.

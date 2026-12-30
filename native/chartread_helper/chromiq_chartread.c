@@ -219,8 +219,8 @@ typedef struct {
  * they ignore the "Play sounds during measurement" switch, they are not in the
  * Preferences list, they sounded over ChromIQ's own cue when a strip failed,
  * and pressing a button in the failure window produced a second, unasked-for
- * beep. In JSON mode the interface is told about every event and plays the
- * sound the user chose for it, so the built-in beeps are silenced here.
+ * beep. So they were silenced here in JSON mode at first. THEY ARE NOT ANY MORE
+ * (2026-08-15, #148): both are heard, see the second comment below.
  *
  * The wrappers are defined BEFORE the macros so they can still reach the real
  * functions; the macros then redirect every call site in this file.

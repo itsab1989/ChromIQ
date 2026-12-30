@@ -186,7 +186,10 @@ def windows_and_sounds_html() -> str:
             "cue can finish first (they used to arrive on top of each other). "
             "And ChromIQ plays none of these while stock ArgyllCMS chartread "
             "is doing the reading: it beeps for itself there and cannot be "
-            "silenced, so ChromIQ would only double every event. On ChromIQ's "
-            "own reading engine, Argyll's beeps are silenced and these sounds "
-            "are the only ones you hear.")) + "</p>",
+            "silenced, so ChromIQ would only double every event. With "
+            "ChromIQ's own reading engine you may also hear short beeps from "
+            "ArgyllCMS: one when the instrument is ready for you to slide, and "
+            "one or two after a reading. They do not belong to the sounds on "
+            "this page and also come when “Play sounds during measurement” is "
+            "off.")) + "</p>",
     ])
