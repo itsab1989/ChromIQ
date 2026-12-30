@@ -14,8 +14,13 @@ source; it is never invented.
 from __future__ import annotations
 
 import subprocess
+import sys
+from pathlib import Path
 
 import pytest
+
+sys.path.insert(0, str(Path(__file__).parent / "helpers"))
+sys.path.insert(0, str(Path(__file__).parent))
 
 from tests.argyll_env import argyll_tool, suite_bin
 from workflow.measurement_condition import (CONDITION_SOURCE_KEYWORD as SOURCE,
@@ -107,3 +112,69 @@ def test_a_merge_with_the_measurement_before(tmp_path, kinds, stays):
     out = tmp_path / "merged.ti3"
     merge_preconditioning(fresh, pre, out, suite_bin())
     assert (read_header_keyword(out, SOURCE) == DEFAULT) is stays
+
+
+def _rows(path):
+    """{patch: its XYZ} of a measurement"""
+    text = path.read_text(encoding="latin-1")
+    names = text.split("BEGIN_DATA_FORMAT")[1].split("END_DATA_FORMAT")[0].split()
+    out = {}
+    for line in text.split("BEGIN_DATA\n")[1].split("END_DATA")[0].splitlines():
+        r = dict(zip(names, line.split()))
+        if r:
+            out[r["SAMPLE_LOC"].strip('"')] = tuple(
+                float(r[c]) for c in ("XYZ_X", "XYZ_Y", "XYZ_Z"))
+    return out
+
+
+def _read_and_save(base, replay, strips, args=()):
+    """The real reading program (replay) reads *strips*; each is saved."""
+    from replay_tools import ReplaySession
+    from test_chartread_engine import _quit
+    s = ReplaySession(base, replay, extra_args=list(args))
+    for strip in strips:
+        s.wait_event("strip_ready", strip=strip)
+        n = s.event_index()
+        s.send(cmd="swipe")
+        s.wait_event("strip_read", after=n, strip=strip)
+        s.wait_event("saved", after=n)
+    _quit(s)
+
+
+@needs_argyll
+def test_an_averaged_measurement_goes_on_to_the_next_saved_strip(tmp_path):
+    """Two reads of strips A and B, averaged, continued with -F off: strip C
+    is read and saved beside the averaged ones, which stay as they are."""
+    import shutil
+
+    import test_calibrate_during_measurement_gui as G
+    from replay_tools import HELPER, write_replay_script
+    from test_4323_review_r2a import _resume_tab
+    from ui.tabs.tab_measure import TabMeasure
+    if not HELPER.exists():
+        pytest.skip("chromiq-chartread helper not built")
+    base, replay = G._chart(tmp_path)
+    ti3 = base.with_suffix(".ti3")
+    reads = []
+    for n, noise in enumerate((0.2, 0.4), 1):
+        write_replay_script(base.with_suffix(".ti2"), replay, noise=noise)
+        _read_and_save(base, replay, "AB")
+        record_condition(ti3, "M0", DEFAULT)
+        reads.append(tmp_path / f"read{n}.ti3")
+        shutil.move(ti3, reads[-1])
+    subprocess.run([str(AVERAGE), *map(str, reads), str(ti3)],
+                   check=True, timeout=120, capture_output=True)
+    settle_combined_condition(ti3, condition_check(reads), confirmed=True)
+    averaged = _rows(ti3)
+    one, two = (_rows(r) for r in reads)
+    assert {q[0] for q in averaged} == {"A", "B"}
+    for q, v in averaged.items():
+        assert v == pytest.approx([(a + b) / 2 for a, b in zip(one[q], two[q])],
+                                  abs=2e-3)
+    tab = _resume_tab(ti3, None)
+    assert TabMeasure._blocked_by_a_differing_condition(tab) is False
+    _read_and_save(base, replay, "C", ["-r"])
+    now = _rows(ti3)
+    assert {q[0] for q in now} == {"A", "B", "C"}
+    for q, v in averaged.items():
+        assert now[q] == pytest.approx(v, abs=2e-3), q
