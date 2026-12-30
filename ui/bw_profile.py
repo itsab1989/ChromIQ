@@ -366,6 +366,7 @@ class BwPage:
                     folder=dest))
         log.info("black and white profile built in %s: %s", main.parent, f)
         self._fill(main)
+        t.bw_profile_built.emit(main)
         import core.sound as _snd
         t._sound.play(_snd.PROFILE_BUILT)
         dlg = BuiltDialog(t, made)
