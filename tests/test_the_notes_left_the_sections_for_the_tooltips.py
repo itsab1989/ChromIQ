@@ -64,7 +64,11 @@ PROSE_CHARS = 60
 #: Text inside a section that is NOT explanation — a measured value, a verdict,
 #: or the empty state that stands in for one. Matched on the attribute name.
 LIVE_READOUTS = ("text_preview", "clip_dims_label", "_status", "_placeholder",
-                 "_strip_mm", "_strip_in", "_striplen_mm", "_striplen_in")
+                 "_strip_mm", "_strip_in", "_striplen_mm", "_striplen_in",
+                 # one line, and only while the page is shown turned: without
+                 # it the numbers under it could be read for the wrong edge
+                 # (shown to the owner on 2026-12-30, picture 10)
+                 "_turned_note")
 
 
 @pytest.fixture(scope="module")

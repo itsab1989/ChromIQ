@@ -137,10 +137,10 @@ On Measure:
 * one choice for the upright and the turned chart. The chevron points where the
   times go: down and up while they stand under the chart, right and left while
   they stand beside the turned one;
-* the button is there while it has something to hide: from START on where
-  strips are read by hand (the bars have their room from then, so the chart
-  does not move with the first strip), and as long as bars stand on the page.
-  Never before START, patch by patch, for the instruments without bars, in
+* the button is there while it has something to hide: from the moment the
+  first strip is asked for where strips are read by hand (the bars have their
+  room from then, so the chart does not move with the first strip), and as long as bars stand on the page.
+  Never before that, patch by patch, for the instruments without bars, in
   Import without bars, or with the reading speed switched off in Preferences;
 * the button that turns the chart keeps the corner and this one stands left of
   it, so neither moves sideways during a measurement;
@@ -209,7 +209,9 @@ strip it belongs to:
   quiet ink with at least 4.5:1; only the newest time is bold. A long word
   group breaks before its bracket, never inside it
   (`tests/test_the_words_beside_the_strip_times.py`);
-* from START on, before a strip of the page is read, the place shows what it is
+* the place comes when the first strip is asked for, together with "Read strip"
+  in the box, not at START: connecting and calibrating do not move the chart. It
+  stays until the bars go. Until a strip of the page is read it shows what it is
   for: the empty grey band, its thin line and the shortest good time if the
   number of patches in a strip is known, and the words; in a dual scan those of
   the pass that is being read. No time is made up, and the hint says "No strip
@@ -221,7 +223,10 @@ strip it belongs to:
 * only strips read by hand have bars (`workflow/hand_strips.py`, the one place
   that decides). Never the i1iO table, the SpectroScan, the i1iSis, the
   Barbieri, the CR30 or the FD-9, nor patch by patch. When a measurement goes
-  on patch by patch, the bars of its strips stay. Where there is no bar to
+  on, with the strips that are left (2026-12-30) or patch by patch, the bars of
+  its strips stay, from START on; a chart read in full starts without bars, also
+  when it is refined, and the pace summary at the end counts the new strips
+  only. Where there is no bar to
   hide, there is no round button;
 * the dual scan: `i1pro2_dual_scan.md` 31.10.
 * a strip and its bar highlight each other (4.3.138). Pointer over a strip in

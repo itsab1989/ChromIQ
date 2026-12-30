@@ -3923,6 +3923,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001 - a count, never a blocker
             return None
 
+    def _goes_on_where_it_stopped(self) -> bool:
+        """The chart is read in part: this is the rest of it, not a refinement of a whole one."""
+        now = self._patches_read_now()
+        return now is not None and 0 < now[0] < now[1]
+
     def _number_of_this_reading(self) -> int:
         """2 for the second reading of a chart that is averaged, and so on."""
         if not getattr(self, "_averaging_active", False) or self._ti1_path is None:
@@ -12027,9 +12032,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._sound.arm(reading_engine=self._engine_wanted())
         # A fresh read starts with a clean pace panel (Knut: it must be cleared
         # when a strip is re-read, a chart is re-read, or measuring is stopped).
+        # Bars of the measurement before keep their place, so that the chart does
+        # not grow now and shrink again; else it comes with the first strip.
+        self._strip_asked = bool(self._pace_panel._bars)
+        self._times_limit_before = self._pace_panel.shared_limit()
         self._clear_pace_readout(keep_bars=bool(
-            self._pace_times and self._is_pbp_checked()
-            and self._read_builds_on_existing()))
+            self._pace_times and self._read_builds_on_existing()
+            and (self._is_pbp_checked() or self._goes_on_where_it_stopped())))
         self._finish_sound_played = False
         # Each run gets one immediate instrument-fault sound.
         self._instrument_fault_sounded = False
@@ -16337,7 +16346,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from workflow.dual_scan import session as D
         self._dual_live = True
         self._dual_started = True
-        self._sync_pace_area_visible()      # (the words of the empty band)
+        TabMeasure._sync_pace_area_visible(self)        # (the words of the empty band)
         chosen = str(ev.get("chosen") or "M0").upper()
         self._dual_buffer.append(("choose", chosen))
         try:
@@ -16661,7 +16670,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_lamp_refused = None if lamp_ok else str(ev.get("strip") or "")
         self._dual_lamp_refused_s = None
         self._dual_second_due = lamp_ok
-        self._sync_pace_area_visible()      # (the words of the empty band)
+        TabMeasure._sync_pace_area_visible(self)        # (the words of the empty band)
         import time as _t
         _st = getattr(self, "_scan_started_at", None)
         self._dual_lamp_s = None if _st is None else _t.monotonic() - _st
@@ -25481,6 +25490,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _on_stripe_changed(self, strip_id: str) -> None:
         self._log.appendPlainText(f"[→ strip {strip_id}]")
         self._log.ensureCursorVisible()
+        if not getattr(self, "_strip_asked", False):
+            self._strip_asked = True        # the bars' place comes now, not at START
+            TabMeasure._sync_pace_area_visible(self)
         self._say_strip_wanted(strip_id)
         self._dual_pass_one(strip_id)
         # The strip's own LABEL, which may be a number (#182 5965589190):
@@ -26084,8 +26096,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         try:
             from core.measure_pace import session_summary
             # (bars kept from the strips before are not this session's)
-            times = (None if getattr(self, "_pace_times_kept", False)
-                     else getattr(self, "_pace_times", None))
+            before = getattr(self, "_pace_times_kept", None) or {}
+            times = {k: v for k, v in (getattr(self, "_pace_times", None) or {}).items()
+                     if before.get(k) is not v}
             started = getattr(self, "_measure_started_at", None)
             if not times or started is None:
                 return ""
@@ -26257,7 +26270,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         patches the reader reads in every strip; None if it is not known."""
         n = getattr(self._manager, "steps_per_pass", 0)
         if not isinstance(n, int) or n <= 0:
-            return None
+            return getattr(self, "_times_limit_before", None)    # (the reader has not said it yet)
         return self._pace_tracker().config.strip_target_seconds(n) or None
 
     def _times_waiting_hint(self, limit: "float | None") -> str:
@@ -26358,7 +26371,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def refresh_details_fold(self) -> None:
         """The button while it has something to hide (the owner, 2026-12-29:
         never a button without effect). While strips are read by hand it is
-        there from START on, because the bars have their room from then."""
+        there from the first strip asked for on, because the bars have their room from then."""
         fold = getattr(self, "_details_fold", None)
         if fold is not None:
             fold.set_available(TabMeasure._has_times_to_hide(self))
@@ -26412,10 +26425,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """Forget the pace shown on screen — a new or re-read chart starts from
         nothing, so an old strip's verdict can never be mistaken for this one.
 
-        *keep_bars*: the same measurement goes on patch by patch. Nothing takes
-        the place of its strips' bars then, so they stay (Basti, 2026-12-29);
-        the line about the last strip goes as always."""
-        self._pace_times_kept = keep_bars
+        *keep_bars*: the same measurement goes on, patch by patch (Basti,
+        2026-12-29) or with the strips that are left (2026-12-30). The bars of
+        its strips stay; the line about the last strip goes as always."""
+        self._pace_times_kept = dict(self._pace_times) if keep_bars else {}
         if not keep_bars:
             self._pace_times = {}
             self._pace_facts = {}
@@ -26438,7 +26451,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _sync_pace_area_visible(self) -> None:
         """The bars have their room in the preview while there are some, and
-        while they are to come: from START on the chart keeps its place."""
+        while they are to come: from the first strip asked for on, the chart
+        keeps its place."""
         TabMeasure.refresh_details_fold(self)      # its button comes and goes with them
         view = getattr(self, "_turned_view", None)
         if view is not None:
@@ -26446,10 +26460,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _times_are_to_come(self) -> bool:
         """Strips are read by hand now, with ChromIQ's own reader, which times
-        them."""
+        them, and the first one has been asked for. Not at START (the owner,
+        2026-12-30: it was not clear why the chart became smaller): then come
+        the connection and the calibration, which can also be cancelled."""
         box, p = getattr(self, "_reading_box", None), getattr(self, "_started_with", None)
+        if box is not None and box.shown and not box.live:
+            return self._pace_panel.waiting         # ended without a strip: the empty place goes with the box
         return bool(
             box is not None and box.shown and p is not None
+            and getattr(self, "_strip_asked", False)
             and not (p.patch_by_patch or p.external_values)
             and getattr(self, "_table_window", None) is None
             and getattr(self, "_isis_drive", None) is None

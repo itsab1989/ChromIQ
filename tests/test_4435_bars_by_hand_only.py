@@ -112,7 +112,7 @@ def test_the_tab_asks_the_rule_for_strips_read_and_refused(m, name, spot, whole)
 
 @pytest.mark.parametrize("name", ["X-Rite i1 Pro 2", "CR30"])
 @pytest.mark.parametrize("spot", [False, True])
-def test_from_start_on_the_bars_have_their_room_and_the_button_is_there(m, monkeypatch, name, spot):  # noqa: F811
+def test_from_the_first_strip_asked_for_on_the_bars_have_their_room(m, monkeypatch, name, spot):  # noqa: F811
     """The chart does not move when the first strip is read, and the button never stands there without a purpose."""
     from unittest.mock import MagicMock
     m._preview.set_notice(None)
@@ -121,9 +121,14 @@ def test_from_start_on_the_bars_have_their_room_and_the_button_is_there(m, monke
     monkeypatch.setattr(type(m._manager), "engine_active", True, raising=False)
     _session(m, name, spot=spot)
     m._started_with = MagicMock(patch_by_patch=spot, external_values=False, engine_dual_args=[])
+    before = chart.size(), m._preview._room
+    m._strip_asked = False
     m._reading_box.begin()
     m._sync_pace_area_visible()
     _settle(2)
+    assert (chart.size(), m._preview._room) == before and m._pace_panel.isHidden(), \
+        "START, connecting and calibrating do not move the chart"
+    m._on_stripe_changed("S1")
     want = name != "CR30" and not spot
     assert fold.button.isVisible() == want == (m._preview._room[3] > 0)
     was = chart.size(), m._preview._room
@@ -155,6 +160,46 @@ def test_from_start_on_the_bars_have_their_room_and_the_button_is_there(m, monke
         fold.toggle()
         _settle(2)
         assert m._preview._room[3] == 0 and fold.button.isVisible()
+
+
+def test_ended_without_a_strip_the_place_goes_with_the_box(m, monkeypatch):  # noqa: F811
+    from unittest.mock import MagicMock
+    monkeypatch.setattr(type(m._manager), "engine_active", True, raising=False)
+    _session(m, "X-Rite i1 Pro 2")
+    m._started_with = MagicMock(patch_by_patch=False, external_values=False, engine_dual_args=[])
+    m._strip_asked = False
+    m._reading_box.begin()
+    m._on_stripe_changed("S1")
+    assert m._preview._room[3] > 0
+    m._reading_box.end()
+    m._session_live = False
+    monkeypatch.setattr(type(m._manager), "engine_active", False, raising=False)
+    m._sync_pace_area_visible()
+    assert m._reading_box.shown and m._preview._room[3] > 0, "one step, not two"
+    m._reading_box._place(False)
+    assert m._preview._room[3] == 0
+
+
+@pytest.mark.parametrize("read, stays", [((22, 44), True), ((44, 44), False), (None, False)])
+def test_the_bars_of_a_stopped_measurement_are_there_when_it_goes_on(m, monkeypatch, read, stays):  # noqa: F811
+    """The rest of a chart read in part; a chart read in full is refined: without bars, as before."""
+    monkeypatch.setattr(m, "_patches_read_now", lambda: read)
+    assert m._goes_on_where_it_stopped() is stays
+
+
+def test_the_pace_summary_counts_only_the_new_strips(m):  # noqa: F811
+    _session(m, "X-Rite i1 Pro 2")
+    _read(m, "S1")
+    _read(m, "S2")
+    m._clear_pace_readout(keep_bars=True)
+    assert set(m._pace_times) == {"S1", "S2"}
+    assert m._measurement_summary() == ""
+    m._measure_started_at = time.monotonic() - 60
+    _read(m, "S2", 7.0)
+    _read(m, "S3", 8.0)
+    before = m._pace_times_kept
+    assert {k for k, v in m._pace_times.items() if before.get(k) is not v} == {"S2", "S3"}
+    assert m._measurement_summary()
 
 
 @pytest.mark.parametrize("spot, resume", [(True, True), (True, False), (False, True)])

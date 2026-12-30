@@ -32,10 +32,10 @@ def _upright_again():
 
 def _chart(folder, instrument, recipe=None):
     (folder / "c.ti2").write_text(
-        f'CTI2\n\nTARGET_INSTRUMENT "{instrument}"\nBEGIN_DATA_FORMAT\nEND_DATA_FORMAT\n')
+        f'CTI2\n\nTARGET_INSTRUMENT "{instrument}"\nBEGIN_DATA_FORMAT\nEND_DATA_FORMAT\n', encoding="utf-8")
     if recipe is not None:
         (folder / "c.channels.json").write_text(json.dumps(
-            {"layout": {"patches": [{"loc": "A1"}], "strips": [{"page": 0}], "recipe": recipe}}))
+            {"layout": {"patches": [{"loc": "A1"}], "strips": [{"page": 0}], "recipe": recipe}}), encoding="utf-8")
     page = folder / "c.tif"
     page.write_bytes(b"")
     return [page]

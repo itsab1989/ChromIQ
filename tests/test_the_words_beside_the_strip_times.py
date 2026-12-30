@@ -24,7 +24,8 @@ WORDS = ("Reading times", "Pass 2 (UV light)", "1 = pass 1 (lamp)", "Pass 1 (lam
     ([True, True], ["Pass 1 (lamp)"]),
     ([False, True], ["Pass 2 (UV light)", "1 = pass 1 (lamp)"])])
 def test_which_pass_is_always_said(bars, words):
-    assert TabMeasure._times_words(SimpleNamespace(_pace_dual_bars=bars)) == words
+    assert TabMeasure._times_words(SimpleNamespace(
+        _pace_dual_bars=bars, _pace_panel=SimpleNamespace(_bars=bars or [1]))) == words
 
 
 def test_the_hint_says_how_many_patches_a_strip_has():

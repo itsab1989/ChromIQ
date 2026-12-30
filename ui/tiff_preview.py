@@ -9,7 +9,7 @@ from typing import Optional
 
 from PIL import Image
 from PyQt6 import sip
-from PyQt6.QtCore import (QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt,
+from PyQt6.QtCore import (QMargins, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt,
                           QTimer, pyqtSignal)
 from PyQt6.QtGui import (QColor, QFont, QFontMetrics, QFontMetricsF, QImage, QPainter,
                          QPainterPath, QPixmap, QRegion, qGray)
@@ -3491,7 +3491,7 @@ class TiffPreview(QWidget):
 
     def _virtual_label_size(self) -> QSize:
         """The size of the label the UNTURNED canvas is laid out for."""
-        size = self._img_label.size().shrunkBy(self._img_label.contentsMargins())
+        size = self._img_label.size().shrunkBy(QMargins(*self._room))
         if self._view_rotation in (90, 270):
             return QSize(size.height(), size.width())
         return QSize(size)
@@ -5989,7 +5989,7 @@ class TiffPreview(QWidget):
             # The canvas (cw x ch, unturned) sits centred in the virtual label
             # and, once turned, centred in the real one.
             _rw, _rh = (_ch, _cw) if rot in (90, 270) else (_cw, _ch)
-            real = self._img_label.contentsRect()
+            real = self._img_label.rect().marginsRemoved(QMargins(*self._room))
             self._rot_frame = (rot, _cw, _ch,
                                real.x() + (real.width() - _rw) / 2,
                                real.y() + (real.height() - _rh) / 2,
