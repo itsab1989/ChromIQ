@@ -5867,6 +5867,11 @@ class _CappedComboBox(NoScrollComboBox):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        self._note_text: "tuple[str, str]" = ("", "")
+        self._dress_the_list()
+
+    def _dress_the_list(self) -> None:
+        """Our event filters and the note, on the list Qt has now."""
         # view() builds the popup container, which installs ITS filters on the
         # view and the viewport. Installed after those, ours runs first and
         # can keep a click or Return on an arrow row from choosing it and
@@ -5899,23 +5904,36 @@ class _CappedComboBox(NoScrollComboBox):
         self.hidePopup()
         self.settings_requested.emit()
 
+    def _live_footer(self) -> "_PresetListNote | None":
+        """The note. The open list is a window of its own: when something
+        deletes it, the note goes with it and Qt makes a new list, which then
+        gets our filters and the note again (4.3.139)."""
+        from PyQt6 import sip
+        if self._note_footer is not None and sip.isdeleted(self._note_footer):
+            self._dress_the_list()
+            if self._note_footer is not None and self._note_text[0]:
+                self._note_footer.set_text(*self._note_text)
+                self._note_footer.show()
+        return self._note_footer
+
     def set_note(self, text: str, link: str = "") -> None:
         """The paper-filter note pinned under the open list ("" hides it),
         with ``link`` (its last words) opening "Settings for built-in
         presets" (B8-1411)."""
-        foot = self._note_footer
+        self._note_text = (text, link)
+        foot = self._live_footer()
         if foot is None:
             return
         foot.set_text(text, link)
         foot.setVisible(bool(text))
 
     def note(self) -> str:
-        foot = self._note_footer
+        foot = self._live_footer()
         return foot.text() if foot is not None and not foot.isHidden() else ""
 
     def _note_block_height(self) -> int:
         """The height the pinned note takes in the popup frame, 0 without."""
-        foot = self._note_footer
+        foot = self._live_footer()
         if foot is None or foot.isHidden() or not foot.text():
             return 0
         container = foot.parentWidget()
@@ -6136,6 +6154,7 @@ class _CappedComboBox(NoScrollComboBox):
     def showPopup(self) -> None:  # noqa: N802
         self.popup_about_to_show.emit()
         self._set_popup_only_rows_enabled(True)
+        self._live_footer()
         super().showPopup()
         self.fit_popup()
         self.show_current_row()
