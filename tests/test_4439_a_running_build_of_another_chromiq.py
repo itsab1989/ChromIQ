@@ -50,8 +50,8 @@ def other(tmp_path, request):
     at = proj.calibration if request.param == "calibration" \
         else proj.current_run()
     at.dir.mkdir(exist_ok=True)
-    at.ti1 = at.chart_ti2.with_suffix(".ti1")
-    for p in (at.ti1, at.chart_ti2):
+    at.old_ti1 = at.chart_ti2.with_suffix(".ti1")
+    for p in (at.old_ti1, at.chart_ti2):
         p.write_text("old", encoding="utf-8")
     p = subprocess.Popen(
         [sys.executable, "-c", BUILD, str(ROOT), str(proj.root),
@@ -73,7 +73,7 @@ def test_a_running_build_is_left_alone(other):
         Project.load(proj.root)
         assert sorted(x.name for x in at.dir.glob(".*")
                       if x.is_dir()) == asides
-        assert at.ti1.read_text(encoding="utf-8") == "new"
+        assert at.old_ti1.read_text(encoding="utf-8") == "new"
         assert not at.chart_ti2.exists()
     p.stdin.write("finish\n")
     p.stdin.flush()
@@ -88,7 +88,7 @@ def test_a_build_that_died_is_repaired_at_once(other):
     p.kill()
     p.wait(timeout=120)
     Project.load(proj.root)
-    assert at.ti1.read_text(encoding="utf-8") == "old"
+    assert at.old_ti1.read_text(encoding="utf-8") == "old"
     assert at.chart_ti2.read_text(encoding="utf-8") == "old"
     assert not [x for x in at.dir.glob(".*") if x.is_dir()]
 
