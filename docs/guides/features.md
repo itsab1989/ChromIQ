@@ -164,7 +164,7 @@ between the two. A difference alone does not mean that a reading is wrong.
 - **After a misread**, press the button on an i1Pro, i1Pro 2, i1Pro 3, i1Pro 3
   Plus, ColorMunki, i1Studio or ColorChecker Studio once to get the strip ready
   again, then read it as usual. In the window you can also choose **Retry** or
-  **Save Partial & Quit**.
+  **Save and stop**.
 - **Sounds** can tell you that a strip was accepted or misread, so that you can
   keep your eyes on the chart. Choose them in **Preferences → Sounds**.
 

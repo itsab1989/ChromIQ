@@ -132,7 +132,8 @@ class ReadingBox(QWidget):
     def _show_it(self) -> None:
         if not self.shown:
             return
-        if self.live and self.takes_the_column() and self._only_the_log_tells() and self._tab._log.parentWidget().isHidden():
+        if self.live and self.takes_the_column() and self._only_the_log_tells() and not self._log_switched_off() \
+                and self._tab._log.parentWidget().isHidden():
             self._place(True)               # (the reader changed to ArgyllCMS's own after the start)
         now = self.now()
         if now is not None:
@@ -193,12 +194,17 @@ class ReadingBox(QWidget):
         t = self._tab
         kind = "row" if self._by_rows() else self.want.kind
         if kind in ("strip", "patch") and self._only_the_log_tells():
-            return R.Last("", tr("The log below shows what the reading program says."))
+            return R.Last("", tr("Only the log says how it went, and it is hidden (Preferences).") if self._log_switched_off()
+                          else tr("The log below shows what the reading program says."))
         return R.nothing_yet(kind, self._continued, self._reading)
 
     def _by_rows(self) -> bool:
         t = self._tab
         return getattr(t, "_isis_drive", None) is not None or getattr(t, "_table_window", None) is not None
+
+    def _log_switched_off(self) -> bool:
+        """Preferences hides the log on every tab (MainWindow._apply_log_visibility): the box never brings its frame back."""
+        return self._tab._log.isHidden()
 
     def _only_the_log_tells(self) -> bool:
         """How a reading went stands in the log and nowhere else (ArgyllCMS's own chartread, the FD-9)."""
@@ -283,7 +289,7 @@ class ReadingBox(QWidget):
         else:
             self.hold.hide()
             t._started_with = None
-        log_box.setVisible(not no_log)
+        log_box.setVisible(not no_log and not self._log_switched_off())
         self._show_the_pause()
         self.fit(t._left_panel.height())
         t._left_panel.layout().setStretchFactor(self, 1 if large else 0)

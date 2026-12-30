@@ -234,7 +234,7 @@ ChromIQ can tell you so and offers to read it again.
 
 <p align="center">
   <img src="images/printer-profile/measuring.png" alt="The Measure tab during a measurement: a box at the top left names the strip to read next and says how the last one went. In the chart, the strips on the left are done, a triangle marks the next one, and the line above the chart shows the progress in per cent" width="860">
-  <br><sub>In the middle of a measurement. The box and the triangle show the next strip, the bars below the chart how long each strip took.</sub>
+  <br><sub>In the middle of a measurement. The box and the triangle show the next strip, and the line above the chart how far you are.</sub>
 </p>
 
 ### When a strip fails
@@ -242,7 +242,7 @@ ChromIQ can tell you so and offers to read it again.
 This happens to everybody, and nothing is lost.
 
 <p align="center">
-  <img src="images/printer-profile/strip-read-failed.png" alt="The window Strip Read Failed with the reason and the buttons Retry, Skip Strip and Save Partial and Quit" width="620">
+  <img src="images/printer-profile/strip-read-failed.png" alt="The window Strip Read Failed with the reason and the buttons Retry, Skip Strip and Save and stop" width="620">
 </p>
 
 The window says what probably went wrong. Press the **button on the instrument once**

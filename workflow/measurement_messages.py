@@ -17318,7 +17318,7 @@ M_DUAL_PASS_NOT_LINED_UP_AGAIN = _m(
     approved=False)
 
 #: ...and in its place when the strip already has readings with M1 and M2 (a strip read again):
-#: they are still in the file and {skip} (Skip Strip, or Save Partial & Quit where there is none)
+#: they are still in the file and {skip} (Skip Strip, or Save and stop where there is none)
 #: leaves them alone, while {keep} would replace them with M0 only.
 M_DUAL_PASS_NOT_LINED_UP_HAS = _m(
     "M-DUAL-PASS-NOT-LINED-UP-HAS",

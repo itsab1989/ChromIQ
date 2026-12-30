@@ -102,7 +102,7 @@ def test_the_last_one_offers_only_retry_and_save(tab, monkeypatch):
         seen["labels"] = [b.text() for b in dlg.findChildren(QPushButton)]
         seen["text"] = " ".join(l.text() for l in dlg.findChildren(QLabel))
         for b in dlg.findChildren(QPushButton):
-            if "Save Partial" in b.text():
+            if b.text() == "Save and stop":
                 b.click()
                 return 1
         raise AssertionError(f"no Save button among {seen['labels']}")

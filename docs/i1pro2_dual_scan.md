@@ -359,7 +359,7 @@ While you read, ChromIQ draws one bar for each strip, right below it:
 When a pass is refused, the window **Strip Read Failed** says why and what to do. For now
 ChromIQ always reads the two passes of a strip together, so **both passes are read again**:
 press **Retry** and read the strip with the lamp, then with the UV light. **Skip Strip** leaves
-the strip for later in this session, **Save Partial & Quit** keeps what was read so far.
+the strip for later in this session, **Save and stop** keeps what was read so far.
 
 If the two passes of the same strip **cannot be lined up a second time**, the window also offers
 **Keep M0 Only**. This happens now and then with strips whose patches look almost alike under the
@@ -403,7 +403,7 @@ good; the Measure tab then still says **"Dual scan: M1 and M2 stop for this meas
 
 ### Completing the strips that have M0 only
 
-To give those strips their M1 and M2, stop as usual (**Save Partial & Quit** if strips are
+To give those strips their M1 and M2, stop as usual (**Save and stop** if strips are
 still missing), then tick **"Refine / resume existing measurement (-r)"** and press **Continue
 Measurement**. Before you press it, the line under the log
 names the strips (**"Dual scan: Continue Measurement also reads strips B, C again"**; without

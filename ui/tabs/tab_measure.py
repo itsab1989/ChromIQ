@@ -549,16 +549,13 @@ def _past_limit(de: float, limit: float, fence: float = 0.0) -> bool:
 
 
 def _save_partial_name() -> str:
-    """The Save Partial & Quit button's label, as HTML.
+    """The label of the button that saves and ends, for a message that names it.
 
-    Qt reads `&&` in a button label as one literal ampersand; HTML wants
-    `&amp;`. Naming the button in a message therefore needs this one
-    substitution — and doing it here, from the button's OWN key, is what stops
-    the message and the button becoming two separately translated strings. They
-    already had: German called the button „Teilweise speichern && beenden" and
-    every message that named it „Teil speichern &amp; beenden".
+    From the button's OWN key, so the message and the button cannot become two
+    separately translated strings, which they once were in German. Until 4.3.141
+    the button was "Save Partial & Quit".
     """
-    return tr("Save Partial && Quit").replace("&&", "&amp;")
+    return tr("Save and stop")
 
 
 def _catalogue_html(title: str, body: str) -> str:
@@ -17077,7 +17074,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         return offer
 
     def _dual_begin_restart(self, strip: str) -> None:
-        """Restart Instrument: save as Save Partial & Quit does; the start
+        """Restart Instrument: save as Save and stop does; the start
         again follows the reader's end (`_dual_restart_continue`)."""
         log.info("dual scan: guided restart for strip %s (the second pass "
                  "could not be read): saving, then opening the instrument "
@@ -18253,21 +18250,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         QApplication.instance().removeEventFilter(self)
 
         dlg = QDialog(self)
-        dlg.setWindowTitle(tr("Confirm Abort"))
+        dlg.setWindowTitle(tr("Stop measuring?"))
         dlg.setMinimumWidth(420)
 
         layout = QVBoxLayout(dlg)
         layout.setSpacing(16)
         layout.setContentsMargins(24, 20, 24, 20)
         # KNUT'S WORDING, ACCEPTED VERBATIM (#130, 2026-08-06: "Accepted
-        # suggestion for text").
+        # suggestion for text"). Its first line "Stop measuring?" is the window's
+        # title since 4.3.141 (Basti, 2026-12-30; "Confirm Abort" before).
         #
         # The old title was "Stop measuring without saving?". Yes opens "Keep
         # what you have measured so far?" and OFFERS to save: on the engine
         # since beta.156, on the original chartread since 4.3.126.
         msg = QLabel(
-            tr("<b>Stop measuring?</b><br><br>"
-               "You will be asked next whether to keep the strips you have "
+            tr("You will be asked next whether to keep the strips you have "
                "already measured, so nothing is thrown away by mistake."),
             dlg,
         )
@@ -18645,7 +18642,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _spot = bool(getattr(self, "_spot_session", False))
         if last_one and _spot:
             # No "finish without this one" button here: it did exactly what
-            # Save Partial & Quit does, and two buttons for one action is a
+            # Save and stop does, and two buttons for one action is a
             # question the user has to answer for no reason (Knut, #131
             # 2026-07-28). What it explained is now said by the remaining one.
             choices = tr(
@@ -18728,7 +18725,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # to itself Qt opens a dialog at no more than 2/3 of the screen height
         # and squeezes the label, so the longest texts (M-STRIP-FAILED-
         # INCONSISTENT with the button paragraph) lost their last lines, the
-        # Save Partial & Quit explanation, on a 1117 pt screen; on 800 pt far
+        # Save and stop explanation, on a 1117 pt screen; on 800 pt far
         # more. `_fit_text_window` sizes it to the text, up to 90 % of the
         # screen, and past that this area scrolls.
         from PyQt6.QtWidgets import QFrame, QScrollArea
@@ -18765,9 +18762,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # become 'skip patch' feature").
         _spot = bool(getattr(self, "_spot_session", False))
         # On the LAST unread one there is nothing to skip to, and the button
-        # that used to stand here did exactly what Save Partial & Quit does —
+        # that used to stand here did exactly what Save and stop does —
         # so it is gone, and its explanation moved there (Knut, #131
-        # 2026-07-28). Retry and Save Partial & Quit remain, which is the whole
+        # 2026-07-28). Retry and Save and stop remain, which is the whole
         # of the choice.
         skip_btn = None
         if not last_one and not restart_strip:
@@ -18778,7 +18775,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "Leaves this patch unmeasured and moves on to the next one. "
                 "You can come back to it later — the chart is not finished "
                 "until every patch has a reading."))
-        save_btn  = QPushButton(tr("Save Partial && Quit"), dlg)
+        save_btn  = QPushButton(tr("Save and stop"), dlg)
         keep_btn = QPushButton(tr("Keep M0 Only"), dlg) if keep_m0 else None
         if keep_btn is not None:
             keep_btn.setFixedHeight(32)
@@ -20124,7 +20121,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         is locked; Try again or Save and stop.
 
         Save and stop runs the save chain directly, like Patch Read Failed's
-        Save Partial & Quit (measurement_exit_strategy.md note 1): the helper
+        Save and stop (measurement_exit_strategy.md note 1): the helper
         answers the first quit with the give-up prompt and writes the .ti3 on
         the second. Closing the window keeps the lock; K, Calibrate and Stop
         all still work.
@@ -24563,7 +24560,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._log.appendPlainText("\n[ERROR] Measurement failed — see output above.")
         elif ti3_exists and not self._all_done_shown:
             # chartread wrote a .ti3 but never emitted "ALL ROWS READ" —
-            # the user pressed 'd' (Save Partial & Quit, or manually in the
+            # the user pressed 'd' (Save and stop, or manually in the
             # log) with some patches still unread. Refresh the resume
             # checkbox visibility and auto-tick it so the next click on the
             # Start button (now relabelled "Continue Measurement") resumes

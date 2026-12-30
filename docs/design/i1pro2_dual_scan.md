@@ -1544,12 +1544,12 @@ what was built for it, and awaits confirmation.
 * **The window.** For a hand strip whose second pass could not be read (the helper's
   `dual_uv_read_failed` for that strip, or `uv_pass_missing` with no UV-LED trigger), the Strip
   Read Failed window shows M-DUAL-RESTART in place of M-DUAL-PASS-FAILED, with the buttons Restart
-  Instrument (the default, and what the instrument's button does) and Save Partial & Quit. Retry and
+  Instrument (the default, and what the instrument's button does) and Save and stop. Retry and
   Skip Strip are not offered: both read on with the ruler given up. Closing the window (Escape, the
   close box) is Restart Instrument too, never Retry: the first on-screen drive saw Escape send the
   Retry key and end M1 and M2. A pass that was read and refused
   (too fast, shifted, ...) keeps the Retry of section 0 (a).
-* **Restart Instrument.** The readings are saved as Save Partial & Quit saves them (the strips read
+* **Restart Instrument.** The readings are saved as Save and stop saves them (the strips read
   keep M0, M1 and M2: section 12). The i1Pro 2 lights marker is cleared, because the window asked for
   the replug its question asks for. When the reader has ended and the windows of its ending are
   closed (it waits for as long as a window is open; a start of the person's own takes it over),
@@ -1899,7 +1899,7 @@ every refused pass: both passes again (section 0a). **Strips too dark for the pa
   exactly as they are, and that Keep M0 Only replaces them with M0 only. Whether the strip has them is read from the
   files, which the reader writes after every strip. Nothing in the reader or the stored form changed for this: a
   refused strip was never written, so the earlier reading is kept simply by moving on. Where the strip is the
-  only one not completely read there is no Skip Strip, and Save Partial & Quit is named.
+  only one not completely read there is no Skip Strip, and Save and stop is named.
 * **Keep M0 Only:** `{"cmd":"keep_m0"}`. The helper files the strip from its good lamp pass, without M1 and M2
   (event `dual_strip_m0`); the record goes on, the other strips keep all three, the files become the partial
   pair of section 12. **The way to complete such a strip is Continue Measurement PATCH BY PATCH:** one press reads a

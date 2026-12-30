@@ -161,3 +161,17 @@ def test_a_lost_instrument_names_what_is_kept(tab, monkeypatch, saved, done, say
     tab._show_instrument_disconnected_window(saved)
     assert says in seen[0] and "new measurement" not in seen[0]
     assert ("Continue Measurement" in seen[0]) == (saved and not done)
+
+
+def test_a_log_switched_off_in_preferences_stays_away(tab, qtbot, monkeypatch):             # noqa: F811
+    """The box makes room for the log, but never brings back the frame of one the person has hidden."""
+    monkeypatch.setattr(tab, "_reader_reports_readings", lambda: False)
+    tab._log.hide()
+    tab._log.parentWidget().hide()
+    tab.measurement_active.emit(True)
+    box = tab._reading_box
+    tab._say_strip_wanted("C")
+    assert box.shown and tab._log.parentWidget().isHidden()
+    assert "hidden (Preferences)" in box.last_reading().headline
+    tab.measurement_active.emit(False)
+    assert tab._log.parentWidget().isHidden()

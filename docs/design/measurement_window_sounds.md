@@ -162,7 +162,7 @@ name**, and that is the open question here.
 **The window that is NOT here, on purpose.** *"Keep what you have measured so
 far?"* (M-END) has no row, and it plays nothing. Until 2026-09-18 it cued
 *Strip read failed* on **every** ending: Stop, Cmd-Q, Give Up, a disconnection,
-a CR30 loss, the magnet warning, No Instrument Found, Confirm Abort and
+a CR30 loss, the magnet warning, No Instrument Found, Stop measuring? ("Confirm Abort" until 4.3.141) and
 *"Patches still unread"*. Two things were wrong with that.
 
 * It said *Strip read failed* when no strip had failed. On the Stop and Cmd-Q
