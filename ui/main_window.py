@@ -426,6 +426,7 @@ class MainWindow(QMainWindow):
         self._tab_profile.cal_chart_requested.connect(self._on_cal_chart_requested)
         self._tab_profile.measure_requested.connect(self._on_measure_requested)
         self._tab_profile.bw_pictures_requested.connect(self._open_bw_pictures)
+        self._tab_profile.bw_profile_built.connect(self._on_bw_profile_built)
         self._tab_profile.skips_first_calibration = (
             self._tab_measure.skips_first_calibration)
         self._tab_measure.proceed_to_profile.connect(self._on_proceed_to_profile)
@@ -2141,6 +2142,11 @@ class MainWindow(QMainWindow):
     def _on_measure_requested(self) -> None:
         """M-BUILD-INCOMPLETE's "Go back and measure": the Measure tab."""
         self._tabs.setCurrentWidget(self._tab_measure)
+
+    def _on_bw_profile_built(self, ti3: Path) -> None:
+        """Check & Refine gets the measurement and no profile, as when the
+        project is opened: it then says why there is nothing to check."""
+        self._tab_check.set_paths(ti3, None, propagate=False)
 
     def _on_proceed_to_profile(self) -> None:
         self._tabs.setCurrentWidget(self._tab_profile)

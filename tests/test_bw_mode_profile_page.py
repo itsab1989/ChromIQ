@@ -447,6 +447,81 @@ def test_check_and_refine_says_there_is_nothing_to_check(qapp, run):
         t.deleteLater()
 
 
+@pytest.fixture
+def app_window(qapp, run, tmp_path):
+    """The whole window on a project with the grey run and a colour run."""
+    import json
+    import shutil
+    from core.settings import AppSettings
+    from ui.main_window import MainWindow
+    p = run.project_for_test
+    colour = p.new_run()
+    colour.ensure_dir()
+    for f in run.dir.iterdir():
+        if f.is_file() and f.name.startswith(run.stem):
+            shutil.copy(f, colour.dir / f.name)
+    side = colour.chart_ti2.with_suffix(".channels.json")
+    doc = json.loads(side.read_text(encoding="utf-8"))
+    del doc["layout"]["recipe"][support.MARK]
+    side.write_text(json.dumps(doc), encoding="utf-8")
+    colour.measurement_ti3.with_suffix(".icc").write_bytes(b"not read here")
+    s = AppSettings()
+    for k, v in {"custom_output_path": str(tmp_path), "session_project": "",
+                 "restore_last_session": False}.items():
+        s.set(k, v)
+    w = MainWindow(s)
+    qapp.processEvents()
+    w._file_mgr.set_target_name(p.root.name)
+    w._target_ctl.changed.emit()
+
+    def choose(r):
+        w._target_ctl.set_profile_run(r.dir.name)
+        w._tab_profile.set_ti3_path(r.measurement_ti3, propagate=False)
+        qapp.processEvents()
+    w.choose, w.colour = choose, colour
+    yield w
+    w.close()
+    w.deleteLater()
+    for k in ("custom_output_path", "session_project", "restore_last_session"):
+        s._qs.remove(k)
+
+
+def test_check_and_refine_knows_a_build_of_the_same_session(
+        app_window, run, shown):
+    w = app_window
+    check, build = w._tab_check, w._tab_profile
+    colour = []
+    build.profile_built.connect(lambda *a: colour.append(a))
+    w.choose(run)
+    check.clear_files()                 # as after measuring
+    for _ in range(2):                  # and a second build
+        build._on_build()
+        assert shown.windows[-1][0] == "built"
+        assert not check._bw_note.isHidden() and check._run_btn.isHidden()
+        assert check.ti3_path == run.measurement_ti3
+        assert check.icc_path is None and not check._icc_edit.text()
+    w.choose(w.colour)
+    ti3 = w.colour.measurement_ti3
+    build.profile_built.emit(ti3, ti3.with_suffix(".icc"))
+    assert check._bw_note.isHidden() and check._run_btn.isEnabled()
+    assert not check._run_btn.isHidden() and len(colour) == 1
+    w.choose(run)
+    build._on_build()
+    assert not check._bw_note.isHidden() and check.icc_path is None
+    assert len(colour) == 1, "it went out as a colour profile"
+
+
+def test_with_the_beta_off_a_build_never_says_it(app_window, run, monkeypatch):
+    support.set_enabled_for_this_process(False)
+    w, told = app_window, []
+    w._tab_profile.bw_profile_built.connect(told.append)
+    w.choose(run)
+    ti3 = run.measurement_ti3
+    w._tab_profile.profile_built.emit(ti3, ti3.with_suffix(".icc"))
+    assert told == [] and w._tab_check._bw_note is None
+    assert w._tab_check._run_btn.isEnabled()
+
+
 def test_a_verification_says_why_not(run, monkeypatch):
     from ui.tabs.tab_measure import TabMeasure
 

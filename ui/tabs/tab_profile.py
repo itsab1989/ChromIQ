@@ -577,6 +577,9 @@ class TabProfile(QWidget):
     measure_requested   = pyqtSignal()
     #: the window after a black and white profile was built: on to the pictures
     bw_pictures_requested = pyqtSignal(Path)
+    #: a black and white profile was built from this .ti3. Never
+    #: `profile_built`: that one hands a colour profile on.
+    bw_profile_built = pyqtSignal(Path)
 
     def __init__(
         self,
