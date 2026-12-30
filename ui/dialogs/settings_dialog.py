@@ -6364,6 +6364,13 @@ class SettingsDialog(QDialog):
             (snd.STRIP_OK, tr("Strip read OK"),
              tr("Plays when a whole strip (a row of patches) has been read "
                 "successfully — your cue to move to the next strip.")),
+            (snd.DUAL_PASS_ONE_OK, tr("First pass read (dual scan)"),
+             tr("Plays in a dual scan with an i1Pro 2, when the first pass of "
+                "a strip (with the lamp) has been read. The strip is not "
+                "finished yet: leave the instrument on the ruler, press the "
+                "button again, wait for the beep, and read the same strip once "
+                "more. When the whole strip is done, you hear “Strip read "
+                "OK”, or “Slow down” if it was read too quickly.")),
             (snd.STRIP_FAIL, tr("Strip read failed"),
              tr("Plays when a strip couldn't be read for a reason other than "
                 "speed — the swipe wandered off the strip, started or ended in "

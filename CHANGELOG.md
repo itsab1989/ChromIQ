@@ -23,7 +23,7 @@
 - Two ChromIQ windows working on the same project no longer disturb each other while a chart is made.
 - **Prepare black and white pictures:** you can quit ChromIQ on a Mac while this window is open, also while copies are being saved. In small windows its content can be scrolled.
 - A black and white project with the name "Greyscale" no longer loses its profile when you rename it.
-- Some instrument names were shown in English in every language, and the Japanese title of the Measurement Report broke into a second line.
+- In two lists of instruments, the short additions in brackets, such as "(patch by patch)" after CR30, stayed in English in every language. The Japanese title of the Measurement Report broke into a second line.
 
 ### Good to know
 

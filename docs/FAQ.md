@@ -147,6 +147,14 @@ driver (libusb0). Programs such as i1Profiler use X-Rite's driver, which is
 why they see the instrument and ChromIQ does not. Colorimeters such as the
 i1Display Pro need no extra driver.
 
+**You do not need X-Rite's driver for ChromIQ.** Testers report that a current
+Windows 11 refuses X-Rite's own driver for the i1Pro 2. For ChromIQ that does
+not matter: please do not spend time on installing it. ArgyllCMS's driver is the
+only one ChromIQ needs, and these steps install it. (On a PC with an ARM
+processor, please read
+[Windows on ARM: the USB driver is not installed](#windows-on-arm-the-usb-driver-is-not-installed)
+first.)
+
 1. Plug the instrument in and close i1Profiler and any other measuring
    program.
 2. In ChromIQ open **Preferences > General > ArgyllCMS Binaries >

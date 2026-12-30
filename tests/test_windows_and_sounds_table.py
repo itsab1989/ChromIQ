@@ -80,7 +80,8 @@ def test_every_sound_name_is_one_the_user_can_find_in_preferences():
                     / "ui" / "dialogs" / "settings_dialog.py").read_text(encoding="utf-8")
     labels = {"Patch read OK", "Patch reading looks off", "Strip read OK",
               "Strip read failed", "Instrument error", "Slow down",
-              "Measurement finished", "Profile build finished"}
+              "Measurement finished", "Profile build finished",
+              "First pass read (dual scan)"}
     for label in labels:
         assert f'tr("{label}")' in settings_src, f"{label} is not a Preferences label"
 

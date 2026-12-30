@@ -1122,6 +1122,31 @@ No ending asks for i1Profiler. f0 is never sent with the arm out (not recorded).
   the choice, and that Skip Strip (`r`, then `f`, as always) leaves the earlier readings as they are.
   Detail: `i1pro2_dual_scan.md`, section 31.5.
 
+## Note 18: going on after Esc ends nothing (4.3.140)
+
+### ⏳ Awaiting confirmation
+
+**Confirmed by:** *nobody yet.*
+
+On ChromIQ's engine, Esc and q go out before anybody has been asked, and ChromIQ notes at that moment
+that the person ends the measurement (`MeasureManager._user_quit`). The note used to stay when the
+person then chose to go on. Until the measurement ended, a calibration that failed got neither a
+retry nor a window while the reader waited for an answer, a refused first pass of a dual scan opened
+"Strip Read Failed" (and sounded twice), and a reader that died was not replaced.
+
+Every answer that goes on now takes the note back (`MeasureManager.measuring_goes_on`), and sends
+nothing more than before:
+
+| Window | Answers that go on |
+|---|---|
+| Strip Read Interrupted | Resume; the X or Esc; Give Up, then Keep measuring |
+| Abort? | No; the X or Esc; Yes, then Keep measuring |
+| Keep what you have measured so far? | Keep measuring; the X or Esc |
+| A failure window | Retry, Use Anyway, Skip Strip, Keep M0 Only |
+
+The note stays with Save and stop, Discard and stop, a measurement the reader has ended ("aborted")
+and when ChromIQ closes. Tests: `tests/test_4440_going_on_after_esc.py`.
+
 ---
 
 ## Quit on a Mac over an open window (4.3.140)

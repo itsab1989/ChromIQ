@@ -130,7 +130,7 @@ def test_an_accepted_first_pass_still_gets_its_second_pass(
     tab._dual_pass_one("B")
     tab._on_dual_pass({"strip": "B", "pass": "uv", "of": 2, "lamp_ok": True})
     assert tab._status_bar_lbl.text() == "Strip B, pass 2 of 2 (UV light)"
-    assert tab._sound.played == []
+    assert tab._sound.played == ["dual_pass_one_ok"]     # nothing until 4.3.140
     tab._on_strip_error("Misread", button=True)
     assert windows == ["Strip Read Failed"]
     assert keys.sent == ["\r"]       # the window's Retry (rejected = retry)

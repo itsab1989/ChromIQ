@@ -54,10 +54,11 @@ def test_a_bad_first_pass_has_its_own_headline_and_the_failure_sound(qapp, tmp_p
     tab.close()
 
 
-def test_a_good_first_pass_plays_nothing_and_keeps_its_headline(qapp, tmp_path):
+def test_a_good_first_pass_plays_its_own_sound_and_keeps_its_headline(qapp, tmp_path):
     tab = _live_tab(tmp_path)
     tab._on_dual_pass({"strip": "A", "pass": "uv", "of": 2, "lamp_ok": True})
-    assert tab._sound.played == []
+    import core.sound as snd
+    assert tab._sound.played == [snd.DUAL_PASS_ONE_OK]   # nothing until 4.3.140
     assert tab._status_bar_lbl.text() == "Strip A, pass 2 of 2 (UV light)"
     tab.close()
 

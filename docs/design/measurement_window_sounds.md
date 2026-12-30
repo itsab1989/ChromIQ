@@ -116,6 +116,7 @@ read ended at start-up and the user has to change a setting. The value is ours.
 | A strip was accepted | Strip reading | Strip read OK |
 | A strip was accepted but read quickly | Strip reading | Slow down |
 | The first pass of a dual scan strip did not read (i1Pro 2) *(awaiting confirmation, 4l)* | Strip reading | Strip read failed |
+| The first pass of a dual scan strip was read (i1Pro 2) *(awaiting confirmation, 4n)* | Strip reading | First pass read (dual scan) |
 | The measurement finished | Both | Measurement finished |
 | A profile finished building | — | Profile build finished |
 
@@ -408,7 +409,8 @@ because that pass closes the instrument's position reading. A tester (pharmacist
 asked to be told at once. The Measure tab now plays **Strip read failed** once, as the second
 pass is asked for, and the status line headline says "pass 1 did not read" (M-DUAL-PASS-TWO-UNREAD).
 After the second pass, "Strip read failed" opens as before, with its own sound. A first pass that
-read plays nothing at that moment. Nothing is sent to the instrument's lights for this:
+read plays **First pass read (dual scan)** since 4.3.140 (section 4n); before, it played nothing at
+that moment. Nothing is sent to the instrument's lights for this:
 i1Profiler too shows red only after the return pass (recording of 2026-11-17). (Since 4.3.52, with
 the lights Beta's result signals, the blue "second pass due" comes after every first pass, read or
 not, as recorded; it has no sound of its own: docs/design/i1pro2_dual_scan.md section 14.)
@@ -427,6 +429,59 @@ No blue after a refused first pass (docs/design/i1pro2_dual_scan.md section 18).
 profile's) and M-VERIFY-MODE-DIFFERS-START (START would measure in another mode) play **no
 sound**: they are settings questions asked before anything is measured, like M-CAL-REQUESTED.
 F1a of `per_target_settings.md`; this value is ours.
+
+## 4n. A dual scan's first pass that read plays First pass read (4.3.140)
+
+### ⏳ Awaiting confirmation
+
+**Confirmed by:** *nobody yet.*
+
+The X-Rite i1Pro 2 dual scan, strips by hand on ChromIQ's engine. When a strip's first pass (the
+lamp pass) has been read, the Measure tab plays **First pass read (dual scan)** once
+(`core.sound.DUAL_PASS_ONE_OK`, played by `TabMeasure._on_dual_pass` as the second pass is asked
+for). It means "one more pass, please". It says that this pass was read, not that the strip is
+accepted: whether the two passes fit together is known only after pass 2. **Strip read OK** stays
+the only sign that the strip is finished.
+
+* **The sound.** `one-more`: two soft notes going up (587 and 784 Hz), 250 ms, at about half the
+  level of the bell, made by `scripts/make_default_sounds.py`. It has its own row in Preferences >
+  Sounds and can be changed or set to "Off (no sound)". How it sounds: confirmed by Sebastian,
+  2026-12-30, after listening to it. When it plays, and the texts, still await confirmation.
+* **The switch.** Only while "Play sounds during measurement" is on, and never with stock ArgyllCMS
+  chartread, like every measurement sound.
+* **The moment.** In the app logs of six testers with a real i1Pro 2 (441 first passes that read)
+  the next press came at the earliest 0.44 s after "pass 1 read" (0.61 s with the blue light), and
+  the instrument's ready beep at the earliest 1.33 s (1.59 s) after it. So the sound is over before
+  either. It sends nothing to the instrument and changes no light and no waiting time.
+
+| Case | What is heard |
+|---|---|
+| First pass refused | Strip read failed at once (section 4l); never the new sound |
+| First pass read, but quick | the new sound; the speed is judged after pass 2, as before |
+| Second pass refused, both passes read again | the new sound again after the new first pass |
+| A move or a calibration held while pass 2 is due | no second new sound |
+| M1 and M2 ended, only M0 goes on | one pass per strip, so only Strip read OK |
+| Continue Measurement; profiling and verification | the same everywhere |
+| A calibration chart | it is read with one pass per strip, so only Strip read OK |
+| Patch by patch, Read single patches | nothing new: one press reads both lights |
+| The i1iO 2 table | nothing new: the table makes both passes itself |
+| i1Pro 3 and every other instrument | nothing new: they have no second pass |
+| A Stop chosen, or Esc pressed, while the first pass is read | nothing new: no second pass is wanted |
+| ... and then Resume or Keep measuring | the new sound again with the next first pass that is read |
+
+**ArgyllCMS's own beeps are heard beside ChromIQ's sounds** on ChromIQ's engine, whatever the switch
+says (Knut's option C, #148, 2026-08-15): one when the instrument is ready to slide (§4a), one after
+a good reading, two after a refused one. The help card in Preferences > Sounds said until 4.3.139
+that they are silenced; it now says that they may be heard.
+
+**With stock ArgyllCMS chartread** ChromIQ holds back only the sounds of single patches and strips
+(`SoundManager.play`). The sounds of ChromIQ's windows (`play_window`), Measurement finished and
+Profile build finished are played there too; the help card says so since 4.3.140.
+
+**The tip.** With the switch off, one sentence in the Measure log names it, once per measurement, under
+the first "pass 1 of 2 (lamp)" prompt, where it can still be read while the person gets ready
+(M-DUAL-SOUND-TIP, unified measurement management §M-PROPOSED). There
+is no question at Start and the switch stays off by default (the owner, 2026-12-30).
 
 ## 5. Related documents
 
