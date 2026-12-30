@@ -179,7 +179,7 @@ def test_a_failed_strip_is_not_judged_by_the_chart_measured_before(m, before):
     assert r.height() < StripTimesPanel.FULL / 2
 
 
-@pytest.mark.parametrize("kind,uv_s", [("ok", 2.4), ("close", 1.25), ("fast", .9)])
+@pytest.mark.parametrize("kind,uv_s", [("ok", 2.4), ("close", 1.25), ("close", .9)])
 def test_a_dual_strip_has_the_limit_of_every_other_strip(m, kind, uv_s):
     """4.3.139: "Minimum readings per patch" for both passes, so one line for all."""
     import time
@@ -195,7 +195,9 @@ def test_a_dual_strip_has_the_limit_of_every_other_strip(m, kind, uv_s):
     m._report_strip_pace({"strip": "S2", "patches": [1] * 12})
     b, r = _bar(m, "S2")
     assert b == Bar(2, uv_s, kind, pytest.approx(1.2)) and m._pace_verdict_kind == kind
-    assert (r.height() >= StripTimesPanel.FULL / 2) == (kind != "fast")
+    # a quick pass of a good strip: below the line, but filled and amber (review M1)
+    hollow, = [h for x, _r, h in m._pace_panel.drawing().bars if x.index == 2]
+    assert (r.height() >= StripTimesPanel.FULL / 2) == (uv_s > 1.2) and not hollow
 
 
 def test_the_hint_lists_every_strip_in_the_charts_order(m):

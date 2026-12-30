@@ -72,27 +72,50 @@ def test_both_passes_in_good_time_are_green():
     assert said.pace.elapsed == 4.1, "the bar is the second pass"
 
 
-@pytest.mark.parametrize("lamp,uv,kind,first,which", [
-    (0.9, 4.1, P.TOO_FAST, True, "pass 1, lamp"),
-    (4.0, 0.9, P.TOO_FAST, False, "pass 2, UV light"),
-    (0.9, 0.8, P.TOO_FAST, False, "both passes"),
-    (0.8, 0.9, P.TOO_FAST, True, "both passes"),
-    (1.25, 4.1, P.CLOSE, True, "pass 1, lamp"),
-    (4.1, 1.25, P.CLOSE, False, "pass 2, UV light"),
-    (1.25, 0.9, P.TOO_FAST, False, "pass 2, UV light"),
-])
-def test_each_pass_follows_the_rule_of_every_other_strip(lamp, uv, kind, first, which):
+@pytest.mark.parametrize("lamp,uv,first,which", [
+    (1.25, 4.1, True, "pass 1, lamp"), (4.1, 1.25, False, "pass 2, UV light"),
+    (1.2, 1.25, True, "both passes")])
+def test_a_pass_close_to_the_minimum_is_named(lamp, uv, first, which):
     said = P.accepted(_ev(lamp_s=lamp, uv_s=uv), "B", _tracker())
-    assert (said.kind, said.first, said.which) == (kind, first, which)
-    assert which in said.title and "take 1.2 seconds or more for each pass" in said.body
-    assert said.pace.elapsed == (lamp if first else uv)
+    assert (said.kind, said.first, said.quick) == (P.CLOSE, first, False)
+    assert which in said.title and "are needed (1.2 seconds)" in said.body
+    assert "This strip is good" in said.body
+
+
+@pytest.mark.parametrize("lamp,uv,first,which", [
+    (0.9, 4.1, True, "pass 1 (lamp) was"), (4.0, 0.9, False, "pass 2 (UV light) was"),
+    (0.9, 0.8, False, "both passes were"), (0.8, 0.9, True, "both passes were"),
+    (1.25, 0.9, False, "pass 2 (UV light) was")])
+def test_an_accepted_strip_with_a_quick_pass_is_good_first_and_amber(lamp, uv, first, which):
+    said = P.accepted(_ev(lamp_s=lamp, uv_s=uv), "B", _tracker())
+    assert (said.kind, said.first, said.quick) == (P.CLOSE, first, True)
+    assert said.title == f"Strip B: good, but {which} quick"
+    assert "your minimum is 20" in said.body and "From 1.2 seconds on" in said.body
+    n = _tracker().strip_timed(lamp if first else uv, 12).est_samples
+    assert str(n) in said.body and n < 20
+    assert said.seconds == (lamp if first else uv)
+
+
+def test_no_accepted_strip_is_ever_red():
+    """review M1: 57 of 482 strips of testers would have had a window at the default"""
+    for lamp in np.arange(0.1, 3.0, 0.1):
+        for uv in np.arange(0.1, 3.0, 0.1):
+            said = P.accepted(_ev(lamp_s=float(lamp), uv_s=float(uv)), "B", _tracker())
+            assert said.kind in (P.GOOD, P.CLOSE)
+
+
+@pytest.mark.parametrize("seconds", [1.11, 1.15, 1.17])
+def test_a_quick_pass_never_reads_as_the_time_that_meets_the_minimum(seconds):
+    said = P.accepted(_ev(lamp_s=seconds, uv_s=seconds), "B", _tracker())
+    assert said.quick and said.seconds == said.passes.other == 1.1
 
 
 @pytest.mark.parametrize("seconds", [1.0, 1.17, 1.18, 1.2, 1.3, 1.32, 1.33, 2.0])
 def test_the_limit_of_a_pass_is_the_limit_of_a_single_strip(seconds):
     single = _tracker().strip_timed(seconds, 12)
     said = P.accepted(_ev(lamp_s=9.0, uv_s=seconds), "B", _tracker())
-    assert (said.kind == P.TOO_FAST, said.kind == P.CLOSE) == (single.too_fast, single.marginal)
+    assert (said.quick, said.kind == P.CLOSE) == (
+        single.too_fast, single.too_fast or single.marginal)
 
 
 @pytest.mark.parametrize("fewest", [2, 3, 5, 12])
@@ -143,6 +166,27 @@ def test_a_pass_slow_enough_as_a_whole_is_told_to_move_evenly():
     assert "seconds" not in body
     one = _ev(ok=False, fewest=1, uv_s=5.0, why="uv_pass_too_fast", median=7)
     assert P.too_fast_text(one) == (title, body) and P.too_fast_line(one)[0] == title
+
+
+@pytest.mark.parametrize("minimum", [20, 40])
+@pytest.mark.parametrize("n", [12, 15, 22, 30])
+def test_a_refused_pass_is_never_told_a_time_that_is_then_called_quick(n, minimum):
+    """review S1: 22 patches in 1.0 s named 2.0 s, and 2.05 s was then "too fast"."""
+    t = _tracker(minimum)
+    for uv_s in np.arange(0.3, 12.0, 0.1):
+        for f, med in ((1, 3), (2, 4), (2, 8)):
+            ev = P.with_least(_ev(ok=False, fewest=f, uv_s=float(uv_s), n=n, median=med,
+                                  why="uv_pass_too_fast"), t)
+            case, limit = P.too_fast_case(ev), n * minimum / 200
+            if case == "time":
+                named = P.advised_seconds(ev)
+                assert not t.strip_timed(named, n).too_fast and named >= limit
+                assert f"{named:.1f} seconds" in P.too_fast_text(ev)[1]
+            elif case == "uneven":
+                assert uv_s >= limit - 1e-6
+    # nothing is judged with the minimum on Off: the count alone names the time
+    off = _ev(ok=False, fewest=2, uv_s=1.0, why="uv_pass_too_fast", median=4)
+    assert P.with_least(off, _tracker(0, 0.0)) == off
 
 
 @pytest.mark.parametrize("uv_s,fewest", [(6.6, 1), (13.0, 2), (19.0, 2)])
@@ -296,27 +340,32 @@ def test_one_verdict_per_dual_strip_the_dual_one(qapp, tmp_path):
     assert not [x for x in logged if "Too fast" in x]
 
 
-@pytest.mark.parametrize("answered", [False, True])
-@pytest.mark.parametrize("lamp,uv,first,which", [
-    (0.9, 4.1, True, "pass 1, lamp"), (4.1, 0.9, False, "pass 2, UV light")])
-def test_a_pass_too_fast_is_treated_as_any_strip_too_fast(qapp, tmp_path, lamp, uv, first,
-                                                          which, answered):
-    """the bar, the red line, the slow-down cue, and the question "read again?" """
+@pytest.mark.parametrize("lamp,uv,first", [(0.9, 4.1, True), (4.1, 0.9, False)])
+def test_a_quick_pass_of_a_good_strip_has_no_window_and_no_warning_sound(
+        qapp, tmp_path, lamp, uv, first):
+    """review M1: amber line and bar, and the cue of a good strip"""
     T, fake, logged = _tab(tmp_path)
-    calls = _pace_fake(fake, answered=answered)
+    calls = _pace_fake(fake, answered=False)
     fake._pace_tracker = _tracker
     fake._dual_started = fake._dual_second_due = True
     T._on_dual_pass_result(fake, _ev(strip="B", lamp_s=lamp, uv_s=uv))
     T._report_strip_pace(fake, {"event": "strip_read", "strip": "B", "patches": [1] * 12})
-    assert calls["panel"][-1][1] == P.TOO_FAST and which in calls["panel"][-1][0]
-    assert fake._pace_times["B"] == (0.9, True) and calls["verdict"] == [True]
-    assert fake._pace_facts["B"] == (pytest.approx(1.2), P.TOO_FAST)
-    assert fake._pace_passes["B"].first is first
-    if answered:
-        assert not calls["prompt"]
-    else:
-        (strip, pace, config, said), = calls["prompt"]
-        assert (strip, pace.elapsed, said) == ("B", 0.9, which)
+    assert calls["panel"][-1][1] == P.CLOSE
+    assert calls["panel"][-1][0].startswith("Strip B: good, but pass ")
+    assert fake._pace_times["B"] == (0.9, True) and calls["verdict"] == [False]
+    assert fake._pace_facts["B"] == (pytest.approx(1.2), P.CLOSE)
+    assert fake._pace_passes["B"] == P.Passes(first, 4.1)
+    assert not calls["prompt"] and not calls["show"]
+
+
+def test_the_refusal_kept_for_the_window_knows_the_minimum(qapp, tmp_path):
+    T, fake, logged = _tab(tmp_path)
+    _pace_fake(fake)
+    fake._pace_tracker = _tracker
+    T._on_dual_pass_result(fake, _ev(ok=False, fewest=2, median=4, uv_s=0.7, strip="B",
+                                     why="uv_pass_too_fast", n=22))
+    assert fake._dual_failed_ev["least_s"] == pytest.approx(2.2)
+    assert "a little longer than 2.5 seconds" in T._dual_failure_html(fake)
 
 
 def test_a_single_scan_strip_keeps_the_131_verdict(qapp, tmp_path):

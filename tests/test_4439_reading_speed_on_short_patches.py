@@ -39,7 +39,7 @@ def test_patches_with_less_than_1_8_mm_of_clean_space_are_too_short(inst, limit)
     title, body = P.note_text(short)
     assert f"shorter than {limit} mm are too short" in body
     assert f"shorter than {limit} mm are too short" in P.panel_line(short)
-    assert "clean" not in body.lower(), "the clean space is never named"
+    assert "clean space" not in body.lower(), "the clean space is never named"
 
 
 def test_the_length_shown_and_the_limit_named_never_contradict_each_other():
@@ -52,7 +52,7 @@ def test_the_length_shown_and_the_limit_named_never_contradict_each_other():
                                       ("colormunki", 14.0)])
 def test_with_its_default_no_instrument_is_asked_for_more(model, mm):
     inst = next(i for i, rows in P.PACE_ROWS.items() if model in rows)
-    f = P.judge(inst, [mm], settings=DEFAULTS, model=model)
+    f = P.judge(inst, [mm], settings=DEFAULTS)
     assert f is None or (not f.rows and not f.no_room)
 
 
@@ -88,11 +88,8 @@ def test_a_value_that_is_too_low_is_named_with_its_row():
     assert (f.readings, f.rows) == (10, ("i1pro2",))
     title, body = P.note_text(f)
     assert "7.5 mm long along the strip" in body and "to 10 or more" in body
-    assert "in the row of your instrument: i1Pro 2" in body
+    assert "in the row of the instrument you use: i1Pro 2" in body
     assert "to 10 or more" in P.panel_line(f) and "to 10 or more" in P.log_line(f)
-    # the instrument in hand has its own row
-    assert not P.judge("i1", [7.5], settings=low, model="i1pro3").rows
-    assert P.judge("i1", [7.5], settings=low, model="i1pro2").rows == ("i1pro2",)
     # long patches can need more than a very low value too
     assert P.judge("i1", [12.0], settings=low) is None
     assert P.judge("i1", [12.0], settings=dict(low, pace_min_samples_i1pro2=5)).readings == 7
@@ -168,9 +165,10 @@ def test_the_limit_of_a_pass_is_each_instruments_own(model, patch_s):
     from workflow.dual_scan import pace as D
     rate, minimum = MODEL_DEFAULTS[model][:2]
     t = PaceTracker(PaceConfig(sample_hz=rate, min_samples=minimum, min_patch_seconds=0.0))
-    for factor, kind in ((0.9, D.TOO_FAST), (1.05, D.CLOSE), (1.3, D.GOOD)):
+    for factor, kind in ((0.9, D.CLOSE), (1.05, D.CLOSE), (1.3, D.GOOD)):
         s = 12 * patch_s * factor
-        assert D.accepted(_ev(lamp_s=s, uv_s=s), "B", t).kind == kind
+        said = D.accepted(_ev(lamp_s=s, uv_s=s), "B", t)
+        assert (said.kind, said.quick) == (kind, factor < 1)
 
 
 @pytest.mark.parametrize("key", list(P.PACE_ROWS["i1"]) + ["i1pro3plus", "colormunki"])
@@ -178,5 +176,19 @@ def test_the_help_names_the_opening(key):
     inst = next(i for i, rows in P.PACE_ROWS.items() if key in rows)
     body = explanation_for(key)[1]
     assert "Short patches need more readings" in body
-    assert f"about {OPENING_MM[inst]:g} mm wide" in body
+    assert f"counts with a width of about {OPENING_MM[inst]:g} mm" in body
+    # (the Label offset help says 6 mm for the ColorMunki: said here why)
+    assert ("The opening itself is about 6 mm wide" in body) == (key == "colormunki")
     assert ("read twice" in body) == (key == "i1pro2")
+
+
+@pytest.mark.parametrize("before", [None, "X-Rite i1 Pro 2", "X-Rite i1 Pro 3"])
+def test_the_line_at_start_does_not_ask_the_instrument_of_the_measurement_before(tmp_path, before):
+    from ui.tabs.tab_measure import TabMeasure
+    _chart(tmp_path, 89)
+    said = []
+    TabMeasure._say_short_patches(SimpleNamespace(
+        _ti1_path=tmp_path / "c.ti1", _settings=dict(DEFAULTS, pace_min_samples_i1pro2=5),
+        _reported_instrument=before, _is_pbp_checked=lambda: False,
+        _log=SimpleNamespace(appendPlainText=said.append, ensureCursorVisible=lambda: None)))
+    assert "to 10 or more" in said[0]

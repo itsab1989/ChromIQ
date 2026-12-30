@@ -802,13 +802,16 @@ def _short_patches_note(key) -> str:
     return tr(
         "\n\n"
         "**Short patches need more readings:** this instrument looks at the "
-        "paper through a round opening about {mm} mm wide. A reading is only "
-        "clean while the whole opening lies on one patch. On a short patch "
-        "that is only a small part of the way, so more readings per patch are "
-        "needed until enough of them are clean. When you make or open a chart, "
-        "ChromIQ checks this for you and names a better value if this one is "
-        "too low for its patches."
-    ).format(mm=decimal_text(mm, 0 if mm == int(mm) else 1))
+        "paper through a round opening, and ChromIQ counts with a width of "
+        "about {mm} mm. A reading is only clean while the whole opening lies "
+        "on one patch. On a short patch that is only a small part of the time "
+        "your hand needs to cross it, so you need more readings per patch for "
+        "enough of them to be clean. For strip charts laid out by ChromIQ, it "
+        "checks this when you make or open one, and names a better value if "
+        "this one is too low for the patches."
+    ).format(mm=decimal_text(mm, 0 if mm == int(mm) else 1)) + (
+        " " + tr("(The opening itself is about 6 mm wide. The 7 mm allow for "
+                 "light from just around it.)") if key == "colormunki" else "")
 
 
 def explanation_for(key) -> "tuple[str, str]":
@@ -856,9 +859,11 @@ def explanation_for(key) -> "tuple[str, str]":
             key) + "\n\n" + tr(
             "**If each strip is read twice** (the dual scan of an i1Pro 2: "
             "once with the lamp and once with the UV light), this row counts "
-            "for each of the two passes. So take at least this time for the "
-            "first pass, and the same time again for the second one. If one "
-            "of them was too fast, ChromIQ tells you which one. ChromIQ also "
+            "for each of the two passes. So take at least the time shown "
+            "under “Min. strip reading speed” in this row for the first pass, "
+            "and the same time again for the second one. If one of them was "
+            "quicker, the strip still counts, and the line under the chart "
+            "tells you which pass it was. ChromIQ also "
             "checks the second pass in the background: if a patch got too few "
             "readings because your hand moved faster there for a moment, it "
             "asks you to read the strip again.")

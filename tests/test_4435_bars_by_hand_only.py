@@ -204,6 +204,20 @@ def test_a_dual_strips_bar_is_its_second_pass_and_the_hint_has_both(m):  # noqa:
     assert _tip(m) == ["Strip S0, pass 1: 3.4 s, pass 2: 4.3 s"]
 
 
+def test_the_heading_names_no_pass_while_a_bar_shows_the_first(m):  # noqa: F811
+    """review S2: "pass 2 (UV light)" stood above a bar of pass 1"""
+    _dual(m)
+    _passes(m, "S0", lamp_s=5.3, uv_s=6.3)
+    m._report_strip_pace({"strip": "S0", "patches": [1] * 22})
+    assert "pass 2 (UV light)" in m._pace_title
+    _passes(m, "S1", lamp_s=2.0, uv_s=6.3)
+    m._report_strip_pace({"strip": "S1", "patches": [1] * 22})
+    assert _bar(m, "S1")[0].first and _bar(m, "S1")[0].kind == "close"
+    assert m._pace_title == "Strip reading times (22 patches per strip)"
+    assert m._pace_title_short == "Strip reading times"
+    assert m._pace_verdict.startswith("Strip S1: good, but pass 1 (lamp) was quick")
+
+
 def test_a_refused_first_pass_has_the_bar_and_a_one(m):  # noqa: F811
     _dual(m)
     _passes(m, "S1", lamp_ok=False)
@@ -214,7 +228,7 @@ def test_a_refused_first_pass_has_the_bar_and_a_one(m):  # noqa: F811
     assert i == 1 and one.left() > r.center().x() + 2.5, "beside the ✕"
     assert _tip(m) == ["Strip S1, pass 1: 2.5 s ✕, pass 2: not read"]
     assert m._pace_verdict.startswith(_tip(m)[0] + " · Too fast"), m._pace_verdict
-    assert "pass 2 (UV light)" in m._pace_group.title()
+    assert "pass 2" not in m._pace_group.title()
 
 
 @pytest.mark.parametrize("why, text", [("uv_pass_too_fast", True),

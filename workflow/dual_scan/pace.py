@@ -24,7 +24,7 @@ what a tester's app log must hold to tell why a pass was refused:
 
 An older helper sends none of this; then nothing here says anything and the
 texts are those of 4.3.54. Texts: §M-PROPOSED M-DUAL-PASS-PACE, -PACE-CLOSE,
--PACE-FAST, -TOO-FAST; docs/design/i1pro2_dual_scan.md sections 17 and 33.
+-PACE-QUICK-1, -2, -BOTH, -TOO-FAST; docs/design/i1pro2_dual_scan.md sections 17 and 33.
 """
 from __future__ import annotations
 
@@ -141,16 +141,39 @@ class Passes(NamedTuple):
     other: "float | str | None" = None
 
 
+def _shown(pace) -> "float | None":
+    """A judged pass's time for bar and hint (`Accepted.seconds`)."""
+    if pace is None:
+        return None
+    s = pace.elapsed
+    return math.floor(s * 10.0 + 1e-6) / 10.0 if pace.too_fast else s
+
+
 class Accepted(NamedTuple):
     """What ChromIQ says about an accepted strip of a dual scan."""
     title: str
     body: str
-    kind: str                           #: GOOD, CLOSE or TOO_FAST
+    kind: str                           #: GOOD or CLOSE, never TOO_FAST
     #: the pass the verdict is about (`measure_pace.StripPace`): the second
     #: one, or the first where that one was read worse; None: nothing judged
     pace: "object | None" = None
     first: bool = False                 #: it is the first pass
-    which: str = ""                     #: the pass or passes, in words
+    #: that pass was under the minimum. The strip is good all the same
+    quick: bool = False
+    #: the other pass, and whether it was under the minimum too
+    other: "object | None" = None
+
+    @property
+    def seconds(self) -> "float | None":
+        """The time the bar shows. A quick pass is cut to the tenth, so it
+        never reads as the time from which on the minimum is met."""
+        return _shown(self.pace)
+
+    @property
+    def passes(self) -> "Passes | None":
+        """Which pass the bar shows, and the time of the other one."""
+        return (Passes(self.first, _shown(self.other))
+                if self.pace is not None else None)
 
 
 def accepted(ev: dict, strip_name: str, tracker=None,
@@ -161,7 +184,11 @@ def accepted(ev: dict, strip_name: str, tracker=None,
     BOTH PASSES FOLLOW THE RULE OF EVERY OTHER STRIP (4.3.139): *tracker*
     (`measure_pace.PaceTracker`, "Minimum readings per patch" of the
     instrument) judges each by its own time. The count of clean readings per
-    patch (cut.py) stays the net that refuses a pass, and is not shown."""
+    patch (cut.py) stays the net that refuses a pass, and is not shown.
+
+    A STRIP THAT COUNT ACCEPTED IS GOOD, and is told so quietly: a pass under
+    the minimum is amber, without a window and without a warning sound (at
+    the default setting 57 of 482 strips of testers have one, 4.3.139)."""
     from core.i18n import tr
     from core.measure_pace import _tenths
     from workflow import measurement_messages as M
@@ -182,20 +209,49 @@ def accepted(ev: dict, strip_name: str, tracker=None,
     # both alike: the faster one, whose time is then the one to improve
     first = bad[0] > bad[1] or (worst > 0 and bad[0] == bad[1]
                                 and one.elapsed < two.elapsed)
-    which = ("" if not worst else
-             tr("both passes") if bad[0] == bad[1] else
-             tr("pass 1, lamp") if first else tr("pass 2, UV light"))
-    values = dict(strip=strip_name, lamp_n=one.est_samples, uv_n=two.est_samples,
-                  lamp_s=strip_seconds_text(lamp_s, one.too_fast),
-                  uv_s=strip_seconds_text(uv_s, two.too_fast),
-                  need=config.min_samples)
+    shown = one if first else two
+    values = dict(strip=strip_name, need=config.min_samples)
     if worst:
-        values.update(which=which, secs=_tenths(
-            config.strip_target_seconds(n), up=True))
-    msg = (M.M_DUAL_PASS_PACE, M.M_DUAL_PASS_PACE_CLOSE,
-           M.M_DUAL_PASS_PACE_FAST)[worst]
-    return Accepted(*msg.render(**values), (GOOD, CLOSE, TOO_FAST)[worst],
-                    one if first else two, first, which)
+        values["secs"] = _tenths(config.strip_target_seconds(n), up=True)
+    if worst < 2 or bad[0] == bad[1]:
+        values.update(lamp_n=one.est_samples, uv_n=two.est_samples)
+    if worst < 2:
+        values.update(lamp_s=strip_seconds_text(lamp_s, False),
+                      uv_s=strip_seconds_text(uv_s, False))
+        msg = M.M_DUAL_PASS_PACE_CLOSE if worst else M.M_DUAL_PASS_PACE
+        if worst:
+            values["which"] = (tr("both passes") if bad[0] == bad[1] else
+                               tr("pass 1, lamp") if first else
+                               tr("pass 2, UV light"))
+    elif bad[0] == bad[1]:
+        msg = M.M_DUAL_PASS_PACE_QUICK_BOTH
+    else:
+        msg = (M.M_DUAL_PASS_PACE_QUICK_1 if first
+               else M.M_DUAL_PASS_PACE_QUICK_2)
+        values["n"] = shown.est_samples
+    return Accepted(*msg.render(**values), CLOSE if worst else GOOD,
+                    shown, first, worst == 2, two if first else one)
+
+
+def with_least(ev: dict, tracker, patches: int = 0) -> dict:
+    """*ev* of a refused pass with ``least_s``: the shortest good time of this
+    strip by "Minimum readings per patch". The texts then never name a time
+    that is itself called quick, and never say that a pass under it was not
+    too fast."""
+    config = getattr(tracker, "config", None)
+    n = len(_counts(ev, "uv_counts")) or int(patches or 0)
+    if config is None or not config.knows_rate or config.target_seconds <= 0 or not n:
+        return dict(ev)
+    return dict(ev, least_s=config.strip_target_seconds(n))
+
+
+def advised_seconds(ev: dict) -> float:
+    """The time a refused pass is asked for: the one the count of clean
+    readings needs, or the minimum's where that is longer, rounded UP to half
+    a second."""
+    least = _num(ev.get("least_s")) or 0.0
+    return max(target_seconds(_num(ev["uv_s"]), fewest(ev), int(_num(ev["need"]))),
+               math.ceil(least * 2.0 - 1e-6) / 2.0)
 
 
 def too_fast_case(ev: dict) -> "str | None":
@@ -209,10 +265,11 @@ def too_fast_case(ev: dict) -> "str | None":
     if f is None or f <= 0 or f >= need or not uv_s or uv_s <= 0:
         return None
     counts = _counts(ev, "uv_counts")
-    if counts and statistics.median(counts) >= 2 * need:
+    if (counts and statistics.median(counts) >= 2 * need
+            and uv_s >= (_num(ev.get("least_s")) or 0.0) - 1e-6):
         return "uneven"
     cap = cap_seconds(ev)
-    if cap is None or target_seconds(uv_s, f, need) >= CAP_SHARE * cap:
+    if cap is None or advised_seconds(ev) >= CAP_SHARE * cap:
         return "even"
     return "time"
 
@@ -224,7 +281,6 @@ def too_fast_text(ev: dict) -> "tuple[str, str] | None":
     case = too_fast_case(ev)
     if case is None:
         return None
-    f, need, uv_s = fewest(ev), int(_num(ev.get("need"))), _num(ev.get("uv_s"))
     if case == "uneven":
         return M.M_DUAL_PASS_TOO_FAST_UNEVEN.render()
     if case == "even":
@@ -232,8 +288,8 @@ def too_fast_text(ev: dict) -> "tuple[str, str] | None":
         return M.M_DUAL_PASS_TOO_FAST_EVEN.render(
             cap_s=decimal_text(math.floor(cap), 0))
     return M.M_DUAL_PASS_TOO_FAST.render(
-        uv_s=strip_seconds_text(uv_s, True),
-        target_s=decimal_text(target_seconds(uv_s, f, need), 1))
+        uv_s=strip_seconds_text(_num(ev["uv_s"]), True),
+        target_s=decimal_text(advised_seconds(ev), 1))
 
 
 def too_fast_line(ev: dict) -> "tuple[str, str] | None":

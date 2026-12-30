@@ -111,11 +111,10 @@ def least_readings(instrument: "str | None",
     return math.ceil(CLEAN_READINGS * patch_mm / (patch_mm - opening) - 1e-9)
 
 
-def _rows_too_low(instrument: str, need: "int | None", settings,
-                  model: "str | None") -> "tuple[str, ...]":
-    """The rows of *instrument* whose minimum is set below *need*; only the
-    row of *model* (`measure_pace.model_key`) when it is one of them. Off
-    counts as set on purpose: nothing is judged, so nothing is asked for."""
+def _rows_too_low(instrument: str, need: "int | None",
+                  settings) -> "tuple[str, ...]":
+    """The rows of *instrument* whose minimum is set below *need*. Off counts
+    as set on purpose: nothing is judged, so nothing is asked for."""
     if (settings is None or need is None
             or not settings.get("pace_hint_enabled", True)):
         return ()
@@ -123,8 +122,6 @@ def _rows_too_low(instrument: str, need: "int | None", settings,
     if need > MIN_SAMPLES_RANGE[1]:
         return ()                       # nobody could set it
     rows = PACE_ROWS.get(instrument, ())
-    if model in rows:
-        rows = (model,)
     low = []
     for key in rows:
         try:
@@ -185,13 +182,13 @@ def _length_as_laid_out(lengths: "list[float]", px: float) -> float:
     return sum(same) / len(same)
 
 
-def _with_clean_space(finding: ShortPatches, length: float, settings,
-                      model: "str | None") -> ShortPatches:
+def _with_clean_space(finding: ShortPatches, length: float,
+                      settings) -> ShortPatches:
     opening = OPENING_MM.get(finding.instrument)
     if opening is None:
         return finding
     need = least_readings(finding.instrument, length)
-    rows = _rows_too_low(finding.instrument, need, settings, model)
+    rows = _rows_too_low(finding.instrument, need, settings)
     no_room = round(length, 1) - opening < MIN_CLEAN_SPACE_MM - 1e-6
     return replace(
         finding, no_room=no_room,
@@ -203,14 +200,12 @@ def _with_clean_space(finding: ShortPatches, length: float, settings,
 def judge(instrument: "str | None", patch_lengths_mm,
           dpi: float = 300.0, extra_high: bool = False,
           auto_sized: bool = False, settings=None,
-          model: "str | None" = None,
           strips: bool = True) -> "ShortPatches | None":
     """A :class:`ShortPatches` when the shortest of *patch_lengths_mm* is
     below the minimum for *instrument* by more than one pixel at *dpi* (a
     patch is drawn on a pixel grid: at 300 dpi a 10 mm patch is 118 px,
     9.99 mm), else None. With *settings* the finding also names the rows of
-    "Minimum readings per patch" that are too low for it; *model* is the
-    instrument in hand, where it is known (`measure_pace.model_key`).
+    "Minimum readings per patch" that are too low for it.
     *strips* False: the chart is read patch by patch, where nothing moves over
     a patch and the clean space is not asked for."""
     lo = min_patch_length_mm(instrument)
@@ -223,7 +218,7 @@ def judge(instrument: "str | None", patch_lengths_mm,
     if shortest >= lo - px - 1e-6:
         finding = _with_clean_space(
             ShortPatches(str(instrument), lo, round(laid_out, 1), calm=True),
-            laid_out, settings, model) if strips else None
+            laid_out, settings) if strips else None
         return finding if finding is not None and finding.rows else None
     extra = bool(extra_high and instrument == "CM")
     patch = round(shortest, 1)
@@ -234,12 +229,11 @@ def judge(instrument: "str | None", patch_lengths_mm,
         finding = ShortPatches(str(instrument), lo, patch, extra,
                                calm=bool(auto_sized and not extra
                                          and patch > CALM_ABOVE_MM + 1e-9))
-    return (_with_clean_space(finding, laid_out, settings, model) if strips
+    return (_with_clean_space(finding, laid_out, settings) if strips
             else finding)
 
 
 def from_channels(channels_json: "str | Path | None", settings=None,
-                  model: "str | None" = None,
                   strips: bool = True) -> "ShortPatches | None":
     """Judge a chart from the layout engine's ``.channels.json``: its
     recorded instrument and the length of its patches along the strip (the
@@ -263,8 +257,7 @@ def from_channels(channels_json: "str | Path | None", settings=None,
     except (OSError, ValueError, KeyError, TypeError):
         return None
     return judge(instrument, lengths, dpi, extra_high=extra,
-                 auto_sized=auto, settings=settings, model=model,
-                 strips=strips)
+                 auto_sized=auto, settings=settings, strips=strips)
 
 
 def is_auto_sized(layout: dict) -> bool:

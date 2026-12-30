@@ -15569,8 +15569,8 @@ M_CHART_PATCHES_NO_ROOM = _m(
     "M-CHART-PATCHES-NO-ROOM",
     "Patches shorter than ArgyllCMS recommends",
     "For this instrument, patches shorter than {least} mm are too short for "
-    "dependable readings, because hardly any reading falls on one patch "
-    "alone. Longer patches are the best remedy.",
+    "dependable readings, because only a small part of each patch gives a "
+    "clean reading. Longer patches are the best remedy.",
     approved=False)
 
 M_CHART_PATCHES_NO_ROOM_PANEL = _m(
@@ -15587,10 +15587,10 @@ M_CHART_PATCHES_READINGS = _m(
     "“Minimum readings per patch” is too low for this chart",
     "The patches of this chart are {patch} mm long along the strip. For this "
     "length, please set “Minimum readings per patch” to {value} or more "
-    "(Preferences → Measurement, in the row of your instrument: {rows}). The "
-    "value there is lower now, so ChromIQ would not tell you when you read a "
-    "strip of this chart too fast. You can still print and measure this "
-    "chart.",
+    "(Preferences → Measurement, in the row of the instrument you use: "
+    "{rows}). The value there is lower now, so ChromIQ could stay silent "
+    "although you read a strip of this chart too fast. You can still print "
+    "and measure this chart.",
     approved=False)
 
 M_CHART_PATCHES_READINGS_PANEL = _m(
@@ -17435,7 +17435,9 @@ M_DUAL_PASS_NOTE = _m(
 #: seconds of reading (readings x their integration time), {lamp_n} / {uv_n}
 #: the readings per patch that makes, {need} the minimum set in Preferences,
 #: {secs} the shortest good time of a strip, {which} "pass 1, lamp", "pass 2,
-#: UV light" or "both passes".
+#: UV light" or "both passes". A pass under the minimum: _QUICK_1, _QUICK_2 and
+#: _QUICK_BOTH, amber and first of all "good", because the count of clean
+#: readings accepted the strip.
 M_DUAL_PASS_PACE = _m(
     "M-DUAL-PASS-PACE",
     "Strip {strip}: good reading speed in both passes",
@@ -17449,17 +17451,30 @@ M_DUAL_PASS_PACE_CLOSE = _m(
     "Strip {strip}: close to the limit ({which})",
     "Pass 1 (lamp): about {lamp_n} readings per patch, {lamp_s} seconds. "
     "Pass 2 (UV light): about {uv_n} readings per patch, {uv_s} seconds. At "
-    "least {need} readings per patch are needed: take {secs} seconds or more "
-    "for each pass.",
+    "least {need} readings per patch are needed ({secs} seconds). This strip "
+    "is good; a little slower next time gives more room.",
     approved=False)
 
-M_DUAL_PASS_PACE_FAST = _m(
-    "M-DUAL-PASS-PACE-FAST",
-    "Strip {strip}: too fast ({which})",
-    "Pass 1 (lamp): about {lamp_n} readings per patch, {lamp_s} seconds. "
-    "Pass 2 (UV light): about {uv_n} readings per patch, {uv_s} seconds. At "
-    "least {need} readings per patch are needed: take {secs} seconds or more "
-    "for each pass.",
+M_DUAL_PASS_PACE_QUICK_1 = _m(
+    "M-DUAL-PASS-PACE-QUICK-1",
+    "Strip {strip}: good, but pass 1 (lamp) was quick",
+    "About {n} readings per patch, your minimum is {need}. From {secs} "
+    "seconds on, it is met.",
+    approved=False)
+
+M_DUAL_PASS_PACE_QUICK_2 = _m(
+    "M-DUAL-PASS-PACE-QUICK-2",
+    "Strip {strip}: good, but pass 2 (UV light) was quick",
+    "About {n} readings per patch, your minimum is {need}. From {secs} "
+    "seconds on, it is met.",
+    approved=False)
+
+M_DUAL_PASS_PACE_QUICK_BOTH = _m(
+    "M-DUAL-PASS-PACE-QUICK-BOTH",
+    "Strip {strip}: good, but both passes were quick",
+    "About {lamp_n} readings per patch in pass 1 (lamp) and {uv_n} in pass 2 "
+    "(UV light), your minimum is {need}. From {secs} seconds on for each "
+    "pass, it is met.",
     approved=False)
 
 #: The same where no reading speed is judged ("Minimum readings per patch" is
@@ -17477,7 +17492,8 @@ M_DUAL_PASS_PACE_PLAIN = _m(
 #: number to aim at. Three cases (fix round of 2026-11-21, review M3 / m1):
 #: the pass was slow enough as a whole and one stretch was fast (_UNEVEN); the
 #: time it would need stays well under the pass's limit (this one: {target_s}
-#: = the pass's seconds x (need + 0.5) / fewest, rounded up to half a second);
+#: = the pass's seconds x (need + 0.5) / fewest, or the strip's shortest good
+#: time where that is longer, rounded up to half a second);
 #: or it would not (_EVEN, no time named, {cap_s} the longest pass ChromIQ
 #: takes).
 M_DUAL_PASS_TOO_FAST = _m(
@@ -21334,7 +21350,8 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_PASS_ONE_REFUSED_RED, M_DUAL_RED_REPLUG,
     M_DUAL_PASS_FAILED, M_DUAL_SPOT_FAILED, M_DUAL_ENDED, M_DUAL_ON,
     M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED,
-    M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_PACE_FAST,
+    M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_PACE_QUICK_1,
+    M_DUAL_PASS_PACE_QUICK_2, M_DUAL_PASS_PACE_QUICK_BOTH,
     M_DUAL_PASS_PACE_PLAIN, M_DUAL_PASS_TOO_FAST,
     M_DUAL_PASS_TOO_FAST_UNEVEN, M_DUAL_PASS_TOO_FAST_EVEN, M_DUAL_PASS_TOO_FAST_LINE,
     M_DUAL_PASS_SHIFTED, M_DUAL_PASS_BESIDE, M_DUAL_PASS_BESIDE_SPEED_FINE,
