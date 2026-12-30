@@ -223,8 +223,12 @@ def test_the_live_preview_says_nothing(
 # -- a rename that cannot be done -----------------------------------------
 
 def tree(root: Path) -> dict:
+    """Every file but the caches: a background reader may write
+    ``cache/patch-set-origin.json`` at any moment (seen in two full runs,
+    2026-12-30), and a cache is always safe to delete."""
     return {str(p.relative_to(root)): p.read_bytes()
-            for p in root.rglob("*") if p.is_file()}
+            for p in root.rglob("*")
+            if p.is_file() and "cache" not in p.relative_to(root).parts}
 
 
 @pytest.mark.parametrize("step", ["folder", "a file", "project.json"])
