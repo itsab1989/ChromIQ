@@ -121,6 +121,7 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
     "M-DUAL-SOUND-TIP",  # 2026-12-30, 4.3.140
+    "M-CR30-READ-FAILED-SPACE",  # 2026-12-30, 4.3.140
     # 2026-12-30, 4.3.139: reading speed on short patches
     "M-CHART-PATCHES-NO-ROOM", "M-CHART-PATCHES-NO-ROOM-PANEL",
     "M-CHART-PATCHES-READINGS", "M-CHART-PATCHES-READINGS-PANEL",

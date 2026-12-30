@@ -566,6 +566,19 @@ M_CR30_READ_FAILED = _m(
     "What the instrument reported: {reason}",
     approved=False)
 
+#: The same window once ChromIQ knows this instrument's white tile: the space
+#: bar takes the reading then too (4.3.140). Before that only the button does.
+M_CR30_READ_FAILED_SPACE = _m(
+    "M-CR30-READ-FAILED-SPACE",
+    "That reading did not come through",
+    "The reading for patch {loc} did not arrive complete, so ChromIQ has not "
+    "used it. Nothing wrong has gone into your measurement file.\n\n"
+    "Rest the instrument on patch {loc} again, then press the space bar, or "
+    "the button on the instrument. This window will close by itself when the "
+    "reading comes through.\n\n"
+    "What the instrument reported: {reason}",
+    approved=False)
+
 
 # --- PROPOSED: the dark reference, taken against air ------------------------
 #: #159. The second calibration, and it asks for the OPPOSITE of the first —
@@ -21593,7 +21606,7 @@ CATALOGUE = {m.id: m for m in (
     M_SAVE_ONLY_AFTER_LAST_SHEET, M_CR30_STOCK_READER,
     M_CR30_READ_ENDED, M_CR30_INSTRUMENT_GONE, M_CR30_PATCH_GAVE_UP,
     M_CR30_CALIBRATE, M_CR30_CALIBRATE_BLACK, M_CR30_MAGNET,
-    M_CR30_HOW_TO_MEASURE, M_CR30_READ_FAILED,
+    M_CR30_HOW_TO_MEASURE, M_CR30_READ_FAILED, M_CR30_READ_FAILED_SPACE,
     M_CR30_LEARN_TILE, M_CR30_TRIGGER_NOT_ARMED,
     M_INSTRUMENT_BUSY,
     M_I1IO_NOT_YET, M_I1IO_NOT_YET_BY_HAND, M_I1IO_NOT_YET_SIDE_FILE,

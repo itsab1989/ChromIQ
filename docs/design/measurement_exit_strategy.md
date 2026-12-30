@@ -1147,6 +1147,29 @@ nothing more than before:
 The note stays with Save and stop, Discard and stop, a measurement the reader has ended ("aborted")
 and when ChromIQ closes. Tests: `tests/test_4440_going_on_after_esc.py`.
 
+## Note 19: Space reads the waiting patch (4.3.140)
+
+### ⏳ Awaiting confirmation
+
+**Confirmed by:** *nobody yet.*
+
+Patch by patch the log offers "<return> or <space> to read". On ChromIQ's engine Space went out as
+`retry` (`KEY_TO_COMMAND`), which a waiting patch has no use for, so nothing was read. Stock
+chartread gets a real space and always read.
+
+| When | Space |
+|---|---|
+| ChromIQ's engine, a patch is waiting (`MeasureManager.patch_wait` = "waits") | `{"cmd":"read"}`, the same as Return |
+| the key is held down | reads one patch; the repeats are dropped |
+| pressed again before that reading is done | dropped, so it cannot answer the next question |
+| a failure question, a calibration, a strip | unchanged: `retry` |
+| a window is open, or the focus is on a button, a box or a field | reads nothing, as before |
+| stock chartread | unchanged: a real space |
+| CR30; the i1iO table and the i1iSis | unchanged: ways of their own |
+
+`KEY_TO_COMMAND` stays as it is, and `retry` never starts a reading. The same for profiling,
+verification and calibration runs. Tests: `tests/test_4440_space_reads_the_waiting_patch.py`.
+
 ---
 
 ## Quit on a Mac over an open window (4.3.140)

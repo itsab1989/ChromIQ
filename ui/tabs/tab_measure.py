@@ -3132,11 +3132,25 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             label.setVisible(not elsewhere)
             label.setText(
                 tr("Rest the instrument on the highlighted patch and press "
+                   "the space bar or its button.")
+                if self._chart_is_cr30()
+                and TabMeasure._cr30_space_takes_it(self) else
+                tr("Rest the instrument on the highlighted patch and press "
                    "its button.")
                 if self._chart_is_cr30() else
                 tr("Scan each strip with a slow, steady motion."))
         except RuntimeError:            # the widget is gone with its tab
             pass
+
+    def _cr30_space_takes_it(self) -> bool:
+        """Does the space bar take a CR30 reading now? Only a sentence that is
+        shown while this is True may name it (4.3.140): without a session, or
+        before ChromIQ knows the white tile, only the button does."""
+        reader = getattr(self, "_cr30_reader", None)
+        try:
+            return reader is not None and reader.trigger_allowed() is True
+        except Exception:      # noqa: BLE001 - a hint, never block on it
+            return False
 
     def _cr30_aim_diameters_px(self) -> "tuple[float, float]":
         """(aperture, body) diameters in IMAGE pixels for this chart, or (0, 0).
@@ -13708,6 +13722,37 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     # Quitting the application, which is an ending like any other
     # ------------------------------------------------------------------
 
+    def _space_reads_the_patch(self, obj, event) -> bool:
+        """True when Space has been dealt with here: patch by patch on
+        ChromIQ's reader it reads the patch that waits, as the log offers and
+        as stock chartread does (4.3.140). False = the key goes on as always.
+
+        A key held down reads one patch, and a second press while a reading is
+        under way is dropped: it would lie waiting for the next question. Not
+        with the focus in another window or on a button, a box or a text field:
+        that press was meant for the control."""
+        if getattr(self, "_table_window", None) is not None \
+                or getattr(self, "_isis_drive", None) is not None:
+            return False               # a table reads with a reader of its own
+        wait = getattr(self._manager, "patch_wait", "")
+        if wait == "reading":
+            return True
+        if wait != "waits":
+            return False
+        if event.isAutoRepeat():
+            return True
+        from PyQt6.QtWidgets import (QAbstractButton, QAbstractSpinBox,
+                                     QComboBox, QLineEdit)
+        if isinstance(obj, QWidget) and obj.window() is not self.window():
+            return False
+        if isinstance(QApplication.focusWidget(),
+                      (QAbstractButton, QAbstractSpinBox, QComboBox, QLineEdit)):
+            return False
+        if not self._manager.read_the_waiting_patch():
+            return False
+        self._arm_key_watchdog()
+        return True
+
     def _a_reader_takes_keys(self) -> bool:
         """Whether a key pressed now has a reader to go to: the session is
         live AND its process (chartread, or ChromIQ's own reader, which also
@@ -17432,6 +17477,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             except Exception:      # noqa: BLE001 — teardown only
                 log.debug("CR30 reader close failed", exc_info=True)
         self._cr30_bridge = self._cr30_reader = None
+        TabMeasure._refresh_cr30_space_hint(self)
 
     def _on_cr30_dropped(self, loc: str, why: str) -> None:
         """A reading was refused rather than sent. Never silently.
@@ -17466,9 +17512,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         the expensive part: the instrument waits, the operator believes they
         have already pressed it, and the session stands still.
         """
-        text = tr("The CR30 could not be read for patch {loc}: {message}. "
-                  "Press the button on the instrument again."
-                  ).format(loc=loc, message=message)
+        text = (tr("The CR30 could not be read for patch {loc}: {message}. "
+                   "To try again, press the space bar, or the button on the "
+                   "instrument.")
+                if TabMeasure._cr30_space_takes_it(self) else
+                tr("The CR30 could not be read for patch {loc}: {message}. "
+                   "Press the button on the instrument again.")
+                ).format(loc=loc, message=message)
         self._log.appendPlainText(text)
         self._log.ensureCursorVisible()
         self._flash_status(text, duration_ms=8000)
@@ -17497,7 +17547,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._close_cr30_read_failed_window()
         self._cr30_failed_window_for = loc
 
-        title, body = M.M_CR30_READ_FAILED.render(loc=loc, reason=message)
+        said = (M.M_CR30_READ_FAILED_SPACE
+                if TabMeasure._cr30_space_takes_it(self)
+                else M.M_CR30_READ_FAILED)
+        title, body = said.render(loc=loc, reason=message)
         dlg = QDialog(self)
         dlg.setWindowTitle(title)
         dlg.setMinimumWidth(460)
@@ -17577,6 +17630,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             except RuntimeError:
                 pass               # already gone with its parent
 
+    def _refresh_cr30_space_hint(self) -> None:
+        """The line at the top follows `_cr30_space_takes_it`."""
+        now = TabMeasure._cr30_space_takes_it(self)
+        if now != getattr(self, "_cr30_space_hint", False):
+            self._cr30_space_hint = now
+            TabMeasure._refresh_calm_subtext(self)
+
     def _on_cr30_readings_discarded(self, n: int) -> None:
         """The instrument took readings while no patch was armed.
 
@@ -17604,9 +17664,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         made that fault so expensive, so the re-arm must never be silent
         either.
         """
-        text = tr("Patch {loc} was already measured. Read it again now to "
-                  "replace that reading — press the button on the instrument."
-                  ).format(loc=loc)
+        text = (tr("Patch {loc} was already measured. Read it again now to "
+                   "replace that reading: press the space bar, or the button "
+                   "on the instrument.")
+                if TabMeasure._cr30_space_takes_it(self) else
+                tr("Patch {loc} was already measured. Read it again now to "
+                   "replace that reading — press the button on the instrument.")
+                ).format(loc=loc)
         self._log.appendPlainText(text)
         self._log.ensureCursorVisible()
         self._flash_status(text, duration_ms=8000)
@@ -25285,6 +25349,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if getattr(self._manager, "stock_ending", None) in ("save", "discard"):
                 TabMeasure._stock_is_ending(self)
                 return True
+            if key == Qt.Key.Key_Space \
+                    and TabMeasure._space_reads_the_patch(self, obj, event):
+                return True
             sent = True
             if key == Qt.Key.Key_Escape:
                 self._manager.send_key("\x1b")
@@ -28166,6 +28233,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         bridge = getattr(self, "_cr30_bridge", None)
         if bridge is not None:
             bridge.on_patch_ready(ev)
+            TabMeasure._refresh_cr30_space_hint(self)
         if not self._spot_click_on and any(self._patch_boxes):
             self._spot_click_on = True
             self._preview.set_patch_click_enabled(True, self._patch_boxes)
