@@ -425,7 +425,7 @@ def test_with_fd9_support_off_the_tabs_have_no_rule(qapp, qtbot, tmp_path,
     m = TabMeasure(ArgyllRunner(s), s)
     try:
         assert c._preview._rotation_rule is None
-        assert m._preview._rotation_rule is None
+        assert m._turned_view._other is None        # (the Measure tab's own rule, ui/turned_view.py, found none)
     finally:
         c.deleteLater()
         m.deleteLater()

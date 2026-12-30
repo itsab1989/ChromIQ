@@ -10,7 +10,8 @@ from ui.preview_details_fold import PILL, RING, CornerFoldButton
 
 def draw_symbol(p: QPainter, c: QPointF, ink: QColor, ground: QColor, kind: str = "A") -> None:
     """An upright sheet and a lying one, overlapping; no curved arrow (the owner, 2026-12-30).
-    A, the one in use: the lying sheet filled. B: the lying sheet in outline with two strip lines. C: both in outline."""
+    A: the lying sheet filled. B, the one in use: the lying sheet with two strip lines (A and C look like an open padlock
+    at the real size). C: both in outline."""
     pen = QPen(ink, 1.4, join=Qt.PenJoinStyle.RoundJoin)
     up = QRectF(c.x() - 5.4, c.y() - 6.0, 6.8, 9.6)
     flat = QRectF(c.x() - 3.2, c.y() - 1.0, 9.0, 6.2)
@@ -31,7 +32,7 @@ def draw_symbol(p: QPainter, c: QPointF, ink: QColor, ground: QColor, kind: str 
 class TurnButton(CornerFoldButton):
     """An upright and a lying sheet. *view*: the `TurnedView` it turns; None for a picture of the button alone."""
 
-    kind = "A"
+    kind = "B"
 
     def __init__(self, view, parent) -> None:
         super().__init__(None, parent)
