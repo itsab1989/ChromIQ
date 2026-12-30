@@ -165,7 +165,7 @@ def test_the_limit_of_a_pass_is_each_instruments_own(model, patch_s):
     from workflow.dual_scan import pace as D
     rate, minimum = MODEL_DEFAULTS[model][:2]
     t = PaceTracker(PaceConfig(sample_hz=rate, min_samples=minimum, min_patch_seconds=0.0))
-    for factor, kind in ((0.9, D.CLOSE), (1.05, D.CLOSE), (1.3, D.GOOD)):
+    for factor, kind in ((0.9, D.CLOSE), (1.05, D.GOOD), (1.3, D.GOOD)):
         s = 12 * patch_s * factor
         said = D.accepted(_ev(lamp_s=s, uv_s=s), "B", t)
         assert (said.kind, said.quick) == (kind, factor < 1)

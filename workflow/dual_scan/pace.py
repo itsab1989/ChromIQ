@@ -23,7 +23,7 @@ what a tester's app log must hold to tell why a pass was refused:
   (4.3.118: the window judged by its harm, harm.py).
 
 An older helper sends none of this; then nothing here says anything and the
-texts are those of 4.3.54. Texts: §M-PROPOSED M-DUAL-PASS-PACE, -PACE-CLOSE,
+texts are those of 4.3.54. Texts: §M-PROPOSED M-DUAL-PASS-PACE,
 -PACE-QUICK-1, -2, -BOTH, -TOO-FAST; docs/design/i1pro2_dual_scan.md sections 17 and 33.
 """
 from __future__ import annotations
@@ -153,9 +153,9 @@ class Accepted(NamedTuple):
     """What ChromIQ says about an accepted strip of a dual scan."""
     title: str
     body: str
-    kind: str                           #: GOOD or CLOSE, never TOO_FAST
+    kind: str                           #: GOOD, or CLOSE (amber) for a quick pass
     #: the pass the verdict is about (`measure_pace.StripPace`): the second
-    #: one, or the first where that one was read worse; None: nothing judged
+    #: one, or the first where that one was the quicker of the two; None: nothing judged
     pace: "object | None" = None
     first: bool = False                 #: it is the first pass
     #: that pass was under the minimum. The strip is good all the same
@@ -189,7 +189,6 @@ def accepted(ev: dict, strip_name: str, tracker=None,
     A STRIP THAT COUNT ACCEPTED IS GOOD, and is told so quietly: a pass under
     the minimum is amber, without a window and without a warning sound (at
     the default setting 57 of 482 strips of testers have one, 4.3.139)."""
-    from core.i18n import tr
     from core.measure_pace import _tenths
     from workflow import measurement_messages as M
     if not has_pace(ev):
@@ -204,33 +203,31 @@ def accepted(ev: dict, strip_name: str, tracker=None,
             lamp_s=strip_seconds_text(_num(ev["lamp_s"]), False),
             uv_s=strip_seconds_text(_num(ev["uv_s"]), False)), GOOD)
     one, two = tracker.strip_timed(lamp_s, n), tracker.strip_timed(uv_s, n)
-    bad = [2 if p.too_fast else 1 if p.marginal else 0 for p in (one, two)]
-    worst = max(bad)
-    # both alike: the faster one, whose time is then the one to improve
-    first = bad[0] > bad[1] or (worst > 0 and bad[0] == bad[1]
-                                and one.elapsed < two.elapsed)
+    if not one.too_fast and not two.too_fast:
+        # good is good: "close to the limit" is for normal strips only. (A
+        # pass up to 2 % under the minimum meets it, the clock's own error,
+        # and is then not said to have one reading fewer.)
+        return Accepted(*M.M_DUAL_PASS_PACE.render(
+            strip=strip_name, need=config.min_samples,
+            lamp_n=max(one.est_samples, config.min_samples),
+            uv_n=max(two.est_samples, config.min_samples),
+            lamp_s=strip_seconds_text(lamp_s, False),
+            uv_s=strip_seconds_text(uv_s, False)), GOOD, two, other=one)
+    # both quick: the faster one, whose time is then the one to improve
+    both = one.too_fast and two.too_fast
+    first = one.elapsed < two.elapsed if both else one.too_fast
     shown = one if first else two
-    values = dict(strip=strip_name, need=config.min_samples)
-    if worst:
-        values["secs"] = _tenths(config.strip_target_seconds(n), up=True)
-    if worst < 2 or bad[0] == bad[1]:
-        values.update(lamp_n=one.est_samples, uv_n=two.est_samples)
-    if worst < 2:
-        values.update(lamp_s=strip_seconds_text(lamp_s, False),
-                      uv_s=strip_seconds_text(uv_s, False))
-        msg = M.M_DUAL_PASS_PACE_CLOSE if worst else M.M_DUAL_PASS_PACE
-        if worst:
-            values["which"] = (tr("both passes") if bad[0] == bad[1] else
-                               tr("pass 1, lamp") if first else
-                               tr("pass 2, UV light"))
-    elif bad[0] == bad[1]:
+    values = dict(strip=strip_name, need=config.min_samples, secs=_tenths(
+        config.strip_target_seconds(n), up=True))
+    if both:
         msg = M.M_DUAL_PASS_PACE_QUICK_BOTH
+        values.update(lamp_n=one.est_samples, uv_n=two.est_samples)
     else:
         msg = (M.M_DUAL_PASS_PACE_QUICK_1 if first
                else M.M_DUAL_PASS_PACE_QUICK_2)
         values["n"] = shown.est_samples
-    return Accepted(*msg.render(**values), CLOSE if worst else GOOD,
-                    shown, first, worst == 2, two if first else one)
+    return Accepted(*msg.render(**values), CLOSE, shown, first, True,
+                    two if first else one)
 
 
 def with_least(ev: dict, tracker, patches: int = 0) -> dict:

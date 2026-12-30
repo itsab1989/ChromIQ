@@ -2010,14 +2010,16 @@ that hardly anybody sees a difference. Tests: `tests/test_4439_reading_speed_on_
 
 * "Minimum readings per patch" (Preferences > Measurement) is the one number to aim at. Each pass of a dual scan is
   judged by its own time, with the limits of every other strip (`core/measure_pace.py::PaceTracker.strip_timed`):
-  quick below 98 % of the limit, close up to 10 % above it.
+  quick below 98 % of the limit (2 % are the clock's own error).
+* Both passes reach the minimum, also just: the strip is good, a green line with the readings of both passes and the
+  minimum (M-DUAL-PASS-PACE), and a green bar. "Close to the limit" is for normal strips only.
 * **A strip whose count of clean readings was accepted is good, and is told so quietly.** A quick pass: an amber line
   that says first that the strip is good, then which pass was quick, its readings per patch, the minimum, and from how
   many seconds on it is met (M-DUAL-PASS-PACE-QUICK-1, -2, -BOTH); an amber, filled bar that ends below the line; the
   sound of a good strip. No window. (A first version opened "Strip Read Quickly" as for a normal strip: with the default
   setting that would have been 57 of 482 accepted strips in the testers' logs, and none in 4.3.138.) Red and hollow
   stay for normal strips and for refused passes.
-* The bar is the second pass; it is the first (small 1) when that was the worse one. The heading above the bars names
+* The bar is the second pass; it is the first (small 1) when that was the quick one. The heading above the bars names
   pass 2 only while every bar shows it.
 * A quick pass's time is cut to the tenth of a second, so it never reads as the time from which on the minimum is met.
 * "Off", or the reading-speed check switched off: the times only (M-DUAL-PASS-PACE-PLAIN), no judgement.
@@ -2048,4 +2050,4 @@ that hardly anybody sees a difference. Tests: `tests/test_4439_reading_speed_on_
 **33.3 The numbers behind "hardly anybody".** 159 built-in charts for strip instruments: none too short, none needs
 more than its default (at most 11 of 20, 9 of 66, 19 of 20 readings). 714 Guided layouts, all papers: no new note. All
 accepted dual strips in the testers' logs (482, real i1Pro 2, default of 20): no window and no red line, as in 4.3.138;
-151 amber lines (57 quick, 94 close) where 4.3.138 had 63. None of the 77 normal strips of the first log is too fast.
+57 amber lines, all "good, but quick", where 4.3.138 had 63. None of the 77 normal strips of the first log is too fast.

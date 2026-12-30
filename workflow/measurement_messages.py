@@ -17434,8 +17434,7 @@ M_DUAL_PASS_NOTE = _m(
 #: (`workflow/dual_scan/pace.py::accepted`). {lamp_s} / {uv_s} the passes'
 #: seconds of reading (readings x their integration time), {lamp_n} / {uv_n}
 #: the readings per patch that makes, {need} the minimum set in Preferences,
-#: {secs} the shortest good time of a strip, {which} "pass 1, lamp", "pass 2,
-#: UV light" or "both passes". A pass under the minimum: _QUICK_1, _QUICK_2 and
+#: {secs} the shortest good time of a strip. A pass under the minimum: _QUICK_1, _QUICK_2 and
 #: _QUICK_BOTH, amber and first of all "good", because the count of clean
 #: readings accepted the strip.
 M_DUAL_PASS_PACE = _m(
@@ -17444,15 +17443,6 @@ M_DUAL_PASS_PACE = _m(
     "Pass 1 (lamp): about {lamp_n} readings per patch, {lamp_s} seconds. "
     "Pass 2 (UV light): about {uv_n} readings per patch, {uv_s} seconds. At "
     "least {need} readings per patch are needed.",
-    approved=False)
-
-M_DUAL_PASS_PACE_CLOSE = _m(
-    "M-DUAL-PASS-PACE-CLOSE",
-    "Strip {strip}: close to the limit ({which})",
-    "Pass 1 (lamp): about {lamp_n} readings per patch, {lamp_s} seconds. "
-    "Pass 2 (UV light): about {uv_n} readings per patch, {uv_s} seconds. At "
-    "least {need} readings per patch are needed ({secs} seconds). This strip "
-    "is good; a little slower next time gives more room.",
     approved=False)
 
 M_DUAL_PASS_PACE_QUICK_1 = _m(
@@ -21350,7 +21340,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_PASS_ONE_REFUSED_RED, M_DUAL_RED_REPLUG,
     M_DUAL_PASS_FAILED, M_DUAL_SPOT_FAILED, M_DUAL_ENDED, M_DUAL_ON,
     M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED,
-    M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_PACE_QUICK_1,
+    M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_QUICK_1,
     M_DUAL_PASS_PACE_QUICK_2, M_DUAL_PASS_PACE_QUICK_BOTH,
     M_DUAL_PASS_PACE_PLAIN, M_DUAL_PASS_TOO_FAST,
     M_DUAL_PASS_TOO_FAST_UNEVEN, M_DUAL_PASS_TOO_FAST_EVEN, M_DUAL_PASS_TOO_FAST_LINE,

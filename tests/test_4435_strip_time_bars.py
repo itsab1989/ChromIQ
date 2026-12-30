@@ -179,7 +179,7 @@ def test_a_failed_strip_is_not_judged_by_the_chart_measured_before(m, before):
     assert r.height() < StripTimesPanel.FULL / 2
 
 
-@pytest.mark.parametrize("kind,uv_s", [("ok", 2.4), ("close", 1.25), ("close", .9)])
+@pytest.mark.parametrize("kind,uv_s", [("ok", 2.4), ("ok", 1.25), ("close", .9)])
 def test_a_dual_strip_has_the_limit_of_every_other_strip(m, kind, uv_s):
     """4.3.139: "Minimum readings per patch" for both passes, so one line for all."""
     import time

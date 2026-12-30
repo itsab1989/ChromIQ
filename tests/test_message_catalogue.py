@@ -378,7 +378,6 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-SMALL-PATCH",                 # the new i1iO chart layout, 2026-11-25
     # 2026-11-21, after 4.3.54: the pace of a hand dual strip
     "M-DUAL-PASS-PACE",
-    "M-DUAL-PASS-PACE-CLOSE",
     "M-DUAL-PASS-TOO-FAST",
     "M-DUAL-PASS-TOO-FAST-UNEVEN",
     "M-DUAL-PASS-TOO-FAST-EVEN",

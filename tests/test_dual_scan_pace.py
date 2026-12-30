@@ -1,5 +1,5 @@
 """The pace of a hand dual strip (after 4.3.54, 2026-11-21; docs/design/i1pro2_dual_scan.md
-section 17; texts §M-PROPOSED M-DUAL-PASS-PACE, -PACE-CLOSE, -TOO-FAST).
+section 17; texts §M-PROPOSED M-DUAL-PASS-PACE, -PACE-QUICK-1, -2, -BOTH, -TOO-FAST).
 
 Pinned here:
 * the helper's dual_pass_result carries the pace block (C source) and the simulated helper sends
@@ -72,14 +72,15 @@ def test_both_passes_in_good_time_are_green():
     assert said.pace.elapsed == 4.1, "the bar is the second pass"
 
 
-@pytest.mark.parametrize("lamp,uv,first,which", [
-    (1.25, 4.1, True, "pass 1, lamp"), (4.1, 1.25, False, "pass 2, UV light"),
-    (1.2, 1.25, True, "both passes")])
-def test_a_pass_close_to_the_minimum_is_named(lamp, uv, first, which):
+@pytest.mark.parametrize("lamp,uv", [(1.25, 4.1), (4.1, 1.25), (1.2, 1.25), (1.18, 1.18)])
+def test_a_pass_just_over_the_minimum_is_simply_good(lamp, uv):
+    """"close to the limit" is for normal strips only"""
     said = P.accepted(_ev(lamp_s=lamp, uv_s=uv), "B", _tracker())
-    assert (said.kind, said.first, said.quick) == (P.CLOSE, first, False)
-    assert which in said.title and "are needed (1.2 seconds)" in said.body
-    assert "This strip is good" in said.body
+    assert (said.kind, said.first, said.quick) == (P.GOOD, False, False)
+    assert said.title == "Strip B: good reading speed in both passes"
+    # 1.18 s is the minimum within the clock's error: never "about 19 of 20"
+    assert "about 19" not in said.body and "At least 20 readings" in said.body
+    assert said.seconds == uv and said.passes == P.Passes(False, lamp)
 
 
 @pytest.mark.parametrize("lamp,uv,first,which", [
@@ -114,8 +115,7 @@ def test_a_quick_pass_never_reads_as_the_time_that_meets_the_minimum(seconds):
 def test_the_limit_of_a_pass_is_the_limit_of_a_single_strip(seconds):
     single = _tracker().strip_timed(seconds, 12)
     said = P.accepted(_ev(lamp_s=9.0, uv_s=seconds), "B", _tracker())
-    assert (said.quick, said.kind == P.CLOSE) == (
-        single.too_fast, single.too_fast or single.marginal)
+    assert (said.quick, said.kind == P.CLOSE) == (single.too_fast, single.too_fast)
 
 
 @pytest.mark.parametrize("fewest", [2, 3, 5, 12])
@@ -291,7 +291,7 @@ def test_the_tab_logs_the_pace_of_an_accepted_strip(qapp, tmp_path):
     T, fake, logged = _tab(tmp_path)
     calls = _pace_fake(fake)
     fake._pace_tracker = _tracker
-    T._on_dual_pass_result(fake, _ev(strip="B", uv_s=1.25))
+    T._on_dual_pass_result(fake, _ev(strip="B", uv_s=0.9))
     said = fake._dual_pace_line[1]
     assert fake._dual_pace_line[0] == "B" and said.kind == P.CLOSE
     assert f"[{said.title}]\n{said.body}" in logged and not calls["panel"]

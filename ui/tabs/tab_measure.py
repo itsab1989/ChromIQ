@@ -25881,8 +25881,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             parts.append(tr(
                 "Dual scan: a bar shows the time of the second pass (UV light). "
                 "A small 1 under a bar means that it shows the first pass "
-                "(lamp) instead: the first pass was quick or close to the "
-                "limit, or it failed, only M0 was kept for this strip, or the "
+                "(lamp) instead: the first pass was quick, or it "
+                "failed, only M0 was kept for this strip, or the "
                 "dual scan had already ended when it was read. If a pass was "
                 "quicker than your minimum, its bar stays below the line; the "
                 "strip is good all the same."))
