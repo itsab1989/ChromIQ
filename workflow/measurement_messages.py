@@ -16743,60 +16743,54 @@ M_REPORT_STRIP_REVERSED = _m(
 # --- PROPOSED: the pause between pages (jctay 149802, Basti 2026-10-23) -----
 #: Preferences ▸ Measurement ▸ "Pause after each page so I can check it" (off
 #: by default). After a strip is read and the next strip to read is on another
-#: page, the reading engine holds and the Measure tab shows this, in a panel
-#: beside the chart preview (not a window: the preview must stay readable, the
-#: page just finished is what the user is checking). {continue} is the
-#: Continue button's own label. The paragraph about the button is added only
-#: when the engine says the instrument's button can answer (i1Pro, i1Pro 2,
-#: i1Pro 3 and 3 Plus, ColorMunki).
+#: page, the reading engine holds and the box on the left of the Measure tab
+#: says this until the pause ends (Basti, 2026-12-30: in the box, no note over
+#: the chart any more). {continue} is the Continue button's own label.
 M_PAGE_PAUSE = _m(
     "M-PAGE-PAUSE",
-    "Page {page} of {pages} is done: next comes page {next_page}",
-    "Before you go on, look over page {page} in the preview: a patch with a "
-    "red outline has a reading that looks wrong. To read a strip again, click "
-    "it in the preview or click “{reread}”. Then put page {next_page} under "
-    "the instrument and click “{continue}”. The next strip to read is strip "
-    "{target}.",
+    "Page {page} of {pages} is done",
+    "Look over the page. Then put page {next_page} under the instrument and "
+    "click “{continue}”.",
     approved=False)
 
 #: The same moment after the last strip of the chart, or after the read that
 #: completed it. "Continue" then lets the measurement go on exactly as without
 #: the pause: once every patch has a reading the window that finishes the
 #: measurement ("All Strips Read") opens, which is where the choice how to
-#: finish is made. This panel asks nothing, so there is no second question.
+#: finish is made. The pause asks nothing, so there is no second question.
 M_PAGE_PAUSE_END = _m(
     "M-PAGE-PAUSE-END",
     "That was the last strip of the chart",
-    "Before the measurement is finished, look over the chart in the preview: "
-    "a patch with a red outline has a reading that looks wrong. To read a "
-    "strip again, click it in the preview or click “{reread}”. When "
-    "everything looks right, click “{continue}”, and ChromIQ finishes the "
-    "measurement as it always does.",
+    "Look over the chart, then click “{continue}” to finish.",
     approved=False)
 
 #: Added to M-PAGE-PAUSE-END on a chart of more than one page.
 M_PAGE_PAUSE_OTHER_PAGES = _m(
     "M-PAGE-PAUSE-OTHER-PAGES",
     "The other pages",
-    "This chart has {pages} pages: the buttons under the preview turn them.",
+    "The buttons under the chart turn the pages.",
     approved=False)
 
-#: Added when the connected instrument's button can continue (the engine's
-#: "held" event says so). The press is reported by the engine only while it
-#: holds, outside any scan, so it can never start the next strip; a press
-#: within 0.3 s of the panel appearing is ignored (the end of the last scan).
-#: The panel shows the body only; the headline names it in §M.
+#: In place of the two texts above when the connected instrument's button can
+#: continue (the engine's "held" event says so: i1Pro, i1Pro 2, i1Pro 3 and 3
+#: Plus, ColorMunki). The press is reported by the engine only while it holds,
+#: outside any scan, so it can never start the next strip; a press within
+#: 0.3 s of the pause's beginning is ignored (the end of the last scan). The
+#: box shows the body only; the headline names it in §M.
 M_PAGE_PAUSE_BUTTON = _m(
     "M-PAGE-PAUSE-BUTTON",
     "You can also use the button on your instrument",
-    "Instead of clicking “{continue}”, you can press the button on your "
-    "instrument once. That press only continues: it never starts reading a "
-    "strip.",
+    "Look over the page. Then put page {next_page} under the instrument and "
+    "click “{continue}”, or press the instrument's button once.",
+    approved=False)
+M_PAGE_PAUSE_END_BUTTON = _m(
+    "M-PAGE-PAUSE-END-BUTTON",
+    "You can also use the button on your instrument",
+    "Look over the chart. Then click “{continue}” or press the instrument's "
+    "button once to finish.",
     approved=False)
 
-#: The ⓘ beside the pause's headline: the whole of it, in plain words. The
-#: note itself stays short: it lies over the chart preview for a few seconds,
-#: and the page under it is what the user checks.
+#: The ⓘ in the box while it pauses: the whole of it, in plain words.
 M_PAGE_PAUSE_HELP = _m(
     "M-PAGE-PAUSE-HELP",
     "Why ChromIQ stops here",
@@ -16807,8 +16801,8 @@ M_PAGE_PAUSE_HELP = _m(
     "Look over the page: the preview still shows it. A patch "
     "with a red outline has a reading that looks wrong. With “Each patch "
     "shows: Expected & measured (split)” you can compare every patch with the "
-    "colour it should have. The list in this note names the strips of the "
-    "page that are worth a second look.\n\n"
+    "colour it should have. The box names the strips that are worth a "
+    "second look; the full list, with the patches, is in the log.\n\n"
     "To read a strip again, click it in the preview, or click the Re-read "
     "button, which offers the first strip worth a look. Read it as always. "
     "Once it has been read, ChromIQ stops here again, so you can check "
@@ -16819,17 +16813,13 @@ M_PAGE_PAUSE_HELP = _m(
     "continues: it never starts reading a strip, so the next strip is read "
     "with the next press, as always. Return and the space bar continue "
     "too.\n\n"
-    "This note fades away once there has been time to read it (between 8 "
-    "and 30 seconds, depending on how much it says), or as soon as you click "
-    "somewhere or press a key. The measurement goes on waiting until you "
-    "continue.\n\n"
     "Stop works as it always does: it asks whether to keep what you have "
-    "measured. To measure without these pauses, or without this note, "
-    "change the two options in Preferences ▸ Measurement.",
+    "measured. To measure without these pauses, change the option in "
+    "Preferences ▸ Measurement.",
     approved=False)
 
-#: What ChromIQ knows about the page just finished, under the pause's text.
-#: One line per strip worth a second look; the first line when there is none.
+#: What ChromIQ knows about the page just finished, one line per strip worth a
+#: second look; the first line when there is none. This list goes to the log.
 _PAUSE_NOTHING = ("Nothing on page {page} is marked: no patch has a red "
                   "outline, and you kept no strip of this page that ChromIQ "
                   "asked you about.")
@@ -16847,7 +16837,25 @@ M_PAGE_PAUSE_FOUND = _m(
                _PAUSE_KEPT_SLIP, _PAUSE_KEPT_TWICE)),
     approved=False)
 
-#: The panel's buttons, its log lines and the Re-read button's tooltip.
+#: The same in the box, short enough for one line: "Page 1, worth a second
+#: look: B (2 patches), D (perhaps read twice)". After the last strip the box
+#: speaks of the whole chart, so without a page.
+_PAUSE_SHORT_NOTHING = "Page {page}: nothing marked"
+_PAUSE_SHORT_NOTHING_ALL = "Nothing is marked"
+_PAUSE_SHORT_LOOK = "Page {page}, worth a second look:"
+_PAUSE_SHORT_LOOK_ALL = "Worth a second look:"
+_PAUSE_SHORT_SLIP = "perhaps out of step"
+_PAUSE_SHORT_TWICE = "perhaps read twice"
+_PAUSE_SHORT_MORE = "and {n} more"
+M_PAGE_PAUSE_FOUND_SHORT = _m(
+    "M-PAGE-PAUSE-FOUND-SHORT",
+    "On this page",
+    "\n".join((_PAUSE_SHORT_NOTHING, _PAUSE_SHORT_NOTHING_ALL,
+               _PAUSE_SHORT_LOOK, _PAUSE_SHORT_LOOK_ALL, _PAUSE_SHORT_SLIP,
+               _PAUSE_SHORT_TWICE, _PAUSE_SHORT_MORE)),
+    approved=False)
+
+#: The pause's buttons, its log lines and the Re-read button's tooltip.
 _PAUSE_CONTINUE_PAGE = "Continue with page {page}"
 _PAUSE_CONTINUE = "Continue"
 _PAUSE_REREAD = "Re-read strip {strip}"
@@ -21454,7 +21462,8 @@ CATALOGUE = {m.id: m for m in (
     M_CONDITION_NOT_ASKED, M_RESUME_CONDITION, M_RESUME_CONDITION_PARTS,
     M_GESTURE_STATUS,
     M_PAGE_PAUSE, M_PAGE_PAUSE_END, M_PAGE_PAUSE_OTHER_PAGES,
-    M_PAGE_PAUSE_BUTTON, M_PAGE_PAUSE_FOUND, M_PAGE_PAUSE_CONTROLS,
+    M_PAGE_PAUSE_BUTTON, M_PAGE_PAUSE_END_BUTTON, M_PAGE_PAUSE_FOUND,
+    M_PAGE_PAUSE_FOUND_SHORT, M_PAGE_PAUSE_CONTROLS,
     M_PAGE_PAUSE_HELP,
     M_PRINT_CHART_CUT, M_PRINT_CHART_CUT_PARTS,
     M_EDGE_NOT_PRINTED, M_EDGE_NOT_PRINTED_PARTS,

@@ -91,6 +91,8 @@ class ReadingCard(QWidget):
         super().__init__(parent)
         self.now, self.last = Now(), Last()
         self.low = self.large = self.line = False
+        self.extra = 0              # higher by this much (a pause in a low window)
+        self.covered = False        # another page lies on it (`ui/reading_pause.py`): only the frame is drawn
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.icon = SizeButton(self)
         self.icon.clicked.connect(self._icon_clicked)
@@ -99,16 +101,17 @@ class ReadingCard(QWidget):
     def _icon_clicked(self) -> None:
         self.size_wanted.emit(not self.large)
 
-    def fit(self, low: bool, large: bool, line: bool = False) -> None:
-        """*low*: the column is low. *large*: as high as there is room. *line*: one line, what to do now."""
+    def fit(self, low: bool, large: bool, line: bool = False, extra: int = 0) -> None:
+        """*low*: the column is low. *large*: as high as there is room. *line*: one line, what to do now. *extra*:
+        higher by this much."""
         s = SMALL if low else NORMAL
-        self.low, self.large, self.line = low, large and not line, line
+        self.low, self.large, self.line, self.extra = low, large and not line, line, extra
         large = self.large
         if large:
             self.setMinimumHeight(s.top + s.low)
             self.setMaximumHeight(16777215)
         else:
-            self.setFixedHeight(ONE_LINE if line else s.top + s.low)
+            self.setFixedHeight(ONE_LINE if line else s.top + s.low + extra)
         self.icon.setVisible(not line)
         self.setSizePolicy(QSizePolicy.Policy.Preferred,
                            QSizePolicy.Policy.Expanding if large else QSizePolicy.Policy.Fixed)
@@ -147,6 +150,9 @@ class ReadingCard(QWidget):
             p.restore()
         p.setPen(QPen(QColor(by_mode("#cfcac4", "#3a3a3a", "#9a9a9a")), 1))
         p.drawPath(path)
+        if self.covered:
+            p.end()
+            return
         if self.line:
             self._one_line(p)
             p.end()

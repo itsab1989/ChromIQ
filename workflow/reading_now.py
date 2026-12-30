@@ -139,8 +139,26 @@ def paused_by_button(where: str, label: str) -> Now:
     return Now(PERSON, title=text, lines=[tr("To go on, press the button on the instrument once, or Return")])
 
 
-def page_pause(title: str) -> Now:
-    return Now(PERSON, title=title, lines=[tr("Paused")])
+@dataclass(frozen=True)
+class PagePause:
+    """The pause between two pages, in the words the box shows (`TabMeasure._page_pause_texts` makes them)."""
+    title: str = ""             # "Page 1 of 3 is done"
+    text: str = ""              # what to do
+    click: str = ""             # how to read any strip again
+    head: str = ""              # "Page 1, worth a second look:", or that nothing is marked
+    marks: tuple = ()           # "B (2 patches)": short, for one line
+    full: tuple = ()            # the same with the patches' names, one line each (the log has them too)
+    more: str = "{n}"           # "and {n} more"
+    reread: str = ""
+    reread_tip: str = ""
+    go_on: str = ""
+
+
+def page_pause(pause: "PagePause | None") -> Now:
+    """The same for a screen reader, and for the box in one line. None: a pause that has its own note (the FD-9)."""
+    if pause is None:
+        return Now(PERSON, title=tr("Paused"))
+    return Now(PERSON, title=pause.title, lines=[pause.text, " ".join([pause.head, *pause.full])])
 
 
 def pass_one_refused(strip: str) -> Want:

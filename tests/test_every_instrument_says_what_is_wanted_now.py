@@ -148,7 +148,7 @@ def test_the_pauses_go_before_the_strip(tab, qtbot):
     tab._box_again()
     assert _card(tab, qtbot).now.title == "Paused at strip F"
     tab._gesture_paused = None
-    tab._page_pause = {"title": "Page 1 of 2 is done"}
+    tab._page_pause = {"said": R.PagePause("Page 1 of 2 is done")}
     tab._box_again()
     assert _card(tab, qtbot).now.title == "Page 1 of 2 is done"
     tab._page_pause = None

@@ -2,7 +2,7 @@
 
 The routes of the tab say what is wanted (`TabMeasure._say_now`) and how a reading went (`TabMeasure._say_last`). Three
 things go before that, and each is asked of the tab, never kept twice: an open window, a pause made with the instrument's
-button, the pause after a page. The box comes at START and goes when the measurement has ended and its last window is
+button, the pause after a page (`ui/reading_pause.py`). The box comes at START and goes when the measurement has ended and its last window is
 closed. Below it one line opens the settings of the measurement, locked, to look at. How it looks: `ui/reading_card.py`. The words: `workflow/reading_now.py`.
 """
 from __future__ import annotations
@@ -14,8 +14,10 @@ from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from core.i18n import tr
 from ui.reading_card import LOW_COLUMN, ReadingCard
+from ui.reading_pause import PausePage
 from ui.reading_settings_line import SettingsLine
 from workflow import reading_now as R
+from workflow.measurement_messages import M_PAGE_PAUSE_HELP
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +47,9 @@ class ReadingBox(QWidget):
         self.card = ReadingCard(self)
         self.card.size_wanted.connect(self.set_large)
         lay.addWidget(self.card)
+        self.pause = PausePage(self.card, M_PAGE_PAUSE_HELP.render())
+        self.pause.reread.connect(tab._page_pause_reread)
+        self.pause.go_on.connect(tab._page_pause_continue)
         self.settings_open = False
         self.line = SettingsLine(self)
         self.line.toggled.connect(self.open_settings)
@@ -130,7 +135,32 @@ class ReadingBox(QWidget):
         now = self.now()
         if now is not None:
             self.card.say(now, self.last_reading())
+        self._show_the_pause()
         self.line.set_text(self._tab._settings_in_words())
+
+    def page_paused(self) -> None:
+        """The pause after a page begins: the settings close, or its buttons would not be there."""
+        if self.shown and self.settings_open:
+            self.open_settings(False)
+        self.again()
+
+    def _said_in_the_pause(self) -> "R.PagePause | None":
+        """What the pause after a page says, while nothing goes before it."""
+        t = self._tab
+        if not self.live or getattr(t, "_gesture_paused", None) or self.open_window() is not None:
+            return None
+        return (getattr(t, "_page_pause", None) or {}).get("said")
+
+    def _show_the_pause(self) -> None:
+        said = None if self.settings_open else self._said_in_the_pause()
+        if (said is None) == self.card.covered:
+            self.card.covered = said is not None
+            self.fit(self._tab._left_panel.height())
+            self.pause.setVisible(self.card.covered)
+            self.card.icon.raise_()
+            self.card.update()
+        if said is not None:
+            self.pause.say(said)
 
     def now(self) -> "R.Now | None":
         """What stands above; None: nothing new to say (the measurement has ended, no window is open)."""
@@ -149,7 +179,7 @@ class ReadingBox(QWidget):
             return R.paused_by_button(stop.get("where") or "", stop.get("label") or "?")
         pause = getattr(t, "_page_pause", None)
         if pause is not None:
-            return R.page_pause(pause.get("title") or tr("Paused"))
+            return R.page_pause(pause.get("said"))
         want = self.want
         return R.say_want(want, t._what_starts_a_reading(want.kind == "patch")
                           if want.kind in ("strip", "patch") else "",
@@ -206,8 +236,12 @@ class ReadingBox(QWidget):
         return self.shown and self.large and not self.settings_open
 
     def fit(self, column: int) -> None:
-        want = (column < LOW_COLUMN, self.takes_the_column(), self.shown and self.settings_open)
-        if want != (self.card.low, self.card.large, self.card.line):
+        low, large = column < LOW_COLUMN, self.takes_the_column()
+        # in a low window the pause needs the room of the line below the box as well
+        both = low and self.card.covered and not large
+        self.line.setVisible(self.shown and not large and not both)
+        want = (low, large, self.shown and self.settings_open, self.line.sizeHint().height() if both else 0)
+        if want != (self.card.low, self.card.large, self.card.line, self.card.extra):
             self.card.fit(*want)
 
     def _place(self, on: bool) -> None:
@@ -229,7 +263,6 @@ class ReadingBox(QWidget):
         t._sync_mode_row_visibility()
         t._file_grp.setVisible(not on)
         t._stack.setVisible(options)
-        self.line.setVisible(on and not large)
         self.line.set_open(self.settings_open)
         if on:
             self.line.set_text(t._settings_in_words())
@@ -237,6 +270,7 @@ class ReadingBox(QWidget):
             self.hold.hide()
             t._started_with = None
         log_box.setVisible(not large)
+        self._show_the_pause()
         self.fit(t._left_panel.height())
         t._left_panel.layout().setStretchFactor(self, 1 if large else 0)
         t._live_preview_home(None if on else "options")

@@ -573,13 +573,15 @@ and goes, and with nothing extra when that note is switched off.)
   not read*) comes next and keeps its own buttons. A re-read made from that
   pause holds *All Strips Read* back until the pause's own Continue, so the
   finishing window never opens over a strip being read again.
-* **The note.** *"Show a note when it pauses"* (on by default, greyed while the
-  pause is off and keeping its value) fades in a see-through note over the
-  lower part of the chart preview (the legend chip's look and fast fade), with
-  Continue and Re-read buttons and the page's strips worth a second look; it
-  fades out once there has been time to read it (8 to 30 s, scaled to its
-  words), at the first click elsewhere or key, or at the instrument's button. Switched off, the pause shows nothing on screen but a
-  line in the measurement log; Return, space and the button still continue.
+* **Where it is said** (4.3.141; Basti, 2026-12-30). The box on the left of
+  the Measure tab names the page, what to do and the strips worth a second
+  look, with Continue and Re-read buttons, and stays until the pause ends. It
+  takes no keyboard focus, so Return and the space bar continue wherever the
+  keyboard is. Open settings close, so that its buttons are there. After the
+  last strip it speaks of all pages. The whole list goes to the measurement
+  log. The see-through note over the preview and its option *"Show a note when
+  it pauses"* are gone; a stored value of the option is ignored. Only the FD-9
+  still has a note there, its own.
 * **No scan arrow in the pause.** The engine arms no strip while it holds,
   so the preview keeps the page just read on screen (to look it over) with
   no "read this strip" arrow on it, and none on any page turned to by hand.

@@ -18878,24 +18878,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     #: or release that ended the last scan, not an answer (as B1's Retry).
     PAGE_PAUSE_DEBOUNCE_S = 0.3
 
-    #: How long the note stays when nobody touches anything: long enough to
-    #: read it (Basti, 2026-10-23: "consider scaling the time to the text
-    #: length, at least ~6-8 s"), at four words a second, between 8 and 30
-    #: seconds. Any click elsewhere, any key, the instrument's button and its
-    #: own buttons take it away at once (with the same fast fade it came with).
-    PAGE_PAUSE_NOTE_MIN_MS = 8000
-    PAGE_PAUSE_NOTE_MAX_MS = 30000
-    PAGE_PAUSE_WORDS_PER_S = 4.0
-
-    def _page_pause_note_ms(self, texts: dict) -> int:
-        """The note's time on screen for *texts* (see above)."""
-        words = len(" ".join([texts.get("title", ""), texts.get("body", "")]
-                             + list(texts.get("found", []))).split())
-        ms = int(words / self.PAGE_PAUSE_WORDS_PER_S * 1000)
-        return max(self.PAGE_PAUSE_NOTE_MIN_MS,
-                   min(self.PAGE_PAUSE_NOTE_MAX_MS, ms))
-
     def _make_page_pause_panel(self, parent) -> QWidget:
+        """The note over the chart: only the FD-9 uses it (`FD9MeasureMixin._fd9_page_requested`). Every other pause
+        after a page stands in the box (`ui/reading_pause.py`)."""
         from PyQt6.QtWidgets import QGraphicsOpacityEffect
         from ui.fade import Fade
         from ui.pause_note import PauseNote
@@ -18929,11 +18914,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._page_pause_found = box.found
         self._page_pause_reread_btn = reread
         self._page_pause_continue_btn = cont
-        timer = QTimer(self)
-        timer.setSingleShot(True)
-        timer.timeout.connect(self._hide_page_pause_note)
-        self._page_pause_timer = timer
-        #: The pause in force: {"plan", "button", "shown", "reread"}. It
+        #: The pause in force: {"plan", "button", "shown", "reread", "said"}. It
         #: lasts until the engine moves on, whether the note is up or not.
         self._page_pause = None
         #: The engine's hold not decided yet: (strip, button).
@@ -19067,100 +19048,94 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 lines.append((M._PAUSE_KEPT_TWICE, {"strip": st}))
         return lines
 
+    def _page_pause_pages(self, plan: dict) -> list:
+        """The pages the pause speaks of: the one just read, after the last strip all of them."""
+        if plan.get("kind") == "end":
+            return list(range(1, int(plan.get("pages") or 1) + 1))
+        return [int(plan.get("page") or 1)]
+
     def _page_pause_texts(self, plan: dict, button: bool) -> dict:
-        """Every word of the pause, from the catalogue (§M-PROPOSED)."""
+        """Every word of the pause, from the catalogue (§M-PROPOSED): "said" is what the box shows, "log" the lines
+        for the log, with the whole list of what is worth a second look."""
         from workflow import measurement_messages as M
-        page = int(plan.get("page") or 1)
+        page, pages = int(plan.get("page") or 1), int(plan.get("pages") or 1)
+        end = plan.get("kind") == "end"
         reread_strip = self._page_pause_reread_target(plan)
         reread = tr(M._PAUSE_REREAD).format(strip=reread_strip)
-        if plan.get("kind") == "end":
+        click = tr("To read a strip again, click it in the chart.")
+        if end:
             cont = tr(M._PAUSE_CONTINUE)
-            title, body = M.M_PAGE_PAUSE_END.render(
-                page=page, reread=reread, **{"continue": cont})
-            if int(plan.get("pages") or 1) > 1:
-                body += "\n\n" + M.M_PAGE_PAUSE_OTHER_PAGES.render(
-                    pages=int(plan["pages"]))[1]
+            title = M.M_PAGE_PAUSE_END.render(**{"continue": cont})[0]
+            text = (M.M_PAGE_PAUSE_END_BUTTON if button else M.M_PAGE_PAUSE_END).render(**{"continue": cont})[1]
+            if pages > 1:
+                click = M.M_PAGE_PAUSE_OTHER_PAGES.render()[1] + " " + click
             log_line = tr(M._PAUSE_LOG_END).format(strip=plan.get("strip"))
         else:
             nxt = int(plan.get("next_page") or page + 1)
             cont = tr(M._PAUSE_CONTINUE_PAGE).format(page=nxt)
-            title, body = M.M_PAGE_PAUSE.render(
-                page=page, pages=int(plan.get("pages") or nxt),
-                next_page=nxt, target=plan.get("target") or "?",
-                reread=reread, **{"continue": cont})
+            values = {"page": page, "pages": max(pages, nxt), "next_page": nxt, "continue": cont}
+            title = M.M_PAGE_PAUSE.render(**values)[0]
+            text = (M.M_PAGE_PAUSE_BUTTON if button else M.M_PAGE_PAUSE).render(**values)[1]
             log_line = tr(M._PAUSE_LOG_PAGE).format(
                 strip=plan.get("strip"), page=page, next_page=nxt)
+        shortcuts = ""
         if button:
-            body += "\n\n" + M.M_PAGE_PAUSE_BUTTON.render(**{"continue": cont})[1]
             # The button shortcuts, when they are on: what a double and a
             # triple press do here, with the user's own choices (Basti,
-            # 2026-10-25). Off, the note is exactly as before.
+            # 2026-10-25). Off, the pause is exactly as before.
             from workflow import button_gestures as _bg
             _cfg = _bg.config_from(self._settings)
             if _cfg.active and getattr(self._manager, "gestures_active", False):
-                _said = [tr(M._GESTURE_PAUSE_LINES[(n, _cfg.action_for(n))])
-                         for n in (2, 3)
-                         if (n, _cfg.action_for(n)) in M._GESTURE_PAUSE_LINES]
-                if _said:
-                    body += " " + " ".join(_said)
-        lines = self._page_pause_suspects(page)
-        if lines:
-            found = [tr(M._PAUSE_LOOK).format(page=page)] + [
-                tr(key).format(**vals) for key, vals in lines]
-        else:
-            found = [tr(M._PAUSE_NOTHING).format(page=page)]
-        return {"title": title, "body": body, "found": found,
-                "continue": cont, "reread": reread, "log": log_line,
-                "reread_tip": tr(M._PAUSE_REREAD_TIP).format(
-                    strip=reread_strip), "reread_strip": reread_strip}
+                shortcuts = " ".join(
+                    tr(M._GESTURE_PAUSE_LINES[(n, _cfg.action_for(n))])
+                    for n in (2, 3)
+                    if (n, _cfg.action_for(n)) in M._GESTURE_PAUSE_LINES)
+        full, listed, marks = [], [], {}
+        short = {M._PAUSE_RED_ONE: "1 patch", M._PAUSE_RED: "{n} patches",
+                 M._PAUSE_KEPT_SLIP: M._PAUSE_SHORT_SLIP, M._PAUSE_KEPT_TWICE: M._PAUSE_SHORT_TWICE}
+        for number in self._page_pause_pages(plan):
+            found = self._page_pause_suspects(number)
+            if not found:
+                listed.append(tr(M._PAUSE_NOTHING).format(page=number))
+                continue
+            rows = [tr(key).format(**vals) for key, vals in found]
+            listed += [tr(M._PAUSE_LOOK).format(page=number), *rows]
+            full += rows
+            for key, vals in found:
+                marks.setdefault(vals["strip"], []).append(tr(short[key]).format(**vals))
+        head = {(False, False): M._PAUSE_SHORT_NOTHING, (False, True): M._PAUSE_SHORT_LOOK,
+                (True, False): M._PAUSE_SHORT_NOTHING_ALL, (True, True): M._PAUSE_SHORT_LOOK_ALL}[end, bool(marks)]
+        reread_tip = tr(M._PAUSE_REREAD_TIP).format(strip=reread_strip)
+        said = reading_now.PagePause(
+            title, text, " ".join(x for x in (click, shortcuts) if x), tr(head).format(page=page),
+            tuple(f"{strip} ({', '.join(why)})" for strip, why in marks.items()), tuple(full),
+            tr(M._PAUSE_SHORT_MORE), reread, reread_tip, cont)
+        return {"said": said, "log": "\n".join(x for x in (log_line, *listed, shortcuts) if x),
+                "reread_strip": reread_strip}
 
     def _page_pause_reread_target(self, plan: dict) -> str:
-        """The strip "Re-read" offers: the first one worth a second look on
-        the page, else the strip just read."""
-        page = int(plan.get("page") or 1)
-        for _key, vals in self._page_pause_suspects(page):
-            if vals.get("strip"):
-                return str(vals["strip"])
+        """The strip "Re-read" offers: the first one worth a second look, else the strip just read."""
+        for page in self._page_pause_pages(plan):
+            for _key, vals in self._page_pause_suspects(page):
+                if vals.get("strip"):
+                    return str(vals["strip"])
         return str(plan.get("strip") or "")
 
     def _show_page_pause(self, plan: dict, button: bool) -> None:
+        """The box says it until the pause ends; Return, the space bar and the instrument's button go on as well."""
         import time as _time
         t = self._page_pause_texts(plan, button)
-        found = t["found"]
-        self._page_pause_box.set_content(
-            t["title"], t["body"].split("\n\n"), found[0], found[1:])
-        self._page_pause_continue_btn.setText(t["continue"].replace("&", "&&"))
-        self._page_pause_reread_btn.setText(t["reread"].replace("&", "&&"))
-        self._page_pause_reread_btn.setToolTip(t["reread_tip"])
         self._page_pause = {"plan": plan, "button": bool(button),
                             "shown": _time.monotonic(),
-                            "reread": t["reread_strip"], "title": t["title"]}
-        TabMeasure._box_again(self)
+                            "reread": t["reread_strip"], "said": t["said"]}
         # Nothing is armed while the reader holds: no "read this next" arrow
         # on the page under review (Basti's screenshot, 2026-10-23).
         self._preview.set_scan_arrows_held(True)
-        # The note, unless Preferences says to wait without one (Basti,
-        # 2026-10-23: "overlay off = the pause shows nothing extra").
-        if bool(self._settings.get("measure_page_pause_note", True)):
-            self._place_page_pause_note()
-            self._page_pause_panel.setVisible(True)
-            self._page_pause_panel.raise_()
-            # its picture drawn now, so the fade's first step does not wait
-            # for it (ui/pause_note.py: drawing it costs 140 ms or more), and
-            # its two buttons styled and painted once: the first pause of a
-            # session otherwise spent 100 ms of its fade doing that, measured
-            # on screen (agent20/fade_timing_*), and showed three frames.
-            self._page_pause_box.prepare()
-            for btn in (self._page_pause_reread_btn,
-                        self._page_pause_continue_btn):
-                btn.ensurePolished()
-                btn.grab()
-            self._page_pause_fade.run(self._page_pause_effect.opacity(), 1.0)
-            self._page_pause_timer.start(self._page_pause_note_ms(t))
-            log.info("page pause: note shown for up to %.1f s",
-                     self._page_pause_timer.interval() / 1000)
         self._log.appendPlainText(t["log"])
         self._log.ensureCursorVisible()
+        box = getattr(self, "_reading_box", None)
+        if box is not None:
+            box.page_paused()
         log.info("page pause: %s after strip %s", plan.get("kind"),
                  plan.get("strip"))
 
@@ -19199,12 +19174,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         return False
 
     def _hide_page_pause_note(self) -> None:
-        """The note goes, with a fast fade (its time is up, or the user did
-        something); the pause itself stays until Continue or a move of the
-        reader."""
-        timer = getattr(self, "_page_pause_timer", None)
-        if timer is not None:
-            timer.stop()
+        """The FD-9's note goes, with a fast fade; the pause itself stays
+        until the reader moves."""
         panel = getattr(self, "_page_pause_panel", None)
         if panel is not None and not panel.isHidden():
             self._page_pause_fade.run(self._page_pause_effect.opacity(), 0.0)
@@ -19395,8 +19366,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 if action == "pause":
                     self._page_pause_continue()
                 elif action in BG.ACTION_COMMAND:
-                    if self._page_pause_visible():
-                        self._hide_page_pause_note()
                     key = {"back": "b", "forward": "f",
                            "next_unread": "n"}[action]
                     self._manager.note_gesture_move(n, action, unit)
@@ -25390,7 +25359,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                 | Qt.KeyboardModifier.AltModifier)):
                 self._page_pause_continue()
                 return True
-            # any other key takes the note away (and goes where it goes)
+            # any other key takes the FD-9's note away (and goes where it goes)
             if pause_on is not None and self._page_pause_visible():
                 self._hide_page_pause_note()
             # A SHORTCUT IS NOT AN INSTRUMENT KEY.

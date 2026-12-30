@@ -56,15 +56,6 @@ def test_the_pause_note_is_painted_once_and_copied(app, monkeypatch):
     assert len(calls) > first
 
 
-def test_the_note_is_drawn_before_its_fade_starts():
-    from pathlib import Path
-    src = (Path(__file__).resolve().parent.parent / "ui/tabs/tab_measure.py"
-           ).read_text(encoding="utf-8")
-    i = src.index("self._page_pause_box.prepare()")
-    j = src.index("self._page_pause_fade.run(self._page_pause_effect.opacity(), 1.0)")
-    assert i < j
-
-
 def test_a_repaint_does_not_scale_the_page_again(app, monkeypatch):
     from ui.tiff_preview import TiffPreview
     pv = TiffPreview()

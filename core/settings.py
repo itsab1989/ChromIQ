@@ -717,9 +717,6 @@ DEFAULTS: dict[str, Any] = {
     # reading engine waits so the page can be checked. Off by default, so a
     # measurement goes on exactly as before unless this is switched on.
     "measure_page_pause":        False,
-    # ...and the note shown at each such pause (on by default; greyed in
-    # Preferences while the pause is off, keeping its value).
-    "measure_page_pause_note":   True,
     # Instrument button shortcuts (Basti, 2026-10-25; jctay, forum 149841):
     # a double or triple press of an i1Pro's or ColorMunki's button moves the
     # reader. OFF by default, and off means the engine is started exactly as

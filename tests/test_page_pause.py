@@ -74,9 +74,15 @@ def tab(qapp, tmp_path, monkeypatch):
     mgr._is_resume = False
     mgr._read_something = True
     t._session_live = True
+    t._reading_box.begin()
     t._written = written
     yield t
     t._session_live = False
+
+
+def _shown(tab):
+    """The pause stands in the box on the left."""
+    return not tab._reading_box.pause.isHidden()
 
 
 def _read(mgr, *strips):
@@ -235,9 +241,9 @@ def test_resume_is_written_only_while_held(tab):
 def test_a_page_turn_shows_the_panel_and_no_window(tab):
     _read(tab._manager, "A", "B", "C")
     _hold(tab, "C")
-    assert tab._page_pause_visible()
+    assert _shown(tab)
     assert QApplication.activeModalWidget() is None
-    title = tab._page_pause_title.text()
+    title = tab._reading_box.pause.said.title
     assert title == M.M_PAGE_PAUSE.render(
         page=1, pages=2, next_page=2, target="D", reread="x",
         **{"continue": "y"})[0]
@@ -246,8 +252,8 @@ def test_a_page_turn_shows_the_panel_and_no_window(tab):
     # the button paragraph: the engine said the button can continue
     assert M.M_PAGE_PAUSE_BUTTON.render(
         **{"continue": "Continue with page 2"})[1] in body
-    assert tab._page_pause_continue_btn.text() == "Continue with page 2"
-    assert tab._page_pause_reread_btn.text() == "Re-read strip C"
+    assert tab._reading_box.pause.right.text() == "Continue with page 2"
+    assert tab._reading_box.pause.left.text() == "Re-read strip C"
     # the engine still holds: nothing was sent
     assert not tab._written
 
@@ -262,15 +268,15 @@ def test_without_a_button_the_text_does_not_mention_one(tab):
 def test_continue_goes_to_the_first_strip_of_the_next_page(tab):
     _read(tab._manager, "A", "B", "C")
     _hold(tab, "C")
-    tab._page_pause_continue_btn.click()
+    tab._reading_box.pause.right.click()
     assert tab._written == [{"cmd": "goto", "strip": "D"}]
-    assert not tab._page_pause_visible()
+    assert not _shown(tab)
 
 
 def test_a_hold_that_is_not_a_pause_is_let_go_at_once(tab):
     _read(tab._manager, "A", "B")
     _hold(tab, "B")
-    assert not tab._page_pause_visible()
+    assert not _shown(tab)
     assert tab._written == [{"cmd": "resume"}]
 
 
@@ -279,10 +285,10 @@ def test_the_pause_waits_for_a_question_about_the_strip(tab, monkeypatch):
     asking = {"on": True}
     monkeypatch.setattr(tab, "_a_question_is_open", lambda: asking["on"])
     _hold(tab, "C")
-    assert not tab._page_pause_visible() and not tab._written
+    assert not _shown(tab) and not tab._written
     asking["on"] = False
     _settle(600)
-    assert tab._page_pause_visible()
+    assert _shown(tab)
 
 
 def test_the_button_continues_after_the_debounce_and_not_before(tab):
@@ -291,7 +297,7 @@ def test_the_button_continues_after_the_debounce_and_not_before(tab):
     _hold(tab, "C")
     tab._page_pause["shown"] = time.monotonic()           # just appeared
     _feed(mgr, {"event": "switch"})
-    assert tab._page_pause_visible() and not tab._written
+    assert _shown(tab) and not tab._written
     tab._page_pause["shown"] = time.monotonic() - 1.0
     _feed(mgr, {"event": "switch"})
     assert tab._written == [{"cmd": "goto", "strip": "D"}]
@@ -324,17 +330,17 @@ def test_a_reread_of_the_page_comes_back_to_the_pause(tab):
     _read(mgr, "A", "B", "C")
     _hold(tab, "C")
     # click "Re-read strip C", the engine goes there
-    tab._page_pause_reread_btn.click()
+    tab._reading_box.pause.left.click()
     assert tab._written[-1] == {"cmd": "goto", "strip": "C"}
     _feed(mgr, {"event": "strip_ready", "strip": "C", "read": True,
                 "all_done": False})
     _settle()
-    assert not tab._page_pause_visible()
+    assert not _shown(tab)
     tab._written.clear()
     # ...read it again: the pause is back, with the same next page
     _hold(tab, "C")
-    assert tab._page_pause_visible()
-    tab._page_pause_continue_btn.click()
+    assert _shown(tab)
+    tab._reading_box.pause.right.click()
     assert tab._written == [{"cmd": "goto", "strip": "D"}]
 
 
@@ -350,7 +356,7 @@ def test_a_reread_from_the_middle_of_the_page_comes_back_too(tab):
     _settle()
     tab._written.clear()
     _hold(tab, "A")
-    assert tab._page_pause_visible()
+    assert _shown(tab)
     assert tab._page_pause["plan"]["target"] == "D"
 
 
@@ -358,13 +364,12 @@ def test_the_end_of_the_chart_continues_with_resume(tab):
     mgr = tab._manager
     _read(mgr, *"ABCDEF")
     _hold(tab, "F")
-    assert tab._page_pause_visible()
-    assert tab._page_pause_title.text() == M.M_PAGE_PAUSE_END.title
-    assert tab._page_pause_continue_btn.text() == "Continue"
-    # two pages: the arrows sentence is there
-    assert M.M_PAGE_PAUSE_OTHER_PAGES.render(pages=2)[1] in \
-        tab._page_pause_body.text()
-    tab._page_pause_continue_btn.click()
+    assert _shown(tab)
+    assert tab._reading_box.pause.said.title == M.M_PAGE_PAUSE_END.title
+    assert tab._reading_box.pause.right.text() == "Continue"
+    # two pages: how to turn them is said
+    assert M.M_PAGE_PAUSE_OTHER_PAGES.body in tab._reading_box.pause.said.click
+    tab._reading_box.pause.right.click()
     assert tab._written == [{"cmd": "resume"}]
 
 
@@ -381,26 +386,27 @@ def test_the_page_lists_what_is_worth_a_second_look(tab):
     tab._patch_flag_judge = J()
     tab._slip_kept_strips = {"A"}
     _hold(tab, "C")
-    found = tab._page_pause_found.text()
+    found = tab._log.toPlainText()
     assert "Worth a second look on page 1" in found
     assert "Strip B: 2 patches with a red outline (B1, B2)" in found
     assert "Strip A: ChromIQ asked whether it was read out of step" in found
     assert "E1" not in found                       # page 2
     # Re-read offers the first strip worth a look
-    assert tab._page_pause_reread_btn.text() == "Re-read strip A"
+    assert tab._reading_box.pause.left.text() == "Re-read strip A"
 
 
 def test_nothing_marked_says_so(tab):
     _read(tab._manager, "A", "B", "C")
     _hold(tab, "C")
-    assert tab._page_pause_found.text() == M._PAUSE_NOTHING.format(page=1)
+    assert M._PAUSE_NOTHING.format(page=1) in tab._log.toPlainText()
+    assert tab._reading_box.pause.said.head == "Page 1: nothing marked"
 
 
 def test_the_session_end_takes_the_pause_away(tab):
     _read(tab._manager, "A", "B", "C")
     _hold(tab, "C")
     tab._end_page_pause()
-    assert not tab._page_pause_visible()
+    assert not _shown(tab)
 
 
 # ---------------------------------------------------------------------------
@@ -448,7 +454,7 @@ def test_a_reread_from_the_end_pause_holds_the_finished_window_back(tab):
     mgr = tab._manager
     _read(mgr, *"ABCDEF")
     _hold(tab, "F")
-    tab._page_pause_reread_btn.click()
+    tab._reading_box.pause.left.click()
     _feed(mgr, {"event": "strip_ready", "strip": "F", "read": True,
                 "all_done": True})
     _settle()
@@ -459,55 +465,27 @@ def test_a_reread_from_the_end_pause_holds_the_finished_window_back(tab):
     _settle(200)
     assert not shown and not tab._all_done_shown
     _hold(tab, "F")
-    assert tab._page_pause_visible()
-    tab._page_pause_continue_btn.click()
+    assert _shown(tab)
+    tab._reading_box.pause.right.click()
     assert tab._written[-1] == {"cmd": "resume"}
     tab._on_all_stripes_done()
     assert tab._all_done_shown
 
 
 # ---------------------------------------------------------------------------
-# the note (Basti, 2026-10-23): over the column for a while, or nothing at all
+# in the box (Basti, 2026-12-30): until the pause ends, with no option for it
 # ---------------------------------------------------------------------------
-def test_with_the_note_off_the_pause_shows_nothing_but_still_waits(tab):
-    tab._settings.set("measure_page_pause_note", False)
+def test_a_stored_no_to_the_old_note_changes_nothing(tab):
+    """"Show a note when it pauses" is gone; who had switched it off is told in the box all the same."""
+    from core.settings import DEFAULTS
+    assert "measure_page_pause_note" not in DEFAULTS
+    tab._settings._qs.setValue("measure_page_pause_note", False)
     _read(tab._manager, "A", "B", "C")
     _hold(tab, "C")
-    assert tab._page_pause_active()
-    assert not tab._page_pause_visible()
-    assert not tab._written                    # the engine still holds
-    from PyQt6.QtCore import QEvent
-    from PyQt6.QtGui import QKeyEvent
-    ev = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Return,
-                   Qt.KeyboardModifier.NoModifier, "\r")
-    assert tab.eventFilter(tab, ev) is True
-    assert tab._written == [{"cmd": "goto", "strip": "D"}]
+    assert _shown(tab) and tab._page_pause_panel.isHidden()
 
 
-def test_with_the_note_off_the_button_still_continues(tab):
-    tab._settings.set("measure_page_pause_note", False)
-    mgr = tab._manager
-    _read(mgr, "A", "B", "C")
-    _hold(tab, "C")
-    tab._page_pause["shown"] = time.monotonic() - 1.0
-    _feed(mgr, {"event": "switch"})
-    assert tab._written == [{"cmd": "goto", "strip": "D"}]
-
-
-def test_the_note_goes_after_its_time_and_the_pause_stays(tab):
-    _read(tab._manager, "A", "B", "C")
-    _hold(tab, "C")
-    assert tab._page_pause_visible()
-    assert tab._page_pause_timer.isActive()
-    ms = tab._page_pause_timer.interval()
-    assert tab.PAGE_PAUSE_NOTE_MIN_MS <= ms <= tab.PAGE_PAUSE_NOTE_MAX_MS
-    tab._page_pause_timer.timeout.emit()
-    _settle(400)                                  # the fade out
-    assert not tab._page_pause_visible() and tab._page_pause_active()
-    assert not tab._written
-
-
-def test_a_click_elsewhere_takes_the_note_away(tab):
+def test_it_stays_until_the_pause_ends(tab):
     from PyQt6.QtCore import QEvent, QPointF
     from PyQt6.QtGui import QMouseEvent
     _read(tab._manager, "A", "B", "C")
@@ -517,85 +495,83 @@ def test_a_click_elsewhere_takes_the_note_away(tab):
                      Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
     tab.eventFilter(tab._left_panel, ev)
     _settle(400)
-    assert not tab._page_pause_visible() and tab._page_pause_active()
+    assert _shown(tab)
+    tab._reading_box.pause.right.click()
+    _settle()
+    assert not _shown(tab)
 
 
-def test_the_note_fades_in_and_out(tab):
-    """The legend chip's fast fade (ui.fade.Fade, shared with it)."""
-    _read(tab._manager, "A", "B", "C")
-    tab._manager._engine_held = None
-    _feed(tab._manager, {"event": "held", "strip": "C", "button": True})
-    QApplication.processEvents()
-    QApplication.processEvents()
-    assert tab._page_pause_visible()
-    start = tab._page_pause_effect.opacity()
-    assert start < 1.0                            # not instant
-    _settle(400)
-    assert tab._page_pause_effect.opacity() == pytest.approx(1.0)
-    tab._hide_page_pause_note()
-    # a fade, not a switch: the animation is running the moment it is asked
-    # (polling for an in-between value flaked on a loaded gate, where a whole
-    # 110 ms can pass between two event-loop turns)
-    assert tab._page_pause_fade.running()
-    assert tab._page_pause_visible()
-    _settle(400)
-    assert tab._page_pause_effect.opacity() == pytest.approx(0.0)
-    assert not tab._page_pause_visible()
+def test_it_takes_no_keyboard_focus(tab):
+    from PyQt6.QtWidgets import QWidget
+    pause = tab._reading_box.pause
+    assert all(w.focusPolicy() == Qt.FocusPolicy.NoFocus
+               for w in [pause, *pause.findChildren(QWidget)])
 
 
-def test_the_note_lies_over_the_preview_in_no_layout(tab):
-    """Over the chart preview and in no layout, so nothing moves under it;
-    the legend chip's see-through look."""
-    assert tab._page_pause_panel.parentWidget() is tab._preview
-    lay = tab._preview.layout()
-    widgets = [lay.itemAt(i).widget() for i in range(lay.count())] \
-        if lay is not None else []
-    assert tab._page_pause_panel not in widgets
-    from ui.pause_note import PauseNote
-    assert isinstance(tab._page_pause_panel, PauseNote)
-
-
-def test_the_note_option_is_on_by_default_and_greyed_without_the_pause(
-        qapp, tmp_path):
-    from core.settings import DEFAULTS
-    from ui.dialogs.settings_dialog import SettingsDialog, page_pause_note_help
-    assert DEFAULTS["measure_page_pause_note"] is True
-    s = _settings(tmp_path)
-    dlg = SettingsDialog(s, None)
-    try:
-        note = dlg._page_pause_note_cb
-        assert note.text() == "Show a note when it pauses"
-        assert note.isChecked() and not note.isEnabled()
-        dlg._page_pause_cb.setChecked(True)
-        assert note.isEnabled()
-        note.setChecked(False)
-        dlg._page_pause_cb.setChecked(False)
-        assert not note.isEnabled() and not note.isChecked()   # keeps it
-        dlg._save_and_close()
-        assert s.get("measure_page_pause_note") is False
-    finally:
-        dlg.deleteLater()
-    help_ = page_pause_note_help()
-    for needle in ("waits silently at the end of each page",
-                   "between 8 and 30 seconds", "**Default:** on.",
-                   "see-through"):
-        assert needle in help_
-    assert "—" not in help_
-
-
-def test_the_note_stays_long_enough_to_read_it(tab):
-    """Basti, 2026-10-23: at least 6-8 s, scaled to the text."""
-    assert tab._page_pause_note_ms({"title": "x", "body": "", "found": []}) \
-        == tab.PAGE_PAUSE_NOTE_MIN_MS == 8000
-    assert tab._page_pause_note_ms({"title": "w " * 1000, "body": "",
-                                    "found": []}) == 30000
+def test_open_settings_close_or_its_buttons_would_not_be_there(tab):
+    tab._reading_box.open_settings(True)
     _read(tab._manager, "A", "B", "C")
     _hold(tab, "C")
-    words = 0
-    for w in (tab._page_pause_title, tab._page_pause_body, tab._page_pause_found):
-        import re
-        words += len(re.sub("<[^>]+>", " ", w.text()).split())
-    assert tab._page_pause_timer.interval() >= min(30000, words / 4 * 1000) - 1500
+    assert _shown(tab) and not tab._reading_box.settings_open
+
+
+def test_in_a_low_window_it_gets_the_room_of_the_settings_line(tab):
+    box = tab._reading_box
+    box.fit(500)
+    before = box.card.height()
+    tab._left_panel.resize(tab._left_panel.width(), 500)
+    _read(tab._manager, "A", "B", "C")
+    _hold(tab, "C")
+    box.fit(500)
+    assert box.card.maximumHeight() > before and box.line.isHidden()
+    box.pause.right.click()
+    _settle()
+    box.fit(500)
+    assert box.card.maximumHeight() == before and not box.line.isHidden()
+
+
+def test_a_window_goes_before_it_and_gives_it_back(tab, monkeypatch):
+    from PyQt6.QtWidgets import QWidget
+    _read(tab._manager, "A", "B", "C")
+    _hold(tab, "C")
+    window = QWidget()
+    monkeypatch.setattr(tab._reading_box, "open_window", lambda: window)
+    tab._reading_box.again()
+    _settle()
+    assert not _shown(tab)
+    monkeypatch.setattr(tab._reading_box, "open_window", lambda: None)
+    tab._reading_box.again()
+    _settle()
+    assert _shown(tab)
+
+
+def test_after_the_last_strip_all_pages_are_named(tab):
+    """The last strip read again, or the last page alone, says nothing of page 1 otherwise."""
+    from workflow.patch_flags import FLAG_RED
+
+    class V:
+        flag = FLAG_RED
+
+    class J:
+        _verdicts = {"B1": V(), "E1": V(), "E2": V()}
+    _read(tab._manager, *"ABCDEF")
+    tab._patch_flag_judge = J()
+    _hold(tab, "F")
+    said = tab._reading_box.pause.said
+    assert said.marks == ("B (1 patch)", "E (2 patches)")
+    assert said.head == "Worth a second look:"
+    assert "Worth a second look on page 2:" in tab._log.toPlainText()
+
+
+def test_marks_that_do_not_fit_are_counted(qapp):
+    from ui.reading_card import ReadingCard, _f
+    from ui.reading_pause import PausePage
+    from workflow.reading_now import PagePause
+    page = PausePage(ReadingCard(), ("t", "b"))
+    page.say(PagePause(head="Worth a second look:", more="and {n} more",
+                       marks=tuple(f"{s} (2 patches)" for s in "ABCDEFGH")))
+    line = page.marks_line(_f(13, True), 400)
+    assert line.endswith("more") and "A (2 patches)" in line
 
 
 def test_the_note_comes_at_every_page_end_and_at_the_end(tab):
@@ -611,9 +587,9 @@ def test_the_note_comes_at_every_page_end_and_at_the_end(tab):
         first = "ABCDEFGHI".index(page_end) - 2
         _read(mgr, *"ABCDEFGHI"[first:first + 3])
         _hold(tab, page_end)
-        assert tab._page_pause_visible(), page_end
+        assert _shown(tab), page_end
         seen.append(tab._page_pause["plan"]["kind"])
-        tab._page_pause_continue_btn.click()
+        tab._reading_box.pause.right.click()
         mgr._engine_held = None
         _feed(mgr, {"event": "strip_ready", "strip": "x", "read": False,
                     "all_done": False})
@@ -626,12 +602,11 @@ def test_the_two_buttons_share_one_height(tab):
     the one on the right"."""
     _read(tab._manager, "A", "B", "C")
     _hold(tab, "C")
-    tab._page_pause_panel.resize(560, 320)
+    tab._reading_box.resize(560, 320)
     QApplication.processEvents()
-    a = tab._page_pause_reread_btn.geometry()
-    b = tab._page_pause_continue_btn.geometry()
+    a = tab._reading_box.pause.left.geometry()
+    b = tab._reading_box.pause.right.geometry()
     assert a.height() == b.height() and a.y() == b.y()
-    assert "padding" not in tab._page_pause_reread_btn.styleSheet()
 
 
 def test_stop_in_the_question_ends_without_a_pause(tab, monkeypatch):
@@ -645,7 +620,7 @@ def test_stop_in_the_question_ends_without_a_pause(tab, monkeypatch):
     tab._session_live = False          # Stop ended the measurement
     asking["on"] = False
     _settle(700)
-    assert not tab._page_pause_active() and not tab._page_pause_visible()
+    assert not tab._page_pause_active() and not _shown(tab)
 
 
 def test_a_reread_answer_leaves_the_hold_and_no_pause_follows(tab, monkeypatch):
@@ -662,7 +637,7 @@ def test_a_reread_answer_leaves_the_hold_and_no_pause_follows(tab, monkeypatch):
     _settle(700)
     assert not tab._page_pause_active()
     _hold(tab, "C")                              # read again, accepted
-    assert tab._page_pause_visible()
+    assert _shown(tab)
 
 
 def test_one_press_is_retry_in_strip_read_failed_and_nothing_else(tab):

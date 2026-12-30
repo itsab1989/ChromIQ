@@ -5816,24 +5816,6 @@ class SettingsDialog(QDialog):
         pp_row.addStretch()
         pp_row.addWidget(page_pause_tip)
         opts.addLayout(pp_row)
-        # ...and its note, a dependent option: indented under it, ON by
-        # default, greyed (keeping its value) while the pause is off (Basti,
-        # 2026-10-23).
-        self._page_pause_note_cb = QCheckBox(
-            tr("Show a note when it pauses"), self)
-        self._page_pause_note_cb.setChecked(
-            bool(self._settings.get("measure_page_pause_note", True)))
-        page_pause_note_tip = TooltipButton(
-            tr("Show a Note When It Pauses"), page_pause_note_help(), self)
-        ppn_row = QHBoxLayout()
-        ppn_row.setContentsMargins(28, 0, 0, 0)
-        ppn_row.addWidget(self._page_pause_note_cb)
-        ppn_row.addStretch()
-        ppn_row.addWidget(page_pause_note_tip)
-        opts.addLayout(ppn_row)
-        self._page_pause_note_cb.setEnabled(self._page_pause_cb.isChecked())
-        self._page_pause_cb.toggled.connect(self._page_pause_note_cb.setEnabled)
-
         # The expected · measured label on the chart preview (Basti,
         # 2026-10-23: "add an option ... to show the measured vs expected
         # overlay ... on by default"). The LABEL only: how each patch is drawn
@@ -10076,9 +10058,6 @@ class SettingsDialog(QDialog):
         if hasattr(self, "_button_shortcuts"):
             # stored whether greyed or not: greyed keeps the values
             self._button_shortcuts.save(s)
-        if hasattr(self, "_page_pause_note_cb"):
-            # stored whether greyed or not: greyed keeps the value
-            s.set("measure_page_pause_note", self._page_pause_note_cb.isChecked())
         if hasattr(self, "_pace_enable"):
             s.set("pace_hint_enabled", self._pace_enable.isChecked())
             # Only the rows that HAVE a rate box. The CR30 is deliberately
@@ -11310,12 +11289,11 @@ def page_pause_help() -> str:
         "button on the instrument once. That press only continues, it never "
         "starts reading a strip, so the next strip is read with the next "
         "press, as always. Stop works as it always does.\n\n"
-        "THE NOTE\n"
-        "With “Show a note when it pauses” on, a see-through note fades in "
-        "over the chart preview each time, says why nothing moves and what "
-        "to do, and names the strips of the page that are worth a second "
-        "look. It has its own Continue and Re-read buttons, and fades away "
-        "after a few seconds.\n\n"
+        "WHERE IT SAYS SO\n"
+        "The box on the left of the Measure tab says which page is done, "
+        "what to do now, and which strips are worth a second look. It has "
+        "its own Continue and Re-read buttons, and it stays until you go "
+        "on.\n\n"
         "WHEN IT DOES NOT STOP\n"
         "Patch-by-patch reading, guided re-measurement, instruments that "
         "read a whole sheet at once, and measuring with ArgyllCMS chartread "
@@ -12176,34 +12154,6 @@ def fd9_rotation_help() -> str:
         "If you have only just turned FD-9 support on, it shows after the "
         "restart that FD-9 support needs.\n\n"
         "**Default:** off.")
-
-
-def page_pause_note_help() -> str:
-    """The ⓘ of the dependent option "Show a note when it pauses"."""
-    return tr(
-        "Shows a note each time the measurement pauses after a page, so you "
-        "always know why nothing moves. It fades in over the lower part of "
-        "the chart preview, where you are looking anyway. It is see-through, "
-        "so the page you have just read still shows under it, and it fades "
-        "away again on its own, so nothing on the page stays hidden.\n\n"
-        "WHAT THE NOTE SAYS\n"
-        "Which page is done and which one comes next (or that this was the "
-        "last strip of the chart), which strips of the page are worth a "
-        "second look, and what to do now. It has a Continue button and a "
-        "button to read a strip again.\n\n"
-        "HOW LONG IT STAYS\n"
-        "Long enough to read it, between 8 and 30 seconds depending on how "
-        "much it says, or until you do something: click anywhere, press "
-        "a key, or press the button on the instrument. Once it has gone the "
-        "measurement still waits: Return, the space bar or the instrument's "
-        "button carry on.\n\n"
-        "SWITCHED OFF\n"
-        "ChromIQ waits silently at the end of each page, with nothing on "
-        "screen to say so apart from a line in the measurement log. Carry on "
-        "with Return, the space bar or the instrument's button, as above.\n\n"
-        "This option is only available while “Pause after each page so I "
-        "can check it” is on.\n\n"
-        "**Default:** on.")
 
 
 # ---- X-Rite i1iO support (Beta) --------------------------------------------
